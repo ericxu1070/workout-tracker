@@ -1,20 +1,20 @@
 """Builds the form viewer's full-body mesh, app/src/test/resources/dev/gzclp/tracker/form/body.bin.
 
 The source is MakeHuman's hm08 base mesh and default rig, both CC0 1.0 (see NOTICE), fetched at a pinned commit. The
-script keeps the body (no eyes, teeth or helpers), closes its mouth and fills its eye sockets over the holes they leave
-(EYES below: open eyes, or lids drawn shut), folds the rig's 163 bones into the figure's 19 (`Bone` in Rig.kt), bakes a
-closed-fist variant of each hand with the rig's own finger bones, subdivides the mesh once and decimates it to the vertex
-count asked for (keeping a subset of the subdivided vertices, so weights and fist positions carry over exactly), and
-writes each of the 19 bones' frame in the mesh's space. FigureBake (a unit test) fits each body onto the Poser's skeleton
-and writes the app's figure-<body>.bin from it: rebake after running this (BAKE=1 ./gradlew testDebugUnitTest --tests
-'dev.gzclp.tracker.form.FigureBake').
+script keeps the body (no eyes, teeth or helpers), folds the rig's 163 bones into the figure's 19 (`Bone` in Rig.kt),
+bakes a closed-fist variant of each hand with the rig's own finger bones, subdivides the mesh once, cuts its head away
+at the neck, decimates the rest (keeping a subset of the subdivided vertices, so weights and fist positions carry over
+exactly), closes the neck with a plain head that has no face (HEAD below: a ball, an egg, or the ball under a cap of
+hair), and writes each of the 19 bones' frame in the mesh's space. FigureBake (a unit test) fits each body onto the
+Poser's skeleton and writes the app's figure-<body>.bin from it: rebake after running this (BAKE=1 ./gradlew
+testDebugUnitTest --tests 'dev.gzclp.tracker.form.FigureBake').
 
 Each body in BODIES is the same mesh (same vertices, triangles and weights) morphed by MakeHuman's own CC0 targets, so every
 body bends the same way: body.bin holds the man, shapes.bin the others' positions, frames and fists, and the app's hair.bin
-each body's hair.
+each body's hair when the head wears any.
 
-Run: uv run --python 3.12 --with numpy --with scipy --with pymeshlab python tools/body-mesh.py [verts]
-(8000 vertices unless given, the count the shipped bodies have.)
+Run: [HEAD=ball|egg|capped] uv run --python 3.12 --with numpy --with scipy --with pymeshlab python tools/body-mesh.py [faces]
+(13314 triangles below the neck unless given, the count the shipped bodies have there.)
 """
 import functools
 import json
@@ -64,7 +64,7 @@ HANG = np.array([np.sin(np.radians(4)) * np.cos(np.radians(20)), -np.cos(np.radi
 
 
 SHAPES = OUT.with_name("shapes.bin")
-# The hair is drawn as it is, so it ships in the app; the bodies are baked first (FigureBake).
+# Hair, when the head wears any, is drawn as it is, so it ships in the app; the bodies are baked first (FigureBake).
 HAIRS = ROOT / "app/src/main/resources/dev/gzclp/tracker/form/hair.bin"
 
 # Each body as MakeHuman targets (under data/targets) and how much of each the base mesh takes: MakeHuman's young adult (the
@@ -74,37 +74,26 @@ HAIRS = ROOT / "app/src/main/resources/dev/gzclp/tracker/form/hair.bin"
 # her chest a little fuller and rounder, without the point at its front.
 RACES = ("caucasian", "african", "asian")
 MUSCLE = "macrodetails/universal-{}-young-{}muscle-{}weight"
-# Every body's ears lie nearer the head and are rounder at the top: standing out, an ear leaves a notch between it and the
-# head narrower than an outline drawn round the figure, which fills it with spikes.
-EARS_FLAT = {f"ears/{s}-ear-{k}": x for s in "lr" for k, x in (("wing-decr", 1.0), ("shape-round", 0.5))}
 BODIES = {
-    "male": {**EARS_FLAT, **{f"macrodetails/{r}-male-young": 1 / 3 for r in RACES},
+    "male": {**{f"macrodetails/{r}-male-young": 1 / 3 for r in RACES},
              MUSCLE.format("male", "max", "average"): 0.4, MUSCLE.format("male", "max", "min"): 0.6,
              "torso/torso-vshape-incr": 0.6, "torso/torso-muscle-dorsi-incr": 0.4, "torso/torso-muscle-pectoral-incr": 0.8,
              **{f"armslegs/{s}-{part}-muscle-incr": x for s in "lr" for part, x in
                 (("upperarm", 1.0), ("lowerarm", 0.7), ("upperarm-shoulder", 0.4), ("upperleg", 0.8), ("lowerleg", 0.6))},
              **{f"armslegs/{s}-{part}-scale-{d}-incr": 0.3 for s in "lr" for part in ("upperarm", "lowerarm") for d in ("horiz", "depth")},
              "hip/hip-scale-horiz-decr": 0.3, "measure/measure-waist-circ-decr": 0.3},
-    "female": {**EARS_FLAT, **{f"macrodetails/{r}-female-young": 1 / 3 for r in RACES},
+    "female": {**{f"macrodetails/{r}-female-young": 1 / 3 for r in RACES},
                MUSCLE.format("female", "max", "average"): 0.42, MUSCLE.format("female", "max", "min"): 0.18,
                MUSCLE.format("female", "average", "min"): 0.12,
                "measure/measure-shoulder-dist-decr": 0.6, "armslegs/l-upperarm-shoulder-muscle-decr": 0.5,
                "armslegs/r-upperarm-shoulder-muscle-decr": 0.5, "measure/measure-waist-circ-decr": 0.35,
                **{f"armslegs/{s}-{part}-muscle-incr": 0.3 for s in "lr" for part in ("upperarm", "upperleg")}, "measure/measure-hips-circ-incr": 0.15, "buttocks/buttocks-volume-incr": 0.1,
                "breast/female-young-averagemuscle-averageweight-maxcup-maxfirmness": 0.4, "breast/breast-trans-up": 0.3, "breast/breast-point-decr": 1.0,
-               "breast/nipple-point-decr": 1.0, "breast/nipple-size-decr": 1.0,
-               # A softer face: narrower jaw and chin, smaller nose, a little fuller lips, larger eyes, higher cheekbones.
-               "chin/chin-width-decr": 0.8, "chin/chin-bones-decr": 0.7, "chin/chin-prominent-decr": 0.5, "chin/chin-height-decr": 0.3,
-               "head/head-oval": 0.6, "head/head-scale-horiz-decr": 0.2,
-               "nose/nose-scale-horiz-decr": 0.5, "nose/nose-scale-vert-decr": 0.35, "nose/nose-point-up": 0.4, "nose/nose-volume-decr": 0.3,
-               "mouth/mouth-upperlip-volume-incr": 0.15, "mouth/mouth-lowerlip-volume-incr": 0.12, "mouth/mouth-cupidsbow-incr": 0.2,
-               "forehead/forehead-nubian-decr": 0.5, "eyebrows/eyebrows-trans-up": 0.35, "neck/neck-scale-horiz-decr": 0.25,
-               **{f"eyes/{s}-eye-scale-incr": 0.35 for s in "lr"}, **{f"cheek/{s}-cheek-bones-incr": 0.2 for s in "lr"},
-               **{f"cheek/{s}-cheek-volume-decr": 0.5 for s in "lr"}},
+               "breast/nipple-point-decr": 1.0, "breast/nipple-size-decr": 1.0, "neck/neck-scale-horiz-decr": 0.25},
 }
 
 # The other builds of each, Athletic above: a bodybuilder (more muscle and size, broader) and a normal build (MakeHuman's
-# average muscle and weight, with only the woman's shape and face), each a name's targets with some replaced or added.
+# average muscle and weight, with only the woman's shape), each a name's targets with some replaced or added.
 def build(base, sex, muscle, more=None, drop=()):
     out = {k: x for k, x in base.items() if not k.startswith(f"macrodetails/universal-{sex}") and not any(d in k for d in drop)}
     out.update({MUSCLE.format(sex, *m): x for m, x in muscle.items()})
@@ -520,8 +509,8 @@ def loop(tris, n):
     return scipy.sparse.vstack([old, mid]).tocsr(), fine
 
 
-# Where the decimated mesh spends its vertices. Edge collapse alone spends them on curvature: the face, fingers and toes,
-# a few pixels each on a phone, took half, and the limbs and the joints that fold (straight at rest, so flat to it) were
+# Where the decimated mesh spends its vertices. Edge collapse alone spends them on curvature: the fingers and toes, a few
+# pixels each on a phone, took a third, and the limbs and the joints that fold (straight at rest, so flat to it) were
 # left with triangles 3 cm across, the size of the teeth where a bent knee's two sides cross. So each part's vertices
 # count for this much against the limbs' 1 (the trunk's more, for the chest and belly a body's build shows on), and those
 # within JOINT_REACH of a joint that folds for up to that joint's FOLDS times as much. The strip between the legs that
@@ -530,13 +519,6 @@ def loop(tris, n):
 SPEND = {"PELVIS": 2.0, "WAIST": 2.5, "CHEST": 2.5, "HAND": 0.2, "FOOT": 0.3, "TOES": 0.04}
 FOLDS = {"upperarm01": 10.0, "lowerarm01": 10.0, "wrist": 3.0, "upperleg01": 10.0, "lowerleg01": 10.0, "foot": 4.0}
 JOINT_REACH, BETWEEN = 0.10, 10.0
-# The eyes and the lips, a face's few lines: near each (the rig's eye joints, and the bone at the middle of the lips)
-# the vertices count for this many times as much, fading out from 0.6 of FEATURE_REACH to all of it. With the head's
-# plain share a lid or a lip is left a handful of vertices, which crumple it.
-FEATURES, FEATURE_REACH = {"eye.L": 16.0, "eye.R": 16.0, "oris05": 8.0}, 0.035
-# The ears (what of the head stands further than EAR_OUT from its middle) count for EARS times as much: left a dozen
-# vertices each, their rims are a few sharp corners, which an outline drawn round the head turns into spikes.
-EARS, EAR_OUT = 6.0, 0.072
 
 
 def spend(pos, weights, head):
@@ -544,24 +526,24 @@ def spend(pos, weights, head):
     keep = 1 + 4 * (1 - weights.max(1))  # vertices shared between bones bend, so they count for more
     keep *= 1 + (BETWEEN - 1) * 4 * weights[:, B["THIGH_L"]] * weights[:, B["THIGH_R"]]
     keep *= 1 + np.max([(x - 1) * smooth(1 - np.linalg.norm(pos - head[f"{b}.{s}"], axis=1) / JOINT_REACH) for b, x in FOLDS.items() for s in "LR"], 0)
-    keep *= 1 + np.max([(x - 1) * smooth((1 - np.linalg.norm(pos - head[b], axis=1) / FEATURE_REACH) / 0.4) for b, x in FEATURES.items()], 0)
-    keep *= 1 + (EARS - 1) * weights[:, B["HEAD"]] * (np.abs(pos[:, 0]) > EAR_OUT)
     for part, x in SPEND.items():
         keep *= 1 + (x - 1) * weights[:, [i for b, i in B.items() if b.startswith(part)]].sum(1)
     return keep
 
 
-def decimate(pos, tris, verts, keep):
-    """The mesh cut to about [verts] vertices by edge collapse that keeps each surviving vertex where it was; [keep] is each
-    vertex's importance."""
+def decimate(pos, tris, faces, keep):
+    """The triangles [tris] of the mesh cut to [faces] of them by edge collapse that keeps each surviving vertex where it
+    was; [keep] is each vertex's importance. Gives the vertices kept and the triangles over them."""
+    used = np.unique(tris)
     ms = pymeshlab.MeshSet()
-    ms.add_mesh(pymeshlab.Mesh(vertex_matrix=pos, face_matrix=tris, v_scalar_array=keep))
-    ms.meshing_decimation_quadric_edge_collapse(targetfacenum=2 * verts - 4, optimalplacement=False, preservetopology=True,
+    ms.add_mesh(pymeshlab.Mesh(vertex_matrix=pos[used], face_matrix=np.searchsorted(used, tris), v_scalar_array=keep[used]))
+    ms.meshing_decimation_quadric_edge_collapse(targetfacenum=faces, optimalplacement=False, preservetopology=True,
                                                  preservenormal=True, planarquadric=True, qualityweight=True, qualitythr=0.3)
     m = ms.current_mesh()
     d, idx = cKDTree(pos).query(m.vertex_matrix())
     assert d.max() < 1e-9, d.max()
-    return idx, m.face_matrix()
+    left = np.unique(m.face_matrix())
+    return idx[left], np.searchsorted(left, m.face_matrix())
 
 
 # How far from the front of each breast the chest is smoothed, and how many rounds, for a plain chest without the nipples'
@@ -621,23 +603,6 @@ def abs_cut(pos, tris, head, depth):
     return pos
 
 
-# The face. MakeHuman's body has no eyes, teeth or tongue: its lids open onto empty sockets and its lips onto a hollow
-# mouth, which once decimated read as a mask with holes for eyes. The mouth and nostrils, which the face hides from the
-# front (FACE_HIDDEN behind it, on a grid of FACE_CELL), are drawn tight across their openings: closed lips. Each socket
-# is drawn tight the same way and rounded out over the eyeball (EYE its radius, the base mesh's eye helper's), one of
-# two ways, EYES:
-# - "open": the lids stay as they are, and the socket behind them (what lies within EYE_REACH radii of the eye and faces
-#   it, its normal less than EYE_FACING along the way out from it) becomes the eyeball's own surface under them.
-# - "closed": the lids go too (the skin relaxed from EYE_FROM to EYE_TO radii out and lifted to EYE_OUT of the radius),
-#   which leaves a smooth lid drawn shut. Close up it reads as a blank or blindfolded face.
-# To switch: EYES=closed in the environment of this script, then rebake.
-EYES = os.environ.get("EYES", "open")
-EYE, EYE_ROUNDS = 0.1495 * SCALE, 300
-EYE_REACH, EYE_FACING = 1.1, 0.3
-EYE_FROM, EYE_TO, EYE_OUT = 1.08, 1.4, 0.95
-FACE_CELL, FACE_HIDDEN, FACE_ROUNDS = 0.002, 0.006, 400
-
-
 def normals(pos, tris):
     """Each vertex's unit normal from the faces around it, weighted by their area."""
     across = np.cross(pos[tris[:, 1]] - pos[tris[:, 0]], pos[tris[:, 2]] - pos[tris[:, 0]])
@@ -645,85 +610,6 @@ def normals(pos, tris):
     for k in range(3):
         np.add.at(n, tris[:, k], across)
     return n / np.linalg.norm(n, axis=1, keepdims=True)
-
-
-def face(pos, tris, head, eyes=None):
-    """The body with its mouth closed and its eye sockets filled, as EYES says unless [eyes] does."""
-    eyes = eyes or EYES
-    assert eyes in ("open", "closed"), eyes
-    near, count = neighbours(tris, len(pos))
-    pos = pos.copy()
-    eye = head["eye.L"]
-    # From the brow down to the chin, the front of the head: each point's depth behind the face in front of it.
-    box = lambda q: (np.abs(q[:, 0]) < 0.04) & (q[:, 1] < eye[1] - 0.012) & (q[:, 1] > eye[1] - 0.10) & (q[:, 2] > eye[2] - 0.045)
-    t = pos[tris]
-    skin = np.vstack([pos, t.mean(1), (t[:, 0] + t[:, 1]) / 2, (t[:, 1] + t[:, 2]) / 2, (t[:, 2] + t[:, 0]) / 2])
-    skin = skin[box(skin)]
-    cell = np.floor(skin[:, :2] / FACE_CELL).astype(int)
-    low = cell.min(0)
-    front = np.full(cell.max(0) - low + 1, -np.inf)
-    np.maximum.at(front, tuple((cell - low).T), skin[:, 2])
-    inside = np.nonzero(box(pos))[0]
-    i, j = (np.floor(pos[inside, :2] / FACE_CELL).astype(int) - low).T
-    ahead = np.max([front[np.clip(i + a, 0, front.shape[0] - 1), np.clip(j + b, 0, front.shape[1] - 1)] for a in (-1, 0, 1) for b in (-1, 0, 1)], 0)
-    hidden = inside[pos[inside, 2] < ahead - FACE_HIDDEN]
-    for _ in range(FACE_ROUNDS):
-        pos[hidden] = (near @ pos / count)[hidden]
-    normal = normals(pos, tris)
-    for s in "LR":
-        c = head[f"eye.{s}"]
-        d = pos - c
-        r = np.linalg.norm(d, axis=1)
-        if eyes == "open":
-            share, out = ((r < EYE_REACH * EYE) & (np.einsum("ij,ij->i", normal, d) < EYE_FACING * r)).astype(float), 1.0
-        else:
-            share, out = smooth((EYE_TO * EYE - r) / ((EYE_TO - EYE_FROM) * EYE)), EYE_OUT
-        for _ in range(EYE_ROUNDS):
-            pos += share[:, None] * (near @ pos / count - pos)
-        d = pos - c
-        r = np.linalg.norm(d, axis=1)
-        pos += d / r[:, None] * (share * np.maximum(0, out * EYE - r))[:, None]
-        for _ in range(10 if eyes == "closed" else 0):  # the step where the lift starts, evened out
-            pos += share[:, None] * 0.5 * (near @ pos / count - pos)
-    return pos
-
-
-# Hair, in each body's head frame (x to its left, y up, z forward, from the top of the neck) about a centre HAIR_AT in the
-# skull: a shell over the scalp out to a hairline, thinning to nothing there with its edge tucked under the skin. A style
-# gives the hairline as its height in the head's frame at each heading round the head (degrees, 0 at the front, 90 at the
-# ear, 180 behind), the shell's grid (rings out from the crown, and points around each), its thickness on top and at the
-# sides, and for a bun where it is tied (its angle from straight up, behind). Both lines are soft curves: square corners
-# and a hard edge read as a helmet, and a ponytail, which rides the head as one piece, stood on end whenever the head
-# tipped forward. Each passes over the top of the ear with skin between (hair that touches the ear runs through its rim,
-# and an outline drawn round the head breaks into spikes there) and ends on the skull at the nape: the hair moves with
-# the head alone, so what lay on the neck would lift off it or sink into it as the head tips.
-HAIR_AT = np.array([0.0, 0.06, 0.005])
-STYLES = {
-    # Cropped short: a rounded front, in at the temples, a short sideburn, over the ear and down to the nape.
-    "male": dict(line=((0, 0.104), (30, 0.102), (48, 0.092), (62, 0.078), (70, 0.050), (76, 0.036), (82, 0.058), (88, 0.070),
-                       (100, 0.070), (110, 0.036), (125, 0.012), (180, 0.008)),
-                 grid=(12, 72), top=0.006, side=0.004, tie=None),
-    # Pulled back to a bun: a rounded front, corners at the temples, one sweep back over the ears and down to the nape.
-    "female": dict(line=((0, 0.108), (22, 0.105), (38, 0.098), (46, 0.090), (58, 0.070), (66, 0.057), (72, 0.052),
-                         (98, 0.052), (106, 0.034), (114, 0.018), (130, 0.010), (180, 0.008)),
-                   grid=(14, 72), top=0.009, side=0.007, tie=62),
-}
-HAIR_SMOOTH = 6
-SINK, TUCK = 0.015, 0.005  # how far the scalp under the hair sinks, and the hair's edge under the skin
-BUN, BUN_OUT, BUN_RINGS, BUN_SIDES = 0.036, 0.028, 5, 12  # a bun's radius across the head and out from it, and its grid
-
-
-def scalp(pos, centre):
-    """The skin's distance from [centre] toward any direction, from the head's vertices [pos] (relative to the centre)."""
-    d = pos - centre
-    r = np.linalg.norm(d, axis=1)
-    tree = cKDTree(d / r[:, None])
-
-    def at(dirs):
-        dist, k = tree.query(dirs, 6)
-        wt = 1 / (dist + 1e-3)
-        return (r[k] * wt).sum(1) / wt.sum(1)
-    return at
 
 
 def outward(pos, tris, inside):
@@ -736,112 +622,166 @@ def outward(pos, tris, inside):
 
 
 def direction(polar, heading):
+    polar, heading = np.broadcast_arrays(polar, heading)
     return np.stack([np.sin(polar) * np.sin(heading), np.cos(polar), np.sin(polar) * np.cos(heading)], -1)
 
 
-def hairline(style, at, n):
-    """The hairline as [n] points evenly along it, each as (polar angle, heading) from the crown: the line's knots, mirrored
-    to both sides, put on the scalp ([at]) where it is at their height."""
-    knots = np.array(style["line"], float)
-    line = np.vstack([knots[::-1] * [-1, 1], knots[1:]])
-    line[:, 0] = np.radians(line[:, 0])
-    step = np.hypot(np.diff(line[:, 0]) * 0.08, np.diff(line[:, 1]))  # a radian of heading is about 8 cm round the head
-    along = np.concatenate([[0], np.cumsum(step)])
-    at_n = np.arange(n) * along[-1] / n
-    heading, height = np.interp(at_n, along, line[:, 0]), np.interp(at_n, along, line[:, 1])
-    lo, hi = np.full(n, 0.2), np.full(n, 2.9)
-    for _ in range(30):  # the scalp only falls from the crown down, so halve to the height
-        mid = (lo + hi) / 2
-        above = np.cos(mid) * at(direction(mid, heading)) > height - HAIR_AT[1]
-        lo, hi = np.where(above, mid, lo), np.where(above, hi, mid)
-    return (lo + hi) / 2, heading
+# The head: a plain solid with no face, the same on every body. MakeHuman's own head, jaw and all, is cut away NECK_CUT
+# below the head joint (on the base mesh, so every body loses the same triangles), and the neck's open rim is closed by
+# a surface of HEAD_SIDES points round and rings up: HEAD_NECK rings that carry the neck up into the head, each line up
+# it leaving the rim the way the neck's skin runs and meeting the head the way the head's does, so neither end shows a
+# crease; then HEAD_RINGS up the head to its crown. A HEADS shape is given in the head's frame (x to its left, y up, z
+# forward, from the head joint at the top of the neck): its middle, its half-width, half-height and half-depth, how
+# far down from its crown (degrees) the neck comes in, how much narrower its lower end is and how far forward that end
+# leans (an egg's chin), and whether it wears HAIR. To switch: HEAD=egg (or capped) in the environment of this script,
+# then rebake. A ball cannot show which way it is turned, and an egg barely: the hair of "capped" shows where it faces.
+HEADS = {
+    "ball": dict(at=(0.0, 0.055, 0.001), size=(0.096, 0.096, 0.096), neck=138.0, taper=0.0, chin=0.0, hair=False),
+    "egg": dict(at=(0.0, 0.046, 0.000), size=(0.080, 0.105, 0.092), neck=128.0, taper=0.22, chin=0.014, hair=False),
+    "capped": dict(at=(0.0, 0.055, 0.001), size=(0.096, 0.096, 0.096), neck=138.0, taper=0.0, chin=0.0, hair=True),
+}
+HEAD = os.environ.get("HEAD", "ball")
+NECK_CUT = 0.095
+HEAD_SIDES, HEAD_NECK, HEAD_RINGS = 32, 5, 11
 
 
-def laid(polar, heading):
-    """Points around the crown laid flat, as far from it as their polar angle."""
-    return np.stack([polar * np.sin(heading), polar * np.cos(heading)], -1)
+def skull(polar, heading, lift=0.0):
+    """The head's surface in its frame, [polar] down from its crown and [heading] round from its front; [lift] off it."""
+    shape = HEADS[HEAD]
+    d = direction(polar, heading)
+    low = np.clip(-d[..., 1:2], 0, 1) ** 2  # how far toward the lower end, where an egg narrows and leans
+    out = d / shape["size"]
+    out = out / np.linalg.norm(out, axis=-1, keepdims=True)
+    narrow = 1 - shape["taper"] * low
+    return (shape["at"] + d * shape["size"] * np.concatenate([narrow, np.ones_like(low), narrow], -1)
+            + shape["chin"] * low * [0, 0, 1] + out * (np.zeros(d.shape[:-1]) + lift)[..., None])
 
 
-def bald(head_pos, style):
-    """The head with the scalp under the hair sunk SINK toward the centre, so the hair, drawn by depth order, always covers it."""
-    d = head_pos - HAIR_AT
-    r = np.linalg.norm(d, axis=1)
-    q = laid(np.arccos(np.clip(d[:, 1] / r, -1, 1)), np.arctan2(d[:, 0], d[:, 2]))
-    a = laid(*hairline(style, scalp(head_pos, HAIR_AT), 240))
-    b = np.roll(a, -1, 0)
-    # How far inside the hairline each vertex is (laid flat): its distance to the line, signed by which side it is on.
-    ab = b - a
-    k = np.clip(np.einsum("pij,ij->pi", q[:, None] - a, ab) / (ab * ab).sum(1), 0, 1)
-    dist = np.linalg.norm(q[:, None] - (a + k[..., None] * ab), axis=2).min(1)
-    crosses = ((a[:, 1] > q[:, None, 1]) != (b[:, 1] > q[:, None, 1])) & (
-        q[:, None, 0] < a[:, 0] + (q[:, None, 1] - a[:, 1]) / (b[:, 1] - a[:, 1] + 1e-12) * ab[:, 0])
-    inside = crosses.sum(1) % 2 == 1
-    under = smooth(np.where(inside, dist, -dist) / np.radians(8))
-    return head_pos - d / r[:, None] * (SINK * under)[:, None]
+# Hair, for a HEADS shape that wears it: a plain cap HAIR[sex]'s thickness over the crown, in the head's frame. Its edge
+# is HAIR_FRONT down from the crown at the front and the sex's own way down behind (degrees). Over the last HAIR_THIN of
+# the way to its edge the cap thins to nothing and then tucks TUCK under the skin, which hides the edge's own outline
+# behind the skin (the viewer draws the hair a little nearer than it is, so the cap still covers the head under it). A
+# woman's is tied in a bun where BUN_AT leaves the head (degrees down from the crown, behind): a flattened ball, which
+# sits right whichever way the head turns or lies, as hair that should hang cannot while it moves with the head as one
+# piece.
+HAIR = {"male": dict(thick=0.005, back=100.0, bun=False), "female": dict(thick=0.009, back=118.0, bun=True)}
+HAIR_FRONT, HAIR_THIN, TUCK, HAIR_SIDES, HAIR_RINGS = 50.0, 0.12, 0.005, 48, 12
+BUN_AT, BUN, BUN_OUT, BUN_RINGS, BUN_SIDES = 62.0, 0.036, 0.028, 5, 12
 
 
-def hair(head_pos, style):
-    """One style's hair on a head (its vertices in the head's frame): positions and triangles."""
-    at = scalp(head_pos, HAIR_AT)
-    rings, around = style["grid"]
-    t = np.arange(1, rings + 1) / rings
-    # Rings shrinking from the hairline to the crown, laid flat, then evened out along each ring so a dip in the line
-    # doesn't crowd them; the hairline itself stays put.
-    grid = t[:, None, None] * laid(*hairline(style, at, around))[None]
-    for _ in range(40):
-        even = (np.roll(grid, 1, 1) + np.roll(grid, -1, 1)) / 2
-        grid[:-1] += (1 - t[:-1, None, None]) ** 2 * 0.5 * (even[:-1] - grid[:-1])
-    dirs = direction(np.linalg.norm(grid, axis=2), np.arctan2(grid[..., 0], grid[..., 1])).reshape(-1, 3)
-    dirs = np.vstack([[0, 1, 0], dirs])
-    tt = np.concatenate([[0], np.repeat(t, around)])
-    radius = at(dirs)
-    grid = radius[1:].reshape(rings, around)
-    for _ in range(HAIR_SMOOTH):  # the skin's own bumps (and the lookup's) smoothed out
-        grid = (2 * grid + np.roll(grid, 1, 1) + np.roll(grid, -1, 1)) / 4
-        grid[1:-1] = (2 * grid[1:-1] + grid[:-2] + grid[2:]) / 4
-    radius = np.concatenate([[radius[0]], grid.ravel()])
-    # Thick on top, thinner down the sides, to nothing at the hairline and then just under the skin.
-    thick = style["side"] + (style["top"] - style["side"]) * smooth((0.75 - tt) / 0.5)
-    lift = thick * smooth((1 - tt) / 0.12) - TUCK * smooth((tt - 0.9) / 0.1)
-    pos = HAIR_AT + dirs * (radius + lift)[:, None]
-    tris = [(0, 1 + j, 1 + (j + 1) % around) for j in range(around)]
-    for i in range(rings - 1):
-        for j in range(around):
-            a, b = 1 + i * around + j, 1 + i * around + (j + 1) % around
-            tris += [(a, a + around, b), (b, a + around, b + around)]
-    # One winding for the whole cap, the grid's own, facing out on the whole: each triangle alone can't tell, as the
-    # tucked edge stands on end to the centre.
+def hair(sex):
+    """One sex's hair: positions in the head's frame, and triangles."""
+    style = HAIR[sex]
+    heading = np.arange(HAIR_SIDES) * 2 * np.pi / HAIR_SIDES
+    edge = np.radians(HAIR_FRONT + (style["back"] - HAIR_FRONT) * (0.5 - 0.5 * np.cos(heading)))
+    t = np.arange(1, HAIR_RINGS + 1)[:, None] / HAIR_RINGS
+    rings = skull(t * edge, heading + 0 * t, style["thick"] * smooth((1 - t) / HAIR_THIN) - TUCK * smooth((t - 0.9) / 0.1) + 0 * edge)
+    pos = np.vstack([skull(0.0, 0.0, style["thick"])[None]] + list(rings))
+    n = HAIR_SIDES
+    tris = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)]
+    for k in range(HAIR_RINGS - 1):
+        for j in range(n):
+            a, b = 1 + k * n + j, 1 + k * n + (j + 1) % n
+            tris += [(a, a + n, b), (b, a + n, b + n)]
     tris = np.array(tris)
-    n = np.cross(pos[tris[:, 1]] - pos[tris[:, 0]], pos[tris[:, 2]] - pos[tris[:, 0]])
-    if np.einsum("ij,ij->", n, pos[tris].mean(1) - HAIR_AT) < 0:
-        tris = tris[:, ::-1]
-    if style["tie"] is None:
+    if not style["bun"]:
         return pos, tris
-    tie = np.radians(style["tie"])
-    knot, knot_tris = bun(at, np.array([0, np.cos(tie), -np.sin(tie)]), style)
-    return np.vstack([pos, knot]), np.vstack([tris, knot_tris + len(pos)])
-
-
-def bun(at, out, style):
-    """A bun tied where [out] leaves the head: a flattened ball, sunk a little into the hair under it. Whichever way the
-    head turns or lies it sits right, which hair that should hang cannot while it moves with the head as one piece."""
-    centre = HAIR_AT + out * (at(out[None])[0] + style["top"] + BUN_OUT * 0.5)
+    out = direction(np.radians(BUN_AT), np.pi)
+    middle = skull(np.radians(BUN_AT), np.pi, style["thick"] + BUN_OUT * 0.5)
     e1 = unit(np.cross(out, [1.0, 0, 0]))
     e2 = np.cross(out, e1)
     psi = np.arange(BUN_SIDES) * 2 * np.pi / BUN_SIDES
     around = np.cos(psi)[:, None] * e1 + np.sin(psi)[:, None] * e2
     polar = np.arange(1, BUN_RINGS + 1) * np.pi / (BUN_RINGS + 1)
-    pos = np.vstack([centre + out * BUN_OUT] + [centre + out * BUN_OUT * np.cos(a) + around * BUN * np.sin(a) for a in polar]
-                    + [centre - out * BUN_OUT])
-    last = len(pos) - 1
-    tris = [(0, 1 + j, 1 + (j + 1) % BUN_SIDES) for j in range(BUN_SIDES)]
+    knot = np.vstack([middle + out * BUN_OUT] + [middle + out * BUN_OUT * np.cos(a) + around * BUN * np.sin(a) for a in polar]
+                     + [middle - out * BUN_OUT])
+    last = len(knot) - 1
+    ties = [(0, 1 + j, 1 + (j + 1) % BUN_SIDES) for j in range(BUN_SIDES)]
     for i in range(BUN_RINGS - 1):
         for j in range(BUN_SIDES):
             a, b = 1 + i * BUN_SIDES + j, 1 + i * BUN_SIDES + (j + 1) % BUN_SIDES
-            tris += [(a, a + BUN_SIDES, b), (b, a + BUN_SIDES, b + BUN_SIDES)]
-    tris += [(last - BUN_SIDES + j, last, last - BUN_SIDES + (j + 1) % BUN_SIDES) for j in range(BUN_SIDES)]
-    tris = np.array(tris)
-    return pos, outward(pos, tris, np.repeat(centre[None], len(tris), 0))
+            ties += [(a, a + BUN_SIDES, b), (b, a + BUN_SIDES, b + BUN_SIDES)]
+    ties += [(last - BUN_SIDES + j, last, last - BUN_SIDES + (j + 1) % BUN_SIDES) for j in range(BUN_SIDES)]
+    ties = outward(knot, np.array(ties), np.repeat(middle[None], len(ties), 0))
+    return np.vstack([pos, knot]), np.vstack([tris, ties + len(pos)])
+
+
+def rim(faces, pos):
+    """The mesh's one open edge as its vertices in order round it, from the front toward the body's left, and how far
+    round each is (0 to 1, by length)."""
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    paired = set(map(tuple, edges[:, ::-1]))
+    after = {a: b for a, b in map(tuple, edges) if (a, b) not in paired}
+    ring = [next(iter(after))]
+    while after[ring[-1]] != ring[0]:
+        ring.append(after[ring[-1]])
+    assert len(ring) == len(after), "more than one open edge"
+    ring = np.array(ring)
+    p = pos[ring] - pos[ring].mean(0)
+    turn = np.arctan2(p[:, 0], p[:, 2])
+    if np.sum((np.diff(np.append(turn, turn[0])) + np.pi) % (2 * np.pi) - np.pi) < 0:
+        ring, turn = ring[::-1], turn[::-1]
+    ring = np.roll(ring, -np.argmin(np.abs(turn)))
+    step = np.linalg.norm(np.diff(pos[np.append(ring, ring[0])], axis=0), axis=1)
+    return ring, np.concatenate([[0], np.cumsum(step)[:-1]]) / step.sum()
+
+
+def round_the(u, values, at):
+    """[values] given at the places [u] round a loop (0 to 1), read off at the places [at]."""
+    return np.stack([np.interp(at % 1, np.concatenate([u - 1, u, u + 1]), np.tile(v, 3)) for v in values.T], -1)
+
+
+def crown_faces(ring, u, base):
+    """The head's triangles, all wound one way: from the neck's rim (the vertices [ring], at [u] round it) up the rings
+    of HEAD_SIDES vertices (from [base] on) to the crown, the last vertex."""
+    n, rings = HEAD_SIDES, HEAD_NECK + HEAD_RINGS - 1
+    tris, i, j = [], 0, 0
+    while i < len(u) or j < n:  # the rim's own spacing to the first ring's: whichever comes next round the loop
+        a, b = ring[i % len(u)], base + j % n
+        if j == n or (i < len(u) and (np.append(u, 1.0)[i + 1], i) <= ((j + 1) / n, j)):
+            tris.append((a, ring[(i + 1) % len(u)], b)); i += 1
+        else:
+            tris.append((a, base + (j + 1) % n, b)); j += 1
+    for k in range(rings - 1):
+        for j in range(n):
+            a, b = base + k * n + j, base + k * n + (j + 1) % n
+            tris += [(a, b, a + n), (b, b + n, a + n)]
+    top = base + rings * n
+    tris += [(top - n + j, top - n + (j + 1) % n, top) for j in range(n)]
+    return np.array(tris)
+
+
+def crown(pos, faces, ring, u, f):
+    """The head's vertices on one body ([pos] its vertices and [f] its frames), ring by ring up from the neck's rim, in
+    the mesh's space."""
+    (o, x, y, z), _ = f[B["HEAD"]]
+    axes = np.array([x, y, z])
+    rim_at = (pos[ring] - o) @ axes.T
+    up = unit(o - f[B["NECK"]][0][0]) @ axes.T
+    out = normals(pos, faces)[ring] @ axes.T
+    along = up - out * (out @ up)[:, None]  # up the neck's skin: up the neck, in the skin's own plane
+    along /= np.linalg.norm(along, axis=1, keepdims=True)
+    at = np.arange(HEAD_SIDES) / HEAD_SIDES
+    heading = 2 * np.pi * at
+    start, leave = round_the(u, rim_at, at), round_the(u, along, at)
+    polar = np.radians(HEADS[HEAD]["neck"])
+    end = skull(polar, heading)
+    meet = skull(polar - 0.01, heading) - end
+    meet /= np.linalg.norm(meet, axis=1, keepdims=True)
+    reach = np.linalg.norm(end - start, axis=1, keepdims=True)
+    rings = []
+    for k in range(1, HEAD_NECK + 1):  # a cubic from the rim to the head, leaving along the one and arriving along the other
+        t = k / HEAD_NECK
+        rings.append((2 * t ** 3 - 3 * t ** 2 + 1) * start + (t ** 3 - 2 * t ** 2 + t) * reach * leave
+                     + (3 * t ** 2 - 2 * t ** 3) * end + (t ** 3 - t ** 2) * reach * meet)
+    rings += [skull(polar * (1 - k / HEAD_RINGS), heading) for k in range(1, HEAD_RINGS)]
+    return o + np.vstack(rings + [skull(0.0, 0.0)[None]]) @ axes
+
+
+def sealed(faces):
+    """Whether every edge has a triangle each side, wound opposite ways: a closed skin with no open edge to draw as a line."""
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    return len(set(map(tuple, edges))) == len(edges) and set(map(tuple, edges)) == set(map(tuple, edges[:, ::-1]))
 
 
 def body(name, tris, w, parent, finer):
@@ -849,7 +789,7 @@ def body(name, tris, w, parent, finer):
     bones' frames."""
     woman = name.startswith("female")
     pos, _, head, tail, _, _ = load(BODIES[name], calmed=woman)
-    pos = abs_cut(plain(face(pos, tris, head), tris, tail), tris, head, ABS[name])
+    pos = abs_cut(plain(pos, tris, tail), tris, head, ABS[name])
     deep = crease(pos, head)
     pos = cleft(pos, head, CLEFT_FILLS.get(name, CLEFT_FILL))
     print(f"{name}: glute cleft {deep * 1000:.0f} mm deep, {crease(pos, head) * 1000:.0f} mm once filled")
@@ -858,35 +798,41 @@ def body(name, tris, w, parent, finer):
     return pos, closed, frames(finer @ pos, head, tail, *spine(head)), head
 
 
+# How many triangles the body keeps below the neck: what it had there with MakeHuman's head on it.
+FACES = 13314
+
+
 def main():
-    verts = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    faces = int(sys.argv[1]) if len(sys.argv) > 1 else FACES
     raw, tris, head, tail, w, parent = load()
     weights, _, _ = fold(raw, head, w)
     weights = soften(weights, raw, tris, head)
     finer, fine = loop(tris, len(raw))
     bodies = {name: body(name, tris, w, parent, finer) for name in BODIES}
-    # Each body's hair, in its head's frame, made on its scalp, which then sinks under it.
-    scalp_verts = weights[:, B["HEAD"]] > 0.99
-    hairs = {}
-    for name, (p, c, fr, _) in bodies.items():
-        (o, x, y, z), _ = fr[B["HEAD"]]
-        frame_axes = np.array([x, y, z])
-        local = (p[scalp_verts] - o) @ frame_axes.T
-        style = STYLES[name.split("-")[0]]
-        hairs[name] = hair(local, style)
-        p[scalp_verts] = o + bald(local, style) @ frame_axes
     # Decimated on the plain mesh the weights were made on: a body's targets press the thighs together, and decimated
     # there the steps in weight between the legs collapse into single edges that tear as the legs part.
-    # With its mouth closed as every body's is: chosen on the open mouth, the vertices kept there make a spur at a corner of
-    # the closed lips. And with open eyes whichever EYES is, so the same vertices are kept and only the eyes differ.
-    plain = finer @ flat(face(raw, tris, head, "open"), head, tail, w, parent)
+    plain = finer @ flat(raw, head, tail, w, parent)
     weights = finer @ weights
-    idx, faces = decimate(plain, fine, verts, spend(plain, weights, head))
+    below = fine[(plain[fine][:, :, 1] < head["head"][1] - NECK_CUT).any(1)]
+    idx, faces = decimate(plain, below, faces, spend(plain, weights, head))
     weights = weights[idx]
     hands = (weights[:, B["HAND_L"]] + weights[:, B["HAND_R"]]) > 0
+    # The head, on each body's neck: its vertices follow the rim's own bones where they leave it and the head alone from
+    # where they meet it.
+    ring, u = rim(faces, plain[idx])
+    tops = {name: crown((finer @ p)[idx], faces, ring, u, fr) for name, (p, c, fr, _) in bodies.items()}
+    count = len(idx)
+    cap = crown_faces(ring, u, count)
+    held = np.eye(len(BONES))[B["HEAD"]]
+    share = smooth(np.repeat(np.arange(1, HEAD_NECK + 1) / HEAD_NECK, HEAD_SIDES))[:, None]
+    neck = np.tile(round_the(u, weights[ring], np.arange(HEAD_SIDES) / HEAD_SIDES), (HEAD_NECK, 1)) * (1 - share) + held * share
+    weights = np.vstack([weights, neck, np.tile(held, (len(tops["male"]) - len(neck), 1))])
+    hands = np.append(hands, np.zeros(len(weights) - count, bool))
     shaped = {}
     for name, (p, c, fr, _) in bodies.items():
-        shaped[name] = ((finer @ p)[idx], (finer @ c)[idx], fr)
+        shaped[name] = (np.vstack([(finer @ p)[idx], tops[name]]), np.vstack([(finer @ c)[idx], tops[name]]), fr)
+    faces = np.vstack([faces, cap if sealed(np.vstack([faces, cap])) else cap[:, ::-1]])  # wound as the body is
+    assert sealed(faces), "the head leaves the skin open"
     pos, closed, f = shaped["male"]
     top = np.argsort(-weights, 1)[:, :4]
     w4 = np.take_along_axis(weights, top, 1)
@@ -916,14 +862,16 @@ def main():
         out += p.astype("<f4").tobytes() + c[hand].astype("<f4").tobytes()
     SHAPES.write_bytes(out)
     print(f"{SHAPES.relative_to(ROOT)}: {len(shaped) - 1} more bodies, {len(out)} bytes")
-    # hair.bin: each body's hair in its head's frame, its name, then its positions and triangles.
-    out = bytearray(struct.pack("<2i", 1, len(bodies)))
-    for name, (hp, ht) in hairs.items():
-        out += struct.pack("<B", len(name)) + name.encode() + struct.pack("<2i", len(hp), len(ht))
-        out += hp.astype("<f4").tobytes() + ht.astype("<u2").tobytes()
-        print(f"{name}: hair {len(hp)} vertices, {len(ht)} triangles")
-    HAIRS.write_bytes(out)
-    print(f"{HAIRS.relative_to(ROOT)}: {len(out)} bytes")
+    # hair.bin: each body's hair in its head's frame, its name, then its positions and triangles; none for a bare head.
+    HAIRS.unlink(missing_ok=True)
+    if HEADS[HEAD]["hair"]:
+        out = bytearray(struct.pack("<2i", 1, len(shaped)))
+        for name in shaped:
+            hp, ht = hair(name.split("-")[0])
+            out += struct.pack("<B", len(name)) + name.encode() + struct.pack("<2i", len(hp), len(ht))
+            out += hp.astype("<f4").tobytes() + ht.astype("<u2").tobytes()
+        HAIRS.write_bytes(out)
+        print(f"{HAIRS.relative_to(ROOT)}: {len(hp)} vertices and {len(ht)} triangles on the last, {len(out)} bytes")
 
 
 if __name__ == "__main__":

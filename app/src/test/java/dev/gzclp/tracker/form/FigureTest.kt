@@ -181,17 +181,27 @@ class FigureTest(private val body: String) {
         assertTrue(calf > 0.95f)
     }
 
-    @Test fun eachGenderAndBuildIsABodyWithItsOwnHair() {
+    @Test fun eachGenderAndBuildIsABody() {
         val all = listOf(false, true).flatMap { f -> listOf("athletic", "bodybuilder", "normal").map { Figure.body(f, it) } }
         assertEquals(all.toSet(), Figure.bodies.toSet())
-        val hair = Figure.hair!!
+    }
+
+    /** An open edge is drawn as an outline of its own, so the head must close the neck and leave no gap in the skin. */
+    @Test fun theSkinIsClosed() {
+        val e = mesh.edges
+        assertTrue((e.indices step 6).all { e[it + 5] >= 0 })
+    }
+
+    /** A head that wears hair wears its own sex's. */
+    @Test fun eachSexWearsItsOwnHair() {
+        val hair = Figure.hair ?: return
         Figure.shape = if (body.startsWith("female")) "male" else "female"
         assertTrue("$body wears the other sex's hair", Figure.hair!!.verts != hair.verts)
     }
 
     /** The hair rides the head as one piece, so a head laid on the floor could push its back (or a bun) under it. */
     @Test fun theHairNeverGoesBelowTheFloor() {
-        val placed = FloatArray(Figure.hair!!.verts * 3)
+        val placed = FloatArray((Figure.hair ?: return).verts * 3)
         val p = Poser()
         val bad = mutableListOf<String>()
         for (id in Catalog.all.map { it.id } + StretchMoves.ALL.map { it.id }) for (k in 0..20) {

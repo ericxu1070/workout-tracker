@@ -5,7 +5,7 @@ import java.nio.ByteOrder
 
 /**
  * The figure as one continuous mesh skinned to the 19 bones, drawn in place of [Body]'s pieces while [on]: MakeHuman's CC0
- * base mesh, made by tools/body-mesh.py (see NOTICE). It comes in the rig's own space and is fitted onto [REST], a pose close
+ * base mesh with a plain ball for a head, made by tools/body-mesh.py (see NOTICE). It comes in the rig's own space and is fitted onto [REST], a pose close
  * to the rig's own, when it is baked into figure-<body>.bin (FigureBake): each bone's part of it moves onto that bone and
  * stretches to its length. Each frame every vertex follows its bones (up to four) by linear blend skinning, and a closed hand
  * swaps in a fist. Each body ([shape]) is the same vertices, triangles and weights in another shape.
@@ -38,14 +38,15 @@ object Figure {
     /** Each vertex's bone it follows most, for [Poser.skin]. */
     val lead: IntArray get() = current.lead
 
-    /** The body's hair, which moves with the head: in [Bone.HEAD]'s frame, to place at its posed frame. */
+    /** The body's hair, if its head wears any, which moves with the head: in [Bone.HEAD]'s frame, to place at its posed frame. */
     val hair: Mesh? get() = hairs[shape]
 
-    /** Each body's hair (tools/body-mesh.py), read with the first. */
+    /** Each body's hair (tools/body-mesh.py), read with the first; none for a bare head, which ships no hair.bin. */
     private val hairs by lazy {
-        val buf = ByteBuffer.wrap(Figure::class.java.getResourceAsStream("hair.bin")!!.use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN)
-        check(buf.int == 1) { "hair.bin version" }
         HashMap<String, Mesh>().apply {
+            val bytes = Figure::class.java.getResourceAsStream("hair.bin")?.use { it.readBytes() } ?: return@apply
+            val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            check(buf.int == 1) { "hair.bin version" }
             repeat(buf.int) {
                 val name = String(ByteArray(buf.get().toInt()).also { buf.get(it) })
                 val hv = buf.int; val ht = buf.int
