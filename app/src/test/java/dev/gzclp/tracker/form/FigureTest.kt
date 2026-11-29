@@ -192,27 +192,6 @@ class FigureTest(private val body: String) {
         assertTrue((e.indices step 6).all { e[it + 5] >= 0 })
     }
 
-    /** A head that wears hair wears its own sex's. */
-    @Test fun eachSexWearsItsOwnHair() {
-        val hair = Figure.hair ?: return
-        Figure.shape = if (body.startsWith("female")) "male" else "female"
-        assertTrue("$body wears the other sex's hair", Figure.hair!!.verts != hair.verts)
-    }
-
-    /** The hair rides the head as one piece, so a head laid on the floor could push its back (or a bun) under it. */
-    @Test fun theHairNeverGoesBelowTheFloor() {
-        val placed = FloatArray((Figure.hair ?: return).verts * 3)
-        val p = Poser()
-        val bad = mutableListOf<String>()
-        for (id in Catalog.all.map { it.id } + StretchMoves.ALL.map { it.id }) for (k in 0..20) {
-            Motions.of(id).pose(p, k / 20.0)
-            Figure.placeHair(p[Bone.HEAD], placed)
-            val low = (1 until placed.size step 3).minOf { placed[it].toDouble() }
-            if (low < minOf(-0.005, p.lowest(listOf(Bone.HEAD)))) bad += "$id d=${k / 20.0}: y=${"%.3f".format(low)}"
-        }
-        assertTrue(bad.joinToString("\n"), bad.isEmpty())
-    }
-
     companion object {
         const val STRETCH = 1.5
 

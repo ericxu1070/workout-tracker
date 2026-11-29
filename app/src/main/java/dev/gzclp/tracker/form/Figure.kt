@@ -38,38 +38,9 @@ object Figure {
     /** Each vertex's bone it follows most, for [Poser.skin]. */
     val lead: IntArray get() = current.lead
 
-    /** The body's hair, if its head wears any, which moves with the head: in [Bone.HEAD]'s frame, to place at its posed frame. */
-    val hair: Mesh? get() = hairs[shape]
-
-    /** Each body's hair (tools/body-mesh.py), read with the first; none for a bare head, which ships no hair.bin. */
-    private val hairs by lazy {
-        HashMap<String, Mesh>().apply {
-            val bytes = Figure::class.java.getResourceAsStream("hair.bin")?.use { it.readBytes() } ?: return@apply
-            val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            check(buf.int == 1) { "hair.bin version" }
-            repeat(buf.int) {
-                val name = String(ByteArray(buf.get().toInt()).also { buf.get(it) })
-                val hv = buf.int; val ht = buf.int
-                val p = FloatArray(hv * 3) { buf.float }
-                val t = ShortArray(ht * 3) { buf.short }
-                this[name] = Mesh(p, normals(p, t), t)
-            }
-        }
-    }
-
-    /**
-     * The hair placed at the head's posed frame [f] into [out]: rigid, except that what would reach under the floor lies
-     * on it, as a bun does under a head lying on its back.
-     */
-    fun placeHair(f: Frame, out: FloatArray) {
-        val p = hair!!.pos
-        for (i in 0 until p.size / 3) {
-            val x = p[i * 3].toDouble(); val y = p[i * 3 + 1].toDouble(); val z = p[i * 3 + 2].toDouble()
-            out[i * 3] = (f.o.x + f.x.x * x + f.y.x * y + f.z.x * z).toFloat()
-            out[i * 3 + 1] = maxOf(0.0, f.o.y + f.x.y * x + f.y.y * y + f.z.y * z).toFloat()
-            out[i * 3 + 2] = (f.o.z + f.x.z * x + f.y.z * y + f.z.z * z).toFloat()
-        }
-    }
+    /** No body wears hair: its head is a plain ball. FormView still asks, so these two stay until it stops. */
+    val hair: Mesh? get() = null
+    fun placeHair(f: Frame, out: FloatArray) {}
 
     /** Each vertex's normal from the faces around it, weighted by their area. */
     internal fun normals(pos: FloatArray, tri: ShortArray): FloatArray {

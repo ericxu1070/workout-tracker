@@ -2,18 +2,17 @@
 
 The source is MakeHuman's hm08 base mesh and default rig, both CC0 1.0 (see NOTICE), fetched at a pinned commit. The
 script keeps the body (no eyes, teeth or helpers), folds the rig's 163 bones into the figure's 19 (`Bone` in Rig.kt),
-bakes a closed-fist variant of each hand with the rig's own finger bones, subdivides the mesh once, cuts its head away
-at the neck, decimates the rest (keeping a subset of the subdivided vertices, so weights and fist positions carry over
-exactly), closes the neck with a plain head that has no face (HEAD below: a ball, an egg, or the ball under a cap of
-hair), and writes each of the 19 bones' frame in the mesh's space. FigureBake (a unit test) fits each body onto the
-Poser's skeleton and writes the app's figure-<body>.bin from it: rebake after running this (BAKE=1 ./gradlew
-testDebugUnitTest --tests 'dev.gzclp.tracker.form.FigureBake').
+bakes a closed-fist variant of each hand with the rig's own finger bones, subdivides the mesh once, cuts its head away at
+the neck, decimates the rest (keeping a subset of the subdivided vertices, so weights and fist positions carry over
+exactly), closes the neck with a plain head that has no face (HEAD below: a ball or an egg), and writes each of the 19
+bones' frame in the mesh's space. FigureBake (a unit test) fits each body onto the Poser's skeleton and writes the app's
+figure-<body>.bin from it: rebake after running this (BAKE=1 ./gradlew testDebugUnitTest --tests
+'dev.gzclp.tracker.form.FigureBake').
 
 Each body in BODIES is the same mesh (same vertices, triangles and weights) morphed by MakeHuman's own CC0 targets, so every
-body bends the same way: body.bin holds the man, shapes.bin the others' positions, frames and fists, and the app's hair.bin
-each body's hair when the head wears any.
+body bends the same way: body.bin holds the man and shapes.bin the others' positions, frames and fists.
 
-Run: [HEAD=ball|egg|capped] uv run --python 3.12 --with numpy --with scipy --with pymeshlab python tools/body-mesh.py [faces]
+Run: [HEAD=ball|egg] uv run --python 3.12 --with numpy --with scipy --with pymeshlab python tools/body-mesh.py [faces]
 (13314 triangles below the neck unless given, the count the shipped bodies have there.)
 """
 import functools
@@ -64,9 +63,6 @@ HANG = np.array([np.sin(np.radians(4)) * np.cos(np.radians(20)), -np.cos(np.radi
 
 
 SHAPES = OUT.with_name("shapes.bin")
-# Hair, when the head wears any, is drawn as it is, so it ships in the app; the bodies are baked first (FigureBake).
-HAIRS = ROOT / "app/src/main/resources/dev/gzclp/tracker/form/hair.bin"
-
 # Each body as MakeHuman targets (under data/targets) and how much of each the base mesh takes: MakeHuman's young adult (the
 # three ethnic targets at a third each, as its default human) made athletic. Its muscle and weight sliders mix the universal
 # targets as MakeHuman does, the man's at muscle 1 and weight 0.2 of 0 to 1, the woman's at 0.8 and 0.35; then a few
@@ -612,15 +608,6 @@ def normals(pos, tris):
     return n / np.linalg.norm(n, axis=1, keepdims=True)
 
 
-def outward(pos, tris, inside):
-    """[tris] wound so each faces away from its point of [inside] (an array, one per triangle)."""
-    n = np.cross(pos[tris[:, 1]] - pos[tris[:, 0]], pos[tris[:, 2]] - pos[tris[:, 0]])
-    flip = np.einsum("ij,ij->i", n, pos[tris].mean(1) - inside) < 0
-    tris = tris.copy()
-    tris[flip] = tris[flip][:, ::-1]
-    return tris
-
-
 def direction(polar, heading):
     polar, heading = np.broadcast_arrays(polar, heading)
     return np.stack([np.sin(polar) * np.sin(heading), np.cos(polar), np.sin(polar) * np.cos(heading)], -1)
@@ -632,78 +619,25 @@ def direction(polar, heading):
 # it leaving the rim the way the neck's skin runs and meeting the head the way the head's does, so neither end shows a
 # crease; then HEAD_RINGS up the head to its crown. A HEADS shape is given in the head's frame (x to its left, y up, z
 # forward, from the head joint at the top of the neck): its middle, its half-width, half-height and half-depth, how
-# far down from its crown (degrees) the neck comes in, how much narrower its lower end is and how far forward that end
-# leans (an egg's chin), and whether it wears HAIR. To switch: HEAD=egg (or capped) in the environment of this script,
-# then rebake. A ball cannot show which way it is turned, and an egg barely: the hair of "capped" shows where it faces.
+# far down from its crown (degrees) the neck comes in, and how much narrower its lower end is and how far forward that
+# end leans (an egg's chin). To switch: HEAD=egg in the environment of this script, then rebake. A ball cannot show
+# which way it is turned, and an egg barely.
 HEADS = {
-    "ball": dict(at=(0.0, 0.055, 0.001), size=(0.096, 0.096, 0.096), neck=138.0, taper=0.0, chin=0.0, hair=False),
-    "egg": dict(at=(0.0, 0.046, 0.000), size=(0.080, 0.105, 0.092), neck=128.0, taper=0.22, chin=0.014, hair=False),
-    "capped": dict(at=(0.0, 0.055, 0.001), size=(0.096, 0.096, 0.096), neck=138.0, taper=0.0, chin=0.0, hair=True),
+    "ball": dict(at=(0.0, 0.055, 0.001), size=(0.096, 0.096, 0.096), neck=138.0, taper=0.0, chin=0.0),
+    "egg": dict(at=(0.0, 0.046, 0.000), size=(0.080, 0.105, 0.092), neck=128.0, taper=0.22, chin=0.014),
 }
 HEAD = os.environ.get("HEAD", "ball")
 NECK_CUT = 0.095
 HEAD_SIDES, HEAD_NECK, HEAD_RINGS = 32, 5, 11
 
 
-def skull(polar, heading, lift=0.0):
-    """The head's surface in its frame, [polar] down from its crown and [heading] round from its front; [lift] off it."""
+def skull(polar, heading):
+    """The head's surface in its frame, [polar] down from its crown and [heading] round from its front."""
     shape = HEADS[HEAD]
     d = direction(polar, heading)
     low = np.clip(-d[..., 1:2], 0, 1) ** 2  # how far toward the lower end, where an egg narrows and leans
-    out = d / shape["size"]
-    out = out / np.linalg.norm(out, axis=-1, keepdims=True)
     narrow = 1 - shape["taper"] * low
-    return (shape["at"] + d * shape["size"] * np.concatenate([narrow, np.ones_like(low), narrow], -1)
-            + shape["chin"] * low * [0, 0, 1] + out * (np.zeros(d.shape[:-1]) + lift)[..., None])
-
-
-# Hair, for a HEADS shape that wears it: a plain cap HAIR[sex]'s thickness over the crown, in the head's frame. Its edge
-# is HAIR_FRONT down from the crown at the front and the sex's own way down behind (degrees). Over the last HAIR_THIN of
-# the way to its edge the cap thins to nothing and then tucks TUCK under the skin, which hides the edge's own outline
-# behind the skin (the viewer draws the hair a little nearer than it is, so the cap still covers the head under it). A
-# woman's is tied in a bun where BUN_AT leaves the head (degrees down from the crown, behind): a flattened ball, which
-# sits right whichever way the head turns or lies, as hair that should hang cannot while it moves with the head as one
-# piece.
-HAIR = {"male": dict(thick=0.005, back=100.0, bun=False), "female": dict(thick=0.009, back=118.0, bun=True)}
-HAIR_FRONT, HAIR_THIN, TUCK, HAIR_SIDES, HAIR_RINGS = 50.0, 0.12, 0.005, 48, 12
-BUN_AT, BUN, BUN_OUT, BUN_RINGS, BUN_SIDES = 62.0, 0.036, 0.028, 5, 12
-
-
-def hair(sex):
-    """One sex's hair: positions in the head's frame, and triangles."""
-    style = HAIR[sex]
-    heading = np.arange(HAIR_SIDES) * 2 * np.pi / HAIR_SIDES
-    edge = np.radians(HAIR_FRONT + (style["back"] - HAIR_FRONT) * (0.5 - 0.5 * np.cos(heading)))
-    t = np.arange(1, HAIR_RINGS + 1)[:, None] / HAIR_RINGS
-    rings = skull(t * edge, heading + 0 * t, style["thick"] * smooth((1 - t) / HAIR_THIN) - TUCK * smooth((t - 0.9) / 0.1) + 0 * edge)
-    pos = np.vstack([skull(0.0, 0.0, style["thick"])[None]] + list(rings))
-    n = HAIR_SIDES
-    tris = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)]
-    for k in range(HAIR_RINGS - 1):
-        for j in range(n):
-            a, b = 1 + k * n + j, 1 + k * n + (j + 1) % n
-            tris += [(a, a + n, b), (b, a + n, b + n)]
-    tris = np.array(tris)
-    if not style["bun"]:
-        return pos, tris
-    out = direction(np.radians(BUN_AT), np.pi)
-    middle = skull(np.radians(BUN_AT), np.pi, style["thick"] + BUN_OUT * 0.5)
-    e1 = unit(np.cross(out, [1.0, 0, 0]))
-    e2 = np.cross(out, e1)
-    psi = np.arange(BUN_SIDES) * 2 * np.pi / BUN_SIDES
-    around = np.cos(psi)[:, None] * e1 + np.sin(psi)[:, None] * e2
-    polar = np.arange(1, BUN_RINGS + 1) * np.pi / (BUN_RINGS + 1)
-    knot = np.vstack([middle + out * BUN_OUT] + [middle + out * BUN_OUT * np.cos(a) + around * BUN * np.sin(a) for a in polar]
-                     + [middle - out * BUN_OUT])
-    last = len(knot) - 1
-    ties = [(0, 1 + j, 1 + (j + 1) % BUN_SIDES) for j in range(BUN_SIDES)]
-    for i in range(BUN_RINGS - 1):
-        for j in range(BUN_SIDES):
-            a, b = 1 + i * BUN_SIDES + j, 1 + i * BUN_SIDES + (j + 1) % BUN_SIDES
-            ties += [(a, a + BUN_SIDES, b), (b, a + BUN_SIDES, b + BUN_SIDES)]
-    ties += [(last - BUN_SIDES + j, last, last - BUN_SIDES + (j + 1) % BUN_SIDES) for j in range(BUN_SIDES)]
-    ties = outward(knot, np.array(ties), np.repeat(middle[None], len(ties), 0))
-    return np.vstack([pos, knot]), np.vstack([tris, ties + len(pos)])
+    return shape["at"] + d * shape["size"] * np.concatenate([narrow, np.ones_like(low), narrow], -1) + shape["chin"] * low * [0, 0, 1]
 
 
 def rim(faces, pos):
@@ -862,16 +796,6 @@ def main():
         out += p.astype("<f4").tobytes() + c[hand].astype("<f4").tobytes()
     SHAPES.write_bytes(out)
     print(f"{SHAPES.relative_to(ROOT)}: {len(shaped) - 1} more bodies, {len(out)} bytes")
-    # hair.bin: each body's hair in its head's frame, its name, then its positions and triangles; none for a bare head.
-    HAIRS.unlink(missing_ok=True)
-    if HEADS[HEAD]["hair"]:
-        out = bytearray(struct.pack("<2i", 1, len(shaped)))
-        for name in shaped:
-            hp, ht = hair(name.split("-")[0])
-            out += struct.pack("<B", len(name)) + name.encode() + struct.pack("<2i", len(hp), len(ht))
-            out += hp.astype("<f4").tobytes() + ht.astype("<u2").tobytes()
-        HAIRS.write_bytes(out)
-        print(f"{HAIRS.relative_to(ROOT)}: {len(hp)} vertices and {len(ht)} triangles on the last, {len(out)} bytes")
 
 
 if __name__ == "__main__":
