@@ -53,9 +53,11 @@ No table a client can read holds an email address or anything from Google. For t
 
 An accepted friend reads your `lifts` rows and your display name, and nothing else: for each session, when it started and how long it lasted, and for each exercise in it the top set, the number of sets and the estimated 1RM. Never food, water, body weight, RPE, rest times or anything else from the log. Sharing goes both ways: once a request is accepted, each of the two reads the other's lifts.
 
-Before a user sends a request or accepts one, the app shows this one sentence, with the other person's name:
+Before a user accepts a request, the app shows this one sentence with the requester's name:
 
 > Ben will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated one-rep max, but never your food, water or body weight.
+
+Before a user sends a request, the app shows the same sentence without a name ("The person with this code will see ..."): the server gives the sender no name for a code until that person accepts, so the app has none to show. The exercises named in the sentence include the names the user gave their own exercises: friends read `lifts.name` as typed.
 
 Friends cannot read the columns Postgres keeps on every row either: `xmin` (the transaction that wrote the row) and `ctid` (where it sits in the table) tell anyone who compares them with rows of their own when each row was written, and in what order, in every table. Reading them takes `select` on the whole table, so every `select` here is granted on named columns only, and `select=xmin` answers 403.
 
@@ -122,7 +124,7 @@ One row per session and exercise that has a set with reps. Key: (`user_id`, `ses
 
 Two screens read these rows: the friends' feed (each friend's recent sessions, newest first) and the comparison chart (the exercises two friends both do, over time, and who is ahead by how much, which the phone works out). It is one table, not a sessions table and a lifts table, because both screens read the same rows: a session's start and length repeat on each of its rows, about 12 bytes a row, and in return there is one upload, one row limit and one set of rules to keep right.
 
-The server holds each value to what a lift can be and refuses the rest (HTTP 400): `session_id`, `exercise` and `name` are 1 to 64 characters with no control characters, `started_at` is from 2000-01-01 00:00 UTC to before 2100-01-01 00:00 UTC, `duration_sec` is from 0 to 604,800 (a week), `top_weight_lb` and `e1rm_lb` are from -10,000 to 10,000, `top_reps` and `set_count` are from 1 to 10,000. One refused row refuses its whole request, so leave out a session that cannot pass, such as one left running for over a week, until a `session_edit` corrects it.
+The server holds each value to what a lift can be and refuses the rest (HTTP 400): `session_id`, `exercise` and `name` are 1 to 64 characters with no control characters, `started_at` is from 2000-01-01 00:00 UTC to one day past the server's clock (never the future: the feed is newest first, and a start in 2099 would stay on top of it), `duration_sec` is from 0 to 604,800 (a week), `top_weight_lb` and `e1rm_lb` are from -10,000 to 10,000, `top_reps` and `set_count` are from 1 to 10,000. One refused row refuses its whole request, so leave out a session that cannot pass, such as one left running for over a week or one dated more than a day ahead by a wrong clock, until a `session_edit` corrects it.
 
 Each column comes from the app, for each `(session, sets)` in `ExerciseLog.sessions` from `AppState.exerciseLogs()` (`log/Stats.kt`):
 
@@ -131,7 +133,7 @@ Each column comes from the app, for each `(session, sets)` in `ExerciseLog.sessi
 | `session_id` | `SessionRecord.id` |
 | `exercise` | `ExerciseLog.id` |
 | `name` | `AppState.name(id)` |
-| `started_at` | `SessionRecord.startedAt`, sent with its offset (`2026-11-02T18:42:05-08:00`); it comes back in UTC |
+| `started_at` | `SessionRecord.startedAt`, sent with its offset (`2026-11-02T18:42:05-08:00`). It comes back as the same instant with whatever offset the database uses (UTC on Supabase, `2026-11-03T02:42:05+00:00`): parse the offset, never assume one |
 | `duration_sec` | `SessionRecord.durationSec` |
 | `top_weight_lb`, `top_reps` | `SessionBest.topWeight`, `SessionBest.topReps` |
 | `set_count` | `sets.filter { it.actualReps > 0 }.sumOf { it.sets ?: 1 }`: every set done, counting a top-sets line as its `sets` |
@@ -162,7 +164,7 @@ GET /rest/v1/lifts?user_id=in.(<friend>,<friend>)&started_at=gte.<30 days ago>&o
 
 Group the rows by (`user_id`, `session_id`): one card per session, showing its start, its length, and each exercise's top set, sets and estimated 1RM. A friend who uploads while the user scrolls shifts the offsets by a row or two, so skip a row whose key is already on screen.
 
-The comparison chart, one friend at a time, oldest first. Postgres walks `lifts_by_time` in order and stops after offset plus limit rows:
+The comparison chart, one friend at a time, oldest first. Postgres reads that friend's rows through `lifts_by_time` and sorts them, so a page costs at most the 10,000 rows one user can hold (checked with `explain analyze` on Postgres 16):
 
 ```
 GET /rest/v1/lifts?user_id=eq.<friend>&select=exercise,name,started_at,top_weight_lb,top_reps,e1rm_lb&order=started_at,session_id,exercise&limit=1000
