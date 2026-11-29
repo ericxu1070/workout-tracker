@@ -104,6 +104,8 @@ select throws_ok($$ select pg_temp.lift('s2', sets => 0) $$, '23514', null, 'a s
 select throws_ok($$ select pg_temp.lift('s2', started => 'infinity') $$, '23514', null, 'a start time of infinity is refused');
 select throws_ok($$ select pg_temp.lift('s2', started => '1999-12-31T23:59:59Z') $$, '23514', null, 'a start before 2000 is refused');
 select throws_ok($$ select pg_temp.lift('s2', started => '2100-01-01T00:00:00Z') $$, '23514', null, 'a start from 2100 on is refused');
+select throws_ok($$ select pg_temp.lift('s2', started => now() + interval '2 days') $$, '23514', null,
+  'a start in the future is refused: the feed is newest first, so it would sit on top of every friend''s feed for good');
 select throws_ok($$ select pg_temp.lift('s2', duration => -1) $$, '23514', null, 'a negative duration is refused');
 select throws_ok($$ select pg_temp.lift('s2', duration => 604801) $$, '23514', null, 'a session over a week long is refused');
 select throws_ok($$ select pg_temp.lift('s2', weight => 2147483647) $$, '23514', null, 'a weight no one lifts is refused');

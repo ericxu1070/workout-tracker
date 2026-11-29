@@ -338,7 +338,9 @@ create table public.lifts (
   session_id text not null check (char_length(session_id) between 1 and 64 and session_id !~ '[[:cntrl:]]'),
   exercise text not null check (char_length(exercise) between 1 and 64 and exercise !~ '[[:cntrl:]]'),
   name text not null check (char_length(name) between 1 and 64 and name !~ '[[:cntrl:]]'),
-  started_at timestamptz not null check (started_at >= '2000-01-01 00:00:00+00' and started_at < '2100-01-01 00:00:00+00'),
+  -- Not in the future: the feed is newest first, so a start in 2099 would sit on top of every friend's
+  -- feed for good. A day of grace for a phone whose clock is off.
+  started_at timestamptz not null check (started_at >= '2000-01-01 00:00:00+00' and started_at <= now() + interval '1 day'),
   duration_sec integer not null check (duration_sec between 0 and 604800),
   top_weight_lb integer not null check (top_weight_lb between -10000 and 10000),
   top_reps integer not null check (top_reps between 1 and 10000),
