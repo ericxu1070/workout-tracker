@@ -523,7 +523,7 @@ class ScreenShots {
                     Sheet(true, {}) { SheetContent(SheetState.Weight(missing, 45), idle, {}, {}, {}) }
                 }
             }
-            shot(p, "06-upcoming-full", tall = true) { TabFrame(Tab.Upcoming, {}) { UpcomingScreen(idle, today, {}) } }
+            shot(p, "06-upcoming-full", tall = true) { UpcomingScreen(idle, today, {}) }
             shot(p, "08-exercises") { TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today.minusDays(1)) } }
             shot(p, "09-exercise-detail") { ExerciseScreen(idle, bench, {}, {}) }
             shot(p, "09-exercise-relative") { ExerciseScreen(idle, bench, {}, {}, initialRelative = true) }

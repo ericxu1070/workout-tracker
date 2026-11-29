@@ -100,7 +100,7 @@ class ThumbTapTest {
 
     // The nearest segment and the farthest: a short hop still grows, and a long slide has still let go by the time it lands.
     @Test fun aTapOnTheNextTab() { assertSlides(Palettes.glass, Tab.entries[1].label, 1) { tabBar() } }
-    @Test fun aTapOnTheFarthestTab() { assertSlides(Palettes.dark, Tab.entries[4].label, 4) { tabBar() } }
+    @Test fun aTapOnTheFarthestTab() { assertSlides(Palettes.dark, Tab.entries.last().label, Tab.entries.lastIndex) { tabBar() } }
     @Test fun aTapOnTheNextPage() { assertSlides(Palettes.glass, "Cardio", 1) { workoutSwitch() }; assertEquals(1, mode) }
 
     /** A tap the selection never follows (the caller keeps its tab) moves nothing, so nothing grows. */
@@ -144,11 +144,11 @@ class ThumbTapTest {
         rule.setContent { GzTheme(Palettes.dark) { tabBar() } }
         rule.waitForIdle()
         val food = rule.onNodeWithText("Food").fetchSemanticsNode().boundsInRoot
-        val upcoming = rule.onNodeWithText("Upcoming").fetchSemanticsNode().boundsInRoot
+        val history = rule.onNodeWithText("History").fetchSemanticsNode().boundsInRoot
         rule.mainClock.autoAdvance = false
         rule.onRoot().performTouchInput { down(food.center); up() }
         val first = watch(8)
-        rule.onRoot().performTouchInput { down(upcoming.center); up() }
+        rule.onRoot().performTouchInput { down(history.center); up() }
         val frames = listOf(first.last()) + watch(60)
         settle()
         // No frame's lift moves more than a quick spring's step: nothing snaps.
@@ -156,7 +156,7 @@ class ThumbTapTest {
         val land = frames.indexOfFirst { abs(it.x - 1f) < landed }
         for (l in frames.drop(land)) assertEquals("lift once landed", 0f, l.lift, 0.02f)
         assertEquals(ThumbLook(1f, 1f, 0f, 0f), look())
-        assertEquals(Tab.Upcoming, tab)
+        assertEquals(Tab.History, tab)
     }
 }
 
@@ -208,13 +208,13 @@ class ThumbTapSlowMotionTest {
         rule.onRoot().performTouchInput { down(b.center); up() }
         rule.mainClock.advanceTimeBy(1700)
         val mid = look()
-        assertTrue("mid-slide: ${mid.x}", mid.x > 1f && mid.x < 3.5f)
+        assertTrue("mid-slide: ${mid.x}", mid.x > 1f && mid.x < Tab.Food.ordinal - 0.5f)
         assertEquals("still grown 1.7 s in", 1f, mid.lift, 0.05f)
         assertEquals("bar still swelled 1.7 s in", 1.04f, mid.swell, 0.005f)
         rule.mainClock.autoAdvance = true
         rule.mainClock.advanceTimeBy(20_000)
         rule.waitForIdle()
-        assertEquals(ThumbLook(4f, 1f, 0f, 0f), look())
+        assertEquals(ThumbLook(Tab.Food.ordinal.toFloat(), 1f, 0f, 0f), look())
         assertEquals(Tab.Food, tab)
     }
 }

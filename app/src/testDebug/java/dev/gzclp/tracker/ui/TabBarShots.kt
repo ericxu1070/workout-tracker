@@ -23,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Renders, from demo data, the bottom tab bar at rest and with its bubble held and dragged from Workout toward Upcoming, and held over
+ * Renders, from demo data, the bottom tab bar at rest and with its bubble held and dragged from Workout toward History, and held over
  * History, whose cards run down to the bar.
  */
 @RunWith(RobolectricTestRunner::class)

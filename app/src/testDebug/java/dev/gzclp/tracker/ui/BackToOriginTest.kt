@@ -88,4 +88,18 @@ class BackToOriginTest {
         systemBack()
         shows("All")
     }
+
+    /** Upcoming, pushed from its row on the Workout tab, outlives a rotation and goes back to Workout, and Back from there to Exercises. */
+    @Test fun upcomingGoesBackToTheWorkoutTab() {
+        tap("Workout")
+        tap("Upcoming")
+        shows("After that")
+        rule.activityRule.scenario.recreate()
+        shows("After that")
+        systemBack()
+        gone("After that")
+        shows("Upcoming")
+        systemBack()
+        shows("Body weight")
+    }
 }
