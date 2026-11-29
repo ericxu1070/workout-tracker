@@ -40,7 +40,14 @@ for the `-dq8` files.
 6. `python3 -I hosted_haiku.py` scores a 100-photo sample with Claude Haiku through the
    `claude` CLI. `python3 -I pricing.py` prints the hosted cost per photo.
 7. `build/rt/bin/python -I report.py` writes `build/results/report.md`;
-   `grid.py` draws the review cards; `calories_plain.py` maps the plain labels to calorie ranges.
+   `grid.py` draws the review cards.
+8. `python3 -I calories_plain.py` maps the plain labels to calorie ranges. It also checks the
+   two lowest buckets against USDA FoodData Central when the SR Legacy CSV is unpacked in
+   `build/usda` (`curl -L -o build/usda/sr.zip https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip`,
+   then `unzip` it there).
+9. `build/rt/bin/python -I ship.py` writes the app's `assets/food`: `model.tflite` (the
+   `pe-t16-384-dq8` file), `labels.txt`, `text.bin` (the label embeddings as float16) and
+   `calories.json`. The app runs the model on LiteRT; on TFLite 2.14 the dq8 file returns zeros.
 
 `labels_plain.txt` (312 plain foods) and `keys.json` (which labels count as right for each
 test class) were written before any model was scored.

@@ -3,6 +3,9 @@ package dev.gzclp.tracker.food
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.SystemClock
+import android.util.Half
+import android.util.Log
 import dev.gzclp.tracker.log.FoodEstimate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,9 +15,13 @@ import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
 
 data class Prediction(
     val label: String,
+    /** Cosine similarity between the photo and the label's text, about 0.2 to 0.6; only the order means anything. */
     val score: Float,
     val kcalRange: Nutrition.KcalRange,
 ) {
@@ -29,25 +36,36 @@ data class Prediction(
 }
 
 /**
- * On-device food image classifier powered by TensorFlow Lite / LiteRT.
- * Uses a MobileNet V1 model trained on food dishes, classifying images into 2,024 categories.
- * Licensed under Apache 2.0 (Google LLC).
+ * On-device food photo guesses, on LiteRT. The image half of Meta's PE-Core-T16-384 (Apache 2.0,
+ * int8 dynamic range) turns the photo into an embedding, and each of the 312 labels in labels.txt is
+ * scored by its cosine with that label's precomputed text embedding in text.bin. tools/food-eval
+ * makes all three files (ship.py) and measured the model against the one before it.
+ *
+ * Every guess logs one line, for reading the time on a phone: `adb logcat -s FoodClassifier`.
  */
 object Classifier {
     private const val MODEL_PATH = "food/model.tflite"
     private const val LABELS_PATH = "food/labels.txt"
-    private const val INPUT_SIZE = 192
-    private const val NUM_CLASSES = 2024
+    private const val TEXT_PATH = "food/text.bin"
+    private const val TAG = "FoodClassifier"
+    const val INPUT_SIZE = 384
+    const val DIM = 512
 
     @Volatile
     private var interpreter: Interpreter? = null
     @Volatile
     private var labels: List<String>? = null
+    /** labels.size rows of [DIM] floats, each row L2-normalised. */
+    @Volatile
+    private var text: FloatArray? = null
+    @Volatile
+    private var loadMs = -1L
 
     /** Synchronously classifies [photo] into the top [topK] candidate predictions. */
     fun classifySync(context: Context, photo: File, topK: Int = 3): List<Prediction> {
-        val bmp = BitmapFactory.decodeFile(photo.absolutePath) ?: return emptyList()
-        return classifyBitmap(context, bmp, topK)
+        val start = SystemClock.elapsedRealtime()
+        val bmp = square(photo, INPUT_SIZE) ?: return emptyList()
+        return classifyBitmap(context, bmp, topK, SystemClock.elapsedRealtime() - start)
     }
 
     /** Asynchronously classifies [photo] off the main thread. */
@@ -56,63 +74,97 @@ object Classifier {
             classifySync(context, photo, topK)
         }
 
-    /** Classifies a decoded [bmp]. */
-    fun classifyBitmap(context: Context, bmp: Bitmap, topK: Int = 3): List<Prediction> {
+    /** Classifies a decoded [bmp], centre-cropping it to a square first; [decodeMs] only goes into the log line. */
+    fun classifyBitmap(context: Context, bmp: Bitmap, topK: Int = 3, decodeMs: Long = 0): List<Prediction> {
         val classLabels = getLabels(context)
+        val table = getText(context, classLabels.size)
         val interp = getInterpreter(context)
 
         // No model, no guess: a made-up label would read as the photo's estimate.
-        if (interp == null || classLabels.isEmpty()) return emptyList()
+        if (interp == null || classLabels.isEmpty() || table == null) return emptyList()
 
         return try {
-            val scaled = if (bmp.width == INPUT_SIZE && bmp.height == INPUT_SIZE) bmp
-            else Bitmap.createScaledBitmap(bmp, INPUT_SIZE, INPUT_SIZE, true)
-
-            val inputBuffer = ByteBuffer.allocateDirect(1 * INPUT_SIZE * INPUT_SIZE * 3).apply {
-                order(ByteOrder.nativeOrder())
-                rewind()
-            }
-
+            val start = SystemClock.elapsedRealtime()
+            val sq = centreSquare(bmp, INPUT_SIZE)
             val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
-            scaled.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+            sq.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+            // RGB as float 0..255; the model does its own mean and std normalisation.
+            val input = ByteBuffer.allocateDirect(4 * pixels.size * 3).order(ByteOrder.nativeOrder())
             for (p in pixels) {
-                inputBuffer.put(((p shr 16) and 0xFF).toByte())
-                inputBuffer.put(((p shr 8) and 0xFF).toByte())
-                inputBuffer.put((p and 0xFF).toByte())
+                input.putFloat(((p shr 16) and 0xFF).toFloat())
+                input.putFloat(((p shr 8) and 0xFF).toFloat())
+                input.putFloat((p and 0xFF).toFloat())
             }
-
-            val outputBuffer = Array(1) { ByteArray(NUM_CLASSES) }
+            input.rewind()
+            val output = Array(1) { FloatArray(DIM) }
 
             // One shared Interpreter, which is not thread-safe; meals classify concurrently.
-            synchronized(interp) { interp.run(inputBuffer, outputBuffer) }
+            synchronized(interp) { interp.run(input, output) }
+            val emb = output[0]
+            val modelMs = SystemClock.elapsedRealtime() - start
 
-            val scores = outputBuffer[0]
-            val ranked = mutableListOf<Pair<Int, Float>>()
-            for (i in 0 until minOf(scores.size, classLabels.size)) {
-                val label = classLabels[i]
-                if (label == "__background__" || label.startsWith("/")) continue
-                val score = (scores[i].toInt() and 0xFF) / 255.0f
-                ranked.add(i to score)
+            // A runtime without the model's int8 kernels returns zeros, and every label would tie.
+            if (emb.sumOf { (it * it).toDouble() } < 0.5) {
+                Log.w(TAG, "model returned an empty embedding; no guesses")
+                return emptyList()
             }
-            ranked.sortByDescending { it.second }
-
-            val results = ranked.take(topK).map { (idx, score) ->
-                val label = classLabels[idx]
-                val range = Nutrition.range(label, context)
-                Prediction(label, score, range)
+            val scores = FloatArray(classLabels.size) { row ->
+                var s = 0f
+                val o = row * DIM
+                for (j in 0 until DIM) s += table[o + j] * emb[j]
+                s
             }
+            val results = scores.indices.sortedByDescending { scores[it] }.take(topK).map { i ->
+                Prediction(classLabels[i], scores[i], Nutrition.range(classLabels[i], context))
+            }
+            val load = loadMs.also { loadMs = -1L }
+            Log.i(TAG, "decode $decodeMs ms, model $modelMs ms" + (if (load >= 0) ", first photo after a $load ms model load" else "") +
+                ": " + results.joinToString { "${it.label} %.3f".format(java.util.Locale.US, it.score) })
             results
         } catch (t: Throwable) {
+            Log.w(TAG, "classify failed", t)
             emptyList()
         }
+    }
+
+    /** [photo] upright (EXIF rotation applied), scaled so its short side is about [size], centre-cropped to a [size] square. */
+    fun square(photo: File, size: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(photo.path, bounds)
+        val short = min(bounds.outWidth, bounds.outHeight)
+        if (short <= 0) return null
+        // JPEG subsampling, then one bilinear step under 2x: close to the area filter the evaluation used.
+        val upright = FoodLog.downscale(photo, ceil(size.toDouble() * max(bounds.outWidth, bounds.outHeight) / short).toInt()) ?: return null
+        return centreSquare(upright, size)
+    }
+
+    /** The centre square of [bmp], scaled to [size]: the photo keeps its shape instead of being squashed. */
+    fun centreSquare(bmp: Bitmap, size: Int): Bitmap {
+        if (bmp.width == size && bmp.height == size) return bmp
+        val s = min(bmp.width, bmp.height)
+        val crop = Bitmap.createBitmap(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s)
+        return if (s == size) crop else Bitmap.createScaledBitmap(crop, size, size, true)
     }
 
     private fun getLabels(context: Context): List<String> {
         labels?.let { return it }
         return synchronized(this) {
             labels ?: runCatching {
-                context.assets.open(LABELS_PATH).bufferedReader().readLines()
+                context.assets.open(LABELS_PATH).bufferedReader().readLines().filter { it.isNotEmpty() }
             }.getOrElse { emptyList() }.also { labels = it }
+        }
+    }
+
+    /** text.bin: [rows] x [DIM] float16, little-endian. Null when missing or the wrong size for the labels. */
+    private fun getText(context: Context, rows: Int): FloatArray? {
+        text?.let { return it }
+        return synchronized(this) {
+            text ?: runCatching {
+                val bytes = context.assets.open(TEXT_PATH).use { it.readBytes() }
+                check(bytes.size == rows * DIM * 2) { "text.bin holds ${bytes.size} bytes, not $rows x $DIM float16" }
+                val halves = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                FloatArray(rows * DIM) { Half.toFloat(halves.get(it)) }
+            }.onFailure { Log.w(TAG, "no text table", it) }.getOrNull().also { text = it }
         }
     }
 
@@ -120,11 +172,12 @@ object Classifier {
         interpreter?.let { return it }
         return synchronized(this) {
             interpreter ?: runCatching {
+                val start = SystemClock.elapsedRealtime()
                 val buffer = loadModelFile(context) ?: return null
                 val options = Interpreter.Options().apply {
                     setNumThreads(4)
                 }
-                Interpreter(buffer, options)
+                Interpreter(buffer, options).also { loadMs = SystemClock.elapsedRealtime() - start }
             }.getOrNull().also { interpreter = it }
         }
     }

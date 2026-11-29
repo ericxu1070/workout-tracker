@@ -10,15 +10,18 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * Calorie and nutrition mapping for food classification labels.
  *
- * The ranges in assets/food/calories.json are rough per-serving buckets assigned by food category
- * (21 distinct ranges across 1,989 labels), not values looked up in USDA FoodData Central or any other dataset.
+ * The ranges in assets/food/calories.json are rough per-serving buckets assigned by food category, not
+ * values looked up per label. Its keys are the classifier's 312 labels plus the labels of the model before
+ * it, so meals logged with an old label still resolve. Only the two lowest buckets (unsweetened coffee,
+ * tea and water; plain vegetables) were checked against USDA FoodData Central: tools/food-eval/calories_plain.py.
  * Calorie estimates are always presented as a low–high serving range, never an exact single number.
  */
 object Nutrition {
 
     data class KcalRange(val low: Int, val high: Int) {
         init {
-            require(low > 0) { "kcal low must be positive: $low" }
+            // Water and black coffee are 0 kcal (USDA), so a range may start at 0.
+            require(low >= 0) { "kcal low must not be negative: $low" }
             require(low < high) { "kcal range must be a range (low < high), got $low..$high" }
         }
 

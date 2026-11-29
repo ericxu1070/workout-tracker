@@ -63,3 +63,21 @@ Strength norms (app/src/main/resources/dev/gzclp/tracker/engine/strength-norms.t
   OpenPowerlifting data is contributed to the public domain. Only fitted
   curves are shipped: no lifter's name or result is included, and none of the
   project's source code (AGPL) is used or included.
+
+Food photo model (app/src/main/assets/food/model.tflite and text.bin)
+
+  The image encoder of PE-Core-T16-384 (Perception Encoder), converted to
+  TensorFlow Lite and quantised to int8 by tools/food-eval/convert.py, and the
+  text embeddings of the app's food labels made with the same checkpoint's
+  text encoder by tools/food-eval/text_embed.py. From
+  https://github.com/facebookresearch/perception_models, weights as published
+  at https://huggingface.co/timm/PE-Core-T-16-384
+
+  Copyright Meta Platforms, Inc. and affiliates.
+  Licensed under the Apache License, Version 2.0:
+  https://www.apache.org/licenses/LICENSE-2.0
+
+  The calorie table (app/src/main/assets/food/calories.json) also keeps the
+  label names of the app's earlier food model, Google AIY Vision Classifier
+  Food V1 (Copyright Google LLC, Apache License, Version 2.0), so meals logged
+  with them still resolve. Details are in app/src/main/assets/food/LICENSES.md.
