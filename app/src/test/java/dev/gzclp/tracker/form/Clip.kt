@@ -381,15 +381,15 @@ internal class Clip {
 
         /**
          * The parts that share a joint, whose flesh presses together as it folds: a bone and the one it hangs from, the two
-         * thighs, a thigh and the belly it folds up onto, and an upper arm and the neck beside it. A part in itself is a
-         * fold too: its own skin, bunched at a joint bent far.
+         * thighs, a thigh and the belly and chest it folds up onto, and an upper arm and the neck beside it. A part in
+         * itself is a fold too: its own skin, bunched at a joint bent far.
          */
         val FOLDS: Set<Pair<Bone, Bone>> = buildSet {
             add(Bone.PELVIS to Bone.WAIST); add(Bone.WAIST to Bone.CHEST); add(Bone.CHEST to Bone.NECK); add(Bone.NECK to Bone.HEAD)
             add(Bone.THIGH_L to Bone.THIGH_R)
             for (s in SIDES) {
                 add(Bone.CHEST to Bone.arm(s)); add(Bone.arm(s) to Bone.forearm(s)); add(Bone.forearm(s) to Bone.hand(s)); add(Bone.arm(s) to Bone.NECK)
-                add(Bone.PELVIS to Bone.thigh(s)); add(Bone.WAIST to Bone.thigh(s)); add(Bone.thigh(s) to Bone.shin(s))
+                add(Bone.PELVIS to Bone.thigh(s)); add(Bone.WAIST to Bone.thigh(s)); add(Bone.CHEST to Bone.thigh(s)); add(Bone.thigh(s) to Bone.shin(s))
                 add(Bone.shin(s) to Bone.foot(s)); add(Bone.foot(s) to Bone.toes(s))
             }
         }

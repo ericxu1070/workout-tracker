@@ -172,7 +172,7 @@ class ClippingTest(private val body: String) {
         val DEEP = mapOf("self" to 10.0, "fold" to Double.MAX_VALUE, "soft" to 10.0, "hard" to 5.0, "floor" to 5.0)
 
         /** The step, in mm over a 200th of a move, past which it is looked at closer, and the most a vertex may move in a 25 600th. */
-        const val LOOK = 20.0
+        const val LOOK = 10.0
         const val JUMP = 10.0
 
         /** The fastest a joint may turn, in degrees a second of the move's own tempo. */

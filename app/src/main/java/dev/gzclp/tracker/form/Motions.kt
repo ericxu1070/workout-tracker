@@ -59,7 +59,7 @@ private fun Poser.support(): V? = when {
     else -> null
 }
 
-private const val STEPS = 16
+private const val STEPS = 32
 
 /**
  * One exercise or stretch. [build] poses the figure at a progress d from 0 (the start position) to 1 (the far end of the
@@ -68,10 +68,17 @@ private const val STEPS = 16
  * [yaw] is the camera bearing to open on when gear (a wall, a door frame) would hide the body from the usual front-left view.
  */
 class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean = false, val yaw: Float? = null, private val build: Poser.(Double) -> Unit) {
-    private val fixes: Array<V>
+    /** Per axis, the shift solved at each step. */
+    private val fix: Array<DoubleArray>
+
+    /**
+     * How many steps the move is solved in: [STEPS], or for a long flow one every three quarters of a second, so a limb
+     * that swings right round between two of them still has its twist followed the right way round.
+     */
+    private val steps = if (tempo.flows) maxOf(STEPS, (tempo.period / 0.75).toInt()) else STEPS
 
     /** Per step, the twist at each of the [Figure]'s twisting joints through the move, unbroken and centred on none (zero for the pieces). */
-    private val twists = Array(STEPS + 1) { DoubleArray(Figure.JOINTS.size) }
+    private val twists = Array(steps + 1) { DoubleArray(Figure.JOINTS.size) }
 
     /** Where the camera looks and how far out it must sit to see the body and what it lifts in every pose, so the view never bobs. */
     val center = FloatArray(3)
@@ -79,10 +86,12 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
 
     /** Poses [p] at progress [d]; [breath] (0..1) lifts the chest a little. */
     fun pose(p: Poser, d: Double, breath: Double = 0.0) {
-        val x = d.coerceIn(0.0, 1.0) * STEPS
-        val i = min(x.toInt(), STEPS - 1)
+        val x = d.coerceIn(0.0, 1.0) * steps
+        val i = min(x.toInt(), steps - 1)
         p.breath = breath
-        p.shift = lerp(fixes[i], fixes[i + 1], x - i)
+        // A smooth curve through the solved steps: a straight run between them would turn a corner at each, and a knee
+        // near straight shows the least corner in its hips' path as a snap.
+        p.shift = V(spline(d, *fix[0]), spline(d, *fix[1]), spline(d, *fix[2]))
         for (j in p.twist.indices) p.twist[j] = lerp(twists[i][j], twists[i + 1][j], x - i)
         p.reset()
         p.build(d)
@@ -119,32 +128,31 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
 
     init {
         val p = Poser()
-        fixes = Array(STEPS + 1) { k ->
-            solve(p, k.toDouble() / STEPS).also { if (Figure.on) for (j in p.twist.indices) twists[k][j] = Figure.twist(p, j)?.twist ?: 0.0 }
+        val fixes = Array(steps + 1) { k ->
+            solve(p, k.toDouble() / steps).also { if (Figure.on) for (j in p.twist.indices) twists[k][j] = Figure.twist(p, j)?.twist ?: 0.0 }
         }
+        fix = arrayOf(DoubleArray(steps + 1) { fixes[it].x }, DoubleArray(steps + 1) { fixes[it].y }, DoubleArray(steps + 1) { fixes[it].z })
         for (j in p.twist.indices) {
-            for (k in 1..STEPS) twists[k][j] += 360 * kotlin.math.round((twists[k - 1][j] - twists[k][j]) / 360)
+            for (k in 1..steps) twists[k][j] += 360 * kotlin.math.round((twists[k - 1][j] - twists[k][j]) / 360)
             val mid = (twists.minOf { it[j] } + twists.maxOf { it[j] }) / 2
             for (t in twists) t[j] -= 360 * kotlin.math.round(mid / 360)
         }
-        // Five poses through the move, posed once: their box centres the view, and their point farthest from it sizes it.
-        var pts = DoubleArray(3 shl 14)
-        var n = 0
-        for (k in 0..4) {
-            pose(p, k / 4.0)
-            p.framed { x, y, z ->
-                if (n + 3 > pts.size) pts = pts.copyOf(pts.size * 2)
-                pts[n++] = x; pts[n++] = y; pts[n++] = z
-            }
-        }
+        // Poses through the move (a long flow passes through many more than a rep does): their box centres the view, and
+        // their point farthest from it sizes it.
+        val views = if (tempo.flows) maxOf(4, (tempo.period / 2).toInt()) else 4
         val lo = DoubleArray(3) { Double.MAX_VALUE }
         val hi = DoubleArray(3) { -Double.MAX_VALUE }
-        for (i in 0 until n) { val k = i % 3; lo[k] = minOf(lo[k], pts[i]); hi[k] = maxOf(hi[k], pts[i]) }
+        for (k in 0..views) {
+            pose(p, k.toDouble() / views)
+            p.framed { x, y, z ->
+                lo[0] = minOf(lo[0], x); hi[0] = maxOf(hi[0], x); lo[1] = minOf(lo[1], y); hi[1] = maxOf(hi[1], y); lo[2] = minOf(lo[2], z); hi[2] = maxOf(hi[2], z)
+            }
+        }
         for (k in 0..2) center[k] = ((lo[k] + hi[k]) / 2).toFloat()
         var far = 0.0
-        for (i in 0 until n step 3) {
-            val dx = pts[i] - center[0]; val dy = pts[i + 1] - center[1]; val dz = pts[i + 2] - center[2]
-            far = maxOf(far, sqrt(dx * dx + dy * dy + dz * dz))
+        for (k in 0..views) {
+            pose(p, k.toDouble() / views)
+            p.framed { x, y, z -> far = maxOf(far, sqrt(sq(x - center[0]) + sq(y - center[1]) + sq(z - center[2]))) }
         }
         radius = (far + 0.04).toFloat()
     }
@@ -158,9 +166,13 @@ internal fun Poser.feet(width: Double = 0.26, ahead: Double = 0.1, out: Double =
     for (s in SIDES) plant(s, V(s * width / 2, 0.0, ahead), out, rise)
 }
 
-/** A bar level across the body at [bar], held [width] apart (between the fists); [palm] and [elbow] are given for the left arm and mirrored. */
-internal fun Poser.hold(bar: V, width: Double, palm: V, elbow: V) {
-    for (s in SIDES) grip(s, bar + V(s * width / 2, 0.0, 0.0), V(s * elbow.x, elbow.y, elbow.z), V(s * palm.x, palm.y, palm.z))
+/**
+ * A bar level across the body at [bar], held [width] apart (between the fists); [palm] and [elbow] are given for the left arm
+ * and mirrored. The fists close around the bar ([Poser.grip]'s bar and [round]); [across] is false for handles that run
+ * another way (a dip's bars, a cable's handle), which the palms alone place.
+ */
+internal fun Poser.hold(bar: V, width: Double, palm: V, elbow: V, across: Boolean = true, round: Int = 0) {
+    for (s in SIDES) grip(s, bar + V(s * width / 2, 0.0, 0.0), V(s * elbow.x, elbow.y, elbow.z), V(s * palm.x, palm.y, palm.z), V.LEFT.takeIf { across }, round)
 }
 
 /** How far below the shoulders straight arms hold a bar [width] wide that sits [ahead] of them. */
@@ -192,6 +204,91 @@ internal fun Poser.trunkLength(waist: Double = 0.0, chest: Double = 0.0): Double
 
 /** Lowers or lifts the trunk so the lowest point of [bones] rests at height [y] (a bench or seat top). */
 internal fun Poser.rest(y: Double, bones: List<Bone> = Bone.TRUNK) = nudge(V(0.0, y + shift.y - lowest(bones), 0.0))
+
+/**
+ * How far the skin of [bones] stands out along [n] from [at]: where a flat tip of radius [r], pressed back along [n]
+ * toward [at], comes to rest on it. The tip's sides slope away at 45 degrees, so skin beside it counts for less the
+ * further off it is, and what rests there moves smoothly as it slides over the body. With [across], a point's distance
+ * from the tip's line ignores that direction, for something long lying across the body there (a bar). Negative infinity
+ * when no skin is near. What rests on a body is set on this, so it rests on every body's skin, however broad.
+ */
+internal fun Poser.proud(bones: List<Bone>, at: V, n: V, r: Double = 0.03, across: V? = null): Double {
+    var far = Double.NEGATIVE_INFINITY
+    skin(bones) { x, y, z ->
+        val dx = x - at.x; val dy = y - at.y; val dz = z - at.z
+        val along = dx * n.x + dy * n.y + dz * n.z
+        var ox = dx - n.x * along; var oy = dy - n.y * along; var oz = dz - n.z * along
+        if (across != null) { val a = ox * across.x + oy * across.y + oz * across.z; ox -= across.x * a; oy -= across.y * a; oz -= across.z * a }
+        val off = ox * ox + oy * oy + oz * oz
+        if (off < (r + 0.15) * (r + 0.15)) far = maxOf(far, along - (sqrt(off) - r).coerceAtLeast(0.0))
+    }
+    return far
+}
+
+/**
+ * How far the skin of [bones] must back off along -[n] to be clear of a rod of radius [r] through [c], lying along
+ * [across]; 0 when it is clear already. Skin points lie a centimetre or so apart, so the rod is taken that much thicker
+ * to be sure of meeting one, and a point counts for nothing as it enters that margin and for all of itself once inside
+ * the rod proper: so what a pose backs off by never jumps as the body slides past the rod.
+ */
+internal fun Poser.sunk(bones: List<Bone>, c: V, n: V, r: Double, across: V): Double {
+    val wide = r + 0.008
+    var deep = 0.0
+    skin(bones) { x, y, z ->
+        val dx = x - c.x; val dy = y - c.y; val dz = z - c.z
+        val along = dx * n.x + dy * n.y + dz * n.z
+        val a = dx * across.x + dy * across.y + dz * across.z
+        val ox = dx - n.x * along - across.x * a; val oy = dy - n.y * along - across.y * a; val oz = dz - n.z * along - across.z * a
+        val off = sqrt(ox * ox + oy * oy + oz * oz)
+        if (off < wide) deep = maxOf(deep, ((wide - off) / (wide - r)).coerceAtMost(1.0) * (along + sqrt(wide * wide - off * off)))
+    }
+    return deep
+}
+
+/**
+ * Moves the trunk and head back until none of their skin is inside a bar of radius [r] lying across the body through
+ * [bar]: a chest or a chin comes up to a bar, never through it. Call it before placing the limbs.
+ */
+internal fun Poser.behind(bar: V, r: Double) {
+    val over = sunk(Bone.TRUNK, bar, V.FWD, r, V.LEFT)
+    if (over > 0) nudge(V(0.0, 0.0, -over))
+}
+
+/**
+ * Lays the [s] palm on the skin of [b], [down] metres along it from its joint and [out] degrees round from its front
+ * toward its outside, the fingers along the bone and the elbow toward [elbow]: on that body's own skin, however full
+ * the part is.
+ */
+internal fun Poser.palmOn(s: Int, b: Bone, down: Double, elbow: V, out: Double = 0.0) {
+    val f = this[b]
+    val c = f.at(0.0, down, 0.0)
+    // A left limb's outside is its frame's -x, a right one's its +x.
+    val n = f.z.turn(f.y, if (b.name.endsWith("_L")) -out else out)
+    palm(s, c + n * proud(listOf(b), c, n, 0.035).coerceAtLeast(0.03), f.y, elbow, n)
+}
+
+/** The lowest of the skin of [bones] that lies between [back] and [front] along z: what of them sits on a seat that long. */
+internal fun Poser.under(bones: List<Bone>, back: Double, front: Double): Double {
+    var low = Double.MAX_VALUE
+    skin(bones) { _, y, z -> if (z in back..front && y < low) low = y }
+    return low
+}
+
+/**
+ * Lifts the trunk until the thighs rest on a seat (its top at [y], from [back] to [front] along z) rather than in it, and
+ * places the legs again with [legs]: a seat is set under the pelvis, and fuller thighs reach lower than it does.
+ */
+internal fun Poser.sitOn(y: Double, back: Double, front: Double, legs: Poser.() -> Unit) {
+    legs()
+    // Lifting the hips tips the thighs about the knees, so it takes a pass or two to settle.
+    repeat(3) {
+        val low = under(listOf(Bone.THIGH_L, Bone.THIGH_R), back, front)
+        if (low < y - 0.001) { nudge(V(0.0, y - low, 0.0)); legs() }
+    }
+}
+
+/** How far behind the spine a back pad's face lies to rest on the back's own skin: the furthest back the trunk's skin reaches from [at], within [r] of it. */
+internal fun Poser.backOf(at: V, front: V, r: Double = 0.3) = proud(listOf(Bone.PELVIS, Bone.WAIST, Bone.CHEST), at, -front, r).coerceAtLeast(0.08)
 
 /** The bones whose skin a [Motion] lifts out of the floor: all but the hands and feet, which the moves set on it. */
 private val SETTLES = Bone.entries.filter { b -> SIDES.none { b == Bone.hand(it) || b == Bone.foot(it) || b == Bone.toes(it) } }
