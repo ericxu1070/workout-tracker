@@ -2,6 +2,12 @@ package dev.gzclp.tracker.ui
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseIn
@@ -35,6 +41,12 @@ import kotlinx.coroutines.launch
  * underneath staying put. The system Back swipe drives the pop: the screen follows the finger onto [backTo], letting go
  * finishes it with [onBack], and a cancelled swipe puts it back. [canPop] says whether Back pops a screen at all.
  */
+/** The [BackStack]'s shared-element scope and the pushed screen's own transition, for an element that moves between two screens. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+val LocalSharedScope = compositionLocalOf<SharedTransitionScope?> { null }
+val LocalRouteScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
+
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun <T> BackStack(
     route: T,
@@ -62,8 +74,7 @@ fun <T> BackStack(
         swiping = false
     }
     PopHandler(canPop, { swiping = true }, { swiping = false }, routes, backTo, onBack)
-    rememberTransition(routes, label = "route").AnimatedContent(
-        modifier,
+    SharedTransitionLayout(modifier) { rememberTransition(routes, label = "route").AnimatedContent(
         transitionSpec = {
             val push = depth(targetState) > depth(initialState)
             val ease = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
@@ -76,7 +87,7 @@ fun <T> BackStack(
                 else -> fadeIn(tween(200)) togetherWith slideOutHorizontally(tween(200, easing = ease)) { it }
             }.apply { targetContentZIndex = if (push) 1f else -1f }
         },
-    ) { content(it) }
+    ) { CompositionLocalProvider(LocalSharedScope provides this@SharedTransitionLayout, LocalRouteScope provides this) { content(it) } } }
 }
 
 /** The swipe's handler, in its own scope: [canPop] reads the app's state, and a change to it should recompose only this. */

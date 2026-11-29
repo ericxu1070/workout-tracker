@@ -1,0 +1,116 @@
+bench	Back
+bench	Bench press
+bench	Show form
+bench	Weight
+bench	× body weight
+bench	Percentile
+bench	208 lb
+bench	estimated 1RM, up 68 lb since Jun 1
+bench	Jun 1, 1RM 140 lb, Top 105 lb; Jun 5, 1RM 187 lb, Top 140 lb; Jun 10, 1RM 147 lb, Top 110 lb; Jun 15, 1RM 189 lb, Top 145 lb; Jun 19, 1RM 153 lb, Top 115 lb; Jun 24, 1RM 190 lb, Top 150 lb; Jun 29, 1RM 160 lb, Top 120 lb; Jul 6, 1RM 191 lb, Top 155 lb; Jul 10, 1RM 167 lb, Top 125 lb; Jul 15, 1RM 192 lb, Top 160 lb; Jul 20, 1RM 173 lb, Top 130 lb; Jul 24, 1RM 198 lb, Top 165 lb; Jul 29, 1RM 180 lb, Top 135 lb; Aug 3, 1RM 198 lb, Top 170 lb; Aug 7, 1RM 171 lb, Top 135 lb; Aug 19, 1RM 204 lb, Top 175 lb; Aug 24, 1RM 177 lb, Top 140 lb; Aug 28, 1RM 204 lb, Top 180 lb; Sep 2, 1RM 184 lb, Top 145 lb; Sep 9, 1RM 204 lb, Top 185 lb; Sep 14, 1RM 174 lb, Top 145 lb; Sep 30, 1RM 193 lb, Top 170 lb; Oct 5, 1RM 162 lb, Top 135 lb; Oct 9, 1RM 198 lb, Top 175 lb; Oct 14, 1RM 168 lb, Top 140 lb; Oct 19, 1RM 204 lb, Top 180 lb; Oct 23, 1RM 174 lb, Top 145 lb; Oct 28, 1RM 210 lb, Top 185 lb; Nov 2, 1RM 180 lb, Top 150 lb; Nov 6, 1RM 209 lb, Top 190 lb; Nov 11, 1RM 186 lb, Top 155 lb; Nov 16, 1RM 209 lb, Top 190 lb; Nov 20, 1RM 192 lb, Top 160 lb; Nov 25, 1RM 208 lb, Top 195 lb
+bench	Next time
+bench	GZCLP T1
+bench	6×2+ at 200 lb
+bench	GZCLP T2
+bench	3×10 at 120 lb
+bench	Last workout · Workout A2, Wed, Nov 25
+bench	Set 1
+bench	
+bench	195 lb × 
+bench	2
+bench	Set 2
+bench	Set 3
+bench	Set 4
+bench	Set 5
+bench	Set 6
+bench	2+
+bench	  RPE 9.5
+bench-relative	Back
+bench-relative	Bench press
+bench-relative	Show form
+bench-relative	Weight
+bench-relative	× body weight
+bench-relative	Percentile
+bench-relative	1.15×
+bench-relative	body weight, up 0.36 since Jun 1
+bench-relative	Jun 1, 0.79××; Jun 5, 1.06××; Jun 10, 0.83××; Jun 15, 1.06××; Jun 19, 0.86××; Jun 24, 1.06××; Jun 29, 0.90××; Jul 6, 1.06××; Jul 10, 0.93××; Jul 15, 1.06××; Jul 20, 0.95××; Jul 24, 1.09××; Jul 29, 0.99××; Aug 3, 1.09××; Aug 7, 0.94××; Aug 19, 1.11××; Aug 24, 0.96××; Aug 28, 1.11××; Sep 2, 1.00××; Sep 9, 1.10××; Sep 14, 0.94××; Sep 30, 1.06××; Oct 5, 0.88××; Oct 9, 1.08××; Oct 14, 0.91××; Oct 19, 1.10××; Oct 23, 0.94××; Oct 28, 1.14××; Nov 2, 0.98××; Nov 6, 1.13××; Nov 11, 1.02××; Nov 16, 1.15××; Nov 20, 1.05××; Nov 25, 1.15××
+bench-relative	Estimated 1RM 208 lb at 181.3 lb body weight
+bench-relative	Next time
+bench-relative	GZCLP T1
+bench-relative	6×2+ at 200 lb
+bench-relative	GZCLP T2
+bench-relative	3×10 at 120 lb
+bench-relative	Last workout · Workout A2, Wed, Nov 25
+bench-relative	Set 1
+bench-relative	
+bench-relative	195 lb × 
+bench-relative	2
+bench-relative	Set 2
+bench-relative	Set 3
+bench-relative	Set 4
+bench-relative	Set 5
+bench-relative	Set 6
+bench-relative	2+
+bench-relative	  RPE 9.5
+bench-percentile	Back
+bench-percentile	Bench press
+bench-percentile	Show form
+bench-percentile	Weight
+bench-percentile	× body weight
+bench-percentile	Percentile
+bench-percentile	9th percentile
+bench-percentile	Estimated 1RM 210 lb, more than 9% of men at 182 lb, age 31
+bench-percentile	Bench press among men at 182 lb, age 31: median 271 lb, you 210 lb, 9th percentile
+bench-percentile	Strength
+bench-percentile	All three lifts and your total
+bench-percentile	Compared with the first raw, drug-tested meet of 243,801 lifters, 2015 to 2026, from OpenPowerlifting. Yours is your best estimated 1RM of the last 90 days; theirs are single lifts judged in competition.
+bench-percentile	Next time
+bench-percentile	GZCLP T1
+bench-percentile	6×2+ at 200 lb
+bench-percentile	GZCLP T2
+bench-percentile	3×10 at 120 lb
+bench-percentile	Last workout · Workout A2, Wed, Nov 25
+bench-percentile	Set 1
+bench-percentile	
+bench-percentile	195 lb × 
+bench-percentile	2
+bench-percentile	Set 2
+bench-percentile	Set 3
+bench-percentile	Set 4
+bench-percentile	Set 5
+bench-percentile	Set 6
+bench-percentile	2+
+bench-percentile	  RPE 9.5
+pull-up	Back
+pull-up	Pull-up
+pull-up	Show form
+pull-up	Weight
+pull-up	× body weight
+pull-up	275 lb
+pull-up	estimated 1RM
+pull-up	Nov 30, 1RM 275 lb, Top 206 lb
+pull-up	Bodyweight factor
+pull-up	100%
+pull-up	Next time
+pull-up	Progression
+pull-up	Add reps up to 3×12
+pull-up	Last workout · Quick log, Mon, Nov 30
+pull-up	3 × 8 at 25 lb
+top-sets	Back
+top-sets	Squat
+top-sets	Show form
+top-sets	Weight
+top-sets	× body weight
+top-sets	Percentile
+top-sets	216 lb
+top-sets	estimated 1RM, down 25 lb since Jun 1
+top-sets	Jun 1, 1RM 241 lb, Top 185 lb; Jun 5, 1RM 187 lb, Top 140 lb; Jun 10, 1RM 247 lb, Top 195 lb; Jun 15, 1RM 200 lb, Top 150 lb; Jun 19, 1RM 253 lb, Top 205 lb; Jun 24, 1RM 213 lb, Top 160 lb; Jun 29, 1RM 251 lb, Top 215 lb; Jul 6, 1RM 227 lb, Top 170 lb; Jul 10, 1RM 255 lb, Top 225 lb; Jul 15, 1RM 240 lb, Top 180 lb; Jul 20, 1RM 259 lb, Top 235 lb; Jul 24, 1RM 247 lb, Top 190 lb; Jul 29, 1RM 270 lb, Top 245 lb; Aug 3, 1RM 241 lb, Top 190 lb; Aug 7, 1RM 270 lb, Top 245 lb; Aug 19, 1RM 253 lb, Top 200 lb; Aug 24, 1RM 272 lb, Top 255 lb; Aug 28, 1RM 240 lb, Top 200 lb; Sep 2, 1RM 283 lb, Top 265 lb; Sep 9, 1RM 252 lb, Top 210 lb; Sep 14, 1RM 274 lb, Top 265 lb; Sep 30, 1RM 240 lb, Top 200 lb; Oct 5, 1RM 275 lb, Top 250 lb; Oct 9, 1RM 252 lb, Top 210 lb; Oct 14, 1RM 286 lb, Top 260 lb; Oct 19, 1RM 264 lb, Top 220 lb; Oct 23, 1RM 288 lb, Top 270 lb; Oct 28, 1RM 276 lb, Top 230 lb; Nov 2, 1RM 289 lb, Top 280 lb; Nov 6, 1RM 213 lb, Top 160 lb; Nov 11, 1RM 287 lb, Top 215 lb; Nov 16, 1RM 227 lb, Top 170 lb; Nov 20, 1RM 293 lb, Top 225 lb; Nov 25, 1RM 240 lb, Top 180 lb; Nov 30, 1RM 216 lb, Top 185 lb
+top-sets	Next time
+top-sets	GZCLP T1
+top-sets	5×3+ at 235 lb
+top-sets	GZCLP T2
+top-sets	3×10 at 190 lb
+top-sets	Last workout · Workout A1, Mon, Nov 30
+top-sets	Top set
+top-sets	185 lb × 5
+top-sets	Sets
+top-sets	3

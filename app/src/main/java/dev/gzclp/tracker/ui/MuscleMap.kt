@@ -91,7 +91,7 @@ internal object BodyPaths {
 }
 
 /** A muscle's fill at [level] (0..1) of a full week: the base when untrained, then from a pale accent tint to the full accent. */
-private fun muscleFill(p: Palette, level: Float): Color = if (level <= 0f) p.muscle else lerp(p.muscle, p.accent, 0.25f + 0.75f * level.coerceIn(0f, 1f))
+internal fun muscleFill(p: Palette, level: Float): Color = if (level <= 0f) p.muscle else lerp(p.muscle, p.accent, 0.25f + 0.75f * level.coerceIn(0f, 1f))
 
 /** How far outside a muscle a tap still picks it. */
 private val HitSlop = 12.dp
@@ -114,10 +114,10 @@ private class Picked(val muscle: Muscle, val y: Float, val left: Float, val righ
 /**
  * The flat anatomy chart: front and rear side by side, each muscle filled by its share of the window's [work] over
  * [days] (see [Muscles.levels]). Tapping a muscle outlines it and shows its name and set count above it; tapping
- * anywhere else hides them.
+ * anywhere else hides them. [say] is what the callout and the description say of a muscle's work, its set count unless given.
  */
 @Composable
-fun MuscleChart(work: Map<Muscle, MuscleWork>, days: Long, female: Boolean, modifier: Modifier = Modifier) {
+fun MuscleChart(work: Map<Muscle, MuscleWork>, days: Long, female: Boolean, modifier: Modifier = Modifier, say: (MuscleWork) -> String = { sets(it.sets) }) {
     val p = LocalPalette.current
     val g = if (female) "f" else "m"
     val views = listOf(BodyPaths.views.getValue(g + "f"), BodyPaths.views.getValue(g + "b"))
@@ -125,7 +125,7 @@ fun MuscleChart(work: Map<Muscle, MuscleWork>, days: Long, female: Boolean, modi
     var picked by remember(female) { mutableStateOf<Picked?>(null) }
     val gap = with(LocalDensity.current) { Space.lg.toPx() }
     val said = work.entries.filter { it.value.sets > 0 }.sortedByDescending { it.value.sets }
-        .joinToString(", ") { "${it.key.label} ${sets(it.value.sets)}" }.ifEmpty { "none" }
+        .joinToString(", ") { "${it.key.label} ${say(it.value)}" }.ifEmpty { "none" }
     Box(modifier.semantics { contentDescription = "Muscles worked: $said" }) {
         Canvas(
             Modifier.matchParentSize().graphicsLayer().pointerInput(views) {
@@ -164,7 +164,7 @@ fun MuscleChart(work: Map<Muscle, MuscleWork>, days: Long, female: Boolean, modi
                     horizontalArrangement = Arrangement.spacedBy(Space.sm),
                 ) {
                     Txt(sel.muscle.label, Type.headline, maxLines = 1)
-                    Txt(sets(work[sel.muscle]?.sets ?: 0), Type.headline.tabular(), color = p.fg2, maxLines = 1)
+                    Txt(say(work[sel.muscle] ?: MuscleWork(0, 0.0)), Type.headline.tabular(), color = p.fg2, maxLines = 1)
                 }
             }
         }

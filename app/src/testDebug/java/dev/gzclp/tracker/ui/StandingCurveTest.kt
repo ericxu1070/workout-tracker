@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.engine.NormLift
@@ -130,18 +131,18 @@ class StandingCurveTest {
     @Test fun aCompetitionLiftHasAPercentileViewAndOthersDoNot() {
         val idle = Demo.state.copy(active = null)
         val logs = idle.exerciseLogs()
-        rule.setContent { GzTheme(Palettes.tokyo) { ExerciseScreen(idle, logs.first { it.id == "ohp" }, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.tokyo) { ExerciseScreen(idle, "ohp", {}, {}) } }
         rule.onNodeWithText("Percentile").assertDoesNotExist()
     }
 
     @Test fun thePercentileViewShowsTheRankAndLeadsToStrength() {
         var strength = 0
         val idle = Demo.state.copy(active = null)
-        rule.setContent { GzTheme(Palettes.tokyo) { ExerciseScreen(idle, idle.exerciseLogs().first { it.id == "squat" }, {}, {}, birthYear = 1992, today = Demo.today, onStrength = { strength++ }) } }
-        rule.onNodeWithText("Percentile").performClick()
+        rule.setContent { GzTheme(Palettes.tokyo) { ExerciseScreen(idle, "squat", {}, {}, birthYear = 1992, today = Demo.today, onStrength = { strength++ }) } }
+        rule.onNodeWithText("Percentile").performScrollTo().performClick()
         rule.onNodeWithText("percentile", substring = true).assertExists()
         rule.onNodeWithContentDescription("Squat among men", substring = true).assertExists()
-        rule.onNodeWithText("Strength").performClick()
+        rule.onNodeWithText("Strength").performScrollTo().performClick()
         assertEquals(1, strength)
     }
 
