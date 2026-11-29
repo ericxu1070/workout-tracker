@@ -52,7 +52,9 @@ import dev.gzclp.tracker.form.Frame
 import dev.gzclp.tracker.form.Mesh
 import dev.gzclp.tracker.form.Motion
 import dev.gzclp.tracker.form.Motions
+import dev.gzclp.tracker.form.Piece
 import dev.gzclp.tracker.form.Poser
+import dev.gzclp.tracker.form.Rigid
 import dev.gzclp.tracker.form.SEAMS
 import dev.gzclp.tracker.form.Side
 import dev.gzclp.tracker.form.Tone
@@ -135,6 +137,23 @@ private const val HOT = 0.7f
 /** The light level where a two-tone surface turns from shaded to lit, and how wide the step is. */
 private const val CEL_AT = 0.45f
 private const val CEL_STEP = 0.04f
+
+/**
+ * How much nearer or farther than its edge a [Rigid] figure's outline sorts beside another piece, in metres. Its pieces are
+ * convex, so none has a fold of its own to hide; what a line has to settle is the piece next to it, whose triangles lie
+ * within this of the line where the two surfaces close on their crease.
+ */
+private const val LEAD = 0.03f
+
+/** How much farther than it is the part of a piece inside another sorts, in metres: enough that the piece it is inside always covers it. */
+private const val PLUG = 0.04f
+
+/**
+ * How near another piece, as a share of that piece's size, a [Rigid] figure's line starts to thin where it runs over that
+ * piece's face: it comes to a point on the crease between them, as an inked line does where one form turns into another.
+ * Where two outlines only cross, the other piece lies beside the line, not under it, and the line keeps its width.
+ */
+private const val TAPER = 0.35f
 
 /** How far, as a share of the other part's radius, a surface cut at a joint keeps going inside it, so no gap opens along the crease. */
 private const val OVERLAP = 0.015
@@ -359,6 +378,14 @@ private class Scene {
     private val poly = IntArray(4)
     private var gearAt = IntArray(64)
 
+    /** The [Rigid] figure's pieces placed this frame, the first of [placed] in the same order, and per vertex the one that cuts it deepest. */
+    private val pieces = ArrayList<Piece>()
+    private var by = IntArray(2048)
+    private var centres = FloatArray(0)
+    /** While [faces] draws a piece: its outline ends on the crease where another piece cuts it, and sorts by [lead]. */
+    private var joined = false
+    private val wholes = HashMap<FloatArray, FloatArray>()
+
     /** [ink] is the outline's width in pixels. */
     fun draw(c: NativeCanvas, w: Float, h: Float, motion: Motion, d: Double, breath: Double, orbit: Orbit, tones: Tones, focus: Focus?, ink: Float) {
         val r = motion.radius
@@ -380,7 +407,9 @@ private class Scene {
 
         nv = 0; nt = 0; nk = 0; placed.clear(); meshOf.fill(null); hot = tones.accent
         line = ink; inked = tones.ink; flat = tones.look.shade != Shade.SOFT
-        if (Figure.on) figure(tones, focus?.figure) else {
+        val worn = Body.worn
+        pieces.clear()
+        if (worn != null) rigid(worn, tones, focus) else if (Figure.on) figure(tones, focus?.figure) else {
             for ((s, bones) in pose.chains()) if (bones.all { pose.has(it) }) chain(s, bones, tones, focus?.of(s, bones))
             for (b in Bone.entries) if (pose.has(b)) Body.of(b)?.let { part(it, pose[b], 1.0, 1.0, 1.0, tones.body, false, b, focus?.of(it, b)) }
         }
@@ -391,8 +420,11 @@ private class Scene {
         gearAt[gear.size] = nv
         seams()
         val ghosts = ghost(body)
-        if (!Figure.on) for (s in SEAMS) { cut(s.a, s.b); cut(s.b, s.a) }
-        for (k in placed.indices) faces(placed[k], starts[k])
+        if (worn == null && !Figure.on) for (s in SEAMS) { cut(s.a, s.b); cut(s.b, s.a) }
+        for (k in placed.indices) {
+            joined = k < pieces.size
+            faces(placed[k], starts[k])
+        }
         java.util.Arrays.sort(keys, 0, nk)
         var o = 0
         for (j in 0 until nk) {
@@ -442,7 +474,7 @@ private class Scene {
         if (nv + verts > col.size) {
             val n = max(col.size * 2, nv + verts)
             xy = xy.copyOf(n * 2); uv = uv.copyOf(n * 2); dep = dep.copyOf(n); col = col.copyOf(n); shade = shade.copyOf(n); wp = wp.copyOf(n * 3); cut = cut.copyOf(n)
-            lean = lean.copyOf(n * 2); turn = turn.copyOf(n * 2); met = met.copyOf(n); ring = ring.copyOf(n); seam = seam.copyOf(n)
+            lean = lean.copyOf(n * 2); turn = turn.copyOf(n * 2); met = met.copyOf(n); ring = ring.copyOf(n); seam = seam.copyOf(n); by = by.copyOf(n)
         }
         if (nt + tris > keys.size) {
             val n = max(keys.size * 2, nt + tris)
@@ -525,6 +557,47 @@ private class Scene {
             if (hairAt.size < it.verts * 3) hairAt = FloatArray(it.verts * 3)
             Figure.placeHair(pose[Bone.HEAD], hairAt)
             part(it, pose[Bone.HEAD], 1.0, 1.0, 1.0, tones.hair, false, at = hairAt)
+        }
+    }
+
+    /**
+     * A [Rigid] figure: each piece on its bone, then marked where it runs into another, as [cut] does a seam. Every pair
+     * that touches is cut, each against the other's own shape, so the two meet in one crease whichever way the joint turns.
+     */
+    private fun rigid(fig: Rigid, tones: Tones, focus: Focus?) {
+        for (pc in fig.pieces) if (pose.has(pc.bone) && pc.shown(pose) && nv + pc.mesh.verts <= Short.MAX_VALUE) {
+            var glow = focus?.of(pc.mesh, pc.bone)
+            if (glow != null && fig.whole) glow = glow.let { g -> wholes.getOrPut(g) { FloatArray(g.size).also { it.fill(g.max()) } } }
+            part(pc.mesh, pose[pc.bone], 1.0, 1.0, 1.0, tones.body, false, glow = glow)
+            pieces += pc
+        }
+        if (centres.size < pieces.size * 3) centres = FloatArray(pieces.size * 3)
+        for (k in pieces.indices) {
+            val c = pieces[k].centre
+            val at = pose[pieces[k].bone].at(c.x, c.y, c.z)
+            centres[k * 3] = at.x.toFloat(); centres[k * 3 + 1] = at.y.toFloat(); centres[k * 3 + 2] = at.z.toFloat()
+        }
+        for (j in pieces.indices) {
+            val b = pieces[j]
+            val f = pose[b.bone]
+            val reach = b.radius * b.radius
+            for (i in pieces.indices) {
+                if (i == j) continue
+                val a = pieces[i]
+                val ex = centres[i * 3] - centres[j * 3]; val ey = centres[i * 3 + 1] - centres[j * 3 + 1]; val ez = centres[i * 3 + 2] - centres[j * 3 + 2]
+                val far = a.radius + b.radius
+                if (ex * ex + ey * ey + ez * ez >= far * far) continue
+                for (v in starts[i] until starts[i] + a.mesh.verts) {
+                    val dx = wp[v * 3] - f.o.x; val dy = wp[v * 3 + 1] - f.o.y; val dz = wp[v * 3 + 2] - f.o.z
+                    val x = dx * f.x.x + dy * f.x.y + dz * f.x.z
+                    val y = dx * f.y.x + dy * f.y.y + dz * f.y.z
+                    val z = dx * f.z.x + dy * f.z.y + dz * f.z.z
+                    val ox = x - b.centre.x; val oy = y - b.centre.y; val oz = z - b.centre.z
+                    if (ox * ox + oy * oy + oz * oz > reach) continue
+                    val d = (b.solid.inside(x, y, z) + OVERLAP).toFloat()
+                    if (d < cut[v]) { cut[v] = d; by[v] = j }
+                }
+            }
         }
     }
 
@@ -638,8 +711,11 @@ private class Scene {
             val kept = (if (cut[a] >= 0f) 1 else 0) + (if (cut[b] >= 0f) 1 else 0) + (if (cut[c] >= 0f) 1 else 0)
             if (kept == 3 || (kept > 0 && !more)) { add(a, b, c, (dep[a] + dep[b] + dep[c]) / 3 - lift); continue }
             // What the cut hides is drawn too, behind everything: inside the body's outline, it shows only through the pinholes
-            // where the cut's straight edges fall short of the crease.
-            add(a, b, c, Float.MAX_VALUE)
+            // where the cut's straight edges fall short of the crease. A piece's is drawn only just behind where it is, under
+            // the piece that hides it but over the lines of the pieces behind both, and only along the crease (and where its
+            // corners sit in different pieces, which can leave its middle outside them all).
+            if (!joined) add(a, b, c, Float.MAX_VALUE)
+            else if (kept > 0 || by[a] != by[b] || by[b] != by[c]) add(a, b, c, (dep[a] + dep[b] + dep[c]) / 3 + PLUG)
             if (kept > 0) clip(a, b, c)
         }
         var rims = 0
@@ -655,12 +731,15 @@ private class Scene {
         java.util.Arrays.fill(met, base, base + mesh.verts, 0)
         java.util.Arrays.fill(ring, base, base + mesh.verts, -1)
         if (ends.size < rims * 2) ends = IntArray(rims * 2)
+        // A piece's line that another piece cuts ends in a vertex of its own, on the crease.
+        if (joined && cuts) { if (nv + rims > Short.MAX_VALUE) return; grow(rims, 0) }
+        val top = base + mesh.verts
         var n = 0
         var corners = 0
         for (i in 0 until rims) if (edge(mesh, base, rim[i])) {
             ends[n * 2] = ea; ends[n * 2 + 1] = eb
             n++
-            corners += meet(ea, base, weld) + meet(eb, base, weld)
+            corners += (if (ea < top) meet(ea, base, weld) else 1) + (if (eb < top) meet(eb, base, weld) else 1)
         }
         // Past each corner, where the fill has faded into the ink, where the ink ends and where it has faded out; with no ink, where the fill has faded out.
         val rings = if (line > 0f) 3 else 1
@@ -669,9 +748,62 @@ private class Scene {
         for (i in 0 until n) {
             val a = ends[i * 2]; val b = ends[i * 2 + 1]
             val a2 = ring(a, base, weld); val b2 = ring(b, base, weld)
-            add(a, b, b2, (dep[a] + dep[b]) / 2 - lift + INK_SINK); also(a, b2, a2)
+            add(a, b, b2, (dep[a] + dep[b]) / 2 - lift + if (joined) lead(a, b) else INK_SINK); also(a, b2, a2)
             for (r in 1 until rings) { also(a2 + r - 1, b2 + r - 1, b2 + r); also(a2 + r - 1, b2 + r, a2 + r) }
         }
+    }
+
+    /** [pc]'s solid at the world point ([x], [y], [z]). */
+    private fun inside(pc: Piece, x: Float, y: Float, z: Float): Double {
+        val f = pose[pc.bone]
+        val dx = x - f.o.x; val dy = y - f.o.y; val dz = z - f.o.z
+        return pc.solid.inside(dx * f.x.x + dy * f.x.y + dz * f.x.z, dx * f.y.x + dy * f.y.y + dz * f.y.z, dx * f.z.x + dy * f.z.y + dz * f.z.z)
+    }
+
+    /** The unit normal of [pc]'s solid at the world point ([x], [y], [z]), pointing out of it. */
+    private fun normal(pc: Piece, x: Float, y: Float, z: Float): V {
+        val h = 1e-3f
+        return V(
+            inside(pc, x + h, y, z) - inside(pc, x - h, y, z), inside(pc, x, y + h, z) - inside(pc, x, y - h, z), inside(pc, x, y, z + h) - inside(pc, x, y, z - h),
+        ).unit(V.ZERO)
+    }
+
+    /**
+     * How much of its width a piece's line keeps at vertex [v], 0..1: all of it away from other pieces and where another
+     * piece lies beside it, less the nearer it runs to the face of a piece behind it ([TAPER]), and none on the crease.
+     */
+    private fun width(v: Int): Float {
+        if (cut[v] >= TAPER) return 1f
+        val n = normal(pieces[by[v]], wp[v * 3], wp[v * 3 + 1], wp[v * 3 + 2])
+        val e = pr.view
+        val faces = ((n.x * e[0] + n.y * e[1] + n.z * e[2]) * 2).toFloat().coerceIn(0f, 1f)
+        val t = (max(cut[v], 0f) / TAPER)
+        return 1 - faces * (1 - t * t * (3 - 2 * t))
+    }
+
+    /**
+     * How much farther than its edge a piece's line from [a] to [b] sorts. Near another piece the depth sort cannot tell
+     * which of the two is in front, so the piece's own shape does: where it lies behind the line, the line sorts nearer and
+     * shows right up to the crease between them; where it lies in front, farther, and that piece covers it. Away from
+     * other pieces it sorts behind its edge as every other line does, so gear that passes through a hand covers the hand's
+     * line the same way from one frame to the next.
+     */
+    private fun lead(a: Int, b: Int): Float {
+        val near = if (cut[a] < cut[b]) a else b
+        if (cut[near] >= 1f) return INK_SINK
+        val pc = pieces[by[near]]
+        val f = pose[pc.bone]
+        val dx = (wp[a * 3] + wp[b * 3]) / 2 - f.o.x; val dy = (wp[a * 3 + 1] + wp[b * 3 + 1]) / 2 - f.o.y; val dz = (wp[a * 3 + 2] + wp[b * 3 + 2]) / 2 - f.o.z
+        val x = dx * f.x.x + dy * f.x.y + dz * f.x.z
+        val y = dx * f.y.x + dy * f.y.y + dz * f.y.z
+        val z = dx * f.z.x + dy * f.z.y + dz * f.z.z
+        val e = pr.view
+        val vx = (e[0] * f.x.x + e[1] * f.x.y + e[2] * f.x.z) * 0.01
+        val vy = (e[0] * f.y.x + e[1] * f.y.y + e[2] * f.y.z) * 0.01
+        val vz = (e[0] * f.z.x + e[1] * f.z.y + e[2] * f.z.z) * 0.01
+        val behind = pc.solid.inside(x - vx, y - vy, z - vz) < pc.solid.inside(x + vx, y + vy, z + vz)
+        val far = max(cut[near], 0f)
+        return (if (behind) -LEAD else LEAD) * (1 - far) + INK_SINK * far
     }
 
     /** Counts the last [edge] among those that meet at [v]'s corner; 1 when it is the first there. */
@@ -687,12 +819,30 @@ private class Scene {
         val one = front[edges[k + 2]]
         ea = base + if (one) edges[k] else edges[k + 4]
         eb = base + if (one) edges[k + 1] else edges[k + 3]
-        if (cut[ea] < 0f || cut[eb] < 0f || (seam[ea] != 0 && seam[ea] == seam[eb])) return false
+        val gone = (if (cut[ea] < 0f) 1 else 0) + (if (cut[eb] < 0f) 1 else 0)
+        if (gone > (if (joined) 1 else 0) || (seam[ea] != 0 && seam[ea] == seam[eb])) return false
         val dx = xy[eb * 2] - xy[ea * 2]; val dy = xy[eb * 2 + 1] - xy[ea * 2 + 1]
         val len = sqrt(dx * dx + dy * dy)
         if (len < 1e-3f) return false
         ex = -dy / len; ey = dx / len
+        if (cut[ea] < 0f) ea = tip(eb, ea) else if (cut[eb] < 0f) eb = tip(ea, eb)
         return true
+    }
+
+    /**
+     * A new vertex where the rim edge from [p] to [q], which is cut away, crosses the crease: the end of [p]'s line. It keeps
+     * in [turn] the unit normal of the surface that cuts it there as that runs across the screen, for [ring] to end the line on.
+     */
+    private fun tip(p: Int, q: Int): Int {
+        val v = between(p, q)
+        val s = cross
+        lean[v * 2] = lean[p * 2] + (lean[q * 2] - lean[p * 2]) * s; lean[v * 2 + 1] = lean[p * 2 + 1] + (lean[q * 2 + 1] - lean[p * 2 + 1]) * s
+        ring[v] = -1; cut[v] = 0f; by[v] = by[q]
+        for (k in 0..2) wp[v * 3 + k] = wp[p * 3 + k] + (wp[q * 3 + k] - wp[p * 3 + k]) * s
+        val n = normal(pieces[by[q]], wp[v * 3], wp[v * 3 + 1], wp[v * 3 + 2])
+        pr.across(n.x.toFloat(), n.y.toFloat(), n.z.toFloat())
+        turn[v * 2] = pr.sx; turn[v * 2 + 1] = pr.sy
+        return v
     }
 
     /**
@@ -702,7 +852,8 @@ private class Scene {
      * mitred corner reaches, up to [MITER]; where those pull apart past that, the line tapers toward nothing instead.
      */
     private fun ring(v: Int, base: Int, weld: IntArray): Int {
-        val w = weld[v - base]
+        val tip = v - base >= weld.size
+        val w = if (tip) -1 else weld[v - base]
         val at = if (w < 0) v else base + w
         if (ring[at] >= 0) return ring[at]
         ring[at] = nv
@@ -715,10 +866,19 @@ private class Scene {
         // A vertex with no normal has no way out, and its line starts from nothing there.
         if (x.isNaN() || y.isNaN()) s = 0f.also { x = 0f; y = 0f }
         x *= s; y *= s
+        if (tip) {
+            // The line ends along the surface that cuts it: what of its end would lie inside that surface is left off, so two
+            // outlines that cross close their corner with nothing of either past the other.
+            val into = x * turn[v * 2] + y * turn[v * 2 + 1]
+            if (into < 0f) { x -= into * turn[v * 2]; y -= into * turn[v * 2 + 1] }
+        }
         if (line == 0f) put(v, x * FRINGE, y * FRINGE, col[v] and 0xFFFFFF, shade[v] and 0xFFFFFF) else {
-            val c = if (col[v] ushr 24 != 0) inked else 0
+            // A piece's line thins toward a crease: its ink narrows and fades, and the fringe that smooths the fill's edge stays.
+            val wide = if (joined) width(v) else 1f
+            val ink = if (wide < 1f) (inked and 0xFFFFFF) or ((255 * wide).toInt() shl 24) else inked
+            val c = if (col[v] ushr 24 != 0) ink else 0
             val g = if (shade[v] ushr 24 != 0) inked else 0
-            val out = max(line, FRINGE)
+            val out = if (wide < 1f) FRINGE + (max(line, FRINGE) - FRINGE) * wide else max(line, FRINGE)
             put(v, x * FRINGE, y * FRINGE, c, g)
             put(v, x * out, y * out, c, g)
             put(v, x * (out + FRINGE), y * (out + FRINGE), c and 0xFFFFFF, g and 0xFFFFFF)
@@ -748,9 +908,40 @@ private class Scene {
         if (n == 4) also(poly[0], poly[2], poly[3])
     }
 
+    /**
+     * How far from [p] to [q] the edge between them crosses the surface of the piece that cuts it, found on that piece's own
+     * shape: a mark only says how deep a vertex sits in the piece nearest it, and across a long edge that is no straight line.
+     */
+    private fun crossing(p: Int, q: Int): Float {
+        val inner = if (cut[p] < 0f) p else q
+        val outer = if (inner == p) q else p
+        val b = pieces[by[inner]]
+        val f = pose[b.bone]
+        fun along(v: Int, a: V) = (wp[v * 3] - f.o.x) * a.x + (wp[v * 3 + 1] - f.o.y) * a.y + (wp[v * 3 + 2] - f.o.z) * a.z
+        val x0 = along(outer, f.x); val y0 = along(outer, f.y); val z0 = along(outer, f.z)
+        val x1 = along(inner, f.x); val y1 = along(inner, f.y); val z1 = along(inner, f.z)
+        // False position, halving the end that stays put: a solid is close to straight along a short edge, so three steps do.
+        var lo = 0.0
+        var hi = 1.0
+        var above = if (by[outer] == by[inner] && cut[outer] < 1f) cut[outer].toDouble() else b.solid.inside(x0, y0, z0) + OVERLAP
+        var below = cut[inner].toDouble()
+        repeat(3) {
+            val t = lo + (hi - lo) * above / (above - below)
+            val d = b.solid.inside(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t) + OVERLAP
+            if (d < 0) { hi = t; below = d; above /= 2 } else { lo = t; above = d; below /= 2 }
+        }
+        // A little to the inside of where that lands: what is kept then reaches the crease from both sides, with no hair of a gap between.
+        val t = minOf(hi, lo + (hi - lo) * above / (above - below) + 0.02).coerceIn(0.0, 1.0).toFloat()
+        return if (inner == q) t else 1 - t
+    }
+
+    /** How far from its first end to its second the last edge [between] cut was crossed. */
+    private var cross = 0f
+
     /** A new vertex where the edge from [p] to [q] crosses its cut. */
     private fun between(p: Int, q: Int): Int {
-        val s = cut[p] / (cut[p] - cut[q])
+        val s = if (joined) crossing(p, q) else cut[p] / (cut[p] - cut[q])
+        cross = s
         fun at(k: Int) = wp[p * 3 + k] + (wp[q * 3 + k] - wp[p * 3 + k]) * s
         val v = nv++
         pr.project(at(0), at(1), at(2))

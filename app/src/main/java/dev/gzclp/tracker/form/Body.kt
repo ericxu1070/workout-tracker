@@ -209,8 +209,53 @@ class Skin(val mesh: Mesh, private val root: V, private vararg val joints: Joint
     }
 }
 
+/** A closed shape in a bone's frame: below 0 for a point inside it, 0 on its surface and above 0 outside, as a share of its size there. */
+fun interface Solid { fun inside(x: Double, y: Double, z: Double): Double }
+
+/**
+ * One shape of a [Rigid] figure: [mesh] in [bone]'s frame, which it moves with, and the same shape as a [solid], which the
+ * other pieces are cut against where they run into it. On a hand, [fist] keeps it to the closed hand (true) or the open one (false).
+ */
+class Piece(val bone: Bone, val mesh: Mesh, val solid: Solid, val fist: Boolean? = null) {
+    /** A sphere round the mesh, in the bone's frame. */
+    val centre: V
+    val radius: Double
+
+    init {
+        val lo = DoubleArray(3) { Double.MAX_VALUE }
+        val hi = DoubleArray(3) { -Double.MAX_VALUE }
+        for (i in mesh.pos.indices) { lo[i % 3] = minOf(lo[i % 3], mesh.pos[i].toDouble()); hi[i % 3] = maxOf(hi[i % 3], mesh.pos[i].toDouble()) }
+        centre = V((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)
+        var far = 0.0
+        mesh.each(Frame.WORLD) { x, y, z -> far = maxOf(far, (V(x, y, z) - centre).len) }
+        radius = far
+    }
+
+    fun shown(p: Poser) = fist == null || fist == p.closed(if (bone == Bone.HAND_L) L else R)
+}
+
+/**
+ * A figure of rigid shapes, each fixed to one bone, with no skin to bend: drawn and solved in place of the [Figure] mesh and
+ * [Body]'s own pieces while it is [Body.worn]. Nothing in the app wears one: these are the concept figures of the tests.
+ * With [whole] set, the highlight of where a stretch is felt lights each piece as one.
+ */
+class Rigid(val name: String, val pieces: List<Piece>, val whole: Boolean = false) {
+    private val reach = DoubleArray(Bone.entries.size).also { r ->
+        for (pc in pieces) {
+            val len = Figure.length(pc.bone)
+            pc.mesh.each(Frame.WORLD) { x, y, z -> r[pc.bone.ordinal] = maxOf(r[pc.bone.ordinal], V(x, y - y.coerceIn(0.0, len), z).len) }
+        }
+    }
+
+    /** How far the pieces on [b] reach from the line between its joint and the next. */
+    fun reach(b: Bone) = reach[b.ordinal]
+}
+
 /** The figure's shapes, sized for the 1.75 m build in [Build]: the bent chains as [Skin]s, the rest in each bone's frame. */
 object Body {
+    /** The [Rigid] figure drawn and solved in place of the mesh and these pieces; none in the app. */
+    var worn: Rigid? = null
+
     /** The pelvis, waist, chest and neck, in the pelvis's coordinates with the spine straight. */
     val torso = Skin(
         loft(

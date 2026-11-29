@@ -375,6 +375,11 @@ class Poser {
 
     /** Every point of the skin of [bones] in world space; a bone in a [Skin] gives the part of it that follows that bone most. */
     internal inline fun skin(bones: List<Bone>, height: Boolean = false, block: (Double, Double, Double) -> Unit) {
+        val worn = Body.worn
+        if (worn != null) {
+            for (pc in worn.pieces) if (pc.bone in bones && has(pc.bone) && pc.shown(this)) pc.mesh.each(this[pc.bone], block = block)
+            return
+        }
         if (Figure.on) {
             val p = posed
             Figure.pose(this, p, only = bones, height = height)

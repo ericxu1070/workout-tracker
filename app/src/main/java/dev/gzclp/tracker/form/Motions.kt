@@ -104,7 +104,7 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
         // of it, the limbs still reaching for what they hold. Hands and feet are left out, as they are set on the floor, and
         // so is a pose the limbs hold up, which a rise would leave hanging from them. A grounded move already rests its skin
         // on the floor, and a dip under a millimetre is not worth solving the pose again.
-        if (Figure.on && !ground) for (k in 0..1) {
+        if ((Figure.on || Body.worn != null) && !ground) for (k in 0..1) {
             val near = SETTLES.filter { p.near(it) }
             if (near.isEmpty()) break
             val sink = -p.lowest(near)
@@ -197,7 +197,7 @@ internal fun Poser.rest(y: Double, bones: List<Bone> = Bone.TRUNK) = nudge(V(0.0
 private val SETTLES = Bone.entries.filter { b -> SIDES.none { b == Bone.hand(it) || b == Bone.foot(it) || b == Bone.toes(it) } }
 
 /** Whether [b]'s skin might reach the floor: bent flesh strays a little past where it reaches at rest. */
-private fun Poser.near(b: Bone) = has(b) && this[b].let { f -> minOf(f.o.y, f.at(0.0, Figure.length(b), 0.0).y) } < Figure.reach(b) + 0.05
+private fun Poser.near(b: Bone) = has(b) && this[b].let { f -> minOf(f.o.y, f.at(0.0, Figure.length(b), 0.0).y) } < (Body.worn?.reach(b) ?: Figure.reach(b)) + 0.05
 
 object Motions {
     private val defs: Map<String, () -> Motion> = LIFTS + ACCESSORIES + BODYWEIGHT + STRETCHES
@@ -224,7 +224,7 @@ object Motions {
     fun resolve(id: String): String? = id.takeIf { it in defs } ?: folded[fold(id)]
 
     /** The motion for an exercise or stretch id; an unknown id gets a generic arm raise. Safe off the main thread: two callers may both solve one, and the first kept wins. */
-    fun of(id: String): Motion = (id to Figure.shape.takeIf { Figure.on }).let { k -> made[k] ?: (defs[id]?.invoke() ?: generic()).let { made.putIfAbsent(k, it) ?: it } }
+    fun of(id: String): Motion = (id to (Body.worn?.name ?: Figure.shape.takeIf { Figure.on })).let { k -> made[k] ?: (defs[id]?.invoke() ?: generic()).let { made.putIfAbsent(k, it) ?: it } }
 
     /** The motion for a stretch. */
     fun of(move: StretchMove): Motion = of(move.id)
