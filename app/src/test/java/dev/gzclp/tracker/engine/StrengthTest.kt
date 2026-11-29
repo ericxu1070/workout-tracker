@@ -176,7 +176,7 @@ class StrengthTest {
         // User overrides T2 bench to 185 lb 3x8 (e1RM = 185 * (1 + 10/30) = 246.67).
         // With α = 0.6: EMA = 163.33 + 0.6 * (246.67 - 163.33) = 213.33.
         // Suggestion for T1 5x3 (targetRir = 2): 213.33 / (7/6) = 182.85 -> 185 lb.
-        entries.add(Entry(++seq, now, ProgressionEvent("bench", "t2", "manual_edit", toWeight = 185, toStage = "3x8")))
+        entries.add(Entry(++seq, now, ProgressionEvent("bench", "t2", "manual_edit", fromWeight = 105, toWeight = 185, toStage = "3x8")))
 
         val appState = dev.gzclp.tracker.log.AppState.fold(entries)
         // Day A2 has T1 Bench (plan 140 lb)
@@ -200,7 +200,7 @@ class StrengthTest {
         // T2 OHP edited to 95 lb 3x10 (e1RM = 133 lb)
         // T1 OHP 105 has e1RM = 122.5 lb.
         // Blended with α = 0.6: EMA = 128.8 lb -> suggestion for 5x3 is 110 lb.
-        entries.add(Entry(++seq, now, ProgressionEvent("ohp", "t2", "manual_edit", toWeight = 95, toStage = "3x10")))
+        entries.add(Entry(++seq, now, ProgressionEvent("ohp", "t2", "manual_edit", fromWeight = 80, toWeight = 95, toStage = "3x10")))
         val appState = dev.gzclp.tracker.log.AppState.fold(entries)
 
         // Day B1 has T1 OHP (plan 105 lb)
