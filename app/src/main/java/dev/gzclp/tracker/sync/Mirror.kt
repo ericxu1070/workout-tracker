@@ -47,7 +47,7 @@ class Mirror(private val context: Context, private val prefs: Prefs) {
 
     companion object {
         const val NAME = "gzclp-log.jsonl"
-        /** Shown after "Last sync failed: " when the folder's log has lines the phone's does not. */
-        const val NOT_HERE = "This folder holds a log that is not on this phone, so it was left as is."
+        /** Why syncing stopped when the folder's log has lines the phone's does not; Settings offers both ways on under it. */
+        const val NOT_HERE = "This folder holds a log that is not on this phone, so nothing was written to it. Restore from it, or choose another folder."
     }
 }
