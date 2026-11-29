@@ -53,7 +53,8 @@ dependencies {
     // shortcut: last release that builds with compileSdk 35; move to 1.1.0 stable once android-36 is installed and compileSdk is 36.
     implementation("androidx.health.connect:connect-client:1.1.0-beta01")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-    implementation("org.tensorflow:tensorflow-lite:2.14.0")
+    // LiteRT, TensorFlow Lite's successor with the same Interpreter API: TFLite 2.14 runs the food model's int8 kernels but returns zeros.
+    implementation("com.google.ai.edge.litert:litert:1.4.2")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
