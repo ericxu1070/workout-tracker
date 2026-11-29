@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity() {
  * and nothing for [SettingsPage], which shows the app's settingsPage. [depth] orders them, so going back slides the way it came.
  */
 internal enum class Route(val depth: Int) {
-    Settings(1), SettingsPage(2), Days(3), Session(1), Exercise(1), BodyWeight(1), Strength(1), Activities(1), Split(3), SplitDay(4), Stretch(2), StretchRoutine(1),
+    Settings(1), SettingsPage(2), Days(3), Session(1), Exercise(1), BodyWeight(1), Strength(1), Activities(1), Split(3), SplitDay(4), Stretch(2), StretchRoutine(1), Upcoming(1),
 }
 
 /** The weigh-in just saved at [lb] to entry [id]; [before] is that entry before an edit, null for a new one. */
@@ -562,6 +562,9 @@ private fun App(model: AppModel) {
                     },
                     open = ::open, edit = model::dispatch,
                 )
+                shown == Route.Upcoming -> UpcomingScreen(
+                    state, LocalDate.now(), ::pop, onUseSuggestion = { ex, w -> model.dispatch { Commands.editWeight(it, ex, w) } },
+                )
                 shown == Route.Activities -> ActivitiesScreen(
                     state, { closeActivities() }, ::closeActivities,
                     title = when (arg) { "log" -> "Log past session"; "change" -> "Activity"; else -> "Start cardio" },
@@ -591,6 +594,7 @@ private fun App(model: AppModel) {
                                         onStartTop = ::startTopFlow,
                                         onQuickLog = { name, sets, reps, w -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now()) } },
                                         now = model::now,
+                                        onUpcoming = { push(Route.Upcoming) },
                                     ) else WorkoutScreen(
                                         state, java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime(), model.rest(nowMillis),
                                         onLog = { ex, i, w, r, rpe ->
@@ -617,10 +621,6 @@ private fun App(model: AppModel) {
                                     )
                                 }
                             }
-                            Tab.Upcoming -> UpcomingScreen(
-                                state, java.time.LocalDate.now(), onOpenSession = { push(Route.Session, it) },
-                                onUseSuggestion = { ex, w -> model.dispatch { Commands.editWeight(it, ex, w) } },
-                            )
                             Tab.Exercises -> ExercisesScreen(state, onOpen = { push(Route.Exercise, it) }, onBodyWeight = { push(Route.BodyWeight) }, onLogWeight = { logWeight() }, female = model.bodyFemale, birthYear = model.birthYear, onStrength = { push(Route.Strength) })
                             Tab.History -> HistoryScreen(
                                 state, historyView, { historyView = it }, onOpen = { push(Route.Session, it) }, onCardio = { open(cardioEdit(it, model.now())) },

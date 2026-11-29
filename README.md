@@ -15,7 +15,7 @@ Plateline is now Repsilon, with a new icon, a new name, and a launch animation. 
 
 - **Stretching tab.** A live player with a get-ready countdown, a continuous timer, paced reps for dynamic moves, and spoken cues. Famous routines (Limber 11, Simple 6, Starting to Stretch, Sun salutation A) and 52 animated moves. Build your own routines, or copy and edit a built-in one.
 - **Workout.** Lifting, Cardio and Stretching sit in one segment you can switch mid-lift. Each tab's main action and the rest timer live in the bottom bar, so logging a set moves nothing. A pill behind the current set springs to the next one.
-- **Upcoming** leads with your next workout and the day it will likely fall on.
+- **Upcoming** opens from a row under the day's lifts on the Workout tab. It leads with your next workout and the day it will likely fall on.
 - **History.** Week, Month and All. The calendar marks each day with a dot per kind of training, weeks start on Monday, and Month adds sessions per week and the average session of each kind.
 - **Exercises.** A muscle map of the day, week or month, and a 3D form viewer with male and female bodies in athletic, bodybuilder and normal builds (Settings › Appearance › Gender and Build).
 - **Swipe left to delete** workouts, cardio, exercises and weigh-ins. Weigh-ins get a Saved · Undo bar.

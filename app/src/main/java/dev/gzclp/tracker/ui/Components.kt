@@ -785,21 +785,21 @@ fun BottomBar(content: @Composable RowScope.() -> Unit) {
     }
 }
 
-enum class Tab(val label: String) { Workout("Workout"), Upcoming("Upcoming"), Exercises("Exercises"), History("History"), Food("Food") }
+/** The tabs in bar order. Upcoming is a screen pushed from the Workout tab. */
+enum class Tab(val label: String) { Workout("Workout"), History("History"), Exercises("Exercises"), Food("Food") }
 
 /** The tab the app opens on: Exercises, or Workout while a workout or cardio session is running. */
 fun homeTab(state: dev.gzclp.tracker.log.AppState): Tab = if (state.active != null || state.cardioActive != null) Tab.Workout else Tab.Exercises
 
 private fun Tab.icon(): ImageVector = when (this) {
     Tab.Workout -> Icons.dumbbell
-    Tab.Upcoming -> Icons.calendar
-    Tab.Exercises -> Icons.chartLine
     Tab.History -> Icons.history
+    Tab.Exercises -> Icons.chartLine
     Tab.Food -> Icons.utensils
 }
 
 /**
- * The app's bottom tab bar: five destinations on a [ThumbRow], the current one on a neutral pill one shade off the bar, its icon and label
+ * The app's bottom tab bar: one destination per [Tab] on a [ThumbRow], the current one on a neutral pill one shade off the bar, its icon and label
  * in the accent (in Liquid Glass in fg, since glass keeps color off its labels); tap a tab, or drag the pill along the bar and let go over one.
  * In Liquid Glass it floats as a see-through capsule, and the held pill turns to clear glass.
  */
@@ -827,7 +827,7 @@ fun TabBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit
     }
 }
 
-/** A tab's label: 10 sp regular (the app's weights are 400, 600 and 700), small enough that the longest ("Upcoming") clears the rounded ends of its pill at 115% text size. */
+/** A tab's label: 10 sp regular (the app's weights are 400, 600 and 700), small enough that the longest ("Exercises") clears the rounded ends of its pill at 150% text size. */
 private val TabLabel = Type.caption.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Normal)
 
 /** The floating glass tab bar's height, above its [Space.xs] margin and the navigation bar. */
