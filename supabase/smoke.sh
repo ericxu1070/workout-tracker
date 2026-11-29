@@ -64,7 +64,7 @@ call 'upload a batch' 201 "$A" POST log_lines "[$(row 1),$(row 2),$(row 3)]" 'Pr
 call 'upload the same batch again' 201 "$A" POST log_lines "[$(row 1),$(row 2),$(row 3)]" 'Prefer: return=minimal'
 call 'server head' 200 "$A" GET 'log_lines?select=seq,line&order=seq.desc&limit=1'
 expect 'head is seq 3, byte for byte' ".[0].seq == 3 and .[0].line == $(jq -Rn --arg l "$(line 3)" '$l')"
-call 'another phone''s line 3 is refused' 400 "$A" POST log_lines "[$(row 3 ',"x":1')]"
+call "another phone's line 3 is refused" 400 "$A" POST log_lines "[$(row 3 ',"x":1')]"
 expect 'error says log_conflict' '.message == "log_conflict"'
 call 'a gap is refused' 400 "$A" POST log_lines "[$(row 5)]"
 expect 'error says log_gap' '.message == "log_gap"'
@@ -76,7 +76,7 @@ call 'cannot delete a line' 403 "$A" DELETE 'log_lines?seq=eq.1'
 
 LIFT='{"session_id":"s1794191725","exercise":"squat","name":"Squat","started_at":"2026-11-02T18:42:05-08:00","top_weight_lb":215,"top_reps":3,"e1rm_lb":237}'
 call 'upsert a lift' 201 "$A" POST lifts "[$LIFT]" 'Prefer: resolution=merge-duplicates,return=minimal'
-call 'upsert it again, corrected' 201 "$A" POST lifts "[${LIFT/237/240}]" 'Prefer: resolution=merge-duplicates,return=minimal'
+call 'upsert it again, corrected' 200 "$A" POST lifts "[${LIFT/237/240}]" 'Prefer: resolution=merge-duplicates,return=minimal'
 call 'friend reads lifts' 200 "$B" GET "lifts?select=exercise,e1rm_lb&user_id=eq.$ADA"
 expect 'one row, corrected' 'length == 1 and .[0].e1rm_lb == 240'
 call 'remove friend' 204 "$B" DELETE "friendships?requester=eq.$BEN&addressee=eq.$ADA"

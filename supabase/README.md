@@ -1,0 +1,224 @@
+# Repsilon backend
+
+Supabase holds three things for a signed-in user: a copy of their log, a profile with a friend code, and a short summary of their lifts that accepted friends can read. The phone stays the source of truth. Nothing here changes what the app does on its own.
+
+Everything is in this folder:
+
+- `config.jsonc`: the local stack (`supabase init` output, with email sign-in off and Google on).
+- `migrations/20261128000000_accounts_backup_friends.sql`: every table, rule and function.
+- `tests/*.sql`: pgTAP tests, run by `supabase test db`. `tests/fixture.psql` is the shared cast of users.
+- `smoke.sh`: the phone's requests sent over HTTP to the local stack, checking each answer.
+
+## Run it locally
+
+Needs Docker and the Supabase CLI (CI uses 3.4.0).
+
+```sh
+supabase start            # database, auth and the Data API on http://127.0.0.1:54321
+supabase test db          # the pgTAP tests
+supabase/smoke.sh         # the HTTP requests below, against the running stack
+supabase db reset         # drop everything and apply the migration again
+supabase status           # the local URL and keys
+supabase stop
+```
+
+From the Android emulator the host is `10.0.2.2`, so the debug build uses `http://10.0.2.2:54321` and the local publishable key from `supabase status`. Debug builds never point at the real project.
+
+To try Google sign-in locally, put the client ids and secret in `supabase/.env` (git-ignored):
+
+```sh
+SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=<web client id>,<release android id>,<debug android id>
+SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=<web client secret>
+```
+
+Without them the stack still starts; only Google sign-in fails.
+
+## Who can do what
+
+Every table has row level security on and nothing is allowed unless a policy says so. The signed-out role (`anon`) can read, write and call nothing. `tests/security_test.sql` checks the whole list of grants, so a table or function added later without its rules fails CI.
+
+| Data | Owner | Accepted friend | Pending (either side) | Removed friend, stranger | Signed out |
+|---|---|---|---|---|---|
+| `profiles` (display name) | read, create once, rename | read | the addressee reads the requester's name; the requester reads nothing | nothing | nothing |
+| `friend_codes` | read own code | nothing | nothing | nothing | nothing |
+| `friendships` | read rows they are in; the addressee accepts; either side deletes | same | same | nothing | nothing |
+| `log_lines` | read own; append | nothing | nothing | nothing | nothing |
+| `lifts` | read, insert, update, delete own | read | nothing | nothing | nothing |
+| `request_friend(code)` | call | call | call | call | refused |
+| `delete_backup()`, `delete_account()` | call (acts on the caller only) | | | | refused |
+
+No table a client can read holds an email address or anything from Google. Supabase Auth keeps the Google email and name in `auth.users`, which the API roles cannot read.
+
+### profiles
+
+`user_id` (defaults to the caller), `display_name` (1 to 40 characters, no leading or trailing spaces, no control characters).
+
+- Create: `POST /rest/v1/profiles {"display_name":"Ada"}`. A friend code is made at the same time.
+- Rename: `PATCH /rest/v1/profiles?user_id=eq.<me> {"display_name":"..."}`. Only the name can change.
+- No delete: the profile goes with the account.
+
+### friend_codes
+
+`user_id`, `code`: 8 characters from `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (Crockford base 32), made from random bytes. Each user reads only their own: `GET /rest/v1/friend_codes?select=code`. There is no way to list codes or look one up except `request_friend`.
+
+### friendships
+
+`requester`, `addressee`, `status` (`pending` or `accepted`). At most one row per pair, in either direction.
+
+- No one inserts rows directly. A request is made only through `request_friend`.
+- Accept: the addressee sends `PATCH /rest/v1/friendships?requester=eq.<them>&addressee=eq.<me> {"status":"accepted"}`.
+- Decline, cancel or remove: either side sends `DELETE /rest/v1/friendships?requester=eq.<a>&addressee=eq.<b>`. Sharing stops at once.
+
+### request_friend(friend_code text) returns text
+
+`POST /rest/v1/rpc/request_friend {"friend_code":"7K3M-9QAZ"}`. Case, spaces and dashes are ignored, and `O`, `I`, `L` are read as `0`, `1`, `1`. It answers one word:
+
+| Answer | Meaning |
+|---|---|
+| `requested` | A pending request now exists (or already did). |
+| `friends` | Already friends, or they had asked you, so this accepts their request. |
+| `not_found` | No such code. Counts toward the limit below. |
+| `own_code` | That is your own code. |
+| `too_many_pending` | You have 20 requests no one has answered. |
+| `rate_limited` | 10 codes not found in the last hour. Try later. |
+
+It raises `not signed in` with no user in the token, and `no profile` when the caller has not made one. A wrong code reveals nothing: the answer is the same `not_found` whether or not the code ever existed, and 10 misses an hour make guessing a code (32^8, about 10^12) hopeless.
+
+### log_lines
+
+`user_id` (defaults to the caller), `seq` (from 1), `line` (the log line's exact text). Key: (`user_id`, `seq`).
+
+- A line is at most 16,384 bytes and must be a JSON object whose own `"seq"` equals the row's `seq`.
+- A user holds at most 100,000 lines and 20,000,000 bytes of line text.
+- No one can edit, delete or overwrite a single line, not even its owner. The only ways to remove lines are `delete_backup()` and `delete_account()`, which remove all of them.
+- An upload that would leave a hole in `seq` is refused, so the server copy is always lines 1 to N of one log.
+
+Errors (HTTP 400, the word is in `message`):
+
+| `message` | Meaning |
+|---|---|
+| `log_conflict` | A line in the batch has the same `seq` as a stored line but different text. The batch is refused whole. |
+| `log_gap` | After the batch, some `seq` from 1 up would be missing. |
+| `log_full` | The batch would pass 100,000 lines or 20,000,000 bytes. |
+
+Resending a line already stored with the same text is not an error; it is skipped. So a batch that failed halfway can be sent again as it is.
+
+### lifts
+
+One row per session and exercise that has a set with reps: what friends see on the Standing screen. Key: (`user_id`, `session_id`, `exercise`). At most 10,000 rows per user (`lifts_full` past that). The owner writes them; the owner and accepted friends read them.
+
+Each column comes from the app, for each `(session, sets)` in `ExerciseLog.sessions` from `AppState.exerciseLogs()` (`log/Stats.kt`):
+
+| Column | App value |
+|---|---|
+| `session_id` | `SessionRecord.id` |
+| `exercise` | `ExerciseLog.id` |
+| `name` | `AppState.name(id)` |
+| `started_at` | `SessionBest.at` (`SessionRecord.startedAt`) |
+| `top_weight_lb`, `top_reps` | `SessionBest.topWeight`, `SessionBest.topReps` |
+| `e1rm_lb` | `SessionBest.e1rm` |
+
+`SessionBest` is `best(session.startedAt, sets)` in `log/Stats.kt`; skip the session when it returns null. Use `best()` for every exercise, never `calisthenicsBests()` (`log/Load.kt`): that one folds the user's body weight into the load, which would share their weight.
+
+Upload with an upsert, so a corrected session replaces its row (201 when rows are new, 200 when one is replaced):
+
+```
+POST /rest/v1/lifts
+Prefer: resolution=merge-duplicates,return=minimal
+[{"session_id":"s1794191725","exercise":"squat","name":"Squat","started_at":"2026-11-02T18:42:05-08:00","top_weight_lb":215,"top_reps":3,"e1rm_lb":237}]
+```
+
+Delete a deleted session's rows with `DELETE /rest/v1/lifts?session_id=eq.<id>`. Friends read with `GET /rest/v1/lifts?user_id=eq.<friend>`.
+
+### delete_backup() and delete_account()
+
+- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, code and friendships stay. Use it to replace the server copy with this phone's log.
+- `POST /rest/v1/rpc/delete_account`: removes the caller's sign-in and everything they own, in every table, including friendships on both sides. An access token issued before stays valid until it expires (Supabase's default is one hour) but can no longer read or write anything.
+
+## Back up
+
+Send these with the user's access token and the publishable key.
+
+1. Ask for the server's newest line: `GET /rest/v1/log_lines?select=seq,line&order=seq.desc&limit=1`.
+2. If the server has a line `seq = H`, the phone's line `H` must exist and be the same text, byte for byte. If it is missing or different, the two logs have diverged: go to step 5.
+3. Send the phone's lines `H+1` to its newest in batches of up to 1,000 rows, oldest first: `POST /rest/v1/log_lines` with `Prefer: return=minimal` and `[{"seq":4,"line":"..."}, ...]`. Leave `user_id` out.
+4. On a network error, start again from step 1. On `log_gap`, start again from step 1. On `log_full`, stop and tell the user the backup is full.
+5. On divergence, or a `log_conflict` answer: stop and ask the user. Never merge two logs. Offer:
+   - Use the backup: restore it to this phone (below), replacing this phone's log.
+   - Use this phone: `delete_backup()`, then upload from line 1.
+   - Do nothing for now.
+
+## Restore
+
+Read the lines in pages and write each `line` to the log file exactly as stored, in `seq` order:
+
+```
+GET /rest/v1/log_lines?select=seq,line&order=seq&limit=1000              # first page
+GET /rest/v1/log_lines?select=seq,line&seq=gt.<last seq>&order=seq&limit=1000   # until a page is empty
+```
+
+The Data API returns at most 1,000 rows a request (`api.max_rows`), hence the pages.
+
+## Google sign-in
+
+The app signs in with Credential Manager and passes the Google ID token to Supabase (`signInWith(IDToken)`). Set up once:
+
+1. Google Cloud console, Google Auth Platform: create the app (name, support email, Audience External, contact email). Add the scopes `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile`. In Testing mode only up to 100 listed test users can sign in; with only these scopes their sign-in does not expire after 7 days.
+2. Clients, create a **Web application** client. Its client id is the app's `serverClientId`, and its id and secret go into Supabase.
+3. Create an **Android** client for `dev.gzclp.tracker` with the SHA-1 of the release key (kept in `~/.local/share/workout-tracker-release`):
+   `keytool -list -v -keystore <release keystore> -alias <alias>`
+4. Create an **Android** client for `dev.gzclp.tracker.debug` with the SHA-1 of the debug key on each machine that builds debug APKs:
+   `keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore` (password `android`), or `./gradlew signingReport`.
+5. Supabase dashboard, Authentication, Providers, Google: turn it on. Client IDs: the web client id first, then the Android ids, comma separated. Client Secret: the web client's secret. Leave "Skip nonce check" off.
+6. In the app, request the ID token with a nonce: pass the SHA-256 of a random nonce to `GetGoogleIdOption` and the raw nonce to `signInWith(IDToken)`.
+
+## The cloud project
+
+1. Create a project on the Free plan at https://supabase.com/dashboard/new. Keep the database password out of the repo.
+2. Link this folder to it and push the migration:
+   ```sh
+   supabase login
+   supabase link --project-ref <project ref>
+   supabase db push --dry-run   # shows what will run
+   supabase db push
+   ```
+   `db push` sends only `migrations/`. Set the Google provider in the dashboard (step 5 above).
+3. The project URL and publishable key are in the dashboard's Connect dialog. Only the release build uses them. The publishable key is meant to ship in apps; the secret and service role keys never go in the repo or the APK.
+
+## Free plan limits
+
+From https://supabase.com/pricing and the pages linked:
+
+- Database: 500 MB per project, a usage quota. The disk is fixed at 2 GB, and at 95% of it the database goes read-only and every write fails (https://supabase.com/docs/guides/platform/database-size).
+- 50,000 monthly active users (https://supabase.com/docs/guides/platform/manage-your-usage/monthly-active-users).
+- 5 GB egress a month. No backups of the database on the Free plan.
+- Paused after 7 days of low activity; resume it from the dashboard. A paused project cannot be reached by the app until then (https://supabase.com/docs/guides/platform/project-pausing).
+- 2 active projects per account (https://supabase.com/docs/guides/platform/billing-on-supabase).
+
+## How much room a user takes
+
+Measured by loading the demo log (`Demo.kt`, 3,300 lines, about six months of use) into these tables on Postgres 16:
+
+| Table | Rows | Size on disk |
+|---|---|---|
+| `log_lines` | 3,300 (631,784 bytes of text) | 1,040,384 bytes (about 315 bytes a line, with its index) |
+| `lifts` | 275 | about 240 bytes a row, so 66,000 bytes |
+
+So one user takes about 1.1 MB per six months, 2.2 MB a year. 500 MB holds about 220 users with a year of history each (500 / 2.2), or about 110 with two years. Not counted: Supabase's own tables and the sign-in rows in `auth`, which use some of the 500 MB from the start.
+
+The limits cap any one account at about 35 MB (20 MB of line text plus row overhead, and 10,000 lifts rows), 7% of the database.
+
+## Docs
+
+- Row level security: https://supabase.com/docs/guides/database/postgres/row-level-security
+- Securing the Data API: https://supabase.com/docs/guides/api/securing-your-api
+- API keys: https://supabase.com/docs/guides/api/api-keys
+- Database functions: https://supabase.com/docs/guides/database/functions
+- pgTAP tests: https://supabase.com/docs/guides/local-development/testing/overview, https://supabase.com/docs/reference/cli/supabase-test-db
+- CLI config: https://supabase.com/docs/guides/local-development/cli/config
+- Link and push: https://supabase.com/docs/reference/cli/supabase-link, https://supabase.com/docs/reference/cli/supabase-db-push, https://supabase.com/docs/guides/deployment/managing-environments
+- Deleting users: https://supabase.com/docs/guides/auth/managing-user-data
+- Google sign-in on Supabase: https://supabase.com/docs/guides/auth/social-login/auth-google
+- Credential Manager sign-in: https://developer.android.com/identity/sign-in/credential-manager-siwg
+- SHA-1 fingerprints: https://developers.google.com/android/guides/client-auth
+- Google Auth Platform: https://support.google.com/cloud/answer/15544987 (setup), https://support.google.com/cloud/answer/15549257 (clients), https://support.google.com/cloud/answer/15549945 (audience and test users)
