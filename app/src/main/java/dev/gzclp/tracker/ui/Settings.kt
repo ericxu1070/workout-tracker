@@ -323,7 +323,7 @@ fun SettingsScreen(
                         GroupRow(first = false, onClick = onRestore) {
                             Column(Modifier.weight(1f)) {
                                 Txt(if (refused) "Restore from this folder" else "Restore from folder", Type.body, color = p.accent)
-                                if (refused) Txt("Replaces everything logged on this phone with the folder's log.", Type.footnote, color = p.fg2)
+                                if (refused) Txt("Replaces everything logged on this phone.", Type.footnote, color = p.fg2)
                                 sync.notice?.let { Txt(it, Type.footnote, color = p.fg2) }
                             }
                         }

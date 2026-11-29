@@ -60,7 +60,7 @@ class SettingsUiTest {
         var restored = 0
         syncPage(SyncUi("Sync", null, Mirror.NOT_HERE), started = true, { chose++ }, { restored++ })
         rule.onNodeWithText(Mirror.NOT_HERE).assertExists()
-        rule.onNodeWithText("Replaces everything logged on this phone with the folder's log.").assertExists()
+        rule.onNodeWithText("Replaces everything logged on this phone.").assertExists()
         rule.onNodeWithText("Restore from this folder").performClick()
         rule.onNodeWithText("Choose another folder").performClick()
         assertEquals(1, restored)
