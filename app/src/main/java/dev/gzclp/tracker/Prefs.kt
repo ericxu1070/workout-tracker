@@ -45,12 +45,7 @@ class Prefs(context: Context) {
 
     var folderUri: String?
         get() = p.getString("folder_uri", null)
-        set(v) = p.edit().putString("folder_uri", v).putLong("mirrored_bytes", -1).apply()
-
-    /** Bytes of the local log known to be in the mirror file. -1 forces a full rewrite. */
-    var mirroredBytes: Long
-        get() = p.getLong("mirrored_bytes", -1)
-        set(v) = p.edit().putLong("mirrored_bytes", v).apply()
+        set(v) = p.edit().putString("folder_uri", v).apply()
 
     var lastSyncMillis: Long
         get() = p.getLong("last_sync", 0)

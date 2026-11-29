@@ -86,7 +86,32 @@ class MirrorTest {
     @Test fun choosingAFolderThatHoldsAnotherLogKeepsIt() {
         // Settings, Sync folder, on a phone that already started its own program.
         val years = log("folder.jsonl", 40).bytes().also { there.writeBytes(it) }
-        refused(years, log("phone.jsonl", 1).bytes())
+        val phone = log("phone.jsonl", 1)
+        val own = phone.bytes()
+        refused(years, own)
+        // Restore from this folder, offered under the refusal: the phone takes the folder's log, keeps a copy of its own, and syncs again.
+        phone.restore(mirror.read(Uri.parse(prefs.folderUri))!!)
+        assertEquals(setOf(own.decodeToString()), replaced("phone.jsonl"))
+        phone.weigh(60)
+        assertTrue(mirror.sync(phone.bytes()))
+        assertNull(prefs.lastSyncError)
+        assertArrayEquals(years, there.readBytes().copyOf(years.size))
+        assertArrayEquals(phone.bytes(), there.readBytes())
+    }
+
+    /** The logs saved aside when [name] was replaced. */
+    private fun replaced(name: String) = tmp.root.listFiles { f -> f.name.startsWith("$name.replaced-") }!!.map { it.readText() }.toSet()
+
+    @Test fun twoRestoresKeepBothReplacedLogs() {
+        // Phone log A, restored from folder B, then from folder C: A and B are both kept, even when both land in the same second.
+        val phone = log("phone.jsonl", 1)
+        val a = phone.bytes().decodeToString()
+        val b = log("b.jsonl", 2).bytes().decodeToString()
+        val c = log("c.jsonl", 3).bytes().decodeToString()
+        phone.restore(b)
+        phone.restore(c)
+        assertEquals(setOf(a, b), replaced("phone.jsonl"))
+        assertEquals(c, phone.bytes().decodeToString())
     }
 
     @Test fun linesAddedToTheFolderLogElsewhereAreKept() {

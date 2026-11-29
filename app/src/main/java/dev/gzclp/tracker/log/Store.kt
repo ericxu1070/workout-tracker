@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * The append-only JSONL log in app-private storage is the source of truth; [state] is its fold.
@@ -34,10 +36,9 @@ class Store(private val file: File) {
     @Synchronized
     fun bytes(): ByteArray = if (file.exists()) file.readBytes() else ByteArray(0)
 
-    /** Replaces an empty local log with [text] from the synced folder. Returns entries read. */
+    /** Replaces the local log with [text] from the synced folder, keeping a copy of any log it replaces. Returns entries read. */
     @Synchronized
     fun restore(text: String): Int {
-        check(!_state.value.started) { "Local log is not empty" }
         val entries = text.lineSequence().filter { it.isNotBlank() }.mapNotNull { LogCodec.decode(it) }.toList()
         require(entries.any { it.event is ProgramStart }) { "No program found in that log" }
         val tmp = File(file.parentFile, file.name + ".restore")
@@ -46,6 +47,11 @@ class Store(private val file: File) {
             out.write(text.toByteArray())
             if (!text.endsWith('\n')) out.write('\n'.code)
             out.fd.sync()
+        }
+        if (file.length() > 0) {
+            // Named by when it was replaced, so a later restore never overwrites an earlier saved log.
+            val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss"))
+            file.copyTo(generateSequence(1) { it + 1 }.map { File(file.parentFile, "${file.name}.replaced-$stamp" + if (it > 1) "-$it" else "") }.first { !it.exists() })
         }
         check(tmp.renameTo(file)) { "Could not replace the local log" }
         _state.value = load()
