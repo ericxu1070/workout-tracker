@@ -198,16 +198,11 @@ class FigureTest(private val body: String) {
         const val SMOOTH = 30.0
 
         /**
-         * The moves whose upper arm or forearm frame jumps between two steps, and the most a forearm's twist steps there
-         * (measured 2026-11-28, rounded up). The sun salutation's arms pass through straight, where an upper arm's roll
-         * is set by a bend too small to tell; a muscle-up turns the wrists over the bar faster than a step; the incline
-         * press's first step and the glute ball's reach turn a forearm past where its twist fades. On main the same
-         * frames pinch the elbow flat and let it go again.
+         * The one move where a forearm's twist still steps further, and the most it does (measured 2026-11-29, rounded
+         * up): the sun salutation turns the palms from the floor to overhead in a few steps, through where a forearm's
+         * twist fades.
          */
-        val FLIPS = mapOf(
-            "spine_sun_salutation_a" to 230.0, "muscle_up" to 65.0, "assisted_muscle_up" to 65.0, "weighted_muscle_up" to 65.0,
-            "incline_db_press" to 80.0, "hips_glute_ball" to 40.0,
-        )
+        val FLIPS = mapOf("spine_sun_salutation_a" to 120.0)
 
         @JvmStatic @Parameterized.Parameters(name = "{0}") fun bodies() = Figure.bodies
     }

@@ -146,6 +146,47 @@ private val TORSO = arrayOf(Bone.PELVIS, Bone.WAIST, Bone.CHEST, Bone.NECK)
 private val LEGS = SIDES.map { arrayOf(Bone.thigh(it), Bone.shin(it)) }
 private val ARMS = SIDES.map { arrayOf(Bone.arm(it), Bone.forearm(it), Bone.hand(it)) }
 
+/** The shoulder joint's rise, in metres, under an arm straight overhead. */
+private const val RISE = 0.035
+
+/** Per body, what [Poser.hang] measured: see [Hang.of]. */
+private val HANGS = java.util.concurrent.ConcurrentHashMap<String, Pair<Double, Double>>()
+
+private object Hang {
+    /** From the shoulder to the middle of a hanging hand, about. */
+    const val HAND = 0.62
+
+    /** How far, in metres, the upper arm's flesh and the side of the back may press into each other: both are soft, and an arm hung any wider reads as held out. */
+    private const val PRESS = 0.03
+
+    /**
+     * Standing with one arm hung straight down, by level slabs of the body: the degrees out the upper arm must swing for
+     * its inner skin to clear the ribs beside it (less [PRESS]), and how far past the shoulder joint, in metres, the hip
+     * and thigh reach out sideways where the hand hangs.
+     */
+    fun of(): Pair<Double, Double> {
+        val p = Poser()
+        p.pelvis(V(0.0, STAND, 0.0)); p.spine(waist = -6.0, chest = 3.0)
+        p.leg(L)
+        val sh = p.shoulder(L)
+        fun slab(y: Double) = ((sh.y - y) / 0.03).toInt()
+        // Each slab's outermost skin of the trunk under the arm, and of the hip and thigh.
+        val trunk = DoubleArray(40) { -1.0 }
+        p.skin(listOf(Bone.CHEST, Bone.WAIST, Bone.PELVIS, Bone.THIGH_L)) { x, y, z -> val k = slab(y); if (y < sh.y && k < 40 && kotlin.math.abs(z - sh.z) < 0.1) trunk[k] = max(trunk[k], x) }
+        var ribs = 0.0
+        for (a in 0..40) {
+            p.arm(L, raise = a.toDouble(), plane = 0.0, clear = 0.0)
+            val arm = DoubleArray(40) { 1.0 }
+            p.skin(listOf(Bone.ARM_L)) { x, y, _ -> val k = slab(y); if (y < sh.y && k < 40) arm[k] = min(arm[k], x) }
+            // From 15 cm under the joint down: above that the two are one armpit.
+            ribs = a.toDouble()
+            if ((5 until 12).all { trunk[it] - arm[it] <= PRESS }) break
+        }
+        val hips = (slab(sh.y - HAND + 0.1)..slab(sh.y - HAND - 0.1)).maxOf { trunk[it.coerceIn(0, 39)] } - sh.x
+        return ribs to hips
+    }
+}
+
 class Poser {
     internal val f = arrayOfNulls<Frame>(Bone.entries.size)
     internal val gear = ArrayList<Placed>()
@@ -177,6 +218,9 @@ class Poser {
     private val up = DoubleArray(2)
     private val fwd = DoubleArray(2)
 
+    /** Whether the pose set each shoulder's height itself. */
+    private val shrugged = BooleanArray(2)
+
     operator fun get(b: Bone) = f[b.ordinal]!!
     fun has(b: Bone) = f[b.ordinal] != null
     private fun put(b: Bone, fr: Frame) { f[b.ordinal] = fr }
@@ -184,7 +228,7 @@ class Poser {
     fun closed(s: Int) = fist[i(s)]
 
     fun reset() {
-        f.fill(null); gear.clear(); fist.fill(false); up.fill(0.0); fwd.fill(0.0)
+        f.fill(null); gear.clear(); fist.fill(false); up.fill(0.0); fwd.fill(0.0); shrugged.fill(false)
         load = 0.0; loadAt = V.ZERO; stance = V.ZERO; feet = 0; strain = 0.0
     }
 
@@ -214,10 +258,16 @@ class Poser {
         put(Bone.HEAD, n.moved(n.at(0.0, Build.NECK, 0.0)).bend(-15 + nod * 0.5 + retract + breath * 1.5).twist(turn * 0.5).tilt(tilt * 0.5))
     }
 
-    /** Lifts the shoulder blades [up] (metres, a shrug) and slides them forward [fwd] (negative pulls them back and together). */
-    fun shoulders(up: Double = 0.0, fwd: Double = 0.0, side: Int = 0) {
-        for (s in SIDES) if (side == 0 || side == s) { this.up[i(s)] = up; this.fwd[i(s)] = fwd }
+    /**
+     * Lifts the shoulder blades [up] (metres, a shrug) and slides them forward [fwd] (negative pulls them back and together).
+     * With no [up] given, a shoulder rises by itself as [arm] swings its arm overhead.
+     */
+    fun shoulders(up: Double? = null, fwd: Double = 0.0, side: Int = 0) {
+        for (s in SIDES) if (side == 0 || side == s) { this.up[i(s)] = up ?: 0.0; shrugged[i(s)] = up != null; this.fwd[i(s)] = fwd }
     }
+
+    /** How far, in metres, a shoulder joint rises under an arm lifted [raise] degrees: none below level, all of it overhead. */
+    fun rise(raise: Double) = RISE * jerk((raise - 70) / 100)
 
     /** Moves the trunk and head by [by]; call it before placing the limbs. */
     fun nudge(by: V) { for (b in Bone.TRUNK) if (has(b)) put(b, this[b].moved(this[b].o + by)) }
@@ -233,13 +283,19 @@ class Poser {
 
     private fun strain(target: V, got: V) { strain = max(strain, (target - got).len) }
 
-    /** Closes the [s] hand around [at] (the middle of the fist) with the palm facing [palm]; the elbow points toward [elbow]. */
-    fun grip(s: Int, at: V, elbow: V, palm: V) {
+    /**
+     * Closes the [s] hand around [at] (the middle of the fist) with the palm facing [palm]; the elbow points toward [elbow].
+     * Around a [bar] lying that way, the fist's width runs along it, so the hand turns about the bar as the forearm
+     * does, and [palm] only says which way round it holds; or [round] does (1 or -1, the palm along [bar] × the forearm
+     * or against it), for a hand that turns right over a bar, which no one direction for the palm describes.
+     */
+    fun grip(s: Int, at: V, elbow: V, palm: V, bar: V? = null, round: Int = 0) {
         val sh = shoulder(s)
         val el = reach(sh, at, Build.UPPER_ARM, Build.FOREARM + Build.GRIP, elbow)
         strain(at, el + (at - el).unit() * (Build.FOREARM + Build.GRIP))
         put(Bone.arm(s), Frame.along(sh, el - sh, at - sh, -elbow))
-        val fore = Frame.along(el, at - el, palm, this[Bone.arm(s)].z)
+        val face = if (bar == null) palm else (bar cross (at - el)).let { if (round < 0 || (round == 0 && (it dot palm) < 0)) -it else it }
+        val fore = Frame.along(el, at - el, face, this[Bone.arm(s)].z)
         put(Bone.forearm(s), fore)
         put(Bone.hand(s), fore.moved(fore.at(0.0, Build.FOREARM, 0.0)))
         fist[i(s)] = true
@@ -254,17 +310,36 @@ class Poser {
         val el = reach(sh, wrist, Build.UPPER_ARM, Build.FOREARM, elbow)
         strain(wrist, el + (wrist - el).unit() * Build.FOREARM)
         put(Bone.arm(s), Frame.along(sh, el - sh, wrist - sh, -elbow))
-        put(Bone.forearm(s), Frame.along(el, wrist - el, -n, y))
-        put(Bone.hand(s), Frame(wrist, y cross -n, y, -n))
+        // A wrist hinges about the hand's own width, so the forearm's front is square to that: turned any other way (toward
+        // the surface, say), an upright forearm over a flat hand would be twisted half a turn at the wrist.
+        val hand = Frame(wrist, y cross -n, y, -n)
+        put(Bone.forearm(s), Frame.along(el, wrist - el, hand.x cross (wrist - el), -n))
+        put(Bone.hand(s), hand)
         fist[i(s)] = false
     }
 
     /**
      * Swings the [s] arm out of a relaxed hang: [raise] lifts it (90 level, 180 overhead) in the [plane] (0 straight out to the side,
      * 90 straight ahead, negative behind), [twist] turns it outward, [elbow] bends it, [pronate] turns the palm in (90 faces the thigh).
+     * [clear] keeps it that many degrees out from the body's side: by default what the body's breadth needs ([hang]), so an
+     * arm set to hang straight down rests on the body rather than in it.
      */
-    fun arm(s: Int, raise: Double = 0.0, plane: Double = 90.0, twist: Double = 0.0, elbow: Double = 0.0, pronate: Double = 90.0, wrist: Double = 0.0, fist: Boolean = false) {
-        val upper = swing(this[Bone.CHEST], shoulder(s), s, raise, plane, twist)
+    fun arm(s: Int, raise: Double = 0.0, plane: Double = 90.0, twist: Double = 0.0, elbow: Double = 0.0, pronate: Double = 90.0, wrist: Double = 0.0, fist: Boolean = false, clear: Double = hang()) {
+        // An arm hung beside the body stands at least [clear] degrees out from it, however far forward it also swings.
+        // Lifted toward level it has left the body's side, so the hold eases off and is gone before it gets there.
+        var lift = raise
+        var around = plane
+        val side = sin(raise * DEG) * cos(plane * DEG)
+        val hold = 1 - jerk((raise - 30) / 50)
+        if (hold > 0 && side < sin(clear * DEG)) {
+            val least = lerp(side, sin(clear * DEG), hold)
+            val ahead = sin(raise * DEG) * sin(plane * DEG)
+            lift = kotlin.math.asin(sqrt(least * least + ahead * ahead).coerceAtMost(1.0)) / DEG
+            around = kotlin.math.atan2(ahead, least) / DEG
+        }
+        // The shoulder blade turns up under an arm lifted past level, carrying the joint up with it.
+        if (!shrugged[i(s)]) up[i(s)] = rise(lift)
+        val upper = swing(this[Bone.CHEST], shoulder(s), s, lift, around, twist)
         put(Bone.arm(s), upper)
         val fore = upper.moved(upper.at(0.0, Build.UPPER_ARM, 0.0)).bend(elbow).twist(s * pronate)
         put(Bone.forearm(s), fore)
@@ -283,7 +358,8 @@ class Poser {
         val flat = Frame(V.ZERO, toes cross n, toes, n)
         val ankle = ankle(at, rise, toes, n)
         put(Bone.foot(s), flat.bend(-rise).moved(ankle))
-        put(Bone.toes(s), flat.moved(at + n * Build.TOE))
+        // Past upright the foot has rolled over its toes, which turn over with it to lie on their tops.
+        put(Bone.toes(s), flat.bend(-2 * (rise - 90).coerceAtLeast(0.0)).moved(at + n * Build.TOE))
         val hip = hip(s)
         val pole = knee ?: (toes + flat.x * (-s * 0.12))
         val kn = reach(hip, ankle, Build.THIGH, Build.SHIN, pole)
@@ -344,8 +420,19 @@ class Poser {
 
     /** Relaxed arms and straight legs for any the pose left out. */
     internal fun finish() {
-        for (s in SIDES) if (!has(Bone.arm(s))) arm(s, raise = 4.0, plane = 20.0, elbow = 10.0)
         for (s in SIDES) if (!has(Bone.thigh(s))) leg(s)
+        // A hanging arm rests against the body's side, as far out as its breadth holds it, the elbow soft and the hand a little ahead.
+        for (s in SIDES) if (!has(Bone.arm(s))) arm(s, raise = 3.0, plane = 90.0, elbow = 16.0, pronate = 100.0, wrist = 6.0)
+    }
+
+    /**
+     * How many degrees out from the body's side an arm hangs, so its upper arm lies on the ribs rather than in them and
+     * what it holds, reaching [out] metres from the middle of the hand (the hand's own thickness, or a dumbbell's head),
+     * passes the hip and thigh. Found once for each body, from its skin.
+     */
+    fun hang(out: Double = 0.035): Double {
+        val (ribs, hips) = HANGS.getOrPut(if (Figure.on) Figure.shape else "") { Hang.of() }
+        return max(ribs, kotlin.math.asin(((hips + out) / Hang.HAND).coerceIn(0.0, 0.7)) / DEG)
     }
 
     /** The centre of mass of the body and whatever it carries. */

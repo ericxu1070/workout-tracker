@@ -38,10 +38,6 @@ object Figure {
     /** Each vertex's bone it follows most, for [Poser.skin]. */
     val lead: IntArray get() = current.lead
 
-    /** No body wears hair: its head is a plain ball. FormView still asks, so these two stay until it stops. */
-    val hair: Mesh? get() = null
-    fun placeHair(f: Frame, out: FloatArray) {}
-
     /** Each vertex's normal from the faces around it, weighted by their area. */
     internal fun normals(pos: FloatArray, tri: ShortArray): FloatArray {
         val n = FloatArray(pos.size)
@@ -85,7 +81,7 @@ object Figure {
     val REST = Poser().apply {
         pelvis(V(0.0, STAND, 0.0))
         for (s in SIDES) {
-            arm(s, raise = 39.6, plane = 0.0, twist = 8.6, elbow = 46.9, pronate = 96.4, wrist = 14.0)
+            arm(s, raise = 39.6, plane = 0.0, twist = 8.6, elbow = 46.9, pronate = 96.4, wrist = 14.0, clear = 0.0)
             leg(s, raise = 7.0, plane = 22.5, knee = 8.1)
         }
     }

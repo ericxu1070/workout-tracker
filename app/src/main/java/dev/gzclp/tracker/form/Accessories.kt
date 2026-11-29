@@ -34,7 +34,7 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             plant(R, V(-0.26, 0.0, -0.06), 10.0)
             palm(L, V(0.21, PAD, 0.33), V.FWD, V(1.0, 0.0, -0.3))
             val sh = shoulder(R)
-            val c = lerp(V(sh.x + 0.03, sh.y - 0.6, sh.z), sh + V(-0.02, -0.175, -0.26), d)
+            val c = lerp(V(sh.x + 0.03, sh.y - 0.6, sh.z), sh + V(-0.045, -0.175, -0.26), d)
             grip(R, c, V(-0.2, 0.6, -1.0), V.LEFT)
             dumbbell(c, V.FWD, 0.065)
             block(Frame.WORLD.moved(V(0.13, PAD - 0.04, 0.0)), 0.29, 0.08, 1.3)
@@ -53,14 +53,16 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             val down = (hip - sh).unit()
             for (s in SIDES) {
                 // The upper arm swings from straight up to out, back and toward the hips; the forearm stays upright under the dumbbell.
-                val el = shoulder(s) + lerp(V.UP, (V(s * 0.75, 0.0, 0.0) + down * 0.55 - front * 0.55).unit(), d).unit() * Build.UPPER_ARM
-                grip(s, el + V.UP * (Build.FOREARM + Build.GRIP), el - shoulder(s), V.FWD)
+                // The elbow swings toward where it ends, so the arm's roll is set even while it is still straight up.
+                val out = (V(s * 0.75, 0.0, 0.0) + down * 0.55 - front * 0.55).unit()
+                val el = shoulder(s) + lerp(V.UP, out, d).unit() * Build.UPPER_ARM
+                grip(s, el + V.UP * (Build.FOREARM + Build.GRIP), out, V.FWD)
                 dumbbell(hand(s), V.LEFT, 0.07)
             }
             for (s in SIDES) plant(s, V(s * 0.25, 0.0, 0.75), 12.0)
             val up = (sh - hip).unit()
-            block(Frame.along(lerp(hip, sh, 0.55) - front * 0.17, up, front), 0.29, 0.7, 0.08)
-            val seat = lowest(listOf(Bone.PELVIS))
+            block(Frame.along(lerp(hip, sh, 0.55) - front * (backOf(lerp(hip, sh, 0.55), front) + 0.04), up, front), 0.29, 0.7, 0.08)
+            val seat = minOf(lowest(listOf(Bone.PELVIS)), under(listOf(Bone.THIGH_L, Bone.THIGH_R), hip.z - 0.1, hip.z + 0.26))
             block(Frame.WORLD.moved(V(0.0, seat - 0.04, hip.z + 0.08)), 0.29, 0.08, 0.36)
             block(0.0, hip.z + 0.05, 0.1, seat - 0.08, 0.1, Tone.METAL)
         }
@@ -68,7 +70,7 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
     "lateral_raise" to {
         Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
             stand(6.0)
-            for (s in SIDES) arm(s, raise = lerp(12.0, 85.0, d), plane = 25.0, elbow = 15.0, fist = true)
+            for (s in SIDES) arm(s, raise = lerp(12.0, 85.0, d), plane = 25.0, elbow = 15.0, fist = true, clear = hang(0.06))
             bells()
             carry(0.1, (hand(L) + hand(R)) * 0.5)
         }
@@ -87,7 +89,8 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
     "hammer_curl" to {
         Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
             stand(2.0)
-            for (s in SIDES) arm(s, raise = 5 + 10 * d, plane = 80.0, elbow = lerp(8.0, 135.0, d), fist = true)
+            // Hung beside the thighs, the dumbbells stand out past them; curled up above them, the elbows come back in to the ribs.
+            for (s in SIDES) arm(s, raise = 5 + 10 * d, plane = 80.0, elbow = lerp(8.0, 135.0, d), fist = true, clear = lerp(hang(0.072), hang(), phase(d, 0.05, 0.45)))
             bells()
             carry(0.15, (hand(L) + hand(R)) * 0.5)
         }
@@ -96,12 +99,17 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
         Motion(Tempo(1.8, 0.3, 1.0, 0.6), balance = true) { d ->
             pelvis(V(0.0, STAND, 0.0))
             spine(waist = -8.0, chest = 0.0)
-            head(nod = 6.0)
+            head(nod = 14.0)
+            shoulders(up = 0.03)
             feet(0.3, 0.1, 8.0)
             val sh = shoulders()
-            val c = lerp(V(0.0, sh.y + 0.6, sh.z + 0.02), V(0.0, sh.y + 0.12, sh.z - 0.2), d)
-            for (s in SIDES) grip(s, c + V(s * 0.035, 0.0, 0.0), V(s * 0.3, 1.0, 0.15), V(-s * 1.0, 0.5, 0.0))
-            dumbbell(c + V(0.0, -0.06, 0.0), V.UP, 0.07)
+            // The hands swing about the elbows, which stay up beside the head: over the top of it and down behind, never through it.
+            // At the top the elbows stay soft and a little out, so the upper arms pass beside the head, not through it.
+            val turn = lerp(0.0, 125.0, d) * DEG
+            val c = V(0.0, sh.y + 0.29 + 0.27 * cos(turn), sh.z + 0.02 - 0.27 * sin(turn))
+            for (s in SIDES) grip(s, c + V(s * 0.028, 0.0, 0.0), V(s * 1.0, 0.6, 0.0), V(-s * 1.0, 0.5, 0.0))
+            // Both hands hold the handle under the top head.
+            dumbbell(c + V(0.0, -0.012, 0.0), V.UP, 0.07)
             carry(0.15, c)
         }
     },
@@ -113,13 +121,13 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             trunk(hip, hip + V(0.0, 0.51 * cos(lean), -0.51 * sin(lean)), waist = -6.0 * d, chest = -4.0 * d)
             head(nod = -10 * d)
             rest(0.48, listOf(Bone.PELVIS))
+            sitOn(0.48, -0.18, 0.22) { for (s in SIDES) plant(s, V(s * 0.2, 0.0, 0.5), 10.0) }
             val sh = shoulders()
             val top = V(0.0, sh.y + drop(0.76, 0.2), sh.z + 0.2)
             val low = this[Bone.CHEST].at(0.0, 0.24, 0.13).let { V(0.0, it.y, it.z + 0.03) }
             val bar = lerp(top, low, d)
             hold(bar, 0.76, V(0.0, 0.4, 1.0), V(1.0, -0.6, -0.1))
             rod(bar + V(-0.6, 0.0, 0.0), bar + V(0.6, 0.0, 0.0), 0.014)
-            for (s in SIDES) plant(s, V(s * 0.2, 0.0, 0.5), 10.0)
             block(Frame.WORLD.moved(V(0.0, 0.44, 0.02)), 0.36, 0.08, 0.4)
             block(0.0, 0.02, 0.1, 0.4, 0.1, Tone.METAL)
             val knee = this[Bone.thigh(L)].at(0.0, Build.THIGH - 0.06, 0.0)
@@ -135,17 +143,18 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             trunk(hip, hip + V(0.0, 0.51 * cos(lean), 0.51 * sin(lean)), waist = lerp(4.0, -4.0, d))
             head(nod = -6.0)
             rest(0.42, listOf(Bone.PELVIS))
+            sitOn(0.42, -0.5, 0.25) { for (s in SIDES) plant(s, V(s * 0.12, 0.28, 0.84), 5.0, ground = V(0.0, 0.25, -1.0), ahead = V.UP) }
             // The handle runs level at the pulley's height, from straight arms in to the stomach.
             val sh = shoulders()
             val y = 0.8
             val far = V(0.0, y, sh.z + sqrt(Build.ARM * Build.ARM - (sh.y - y) * (sh.y - y) - 0.13 * 0.13) - 0.01)
-            val near = V(0.0, y, this[Bone.WAIST].at(0.0, 0.12, 0.14).z + 0.06)
+            // The handle comes in to a fist's depth off the stomach's own skin, the elbows passing outside the ribs.
+            val near = V(0.0, y, this[Bone.WAIST].let { w -> w.at(0.0, 0.12, 0.0).z + proud(listOf(Bone.WAIST, Bone.PELVIS, Bone.CHEST), V(0.0, y, w.at(0.0, 0.12, 0.0).z), V.FWD, 0.06) } + 0.09)
             val handle = lerp(far, near, d)
-            hold(handle, 0.1, V(-1.0, 0.0, 0.0), V(0.2, -0.3, -1.0))
+            hold(handle, 0.1, V(-1.0, 0.0, 0.0), V(0.9, -0.3, -1.0), across = false)
             for (s in SIDES) rod(handle + V(s * 0.05, 0.0, 0.0), handle + V(0.0, 0.0, 0.09), 0.012)
-            for (s in SIDES) plant(s, V(s * 0.12, 0.28, 0.84), 5.0, ground = V(0.0, 0.25, -1.0), ahead = V.UP)
             block(Frame.along(V(0.0, 0.3, 0.9), V.UP, V(0.0, 0.25, -1.0)), 0.5, 0.45, 0.04, Tone.METAL)
-            block(Frame.WORLD.moved(V(0.0, 0.38, -0.05)), 0.3, 0.08, 0.9)
+            block(Frame.WORLD.moved(V(0.0, 0.38, -0.125)), 0.3, 0.08, 0.75)
             block(0.0, -0.05, 0.12, 0.34, 0.3, Tone.METAL)
             tower(0.0, 1.05, V(0.0, y, 0.96), handle + V(0.0, 0.0, 0.09))
         }
@@ -174,7 +183,8 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             val k = mid + (pulley - mid).unit() * sqrt(0.0625 - spread * spread)
             for (s in SIDES) {
                 val h = mid + V(s * spread, 0.0, 0.0)
-                grip(s, h, V(s * 1.0, 0.3, -0.6), lerp(V(-s * 1.0, 0.0, 0.0), V(-s * 0.3, 0.0, 1.0), d))
+                // Thumbs back and palms in throughout: a palm turned to face forward at the end would pass through the forearm's own line on the way.
+                grip(s, h, V(s * 1.0, 0.3, -0.6), V(-s * 1.0, 0.0, 0.4))
                 rod(h, k, 0.012, Tone.RUBBER)
             }
             tower(0.0, 1.15, pulley, k)
@@ -183,9 +193,10 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
     "tricep_pushdown" to {
         Motion(Tempo(1.0, 0.4, 1.6, 0.6), balance = true) { d ->
             stand(10.0)
-            for (s in SIDES) arm(s, raise = 10.0, plane = 85.0, elbow = lerp(95.0, 5.0, d), pronate = 180.0, fist = true)
+            // The elbows stay pinned to the ribs, nearer than a free arm hangs.
+            for (s in SIDES) arm(s, raise = 10.0, plane = 85.0, elbow = lerp(95.0, 5.0, d), pronate = 180.0, fist = true, clear = hang().coerceAtMost(9.0))
             val mid = (hand(L) + hand(R)) * 0.5
-            rod(mid + V(-0.25, 0.0, 0.0), mid + V(0.25, 0.0, 0.0), 0.014)
+            rod(mid + V(-0.36, 0.0, 0.0), mid + V(0.36, 0.0, 0.0), 0.014)
             tower(0.0, 0.5, V(0.0, 2.05, 0.45), mid)
         }
     },
@@ -217,7 +228,7 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             }
             val sh = shoulders()
             val front = this[Bone.CHEST].z
-            block(Frame.along(lerp(hipMid, sh, 0.5) - front * 0.15, (sh - hipMid).unit(), front), 0.42, 0.85, 0.08)
+            block(Frame.along(lerp(hipMid, sh, 0.5) - front * (backOf(lerp(hipMid, sh, 0.5), front, 0.4) + 0.04), (sh - hipMid).unit(), front), 0.42, 0.85, 0.08)
             val seat = lowest(listOf(Bone.PELVIS))
             block(Frame.WORLD.moved(V(0.0, seat - 0.04, hipMid.z - 0.05)), 0.42, 0.08, 0.4)
             block(0.0, hipMid.z - 0.15, 0.36, seat - 0.08, 0.6, Tone.METAL)
@@ -251,7 +262,7 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             spine(waist = -4.0, chest = 4.0)
             head(nod = 8.0)
             rest(0.5, listOf(Bone.PELVIS))
-            for (s in SIDES) leg(s, raise = 80.0, knee = lerp(90.0, 5.0, d))
+            sitOn(0.5, -0.24, 0.28) { for (s in SIDES) leg(s, raise = 80.0, knee = lerp(90.0, 5.0, d)) }
             val roll = this[Bone.shin(L)].at(0.0, 0.36, 0.1)
             val knee = this[Bone.shin(L)].o
             rod(V(-0.2, roll.y, roll.z), V(0.2, roll.y, roll.z), 0.05, Tone.PAD)
@@ -266,8 +277,9 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             }
             val sh = shoulders()
             val front = this[Bone.CHEST].z
-            block(Frame.along(lerp(hipMid, sh, 0.55) - front * 0.15, (sh - hipMid).unit(), front), 0.4, 0.6, 0.08)
-            block(Frame.WORLD.moved(V(0.0, 0.46, hipMid.z + 0.06)), 0.4, 0.08, 0.6)
+            block(Frame.along(lerp(hipMid, sh, 0.55) - front * (backOf(lerp(hipMid, sh, 0.55), front) + 0.04), (sh - hipMid).unit(), front), 0.4, 0.6, 0.08)
+            // The seat ends behind the knees, clear of the calves hanging from them.
+            block(Frame.WORLD.moved(V(0.0, 0.46, 0.02)), 0.4, 0.08, 0.52)
             block(0.0, hipMid.z - 0.05, 0.3, 0.42, 0.4, Tone.METAL)
         }
     },
@@ -277,7 +289,7 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             pelvis(V(0.0, 0.07 + STAND + ankle(V.ZERO, rise).y - Build.ANKLE, 0.0))
             spine(waist = -6.0, chest = 3.0)
             for (s in SIDES) plant(s, V(s * 0.13, 0.1, 0.1), 8.0, rise = rise, edge = true)
-            for (s in SIDES) arm(s, raise = 4.0, plane = 30.0, elbow = 5.0, fist = true)
+            for (s in SIDES) arm(s, raise = 4.0, plane = 30.0, elbow = 5.0, fist = true, clear = hang(0.06))
             bells()
             carry(0.3, (hand(L) + hand(R)) * 0.5)
             block(0.0, 0.23, 0.7, 0.1, 0.3)
