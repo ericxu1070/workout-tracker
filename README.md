@@ -63,7 +63,7 @@ History opens on a Monday to Sunday week you can page back through: lifting, car
 
 ### Body weight, food and water
 - **Body weight**: each morning's first weigh-in, a 7-day average, and a daily reminder. Each lift can chart its estimated 1RM as a multiple of body weight.
-- **Photo food log**: take a photo of each meal or pick one from your gallery, saved at the photo's capture time. An on-device TensorFlow Lite classifier (Google AIY Food V1, Apache 2.0) pairs each photo with a rough per-serving calorie range by food category (hand-assigned, not from a nutrient database). It runs offline; photos never leave the phone.
+- **Photo food log**: take a photo of each meal or pick one from your gallery, saved at the photo's capture time. An on-device model on LiteRT (Meta's PE-Core-T16-384, Apache 2.0) offers its top three of 312 plain foods and dishes for each photo, each with a rough per-serving calorie range by food category (hand-assigned; only the lowest ranges are checked against USDA FoodData Central). It runs offline; photos never leave the phone.
 - **Gallery export**: optionally save a copy of meal photos to `Pictures/Food` (MediaStore, no extra permissions). Deleting a meal removes the gallery copy. Photos in the gallery may be backed up by Google Photos or another backup service on your phone.
 - **Water**: a cup you drag to fill, with a live wave, preset amounts, and pace reminders against the day's goal.
 
