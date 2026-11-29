@@ -45,7 +45,7 @@ class FoodLogTest {
         val meal = log.add(cam, noon.plusNanos(5))
         assertFalse(cam.exists())
         assertEquals(noon, meal.at)
-        assertEquals(1280 to 960, size(meal.file))
+        assertEquals(1440 to 1080, size(meal.file))
 
         // A second photo in the same second gets the next second, and meals come back oldest first.
         val second = log.add(photo(800, 600), noon)
@@ -60,7 +60,15 @@ class FoodLogTest {
 
     @Test fun cameraRotationIsAppliedSoSavedPhotosAreUpright() {
         val meal = log.add(photo(4000, 3000, ExifInterface.ORIENTATION_ROTATE_90), noon)
-        assertEquals(960 to 1280, size(meal.file))
+        assertEquals(1080 to 1440, size(meal.file))
+    }
+
+    /** Every shape keeps a short side as wide as the meal sheet shows it; a panorama stops at the long limit instead. */
+    @Test fun theShortSideIsCappedWhateverTheShape() {
+        for ((cam, saved) in listOf(
+            (2268 to 4032) to (1080 to 1920), (3024 to 4032) to (1080 to 1440), (4032 to 2268) to (1920 to 1080),
+            (3000 to 3000) to (1080 to 1080), (12000 to 1500) to (4096 to 512),
+        )) assertEquals("$cam", saved, size(log.add(photo(cam.first, cam.second), noon).file))
     }
 
     @Test fun anUnreadablePhotoIsNotSaved() {
