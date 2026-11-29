@@ -106,9 +106,8 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
                 val n = V(s * 0.5, 0.87, 0.0).across(leg.unit()).unit()
                 fun on(t: Double) = hip + leg * t + n * lerp(0.085, 0.05, t)
                 // The hands slide as far down the leg as straight arms reach.
-                // Never nearer the hip than a third of the way down: there the forearm would lie through the body.
                 fun short(t: Double) = (on(t) - leg.unit() * 0.075 - shoulder(s)).len - 0.53
-                var near = 0.32
+                var near = 0.1
                 var far = 0.9
                 if (short(far) > 0) repeat(20) { ((near + far) / 2).let { if (short(it) > 0) far = it else near = it } }
                 val t = if (short(near) > 0) near else far
@@ -143,7 +142,7 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
             head(nod = lerp(0.0, 12.0, d))
             for (s in SIDES) {
                 lower(s, 88.0 + pitch, 3) { leg(s, it, plane = 42.0, knee = 3.0, twist = 12.0, ankle = 8.0) }
-                reachFloor(s, V(s * 0.05, 0.0, 1.0), 0.53, V(s * 0.6, 0.3, -1.0))
+                reachFloor(s, V(s * 0.25, 0.0, 1.0), 0.53, V(s * 0.6, 0.3, -1.0))
             }
         }
     },
@@ -184,7 +183,7 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
                 nudge(V(0.0, lift, 0.0))
                 return pit
             }
-            val spot = V(0.42, 0.0, 0.3)
+            val spot = V(0.42, 0.0, 0.2)
             val fingers = V(1.0, 0.0, 0.3)
             // The trunk tips up from the floor just enough that the hips stay down while the armpit rides on the roller. That
             // roll is the same at every d, so it is found once (at rest, breath held), not on every frame.
@@ -219,8 +218,7 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
             leg(L, raise = 8.0, knee = 8.0)
             palm(R, spot, fingers, V(0.3, 1.0, 0.3))
             plant(R, V(-0.36, 0.0, 0.3), 30.0, knee = V(0.0, 0.6, 1.0))
-            // A short roller, under the armpit and clear of the top arm reaching down in front of it.
-            roller(V(pit.x, ROLLER, pit.z - 0.08), V.FWD, 0.2)
+            roller(V(pit.x, ROLLER, pit.z), V.FWD)
         }
     },
     "shoulders_capsule" to {
@@ -248,7 +246,7 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
     "lats_rack_lean" to {
         // The left hand holds a rack upright at chest height, the arm straight: the hips sit back and the trunk leans away and turns down.
         stretch(yaw = -40f) { d ->
-            val post = V(0.15, 0.0, 0.62)
+            val post = V(0.15, 0.0, 0.57)
             val hand = V(post.x, 1.05 - 0.1 * d, post.z)
             fun pose(z: Double) {
                 pelvis(V(0.0, STAND - 0.12 * d, z), pitch = 40 * d, yaw = -8 * d)
@@ -466,8 +464,9 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
             head(nod = 4.0)
             plant(R, V(-0.12, 0.0, 0.5), 5.0)
             legTo(L, V(0.1, 0.5, -0.62), V(0.0, -1.0, 0.4), foot = -60.0)
-            palmOn(R, Bone.THIGH_R, 0.32, V(-1.0, 0.0, -0.5))
-            palmOn(L, Bone.THIGH_R, 0.17, V(1.0, -0.2, 0.3))
+            val t = this[Bone.THIGH_R]
+            palm(R, t.at(0.0, 0.32, 0.062), t.y, V(-0.6, 0.0, -1.0), t.z)
+            palm(L, t.at(0.0, 0.14, 0.088), t.y, V(0.6, 0.0, -1.0), t.z)
             // The bench's near edge is at the ankle: the foot lies on it and the shin hangs clear in front.
             block(0.1, this[Bone.FOOT_L].o.z - 0.245, 0.4, lowest(listOf(Bone.FOOT_L, Bone.TOES_L)), 0.45)
         }
@@ -503,8 +502,8 @@ private const val ROLLER = 0.075
 /** Slow, even passes back and forth over a roller or ball. */
 private val ROLLING = Tempo(1.8, 0.2, 1.8, 0.2)
 
-/** A foam roller lying on the floor centred on [c], its length along [axis] and [half] of it either side. */
-private fun Poser.roller(c: V, axis: V, half: Double = 0.3) = rod(c - axis * half, c + axis * half, ROLLER, Tone.PAD)
+/** A foam roller lying on the floor centred on [c], its length along [axis]. */
+private fun Poser.roller(c: V, axis: V) = rod(c - axis * 0.3, c + axis * 0.3, ROLLER, Tone.PAD)
 
 /**
  * One position of a flow: the hips and the trunk's pitch and bend, the head, the balls of the feet [lift] up at [ball] with the

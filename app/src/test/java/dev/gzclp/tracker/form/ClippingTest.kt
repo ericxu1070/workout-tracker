@@ -67,6 +67,18 @@ class ClippingTest(private val body: String) {
         hold(worst, { DEEP.getValue(it) }, "mm")
     }
 
+    /**
+     * A fold has no limit, so this holds the one a pose does not ask for: standing with the arms left to hang, the upper
+     * arm lies on the ribs, pressed in no further than [HANG] (it measured 19 to 30 mm across the bodies, 2026-11-29).
+     */
+    @Test fun aHangingArmRestsOnTheRibs() {
+        val clip = Clip(); val p = Poser()
+        Motion(Tempo(1.0, 0.0, 1.0, 0.0)) { pelvis(V(0.0, STAND, 0.0)); feet() }.pose(p, 0.0)
+        clip.measure(p)
+        val deep = clip.folds.filter { (k, _) -> "ARM_" in k && "FOREARM" !in k && ("CHEST" in k || "WAIST" in k) }.values.maxOrNull() ?: 0.0
+        assertTrue("$body: a hanging upper arm lies ${"%.0f".format(deep * 1000)} mm in the ribs", deep * 1000 <= HANG)
+    }
+
     @Test fun noJointBendsPastWhatAPersonCan() {
         val p = Poser()
         val rows = StringBuilder("move\tjoint\tmin\tmax\n")
@@ -166,13 +178,17 @@ class ClippingTest(private val body: String) {
         /**
          * How deep, in mm, skin may run into each kind of thing. The viewer's ink line is 1.5 dp in a 240 dp card that shows
          * a sphere about 1.1 m in radius, so the line is about 15 mm of the figure wide and a third of it is 5 mm: under
-         * that, a part in a rigid thing (the floor, a bar, a wall) reads as resting on it. Flesh gives, and so does a pad or
-         * a foam roller, so two soft things may share twice that.
+         * that, a part in a rigid thing (the floor, a bar, a plate) reads as resting on it. Flesh gives, and so does a pad or
+         * a foam roller, so two soft things may share twice that. What a pose builds in the pad's tone counts as soft, which
+         * takes in the plain boxes and walls of the stretches.
          */
         val DEEP = mapOf("self" to 10.0, "fold" to Double.MAX_VALUE, "soft" to 10.0, "hard" to 5.0, "floor" to 5.0)
 
         /** The step, in mm over a 200th of a move, past which it is looked at closer, and the most a vertex may move in a 25 600th. */
         const val LOOK = 10.0
+
+        /** The most, in mm, a hanging upper arm and the ribs may press into each other. */
+        const val HANG = 35.0
         const val JUMP = 10.0
 
         /**

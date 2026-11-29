@@ -41,6 +41,9 @@ internal class Clip {
      */
     var self = Fault(); private set
     var fold = Fault(); private set
+
+    /** Every fold in that pose, by what is in what: how deep, in metres. */
+    val folds = HashMap<String, Double>()
     var hard = Fault(); private set
     var soft = Fault(); private set
     var floor = Fault(); private set
@@ -321,6 +324,7 @@ internal class Clip {
         plan(); boxed = false
         var deepest = 0.0; var where = ""
         var folded = 0.0; var whereFolded = ""
+        folds.clear()
         var low = 0.0; var lowBone = ""
         for (v in 0 until nv) {
             if (-y(v) > low) { low = -y(v); lowBone = bone(v).name }
@@ -329,7 +333,10 @@ internal class Clip {
             if (!buried(q)) continue
             val (d, who) = depth(v, q)
             if (who == null) continue
-            if (who == bone(v) || bone(v) to who in FOLDS || who to bone(v) in FOLDS) { if (d > folded) { folded = d; whereFolded = "${bone(v)} in $who" } }
+            if (who == bone(v) || bone(v) to who in FOLDS || who to bone(v) in FOLDS) {
+                folds.merge("${bone(v)} in $who", d, ::maxOf)
+                if (d > folded) { folded = d; whereFolded = "${bone(v)} in $who" }
+            }
             else if (d > deepest) { deepest = d; where = "${bone(v)} in $who" }
         }
         self = Fault(deepest, where)

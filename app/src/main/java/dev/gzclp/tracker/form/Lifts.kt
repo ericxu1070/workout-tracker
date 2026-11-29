@@ -28,8 +28,8 @@ private class Fit(val grip: Double, val back: Double)
 
 /**
  * Fits the hinge [at] poses (at a point through it, with a fit) to this body's own skin, so the bar rides up the legs and
- * the arms hang outside them. The grip takes the fists a hand's breadth past the legs where the knees stand widest, at
- * [low], and is never under 0.5 m. The body stands back by the most a fuller thigh or shin would stand in the bar at any
+ * the arms hang outside them. The grip takes the fists just past the legs where the knees stand widest, at [low], the
+ * forearms lying against them, and is never under 0.5 m. The body stands back by the most a fuller thigh or shin would stand in the bar at any
  * point of the move: one distance for all of it, so nothing in it shifts as the bar passes the knees.
  */
 private fun Poser.fit(low: Double, at: Poser.(Double, Fit) -> Unit): Fit {
@@ -37,7 +37,7 @@ private fun Poser.fit(low: Double, at: Poser.(Double, Fit) -> Unit): Fit {
     var wide = 0.0
     skin(listOf(Bone.THIGH_L, Bone.SHIN_L)) { x, _, _ -> wide = maxOf(wide, x) }
     reset()
-    val grip = maxOf(0.5, 2 * (wide + 0.1))
+    val grip = maxOf(0.5, 2 * (wide + 0.06))
     val back = (0..10).maxOf { k ->
         at(k / 10.0, Fit(grip, 0.0))
         val bar = gear.first { it.mesh == Body.rod && it.sx == 0.014 }.frame.o

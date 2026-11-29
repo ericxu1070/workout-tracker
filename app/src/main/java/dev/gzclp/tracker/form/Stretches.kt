@@ -124,7 +124,8 @@ private val KNEELING: Map<String, () -> Motion> = mapOf(
             spine(waist = -6.0, chest = 3.0)
             for (s in SIDES) {
                 kneel(s, V(s * 0.1, KNEE, 0.0))
-                palmOn(s, Bone.thigh(s), lerp(0.07, 0.28, d), V(s * 1.0, 0.0, -0.6), out = 40.0)
+                val t = this[Bone.thigh(s)]
+                palm(s, t.at(0.0, lerp(0.08, 0.19, d), lerp(0.09, 0.07, d)), t.y, V(s * 0.6, 0.0, -1.0), t.z)
             }
         }
     },
@@ -202,8 +203,9 @@ private val LUNGES: Map<String, () -> Motion> = mapOf(
             head(nod = lerp(8.0, 0.0, d))
             leg(L, raise = tilt - back, knee = 180 - back)
             plant(R, V(-0.12, 0.0, 0.8), out = 5.0)
-            palmOn(R, Bone.THIGH_R, 0.32, V(-1.0, 0.0, -0.5))
-            palmOn(L, Bone.THIGH_R, 0.17, V(1.0, -0.2, 0.3))
+            val t = this[Bone.THIGH_R]
+            palm(R, t.at(0.0, 0.32, 0.062), t.y, V(-0.6, 0.0, -1.0), t.z)
+            palm(L, t.at(0.0, 0.14, 0.088), t.y, V(0.6, 0.0, -1.0), t.z)
             block(0.0, -0.305, 0.8, lowest(listOf(Bone.FOOT_L, Bone.TOES_L)), 0.5)
         }
     },
@@ -337,13 +339,11 @@ private val STANDING: Map<String, () -> Motion> = mapOf(
         stretch(balance = true) { d ->
             pelvis(V(0.0, STAND, 0.0))
             spine(chest = -3 * d)
-            // The head tips a little forward and away, out from under the elbow.
-            head(nod = 10.0, tilt = -10.0)
-            shoulders(up = 0.03, side = L)
+            head(nod = 6 * d)
             feet()
             // The palm lies flat on the upper back (its surface 0.1 behind the spine) and slides down it, so the elbow rises beside the head.
             val chest = this[Bone.CHEST]
-            palm(L, chest.at(0.0, lerp(0.22, 0.14, d), -0.1), -chest.y, chest.y + chest.x * 0.4, -chest.z)
+            palm(L, chest.at(0.0, lerp(0.22, 0.14, d), -0.1), -chest.y, chest.y, -chest.z)
             palm(R, this[Bone.ARM_L].at(0.0, Build.UPPER_ARM + 0.04, 0.0), V.LEFT, V(-1.0, 0.0, 0.6))
         }
     },

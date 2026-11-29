@@ -59,7 +59,7 @@ private fun Poser.support(): V? = when {
     else -> null
 }
 
-private const val STEPS = 32
+private const val STEPS = 16
 
 /**
  * One exercise or stretch. [build] poses the figure at a progress d from 0 (the start position) to 1 (the far end of the
@@ -71,11 +71,7 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
     /** Per axis, the shift solved at each step. */
     private val fix: Array<DoubleArray>
 
-    /**
-     * How many steps the move is solved in: [STEPS], or for a long flow one every three quarters of a second, so a limb
-     * that swings right round between two of them still has its twist followed the right way round.
-     */
-    private val steps = if (tempo.flows) maxOf(STEPS, (tempo.period / 0.75).toInt()) else STEPS
+    private val steps = STEPS
 
     /** Per step, the twist at each of the [Figure]'s twisting joints through the move, unbroken and centred on none (zero for the pieces). */
     private val twists = Array(steps + 1) { DoubleArray(Figure.JOINTS.size) }
@@ -89,9 +85,7 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
         val x = d.coerceIn(0.0, 1.0) * steps
         val i = min(x.toInt(), steps - 1)
         p.breath = breath
-        // A smooth curve through the solved steps: a straight run between them would turn a corner at each, and a knee
-        // near straight shows the least corner in its hips' path as a snap.
-        p.shift = V(spline(d, *fix[0]), spline(d, *fix[1]), spline(d, *fix[2]))
+        p.shift = V(lerp(fix[0][i], fix[0][i + 1], x - i), lerp(fix[1][i], fix[1][i + 1], x - i), lerp(fix[2][i], fix[2][i + 1], x - i))
         for (j in p.twist.indices) p.twist[j] = lerp(twists[i][j], twists[i + 1][j], x - i)
         p.reset()
         p.build(d)
@@ -139,7 +133,7 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
         }
         // Poses through the move (a long flow passes through many more than a rep does): their box centres the view, and
         // their point farthest from it sizes it.
-        val views = if (tempo.flows) maxOf(4, (tempo.period / 2).toInt()) else 4
+        val views = if (tempo.flows) maxOf(4, (tempo.period / 0.5).toInt()) else 4
         val lo = DoubleArray(3) { Double.MAX_VALUE }
         val hi = DoubleArray(3) { -Double.MAX_VALUE }
         for (k in 0..views) {

@@ -40,22 +40,31 @@ private fun Poser.underShin(s: Int, down: Double) =
 /** A resistance band looped over [top] and under both bent knees. */
 private fun Poser.band(top: V) {
     val k = SIDES.map { underShin(it, 0.07) }
-    // It hangs down the front of the body, which holds it out: every point of the body's front near its middle, by height and how far forward.
-    val ys = ArrayList<Double>()
-    val zs = ArrayList<Double>()
-    skin(Bone.TRUNK + listOf(Bone.THIGH_L, Bone.THIGH_R, Bone.SHIN_L, Bone.SHIN_R)) { x, y, z -> if (kotlin.math.abs(x) < 0.15) { ys += y; zs += z + 0.012 } }
+    // It hangs down the front of the body, which holds it out: how far forward the body's front stands near its middle,
+    // in slices 2 cm tall from the bar down. Each point of skin holds the band off by its clearance up and down as well
+    // as forward, so it also clears a surface that slopes, like the top of a thigh near the knee.
+    val front = DoubleArray(96) { Double.NEGATIVE_INFINITY }
+    val off = 0.016
+    skin(Bone.TRUNK + listOf(Bone.THIGH_L, Bone.THIGH_R, Bone.SHIN_L, Bone.SHIN_R)) { x, y, z ->
+        if (kotlin.math.abs(x) < 0.15) for (i in ((top.y - y - off) / 0.02).toInt()..((top.y - y + off) / 0.02).toInt()) {
+            if (i in front.indices && z + off > front[i]) front[i] = z + off
+        }
+    }
     for ((i, s) in SIDES.withIndex()) {
         val from = top + V(s * 0.03, 0.0, 0.0)
         // It ends under the shin folded back behind the knee, passing over the front of the knee on the way.
         val cap = k[i]
-        // Pulled taut over the body it runs straight between the points of the body's front that stand proudest of the
-        // line from the bar to the knee: their hull, found from the top down.
+        // Pulled taut over the body it runs straight between the slices that stand proudest of the line from the bar to
+        // the shin: their hull, found from the top down.
         val drop = from.y - cap.y
         val hull = arrayListOf(from)
-        for (p in ys.indices.filter { ys[it] > cap.y + 0.004 && ys[it] < from.y - 0.02 }.sortedByDescending { ys[it] }.map { V(lerp(from.x, cap.x, (from.y - ys[it]) / drop), ys[it], zs[it]) } + cap) {
+        for (j in 1..front.size) {
+            val y = top.y - (j + 0.5) * 0.02
+            val p = if (j == front.size || y < cap.y + 0.004) cap else if (front[j] == Double.NEGATIVE_INFINITY) continue else V(lerp(from.x, cap.x, (from.y - y) / drop), y, front[j])
             // The last point lies behind the line from the one before it to this one, so the band lifts off it.
             while (hull.size > 1 && hull[hull.size - 2].let { a -> (hull.last().z - a.z) * (a.y - p.y) <= (p.z - a.z) * (a.y - hull.last().y) }) hull.removeAt(hull.size - 1)
             hull += p
+            if (p === cap) break
         }
         for (j in 1 until hull.size) rod(hull[j - 1], hull[j], 0.008, Tone.RUBBER)
     }
