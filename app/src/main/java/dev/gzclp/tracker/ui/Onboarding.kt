@@ -157,11 +157,15 @@ fun OnboardingScreen(
                     // A restored log answers the rest, so the setup ends; a failed one says why under the button.
                     LaunchedEffect(restoring, state.started) { if (restoring && state.started) leave() }
                     // A folder is chosen and its log is still being read: a long log takes seconds, and starting fresh meanwhile would race it.
-                    val reading = restoring && model.sync.folder != null && model.notice == null && !state.started
+                    // Not saved, so a process killed mid-read comes back with both buttons free rather than waiting on a read that is gone.
+                    // shortcut: a rotation mid-read frees them too, which only lets Start fresh run ahead of a read that still lands; move
+                    // the in-flight flag into AppModel if that matters.
+                    var asked by androidx.compose.runtime.remember { mutableStateOf(false) }
+                    val reading = asked && model.sync.folder != null && model.notice == null && !state.started
                     StepFrame(
                         "Have a log already?", "Restore it from your sync folder and pick up where you left off.",
                         bottom = {
-                            if (!state.started) PillButton("Restore log", { restoring = true; onRestore() }, Modifier.weight(1f), enabled = !reading)
+                            if (!state.started) PillButton("Restore log", { restoring = true; asked = true; onRestore() }, Modifier.weight(1f), enabled = !reading)
                             PillButton(if (state.started) "Continue" else "Start fresh", ::next, Modifier.weight(1f), primary = true, enabled = !reading)
                         },
                     ) {

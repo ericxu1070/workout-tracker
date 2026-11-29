@@ -8,6 +8,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -243,6 +246,13 @@ class OnboardingTest {
         shows(AppModel.get(app).notice!!)
         rule.onNodeWithText("Start fresh").assertIsEnabled()
         assertTrue(events().isEmpty())
+        // Killed after the failure: nothing is being read any more, so neither button stays held.
+        newProcess()
+        scenario!!.recreate()
+        rule.waitForIdle()
+        gone("Restoring from")
+        rule.onNodeWithText("Start fresh").assertIsEnabled()
+        rule.onNodeWithText("Restore log").assertIsEnabled()
     }
 
     @Test fun notificationsAreAskedForOnlyWhenAReminderIsTurnedOn() {
@@ -257,6 +267,26 @@ class OnboardingTest {
         assertNull(shadowOf(activity()).lastRequestedPermission)
         tapLabel("Stretch reminder")
         assertEquals(listOf("android.permission.POST_NOTIFICATIONS"), shadowOf(activity()).lastRequestedPermission?.requestedPermissions?.toList())
+    }
+
+    @Test fun startingWeightsTakeFocusOnlyWhenTappedAndNextWalksTheLiftsInOrder() {
+        launch()
+        tap("Start fresh")
+        tap("Continue")
+        val fields = rule.onAllNodes(hasSetTextAction())
+        // No keyboard opens by itself on arriving.
+        (0 until 4).forEach { fields[it].assertIsNotFocused() }
+        fields[0].performClick()
+        fields[0].assertIsFocused()
+        for (i in 0 until 3) {
+            fields[i].performImeAction()
+            rule.waitForIdle()
+            fields[i + 1].assertIsFocused()
+        }
+        // Done on the last lift lets go, so the bottom bar is back in reach.
+        fields[3].performImeAction()
+        rule.waitForIdle()
+        (0 until 4).forEach { fields[it].assertIsNotFocused() }
     }
 
     @Test fun everyStepNamesItsControlsAndReadsTopToBottom() {
