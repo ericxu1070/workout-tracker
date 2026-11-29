@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * The append-only JSONL log in app-private storage is the source of truth; [state] is its fold.
@@ -46,7 +48,11 @@ class Store(private val file: File) {
             if (!text.endsWith('\n')) out.write('\n'.code)
             out.fd.sync()
         }
-        if (file.length() > 0) file.copyTo(File(file.parentFile, file.name + ".replaced"), overwrite = true)
+        if (file.length() > 0) {
+            // Named by when it was replaced, so a later restore never overwrites an earlier saved log.
+            val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss"))
+            file.copyTo(generateSequence(1) { it + 1 }.map { File(file.parentFile, "${file.name}.replaced-$stamp" + if (it > 1) "-$it" else "") }.first { !it.exists() })
+        }
         check(tmp.renameTo(file)) { "Could not replace the local log" }
         _state.value = load()
         return entries.size
