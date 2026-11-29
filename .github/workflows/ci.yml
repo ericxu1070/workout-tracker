@@ -2,6 +2,8 @@
 # The release-variant unit tests run too, since the tag build runs `./gradlew test`.
 # Screenshots are recorded, never compared: no baselines are committed, and renders differ between hosts (fonts).
 # The renders are attached to the run so a reviewer can look at them. Needs no secrets.
+# The database job starts the Supabase local stack, runs the pgTAP tests in supabase/tests,
+# then sends the phone's requests over HTTP with supabase/smoke.sh.
 name: CI
 
 on:
@@ -44,3 +46,19 @@ jobs:
           name: screenshots
           path: ${{ runner.temp }}/shots/
           retention-days: 7
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - name: Start the local stack (database, auth, Data API)
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Database tests
+        run: supabase test db
+      - name: Data API smoke test
+        if: ${{ !cancelled() }} # also when a database test failed: the two report different things
+        run: supabase/smoke.sh
