@@ -1,6 +1,8 @@
 # Repsilon backend
 
-Supabase holds three things for a signed-in user: a copy of their log, a profile with a friend code, and a short summary of their lifts that accepted friends can read. The phone stays the source of truth. Nothing here changes what the app does on its own.
+Supabase holds three things for a signed-in user: a copy of their log, a profile with a friend code, and a short summary of their lifts that accepted friends can read. Nothing here changes what the app does on its own.
+
+The phone's log and its Syncthing mirror stay the source of truth. The Supabase copy is a backup, and on the Free plan Supabase keeps no backups of it. A paused or unreachable project stops backup and friends, never the app: the phone keeps logging and catches up when the project is back.
 
 Everything is in this folder:
 
@@ -41,13 +43,16 @@ Every table has row level security on and nothing is allowed unless a policy say
 |---|---|---|---|---|---|
 | `profiles` (display name) | read, create once, rename | read | the addressee reads the requester's name; the requester reads nothing | nothing | nothing |
 | `friend_codes` | read own code | nothing | nothing | nothing | nothing |
+| `lift_keys` | read own key | nothing | nothing | nothing | nothing |
 | `friendships` | read rows they are in; the addressee accepts; either side deletes | same | same | nothing | nothing |
 | `log_lines` | read own; append | nothing | nothing | nothing | nothing |
 | `lifts` | read, insert, update, delete own | read | nothing | nothing | nothing |
 | `request_friend(code)` | call | call | call | call | refused |
 | `delete_backup()`, `delete_account()` | call (acts on the caller only) | | | | refused |
 
-No table a client can read holds an email address or anything from Google. Supabase Auth keeps the Google email and name in `auth.users`, which the API roles cannot read.
+No table a client can read holds an email address or anything from Google. For the app's privacy note: Supabase Auth itself stores the Google account's email address and name in `auth.users` (with its sign-in records), which no client can read.
+
+No column a friend can read holds a time of day: friends learn which day you trained, never when (`security_test.sql` checks every column's type).
 
 ### profiles
 
@@ -60,6 +65,10 @@ No table a client can read holds an email address or anything from Google. Supab
 ### friend_codes
 
 `user_id`, `code`: 8 characters from `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (Crockford base 32), made from random bytes. Each user reads only their own: `GET /rest/v1/friend_codes?select=code`. There is no way to list codes or look one up except `request_friend`.
+
+### lift_keys
+
+`user_id`, `key`: 64 hex digits, random, made with the profile. Only its owner reads it: `GET /rest/v1/lift_keys?select=key`. The phone uses it to make `lifts.session_id` (below). It never changes, so every phone signed in to the account makes the same ids.
 
 ### friendships
 
@@ -111,21 +120,32 @@ Each column comes from the app, for each `(session, sets)` in `ExerciseLog.sessi
 
 | Column | App value |
 |---|---|
-| `session_id` | `SessionRecord.id` |
+| `session_id` | `SessionRecord.id`, made opaque (below) |
 | `exercise` | `ExerciseLog.id` |
 | `name` | `AppState.name(id)` |
-| `started_at` | `SessionBest.at` (`SessionRecord.startedAt`) |
+| `day` | `SessionRecord.startedAt.toLocalDate()`: the date in the phone's zone when the session started |
 | `top_weight_lb`, `top_reps` | `SessionBest.topWeight`, `SessionBest.topReps` |
 | `e1rm_lb` | `SessionBest.e1rm` |
 
-`SessionBest` is `best(session.startedAt, sets)` in `log/Stats.kt`; skip the session when it returns null. Use `best()` for every exercise, never `calisthenicsBests()` (`log/Load.kt`): that one folds the user's body weight into the load, which would share their weight.
+`SessionBest` is `best(session.startedAt, sets)` in `log/Stats.kt`; skip the session when it returns null. Use `best()` for every exercise, bodyweight moves included (their logged weight as is). Never use `calisthenicsBests()` (`log/Load.kt`): it folds the user's body weight into the load, and body weight stays private.
+
+`e1rm_lb` is the best estimated 1RM over all the session's sets, so it can come from a different set than `top_weight_lb` x `top_reps`. The app shows them as two separate figures, never as one set.
+
+`SessionRecord.id` is `s` plus the start time in epoch seconds, so it is never sent. `session_id` is the first 16 bytes of HMAC-SHA256 over the UTF-8 bytes of `SessionRecord.id`, keyed by the 32 bytes the `lift_keys` key's hex spells, written as 32 lowercase hex digits. Two sessions on one day get different ids; the same session always gets the same id, so the upsert below stays idempotent; and without the key (friends never get it) the id cannot be turned back into a time. The server refuses any `session_id` that is not 32 lowercase hex digits.
+
+```kotlin
+val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(liftKey.hexToByteArray(), "HmacSHA256")) }
+val sessionId = mac.doFinal(session.id.toByteArray()).copyOf(16).toHexString()
+```
+
+Test vector: key `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f` and `s1794191725` give `40c56eb0b9cc75ea99d9bf8ef7b29638`.
 
 Upload with an upsert, so a corrected session replaces its row (201 when rows are new, 200 when one is replaced):
 
 ```
 POST /rest/v1/lifts
 Prefer: resolution=merge-duplicates,return=minimal
-[{"session_id":"s1794191725","exercise":"squat","name":"Squat","started_at":"2026-11-02T18:42:05-08:00","top_weight_lb":215,"top_reps":3,"e1rm_lb":237}]
+[{"session_id":"40c56eb0b9cc75ea99d9bf8ef7b29638","exercise":"squat","name":"Squat","day":"2026-11-02","top_weight_lb":215,"top_reps":3,"e1rm_lb":237}]
 ```
 
 Delete a deleted session's rows with `DELETE /rest/v1/lifts?session_id=eq.<id>`. Friends read with `GET /rest/v1/lifts?user_id=eq.<friend>`.
@@ -136,7 +156,7 @@ Kept by the server, readable by no client. `log_usage` holds each user's line co
 
 ### delete_backup() and delete_account()
 
-- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, code and friendships stay. Use it to replace the server copy with this phone's log.
+- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code, lift key and friendships stay. Use it to replace the server copy with this phone's log.
 - `POST /rest/v1/rpc/delete_account`: removes the caller's sign-in and everything they own, in every table, including friendships on both sides. An access token issued before stays valid until it expires (Supabase's default is one hour) but can no longer read or write anything.
 
 ## Back up
@@ -196,7 +216,7 @@ From https://supabase.com/pricing and the pages linked:
 - Database: 500 MB per project, a usage quota. The disk is fixed at 2 GB, and at 95% of it the database goes read-only and every write fails (https://supabase.com/docs/guides/platform/database-size).
 - 50,000 monthly active users (https://supabase.com/docs/guides/platform/manage-your-usage/monthly-active-users).
 - 5 GB egress a month. No backups of the database on the Free plan.
-- Paused after 7 days of low activity; resume it from the dashboard. A paused project cannot be reached by the app until then (https://supabase.com/docs/guides/platform/project-pausing).
+- Paused after 7 days of low activity; resume it from the dashboard. Until then backup and friends stop; the app itself works as before (https://supabase.com/docs/guides/platform/project-pausing).
 - 2 active projects per account (https://supabase.com/docs/guides/platform/billing-on-supabase).
 
 ## How much room a user takes

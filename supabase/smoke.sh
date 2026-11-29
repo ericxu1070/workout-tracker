@@ -32,6 +32,9 @@ call() {
   if [ "$code" = "$want" ]; then echo "ok - $name ($code)"; else echo "not ok - $name: got $code, want $want: $(cat /tmp/smoke.body)"; fail=1; fi
   cat /tmp/smoke.body > /tmp/smoke.last
 }
+sid() { # sid <lift key> <phone session id>: the opaque lifts.session_id, as README.md defines it
+  python3 -c 'import hashlib, hmac, sys; print(hmac.new(bytes.fromhex(sys.argv[1]), sys.argv[2].encode(), hashlib.sha256).hexdigest()[:32])' "$1" "$2"
+}
 expect() { # expect <name> <jq filter that must print true>
   if jq -e "$2" /tmp/smoke.last > /dev/null; then echo "ok - $1"; else echo "not ok - $1: $(cat /tmp/smoke.last)"; fail=1; fi
 }
@@ -75,11 +78,19 @@ call 'friend cannot read lines' 200 "$B" GET "log_lines?select=seq&user_id=eq.$A
 expect 'none' 'length == 0'
 call 'cannot delete a line' 403 "$A" DELETE 'log_lines?seq=eq.1'
 
-LIFT='{"session_id":"s1794191725","exercise":"squat","name":"Squat","started_at":"2026-11-02T18:42:05-08:00","top_weight_lb":215,"top_reps":3,"e1rm_lb":237}'
-call 'upsert a lift' 201 "$A" POST lifts "[$LIFT]" 'Prefer: resolution=merge-duplicates,return=minimal'
-call 'upsert it again, corrected' 200 "$A" POST lifts "[${LIFT/237/240}]" 'Prefer: resolution=merge-duplicates,return=minimal'
-call 'friend reads lifts' 200 "$B" GET "lifts?select=exercise,e1rm_lb&user_id=eq.$ADA"
-expect 'one row, corrected' 'length == 1 and .[0].e1rm_lb == 240'
+call 'read own lift key' 200 "$A" GET 'lift_keys?select=key'
+LIFT_KEY=$(jq -r '.[0].key' /tmp/smoke.last)
+expect 'one 64-hex-digit key' 'length == 1 and (.[0].key | test("^[0-9a-f]{64}$"))'
+call "friend cannot read the owner's lift key" 200 "$B" GET "lift_keys?select=key&user_id=eq.$ADA"
+expect 'none' 'length == 0'
+SID=$(sid "$LIFT_KEY" s1794191725)
+lift() { jq -cn --arg sid "$1" --argjson e1rm "$2" '{session_id: $sid, exercise: "squat", name: "Squat", day: "2026-11-02", top_weight_lb: 215, top_reps: 3, e1rm_lb: $e1rm}'; }
+call "the phone's own session id is refused" 400 "$A" POST lifts "[$(lift s1794191725 237)]"
+call 'upsert a lift' 201 "$A" POST lifts "[$(lift "$SID" 237)]" 'Prefer: resolution=merge-duplicates,return=minimal'
+call 'upsert it again, corrected' 200 "$A" POST lifts "[$(lift "$SID" 240)]" 'Prefer: resolution=merge-duplicates,return=minimal'
+call 'friend reads lifts' 200 "$B" GET "lifts?user_id=eq.$ADA"
+expect 'one row, corrected, with the day and the opaque id' "length == 1 and .[0].e1rm_lb == 240 and .[0].day == \"2026-11-02\" and .[0].session_id == \"$SID\""
+expect 'no column holds a time of day' '[.[0][] | strings | select(test("T[0-9]{2}:|[0-9]{2}:[0-9]{2}"))] == []'
 call 'remove friend' 204 "$B" DELETE "friendships?requester=eq.$BEN&addressee=eq.$ADA"
 call 'removed friend reads lifts' 200 "$B" GET "lifts?select=exercise&user_id=eq.$ADA"
 expect 'none' 'length == 0'

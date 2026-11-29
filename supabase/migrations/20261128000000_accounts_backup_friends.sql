@@ -73,6 +73,35 @@ create trigger give_friend_code after insert on public.profiles
   for each row execute function private.give_friend_code();
 
 
+-- Lift keys: one secret per user, which the phone uses to make lifts.session_id opaque (see lifts).
+-- Only its owner reads it, so a friend cannot turn a session id back into the session's start time.
+create table public.lift_keys (
+  user_id uuid primary key references public.profiles (user_id) on delete cascade,
+  key text not null constraint key_shape check (key ~ '^[0-9a-f]{64}$')
+);
+alter table public.lift_keys enable row level security;
+revoke all on table public.lift_keys from public, anon, authenticated;
+grant select on table public.lift_keys to authenticated;
+
+create policy lift_keys_select_own on public.lift_keys
+  for select to authenticated
+  using (user_id = (select auth.uid()));
+
+-- Like give_friend_code: runs after a profiles row passed profiles_insert_own, for that row only.
+-- 64 hex digits from two gen_random_uuid values: 244 random bits.
+create function private.give_lift_key() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.lift_keys (user_id, key)
+  values (new.user_id, encode(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()), 'hex'));
+  return null;
+end
+$$;
+revoke all on function private.give_lift_key() from public;
+create trigger give_lift_key after insert on public.profiles
+  for each row execute function private.give_lift_key();
+
+
 -- Friendships ---------------------------------------------------------------------------------------
 
 -- One row per pair. A request is a pending row from requester to addressee; accepting sets it
@@ -305,13 +334,15 @@ create trigger count_log_lines after insert on public.log_lines
 
 -- What friends see: per session and exercise, its best set, worked out on the phone from its own
 -- state (see supabase/README.md for which app function gives each column). Never food, water,
--- body weight or anything else from the log.
+-- body weight or anything else from the log. Friends learn the day of a session, never its time:
+-- session_id is an HMAC of the phone's session id under the owner's lift key, so it carries no
+-- start time, and day is the session's date in the phone's zone.
 create table public.lifts (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  session_id text not null check (char_length(session_id) between 1 and 64),
+  session_id text not null constraint session_id_shape check (session_id ~ '^[0-9a-f]{32}$'),
   exercise text not null check (char_length(exercise) between 1 and 64),
   name text not null check (char_length(name) between 1 and 64),
-  started_at timestamptz not null,
+  day date not null,
   top_weight_lb integer not null,
   top_reps integer not null check (top_reps > 0),
   e1rm_lb integer not null,
