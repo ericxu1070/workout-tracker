@@ -1,20 +1,39 @@
 """Give every label in labels_plain.txt a calorie range, reusing calories.json's buckets.
 
-python3 -I calories_plain.py   writes build/calories_plain.json and prints what needed a new bucket
+python3 -I calories_plain.py   writes build/calories_plain.json, prints what needed a new bucket,
+                               and checks the USDA values when build/usda holds the CSV
 
 Each label takes its food group's bucket unless named in OVERRIDE. Every bucket is one the app's
-calories.json already uses, except LOW_NEW (drinks without sugar, plain leafy and watery
-vegetables), which no existing bucket fits. Its range is an unverified first guess: before
-shipping, check it against per-serving values in USDA FoodData Central (fdc.nal.usda.gov) and
-get the owner's sign-off.
+calories.json already uses, except two that no existing bucket fits: DRINK_ZERO (coffee, tea and
+water without milk or sugar) and PLAIN_VEG (plain leafy and watery vegetables). Those two are
+checked against USDA FoodData Central, SR Legacy release 2018-04: USDA below holds the FDC ID,
+serving and kcal for each of their labels, and check_usda() recomputes every kcal from the
+downloaded CSV (build/usda, see README) and asserts it lies inside the label's range.
 """
+import csv
 import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
 TABLE = HERE / "../../app/src/main/assets/food/calories.json"
+SR = HERE / "build" / "usda" / "FoodData_Central_sr_legacy_food_csv_2018-04"
 
-LOW_NEW = [0, 60]
+DRINK_ZERO = [0, 10]  # USDA: 0 to 3 kcal a cup or a shot; 10 allows a large mug or a double shot
+PLAIN_VEG = [5, 60]  # USDA: 5 kcal (a cup of lettuce) to 45 (a whole cucumber) a serving, raw or boiled
+# label -> (FDC ID, serving as USDA names it, kcal in that serving), all SR Legacy 2018-04
+USDA = {
+    "coffee": (171890, "1 cup (8 fl oz)", 2), "espresso": (171891, "1 fl oz", 3),
+    "tea": (173227, "1 cup (8 fl oz)", 2), "green tea": (171917, "1 cup", 2),
+    "water": (173647, "1 serving 8 fl oz", 0),
+    "lettuce": (169249, "1 cup shredded", 5), "spinach": (168463, "1 cup", 41),
+    "kale": (169238, "1 cup", 42), "cucumber": (168409, "1 cucumber (8-1/4\")", 45),
+    "celery": (169988, "1 cup chopped", 14), "tomato": (170457, "1 cup, chopped or sliced", 32),
+    "radish": (169276, "1 cup slices", 19), "bok choy": (170391, "1 cup, shredded", 20),
+    "cabbage": (169975, "1 cup, chopped", 22), "red cabbage": (169977, "1 cup, chopped", 28),
+    "zucchini": (169291, "1 medium", 33), "bell pepper": (170108, "1 large", 43),
+    "mushrooms": (169252, "1 cup pieces", 44), "asparagus": (168389, "1 cup", 27),
+    "lemon": (167746, "1 fruit (2-3/8\" dia)", 24), "kimchi": (170392, "1 cup", 22),
+}
 # bucket per "# group" header in labels_plain.txt; all from calories.json
 GROUP = {
     "beef": [500, 800], "pork and lamb": [350, 650], "poultry": [350, 650],
@@ -44,9 +63,9 @@ OVERRIDE = {
     "lasagna": [450, 750], "penne pasta": [450, 750], "noodles": [300, 550], "udon": [300, 550],
     "soba noodles": [300, 550], "pancakes": [350, 600], "waffles": [350, 600], "french toast": [350, 600],
     # vegetables
-    "lettuce": LOW_NEW, "spinach": LOW_NEW, "kale": LOW_NEW, "cucumber": LOW_NEW, "celery": LOW_NEW,
-    "tomato": LOW_NEW, "radish": LOW_NEW, "bok choy": LOW_NEW, "cabbage": LOW_NEW, "red cabbage": LOW_NEW,
-    "zucchini": LOW_NEW, "bell pepper": LOW_NEW, "mushrooms": LOW_NEW, "asparagus": LOW_NEW,
+    "lettuce": PLAIN_VEG, "spinach": PLAIN_VEG, "kale": PLAIN_VEG, "cucumber": PLAIN_VEG, "celery": PLAIN_VEG,
+    "tomato": PLAIN_VEG, "radish": PLAIN_VEG, "bok choy": PLAIN_VEG, "cabbage": PLAIN_VEG, "red cabbage": PLAIN_VEG,
+    "zucchini": PLAIN_VEG, "bell pepper": PLAIN_VEG, "mushrooms": PLAIN_VEG, "asparagus": PLAIN_VEG,
     "green salad": [200, 450], "caesar salad": [200, 450], "corn on the cob": [80, 220],
     # roots
     "mashed potatoes": [200, 400], "french fries": [300, 500], "roast potatoes": [200, 400],
@@ -56,7 +75,7 @@ OVERRIDE = {
     "lentil soup": [200, 400], "baked beans": [200, 400], "hummus": [150, 300], "falafel": [250, 500],
     "peanut butter": [150, 300], "tofu": [80, 220], "edamame": [80, 220],
     # fruit
-    "lemon": LOW_NEW, "avocado": [200, 400], "coconut": [250, 500], "dates": [150, 300],
+    "lemon": PLAIN_VEG, "avocado": [200, 400], "coconut": [250, 500], "dates": [150, 300],
     "raisins": [80, 220], "watermelon": [80, 200],
     # dairy
     "milk": [80, 220], "butter": [80, 200], "ice cream": [200, 400], "frozen yogurt": [200, 400],
@@ -64,12 +83,12 @@ OVERRIDE = {
     # dishes
     "sandwich": [350, 650], "sub sandwich": [350, 650], "grilled cheese sandwich": [350, 650],
     "club sandwich": [350, 650], "wrap": [350, 650], "burrito": [550, 850], "pizza": [500, 800],
-    "guacamole": [150, 300], "kimchi": LOW_NEW, "spring rolls": [200, 400], "samosa": [250, 500],
+    "guacamole": [150, 300], "kimchi": PLAIN_VEG, "spring rolls": [200, 400], "samosa": [250, 500],
     "dal": [200, 400], "onigiri": [150, 350], "yakitori": [200, 400], "miso soup": [80, 200],
     "greek salad": [200, 450], "tempura": [350, 650], "dim sum": [300, 550], "dumplings": [300, 550],
     "bao buns": [300, 550], "shakshuka": [300, 550], "banh mi": [450, 750], "kebab": [450, 750],
     # drinks
-    "coffee": LOW_NEW, "espresso": LOW_NEW, "tea": LOW_NEW, "green tea": LOW_NEW, "water": LOW_NEW,
+    "coffee": DRINK_ZERO, "espresso": DRINK_ZERO, "tea": DRINK_ZERO, "green tea": DRINK_ZERO, "water": DRINK_ZERO,
     "latte": [150, 300], "cappuccino": [80, 200], "iced coffee": [80, 220], "bubble tea": [250, 500],
     "smoothie": [200, 400], "protein shake": [150, 300], "soda": [80, 200], "beer": [150, 300],
     "wine": [80, 200], "orange juice": [80, 220], "apple juice": [80, 220],
@@ -81,19 +100,48 @@ OVERRIDE = {
 }
 
 
-def main():
-    buckets = {tuple(v) for v in json.loads(TABLE.read_text()).values()}
-    out, group, new = {}, None, []
+def mapping():
+    """{plain label: [low, high]} in labels_plain.txt order."""
+    out, group = {}, None
     for line in (HERE / "labels_plain.txt").read_text().splitlines():
         if line.startswith("# ") and line[2:] in GROUP:
             group = line[2:]
         elif line and not line.startswith("#"):
             out[line] = OVERRIDE.get(line, GROUP[group])
-            if tuple(out[line]) not in buckets:
-                new.append(line)
     assert not set(OVERRIDE) - set(out), set(OVERRIDE) - set(out)  # no typo'd override
+    return out
+
+
+def check_usda(out):
+    """Every DRINK_ZERO and PLAIN_VEG label has a USDA serving, inside its range, that the CSV confirms."""
+    new = {l for l, r in out.items() if r in (DRINK_ZERO, PLAIN_VEG)}
+    assert new == set(USDA), new ^ set(USDA)
+    for label, (_, _, kcal) in USDA.items():
+        assert out[label][0] <= kcal <= out[label][1], (label, kcal, out[label])
+    if not SR.exists():
+        return "USDA CSV not downloaded; kcal taken from the table above"
+    per100 = {r["fdc_id"]: float(r["amount"]) for r in csv.DictReader(open(SR / "food_nutrient.csv"))
+              if r["nutrient_id"] == "1008"}  # Energy, kcal
+    units = {r["id"]: r["name"] for r in csv.DictReader(open(SR / "measure_unit.csv"))}
+    grams = {}
+    for r in csv.DictReader(open(SR / "food_portion.csv")):
+        unit = units.get(r["measure_unit_id"], "")
+        name = f"{float(r['amount']):g} {'' if unit == 'undetermined' else unit + ' '}{r['modifier']}".replace("  ", " ").strip()
+        grams[(int(r["fdc_id"]), name)] = float(r["gram_weight"])
+    for label, (fdc, serving, kcal) in USDA.items():
+        # a serving named here may stop before USDA's parenthesised detail, as "1 large" does
+        g = next(w for (f, n), w in grams.items() if f == fdc and (n == serving or n.startswith(serving + " ")))
+        assert round(per100[str(fdc)] * g / 100) == kcal, (label, per100[str(fdc)] * g / 100, kcal)
+    return f"USDA kcal for {len(USDA)} labels match the SR Legacy CSV"
+
+
+def main():
+    buckets = {tuple(v) for v in json.loads(TABLE.read_text()).values()}
+    out = mapping()
+    new = [l for l, r in out.items() if tuple(r) not in buckets]
+    print(check_usda(out))
     (HERE / "build" / "calories_plain.json").write_text(json.dumps(out, indent=0))
-    print(len(out), "labels;", len(new), "need the new bucket", LOW_NEW, ":", ", ".join(new))
+    print(len(out), "labels;", len(new), "in buckets calories.json did not have:", ", ".join(new))
 
 
 if __name__ == "__main__":
