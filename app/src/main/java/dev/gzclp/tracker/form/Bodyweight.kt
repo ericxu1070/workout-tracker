@@ -23,7 +23,7 @@ private fun Poser.belt() {
             out[k] = maxOf(out[k], sqrt(lx * lx + lz * lz))
         }
     }
-    val ring = (0 until 10).map { k -> (k * 36 * DEG).let { a -> (maxOf(out[k], (out[(k + 1) % 10] + out[(k + 9) % 10]) / 2) + 0.014).let { p.at(it * sin(a), 0.07, it * cos(a)) } } }
+    val ring = (0 until 10).map { k -> (k * 36 * DEG).let { a -> (maxOf(out[k], (out[(k + 1) % 10] + out[(k + 9) % 10]) / 2) + 0.018).let { p.at(it * sin(a), 0.07, it * cos(a)) } } }
     for (k in 0 until 10) rod(ring[k], ring[(k + 1) % 10], 0.014, Tone.RUBBER)
     // The plate hangs on its chain in front of the thighs and rests on them when they lift.
     val fwd = p.z.across(V.UP).unit(V.FWD)
@@ -35,7 +35,7 @@ private fun Poser.belt() {
 
 /** A point just off the front of the [s] shin's skin, [down] metres below the knee: where a band loops under a bent leg. */
 private fun Poser.underShin(s: Int, down: Double) =
-    this[Bone.shin(s)].let { it.at(0.0, down, proud(listOf(Bone.shin(s), Bone.thigh(s)), it.at(0.0, down, 0.0), it.z) + 0.013) }
+    this[Bone.shin(s)].let { it.at(0.0, down, proud(listOf(Bone.shin(s), Bone.thigh(s)), it.at(0.0, down, 0.0), it.z) + 0.016) }
 
 /** A resistance band looped over [top] and under both bent knees. */
 private fun Poser.band(top: V) {
@@ -237,7 +237,7 @@ private fun pistol(kind: Kind) = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = tru
         Kind.WEIGHTED -> {
             // Held upright against the chest's own skin.
             // Held upright in front of the chest, off its own skin, and out ahead as a counterweight where the thigh comes up under it.
-            val c = this[Bone.CHEST].let { f -> f.at(0.0, lerp(0.14, 0.24, d), 0.0).let { it + f.z * (proud(listOf(Bone.CHEST), it, f.z, 0.1) + lerp(0.08, 0.3, d)) } }
+            val c = this[Bone.CHEST].let { f -> f.at(0.0, lerp(0.14, 0.24, d), 0.0).let { it + f.z * (proud(listOf(Bone.CHEST), it, f.z, 0.1) + lerp(0.08, 0.38, d)) } }
             // And over the leg held out under it: its lower head a hand's breadth above that leg's own skin.
             var leg = 0.0
             skin(listOf(Bone.THIGH_R, Bone.SHIN_R)) { x, y, z -> if (kotlin.math.abs(z - c.z) < 0.1 && kotlin.math.abs(x - c.x) < 0.12 && y > leg) leg = y }

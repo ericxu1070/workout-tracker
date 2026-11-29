@@ -107,7 +107,11 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
                 fun on(t: Double) = hip + leg * t + n * lerp(0.085, 0.05, t)
                 // The hands slide as far down the leg as straight arms reach.
                 // Never nearer the hip than a third of the way down: there the forearm would lie through the body.
-                val t = (90 downTo 32).map { it / 100.0 }.firstOrNull { (on(it) - leg.unit() * 0.075 - shoulder(s)).len <= 0.53 } ?: 0.32
+                fun short(t: Double) = (on(t) - leg.unit() * 0.075 - shoulder(s)).len - 0.53
+                var near = 0.32
+                var far = 0.9
+                if (short(far) > 0) repeat(20) { ((near + far) / 2).let { if (short(it) > 0) far = it else near = it } }
+                val t = if (short(near) > 0) near else far
                 val c = hip + leg * t
                 palm(s, c + n * proud(listOf(Bone.THIGH_L, Bone.SHIN_L), c, n, 0.035).coerceAtLeast(0.03), leg, V(s * 1.0, -0.2, -0.3), n)
             }
@@ -314,7 +318,7 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
         Motion(ROLLING, yaw = 150f) { d ->
             val elbow = Build.UPPER_ARM + 0.04
             val reach = sqrt(sq(trunkLength()) - sq(elbow - 0.2))
-            fun lie(slide: Double) = trunk(V(slide, 0.2, 0.0), V(slide, elbow, reach))
+            fun lie(slide: Double, lift: Double = 0.0) = trunk(V(slide, 0.2 + lift, 0.0), V(slide, elbow, reach))
             lie(0.0)
             val roller = V(hip(L).x + 0.2, ROLLER, hip(L).z - 0.1)
             val hands = SIDES.map { s -> shoulder(s).let { V(it.x - s * 0.03, 0.0, it.z + Build.FOREARM + 0.07) } }
@@ -324,7 +328,7 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
             bent()
             // The thigh lies on the roller's round, however full it is: the body rises by what would be inside it.
             val over = sunk(listOf(Bone.THIGH_L), roller, V.DOWN, ROLLER, V.FWD)
-            if (over > 0) { nudge(V(0.0, over, 0.0)); bent() }
+            if (over > 0) { lie(lerp(0.12, -0.1, d), over); head(nod = -6.0); bent() }
             plant(R, V(-0.12, 0.0, -0.84), rise = 70.0, knee = V.DOWN)
             for ((s, at) in SIDES.zip(hands)) palm(s, at, V.FWD, V(s * 0.2, -1.0, -0.3))
             roller(roller, V.FWD)

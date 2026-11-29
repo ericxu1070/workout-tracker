@@ -90,7 +90,7 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
         Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
             stand(2.0)
             // Hung beside the thighs, the dumbbells stand out past them; curled up above them, the elbows come back in to the ribs.
-            for (s in SIDES) arm(s, raise = 5 + 10 * d, plane = 80.0, elbow = lerp(8.0, 135.0, d), fist = true, clear = lerp(hang(0.06), hang(), phase(d, 0.05, 0.45)))
+            for (s in SIDES) arm(s, raise = 5 + 10 * d, plane = 80.0, elbow = lerp(8.0, 135.0, d), fist = true, clear = lerp(hang(0.072), hang(), phase(d, 0.05, 0.45)))
             bells()
             carry(0.15, (hand(L) + hand(R)) * 0.5)
         }

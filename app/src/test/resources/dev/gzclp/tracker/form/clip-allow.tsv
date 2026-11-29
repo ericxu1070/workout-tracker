@@ -1,192 +1,80 @@
-# move	kind	allowed	why
-ankles_kneeling_dorsi	ankle	5	measured: female-bodybuilder d=0.0 ankle R -73 (range -70 to 45)
-ankles_kneeling_dorsi	forearm	24	measured: female-bodybuilder d=1.0 forearm R 217 (range -15 to 195)
-ankles_kneeling_dorsi	self	61	measured: male-normal d=0.6 THIGH_L in FOREARM_R
-ankles_kneeling_dorsi	wrist side	18	measured: female-bodybuilder d=1.0 wrist side R -51 (range -35 to 35)
-ankles_plantar_sit	ankle	5	measured: female-bodybuilder d=0.0 ankle L -73 (range -70 to 45)
-ankles_plantar_sit	self	58	measured: male-normal d=0.2 FOREARM_R in THIGH_R
-assisted_chin_up	forearm	25	measured: female-bodybuilder d=0.8 forearm L -39 (range -15 to 195)
-assisted_chin_up	hard	59	measured: female-bodybuilder d=0.0 PELVIS in rubber rod r=8 l=1626
-assisted_dip	hard	52	measured: male-bodybuilder d=1.0 SHIN_L in rubber rod r=8 l=670
-assisted_inverted_row	hard	47	measured: male-bodybuilder d=1.0 CHEST in metal rod r=16 l=1300
-assisted_muscle_up	arm behind	15	measured: female-bodybuilder d=0.6 arm behind L 83 (range -90 to 70)
-assisted_muscle_up	elbow	4	measured: female-bodybuilder d=0.5 elbow L 158 (range -5 to 155)
-assisted_muscle_up	forearm	68	measured: female-bodybuilder d=0.55 forearm L -82 (range -15 to 195)
-assisted_muscle_up	hard	67	measured: female-bodybuilder d=0.55 PELVIS in metal rod r=16 l=1240
-assisted_muscle_up	self	29	measured: female-bodybuilder d=0.8 THIGH_L in SHIN_R
-assisted_muscle_up	spin	8898	measured: female-bodybuilder d=0.4253 FOREARM_L
-assisted_pull_up	hard	59	measured: female-bodybuilder d=0.0 PELVIS in rubber rod r=8 l=1613
-assisted_push_up	forearm	36	measured: female-bodybuilder d=1.0 forearm L 229 (range -15 to 195)
-assisted_push_up	soft	56	measured: male-normal d=1.0 WAIST in pad box 700x450x400
-assisted_push_up	wrist side	43	measured: female-bodybuilder d=1.0 wrist side L 77 (range -35 to 35)
-barbell_curl	hard	7	measured: male-normal d=0.0 THIGH_R in metal rod r=14 l=840
-barbell_curl	self	25	measured: male-bodybuilder d=0.2 ARM_L in WAIST
-barbell_row	hard	28	measured: male-normal d=1.0 CHEST in metal rod r=14 l=1310
-bench	hard	47	measured: male-bodybuilder d=1.0 CHEST in metal rod r=14 l=1310
-calf_raise	hard	22	measured: female-normal d=0.35 THIGH_L in rubber rod r=60 l=70
-calf_raise	self	23	measured: male-bodybuilder d=0.75 ARM_L in WAIST
-calves_heel_drop	ankle	4	measured: female-bodybuilder d=1.0 ankle L 47 (range -70 to 45)
-calves_heel_drop	self	24	measured: male-bodybuilder d=1.0 ARM_R in WAIST
-calves_wall_drive	forearm	61	measured: female-bodybuilder d=0.0 forearm R 254 (range -15 to 195)
-calves_wall_drive	wrist	33	measured: female-bodybuilder d=0.15 wrist L -112 (range -80 to 95)
-calves_wall_drive	wrist side	55	measured: female-bodybuilder d=0.2 wrist side R -89 (range -35 to 35)
-chest_band_pec	self	34	measured: male-bodybuilder d=0.15 ARM_R in WAIST
-chest_doorway	self	28	measured: male-bodybuilder d=1.0 ARM_R in WAIST
-chest_doorway	soft	25	measured: male-bodybuilder d=0.0 FOREARM_L in pad box 100x2060x120
-chest_fly	self	18	measured: male-bodybuilder d=1.0 HAND_R in HAND_L
-chin_up	forearm	25	measured: female-bodybuilder d=0.8 forearm L -38 (range -15 to 195)
-chin_up	hard	30	measured: female-bodybuilder d=0.85 HEAD in metal rod r=16 l=1240
-deadlift	hard	8	measured: male-normal d=1.0 THIGH_R in metal rod r=14 l=1310
-deadlift	self	43	measured: male-bodybuilder d=0.0 FOREARM_R in THIGH_R
-dumbbell_row	ankle	3	measured: female-bodybuilder d=0.0 ankle L -72 (range -70 to 45)
-dumbbell_row	hard	9	measured: female d=1.0 THIGH_R in rubber rod r=65 l=70
-dumbbell_row	wrist side	43	measured: female-bodybuilder d=0.35 wrist side L 77 (range -35 to 35)
-face_pull	forearm	75	measured: female-bodybuilder d=0.5 forearm L 269 (range -15 to 195)
-face_pull	spin	5920	measured: female-bodybuilder d=0.5375 FOREARM_L
-hammer_curl	hard	36	measured: male-bodybuilder d=0.0 THIGH_L in rubber rod r=60 l=70
-hammer_curl	self	38	measured: male-bodybuilder d=0.55 ARM_L in WAIST
-hamstrings_downward_dog	ankle	3	measured: female-bodybuilder d=0.35 ankle L 47 (range -70 to 45)
-hamstrings_legs_up_wall	forearm	56	measured: male-bodybuilder d=0.0 forearm L 250 (range -15 to 195)
-hamstrings_legs_up_wall	soft	33	measured: male-bodybuilder d=1.0 SHIN_R in pad box 1200x1400x100
-hamstrings_one_leg_pike	self	57	measured: female-normal d=0.0 FOREARM_R in PELVIS
-hamstrings_one_leg_pike	wrist side	11	measured: male-bodybuilder d=0.5 wrist side R -45 (range -35 to 35)
-hamstrings_pancake	self	38	measured: male-bodybuilder d=0.0 FOREARM_L in THIGH_L
-hamstrings_pancake	spin	830	measured: female-bodybuilder d=0.2352 FOREARM_L
-hamstrings_pancake	wrist side	11	measured: female-bodybuilder d=0.15 wrist side L 45 (range -35 to 35)
-hamstrings_rollover_v_sit	self	60	measured: male-normal d=0.05 ARM_L in THIGH_L
-hamstrings_seated_single	knee	3	measured: male d=0.35 knee R 161 (range -5 to 160)
-hamstrings_seated_single	self	38	measured: male-bodybuilder d=0.05 HAND_R in THIGH_L
-hamstrings_seated_single	wrist side	27	measured: male-bodybuilder d=0.65 wrist side R -61 (range -35 to 35)
-hamstrings_standing_fold	self	50	measured: female-normal d=0.05 FOREARM_R in THIGH_R
-handstand_press	wrist	44	measured: female-bodybuilder d=1.0 wrist L -123 (range -80 to 95)
-handstand_press	wrist side	15	measured: female-bodybuilder d=1.0 wrist side L -49 (range -35 to 35)
-hips_cossack_squat	ankle	21	measured: female-bodybuilder d=0.0 ankle L 64 (range -70 to 45)
-hips_fire_hydrant_circles	ankle	5	measured: female-bodybuilder d=0.0 ankle R -73 (range -70 to 45)
-hips_foam_roll_adductors	ankle	133	measured: male-bodybuilder d=0.7 ankle R 177 (range -70 to 45)
-hips_foam_roll_adductors	soft	24	measured: female d=0.0 THIGH_L in pad rod r=75 l=600
-hips_foam_roll_it_band	forearm	20	measured: female-bodybuilder d=0.0 forearm L 214 (range -15 to 195)
-hips_foam_roll_it_band	self	41	measured: male-normal d=0.25 HAND_R in THIGH_R
-hips_foam_roll_it_band	soft	76	measured: female-bodybuilder d=1.0 FOOT_R in pad rod r=75 l=600
-hips_foam_roll_it_band	wrist side	50	measured: female-bodybuilder d=0.0 wrist side L 84 (range -35 to 35)
-hips_glute_ball	ankle	6	measured: female-bodybuilder d=0.15 ankle L 50 (range -70 to 45)
-hips_glute_ball	arm behind	14	measured: female-bodybuilder d=0.45 arm behind R 83 (range -90 to 70)
-hips_glute_ball	forearm	76	measured: male-normal d=0.9 forearm L -89 (range -15 to 195)
-hips_glute_ball	spin	2607	measured: male-bodybuilder d=0.7330 FOREARM_L
-hips_glute_ball	wrist	14	measured: female-bodybuilder d=0.85 wrist L -92 (range -80 to 95)
-hips_glute_ball	wrist side	55	measured: female-normal d=0.85 wrist side L -89 (range -35 to 35)
-hips_kneeling_lunge	ankle	5	measured: female-bodybuilder d=1.0 ankle R -73 (range -70 to 45)
-hips_kneeling_lunge	hip raise	24	measured: female-bodybuilder d=0.15 hip raise L 162 (range 0 to 140)
-hips_kneeling_lunge	self	61	measured: male-bodybuilder d=0.7 CHEST in THIGH_L
-hips_lizard	ankle	5	measured: female-bodybuilder d=0.05 ankle R -73 (range -70 to 45)
-hips_lizard	forearm	36	measured: female-bodybuilder d=0.85 forearm L 230 (range -15 to 195)
-hips_lizard	hip raise	18	measured: female-bodybuilder d=1.0 hip raise L 156 (range 0 to 140)
-hips_lizard	self	47	measured: male-bodybuilder d=0.15 CHEST in THIGH_L
-hips_lizard	wrist side	28	measured: female-bodybuilder d=0.85 wrist side L 61 (range -35 to 35)
-hips_mountain_climber	ankle	135	measured: female-bodybuilder d=0.15 ankle R 179 (range -70 to 45)
-hips_mountain_climber	ankle side	36	measured: female-bodybuilder d=0.25 ankle side L 74 (range -40 to 40)
-hips_pigeon	ankle	5	measured: female-bodybuilder d=0.0 ankle R -73 (range -70 to 45)
-hips_pigeon	hip behind	10	measured: female-bodybuilder d=0.0 hip behind R 43 (range -90 to 35)
-hips_rfe_hip_flexor	forearm	17	measured: female-bodybuilder d=1.0 forearm L 210 (range -15 to 195)
-hips_rfe_hip_flexor	hip behind	14	measured: female-bodybuilder d=1.0 hip behind L 48 (range -90 to 35)
-hips_rfe_hip_flexor	self	50	measured: male-bodybuilder d=0.2 FOREARM_L in WAIST
-hips_rfe_hip_flexor	soft	31	measured: male-normal d=1.0 SHIN_L in pad box 400x477x450
-hips_rfe_hip_flexor	wrist side	9	measured: female-bodybuilder d=0.0 wrist side L 43 (range -35 to 35)
-hips_rocking_frog	ankle	5	measured: female-bodybuilder d=0.0 ankle L -73 (range -70 to 45)
-hips_seated_piriformis	hip raise	17	measured: male-bodybuilder d=0.5 hip raise L 156 (range 0 to 140)
-hips_seated_piriformis	self	61	measured: male-bodybuilder d=0.75 SHIN_L in CHEST
-incline_db_press	jump	78	measured: male-bodybuilder d=0.0000 ARM_R
-incline_db_press	soft	14	measured: male d=0.0 THIGH_R in pad box 290x80x360
-incline_db_press	spin	14938	measured: female-bodybuilder d=0.0000 FOREARM_L
-lat_pulldown	soft	41	measured: female-bodybuilder d=0.3 THIGH_L in pad box 360x80x400
-lats_childs_pose	ankle	5	measured: female-bodybuilder d=0.0 ankle L -73 (range -70 to 45)
-lats_childs_pose	hip raise	3	measured: female-bodybuilder d=1.0 hip raise L 141 (range 0 to 140)
-lats_childs_pose	self	54	measured: male-bodybuilder d=0.85 WAIST in SHIN_R
-lats_rack_lean	forearm	13	measured: female-bodybuilder d=0.0 forearm L 207 (range -15 to 195)
-lats_rack_lean	hard	26	measured: male-bodybuilder d=1.0 HAND_L in metal rod r=35 l=2300
-leg_extension	soft	41	measured: female-bodybuilder d=0.0 THIGH_R in pad box 400x80x600
-leg_press	soft	14	measured: male d=0.0 CHEST in pad box 420x850x80
-muscle_up	arm behind	15	measured: female-bodybuilder d=0.6 arm behind L 83 (range -90 to 70)
-muscle_up	elbow	4	measured: female-bodybuilder d=0.5 elbow L 158 (range -5 to 155)
-muscle_up	forearm	68	measured: female-bodybuilder d=0.55 forearm L -82 (range -15 to 195)
-muscle_up	hard	67	measured: female-bodybuilder d=0.55 PELVIS in metal rod r=16 l=1240
-muscle_up	self	45	measured: male-normal d=0.6 SHIN_L in SHIN_R
-muscle_up	spin	8898	measured: female-bodybuilder d=0.4253 FOREARM_L
-ohp	self	31	measured: male-bodybuilder d=0.0 FOREARM_L in CHEST
-overhead_tricep_extension	hard	36	measured: male-bodybuilder d=0.1 HAND_R in rubber rod r=70 l=70
-overhead_tricep_extension	self	24	measured: male-bodybuilder d=0.0 HEAD in ARM_L
-pull_up	hard	37	measured: female-bodybuilder d=0.85 HEAD in metal rod r=16 l=1240
-quads_couch	forearm	63	measured: female-bodybuilder d=0.0 forearm L 256 (range -15 to 195)
-quads_couch	hip behind	8	measured: female-bodybuilder d=1.0 hip behind L 42 (range -90 to 35)
-quads_couch	self	60	measured: female-bodybuilder d=0.55 FOREARM_L in CHEST
-quads_couch	wrist side	41	measured: female-bodybuilder d=0.0 wrist side L 75 (range -35 to 35)
-quads_kneeling_lean	ankle	5	measured: female-bodybuilder d=0.0 ankle L -73 (range -70 to 45)
-quads_kneeling_lean	self	31	measured: male-normal d=0.0 ARM_R in WAIST
-quads_standing	forearm	76	measured: female-bodybuilder d=0.05 forearm L -89 (range -15 to 195)
-quads_standing	self	48	measured: male-bodybuilder d=0.55 ARM_L in WAIST
-romanian_deadlift	hard	8	measured: male-normal d=0.0 THIGH_R in metal rod r=14 l=1310
-seated_cable_row	self	61	measured: male-bodybuilder d=0.7 FOREARM_L in WAIST
-seated_cable_row	soft	34	measured: male d=0.75 THIGH_R in pad box 300x80x900
-shoulders_band_dislocates	forearm	36	measured: female-bodybuilder d=1.0 forearm L -49 (range -15 to 195)
-shoulders_capsule	self	61	measured: male-bodybuilder d=0.6 FOREARM_R in CHEST
-shoulders_capsule	soft	34	measured: male-bodybuilder d=0.1 ARM_L in pad box 300x208x400
-shoulders_capsule	wrist	74	measured: female-bodybuilder d=0.0 wrist R -153 (range -80 to 95)
-shoulders_capsule	wrist side	37	measured: female-bodybuilder d=0.0 wrist side R -70 (range -35 to 35)
-shoulders_cross_body	self	37	measured: male-bodybuilder d=0.95 HAND_R in ARM_L
-shoulders_cross_body	wrist side	16	measured: female-bodybuilder d=1.0 wrist side R 49 (range -35 to 35)
-shoulders_foam_roll_rear	arm across	4	measured: female d=0.0 arm across R 78 (range -90 to 75)
-shoulders_foam_roll_rear	forearm	76	measured: female-bodybuilder d=0.0 forearm L 270 (range -15 to 195)
-shoulders_foam_roll_rear	self	59	measured: female-bodybuilder d=0.55 FOREARM_R in CHEST
-shoulders_foam_roll_rear	soft	41	measured: male-bodybuilder d=1.0 FOREARM_R in pad rod r=75 l=600
-shoulders_foam_roll_rear	wrist	54	measured: male-bodybuilder d=1.0 wrist R -132 (range -80 to 95)
-shoulders_foam_roll_rear	wrist side	42	measured: male-bodybuilder d=1.0 wrist side R 75 (range -35 to 35)
-shoulders_overhead_triceps	self	45	measured: female d=0.75 ARM_L in HEAD
-shoulders_sleeper	self	39	measured: female-normal d=0.0 SHIN_R in SHIN_L
-shoulders_sleeper	soft	75	measured: male-bodybuilder d=1.0 ARM_L in pad box 300x203x400
-shoulders_sleeper	wrist	97	measured: female-bodybuilder d=0.0 wrist R -175 (range -80 to 95)
-shoulders_sleeper	wrist side	46	measured: female-bodybuilder d=0.0 wrist side R -79 (range -35 to 35)
-shoulders_wall_wrist_biceps	self	29	measured: male-bodybuilder d=0.55 ARM_R in WAIST
-shoulders_wall_wrist_biceps	wrist	41	measured: female-bodybuilder d=0.0 wrist L -119 (range -80 to 95)
-shoulders_wall_wrist_biceps	wrist side	56	measured: female-bodybuilder d=0.4 wrist side L 89 (range -35 to 35)
-spine_iron_cross	forearm	64	measured: female-bodybuilder d=0.9 forearm L 258 (range -15 to 195)
-spine_iron_cross	hip across	2	measured: female-bodybuilder d=0.0 hip across L 36 (range -90 to 35)
-spine_iron_cross	self	40	measured: male d=0.5 SHIN_R in THIGH_L
-spine_iron_cross	spine turn	3	measured: female-bodybuilder d=0.0 spine turn 62 (range -60 to 60)
-spine_seated_twist	hip raise	8	measured: male-bodybuilder d=0.0 hip raise L 146 (range 0 to 140)
-spine_seated_twist	self	57	measured: male-normal d=0.8 THIGH_L in CHEST
-spine_sun_salutation_a	ankle	20	measured: female-bodybuilder d=0.7 ankle L -89 (range -70 to 45)
-spine_sun_salutation_a	ankle side	27	measured: female-bodybuilder d=0.65 ankle side L 65 (range -40 to 40)
-spine_sun_salutation_a	forearm	66	measured: female-bodybuilder d=0.4 forearm L -80 (range -15 to 195)
-spine_sun_salutation_a	hip raise	20	measured: female-bodybuilder d=0.3 hip raise L 158 (range 0 to 140)
-spine_sun_salutation_a	jump	134	measured: male-bodybuilder d=0.6500 THIGH_L
-spine_sun_salutation_a	self	54	measured: female-bodybuilder d=0.35 THIGH_R in CHEST
-spine_sun_salutation_a	toes	86	measured: female-bodybuilder d=0.7 toes L 180 (range -45 to 95)
-spine_sun_salutation_a	wrist	14	measured: female-bodybuilder d=0.3 wrist L -93 (range -80 to 95)
-spine_sun_salutation_a	wrist side	14	measured: female-bodybuilder d=0.3 wrist side L 47 (range -35 to 35)
-spine_supine_twist	forearm	64	measured: female-bodybuilder d=0.9 forearm L 258 (range -15 to 195)
-spine_supine_twist	hip across	2	measured: female-bodybuilder d=1.0 hip across L 36 (range -90 to 35)
-spine_supine_twist	self	40	measured: male d=1.0 SHIN_L in THIGH_R
-spine_supine_twist	spine turn	3	measured: female-bodybuilder d=1.0 spine turn 62 (range -60 to 60)
-tricep_pushdown	self	39	measured: male-bodybuilder d=0.8 ARM_L in WAIST
-upper_back_cat	ankle	5	measured: female-bodybuilder d=0.0 ankle L -73 (range -70 to 45)
-upper_back_eagle	forearm	29	measured: female-bodybuilder d=1.0 forearm L 222 (range -15 to 195)
-upper_back_eagle	self	34	measured: male-bodybuilder d=0.0 ARM_R in ARM_L
-upper_back_foam_roll	self	23	measured: male-bodybuilder d=0.0 HAND_R in HAND_L
-upper_back_thread_needle	ankle	5	measured: female-bodybuilder d=0.0 ankle L -73 (range -70 to 45)
-upper_back_thread_needle	forearm	35	measured: male-bodybuilder d=0.7 forearm L 228 (range -15 to 195)
-upper_back_thread_needle	self	36	measured: male-bodybuilder d=0.8 ARM_R in ARM_L
-upper_back_thread_needle	spine turn	12	measured: female-bodybuilder d=1.0 spine turn -70 (range -60 to 60)
-upper_back_thread_needle	wrist side	42	measured: male-bodybuilder d=0.65 wrist side L -75 (range -35 to 35)
-weighted_chin_up	forearm	25	measured: female-bodybuilder d=0.8 forearm L -38 (range -15 to 195)
-weighted_chin_up	hard	48	measured: male-normal d=0.85 PELVIS in rubber rod r=14 l=103
-weighted_dip	hard	45	measured: male-normal d=0.05 PELVIS in rubber rod r=14 l=103
-weighted_inverted_row	hard	21	measured: male-normal d=1.0 WAIST in rubber rod r=170 l=40
-weighted_muscle_up	arm behind	15	measured: female-bodybuilder d=0.6 arm behind L 83 (range -90 to 70)
-weighted_muscle_up	elbow	4	measured: female-bodybuilder d=0.5 elbow L 158 (range -5 to 155)
-weighted_muscle_up	forearm	68	measured: female-bodybuilder d=0.55 forearm L -82 (range -15 to 195)
-weighted_muscle_up	hard	67	measured: female-bodybuilder d=0.55 PELVIS in metal rod r=16 l=1240
-weighted_muscle_up	self	45	measured: male-normal d=0.6 SHIN_L in SHIN_R
-weighted_muscle_up	spin	8898	measured: female-bodybuilder d=0.4253 FOREARM_L
-weighted_pistol_squat	forearm	25	measured: female-bodybuilder d=1.0 forearm L 219 (range -15 to 195)
-weighted_pistol_squat	hard	36	measured: female-bodybuilder d=1.0 THIGH_R in rubber rod r=70 l=70
-weighted_pistol_squat	self	37	measured: male-bodybuilder d=0.1 FOREARM_L in CHEST
-weighted_pull_up	hard	48	measured: male-normal d=0.85 PELVIS in rubber rod r=14 l=103
+# What the sweep (ClippingTest) finds past a limit and lets stand: the move, the kind of fault, the most allowed (mm, degrees past the range, or degrees a second), and why.
+# A fix removes its line. Nothing here may grow: the test fails past the number.
+ankles_kneeling_dorsi	self	53	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=1.0 THIGH_L in FOREARM_R on male-normal.
+ankles_kneeling_dorsi	wrist	3	Not fixed. The palm is laid flat on a surface the forearm comes to too steeply, so the wrist bends back further than it can. Worst: d=1.0 wrist R 96 (range -80 to 95) on male-bodybuilder.
+ankles_plantar_sit	self	47	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.45 FOREARM_R in WAIST on male-normal.
+assisted_chin_up	forearm	4	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm L -17 (range -15 to 195) on female-bodybuilder.
+calves_wall_drive	wrist	3	Not fixed. The palm is laid flat on a surface the forearm comes to too steeply, so the wrist bends back further than it can. Worst: d=0.0 wrist R 96 (range -80 to 95) on female-bodybuilder.
+chin_up	forearm	3	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm L -17 (range -15 to 195) on female-bodybuilder.
+face_pull	forearm	45	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.55 forearm L -58 (range -15 to 195) on female-bodybuilder.
+hamstrings_legs_up_wall	forearm	56	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm L 250 (range -15 to 195) on male-bodybuilder.
+hamstrings_one_leg_pike	self	53	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.15 FOREARM_R in WAIST on male-bodybuilder.
+hamstrings_pancake	self	41	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.0 FOREARM_R in THIGH_R on male.
+hamstrings_rollover_v_sit	self	60	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.05 ARM_L in THIGH_L on male-normal.
+hamstrings_seated_single	knee	3	The sole rests against the other thigh, a degree past the fold a knee makes by itself. Worst: d=0.35 knee R 161 (range -5 to 160) on male.
+hamstrings_seated_single	self	31	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.0 HAND_R in THIGH_L on male-bodybuilder.
+handstand_press	forearm	42	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.05 forearm L -55 (range -15 to 195) on female-bodybuilder.
+handstand_press	wrist	18	Not fixed. The palm is laid flat on a surface the forearm comes to too steeply, so the wrist bends back further than it can. Worst: d=1.0 wrist L 111 (range -80 to 95) on female-bodybuilder.
+hips_cossack_squat	ankle	18	Not fixed. The bent leg's heel stays down under a shin leaning far forward, as the squat asks at its deepest. Worst: d=0.0 ankle L 64 (range -75 to 48) on female-bodybuilder.
+hips_foam_roll_it_band	self	14	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.25 HAND_R in THIGH_R on female.
+hips_foam_roll_it_band	wrist side	9	Not fixed. The palm is laid on a surface the forearm comes to from the side, so the wrist bends sideways further than it can. Worst: d=1.0 wrist side L 43 (range -35 to 35) on male.
+hips_glute_ball	ankle	3	Not fixed. The foot is planted flat while the shin leans further over it than an ankle bends. Worst: d=0.15 ankle L 50 (range -75 to 48) on female-bodybuilder.
+hips_glute_ball	arm behind	14	Not fixed. Propped on straight arms behind the body, the upper arm reaches further back than a shoulder opens without the blade tipping, which the rig does not show. Worst: d=0.45 arm behind R 83 (range -90 to 70) on female-bodybuilder.
+hips_glute_ball	forearm	4	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.4 forearm R -18 (range -15 to 195) on male.
+hips_kneeling_lunge	hip raise	24	Not fixed. The thigh folds further up than a hip alone allows: the low back rounds to make up the rest, which the rig's pelvis does not show. Worst: d=0.15 hip raise L 162 (range 0 to 140) on female-bodybuilder.
+hips_kneeling_lunge	self	61	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.5 THIGH_L in ARM_L on male-bodybuilder.
+hips_lizard	hip raise	18	Not fixed. The thigh folds further up than a hip alone allows: the low back rounds to make up the rest, which the rig's pelvis does not show. Worst: d=1.0 hip raise L 156 (range 0 to 140) on female-bodybuilder.
+hips_lizard	self	29	Not fixed. A deep fold lays the trunk onto the shin, where it should press and not pass in. Worst: d=0.95 CHEST in SHIN_L on male-bodybuilder.
+hips_mountain_climber	ankle	39	Not fixed. Stepping up outside the hand, the foot is set flat while the shin still leans far over it. Worst: d=0.85 ankle L 85 (range -75 to 48) on female-bodybuilder.
+hips_mountain_climber	ankle side	32	Not fixed. Stepping up outside the hand, the knee opens out further than the planted foot turns with it. Worst: d=0.65 ankle side R -71 (range -40 to 40) on female-bodybuilder.
+hips_pigeon	hip behind	10	Not fixed. The stretch takes the thigh further behind the pelvis than a hip opens: the pelvis tips forward to give the rest, which the rig's does not. Worst: d=0.0 hip behind R 43 (range -90 to 35) on female-bodybuilder.
+hips_rfe_hip_flexor	hip behind	14	Not fixed. The stretch takes the thigh further behind the pelvis than a hip opens: the pelvis tips forward to give the rest, which the rig's does not. Worst: d=1.0 hip behind L 48 (range -90 to 35) on female-bodybuilder.
+hips_rfe_hip_flexor	self	61	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=1.0 ARM_L in WAIST on female-normal.
+hips_seated_piriformis	hip raise	17	Not fixed. The thigh folds further up than a hip alone allows: the low back rounds to make up the rest, which the rig's pelvis does not show. Worst: d=0.5 hip raise L 156 (range 0 to 140) on male-bodybuilder.
+hips_seated_piriformis	self	61	Not fixed. A deep fold lays the trunk onto the shin, where it should press and not pass in. Worst: d=0.75 SHIN_L in CHEST on male-bodybuilder.
+lats_childs_pose	hip raise	3	Not fixed. The thigh folds further up than a hip alone allows: the low back rounds to make up the rest, which the rig's pelvis does not show. Worst: d=1.0 hip raise L 141 (range 0 to 140) on female-bodybuilder.
+lats_childs_pose	self	54	Not fixed. A deep fold lays the trunk onto the shin, where it should press and not pass in. Worst: d=0.85 WAIST in SHIN_R on male-bodybuilder.
+lats_rack_lean	forearm	13	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm L 207 (range -15 to 195) on female-bodybuilder.
+quads_couch	hip behind	8	Not fixed. The stretch takes the thigh further behind the pelvis than a hip opens: the pelvis tips forward to give the rest, which the rig's does not. Worst: d=1.0 hip behind L 42 (range -90 to 35) on female-bodybuilder.
+quads_couch	self	58	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.25 FOREARM_L in WAIST on female-normal.
+quads_couch	wrist	42	Not fixed. The palm is laid flat on a surface the forearm comes to too steeply, so the wrist bends back further than it can. Worst: d=0.0 wrist L 135 (range -80 to 95) on male-bodybuilder.
+quads_couch	wrist side	46	Not fixed. The palm is laid on a surface the forearm comes to from the side, so the wrist bends sideways further than it can. Worst: d=0.0 wrist side L -79 (range -35 to 35) on male-bodybuilder.
+quads_standing	forearm	13	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=1.0 forearm L -27 (range -15 to 195) on female-bodybuilder.
+quads_standing	self	40	Not fixed. The legs are crossed or stacked by joint angles and overlap where one rests on the other. Worst: d=0.55 SHIN_L in THIGH_R on male-bodybuilder.
+seated_cable_row	self	21	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=1.0 CHEST in FOREARM_R on male-normal.
+shoulders_band_dislocates	forearm	36	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=1.0 forearm L -49 (range -15 to 195) on female-bodybuilder.
+shoulders_capsule	forearm	44	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm R -57 (range -15 to 195) on female-bodybuilder.
+shoulders_capsule	self	61	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.95 HAND_R in WAIST on male-bodybuilder.
+shoulders_capsule	wrist	27	Not fixed. The palm is laid flat on a surface the forearm comes to too steeply, so the wrist bends back further than it can. Worst: d=0.8 wrist R 120 (range -80 to 95) on female-bodybuilder.
+shoulders_cross_body	self	37	Not fixed. Clasped hands and wrapped or stacked arms press into each other: the hand has a fist and a flat shape, and neither is a clasp. Worst: d=0.95 HAND_R in ARM_L on male-bodybuilder.
+shoulders_foam_roll_rear	forearm	76	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm L 270 (range -15 to 195) on female-bodybuilder.
+shoulders_foam_roll_rear	self	54	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.35 FOREARM_R in CHEST on female-bodybuilder.
+shoulders_foam_roll_rear	soft	55	Not fixed. The top arm reaches to the floor in front past the end of the roller under the armpit, and its forearm lies in the roller's end. Worst: d=1.0 FOREARM_R in pad rod r=75 l=400 on male-normal.
+shoulders_overhead_triceps	forearm	12	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=1.0 forearm R -26 (range -15 to 195) on female-bodybuilder.
+shoulders_sleeper	forearm	67	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm R -81 (range -15 to 195) on female-bodybuilder.
+shoulders_sleeper	self	39	Not fixed. The legs are crossed or stacked by joint angles and overlap where one rests on the other. Worst: d=0.0 SHIN_R in SHIN_L on female-normal.
+shoulders_sleeper	wrist	21	Not fixed. The palm is laid flat on a surface the forearm comes to too steeply, so the wrist bends back further than it can. Worst: d=0.0 wrist R 114 (range -80 to 95) on female-bodybuilder.
+shoulders_sleeper	wrist side	29	Not fixed. The palm is laid on a surface the forearm comes to from the side, so the wrist bends sideways further than it can. Worst: d=0.0 wrist side R 63 (range -35 to 35) on female-bodybuilder.
+shoulders_wall_wrist_biceps	wrist	2	Not fixed. The palm is laid flat on a surface the forearm comes to too steeply, so the wrist bends back further than it can. Worst: d=0.0 wrist L 95 (range -80 to 95) on female-bodybuilder.
+spine_iron_cross	forearm	65	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm L 259 (range -15 to 195) on female-bodybuilder.
+spine_iron_cross	hip across	2	The top knee crosses a degree past the edge of the hip's range to rest on the other. Worst: d=0.0 hip across L 36 (range -90 to 35) on female-bodybuilder.
+spine_iron_cross	self	40	Not fixed. The legs are crossed or stacked by joint angles and overlap where one rests on the other. Worst: d=0.5 SHIN_R in THIGH_L on male.
+spine_iron_cross	spine turn	3	Not fixed. Worst: d=0.0 spine turn 62 (range -60 to 60) on female-bodybuilder.
+spine_seated_twist	hip raise	8	Not fixed. The thigh folds further up than a hip alone allows: the low back rounds to make up the rest, which the rig's pelvis does not show. Worst: d=0.0 hip raise L 146 (range 0 to 140) on male-bodybuilder.
+spine_seated_twist	self	44	Not fixed. A deep fold lays the trunk onto the shin, where it should press and not pass in. Worst: d=0.5 CHEST in SHIN_L on male.
+spine_sun_salutation_a	ankle	16	Upward dog rests on the tops of the feet, with the ankle laid out nearly straight: further than an ankle points without the floor under it. Worst: d=0.7 ankle L -89 (range -75 to 48) on female-bodybuilder.
+spine_sun_salutation_a	hip raise	20	Not fixed. The thigh folds further up than a hip alone allows: the low back rounds to make up the rest, which the rig's pelvis does not show. Worst: d=0.3 hip raise L 158 (range 0 to 140) on female-bodybuilder.
+spine_sun_salutation_a	self	34	Not fixed. A deep fold lays the trunk onto the shin, where it should press and not pass in. Worst: d=0.35 SHIN_R in CHEST on male-bodybuilder.
+spine_supine_twist	forearm	65	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=1.0 forearm L 259 (range -15 to 195) on female-bodybuilder.
+spine_supine_twist	hip across	2	The top knee crosses a degree past the edge of the hip's range to rest on the other. Worst: d=1.0 hip across L 36 (range -90 to 35) on female-bodybuilder.
+spine_supine_twist	self	40	Not fixed. The legs are crossed or stacked by joint angles and overlap where one rests on the other. Worst: d=1.0 SHIN_L in THIGH_R on male.
+spine_supine_twist	spine turn	3	Not fixed. Worst: d=1.0 spine turn 62 (range -60 to 60) on female-bodybuilder.
+upper_back_eagle	forearm	29	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=1.0 forearm L 222 (range -15 to 195) on female-bodybuilder.
+upper_back_eagle	self	34	Not fixed. Clasped hands and wrapped or stacked arms press into each other: the hand has a fist and a flat shape, and neither is a clasp. Worst: d=0.0 ARM_R in ARM_L on male-bodybuilder.
+upper_back_foam_roll	self	23	Not fixed. Clasped hands and wrapped or stacked arms press into each other: the hand has a fist and a flat shape, and neither is a clasp. Worst: d=0.0 HAND_R in HAND_L on male-bodybuilder.
+upper_back_thread_needle	self	47	Not fixed. Clasped hands and wrapped or stacked arms press into each other: the hand has a fist and a flat shape, and neither is a clasp. Worst: d=1.0 ARM_R in FOREARM_L on male-bodybuilder.
+upper_back_thread_needle	spine turn	12	Not fixed. Worst: d=1.0 spine turn -70 (range -60 to 60) on female-bodybuilder.
+upper_back_thread_needle	wrist	3	Not fixed. The palm is laid flat on a surface the forearm comes to too steeply, so the wrist bends back further than it can. Worst: d=0.65 wrist L -82 (range -80 to 95) on male-bodybuilder.
+upper_back_thread_needle	wrist side	9	Not fixed. The palm is laid on a surface the forearm comes to from the side, so the wrist bends sideways further than it can. Worst: d=0.35 wrist side L -43 (range -35 to 35) on female-bodybuilder.
+weighted_chin_up	forearm	3	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm L -17 (range -15 to 195) on female-bodybuilder.
+weighted_pistol_squat	self	18	Not fixed. The arm reaches across or along the body and lies in it: the hand is set on the skin, but the elbow's way round the trunk or leg is not solved. Worst: d=0.9 ARM_L in THIGH_L on female.

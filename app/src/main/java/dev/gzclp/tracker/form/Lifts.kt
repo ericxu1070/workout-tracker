@@ -49,7 +49,8 @@ private fun Poser.fit(low: Double, at: Poser.(Double, Fit) -> Unit): Fit {
 internal val LIFTS: Map<String, () -> Motion> = mapOf(
     "squat" to {
         Motion(Tempo(1.7, 0.25, 1.2, 1.0), balance = true) { d ->
-            pelvis(V(0.0, lerp(STAND, 0.46, d), -0.2 * d), pitch = 6 + 38 * d)
+            // A wide stance stands a little lower than a narrow one on the same soft knees.
+            pelvis(V(0.0, lerp(STAND - 0.015, 0.46, d), -0.2 * d), pitch = 6 + 38 * d)
             spine(waist = -10 + 8 * d, chest = 6.0)
             head(nod = 6 + 10 * d)
             shoulders(fwd = -0.02)

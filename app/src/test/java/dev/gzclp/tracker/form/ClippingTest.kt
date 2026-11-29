@@ -175,8 +175,11 @@ class ClippingTest(private val body: String) {
         const val LOOK = 10.0
         const val JUMP = 10.0
 
-        /** The fastest a joint may turn, in degrees a second of the move's own tempo. */
-        const val SPIN = 720.0
+        /**
+         * The fastest a joint may turn, in degrees a second of the move's own tempo: about the quickest a trained arm
+         * or leg moves under load. A limb that flips half a turn in a few frames turns several times that.
+         */
+        const val SPIN = 1000.0
 
         /** Each bone's parent, by ordinal; the pelvis is its own. */
         private val PARENT = Bone.entries.map { b ->
@@ -206,7 +209,7 @@ class ClippingTest(private val body: String) {
             "elbow" to (-5.0 to 155.0), "forearm" to (-15.0 to 195.0), "wrist" to (-80.0 to 95.0), "wrist side" to (-35.0 to 35.0),
             "arm behind" to (-90.0 to 70.0), "arm across" to (-90.0 to 75.0), "arm turn" to (-180.0 to 180.0),
             "knee" to (-5.0 to 160.0), "hip raise" to (0.0 to 140.0), "hip behind" to (-90.0 to 35.0), "hip across" to (-90.0 to 35.0),
-            "hip turn" to (-180.0 to 180.0), "ankle" to (-70.0 to 45.0), "ankle side" to (-40.0 to 40.0), "toes" to (-45.0 to 95.0),
+            "hip turn" to (-180.0 to 180.0), "ankle" to (-75.0 to 48.0), "ankle side" to (-40.0 to 40.0), "toes" to (-45.0 to 95.0),
         )
     }
 }

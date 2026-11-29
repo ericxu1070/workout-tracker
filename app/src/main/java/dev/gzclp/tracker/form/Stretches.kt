@@ -124,7 +124,7 @@ private val KNEELING: Map<String, () -> Motion> = mapOf(
             spine(waist = -6.0, chest = 3.0)
             for (s in SIDES) {
                 kneel(s, V(s * 0.1, KNEE, 0.0))
-                palmOn(s, Bone.thigh(s), lerp(0.2, 0.3, d), V(s * 1.0, 0.0, -0.6), out = 40.0)
+                palmOn(s, Bone.thigh(s), lerp(0.07, 0.28, d), V(s * 1.0, 0.0, -0.6), out = 40.0)
             }
         }
     },
@@ -343,7 +343,7 @@ private val STANDING: Map<String, () -> Motion> = mapOf(
             feet()
             // The palm lies flat on the upper back (its surface 0.1 behind the spine) and slides down it, so the elbow rises beside the head.
             val chest = this[Bone.CHEST]
-            palm(L, chest.at(0.0, lerp(0.22, 0.14, d), -0.1), -chest.y, chest.y + chest.x * 0.7, -chest.z)
+            palm(L, chest.at(0.0, lerp(0.22, 0.14, d), -0.1), -chest.y, chest.y + chest.x * 0.4, -chest.z)
             palm(R, this[Bone.ARM_L].at(0.0, Build.UPPER_ARM + 0.04, 0.0), V.LEFT, V(-1.0, 0.0, 0.6))
         }
     },
