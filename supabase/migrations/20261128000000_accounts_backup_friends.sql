@@ -6,16 +6,38 @@
 -- The anon role (signed out) gets nothing here: signing in goes through Supabase Auth, not these tables.
 -- Supabase grants every new object in public to anon and authenticated by default, so each object below
 -- first takes all of that back and then grants exactly what the app needs.
+--
+-- SELECT is granted column by column, never on a whole table. A table-level SELECT also covers the
+-- system columns: xmin (the transaction that wrote the row) and ctid (where the row sits). Anyone can
+-- match those against rows they wrote themselves, so they date a friend's row to the minute.
 
 -- Later migrations: tables, sequences and functions in public start closed to the API roles.
--- Functions are also executable by PUBLIC by default; that is global, so revoke it on each new function.
+-- Functions are also executable by PUBLIC by default. That default is global, not per schema, so the
+-- last line takes it from every function postgres creates from here on, in any schema.
 alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
 alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
 alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;
+alter default privileges for role postgres revoke execute on functions from public;
 
 -- Server-side bookkeeping and trigger functions. Not an API schema, and the API roles cannot use it.
 create schema private;
 revoke all on schema private from public, anon, authenticated;
+
+-- The one brake on the size of the whole database. The per-user limits below bound what an account
+-- keeps, not what it writes: every update, delete and refused upload leaves dead rows that take disk
+-- until autovacuum has passed, and many accounts together can keep more than the plan allows. So once
+-- the database is past 400 MB the statements that add bulk are refused, for everyone, and reading,
+-- deleting, friends and sign-in go on. See "When the database is full" in supabase/README.md.
+create function private.refuse_when_full() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if pg_database_size(current_database()) > 400000000 then
+    raise exception 'server_full' using hint = 'The backup server is out of room. Keep the data on the phone and try again later.';
+  end if;
+  return null;
+end
+$$;
+revoke all on function private.refuse_when_full() from public;
 
 
 -- Profiles ------------------------------------------------------------------------------------------
@@ -31,7 +53,7 @@ create table public.profiles (
 );
 alter table public.profiles enable row level security;
 revoke all on table public.profiles from public, anon, authenticated;
-grant select on table public.profiles to authenticated;
+grant select (user_id, display_name) on table public.profiles to authenticated;
 grant insert (user_id, display_name) on table public.profiles to authenticated;
 grant update (display_name) on table public.profiles to authenticated;
 
@@ -43,7 +65,7 @@ create table public.friend_codes (
 );
 alter table public.friend_codes enable row level security;
 revoke all on table public.friend_codes from public, anon, authenticated;
-grant select on table public.friend_codes to authenticated;
+grant select (user_id, code) on table public.friend_codes to authenticated;
 
 -- 40 random bits from gen_random_uuid (bytes 0 to 5, 10 and 11 hold no version or variant bits).
 create function private.new_friend_code() returns text
@@ -81,7 +103,7 @@ create table public.lift_keys (
 );
 alter table public.lift_keys enable row level security;
 revoke all on table public.lift_keys from public, anon, authenticated;
-grant select on table public.lift_keys to authenticated;
+grant select (user_id, key) on table public.lift_keys to authenticated;
 
 create policy lift_keys_select_own on public.lift_keys
   for select to authenticated
@@ -118,7 +140,7 @@ create unique index friendships_one_per_pair
 create index friendships_addressee on public.friendships (addressee);
 alter table public.friendships enable row level security;
 revoke all on table public.friendships from public, anon, authenticated;
-grant select, delete on table public.friendships to authenticated;
+grant select (requester, addressee, status), delete on table public.friendships to authenticated;
 grant update (status) on table public.friendships to authenticated;
 -- No insert grant: a request is made only by request_friend, from a friend code.
 
@@ -258,7 +280,7 @@ create table public.log_lines (
 );
 alter table public.log_lines enable row level security;
 revoke all on table public.log_lines from public, anon, authenticated;
-grant select on table public.log_lines to authenticated;
+grant select (user_id, seq, line) on table public.log_lines to authenticated;
 grant insert (user_id, seq, line) on table public.log_lines to authenticated;
 
 create policy log_lines_select_own on public.log_lines
@@ -290,6 +312,8 @@ $$;
 revoke all on function private.skip_stored_line() from public;
 create trigger skip_stored_line before insert on public.log_lines
   for each row execute function private.skip_stored_line();
+create trigger refuse_when_full before insert on public.log_lines
+  for each statement execute function private.refuse_when_full();
 
 -- Each user's stored line count and bytes, kept by count_log_lines.
 create table private.log_usage (
@@ -336,21 +360,23 @@ create trigger count_log_lines after insert on public.log_lines
 -- state (see supabase/README.md for which app function gives each column). Never food, water,
 -- body weight or anything else from the log. Friends learn the day of a session, never its time:
 -- session_id is an HMAC of the phone's session id under the owner's lift key, so it carries no
--- start time, and day is the session's date in the phone's zone.
+-- start time, and day is the session's date in the phone's zone. A friend's phone parses these rows,
+-- so every value is held to what a real lift can be: no day 'infinity', no weight of two billion.
 create table public.lifts (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   session_id text not null constraint session_id_shape check (session_id ~ '^[0-9a-f]{32}$'),
-  exercise text not null check (char_length(exercise) between 1 and 64),
-  name text not null check (char_length(name) between 1 and 64),
-  day date not null,
-  top_weight_lb integer not null,
-  top_reps integer not null check (top_reps > 0),
-  e1rm_lb integer not null,
+  exercise text not null check (char_length(exercise) between 1 and 64 and exercise !~ '[[:cntrl:]]'),
+  name text not null check (char_length(name) between 1 and 64 and name !~ '[[:cntrl:]]'),
+  day date not null check (day between '2000-01-01' and '2099-12-31'),
+  top_weight_lb integer not null check (top_weight_lb between -10000 and 10000),
+  top_reps integer not null check (top_reps between 1 and 10000),
+  e1rm_lb integer not null check (e1rm_lb between -10000 and 10000),
   primary key (user_id, session_id, exercise)
 );
 alter table public.lifts enable row level security;
 revoke all on table public.lifts from public, anon, authenticated;
-grant select, insert, update, delete on table public.lifts to authenticated;
+grant select (user_id, session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb), insert, update, delete
+  on table public.lifts to authenticated;
 
 create policy lifts_select_own on public.lifts
   for select to authenticated
@@ -379,9 +405,12 @@ create policy lifts_delete_own on public.lifts
   using (user_id = (select auth.uid()));
 
 -- At most 10,000 rows per user: about 18 years at the demo log's rate. Runs as the caller.
+-- The lock makes a user's inserts take turns. Without it, requests sent at once each count only
+-- their own rows, since no one sees another's until it commits, and all of them pass.
 create function private.cap_lifts() returns trigger
 language plpgsql set search_path = '' as $$
 begin
+  perform pg_advisory_xact_lock(hashtextextended((select auth.uid())::text, 0));
   if (select count(*) from public.lifts where user_id = (select auth.uid())) > 10000 then
     raise exception 'lifts_full' using detail = 'At most 10,000 lifts rows per user.';
   end if;
@@ -391,12 +420,16 @@ $$;
 revoke all on function private.cap_lifts() from public;
 create trigger cap_lifts after insert on public.lifts
   for each statement execute function private.cap_lifts();
+create trigger refuse_when_full before insert or update on public.lifts
+  for each statement execute function private.refuse_when_full();
 
 
 -- Deleting ------------------------------------------------------------------------------------------
 
 -- Removes all of the caller's log lines and lifts, for starting the backup again from this phone.
--- Profile and friends stay.
+-- Profile and friends stay. It takes the caller's log_usage row first, the row every upload locks in
+-- count_log_lines. An upload in flight then waits, counts from zero and is refused with log_gap unless
+-- it starts at line 1; an upload that got there first is finished and deleted with the rest.
 create function public.delete_backup() returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -405,8 +438,9 @@ begin
   if me is null then
     raise exception 'not signed in' using errcode = '42501';
   end if;
+  insert into private.log_usage as t (user_id, lines, bytes) values (me, 0, 0)
+  on conflict (user_id) do update set lines = 0, bytes = 0;
   delete from public.log_lines where user_id = me;
-  delete from private.log_usage where user_id = me;
   delete from public.lifts where user_id = me;
 end
 $$;

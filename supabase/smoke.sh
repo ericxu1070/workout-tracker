@@ -134,13 +134,10 @@ check 'an upload during delete_backup: the next lines are not kept alone' "$whol
 hold 'select public.delete_backup()'; meanwhile "$(lines 1 3)"
 check 'a first upload during delete_backup of an empty backup is whole' "$whole"
 
-# PROBE (temporary): what the GraphQL endpoint answers on the real stack.
-for q in '{ __typename }' '{ __schema { queryType { fields { name } } } }' '{ profilesCollection { edges { node { userId displayName } } } }' '{ log_linesCollection { edges { node { seq } } } }'; do
-  echo "# graphql anon $q: $(curl -sS -w ' [%{http_code}]' -X POST "$API_URL/graphql/v1" -H "apikey: $KEY" -H 'Content-Type: application/json' --data "$(jq -cn --arg q "$q" '{query: $q}')" | head -c 600)"
-  echo "# graphql ada  $q: $(curl -sS -w ' [%{http_code}]' -X POST "$API_URL/graphql/v1" -H "apikey: $KEY" -H "Authorization: Bearer $A" -H 'Content-Type: application/json' --data "$(jq -cn --arg q "$q" '{query: $q}')" | head -c 600)"
-done
-echo "# openapi anon: $(curl -sS -w ' [%{http_code}]' "$API_URL/rest/v1/" -H "apikey: $KEY" | head -c 300)"
-psql "$DB_URL" -qXAt -c "select 'extensions: ' || string_agg(extname || '@' || extnamespace::regnamespace || ' owner ' || extowner::regrole, ', ') from pg_extension" -c "select 'db size MB: ' || pg_database_size(current_database())/1e6" -c "select 'default acl: ' || defaclrole::regrole || ' ' || coalesce(defaclnamespace::regnamespace::text, '-') || ' ' || defaclobjtype || ' ' || defaclacl::text from pg_default_acl" -c "select 'publication ' || pubname || ': ' || count(t.*) from pg_publication p left join pg_publication_tables t using (pubname) group by 1" -c "select 'graphql fn: ' || p.oid::regprocedure || ' acl ' || coalesce(proacl::text, 'default') from pg_proc p where pronamespace = 'graphql_public'::regnamespace" -c "select 'connect: ' || has_database_privilege('authenticated', current_database(), 'CONNECT')" -c "select 'server ' || version()"
+# GraphQL would be a second way into the same tables, and the app does not use it: it stays off.
+curl -sS -X POST "$API_URL/graphql/v1" -H "apikey: $KEY" -H "Authorization: Bearer $A" -H 'Content-Type: application/json' \
+  --data '{"query":"{ __typename }"}' > /tmp/smoke.last
+expect 'GraphQL answers no query' 'has("data") | not'
 
 call 'delete backup' 204 "$A" POST rpc/delete_backup
 call 'delete account' 204 "$A" POST rpc/delete_account
