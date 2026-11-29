@@ -95,35 +95,6 @@ create trigger give_friend_code after insert on public.profiles
   for each row execute function private.give_friend_code();
 
 
--- Lift keys: one secret per user, which the phone uses to make lifts.session_id opaque (see lifts).
--- Only its owner reads it, so a friend cannot turn a session id back into the session's start time.
-create table public.lift_keys (
-  user_id uuid primary key references public.profiles (user_id) on delete cascade,
-  key text not null constraint key_shape check (key ~ '^[0-9a-f]{64}$')
-);
-alter table public.lift_keys enable row level security;
-revoke all on table public.lift_keys from public, anon, authenticated;
-grant select (user_id, key) on table public.lift_keys to authenticated;
-
-create policy lift_keys_select_own on public.lift_keys
-  for select to authenticated
-  using (user_id = (select auth.uid()));
-
--- Like give_friend_code: runs after a profiles row passed profiles_insert_own, for that row only.
--- 64 hex digits from two gen_random_uuid values: 244 random bits.
-create function private.give_lift_key() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  insert into public.lift_keys (user_id, key)
-  values (new.user_id, encode(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()), 'hex'));
-  return null;
-end
-$$;
-revoke all on function private.give_lift_key() from public;
-create trigger give_lift_key after insert on public.profiles
-  for each row execute function private.give_lift_key();
-
-
 -- Friendships ---------------------------------------------------------------------------------------
 
 -- One row per pair. A request is a pending row from requester to addressee; accepting sets it
@@ -356,26 +327,30 @@ create trigger count_log_lines after insert on public.log_lines
 
 -- Shared lifts --------------------------------------------------------------------------------------
 
--- What friends see: per session and exercise, its best set, worked out on the phone from its own
--- state (see supabase/README.md for which app function gives each column). Never food, water,
--- body weight or anything else from the log. Friends learn the day of a session, never its time:
--- session_id is an HMAC of the phone's session id under the owner's lift key, so it carries no
--- start time, and day is the session's date in the phone's zone. A friend's phone parses these rows,
--- so every value is held to what a real lift can be: no day 'infinity', no weight of two billion.
+-- What friends see: per session and exercise, when the session started and how long it lasted, the
+-- exercise's top set, how many sets were done and the best estimated 1RM, worked out on the phone from
+-- its own state (see supabase/README.md for which app function gives each column). Never food, water,
+-- body weight or anything else from the log. One table, not sessions plus lifts: the feed and the
+-- comparison chart read the same rows, and a session's start and length repeat on each of its rows.
+-- A friend's phone parses these rows, so every value is held to what a real lift can be.
 create table public.lifts (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  session_id text not null constraint session_id_shape check (session_id ~ '^[0-9a-f]{32}$'),
+  session_id text not null check (char_length(session_id) between 1 and 64 and session_id !~ '[[:cntrl:]]'),
   exercise text not null check (char_length(exercise) between 1 and 64 and exercise !~ '[[:cntrl:]]'),
   name text not null check (char_length(name) between 1 and 64 and name !~ '[[:cntrl:]]'),
-  day date not null check (day between '2000-01-01' and '2099-12-31'),
+  started_at timestamptz not null check (started_at >= '2000-01-01 00:00:00+00' and started_at < '2100-01-01 00:00:00+00'),
+  duration_sec integer not null check (duration_sec between 0 and 604800),
   top_weight_lb integer not null check (top_weight_lb between -10000 and 10000),
   top_reps integer not null check (top_reps between 1 and 10000),
+  set_count integer not null check (set_count between 1 and 10000),
   e1rm_lb integer not null check (e1rm_lb between -10000 and 10000),
   primary key (user_id, session_id, exercise)
 );
+-- The feed and the chart read a friend's rows newest or oldest first, a few friends at a time.
+create index lifts_by_time on public.lifts (user_id, started_at);
 alter table public.lifts enable row level security;
 revoke all on table public.lifts from public, anon, authenticated;
-grant select (user_id, session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb), insert, update, delete
+grant select (user_id, session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb), insert, update, delete
   on table public.lifts to authenticated;
 
 create policy lifts_select_own on public.lifts

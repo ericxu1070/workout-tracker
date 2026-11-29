@@ -32,9 +32,6 @@ call() {
   if [ "$code" = "$want" ]; then echo "ok - $name ($code)"; else echo "not ok - $name: got $code, want $want: $(cat /tmp/smoke.body)"; fail=1; fi
   cat /tmp/smoke.body > /tmp/smoke.last
 }
-sid() { # sid <lift key> <phone session id>: the opaque lifts.session_id, as README.md defines it
-  python3 -c 'import hashlib, hmac, sys; print(hmac.new(bytes.fromhex(sys.argv[1]), sys.argv[2].encode(), hashlib.sha256).hexdigest()[:32])' "$1" "$2"
-}
 expect() { # expect <name> <jq filter that must print true>
   if jq -e "$2" /tmp/smoke.last > /dev/null; then echo "ok - $1"; else echo "not ok - $1: $(cat /tmp/smoke.last)"; fail=1; fi
 }
@@ -78,26 +75,32 @@ call 'friend cannot read lines' 200 "$B" GET "log_lines?select=seq&user_id=eq.$A
 expect 'none' 'length == 0'
 call 'cannot delete a line' 403 "$A" DELETE 'log_lines?seq=eq.1'
 
-call 'read own lift key' 200 "$A" GET 'lift_keys?select=key'
-LIFT_KEY=$(jq -r '.[0].key' /tmp/smoke.last)
-expect 'one 64-hex-digit key' 'length == 1 and (.[0].key | test("^[0-9a-f]{64}$"))'
-call "friend cannot read the owner's lift key" 200 "$B" GET "lift_keys?select=key&user_id=eq.$ADA"
-expect 'none' 'length == 0'
-SID=$(sid "$LIFT_KEY" s1794191725)
-lift() { jq -cn --arg sid "$1" --argjson e1rm "$2" '{session_id: $sid, exercise: "squat", name: "Squat", day: "2026-11-02", top_weight_lb: 215, top_reps: 3, e1rm_lb: $e1rm}'; }
-call "the phone's own session id is refused" 400 "$A" POST lifts "[$(lift s1794191725 237)]"
-call 'upsert a lift' 201 "$A" POST lifts "[$(lift "$SID" 237)]" 'Prefer: resolution=merge-duplicates,return=minimal'
-call 'upsert it again, corrected' 200 "$A" POST lifts "[$(lift "$SID" 240)]" 'Prefer: resolution=merge-duplicates,return=minimal'
-call 'friend reads lifts' 200 "$B" GET "lifts?user_id=eq.$ADA"
-expect 'one row, corrected, with the day and the opaque id' "length == 1 and .[0].e1rm_lb == 240 and .[0].day == \"2026-11-02\" and .[0].session_id == \"$SID\""
-expect 'no column holds a time of day' '[.[0][] | strings | select(test("T[0-9]{2}:|[0-9]{2}:[0-9]{2}"))] == []'
+lift() { jq -cn --argjson e1rm "$1" '{session_id: "s1794191725", exercise: "squat", name: "Squat", started_at: "2026-11-02T18:42:05-08:00", duration_sec: 3300, top_weight_lb: 215, top_reps: 3, set_count: 5, e1rm_lb: $e1rm}'; }
+call 'upsert a lift when the session ends' 201 "$A" POST lifts "[$(lift 237)]" 'Prefer: resolution=merge-duplicates,return=minimal'
+call 'upsert it again, corrected' 200 "$A" POST lifts "[$(lift 240)]" 'Prefer: resolution=merge-duplicates,return=minimal'
+call 'friend reads lifts' 200 "$B" GET "lifts?select=session_id,started_at,duration_sec,top_weight_lb,top_reps,set_count,e1rm_lb&user_id=eq.$ADA"
+expect 'one row, corrected: when, how long, top set, sets and estimated 1RM' \
+  'length == 1 and .[0].session_id == "s1794191725" and (.[0].started_at | startswith("2026-11-03T02:42:05")) and .[0].duration_sec == 3300 and .[0].top_weight_lb == 215 and .[0].top_reps == 3 and .[0].set_count == 5 and .[0].e1rm_lb == 240'
+
+# The feed: ordered, paged, and never more than 1,000 rows a request, however many there are.
+psql "$DB_URL" -qX -v ON_ERROR_STOP=1 -c "insert into public.lifts (user_id, session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb)
+  select '$ADA', 'f' || i, 'squat', 'Squat', '2026-10-01T00:00:00Z'::timestamptz + i * interval '1 hour', 3000, 225, 3, 5, 248 from generate_series(1, 1001) as i"
+call 'friend reads 1,002 rows with no limit' 200 "$B" GET "lifts?select=session_id&user_id=eq.$ADA"
+expect 'gets 1,000: every read is bounded' 'length == 1000'
+FEED="lifts?select=session_id,started_at&user_id=in.($ADA)&started_at=gte.2026-10-01T00:00:00Z&order=started_at.desc,user_id,session_id,exercise&limit=2"
+call 'feed, page 1' 200 "$B" GET "$FEED&offset=0"
+expect 'the two newest sessions, newest first' 'map(.session_id) == ["f1001", "f1000"]'
+call 'feed, page 2' 200 "$B" GET "$FEED&offset=2"
+expect 'the next two' 'map(.session_id) == ["f999", "f998"]'
+psql "$DB_URL" -qX -v ON_ERROR_STOP=1 -c "delete from public.lifts where user_id = '$ADA' and session_id like 'f%'"
+
 # A row's hidden columns say when it was written: xmin is its transaction, ctid its place in the table.
 call "friend cannot read when a lift was written (xmin)" 403 "$B" GET "lifts?select=exercise,xmin&user_id=eq.$ADA"
 call "friend cannot read where a lift sits in the table (ctid)" 403 "$B" GET "lifts?select=exercise,ctid&user_id=eq.$ADA"
 call "friend cannot order lifts by where they sit in the table" 403 "$B" GET "lifts?select=exercise&order=ctid"
 call "friend cannot read when a profile was written" 403 "$B" GET "profiles?select=display_name,xmin"
 call "friend cannot read when a friendship was written" 403 "$B" GET "friendships?select=status,xmin"
-call 'a lift on day infinity is refused' 400 "$A" POST lifts "[$(lift "$SID" 237 | jq -c '.day = "infinity"')]" 'Prefer: resolution=merge-duplicates,return=minimal'
+call 'a lift starting at infinity is refused' 400 "$A" POST lifts "[$(lift 237 | jq -c '.started_at = "infinity"')]" 'Prefer: resolution=merge-duplicates,return=minimal'
 call 'request_friend cannot be called with GET, which could not record a miss' 405 "$B" GET "rpc/request_friend?friend_code=$CODE"
 call 'remove friend' 204 "$B" DELETE "friendships?requester=eq.$BEN&addressee=eq.$ADA"
 call 'removed friend reads lifts' 200 "$B" GET "lifts?select=exercise&user_id=eq.$ADA"
@@ -116,7 +119,7 @@ hold() { # hold <sql>: run it as ada in a transaction that stays open 2 more sec
 }
 meanwhile() { psql "$DB_URL" -qXAt -c "$as_ada" -c "$1" > /dev/null 2>&1 || true; wait; } # a second request as ada, then both finish
 check() { if [ "$(sql "$2")" = t ]; then echo "ok - $1"; else echo "not ok - $1"; fail=1; fi; }
-lifts() { echo "insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb) select md5('$1' || i), 'squat', 'Squat', '2026-11-02', 215, 3, 237 from generate_series(1, 6000) as i"; }
+lifts() { echo "insert into public.lifts (session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb) select '$1' || i, 'squat', 'Squat', '2026-11-02T18:42:05-08:00', 3300, 215, 3, 5, 237 from generate_series(1, 6000) as i"; }
 lines() { echo "insert into public.log_lines (seq, line) select s, format('{\"seq\":%s}', s) from generate_series($1, $2) as s"; }
 # The stored log is lines 1 to N with none missing, and the kept count says N.
 whole="select count(*) = coalesce(max(seq), 0) and count(*) = coalesce((select lines from private.log_usage where user_id = '$ADA'), 0) from public.log_lines where user_id = '$ADA'"

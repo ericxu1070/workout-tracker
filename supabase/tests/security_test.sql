@@ -31,16 +31,16 @@ select results_eq($$ select * from pg_temp.grants() order by 1, 2, 3 $$, $$ valu
   ('friendships.requester', 'authenticated', 'SELECT'),
   ('friendships.status', 'authenticated', 'SELECT'),
   ('friendships.status', 'authenticated', 'UPDATE'),
-  ('lift_keys.key', 'authenticated', 'SELECT'),
-  ('lift_keys.user_id', 'authenticated', 'SELECT'),
   ('lifts', 'authenticated', 'DELETE'),
   ('lifts', 'authenticated', 'INSERT'),
   ('lifts', 'authenticated', 'UPDATE'),
-  ('lifts.day', 'authenticated', 'SELECT'),
+  ('lifts.duration_sec', 'authenticated', 'SELECT'),
   ('lifts.e1rm_lb', 'authenticated', 'SELECT'),
   ('lifts.exercise', 'authenticated', 'SELECT'),
   ('lifts.name', 'authenticated', 'SELECT'),
   ('lifts.session_id', 'authenticated', 'SELECT'),
+  ('lifts.set_count', 'authenticated', 'SELECT'),
+  ('lifts.started_at', 'authenticated', 'SELECT'),
   ('lifts.top_reps', 'authenticated', 'SELECT'),
   ('lifts.top_weight_lb', 'authenticated', 'SELECT'),
   ('lifts.user_id', 'authenticated', 'SELECT'),
@@ -88,7 +88,7 @@ select ok(not has_schema_privilege('anon', 'private', 'USAGE') and not has_schem
 select results_eq($$
   select p.oid::regprocedure::text from pg_proc p
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef order by 1
-$$, array['delete_account()', 'delete_backup()', 'private.count_log_lines()', 'private.give_friend_code()', 'private.give_lift_key()', 'private.refuse_when_full()', 'request_friend(text)'],
+$$, array['delete_account()', 'delete_backup()', 'private.count_log_lines()', 'private.give_friend_code()', 'private.refuse_when_full()', 'request_friend(text)'],
   'exactly these functions run as their owner');
 
 select is_empty($$
@@ -104,22 +104,10 @@ select is_empty($$ select tablename, policyname from pg_policies where schemanam
 
 select policies_are('public', 'profiles', array['profiles_select_own', 'profiles_select_friends', 'profiles_select_requesters', 'profiles_insert_own', 'profiles_update_own']);
 select policies_are('public', 'friend_codes', array['friend_codes_select_own']);
-select policies_are('public', 'lift_keys', array['lift_keys_select_own']);
 select policies_are('public', 'friendships', array['friendships_select_own', 'friendships_accept', 'friendships_delete_own']);
 select policies_are('public', 'log_lines', array['log_lines_select_own', 'log_lines_insert_own']);
 select policies_are('public', 'lifts', array['lifts_select_own', 'lifts_select_friends', 'lifts_insert_own', 'lifts_update_own', 'lifts_delete_own']);
 select results_eq($$ select count(*)::int from pg_policies where schemaname = 'private' $$, array[0], 'private tables have no policies: no one but the owner reads them');
-
--- Friends see which day you trained, never the time. A friend can read profiles, friendships and lifts;
--- no column there, or in any other table a client can read but log_lines, holds a time of day.
-select is_empty($$
-  select c.relname::text, a.attname::text, format_type(a.atttypid, a.atttypmod)
-  from pg_attribute a join pg_class c on c.oid = a.attrelid
-  where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
-    and c.relname <> 'log_lines'
-    and (a.atttypid in ('timestamp'::regtype, 'timestamptz'::regtype, 'time'::regtype, 'timetz'::regtype, 'interval'::regtype)
-      or a.atttypid in (select oid from pg_type where typcategory = 'D' and oid <> 'date'::regtype))
-$$, 'no column a client can read, but its own log lines, holds a time of day');
 
 -- Nothing here is sent to Realtime subscribers.
 select is_empty($$ select schemaname, tablename from pg_publication_tables where schemaname in ('public', 'private') $$,

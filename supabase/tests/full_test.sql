@@ -15,8 +15,7 @@ select cmp_ok(pg_database_size(current_database()), '>', 400000000::bigint, 'the
 
 select pg_temp.login('ada');
 select throws_ok($$ insert into public.log_lines (seq, line) values (5, pg_temp.line(5)) $$, 'P0001', 'server_full', 'a new log line is refused');
-select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
-  values (pg_temp.sid('s2'), 'squat', 'Squat', current_date, 225, 3, 248) $$, 'P0001', 'server_full', 'a new lift is refused');
+select throws_ok($$ select pg_temp.lift('s2') $$, 'P0001', 'server_full', 'a new lift is refused');
 select throws_ok($$ update public.lifts set e1rm_lb = e1rm_lb + 1 where user_id = md5('ada')::uuid $$, 'P0001', 'server_full',
   'rewriting lifts, which leaves a dead copy of each row, is refused');
 select results_eq($$ select count(*)::int from public.log_lines $$, array[4], 'reading the backup still works');

@@ -43,7 +43,6 @@ Every table has row level security on and nothing is allowed unless a policy say
 |---|---|---|---|---|---|
 | `profiles` (display name) | read, create once, rename | read | the addressee reads the requester's name; the requester reads nothing | nothing | nothing |
 | `friend_codes` | read own code | nothing | nothing | nothing | nothing |
-| `lift_keys` | read own key | nothing | nothing | nothing | nothing |
 | `friendships` | read rows they are in; the addressee accepts; either side deletes | same | same | nothing | nothing |
 | `log_lines` | read own; append | nothing | nothing | nothing | nothing |
 | `lifts` | read, insert, update, delete own | read | nothing | nothing | nothing |
@@ -52,12 +51,13 @@ Every table has row level security on and nothing is allowed unless a policy say
 
 No table a client can read holds an email address or anything from Google. For the app's privacy note: Supabase Auth itself stores the Google account's email address and name in `auth.users` (with its sign-in records), which no client can read.
 
-No column a friend can read holds a time of day: friends learn which day you trained, never when (`security_test.sql` checks every column's type). That includes the columns Postgres keeps on every row: `xmin` (the transaction that wrote it) and `ctid` (where it sits in the table) would date a row to the minute for anyone who compares them with rows of their own. Reading them takes `select` on the whole table, so every `select` here is granted on named columns only, and `select=xmin` answers 403.
+An accepted friend reads your `lifts` rows and your display name, and nothing else: for each session, when it started and how long it lasted, and for each exercise in it the top set, the number of sets and the estimated 1RM. Never food, water, body weight, RPE, rest times or anything else from the log. Sharing goes both ways: once a request is accepted, each of the two reads the other's lifts.
 
-Two things the rules cannot hide, so the app must (see "When to upload lifts"):
+Before a user sends a request or accepts one, the app shows this sentence, with the other person's name:
 
-- A friend who reads your `lifts` every minute sees the minute a new row appears.
-- Rows come back in table order when a request has no `order`, which is roughly the order they were written, for your rows and your friends' rows alike.
+> Ben will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated one-rep max. Ben will never see your food, water or body weight.
+
+Friends cannot read the columns Postgres keeps on every row either: `xmin` (the transaction that wrote the row) and `ctid` (where it sits in the table) tell anyone who compares them with rows of their own when each row was written, and in what order, in every table. Reading them takes `select` on the whole table, so every `select` here is granted on named columns only, and `select=xmin` answers 403.
 
 ### profiles
 
@@ -70,10 +70,6 @@ Two things the rules cannot hide, so the app must (see "When to upload lifts"):
 ### friend_codes
 
 `user_id`, `code`: 8 characters from `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (Crockford base 32), made from random bytes. Each user reads only their own: `GET /rest/v1/friend_codes?select=code`. There is no way to list codes or look one up except `request_friend`.
-
-### lift_keys
-
-`user_id`, `key`: 64 hex digits, random, made with the profile. Only its owner reads it: `GET /rest/v1/lift_keys?select=key`. The phone uses it to make `lifts.session_id` (below). It never changes, so every phone signed in to the account makes the same ids.
 
 ### friendships
 
@@ -122,66 +118,70 @@ Resending a line already stored with the same text is not an error; it is skippe
 
 ### lifts
 
-One row per session and exercise that has a set with reps: what friends see on the Standing screen. Key: (`user_id`, `session_id`, `exercise`). At most 10,000 rows per user (`lifts_full` past that). The owner writes them; the owner and accepted friends read them.
+One row per session and exercise that has a set with reps. Key: (`user_id`, `session_id`, `exercise`). At most 10,000 rows per user (`lifts_full` past that). The owner writes them; the owner and accepted friends read them.
 
-The server holds each value to what a lift can be and refuses the rest (HTTP 400): `exercise` and `name` are 1 to 64 characters with no control characters, `day` is from 2000-01-01 to 2099-12-31, `top_weight_lb` and `e1rm_lb` are from -10,000 to 10,000, `top_reps` is from 1 to 10,000.
+Two screens read these rows: the friends' feed (each friend's recent sessions, newest first) and the comparison chart (the exercises two friends both do, over time, and who is ahead by how much, which the phone works out). It is one table, not a sessions table and a lifts table, because both screens read the same rows: a session's start and length repeat on each of its rows, about 12 bytes a row, and in return there is one upload, one row limit and one set of rules to keep right.
+
+The server holds each value to what a lift can be and refuses the rest (HTTP 400): `session_id`, `exercise` and `name` are 1 to 64 characters with no control characters, `started_at` is from 2000-01-01 00:00 UTC to before 2100-01-01 00:00 UTC, `duration_sec` is from 0 to 604,800 (a week), `top_weight_lb` and `e1rm_lb` are from -10,000 to 10,000, `top_reps` and `set_count` are from 1 to 10,000.
 
 Each column comes from the app, for each `(session, sets)` in `ExerciseLog.sessions` from `AppState.exerciseLogs()` (`log/Stats.kt`):
 
 | Column | App value |
 |---|---|
-| `session_id` | `SessionRecord.id`, made opaque (below) |
+| `session_id` | `SessionRecord.id` |
 | `exercise` | `ExerciseLog.id` |
 | `name` | `AppState.name(id)` |
-| `day` | `SessionRecord.startedAt.toLocalDate()`: the date in the phone's zone when the session started |
+| `started_at` | `SessionRecord.startedAt`, sent with its offset (`2026-11-02T18:42:05-08:00`); it comes back in UTC |
+| `duration_sec` | `SessionRecord.durationSec` |
 | `top_weight_lb`, `top_reps` | `SessionBest.topWeight`, `SessionBest.topReps` |
+| `set_count` | `sets.filter { it.actualReps > 0 }.sumOf { it.sets ?: 1 }`: every set done, counting a top-sets line as its `sets` |
 | `e1rm_lb` | `SessionBest.e1rm` |
 
 `SessionBest` is `best(session.startedAt, sets)` in `log/Stats.kt`; skip the session when it returns null. Use `best()` for every exercise, bodyweight moves included (their logged weight as is). Never use `calisthenicsBests()` (`log/Load.kt`): it folds the user's body weight into the load, and body weight stays private.
 
 `e1rm_lb` is the best estimated 1RM over all the session's sets, so it can come from a different set than `top_weight_lb` x `top_reps`. The app shows them as two separate figures, never as one set.
 
-`SessionRecord.id` is `s` plus the start time in epoch seconds, so it is never sent. `session_id` is the first 16 bytes of HMAC-SHA256 over the UTF-8 bytes of `SessionRecord.id`, keyed by the 32 bytes the `lift_keys` key's hex spells, written as 32 lowercase hex digits. Two sessions on one day get different ids; the same session always gets the same id, so the upsert below stays idempotent; and without the key (friends never get it) the id cannot be turned back into a time. The server refuses any `session_id` that is not 32 lowercase hex digits.
-
-```kotlin
-val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(liftKey.hexToByteArray(), "HmacSHA256")) }
-val sessionId = mac.doFinal(session.id.toByteArray()).copyOf(16).toHexString()
-```
-
-Test vector: key `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f` and `s1794191725` give `40c56eb0b9cc75ea99d9bf8ef7b29638`.
-
-Upload with an upsert, so a corrected session replaces its row (201 when rows are new, 200 when one is replaced):
+Upload with an upsert, so a corrected session replaces its rows (201 when rows are new, 200 when one is replaced):
 
 ```
 POST /rest/v1/lifts
 Prefer: resolution=merge-duplicates,return=minimal
-[{"session_id":"40c56eb0b9cc75ea99d9bf8ef7b29638","exercise":"squat","name":"Squat","day":"2026-11-02","top_weight_lb":215,"top_reps":3,"e1rm_lb":237}]
+[{"session_id":"s1794191725","exercise":"squat","name":"Squat","started_at":"2026-11-02T18:42:05-08:00","duration_sec":3300,"top_weight_lb":215,"top_reps":3,"set_count":5,"e1rm_lb":237}]
 ```
 
-Delete a deleted session's rows with `DELETE /rest/v1/lifts?session_id=eq.<id>`.
+Delete a deleted session's rows with `DELETE /rest/v1/lifts?session_id=eq.<id>`, and an exercise taken out of a session with `DELETE /rest/v1/lifts?session_id=eq.<id>&exercise=eq.<exercise>`.
 
-Friends read newest first, in pages, because the Data API returns at most 1,000 rows a request and a friend can have 10,000:
+Every read is ordered and paged: the Data API returns at most 1,000 rows a request, and a friend can have 10,000. End `order` with the key columns, so each row has one place and an offset never skips or repeats one. Without `order` the rows come in table order, and the first page is not the newest.
+
+The feed, a few friends at a time, newest first (the index `lifts_by_time` on `user_id`, `started_at` serves it):
 
 ```
-GET /rest/v1/lifts?user_id=eq.<friend>&order=day.desc,session_id,exercise&limit=1000
-GET /rest/v1/lifts?user_id=eq.<friend>&order=day.desc,session_id,exercise&limit=1000&offset=1000   # until a page is short
+GET /rest/v1/lifts?user_id=in.(<friend>,<friend>)&started_at=gte.<30 days ago>&order=started_at.desc,user_id,session_id,exercise&limit=200
+GET /rest/v1/lifts?user_id=in.(<friend>,<friend>)&started_at=gte.<30 days ago>&order=started_at.desc,user_id,session_id,exercise&limit=200&offset=200   # the next page, as the user scrolls
 ```
 
-Always send `order`. Without it the rows come in table order, and the first 1,000 are not the newest.
+Group the rows by (`user_id`, `session_id`): one card per session, showing its start, its length, and each exercise's top set, sets and estimated 1RM. A friend who uploads while the user scrolls shifts the offsets by a row or two, so skip a row whose key is already on screen.
+
+The comparison chart, one friend at a time, oldest first:
+
+```
+GET /rest/v1/lifts?user_id=eq.<friend>&select=exercise,name,started_at,top_weight_lb,top_reps,e1rm_lb&order=started_at,session_id,exercise&limit=1000
+GET /rest/v1/lifts?user_id=eq.<friend>&select=exercise,name,started_at,top_weight_lb,top_reps,e1rm_lb&order=started_at,session_id,exercise&limit=1000&offset=1000   # until a page is short
+```
+
+The phone takes its own side from its own log, not from the server, pairs exercises by `exercise` id, and compares each pair's `e1rm_lb` over time.
 
 #### A friend's rows are not yours
 
 Everything in a friend's `lifts` rows and in any `display_name` was typed into, or sent by, someone else's phone, and a person can send any request with their own token. The server checks the shapes above and nothing else: a friend can claim a 9,000 lb squat, name an exercise after you, or send 10,000 rows. So:
 
-- Show these values as plain text. Never use a friend's `exercise` or `name` to look anything up in this phone's own state, and never write a friend's row into the log.
-- Parse every value defensively and skip a row that does not parse; one bad row must not empty the Standing screen.
+- Show these values as plain text. Use a friend's `exercise` only to pair it with one of yours that has the same id on the chart; never use it or `name` for anything else in this phone's own state, and never write a friend's row into the log.
+- Parse every value defensively and skip a row that does not parse; one bad row must not empty the feed or the chart.
 - A display name can hold look-alike letters and invisible characters (only control characters and outer spaces are refused), so two people can show the same name. A request shows a name its sender chose: do not treat it as proof of who is asking.
 
 #### When to upload lifts
 
-Upload a session's rows only once its day is over in the phone's zone, never when the session ends. A row that appears at 18:43 tells a friend who is watching that you trained until 18:43, and no rule on the server can hide when a row arrived. Uploaded the next day, a row tells them only when your phone next synced. Corrections and deletions of older sessions can go at any time.
-
-This is the one place the promise "friends never see the time of day you trained" rests on the app. If lifts should show the same day, that promise has to be given up for friends who watch; the server cannot keep it for you.
+Upload a session's rows when the session ends. Upload them again when the session changes (a set added or cleared, a swap, a `session_edit` of its start or length), and delete them when the session is deleted. Corrections and deletions of older sessions can go at any time. With no network, keep them for the next sync; the upsert makes a repeat harmless.
 
 ### private.log_usage and private.code_misses
 
@@ -189,7 +189,7 @@ Kept by the server, readable by no client. `log_usage` holds each user's line co
 
 ### delete_backup() and delete_account()
 
-- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code, lift key and friendships stay. Use it to replace the server copy with this phone's log. Afterwards upload the log from line 1 and every session's `lifts` rows again: friends see nothing of this user until the lifts are back. If another phone on the account is uploading at that moment, its batch is refused with `log_gap` or removed with the rest; the server never keeps the later lines of one log on top of nothing.
+- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code and friendships stay. Use it to replace the server copy with this phone's log. Afterwards upload the log from line 1 and every session's `lifts` rows again: friends see nothing of this user until the lifts are back. If another phone on the account is uploading at that moment, its batch is refused with `log_gap` or removed with the rest; the server never keeps the later lines of one log on top of nothing.
 - `POST /rest/v1/rpc/delete_account`: removes the caller's sign-in and everything they own, in every table, including friendships on both sides. An access token issued before stays valid until it expires (Supabase's default is one hour) but can no longer read or write anything.
 
 ## Back up
@@ -267,11 +267,11 @@ Measured by loading the demo log (`Demo.kt`, 3,300 lines, about six months of us
 | Table | Rows | Size on disk |
 |---|---|---|
 | `log_lines` | 3,300 (631,784 bytes of text) | 1,040,384 bytes (about 315 bytes a line, with its index) |
-| `lifts` | 275 | about 240 bytes a row, so 66,000 bytes |
+| `lifts` | 275 (the demo's count, in this row shape, on an empty table) | 122,880 bytes, mostly the fixed minimum of a table, its two indexes and its TOAST table; at 10,000 such rows it is about 200 bytes a row |
 
-So one user takes about 1.1 MB per six months, 2.2 MB a year. Uploads stop at 400 MB (below), and a new local stack is 37 MB before any user (CI prints it; a cloud project's start was not measured). That leaves about 360 MB: about 160 users with a year of history each (360 / 2.2), or about 80 with two years. Not counted: the sign-in rows in `auth`.
+So one user takes about 1.2 MB per six months, 2.3 MB a year. Uploads stop at 400 MB (below), and a new local stack is 37 MB before any user (CI prints it; a cloud project's start was not measured). That leaves about 360 MB: about 150 users with a year of history each (360 / 2.3), or about 75 with two years. Not counted: the sign-in rows in `auth`.
 
-The limits cap what one account keeps at about 44 MB on disk, 9% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with the longest names allowed take 11.3 MB. The rest of what an account can hold is small and fixed: one profile, friend code and lift key, 20 unanswered requests out, 10 missed codes. Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
+The limits cap what one account keeps at about 40 MB on disk, 8% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with every text column at 64 characters take 6.3 MB on an empty table. The rest of what an account can hold is small and fixed: one profile and friend code, 20 unanswered requests out, 10 missed codes. Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
 
 The limits hold when requests arrive together: uploads to one log take turns on the user's `log_usage` row, and inserts into one user's `lifts` take turns on a lock (`smoke.sh` sends both pairs).
 

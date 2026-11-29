@@ -34,9 +34,6 @@ create function pg_temp.line(seq bigint, extra text default '') returns text lan
   select format('{"v":2,"seq":%s,"ts":"2026-11-10T18:42:05-08:00","type":"water","ml":250%s}', seq, extra)
 $$;
 
--- A session's opaque id: 32 hex digits. The phone uses an HMAC under its lift key; md5 stands in here.
-create function pg_temp.sid(raw text) returns text language sql immutable as $$ select md5(raw) $$;
-
 insert into auth.users (id, aud, role)
 select pg_temp.uid(who), 'authenticated', 'authenticated'
 from unnest(array['ada', 'ben', 'pat', 'quinn', 'rae', 'sam', 'nia']) as who;
@@ -55,8 +52,17 @@ insert into public.log_lines (user_id, seq, line)
 select pg_temp.uid(who), s, pg_temp.line(s)
 from unnest(array['ada', 'ben', 'pat', 'quinn', 'rae', 'sam']) as who, generate_series(1, 3) as s;
 
-insert into public.lifts (user_id, session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
-select pg_temp.uid(who), pg_temp.sid('s1794191725'), 'squat', 'Squat', '2026-11-02', 215, 3, 237
+-- One session each, 2026-11-02 18:42:05 -08:00 for 55 minutes; ada's has two exercises.
+insert into public.lifts (user_id, session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb)
+select pg_temp.uid(who), 's1794191725', 'squat', 'Squat', '2026-11-02T18:42:05-08:00', 3300, 215, 3, 5, 237
 from unnest(array['ada', 'ben', 'pat', 'quinn', 'rae', 'sam']) as who;
-insert into public.lifts (user_id, session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
-values (pg_temp.uid('ada'), pg_temp.sid('s1794191725'), 'bench', 'Bench press', '2026-11-02', 155, 5, 181);
+insert into public.lifts (user_id, session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb)
+values (pg_temp.uid('ada'), 's1794191725', 'bench', 'Bench press', '2026-11-02T18:42:05-08:00', 3300, 155, 5, 3, 181);
+
+-- A lifts row for the caller: session `sid`, otherwise a plain squat session. Tests override what they test.
+create function pg_temp.lift(sid text, weight int default 225, reps int default 3, e1rm int default 248,
+  started timestamptz default '2026-11-04T18:40:00-08:00', exercise text default 'squat', name text default 'Squat',
+  duration int default 3000, sets int default 5) returns void language sql as $$
+  insert into public.lifts (session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb)
+  values (sid, exercise, name, started, duration, weight, reps, sets, e1rm)
+$$;
