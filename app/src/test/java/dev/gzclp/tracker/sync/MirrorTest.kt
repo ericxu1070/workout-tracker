@@ -66,7 +66,7 @@ class MirrorTest {
     private fun refused(folderBefore: ByteArray, local: ByteArray) {
         assertFalse("a sync that would lose the folder's log does not happen", mirror.sync(local))
         assertArrayEquals("the folder's log is untouched", folderBefore, there.readBytes())
-        assertTrue(prefs.lastSyncError != null) // BEFORE
+        assertEquals(Mirror.NOT_HERE, prefs.lastSyncError)
     }
 
     @Test fun aFailedRestoreLeavesAnEmptyPhoneAndTheNextSyncKeepsTheFolderLog() {
