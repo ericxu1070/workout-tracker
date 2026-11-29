@@ -98,7 +98,7 @@ Two things the rules cannot hide, so the app must (see "When to upload lifts"):
 
 It raises `not signed in` with no user in the token, and `no profile` when the caller has not made one. If two people send each other a request in the same instant, one of the two calls fails with HTTP 409 (`23505`); send it again and it answers `friends`. A wrong code reveals nothing: the answer is the same `not_found` whether or not the code ever existed. It answers POST only: a GET runs read-only, could not record a miss, and is refused (405).
 
-What guessing costs. There are 32^8 = 2^40 codes, about 1.1 x 10^12, so with N users a guess finds one of them with chance N / 2^40. At 10 misses an hour one account gets 240 guesses a day: with 200 users that is 1 chance in 23 million a day of finding anyone, and 1 in 4.6 billion of finding one chosen person. The limit is per account, not per person: deleting the account and signing in again starts a new count, and Supabase Auth allows about 360 sign-ins an hour from one address, so someone working at it gets 86,400 guesses a day, 1 chance in 64,000 a day of finding anyone among 200 users. A hit earns a pending request and nothing else: the person found sees a name the guesser chose and must accept before anything is shared. What protects a user is the size of the code space and that accept; the limit only keeps guessing slow. A code cannot be changed, so a user whose code was posted in public can be sent requests until they delete the account.
+What guessing costs. There are 32^8 = 2^40 codes, about 1.1 x 10^12, so with N users a guess finds one of them with chance N / 2^40. At 10 misses an hour one account gets 240 guesses a day: with 200 users that is 1 chance in 23 million a day of finding anyone, and 1 in 4.6 billion of finding one chosen person. The limit is per account, not per person: the count goes with the account, so deleting it and signing in again starts a new one. Supabase Auth then is the limit, at 30 to 150 sign-ins per five minutes from one address by its defaults (which of its two limits a Google ID token falls under was not tested). At the higher figure someone working at it gets 432,000 guesses a day, 1 chance in 12,700 a day of finding anyone among 200 users. A hit earns a pending request and nothing else: the person found sees a name the guesser chose and must accept before anything is shared. What protects a user is the size of the code space and that accept; the limit only keeps guessing slow. A code cannot be changed, so a user whose code was posted in public can be sent requests until they delete the account.
 
 ### log_lines
 
@@ -242,7 +242,7 @@ The app signs in with Credential Manager and passes the Google ID token to Supab
    `db push` sends only `migrations/`. Nothing in `config.jsonc` reaches the cloud project: that file is the local stack's.
 3. Set these in the dashboard. No migration can, and a new project starts with the wrong value for the first:
    - Authentication, Sign In / Providers: turn **Email** off. It is on in every new project, and with it anyone can make accounts without Google. Turn Google on (step 5 above). Leave **Allow anonymous sign-ins** off, and Phone and every other provider off.
-   - Authentication, Audit Logs: turn "Write audit logs to the database" off. Those rows hold email addresses, are not removed by `delete_account`, and take room in the 500 MB.
+   - Authentication, Audit Logs: turn "Write audit logs to the database" off. It keeps a row for every sign-in event in `auth.audit_log_entries`, which takes room in the 500 MB. Whether `delete_account` removes a user's rows there was not tested.
    - Realtime, Settings: turn "Allow public access" off. The app does not use Realtime, and with it on anyone holding the publishable key can use the project's channels to pass messages.
    - Database, Extensions: `pg_graphql` stays off (it is off in the local stack, and `smoke.sh` checks that). It would open a second way into the same tables that no test here covers.
    - Storage: no buckets. None means no one can store a file.
@@ -269,7 +269,7 @@ Measured by loading the demo log (`Demo.kt`, 3,300 lines, about six months of us
 | `log_lines` | 3,300 (631,784 bytes of text) | 1,040,384 bytes (about 315 bytes a line, with its index) |
 | `lifts` | 275 | about 240 bytes a row, so 66,000 bytes |
 
-So one user takes about 1.1 MB per six months, 2.2 MB a year. 500 MB holds about 220 users with a year of history each (500 / 2.2), or about 110 with two years. Not counted: Supabase's own tables and the sign-in rows in `auth`, which use some of the 500 MB from the start.
+So one user takes about 1.1 MB per six months, 2.2 MB a year. Uploads stop at 400 MB (below), and a new local stack is 37 MB before any user (CI prints it; a cloud project's start was not measured). That leaves about 360 MB: about 160 users with a year of history each (360 / 2.2), or about 80 with two years. Not counted: the sign-in rows in `auth`.
 
 The limits cap what one account keeps at about 44 MB on disk, 9% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with the longest names allowed take 11.3 MB. The rest of what an account can hold is small and fixed: one profile, friend code and lift key, 20 unanswered requests out, 10 missed codes. Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
 
@@ -281,7 +281,9 @@ The limits above bound what an account keeps. They do not bound what it writes. 
 
 No per-user rule stops the first (a count kept inside a transaction is undone when its statement is refused), and no per-user limit that leaves room for a real log stops the second. So there is one rule for the whole database. Once it is past 400 MB (`pg_database_size`), inserts into `log_lines` and inserts and updates on `lifts` are refused with `server_full`, for everyone. Measured the same way, the loop then stops at 400 MB; `tests/full_test.sql` checks the refusal. Everything else goes on: reading and restore, deleting, profiles, friends, sign-in. The phones keep their logs, so nothing is lost; backups wait.
 
-It is a brake, not a cure. When users report that backup has stopped, in the dashboard's SQL editor:
+It is a brake, not a cure. One account can still stop everyone's uploads, in about a minute, and they stay stopped until the owner clears the space: autovacuum does not shrink the database on its own. What the brake buys is that the damage ends there, with no 402 for the whole organization, no read-only database and no full disk, and that one person can undo it in a few minutes.
+
+When users report that backup has stopped, in the dashboard's SQL editor:
 
 ```sql
 select pg_size_pretty(pg_database_size(current_database()));
@@ -295,6 +297,8 @@ select user_id, count(*) from public.lifts group by user_id order by count(*) de
 2. Delete those users under Authentication, Users. Their rows go with them.
 3. Give the space back: `vacuum full public.lifts; vacuum full public.log_lines;`. Each locks its table while it runs. A plain vacuum is not enough: it frees the space for new rows without shrinking the database.
 4. Under 400 MB again, uploads start by themselves.
+
+Rehearsed on Postgres 16 after the loop above had tripped the brake at 401 MB: two autovacuum passes and a plain `vacuum` left it at 401 MB; deleting the user and the two `vacuum full` commands brought it to 9 MB, and the next upload was accepted.
 
 If everyone is a real user, the database is simply full: move to the Pro plan or stop taking new users.
 
