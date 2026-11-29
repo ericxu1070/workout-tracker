@@ -60,4 +60,5 @@ jobs:
       - name: Database tests
         run: supabase test db
       - name: Data API smoke test
+        if: ${{ !cancelled() }} # also when a database test failed: the two report different things
         run: supabase/smoke.sh
