@@ -5,7 +5,7 @@ import java.nio.ByteOrder
 
 /**
  * The figure as one continuous mesh skinned to the 19 bones, drawn in place of [Body]'s pieces while [on]: MakeHuman's CC0
- * base mesh, made by tools/body-mesh.py (see NOTICE). It comes in the rig's own space and is fitted onto [REST], a pose close
+ * base mesh with a plain ball for a head, made by tools/body-mesh.py (see NOTICE). It comes in the rig's own space and is fitted onto [REST], a pose close
  * to the rig's own, when it is baked into figure-<body>.bin (FigureBake): each bone's part of it moves onto that bone and
  * stretches to its length. Each frame every vertex follows its bones (up to four) by linear blend skinning, and a closed hand
  * swaps in a fist. Each body ([shape]) is the same vertices, triangles and weights in another shape.
@@ -38,37 +38,9 @@ object Figure {
     /** Each vertex's bone it follows most, for [Poser.skin]. */
     val lead: IntArray get() = current.lead
 
-    /** The body's hair, which moves with the head: in [Bone.HEAD]'s frame, to place at its posed frame. */
-    val hair: Mesh? get() = hairs[shape]
-
-    /** Each body's hair (tools/body-mesh.py), read with the first. */
-    private val hairs by lazy {
-        val buf = ByteBuffer.wrap(Figure::class.java.getResourceAsStream("hair.bin")!!.use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN)
-        check(buf.int == 1) { "hair.bin version" }
-        HashMap<String, Mesh>().apply {
-            repeat(buf.int) {
-                val name = String(ByteArray(buf.get().toInt()).also { buf.get(it) })
-                val hv = buf.int; val ht = buf.int
-                val p = FloatArray(hv * 3) { buf.float }
-                val t = ShortArray(ht * 3) { buf.short }
-                this[name] = Mesh(p, normals(p, t), t)
-            }
-        }
-    }
-
-    /**
-     * The hair placed at the head's posed frame [f] into [out]: rigid, except that what would reach under the floor lies
-     * on it, as a bun does under a head lying on its back.
-     */
-    fun placeHair(f: Frame, out: FloatArray) {
-        val p = hair!!.pos
-        for (i in 0 until p.size / 3) {
-            val x = p[i * 3].toDouble(); val y = p[i * 3 + 1].toDouble(); val z = p[i * 3 + 2].toDouble()
-            out[i * 3] = (f.o.x + f.x.x * x + f.y.x * y + f.z.x * z).toFloat()
-            out[i * 3 + 1] = maxOf(0.0, f.o.y + f.x.y * x + f.y.y * y + f.z.y * z).toFloat()
-            out[i * 3 + 2] = (f.o.z + f.x.z * x + f.y.z * y + f.z.z * z).toFloat()
-        }
-    }
+    /** No body wears hair: its head is a plain ball. FormView still asks, so these two stay until it stops. */
+    val hair: Mesh? get() = null
+    fun placeHair(f: Frame, out: FloatArray) {}
 
     /** Each vertex's normal from the faces around it, weighted by their area. */
     internal fun normals(pos: FloatArray, tri: ShortArray): FloatArray {
