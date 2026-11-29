@@ -3,8 +3,8 @@ package dev.gzclp.tracker.log
 import java.time.OffsetDateTime
 import kotlin.math.roundToInt
 
-/** Epley estimated 1-rep max, in whole lb. */
-fun epley(weight: Int, reps: Int): Int = (weight * (1 + reps / 30.0)).roundToInt()
+/** Epley estimated 1-rep max, in whole lb. A single is its own weight: it is a 1RM, not an estimate of one. */
+fun epley(weight: Int, reps: Int): Int = if (reps == 1) weight else (weight * (1 + reps / 30.0)).roundToInt()
 
 /** One session's best for an exercise: the heaviest set and the best estimated 1RM. [topOnly] when a top-sets line is all there is of it. */
 data class SessionBest(val at: OffsetDateTime, val topWeight: Int, val topReps: Int, val e1rm: Int, val topOnly: Boolean = false)

@@ -14,6 +14,15 @@ class RecordTest {
         assertFalse(isRecord(100, 200, 0))
     }
 
+    @Test fun aSingleCountsAsTheWeightLifted() {
+        // A single is a 1RM, not an estimate of one: 300 x 1 is 300, not Epley's 310.
+        assertEquals(300, epley(300, 1))
+        assertEquals(320, epley(300, 2))
+        // So a single is a record only when it is heavier than the best so far.
+        assertFalse(isRecord(300, 300, 1))
+        assertTrue(isRecord(300, 305, 1))
+    }
+
     @Test fun theBestSoFarTakesThisWorkoutsOtherSetsButNotTheOneBeingLogged() {
         val at = java.time.OffsetDateTime.parse("2026-11-26T10:00:00Z")
         val k1 = SetKey("squat", dev.gzclp.tracker.engine.Tier.T1, 1)
