@@ -9,7 +9,7 @@ Everything is in this folder:
 - `config.jsonc`: the local stack (`supabase init` output, with email sign-in off and Google on).
 - `migrations/20261128000000_accounts_backup_friends.sql`: every table, rule and function.
 - `tests/*.sql`: pgTAP tests, run by `supabase test db`. `tests/fixture.psql` is the shared cast of users.
-- `smoke.sh`: the phone's requests sent over HTTP to the local stack, checking each answer.
+- `smoke.sh`: the phone's requests sent over HTTP to the local stack, checking each answer. It also sends pairs of requests at the same moment, which a pgTAP test (one connection) cannot.
 
 ## Run it locally
 
@@ -52,7 +52,12 @@ Every table has row level security on and nothing is allowed unless a policy say
 
 No table a client can read holds an email address or anything from Google. For the app's privacy note: Supabase Auth itself stores the Google account's email address and name in `auth.users` (with its sign-in records), which no client can read.
 
-No column a friend can read holds a time of day: friends learn which day you trained, never when (`security_test.sql` checks every column's type).
+No column a friend can read holds a time of day: friends learn which day you trained, never when (`security_test.sql` checks every column's type). That includes the columns Postgres keeps on every row: `xmin` (the transaction that wrote it) and `ctid` (where it sits in the table) would date a row to the minute for anyone who compares them with rows of their own. Reading them takes `select` on the whole table, so every `select` here is granted on named columns only, and `select=xmin` answers 403.
+
+Two things the rules cannot hide, so the app must (see "When to upload lifts"):
+
+- A friend who reads your `lifts` every minute sees the minute a new row appears.
+- Rows come back in table order when a request has no `order`, which is roughly the order they were written, for your rows and your friends' rows alike.
 
 ### profiles
 
@@ -91,7 +96,9 @@ No column a friend can read holds a time of day: friends learn which day you tra
 | `too_many_pending` | You have 20 requests no one has answered. |
 | `rate_limited` | 10 codes not found in the last hour. Try later. |
 
-It raises `not signed in` with no user in the token, and `no profile` when the caller has not made one. A wrong code reveals nothing: the answer is the same `not_found` whether or not the code ever existed, and 10 misses an hour make guessing a code (32^8, about 10^12) hopeless.
+It raises `not signed in` with no user in the token, and `no profile` when the caller has not made one. A wrong code reveals nothing: the answer is the same `not_found` whether or not the code ever existed. It answers POST only: a GET runs read-only, could not record a miss, and is refused (405).
+
+What guessing costs. There are 32^8 = 2^40 codes, about 1.1 x 10^12, so with N users a guess finds one of them with chance N / 2^40. At 10 misses an hour one account gets 240 guesses a day: with 200 users that is 1 chance in 23 million a day of finding anyone, and 1 in 4.6 billion of finding one chosen person. The limit is per account, not per person: deleting the account and signing in again starts a new count, and Supabase Auth allows about 360 sign-ins an hour from one address, so someone working at it gets 86,400 guesses a day, 1 chance in 64,000 a day of finding anyone among 200 users. A hit earns a pending request and nothing else: the person found sees a name the guesser chose and must accept before anything is shared. What protects a user is the size of the code space and that accept; the limit only keeps guessing slow. A code cannot be changed, so a user whose code was posted in public can be sent requests until they delete the account.
 
 ### log_lines
 
@@ -109,12 +116,15 @@ Errors (HTTP 400, the word is in `message`):
 | `log_conflict` | A line in the batch has the same `seq` as a stored line but different text. The batch is refused whole. |
 | `log_gap` | After the batch, some `seq` from 1 up would be missing. |
 | `log_full` | The batch would pass 100,000 lines or 20,000,000 bytes. |
+| `server_full` | The whole database is nearly full, for every user. Also sent for `lifts` inserts and updates. Nothing is wrong with this phone's data: keep it, stop asking for a few hours, and do not tell the user their own backup is full. See "When the database is full". |
 
 Resending a line already stored with the same text is not an error; it is skipped. So a batch that failed halfway can be sent again as it is.
 
 ### lifts
 
 One row per session and exercise that has a set with reps: what friends see on the Standing screen. Key: (`user_id`, `session_id`, `exercise`). At most 10,000 rows per user (`lifts_full` past that). The owner writes them; the owner and accepted friends read them.
+
+The server holds each value to what a lift can be and refuses the rest (HTTP 400): `exercise` and `name` are 1 to 64 characters with no control characters, `day` is from 2000-01-01 to 2099-12-31, `top_weight_lb` and `e1rm_lb` are from -10,000 to 10,000, `top_reps` is from 1 to 10,000.
 
 Each column comes from the app, for each `(session, sets)` in `ExerciseLog.sessions` from `AppState.exerciseLogs()` (`log/Stats.kt`):
 
@@ -148,7 +158,30 @@ Prefer: resolution=merge-duplicates,return=minimal
 [{"session_id":"40c56eb0b9cc75ea99d9bf8ef7b29638","exercise":"squat","name":"Squat","day":"2026-11-02","top_weight_lb":215,"top_reps":3,"e1rm_lb":237}]
 ```
 
-Delete a deleted session's rows with `DELETE /rest/v1/lifts?session_id=eq.<id>`. Friends read with `GET /rest/v1/lifts?user_id=eq.<friend>`.
+Delete a deleted session's rows with `DELETE /rest/v1/lifts?session_id=eq.<id>`.
+
+Friends read newest first, in pages, because the Data API returns at most 1,000 rows a request and a friend can have 10,000:
+
+```
+GET /rest/v1/lifts?user_id=eq.<friend>&order=day.desc,session_id,exercise&limit=1000
+GET /rest/v1/lifts?user_id=eq.<friend>&order=day.desc,session_id,exercise&limit=1000&offset=1000   # until a page is short
+```
+
+Always send `order`. Without it the rows come in table order, and the first 1,000 are not the newest.
+
+#### A friend's rows are not yours
+
+Everything in a friend's `lifts` rows and in any `display_name` was typed into, or sent by, someone else's phone, and a person can send any request with their own token. The server checks the shapes above and nothing else: a friend can claim a 9,000 lb squat, name an exercise after you, or send 10,000 rows. So:
+
+- Show these values as plain text. Never use a friend's `exercise` or `name` to look anything up in this phone's own state, and never write a friend's row into the log.
+- Parse every value defensively and skip a row that does not parse; one bad row must not empty the Standing screen.
+- A display name can hold look-alike letters and invisible characters (only control characters and outer spaces are refused), so two people can show the same name. A request shows a name its sender chose: do not treat it as proof of who is asking.
+
+#### When to upload lifts
+
+Upload a session's rows only once its day is over in the phone's zone, never when the session ends. A row that appears at 18:43 tells a friend who is watching that you trained until 18:43, and no rule on the server can hide when a row arrived. Uploaded the next day, a row tells them only when your phone next synced. Corrections and deletions of older sessions can go at any time.
+
+This is the one place the promise "friends never see the time of day you trained" rests on the app. If lifts should show the same day, that promise has to be given up for friends who watch; the server cannot keep it for you.
 
 ### private.log_usage and private.code_misses
 
@@ -156,7 +189,7 @@ Kept by the server, readable by no client. `log_usage` holds each user's line co
 
 ### delete_backup() and delete_account()
 
-- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code, lift key and friendships stay. Use it to replace the server copy with this phone's log.
+- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code, lift key and friendships stay. Use it to replace the server copy with this phone's log. Afterwards upload the log from line 1 and every session's `lifts` rows again: friends see nothing of this user until the lifts are back. If another phone on the account is uploading at that moment, its batch is refused with `log_gap` or removed with the rest; the server never keeps the later lines of one log on top of nothing.
 - `POST /rest/v1/rpc/delete_account`: removes the caller's sign-in and everything they own, in every table, including friendships on both sides. An access token issued before stays valid until it expires (Supabase's default is one hour) but can no longer read or write anything.
 
 ## Back up
@@ -166,7 +199,7 @@ Send these with the user's access token and the publishable key.
 1. Ask for the server's newest line: `GET /rest/v1/log_lines?select=seq,line&order=seq.desc&limit=1`.
 2. If the server has a line `seq = H`, the phone's line `H` must exist and be the same text, byte for byte. If it is missing or different, the two logs have diverged: go to step 5.
 3. Send the phone's lines `H+1` to its newest in batches of up to 1,000 rows, oldest first: `POST /rest/v1/log_lines` with `Prefer: return=minimal` and `[{"seq":4,"line":"..."}, ...]`. Leave `user_id` out.
-4. On a network error, start again from step 1. On `log_gap`, start again from step 1. On `log_full`, stop and tell the user the backup is full.
+4. On a network error, start again from step 1. On `log_gap`, start again from step 1. On `log_full`, stop and tell the user the backup is full. On `server_full`, stop quietly and try again in a few hours.
 5. On divergence, or a `log_conflict` answer: stop and ask the user. Never merge two logs. Offer:
    - Use the backup: restore it to this phone (below), replacing this phone's log.
    - Use this phone: `delete_backup()`, then upload from line 1.
@@ -206,16 +239,24 @@ The app signs in with Credential Manager and passes the Google ID token to Supab
    supabase db push --dry-run   # shows what will run
    supabase db push
    ```
-   `db push` sends only `migrations/`. Set the Google provider in the dashboard (step 5 above).
-3. The project URL and publishable key are in the dashboard's Connect dialog. Only the release build uses them. The publishable key is meant to ship in apps; the secret and service role keys never go in the repo or the APK.
+   `db push` sends only `migrations/`. Nothing in `config.jsonc` reaches the cloud project: that file is the local stack's.
+3. Set these in the dashboard. No migration can, and a new project starts with the wrong value for the first:
+   - Authentication, Sign In / Providers: turn **Email** off. It is on in every new project, and with it anyone can make accounts without Google. Turn Google on (step 5 above). Leave **Allow anonymous sign-ins** off, and Phone and every other provider off.
+   - Authentication, Audit Logs: turn "Write audit logs to the database" off. Those rows hold email addresses, are not removed by `delete_account`, and take room in the 500 MB.
+   - Realtime, Settings: turn "Allow public access" off. The app does not use Realtime, and with it on anyone holding the publishable key can use the project's channels to pass messages.
+   - Database, Extensions: `pg_graphql` stays off (it is off in the local stack, and `smoke.sh` checks that). It would open a second way into the same tables that no test here covers.
+   - Storage: no buckets. None means no one can store a file.
+4. The project URL and publishable key are in the dashboard's Connect dialog. Only the release build uses them. The publishable key is meant to ship in apps; the secret and service role keys never go in the repo or the APK.
 
 ## Free plan limits
 
 From https://supabase.com/pricing and the pages linked:
 
-- Database: 500 MB per project, a usage quota. The disk is fixed at 2 GB, and at 95% of it the database goes read-only and every write fails (https://supabase.com/docs/guides/platform/database-size).
+- Database: 500 MB, a quota for the whole organization (every project in it added up), measured as the average daily database size over the billing period. Past it Supabase sends a notice and a grace period, then restricts the organization: every request is answered 402 until the next billing period, even after the database has shrunk (https://supabase.com/docs/guides/platform/database-size, https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). So the rules here stop at 400 MB: see "When the database is full".
+- The disk is fixed at 2 GB. At 95% of it the database goes read-only and every write fails, sign-in included; if it fills, Postgres shuts down until the project moves to the Pro plan.
 - 50,000 monthly active users (https://supabase.com/docs/guides/platform/manage-your-usage/monthly-active-users).
-- 5 GB egress a month. No backups of the database on the Free plan.
+- 5 GB egress a month, with the same restriction past it. No rule in the database can count reads, so one signed-in user can spend it: downloading a full 20 MB backup 250 times is 5 GB. Supabase's usage page shows it happening; the answer is to delete that user.
+- No backups of the database on the Free plan.
 - Paused after 7 days of low activity; resume it from the dashboard. Until then backup and friends stop; the app itself works as before (https://supabase.com/docs/guides/platform/project-pausing).
 - 2 active projects per account (https://supabase.com/docs/guides/platform/billing-on-supabase).
 
@@ -230,7 +271,38 @@ Measured by loading the demo log (`Demo.kt`, 3,300 lines, about six months of us
 
 So one user takes about 1.1 MB per six months, 2.2 MB a year. 500 MB holds about 220 users with a year of history each (500 / 2.2), or about 110 with two years. Not counted: Supabase's own tables and the sign-in rows in `auth`, which use some of the 500 MB from the start.
 
-The limits cap any one account at about 35 MB (20 MB of line text plus row overhead, and 10,000 lifts rows), 7% of the database.
+The limits cap what one account keeps at about 44 MB on disk, 9% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with the longest names allowed take 11.3 MB. The rest of what an account can hold is small and fixed: one profile, friend code and lift key, 20 unanswered requests out, 10 missed codes. Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
+
+The limits hold when requests arrive together: uploads to one log take turns on the user's `log_usage` row, and inserts into one user's `lifts` take turns on a lock (`smoke.sh` sends both pairs).
+
+## When the database is full
+
+The limits above bound what an account keeps. They do not bound what it writes. Postgres keeps the old copy of every updated or deleted row, and every row of a refused upload, until autovacuum has passed; after that the space is used again but not given back. Measured on Postgres 16 with autovacuum at its defaults: one account rewriting its own 10,000 `lifts` rows in a loop took the database from 31 MB to 759 MB in three minutes. And twelve accounts filled to their limits come to 500 MB with no trick at all.
+
+No per-user rule stops the first (a count kept inside a transaction is undone when its statement is refused), and no per-user limit that leaves room for a real log stops the second. So there is one rule for the whole database. Once it is past 400 MB (`pg_database_size`), inserts into `log_lines` and inserts and updates on `lifts` are refused with `server_full`, for everyone. Measured the same way, the loop then stops at 400 MB; `tests/full_test.sql` checks the refusal. Everything else goes on: reading and restore, deleting, profiles, friends, sign-in. The phones keep their logs, so nothing is lost; backups wait.
+
+It is a brake, not a cure. When users report that backup has stopped, in the dashboard's SQL editor:
+
+```sql
+select pg_size_pretty(pg_database_size(current_database()));
+select relname, pg_size_pretty(pg_total_relation_size(oid)) from pg_class
+  where relnamespace = 'public'::regnamespace and relkind = 'r' order by pg_total_relation_size(oid) desc;
+select user_id, lines, bytes from private.log_usage order by bytes desc limit 10;
+select user_id, count(*) from public.lifts group by user_id order by count(*) desc limit 10;
+```
+
+1. A table far larger than its rows explain is dead space from rewrites. An account at its limits that no friend of yours owns is someone filling the database.
+2. Delete those users under Authentication, Users. Their rows go with them.
+3. Give the space back: `vacuum full public.lifts; vacuum full public.log_lines;`. Each locks its table while it runs. A plain vacuum is not enough: it frees the space for new rows without shrinking the database.
+4. Under 400 MB again, uploads start by themselves.
+
+If everyone is a real user, the database is simply full: move to the Pro plan or stop taking new users.
+
+Not built, and why:
+
+- A limit on how much one account writes per day. It cannot count the writes that do the damage most cheaply, the refused ones.
+- A limit on the number of accounts. Twelve are enough to fill the database, and fewer than twelve users is no service. Who may sign in is decided at Google: while the Google app is in Testing, only the test users listed there can (step 1 of "Google sign-in"; not tested here).
+- Limits per network address, CAPTCHA, or a proxy in front of the Data API. Out of proportion for a backup that every phone can do without.
 
 ## Docs
 
