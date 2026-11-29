@@ -96,8 +96,22 @@ class NewLogHintTest {
     @Test fun theHintNeedsTheMarginToReachOneFullStep() {
         // Bench T2 105 lb with a 5 lb step: 105 x margin has to round to 110, so the margin has to reach 107.5 / 105 = 1.0238.
         val s = newLog(Programs.GZCLP, reported)
-        fun offered(margin: Double) = s.copy(strength = s.strength.observeMargin("bench", margin)).let { it.offered(it.ex("A1", "bench", Tier.T2)) }
+        fun offered(margin: Double) = s.copy(strength = s.strength.observeMargin("bench", Tier.T2.id, margin)).let { it.offered(it.ex("A1", "bench", Tier.T2)) }
         assertEquals(110, offered(1.024))
         assertNull(offered(1.023))
+    }
+
+    @Test fun takingTheOfferUsesUpTheMargin() {
+        // Bench 5RM 300: T2 is 200 lb by A1's second turn, and 6 reps on A2's bench T1 3+ set offers it 205.
+        var s = session(newLog(Programs.GZCLP, mapOf(Lift.SQUAT to 225, Lift.BENCH to 300, Lift.DEADLIFT to 275, Lift.OHP to 100)))
+        s = session(session(s)) { ex, i -> (if (ex.id == "bench" && i == ex.scheme.sets) 6 else ex.scheme.reps) to null }
+        val offer = s.offered(s.ex("A1", "bench", Tier.T2))
+        assertEquals(205, offer)
+        val taken = s.then { Commands.editWeight(it, it.ex("A1", "bench", Tier.T2), offer!!) }
+        assertEquals(205, taken.ex("A1", "bench", Tier.T2).weight)
+        assertNull("offered again with no new sets", taken.offered(taken.ex("A1", "bench", Tier.T2)))
+        val adapted = s.then { it.adaptSessionStartEvents(it.program.day("A1")!!) }
+        assertEquals(205, adapted.ex("A1", "bench", Tier.T2).weight)
+        assertTrue(adapted.adaptSessionStartEvents(adapted.program.day("A1")!!).isEmpty())
     }
 }

@@ -13,12 +13,14 @@ import dev.gzclp.tracker.engine.updateEma
 
 /**
  * In-memory state of estimated 1RMs per exercise, rebuilt dynamically from the log.
- * [margins] is how far the lifter's own sets and weight edits beat what was prescribed, as a factor: 1 for sets done as written.
- * Starting weights never touch it.
+ * [margins] is, per exercise and tier, how far the lifter's own sets and weight edits beat that tier's current plan, as a factor:
+ * 1 for sets done as written. Evidence on one tier reaches every tier of the exercise in [tiers]; raising a tier's plan
+ * (progression, an edit, a taken offer) divides its factor by the raise, so a margin is offered once. Starting weights never touch it.
  */
 data class StrengthState(
     val estimates: Map<String, Double> = emptyMap(),
-    val margins: Map<String, Double> = emptyMap(),
+    val margins: Map<String, Map<String, Double>> = emptyMap(),
+    val tiers: Map<String, Set<String>> = emptyMap(),
 ) {
 
     fun estimate(exercise: String): Double? = estimates[exercise]
@@ -42,13 +44,18 @@ data class StrengthState(
      * [suggest], but never above [currentWeight] scaled by the lifter's margin, so only beating a prescription offers more,
      * and by as much as it was beaten. Null until the lifter has sets or weight edits for [exercise].
      */
-    fun suggestFromMargin(exercise: String, reps: Int, targetRir: Double, currentWeight: Int): Int? {
-        val supported = round5(currentWeight * (margins[exercise] ?: return null))
+    fun suggestFromMargin(exercise: String, tier: String, reps: Int, targetRir: Double, currentWeight: Int): Int? {
+        val supported = round5(currentWeight * (margins[exercise]?.get(tier) ?: return null))
         return suggest(exercise, reps, targetRir, currentWeight)?.let { minOf(it, supported) }
     }
 
-    fun observeMargin(exercise: String, factor: Double, alphaUp: Double = 0.4, alphaDown: Double = 0.15): StrengthState =
-        if (factor <= 0.0) this else copy(margins = margins + (exercise to updateEma(margins[exercise], factor, alphaUp, alphaDown)))
+    /** Folds [factor], measured against [tier]'s plan, into every tier of [exercise]. */
+    fun observeMargin(exercise: String, tier: String, factor: Double, alphaUp: Double = 0.4, alphaDown: Double = 0.15): StrengthState {
+        if (factor <= 0.0) return this
+        val all = tiers[exercise].orEmpty() + tier
+        val m = margins[exercise].orEmpty()
+        return copy(margins = margins + (exercise to all.associateWith { updateEma(m[it], factor, alphaUp, alphaDown) }), tiers = tiers + (exercise to all))
+    }
 
     fun observeSession(exercise: String, bestE1rm: Double): StrengthState {
         if (bestE1rm <= 0.0) return this
@@ -89,7 +96,7 @@ fun StrengthState.observeSets(sets: List<SetLogged>, meta: Map<String, ExerciseM
             val written = e1rm(load(set, set.targetWeight), set.targetReps, rirForSet(null, set.amrap))
             if (written > 0.0) e1rm(load(set, set.weight), set.actualReps, rirForSet(set.rpe, set.amrap)) / written else 0.0
         } ?: 0.0
-        st.observeSession(ex, best).observeMargin(ex, margin)
+        st.observeSession(ex, best).observeMargin(ex, list.first().tier, margin)
     }
 
 /**
@@ -97,10 +104,18 @@ fun StrengthState.observeSets(sets: List<SetLogged>, meta: Map<String, ExerciseM
  * An initial weight seeds the estimate as a prior, and only raises one that already exists.
  */
 fun StrengthState.observeProgression(e: ProgressionEvent): StrengthState {
+    val raise = e.fromWeight?.takeIf { it > 0 }?.let { e.toWeight.toDouble() / it }
+    val edited = if (e.kind == ChangeKind.MANUAL_EDIT.id && raise != null) observeMargin(e.exercise, e.tier, raise, alphaUp = 0.6, alphaDown = 0.6)
+        else copy(tiers = tiers + (e.exercise to tiers[e.exercise].orEmpty() + e.tier))
+    val m = edited.margins[e.exercise]?.get(e.tier)
+    val st = if (raise != null && raise > 1.0 && m != null) edited.copy(margins = edited.margins + (e.exercise to edited.margins[e.exercise]!! + (e.tier to m / raise))) else edited
+    return st.observeEstimate(e)
+}
+
+private fun StrengthState.observeEstimate(e: ProgressionEvent): StrengthState {
     val reps = StrengthState.parsePrescribedReps(e.toStage, e.tier)?.takeIf { it in 1..12 } ?: return this
     return when (e.kind) {
         ChangeKind.MANUAL_EDIT.id -> observeManualEdit(e.exercise, e.toWeight.toDouble(), reps)
-            .let { st -> e.fromWeight?.takeIf { it > 0 }?.let { st.observeMargin(e.exercise, e.toWeight.toDouble() / it, alphaUp = 0.6, alphaDown = 0.6) } ?: st }
         ChangeKind.INITIAL.id -> {
             val obs = e1rm(e.toWeight.toDouble(), reps, 2.0)
             val current = estimates[e.exercise]
@@ -122,7 +137,7 @@ fun AppState.strengthModel(): StrengthState =
 /** The weight to offer for [ex], from [StrengthState.suggestFromMargin]: null on a new log, and no more than the plan after sets done as written. */
 fun AppState.strengthSuggestion(ex: Exercise, model: StrengthState = strengthModel()): Int? {
     val plan = ex.weight ?: return null
-    return model.suggestFromMargin(ex.id, ex.scheme.reps, targetRir(ex.tier), currentWeight = plan)
+    return model.suggestFromMargin(ex.id, ex.tier.id, ex.scheme.reps, targetRir(ex.tier), currentWeight = plan)
 }
 
 fun AppState.shouldSuggest(ex: Exercise, suggestedWeight: Int): Boolean {
