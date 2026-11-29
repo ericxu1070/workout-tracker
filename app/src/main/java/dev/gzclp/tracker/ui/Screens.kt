@@ -287,6 +287,8 @@ fun HomeScreen(
     onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?) -> Unit = { _, _, _, _ -> },
     now: () -> java.time.OffsetDateTime = java.time.OffsetDateTime::now,
     onUpcoming: () -> Unit = {},
+    /** The streak on a day; null shows no streak row. */
+    streakOf: ((java.time.LocalDate) -> dev.gzclp.tracker.log.Streak)? = null,
 ) {
     val p = LocalPalette.current
     val day = state.nextDay
@@ -298,6 +300,10 @@ fun HomeScreen(
     ScreenFrame(bottom = { BottomBar { StartMenuButton(menu, Modifier.weight(1f)) } }) {
         Spacer(Modifier.height(Space.xxl))
         Txt(day.title, Type.largeTitle)
+        if (streakOf != null) {
+            Spacer(Modifier.height(Space.xs))
+            StreakRow(streakOf)
+        }
         Spacer(Modifier.height(Space.xxl))
         Group {
             exercises.forEachIndexed { i, ex ->
@@ -507,8 +513,8 @@ private fun ExerciseBlock(
         if (warmups && ex.warmsUp() && ex.weight != null) Warmup.sets(ex.weight).map { (w, r) -> allPlates.round(w) to r }.distinctBy { it.first }.forEachIndexed { i, (w, r) ->
             WarmupRow(state.active?.id.orEmpty(), "${ex.name} warm-up ${i + 1}", w, r, allPlates)
         }
-        // Only Loaded asks for the lift's best, so Performance never scans the log on the session's quarter-second tick.
-        val past = if (loaded(Effect.PrSplash)) remember(state.sessions, ex.id) { state.pastBest(ex.id) } else null
+        // Every mode celebrates a record. Kept across the session's quarter-second tick, so the log is scanned once per finished workout.
+        val past = remember(state.sessions, ex.id) { state.pastBest(ex.id) }
         for (i in 1..ex.scheme.sets) {
             val key = SetKey(ex.id, ex.tier, i)
             SetRow(
@@ -579,6 +585,7 @@ fun SetRow(
     val focus = LocalFocusManager.current
     val haptic = LocalHapticFeedback.current
     val motion = LocalMotion.current
+    val celebrations = LocalCelebrations.current
     val scope = rememberCoroutineScope()
     val landing = remember { Landing() }
     var w by remember(logged?.weight, defaultWeight) { mutableStateOf((logged?.weight ?: defaultWeight)?.toString() ?: "") }
@@ -619,7 +626,10 @@ fun SetRow(
                     }
                     wt == null -> weightFocus.requestFocus()
                     else -> {
-                        val record = Effect.PrSplash in motion && isRecord(best, wt, reps())
+                        // Every mode celebrates a record; Loaded's landing also splashes.
+                        val pr = isRecord(best, wt, reps())
+                        if (pr) celebrations.record("New record: $exName ${Fmt.lb(wt)}", motion.tap)
+                        val record = Effect.PrSplash in motion && pr
                         if (record || Effect.PlateDrop in motion) scope.launch { landing.play(record, last) }
                         val feel = motion.feel
                         when {

@@ -3,5 +3,7 @@
     <application>
         <!-- Debug builds only: plays one move full screen, see FormBench. -->
         <activity android:name=".FormBench" android:exported="true" />
+        <!-- Debug builds only: plays one celebration over the Workout tab, see CelebrationBench. -->
+        <activity android:name=".CelebrationBench" android:exported="true" />
     </application>
 </manifest>

@@ -35,6 +35,7 @@ import dev.gzclp.tracker.remind.HabitKind
 import dev.gzclp.tracker.remind.WeighIn
 import dev.gzclp.tracker.rest.RestAlarm
 import dev.gzclp.tracker.sync.Mirror
+import dev.gzclp.tracker.ui.Celebrations
 import dev.gzclp.tracker.ui.animatorsEnabled
 import dev.gzclp.tracker.ui.Fmt
 import dev.gzclp.tracker.ui.HealthUi
@@ -147,6 +148,9 @@ class AppModel private constructor(private val context: Context) {
     var saveToGallery by mutableStateOf(prefs.saveToGallery)
         private set
 
+    /** Records and streak milestones waiting to play; the last milestone played is kept apart from [prefs]. */
+    val celebrations = Celebrations(context.getSharedPreferences("celebrations", Context.MODE_PRIVATE))
+
     init {
         store.dispatch(now(), Commands::merge)
         // Pass the state: scheduling through AppModel.get here would build a second AppModel.
@@ -170,7 +174,14 @@ class AppModel private constructor(private val context: Context) {
         }.forEach { HabitAlarm.schedule(context, it, store.state.value) }
         syncLater()
         if (prefs.healthConnect && entries.isNotEmpty()) writeHealth(before, entries)
+        if (entries.isNotEmpty()) celebrateStreak()
     }
+
+    /** The streak on [today], from the log and the meal photos. */
+    fun streak(today: LocalDate = LocalDate.now()) = dev.gzclp.tracker.log.streak(store.state.value, meals.map { it.at }, today)
+
+    /** Queues the streak's milestone if it just reached one; called wherever a log line or a meal is added, and on each open. */
+    private fun celebrateStreak() = celebrations.streak(streak())
 
     /** Best effort: a failed write is shown in Settings and never blocks logging. Not retried. */
     private fun writeHealth(before: AppState, entries: List<Entry>) = io.execute {
@@ -225,6 +236,7 @@ class AppModel private constructor(private val context: Context) {
         checkHealth()
         // Re-posts a cardio notification the user swiped away; Android 14+ allows that for non-service notifications.
         CardioNotice.sync(context, store.state.value.cardioActive)
+        celebrateStreak()
     }
 
     /** Never writes the file; a missing or unreadable one keeps the whole cached palette. */
@@ -403,6 +415,7 @@ class AppModel private constructor(private val context: Context) {
             main.post {
                 notice = msg
                 sync = syncUi()
+                celebrateStreak()
             }
         }
     }
@@ -414,6 +427,7 @@ class AppModel private constructor(private val context: Context) {
             main.post {
                 meals = food.meals()
                 mealError = error?.let { "Meal not saved: ${it.message ?: it.javaClass.simpleName}" }
+                celebrateStreak()
                 HabitAlarm.schedule(context, HabitKind.MEAL, store.state.value)
             }
         }
