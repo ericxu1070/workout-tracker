@@ -181,26 +181,15 @@ class FigureTest(private val body: String) {
         assertTrue(calf > 0.95f)
     }
 
-    @Test fun eachGenderAndBuildIsABodyWithItsOwnHair() {
+    @Test fun eachGenderAndBuildIsABody() {
         val all = listOf(false, true).flatMap { f -> listOf("athletic", "bodybuilder", "normal").map { Figure.body(f, it) } }
         assertEquals(all.toSet(), Figure.bodies.toSet())
-        val hair = Figure.hair!!
-        Figure.shape = if (body.startsWith("female")) "male" else "female"
-        assertTrue("$body wears the other sex's hair", Figure.hair!!.verts != hair.verts)
     }
 
-    /** The hair rides the head as one piece, so a head laid on the floor could push its back (or a bun) under it. */
-    @Test fun theHairNeverGoesBelowTheFloor() {
-        val placed = FloatArray(Figure.hair!!.verts * 3)
-        val p = Poser()
-        val bad = mutableListOf<String>()
-        for (id in Catalog.all.map { it.id } + StretchMoves.ALL.map { it.id }) for (k in 0..20) {
-            Motions.of(id).pose(p, k / 20.0)
-            Figure.placeHair(p[Bone.HEAD], placed)
-            val low = (1 until placed.size step 3).minOf { placed[it].toDouble() }
-            if (low < minOf(-0.005, p.lowest(listOf(Bone.HEAD)))) bad += "$id d=${k / 20.0}: y=${"%.3f".format(low)}"
-        }
-        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    /** An open edge is drawn as an outline of its own, so the head must close the neck and leave no gap in the skin. */
+    @Test fun theSkinIsClosed() {
+        val e = mesh.edges
+        assertTrue((e.indices step 6).all { e[it + 5] >= 0 })
     }
 
     companion object {

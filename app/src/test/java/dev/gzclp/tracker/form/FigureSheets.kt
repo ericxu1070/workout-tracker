@@ -33,8 +33,8 @@ import kotlin.math.sqrt
  * same drawing, only nearer). One PNG per body and view under the folder named by SHEETS, to lay out side by side:
  * SHEETS=\$PWD/build/review/after ./gradlew recordRoborazziDebug --tests 'dev.gzclp.tracker.form.FigureSheets'
  * SHEETS_BODIES and SHEETS_ONLY (comma-separated) keep to some bodies and to the views whose names hold one of the words.
- * SHEETS_MOVES renders moves in place of the views, each at a point through it, whole and close on the left elbow:
- * SHEETS_MOVES=muscle_up@0.43,muscle_up@0.44
+ * SHEETS_MOVES renders moves in place of the views, each at a point through it, whole and close on the left elbow and
+ * on the head: SHEETS_MOVES=muscle_up@0.43,muscle_up@0.44
  * SHEETS_VIEW is the size in dp of the app's view that a tile's whole drawing stands for (240 for an exercise's card): a
  * line drawn in dp is then as wide against the figure as it is there, and a close-up is that view enlarged.
  */
@@ -118,6 +118,9 @@ class FigureSheets {
                 Tile("$id-$d-whole", { Motions.of(id) }, d, 35f, 15f, 2.0, { this[Bone.CHEST].o }),
                 Tile("$id-$d-elbow-front", { Motions.of(id) }, d, 35f, 15f, 0.55, elbow),
                 Tile("$id-$d-elbow-back", { Motions.of(id) }, d, 145f, 15f, 0.55, elbow),
+                Tile("$id-$d-head-front", { Motions.of(id) }, d, 35f, 15f, 0.6, face),
+                Tile("$id-$d-head-back", { Motions.of(id) }, d, 215f, 15f, 0.6, face),
+                Tile("$id-$d-head-above", { Motions.of(id) }, d, 35f, 70f, 0.6, face),
             )
         } ?: tiles
         try {
