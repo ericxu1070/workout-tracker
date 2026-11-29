@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -30,11 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.AppModel
@@ -221,11 +227,18 @@ fun MealSheet(
         if (editing) {
             Txt("Edit estimate", Type.headline)
             Spacer(Modifier.height(Space.sm))
+            // As NumberField does: re-asks as the keyboard slides up, so the field ends above it, not under it.
+            val bring = remember { BringIntoViewRequester() }
+            var labelFocused by remember { mutableStateOf(false) }
+            val ime = if (labelFocused) WindowInsets.ime.getBottom(LocalDensity.current) else 0
+            LaunchedEffect(labelFocused, ime) { if (labelFocused) bring.bringIntoView() }
             BasicTextField(
                 value = editLabel,
                 onValueChange = { editLabel = it },
                 textStyle = Type.body.copy(color = p.fg),
                 modifier = Modifier
+                    .bringIntoViewRequester(bring)
+                    .onFocusChanged { labelFocused = it.isFocused }
                     .fillMaxWidth()
                     .background(p.fill, RoundedCornerShape(Radius.md))
                     .padding(Space.md),
