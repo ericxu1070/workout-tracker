@@ -14,13 +14,13 @@ import dev.gzclp.tracker.engine.updateEma
 /**
  * In-memory state of estimated 1RMs per exercise, rebuilt dynamically from the log.
  * [margins] is, per exercise and tier, how far the lifter's own sets and weight edits beat that tier's current plan, as a factor:
- * 1 for sets done as written. Evidence on one tier reaches every tier of the exercise in [tiers]; raising a tier's plan
- * (progression, an edit, a taken offer) divides its factor by the raise, so a margin is offered once. Starting weights never touch it.
+ * 1 for sets done as written, and [ANY_TIER] for a tier with no plan raise yet. Evidence on one tier reaches every tier of the exercise;
+ * raising a tier's plan (progression, an edit, a taken offer) divides its factor by the raise, so a margin is offered once.
+ * Starting weights never touch it.
  */
 data class StrengthState(
     val estimates: Map<String, Double> = emptyMap(),
     val margins: Map<String, Map<String, Double>> = emptyMap(),
-    val tiers: Map<String, Set<String>> = emptyMap(),
 ) {
 
     fun estimate(exercise: String): Double? = estimates[exercise]
@@ -45,16 +45,23 @@ data class StrengthState(
      * and by as much as it was beaten. Null until the lifter has sets or weight edits for [exercise].
      */
     fun suggestFromMargin(exercise: String, tier: String, reps: Int, targetRir: Double, currentWeight: Int): Int? {
-        val supported = round5(currentWeight * (margins[exercise]?.get(tier) ?: return null))
+        val supported = round5(currentWeight * (margin(exercise, tier) ?: return null))
         return suggest(exercise, reps, targetRir, currentWeight)?.let { minOf(it, supported) }
     }
 
-    /** Folds [factor], measured against [tier]'s plan, into every tier of [exercise]. */
-    fun observeMargin(exercise: String, tier: String, factor: Double, alphaUp: Double = 0.4, alphaDown: Double = 0.15): StrengthState {
+    fun margin(exercise: String, tier: String): Double? = margins[exercise]?.let { it[tier] ?: it[ANY_TIER] }
+
+    /** Folds [factor], measured against a plan of [exercise], into every tier of it. */
+    fun observeMargin(exercise: String, factor: Double, alphaUp: Double = 0.4, alphaDown: Double = 0.15): StrengthState {
         if (factor <= 0.0) return this
-        val all = tiers[exercise].orEmpty() + tier
         val m = margins[exercise].orEmpty()
-        return copy(margins = margins + (exercise to all.associateWith { updateEma(m[it], factor, alphaUp, alphaDown) }), tiers = tiers + (exercise to all))
+        return copy(margins = margins + (exercise to (m.keys + ANY_TIER).associateWith { updateEma(m[it], factor, alphaUp, alphaDown) }))
+    }
+
+    /** [tier]'s plan of [exercise] went up by [raise] (a factor over 1): that much of its margin is used up. */
+    fun observeRaise(exercise: String, tier: String, raise: Double): StrengthState {
+        val m = margin(exercise, tier) ?: return this
+        return copy(margins = margins + (exercise to margins[exercise]!! + (tier to m / raise)))
     }
 
     fun observeSession(exercise: String, bestE1rm: Double): StrengthState {
@@ -74,6 +81,7 @@ data class StrengthState(
     }
 
     companion object {
+        const val ANY_TIER = "*"
         private val STAGE_REPS_REGEX = Regex("""\d+x(\d+)""")
 
         fun parsePrescribedReps(stage: String, tier: String? = null): Int? {
@@ -96,7 +104,7 @@ fun StrengthState.observeSets(sets: List<SetLogged>, meta: Map<String, ExerciseM
             val written = e1rm(load(set, set.targetWeight), set.targetReps, rirForSet(null, set.amrap))
             if (written > 0.0) e1rm(load(set, set.weight), set.actualReps, rirForSet(set.rpe, set.amrap)) / written else 0.0
         } ?: 0.0
-        st.observeSession(ex, best).observeMargin(ex, list.first().tier, margin)
+        st.observeSession(ex, best).observeMargin(ex, margin)
     }
 
 /**
@@ -105,11 +113,8 @@ fun StrengthState.observeSets(sets: List<SetLogged>, meta: Map<String, ExerciseM
  */
 fun StrengthState.observeProgression(e: ProgressionEvent): StrengthState {
     val raise = e.fromWeight?.takeIf { it > 0 }?.let { e.toWeight.toDouble() / it }
-    val edited = if (e.kind == ChangeKind.MANUAL_EDIT.id && raise != null) observeMargin(e.exercise, e.tier, raise, alphaUp = 0.6, alphaDown = 0.6)
-        else copy(tiers = tiers + (e.exercise to tiers[e.exercise].orEmpty() + e.tier))
-    val m = edited.margins[e.exercise]?.get(e.tier)
-    val st = if (raise != null && raise > 1.0 && m != null) edited.copy(margins = edited.margins + (e.exercise to edited.margins[e.exercise]!! + (e.tier to m / raise))) else edited
-    return st.observeEstimate(e)
+    val edited = if (e.kind == ChangeKind.MANUAL_EDIT.id && raise != null) observeMargin(e.exercise, raise, alphaUp = 0.6, alphaDown = 0.6) else this
+    return (if (raise != null && raise > 1.0) edited.observeRaise(e.exercise, e.tier, raise) else edited).observeEstimate(e)
 }
 
 private fun StrengthState.observeEstimate(e: ProgressionEvent): StrengthState {

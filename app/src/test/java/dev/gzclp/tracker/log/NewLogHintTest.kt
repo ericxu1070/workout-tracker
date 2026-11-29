@@ -96,7 +96,7 @@ class NewLogHintTest {
     @Test fun theHintNeedsTheMarginToReachOneFullStep() {
         // Bench T2 105 lb with a 5 lb step: 105 x margin has to round to 110, so the margin has to reach 107.5 / 105 = 1.0238.
         val s = newLog(Programs.GZCLP, reported)
-        fun offered(margin: Double) = s.copy(strength = s.strength.observeMargin("bench", Tier.T2.id, margin)).let { it.offered(it.ex("A1", "bench", Tier.T2)) }
+        fun offered(margin: Double) = s.copy(strength = s.strength.observeMargin("bench", margin)).let { it.offered(it.ex("A1", "bench", Tier.T2)) }
         assertEquals(110, offered(1.024))
         assertNull(offered(1.023))
     }
