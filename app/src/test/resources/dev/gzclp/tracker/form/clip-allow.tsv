@@ -61,7 +61,7 @@ shoulders_wall_wrist_biceps	wrist	2	Not fixed. The palm is laid flat on a surfac
 spine_iron_cross	forearm	65	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm L 259 (range -15 to 195) on female-bodybuilder.
 spine_iron_cross	hip across	2	The top knee crosses a degree past the edge of the hip's range to rest on the other. Worst: d=0.0 hip across L 36 (range -90 to 35) on female-bodybuilder.
 spine_iron_cross	self	40	Not fixed. The legs are crossed or stacked by joint angles and overlap where one rests on the other. Worst: d=0.5 SHIN_R in THIGH_L on male.
-spine_iron_cross	spine turn	3	Not fixed. Worst: d=0.0 spine turn 62 (range -60 to 60) on female-bodybuilder.
+spine_iron_cross	spine turn	3	The legs cross to the floor with both shoulders down: the trunk turns 2 degrees past the spine's 60, where a person's ribs and shoulder blades give the rest. Worst: d=0.0 spine turn 62 (range -60 to 60) on female-bodybuilder.
 spine_seated_twist	hip raise	8	Not fixed. The thigh folds further up than a hip alone allows: the low back rounds to make up the rest, which the rig's pelvis does not show. Worst: d=0.0 hip raise L 146 (range 0 to 140) on male-bodybuilder.
 spine_seated_twist	self	44	Not fixed. A deep fold lays the trunk onto the shin, where it should press and not pass in. Worst: d=0.5 CHEST in SHIN_L on male.
 spine_sun_salutation_a	ankle	15	Upward dog rests on the tops of the feet, with the ankle laid out nearly straight: further than an ankle points without the floor under it. Worst: d=0.7 ankle L -89 (range -75 to 48) on female-bodybuilder.
@@ -70,12 +70,12 @@ spine_sun_salutation_a	self	34	Not fixed. A deep fold lays the trunk onto the sh
 spine_supine_twist	forearm	65	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=1.0 forearm L 259 (range -15 to 195) on female-bodybuilder.
 spine_supine_twist	hip across	2	The top knee crosses a degree past the edge of the hip's range to rest on the other. Worst: d=1.0 hip across L 36 (range -90 to 35) on female-bodybuilder.
 spine_supine_twist	self	40	Not fixed. The legs are crossed or stacked by joint angles and overlap where one rests on the other. Worst: d=1.0 SHIN_L in THIGH_R on male.
-spine_supine_twist	spine turn	3	Not fixed. Worst: d=1.0 spine turn 62 (range -60 to 60) on female-bodybuilder.
+spine_supine_twist	spine turn	3	The knees drop to the floor with both shoulders down: the trunk turns 2 degrees past the spine's 60, where a person's ribs and shoulder blades give the rest. Worst: d=1.0 spine turn 62 (range -60 to 60) on female-bodybuilder.
 upper_back_eagle	forearm	29	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=1.0 forearm L 222 (range -15 to 195) on female-bodybuilder.
 upper_back_eagle	self	34	Not fixed. Clasped hands and wrapped or stacked arms press into each other: the hand has a fist and a flat shape, and neither is a clasp. Worst: d=0.0 ARM_R in ARM_L on male-bodybuilder.
 upper_back_foam_roll	self	23	Not fixed. Clasped hands and wrapped or stacked arms press into each other: the hand has a fist and a flat shape, and neither is a clasp. Worst: d=0.0 HAND_R in HAND_L on male-bodybuilder.
 upper_back_thread_needle	self	47	Not fixed. Clasped hands and wrapped or stacked arms press into each other: the hand has a fist and a flat shape, and neither is a clasp. Worst: d=1.0 ARM_R in FOREARM_L on male-bodybuilder.
-upper_back_thread_needle	spine turn	12	Not fixed. Worst: d=1.0 spine turn -70 (range -60 to 60) on female-bodybuilder.
+upper_back_thread_needle	spine turn	12	Not fixed. The threading arm reaches under the body with the shoulder to the floor, a turn the rig takes all in the spine; a person shares it with the shoulder blade and hips. Worst: d=1.0 spine turn -70 (range -60 to 60) on female-bodybuilder.
 upper_back_thread_needle	wrist	3	Not fixed. The palm is laid flat on a surface the forearm comes to too steeply, so the wrist bends back further than it can. Worst: d=0.65 wrist L -82 (range -80 to 95) on male-bodybuilder.
 upper_back_thread_needle	wrist side	9	Not fixed. The palm is laid on a surface the forearm comes to from the side, so the wrist bends sideways further than it can. Worst: d=0.35 wrist side L -43 (range -35 to 35) on female-bodybuilder.
 weighted_chin_up	forearm	3	Not fixed. The palm is turned by what it rests on or holds and the elbow by its own target, which together ask more turn than a forearm has. Worst: d=0.0 forearm L -17 (range -15 to 195) on female-bodybuilder.
