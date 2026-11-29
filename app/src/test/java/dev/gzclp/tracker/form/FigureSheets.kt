@@ -33,8 +33,8 @@ import kotlin.math.sqrt
  * same drawing, only nearer). One PNG per body and view under the folder named by SHEETS, to lay out side by side:
  * SHEETS=\$PWD/build/review/after ./gradlew recordRoborazziDebug --tests 'dev.gzclp.tracker.form.FigureSheets'
  * SHEETS_BODIES and SHEETS_ONLY (comma-separated) keep to some bodies and to the views whose names hold one of the words.
- * SHEETS_MOVES renders moves in place of the views, each at a point through it, whole and close on the left elbow and
- * on the head: SHEETS_MOVES=muscle_up@0.43,muscle_up@0.44
+ * SHEETS_MOVES renders moves in place of the views, each at a point through it, as the app frames it ("app"), whole and
+ * close on the left elbow and on the head: SHEETS_MOVES=muscle_up@0.43,muscle_up@0.44
  * SHEETS_VIEW is the size in dp of the app's view that a tile's whole drawing stands for (240 for an exercise's card): a
  * line drawn in dp is then as wide against the figure as it is there, and a close-up is that view enlarged.
  */
@@ -115,6 +115,8 @@ class FigureSheets {
         val moves = System.getenv("SHEETS_MOVES")?.ifEmpty { null }?.split(",")?.map { it.substringBefore('@') to it.substringAfter('@').toDouble() }
         val views = moves?.flatMap { (id, d) ->
             listOf(
+                // As the app shows it: the move's own camera, looking at its own centre.
+                Tile("$id-$d-app", { Motions.of(id) }, d, Motions.of(id).yaw ?: 35f, 15f, 0.0, { V.ZERO }),
                 Tile("$id-$d-whole", { Motions.of(id) }, d, 35f, 15f, 2.0, { this[Bone.CHEST].o }),
                 Tile("$id-$d-elbow-front", { Motions.of(id) }, d, 35f, 15f, 0.55, elbow),
                 Tile("$id-$d-elbow-back", { Motions.of(id) }, d, 145f, 15f, 0.55, elbow),
@@ -144,10 +146,11 @@ class FigureSheets {
             pr.project(at.x.toFloat(), at.y.toFloat(), at.z.toFloat())
         }
         look(W.toFloat(), H.toFloat())
-        val zoom = H / (t.span * focal(W.toFloat(), H.toFloat()) / pr.depth)
+        // A span of 0 is the view as it is, neither enlarged nor moved.
+        val zoom = if (t.span == 0.0) 1.0 else H / (t.span * focal(W.toFloat(), H.toFloat()) / pr.depth)
         val w = (W * zoom).roundToInt(); val h = (H * zoom).roundToInt()
         look(w.toFloat(), h.toFloat())
-        val dx = (W / 2 - pr.sx).roundToInt(); val dy = (H / 2 - pr.sy).roundToInt()
+        val dx = if (t.span == 0.0) 0 else (W / 2 - pr.sx).roundToInt(); val dy = if (t.span == 0.0) 0 else (H / 2 - pr.sy).roundToInt()
         val view = System.getenv("SHEETS_VIEW")?.toFloatOrNull()
         file.parentFile.mkdirs()
         captureRoboImage(file.path) {
