@@ -101,7 +101,8 @@ fun UpcomingScreen(
 
 /**
  * The Workout tab's way into [UpcomingScreen], under the day's exercises: the workout after the one shown, and its likely day.
- * Below the list, so the day's lifts stay first and the Start or log button keeps the bar to itself.
+ * Below the list, so the day's lifts stay first and the Start or log button keeps the bar to itself. Only while no session
+ * runs: a session's screen holds that session alone.
  */
 @Composable
 fun UpcomingRow(state: AppState, today: LocalDate, onOpen: () -> Unit) {

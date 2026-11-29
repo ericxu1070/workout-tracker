@@ -618,7 +618,6 @@ private fun App(model: AppModel) {
                                         onFinishOpen = { counts -> if (counts) endFlow() else finishWorkout(null, counts = false) },
                                         onLogTop = { ex, w, r, n -> model.dispatch { Commands.logSet(it, ex, 1, r, w, model.now(), model.restTargets, sets = n) } },
                                         onFinishTop = ::finishTopFlow,
-                                        onUpcoming = { push(Route.Upcoming) },
                                     )
                                 }
                             }

@@ -371,7 +371,6 @@ fun WorkoutScreen(
     onFinishOpen: (counts: Boolean) -> Unit = { onEnd() },
     onLogTop: (Exercise, weight: Int, reps: Int, sets: Int) -> Unit = { _, _, _, _ -> },
     onFinishTop: (added: List<String>) -> Unit = { onEnd() },
-    onUpcoming: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     val a = state.active ?: return
@@ -433,8 +432,6 @@ fun WorkoutScreen(
                 }
             }
         }
-        Spacer(Modifier.height(Space.x3))
-        UpcomingRow(state, now.toLocalDate(), onUpcoming)
     }
 }
 

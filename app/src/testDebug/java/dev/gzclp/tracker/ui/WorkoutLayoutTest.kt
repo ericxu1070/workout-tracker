@@ -80,4 +80,24 @@ class WorkoutLayoutTest {
         rule.waitForIdle()
         assertEquals(before, check("Log ${ex.name} set 2").fetchSemanticsNode().boundsInRoot)
     }
+
+    /** The Upcoming row is on the Workout tab while no session runs; a session's screen holds that session alone. */
+    @Test fun upcomingRowOnlyBetweenSessions() {
+        val store = Store(File.createTempFile("gzclp", ".jsonl").apply { delete(); deleteOnExit() })
+        store.dispatch(t0) { Commands.setup(mapOf(Lift.SQUAT to 245, Lift.BENCH to 175, Lift.DEADLIFT to 295, Lift.OHP to 115), Programs.GZCLP) }
+        while (true) {
+            val missing = Commands.missingWeight(store.state.value) ?: break
+            store.dispatch(t0) { Commands.startingWeight(it, missing, 50) }
+        }
+        var state by mutableStateOf(store.state.value)
+        rule.setContent {
+            if (state.active == null) HomeScreen(state, {}, {}, now = { t0 }, onUpcoming = {})
+            else WorkoutScreen(state, t0.plusMinutes(5), null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {})
+        }
+        rule.onAllNodesWithText("Upcoming").assertCountEquals(1)
+        store.dispatch(t0) { Commands.start(it, t0) }
+        state = store.state.value
+        rule.onNodeWithText("End workout").assertExists()
+        rule.onAllNodesWithText("Upcoming").assertCountEquals(0)
+    }
 }
