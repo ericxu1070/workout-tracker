@@ -26,7 +26,6 @@ import dev.gzclp.tracker.engine.Peer
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.STANDING_DAYS
 import dev.gzclp.tracker.log.Standing
-import dev.gzclp.tracker.log.currentLifts
 import dev.gzclp.tracker.log.overall
 import dev.gzclp.tracker.log.peer
 import dev.gzclp.tracker.log.standing
@@ -51,7 +50,8 @@ fun Peer.describe(space: String = " "): String =
 /** Whose lifts the curve is drawn from, and what the lifter's own number is. */
 fun normsSource(): String =
     "Compared with the first raw, drug-tested meet of ${"%,d".format(Norms.lifters)} lifters, ${Norms.fromYear} to ${Norms.toYear}, from OpenPowerlifting. " +
-        "Yours is your best estimated 1RM of the last $STANDING_DAYS days; theirs are single lifts judged in competition."
+        "Yours is your heaviest single of the last $STANDING_DAYS days, or your best estimated 1RM from more reps if that is higher; " +
+        "theirs are single lifts judged in competition."
 
 /**
  * How [standing]'s peers spread over the lift, with the share under the lifter filled in. Hold and drag, or tap, to read any
@@ -146,9 +146,9 @@ fun StandingBlock(standing: Standing, what: String) {
     StandingCurve(standing)
 }
 
-/** The Percentile view of a competition lift's page: where its current estimated 1RM falls among the lifter's peers. */
+/** The Percentile view of a competition lift's page: where its [rated] number falls among the lifter's peers, named by where it came from. */
 @Composable
-fun LiftStanding(lift: NormLift, lb: Int, peer: Peer?, onLogWeight: () -> Unit, onStrength: () -> Unit) {
+fun LiftStanding(lift: NormLift, rated: Rated, peer: Peer?, onLogWeight: () -> Unit, onStrength: () -> Unit) {
     val p = LocalPalette.current
     Spacer(Modifier.height(Space.lg))
     if (peer == null) {
@@ -158,7 +158,7 @@ fun LiftStanding(lift: NormLift, lb: Int, peer: Peer?, onLogWeight: () -> Unit, 
         PillButton("Log weight", onLogWeight, Modifier.fillMaxWidth(), primary = true, icon = Icons.plus)
         return
     }
-    StandingBlock(standing(lift, lb, peer), "Estimated 1RM $lb lb")
+    StandingBlock(standing(lift, rated.lb, peer), rated.what)
     Spacer(Modifier.height(Space.lg))
     Group {
         GroupRow(first = true, onClick = onStrength) {
@@ -180,7 +180,8 @@ fun StrengthScreen(
 ) {
     val p = LocalPalette.current
     val peer = state.peer(female, birthYear, today)
-    val lifts = remember(state.sessions) { state.currentLifts() }
+    val rated = remember(state.sessions) { state.ratedLifts() }
+    val lifts = rated.mapValues { it.value.lb }
     ScreenFrame {
         NavRow(onBack)
         Txt("Strength", Type.largeTitle)
@@ -204,7 +205,7 @@ fun StrengthScreen(
                     GroupRow(first = i == 0, onClick = lb?.let { { onOpen(lift.id) } }) {
                         Column(Modifier.weight(1f)) {
                             Txt(lift.label, Type.headline, maxLines = 1)
-                            Txt(lb?.let { "Estimated 1RM $it lb" } ?: "Not logged yet", Type.footnote, color = p.fg2, maxLines = 1)
+                            Txt(rated[lift]?.what ?: "Not logged yet", Type.footnote, color = p.fg2, maxLines = 1)
                         }
                         if (lb != null) {
                             Txt(ordinal(standing(lift, lb, peer).rank), Type.subhead.tabular(), Modifier.padding(start = Space.sm))

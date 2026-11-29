@@ -30,13 +30,14 @@ internal fun quickDefaults(state: AppState, exercise: String): Triple<Int, Int, 
 
 /**
  * A quick log: an exercise from the catalog (or a new one), sets × reps and an optional weight, logged as done just now and
- * counted for stats only. Picking the exercise swaps the sheet to the exercise list and back; [exercise] opens it on one.
+ * counted for stats only. Picking the exercise swaps the sheet to the exercise list and back; [exercise] opens it on one,
+ * and [single] on one set of one rep: a max attempt.
  */
 @Composable
-fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exercise: String? = null, onLog: (name: String, sets: Int, reps: Int, weight: Int?) -> Unit) {
+fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exercise: String? = null, single: Boolean = false, onLog: (name: String, sets: Int, reps: Int, weight: Int?) -> Unit) {
     val p = LocalPalette.current
     // Opened on [exercise], it starts from that exercise's own last sets, as picking it would.
-    val start = remember { exercise?.let { quickDefaults(state, it) } }
+    val start = remember { exercise?.let { quickDefaults(state, it) }?.let { if (single) Triple(1, 1, it.third) else it } }
     var name by rememberSaveable { mutableStateOf(exercise?.let(state::name)) }
     var picking by remember { mutableStateOf(false) }
     var sets by rememberSaveable { mutableStateOf(start?.first?.toString().orEmpty()) }

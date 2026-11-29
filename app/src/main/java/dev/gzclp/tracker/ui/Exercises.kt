@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import dev.gzclp.tracker.engine.Descriptions
@@ -50,10 +51,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import dev.gzclp.tracker.engine.Cycle
 import dev.gzclp.tracker.engine.NormLift
-import dev.gzclp.tracker.log.currentLifts
+import dev.gzclp.tracker.log.STANDING_DAYS
+import dev.gzclp.tracker.log.epley
 import dev.gzclp.tracker.log.overall
 import dev.gzclp.tracker.log.peer
-import dev.gzclp.tracker.log.recentBest
 import dev.gzclp.tracker.engine.Schemes
 import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.engine.Wave
@@ -159,9 +160,9 @@ fun ExercisesScreen(
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                 }
                 // Strength shows once a competition lift is logged: before that there is nothing to rank.
-                val lifts = state.currentLifts()
+                val lifts = state.ratedLifts()
                 if (lifts.isNotEmpty()) GroupRow(first = false, onClick = onStrength) {
-                    val total = state.peer(female, birthYear, today)?.let { overall(lifts, it) }
+                    val total = state.peer(female, birthYear, today)?.let { overall(lifts.mapValues { it.value.lb }, it) }
                     Column(Modifier.weight(1f)) {
                         Txt("Strength", Type.headline, maxLines = 1)
                         Txt(
@@ -256,6 +257,8 @@ fun ExerciseScreen(
     var adding by rememberSaveable { mutableStateOf(false) }
     var logging by rememberSaveable { mutableStateOf(false) }
     var quickLogs by rememberSaveable { mutableStateOf(0) }
+    // Record a max opens the same quick log on one set of one rep.
+    var single by rememberSaveable { mutableStateOf(false) }
     var added by rememberSaveable { mutableStateOf<String?>(null) }
     // A split he makes from here opens this sheet again on its days, so the day he came to pick is one tap away.
     var making by rememberSaveable { mutableStateOf(false) }
@@ -277,7 +280,9 @@ fun ExerciseScreen(
             ) { FigureWell(id, t, Modifier.fillMaxSize()) }
         }
         // His own numbers first, once he has some: what a lifter opens his lift's page for, and where the Strength link lands.
-        if (log != null) Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView)
+        if (log != null) Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
+            single = true; quickLogs++; logging = true
+        }
         Descriptions.of(id)?.let {
             GroupHeader("How to do it")
             Txt(it, Type.body)
@@ -291,7 +296,7 @@ fun ExerciseScreen(
         Spacer(Modifier.height(Space.xl))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             PillButton("Add to split", { adding = true }, Modifier.weight(1f), icon = Icons.plus)
-            PillButton("Quick log", { quickLogs++; logging = true }, Modifier.weight(1f), primary = true, enabled = canQuickLog)
+            PillButton("Quick log", { single = false; quickLogs++; logging = true }, Modifier.weight(1f), primary = true, enabled = canQuickLog)
         }
         added?.let { GroupFooter("Added to $it.") }
         if (!canQuickLog && state.started) GroupFooter("Quick log opens again once this workout ends.")
@@ -322,7 +327,7 @@ fun ExerciseScreen(
     Sheet(logging, { logging = false }) {
         // Keyed on each opening, so a quick log starts from this exercise but keeps its fields while the sheet slides away.
         key(quickLogs) {
-            QuickLogSheet(state, now, exercise = id) { n, sets, reps, w ->
+            QuickLogSheet(state, now, exercise = id, single = single) { n, sets, reps, w ->
                 logging = false
                 onQuickLog(n, sets, reps, w)
             }
@@ -330,11 +335,15 @@ fun ExerciseScreen(
     }
 }
 
-/** The page's half from his log: his estimated 1RM over time or against body weight or other lifters, then what comes next and his last workout. */
+/**
+ * The page's half from his log: his estimated and tested 1RM over time, or against body weight or other lifters, then what
+ * comes next and his last workout. [onRecordMax] opens a quick log of one single, while [canQuickLog].
+ */
 @Composable
 private fun ColumnScope.Logged(
     state: AppState, log: ExerciseLog, onLogWeight: () -> Unit, onSaveMeta: ((ExerciseMeta) -> Unit)?,
     female: Boolean, birthYear: Int?, today: LocalDate, onStrength: () -> Unit, initialView: Int,
+    canQuickLog: Boolean, onRecordMax: () -> Unit,
 ) {
     val p = LocalPalette.current
     val isBodyweight = isCalisthenics(log.id)
@@ -352,33 +361,45 @@ private fun ColumnScope.Logged(
             GroupHeader("Progress")
             Segmented(listOfNotNull("Weight", "× body weight", normLift?.let { "Percentile" }), view, { view = it })
         }
-        val current = recentBest(bests)
+        val current = rated(log)
         if (normLift != null && current != null && view == 2) LiftStanding(normLift, current, state.peer(female, birthYear, today), onLogWeight, onStrength)
         else if (bests.isNotEmpty() && relative) RelativeStrength(state, bests, onLogWeight)
         else if (bests.isNotEmpty()) {
             val first = bests.first()
             val last = bests.last()
             val delta = last.e1rm - first.e1rm
+            val change = when {
+                bests.size == 1 -> null
+                delta > 0 -> "up $delta lb since ${Fmt.shortDate(first.at)}"
+                delta < 0 -> "down ${-delta} lb since ${Fmt.shortDate(first.at)}"
+                else -> "same as ${Fmt.shortDate(first.at)}"
+            }
+            val tested = testedMax(log)
             Spacer(Modifier.height(Space.lg))
-            Row(verticalAlignment = Alignment.Bottom) {
+            if (tested == null) Row(verticalAlignment = Alignment.Bottom) {
                 Txt(Fmt.lb(last.e1rm), Type.title1)
                 Spacer(Modifier.width(Space.sm))
-                Txt(
-                    "estimated 1RM" + when {
-                        bests.size == 1 -> ""
-                        delta > 0 -> ", up $delta lb since ${Fmt.shortDate(first.at)}"
-                        delta < 0 -> ", down ${-delta} lb since ${Fmt.shortDate(first.at)}"
-                        else -> ", same as ${Fmt.shortDate(first.at)}"
-                    },
-                    Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2,
-                )
+                Txt("estimated 1RM" + (change?.let { ", $it" } ?: ""), Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
+            } else Row {
+                // Side by side, each named in full: an estimate from reps is not a weight he has lifted.
+                MaxStat(Fmt.lb(last.e1rm), "Estimated 1RM", change, Modifier.weight(1f))
+                MaxStat(Fmt.lb(tested.lb), "Tested 1RM", "Heaviest single, ${Fmt.shortDate(tested.at)}", Modifier.weight(1f))
             }
             Spacer(Modifier.height(Space.md))
+            val maxes = testedMaxes(log, bests.map { it.at })
             LineChart(
-                listOf(bests.map { Pt(it.at, it.e1rm.toFloat()) } to p.accent, bests.map { Pt(it.at, it.topWeight.toFloat()) } to p.fg2),
-                listOf("1RM", "Top"),
+                listOfNotNull(
+                    bests.map { Pt(it.at, it.e1rm.toFloat()) } to p.accent, bests.map { Pt(it.at, it.topWeight.toFloat()) } to p.fg2,
+                    maxes.takeIf { it.isNotEmpty() }?.let { m -> m.map { Pt(it.at, it.lb.toFloat()) } to p.fg },
+                ),
+                listOfNotNull("Est.", "Top", "Tested".takeIf { maxes.isNotEmpty() }),
                 rings = bests.filter { it.topOnly }.mapTo(HashSet()) { it.at },
             )
+            if (!isBodyweight) {
+                Spacer(Modifier.height(Space.lg))
+                PillButton("Record a max", onRecordMax, Modifier.fillMaxWidth(), icon = Icons.plus, enabled = canQuickLog)
+                GroupFooter(if (canQuickLog) "Log a single: your heaviest is your tested 1RM." else "Opens again once this workout ends.")
+            }
         }
 
         if (isBodyweight) {
@@ -461,6 +482,65 @@ private fun ColumnScope.Logged(
                 Txt("${top.sets}", Type.body.tabular(), color = p.fg2)
             }
         }
+}
+
+/** One of the page's two maxes: its weight, what it is, and a line under that. Read aloud as one, named first. */
+@Composable
+private fun MaxStat(value: String, what: String, note: String?, modifier: Modifier) {
+    val p = LocalPalette.current
+    Column(modifier.clearAndSetSemantics { contentDescription = listOfNotNull("$what $value", note).joinToString(", ") }) {
+        Txt(value, Type.title1)
+        Txt(what, Type.subhead, color = p.fg2, maxLines = 1)
+        if (note != null) Txt(note, Type.footnote, color = p.fg2, maxLines = 1)
+    }
+}
+
+/** A single he logged: [lb] lifted once in the session at [at]. */
+data class Single(val at: OffsetDateTime, val lb: Int)
+
+/**
+ * Each session's heaviest single of [log], oldest first: a set of one rep with weight on the bar. None for a bodyweight move,
+ * whose set weight is not its load. The log cannot tell a max attempt from a programmed single (GZCLP's 10×1+), so both count.
+ */
+fun singles(log: ExerciseLog): List<Single> =
+    if (isCalisthenics(log.id)) emptyList()
+    else log.sessions.mapNotNull { (s, sets) -> sets.filter { it.actualReps == 1 && it.weight > 0 }.maxOfOrNull { it.weight }?.let { Single(s.startedAt, it) } }
+
+/** His tested 1RM: the heaviest single he has logged, on the first day he lifted it. */
+fun testedMax(log: ExerciseLog): Single? = singles(log).fold(null as Single?) { best, s -> if (best == null || s.lb > best.lb) s else best }
+
+/**
+ * His tested 1RM over time, at each of [times] (the chart's sessions) from his first single on: it holds until a heavier
+ * single beats it, so its line runs to the latest session beside the others.
+ */
+fun testedMaxes(log: ExerciseLog, times: List<OffsetDateTime>): List<Single> {
+    val singles = singles(log)
+    return times.mapNotNull { t -> singles.filter { !it.at.isAfter(t) }.maxOfOrNull { it.lb }?.let { Single(t, it) } }
+}
+
+/** What a standing ranks: [lb], from his heaviest recent single when [tested], else his best estimated 1RM. */
+data class Rated(val lb: Int, val tested: Boolean) {
+    /** "Tested 1RM 315 lb" or "Estimated 1RM 320 lb". */
+    val what: String get() = "${if (tested) "Tested" else "Estimated"} 1RM $lb lb"
+}
+
+/**
+ * The number [log]'s standing ranks, from its last [STANDING_DAYS] days: the higher of his heaviest single and the best
+ * estimated 1RM of his sets of two or more. A single counts as the weight lifted, as the peers' judged singles do, where Epley
+ * would add a thirtieth; and the higher one, so a light programmed single never pulls him under what his reps show.
+ */
+fun rated(log: ExerciseLog): Rated? {
+    val from = log.bests.lastOrNull()?.at?.minusDays(STANDING_DAYS) ?: return null
+    val done = log.sessions.filter { !it.first.startedAt.isBefore(from) }.flatMap { it.second }.filter { it.actualReps > 0 }
+    val single = done.filter { it.actualReps == 1 && it.weight > 0 }.maxOfOrNull { it.weight }
+    val estimate = done.filter { it.actualReps > 1 }.maxOfOrNull { epley(it.weight, it.actualReps) }
+    return if (single != null && single >= (estimate ?: 0)) Rated(single, true) else estimate?.let { Rated(it, false) }
+}
+
+/** Each competition lift's [rated] number; a lift never logged is left out. */
+fun AppState.ratedLifts(): Map<NormLift, Rated> {
+    val logs = exerciseLogs().associateBy { it.id }
+    return NormLift.lifts.mapNotNull { l -> logs[l.id]?.let(::rated)?.let { l to it } }.toMap()
 }
 
 /** What [ex] does next in the program being run: GZCLP's tiers, a split's waves, or the preset cycle; other programs' progress stays hidden. */

@@ -106,6 +106,18 @@ class StrengthTest {
     }
 
     @Test
+    fun oneRepToFailureIsTheLoadItself() {
+        // A single at RPE 10 (or an AMRAP single) is a 1RM at the load, as in log's epley().
+        assertEquals(300.0, e1rm(300.0, 1, rirForSet(10.0, false)), 0.001)
+        assertEquals(300.0, e1rm(300.0, 1, rirForSet(null, true)), 0.001)
+        // A single with reps left is not: RPE 8 still estimates from three reps to failure.
+        assertEquals(330.0, e1rm(300.0, 1, rirForSet(8.0, false)), 0.001)
+        assertEquals(330.0, e1rm(300.0, 1, rirForSet(null, false)), 0.001)
+        // And the inverse agrees: a 300 max is a 300 single at no reps in reserve.
+        assertEquals(300, suggestLoad(300.0, 1, 0.0))
+    }
+
+    @Test
     fun setsOverTwelveRepsIgnored() {
         // Spec: Sets over 12 reps are ignored.
         assertEquals(0.0, e1rm(100.0, 13, 0.0), 0.001)

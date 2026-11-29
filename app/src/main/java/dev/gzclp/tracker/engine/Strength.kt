@@ -1,11 +1,12 @@
 package dev.gzclp.tracker.engine
 
 /**
- * Estimated 1RM using Epley with RIR: `load * (1 + (reps + rir) / 30)`.
- * Sets over 12 reps are ignored (returns 0.0).
+ * Estimated 1RM using Epley with RIR: `load * (1 + (reps + rir) / 30)`, with reps + rir as the reps to failure.
+ * One rep to failure is the load itself, as in log's epley(). Sets over 12 reps are ignored (returns 0.0).
  */
 fun e1rm(loadLb: Double, reps: Int, rir: Double = 0.0): Double {
     if (reps > 12 || reps <= 0 || loadLb <= 0.0) return 0.0
+    if (reps + rir <= 1.0) return loadLb
     return loadLb * (1.0 + (reps + rir) / 30.0)
 }
 
@@ -14,7 +15,7 @@ fun e1rm(loadLb: Double, reps: Int, rir: Double = 0.0): Double {
  */
 fun suggestLoad(e1rm: Double, reps: Int, targetRir: Double): Int {
     if (reps <= 0 || e1rm <= 0.0) return 0
-    val load = e1rm / (1.0 + (reps + targetRir) / 30.0)
+    val load = if (reps + targetRir <= 1.0) e1rm else e1rm / (1.0 + (reps + targetRir) / 30.0)
     return round5(load)
 }
 
