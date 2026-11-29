@@ -16,6 +16,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.gzclp.tracker.engine.Descriptions
+import java.time.OffsetDateTime
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import dev.gzclp.tracker.form.Motions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -64,100 +87,150 @@ import java.time.LocalDate
 import dev.gzclp.tracker.ui.Type.tabular
 import kotlin.math.roundToInt
 
+/**
+ * The Exercises tab: a search field, the muscle map of recent work, body weight and Strength, then every exercise the app
+ * knows, each with its figure playing: the ones he has logged first, most recent first with their estimated 1RM, then the
+ * rest A to Z. Typing searches both and hides the rest of the tab. [list] and [query] live above the tab, so going back
+ * from an exercise's page lands on the row it opened from.
+ */
 @Composable
 fun ExercisesScreen(
     state: AppState, onOpen: (String) -> Unit, onBodyWeight: () -> Unit, onLogWeight: () -> Unit,
     today: LocalDate = LocalDate.now(), female: Boolean = false, birthYear: Int? = null, onStrength: () -> Unit = {},
+    list: LazyListState = rememberLazyListState(), query: String = "", onQuery: (String) -> Unit = {},
 ) {
     val p = LocalPalette.current
-    val logs = state.exerciseLogs()
+    val logs = remember(state) { state.exerciseLogs() }
+    val library = remember(state, logs) { libraryMoves(state, logs.mapTo(HashSet()) { it.id }) }
+    val searching = query.isNotBlank()
+    val mine = if (searching) logs.filter { matches(query, state.name(it.id), it.id) } else logs
+    val rest = if (searching) library.filter { matches(query, it.name, it.id) } else library
     val daily = state.dailyBodyWeight()
     var span by rememberSaveable { mutableStateOf(MuscleSpan.Week) }
-    ScreenFrame(bottom = { BottomBar { PillButton("Log weight", onLogWeight, Modifier.weight(1f), primary = true, icon = Icons.plus) } }) {
-        Spacer(Modifier.height(52.dp))
-        Txt("Exercises", Type.largeTitle)
-        Spacer(Modifier.height(Space.lg))
-        // A new span fades in through a short blur in place; the map never slides.
-        AnimatedContent(span, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) }, label = "span") { s ->
-            val blur by transition.animateDp({ tween(200) }, label = "blur") { if (it == EnterExitState.Visible) 0.dp else 8.dp }
-            val window = muscleWindow(today, s)
-            val work = state.muscleWork(window.first, window.second)
-            val days = baselineDays(s, window)
-            Column(Modifier.blur(blur, BlurredEdgeTreatment.Unbounded)) {
-                MuscleChart(work, days, female, Modifier.fillMaxWidth().height(340.dp))
-                Spacer(Modifier.height(Space.sm))
-                MuscleScale(work, days, Modifier.align(Alignment.CenterHorizontally))
-            }
-        }
-        // The span switch sits with the map it changes, under its scale.
-        Spacer(Modifier.height(Space.md))
-        Segmented(MuscleSpan.entries.map { it.name }, span.ordinal, { span = MuscleSpan.entries[it] })
-        Spacer(Modifier.height(Space.xxl))
-        Group {
-            GroupRow(first = true, onClick = onBodyWeight) {
-                Column(Modifier.weight(1f)) {
-                    Txt("Body weight", Type.headline, maxLines = 1)
-                    Txt(
-                        sevenDayAverage(daily).lastEntry()?.let { "7-day average ${Fmt.lb(it.value)}" } ?: "No weigh-ins yet",
-                        Type.footnote, color = p.fg2, maxLines = 1,
-                    )
+    val shown = LocalTabShown.current.value
+    val context = LocalContext.current
+    val animate = remember { animatorsEnabled(context.contentResolver) }
+    // The figures hold still while the list moves: each one redrawn every frame of a fling costs more than the scroll itself.
+    val t = figureTime(shown && animate && !list.isScrollInProgress, fps = THUMB_FPS)
+    // Each figure solves its balance once per launch: now, off the main thread, not mid-scroll on the first fling.
+    LaunchedEffect(shown) {
+        if (shown) withContext(Dispatchers.Default) { for (m in state.moves.keys) { ensureActive(); Motions.resolve(m)?.let(Motions::of) } }
+    }
+    LazyScreenFrame(bottom = { BottomBar { PillButton("Log weight", onLogWeight, Modifier.weight(1f), primary = true, icon = Icons.plus) } }, state = list) {
+        item(key = "top") { Column {
+            Spacer(Modifier.height(52.dp))
+            Txt("Exercises", Type.largeTitle)
+            Spacer(Modifier.height(Space.md))
+            SearchField(query, onQuery)
+        } }
+        if (!searching) item(key = "map") { TitleAbove(list); Column {
+            Spacer(Modifier.height(Space.lg))
+            // A new span fades in through a short blur in place; the map never slides.
+            AnimatedContent(span, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) }, label = "span") { s ->
+                val blur by transition.animateDp({ tween(200) }, label = "blur") { if (it == EnterExitState.Visible) 0.dp else 8.dp }
+                val window = muscleWindow(today, s)
+                val work = state.muscleWork(window.first, window.second)
+                val days = baselineDays(s, window)
+                Column(Modifier.blur(blur, BlurredEdgeTreatment.Unbounded)) {
+                    MuscleChart(work, days, female, Modifier.fillMaxWidth().height(340.dp))
+                    Spacer(Modifier.height(Space.sm))
+                    MuscleScale(work, days, Modifier.align(Alignment.CenterHorizontally))
                 }
-                daily.lastEntry()?.let { (day, lb) ->
-                    Column(Modifier.padding(start = Space.sm), horizontalAlignment = Alignment.End) {
-                        Txt(Fmt.lb(lb), Type.subhead.tabular())
-                        Txt(Fmt.shortDate(day), Type.caption, color = p.fg2)
-                    }
-                }
-                Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
             }
-            // Strength shows once a competition lift is logged: before that there is nothing to rank.
-            val lifts = state.currentLifts()
-            if (lifts.isNotEmpty()) GroupRow(first = false, onClick = onStrength) {
-                val total = state.peer(female, birthYear, today)?.let { overall(lifts, it) }
-                Column(Modifier.weight(1f)) {
-                    Txt("Strength", Type.headline, maxLines = 1)
-                    Txt(
-                        total?.let { "Total ${it.lb} lb among lifters like you" } ?: "Your lifts among lifters like you",
-                        Type.footnote, color = p.fg2, maxLines = 1,
-                    )
-                }
-                if (total != null) Txt(ordinal(total.rank), Type.subhead.tabular(), Modifier.padding(start = Space.sm))
-                Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
-            }
-        }
-        if (logs.isEmpty()) {
+            // The span switch sits with the map it changes, under its scale.
+            Spacer(Modifier.height(Space.md))
+            Segmented(MuscleSpan.entries.map { it.name }, span.ordinal, { span = MuscleSpan.entries[it] })
             Spacer(Modifier.height(Space.xxl))
-            Txt("No exercises yet", Type.headline)
-            return@ScreenFrame
-        }
-        // "est. 1RM" once, its right edge on the values' right edge (row padding plus the chevron).
-        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg + Space.xs + 20.dp, top = Space.xxl, bottom = Space.sm)) {
-            Txt("Lifts", Type.footnote, Modifier.weight(1f), p.fg2)
-            Txt("est. 1RM", Type.footnote, color = p.fg2)
-        }
-        Group {
-            logs.forEachIndexed { i, log ->
-                val best = (if (isCalisthenics(log.id)) calisthenicsBests(state, log) else log.bests).lastOrNull()
-                GroupRow(first = i == 0, onClick = { onOpen(log.id) }) {
+            Group {
+                GroupRow(first = true, onClick = onBodyWeight) {
                     Column(Modifier.weight(1f)) {
-                        Txt(state.name(log.id), Type.headline, maxLines = 1)
+                        Txt("Body weight", Type.headline, maxLines = 1)
                         Txt(
-                            (best?.let { "Top set ${Fmt.lb(it.topWeight)} × ${it.topReps}, " } ?: "") + Fmt.shortDate(log.last.first.startedAt),
+                            sevenDayAverage(daily).lastEntry()?.let { "7-day average ${Fmt.lb(it.value)}" } ?: "No weigh-ins yet",
                             Type.footnote, color = p.fg2, maxLines = 1,
                         )
                     }
-                    if (best != null) Txt(Fmt.lb(best.e1rm), Type.subhead.tabular(), Modifier.padding(start = Space.sm))
+                    daily.lastEntry()?.let { (day, lb) ->
+                        Column(Modifier.padding(start = Space.sm), horizontalAlignment = Alignment.End) {
+                            Txt(Fmt.lb(lb), Type.subhead.tabular())
+                            Txt(Fmt.shortDate(day), Type.caption, color = p.fg2)
+                        }
+                    }
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                 }
+                // Strength shows once a competition lift is logged: before that there is nothing to rank.
+                val lifts = state.currentLifts()
+                if (lifts.isNotEmpty()) GroupRow(first = false, onClick = onStrength) {
+                    val total = state.peer(female, birthYear, today)?.let { overall(lifts, it) }
+                    Column(Modifier.weight(1f)) {
+                        Txt("Strength", Type.headline, maxLines = 1)
+                        Txt(
+                            total?.let { "Total ${it.lb} lb among lifters like you" } ?: "Your lifts among lifters like you",
+                            Type.footnote, color = p.fg2, maxLines = 1,
+                        )
+                    }
+                    if (total != null) Txt(ordinal(total.rank), Type.subhead.tabular(), Modifier.padding(start = Space.sm))
+                    Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
+                }
+            }
+        } }
+        if (searching && mine.isEmpty() && rest.isEmpty()) item(key = "none") {
+            Column(Modifier.fillMaxWidth().padding(top = Space.x4), horizontalAlignment = Alignment.CenterHorizontally) {
+                Txt("No exercises match \u201c${query.trim()}\u201d", Type.headline, align = TextAlign.Center)
+                Txt("Check the spelling, or try part of the name.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2, align = TextAlign.Center)
+            }
+        }
+        if (mine.isNotEmpty()) {
+            // "est. 1RM" once, its right edge on the values' right edge (row padding plus the chevron).
+            item(key = "mine") {
+                TitleAbove(list)
+                Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg + Space.xs + 20.dp, top = Space.xxl, bottom = Space.sm)) {
+                    Txt("Lifts", Type.footnote, Modifier.weight(1f), p.fg2)
+                    Txt("est. 1RM", Type.footnote, color = p.fg2)
+                }
+            }
+            itemsIndexed(mine, key = { _, log -> "log/" + log.id }) { i, log ->
+                TitleAbove(list)
+                val best = (if (isCalisthenics(log.id)) calisthenicsBests(state, log) else log.bests).lastOrNull()
+                GroupSlice(i, mine.size) {
+                    FigureRow(
+                        log.id, state.name(log.id),
+                        (best?.let { "Top set ${Fmt.lb(it.topWeight)} × ${it.topReps}, " } ?: "") + Fmt.shortDate(log.last.first.startedAt),
+                        t, i == 0, { onOpen(log.id) },
+                    ) { if (best != null) Txt(Fmt.lb(best.e1rm), Type.subhead.tabular(), Modifier.padding(start = Space.sm)) }
+                }
+            }
+        }
+        if (rest.isNotEmpty()) {
+            item(key = "library") { TitleAbove(list); GroupHeader(if (logs.isEmpty()) "All exercises" else "More exercises") }
+            itemsIndexed(rest, key = { _, m -> "move/" + m.id }) { i, m ->
+                TitleAbove(list)
+                GroupSlice(i, rest.size) { FigureRow(m.id, m.name, primaryMuscles(m.id), t, i == 0, { onOpen(m.id) }) }
             }
         }
     }
 }
 
+/**
+ * Tells the bar the large title is above the screen once [list] has scrolled past it: come back to a list scrolled down and
+ * the title's item is not composed to say so itself, and the bar would stay hidden.
+ */
+@Composable
+private fun TitleAbove(list: LazyListState) {
+    val bar = LocalLargeTitle.current ?: return
+    val past by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    if (past) SideEffect { if (bar.text.isEmpty()) bar.text = "Exercises"; bar.bottom = Float.NEGATIVE_INFINITY }
+}
+
+/**
+ * One exercise's page, whether he has logged it or not: its name with its figure still playing beside it (tap for the full
+ * viewer); once logged, his estimated 1RM over time, where he stands, what comes next and his last workout of it; then how
+ * it is done, the muscles it works, and Add to split and Quick log.
+ */
 @Composable
 fun ExerciseScreen(
     state: AppState,
-    log: ExerciseLog,
+    id: String,
     onBack: () -> Unit,
     onLogWeight: () -> Unit,
     initialRelative: Boolean = false,
@@ -167,6 +240,101 @@ fun ExerciseScreen(
     today: LocalDate = LocalDate.now(),
     onStrength: () -> Unit = {},
     initialView: Int = if (initialRelative) 1 else 0,
+    now: () -> OffsetDateTime = { OffsetDateTime.now() },
+    onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?) -> Unit = { _, _, _, _ -> },
+    onAddToSplit: (split: String, day: String, name: String) -> Unit = { _, _, _ -> },
+    onNewSplit: () -> Unit = {},
+) {
+    val p = LocalPalette.current
+    val log = remember(state, id) { state.exerciseLogs().firstOrNull { it.id == id } }
+    val name = state.name(id)
+    val moving = remember(id) { Motions.resolve(id) }
+    val context = LocalContext.current
+    val animate = remember { animatorsEnabled(context.contentResolver) }
+    val t = figureTime(animate)
+    var viewing by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var logging by rememberSaveable { mutableStateOf(false) }
+    var quickLogs by rememberSaveable { mutableStateOf(0) }
+    var added by rememberSaveable { mutableStateOf<String?>(null) }
+    // A split he makes from here opens this sheet again on its days, so the day he came to pick is one tap away.
+    var making by rememberSaveable { mutableStateOf(false) }
+    val splits = state.customPrograms.size
+    LaunchedEffect(splits) { if (making && splits > 0) { making = false; adding = true } }
+    // Quick log is for stats between workouts: the log takes none while one runs.
+    val canQuickLog = state.started && state.active == null && state.cardioActive == null
+
+    ScreenFrame {
+        NavRow(onBack)
+        // The name takes three quarters of the width and the figure the last, both from the top.
+        Row(verticalAlignment = Alignment.Top) {
+            Txt(name, Type.largeTitle, Modifier.weight(3f).padding(end = Space.md))
+            // One he made has no figure to turn, so its plain dumbbell opens nothing.
+            if (moving == null) FigureWell(id, t, Modifier.weight(1f).aspectRatio(1f))
+            else Pressable(
+                { viewing = true }, Modifier.weight(1f).aspectRatio(1f).semantics { contentDescription = "Show $name in 3D" },
+                RoundedCornerShape(Radius.md), label = "Show in 3D", scale = SMALL_PRESS,
+            ) { FigureWell(id, t, Modifier.fillMaxSize()) }
+        }
+        // His own numbers first, once he has some: what a lifter opens his lift's page for, and where the Strength link lands.
+        if (log != null) Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView)
+        Descriptions.of(id)?.let {
+            GroupHeader("How to do it")
+            Txt(it, Type.body)
+        }
+        targetWork(id)?.let { work ->
+            GroupHeader("Muscles worked")
+            MuscleChart(work, 1, female, Modifier.fillMaxWidth().height(260.dp), say = ::targetSay)
+            Spacer(Modifier.height(Space.sm))
+            TargetKey(Modifier.align(Alignment.CenterHorizontally))
+        }
+        Spacer(Modifier.height(Space.xl))
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            PillButton("Add to split", { adding = true }, Modifier.weight(1f), icon = Icons.plus)
+            PillButton("Quick log", { quickLogs++; logging = true }, Modifier.weight(1f), primary = true, enabled = canQuickLog)
+        }
+        added?.let { GroupFooter("Added to $it.") }
+        if (!canQuickLog && state.started) GroupFooter("Quick log opens again once this workout ends.")
+    }
+
+    if (moving != null) Sheet(viewing, { viewing = false }) {
+        SheetTitle(name, "Drag to turn it, double-tap to reset.")
+        Spacer(Modifier.height(Space.md))
+        val motion = remember(moving) { Motions.of(moving) }
+        FormView(
+            motion, Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(Radius.lg)).background(p.fill),
+            time = if (animate) ({ FigureClock.last }) else null,
+        )
+        Spacer(Modifier.height(Space.md))
+        PillButton("Done", { viewing = false }, Modifier.fillMaxWidth())
+    }
+    Sheet(adding, { adding = false }) {
+        AddToSplitSheet(
+            state.customPrograms.values.toList(), id, name,
+            onPick = { split, day ->
+                onAddToSplit(split.id, day, name)
+                added = "${split.day(day)?.title} in ${split.name}"
+                adding = false
+            },
+            onNewSplit = { adding = false; making = true; onNewSplit() },
+        )
+    }
+    Sheet(logging, { logging = false }) {
+        // Keyed on each opening, so a quick log starts from this exercise but keeps its fields while the sheet slides away.
+        key(quickLogs) {
+            QuickLogSheet(state, now, exercise = id) { n, sets, reps, w ->
+                logging = false
+                onQuickLog(n, sets, reps, w)
+            }
+        }
+    }
+}
+
+/** The page's half from his log: his estimated 1RM over time or against body weight or other lifters, then what comes next and his last workout. */
+@Composable
+private fun ColumnScope.Logged(
+    state: AppState, log: ExerciseLog, onLogWeight: () -> Unit, onSaveMeta: ((ExerciseMeta) -> Unit)?,
+    female: Boolean, birthYear: Int?, today: LocalDate, onStrength: () -> Unit, initialView: Int,
 ) {
     val p = LocalPalette.current
     val isBodyweight = isCalisthenics(log.id)
@@ -180,12 +348,8 @@ fun ExerciseScreen(
     var editingFactor by rememberSaveable { mutableStateOf(false) }
     var factorInput by rememberSaveable { mutableStateOf((factor * 100).roundToInt().toString()) }
 
-    ScreenFrame {
-        NavRow(onBack)
-        Txt(state.name(log.id), Type.largeTitle)
-        FormToggle(log.id)
         if (bests.isNotEmpty()) {
-            Spacer(Modifier.height(Space.lg))
+            GroupHeader("Progress")
             Segmented(listOfNotNull("Weight", "× body weight", normLift?.let { "Percentile" }), view, { view = it })
         }
         val current = recentBest(bests)
@@ -297,7 +461,6 @@ fun ExerciseScreen(
                 Txt("${top.sets}", Type.body.tabular(), color = p.fg2)
             }
         }
-    }
 }
 
 /** What [ex] does next in the program being run: GZCLP's tiers, a split's waves, or the preset cycle; other programs' progress stays hidden. */

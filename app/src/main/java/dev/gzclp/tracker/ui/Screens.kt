@@ -107,8 +107,8 @@ fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable C
 
 /** A [ScreenFrame] whose items compose only as they scroll into view, for a page with a long list below the fold. */
 @Composable
-fun LazyScreenFrame(bottom: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit) = Frame(bottom) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3 + LocalBottomInset.current), content = content)
+fun LazyScreenFrame(bottom: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), content: LazyListScope.() -> Unit) = Frame(bottom) {
+    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3 + LocalBottomInset.current), content = content)
 }
 
 @Composable

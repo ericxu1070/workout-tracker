@@ -452,7 +452,7 @@ class ScreenShots {
             shot(p, "27-split-workout-full", tall = true) {
                 workoutTab(0) { WorkoutScreen(mineLive, splitNow.plusMinutes(3), null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
             }
-            shot(p, "27-split-exercise-detail") { ExerciseScreen(mine, mine.exerciseLogs().first { it.id == "bench" }, {}, {}) }
+            shot(p, "27-split-exercise-detail") { ExerciseScreen(mine, "bench", {}, {}) }
             shot(p, "01-setup") {
                 SetupScreen({ _, _ -> }, {}, null, mapOf(Lift.SQUAT to "245", Lift.BENCH to "175", Lift.DEADLIFT to "295"), initialProgram = "ppl")
             }
@@ -484,7 +484,7 @@ class ScreenShots {
                 }
             }
             shot(p, "11-session-top-sets") { SessionScreen(topDone, topDone.sessions.last(), {}, {}) }
-            shot(p, "09-exercise-top-sets") { ExerciseScreen(topDone, topDone.exerciseLogs().first(), {}, {}) }
+            shot(p, "09-exercise-top-sets") { ExerciseScreen(topDone, topDone.exerciseLogs().first().id, {}, {}) }
             shot(p, "02-stretching") { workoutTab(2) { StretchScreen(idle, "after_workout", {}, {}, {}) } }
             shot(p, "02-stretching-full", tall = true) { workoutTab(2) { StretchScreen(stretchy, evening.id, {}, {}, {}) } }
             shot(p, "02-stretching-library", tall = true) { workoutTab(2) { StretchScreen(stretchy, "throwers-shoulder", {}, {}, {}) } }
@@ -525,13 +525,13 @@ class ScreenShots {
             }
             shot(p, "06-upcoming-full", tall = true) { UpcomingScreen(idle, today, {}) }
             shot(p, "08-exercises") { TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today.minusDays(1)) } }
-            shot(p, "09-exercise-detail") { ExerciseScreen(idle, bench, {}, {}) }
-            shot(p, "09-exercise-relative") { ExerciseScreen(idle, bench, {}, {}, initialRelative = true) }
-            shot(p, "09-exercise-percentile") { ExerciseScreen(idle, bench, {}, {}, birthYear = 1992, today = today, initialView = 2) }
-            shot(p, "09-exercise-percentile-empty") { ExerciseScreen(idle.copy(bodyWeights = emptyMap()), bench, {}, {}, today = today, initialView = 2) }
+            shot(p, "09-exercise-detail") { ExerciseScreen(idle, bench.id, {}, {}) }
+            shot(p, "09-exercise-relative") { ExerciseScreen(idle, bench.id, {}, {}, initialRelative = true) }
+            shot(p, "09-exercise-percentile") { ExerciseScreen(idle, bench.id, {}, {}, birthYear = 1992, today = today, initialView = 2) }
+            shot(p, "09-exercise-percentile-empty") { ExerciseScreen(idle.copy(bodyWeights = emptyMap()), bench.id, {}, {}, today = today, initialView = 2) }
             shot(p, "10-strength") { StrengthScreen(idle, false, 1992, today, {}, {}, {}, {}) }
             shot(p, "10-strength-full", tall = true) { StrengthScreen(idle, true, null, today, {}, {}, {}, {}) }
-            shot(p, "09-exercise-relative-empty") { ExerciseScreen(idle.copy(bodyWeights = emptyMap()), bench, {}, {}, initialRelative = true) }
+            shot(p, "09-exercise-relative-empty") { ExerciseScreen(idle.copy(bodyWeights = emptyMap()), bench.id, {}, {}, initialRelative = true) }
             shot(p, "08-exercises-full", tall = true) { TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today.minusDays(1)) } }
             shot(p, "15-body-weight") { BodyWeightScreen(idle, today, {}, {}, {}) }
             shot(p, "15-body-weight-full", tall = true) { BodyWeightScreen(idle, today, {}, {}, {}) }
