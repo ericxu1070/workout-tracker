@@ -1,0 +1,55 @@
+-- Shared setup for every test file, included with \ir after `begin;` so it rolls back with the test.
+-- Not a test itself: `supabase test db` runs only *.sql and *.pg files.
+--
+-- The cast, from the owner's side:
+--   ada    the owner
+--   ben    an accepted friend of ada
+--   pat    asked ada to be friends; ada has not answered (a pending friend)
+--   quinn  ada asked quinn; quinn has not answered (a pending friend)
+--   rae    an accepted friend of ada, whom the tests remove
+--   sam    a stranger: signed in, no friendship with anyone
+--   nia    signed in, no profile yet
+-- Each has log lines (except nia) and one lifts row; ada has two.
+
+-- A user's id, the same every run.
+create function pg_temp.uid(who text) returns uuid language sql immutable as $$ select md5(who)::uuid $$;
+
+-- Act as a signed-in user, the way PostgREST does for a request with that user's token.
+create function pg_temp.login(who text) returns void language sql as $$
+  select set_config('role', 'authenticated', true),
+         set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(who), 'role', 'authenticated')::text, true);
+$$;
+
+-- Act as a request with the publishable key and no user.
+create function pg_temp.logout() returns void language sql as $$
+  select set_config('role', 'anon', true), set_config('request.jwt.claims', '{"role":"anon"}', true);
+$$;
+
+-- A log line as the phone writes it.
+create function pg_temp.line(seq bigint, extra text default '') returns text language sql immutable as $$
+  select format('{"v":2,"seq":%s,"ts":"2026-11-10T18:42:05-08:00","type":"water","ml":250%s}', seq, extra)
+$$;
+
+insert into auth.users (id, aud, role)
+select pg_temp.uid(who), 'authenticated', 'authenticated'
+from unnest(array['ada', 'ben', 'pat', 'quinn', 'rae', 'sam', 'nia']) as who;
+
+insert into public.profiles (user_id, display_name)
+select pg_temp.uid(who), initcap(who)
+from unnest(array['ada', 'ben', 'pat', 'quinn', 'rae', 'sam']) as who;
+
+insert into public.friendships (requester, addressee, status) values
+  (pg_temp.uid('ada'), pg_temp.uid('ben'), 'accepted'),
+  (pg_temp.uid('pat'), pg_temp.uid('ada'), 'pending'),
+  (pg_temp.uid('ada'), pg_temp.uid('quinn'), 'pending'),
+  (pg_temp.uid('rae'), pg_temp.uid('ada'), 'accepted');
+
+insert into public.log_lines (user_id, seq, line)
+select pg_temp.uid(who), s, pg_temp.line(s)
+from unnest(array['ada', 'ben', 'pat', 'quinn', 'rae', 'sam']) as who, generate_series(1, 3) as s;
+
+insert into public.lifts (user_id, session_id, exercise, name, started_at, top_weight_lb, top_reps, e1rm_lb)
+select pg_temp.uid(who), 's1794191725', 'squat', 'Squat', '2026-11-02T18:42:05-08:00', 215, 3, 237
+from unnest(array['ada', 'ben', 'pat', 'quinn', 'rae', 'sam']) as who;
+insert into public.lifts (user_id, session_id, exercise, name, started_at, top_weight_lb, top_reps, e1rm_lb)
+values (pg_temp.uid('ada'), 's1794191725', 'bench', 'Bench press', '2026-11-02T18:42:05-08:00', 155, 5, 181);
