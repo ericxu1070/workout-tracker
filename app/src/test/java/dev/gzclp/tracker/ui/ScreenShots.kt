@@ -21,6 +21,8 @@ import dev.gzclp.tracker.stretch.StretchMoves
 import dev.gzclp.tracker.stretch.StretchRoutines
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.engine.Lift
@@ -127,7 +129,8 @@ class ScreenShots {
         if (tall) RuntimeEnvironment.setQualifiers("w411dp-h3000dp-420dpi")
         System.getProperty("gzclp.fontScale")?.let { RuntimeEnvironment.setFontScale(it.toFloat()) }
         captureRoboImage(File(out, "${p.id}-$name.png").path) {
-            GzTheme(p) { Box(Modifier.fillMaxSize()) { content() } }
+            // A still render: with no test clock to skip them, the library's looping figures would keep it from ever going idle.
+            CompositionLocalProvider(LocalInspectionMode provides true) { GzTheme(p) { Box(Modifier.fillMaxSize()) { content() } } }
         }
         if (tall) RuntimeEnvironment.setQualifiers("w411dp-h891dp-420dpi")
     }

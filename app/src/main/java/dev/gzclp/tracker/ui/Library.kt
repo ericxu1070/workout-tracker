@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -70,7 +71,8 @@ object FigureClock {
 @Composable
 fun figureTime(running: Boolean, fps: Int? = null): State<Double> {
     val t = remember { mutableDoubleStateOf(FigureClock.last) }
-    if (running) LaunchedEffect(fps) {
+    // A still render (a preview, a screenshot taken without a test clock) never goes idle with a frame loop running.
+    if (running && !LocalInspectionMode.current) LaunchedEffect(fps) {
         // An infinite animation: a test's clock skips it, and the figures hold still there.
         while (true) withInfiniteAnimationFrameNanos { n ->
             val s = FigureClock.tick(n)
