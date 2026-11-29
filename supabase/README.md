@@ -53,9 +53,9 @@ No table a client can read holds an email address or anything from Google. For t
 
 An accepted friend reads your `lifts` rows and your display name, and nothing else: for each session, when it started and how long it lasted, and for each exercise in it the top set, the number of sets and the estimated 1RM. Never food, water, body weight, RPE, rest times or anything else from the log. Sharing goes both ways: once a request is accepted, each of the two reads the other's lifts.
 
-Before a user sends a request or accepts one, the app shows this sentence, with the other person's name:
+Before a user sends a request or accepts one, the app shows this one sentence, with the other person's name:
 
-> Ben will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated one-rep max. Ben will never see your food, water or body weight.
+> Ben will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated one-rep max, but never your food, water or body weight.
 
 Friends cannot read the columns Postgres keeps on every row either: `xmin` (the transaction that wrote the row) and `ctid` (where it sits in the table) tell anyone who compares them with rows of their own when each row was written, and in what order, in every table. Reading them takes `select` on the whole table, so every `select` here is granted on named columns only, and `select=xmin` answers 403.
 
@@ -122,7 +122,7 @@ One row per session and exercise that has a set with reps. Key: (`user_id`, `ses
 
 Two screens read these rows: the friends' feed (each friend's recent sessions, newest first) and the comparison chart (the exercises two friends both do, over time, and who is ahead by how much, which the phone works out). It is one table, not a sessions table and a lifts table, because both screens read the same rows: a session's start and length repeat on each of its rows, about 12 bytes a row, and in return there is one upload, one row limit and one set of rules to keep right.
 
-The server holds each value to what a lift can be and refuses the rest (HTTP 400): `session_id`, `exercise` and `name` are 1 to 64 characters with no control characters, `started_at` is from 2000-01-01 00:00 UTC to before 2100-01-01 00:00 UTC, `duration_sec` is from 0 to 604,800 (a week), `top_weight_lb` and `e1rm_lb` are from -10,000 to 10,000, `top_reps` and `set_count` are from 1 to 10,000.
+The server holds each value to what a lift can be and refuses the rest (HTTP 400): `session_id`, `exercise` and `name` are 1 to 64 characters with no control characters, `started_at` is from 2000-01-01 00:00 UTC to before 2100-01-01 00:00 UTC, `duration_sec` is from 0 to 604,800 (a week), `top_weight_lb` and `e1rm_lb` are from -10,000 to 10,000, `top_reps` and `set_count` are from 1 to 10,000. One refused row refuses its whole request, so leave out a session that cannot pass, such as one left running for over a week, until a `session_edit` corrects it.
 
 Each column comes from the app, for each `(session, sets)` in `ExerciseLog.sessions` from `AppState.exerciseLogs()` (`log/Stats.kt`):
 
@@ -153,7 +153,7 @@ Delete a deleted session's rows with `DELETE /rest/v1/lifts?session_id=eq.<id>`,
 
 Every read is ordered and paged: the Data API returns at most 1,000 rows a request, and a friend can have 10,000. End `order` with the key columns, so each row has one place and an offset never skips or repeats one. Without `order` the rows come in table order, and the first page is not the newest.
 
-The feed, a few friends at a time, newest first (the index `lifts_by_time` on `user_id`, `started_at` serves it):
+The feed, a few friends at a time, newest first. Always send the `started_at=gte.` window: Postgres reads only those friends' rows inside it from the index `lifts_by_time` (`user_id`, `started_at`) and sorts them, so a page costs the window, not the friends' whole history (checked with `explain analyze` on Postgres 16: 1,860 rows read for three friends with 10,000 rows each).
 
 ```
 GET /rest/v1/lifts?user_id=in.(<friend>,<friend>)&started_at=gte.<30 days ago>&order=started_at.desc,user_id,session_id,exercise&limit=200
@@ -162,7 +162,7 @@ GET /rest/v1/lifts?user_id=in.(<friend>,<friend>)&started_at=gte.<30 days ago>&o
 
 Group the rows by (`user_id`, `session_id`): one card per session, showing its start, its length, and each exercise's top set, sets and estimated 1RM. A friend who uploads while the user scrolls shifts the offsets by a row or two, so skip a row whose key is already on screen.
 
-The comparison chart, one friend at a time, oldest first:
+The comparison chart, one friend at a time, oldest first. Postgres walks `lifts_by_time` in order and stops after offset plus limit rows:
 
 ```
 GET /rest/v1/lifts?user_id=eq.<friend>&select=exercise,name,started_at,top_weight_lb,top_reps,e1rm_lb&order=started_at,session_id,exercise&limit=1000
@@ -271,13 +271,13 @@ Measured by loading the demo log (`Demo.kt`, 3,300 lines, about six months of us
 
 So one user takes about 1.2 MB per six months, 2.3 MB a year. Uploads stop at 400 MB (below), and a new local stack is 37 MB before any user (CI prints it; a cloud project's start was not measured). That leaves about 360 MB: about 150 users with a year of history each (360 / 2.3), or about 75 with two years. Not counted: the sign-in rows in `auth`.
 
-The limits cap what one account keeps at about 40 MB on disk, 8% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with every text column at 64 characters take 6.3 MB on an empty table. The rest of what an account can hold is small and fixed: one profile and friend code, 20 unanswered requests out, 10 missed codes. Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
+The limits cap what one account keeps at about 54 MB on disk, 11% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with every text column at 64 four-byte characters (the limit counts characters, not bytes) take 21.2 MB on an empty table. With plain ASCII text they take 6.3 MB. The rest of what an account can hold is small and fixed: one profile and friend code, 20 unanswered requests out, 10 missed codes. Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
 
 The limits hold when requests arrive together: uploads to one log take turns on the user's `log_usage` row, and inserts into one user's `lifts` take turns on a lock (`smoke.sh` sends both pairs).
 
 ## When the database is full
 
-The limits above bound what an account keeps. They do not bound what it writes. Postgres keeps the old copy of every updated or deleted row, and every row of a refused upload, until autovacuum has passed; after that the space is used again but not given back. Measured on Postgres 16 with autovacuum at its defaults: one account rewriting its own 10,000 `lifts` rows in a loop took the database from 31 MB to 759 MB in three minutes. And twelve accounts filled to their limits come to 500 MB with no trick at all.
+The limits above bound what an account keeps. They do not bound what it writes. Postgres keeps the old copy of every updated or deleted row, and every row of a refused upload, until autovacuum has passed; after that the space is used again but not given back. Measured on Postgres 16 with autovacuum at its defaults: one account rewriting its own 10,000 `lifts` rows in a loop took the database from 31 MB to 759 MB in three minutes (measured with an earlier row shape of `lifts`, without the start time, length and set count). And ten accounts filled to their limits pass 500 MB with no trick at all.
 
 No per-user rule stops the first (a count kept inside a transaction is undone when its statement is refused), and no per-user limit that leaves room for a real log stops the second. So there is one rule for the whole database. Once it is past 400 MB (`pg_database_size`), inserts into `log_lines` and inserts and updates on `lifts` are refused with `server_full`, for everyone. Measured the same way, the loop then stops at 400 MB; `tests/full_test.sql` checks the refusal. Everything else goes on: reading and restore, deleting, profiles, friends, sign-in. The phones keep their logs, so nothing is lost; backups wait.
 
@@ -305,7 +305,7 @@ If everyone is a real user, the database is simply full: move to the Pro plan or
 Not built, and why:
 
 - A limit on how much one account writes per day. It cannot count the writes that do the damage most cheaply, the refused ones.
-- A limit on the number of accounts. Twelve are enough to fill the database, and fewer than twelve users is no service. Who may sign in is decided at Google: while the Google app is in Testing, only the test users listed there can (step 1 of "Google sign-in"; not tested here).
+- A limit on the number of accounts. Ten are enough to fill the database, and fewer than ten users is no service. Who may sign in is decided at Google: while the Google app is in Testing, only the test users listed there can (step 1 of "Google sign-in"; not tested here).
 - Limits per network address, CAPTCHA, or a proxy in front of the Data API. Out of proportion for a backup that every phone can do without.
 
 ## Docs
