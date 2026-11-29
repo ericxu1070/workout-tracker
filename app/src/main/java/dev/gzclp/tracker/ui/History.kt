@@ -283,9 +283,13 @@ fun LineChart(
     val lo = floor(lo0 / step + 0.001f) * step
     val hi = (ceil(hi0 / step - 0.001f) * step).let { if (it <= lo) lo + step else it }
     val ticks = (0..((hi - lo) / step).roundToInt()).map { lo + it * step }
+    // The plot stops where the widest end label still fits beside its point, and never more than 64 dp in.
+    val endWidth = series.mapIndexedNotNull { si, (pts, _) -> pts.lastOrNull()?.let { listOf(names[si], value(it.v)).filter { s -> s.isNotEmpty() }.joinToString(" ") } }
+        .maxOfOrNull { tm.measure(it, Type.caption.tabular()).size.width } ?: 0
+    fun Density.rightGap() = maxOf(64.dp.toPx(), 8.dp.toPx() + endWidth)
     fun Density.xAt(i: Int, w: Float): Float {
         val left = 48.dp.toPx()
-        val right = w - 64.dp.toPx()
+        val right = w - rightGap()
         return if (times.size < 2) (left + right) / 2 else left + (right - left) * i / (times.size - 1)
     }
     // Each series' value at time i, as "Top 185 lb", for the callout and screen readers.
@@ -296,7 +300,7 @@ fun LineChart(
     val pick = remember(times) { mutableStateOf<Int?>(null) }
     Canvas(Modifier.fillMaxWidth().height(200.dp).chartPick(pick, times.size, times.indices.joinToString("; ") { read(it) }, ::read) { i, w -> xAt(i, w) }) {
         val left = 48.dp.toPx()
-        val right = size.width - 64.dp.toPx()
+        val right = size.width - rightGap()
         val top = 8.dp.toPx()
         val bottom = size.height - 24.dp.toPx()
         fun x(t: Long) = xAt(times.indexOf(t), size.width)
