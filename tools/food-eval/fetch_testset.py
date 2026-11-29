@@ -191,6 +191,7 @@ def fetch():
         if not f.exists():
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(get(item["url"]))
+            time.sleep(1)  # Wikimedia throttles bursts
     print(len(test["images"]), "images in", BUILD / "images")
 
 

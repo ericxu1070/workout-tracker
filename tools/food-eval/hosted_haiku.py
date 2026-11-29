@@ -6,7 +6,7 @@ Sample: every steak and purple yam photo plus a seeded draw of the rest, 100 in 
 Each call sends 8 photos (downscaled to 768 px on the long side) and the plain label
 list, and asks for the top three labels per photo as strict JSON. It stops at the first
 usage-limit message. Ran through the CLI, not the API, so there is no per-call bill to
-report; pricing.md prices the API route.
+report; pricing.py prices the API route.
 """
 import json
 import random

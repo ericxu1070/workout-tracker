@@ -4,9 +4,9 @@ python3 -I calories_plain.py   writes build/calories_plain.json and prints what 
 
 Each label takes its food group's bucket unless named in OVERRIDE. Every bucket is one the app's
 calories.json already uses, except LOW_NEW (drinks without sugar, plain leafy and watery
-vegetables), which no existing bucket fits: its numbers are per-serving values for those foods
-in USDA FoodData Central (fdc.nal.usda.gov), rounded out to a range, and they would need the
-owner's sign-off before shipping.
+vegetables), which no existing bucket fits. Its range is an unverified first guess: before
+shipping, check it against per-serving values in USDA FoodData Central (fdc.nal.usda.gov) and
+get the owner's sign-off.
 """
 import json
 from pathlib import Path
