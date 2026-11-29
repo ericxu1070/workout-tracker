@@ -175,9 +175,8 @@ fun SetupScreen(onStart: (Map<Lift, Int>, String) -> Unit, onRestore: () -> Unit
     val p = LocalPalette.current
     val values = remember { mutableStateMapOf<Lift, String>().apply { putAll(initial) } }
     var program by rememberSaveable { mutableStateOf(initialProgram) }
-    val parsed = Lift.entries.associateWith { values[it]?.toIntOrNull()?.takeIf { v -> v in 20..1500 } }
+    val parsed = parseFiveRms(values)
     val ready = parsed.values.all { it != null }
-    val gzclp = Programs.of(program).gzclp
     ScreenFrame(bottom = {
         BottomBar {
             PillButton("Restore log", onRestore, Modifier.weight(1f))
@@ -192,28 +191,40 @@ fun SetupScreen(onStart: (Map<Lift, Int>, String) -> Unit, onRestore: () -> Unit
             Type.body, color = p.fg2,
         )
         Spacer(Modifier.height(Space.xxl))
-        Group {
-            Lift.entries.forEachIndexed { i, lift ->
-                GroupRow(first = i == 0) {
-                    // Two lines tall even before a 5RM is typed, so the row keeps its height and the name stays centered.
-                    val twoLines = with(androidx.compose.ui.platform.LocalDensity.current) { Type.headline.lineHeight.toDp() + Type.footnote.lineHeight.toDp() }
-                    Column(Modifier.weight(1f).heightIn(min = twoLines), verticalArrangement = Arrangement.Center) {
-                        Txt(lift.label, Type.headline)
-                        val rm = parsed[lift]
-                        if (rm != null) Txt(
-                            if (gzclp) "T1 ${Fmt.lb(Progression.t1FromFiveRm(rm))} · T2 ${Fmt.lb(Progression.t2FromFiveRm(rm))}"
-                            else "Week 1 at ${Fmt.lb(Cycle.baseFromFiveRm(rm))}",
-                            Type.footnote, color = p.fg2,
-                        )
-                    }
-                    NumberField(values[lift].orEmpty(), { v -> values[lift] = v.filter(Char::isDigit).take(4) }, last = i == Lift.entries.lastIndex, placeholder = "5RM")
-                    Txt(" lb", Type.body, color = p.fg2)
-                }
-            }
-        }
+        FiveRmRows(values, program)
         if (message != null) GroupFooter(message, color = p.red)
         GroupHeader("Program")
         ProgramPicker(program) { program = it }
+    }
+}
+
+/** Each lift's typed 5-rep max when it is one, a whole number of pounds from 20 to 1500; null where it is missing or out of range. */
+fun parseFiveRms(values: Map<Lift, String>): Map<Lift, Int?> = Lift.entries.associateWith { values[it]?.toIntOrNull()?.takeIf { v -> v in 20..1500 } }
+
+/** A recent 5-rep max typed into [values] for each lift, each row showing what [program] starts that lift at. */
+@Composable
+fun FiveRmRows(values: MutableMap<Lift, String>, program: String) {
+    val p = LocalPalette.current
+    val parsed = parseFiveRms(values)
+    val gzclp = Programs.of(program).gzclp
+    Group {
+        Lift.entries.forEachIndexed { i, lift ->
+            GroupRow(first = i == 0) {
+                // Two lines tall even before a 5RM is typed, so the row keeps its height and the name stays centered.
+                val twoLines = with(androidx.compose.ui.platform.LocalDensity.current) { Type.headline.lineHeight.toDp() + Type.footnote.lineHeight.toDp() }
+                Column(Modifier.weight(1f).heightIn(min = twoLines), verticalArrangement = Arrangement.Center) {
+                    Txt(lift.label, Type.headline)
+                    val rm = parsed[lift]
+                    if (rm != null) Txt(
+                        if (gzclp) "T1 ${Fmt.lb(Progression.t1FromFiveRm(rm))} · T2 ${Fmt.lb(Progression.t2FromFiveRm(rm))}"
+                        else "Week 1 at ${Fmt.lb(Cycle.baseFromFiveRm(rm))}",
+                        Type.footnote, color = p.fg2,
+                    )
+                }
+                NumberField(values[lift].orEmpty(), { v -> values[lift] = v.filter(Char::isDigit).take(4) }, last = i == Lift.entries.lastIndex, placeholder = "5RM", label = "${lift.label} 5-rep max")
+                Txt(" lb", Type.body, color = p.fg2)
+            }
+        }
     }
 }
 
