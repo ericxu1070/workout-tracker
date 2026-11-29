@@ -263,8 +263,10 @@ private fun App(model: AppModel) {
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            model.setFolder(uri)
-            if (restoreAfterPick) model.restore() else model.syncLater()
+            if (restoreAfterPick) model.restore(uri) else {
+                model.setFolder(uri)
+                model.syncLater()
+            }
         }
         restoreAfterPick = false
     }
@@ -463,6 +465,9 @@ private fun App(model: AppModel) {
     // A pushed screen's pop is the [BackStack]'s, which shows it under the finger.
     LazyBackHandler({ sheet != null || route != null || tab != Tab.Exercises }, ::back)
 
+    // Above the stack, which drops the tabs while a page is pushed: back from an exercise lands on the row it opened from.
+    val exercisesList = androidx.compose.foundation.lazy.rememberLazyListState()
+    var exercisesQuery by rememberSaveable { mutableStateOf("") }
     RippleClock(motion.water)
     // Above [motion], which a change of mode replaces, so a wipe started in one mode finishes in the other.
     val wipe = remember { PaletteWipe() }
@@ -554,11 +559,14 @@ private fun App(model: AppModel) {
                     state, session, ::pop, { open(SheetState.SessionTime(session.id, session.startedAt, session.durationSec)) },
                     deleting, { open(SheetState.Delete(it)) }, onExercise = { push(Route.Exercise, it) },
                 )
-                shown == Route.Exercise && log != null -> ExerciseScreen(
-                    state, log, ::pop, { logWeight() }, onSaveMeta = { meta -> model.dispatch { listOf(meta) } },
+                shown == Route.Exercise && (log != null || arg in state.moves) -> ExerciseScreen(
+                    state, arg, ::pop, { logWeight() }, onSaveMeta = { meta -> model.dispatch { listOf(meta) } },
                     female = model.bodyFemale, birthYear = model.birthYear, onStrength = { push(Route.Strength) },
                     // A lift opened from Strength opens on where it stands, which is what Strength was showing.
-                    initialView = if (screen.from == Route.Strength && NormLift.of(log.id) != null) 2 else 0,
+                    initialView = if (screen.from == Route.Strength && NormLift.of(arg) != null) 2 else 0,
+                    now = model::now, onQuickLog = { name, sets, reps, w -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now()) } },
+                    onAddToSplit = { split, day, name -> model.dispatch { Commands.addSplitExercise(it, split, day, name) } },
+                    onNewSplit = { open(SheetState.NewSplit()) },
                 )
                 shown == Route.Strength -> StrengthScreen(
                     state, model.bodyFemale, model.birthYear, LocalDate.now(), ::pop, model::chooseBirthYear, { push(Route.Exercise, it) }, { logWeight() },
@@ -639,7 +647,10 @@ private fun App(model: AppModel) {
                                     )
                                 }
                             }
-                            Tab.Exercises -> ExercisesScreen(state, onOpen = { push(Route.Exercise, it) }, onBodyWeight = { push(Route.BodyWeight) }, onLogWeight = { logWeight() }, female = model.bodyFemale, birthYear = model.birthYear, onStrength = { push(Route.Strength) })
+                            Tab.Exercises -> ExercisesScreen(
+                                state, onOpen = { push(Route.Exercise, it) }, onBodyWeight = { push(Route.BodyWeight) }, onLogWeight = { logWeight() }, female = model.bodyFemale, birthYear = model.birthYear,
+                                onStrength = { push(Route.Strength) }, list = exercisesList, query = exercisesQuery, onQuery = { exercisesQuery = it },
+                            )
                             Tab.History -> HistoryScreen(
                                 state, historyView, { historyView = it }, onOpen = { push(Route.Session, it) }, onCardio = { open(cardioEdit(it, model.now())) },
                                 deleting = deleting, onDelete = { open(SheetState.Delete(it)) },
@@ -728,7 +739,8 @@ private fun App(model: AppModel) {
                             var id: String? = null
                             model.dispatch { s -> Commands.copySplit(s, c.from, name).also { e -> id = e.filterIsInstance<ProgramDefine>().firstOrNull()?.program } }
                             close()
-                            id?.let { push(Route.Split, it) }
+                            // Made from an exercise's page, it stays there: the page offers the new split's days next.
+                            id?.takeIf { route != Route.Exercise }?.let { push(Route.Split, it) }
                         }
                         is SheetState.SplitName -> {
                             model.dispatch {

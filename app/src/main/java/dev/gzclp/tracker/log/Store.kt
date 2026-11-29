@@ -42,7 +42,9 @@ class Store(private val file: File) {
         require(entries.any { it.event is ProgramStart }) { "No program found in that log" }
         val tmp = File(file.parentFile, file.name + ".restore")
         FileOutputStream(tmp).use { out ->
-            out.write(text.trimEnd('\n').plus("\n").toByteArray())
+            // Kept as read, so the folder's log stays a prefix of this one and syncing appends to it rather than stopping.
+            out.write(text.toByteArray())
+            if (!text.endsWith('\n')) out.write('\n'.code)
             out.fd.sync()
         }
         check(tmp.renameTo(file)) { "Could not replace the local log" }
