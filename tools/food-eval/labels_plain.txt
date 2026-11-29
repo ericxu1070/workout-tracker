@@ -1,0 +1,330 @@
+# Plain foods and everyday dishes for the text-scored models, one per line.
+# Written by food group from what a food log holds, before any model was scored,
+# with near neighbours on purpose (sirloin beside ribeye, taro beside purple yam).
+# beef
+ribeye steak
+sirloin steak
+new york strip steak
+t-bone steak
+filet mignon
+flank steak
+skirt steak
+steak
+roast beef
+beef brisket
+ground beef
+beef stew
+beef jerky
+corned beef
+prime rib
+short ribs
+meatloaf
+meatballs
+hamburger
+cheeseburger
+hot dog
+# pork and lamb
+pork chop
+pork tenderloin
+pulled pork
+pork belly
+bacon
+ham
+sausages
+spare ribs
+lamb chops
+roast lamb
+lamb kebab
+# poultry
+grilled chicken breast
+roast chicken
+fried chicken
+chicken wings
+chicken thighs
+chicken nuggets
+chicken drumsticks
+turkey breast
+roast turkey
+duck breast
+chicken salad
+chicken soup
+# fish and seafood
+salmon fillet
+smoked salmon
+tuna steak
+canned tuna
+cod fillet
+tilapia
+grilled fish
+fried fish
+fish and chips
+sardines
+shrimp
+lobster
+crab
+oysters
+mussels
+scallops
+squid
+octopus
+sushi
+sashimi
+poke bowl
+# eggs
+fried egg
+scrambled eggs
+boiled egg
+poached egg
+omelette
+eggs benedict
+egg sandwich
+# grains, bread and pasta
+white rice
+brown rice
+fried rice
+rice and beans
+quinoa
+couscous
+oatmeal
+granola
+breakfast cereal
+bread
+whole wheat bread
+toast
+bagel
+croissant
+english muffin
+tortilla
+pita bread
+naan
+rice cakes
+crackers
+pancakes
+waffles
+french toast
+muffin
+spaghetti
+spaghetti bolognese
+macaroni and cheese
+lasagna
+penne pasta
+noodles
+udon
+soba noodles
+# vegetables
+broccoli
+cauliflower
+carrots
+spinach
+kale
+lettuce
+green salad
+caesar salad
+tomato
+cucumber
+bell pepper
+onion
+mushrooms
+zucchini
+eggplant
+asparagus
+green beans
+peas
+corn on the cob
+sweet corn
+cabbage
+red cabbage
+brussels sprouts
+celery
+beetroot
+pumpkin
+butternut squash
+radish
+okra
+bok choy
+edamame
+# starchy roots and tubers
+potato
+baked potato
+mashed potatoes
+french fries
+roast potatoes
+hash browns
+potato salad
+sweet potato
+purple sweet potato
+purple yam
+ube halaya
+yam
+taro
+cassava
+plantain
+fried plantain
+# legumes, nuts and seeds
+black beans
+kidney beans
+chickpeas
+lentils
+lentil soup
+baked beans
+tofu
+tempeh
+hummus
+falafel
+peanuts
+almonds
+cashews
+walnuts
+pistachios
+mixed nuts
+peanut butter
+# fruit
+apple
+banana
+orange
+mandarin orange
+grapefruit
+lemon
+strawberries
+blueberries
+raspberries
+blackberries
+grapes
+watermelon
+cantaloupe
+honeydew melon
+pineapple
+mango
+papaya
+kiwi fruit
+peach
+pear
+plum
+cherries
+apricot
+pomegranate
+dragon fruit
+lychee
+avocado
+coconut
+dates
+raisins
+fruit salad
+# dairy
+milk
+yogurt
+greek yogurt
+cheese
+cheddar cheese
+mozzarella
+cottage cheese
+cream cheese
+butter
+ice cream
+frozen yogurt
+milkshake
+# soups and stews
+tomato soup
+vegetable soup
+miso soup
+clam chowder
+chili con carne
+stew
+# dishes from many cuisines
+pizza
+sandwich
+sub sandwich
+grilled cheese sandwich
+club sandwich
+wrap
+burrito
+tacos
+quesadilla
+nachos
+enchiladas
+fajitas
+guacamole
+ramen
+pho
+pad thai
+fried noodles
+lo mein
+dumplings
+dim sum
+spring rolls
+bao buns
+stir fry
+kung pao chicken
+sweet and sour pork
+orange chicken
+chicken curry
+butter chicken
+tikka masala
+biryani
+dal
+samosa
+bibimbap
+kimchi
+korean barbecue
+bulgogi
+teriyaki chicken
+katsu curry
+tempura
+onigiri
+yakitori
+paella
+risotto
+gnocchi
+shawarma
+kebab
+gyro
+moussaka
+greek salad
+shakshuka
+jollof rice
+fried rice with egg
+nasi goreng
+adobo
+pancit
+laksa
+banh mi
+spring roll bowl
+poutine
+fish tacos
+# drinks
+coffee
+latte
+cappuccino
+espresso
+iced coffee
+tea
+green tea
+bubble tea
+orange juice
+apple juice
+smoothie
+protein shake
+soda
+beer
+wine
+water
+# snacks and sweets
+potato chips
+tortilla chips
+popcorn
+pretzels
+cookies
+chocolate chip cookies
+brownie
+chocolate bar
+candy
+granola bar
+protein bar
+donut
+cupcake
+chocolate cake
+cheesecake
+apple pie
+pudding
+jelly
+trail mix
