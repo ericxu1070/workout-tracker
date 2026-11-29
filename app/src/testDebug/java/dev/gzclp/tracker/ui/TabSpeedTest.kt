@@ -38,7 +38,7 @@ class TabSpeedTest {
                 }
             }
         }
-        for (t in listOf(Tab.History, Tab.Workout, Tab.Food, Tab.History, Tab.Upcoming, Tab.Exercises, Tab.Workout)) {
+        for (t in listOf(Tab.History, Tab.Workout, Tab.Food, Tab.History, Tab.Exercises, Tab.Workout)) {
             tab = t
             rule.waitForIdle()
             rule.onNodeWithText("${t.label} screen").assertExists()
@@ -65,7 +65,7 @@ class TabSpeedTest {
         rule.waitForIdle()
         val before = runs.toMap()
         assertEquals(Tab.entries.associateWith { 1 }, before)
-        for (t in listOf(Tab.History, Tab.Food, Tab.Workout, Tab.Upcoming)) {
+        for (t in listOf(Tab.History, Tab.Food, Tab.Workout, Tab.Exercises)) {
             tab = t
             rule.waitForIdle()
         }

@@ -41,12 +41,15 @@ import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The next workout in full with its likely day, then the ones after it a row each: day, lead lift and weight, likely day. */
+/**
+ * The next workout in full with its likely day, then the ones after it a row each: day, lead lift and weight, likely day.
+ * Pushed from [UpcomingRow] on the Workout tab.
+ */
 @Composable
 fun UpcomingScreen(
     state: AppState,
     today: LocalDate,
-    onOpenSession: (String) -> Unit,
+    onBack: () -> Unit,
     onUseSuggestion: (Exercise, Int) -> Unit = { _, _ -> },
 ) {
     val p = LocalPalette.current
@@ -54,7 +57,7 @@ fun UpcomingScreen(
     val upcoming = Commands.upcoming(state, 8)
     val dates = likelyDays(state, today, upcoming.size)
     ScreenFrame {
-        Spacer(Modifier.height(52.dp))
+        NavRow(onBack)
         Txt("Upcoming", Type.largeTitle)
         val (next, exercises) = upcoming.first()
         Spacer(Modifier.height(Space.xxl))
@@ -92,6 +95,26 @@ fun UpcomingScreen(
                     Txt(Fmt.day(dates[i + 1], today), Type.body.tabular(), Modifier.padding(start = Space.sm), maxLines = 1)
                 }
             }
+        }
+    }
+}
+
+/**
+ * The Workout tab's way into [UpcomingScreen], under the day's exercises: the workout after the one shown, and its likely day.
+ * Below the list, so the day's lifts stay first and the Start or log button keeps the bar to itself.
+ */
+@Composable
+fun UpcomingRow(state: AppState, today: LocalDate, onOpen: () -> Unit) {
+    val p = LocalPalette.current
+    // The first upcoming workout is the one on screen; the row tells what follows it.
+    val then = remember(state, today) { Commands.upcoming(state, 2).last().first.title to likelyDays(state, today, 2).last() }
+    Group {
+        GroupRow(first = true, onClick = onOpen) {
+            Column(Modifier.weight(1f)) {
+                Txt("Upcoming", Type.headline, maxLines = 1)
+                Txt("Then ${then.first} · ${Fmt.day(then.second, today)}", Type.footnote, color = p.fg2, maxLines = 1)
+            }
+            Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
         }
     }
 }

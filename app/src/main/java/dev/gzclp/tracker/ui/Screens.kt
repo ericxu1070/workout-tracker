@@ -286,6 +286,7 @@ fun HomeScreen(
     onStartTop: () -> Unit = {},
     onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?) -> Unit = { _, _, _, _ -> },
     now: () -> java.time.OffsetDateTime = java.time.OffsetDateTime::now,
+    onUpcoming: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     val day = state.nextDay
@@ -315,6 +316,8 @@ fun HomeScreen(
                 }
             }
         }
+        Spacer(Modifier.height(Space.xxl))
+        UpcomingRow(state, now().toLocalDate(), onUpcoming)
     }
     // Three ways into the day and a quick log off it: the workout itself last, where the button was and the thumb rests.
     StartMenuOptions(
@@ -368,6 +371,7 @@ fun WorkoutScreen(
     onFinishOpen: (counts: Boolean) -> Unit = { onEnd() },
     onLogTop: (Exercise, weight: Int, reps: Int, sets: Int) -> Unit = { _, _, _, _ -> },
     onFinishTop: (added: List<String>) -> Unit = { onEnd() },
+    onUpcoming: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     val a = state.active ?: return
@@ -429,6 +433,8 @@ fun WorkoutScreen(
                 }
             }
         }
+        Spacer(Modifier.height(Space.x3))
+        UpcomingRow(state, now.toLocalDate(), onUpcoming)
     }
 }
 

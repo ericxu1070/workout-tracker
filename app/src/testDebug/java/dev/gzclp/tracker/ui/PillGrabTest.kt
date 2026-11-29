@@ -80,7 +80,7 @@ class PillGrabTest {
     /** Quick taps across the bar: each selects exactly the tab tapped, and the pill lands on it. */
     @Test fun tabBarTapsOffPillSelectThatTab() {
         tabBar()
-        for (t in listOf(Tab.History, Tab.Workout, Tab.Food, Tab.Upcoming, Tab.Exercises)) {
+        for (t in listOf(Tab.History, Tab.Workout, Tab.Food, Tab.Exercises)) {
             rule.onNodeWithText(t.label).performClick()
             rule.waitForIdle()
             assertEquals(t, tab)

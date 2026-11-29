@@ -27,7 +27,7 @@ import kotlin.math.abs
 
 /**
  * The flat tab bar's held pill, read off real pixels. It is the color of a card and grows past the bar, so over a card that runs down
- * to the bar (History, Upcoming) the part above the bar had nothing to mark it: the pill looked cut off flat along the bar's top edge.
+ * to the bar (History) the part above the bar had nothing to mark it: the pill looked cut off flat along the bar's top edge.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
