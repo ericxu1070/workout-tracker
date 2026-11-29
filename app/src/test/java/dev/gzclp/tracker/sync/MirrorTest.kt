@@ -73,6 +73,14 @@ class MirrorTest {
         // The folder holds years of training; restoring it failed, so the phone's own log is still empty.
         val years = log("folder.jsonl", 40).bytes().also { there.writeBytes(it) }
         refused(years, ByteArray(0))
+        // Restoring from it is the way out: syncing works again and the error clears.
+        val phone = Store(File(tmp.root, "restored.jsonl"))
+        phone.restore(mirror.read(Uri.parse(prefs.folderUri))!!)
+        phone.weigh(60)
+        assertTrue(mirror.sync(phone.bytes()))
+        assertNull(prefs.lastSyncError)
+        assertArrayEquals(years, there.readBytes().copyOf(years.size))
+        assertArrayEquals(phone.bytes(), there.readBytes())
     }
 
     @Test fun choosingAFolderThatHoldsAnotherLogKeepsIt() {
