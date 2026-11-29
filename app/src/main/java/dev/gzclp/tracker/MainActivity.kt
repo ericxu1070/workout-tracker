@@ -90,6 +90,9 @@ import dev.gzclp.tracker.ui.Feel
 import dev.gzclp.tracker.ui.LocalMotion
 import dev.gzclp.tracker.ui.Motion
 import dev.gzclp.tracker.ui.RippleClock
+import dev.gzclp.tracker.ui.CelebrationOverlay
+import dev.gzclp.tracker.ui.LocalCelebrations
+import dev.gzclp.tracker.ui.party
 import dev.gzclp.tracker.ui.effectsFor
 import dev.gzclp.tracker.ui.ripples
 import dev.gzclp.tracker.ui.watchTaps
@@ -153,7 +156,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             GzTheme(palette) {
-                CompositionLocalProvider(LocalPlates provides model.plates, LocalShowPlates provides model.showPlates, LocalMotion provides motion) { App(model) }
+                CompositionLocalProvider(LocalPlates provides model.plates, LocalShowPlates provides model.showPlates, LocalMotion provides motion, LocalCelebrations provides model.celebrations) { App(model) }
             }
         }
         if (savedInstanceState == null) onNewIntent(intent)
@@ -609,6 +612,7 @@ private fun App(model: AppModel) {
                                         onQuickLog = { name, sets, reps, w -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now()) } },
                                         now = model::now,
                                         onUpcoming = { push(Route.Upcoming) },
+                                        streakOf = { model.streak(it) },
                                     ) else WorkoutScreen(
                                         state, java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime(), model.rest(nowMillis),
                                         onLog = { ex, i, w, r, rpe ->
@@ -795,5 +799,7 @@ private fun App(model: AppModel) {
                 },
             )
         }
+        // Last, so it draws over the sheets too; it takes no touch.
+        CelebrationOverlay(model.celebrations, party(model.loaded, model.animatorsOn))
     }
 }
