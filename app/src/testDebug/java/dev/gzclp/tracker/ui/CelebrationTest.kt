@@ -166,6 +166,9 @@ class CelebrationTest {
         val d = Celebrations(prefs)
         d.streak(streakOf(7, day.plusDays(7)))
         assertTrue(d.queue.isEmpty())
+        // That shortened run climbs back to 14: no replay of 14.
+        d.streak(streakOf(14, day.plusDays(14)))
+        assertTrue(d.queue.isEmpty())
         // A new run after a break plays 7 again.
         d.streak(streakOf(7, day.plusDays(30)))
         assertEquals(0, (d.queue.single() as Celebration.Milestone).step)
