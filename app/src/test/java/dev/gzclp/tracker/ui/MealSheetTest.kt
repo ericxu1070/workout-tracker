@@ -1,12 +1,20 @@
 package dev.gzclp.tracker.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyChild
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.food.FoodLog
 import dev.gzclp.tracker.food.Meal
@@ -25,7 +33,31 @@ import java.io.File
 import java.nio.file.Files
 import java.time.OffsetDateTime
 
-/** Every control in a meal's sheet, its estimates and the custom estimate's Low and High, is whole and on screen. */
+private val at = OffsetDateTime.parse("2026-11-27T12:30:00-08:00")
+
+/** A [w] x [h] photo saved as a meal: a plate inside a light frame, so a crop shows as a frame cut off at the edges. */
+private fun meal(w: Int, h: Int, time: OffsetDateTime = at): Meal {
+    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    c.drawColor(0xFFF4F1DE.toInt())
+    val edge = minOf(w, h) * 0.04f
+    paint.color = 0xFF6D4C41.toInt(); c.drawRect(edge, edge, w - edge, h - edge, paint)
+    val r = minOf(w, h) * 0.38f
+    paint.color = 0xFFF5F5F0.toInt(); c.drawCircle(w / 2f, h / 2f, r, paint)
+    paint.color = 0xFFE07A5F.toInt(); c.drawCircle(w / 2f - r * 0.3f, h / 2f - r * 0.2f, r * 0.4f, paint)
+    paint.color = 0xFF81B29A.toInt(); c.drawCircle(w / 2f + r * 0.35f, h / 2f + r * 0.25f, r * 0.35f, paint)
+    val cam = File.createTempFile("cam", ".jpg").apply { outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) } }
+    return FoodLog(Files.createTempDirectory("food").toFile()).add(cam, time)
+}
+
+private val guesses = listOf(
+    Prediction("Chicken rice bowl", 0.6f, Nutrition.KcalRange(550, 750)),
+    Prediction("Burrito bowl", 0.2f, Nutrition.KcalRange(650, 900)),
+    Prediction("Poke bowl", 0.1f, Nutrition.KcalRange(450, 650)),
+)
+
+/** Every control in a meal's sheet, its estimates and the custom estimate's Low and High, is whole and reachable, and the photo is whole. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h914dp-420dpi")
@@ -33,24 +65,18 @@ class MealSheetTest {
     @get:Rule(order = 0) val activity = ComposeActivity()
     @get:Rule(order = 1) val rule = createComposeRule()
 
-    private val at = OffsetDateTime.parse("2026-11-27T12:30:00-08:00")
+    /**
+     * Scrolls the [i]th node matching [m] into view. By the unmerged tree: merged, the scroll lands on the sheet's own node, which spans
+     * the whole sheet, so performScrollTo would find everything already in view and move nothing.
+     */
+    private fun shown(m: SemanticsMatcher, i: Int = 0) = rule.onAllNodes(m, useUnmergedTree = true)[i].performScrollTo()
 
-    /** A portrait phone photo, the tallest the sheet draws (3:4). */
-    private fun meal(): Meal {
-        val bmp = android.graphics.Bitmap.createBitmap(900, 1200, android.graphics.Bitmap.Config.ARGB_8888)
-        android.graphics.Canvas(bmp).drawColor(0xFF6D4C41.toInt())
-        val cam = File.createTempFile("cam", ".jpg").apply { outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) } }
-        return FoodLog(Files.createTempDirectory("food").toFile()).add(cam, at)
+    /** A button's bounds once scrolled into view, or with [own] the text's own (not the control it is merged into). */
+    private fun bounds(text: String, own: Boolean = false): Rect {
+        // The button, not its label, or only the label is brought into view and the button's lower edge stays cut off.
+        shown(if (own) hasText(text) else hasClickAction() and hasAnyChild(hasText(text)))
+        return rule.onNodeWithText(text, useUnmergedTree = own).fetchSemanticsNode().boundsInRoot
     }
-
-    private val guesses = listOf(
-        Prediction("Chicken rice bowl", 0.6f, Nutrition.KcalRange(550, 750)),
-        Prediction("Burrito bowl", 0.2f, Nutrition.KcalRange(650, 900)),
-        Prediction("Poke bowl", 0.1f, Nutrition.KcalRange(450, 650)),
-    )
-
-    /** A button's bounds, or with [own] the text's own (not the control it is merged into). */
-    private fun bounds(text: String, own: Boolean = false) = rule.onNodeWithText(text, useUnmergedTree = own).fetchSemanticsNode().boundsInRoot
 
     private fun assertWhole(name: String, r: Rect, root: Rect) {
         assertTrue("$name is squashed: $r", r.height >= 44f * density() - 1f && r.width > 0f)
@@ -59,24 +85,46 @@ class MealSheetTest {
 
     private fun density() = rule.density.density
 
+    private fun photo() = rule.onNodeWithContentDescription("Meal at", substring = true, useUnmergedTree = true)
+
+    /**
+     * The photo is as wide as the sheet's content and at its own proportions, and scrolling shows all of it: its top edge under the
+     * title, then its bottom edge above [below], what follows it. Bounds in root are clipped to the scroll, so an edge shows when its
+     * clipped and unclipped positions agree.
+     */
+    private fun assertPhotoWhole(w: Int, h: Int, below: String) {
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val size = photo().fetchSemanticsNode().size
+        assertEquals("photo width", root.width - 2 * Space.xl.value * density(), size.width.toFloat(), 1f)
+        assertEquals("photo proportions", w.toFloat() / h, size.width.toFloat() / size.height, 0.01f)
+        val top = photo().performScrollTo().fetchSemanticsNode()
+        assertEquals("photo's top edge on screen", top.positionInRoot.y, top.boundsInRoot.top, 1f)
+        val title = rule.onNodeWithText(Fmt.weighInTime(at, at.toLocalDate()), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the photo runs onto the title", top.boundsInRoot.top >= title.bottom)
+        shown(hasText(below))
+        val bottom = photo().fetchSemanticsNode()
+        assertEquals("photo's bottom edge on screen", bottom.positionInRoot.y + bottom.size.height, bottom.boundsInRoot.bottom, 1f)
+        assertTrue("the photo runs onto $below", bottom.boundsInRoot.bottom <= rule.onNodeWithText(below, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top)
+    }
+
     private fun check(p: Palette, name: String) {
-        val m = meal()
+        val m = meal(900, 1200)
         rule.setContent { GzTheme(p) { Sheet(true, {}) { MealSheet(m, at.toLocalDate(), {}, {}) { guesses } } } }
         rule.waitForIdle()
+        assertPhotoWhole(900, 1200, "Top estimates")
         val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
         for (t in listOf("Custom estimate", "Delete meal", "Done")) assertWhole(t, bounds(t), root)
         rule.onNodeWithText("Custom estimate").performClick()
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/shots/meal-sheet-$name.png")
-        val steps = listOf("Decrease", "Increase").flatMap { d -> rule.onAllNodesWithContentDescription(d, substring = true).fetchSemanticsNodes().map { it.boundsInRoot } }
+        val steps = listOf("Decrease", "Increase").flatMap { d ->
+            val m = hasContentDescription(d, substring = true)
+            rule.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().indices.map { i -> shown(m, i).fetchSemanticsNode().boundsInRoot }
+        }
         assertEquals("two steppers' buttons", 4, steps.size)
         steps.forEach { assertWhole("stepper button", it, root) }
-        for (i in steps.indices) for (j in i + 1 until steps.size) assertTrue("buttons overlap: ${steps[i]} ${steps[j]}", !steps[i].overlaps(steps[j]))
-        for (t in listOf("Cancel", "Save")) assertWhole(t, bounds(t), root)
-        val photo = rule.onNodeWithContentDescription("Meal at", substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        if (photo.height == 0f) return // squeezed out on a small screen
-        assertTrue("the photo runs onto the title: $photo", photo.top >= bounds(Fmt.weighInTime(at, at.toLocalDate()), own = true).bottom)
-        assertTrue("the photo runs onto Edit estimate: $photo", photo.bottom <= bounds("Edit estimate", own = true).top)
+        for (t in listOf("Cancel", "Save", "Delete meal", "Done")) assertWhole(t, bounds(t), root)
+        assertPhotoWhole(900, 1200, "Edit estimate")
     }
 
     @Test fun fitsFlat() = check(Palettes.tokyo, "flat")
@@ -87,5 +135,46 @@ class MealSheetTest {
     fun fitsSmallPhoneAtLargeText() {
         RuntimeEnvironment.setFontScale(1.3f)
         check(Palettes.tokyo, "small")
+    }
+
+    /** A 9:16 phone photo is never cropped to 3:4 or squeezed by the estimates below it. */
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi")
+    fun tallPhotoWholeAfterScrolling() {
+        val m = meal(720, 1280)
+        rule.setContent { GzTheme(Palettes.light) { Sheet(true, {}) { MealSheet(m, at.toLocalDate(), {}, {}) { guesses } } } }
+        rule.waitForIdle()
+        assertPhotoWhole(720, 1280, "Top estimates")
+    }
+}
+
+/**
+ * The meal sheet over the Food tab with a tall, a wide and a square photo, in Performance and Liquid Glass, light and dark, on a
+ * small and a normal phone: `./gradlew recordRoborazziDebug --tests '*MealSheetShots*' -PgzclpShots=build/review/after`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class MealSheetShots {
+    private val out = File(System.getProperty("gzclp.shots") ?: "build/shots", "meal-photo")
+
+    @Test fun shapes() {
+        val shapes = listOf("tall" to (720 to 1280), "wide" to (1280 to 720), "square" to (1280 to 1280))
+        val looks = listOf("flat-light" to Palettes.light, "flat-dark" to Palettes.dark, "glass-light" to Palettes.light.glassed, "glass-dark" to Palettes.glass)
+        val screens = listOf("normal" to "w411dp-h891dp-420dpi", "small" to "w360dp-h640dp-320dpi")
+        for ((screen, q) in screens) {
+            RuntimeEnvironment.setQualifiers(q)
+            for ((shape, wh) in shapes) {
+                val m = meal(wh.first, wh.second)
+                val others = listOf(meal(1280, 960, at.minusHours(4)), meal(960, 1280, at.minusHours(8)))
+                for ((look, p) in looks) captureRoboImage(File(out, "$screen-$shape-$look.png").path) {
+                    GzTheme(p) {
+                        Box(Modifier.fillMaxSize()) {
+                            TabFrame(Tab.Food, {}) { FoodScreen(listOf(m) + others, at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) }
+                            Sheet(true, {}) { MealSheet(m, at.toLocalDate(), {}, {}) { guesses } }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
