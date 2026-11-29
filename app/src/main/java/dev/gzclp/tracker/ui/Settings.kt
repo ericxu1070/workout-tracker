@@ -128,7 +128,6 @@ fun SettingsScreen(
     val customRoutines = customStretches.map { it.id to it.name }
     val routines = topRoutines + moreRoutines + customRoutines
     var moreShown by rememberSaveable { mutableStateOf(moreRoutines.any { it.first == stretchRoutine }) }
-    val anyReminder = weighInReminder || mealReminder || stretchReminder || waterReminder
 
     @Composable
     fun PageRow(to: SettingsPage, first: Boolean, value: String? = null, valueColor: Color = p.fg2) =
@@ -138,34 +137,6 @@ fun SettingsScreen(
             Spacer(Modifier.width(Space.xs))
             Icon(Icons.chevronRight, p.fg3, 20.dp)
         }
-
-    @Composable
-    fun ToggleRow(label: String, on: Boolean, first: Boolean, a11y: String = label, onChange: (Boolean) -> Unit) = GroupRow(first = first) {
-        Txt(label, Type.body, Modifier.weight(1f))
-        Toggle(on, a11y, onChange)
-    }
-
-    @Composable
-    fun StepRow(label: String, value: String, first: Boolean, valueWidth: androidx.compose.ui.unit.Dp, less: String, more: String, onLess: () -> Unit, onMore: () -> Unit) =
-        GroupRow(first = first) {
-            // Two lines at large text sizes, so the label is never cut off beside its steppers.
-            Txt(label, Type.body, Modifier.weight(1f), maxLines = 2)
-            MiniStep(Icons.minus, less, onClick = onLess)
-            Txt(value, Type.body.tabular(), Modifier.widthIn(min = valueWidth).padding(horizontal = Space.sm), maxLines = 1, align = TextAlign.Center)
-            MiniStep(Icons.plus, more, onClick = onMore)
-        }
-
-    /** A reminder time, set in the system time picker as every other time in the app is. */
-    @Composable
-    fun TimeRow(label: String, minutes: Int, onTime: (Int) -> Unit) {
-        val context = androidx.compose.ui.platform.LocalContext.current
-        GroupRow(first = false, onClick = {
-            android.app.TimePickerDialog(context, { _, h, m -> onTime(h * 60 + m) }, minutes / 60, minutes % 60, android.text.format.DateFormat.is24HourFormat(context)).show()
-        }) {
-            Txt(label, Type.body, Modifier.weight(1f))
-            Txt(Fmt.clockTime(minutes), Type.body.tabular(), color = p.accent)
-        }
-    }
 
     ScreenFrame {
         NavRow(onBack)
@@ -296,12 +267,7 @@ fun SettingsScreen(
 
             SettingsPage.Goals -> {
                 Spacer(Modifier.height(Space.xxl))
-                Group {
-                    StepRow("Cardio each week", Fmt.minutes(cardioGoalMin * 60L), true, 120.dp, "Smaller weekly cardio goal", "Larger weekly cardio goal",
-                        { onCardioGoal((cardioGoalMin - 15).coerceAtLeast(15)) }, { onCardioGoal((cardioGoalMin + 15).coerceAtMost(20 * 60)) })
-                    StepRow("Water each day", "$waterGoalMl ml", false, 120.dp, "Less water", "More water",
-                        { onWaterGoal((waterGoalMl - 100).coerceAtLeast(500)) }, { onWaterGoal((waterGoalMl + 100).coerceAtMost(8000)) })
-                }
+                GoalRows(cardioGoalMin, onCardioGoal, waterGoalMl, onWaterGoal)
             }
 
             SettingsPage.Stretching -> {
@@ -327,20 +293,10 @@ fun SettingsScreen(
 
             SettingsPage.Reminders -> {
                 Spacer(Modifier.height(Space.xxl))
-                Group {
-                    ToggleRow("Weigh-in", weighInReminder, true, "Weigh-in reminder", onWeighInReminder)
-                    if (weighInReminder) TimeRow("Weigh-in time", weighInMinutes, onWeighInTime)
-                    ToggleRow("Meals", mealReminder, false, "Meal reminder", onMealReminder)
-                    ToggleRow("Stretching", stretchReminder, false, "Stretch reminder", onStretchReminder)
-                    if (stretchReminder) TimeRow("Stretch time", stretchReminderMinutes, onStretchReminderTime)
-                    ToggleRow("Water pace", waterReminder, false, "Water pace reminder", onWaterReminder)
-                }
-                if (anyReminder && !notificationsAllowed) {
-                    Spacer(Modifier.height(Space.xxl))
-                    Group {
-                        GroupRow(first = true, onClick = onAllowNotifications) { Txt("Allow notifications", Type.body, color = p.accent) }
-                    }
-                }
+                ReminderRows(
+                    Reminders(weighInReminder, weighInMinutes, mealReminder, stretchReminder, stretchReminderMinutes, waterReminder),
+                    notificationsAllowed, onWeighInReminder, onWeighInTime, onMealReminder, onStretchReminder, onStretchReminderTime, onWaterReminder, onAllowNotifications,
+                )
             }
 
             SettingsPage.Sync -> {
@@ -372,35 +328,9 @@ fun SettingsScreen(
 
             SettingsPage.Appearance -> {
                 GroupHeader("Motion")
-                Group {
-                    for ((on, name) in listOf(true to "Loaded", false to "Performance")) GroupRow(first = on, onClick = { onLoaded(on) }) {
-                        Txt(name, Type.body, Modifier.weight(1f), maxLines = 1)
-                        if (on == loaded) Icon(Icons.check, p.accent, 20.dp)
-                    }
-                }
+                MotionRows(loaded, onLoaded)
                 GroupHeader("Theme")
-                Group {
-                    @Composable
-                    fun ThemeRow(id: String, name: String, first: Boolean, detail: String? = null, swatch: @Composable () -> Unit) =
-                        GroupRow(first = first, onClick = { onTheme(id) }, inset = Space.lg + 22.dp + Space.md) {
-                            swatch()
-                            Spacer(Modifier.width(Space.md))
-                            Column(Modifier.weight(1f)) {
-                                Txt(name, Type.body, maxLines = 1)
-                                detail?.let { Txt(it, Type.footnote, color = p.fg2, maxLines = 1) }
-                            }
-                            if (id == themeId) Icon(Icons.check, p.accent, 20.dp)
-                        }
-                    ThemeRow(Palettes.light.id, "Light", true) { Swatch(Palettes.light) }
-                    ThemeRow(Palettes.dark.id, "Dark", false) { Swatch(Palettes.dark) }
-                    ThemeRow(Palettes.SYSTEM, "System", false) { Swatch(Palettes.light, Palettes.dark) }
-                    ShowMoreRow(showMore, { showMore = !showMore }, lead = 22.dp + Space.md)
-                    Disclosed(showMore) { Palettes.custom.forEach { t -> ThemeRow(t.id, t.name, false) { Swatch(t) } } }
-                    ThemeRow(
-                        LaptopTheme.ID, "Laptop", false,
-                        laptop?.name?.split('-')?.joinToString(" ") { it.replaceFirstChar(Char::uppercase) } ?: if (sync.folder == null) "Choose a sync folder first" else "Not found in the sync folder",
-                    ) { Swatch(laptop) }
-                }
+                ThemeRows(themeId, laptop, sync.folder != null, showMore, { showMore = !showMore }, onTheme)
                 GroupHeader("Gender")
                 Group {
                     for ((female, name) in listOf(false to "Male", true to "Female")) GroupRow(first = !female, onClick = { onBodyFemale(female) }) {
@@ -421,6 +351,106 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ToggleRow(label: String, on: Boolean, first: Boolean, a11y: String = label, onChange: (Boolean) -> Unit) = GroupRow(first = first) {
+    Txt(label, Type.body, Modifier.weight(1f))
+    Toggle(on, a11y, onChange)
+}
+
+@Composable
+private fun StepRow(label: String, value: String, first: Boolean, valueWidth: androidx.compose.ui.unit.Dp, less: String, more: String, onLess: () -> Unit, onMore: () -> Unit) =
+    GroupRow(first = first) {
+        // Two lines at large text sizes, so the label is never cut off beside its steppers.
+        Txt(label, Type.body, Modifier.weight(1f), maxLines = 2)
+        MiniStep(Icons.minus, less, onClick = onLess)
+        Txt(value, Type.body.tabular(), Modifier.widthIn(min = valueWidth).padding(horizontal = Space.sm), maxLines = 1, align = TextAlign.Center)
+        MiniStep(Icons.plus, more, onClick = onMore)
+    }
+
+/** A reminder time, set in the system time picker as every other time in the app is. */
+@Composable
+private fun TimeRow(label: String, minutes: Int, onTime: (Int) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    GroupRow(first = false, onClick = {
+        android.app.TimePickerDialog(context, { _, h, m -> onTime(h * 60 + m) }, minutes / 60, minutes % 60, android.text.format.DateFormat.is24HourFormat(context)).show()
+    }) {
+        Txt(label, Type.body, Modifier.weight(1f))
+        Txt(Fmt.clockTime(minutes), Type.body.tabular(), color = LocalPalette.current.accent)
+    }
+}
+
+/** Settings, Goals: the weekly cardio and daily water goals. The first-run setup's Goals step shows these same rows. */
+@Composable
+fun GoalRows(cardioGoalMin: Int, onCardioGoal: (Int) -> Unit, waterGoalMl: Int, onWaterGoal: (Int) -> Unit) = Group {
+    StepRow("Cardio each week", Fmt.minutes(cardioGoalMin * 60L), true, 120.dp, "Smaller weekly cardio goal", "Larger weekly cardio goal",
+        { onCardioGoal((cardioGoalMin - 15).coerceAtLeast(15)) }, { onCardioGoal((cardioGoalMin + 15).coerceAtMost(20 * 60)) })
+    StepRow("Water each day", "$waterGoalMl ml", false, 120.dp, "Less water", "More water",
+        { onWaterGoal((waterGoalMl - 100).coerceAtLeast(500)) }, { onWaterGoal((waterGoalMl + 100).coerceAtMost(8000)) })
+}
+
+/** Which reminders are on, and the times of the two that have one, in minutes after midnight. */
+data class Reminders(val weighIn: Boolean, val weighInMinutes: Int, val meal: Boolean, val stretch: Boolean, val stretchMinutes: Int, val water: Boolean) {
+    val any get() = weighIn || meal || stretch || water
+}
+
+/** Settings, Reminders: a switch for each, its time under it while on, and Allow notifications while one is on and they are off. The setup's Reminders step shows these same rows. */
+@Composable
+fun ReminderRows(
+    r: Reminders, notificationsAllowed: Boolean,
+    onWeighIn: (Boolean) -> Unit, onWeighInTime: (Int) -> Unit, onMeal: (Boolean) -> Unit, onStretch: (Boolean) -> Unit, onStretchTime: (Int) -> Unit,
+    onWater: (Boolean) -> Unit, onAllowNotifications: () -> Unit,
+) {
+    Group {
+        ToggleRow("Weigh-in", r.weighIn, true, "Weigh-in reminder", onWeighIn)
+        if (r.weighIn) TimeRow("Weigh-in time", r.weighInMinutes, onWeighInTime)
+        ToggleRow("Meals", r.meal, false, "Meal reminder", onMeal)
+        ToggleRow("Stretching", r.stretch, false, "Stretch reminder", onStretch)
+        if (r.stretch) TimeRow("Stretch time", r.stretchMinutes, onStretchTime)
+        ToggleRow("Water pace", r.water, false, "Water pace reminder", onWater)
+    }
+    if (r.any && !notificationsAllowed) {
+        Spacer(Modifier.height(Space.xxl))
+        Group {
+            GroupRow(first = true, onClick = onAllowNotifications) { Txt("Allow notifications", Type.body, color = LocalPalette.current.accent) }
+        }
+    }
+}
+
+/** Settings, Appearance, Motion: Loaded or Performance. */
+@Composable
+fun MotionRows(loaded: Boolean, onLoaded: (Boolean) -> Unit) = Group {
+    for ((on, name) in listOf(true to "Loaded", false to "Performance")) GroupRow(first = on, onClick = { onLoaded(on) }) {
+        Txt(name, Type.body, Modifier.weight(1f), maxLines = 1)
+        if (on == loaded) Icon(Icons.check, LocalPalette.current.accent, 20.dp)
+    }
+}
+
+/** Settings, Appearance, Theme: Light, Dark, System, the custom themes behind Show more, and the laptop's theme from the sync folder. */
+@Composable
+fun ThemeRows(themeId: String, laptop: Palette?, hasFolder: Boolean, showMore: Boolean, onShowMore: () -> Unit, onTheme: (String) -> Unit) = Group {
+    val p = LocalPalette.current
+    @Composable
+    fun ThemeRow(id: String, name: String, first: Boolean, detail: String? = null, swatch: @Composable () -> Unit) =
+        GroupRow(first = first, onClick = { onTheme(id) }, inset = Space.lg + 22.dp + Space.md) {
+            swatch()
+            Spacer(Modifier.width(Space.md))
+            Column(Modifier.weight(1f)) {
+                Txt(name, Type.body, maxLines = 1)
+                detail?.let { Txt(it, Type.footnote, color = p.fg2, maxLines = 1) }
+            }
+            if (id == themeId) Icon(Icons.check, p.accent, 20.dp)
+        }
+    ThemeRow(Palettes.light.id, "Light", true) { Swatch(Palettes.light) }
+    ThemeRow(Palettes.dark.id, "Dark", false) { Swatch(Palettes.dark) }
+    ThemeRow(Palettes.SYSTEM, "System", false) { Swatch(Palettes.light, Palettes.dark) }
+    ShowMoreRow(showMore, onShowMore, lead = 22.dp + Space.md)
+    Disclosed(showMore) { Palettes.custom.forEach { t -> ThemeRow(t.id, t.name, false) { Swatch(t) } } }
+    ThemeRow(
+        LaptopTheme.ID, "Laptop", false,
+        laptop?.name?.split('-')?.joinToString(" ") { it.replaceFirstChar(Char::uppercase) } ?: if (!hasFolder) "Choose a sync folder first" else "Not found in the sync folder",
+    ) { Swatch(laptop) }
 }
 
 /** A theme's page color ringed by a hairline, with its accent dotted in; [second] splits it down the middle, and null is an empty ring. */

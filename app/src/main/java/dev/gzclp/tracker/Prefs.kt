@@ -12,6 +12,9 @@ class Prefs(context: Context) {
          * to the median frame, so it is opt-in.
          */
         const val LOADED_BY_DEFAULT = false
+
+        /** [onboarding] once the first-run setup is over. */
+        const val ONBOARDED = "done"
     }
 
     private val p = context.getSharedPreferences("gzclp", Context.MODE_PRIVATE).also {
@@ -183,4 +186,12 @@ class Prefs(context: Context) {
     var stretchRoutine: String
         get() = p.getString("stretch_routine", "after_workout") ?: "after_workout"
         set(v) = p.edit().putString("stretch_routine", v).apply()
+
+    /**
+     * The first-run setup: null until the first launch decides, a step's name while it runs (so a killed app resumes there),
+     * and [ONBOARDED] once it was finished or left, or the install already had a log.
+     */
+    var onboarding: String?
+        get() = p.getString("onboarding", null)
+        set(v) = p.edit().putString("onboarding", v).apply()
 }

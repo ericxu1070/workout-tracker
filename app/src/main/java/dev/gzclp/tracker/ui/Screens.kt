@@ -175,9 +175,8 @@ fun SetupScreen(onStart: (Map<Lift, Int>, String) -> Unit, onRestore: () -> Unit
     val p = LocalPalette.current
     val values = remember { mutableStateMapOf<Lift, String>().apply { putAll(initial) } }
     var program by rememberSaveable { mutableStateOf(initialProgram) }
-    val parsed = Lift.entries.associateWith { values[it]?.toIntOrNull()?.takeIf { v -> v in 20..1500 } }
+    val parsed = parseFiveRms(values)
     val ready = parsed.values.all { it != null }
-    val gzclp = Programs.of(program).gzclp
     ScreenFrame(bottom = {
         BottomBar {
             PillButton("Restore log", onRestore, Modifier.weight(1f))
@@ -192,28 +191,40 @@ fun SetupScreen(onStart: (Map<Lift, Int>, String) -> Unit, onRestore: () -> Unit
             Type.body, color = p.fg2,
         )
         Spacer(Modifier.height(Space.xxl))
-        Group {
-            Lift.entries.forEachIndexed { i, lift ->
-                GroupRow(first = i == 0) {
-                    // Two lines tall even before a 5RM is typed, so the row keeps its height and the name stays centered.
-                    val twoLines = with(androidx.compose.ui.platform.LocalDensity.current) { Type.headline.lineHeight.toDp() + Type.footnote.lineHeight.toDp() }
-                    Column(Modifier.weight(1f).heightIn(min = twoLines), verticalArrangement = Arrangement.Center) {
-                        Txt(lift.label, Type.headline)
-                        val rm = parsed[lift]
-                        if (rm != null) Txt(
-                            if (gzclp) "T1 ${Fmt.lb(Progression.t1FromFiveRm(rm))} · T2 ${Fmt.lb(Progression.t2FromFiveRm(rm))}"
-                            else "Week 1 at ${Fmt.lb(Cycle.baseFromFiveRm(rm))}",
-                            Type.footnote, color = p.fg2,
-                        )
-                    }
-                    NumberField(values[lift].orEmpty(), { v -> values[lift] = v.filter(Char::isDigit).take(4) }, last = i == Lift.entries.lastIndex, placeholder = "5RM")
-                    Txt(" lb", Type.body, color = p.fg2)
-                }
-            }
-        }
+        FiveRmRows(values, program)
         if (message != null) GroupFooter(message, color = p.red)
         GroupHeader("Program")
         ProgramPicker(program) { program = it }
+    }
+}
+
+/** Each lift's typed 5-rep max when it is one, a whole number of pounds from 20 to 1500; null where it is missing or out of range. */
+fun parseFiveRms(values: Map<Lift, String>): Map<Lift, Int?> = Lift.entries.associateWith { values[it]?.toIntOrNull()?.takeIf { v -> v in 20..1500 } }
+
+/** A recent 5-rep max typed into [values] for each lift, each row showing what [program] starts that lift at. */
+@Composable
+fun FiveRmRows(values: MutableMap<Lift, String>, program: String) {
+    val p = LocalPalette.current
+    val parsed = parseFiveRms(values)
+    val gzclp = Programs.of(program).gzclp
+    Group {
+        Lift.entries.forEachIndexed { i, lift ->
+            GroupRow(first = i == 0) {
+                // Two lines tall even before a 5RM is typed, so the row keeps its height and the name stays centered.
+                val twoLines = with(androidx.compose.ui.platform.LocalDensity.current) { Type.headline.lineHeight.toDp() + Type.footnote.lineHeight.toDp() }
+                Column(Modifier.weight(1f).heightIn(min = twoLines), verticalArrangement = Arrangement.Center) {
+                    Txt(lift.label, Type.headline)
+                    val rm = parsed[lift]
+                    if (rm != null) Txt(
+                        if (gzclp) "T1 ${Fmt.lb(Progression.t1FromFiveRm(rm))} · T2 ${Fmt.lb(Progression.t2FromFiveRm(rm))}"
+                        else "Week 1 at ${Fmt.lb(Cycle.baseFromFiveRm(rm))}",
+                        Type.footnote, color = p.fg2,
+                    )
+                }
+                NumberField(values[lift].orEmpty(), { v -> values[lift] = v.filter(Char::isDigit).take(4) }, last = i == Lift.entries.lastIndex, placeholder = "5RM", label = "${lift.label} 5-rep max")
+                Txt(" lb", Type.body, color = p.fg2)
+            }
+        }
     }
 }
 
@@ -287,6 +298,8 @@ fun HomeScreen(
     onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?) -> Unit = { _, _, _, _ -> },
     now: () -> java.time.OffsetDateTime = java.time.OffsetDateTime::now,
     onUpcoming: () -> Unit = {},
+    /** The streak on a day; null shows no streak row. */
+    streakOf: ((java.time.LocalDate) -> dev.gzclp.tracker.log.Streak)? = null,
 ) {
     val p = LocalPalette.current
     val day = state.nextDay
@@ -298,6 +311,10 @@ fun HomeScreen(
     ScreenFrame(bottom = { BottomBar { StartMenuButton(menu, Modifier.weight(1f)) } }) {
         Spacer(Modifier.height(Space.xxl))
         Txt(day.title, Type.largeTitle)
+        if (streakOf != null) {
+            Spacer(Modifier.height(Space.xs))
+            StreakRow(streakOf)
+        }
         Spacer(Modifier.height(Space.xxl))
         Group {
             exercises.forEachIndexed { i, ex ->
@@ -507,8 +524,8 @@ private fun ExerciseBlock(
         if (warmups && ex.warmsUp() && ex.weight != null) Warmup.sets(ex.weight).map { (w, r) -> allPlates.round(w) to r }.distinctBy { it.first }.forEachIndexed { i, (w, r) ->
             WarmupRow(state.active?.id.orEmpty(), "${ex.name} warm-up ${i + 1}", w, r, allPlates)
         }
-        // Only Loaded asks for the lift's best, so Performance never scans the log on the session's quarter-second tick.
-        val past = if (loaded(Effect.PrSplash)) remember(state.sessions, ex.id) { state.pastBest(ex.id) } else null
+        // Every mode celebrates a record. Kept across the session's quarter-second tick, so the log is scanned once per finished workout.
+        val past = remember(state.sessions, ex.id) { state.pastBest(ex.id) }
         for (i in 1..ex.scheme.sets) {
             val key = SetKey(ex.id, ex.tier, i)
             SetRow(
@@ -579,6 +596,7 @@ fun SetRow(
     val focus = LocalFocusManager.current
     val haptic = LocalHapticFeedback.current
     val motion = LocalMotion.current
+    val celebrations = LocalCelebrations.current
     val scope = rememberCoroutineScope()
     val landing = remember { Landing() }
     var w by remember(logged?.weight, defaultWeight) { mutableStateOf((logged?.weight ?: defaultWeight)?.toString() ?: "") }
@@ -619,7 +637,10 @@ fun SetRow(
                     }
                     wt == null -> weightFocus.requestFocus()
                     else -> {
-                        val record = Effect.PrSplash in motion && isRecord(best, wt, reps())
+                        // Every mode celebrates a record; Loaded's landing also splashes.
+                        val pr = isRecord(best, wt, reps())
+                        if (pr) celebrations.record("New record: $exName ${Fmt.lb(wt)}", motion.tap)
+                        val record = Effect.PrSplash in motion && pr
                         if (record || Effect.PlateDrop in motion) scope.launch { landing.play(record, last) }
                         val feel = motion.feel
                         when {

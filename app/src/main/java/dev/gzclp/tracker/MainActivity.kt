@@ -90,6 +90,9 @@ import dev.gzclp.tracker.ui.Feel
 import dev.gzclp.tracker.ui.LocalMotion
 import dev.gzclp.tracker.ui.Motion
 import dev.gzclp.tracker.ui.RippleClock
+import dev.gzclp.tracker.ui.CelebrationOverlay
+import dev.gzclp.tracker.ui.LocalCelebrations
+import dev.gzclp.tracker.ui.party
 import dev.gzclp.tracker.ui.effectsFor
 import dev.gzclp.tracker.ui.ripples
 import dev.gzclp.tracker.ui.watchTaps
@@ -115,6 +118,8 @@ import dev.gzclp.tracker.ui.LocalShowPlates
 import dev.gzclp.tracker.ui.SettingsPage
 import dev.gzclp.tracker.ui.SettingsScreen
 import dev.gzclp.tracker.ui.SetupScreen
+import dev.gzclp.tracker.ui.Onboarding
+import dev.gzclp.tracker.ui.OnboardingScreen
 import dev.gzclp.tracker.ui.Sheet
 import dev.gzclp.tracker.ui.SheetContent
 import dev.gzclp.tracker.ui.SheetState
@@ -151,7 +156,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             GzTheme(palette) {
-                CompositionLocalProvider(LocalPlates provides model.plates, LocalShowPlates provides model.showPlates, LocalMotion provides motion) { App(model) }
+                CompositionLocalProvider(LocalPlates provides model.plates, LocalShowPlates provides model.showPlates, LocalMotion provides motion, LocalCelebrations provides model.celebrations) { App(model) }
             }
         }
         if (savedInstanceState == null) onNewIntent(intent)
@@ -223,6 +228,7 @@ private fun LazyBackHandler(enabled: () -> Boolean, onBack: () -> Unit) {
 private fun App(model: AppModel) {
     val state by model.store.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(homeTab(state)) }
+    val onboarding = remember { Onboarding(model.prefs, state.started) }
     var route by rememberSaveable { mutableStateOf<Route?>(null) }
     var arg by rememberSaveable { mutableStateOf("") }
     // The screens under [route], each opened the one above it, so Back returns to each in turn.
@@ -465,6 +471,17 @@ private fun App(model: AppModel) {
     fun wiped(on: Boolean, change: () -> Unit) {
         scope.launch { wipe.run(motion.tap, on, { latestMotion.ripples }, change) }
     }
+    // What Settings and the first-run setup both do for these, so the two never drift apart.
+    val chooseTheme: (String) -> Unit = { id -> if (id != model.theme) wiped(Effect.PaletteWipe in motion) { model.chooseTheme(id) } }
+    val chooseLoaded: (Boolean) -> Unit = { on -> if (on != model.loaded) wiped(model.animatorsOn && Effect.PaletteWipe in LoadedEffects) { model.chooseLoaded(on) } }
+    val chooseProgram: (String) -> Unit = { id -> model.dispatch { Commands.chooseProgram(it, id) } }
+    val setup: (Map<dev.gzclp.tracker.engine.Lift, Int>, String) -> Unit = { rm, program -> model.dispatch { if (it.started) emptyList() else Commands.setup(rm, program) } }
+    fun reminder(choose: (Boolean) -> Unit): (Boolean) -> Unit = { on -> choose(on); if (on) requestNotifications() }
+    val weighInReminder = reminder(model::chooseWeighInReminder)
+    val mealReminder = reminder(model::chooseMealReminder)
+    val stretchReminder = reminder(model::chooseStretchReminder)
+    val waterReminder = reminder(model::chooseWaterReminder)
+    val allowNotifications = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
     Box(with(wipe) { Modifier.fillMaxSize().watchTaps(motion).ripples(motion.water).wipe(LocalPalette.current.fg) }) {
         // In Liquid Glass the sheet and the undo bar blur the screen under them.
         val backdrop = rememberBackdrop()
@@ -483,37 +500,37 @@ private fun App(model: AppModel) {
             val stretch = if (shown == Route.Stretch) remember(arg) { StretchRoutines.all(state).firstOrNull { it.key == arg } } else null
             val routine = if (shown == Route.StretchRoutine) remember(state, arg) { StretchRoutines.all(state).firstOrNull { it.key == arg } } else null
             when {
+                onboarding.step != null -> OnboardingScreen(
+                    onboarding, model, state, ::restore, chooseProgram, setup, weighInReminder, mealReminder, stretchReminder, waterReminder, allowNotifications,
+                    chooseTheme, chooseLoaded, onDone = { route = null; tab = Tab.Workout },
+                )
                 !state.started && shown != Route.Settings && shown != Route.SettingsPage -> SetupScreen(
-                    onStart = { rm, program -> model.dispatch { if (it.started) emptyList() else Commands.setup(rm, program) } },
-                    onRestore = ::restore, message = model.notice,
+                    onStart = setup, onRestore = ::restore, message = model.notice, initialProgram = state.programId,
                 )
                 shown == Route.Settings || shown == Route.SettingsPage -> SettingsScreen(
                     started = state.started, programId = state.programId, increments = state.increments,
-                    themeId = model.theme, laptop = model.laptop, restTargets = model.restTargets, loaded = model.loaded, onLoaded = { on -> if (on != model.loaded) wiped(model.animatorsOn && Effect.PaletteWipe in LoadedEffects) { model.chooseLoaded(on) } },
+                    themeId = model.theme, laptop = model.laptop, restTargets = model.restTargets, loaded = model.loaded, onLoaded = chooseLoaded,
                     sync = model.sync.copy(notice = model.notice), notificationsAllowed = model.notificationsAllowed,
                     weighInReminder = model.weighInReminder, weighInMinutes = model.weighInMinutes, health = model.health, plates = model.plates,
-                    onBack = { route = if (shown == Route.SettingsPage) Route.Settings else null }, onTheme = { id -> if (id != model.theme) wiped(Effect.PaletteWipe in motion) { model.chooseTheme(id) } }, onRest = model::setRest,
-                    onProgram = { id -> model.dispatch { Commands.chooseProgram(it, id) } },
+                    onBack = { route = if (shown == Route.SettingsPage) Route.Settings else null }, onTheme = chooseTheme, onRest = model::setRest,
+                    onProgram = chooseProgram,
                     onIncrements = { inc -> model.dispatch { Commands.setIncrements(it, inc) } },
                     onDays = { if (state.program.custom) push(Route.Split, state.programId) else route = Route.Days }, onChooseFolder = { folderPicker.launch(null) },
-                    onRestore = ::restore, onAllowNotifications = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                    onWeighInReminder = {
-                        model.chooseWeighInReminder(it)
-                        if (it) requestNotifications()
-                    },
+                    onRestore = ::restore, onAllowNotifications = allowNotifications,
+                    onWeighInReminder = weighInReminder,
                     onWeighInTime = model::chooseWeighInTime, onPlates = model::choosePlates,
                     showPlates = model.showPlates, onShowPlates = model::chooseShowPlates, bodyFemale = model.bodyFemale, onBodyFemale = model::chooseBodyFemale, bodyBuild = model.bodyBuild, onBodyBuild = model::chooseBodyBuild,
                     warmups = model.warmups, onWarmups = model::chooseWarmups,
                     cardioGoalMin = model.cardioGoalMin, onCardioGoal = model::chooseCardioGoal,
                     splits = state.customPrograms.values.toList(), onOpenSplit = { push(Route.Split, it) }, onNewSplit = { open(SheetState.NewSplit()) },
                     autoAdaptWeights = model.autoAdaptWeights, onAutoAdaptWeights = model::chooseAutoAdaptWeights,
-                    mealReminder = model.mealReminder, onMealReminder = { model.chooseMealReminder(it); if (it) requestNotifications() },
+                    mealReminder = model.mealReminder, onMealReminder = mealReminder,
                     stretchReminder = model.stretchReminder, stretchReminderMinutes = model.stretchReminderMinutes,
-                    onStretchReminder = { model.chooseStretchReminder(it); if (it) requestNotifications() }, onStretchReminderTime = model::chooseStretchReminderTime,
+                    onStretchReminder = stretchReminder, onStretchReminderTime = model::chooseStretchReminderTime,
                     stretchRoutine = model.stretchRoutine, onStretchRoutine = model::chooseStretchRoutine, customStretches = state.customStretches.values.toList(),
                     stretchSound = model.stretchSound, onStretchSound = model::chooseStretchSound,
                     stretchHaptics = model.stretchHaptics, onStretchHaptics = model::chooseStretchHaptics,
-                    waterReminder = model.waterReminder, onWaterReminder = { model.chooseWaterReminder(it); if (it) requestNotifications() },
+                    waterReminder = model.waterReminder, onWaterReminder = waterReminder,
                     saveToGallery = model.saveToGallery, onSaveToGallery = model::chooseSaveToGallery,
                     waterGoalMl = model.waterGoalMl(state, LocalDate.now()), onWaterGoal = model::chooseWaterGoal,
                     page = settingsPage.takeIf { shown == Route.SettingsPage }, onPage = ::openSettings,
@@ -595,6 +612,7 @@ private fun App(model: AppModel) {
                                         onQuickLog = { name, sets, reps, w -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now()) } },
                                         now = model::now,
                                         onUpcoming = { push(Route.Upcoming) },
+                                        streakOf = { model.streak(it) },
                                     ) else WorkoutScreen(
                                         state, java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime(), model.rest(nowMillis),
                                         onLog = { ex, i, w, r, rpe ->
@@ -781,5 +799,7 @@ private fun App(model: AppModel) {
                 },
             )
         }
+        // Last, so it draws over the sheets too; it takes no touch.
+        CelebrationOverlay(model.celebrations, party(model.loaded, model.animatorsOn))
     }
 }

@@ -224,18 +224,24 @@ fun StrengthScreen(
                 Txt("Body weight", Type.body, Modifier.weight(1f), maxLines = 1)
                 Txt(peer?.let { "${Fmt.tenths(it.bodyKg / Norms.KG_PER_LB)} lb" } ?: "None", Type.body.tabular(), color = p.fg2)
             }
-            // With no year yet, the first step lands on 30 years old.
-            val year = birthYear ?: (today.year - 30)
-            GroupRow(first = false) {
-                Txt("Birth year", Type.body, Modifier.weight(1f), maxLines = 2)
-                MiniStep(Icons.minus, "Earlier birth year", enabled = year > today.year - 90) { onBirthYear(if (birthYear == null) year else year - 1) }
-                // Wide enough for "Not set", so the steppers stay put when the first tap sets a year.
-                Txt(birthYear?.toString() ?: "Not set", Type.body.tabular(), Modifier.widthIn(min = 80.dp).padding(horizontal = Space.sm), maxLines = 1, align = TextAlign.Center)
-                MiniStep(Icons.plus, "Later birth year", enabled = year < today.year - 13) { onBirthYear(if (birthYear == null) year else year + 1) }
-            }
-            if (birthYear != null) GroupRow(first = false, onClick = { onBirthYear(null) }) { Txt("Clear birth year", Type.body, color = p.accent) }
+            BirthYearRows(birthYear, today, first = false, onBirthYear)
         }
         GroupFooter("Gender is under Settings, Appearance. Body weight is your latest 7-day average. Height is not used: no meet records it.")
         GroupFooter(normsSource())
     }
+}
+
+/** The birth year between steppers, 13 to 90 years before [today], and a row that clears it once set. */
+@Composable
+fun BirthYearRows(birthYear: Int?, today: LocalDate, first: Boolean, onBirthYear: (Int?) -> Unit) {
+    // With no year yet, the first step lands on 30 years old.
+    val year = birthYear ?: (today.year - 30)
+    GroupRow(first = first) {
+        Txt("Birth year", Type.body, Modifier.weight(1f), maxLines = 2)
+        MiniStep(Icons.minus, "Earlier birth year", enabled = year > today.year - 90) { onBirthYear(if (birthYear == null) year else year - 1) }
+        // Wide enough for "Not set", so the steppers stay put when the first tap sets a year.
+        Txt(birthYear?.toString() ?: "Not set", Type.body.tabular(), Modifier.widthIn(min = 80.dp).padding(horizontal = Space.sm), maxLines = 1, align = TextAlign.Center)
+        MiniStep(Icons.plus, "Later birth year", enabled = year < today.year - 13) { onBirthYear(if (birthYear == null) year else year + 1) }
+    }
+    if (birthYear != null) GroupRow(first = false, onClick = { onBirthYear(null) }) { Txt("Clear birth year", Type.body, color = LocalPalette.current.accent) }
 }
