@@ -3,6 +3,7 @@ package dev.gzclp.tracker.ui
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
+import android.provider.DocumentsContract
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -32,6 +33,7 @@ import dev.gzclp.tracker.log.LogCodec
 import dev.gzclp.tracker.log.ProgramChosen
 import dev.gzclp.tracker.log.ProgramStart
 import dev.gzclp.tracker.sync.Mirror
+import dev.gzclp.tracker.sync.MirrorTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,6 +43,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -246,6 +249,7 @@ class OnboardingTest {
         shows(AppModel.get(app).notice!!)
         rule.onNodeWithText("Start fresh").assertIsEnabled()
         assertTrue(events().isEmpty())
+        assertEquals("a folder that was the sync folder before the tap stays it", "content://nowhere/tree/empty", prefs.folderUri)
         // Killed after the failure: nothing is being read any more, so neither button stays held.
         newProcess()
         scenario!!.recreate()
@@ -253,6 +257,74 @@ class OnboardingTest {
         gone("Restoring from")
         rule.onNodeWithText("Start fresh").assertIsEnabled()
         rule.onNodeWithText("Restore log").assertIsEnabled()
+    }
+
+    /** A picked folder served from disk, as the system picker would hand it over. */
+    private fun pickedFolder(withLog: Boolean): Pair<android.net.Uri, File> {
+        val dir = File(app.cacheDir, "Sync").apply { deleteRecursively(); mkdirs() }
+        if (withLog) Demo.build(File(dir, Mirror.NAME))
+        MirrorTest.Folder.dir = dir
+        Robolectric.setupContentProvider(MirrorTest.Folder::class.java, MirrorTest.Folder.AUTHORITY)
+        return DocumentsContract.buildTreeDocumentUri(MirrorTest.Folder.AUTHORITY, MirrorTest.Folder.ROOT) to File(dir, Mirror.NAME)
+    }
+
+    /** Answers the folder picker that Restore log opened with [uri], then waits for the restore to say how it went. */
+    private fun pick(uri: android.net.Uri) {
+        scenario!!.onActivity { a ->
+            val shadow = shadowOf(a)
+            val asked = shadow.nextStartedActivityForResult
+            assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE, asked.intent.action)
+            shadow.receiveResult(asked.intent, android.app.Activity.RESULT_OK, android.content.Intent().setData(uri))
+        }
+        val t = System.currentTimeMillis()
+        while (AppModel.get(app).notice == null && System.currentTimeMillis() - t < 30_000) {
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        rule.waitForIdle()
+    }
+
+    @Test fun aLogRestoredFromAPickedFolderEndsTheSetupAndSyncsOnTopOfIt() {
+        val (uri, there) = pickedFolder(withLog = true)
+        val years = there.readBytes()
+        launch()
+        tap("Restore log")
+        pick(uri)
+        assertEquals("Restored 3300 log entries", AppModel.get(app).notice)
+        gone("Have a log already?")
+        assertEquals(uri.toString(), prefs.folderUri)
+        assertTrue("the folder's log is still all there", there.readBytes().copyOf(years.size).contentEquals(years))
+        assertTrue("and the phone's log is the same", there.readBytes().contentEquals(log.readBytes()))
+        assertNull(prefs.lastSyncError)
+    }
+
+    @Test fun aRestoreThatFailsOnThePhoneLeavesTheFolderLogWhole() {
+        val (uri, there) = pickedFolder(withLog = true)
+        val years = there.readBytes()
+        // The phone cannot write its copy (a full disk, say), so the restore fails after the folder was picked.
+        File(app.filesDir, Mirror.NAME + ".restore").mkdirs()
+        launch()
+        tap("Restore log")
+        pick(uri)
+        shows("Have a log already?")
+        AppModel.get(app).refresh()
+        // The sync runs on the model's worker thread; give it time to write if it were going to.
+        repeat(30) { if (there.length() == years.size.toLong()) Thread.sleep(100) }
+        assertTrue("the folder's log is untouched", there.readBytes().contentEquals(years))
+    }
+
+    @Test fun aFolderPickedForARestoreThatFailsIsNotKeptOrWrittenTo() {
+        val (uri, there) = pickedFolder(withLog = false)
+        launch()
+        tap("Restore log")
+        pick(uri)
+        shows("No ${Mirror.NAME} in that folder")
+        assertNull("so the next Restore tap opens the picker again", prefs.folderUri)
+        tap("Restore log")
+        scenario!!.onActivity { assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE, shadowOf(it).nextStartedActivityForResult.intent.action) }
+        AppModel.get(app).syncLater()
+        rule.waitForIdle()
+        assertFalse("nothing was written into it", there.exists())
     }
 
     @Test fun notificationsAreAskedForOnlyWhenAReminderIsTurnedOn() {

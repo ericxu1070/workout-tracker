@@ -398,18 +398,21 @@ class AppModel private constructor(private val context: Context) {
 
     fun hasFolder() = prefs.folderUri != null
 
-    /** Reads the mirrored log from the chosen folder and rebuilds local state from it. */
-    fun restore() {
+    /** Reads the mirrored log from [picked], or else the sync folder, and rebuilds local state from it. */
+    fun restore(picked: Uri? = null) {
+        val before = prefs.folderUri
+        picked?.let(::setFolder)
         val uri = prefs.folderUri?.let(Uri::parse) ?: return
         io.execute {
             val msg = try {
                 val text = mirror.read(uri) ?: error("No ${Mirror.NAME} in that folder")
                 val n = store.restore(text)
                 store.dispatch(now(), Commands::merge)
-                prefs.mirroredBytes = -1
                 mirror.sync(store.bytes())
                 "Restored $n log entries"
             } catch (e: Exception) {
+                // A folder picked to read from becomes the sync folder only once its log is here, so Restore can ask for another.
+                if (picked != null) prefs.folderUri = before
                 e.message ?: "Restore failed"
             }
             main.post {
