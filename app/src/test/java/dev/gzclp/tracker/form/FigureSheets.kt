@@ -34,7 +34,8 @@ import kotlin.math.sqrt
  * SHEETS=\$PWD/build/review/after ./gradlew recordRoborazziDebug --tests 'dev.gzclp.tracker.form.FigureSheets'
  * SHEETS_BODIES and SHEETS_ONLY (comma-separated) keep to some bodies and to the views whose names hold one of the words.
  * SHEETS_MOVES renders moves in place of the views, each at a point through it, as the app frames it ("app"), whole and
- * close on the left elbow and on the head: SHEETS_MOVES=muscle_up@0.43,muscle_up@0.44
+ * close on the left elbow and on the head: SHEETS_MOVES=muscle_up@0.43,muscle_up@0.44. SHEETS_CLOSE adds close-ups of
+ * each, as bone:span:yaw:pitch: SHEETS_CLOSE=SHIN_L:0.6:90:0,TOES_R:0.3:0:30
  * SHEETS_VIEW is the size in dp of the app's view that a tile's whole drawing stands for (240 for an exercise's card): a
  * line drawn in dp is then as wide against the figure as it is there, and a close-up is that view enlarged.
  */
@@ -113,6 +114,7 @@ class FigureSheets {
         val only = System.getenv("SHEETS_ONLY")?.ifEmpty { null }?.split(",")
         val bodies = System.getenv("SHEETS_BODIES")?.ifEmpty { null }?.split(",") ?: Figure.bodies
         val moves = System.getenv("SHEETS_MOVES")?.ifEmpty { null }?.split(",")?.map { it.substringBefore('@') to it.substringAfter('@').toDouble() }
+        val close = System.getenv("SHEETS_CLOSE")?.ifEmpty { null }?.split(",")?.map { it.split(":") }.orEmpty()
         val views = moves?.flatMap { (id, d) ->
             listOf(
                 // As the app shows it: the move's own camera, looking at its own centre.
@@ -123,7 +125,9 @@ class FigureSheets {
                 Tile("$id-$d-head-front", { Motions.of(id) }, d, 35f, 15f, 0.6, face),
                 Tile("$id-$d-head-back", { Motions.of(id) }, d, 215f, 15f, 0.6, face),
                 Tile("$id-$d-head-above", { Motions.of(id) }, d, 35f, 70f, 0.6, face),
-            )
+            ) + close.map { (bone, span, yaw, pitch) ->
+                Tile("$id-$d-$bone-$yaw-$pitch", { Motions.of(id) }, d, yaw.toFloat(), pitch.toFloat(), span.toDouble(), { this[Bone.valueOf(bone)].o })
+            }
         } ?: tiles
         try {
             for (body in bodies) {

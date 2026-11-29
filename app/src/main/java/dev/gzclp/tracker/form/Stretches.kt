@@ -339,7 +339,8 @@ private val STANDING: Map<String, () -> Motion> = mapOf(
         stretch(balance = true) { d ->
             pelvis(V(0.0, STAND, 0.0))
             spine(chest = -3 * d)
-            head(nod = 6 * d)
+            // The head tips a little forward and away, out from under the elbow.
+            head(nod = 10.0, tilt = -10.0)
             feet()
             // The palm lies flat on the upper back (its surface 0.1 behind the spine) and slides down it, so the elbow rises beside the head.
             val chest = this[Bone.CHEST]

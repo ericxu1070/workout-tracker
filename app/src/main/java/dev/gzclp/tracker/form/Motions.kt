@@ -59,7 +59,7 @@ private fun Poser.support(): V? = when {
     else -> null
 }
 
-private const val STEPS = 16
+private const val STEPS = 32
 
 /**
  * One exercise or stretch. [build] poses the figure at a progress d from 0 (the start position) to 1 (the far end of the
@@ -71,7 +71,11 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
     /** Per axis, the shift solved at each step. */
     private val fix: Array<DoubleArray>
 
-    private val steps = STEPS
+    /**
+     * How many steps the move is solved in: [STEPS], or for a long flow one every three quarters of a second, so a limb
+     * that swings right round between two of them still has its twist followed the right way round.
+     */
+    private val steps = if (tempo.flows) maxOf(STEPS, (tempo.period / 0.75).toInt()) else STEPS
 
     /** Per step, the twist at each of the [Figure]'s twisting joints through the move, unbroken and centred on none (zero for the pieces). */
     private val twists = Array(steps + 1) { DoubleArray(Figure.JOINTS.size) }
@@ -85,7 +89,9 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
         val x = d.coerceIn(0.0, 1.0) * steps
         val i = min(x.toInt(), steps - 1)
         p.breath = breath
-        p.shift = V(lerp(fix[0][i], fix[0][i + 1], x - i), lerp(fix[1][i], fix[1][i + 1], x - i), lerp(fix[2][i], fix[2][i + 1], x - i))
+        // A smooth curve through the solved steps: a straight run between them would turn a corner at each, and a knee
+        // near straight shows the least corner in its hips' path as a snap.
+        p.shift = V(spline(d, *fix[0]), spline(d, *fix[1]), spline(d, *fix[2]))
         for (j in p.twist.indices) p.twist[j] = lerp(twists[i][j], twists[i + 1][j], x - i)
         p.reset()
         p.build(d)

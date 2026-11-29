@@ -218,7 +218,8 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
             leg(L, raise = 8.0, knee = 8.0)
             palm(R, spot, fingers, V(0.3, 1.0, 0.3))
             plant(R, V(-0.36, 0.0, 0.3), 30.0, knee = V(0.0, 0.6, 1.0))
-            roller(V(pit.x, ROLLER, pit.z), V.FWD)
+            // A short roller, under the armpit and clear of the top arm reaching down in front of it.
+            roller(V(pit.x, ROLLER, pit.z - 0.08), V.FWD, 0.2)
         }
     },
     "shoulders_capsule" to {
@@ -502,8 +503,8 @@ private const val ROLLER = 0.075
 /** Slow, even passes back and forth over a roller or ball. */
 private val ROLLING = Tempo(1.8, 0.2, 1.8, 0.2)
 
-/** A foam roller lying on the floor centred on [c], its length along [axis]. */
-private fun Poser.roller(c: V, axis: V) = rod(c - axis * 0.3, c + axis * 0.3, ROLLER, Tone.PAD)
+/** A foam roller lying on the floor centred on [c], its length along [axis] and [half] of it either side. */
+private fun Poser.roller(c: V, axis: V, half: Double = 0.3) = rod(c - axis * half, c + axis * half, ROLLER, Tone.PAD)
 
 /**
  * One position of a flow: the hips and the trunk's pitch and bend, the head, the balls of the feet [lift] up at [ball] with the
