@@ -13,9 +13,11 @@ import dev.gzclp.tracker.engine.updateEma
 
 /**
  * In-memory state of estimated 1RMs per exercise, rebuilt dynamically from the log.
+ * [own] is the same estimate from the lifter's sets and weight edits alone, with no starting weight in it.
  */
 data class StrengthState(
-    val estimates: Map<String, Double> = emptyMap()
+    val estimates: Map<String, Double> = emptyMap(),
+    val own: Map<String, Double> = emptyMap(),
 ) {
 
     fun estimate(exercise: String): Double? = estimates[exercise]
@@ -35,20 +37,28 @@ data class StrengthState(
         return raw
     }
 
+    /** [suggest], but never above what [own] supports, and null until the lifter has sets or edits for [exercise]. */
+    fun suggestFromOwn(exercise: String, reps: Int, targetRir: Double, currentWeight: Int?): Int? {
+        val supported = own[exercise]?.let { suggestLoad(it, reps, targetRir) } ?: return null
+        return suggest(exercise, reps, targetRir, currentWeight)?.let { minOf(it, supported) }
+    }
+
     fun observeSession(exercise: String, bestE1rm: Double): StrengthState {
         if (bestE1rm <= 0.0) return this
-        val prev = estimates[exercise]
-        val updated = updateEma(prev, bestE1rm)
-        return copy(estimates = estimates + (exercise to updated))
+        return copy(
+            estimates = estimates + (exercise to updateEma(estimates[exercise], bestE1rm)),
+            own = own + (exercise to updateEma(own[exercise], bestE1rm)),
+        )
     }
 
     fun observeManualEdit(exercise: String, loadLb: Double, reps: Int): StrengthState {
         if (reps > 12 || reps <= 0 || loadLb <= 0.0) return this
         val obs = e1rm(loadLb, reps, rir = 2.0)
         if (obs <= 0.0) return this
-        val prev = estimates[exercise]
-        val updated = updateEma(prev, obs, alphaUp = 0.6, alphaDown = 0.6)
-        return copy(estimates = estimates + (exercise to updated))
+        return copy(
+            estimates = estimates + (exercise to updateEma(estimates[exercise], obs, alphaUp = 0.6, alphaDown = 0.6)),
+            own = own + (exercise to updateEma(own[exercise], obs, alphaUp = 0.6, alphaDown = 0.6)),
+        )
     }
 
     companion object {
@@ -73,7 +83,8 @@ fun StrengthState.observeSets(sets: List<SetLogged>, meta: Map<String, ExerciseM
 
 /**
  * A manual edit is a strong observation at its prescribed reps and RIR 2, up or down.
- * An initial weight seeds the estimate as a prior, and only raises one that already exists.
+ * An initial weight seeds the estimate as a prior, and only raises one that already exists. It never touches [StrengthState.own]:
+ * T1 and T2 starting weights imply different 1RMs, so the higher one would otherwise offer the other tier more on a new log.
  */
 fun StrengthState.observeProgression(e: ProgressionEvent): StrengthState {
     val reps = StrengthState.parsePrescribedReps(e.toStage, e.tier)?.takeIf { it in 1..12 } ?: return this
@@ -85,7 +96,7 @@ fun StrengthState.observeProgression(e: ProgressionEvent): StrengthState {
             when {
                 obs <= 0.0 -> this
                 current == null -> copy(estimates = estimates + (e.exercise to obs))
-                obs > current -> observeManualEdit(e.exercise, e.toWeight.toDouble(), reps)
+                obs > current -> copy(estimates = estimates + (e.exercise to updateEma(current, obs, alphaUp = 0.6, alphaDown = 0.6)))
                 else -> this
             }
         }
@@ -97,11 +108,10 @@ fun StrengthState.observeProgression(e: ProgressionEvent): StrengthState {
 fun AppState.strengthModel(): StrengthState =
     active?.let { a -> strength.observeSets(a.sets.values.map { it.event }, exerciseMeta) } ?: strength
 
-fun AppState.strengthSuggestion(ex: Exercise): Int? {
-    val model = strengthModel()
+/** The weight to offer for [ex], from [StrengthState.suggestFromOwn]: null on a new log, whatever its starting weights. */
+fun AppState.strengthSuggestion(ex: Exercise, model: StrengthState = strengthModel()): Int? {
     val plan = ex.weight ?: return null
-    val target = targetRir(ex.tier)
-    return model.suggest(ex.id, ex.scheme.reps, target, currentWeight = plan)
+    return model.suggestFromOwn(ex.id, ex.scheme.reps, targetRir(ex.tier), currentWeight = plan)
 }
 
 fun AppState.shouldSuggest(ex: Exercise, suggestedWeight: Int): Boolean {
@@ -115,13 +125,8 @@ fun AppState.adaptSessionStartEvents(day: ProgramDay = nextDay): List<Event> {
     val exercises = exercises(day)
     val events = mutableListOf<Event>()
     for (ex in exercises) {
-        val plan = ex.weight ?: continue
-        val step = step(ex.id)
-        val target = targetRir(ex.tier)
-        val suggested = model.suggest(ex.id, ex.scheme.reps, target, currentWeight = plan) ?: continue
-        if (suggested >= plan + step) {
-            events.addAll(Commands.editWeight(this, ex, suggested))
-        }
+        val suggested = strengthSuggestion(ex, model) ?: continue
+        if (shouldSuggest(ex, suggested)) events.addAll(Commands.editWeight(this, ex, suggested))
     }
     return events
 }
