@@ -27,7 +27,8 @@ import java.io.File
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h4000dp-420dpi")
 class ExercisePageKeepsTest(private val case: String) {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule(order = 0) val activity = ComposeActivity()
+    @get:Rule(order = 1) val rule = createComposeRule()
 
     companion object {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
