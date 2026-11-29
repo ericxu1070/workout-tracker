@@ -92,11 +92,16 @@ class Celebrations(private val seen: SharedPreferences? = null) {
         queue += Celebration.Record(words, at)
     }
 
-    /** Queues [s]'s milestone when its count is one and it has not played. */
+    /**
+     * Queues [s]'s milestone when its count is one and it has not played. Within the run that played the last one, only a
+     * higher count plays: a past edit that shortens the run onto a lower milestone never replays it.
+     */
     fun streak(s: Streak) {
         val step = milestoneStep(s.days) ?: return
         val key = "${s.through}:${s.days}"
-        if (seen?.getString(SEEN, null) == key || queue.any { it is Celebration.Milestone && it.key == key }) return
+        if (queue.any { it is Celebration.Milestone && it.key == key }) return
+        val last = seen?.getString(SEEN, null)?.split(":")?.let { (d, n) -> runCatching { LocalDate.parse(d) to n.toInt() }.getOrNull() }
+        if (last != null && !last.first.isBefore(s.through.minusDays(s.days - 1L)) && s.days <= last.second) return
         queue += Celebration.Milestone(s.days, step, key)
     }
 
@@ -479,14 +484,19 @@ fun StreakRow(streakOf: (LocalDate) -> Streak, modifier: Modifier = Modifier) {
         s.today.done -> "Today counts"
         else -> "Needs " + s.today.missing.joinToString(", ")
     }
-    Row(
-        modifier.semantics(mergeDescendants = true) { contentDescription = "$count. $needs." },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Glyphs.flame, if (s.days > 0) p.accent else p.fg3, 16.dp)
+    // One text, so at a large font size what today needs wraps to a second line instead of being cut off.
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        pushStyle(androidx.compose.ui.text.SpanStyle(color = if (s.days > 0) p.fg else p.fg2, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+        append(count)
+        pop()
+        append(" · $needs")
+    }
+    // The flame sits centered on the first line.
+    val iconTop = with(LocalDensity.current) { ((Type.subhead.lineHeight.toDp() - 16.dp) / 2).coerceAtLeast(0.dp) }
+    Row(modifier.semantics(mergeDescendants = true) { contentDescription = "$count. $needs." }) {
+        Icon(Glyphs.flame, if (s.days > 0) p.accent else p.fg3, 16.dp, Modifier.padding(top = iconTop))
         Spacer(Modifier.width(Space.xs + 2.dp))
-        Txt(count, Type.subhead.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), maxLines = 1, color = if (s.days > 0) p.fg else p.fg2)
-        Txt(" · $needs", Type.subhead, Modifier.weight(1f, fill = false), p.fg2, maxLines = 1)
+        androidx.compose.foundation.text.BasicText(text, style = Type.subhead.copy(color = p.fg2))
     }
 }
 

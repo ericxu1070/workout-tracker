@@ -59,6 +59,7 @@ class CelebrationShots {
     }
 
     private fun home(p: Palette, name: String, streakOf: (LocalDate) -> Streak) {
+        System.getProperty("gzclp.fontScale")?.let { org.robolectric.RuntimeEnvironment.setFontScale(it.toFloat()) }
         show { GzTheme(p) { TabFrame(Tab.Workout, {}) { HomeScreen(Demo.state.copy(active = null), {}, {}, streakOf = streakOf) } } }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage(File(out(), "${p.id}-$name.png").path)
