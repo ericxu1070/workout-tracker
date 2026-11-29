@@ -12,6 +12,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.max
+import kotlin.math.min
 
 /** One meal: its photo, named for the time it was taken. */
 data class Meal(val file: File, val at: OffsetDateTime)
@@ -48,8 +49,10 @@ class FoodLog(private val dir: File, private val export: GalleryExport? = null) 
     }
 
     companion object {
-        /** Long side of a saved photo, in pixels: sharp on a phone, about 150 KB. */
-        const val MAX_SIDE = 1280
+        /** Short side of a saved photo, in pixels: as wide as the meal sheet shows it on a 1080 px phone, whatever its shape. */
+        const val SHORT_SIDE = 1080
+        /** No saved or decoded photo runs longer than this, so a panorama's short side never stretches it past what memory holds. */
+        private const val LONG_LIMIT = 4096
         private val fmt = DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmssxx")
         /** How old a picked photo's own time may be and still be trusted as when the meal was eaten. */
         val MAX_AGE: Duration = Duration.ofDays(7)
@@ -74,16 +77,18 @@ class FoodLog(private val dir: File, private val export: GalleryExport? = null) 
         /** A photo time can be the meal's when it is not in the future and at most [MAX_AGE] old. */
         fun feasible(at: OffsetDateTime, now: OffsetDateTime) = !at.isAfter(now) && !at.isBefore(now.minus(MAX_AGE))
 
-        /** Decodes [file] upright (the camera's EXIF rotation applied) with its long side at most [maxSide]. */
-        fun downscale(file: File, maxSide: Int = MAX_SIDE): Bitmap? {
+        /** Decodes [file] upright (the camera's EXIF rotation applied) with its short side at most [shortSide], never enlarged. */
+        fun downscale(file: File, shortSide: Int = SHORT_SIDE): Bitmap? {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, bounds)
-            val long = max(bounds.outWidth, bounds.outHeight)
-            if (long <= 0) return null
+            fun fit(w: Int, h: Int) = minOf(1f, shortSide.toFloat() / min(w, h), LONG_LIMIT.toFloat() / max(w, h))
+            if (min(bounds.outWidth, bounds.outHeight) <= 0) return null
+            // Decodes at the largest power-of-two reduction that still leaves at least the size wanted, then scales the rest.
+            val want = fit(bounds.outWidth, bounds.outHeight)
             var sample = 1
-            while (long / (sample * 2) >= maxSide) sample *= 2
+            while (sample * 2 * want <= 1f) sample *= 2
             val raw = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
-            val scale = minOf(1f, maxSide.toFloat() / max(raw.width, raw.height))
+            val scale = fit(raw.width, raw.height)
             val m = Matrix().apply {
                 postScale(scale, scale)
                 postRotate(rotation(file).toFloat())

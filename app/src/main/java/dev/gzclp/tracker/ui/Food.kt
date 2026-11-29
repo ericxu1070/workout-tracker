@@ -158,10 +158,13 @@ fun FoodScreen(
     }
 }
 
-/** A meal's photo, decoded to about [maxSide] pixels and cropped to fill [modifier]; [ownShape] sizes it to the whole photo, uncropped, across the full width. */
+/**
+ * A meal's photo, decoded with its short side about [shortSide] pixels and cropped to fill [modifier]; [ownShape] sizes it to the
+ * whole photo, uncropped, across the full width.
+ */
 @Composable
-fun MealPhoto(meal: Meal, maxSide: Int, modifier: Modifier, ownShape: Boolean = false) {
-    val bmp = remember(meal.file, meal.file.lastModified(), maxSide) { FoodLog.downscale(meal.file, maxSide)?.asImageBitmap() }
+fun MealPhoto(meal: Meal, shortSide: Int, modifier: Modifier, ownShape: Boolean = false) {
+    val bmp = remember(meal.file, meal.file.lastModified(), shortSide) { FoodLog.downscale(meal.file, shortSide)?.asImageBitmap() }
     if (bmp == null) Box(modifier.background(LocalPalette.current.fill))
     else Image(
         bmp, "Meal at ${Fmt.time(meal.at)}",
@@ -221,7 +224,7 @@ fun MealSheet(
     Txt(Fmt.weighInTime(meal.at, today), Type.title2)
     // Everything under the title scrolls, the whole photo with it, so a tall photo pushes the estimates down instead of being cut to fit.
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-        MealPhoto(meal, FoodLog.MAX_SIDE, Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg)), ownShape = true)
+        MealPhoto(meal, FoodLog.SHORT_SIDE, Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg)), ownShape = true)
 
         Spacer(Modifier.height(Space.md))
         if (editing) {
