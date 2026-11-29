@@ -16,6 +16,8 @@ select throws_ok($$ update public.log_lines set line = line $$, '42501', null, '
 select throws_ok($$ delete from public.log_lines $$, '42501', null, 'signed out: cannot delete');
 select throws_ok($$ truncate public.log_lines $$, '42501', null, 'signed out: cannot truncate');
 select throws_ok($$ select public.delete_backup() $$, '42501', null, 'signed out: cannot call delete_backup');
+select set_config('role', 'authenticated', true), set_config('request.jwt.claims', '{"role":"authenticated"}', true);
+select throws_ok($$ select public.delete_backup() $$, '42501', 'not signed in', 'no user in the token: delete_backup refuses');
 
 -- Reading: only your own lines. Friends never see them.
 select pg_temp.login('ada');
@@ -33,6 +35,13 @@ select pg_temp.login('quinn');
 select is_empty($$ select * from public.log_lines where user_id = md5('ada')::uuid $$, 'pending addressee cannot read the owner''s lines');
 select pg_temp.login('sam');
 select is_empty($$ select * from public.log_lines where user_id = md5('ada')::uuid $$, 'stranger cannot read the owner''s lines');
+select pg_temp.login('rae');
+select is_empty($$ select * from public.log_lines where user_id = md5('ada')::uuid $$, 'friend about to be removed cannot read the owner''s lines');
+delete from public.friendships where addressee = pg_temp.uid('ada');
+select pg_temp.login('ada');
+select is_empty($$ select * from public.friendships where pg_temp.uid('rae') in (requester, addressee) $$, 'the friend removed themselves');
+select pg_temp.login('rae');
+select is_empty($$ select * from public.log_lines where user_id = md5('ada')::uuid $$, 'removed friend cannot read the owner''s lines');
 
 -- Appending the tail.
 select pg_temp.login('ada');
@@ -137,7 +146,7 @@ select lives_ok($$ select public.delete_backup() $$, 'owner deletes their backup
 select is_empty($$ select * from public.log_lines $$, 'no lines left');
 select is_empty($$ select * from public.lifts where user_id = md5('ada')::uuid $$, 'no lifts left');
 select results_eq($$ select display_name from public.profiles where user_id = md5('ada')::uuid $$, array['Ada'], 'the profile stays');
-select results_eq($$ select count(*)::int from public.friendships $$, array[4], 'friendships stay');
+select results_eq($$ select count(*)::int from public.friendships $$, array[3], 'friendships stay');
 select throws_ok($$ insert into public.log_lines (seq, line) values (2, pg_temp.line(2)) $$, 'P0001', 'log_gap', 'a fresh backup starts at seq 1 again');
 select lives_ok($$ insert into public.log_lines (seq, line) values (1, pg_temp.line(1, ',"phone":"b"')) $$, 'and takes another phone''s line 1');
 reset role;

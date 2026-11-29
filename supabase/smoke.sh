@@ -2,6 +2,7 @@
 # The phone's requests from supabase/README.md, sent over HTTP to the local stack (`supabase start`).
 # The pgTAP tests prove the rules in SQL; this proves the same calls work through the Data API.
 # Users are made in SQL and their tokens signed with the local stack's JWT secret: local only.
+# Needs curl, jq, psql and python3. Safe to run again: it first removes the two users it makes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 eval "$(supabase status -o env)"
@@ -37,7 +38,7 @@ expect() { # expect <name> <jq filter that must print true>
 
 ADA=00000000-0000-4000-8000-00000000000a
 BEN=00000000-0000-4000-8000-00000000000b
-psql "$DB_URL" -qX -v ON_ERROR_STOP=1 -c "insert into auth.users (id, aud, role) values ('$ADA', 'authenticated', 'authenticated'), ('$BEN', 'authenticated', 'authenticated')"
+psql "$DB_URL" -qX -v ON_ERROR_STOP=1 -c "delete from auth.users where id in ('$ADA', '$BEN')" -c "insert into auth.users (id, aud, role) values ('$ADA', 'authenticated', 'authenticated'), ('$BEN', 'authenticated', 'authenticated')"
 A=$(token $ADA)
 B=$(token $BEN)
 line() { printf '{"v":2,"seq":%s,"ts":"2026-11-10T18:42:05-08:00","type":"water","ml":250%s}' "$1" "${2:-}"; }

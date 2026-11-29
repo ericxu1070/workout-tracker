@@ -16,7 +16,7 @@ Needs Docker and the Supabase CLI (CI uses 3.4.0).
 ```sh
 supabase start            # database, auth and the Data API on http://127.0.0.1:54321
 supabase test db          # the pgTAP tests
-supabase/smoke.sh         # the HTTP requests below, against the running stack
+supabase/smoke.sh         # the HTTP requests below, against the running stack (needs curl, jq, psql, python3)
 supabase db reset         # drop everything and apply the migration again
 supabase status           # the local URL and keys
 supabase stop
@@ -129,6 +129,10 @@ Prefer: resolution=merge-duplicates,return=minimal
 ```
 
 Delete a deleted session's rows with `DELETE /rest/v1/lifts?session_id=eq.<id>`. Friends read with `GET /rest/v1/lifts?user_id=eq.<friend>`.
+
+### private.log_usage and private.code_misses
+
+Kept by the server, readable by no client. `log_usage` holds each user's line count and bytes of line text, so the limits are checked without counting every row. `code_misses` holds the time of each `request_friend` code that was not found, for the hourly limit; misses older than an hour are dropped.
 
 ### delete_backup() and delete_account()
 
