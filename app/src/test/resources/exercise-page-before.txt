@@ -6,7 +6,7 @@ bench	× body weight
 bench	Percentile
 bench	208 lb
 bench	estimated 1RM, up 68 lb since Jun 1
-bench	Jun 1, 1RM 140 lb, Top 105 lb; Jun 5, 1RM 187 lb, Top 140 lb; Jun 10, 1RM 147 lb, Top 110 lb; Jun 15, 1RM 189 lb, Top 145 lb; Jun 19, 1RM 153 lb, Top 115 lb; Jun 24, 1RM 190 lb, Top 150 lb; Jun 29, 1RM 160 lb, Top 120 lb; Jul 6, 1RM 191 lb, Top 155 lb; Jul 10, 1RM 167 lb, Top 125 lb; Jul 15, 1RM 192 lb, Top 160 lb; Jul 20, 1RM 173 lb, Top 130 lb; Jul 24, 1RM 198 lb, Top 165 lb; Jul 29, 1RM 180 lb, Top 135 lb; Aug 3, 1RM 198 lb, Top 170 lb; Aug 7, 1RM 171 lb, Top 135 lb; Aug 19, 1RM 204 lb, Top 175 lb; Aug 24, 1RM 177 lb, Top 140 lb; Aug 28, 1RM 204 lb, Top 180 lb; Sep 2, 1RM 184 lb, Top 145 lb; Sep 9, 1RM 204 lb, Top 185 lb; Sep 14, 1RM 174 lb, Top 145 lb; Sep 30, 1RM 193 lb, Top 170 lb; Oct 5, 1RM 162 lb, Top 135 lb; Oct 9, 1RM 198 lb, Top 175 lb; Oct 14, 1RM 168 lb, Top 140 lb; Oct 19, 1RM 204 lb, Top 180 lb; Oct 23, 1RM 174 lb, Top 145 lb; Oct 28, 1RM 210 lb, Top 185 lb; Nov 2, 1RM 180 lb, Top 150 lb; Nov 6, 1RM 209 lb, Top 190 lb; Nov 11, 1RM 186 lb, Top 155 lb; Nov 16, 1RM 209 lb, Top 190 lb; Nov 20, 1RM 192 lb, Top 160 lb; Nov 25, 1RM 208 lb, Top 195 lb
+bench	Jun 1, Est. 140 lb, Top 105 lb; Jun 5, Est. 187 lb, Top 140 lb; Jun 10, Est. 147 lb, Top 110 lb; Jun 15, Est. 189 lb, Top 145 lb; Jun 19, Est. 153 lb, Top 115 lb; Jun 24, Est. 190 lb, Top 150 lb; Jun 29, Est. 160 lb, Top 120 lb; Jul 6, Est. 191 lb, Top 155 lb; Jul 10, Est. 167 lb, Top 125 lb; Jul 15, Est. 192 lb, Top 160 lb; Jul 20, Est. 173 lb, Top 130 lb; Jul 24, Est. 198 lb, Top 165 lb; Jul 29, Est. 180 lb, Top 135 lb; Aug 3, Est. 198 lb, Top 170 lb; Aug 7, Est. 171 lb, Top 135 lb; Aug 19, Est. 204 lb, Top 175 lb; Aug 24, Est. 177 lb, Top 140 lb; Aug 28, Est. 204 lb, Top 180 lb; Sep 2, Est. 184 lb, Top 145 lb; Sep 9, Est. 204 lb, Top 185 lb; Sep 14, Est. 174 lb, Top 145 lb; Sep 30, Est. 193 lb, Top 170 lb; Oct 5, Est. 162 lb, Top 135 lb; Oct 9, Est. 198 lb, Top 175 lb; Oct 14, Est. 168 lb, Top 140 lb; Oct 19, Est. 204 lb, Top 180 lb; Oct 23, Est. 174 lb, Top 145 lb; Oct 28, Est. 210 lb, Top 185 lb; Nov 2, Est. 180 lb, Top 150 lb; Nov 6, Est. 209 lb, Top 190 lb; Nov 11, Est. 186 lb, Top 155 lb; Nov 16, Est. 209 lb, Top 190 lb; Nov 20, Est. 192 lb, Top 160 lb; Nov 25, Est. 208 lb, Top 195 lb
 bench	Next time
 bench	GZCLP T1
 bench	6×2+ at 200 lb
@@ -62,7 +62,7 @@ bench-percentile	Estimated 1RM 210 lb, more than 9% of men at 182 lb, age 31
 bench-percentile	Bench press among men at 182 lb, age 31: median 271 lb, you 210 lb, 9th percentile
 bench-percentile	Strength
 bench-percentile	All three lifts and your total
-bench-percentile	Compared with the first raw, drug-tested meet of 243,801 lifters, 2015 to 2026, from OpenPowerlifting. Yours is your best estimated 1RM of the last 90 days; theirs are single lifts judged in competition.
+bench-percentile	Compared with the first raw, drug-tested meet of 243,801 lifters, 2015 to 2026, from OpenPowerlifting. Yours is your heaviest single of the last 90 days, or your best estimated 1RM from more reps if that is higher; theirs are single lifts judged in competition.
 bench-percentile	Next time
 bench-percentile	GZCLP T1
 bench-percentile	6×2+ at 200 lb
@@ -87,7 +87,7 @@ pull-up	Weight
 pull-up	× body weight
 pull-up	275 lb
 pull-up	estimated 1RM
-pull-up	Nov 30, 1RM 275 lb, Top 206 lb
+pull-up	Nov 30, Est. 275 lb, Top 206 lb
 pull-up	Bodyweight factor
 pull-up	100%
 pull-up	Next time
@@ -102,8 +102,8 @@ top-sets	Weight
 top-sets	× body weight
 top-sets	Percentile
 top-sets	216 lb
-top-sets	estimated 1RM, down 25 lb since Jun 1
-top-sets	Jun 1, 1RM 241 lb, Top 185 lb; Jun 5, 1RM 187 lb, Top 140 lb; Jun 10, 1RM 247 lb, Top 195 lb; Jun 15, 1RM 200 lb, Top 150 lb; Jun 19, 1RM 253 lb, Top 205 lb; Jun 24, 1RM 213 lb, Top 160 lb; Jun 29, 1RM 251 lb, Top 215 lb; Jul 6, 1RM 227 lb, Top 170 lb; Jul 10, 1RM 255 lb, Top 225 lb; Jul 15, 1RM 240 lb, Top 180 lb; Jul 20, 1RM 259 lb, Top 235 lb; Jul 24, 1RM 247 lb, Top 190 lb; Jul 29, 1RM 270 lb, Top 245 lb; Aug 3, 1RM 241 lb, Top 190 lb; Aug 7, 1RM 270 lb, Top 245 lb; Aug 19, 1RM 253 lb, Top 200 lb; Aug 24, 1RM 272 lb, Top 255 lb; Aug 28, 1RM 240 lb, Top 200 lb; Sep 2, 1RM 283 lb, Top 265 lb; Sep 9, 1RM 252 lb, Top 210 lb; Sep 14, 1RM 274 lb, Top 265 lb; Sep 30, 1RM 240 lb, Top 200 lb; Oct 5, 1RM 275 lb, Top 250 lb; Oct 9, 1RM 252 lb, Top 210 lb; Oct 14, 1RM 286 lb, Top 260 lb; Oct 19, 1RM 264 lb, Top 220 lb; Oct 23, 1RM 288 lb, Top 270 lb; Oct 28, 1RM 276 lb, Top 230 lb; Nov 2, 1RM 289 lb, Top 280 lb; Nov 6, 1RM 213 lb, Top 160 lb; Nov 11, 1RM 287 lb, Top 215 lb; Nov 16, 1RM 227 lb, Top 170 lb; Nov 20, 1RM 293 lb, Top 225 lb; Nov 25, 1RM 240 lb, Top 180 lb; Nov 30, 1RM 216 lb, Top 185 lb
+top-sets	Estimated 1RM 216 lb, down 25 lb since Jun 1
+top-sets	Jun 1, Est. 241 lb, Top 185 lb; Jun 5, Est. 187 lb, Top 140 lb; Jun 10, Est. 247 lb, Top 195 lb; Jun 15, Est. 200 lb, Top 150 lb; Jun 19, Est. 253 lb, Top 205 lb; Jun 24, Est. 213 lb, Top 160 lb; Jun 29, Est. 251 lb, Top 215 lb; Jul 6, Est. 227 lb, Top 170 lb; Jul 10, Est. 255 lb, Top 225 lb; Jul 15, Est. 240 lb, Top 180 lb; Jul 20, Est. 259 lb, Top 235 lb; Jul 24, Est. 247 lb, Top 190 lb; Jul 29, Est. 270 lb, Top 245 lb; Aug 3, Est. 241 lb, Top 190 lb; Aug 7, Est. 270 lb, Top 245 lb; Aug 19, Est. 253 lb, Top 200 lb; Aug 24, Est. 272 lb, Top 255 lb; Aug 28, Est. 240 lb, Top 200 lb; Sep 2, Est. 283 lb, Top 265 lb, Tested 265 lb; Sep 9, Est. 252 lb, Top 210 lb, Tested 265 lb; Sep 14, Est. 274 lb, Top 265 lb, Tested 265 lb; Sep 30, Est. 240 lb, Top 200 lb, Tested 265 lb; Oct 5, Est. 275 lb, Top 250 lb, Tested 265 lb; Oct 9, Est. 252 lb, Top 210 lb, Tested 265 lb; Oct 14, Est. 286 lb, Top 260 lb, Tested 265 lb; Oct 19, Est. 264 lb, Top 220 lb, Tested 265 lb; Oct 23, Est. 288 lb, Top 270 lb, Tested 270 lb; Oct 28, Est. 276 lb, Top 230 lb, Tested 270 lb; Nov 2, Est. 289 lb, Top 280 lb, Tested 280 lb; Nov 6, Est. 213 lb, Top 160 lb, Tested 280 lb; Nov 11, Est. 287 lb, Top 215 lb, Tested 280 lb; Nov 16, Est. 227 lb, Top 170 lb, Tested 280 lb; Nov 20, Est. 293 lb, Top 225 lb, Tested 280 lb; Nov 25, Est. 240 lb, Top 180 lb, Tested 280 lb; Nov 30, Est. 216 lb, Top 185 lb, Tested 280 lb
 top-sets	Next time
 top-sets	GZCLP T1
 top-sets	5×3+ at 235 lb
