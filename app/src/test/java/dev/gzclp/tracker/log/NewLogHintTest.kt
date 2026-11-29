@@ -46,45 +46,58 @@ class NewLogHintTest {
         for (ex in ohp) assertNull("${ex.tier} ${ex.weight}", s.strengthSuggestion(ex)?.takeIf { s.shouldSuggest(ex, it) })
     }
 
-    /** One session of [s]'s next day, every set at the prescribed weight and reps. */
-    private fun asPrescribed(s0: AppState): AppState {
+    /** One session of [s0]'s next day, every set at the prescribed weight and reps, or as [sets] logs it. */
+    private fun session(s0: AppState, sets: (Exercise, Int) -> Pair<Int, Double?> = { ex, _ -> ex.scheme.reps to null }): AppState {
         var s = s0.then { Commands.start(it, now) }
-        for (ex in s.sessionExercises()) for (i in 1..ex.scheme.sets) s = s.then { Commands.logSet(it, ex, i, ex.scheme.reps, ex.weight!!, now, rest) }
+        for (ex in s.sessionExercises()) for (i in 1..ex.scheme.sets) {
+            val (reps, rpe) = sets(ex, i)
+            s = s.then { Commands.logSet(it, ex, i, reps, ex.weight!!, now, rest, rpe) }
+        }
         return s.then { Commands.end(it, now.plusMinutes(50), null) }
     }
 
     private val reported = mapOf(Lift.SQUAT to 225, Lift.BENCH to 165, Lift.DEADLIFT to 275, Lift.OHP to 100)
-    private fun benchT2(s: AppState) = s.exercises(s.program.day("A1")!!).first { it.id == "bench" }
+    private fun AppState.ex(day: String, id: String, tier: Tier) = exercises(program.day(day)!!).first { it.id == id && it.tier == tier }
+    private fun AppState.offered(ex: Exercise) = strengthSuggestion(ex)?.takeIf { shouldSuggest(ex, it) }
 
-    @Test fun oneSessionAsPrescribedOffersNothingMoreOnTheLiftsItLogged() {
-        for (p in Programs.all) {
-            val before = newLog(p.id, reported)
-            val done = before.exercises(before.nextDay).map { it.id to it.tier }.toSet()
-            val after = asPrescribed(before)
-            val same = after.program.days.flatMap { after.exercises(it) }.filter { (it.id to it.tier) in done }
-                .filter { ex -> after.strengthSuggestion(ex)?.let { after.shouldSuggest(ex, it) } == true }
-            assertTrue("${p.id}: $same", same.isEmpty())
-        }
+    @Test fun oneSessionAsPrescribedShowsNoHintAnywhere() {
+        val found = Programs.all.flatMap { p -> fiveRms.flatMap { rm -> hints(session(newLog(p.id, rm))).map { "${p.id} $rm $it" } } }
+        assertTrue(found.take(10).joinToString("\n"), found.isEmpty())
+    }
+
+    @Test fun beatingT1OffersT2MoreByTheSameMargin() {
+        // GZCLP A1 squat T1 is 190 lb 5x3+, A2 squat T2 145 lb 3x10, a 10 lb step.
+        val start = newLog(Programs.GZCLP, reported)
+        assertEquals(190, start.ex("A1", "squat", Tier.T1).weight)
+        assertEquals(145, start.ex("A2", "squat", Tier.T2).weight)
+        // 5 reps on the 3+ set: 190 x 5 to failure over 190 x 3 to failure is 1.06, and 145 x 1.06 is 155.
+        val reps = session(start) { ex, i -> (if (ex.id == "squat" && i == ex.scheme.sets) 5 else ex.scheme.reps) to null }
+        assertEquals(155, reps.offered(reps.ex("A2", "squat", Tier.T2)))
+        // 4 reps beat it by 1.03: 150 lb, under one step, so nothing.
+        val oneMore = session(start) { ex, i -> (if (ex.id == "squat" && i == ex.scheme.sets) 4 else ex.scheme.reps) to null }
+        assertNull(oneMore.offered(oneMore.ex("A2", "squat", Tier.T2)))
+        // RPE 7 entered on every set: the 3+ set had 3 in reserve, not 0, a margin of 1.09, so 160 lb.
+        val easy = session(start) { ex, _ -> ex.scheme.reps to (if (ex.id == "squat") 7.0 else null) }
+        assertEquals(160, easy.offered(easy.ex("A2", "squat", Tier.T2)))
+        // Bench T2 done as written that day offers nothing.
+        assertNull(reps.offered(reps.ex("A1", "bench", Tier.T2)))
     }
 
     @Test fun setsThatSupportMoreStillShowTheHint() {
-        // Bench T2 105 lb 3x10 done at RPE 4 is a 161 lb 1RM: 115 lb for 3x10 at 2 in reserve, a step over the 110 lb it progresses to.
-        var s = newLog(Programs.GZCLP, reported).then { Commands.start(it, now) }
-        val bench = s.sessionExercises().first { it.id == "bench" }
-        assertEquals(105, bench.weight)
-        for (i in 1..3) s = s.then { Commands.logSet(it, bench, i, 10, 105, now, rest, rpe = 4.0) }
-        s = s.then { Commands.end(it, now.plusMinutes(50), null) }
-        assertEquals(110, benchT2(s).weight)
-        assertEquals(115, s.strengthSuggestion(benchT2(s)))
-        assertTrue(s.shouldSuggest(benchT2(s), 115))
+        // Bench T2 105 lb 3x10 at RPE 4 beats 3x10 at 2 in reserve by 1.10; it progresses to 110 lb, and 110 x 1.10 rounds to 120,
+        // which the 1RM estimate caps at 115.
+        val s = session(newLog(Programs.GZCLP, reported)) { ex, _ -> ex.scheme.reps to (if (ex.id == "bench") 4.0 else null) }
+        val bench = s.ex("A1", "bench", Tier.T2)
+        assertEquals(110, bench.weight)
+        assertEquals(115, s.offered(bench))
         assertEquals(115, s.adaptSessionStartEvents(s.program.day("A1")!!).filterIsInstance<ProgressionEvent>().single { it.exercise == "bench" }.toWeight)
     }
 
-    @Test fun theHintNeedsTheLiftersOwnSetsToReachOneFullStep() {
-        // Bench T2 105 lb with a 5 lb step: the hint needs the lifter's own 1RM to round to 110 lb at 3x10, so at least 107.5 x 1.4 = 150.5 lb.
+    @Test fun theHintNeedsTheMarginToReachOneFullStep() {
+        // Bench T2 105 lb with a 5 lb step: 105 x margin has to round to 110, so the margin has to reach 107.5 / 105 = 1.0238.
         val s = newLog(Programs.GZCLP, reported)
-        fun offered(own: Double) = s.copy(strength = s.strength.observeSession("bench", own)).let { st -> st.strengthSuggestion(benchT2(st))?.takeIf { st.shouldSuggest(benchT2(st), it) } }
-        assertEquals(110, offered(150.6))
-        assertNull(offered(150.3))
+        fun offered(margin: Double) = s.copy(strength = s.strength.observeMargin("bench", margin)).let { it.offered(it.ex("A1", "bench", Tier.T2)) }
+        assertEquals(110, offered(1.024))
+        assertNull(offered(1.023))
     }
 }
