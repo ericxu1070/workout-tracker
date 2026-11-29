@@ -128,8 +128,8 @@ class LibraryShots {
         var state by mutableStateOf(idle)
         show { ExerciseScreen(state, "leg_press", {}, {}, today = Demo.today, now = { now }, onQuickLog = { n, s, r, w -> state = state.then { Commands.quickLog(it, n, s, r, w, now) } }) }
         rule.onNodeWithText("Quick log").performScrollTo().performClick()
-        each("sheet-quick-log")
         rule.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("200")
+        each("sheet-quick-log")
         rule.onNodeWithText("Log 3 × 10").performClick()
         rule.waitForIdle()
         each("quick-logged")
