@@ -11,6 +11,10 @@
 --   nia    signed in, no profile yet
 -- Each has log lines (except nia) and one lifts row; ada has two.
 
+-- The migration stops PUBLIC from running functions postgres creates later. The helpers below are such
+-- functions and the tests call them as signed-in users, so for this transaction only they get it back.
+alter default privileges for role postgres grant execute on functions to public;
+
 -- A user's id, the same every run.
 create function pg_temp.uid(who text) returns uuid language sql immutable as $$ select md5(who)::uuid $$;
 

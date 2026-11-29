@@ -29,6 +29,10 @@ select results_eq($$ select pg_temp.visible() $$, array['ada', 'ben'], 'accepted
 select results_eq($$ select count(*)::int from public.lifts where user_id = md5('ada')::uuid $$, array[2], 'all of them');
 select results_eq($$ select session_id, day from public.lifts where user_id = md5('ada')::uuid and exercise = 'squat' $$,
   $$ values (pg_temp.sid('s1794191725'), '2026-11-02'::date) $$, 'what a friend learns of when: an opaque id and the day');
+select throws_ok($$ select xmin from public.lifts $$, '42501', null, 'a friend cannot read which transaction wrote a row, which would date it');
+select throws_ok($$ select ctid from public.lifts $$, '42501', null, 'or where the row sits in the table');
+select throws_ok($$ select exercise from public.lifts order by ctid $$, '42501', null, 'or sort by it');
+select throws_ok($$ select exercise from public.lifts where xmin::text::bigint > 0 $$, '42501', null, 'or filter on it');
 select columns_are('public', 'lifts', array['user_id', 'session_id', 'exercise', 'name', 'day', 'top_weight_lb', 'top_reps', 'e1rm_lb'],
   'lifts holds exactly these columns, none with a time of day');
 select pg_temp.login('pat');
@@ -96,6 +100,24 @@ select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, t
   values (upper(pg_temp.sid('s2')), 'squat', 'Squat', current_date, 225, 3, 248) $$, '23514', null, 'a session id must be 32 lowercase hex digits');
 select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
   values (pg_temp.sid('s2'), 'squat', 'Squat', current_date, 225, 0, 225) $$, '23514', null, 'a set with no reps is refused');
+
+-- A friend's phone parses these rows, so each value is one a real lift can have.
+select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
+  values (pg_temp.sid('s2'), 'squat', 'Squat', 'infinity', 225, 3, 248) $$, '23514', null, 'day infinity is refused');
+select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
+  values (pg_temp.sid('s2'), 'squat', 'Squat', '4713-01-01 BC', 225, 3, 248) $$, '23514', null, 'a day before 2000 is refused');
+select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
+  values (pg_temp.sid('s2'), 'squat', 'Squat', '294276-01-01', 225, 3, 248) $$, '23514', null, 'a day after 2099 is refused');
+select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
+  values (pg_temp.sid('s2'), 'squat', 'Squat', current_date, 2147483647, 3, 248) $$, '23514', null, 'a weight no one lifts is refused');
+select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
+  values (pg_temp.sid('s2'), 'squat', 'Squat', current_date, 225, 3, -2147483648) $$, '23514', null, 'so is an estimated max out of range');
+select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
+  values (pg_temp.sid('s2'), 'squat', 'Squat', current_date, 225, 2147483647, 248) $$, '23514', null, 'and a rep count out of range');
+select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
+  values (pg_temp.sid('s2'), 'squat', E'Squat\nBen lifted 900', current_date, 225, 3, 248) $$, '23514', null, 'a name with a control character is refused');
+select throws_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)
+  values (pg_temp.sid('s2'), E'squat\t', 'Squat', current_date, 225, 3, 248) $$, '23514', null, 'and an exercise id with one');
 
 -- Bounds: 10,000 rows per user.
 select lives_ok($$ insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb)

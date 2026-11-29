@@ -24,24 +24,47 @@ create function pg_temp.grants() returns table (obj text, grantee text, privileg
   where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and coalesce(r.rolname::text, 'PUBLIC') in ('anon', 'authenticated', 'PUBLIC')
 $$;
 select results_eq($$ select * from pg_temp.grants() order by 1, 2, 3 $$, $$ values
-  ('friend_codes', 'authenticated', 'SELECT'),
+  ('friend_codes.code', 'authenticated', 'SELECT'),
+  ('friend_codes.user_id', 'authenticated', 'SELECT'),
   ('friendships', 'authenticated', 'DELETE'),
-  ('friendships', 'authenticated', 'SELECT'),
+  ('friendships.addressee', 'authenticated', 'SELECT'),
+  ('friendships.requester', 'authenticated', 'SELECT'),
+  ('friendships.status', 'authenticated', 'SELECT'),
   ('friendships.status', 'authenticated', 'UPDATE'),
-  ('lift_keys', 'authenticated', 'SELECT'),
+  ('lift_keys.key', 'authenticated', 'SELECT'),
+  ('lift_keys.user_id', 'authenticated', 'SELECT'),
   ('lifts', 'authenticated', 'DELETE'),
   ('lifts', 'authenticated', 'INSERT'),
-  ('lifts', 'authenticated', 'SELECT'),
   ('lifts', 'authenticated', 'UPDATE'),
-  ('log_lines', 'authenticated', 'SELECT'),
+  ('lifts.day', 'authenticated', 'SELECT'),
+  ('lifts.e1rm_lb', 'authenticated', 'SELECT'),
+  ('lifts.exercise', 'authenticated', 'SELECT'),
+  ('lifts.name', 'authenticated', 'SELECT'),
+  ('lifts.session_id', 'authenticated', 'SELECT'),
+  ('lifts.top_reps', 'authenticated', 'SELECT'),
+  ('lifts.top_weight_lb', 'authenticated', 'SELECT'),
+  ('lifts.user_id', 'authenticated', 'SELECT'),
   ('log_lines.line', 'authenticated', 'INSERT'),
+  ('log_lines.line', 'authenticated', 'SELECT'),
   ('log_lines.seq', 'authenticated', 'INSERT'),
+  ('log_lines.seq', 'authenticated', 'SELECT'),
   ('log_lines.user_id', 'authenticated', 'INSERT'),
-  ('profiles', 'authenticated', 'SELECT'),
+  ('log_lines.user_id', 'authenticated', 'SELECT'),
   ('profiles.display_name', 'authenticated', 'INSERT'),
+  ('profiles.display_name', 'authenticated', 'SELECT'),
   ('profiles.display_name', 'authenticated', 'UPDATE'),
-  ('profiles.user_id', 'authenticated', 'INSERT')
+  ('profiles.user_id', 'authenticated', 'INSERT'),
+  ('profiles.user_id', 'authenticated', 'SELECT')
 $$, 'the API roles hold exactly these table privileges: nothing for anon, no TRUNCATE, nothing in private');
+
+-- A row's system columns say when it was written: xmin is the transaction that wrote it and ctid is
+-- where it sits in the table, and anyone can match both against rows of their own. Reading them takes
+-- SELECT on the whole table, so SELECT is granted column by column and never on a table.
+select is_empty($$
+  select c.oid::regclass::text, r from pg_class c cross join unnest(array['anon', 'authenticated']) as r
+  where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('r', 'p')
+    and has_table_privilege(r, c.oid, 'SELECT')
+$$, 'no API role can read a whole table, so none can read xmin or ctid');
 
 select is_empty($$
   select p.oid::regprocedure::text, r from pg_proc p cross join unnest(array['anon', 'authenticated']) as r
@@ -65,7 +88,7 @@ select ok(not has_schema_privilege('anon', 'private', 'USAGE') and not has_schem
 select results_eq($$
   select p.oid::regprocedure::text from pg_proc p
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef order by 1
-$$, array['delete_account()', 'delete_backup()', 'private.count_log_lines()', 'private.give_friend_code()', 'private.give_lift_key()', 'request_friend(text)'],
+$$, array['delete_account()', 'delete_backup()', 'private.count_log_lines()', 'private.give_friend_code()', 'private.give_lift_key()', 'private.refuse_when_full()', 'request_friend(text)'],
   'exactly these functions run as their owner');
 
 select is_empty($$
@@ -97,6 +120,21 @@ select is_empty($$
     and (a.atttypid in ('timestamp'::regtype, 'timestamptz'::regtype, 'time'::regtype, 'timetz'::regtype, 'interval'::regtype)
       or a.atttypid in (select oid from pg_type where typcategory = 'D' and oid <> 'date'::regtype))
 $$, 'no column a client can read, but its own log lines, holds a time of day');
+
+-- Nothing here is sent to Realtime subscribers.
+select is_empty($$ select schemaname, tablename from pg_publication_tables where schemaname in ('public', 'private') $$,
+  'no table is in a publication');
+
+-- What a later migration starts with: a new table or function is closed until its migration grants something.
+create table public.later_table (id int);
+create function public.later_function() returns int language sql as $$ select 1 $$;
+select is_empty($$
+  select r, p from unnest(array['anon', 'authenticated']) as r, unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) as p
+  where has_table_privilege(r, 'public.later_table', p)
+$$, 'a table added later starts closed to the API roles');
+select is_empty($$
+  select r from unnest(array['anon', 'authenticated']) as r where has_function_privilege(r, 'public.later_function()', 'EXECUTE')
+$$, 'a function added later starts closed to the API roles, PUBLIC included');
 
 select * from finish();
 rollback;

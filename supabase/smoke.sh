@@ -91,9 +91,56 @@ call 'upsert it again, corrected' 200 "$A" POST lifts "[$(lift "$SID" 240)]" 'Pr
 call 'friend reads lifts' 200 "$B" GET "lifts?user_id=eq.$ADA"
 expect 'one row, corrected, with the day and the opaque id' "length == 1 and .[0].e1rm_lb == 240 and .[0].day == \"2026-11-02\" and .[0].session_id == \"$SID\""
 expect 'no column holds a time of day' '[.[0][] | strings | select(test("T[0-9]{2}:|[0-9]{2}:[0-9]{2}"))] == []'
+# A row's hidden columns say when it was written: xmin is its transaction, ctid its place in the table.
+call "friend cannot read when a lift was written (xmin)" 403 "$B" GET "lifts?select=exercise,xmin&user_id=eq.$ADA"
+call "friend cannot read where a lift sits in the table (ctid)" 403 "$B" GET "lifts?select=exercise,ctid&user_id=eq.$ADA"
+call "friend cannot order lifts by where they sit in the table" 403 "$B" GET "lifts?select=exercise&order=ctid"
+call "friend cannot read when a profile was written" 403 "$B" GET "profiles?select=display_name,xmin"
+call "friend cannot read when a friendship was written" 403 "$B" GET "friendships?select=status,xmin"
+call 'a lift on day infinity is refused' 400 "$A" POST lifts "[$(lift "$SID" 237 | jq -c '.day = "infinity"')]" 'Prefer: resolution=merge-duplicates,return=minimal'
+call 'request_friend cannot be called with GET, which could not record a miss' 405 "$B" GET "rpc/request_friend?friend_code=$CODE"
 call 'remove friend' 204 "$B" DELETE "friendships?requester=eq.$BEN&addressee=eq.$ADA"
 call 'removed friend reads lifts' 200 "$B" GET "lifts?select=exercise&user_id=eq.$ADA"
 expect 'none' 'length == 0'
+
+# Two connections at once. A test in one transaction cannot show these, so each check holds one
+# request's transaction open and sends a second request while it is.
+sql() { psql "$DB_URL" -qXAt -v ON_ERROR_STOP=1 -c "$1"; }
+as_ada="set role authenticated; select set_config('request.jwt.claims', '{\"sub\":\"$ADA\",\"role\":\"authenticated\"}', false)"
+hold() { # hold <sql>: run it as ada in a transaction that stays open 2 more seconds; returns once it has run
+  psql "$DB_URL" -qXAt -c "$as_ada" -c "begin; $1; select pg_sleep(2) /* smoke hold */; commit" > /dev/null 2>&1 &
+  local tries=0
+  until [ "$(sql "select count(*) from pg_stat_activity where wait_event = 'PgSleep' and query like '%smoke hold%'")" = 1 ]; do
+    sleep 0.1; tries=$((tries + 1)); [ $tries -lt 100 ] || { echo "not ok - held request never ran: $1"; fail=1; return; }
+  done
+}
+meanwhile() { psql "$DB_URL" -qXAt -c "$as_ada" -c "$1" > /dev/null 2>&1 || true; wait; } # a second request as ada, then both finish
+check() { if [ "$(sql "$2")" = t ]; then echo "ok - $1"; else echo "not ok - $1"; fail=1; fi; }
+lifts() { echo "insert into public.lifts (session_id, exercise, name, day, top_weight_lb, top_reps, e1rm_lb) select md5('$1' || i), 'squat', 'Squat', '2026-11-02', 215, 3, 237 from generate_series(1, 6000) as i"; }
+lines() { echo "insert into public.log_lines (seq, line) select s, format('{\"seq\":%s}', s) from generate_series($1, $2) as s"; }
+# The stored log is lines 1 to N with none missing, and the kept count says N.
+whole="select count(*) = coalesce(max(seq), 0) and count(*) = coalesce((select lines from private.log_usage where user_id = '$ADA'), 0) from public.log_lines where user_id = '$ADA'"
+
+hold "$(lifts a)"; meanwhile "$(lifts b)"
+check 'two uploads of 6,000 lifts at once: the 10,000 row limit holds' "select count(*) <= 10000 from public.lifts where user_id = '$ADA'"
+sql "delete from public.lifts where user_id = '$ADA'"
+
+hold "$(lines 4 6)"; meanwhile 'select public.delete_backup()'
+check 'delete_backup during an upload: no lines are left without their start' "$whole"
+sql "select public.delete_backup()" > /dev/null 2>&1 || sql "delete from public.log_lines where user_id = '$ADA'; delete from private.log_usage where user_id = '$ADA'"
+psql "$DB_URL" -qXAt -c "$as_ada" -c "$(lines 1 3)" > /dev/null
+hold 'select public.delete_backup()'; meanwhile "$(lines 4 6)"
+check 'an upload during delete_backup: the next lines are not kept alone' "$whole"
+hold 'select public.delete_backup()'; meanwhile "$(lines 1 3)"
+check 'a first upload during delete_backup of an empty backup is whole' "$whole"
+
+# PROBE (temporary): what the GraphQL endpoint answers on the real stack.
+for q in '{ __typename }' '{ __schema { queryType { fields { name } } } }' '{ profilesCollection { edges { node { userId displayName } } } }' '{ log_linesCollection { edges { node { seq } } } }'; do
+  echo "# graphql anon $q: $(curl -sS -w ' [%{http_code}]' -X POST "$API_URL/graphql/v1" -H "apikey: $KEY" -H 'Content-Type: application/json' --data "$(jq -cn --arg q "$q" '{query: $q}')" | head -c 600)"
+  echo "# graphql ada  $q: $(curl -sS -w ' [%{http_code}]' -X POST "$API_URL/graphql/v1" -H "apikey: $KEY" -H "Authorization: Bearer $A" -H 'Content-Type: application/json' --data "$(jq -cn --arg q "$q" '{query: $q}')" | head -c 600)"
+done
+echo "# openapi anon: $(curl -sS -w ' [%{http_code}]' "$API_URL/rest/v1/" -H "apikey: $KEY" | head -c 300)"
+psql "$DB_URL" -qXAt -c "select 'extensions: ' || string_agg(extname || '@' || extnamespace::regnamespace || ' owner ' || extowner::regrole, ', ') from pg_extension" -c "select 'db size MB: ' || pg_database_size(current_database())/1e6" -c "select 'default acl: ' || defaclrole::regrole || ' ' || coalesce(defaclnamespace::regnamespace::text, '-') || ' ' || defaclobjtype || ' ' || defaclacl::text from pg_default_acl" -c "select 'publication ' || pubname || ': ' || count(t.*) from pg_publication p left join pg_publication_tables t using (pubname) group by 1" -c "select 'graphql fn: ' || p.oid::regprocedure || ' acl ' || coalesce(proacl::text, 'default') from pg_proc p where pronamespace = 'graphql_public'::regnamespace" -c "select 'connect: ' || has_database_privilege('authenticated', current_database(), 'CONNECT')" -c "select 'server ' || version()"
 
 call 'delete backup' 204 "$A" POST rpc/delete_backup
 call 'delete account' 204 "$A" POST rpc/delete_account
