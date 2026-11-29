@@ -263,8 +263,10 @@ private fun App(model: AppModel) {
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            model.setFolder(uri)
-            if (restoreAfterPick) model.restore() else model.syncLater()
+            if (restoreAfterPick) model.restore(uri) else {
+                model.setFolder(uri)
+                model.syncLater()
+            }
         }
         restoreAfterPick = false
     }
