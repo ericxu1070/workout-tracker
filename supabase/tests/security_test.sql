@@ -1,0 +1,89 @@
+-- The rules as a whole: row level security everywhere, and exactly these grants to the API roles.
+-- Written as sweeps over the catalog, so a table or function added later without its rules fails here.
+begin;
+select no_plan();
+
+select is_empty($$
+  select c.oid::regclass::text from pg_class c
+  where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('r', 'p') and not c.relrowsecurity
+$$, 'every table has row level security on');
+
+select is_empty($$
+  select c.oid::regclass::text from pg_class c
+  where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('v', 'm', 'S', 'f')
+$$, 'no views, sequences or foreign tables, which row level security would not cover');
+
+-- Every privilege on a table or column held by anon, authenticated or PUBLIC.
+create function pg_temp.grants() returns table (obj text, grantee text, privilege text) language sql stable as $$
+  select c.oid::regclass::text, coalesce(r.rolname::text, 'PUBLIC'), a.privilege_type
+  from pg_class c cross join aclexplode(c.relacl) a left join pg_roles r on r.oid = a.grantee
+  where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and coalesce(r.rolname::text, 'PUBLIC') in ('anon', 'authenticated', 'PUBLIC')
+  union all
+  select c.oid::regclass::text || '.' || t.attname::text, coalesce(r.rolname::text, 'PUBLIC'), a.privilege_type
+  from pg_class c join pg_attribute t on t.attrelid = c.oid cross join aclexplode(t.attacl) a left join pg_roles r on r.oid = a.grantee
+  where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and coalesce(r.rolname::text, 'PUBLIC') in ('anon', 'authenticated', 'PUBLIC')
+$$;
+select results_eq($$ select * from pg_temp.grants() order by 1, 2, 3 $$, $$ values
+  ('friend_codes', 'authenticated', 'SELECT'),
+  ('friendships', 'authenticated', 'DELETE'),
+  ('friendships', 'authenticated', 'SELECT'),
+  ('friendships.status', 'authenticated', 'UPDATE'),
+  ('lifts', 'authenticated', 'DELETE'),
+  ('lifts', 'authenticated', 'INSERT'),
+  ('lifts', 'authenticated', 'SELECT'),
+  ('lifts', 'authenticated', 'UPDATE'),
+  ('log_lines', 'authenticated', 'SELECT'),
+  ('log_lines.line', 'authenticated', 'INSERT'),
+  ('log_lines.seq', 'authenticated', 'INSERT'),
+  ('log_lines.user_id', 'authenticated', 'INSERT'),
+  ('profiles', 'authenticated', 'SELECT'),
+  ('profiles.display_name', 'authenticated', 'INSERT'),
+  ('profiles.display_name', 'authenticated', 'UPDATE'),
+  ('profiles.user_id', 'authenticated', 'INSERT')
+$$, 'the API roles hold exactly these table privileges: nothing for anon, no TRUNCATE, nothing in private');
+
+select is_empty($$
+  select p.oid::regprocedure::text, r from pg_proc p cross join unnest(array['anon', 'authenticated']) as r
+  where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege(r, p.oid, 'EXECUTE')
+    and not (r = 'authenticated' and p.oid in ('public.request_friend(text)'::regprocedure, 'public.delete_backup()'::regprocedure, 'public.delete_account()'::regprocedure))
+$$, 'anon can execute no function; authenticated only request_friend, delete_backup and delete_account');
+
+select is_empty($$
+  select p.oid::regprocedure::text from pg_proc p cross join aclexplode(p.proacl) a
+  where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and a.grantee = 0
+$$, 'PUBLIC can execute no function');
+
+select is_empty($$
+  select p.oid::regprocedure::text from pg_proc p
+  where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.proacl is null
+$$, 'no function keeps the default ACL, which lets PUBLIC execute it');
+
+select ok(not has_schema_privilege('anon', 'private', 'USAGE') and not has_schema_privilege('authenticated', 'private', 'USAGE'),
+  'the API roles cannot use the private schema');
+
+select results_eq($$
+  select p.oid::regprocedure::text from pg_proc p
+  where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef order by 1
+$$, array['delete_account()', 'delete_backup()', 'private.count_log_lines()', 'private.give_friend_code()', 'request_friend(text)'],
+  'exactly these functions run as their owner');
+
+select is_empty($$
+  select p.oid::regprocedure::text from pg_proc p
+  where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+    and not coalesce('search_path=""' = any(p.proconfig), false)
+$$, 'every function sets an empty search_path');
+
+select is_empty($$ select tablename, policyname from pg_policies where schemaname in ('public', 'private') and roles <> '{authenticated}' $$,
+  'every policy is for the authenticated role only');
+select is_empty($$ select tablename, policyname from pg_policies where schemaname in ('public', 'private') and permissive <> 'PERMISSIVE' $$,
+  'no restrictive policies hiding in the mix');
+
+select policies_are('public', 'profiles', array['profiles_select_own', 'profiles_select_friends', 'profiles_select_requesters', 'profiles_insert_own', 'profiles_update_own']);
+select policies_are('public', 'friend_codes', array['friend_codes_select_own']);
+select policies_are('public', 'friendships', array['friendships_select_own', 'friendships_accept', 'friendships_delete_own']);
+select policies_are('public', 'log_lines', array['log_lines_select_own', 'log_lines_insert_own']);
+select policies_are('public', 'lifts', array['lifts_select_own', 'lifts_select_friends', 'lifts_insert_own', 'lifts_update_own', 'lifts_delete_own']);
+select results_eq($$ select count(*)::int from pg_policies where schemaname = 'private' $$, array[0], 'private tables have no policies: no one but the owner reads them');
+
+select * from finish();
+rollback;
