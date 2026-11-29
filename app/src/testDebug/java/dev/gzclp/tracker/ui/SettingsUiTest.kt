@@ -16,6 +16,7 @@ import dev.gzclp.tracker.form.Figure
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Entry
+import dev.gzclp.tracker.sync.Mirror
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +45,33 @@ class SettingsUiTest {
         rule.onNodeWithText("Tokyo Night").assertExists()
         rule.onNodeWithText("Lifting").performClick()
         assertEquals(SettingsPage.Lifting, opened)
+    }
+
+    private fun syncPage(sync: SyncUi, started: Boolean, onChoose: () -> Unit = {}, onRestore: () -> Unit = {}) = rule.setContent {
+        SettingsScreen(
+            started, Programs.GZCLP, Increments(), "tokyo", null, Tier.entries.associateWith { it.defaultRestSec },
+            sync, true, true, 7 * 60, HealthUi(false, null), Plates(),
+            {}, {}, { _, _ -> }, {}, {}, {}, onChoose, onRestore, {}, {}, {}, {}, {}, page = SettingsPage.Sync,
+        )
+    }
+
+    @Test fun aRefusedSyncSaysWhyAndOffersRestoreAndAnotherFolderEvenWhenStarted() {
+        var chose = 0
+        var restored = 0
+        syncPage(SyncUi("Sync", null, Mirror.NOT_HERE), started = true, { chose++ }, { restored++ })
+        rule.onNodeWithText(Mirror.NOT_HERE).assertExists()
+        rule.onNodeWithText("Replaces everything logged on this phone with the folder's log.").assertExists()
+        rule.onNodeWithText("Restore from this folder").performClick()
+        rule.onNodeWithText("Choose another folder").performClick()
+        assertEquals(1, restored)
+        assertEquals(1, chose)
+    }
+
+    @Test fun aStartedPhoneThatSyncsSeesNoRestore() {
+        syncPage(SyncUi("Sync", "Mon, Nov 30, 7:42 AM", null), started = true)
+        rule.onNodeWithText("Last synced Mon, Nov 30, 7:42 AM").assertExists()
+        rule.onAllNodesWithText("Restore", substring = true).assertCountEquals(0)
+        rule.onAllNodesWithText("Choose another folder").assertCountEquals(0)
     }
 
     private fun appearance(themeId: String, onBuild: (String) -> Unit = {}, onTheme: (String) -> Unit = {}) = rule.setContent {

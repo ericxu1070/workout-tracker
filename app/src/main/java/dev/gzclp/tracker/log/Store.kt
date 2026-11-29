@@ -34,10 +34,9 @@ class Store(private val file: File) {
     @Synchronized
     fun bytes(): ByteArray = if (file.exists()) file.readBytes() else ByteArray(0)
 
-    /** Replaces an empty local log with [text] from the synced folder. Returns entries read. */
+    /** Replaces the local log with [text] from the synced folder, keeping a copy of any log it replaces. Returns entries read. */
     @Synchronized
     fun restore(text: String): Int {
-        check(!_state.value.started) { "Local log is not empty" }
         val entries = text.lineSequence().filter { it.isNotBlank() }.mapNotNull { LogCodec.decode(it) }.toList()
         require(entries.any { it.event is ProgramStart }) { "No program found in that log" }
         val tmp = File(file.parentFile, file.name + ".restore")
@@ -47,6 +46,7 @@ class Store(private val file: File) {
             if (!text.endsWith('\n')) out.write('\n'.code)
             out.fd.sync()
         }
+        if (file.length() > 0) file.copyTo(File(file.parentFile, file.name + ".replaced"), overwrite = true)
         check(tmp.renameTo(file)) { "Could not replace the local log" }
         _state.value = load()
         return entries.size

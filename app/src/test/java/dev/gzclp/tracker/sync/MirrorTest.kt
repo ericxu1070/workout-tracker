@@ -86,7 +86,17 @@ class MirrorTest {
     @Test fun choosingAFolderThatHoldsAnotherLogKeepsIt() {
         // Settings, Sync folder, on a phone that already started its own program.
         val years = log("folder.jsonl", 40).bytes().also { there.writeBytes(it) }
-        refused(years, log("phone.jsonl", 1).bytes())
+        val phone = log("phone.jsonl", 1)
+        val own = phone.bytes()
+        refused(years, own)
+        // Restore from this folder, offered under the refusal: the phone takes the folder's log, keeps a copy of its own, and syncs again.
+        phone.restore(mirror.read(Uri.parse(prefs.folderUri))!!)
+        assertArrayEquals(own, File(tmp.root, "phone.jsonl.replaced").readBytes())
+        phone.weigh(60)
+        assertTrue(mirror.sync(phone.bytes()))
+        assertNull(prefs.lastSyncError)
+        assertArrayEquals(years, there.readBytes().copyOf(years.size))
+        assertArrayEquals(phone.bytes(), there.readBytes())
     }
 
     @Test fun linesAddedToTheFolderLogElsewhereAreKept() {

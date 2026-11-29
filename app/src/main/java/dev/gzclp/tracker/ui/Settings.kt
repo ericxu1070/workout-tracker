@@ -36,6 +36,7 @@ import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.form.Figure
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.stretch.StretchRoutines
+import dev.gzclp.tracker.sync.Mirror
 import dev.gzclp.tracker.ui.Type.tabular
 
 /** [notice] is a one-off result such as a restore count, shown apart from sync status. */
@@ -301,28 +302,33 @@ fun SettingsScreen(
 
             SettingsPage.Sync -> {
                 Spacer(Modifier.height(Space.xxl))
+                // The folder's log has lines this phone lacks, so syncing stopped; both ways on are offered, started or not.
+                val refused = sync.error == Mirror.NOT_HERE
                 Group {
                     GroupRow(first = true, onClick = onChooseFolder) {
                         Column(Modifier.weight(1f)) {
                             Txt("Folder", Type.body)
                             val status = when {
                                 sync.folder == null -> null
+                                refused -> sync.error
                                 sync.error != null -> "Last sync failed: ${sync.error}"
                                 sync.lastSync != null -> "Last synced ${sync.lastSync}"
                                 else -> "Not synced yet"
                             }
-                            status?.let { Txt(it, Type.footnote, color = if (sync.error != null) p.red else p.fg2, maxLines = 2) }
+                            status?.let { Txt(it, Type.footnote, color = if (sync.error != null) p.red else p.fg2, maxLines = 4) }
                         }
                         Txt(sync.folder ?: "Choose", Type.body, Modifier.padding(start = Space.lg), if (sync.folder == null) p.accent else p.fg2, maxLines = 1)
                     }
-                    if (!started) {
+                    if (!started || refused) {
                         GroupRow(first = false, onClick = onRestore) {
                             Column(Modifier.weight(1f)) {
-                                Txt("Restore from folder", Type.body, color = p.accent)
+                                Txt(if (refused) "Restore from this folder" else "Restore from folder", Type.body, color = p.accent)
+                                if (refused) Txt("Replaces everything logged on this phone with the folder's log.", Type.footnote, color = p.fg2)
                                 sync.notice?.let { Txt(it, Type.footnote, color = p.fg2) }
                             }
                         }
                     }
+                    if (refused) GroupRow(first = false, onClick = onChooseFolder) { Txt("Choose another folder", Type.body, color = p.accent) }
                 }
             }
 
