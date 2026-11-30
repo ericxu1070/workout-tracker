@@ -331,9 +331,13 @@ val SEAMS = SIDES.flatMap { s ->
 /** What a piece of equipment is made of, which sets its shade. */
 enum class Tone { METAL, RUBBER, PAD }
 
-/** A piece of equipment: [mesh] stretched by [sx], [sy], [sz] along [frame]'s axes; [held] when the figure lifts it, so the camera keeps it in view. */
+/**
+ * A piece of equipment: [mesh] stretched by [sx], [sy], [sz] along [frame]'s axes; [held] when the figure lifts it, so the
+ * camera keeps it in view, and [seen] when the camera keeps it in view though it stands (a machine's sled and rails).
+ */
 class Placed(val mesh: Mesh, val frame: Frame, val sx: Double, val sy: Double, val sz: Double, val tone: Tone) {
     var held = false
+    var seen = false
 
     /** Which length of its item this is, from 0: a long rod or box is cut into several. */
     var piece = 0
@@ -344,6 +348,13 @@ private inline fun Poser.held(place: () -> Unit) {
     val from = gear.size
     place()
     for (i in from until gear.size) gear[i].held = true
+}
+
+/** Marks the gear [place] adds as [Placed.seen]. */
+internal inline fun Poser.seen(place: () -> Unit) {
+    val from = gear.size
+    place()
+    for (i in from until gear.size) gear[i].seen = true
 }
 
 /** Every point of [m] placed by [f] and the stretch, in world space. */

@@ -191,6 +191,7 @@ class Poser {
     internal val f = arrayOfNulls<Frame>(Bone.entries.size)
     internal val gear = ArrayList<Placed>()
     internal val fist = BooleanArray(2)
+    private val curl = DoubleArray(2)
 
     /** Added to the pelvis, so a balance or floor correction moves the body while planted feet stay put. */
     var shift = V.ZERO
@@ -221,14 +222,32 @@ class Poser {
     /** Whether the pose set each shoulder's height itself. */
     private val shrugged = BooleanArray(2)
 
+    /**
+     * How far, in degrees, each elbow turns about the line from its shoulder to its hand, away from where the pose points it:
+     * set by [Motion] where that keeps the arm out of the body and its joints in range, the hand still on its mark.
+     */
+    internal val swivel = DoubleArray(2)
+
+    /** How far, in degrees, each hand [palm] lays flat turns on its surface from where the pose points its fingers, set as [swivel] is. */
+    internal val spin = DoubleArray(2)
+
+    /** Whether [grip] or [palm] placed each arm, so its elbow can turn that way. */
+    internal val reached = BooleanArray(2)
+
     operator fun get(b: Bone) = f[b.ordinal]!!
     fun has(b: Bone) = f[b.ordinal] != null
     private fun put(b: Bone, fr: Frame) { f[b.ordinal] = fr }
     private fun i(s: Int) = if (s == L) 0 else 1
     fun closed(s: Int) = fist[i(s)]
 
+    /** How far the [s] open hand's fingers curl round what its palm lies on: 0 flat, 1 as closed as a fist. */
+    fun curled(s: Int) = curl[i(s)]
+
+    /** Curls the fingers of the [s] hand, laid flat by [palm], [by] of the way to a fist (0 to 1): a hand clasping another, or an arm. */
+    fun curl(s: Int, by: Double) { curl[i(s)] = by }
+
     fun reset() {
-        f.fill(null); gear.clear(); fist.fill(false); up.fill(0.0); fwd.fill(0.0); shrugged.fill(false)
+        f.fill(null); gear.clear(); fist.fill(false); up.fill(0.0); fwd.fill(0.0); shrugged.fill(false); reached.fill(false); curl.fill(0.0)
         load = 0.0; loadAt = V.ZERO; stance = V.ZERO; feet = 0; strain = 0.0
     }
 
@@ -283,6 +302,9 @@ class Poser {
 
     private fun strain(target: V, got: V) { strain = max(strain, (target - got).len) }
 
+    /** The [s] elbow's pole for a hand [to] away from the shoulder, turned by its [swivel]. */
+    private fun pole(s: Int, to: V, elbow: V) = swivel[i(s)].let { if (it == 0.0) elbow else elbow.turn(to.unit(), s * it) }
+
     /**
      * Closes the [s] hand around [at] (the middle of the fist) with the palm facing [palm]; the elbow points toward [elbow].
      * Around a [bar] lying that way, the fist's width runs along it, so the hand turns about the bar as the forearm
@@ -291,31 +313,35 @@ class Poser {
      */
     fun grip(s: Int, at: V, elbow: V, palm: V, bar: V? = null, round: Int = 0) {
         val sh = shoulder(s)
-        val el = reach(sh, at, Build.UPPER_ARM, Build.FOREARM + Build.GRIP, elbow)
+        val bend = pole(s, at - sh, elbow)
+        val el = reach(sh, at, Build.UPPER_ARM, Build.FOREARM + Build.GRIP, bend)
         strain(at, el + (at - el).unit() * (Build.FOREARM + Build.GRIP))
-        put(Bone.arm(s), Frame.along(sh, el - sh, at - sh, -elbow))
+        put(Bone.arm(s), Frame.along(sh, el - sh, at - sh, -bend))
         val face = if (bar == null) palm else (bar cross (at - el)).let { if (round < 0 || (round == 0 && (it dot palm) < 0)) -it else it }
         val fore = Frame.along(el, at - el, face, this[Bone.arm(s)].z)
         put(Bone.forearm(s), fore)
         put(Bone.hand(s), fore.moved(fore.at(0.0, Build.FOREARM, 0.0)))
         fist[i(s)] = true
+        reached[i(s)] = true
     }
 
     /** Lays the [s] hand flat with its palm on [at], fingers toward [fingers], on a surface facing [ground]; the elbow points toward [elbow]. */
     fun palm(s: Int, at: V, fingers: V, elbow: V, ground: V = V.UP) {
         val n = ground.unit()
-        val y = fingers.across(n).unit()
+        val y = fingers.across(n).unit().let { if (spin[i(s)] == 0.0) it else it.turn(n, s * spin[i(s)]) }
         val wrist = at - y * 0.075 + n * 0.022
         val sh = shoulder(s)
-        val el = reach(sh, wrist, Build.UPPER_ARM, Build.FOREARM, elbow)
+        val bend = pole(s, wrist - sh, elbow)
+        val el = reach(sh, wrist, Build.UPPER_ARM, Build.FOREARM, bend)
         strain(wrist, el + (wrist - el).unit() * Build.FOREARM)
-        put(Bone.arm(s), Frame.along(sh, el - sh, wrist - sh, -elbow))
+        put(Bone.arm(s), Frame.along(sh, el - sh, wrist - sh, -bend))
         // A wrist hinges about the hand's own width, so the forearm's front is square to that: turned any other way (toward
         // the surface, say), an upright forearm over a flat hand would be twisted half a turn at the wrist.
         val hand = Frame(wrist, y cross -n, y, -n)
         put(Bone.forearm(s), Frame.along(el, wrist - el, hand.x cross (wrist - el), -n))
         put(Bone.hand(s), hand)
         fist[i(s)] = false
+        reached[i(s)] = true
     }
 
     /**

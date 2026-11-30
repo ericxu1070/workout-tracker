@@ -3,6 +3,7 @@ package dev.gzclp.tracker.form
 import dev.gzclp.tracker.stretch.Pacing
 import dev.gzclp.tracker.stretch.RepPosition
 import dev.gzclp.tracker.stretch.StretchMove
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -46,10 +47,10 @@ fun spline(d: Double, vararg keys: Double): Double {
     return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
 }
 
-/** Every point the camera keeps in view, in world space: the body's skin and the gear it lifts. */
+/** Every point the camera keeps in view, in world space: the body's skin, the gear it lifts and the gear marked [Placed.seen]. */
 fun Poser.framed(block: (Double, Double, Double) -> Unit) {
     skin(Bone.entries, block = block)
-    for (g in gear) if (g.held) g.mesh.each(g.frame, g.sx, g.sy, g.sz, block)
+    for (g in gear) if (g.held || g.seen) g.mesh.each(g.frame, g.sx, g.sy, g.sz, block)
 }
 
 /** Where the body's weight rests: over the planted feet, or under the hands when it hangs from (or presses on) them. */
@@ -60,6 +61,9 @@ private fun Poser.support(): V? = when {
 }
 
 private const val STEPS = 32
+
+/** The most, in degrees, an elbow or a flat hand turns from one solved step to the next ([Motion.elbows]). */
+private const val TURN = 12.0
 
 /**
  * One exercise or stretch. [build] poses the figure at a progress d from 0 (the start position) to 1 (the far end of the
@@ -80,9 +84,19 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
     /** Per step, the twist at each of the [Figure]'s twisting joints through the move, unbroken and centred on none (zero for the pieces). */
     private val twists = Array(steps + 1) { DoubleArray(Figure.JOINTS.size) }
 
+    /** Per side, how far each elbow ([Poser.swivel]) and flat hand ([Poser.spin]) turns at each step, found by [elbows]. */
+    private val swivels = Array(2) { DoubleArray(steps + 1) }
+    private val spins = Array(2) { DoubleArray(steps + 1) }
+
     /** Where the camera looks and how far out it must sit to see the body and what it lifts in every pose, so the view never bobs. */
     val center = FloatArray(3)
     val radius: Float
+
+    /** The most any one pose stands out from its own centre: for a flow, which moves about, less than [radius]. */
+    private val reach: Float
+
+    /** For a flow, the centre of each pose it is framed on, evenly through it, for [still]. */
+    private val centers: Array<FloatArray>
 
     /** Poses [p] at progress [d]; [breath] (0..1) lifts the chest a little. */
     fun pose(p: Poser, d: Double, breath: Double = 0.0) {
@@ -94,8 +108,67 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
         p.shift = V(spline(d, *fix[0]), spline(d, *fix[1]), spline(d, *fix[2]))
         for (j in p.twist.indices) p.twist[j] = lerp(twists[i][j], twists[i + 1][j], x - i)
         p.reset()
+        for (k in 0..1) { p.swivel[k] = spline(d, *swivels[k]); p.spin[k] = spline(d, *spins[k]) }
         p.build(d)
         p.finish()
+    }
+
+    /**
+     * Turns each elbow that [Poser.grip] or [Poser.palm] places about the line to its hand, and each hand laid flat about its
+     * surface, the hand staying put, to where its arm lies least in the body and its joints are least past range
+     * ([Poser.cost]): from where they were the step before, so each turns smoothly through the move. A pose already clear
+     * keeps them as they were. A [bound] above 0 keeps both within it of the step before, so the elbow and hand are found
+     * together at what they can reach: limited apart, one turned short of where its partner needs it leaves the pair worse
+     * than either.
+     */
+    private fun elbows(p: Poser, d: Double, shift: V, bound: Double) {
+        fun at() { p.breath = 0.0; p.shift = shift; p.reset(); p.build(d); p.finish() }
+        for (side in 0..1) {
+            val s = if (side == 0) L else R
+            at()
+            // A free arm has nothing to turn about; it starts from none when its hand is next placed.
+            if (!p.reached[side]) { p.swivel[side] = 0.0; p.spin[side] = 0.0; continue }
+            val was = doubleArrayOf(p.swivel[side], p.spin[side])
+            val flat = !p.closed(s)
+            // A turn away from the pose's own, or from the step before's, costs a little, so it turns only as far as it helps.
+            fun turns() = (0..1).sumOf { j -> val v = if (j == 0) p.swivel[side] else p.spin[side]; 0.05 * abs(v) + 0.1 * abs(v - was[j]) }
+            // A turn that leaves a hand short of its mark costs as much as a centimetre of arm in the body per tenth of a millimetre.
+            fun cost() = p.cost(s) + turns() + 1e5 * p.strain
+            val clear = p.cost(s) <= 1.0
+            var low = cost()
+            if (clear && was[0] == 0.0 && was[1] == 0.0) continue
+            fun tryAt(j: Int, to: Double) {
+                val v = if (bound > 0) to.coerceIn(was[j] - bound, was[j] + bound) else to
+                val keep = if (j == 0) p.swivel[side] else p.spin[side]
+                if (v == keep) return
+                if (j == 0) p.swivel[side] = v else p.spin[side] = v
+                at()
+                val c = cost()
+                if (c < low) low = c else if (j == 0) p.swivel[side] = keep else p.spin[side] = keep
+            }
+            // Clear where the step before left it, it only eases back toward no turn, as far as a step allows.
+            if (clear && bound > 0) { tryAt(0, 0.0); tryAt(1, 0.0); continue }
+            fun search(j: Int, wide: Double) {
+                val from = if (j == 0) p.swivel[side] else p.spin[side]
+                // Within reach of the step before: either end of that, then halfway back, then halfway again.
+                if (bound > 0) {
+                    var step = bound
+                    repeat(3) { val b = if (j == 0) p.swivel[side] else p.spin[side]; tryAt(j, b - step); tryAt(j, b + step); step /= 2 }
+                    return
+                }
+                // Every way round from one not yet turned; from one already turned, only near it, so it never flips.
+                if (from == 0.0 && wide > 0) {
+                    for (k in 1..6) { tryAt(j, -k * wide / 6); tryAt(j, k * wide / 6) }
+                } else {
+                    tryAt(j, 0.0); tryAt(j, from - 20); tryAt(j, from + 20)
+                }
+                var step = 10.0
+                repeat(3) { val b = if (j == 0) p.swivel[side] else p.spin[side]; tryAt(j, b - step); tryAt(j, b + step); step /= 2 }
+            }
+            search(0, 120.0)
+            if (flat) { val spun = p.spin[side]; search(1, 30.0); if (p.spin[side] != spun) search(0, 0.0) }
+        }
+        at()
     }
 
     private fun solve(p: Poser, d: Double): V {
@@ -129,7 +202,28 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
     init {
         val p = Poser()
         val fixes = Array(steps + 1) { k ->
-            solve(p, k.toDouble() / steps).also { if (Figure.on) for (j in p.twist.indices) twists[k][j] = Figure.twist(p, j)?.twist ?: 0.0 }
+            solve(p, k.toDouble() / steps).also {
+                if (Figure.on) {
+                    elbows(p, k.toDouble() / steps, it, bound = if (k == 0) 0.0 else TURN)
+                    for (side in 0..1) { swivels[side][k] = p.swivel[side]; spins[side][k] = p.spin[side] }
+                }
+            }
+        }
+        if (Figure.on) {
+            // No elbow or hand turns faster than [TURN] a step, both ways through the move: [elbows] keeps to that, but a
+            // free arm drops its turn at once.
+            // A flow's last step is its first, so it turns on round from one to the other.
+            val laps = if (tempo.flows) 2 else 1
+            for (a in swivels + spins) {
+                if (tempo.flows) a[steps] = a[0]
+                repeat(laps) { for (k in 1..steps) a[k] = a[k].coerceIn(a[k - 1] - TURN, a[k - 1] + TURN); if (tempo.flows) a[0] = a[steps] }
+                repeat(laps) { for (k in steps - 1 downTo 0) a[k] = a[k].coerceIn(a[k + 1] - TURN, a[k + 1] + TURN); if (tempo.flows) a[steps] = a[0] }
+            }
+            for (k in 0..steps) {
+                for (side in 0..1) { p.swivel[side] = swivels[side][k]; p.spin[side] = spins[side][k] }
+                p.breath = 0.0; p.shift = fixes[k]; p.reset(); p.build(k.toDouble() / steps); p.finish()
+                for (j in p.twist.indices) twists[k][j] = Figure.twist(p, j)?.twist ?: 0.0
+            }
         }
         fix = arrayOf(DoubleArray(steps + 1) { fixes[it].x }, DoubleArray(steps + 1) { fixes[it].y }, DoubleArray(steps + 1) { fixes[it].z })
         for (j in p.twist.indices) {
@@ -137,24 +231,42 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
             val mid = (twists.minOf { it[j] } + twists.maxOf { it[j] }) / 2
             for (t in twists) t[j] -= 360 * kotlin.math.round(mid / 360)
         }
-        // Poses through the move (a long flow passes through many more than a rep does): their box centres the view, and
-        // their point farthest from it sizes it.
+        // Poses through the move (a long flow passes through many more than a rep does).
         val views = if (tempo.flows) maxOf(4, (tempo.period / 0.5).toInt()) else 4
+        val ds = (0..views).map { it.toDouble() / views }
+        radius = frame(p, ds, center)
+        centers = if (tempo.flows) Array(ds.size) { FloatArray(3) } else arrayOf(center, center)
+        reach = if (tempo.flows) ds.indices.maxOf { frame(p, listOf(ds[it]), centers[it]) } else radius
+    }
+
+    /**
+     * The view of a still at [d] of a flow, which moves about (stepping back to lie long, forward to stand tall): centred
+     * on that pose, at the one size that holds the largest of them, so a still played on follows the body and never zooms.
+     */
+    fun still(d: Double): Pair<FloatArray, Float> {
+        // Between the poses found once above, as a still played on asks for one every frame.
+        val x = d.coerceIn(0.0, 1.0) * (centers.size - 1)
+        val i = min(x.toInt(), centers.size - 2)
+        return FloatArray(3) { centers[i][it] + (centers[i + 1][it] - centers[i][it]) * (x - i).toFloat() } to reach
+    }
+
+    /** Poses at each of [ds]: their box's centre goes in [center], and their point farthest from it, the radius returned. */
+    private fun frame(p: Poser, ds: List<Double>, center: FloatArray): Float {
         val lo = DoubleArray(3) { Double.MAX_VALUE }
         val hi = DoubleArray(3) { -Double.MAX_VALUE }
-        for (k in 0..views) {
-            pose(p, k.toDouble() / views)
+        for (d in ds) {
+            pose(p, d)
             p.framed { x, y, z ->
                 lo[0] = minOf(lo[0], x); hi[0] = maxOf(hi[0], x); lo[1] = minOf(lo[1], y); hi[1] = maxOf(hi[1], y); lo[2] = minOf(lo[2], z); hi[2] = maxOf(hi[2], z)
             }
         }
         for (k in 0..2) center[k] = ((lo[k] + hi[k]) / 2).toFloat()
         var far = 0.0
-        for (k in 0..views) {
-            pose(p, k.toDouble() / views)
+        for (d in ds) {
+            pose(p, d)
             p.framed { x, y, z -> far = maxOf(far, sqrt(sq(x - center[0]) + sq(y - center[1]) + sq(z - center[2]))) }
         }
-        radius = (far + 0.04).toFloat()
+        return (far + 0.04).toFloat()
     }
 }
 
@@ -261,10 +373,32 @@ internal fun Poser.behind(bar: V, r: Double) {
  */
 internal fun Poser.palmOn(s: Int, b: Bone, down: Double, elbow: V, out: Double = 0.0) {
     val f = this[b]
-    val c = f.at(0.0, down, 0.0)
-    // A left limb's outside is its frame's -x, a right one's its +x.
+    // A left limb's outside is its frame's -x, a right one's its +x. The tip is as wide as the hand is long, so its heel
+    // and fingers rest on a part that swells under them too.
     val n = f.z.turn(f.y, if (b.name.endsWith("_L")) -out else out)
-    palm(s, c + n * proud(listOf(b), c, n, 0.035).coerceAtLeast(0.03), f.y, elbow, n)
+    fun on(t: Double) = f.at(0.0, t, 0.0).let { it + n * proud(listOf(b), it, n, 0.08).coerceAtLeast(0.03) }
+    val back = f.y.across(n).unit() * 0.075 - n * 0.022
+    fun short(at: V) = (at - back - shoulder(s)).len > Build.UPPER_ARM + Build.FOREARM
+    var at = on(down)
+    // Past a straight arm's reach the palm rests as far down the limb as the arm reaches.
+    if (short(at)) {
+        var lo = 0.0; var hi = down
+        repeat(10) { val t = (lo + hi) / 2; if (short(on(t))) hi = t else lo = t }
+        at = on(lo)
+    }
+    palm(s, at, f.y, elbow, n)
+}
+
+/**
+ * Lays the [s] palm on the back of the other hand, its fingers the way its arm reaches, so the wrist never bends sideways
+ * to line them up (across the other hand's when [crossed], as clasped hands lie), and the elbow toward [elbow]: one hand
+ * resting on the other, clear of it and of what it lies on ([under]).
+ */
+internal fun Poser.palmOnHand(s: Int, elbow: V, under: List<Bone> = emptyList(), crossed: Boolean = false) {
+    val b = Bone.hand(-s)
+    val f = this[b]
+    val c = f.at(0.0, 0.075, 0.0)
+    palm(s, c - f.z * proud(under + b, c, -f.z, 0.06).coerceAtLeast(0.02), if (crossed) -f.y else c - shoulder(s), elbow, -f.z)
 }
 
 /** The lowest of the skin of [bones] that lies between [back] and [front] along z: what of them sits on a seat that long. */
