@@ -572,7 +572,7 @@ fun ThumbRow(
             Row(
                 Modifier.matchParentSize().clearAndSetSemantics {}.drawWithContent {
                     val pill = pill(size)
-                    with(p.thumbPainter) { paint(pill, thumb, p.accent, p.separator, motion.lift.value.coerceIn(0f, 1f)) }
+                    with(p.thumbPainter) { paint(pill, thumb, p.separator, motion.lift.value.coerceIn(0f, 1f)) }
                     // Its labels fade as it clears, leaving the bar's own labels seen through the glass.
                     val a = 1f - clear()
                     if (a > 0f) clipPath(Path().apply { addRoundRect(pill) }) {
