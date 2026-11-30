@@ -181,9 +181,17 @@ class ChallengesModelTest {
         assertEquals(false, started)
         assertEquals("Someone you chose is no longer your friend.", challenges.ui.notice)
         server.refuseChallenge = "too_many_challenges"
-        challenges.start(ChallengeKind.Strength, "squat" to "Squat", today, 2, listOf("ben")) { started = it }
+        challenges.start(ChallengeKind.Strength, "squat", today, 2, listOf("ben")) { started = it }
         settle()
         assertEquals("You are in 10 challenges that have not ended. Leave one first.", challenges.ui.notice)
+        server.refuseChallenge = "unknown_lift"
+        challenges.start(ChallengeKind.Strength, "squat", today, 2, listOf("ben")) { started = it }
+        settle()
+        assertEquals("The server has no backup of this lift yet. Tap Back up now in Settings, then try again.", challenges.ui.notice)
+        server.refuseChallenge = "too_many_started"
+        challenges.start(ChallengeKind.Days, null, today, 1, listOf("ben")) { started = it }
+        settle()
+        assertEquals("You started 30 challenges the server still keeps, the most it holds. Each goes 30 days after it ends.", challenges.ui.notice)
         server.refuseChallenge = null
         server.offline = true
         challenges.start(ChallengeKind.Days, null, today, 1, listOf("ben")) { started = it }

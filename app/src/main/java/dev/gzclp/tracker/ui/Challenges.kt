@@ -92,8 +92,9 @@ fun liftName(c: Challenge, mine: Map<String, String>) = c.exercise?.let { mine[i
 
 /** `supabase/README.md`'s sentence before starting or joining: who sees what. */
 fun challengeConsent(kind: ChallengeKind, lift: String?) =
-    if (kind == ChallengeKind.Days) "Everyone in this challenge will see your name and how many days you lifted."
-    else "Everyone in this challenge will see your name and how much your ${lift?.let { iso(it) + " " }.orEmpty()}estimated one-rep max rose."
+    if (kind == ChallengeKind.Days) "Everyone in this challenge will see your name and, as it goes, the days you lift."
+    else lift?.let { "Everyone in this challenge will see your name, whether you have done ${iso(it)} before, and, as it goes, how much your ${iso(it)} estimated one-rep max rises." }
+        ?: "Everyone in this challenge will see your name, whether you have done the lift before, and, as it goes, how much your estimated one-rep max on it rises."
 
 fun weeks(n: Int) = if (n == 1) "1 week" else "$n weeks"
 
@@ -455,7 +456,7 @@ private const val LIFTS_SHOWN = 5
 @Composable
 fun ColumnScope.ChallengeSheetContent(
     ask: ChallengeAsk, ui: ChallengesUi, friends: List<Person>, mine: List<LiftRow>, today: LocalDate, onClose: () -> Unit,
-    onStart: (ChallengeKind, Pair<String, String>?, LocalDate, Int, List<String>) -> Unit, onJoin: (Challenge) -> Unit, onLeave: (Challenge) -> Unit,
+    onStart: (ChallengeKind, String?, LocalDate, Int, List<String>) -> Unit, onJoin: (Challenge) -> Unit, onLeave: (Challenge) -> Unit,
 ) {
     val p = LocalPalette.current
     when (ask) {
@@ -521,7 +522,7 @@ fun ColumnScope.ChallengeSheetContent(
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 PillButton("Cancel", onClose, Modifier.weight(1f), onSurface = true)
                 PillButton(if (ui.busy == ChallengeBusy.Starting) ChallengeBusy.Starting.label else "Start", {
-                    if (ready) onStart(k, picked.takeIf { k == ChallengeKind.Strength }, start, listOf(1, 2, 4)[length], friends.filter { it.id in invite }.map { it.id })
+                    if (ready) onStart(k, picked?.first.takeIf { k == ChallengeKind.Strength }, start, listOf(1, 2, 4)[length], friends.filter { it.id in invite }.map { it.id })
                 }, Modifier.weight(1f), primary = true, enabled = ready)
             }
         }

@@ -60,7 +60,7 @@ data class Standing(val name: String, val score: Double?, val place: Int?, val m
 enum class Refusal(val word: String) {
     BadTimeZone("bad_time_zone"), BadStartDate("bad_start_date"), NoInvites("no_invites"), TooManyMembers("too_many_members"),
     NotAFriend("not_a_friend"), TooManyChallenges("too_many_challenges"), ServerFull("server_full"), NotInvited("not_invited"),
-    JoiningClosed("joining_closed"),
+    JoiningClosed("joining_closed"), UnknownLift("unknown_lift"), TooManyStarted("too_many_started"),
 }
 
 class Refused(val why: Refusal) : AccountException(why.word)
@@ -71,11 +71,11 @@ class Challenges(private val api: Supabase, private val account: Account) {
 
     fun board(id: String): List<Standing> = rows(rpc("challenge_board", body(id))).mapNotNull(::standing)
 
-    /** Starts a challenge with [invite] (friends' user ids) and returns its id. [lift] is strength gain's exercise id and name. */
-    fun start(kind: ChallengeKind, lift: Pair<String, String>?, startsOn: LocalDate, weeks: Int, zone: ZoneId, invite: List<String>): String {
+    /** Starts a challenge with [invite] (friends' user ids) and returns its id. [exercise] is strength gain's lift; the server names it from the user's backed-up lifts. */
+    fun start(kind: ChallengeKind, exercise: String?, startsOn: LocalDate, weeks: Int, zone: ZoneId, invite: List<String>): String {
         val body = buildJsonObject {
             put("kind", kind.wire)
-            lift?.let { (exercise, name) -> put("exercise", exercise); put("name", Lifts.clean(name)) }
+            exercise?.let { put("exercise", it) }
             put("starts_on", startsOn.toString())
             put("weeks", weeks)
             put("time_zone", wire(zone))

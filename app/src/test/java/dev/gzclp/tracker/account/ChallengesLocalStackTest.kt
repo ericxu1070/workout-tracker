@@ -107,7 +107,7 @@ class ChallengesLocalStackTest {
         assertEquals(2, ada.list().single().members)
 
         // Strength gain on the squat, Ben's, with Ada and Cal, who are not each other's friends. Cal declines.
-        val squat = ben.start(ChallengeKind.Strength, "squat" to "Squat", today.plusDays(1), 1, la, listOf(id(1), id(3)))
+        val squat = ben.start(ChallengeKind.Strength, "squat", today.plusDays(1), 1, la, listOf(id(1), id(3)))
         assertEquals("Squat", cal.list().single().name)
         cal.leave(squat)
         assertTrue(cal.list().isEmpty())
@@ -124,6 +124,8 @@ class ChallengesLocalStackTest {
         assertEquals(Refusal.NotAFriend, assertThrows(Refused::class.java) { ada.start(ChallengeKind.Days, null, today, 1, la, listOf(id(3))) }.why)
         assertEquals(Refusal.BadStartDate, assertThrows(Refused::class.java) { ada.start(ChallengeKind.Days, null, today.minusDays(2), 1, la, listOf(id(2))) }.why)
         assertEquals(Refusal.NoInvites, assertThrows(Refused::class.java) { ada.start(ChallengeKind.Days, null, today, 1, la, emptyList()) }.why)
+        // The server names the lift from the starter's own rows, so one they never backed up is refused.
+        assertEquals(Refusal.UnknownLift, assertThrows(Refused::class.java) { ada.start(ChallengeKind.Strength, "deadlift", today, 1, la, listOf(id(2))) }.why)
         // A phone set to a fixed offset sends its Etc/GMT zone, which the server takes.
         val fixed = ada.start(ChallengeKind.Days, null, LocalDate.now(ZoneId.of("GMT+03:00")), 1, ZoneId.of("GMT+03:00"), listOf(id(2)))
         assertEquals(ZoneId.of("Etc/GMT-3"), ada.list().first { it.id == fixed }.zone)

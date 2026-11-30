@@ -88,7 +88,7 @@ class ChallengesUiTest {
         Column {
             ChallengeSheetContent(
                 ask, ui, friends, mine, d.today, { asked += "close" },
-                onStart = { kind, lift, start, weeks, invite -> asked += "start $kind ${lift?.first} $start $weeks ${invite.joinToString(",")}" },
+                onStart = { kind, lift, start, weeks, invite -> asked += "start $kind $lift $start $weeks ${invite.joinToString(",")}" },
                 onJoin = { asked += "join ${it.id}" }, onLeave = { asked += "leave ${it.id}" },
             )
         }
@@ -169,9 +169,9 @@ class ChallengesUiTest {
     }
 
     @Test fun theConsentSentences() {
-        assertEquals("Everyone in this challenge will see your name and how many days you lifted.", challengeConsent(ChallengeKind.Days, null))
-        assertEquals("Everyone in this challenge will see your name and how much your Squat estimated one-rep max rose.", plain(challengeConsent(ChallengeKind.Strength, "Squat")))
-        assertEquals("before a lift is chosen", "Everyone in this challenge will see your name and how much your estimated one-rep max rose.", challengeConsent(ChallengeKind.Strength, null))
+        assertEquals("Everyone in this challenge will see your name and, as it goes, the days you lift.", challengeConsent(ChallengeKind.Days, null))
+        assertEquals("Everyone in this challenge will see your name, whether you have done Squat before, and, as it goes, how much your Squat estimated one-rep max rises.", plain(challengeConsent(ChallengeKind.Strength, "Squat")))
+        assertEquals("before a lift is chosen", "Everyone in this challenge will see your name, whether you have done the lift before, and, as it goes, how much your estimated one-rep max on it rises.", challengeConsent(ChallengeKind.Strength, null))
     }
 
     @Test fun datesAndInvites() {
@@ -367,7 +367,7 @@ class ChallengesUiTest {
         sheet(ChallengeAsk.Start())
         val start = rule.onNode(hasText("Start") and hasClickAction())
         start.assertIsNotEnabled()
-        shows("Everyone in this challenge will see your name and how many days you lifted.")
+        shows("Everyone in this challenge will see your name and, as it goes, the days you lift.")
         tap("Ben")
         start.assertIsEnabled()
         rule.onNodeWithContentDescription("Start a day later").performClick()
@@ -380,7 +380,7 @@ class ChallengesUiTest {
         start.assertIsNotEnabled()
         shows("Squat")
         tap("Deadlift")
-        shows("Everyone in this challenge will see your name and how much your Deadlift estimated one-rep max rose.")
+        shows("Everyone in this challenge will see your name, whether you have done Deadlift before, and, as it goes, how much your Deadlift estimated one-rep max rises.")
         start.performClick()
         assertEquals("start Strength deadlift ${d.today.plusDays(2)} 4 ${SocialDemo.BEN}", asked.last())
     }
@@ -426,7 +426,7 @@ class ChallengesUiTest {
     @Test fun joiningShowsWhatOthersWillSee() {
         sheet(ChallengeAsk.Join(d.invite))
         shows("Join Ada's challenge?")
-        shows("Squat strength gain, 2 weeks, Dec 1 – 14. Everyone in this challenge will see your name and how much your Squat estimated one-rep max rose.")
+        shows("Squat strength gain, 2 weeks, Dec 1 – 14. Everyone in this challenge will see your name, whether you have done Squat before, and, as it goes, how much your Squat estimated one-rep max rises.")
         rule.onNode(hasText("Join") and hasClickAction()).performClick()
         assertEquals("join ${d.INVITE}", asked.last())
     }

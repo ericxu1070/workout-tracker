@@ -51,9 +51,9 @@ class ChallengesModel internal constructor(
     }
 
     /** Starts a challenge with [invite] in the phone's zone; [done] hears whether it started. */
-    fun start(kind: ChallengeKind, lift: Pair<String, String>?, startsOn: LocalDate, weeks: Int, invite: List<String>, done: (Boolean) -> Unit) =
+    fun start(kind: ChallengeKind, exercise: String?, startsOn: LocalDate, weeks: Int, invite: List<String>, done: (Boolean) -> Unit) =
         act(ChallengeBusy.Starting, null, "the challenge did not start", done) {
-            challenges.start(kind, lift, startsOn, weeks, zone(), invite)
+            challenges.start(kind, exercise, startsOn, weeks, zone(), invite)
             null
         }
 
@@ -158,6 +158,8 @@ class ChallengesModel internal constructor(
             Refusal.ServerFull -> "The server is out of room for now, so no new challenge can start. Try again in a few hours."
             Refusal.NotInvited -> "This challenge was cancelled."
             Refusal.JoiningClosed -> "Joining closed at midnight at the end of its first day."
+            Refusal.UnknownLift -> "The server has no backup of this lift yet. Tap Back up now in Settings, then try again."
+            Refusal.TooManyStarted -> "You started 30 challenges the server still keeps, the most it holds. Each goes 30 days after it ends."
         }
     }
 }
