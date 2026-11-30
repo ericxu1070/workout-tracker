@@ -78,6 +78,8 @@ fun FoodScreen(
         WaterScreen(
             state = storeState,
             day = day,
+            today = today,
+            now = { model.now().toLocalTime() },
             goalMl = model.waterGoalMl(storeState, day),
             cupSizeMl = model.waterCupMl,
             onBack = { showWaterTracker = false },

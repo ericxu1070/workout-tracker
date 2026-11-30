@@ -16,6 +16,21 @@ fun best(at: OffsetDateTime, sets: List<SetLogged>): SessionBest? {
     return SessionBest(at, top.weight, top.actualReps, done.maxOf { epley(it.weight, it.actualReps) }, done.all { it.sets != null })
 }
 
+/** How far back each point of a lift's chart looks for his best: two weeks, and never fewer than his last two workouts of it. */
+const val RECENT_DAYS = 14L
+
+/**
+ * [bests] with each session's estimate and top set raised to the best of the [RECENT_DAYS] up to it, and of at least its last two
+ * sessions: a program that alternates heavy and light days of a lift (GZCLP's T1 and T2) reads as his strength, not the day's tier.
+ * A new best shows the day he lifts it; a drop shows once the window has passed it.
+ */
+fun recentBests(bests: List<SessionBest>): List<SessionBest> = bests.mapIndexed { i, b ->
+    val from = b.at.minusDays(RECENT_DAYS)
+    val window = bests.subList(0, i + 1).filterIndexed { k, it -> k >= i - 1 || !it.at.isBefore(from) }
+    val top = window.maxWith(compareBy({ it.topWeight }, { it.topReps }))
+    b.copy(e1rm = window.maxOf { it.e1rm }, topWeight = top.topWeight, topReps = top.topReps)
+}
+
 /** Every logged set of one exercise, by session, oldest first. */
 data class ExerciseLog(val id: String, val sessions: List<Pair<SessionRecord, List<SetLogged>>>) {
     val bests: List<SessionBest> = sessions.mapNotNull { (s, sets) -> best(s.startedAt, sets) }
