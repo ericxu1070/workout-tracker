@@ -121,10 +121,6 @@ fun ExercisesScreen(
     val daily = state.dailyBodyWeight()
     var span by rememberSaveable { mutableStateOf(MuscleSpan.Week) }
     val shown = LocalTabShown.current.value
-    val context = LocalContext.current
-    val animate = remember { animatorsEnabled(context.contentResolver) }
-    // The figures hold still while the list moves: each one redrawn every frame of a fling costs more than the scroll itself.
-    val t = figureTime(shown && animate && !list.isScrollInProgress, fps = THUMB_FPS)
     // Each figure solves its balance once per launch: now, off the main thread, not mid-scroll on the first fling.
     LaunchedEffect(shown) {
         if (shown) withContext(Dispatchers.Default) { for (m in state.moves.keys) { ensureActive(); Motions.resolve(m)?.let(Motions::of) } }
@@ -209,7 +205,7 @@ fun ExercisesScreen(
                     FigureRow(
                         log.id, state.name(log.id),
                         (best?.let { "Top set ${Fmt.lb(it.topWeight)} × ${it.topReps}, " } ?: "") + Fmt.shortDate(log.last.first.startedAt),
-                        t, i == 0, { onOpen(log.id) },
+                        i == 0, { onOpen(log.id) },
                     ) { if (best != null) Txt(Fmt.lb(best.e1rm), Type.subhead.tabular(), Modifier.padding(start = Space.sm)) }
                 }
             }
@@ -218,7 +214,7 @@ fun ExercisesScreen(
             item(key = "library") { TitleAbove(list); GroupHeader(if (logs.isEmpty()) "All exercises" else "More exercises") }
             itemsIndexed(rest, key = { _, m -> "move/" + m.id }) { i, m ->
                 TitleAbove(list)
-                GroupSlice(i, rest.size) { FigureRow(m.id, m.name, primaryMuscles(m.id), t, i == 0, { onOpen(m.id) }) }
+                GroupSlice(i, rest.size) { FigureRow(m.id, m.name, primaryMuscles(m.id), i == 0, { onOpen(m.id) }) }
             }
         }
     }
@@ -264,7 +260,6 @@ fun ExerciseScreen(
     val moving = remember(id) { Motions.resolve(id) }
     val context = LocalContext.current
     val animate = remember { animatorsEnabled(context.contentResolver) }
-    val t = figureTime(animate)
     var viewing by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var logging by rememberSaveable { mutableStateOf(false) }
@@ -284,11 +279,11 @@ fun ExerciseScreen(
         // The figure takes the left half, where its row's thumbnail sat, so it grows in place as the page does; the name the right.
         Row(verticalAlignment = Alignment.Top) {
             // One he made has no figure to turn, so its plain dumbbell opens nothing.
-            if (moving == null) FigureWell(id, t, Modifier.weight(1f).aspectRatio(1f))
+            if (moving == null) FigureWell(id, Modifier.weight(1f).aspectRatio(1f))
             else Pressable(
                 { viewing = true }, Modifier.weight(1f).aspectRatio(1f).semantics { contentDescription = "Show $name in 3D" },
                 RoundedCornerShape(Radius.md), label = "Show in 3D", scale = SMALL_PRESS,
-            ) { FigureWell(id, t, Modifier.fillMaxSize(), turning = animate) }
+            ) { FigureWell(id, Modifier.fillMaxSize(), playing = animate) }
             // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
             // Grown out of its row, it hands over to the row's own name as the page closes onto it.
             val grown = LocalZoomGrown.current
@@ -339,7 +334,7 @@ fun ExerciseScreen(
         val motion = remember(moving) { Motions.of(moving) }
         FormView(
             motion, Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(Radius.lg)).background(p.fill),
-            time = if (animate) ({ FigureClock.last }) else null,
+            time = if (animate) ({ figureSeconds(id) }) else null,
         )
         Spacer(Modifier.height(Space.md))
         PillButton("Done", { viewing = false }, Modifier.fillMaxWidth())
