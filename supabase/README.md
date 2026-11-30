@@ -218,7 +218,7 @@ Both tables, `private.challenges` and `private.challenge_members`, are readable 
 
 #### Dates
 
-The starter picks a start date, from today to 30 days ahead, and a length. All of it is counted in the starter's time zone, for every member: a day starts at midnight there, wherever the member is. The app says so in small text when a member's own zone differs. The zone is an IANA id (`America/Los_Angeles`) that the database knows and reads as that zone; it is checked when the challenge is made, so a bad zone can never make the board fail. `CET`, `EET`, `MET` and `WET` are refused: Postgres reads them as abbreviations with a fixed offset, an hour off in summer. `UTC` and `GMT` are kept, as emulators send them.
+The starter picks a start date, from today to 30 days ahead, and a length. All of it is counted in the starter's time zone, for every member: a day starts at midnight there, wherever the member is. The app says so in small text when a member's own zone differs. The zone is an IANA id (`America/Los_Angeles`) that the database knows and reads as that zone; it is checked when the challenge is made, so a bad zone can never make the board fail. `CET`, `EET`, `MET` and `WET` are refused: Postgres reads them as abbreviations with a fixed offset, an hour off in summer. So are `EST`, `HST`, `MST` and `UCT`, which it would read right: every name that is also an abbreviation is refused, but `UTC` and `GMT`, which are kept, as emulators send them.
 
 - It runs from midnight starting the start date (`starts_at`) to midnight ending its last day (`ends_at`), 7, 14 or 28 days later. Daylight saving time moves neither: both are local midnights.
 - Joining closes at midnight ending the start date (`joins_close`), not at its start, so a challenge that starts today can still be joined today. Sessions earlier on the start date count all the same.
@@ -284,7 +284,7 @@ POST /rest/v1/rpc/start_challenge
 
 | `message` | Meaning |
 |---|---|
-| `bad_time_zone` | Not a zone id this database knows; a POSIX one (`UTC+3`, which Postgres reads as three hours behind UTC and a phone as three ahead, or `posix/...`); or one Postgres reads as a fixed abbreviation (`CET`, `EET`, `MET`, `WET`). Send `ZoneId.systemDefault().id`. |
+| `bad_time_zone` | Not a zone id this database knows; a POSIX one (`UTC+3`, which Postgres reads as three hours behind UTC and a phone as three ahead, or `posix/...`); or one Postgres also knows as an abbreviation (`CET`, `EET`, `MET` and `WET`, which it reads an hour off in summer, and `EST`, `HST`, `MST` and `UCT`), though `UTC` and `GMT` are taken. Send `ZoneId.systemDefault().id`. |
 | `bad_start_date` | Before today or more than 30 days ahead, in that zone. |
 | `no_invites` | No one invited but the caller. |
 | `too_many_members` | More than 19 invited. |

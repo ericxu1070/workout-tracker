@@ -83,7 +83,8 @@ revoke all on function private.friends(uuid, uuid) from public;
 -- A zone id refused before it is looked up, which is cheap where the lookup is not: not a region name in
 -- form; a posix/ or right/ copy, which phones do not know; or a name Postgres reads as an abbreviation
 -- with a fixed offset before it reads it as a zone. CET, EET, MET and WET are such names, and would put
--- midnight an hour off in summer. UTC and GMT read the same either way, and emulators send them.
+-- midnight an hour off in summer; EST, HST, MST and UCT are too, and go with them though they read right.
+-- UTC and GMT read the same either way, and emulators send them.
 -- POSIX strings such as UTC+3, which Postgres reads as three hours behind UTC where a phone reads three
 -- ahead, pass this and fail the lookup.
 create function private.zone_refused(tz text) returns boolean

@@ -102,6 +102,8 @@ select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], 
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'EET') $$, 'P0001', 'bad_time_zone', 'and EET');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'MET') $$, 'P0001', 'bad_time_zone', 'and MET');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'WET') $$, 'P0001', 'bad_time_zone', 'and WET');
+select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'EST') $$, 'P0001', 'bad_time_zone',
+  'and EST, which Postgres would read right: every name that is also an abbreviation goes, but UTC and GMT');
 select lives_ok($$ select public.leave_challenge(pg_temp.start('days', (now() at time zone 'UTC')::date, array['ben'], zone => 'UTC')) $$,
   'UTC is a zone, as emulators send it (started, then cancelled)');
 select lives_ok($$ select public.leave_challenge(pg_temp.start('days', (now() at time zone 'GMT')::date, array['ben'], zone => 'GMT')) $$, 'and GMT');
