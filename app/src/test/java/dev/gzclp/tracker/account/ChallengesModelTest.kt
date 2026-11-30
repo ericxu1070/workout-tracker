@@ -209,14 +209,26 @@ class ChallengesModelTest {
         assertEquals(listOf(run), challenges.ui.list!!.map { it.id })
 
         val c = challenges.ui.list!!.single()
-        server.refuseChallenge = "joining_closed"
+        server.refuseChallenge = "too_many_challenges"
         challenges.join(c)
         settle()
-        assertEquals("Joining closed at midnight at the end of its first day.", challenges.ui.notice)
-        server.refuseChallenge = "not_invited"
-        challenges.join(c)
-        settle()
-        assertEquals("This invite is no longer open: it was called off, or you and its starter are no longer friends.", challenges.ui.notice)
+        assertEquals("an invite still open stays", listOf(run), challenges.ui.list!!.map { it.id })
+        // A lapsed invite leaves the list with its notice, and the list is read again; the row goes even if that read still has it.
+        for ((word, notice) in listOf(
+            "joining_closed" to "Joining closed at midnight at the end of its first day.",
+            "not_invited" to "This invite is no longer open: it was called off, or you and its starter are no longer friends.",
+        )) {
+            server.challengeLists[me] = rows(challengeRow(run, "upcoming", today, mine = true, members = 1))
+            challenges.load()
+            settle()
+            val read = reads()
+            server.refuseChallenge = word
+            challenges.join(c)
+            settle()
+            assertEquals(notice, challenges.ui.notice)
+            assertEquals(emptyList<Challenge>(), challenges.ui.list)
+            assertEquals(read + 1, reads())
+        }
         server.refuseChallenge = null
         server.paused = true
         challenges.decline(c)

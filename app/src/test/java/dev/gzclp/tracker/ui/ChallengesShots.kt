@@ -123,7 +123,7 @@ class ChallengesShots {
             "paused" to ChallengesUi(problem = SocialProblem.Unavailable),
             "none" to ChallengesUi(list = emptyList()),
             "joining" to d.ui.copy(busy = ChallengeBusy.Joining, about = d.INVITE),
-            "notice" to d.ui.copy(notice = ChallengesModel.refusal(dev.gzclp.tracker.account.Refusal.JoiningClosed)),
+            "notice" to d.ui.copy(list = d.list.filterNot { it.id == d.INVITE }, notice = ChallengesModel.refusal(dev.gzclp.tracker.account.Refusal.NotInvited)),
         )
         var state by mutableStateOf(states.first().second)
         show { Tab(state) }

@@ -165,6 +165,33 @@ class ChallengesAppTest {
         shows("Leave challenge")
     }
 
+    /** Ben removes Sam while Sam's invite shows: Join is refused, and the notice stands alone, with no Decline or Join under it. */
+    @Test fun aJoinRefusedAsNotInvitedTakesTheInviteOffTheList() {
+        server.users["ben"] = "ben@example.com"
+        server.profile("ben", "Ben", "7K3M9QAZ")
+        tab("Social")
+        tap("Sign in with Google")
+        tap("Save name")
+        val me = model.account.account.session!!.userId
+        server.friendships[me to "ben"] = "accepted"
+        val tomorrow = LocalDate.now(ZoneId.systemDefault()).plusDays(1)
+        server.challengeLists[me] = rows(challengeRow(id, "invited", tomorrow, weeks = 1, members = 1, zone = ZoneId.systemDefault().id))
+        tab("Workout")
+        tab("Social")
+        shows("From Ben, 1 week, starts tomorrow")
+
+        server.friendships.remove(me to "ben")
+        server.challengeLists[me] = "[]"
+        server.refuseChallenge = "not_invited"
+        val reads = server.requests.count { it.endsWith("rpc/my_challenges") }
+        tap("Join")
+        rule.onAllNodes(hasText("Join") and hasClickAction())[1].performClick()
+        settle()
+        shows("This invite is no longer open: it was called off, or you and its starter are no longer friends.")
+        assertEquals("the list is read again", reads + 1, server.requests.count { it.endsWith("rpc/my_challenges") })
+        assertTrue(texts().none { "From Ben" in it || it == "Decline" || it == "Join" })
+    }
+
     @Test fun startingAChallengeFromSocial() {
         server.users["ben"] = "ben@example.com"
         server.profile("ben", "Ben", "7K3M9QAZ")

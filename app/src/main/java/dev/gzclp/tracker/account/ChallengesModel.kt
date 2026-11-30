@@ -95,9 +95,20 @@ class ChallengesModel internal constructor(
         if (account.session == null || ui.busy != null) return
         ui = ui.copy(busy = busy, about = about, notice = null)
         onNet({ ui.copy(busy = null, about = null, notice = failed(it, unchanged)).also { done(false) } }) {
-            val answer = work()
+            // A lapsed invite, which the server no longer lists, leaves the list with its notice, so the notice stands alone.
+            var gone = false
+            val answer = try {
+                work()
+            } catch (e: Refused) {
+                if (e.why != Refusal.NotInvited && e.why != Refusal.JoiningClosed) throw e
+                gone = true
+                refusal(e.why)
+            }
             val read = runCatching { read() }.getOrNull()
-            val next: (ChallengesUi) -> ChallengesUi = { u -> (read?.invoke(u) ?: u).copy(busy = null, about = null, notice = answer).also { done(answer == null) } }
+            val next: (ChallengesUi) -> ChallengesUi = { u ->
+                (read?.invoke(u) ?: u).let { r -> if (gone) r.copy(list = r.list?.filterNot { it.id == about }) else r }
+                    .copy(busy = null, about = null, notice = answer).also { done(answer == null) }
+            }
             next
         }
     }
