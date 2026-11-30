@@ -115,11 +115,35 @@ class ThumbTapTest {
         for (l in tapAndWatch("History") + look()) assertEquals(ThumbLook(0f, 1f, 0f, 0f), l)
     }
 
-    /** A quick tap on the segment already chosen moves nothing and grows nothing. */
+    /** A tap on the segment already chosen, finger down 96 ms on the pill, moves nothing and grows nothing. */
     @Test fun tapOnTheChosenSegmentStaysPut() {
         show(Palettes.glass) { segmented() }
-        for (l in tapAndWatch("Day", hold = 0)) assertEquals(ThumbLook(0f, 1f, 0f, 0f), l)
+        for (l in tapAndWatch("Day") + look()) assertEquals(ThumbLook(0f, 1f, 0f, 0f), l)
         assertEquals(0, seg)
+    }
+
+    /** The same on the tab bar, whose taps pick as the finger lands: a tap on the current tab changes nothing visible. */
+    @Test fun tapOnTheCurrentTabStaysPut() {
+        show(Palettes.glass) { tabBar() }
+        for (l in tapAndWatch(Tab.Workout.label) + look()) assertEquals(ThumbLook(0f, 1f, 0f, 0f), l)
+        assertEquals(Tab.Workout, tab)
+    }
+
+    /** A finger that rests on the pill past a long press holds it: only then does it lift and the bar swell, and both settle once it lets go. */
+    @Test fun aLongPressOnThePillLifts() {
+        show(Palettes.glass) { segmented() }
+        rule.waitForIdle()
+        val day = rule.onNodeWithText("Day").fetchSemanticsNode().boundsInRoot
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput { down(day.center) }
+        val frames = watch(70)
+        val press = android.view.ViewConfiguration.getLongPressTimeout()
+        assertResting(frames.take(press / 16 - 1))
+        assertEquals(1f, frames.last().lift, 0.02f)
+        assertTrue("bar swells: ${frames.last().swell}", frames.last().swell > 1.02f)
+        rule.onRoot().performTouchInput { up() }
+        settle()
+        assertEquals(ThumbLook(0f, 1f, 0f, 0f), look())
     }
 
     /** A tap on the next segment just past the pill's edge, where a finger that drags would grab the pill, is still only a tap: the pill slides. */
@@ -135,7 +159,7 @@ class ThumbTapTest {
         assertEquals(1f, look().x, 0f)
     }
 
-    /** A finger that catches the sliding pill takes it over from where it is: only then does it lift, growing on to its held size without dipping. */
+    /** A finger that catches the sliding pill and stays takes it over from where it is: only then does it lift, growing on to its held size without dipping. */
     @Test fun aGrabMidSlideLifts() {
         show(Palettes.glass) { segmented() }
         rule.waitForIdle()
@@ -147,7 +171,7 @@ class ThumbTapTest {
         assertTrue("caught mid-slide: $before", before.x > 0.05f && before.x < 1.5f)
         assertEquals(0f, before.lift, 0f)
         rule.onRoot().performTouchInput { down(Offset(bar.left + bar.width * (before.x + 0.5f) / 3, bar.center.y)) }
-        val held = listOf(before) + watch(40)
+        val held = listOf(before) + watch(60)
         for ((a, b) in held.zipWithNext()) {
             assertTrue("lift dips: ${a.lift} to ${b.lift}", b.lift >= a.lift - 1e-3f)
             assertTrue("swell dips: ${a.swell} to ${b.swell}", b.swell >= a.swell - 1e-4f)

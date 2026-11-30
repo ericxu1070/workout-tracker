@@ -59,6 +59,12 @@ class TapSlideShots {
         TabFrame(tab, { tab = it }) { HomeScreen(Demo.state, {}, {}) }
     }
 
+    // A tap on the tab already chosen: the finger lands on the pill itself.
+    private fun current(p: Palette) = frames(p, "current", "Workout") {
+        var tab by remember { mutableStateOf(Tab.Workout) }
+        TabFrame(tab, { tab = it }) { HomeScreen(Demo.state, {}, {}) }
+    }
+
     private fun switch(p: Palette) = frames(p, "switch", "Stretching") {
         var mode by remember { mutableStateOf(0) }
         TabFrame(Tab.Workout, {}) { WorkoutPages(mode, { mode = it }, {}) { if (it == 0) HomeScreen(Demo.state, {}, {}) } }
@@ -73,6 +79,9 @@ class TapSlideShots {
     @Test fun tabsLightGlass() = tabs(Palettes.light.glassed)
     @Test fun tabsDark() = tabs(Palettes.dark)
     @Test fun tabsLight() = tabs(Palettes.light)
+    @Test fun currentGlass() = current(Palettes.glass)
+    @Test fun currentLightGlass() = current(Palettes.light.glassed)
+    @Test fun currentDark() = current(Palettes.dark)
     @Test fun switchGlass() = switch(Palettes.glass)
     @Test fun switchLightGlass() = switch(Palettes.light.glassed)
     @Test fun switchDark() = switch(Palettes.dark)

@@ -486,8 +486,9 @@ fun ThumbRow(
                             if (onDown) pick((down.position.x / segment).toInt().coerceIn(0, count - 1))
                             return@awaitEachGesture
                         }
-                        // On the pill a finger holds it at once; in the margin round it, beside the pill, only once it drags, so a tap there only slides it.
-                        held = off <= segment / 2
+                        // A finger on the pill holds it once it drags or stays down past a long press; in the margin round it, beside the pill,
+                        // only once it drags. A quick tap lifts and swells nothing.
+                        val hold = if (off <= segment / 2) scope.launch { kotlinx.coroutines.delay(viewConfiguration.longPressTimeoutMillis); held = true } else null
                         try {
                             val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
                             if (slop == null) {
@@ -522,6 +523,7 @@ fun ThumbRow(
                                 } else if (to != shown) scope.launch { pager.scrollToPage(to) }
                             }
                         } finally {
+                            hold?.cancel()
                             held = false
                         }
                     }
