@@ -98,7 +98,7 @@ import java.time.OffsetDateTime
 
 /** A full-height screen: scrolling content below the status bar, optional bottom bar. */
 @Composable
-fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Frame(bottom) {
+fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Frame(bottom, remember { Bar() }) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3 + LocalBottomInset.current),
         content = content,
@@ -107,15 +107,30 @@ fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable C
 
 /** A [ScreenFrame] whose items compose only as they scroll into view, for a page with a long list below the fold. */
 @Composable
-fun LazyScreenFrame(bottom: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), content: LazyListScope.() -> Unit) = Frame(bottom) {
+fun LazyScreenFrame(bottom: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), content: LazyListScope.() -> Unit) =
+    // A list whose place outlives it (a tab's, hoisted above a pushed page) comes back with the bar as it left it.
+    Frame(bottom, remember(state) { bars.getOrPut(state, ::Bar) }) {
     LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3 + LocalBottomInset.current), content = content)
 }
 
+/**
+ * What a [Frame]'s inline bar goes by: where its large title is and where the bar ends, both on screen. It lives as long
+ * as the scroll position it describes, so a screen composed again where it was left starts with its bar as it was: whole,
+ * not fading in over the rows. Only a later scroll past the title fades it.
+ */
+private class Bar {
+    val title = LargeTitle()
+    var top by androidx.compose.runtime.mutableFloatStateOf(0f)
+}
+
+/** Each kept list's [Bar], for as long as its state is held. */
+private val bars = java.util.WeakHashMap<androidx.compose.foundation.lazy.LazyListState, Bar>()
+
 @Composable
-private fun Frame(bottom: (@Composable () -> Unit)?, scroller: @Composable () -> Unit) {
+private fun Frame(bottom: (@Composable () -> Unit)?, kept: Bar, scroller: @Composable () -> Unit) {
     val p = LocalPalette.current
-    val title = remember { LargeTitle() }
-    var top by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val title = kept.title
+    var top by kept::top
     val barPx = with(androidx.compose.ui.platform.LocalDensity.current) { 44.dp.toPx() }
     val inline by remember { androidx.compose.runtime.derivedStateOf { title.bottom < top } }
     // Liquid Glass floats the bottom bar over the page, which scrolls on under it and under the tab bar below.
