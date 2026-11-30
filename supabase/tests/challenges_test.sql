@@ -23,8 +23,8 @@ create function pg_temp.today() returns date language sql stable as $$ select (n
 
 -- The caller starts a challenge, inviting people by name.
 create function pg_temp.start(kind text, starts_on date, invite text[], weeks int default 1, exercise text default null,
-  name text default null, zone text default 'America/Los_Angeles') returns uuid language sql as $$
-  select public.start_challenge(kind, starts_on, weeks, zone, array(select pg_temp.uid(w) from unnest(invite) as w), exercise, name)
+  zone text default 'America/Los_Angeles') returns uuid language sql as $$
+  select public.start_challenge(kind, starts_on, weeks, zone, array(select pg_temp.uid(w) from unnest(invite) as w), exercise)
 $$;
 
 -- A challenge written straight into the tables, as postgres, so that it can start in the past.
@@ -97,6 +97,14 @@ select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], 
   'a POSIX zone is refused: Postgres reads UTC+3 as three hours behind UTC, a phone as three ahead');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'posix/America/Los_Angeles') $$, 'P0001', 'bad_time_zone',
   'so is a posix/ copy of a zone, which phones do not know');
+select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'CET') $$, 'P0001', 'bad_time_zone',
+  'CET is refused: Postgres reads it as a fixed abbreviation, an hour off in summer');
+select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'EET') $$, 'P0001', 'bad_time_zone', 'and EET');
+select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'MET') $$, 'P0001', 'bad_time_zone', 'and MET');
+select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'WET') $$, 'P0001', 'bad_time_zone', 'and WET');
+select lives_ok($$ select public.leave_challenge(pg_temp.start('days', (now() at time zone 'UTC')::date, array['ben'], zone => 'UTC')) $$,
+  'UTC is a zone, as emulators send it (started, then cancelled)');
+select lives_ok($$ select public.leave_challenge(pg_temp.start('days', (now() at time zone 'GMT')::date, array['ben'], zone => 'GMT')) $$, 'and GMT');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => '') $$, 'P0001', 'bad_time_zone', 'and an empty one');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => null) $$, 'P0001', 'bad_time_zone', 'and none');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today() - 1, array['ben']) $$, 'P0001', 'bad_start_date', 'a start date in the past is refused');
@@ -105,11 +113,12 @@ select throws_ok($$ select pg_temp.start('days', null, array['ben']) $$, 'P0001'
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], weeks => 3) $$, '23514', null, 'a length of 3 weeks is refused');
 select throws_ok($$ select pg_temp.start('race', pg_temp.today(), array['ben']) $$, '23514', null, 'a kind that does not exist is refused');
 select throws_ok($$ select pg_temp.start('strength', pg_temp.today(), array['ben']) $$, '23514', null, 'strength gain without a lift is refused');
-select throws_ok($$ select pg_temp.start('strength', pg_temp.today(), array['ben'], exercise => 'squat') $$, '23514', null, 'and without its name');
-select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], exercise => 'squat', name => 'Squat') $$, '23514', null,
+select throws_ok($$ select pg_temp.start('strength', pg_temp.today(), array['ben'], exercise => 'deadlift') $$, 'P0001', 'unknown_lift',
+  'strength gain on a lift the starter has no lifts row of is refused');
+select throws_ok($$ select public.start_challenge('strength', pg_temp.today(), 1, 'America/Los_Angeles', array[md5('ben')::uuid], 'bench', 'Squat') $$,
+  '42883', null, 'the caller cannot name the lift, so members cannot consent to one lift and be scored on another');
+select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], exercise => 'squat') $$, '23514', null,
   'days lifted with a lift is refused');
-select throws_ok($$ select pg_temp.start('strength', pg_temp.today(), array['ben'], exercise => 'squat', name => E'Squat\n') $$, '23514', null,
-  'a lift name with a control character is refused, as in lifts');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array[]::text[]) $$, 'P0001', 'no_invites', 'a challenge with no one invited is refused');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ada']) $$, 'P0001', 'no_invites', 'inviting only yourself is inviting no one');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben', 'sam']) $$, 'P0001', 'not_a_friend', 'a stranger cannot be invited');
@@ -190,10 +199,13 @@ select is(pg_temp.state(pg_temp.id('soon')), null, 'for every member');
 
 -- Joining closes at midnight ending the start date. Until then the challenge is running and invitees can join.
 select pg_temp.login('ada');
-select lives_ok($$ select pg_temp.keep('today', pg_temp.start('strength', pg_temp.today(), array['ben'], 2, 'squat', 'Squat')) $$,
+select lives_ok($$ select pg_temp.keep('today', pg_temp.start('strength', pg_temp.today(), array['ben'], 2, 'squat')) $$,
   'a strength gain challenge starting today');
 select results_eq($$ select kind, exercise, name, weeks, state from public.my_challenges() where id = pg_temp.id('today') $$,
-  $$ values ('strength', 'squat', 'Squat', 2, 'running') $$, 'it is running from midnight this morning');
+  $$ values ('strength', 'squat', 'Squat', 2, 'running') $$, 'it is running from midnight this morning, named as the starter''s lifts name it');
+select pg_temp.keep('bench', pg_temp.start('strength', pg_temp.today() + 1, array['ben'], exercise => 'bench'));
+select results_eq($$ select name from public.my_challenges() where id = pg_temp.id('bench') $$, array['Bench press'], 'another lift takes that lift''s name');
+select lives_ok($$ select public.leave_challenge(pg_temp.id('bench')) $$, 'cancelled again');
 select results_eq($$ select joins_close from public.my_challenges() where id = pg_temp.id('today') $$,
   $$ select (pg_temp.today() + 1)::timestamp at time zone 'America/Los_Angeles' $$, 'joining closes at midnight tonight');
 select pg_temp.login('ben');
@@ -253,6 +265,17 @@ select throws_ok($$ select public.join_challenge(pg_temp.id('bens')) $$, 'P0001'
 select lives_ok($$ select public.leave_challenge(pg_temp.id('far')) $$, 'cancelling one makes room');
 select lives_ok($$ select public.join_challenge(pg_temp.id('bens')) $$, 'and then joining works');
 
+-- 30 kept per starter, whatever their state. One no one joins is called off at midnight and frees its
+-- place among the 10, so without this a starter could hop from zone to zone and keep thousands.
+select pg_temp.made('f05', 'days', pg_temp.today() - 2, 1, array['f05']) from generate_series(1, 29);
+select pg_temp.made('f05', 'days', pg_temp.today() - 60, 1, array['f05']);
+select pg_temp.login('f05');
+select is(pg_temp.open('f05'), 0, 'f05 keeps 30 challenges, none of them open: 29 called off and one ended long ago');
+select lives_ok($$ select pg_temp.start('days', pg_temp.today() + 1, array['ada']) $$, 'f05 starts another: the old one goes first, so it is the 30th');
+select throws_ok($$ select pg_temp.start('days', pg_temp.today() + 1, array['ada']) $$, 'P0001', 'too_many_started', 'a 31st is refused');
+select is(pg_temp.open('f05'), 1, 'though only one of the 30 has not ended');
+select pg_temp.login('ada');
+
 
 
 -- Days lifted: the days in the challenge's zone with a lifts row. Fixed dates: the board reads only lifts and dates.
@@ -276,6 +299,23 @@ select results_eq($$ select * from pg_temp.board(pg_temp.id('days')) $$,
   'days lifted: two sessions a day count once, days split at midnight in the challenge''s zone, ties share a place');
 select pg_temp.login('zoe');
 select is_empty($$ select * from public.challenge_board(pg_temp.id('days')) $$, 'an invite never answered reads no board');
+
+-- A week across the end of daylight saving time, on 1 November 2026 in Los Angeles: 7 days and an hour.
+select pg_temp.keep('dst', pg_temp.made('zoe', 'days', '2026-11-01', 1, array['zoe', 'f06']));
+reset role;
+select results_eq($$ select starts_at, ends_at, ends_at - starts_at from private.challenges where id = pg_temp.id('dst') $$,
+  $$ values ('2026-11-01T00:00:00-07:00'::timestamptz, '2026-11-08T00:00:00-08:00'::timestamptz, interval '7 days 01:00') $$,
+  'a week across the change runs from midnight in summer time to midnight in standard time');
+-- The first half hour, still in summer time, and the last, in standard time, count; the midnight ending it does not.
+select pg_temp.trained('zoe', '2026-11-01T00:30:00-07:00');
+select pg_temp.trained('zoe', '2026-11-07T23:30:00-08:00');
+select pg_temp.trained('zoe', '2026-11-08T00:00:00-08:00');
+-- In UTC: 23:59 on 31 October in summer time, before it; 23:30 on 7 November in standard time, its last day.
+select pg_temp.trained('f06', '2026-11-01T06:59:00Z');
+select pg_temp.trained('f06', '2026-11-08T07:30:00Z');
+select pg_temp.login('zoe');
+select results_eq($$ select * from pg_temp.board(pg_temp.id('dst')) $$, $$ values ('Zoe', 2::numeric, 1, true), ('F06', 1::numeric, 2, false) $$,
+  'days across the change are counted midnight to midnight in the zone');
 
 -- Strength gain: the percent rise of the best e1rm_lb on the lift during the challenge over the baseline.
 select pg_temp.keep('strength', pg_temp.made('ada', 'strength', '2026-10-05', 2,
@@ -320,8 +360,23 @@ select results_eq($$ select who, score from pg_temp.board(pg_temp.id('strength')
 select is_empty($$ select * from public.lifts where user_id = md5('zoe')::uuid $$, 'never their lifts');
 
 
--- Removing a friend does not remove them from a challenge they joined. It stops new invites.
+-- Removing a friend does not remove them from a challenge they joined. It stops new invites, and an invite
+-- not answered yet is good only while the invitee and the starter are friends.
+select pg_temp.keep('trio', pg_temp.made('ada', 'days', pg_temp.today() + 1, 1, array['ada', 'ben'], array['rae']));
+select pg_temp.login('rae');
+select is(pg_temp.state(pg_temp.id('trio')), 'invited', 'rae is invited to ada''s challenge, which ben has joined');
 select pg_temp.login('ada');
+delete from public.friendships where requester = md5('rae')::uuid and addressee = md5('ada')::uuid;
+select pg_temp.login('rae');
+select is(pg_temp.state(pg_temp.id('trio')), null, 'once ada removes rae, the invite is not listed');
+select throws_ok($$ select public.join_challenge(pg_temp.id('trio')) $$, 'P0001', 'not_invited', 'and cannot be joined');
+select pg_temp.login('ben');
+select is(pg_temp.state(pg_temp.id('trio')), 'upcoming', 'ben, who joined, is still in it');
+reset role;
+insert into public.friendships (requester, addressee, status) values (md5('rae')::uuid, md5('ada')::uuid, 'accepted');
+select pg_temp.login('rae');
+select is(pg_temp.state(pg_temp.id('trio')), 'invited', 'friends again before joining closes, the invite is back');
+reset role;
 delete from public.friendships where requester = md5('rae')::uuid and addressee = md5('ada')::uuid;
 select pg_temp.login('rae');
 select results_eq($$ select who from pg_temp.board(pg_temp.id('days')) $$, array['Ada', 'Ben', 'Rae'], 'a removed friend stays on the board');
@@ -365,6 +420,29 @@ select pg_temp.login('ben');
 select is(pg_temp.state(pg_temp.id('days')), null, 'the challenges they started are gone for every member');
 select results_eq($$ select members, state from public.my_challenges() where id = pg_temp.id('bens') $$, $$ values (1, 'upcoming') $$,
   'one they had joined stays, without them');
+
+-- Every zone id start_challenge accepts reads, in AT TIME ZONE, as the zone itself: the same instant as
+-- with the zone set for the session, which never takes an abbreviation, in winter and in summer.
+create function pg_temp.misread() returns setof text language plpgsql as $$
+declare
+  was text := current_setting('timezone');
+  z text;
+  d timestamp;
+begin
+  for z in select n.name from pg_catalog.pg_timezone_names n where not private.zone_refused(n.name) loop
+    foreach d in array array[timestamp '2026-01-15 00:00', timestamp '2026-07-15 00:00'] loop
+      perform set_config('timezone', z, true);
+      if d::timestamptz <> d at time zone z then
+        return next z;
+      end if;
+    end loop;
+  end loop;
+  perform set_config('timezone', was, true);
+end
+$$;
+reset role;
+select ok((select count(*) from pg_catalog.pg_timezone_names n where not private.zone_refused(n.name)) > 500, 'the sweep covers the zones, over 500');
+select is_empty($$ select * from pg_temp.misread() $$, 'every zone accepted reads as itself, winter and summer');
 
 select * from finish();
 rollback;

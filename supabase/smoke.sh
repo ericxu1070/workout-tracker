@@ -133,15 +133,16 @@ expect 'none' 'length == 0'
 # Two connections at once. A test in one transaction cannot show these, so each check holds one
 # request's transaction open and sends a second request while it is.
 sql() { psql "$DB_URL" -qXAt -v ON_ERROR_STOP=1 -c "$1"; }
-as_ada="set role authenticated; select set_config('request.jwt.claims', '{\"sub\":\"$ADA\",\"role\":\"authenticated\"}', false)"
-hold() { # hold <sql>: run it as ada in a transaction that stays open 2 more seconds; returns once it has run
-  psql "$DB_URL" -qXAt -c "$as_ada" -c "begin; $1; select pg_sleep(2) /* smoke hold */; commit" > /dev/null 2>&1 &
+as_user() { echo "set role authenticated; select set_config('request.jwt.claims', '{\"sub\":\"$1\",\"role\":\"authenticated\"}', false)"; }
+as_ada=$(as_user "$ADA")
+hold() { # hold <sql> [user id]: run it as ada, or the user, in a transaction that stays open 2 more seconds; returns once it has run
+  psql "$DB_URL" -qXAt -c "$(as_user "${2:-$ADA}")" -c "begin; $1; select pg_sleep(2) /* smoke hold */; commit" > /dev/null 2>&1 &
   local tries=0
   until [ "$(sql "select count(*) from pg_stat_activity where wait_event = 'PgSleep' and query like '%smoke hold%'")" = 1 ]; do
     sleep 0.1; tries=$((tries + 1)); [ $tries -lt 100 ] || { echo "not ok - held request never ran: $1"; fail=1; return; }
   done
 }
-meanwhile() { psql "$DB_URL" -qXAt -c "$as_ada" -c "$1" > /dev/null 2>&1 || true; wait; } # a second request as ada, then both finish
+meanwhile() { psql "$DB_URL" -qXAt -c "$(as_user "${2:-$ADA}")" -c "$1" > /tmp/smoke.meanwhile 2>&1 || true; wait; } # a second request as ada, or the user, then both finish
 check() { if [ "$(sql "$2")" = t ]; then echo "ok - $1"; else echo "not ok - $1"; fail=1; fi; }
 lifts() { echo "insert into public.lifts (session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb) select '$1' || i, 'squat', 'Squat', '2026-11-02T18:42:05-08:00', 3300, 215, 3, 5, 237 from generate_series(1, 6000) as i"; }
 lines() { echo "insert into public.log_lines (seq, line) select s, format('{\"seq\":%s}', s) from generate_series($1, $2) as s"; }
@@ -179,7 +180,20 @@ J1=$(sql "select id from private.challenges where starter = '$BEN' order by id l
 J2=$(sql "select id from private.challenges where starter = '$BEN' order by id desc limit 1")
 hold "select public.join_challenge('$J1')"; meanwhile "select public.join_challenge('$J2')"
 check 'two joins at once from 9: the limit of 10 holds' "$open10"
-sql "delete from private.challenges where starter in ('$ADA', '$BEN'); delete from public.friendships where requester = '$ADA'"
+sql "delete from private.challenges where starter in ('$ADA', '$BEN')"
+
+# Ben joins Ada's challenge while she cancels it. Either way round, it ends cancelled with no one in it,
+# and a join that comes second is told the invite is gone.
+invite="select public.start_challenge('days', current_date + 2, 1, 'America/Los_Angeles', array['$BEN'::uuid])"
+gone() { echo "select not exists (select 1 from private.challenge_members where challenge_id = '$1') and not exists (select 1 from private.challenges where id = '$1')"; }
+C=$(psql "$DB_URL" -qXAt -c "$as_ada" -c "$invite" | tail -n 1)
+hold "select public.leave_challenge('$C')"; meanwhile "select public.join_challenge('$C')" "$BEN"
+check 'a join while the starter cancels: cancelled, no one left in it' "$(gone "$C")"
+check 'and the join is told not_invited' "select $(grep -c not_invited /tmp/smoke.meanwhile) = 1"
+C=$(psql "$DB_URL" -qXAt -c "$as_ada" -c "$invite" | tail -n 1)
+hold "select public.join_challenge('$C')" "$BEN"; meanwhile "select public.leave_challenge('$C')"
+check 'the starter cancels while a join is in: cancelled, no one left in it' "$(gone "$C")"
+sql "delete from public.friendships where requester = '$ADA'"
 
 # GraphQL would be a second way into the same tables, and the app does not use it: it stays off.
 curl -sS -X POST "$API_URL/graphql/v1" -H "apikey: $KEY" -H "Authorization: Bearer $A" -H 'Content-Type: application/json' \

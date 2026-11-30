@@ -16,7 +16,7 @@ create table private.challenges (
   id uuid primary key default gen_random_uuid(),
   starter uuid not null references public.profiles (user_id) on delete cascade,
   kind text not null check (kind in ('days', 'strength')),
-  -- Strength gain's lift, as lifts.exercise and lifts.name; both null for days lifted.
+  -- Strength gain's lift, as lifts.exercise and lifts.name (the starter's own); both null for days lifted.
   exercise text check (char_length(exercise) between 1 and 64 and exercise !~ '[[:cntrl:]]'),
   name text check (char_length(name) between 1 and 64 and name !~ '[[:cntrl:]]'),
   starts_on date not null,
@@ -70,19 +70,45 @@ language sql volatile set search_path = '' as $$
 $$;
 revoke all on function private.lock_challenges(uuid) from public;
 
+-- Whether a and b are accepted friends: inviting needs it, and an invite is good only while it lasts.
+create function private.friends(a uuid, b uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (
+    select 1 from public.friendships f
+    where f.status = 'accepted' and least(f.requester, f.addressee) = least(a, b) and greatest(f.requester, f.addressee) = greatest(a, b)
+  )
+$$;
+revoke all on function private.friends(uuid, uuid) from public;
+
+-- A zone id refused before it is looked up, which is cheap where the lookup is not: not a region name in
+-- form; a posix/ or right/ copy, which phones do not know; or a name Postgres reads as an abbreviation
+-- with a fixed offset before it reads it as a zone. CET, EET, MET and WET are such names, and would put
+-- midnight an hour off in summer. UTC and GMT read the same either way, and emulators send them.
+-- POSIX strings such as UTC+3, which Postgres reads as three hours behind UTC where a phone reads three
+-- ahead, pass this and fail the lookup.
+create function private.zone_refused(tz text) returns boolean
+language sql stable set search_path = '' as $$
+  select tz !~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' or tz ~ '^(posix|right)/'
+    or (tz not in ('UTC', 'GMT') and exists (select 1 from pg_catalog.pg_timezone_abbrevs a where a.abbrev = tz))
+$$;
+revoke all on function private.zone_refused(text) from public;
+
 
 -- Requests ------------------------------------------------------------------------------------------
 
 -- Starts a challenge and invites `invite`, who must all be the caller's accepted friends. The caller is
 -- its first member. Returns its id. Refusals are errors, each one word (see supabase/README.md).
+-- Strength gain's lift is one the caller has a lifts row of, named as their latest one is, so the lift
+-- everyone consents to is the lift they are scored on.
 create function public.start_challenge(kind text, starts_on date, weeks integer, time_zone text, invite uuid[],
-  exercise text default null, name text default null) returns uuid
+  exercise text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_variable
 declare
   me uuid := auth.uid();
   them uuid[];
   today date;
+  lift text;
   made uuid;
 begin
   if me is null then
@@ -91,9 +117,7 @@ begin
   if not exists (select 1 from public.profiles p where p.user_id = me) then
     raise exception 'no profile' using hint = 'Create your profile before starting a challenge.';
   end if;
-  -- Region names only: Postgres also takes POSIX strings such as UTC+3, which it reads as three hours
-  -- behind UTC where a phone reads three ahead, and posix/ and right/ copies that phones do not know.
-  if time_zone is null or time_zone ~ '^(posix|right)/'
+  if time_zone is null or private.zone_refused(time_zone)
     or not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = time_zone) then
     raise exception 'bad_time_zone' using hint = 'Send the phone''s IANA zone id, such as America/Los_Angeles.';
   end if;
@@ -108,14 +132,14 @@ begin
   if cardinality(them) > 19 then
     raise exception 'too_many_members' using hint = 'At most 20 members, the starter included.';
   end if;
-  if exists (
-    select 1 from unnest(them) as u
-    where not exists (
-      select 1 from public.friendships f
-      where f.status = 'accepted' and least(f.requester, f.addressee) = least(me, u) and greatest(f.requester, f.addressee) = greatest(me, u)
-    )
-  ) then
+  if exists (select 1 from unnest(them) as u where not private.friends(me, u)) then
     raise exception 'not_a_friend' using hint = 'Invite only accepted friends.';
+  end if;
+  if kind = 'strength' and exercise is not null then
+    select l.name into lift from public.lifts l where l.user_id = me and l.exercise = exercise order by l.started_at desc limit 1;
+    if not found then
+      raise exception 'unknown_lift' using hint = 'Choose a lift you have logged and backed up.';
+    end if;
   end if;
 
   perform private.lock_challenges(me);
@@ -123,20 +147,25 @@ begin
     raise exception 'too_many_challenges' using hint = 'At most 10 challenges that have not ended.';
   end if;
   -- What this starter keeps: challenges ended more than 30 days ago are no longer listed, and go now.
+  -- The rest are capped too, since one called off at midnight no longer counts above: started in a zone
+  -- about to reach midnight, ten an hour would otherwise pile up.
   delete from private.challenges c where c.starter = me and c.ends_at < now() - interval '30 days';
+  if (select count(*) from private.challenges c where c.starter = me) >= 30 then
+    raise exception 'too_many_started' using hint = 'At most 30 started challenges are kept; each goes 30 days after it ends.';
+  end if;
 
   insert into private.challenges (starter, kind, exercise, name, starts_on, weeks, time_zone)
-  values (me, kind, exercise, name, starts_on, weeks, time_zone)
+  values (me, kind, exercise, lift, starts_on, weeks, time_zone)
   returning id into made;
   insert into private.challenge_members (challenge_id, user_id, status)
   select made, me, 'joined' union all select made, u, 'invited' from unnest(them) as u;
   return made;
 end
 $$;
-revoke all on function public.start_challenge(text, date, integer, text, uuid[], text, text) from public, anon, authenticated;
-grant execute on function public.start_challenge(text, date, integer, text, uuid[], text, text) to authenticated;
+revoke all on function public.start_challenge(text, date, integer, text, uuid[], text) from public, anon, authenticated;
+grant execute on function public.start_challenge(text, date, integer, text, uuid[], text) to authenticated;
 
--- Accepts an invite. Joining again is a no-op.
+-- Accepts an invite, while the caller and the starter are friends. Joining again is a no-op.
 create function public.join_challenge(challenge uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -147,12 +176,15 @@ begin
     raise exception 'not signed in' using errcode = '42501';
   end if;
   perform private.lock_challenges(me);
-  -- The row lock makes a join and the starter's cancel take turns: a join after the cancel finds nothing.
+  -- The row lock makes a join and the starter's cancel take turns: a join after the cancel finds nothing
+  -- (`smoke.sh` sends both orders).
   select m.status into was from private.challenge_members m where m.challenge_id = challenge and m.user_id = me for update;
   if not found then
     raise exception 'not_invited' using hint = 'No invite to this challenge: it was cancelled, or never sent to you.';
   elsif was = 'joined' then
     return;
+  elsif was = 'invited' and not private.friends(me, (select c.starter from private.challenges c where c.id = challenge)) then
+    raise exception 'not_invited' using hint = 'No invite to this challenge: you and its starter are no longer friends.';
   elsif now() >= (select c.joins_close from private.challenges c where c.id = challenge) then
     raise exception 'joining_closed' using hint = 'Joining closed at midnight ending the start date.';
   end if;
@@ -194,7 +226,8 @@ $$;
 revoke all on function public.leave_challenge(uuid) from public, anon, authenticated;
 grant execute on function public.leave_challenge(uuid) to authenticated;
 
--- The caller's challenges: those they are in, and invites until joining closes. Ended ones for 30 days.
+-- The caller's challenges: those they are in, and invites until joining closes while the caller and the
+-- starter are friends. Ended ones for 30 days.
 -- An invitee reads the starter's name and how many have joined, never another member's name or score.
 create function public.my_challenges()
 returns table (id uuid, starter_name text, started_by_me boolean, kind text, exercise text, name text, starts_on date, weeks integer,
@@ -217,7 +250,7 @@ language sql stable security definer set search_path = '' as $$
     from private.challenge_members o where o.challenge_id = c.id
   ) as n
   where m.user_id = (select auth.uid())
-    and (m.status = 'joined' or (m.status = 'invited' and now() < c.joins_close))
+    and (m.status = 'joined' or (m.status = 'invited' and now() < c.joins_close and private.friends(m.user_id, c.starter)))
     and now() < c.ends_at + interval '30 days'
   order by c.starts_on desc, c.id
 $$;

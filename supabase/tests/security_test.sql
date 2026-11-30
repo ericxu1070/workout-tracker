@@ -70,7 +70,7 @@ select is_empty($$
   select p.oid::regprocedure::text, r from pg_proc p cross join unnest(array['anon', 'authenticated']) as r
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege(r, p.oid, 'EXECUTE')
     and not (r = 'authenticated' and p.oid in ('public.request_friend(text)'::regprocedure, 'public.delete_backup()'::regprocedure, 'public.delete_account()'::regprocedure,
-      'public.start_challenge(text, date, integer, text, uuid[], text, text)'::regprocedure, 'public.join_challenge(uuid)'::regprocedure,
+      'public.start_challenge(text, date, integer, text, uuid[], text)'::regprocedure, 'public.join_challenge(uuid)'::regprocedure,
       'public.leave_challenge(uuid)'::regprocedure, 'public.my_challenges()'::regprocedure, 'public.challenge_board(uuid)'::regprocedure))
 $$, 'anon can execute no function; authenticated only request_friend, delete_backup, delete_account and the five challenge requests');
 
@@ -92,7 +92,7 @@ select results_eq($$
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef order by 1
 $$, array['challenge_board(uuid)', 'delete_account()', 'delete_backup()', 'join_challenge(uuid)', 'leave_challenge(uuid)', 'my_challenges()',
   'private.count_log_lines()', 'private.give_friend_code()', 'private.refuse_when_full()', 'request_friend(text)',
-  'start_challenge(text,date,integer,text,uuid[],text,text)'],
+  'start_challenge(text,date,integer,text,uuid[],text)'],
   'exactly these functions run as their owner');
 
 select is_empty($$

@@ -204,13 +204,13 @@ Both tables, `private.challenges` and `private.challenge_members`, are readable 
 | `id` | uuid, made by the database. |
 | `starter` | The starter's user id. Deleting their account deletes the challenge. |
 | `kind` | `days` or `strength`. |
-| `exercise`, `name` | Strength gain's lift, as the starter's `lifts.exercise` and `lifts.name`; null for days lifted. 1 to 64 characters, no control characters. |
+| `exercise`, `name` | Strength gain's lift: `exercise` as sent, which must be one the starter has a `lifts` row of, and `name` copied from the latest such row, so the lift everyone consents to is the lift they are scored on. Null for days lifted. 1 to 64 characters, no control characters. |
 | `starts_on`, `weeks`, `time_zone` | The start date, 1, 2 or 4, and the starter's IANA zone. |
 | `starts_at`, `joins_close`, `ends_at` | Made by the database from the three above: midnight starting the start date, midnight ending it, and midnight ending the last day, in `time_zone`. |
 
 `private.challenge_members`, one row per person asked, keyed by `challenge_id` and `user_id`. `status` is `invited`, `joined` (the starter's row from the start) or `left`: a member who leaves after joining closes, kept and shown to no one (see "Leaving").
 
-| | Joined member (the starter too) | Invitee | Member who left, stranger, removed friend not in it | Signed out |
+| | Joined member (the starter too) | Invitee, while a friend of the starter | Member who left, stranger, invitee no longer the starter's friend | Signed out |
 |---|---|---|---|---|
 | The challenge: the starter's name, the kind, the lift, the dates, the zone, how many have joined | read | read, until joining closes | nothing | nothing |
 | Each joined member's name, score and place | read | nothing | nothing | nothing |
@@ -218,7 +218,7 @@ Both tables, `private.challenges` and `private.challenge_members`, are readable 
 
 #### Dates
 
-The starter picks a start date, from today to 30 days ahead, and a length. All of it is counted in the starter's time zone, for every member: a day starts at midnight there, wherever the member is. The app says so in small text when a member's own zone differs. The zone is an IANA id (`America/Los_Angeles`) that the database knows; it is checked when the challenge is made, so a bad zone can never make the board fail.
+The starter picks a start date, from today to 30 days ahead, and a length. All of it is counted in the starter's time zone, for every member: a day starts at midnight there, wherever the member is. The app says so in small text when a member's own zone differs. The zone is an IANA id (`America/Los_Angeles`) that the database knows and reads as that zone; it is checked when the challenge is made, so a bad zone can never make the board fail. `CET`, `EET`, `MET` and `WET` are refused: Postgres reads them as abbreviations with a fixed offset, an hour off in summer. `UTC` and `GMT` are kept, as emulators send them.
 
 - It runs from midnight starting the start date (`starts_at`) to midnight ending its last day (`ends_at`), 7, 14 or 28 days later. Daylight saving time moves neither: both are local midnights.
 - Joining closes at midnight ending the start date (`joins_close`), not at its start, so a challenge that starts today can still be joined today. Sessions earlier on the start date count all the same.
@@ -243,7 +243,7 @@ The starter picks a start date, from today to 30 days ahead, and a length. All o
 - The starter leaves before joining closes: that cancels the challenge, which is deleted for everyone.
 - A member, the starter included, leaves after joining closes: they drop off the board and off their own list. Their row is kept as `left`, shown to no one, so the challenge still counts them among those who were in when it started: the last member left in keeps the board, and it is not called off.
 
-Removing a friend changes nothing in a challenge either of the two is in. It only stops new invites.
+Removing a friend changes nothing for a member who has joined: they stay on the board. It stops new invites, and an invite not answered yet is good only while the invitee and the starter are friends: until they are again, it is not listed and cannot be joined, and it lapses when joining closes as any invite does.
 
 #### Scores
 
@@ -263,11 +263,11 @@ The lift is paired by `exercise` id, as on the comparison chart. A library exerc
 
 Before a user starts or joins a challenge, the app shows one sentence, with the lift's `name` in place of Squat:
 
-> Everyone in this challenge will see your name and how many days you lifted.
+> Everyone in this challenge will see your name and, as it goes, the days you lift.
 
-> Everyone in this challenge will see your name and how much your Squat estimated one-rep max rose.
+> Everyone in this challenge will see your name, whether you have done Squat before, and, as it goes, how much your Squat estimated one-rep max rises.
 
-Members who are your accepted friends already read your lifts, and nothing about that changes. Members who are not see your name and your score, and nothing else.
+Members who are your accepted friends already read your lifts, and nothing about that changes. Members who are not read only your name and your score, but the board is live: one who reads it each day learns which days you lifted, or on which days your best on the lift rose. Before the start, a score of 0.0 against "No baseline" tells them whether you have done the lift before. The sentences say so.
 
 #### Requests
 
@@ -277,19 +277,21 @@ Each is `POST /rest/v1/rpc/<function>` with the user's token. A refusal is HTTP 
 
 ```
 POST /rest/v1/rpc/start_challenge
-{"kind":"strength","exercise":"squat","name":"Squat","starts_on":"2026-12-01","weeks":2,"time_zone":"America/Los_Angeles","invite":["<friend id>","<friend id>"]}
+{"kind":"strength","exercise":"squat","starts_on":"2026-12-01","weeks":2,"time_zone":"America/Los_Angeles","invite":["<friend id>","<friend id>"]}
 ```
 
-`kind` is `days` or `strength`. For `days` leave out `exercise` and `name`; for `strength` send both, as the starter's own `lifts.exercise` and `lifts.name` (1 to 64 characters, no control characters). `weeks` is 1, 2 or 4. `invite` holds accepted friends' user ids; a repeat and the caller's own id are dropped. A wrong `kind`, `weeks` or lift is refused by the table's checks (code `23514`).
+`kind` is `days` or `strength`. For `days` leave out `exercise`; for `strength` send it, as one of the starter's own `lifts.exercise` ids. The name is not sent: the database copies it from the starter's latest `lifts` row with that `exercise`. `weeks` is 1, 2 or 4. `invite` holds accepted friends' user ids; a repeat and the caller's own id are dropped. A wrong `kind` or `weeks`, strength gain without a lift, or days lifted with one is refused by the table's checks (code `23514`).
 
 | `message` | Meaning |
 |---|---|
-| `bad_time_zone` | Not a zone id this database knows, or a POSIX one (`UTC+3`, which Postgres reads as three hours behind UTC and a phone as three ahead, or `posix/...`). Send `ZoneId.systemDefault().id`. |
+| `bad_time_zone` | Not a zone id this database knows; a POSIX one (`UTC+3`, which Postgres reads as three hours behind UTC and a phone as three ahead, or `posix/...`); or one Postgres reads as a fixed abbreviation (`CET`, `EET`, `MET`, `WET`). Send `ZoneId.systemDefault().id`. |
 | `bad_start_date` | Before today or more than 30 days ahead, in that zone. |
 | `no_invites` | No one invited but the caller. |
 | `too_many_members` | More than 19 invited. |
 | `not_a_friend` | Someone invited is not an accepted friend of the caller. |
+| `unknown_lift` | Strength gain with an `exercise` the caller has no `lifts` row of: none logged, or not backed up yet. |
 | `too_many_challenges` | The caller is already in 10 that have not ended. |
+| `too_many_started` | The caller keeps 30 challenges they started; each goes 30 days after it ends. |
 | `server_full` | The database is nearly full. See "When the database is full". |
 | `no profile`, `not signed in` | As for `request_friend`. |
 
@@ -297,20 +299,20 @@ POST /rest/v1/rpc/start_challenge
 
 | `message` | Meaning |
 |---|---|
-| `not_invited` | No invite: never sent, declined, or the challenge was cancelled. |
+| `not_invited` | No invite: never sent, declined, the challenge was cancelled, or the caller and the starter are no longer friends. |
 | `joining_closed` | Past midnight ending the start date. |
 | `too_many_challenges` | The caller is already in 10 that have not ended. |
 
 **leave_challenge** `{"challenge":"<id>"}` answers 204 and refuses nothing: leaving one the caller is not in does nothing.
 
-**my_challenges** `{}` answers one row for each challenge the caller has joined, and for each invite until joining closes, newest start first. An ended or called-off challenge is listed until 30 days after its end.
+**my_challenges** `{}` answers one row for each challenge the caller has joined, and for each invite until joining closes while the caller and the starter are friends, newest start first. An ended or called-off challenge is listed until 30 days after its end.
 
 | Column | |
 |---|---|
 | `id` | |
 | `starter_name` | The starter's display name. |
 | `started_by_me` | Whether the caller started it: before joining closes, the starter's leave is a cancel. |
-| `kind`, `exercise`, `name` | As sent to `start_challenge`. |
+| `kind`, `exercise`, `name` | As sent to `start_challenge`, with `name` from the starter's `lifts`. |
 | `starts_on`, `weeks`, `time_zone` | As sent to `start_challenge`. |
 | `starts_at`, `joins_close`, `ends_at` | Midnight starting the start date, midnight ending it, and midnight ending the last day, in `time_zone`, as instants. |
 | `members` | How many have joined, the starter included: not invitees and not those who left. |
@@ -325,9 +327,10 @@ Parse all of it as another phone's input (see "A friend's rows are not yours"): 
 - 20 members a challenge, the starter included. Invites are sent only when a challenge is made.
 - 10 challenges per user that have not ended, counting both those they started and those they joined: upcoming, or running and not called off. Starting and joining both check it, and a user's starts and joins take turns on a lock, so two sent at once cannot both pass (`smoke.sh` sends both pairs).
 - When a user starts a challenge, the challenges they started that ended more than 30 days ago are deleted. They are no longer listed by then.
+- 30 challenges kept per starter, of every state: a start past that is refused with `too_many_started`, counted under the same lock. The limit of 10 alone would not hold storage down: a challenge no one joins is called off at midnight ending its start day, which frees its place, and some zone reaches midnight about every hour, so a starter could make about 240 a day.
 - `server_full` refuses new challenges as it refuses new lifts. Joining, leaving and reading go on.
 
-Measured on Postgres 17 by loading 1,000 full challenges (20 members each) into empty tables: 3.1 MB, about 3 KB a challenge (250 bytes for the challenge and 138 for each member, with their indexes). With the longest text the checks allow (64 four-byte characters for the lift and its name) it is 3.5 MB, about 3.5 KB a challenge. A starter can keep at most about 590: a challenge no one joins is called off at the end of its start day, which frees its place, so at most 10 a day; and each is deleted when its starter next starts one, at most about 59 days after it was made (one that starts the day it is made and runs 4 weeks ends 28 days later and is listed 30 more; starting later only holds its place longer). That is about 2 MB, against the 54 MB of their log and lifts.
+Measured on Postgres 17 by loading 1,000 full challenges (20 members each) into empty tables: 3.1 MB, about 3 KB a challenge (250 bytes for the challenge and 138 for each member, with their indexes). With the longest text the checks allow (64 four-byte characters for the lift and its name) it is 3.5 MB, about 3.5 KB a challenge. A starter keeps at most 30, so about 105 KB, against the 54 MB of their log and lifts.
 
 #### Deleting
 
@@ -422,7 +425,7 @@ Measured by loading the demo log (`Demo.kt`, 3,300 lines, about six months of us
 
 So one user takes about 1.2 MB per six months, 2.3 MB a year. Uploads stop at 400 MB (below), and a new local stack is 37 MB before any user (CI prints it; a cloud project's start was not measured). That leaves about 360 MB: about 150 users with a year of history each (360 / 2.3), or about 75 with two years. Not counted: the sign-in rows in `auth`.
 
-The limits cap what one account keeps at about 54 MB on disk, 11% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with every text column at 64 four-byte characters (the limit counts characters, not bytes) take 21.2 MB on an empty table. With plain ASCII text they take 6.3 MB. The rest of what an account can hold is small and fixed: one profile and friend code, 20 unanswered requests out, 10 missed codes, and about 2 MB of challenges at most (see "Limits and room" under Challenges). Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
+The limits cap what one account keeps at about 54 MB on disk, 11% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with every text column at 64 four-byte characters (the limit counts characters, not bytes) take 21.2 MB on an empty table. With plain ASCII text they take 6.3 MB. The rest of what an account can hold is small and fixed: one profile and friend code, 20 unanswered requests out, 10 missed codes, and about 0.1 MB of challenges at most (see "Limits and room" under Challenges). Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
 
 The limits hold when requests arrive together: uploads to one log take turns on the user's `log_usage` row, and inserts into one user's `lifts` take turns on a lock (`smoke.sh` sends both pairs).
 
