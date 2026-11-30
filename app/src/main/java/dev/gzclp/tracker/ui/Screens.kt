@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -98,7 +99,7 @@ import java.time.OffsetDateTime
 
 /** A full-height screen: scrolling content below the status bar, optional bottom bar. */
 @Composable
-fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Frame(bottom, remember { Bar() }) {
+fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Frame(bottom, remember { LargeTitle() }) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3 + LocalBottomInset.current),
         content = content,
@@ -109,30 +110,29 @@ fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable C
 @Composable
 fun LazyScreenFrame(bottom: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), content: LazyListScope.() -> Unit) =
     // A list whose place outlives it (a tab's, hoisted above a pushed page) comes back with the bar as it left it.
-    Frame(bottom, remember(state) { bars.getOrPut(state, ::Bar) }) {
+    Frame(bottom, remember(state) { bars.getOrPut(state, ::LargeTitle) }) {
     LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3 + LocalBottomInset.current), content = content)
 }
 
 /**
- * What a [Frame]'s inline bar goes by: where its large title is and where the bar ends, both on screen. It lives as long
- * as the scroll position it describes, so a screen composed again where it was left starts with its bar as it was: whole,
- * not fading in over the rows. Only a later scroll past the title fades it.
+ * Each kept list's [LargeTitle], which its [Frame]'s inline bar goes by, for as long as its state is held: so a list composed
+ * again where it was left starts with its bar as it was, whole, not fading in over the rows. Only a later scroll past the
+ * title fades it.
  */
-private class Bar {
-    val title = LargeTitle()
-    var top by androidx.compose.runtime.mutableFloatStateOf(0f)
+private val bars = java.util.WeakHashMap<androidx.compose.foundation.lazy.LazyListState, LargeTitle>()
+
+/** Whether the small bar shows the title (and Back): it has scrolled under the bar, outside a page of [Pages], whose fixed header holds the bar. */
+@Composable
+private fun LargeTitle.inBar(): Boolean {
+    val under by remember(this) { androidx.compose.runtime.derivedStateOf { bottom < top } }
+    return under && LocalPages.current == null
 }
 
-/** Each kept list's [Bar], for as long as its state is held. */
-private val bars = java.util.WeakHashMap<androidx.compose.foundation.lazy.LazyListState, Bar>()
-
 @Composable
-private fun Frame(bottom: (@Composable () -> Unit)?, kept: Bar, scroller: @Composable () -> Unit) {
+private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller: @Composable () -> Unit) {
     val p = LocalPalette.current
-    val title = kept.title
-    var top by kept::top
     val barPx = with(androidx.compose.ui.platform.LocalDensity.current) { 44.dp.toPx() }
-    val inline by remember { androidx.compose.runtime.derivedStateOf { title.bottom < top } }
+    val inline = title.inBar()
     // Liquid Glass floats the bottom bar over the page, which scrolls on under it and under the tab bar below.
     val b = rememberBackdrop()
     val below = LocalBottomInset.current
@@ -142,7 +142,7 @@ private fun Frame(bottom: (@Composable () -> Unit)?, kept: Bar, scroller: @Compo
     val inset = if (b == null || bottom == null) below else with(density) { bar.toDp() }
     // Status bar inset outside the scroll, so content clips below it instead of scrolling under the clock.
     Column(Modifier.fillMaxSize().page().windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
-        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { top = it.positionInRoot().y + barPx }) {
+        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { title.top = it.positionInRoot().y + barPx }) {
             Box(Modifier.matchParentSize().backdropSource(b)) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalLargeTitle provides title, LocalBottomInset provides inset,
@@ -150,12 +150,17 @@ private fun Frame(bottom: (@Composable () -> Unit)?, kept: Bar, scroller: @Compo
                 )
             }
             androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides b) {
-                // Once the large title scrolls under it, the title shows small in a bar, as iOS collapses it;
-                // not in a page of [Pages], whose fixed header above already holds the screen's bar.
-                androidx.compose.animation.AnimatedVisibility(inline && LocalPages.current == null, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+                // Once the large title scrolls under it, the title shows small in a bar, as iOS collapses it, with the page's Back
+                // where its own was; not in a page of [Pages], whose fixed header above already holds the screen's bar.
+                androidx.compose.animation.AnimatedVisibility(inline, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
                     Column(Modifier.fillMaxWidth().then(if (b != null) Modifier.scrollEdge() else Modifier.background(p.bg))) {
-                        Box(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = Space.x4), contentAlignment = Alignment.Center) {
-                            Txt(title.text, Type.headline, maxLines = 1)
+                        val back = title.back
+                        Box(Modifier.fillMaxWidth().height(44.dp)) {
+                            // Clear of Back on both sides, so the title stays centred.
+                            Box(Modifier.matchParentSize().padding(horizontal = if (back == null) Space.x4 else Space.lg + 44.dp + Space.xs), contentAlignment = Alignment.Center) {
+                                Txt(title.text, Type.headline, maxLines = 1)
+                            }
+                            if (back != null) IconButton(Icons.chevronLeft, "Back", back, Modifier.align(Alignment.CenterStart).padding(start = Space.lg))
                         }
                         // In Liquid Glass a scroll edge fades the page out under the bar instead of a hairline.
                         if (b != null) Spacer(Modifier.height(ScrollEdgeFade)) else Box(Modifier.fillMaxWidth().height(1.dp).background(p.separator))
@@ -178,8 +183,16 @@ private fun Frame(bottom: (@Composable () -> Unit)?, kept: Bar, scroller: @Compo
 
 @Composable
 fun NavRow(onBack: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+    val title = LocalLargeTitle.current
+    // The small bar has this Back too, once the title has scrolled under it; then this one, under the bar or above the screen, is
+    // left out for TalkBack, so Back is one button.
+    val inBar = title != null && onBack != null && title.inBar()
+    if (title != null && onBack != null) androidx.compose.runtime.DisposableEffect(title, onBack) {
+        title.back = onBack
+        onDispose { if (title.back === onBack) title.back = null }
+    }
     Row(Modifier.fillMaxWidth().height(52.dp).padding(top = Space.xs), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(Icons.chevronLeft, "Back", onBack, Modifier.padding(start = 0.dp))
+        if (onBack != null) IconButton(Icons.chevronLeft, "Back", onBack, Modifier.padding(start = 0.dp).then(if (inBar) Modifier.clearAndSetSemantics {} else Modifier))
         Spacer(Modifier.weight(1f))
         trailing()
     }

@@ -96,15 +96,18 @@ class ExercisePageShots {
     @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun orderLogged() = order("bench")
     @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun orderNotLogged() = order("leg_press")
 
-    /** Bench press opened from Strength's link, on Percentile: the page starts at his numbers. */
-    @Test fun fromStrength() {
+    /** Bench press opened from Strength's link, on Percentile: the page starts at his numbers, Back and its name in the small bar. */
+    private fun fromStrength(p: Palette, look: String) {
         val out = System.getProperty("gzclp.shots")
         assumeNotNull(out)
         assumeTrue(System.getProperty("roborazzi.test.record") == "true")
-        rule.setContent { GzTheme(Palettes.light) { ExerciseScreen(idle, "bench", {}, {}, today = Demo.today, initialView = 2) } }
+        rule.setContent { GzTheme(p) { ExerciseScreen(idle, "bench", {}, {}, today = Demo.today, initialView = 2) } }
         rule.waitForIdle()
-        rule.onRoot().captureRoboImage(File(out, "from-strength.png").path)
+        rule.onRoot().captureRoboImage(File(out, "$look-from-strength.png").path)
     }
+
+    @Test fun fromStrengthLight() = fromStrength(Palettes.light, "light")
+    @Test fun fromStrengthGlassDark() = fromStrength(Palettes.dark.glassed, "glass-dark")
 
     @Test fun light() = shots(Palettes.light, "light", turn = true)
     @Test fun dark() = shots(Palettes.dark, "dark", turn = false)

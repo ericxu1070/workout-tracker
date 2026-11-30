@@ -210,15 +210,19 @@ class LibraryTest {
         rule.onNodeWithText("Drag to turn it, double-tap to reset.").assertDoesNotExist()
     }
 
-    @Test fun fromStrengthItStartsAtHisNumbersOnceAndARestoreKeepsWhereHeScrolled() {
+    @Test fun fromStrengthItStartsAtHisNumbersWithBackInTheBarOnceAndARestoreKeepsWhereHeScrolled() {
         val restore = StateRestorationTester(rule)
-        restore.setContent { GzTheme(Palettes.light) { ExerciseScreen(idle, "bench", {}, {}, today = Demo.today, initialView = 2) } }
+        var back = 0
+        restore.setContent { GzTheme(Palettes.light) { ExerciseScreen(idle, "bench", { back++ }, {}, today = Demo.today, initialView = 2) } }
         rule.onNodeWithText("Progress").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Back").assertIsNotDisplayed()
+        rule.onNodeWithText("How to do it").assertIsNotDisplayed()
+        // The title is above the screen, so the small bar holds it and Back: one Back, on screen, that goes back.
+        rule.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
+        assertEquals(1, back)
         // He scrolls back up, then the page is rebuilt (a rotation): it stays where he put it.
-        rule.onNodeWithContentDescription("Back").performScrollTo()
+        rule.onNodeWithText("How to do it").performScrollTo()
         restore.emulateSavedInstanceStateRestore()
-        rule.onNodeWithContentDescription("Back").assertIsDisplayed()
+        rule.onNodeWithText("How to do it").assertIsDisplayed()
     }
 
     @Test fun oneHeMadeHasNoFigureToOpen() {

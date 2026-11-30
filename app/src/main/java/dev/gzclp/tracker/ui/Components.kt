@@ -124,10 +124,15 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.toSize
 
-/** The screen's large title and where its bottom edge is on screen, so [ScreenFrame] can show it inline once it scrolls away. */
+/**
+ * The screen's large title and where its bottom edge is on screen, so [ScreenFrame] can show it inline once it scrolls away,
+ * under the bar ending at [top]; with it the page's [back], from its [NavRow], so the bar has Back too.
+ */
 class LargeTitle {
     var text by androidx.compose.runtime.mutableStateOf("")
     var bottom by androidx.compose.runtime.mutableFloatStateOf(Float.MAX_VALUE)
+    var top by androidx.compose.runtime.mutableFloatStateOf(0f)
+    var back by androidx.compose.runtime.mutableStateOf<(() -> Unit)?>(null)
 }
 val LocalLargeTitle = androidx.compose.runtime.staticCompositionLocalOf<LargeTitle?> { null }
 
