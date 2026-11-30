@@ -238,7 +238,10 @@ class LibraryTest {
 
     @Test fun thePagesTitleIsItsHeadingAndNamesThePane() {
         page(idle, "bench")
-        rule.onNode(hasText("Bench press") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Bench press"))
+        val title = rule.onNode(hasText("Bench press") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Bench press")).fetchSemanticsNode()
+        // A traversal index orders nodes only within their traversal group: the title goes before Back only if they share one.
+        fun group(n: SemanticsNode): Int? = generateSequence(n.parent) { it.parent }.firstOrNull { it.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true }?.id
+        assertEquals(group(rule.onNodeWithContentDescription("Back").fetchSemanticsNode()), group(title))
     }
 }

@@ -25,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** In the app, an exercise's page grows out of the library row he tapped, and History's rows still slide theirs in. */
+/** In the app, an exercise's page grows out of the library row he tapped. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class ZoomAppTest {
