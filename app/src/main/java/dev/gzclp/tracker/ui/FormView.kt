@@ -352,14 +352,15 @@ private class Scene {
     private var gearAt = IntArray(64)
 
     /** [ink] is the outline's width in pixels. */
-    fun draw(c: NativeCanvas, w: Float, h: Float, motion: Motion, d: Double, breath: Double, orbit: Orbit, tones: Tones, focus: Focus?, ink: Float) {
-        val r = motion.radius
+    fun draw(c: NativeCanvas, w: Float, h: Float, motion: Motion, d: Double, breath: Double, orbit: Orbit, tones: Tones, focus: Focus?, ink: Float, view: Pair<FloatArray, Float>? = null) {
+        val r = view?.second ?: motion.radius
+        val center = view?.first ?: motion.center
         val dist = r * 3.5f
-        pr.set(orbit.yaw, orbit.pitch, motion.center, dist, min(w, h) * 0.46f * sqrt(dist * dist - r * r) / r, w / 2, h / 2)
+        pr.set(orbit.yaw, orbit.pitch, center, dist, min(w, h) * 0.46f * sqrt(dist * dist - r * r) / r, w / 2, h / 2)
         motion.pose(pose, d, breath)
 
         val ring = max(r, 1f)
-        ellipse(c, motion.center[0], motion.center[2], ring, 0f, 0f, ring, tones.floor)
+        ellipse(c, center[0], center[2], ring, 0f, 0f, ring, tones.floor)
         for (b in Bone.entries) if (pose.has(b)) {
             val p = PRINT[b.ordinal]
             val f = pose[b]
@@ -783,6 +784,8 @@ fun FormView(
     val p = LocalPalette.current
     val scene = remember { Scene() }
     val tones = remember(p, look) { Tones(p, look) }
+    // A flow's still is framed on its own pose, not on every pose the flow passes through.
+    val view = remember(motion, still) { still?.takeIf { motion.tempo.flows }?.let { motion.still(it.toDouble()) } }
     var clock by remember { mutableLongStateOf(0L) }
     // A kept tab out of sight stops the clock, so it runs no frames there.
     if (still == null && LocalTabShown.current.value) LaunchedEffect(motion, orbit) {
@@ -810,7 +813,7 @@ fun FormView(
         val d = still?.toDouble() ?: motion.tempo.at(time?.invoke() ?: sec)
         val breath = if (still != null) 0.0 else 0.5 - 0.5 * cos(2 * PI * sec / BREATH_SEC)
         val ink = tones.look.ink.let { if (it == 0f) 0f else max(it * min(1f, size.minDimension / INK_VIEW.dp.toPx()), INK_MIN).dp.toPx() }
-        drawIntoCanvas { scene.draw(it.nativeCanvas, size.width, size.height, motion, d, breath, orbit, tones, focus, ink) }
+        drawIntoCanvas { scene.draw(it.nativeCanvas, size.width, size.height, motion, d, breath, orbit, tones, focus, ink, view) }
     }
 }
 

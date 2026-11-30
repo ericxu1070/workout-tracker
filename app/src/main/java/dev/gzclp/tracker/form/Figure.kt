@@ -132,9 +132,10 @@ object Figure {
     /**
      * Bends the mesh to [p]: each vertex's world position into [pos] and, when given, its normal (any length) into [norm]. Part
      * way through a pose, a vertex follows only the bones [p] has placed so far, and gets NaN when it has none of them. Only
-     * the vertices that follow [only] most are written; the rest keep what they had.
+     * the vertices that follow [only] most, and are among [verts] when given, are written; the rest keep what they had.
      */
-    fun pose(p: Poser, pos: FloatArray, norm: FloatArray? = null, only: List<Bone> = Bone.entries, height: Boolean = false) = current.pose(p, pos, norm, only, height)
+    fun pose(p: Poser, pos: FloatArray, norm: FloatArray? = null, only: List<Bone> = Bone.entries, height: Boolean = false, verts: IntArray? = null) =
+        current.pose(p, pos, norm, only, height, verts)
 
     /** A body's mesh and how it bends, from its baked [file]. */
     private class Data(file: String) {
@@ -213,7 +214,7 @@ object Figure {
             return Twist(fb.y, t * run * run * (3 - 2 * run), fb.o)
         }
 
-        fun pose(p: Poser, pos: FloatArray, norm: FloatArray?, only: List<Bone>, height: Boolean) {
+        fun pose(p: Poser, pos: FloatArray, norm: FloatArray?, only: List<Bone>, height: Boolean, verts: IntArray?) {
             // Per bone, the map from the rest mesh to this pose: its frame now after the inverse of its frame at rest, as a 3×4 matrix.
             val m = p.blend
             val placed = BooleanArray(m.size / 12) { it < Bone.entries.size && p.has(Bone.entries[it]) }
@@ -253,10 +254,12 @@ object Figure {
                 }
             }
             val closedL = p.closed(L); val closedR = p.closed(R)
+            val curlL = p.curled(L).toFloat(); val curlR = p.curled(R).toFloat()
             val rest = mesh.pos; val restNorm = mesh.norm
             val a = FloatArray(12)
             val wanted = BooleanArray(Bone.entries.size) { Bone.entries[it] in only }
-            for (i in 0 until mesh.verts) {
+            for (q in 0 until (verts?.size ?: mesh.verts)) {
+                val i = verts?.get(q) ?: q
                 if (!wanted[lead[i]]) continue
                 a.fill(0f)
                 var sum = 0f
@@ -273,13 +276,17 @@ object Figure {
                 val fisted = h >= 0 && (if (left[h].toInt() != 0) closedL else closedR)
                 val vs = if (fisted) fist else rest; val ns = if (fisted) fistNorm else restNorm
                 val at = if (fisted) h * 3 else i * 3
-                val x = vs[at]; val y = vs[at + 1]; val z = vs[at + 2]
+                var x = vs[at]; var y = vs[at + 1]; var z = vs[at + 2]
+                // An open hand curled part way round what it holds: its fingers between flat and the fist's.
+                val c = if (h < 0 || fisted) 0f else if (left[h].toInt() != 0) curlL else curlR
+                if (c > 0f) { x += (fist[h * 3] - x) * c; y += (fist[h * 3 + 1] - y) * c; z += (fist[h * 3 + 2] - z) * c }
                 if (height) { pos[i * 3 + 1] = a[4] * x + a[5] * y + a[6] * z + a[7]; pos[i * 3] = if (sum == 0f) Float.NaN else 0f; continue }
                 pos[i * 3] = a[0] * x + a[1] * y + a[2] * z + a[3]
                 pos[i * 3 + 1] = a[4] * x + a[5] * y + a[6] * z + a[7]
                 pos[i * 3 + 2] = a[8] * x + a[9] * y + a[10] * z + a[11]
                 if (norm == null) continue
-                val nx = ns[at]; val ny = ns[at + 1]; val nz = ns[at + 2]
+                var nx = ns[at]; var ny = ns[at + 1]; var nz = ns[at + 2]
+                if (c > 0f) { nx += (fistNorm[h * 3] - nx) * c; ny += (fistNorm[h * 3 + 1] - ny) * c; nz += (fistNorm[h * 3 + 2] - nz) * c }
                 norm[i * 3] = a[0] * nx + a[1] * ny + a[2] * nz
                 norm[i * 3 + 1] = a[4] * nx + a[5] * ny + a[6] * nz
                 norm[i * 3 + 2] = a[8] * nx + a[9] * ny + a[10] * nz

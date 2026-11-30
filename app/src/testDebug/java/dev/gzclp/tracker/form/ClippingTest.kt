@@ -80,12 +80,12 @@ class ClippingTest(private val body: String) {
     }
 
     @Test fun noJointBendsPastWhatAPersonCan() {
-        val p = Poser()
-        val rows = StringBuilder("move\tjoint\tmin\tmax\n")
-        val worst = HashMap<Pair<String, String>, Pair<Double, String>>()
-        for (id in ids) {
+        // Side by side, as above.
+        val found = ids.parallelStream().map { id ->
+            val p = Poser()
             val m = Motions.of(id)
             val range = LinkedHashMap<String, DoubleArray>()
+            val worst = HashMap<Pair<String, String>, Pair<Double, String>>()
             for (k in 0..20) {
                 m.pose(p, k / 20.0)
                 for ((name, a) in p.angles()) {
@@ -96,11 +96,11 @@ class ClippingTest(private val body: String) {
                     if (past > (worst[id to joint]?.first ?: 0.0)) worst[id to joint] = past to "d=${k / 20.0} $name ${"%.0f".format(a)} (range ${"%.0f".format(lo)} to ${"%.0f".format(hi)})"
                 }
             }
-            for ((name, r) in range) rows.append("$id\t$name\t${"%.0f".format(r[0])}\t${"%.0f".format(r[1])}\n")
-        }
-        out?.let { File(it, "joints-$body.tsv").writeText(rows.toString()) }
+            range.entries.joinToString("") { (name, r) -> "$id\t$name\t${"%.0f".format(r[0])}\t${"%.0f".format(r[1])}\n" } to worst
+        }.toList()
+        out?.let { File(it, "joints-$body.tsv").writeText(found.joinToString("", "move\tjoint\tmin\tmax\n") { it.first }) }
         // A twentieth of a degree: a pose set exactly on a limit lands a rounding error either side of it.
-        hold(worst, { 0.05 }, "degrees past")
+        hold(found.fold(HashMap()) { all, (_, worst) -> all.apply { putAll(worst) } }, { 0.05 }, "degrees past")
     }
 
     /**
@@ -110,6 +110,14 @@ class ClippingTest(private val body: String) {
      * half a turn about its own length in a few frames without ever jumping.
      */
     @Test fun noPartJumpsOrSpinsBetweenTwoMomentsOfAMove() {
+        // Side by side, as above.
+        val found = ids.parallelStream().map { id -> played(id) }.toList()
+        out?.let { File(it, "jumps-$body.tsv").writeText(found.joinToString("", "move\td\tkind\tvalue\tbone\n") { it.first }) }
+        hold(found.fold(HashMap()) { all, (_, worst) -> all.apply { putAll(worst) } }, { if (it == "jump") JUMP else SPIN }, "mm, or degrees a second")
+    }
+
+    /** Plays [id] as above: its rows for jumps-<body>.tsv, and its worst jump and spin. */
+    private fun played(id: String): Pair<String, Map<Pair<String, String>, Pair<Double, String>>> {
         val n = Figure.mesh.verts
         val p = Poser()
         var a = FloatArray(n * 3); var b = FloatArray(n * 3)
@@ -129,47 +137,45 @@ class ClippingTest(private val body: String) {
             val c = p[Bone.entries[i]]; val q = p[PARENT[i]]
             doubleArrayOf(q.x dot c.x, q.x dot c.y, q.x dot c.z, q.y dot c.x, q.y dot c.y, q.y dot c.z, q.z dot c.x, q.z dot c.y, q.z dot c.z)
         }
-        val rows = StringBuilder("move\td\tkind\tvalue\tbone\n")
+        val rows = StringBuilder()
         val worst = HashMap<Pair<String, String>, Pair<Double, String>>()
-        for (id in ids) {
-            val m = Motions.of(id)
-            val t = m.tempo
-            // A rep eases out and back along the same poses, so its quicker way sets the pace; a flow runs straight through.
-            fun d(k: Int) = if (t.flows) k / 200.0 else jerk(k / 200.0)
-            val sec = (if (t.flows) t.period else minOf(t.out, t.back)) / 200
-            fun look(from: Double, to: Double, x0: FloatArray, y0: FloatArray) {
-                if (moved(x0, y0) < LOOK) return
-                var lo = from; var hi = to; var x = x0.copyOf(); var y = y0.copyOf()
-                repeat(7) {
-                    val mid = (lo + hi) / 2
-                    val c = FloatArray(n * 3).also { at(m, mid, it) }
-                    if (moved(x, c) >= moved(c, y)) { hi = mid; y = c } else { lo = mid; x = c }
-                }
-                val jump = moved(x, y)
-                if (jump < JUMP / 2) return
-                rows.append("$id\t${"%.4f".format(lo)}\tjump\t${"%.1f".format(jump)}\t${Bone.entries[Figure.lead[who]]}\n")
-                if (jump > (worst[id to "jump"]?.first ?: 0.0)) worst[id to "jump"] = jump to "d=${"%.4f".format(lo)} ${Bone.entries[Figure.lead[who]]}"
+        val m = Motions.of(id)
+        val t = m.tempo
+        // A rep eases out and back along the same poses, so its quicker way sets the pace; a flow runs straight through.
+        fun d(k: Int) = if (t.flows) k / 200.0 else jerk(k / 200.0)
+        val sec = (if (t.flows) t.period else minOf(t.out, t.back)) / 200
+        fun look(from: Double, to: Double, x0: FloatArray, y0: FloatArray) {
+            if (moved(x0, y0) < LOOK) return
+            var lo = from; var hi = to; var x = x0.copyOf(); var y = y0.copyOf()
+            repeat(7) {
+                val mid = (lo + hi) / 2
+                val c = FloatArray(n * 3).also { at(m, mid, it) }
+                if (moved(x, c) >= moved(c, y)) { hi = mid; y = c } else { lo = mid; x = c }
             }
-            at(m, 0.0, a)
-            val start = a.copyOf()
-            var last = turns()
-            for (k in 1..200) {
-                at(m, d(k), b)
-                look(d(k - 1), d(k), a, b)
-                a = b.also { b = a }
-                val now = turns()
-                for (i in now.indices) {
-                    val spin = Math.toDegrees(kotlin.math.acos((((0..8).sumOf { now[i][it] * last[i][it] } - 1) / 2).coerceIn(-1.0, 1.0))) / sec
-                    if (spin > SPIN / 2) rows.append("$id\t${"%.4f".format(d(k - 1))}\tspin\t${"%.0f".format(spin)}\t${Bone.entries[i]}\n")
-                    if (spin > (worst[id to "spin"]?.first ?: 0.0)) worst[id to "spin"] = spin to "d=${"%.4f".format(d(k - 1))} ${Bone.entries[i]}"
-                }
-                last = now
-            }
-            // A flow plays straight through and starts again, so its end must be its start.
-            if (t.flows) moved(a, start).let { if (it > JUMP) worst[id to "jump"] = max(it, worst[id to "jump"]?.first ?: 0.0) to "from its end to its start" }
+            val jump = moved(x, y)
+            if (jump < JUMP / 2) return
+            rows.append("$id\t${"%.4f".format(lo)}\tjump\t${"%.1f".format(jump)}\t${Bone.entries[Figure.lead[who]]}\n")
+            if (jump > (worst[id to "jump"]?.first ?: 0.0)) worst[id to "jump"] = jump to "d=${"%.4f".format(lo)} ${Bone.entries[Figure.lead[who]]}"
         }
-        out?.let { File(it, "jumps-$body.tsv").writeText(rows.toString()) }
-        hold(worst, { if (it == "jump") JUMP else SPIN }, "mm, or degrees a second")
+        at(m, 0.0, a)
+        val start = a.copyOf()
+        var last = turns()
+        for (k in 1..200) {
+            at(m, d(k), b)
+            // Read before [look], which poses the moments between to find a jump.
+            val now = turns()
+            look(d(k - 1), d(k), a, b)
+            a = b.also { b = a }
+            for (i in now.indices) {
+                val spin = Math.toDegrees(kotlin.math.acos((((0..8).sumOf { now[i][it] * last[i][it] } - 1) / 2).coerceIn(-1.0, 1.0))) / sec
+                if (spin > SPIN / 2) rows.append("$id\t${"%.4f".format(d(k - 1))}\tspin\t${"%.0f".format(spin)}\t${Bone.entries[i]}\n")
+                if (spin > (worst[id to "spin"]?.first ?: 0.0)) worst[id to "spin"] = spin to "d=${"%.4f".format(d(k - 1))} ${Bone.entries[i]}"
+            }
+            last = now
+        }
+        // A flow plays straight through and starts again, so its end must be its start.
+        if (t.flows) moved(a, start).let { if (it > JUMP) worst[id to "jump"] = max(it, worst[id to "jump"]?.first ?: 0.0) to "from its end to its start" }
+        return rows.toString() to worst
     }
 
     companion object {
@@ -218,14 +224,5 @@ class ClippingTest(private val body: String) {
                 Bone.TOES_R -> Bone.FOOT_R
             }
         }
-
-        /** Each joint's range in degrees, as [angles] measures it. */
-        val RANGE = mapOf(
-            "neck bend" to (0.0 to 70.0), "neck turn" to (-85.0 to 85.0), "spine bend" to (0.0 to 95.0), "spine turn" to (-60.0 to 60.0),
-            "elbow" to (-5.0 to 155.0), "forearm" to (-15.0 to 195.0), "wrist" to (-80.0 to 95.0), "wrist side" to (-35.0 to 35.0),
-            "arm behind" to (-90.0 to 70.0), "arm across" to (-90.0 to 75.0), "arm turn" to (-180.0 to 180.0),
-            "knee" to (-5.0 to 160.0), "hip raise" to (0.0 to 140.0), "hip behind" to (-90.0 to 35.0), "hip across" to (-90.0 to 35.0),
-            "hip turn" to (-180.0 to 180.0), "ankle" to (-75.0 to 48.0), "ankle side" to (-40.0 to 40.0), "toes" to (-45.0 to 95.0),
-        )
     }
 }

@@ -49,6 +49,7 @@ internal fun Poser.reachFloor(s: Int, dir: V, arm: Double, elbow: V) {
     val sh = shoulder(s)
     val u = dir.across(V.UP).unit()
     var floor = 0.0
+    var last = 0.0; var was = 0.0
     // The wrist sits at the pieces' height; a mesh's fuller forearm lying along the floor lifts the hand until it rests on it.
     for (k in 0 until if (Figure.on) 6 else 1) {
         val drop = sh.y - floor - 0.022
@@ -56,7 +57,10 @@ internal fun Poser.reachFloor(s: Int, dir: V, arm: Double, elbow: V) {
         palm(s, wrist + u * 0.075 - V(0.0, 0.022, 0.0), u, elbow)
         val lo = if (Figure.on) lowest(listOf(Bone.forearm(s))) else 0.0
         if (lo > -0.0002) return
-        floor -= lo
+        // With the elbow turned down the forearm rises less than the wrist: the next raise is the dip over what the last one gained.
+        val gain = if (k == 0) 1.0 else ((lo - last) / (floor - was)).coerceIn(0.2, 1.0)
+        last = lo; was = floor
+        floor -= lo / gain
     }
 }
 
@@ -83,7 +87,7 @@ private val KNEELING: Map<String, () -> Motion> = mapOf(
         // The left arm slides under the chest to the right, palm turning up, until the left shoulder and temple rest on the mat.
         stretch { d ->
             val hip = kneeling(0.2, 0.0, 0.0)
-            val twist = -70 * d
+            val twist = -58 * d
             pelvis(hip)
             spine(waist = 6 * d, chest = 4 * d, twist = twist)
             pelvis(hip, pitch = pitchTo(hip, shoulder(L), lerp(0.562, 0.065, d)))
@@ -108,7 +112,7 @@ private val KNEELING: Map<String, () -> Motion> = mapOf(
         stretch { d ->
             val sink = phase(d, 0.0, 0.7)
             val hip = kneeling(0.48, 0.0, 64 * sink)
-            bridge(hip, V(0.0, 0.022, 0.62), 0.52, waist = 8 * sink, chest = 8 * sink, side = -15 * phase(d, 0.4, 1.0))
+            bridge(hip, V(0.0, 0.022, 0.62), 0.52, waist = 12 * sink, chest = 8 * sink, side = -15 * phase(d, 0.4, 1.0))
             head(nod = -12 * sink)
             val walk = V.FWD.turn(V.UP, -25 * phase(d, 0.4, 1.0))
             for (s in SIDES) {
@@ -124,8 +128,7 @@ private val KNEELING: Map<String, () -> Motion> = mapOf(
             spine(waist = -6.0, chest = 3.0)
             for (s in SIDES) {
                 kneel(s, V(s * 0.1, KNEE, 0.0))
-                val t = this[Bone.thigh(s)]
-                palm(s, t.at(0.0, lerp(0.08, 0.19, d), lerp(0.09, 0.07, d)), t.y, V(s * 0.6, 0.0, -1.0), t.z)
+                palmOn(s, Bone.thigh(s), lerp(0.2, 0.26, d), V(s * 0.6, 0.0, -1.0))
             }
         }
     },
@@ -151,7 +154,7 @@ private val LUNGES: Map<String, () -> Motion> = mapOf(
         stretch { d ->
             val fold = phase(d, 0.15, 1.0)
             val h = 0.13
-            bridge(V(0.0, h, 0.0), V(0.0, 0.022, lerp(0.5, 0.8, fold)), lerp(0.545, 0.5, fold), waist = 14 * fold, chest = 12 * fold)
+            bridge(V(0.0, h, 0.0), V(0.0, 0.022, lerp(0.5, 0.8, fold)), lerp(0.545, 0.5, fold), waist = lerp(-10.0, 14.0, fold), chest = 12 * fold)
             head(nod = 25 * fold)
             // The front knee rests out to the left and the shin crosses toward the right hip, the foot on its outer edge.
             val hipL = hip(L)
@@ -168,7 +171,7 @@ private val LUNGES: Map<String, () -> Motion> = mapOf(
     "hips_lizard" to {
         // Low lunge with the left foot outside both hands: the hips sink toward the floor and the front knee opens out.
         stretch { d ->
-            bridge(kneeling(0.2, -0.3, -lerp(30.0, 63.0, d)), V(0.0, 0.022, 0.48), 0.53, waist = 6.0, chest = 4.0)
+            bridge(kneeling(0.2, -0.3, -lerp(30.0, 63.0, d)), V(0.0, 0.022, 0.48), 0.53, waist = 14.0, chest = 4.0)
             head(nod = -10.0)
             kneel(R, V(-0.1, KNEE, -0.3))
             plant(L, V(0.3, 0.0, 0.56), out = 20.0)
@@ -189,23 +192,24 @@ private val LUNGES: Map<String, () -> Motion> = mapOf(
             head(nod = 12 * d)
             kneel(R, back)
             plant(L, ball, knee = front - hip(L))
+            // The hands rest on the front knee, the right on the back of the left.
             palmOn(L, Bone.THIGH_L, 0.36, V(1.0, 0.0, -0.5))
-            palmOn(R, Bone.THIGH_L, 0.2, V(-1.0, -0.2, 0.3))
+            palmOnHand(R, V(-1.0, -0.2, 0.3), listOf(Bone.THIGH_L))
         }
     },
     "quads_couch" to {
         // Left knee down at the foot of a couch, the shin up its front and the foot on the seat: the hips come forward under a tall chest.
         stretch { d ->
             val back = lerp(28.0, 36.0, d)
-            val tilt = lerp(16.0, -6.0, d)
+            val tilt = lerp(16.0, 2.0, d)
             pelvis(V(0.0, KNEE + Build.THIGH * cos(back * DEG), Build.THIGH * sin(back * DEG)), pitch = tilt)
             spine(waist = lerp(6.0, 4.0, d), chest = lerp(6.0, 2.0, d))
             head(nod = lerp(8.0, 0.0, d))
             leg(L, raise = tilt - back, knee = 180 - back)
             plant(R, V(-0.12, 0.0, 0.8), out = 5.0)
-            val t = this[Bone.THIGH_R]
-            palm(R, t.at(0.0, 0.32, 0.062), t.y, V(-0.6, 0.0, -1.0), t.z)
-            palm(L, t.at(0.0, 0.14, 0.088), t.y, V(0.6, 0.0, -1.0), t.z)
+            // The hands rest on the front thigh near the knee, the left on the back of the right.
+            palmOn(R, Bone.THIGH_R, 0.34, V(-0.6, 0.0, -1.0))
+            palmOnHand(L, V(0.6, 0.0, -1.0), listOf(Bone.THIGH_R))
             block(0.0, -0.305, 0.8, lowest(listOf(Bone.FOOT_L, Bone.TOES_L)), 0.5)
         }
     },
@@ -331,7 +335,8 @@ private val STANDING: Map<String, () -> Motion> = mapOf(
             arm(L, raise = 82.0, plane = lerp(135.0, 155.0, d), elbow = 6.0)
             val upper = this[Bone.ARM_L]
             val n = V.FWD.across(upper.y).unit()
-            palm(R, upper.at(0.0, 0.24, 0.0) + n * 0.045, V.UP.across(n), V(-1.0, -1.0, 0.0), n)
+            val c = upper.at(0.0, 0.24, 0.0)
+            palm(R, c + n * proud(listOf(Bone.ARM_L), c, n, 0.06).coerceAtLeast(0.03), V.UP.across(n), V(-1.0, -1.0, 0.0), n)
         }
     },
     "shoulders_overhead_triceps" to {
@@ -340,7 +345,7 @@ private val STANDING: Map<String, () -> Motion> = mapOf(
             pelvis(V(0.0, STAND, 0.0))
             spine(chest = -3 * d)
             // The head tips a little forward and away, out from under the elbow.
-            head(nod = 10.0, tilt = -10.0)
+            head(nod = 10.0, tilt = -16.0)
             feet()
             // The palm lies flat on the upper back (its surface 0.1 behind the spine) and slides down it, so the elbow rises beside the head.
             val chest = this[Bone.CHEST]
@@ -409,15 +414,16 @@ private val FLOOR: Map<String, () -> Motion> = mapOf(
             sit(pitch, waist = 14 * d, chest = lerp(4.0, 14.0, d))
             head(nod = lerp(4.0, 18.0, d))
             outstretched(L, pitch, 12.0)
-            plant(R, V(0.0, 0.05, 0.28), ground = V(-1.0, 0.0, 0.0), knee = V(-1.0, 0.05, 0.2))
+            plant(R, V(-0.02, 0.05, 0.31), ground = V(-1.0, 0.0, 0.0), knee = V(-1.0, 0.05, 0.2))
             val hip = hip(L)
             val leg = this[Bone.FOOT_L].o - hip
             val t = lerp(0.45, 0.92, d)
-            for (s in SIDES) {
-                val n = V(s * 0.45, 0.89, 0.0).across(leg.unit()).unit()
-                val c = hip + leg * t
-                palm(s, c + n * proud(listOf(Bone.THIGH_L, Bone.SHIN_L, Bone.FOOT_L), c, n, 0.035).coerceAtLeast(0.03), leg, V(s * 1.0, -0.3, 0.0), n)
-            }
+            // The right hand on the leg, the left on the back of it.
+            val n = V(-0.45, 0.89, 0.0).across(leg.unit()).unit()
+            val c = hip + leg * t
+            val under = listOf(Bone.THIGH_L, Bone.SHIN_L, Bone.FOOT_L)
+            palm(R, c + n * proud(under, c, n, 0.08).coerceAtLeast(0.03), leg, V(-1.0, -0.3, 0.0), n)
+            palmOnHand(L, V(1.0, -0.3, 0.0), under)
         }
     },
     "hips_butterfly" to {
@@ -434,7 +440,7 @@ private val FLOOR: Map<String, () -> Motion> = mapOf(
     "spine_seated_twist" to {
         // Sitting tall, the left foot steps over the straight right leg and the ribcage turns toward the raised knee, which the right arm hugs.
         stretch { d ->
-            sit(4.0, chest = -2.0, twist = lerp(10.0, 55.0, d))
+            sit(-4.0, waist = 8.0, chest = -2.0, twist = lerp(10.0, 55.0, d))
             head(turn = lerp(10.0, 45.0, d))
             outstretched(R, 4.0, -25.0)
             plant(L, V(-0.23, 0.0, 0.55), knee = V(-0.25, 0.8, 0.5))
@@ -475,7 +481,7 @@ internal fun Poser.supineTwist(fall: Double, a: Double) {
     var tip = 0.0
     fun lie() {
         pelvis(Frame.WORLD.moved(V(0.0, 0.3, 0.0)).bend(-90.0 - tip).twist(-fall))
-        spine(twist = fall)
+        spine(twist = fall.coerceIn(-58.0, 58.0))
     }
     repeat(2) { lie(); tip += (lowest(listOf(Bone.CHEST)) - lowest(listOf(Bone.PELVIS))) / 0.0065 }
     lie()
@@ -484,7 +490,7 @@ internal fun Poser.supineTwist(fall: Double, a: Double) {
     val top = if (a >= 0) L else R
     for (s in SIDES) {
         // The top knee crosses further to rest on the bottom one; each thigh turns back as it swings so the shins stay level.
-        val k = (if (s == top) 36.0 else 26.0) * a
+        val k = (if (s == top) 34.0 else 26.0) * a
         leg(s, raise = 92.0, plane = 90.0 + s * k, twist = -s * k, knee = 95.0, ankle = -20.0)
         reachFloor(s, V(s * 1.0, 0.0, 0.0), 0.545, V(0.0, -0.2, 1.0))
     }
@@ -511,7 +517,7 @@ internal fun Poser.sleeper(turn: Double, arm: Double) {
     rest(0.0, Bone.TRUNK + listOf(Bone.ARM_L, Bone.FOREARM_L, Bone.THIGH_L, Bone.SHIN_L, Bone.FOOT_L))
     underneath()
     palm(R, this[Bone.FOREARM_L].at(0.0, 0.2, 0.0) + back * 0.025, a, V(0.0, 1.0, 0.5), back)
-    leg(R, raise = 50.0, plane = 104.0, knee = 75.0)
+    leg(R, raise = 50.0, plane = 96.5, knee = 75.0)
     // The pillow lies under the head alone, from clear of the bottom shoulder to past the crown.
     val head = this[Bone.HEAD].at(0.0, 0.05, 0.0)
     var under = Double.NEGATIVE_INFINITY

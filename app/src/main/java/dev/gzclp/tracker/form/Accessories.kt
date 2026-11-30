@@ -213,14 +213,21 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             for (s in SIDES) plant(s, hip(s) + V(s * 0.04, 0.0, 0.0) + up * (0.19 + Build.BALL) - n * (along + Build.ANKLE), ground = n, ahead = up)
             val hipMid = this[Bone.PELVIS].o
             val c = hipMid + up * (0.19 + Build.BALL) - n * (along + Build.ANKLE)
-            block(Frame.along(c - n * 0.02 + up * 0.03, up, n), 0.62, 0.62, 0.04, Tone.METAL)
-            block(Frame.along(c - n * 0.1 - up * 0.12, up, n), 0.5, 0.5, 0.12, Tone.METAL)
+            // The sled and the rails it runs on stay in view, not cut off at the edge of a card.
+            seen {
+                block(Frame.along(c - n * 0.02 + up * 0.03, up, n), 0.62, 0.62, 0.04, Tone.METAL)
+                block(Frame.along(c - n * 0.1 - up * 0.12, up, n), 0.5, 0.5, 0.12, Tone.METAL)
+            }
             for (s in SIDES) {
                 val a = hipMid - up * 0.032 - n * 0.6 + V(s * 0.26, 0.0, 0.0)
-                val b = hipMid - up * 0.032 - n * 1.2 + V(s * 0.26, 0.0, 0.0)
-                rod(a, b, 0.03)
-                rod(V(b.x, 0.0, b.z), a, 0.03)
-                rod(V(b.x, 0.0, b.z), b, 0.03)
+                val b = hipMid - up * 0.032 - n * 1.1 + V(s * 0.26, 0.0, 0.0)
+                // Held up from under their low end, so the frame stands no farther out than the sled and the card keeps the
+                // figure large.
+                seen {
+                    rod(a, b, 0.03)
+                    rod(V(a.x, 0.0, a.z), a, 0.03)
+                    rod(V(a.x, 0.0, a.z), b, 0.03)
+                }
                 val h = V(s * 0.3, hipMid.y + 0.04, hipMid.z)
                 grip(s, h, V(s * 0.6, 0.2, -1.0), V(-s * 1.0, 0.0, 0.0))
                 rod(h + V(0.0, 0.0, -0.1), h + V(0.0, 0.0, 0.1), 0.014)
