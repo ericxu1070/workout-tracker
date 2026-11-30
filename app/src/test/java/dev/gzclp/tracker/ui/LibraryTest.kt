@@ -25,6 +25,8 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.Event
 import dev.gzclp.tracker.log.exerciseLogs
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -216,16 +218,30 @@ class LibraryTest {
     @Test fun aScreenReaderMeetsThePageInReadingOrder() {
         page(idle, "bench")
         val heard = buildList { walk(rule.onRoot().fetchSemanticsNode()) { add(it) } }
-        val want = listOf("Back", "Bench press", "Show Bench press in 3D", "Progress", "Last workout", "How to do it", "Lie on the bench", "Muscles worked", "Add to split", "Quick log")
+        // The page's title first, so TalkBack starts there as the page grows in, then its Back.
+        val want = listOf("Bench press", "Back", "Show Bench press in 3D", "Progress", "Last workout", "How to do it", "Lie on the bench", "Muscles worked", "Add to split", "Quick log")
         val at = want.map { w -> heard.indexOfFirst { it.startsWith(w) }.also { assertTrue("$w not heard in $heard", it >= 0) } }
         assertEquals(at.sorted(), at)
     }
 
-    /** Each merged node's spoken text (its description, else its text), in traversal order. */
-    private fun walk(n: SemanticsNode, out: (String) -> Unit) {
-        val said = n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
-            ?: n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
-        if (said != null) out(said)
-        n.children.forEach { walk(it, out) }
+    /** Each merged node's spoken text (its description, else its text), in traversal order: the page is one traversal group, sorted by index, then in place. */
+    private fun walk(root: SemanticsNode, out: (String) -> Unit) {
+        val all = mutableListOf<SemanticsNode>()
+        fun collect(n: SemanticsNode) { all += n; n.children.forEach(::collect) }
+        collect(root)
+        for (n in all.sortedBy { it.config.getOrNull(SemanticsProperties.TraversalIndex) ?: 0f }) {
+            val said = n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
+                ?: n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
+            if (said != null) out(said)
+        }
+    }
+
+    @Test fun thePagesTitleIsItsHeadingAndNamesThePane() {
+        page(idle, "bench")
+        val title = rule.onNode(hasText("Bench press") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Bench press")).fetchSemanticsNode()
+        // A traversal index orders nodes only within their traversal group: the title goes before Back only if they share one.
+        fun group(n: SemanticsNode): Int? = generateSequence(n.parent) { it.parent }.firstOrNull { it.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true }?.id
+        assertEquals(group(rule.onNodeWithContentDescription("Back").fetchSemanticsNode()), group(title))
     }
 }

@@ -91,7 +91,11 @@ fun Modifier.sharedFigure(id: String): Modifier {
     // A kept tab out of sight would otherwise fly its row into a page opened from another tab.
     if (!LocalTabShown.current.value) return this
     // No overlay clip: the well rounds its own corners, and a clip here hid the figure for most of its flight.
-    return with(shared) { this@sharedFigure.sharedElement(rememberSharedContentState("figure/$id"), route) }
+    // It rides the zoomed page's spring, so it lands in the page's corner as the page lands, and stays with a swipe's finger as the page does.
+    val zoom = LocalZoom.current
+    return with(shared) {
+        this@sharedFigure.sharedElement(rememberSharedContentState("figure/$id"), route, boundsTransform = { _, _ -> if (zoom?.swiping == true) swipeTween() else zoomSpring() })
+    }
 }
 
 /** [s] folded for search: lower case, letters and digits only, so "pull up", "Pull-up" and "PULLUP" meet. */
@@ -125,11 +129,15 @@ fun FigureWell(id: String, t: State<Double>, modifier: Modifier = Modifier) {
     }
 }
 
-/** A library row: the figure in a square on the left, the name, and [detail] under it; [trailing] sits before the chevron. */
+/**
+ * A library row: the figure in a square on the left, the name, and [detail] under it; [trailing] sits before the chevron. The
+ * page it opens grows out of it and shrinks back into it.
+ */
 @Composable
 fun FigureRow(id: String, name: String, detail: String?, t: State<Double>, first: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
     val p = LocalPalette.current
-    GroupRow(first = first, onClick = onClick, inset = Space.lg + THUMB + Space.md) {
+    val zoom = LocalZoom.current
+    Box(Modifier.zoomSource(id)) { GroupRow(first = first, onClick = { zoom?.arm(id); onClick() }, inset = Space.lg + THUMB + Space.md) {
         FigureWell(id, t, Modifier.size(THUMB))
         Spacer(Modifier.width(Space.md))
         Column(Modifier.weight(1f)) {
@@ -138,7 +146,7 @@ fun FigureRow(id: String, name: String, detail: String?, t: State<Double>, first
         }
         trailing()
         Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
-    }
+    } }
 }
 
 /** A library row's figure. */
