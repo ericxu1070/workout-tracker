@@ -1,13 +1,13 @@
 # Repsilon backend
 
-Supabase holds three things for a signed-in user: a copy of their log, a profile with a friend code, and a short summary of their lifts that accepted friends can read. Nothing here changes what the app does on its own.
+Supabase holds four things for a signed-in user: a copy of their log, a profile with a friend code, a short summary of their lifts that accepted friends can read, and the challenges they run with friends. Nothing here changes what the app does on its own.
 
 The phone's log and its Syncthing mirror stay the source of truth. The Supabase copy is a backup, and on the Free plan Supabase keeps no backups of it. A paused or unreachable project stops backup and friends, never the app: the phone keeps logging and catches up when the project is back.
 
 Everything is in this folder:
 
 - `config.jsonc`: the local stack (`supabase init` output, with email sign-in off and Google on).
-- `migrations/20261128000000_accounts_backup_friends.sql`: every table, rule and function.
+- `migrations/`: every table, rule and function. `20261128000000_accounts_backup_friends.sql` holds accounts, backup, friends and lifts; `20261130000000_challenges.sql` holds challenges.
 - `tests/*.sql`: pgTAP tests, run by `supabase test db`. `tests/fixture.psql` is the shared cast of users.
 - `smoke.sh`: the phone's requests sent over HTTP to the local stack, checking each answer. It also sends pairs of requests at the same moment, which a pgTAP test (one connection) cannot.
 
@@ -48,6 +48,7 @@ Every table has row level security on and nothing is allowed unless a policy say
 | `lifts` | read, insert, update, delete own | read | nothing | nothing | nothing |
 | `request_friend(code)` | call | call | call | call | refused |
 | `delete_backup()`, `delete_account()` | call (acts on the caller only) | | | | refused |
+| `start_challenge`, `join_challenge`, `leave_challenge`, `my_challenges`, `challenge_board` | call; what each answers is under "Challenges" | call | call | call | refused |
 
 No table a client can read holds an email address or anything from Google. For the app's privacy note: Supabase Auth itself stores the Google account's email address and name in `auth.users` (with its sign-in records), which no client can read.
 
@@ -114,7 +115,7 @@ Errors (HTTP 400, the word is in `message`):
 | `log_conflict` | A line in the batch has the same `seq` as a stored line but different text. The batch is refused whole. |
 | `log_gap` | After the batch, some `seq` from 1 up would be missing. |
 | `log_full` | The batch would pass 100,000 lines or 20,000,000 bytes. |
-| `server_full` | The whole database is nearly full, for every user. Also sent for `lifts` inserts and updates. Nothing is wrong with this phone's data: keep it, stop asking for a few hours, and do not tell the user their own backup is full. See "When the database is full". |
+| `server_full` | The whole database is nearly full, for every user. Also sent for `lifts` inserts and updates, and for `start_challenge`. Nothing is wrong with this phone's data: keep it, stop asking for a few hours, and do not tell the user their own backup is full. See "When the database is full". |
 
 Resending a line already stored with the same text is not an error; it is skipped. So a batch that failed halfway can be sent again as it is.
 
@@ -185,14 +186,162 @@ Everything in a friend's `lifts` rows and in any `display_name` was typed into, 
 
 Upload a session's rows when the session ends. Upload them again when the session changes (a set added or cleared, a swap, a `session_edit` of its start or length), and delete them when the session is deleted. Corrections and deletions of older sessions can go at any time. With no network, keep them for the next sync; the upsert makes a repeat harmless.
 
+### Challenges
+
+A group of friends competes for 1, 2 or 4 weeks on one of two scores:
+
+- Days lifted (`days`): one point for each day with at least one `lifts` row, so a workout or a quick log. Two sessions on one day count once.
+- Strength gain (`strength`): the starter picks one lift. A member's score is how much, in percent, their best estimated 1RM on it during the challenge rose over their baseline.
+
+The starter invites any of their accepted friends; with the starter, a challenge has 2 to 20 members, and a 1v1 is a group of two. Everyone who joins reads the same board. Nothing is pushed: the app reads `my_challenges` on launch and on resume, and marks the Social tab when there is something new.
+
+Both tables, `private.challenges` and `private.challenge_members`, are readable and writable by no client. Every request is one of five functions, which run as the database owner and check the caller themselves. The board has to work that way: members need not be each other's friends, so it reads `lifts` that no policy lets the caller read, and answers only each member's name and score. The other requests are functions too, so each rule is written once, next to the word it answers.
+
+`private.challenges`, one row per challenge:
+
+| Column | |
+|---|---|
+| `id` | uuid, made by the database. |
+| `starter` | The starter's user id. Deleting their account deletes the challenge. |
+| `kind` | `days` or `strength`. |
+| `exercise`, `name` | Strength gain's lift, as the starter's `lifts.exercise` and `lifts.name`; null for days lifted. 1 to 64 characters, no control characters. |
+| `starts_on`, `weeks`, `time_zone` | The start date, 1, 2 or 4, and the starter's IANA zone. |
+| `starts_at`, `joins_close`, `ends_at` | Made by the database from the three above: midnight starting the start date, midnight ending it, and midnight ending the last day, in `time_zone`. |
+
+`private.challenge_members`, one row per person asked, keyed by `challenge_id` and `user_id`. `status` is `invited`, `joined` (the starter's row from the start) or `left`: a member who leaves after joining closes, kept and shown to no one (see "Leaving").
+
+| | Joined member (the starter too) | Invitee | Member who left, stranger, removed friend not in it | Signed out |
+|---|---|---|---|---|
+| The challenge: the starter's name, the kind, the lift, the dates, the zone, how many have joined | read | read, until joining closes | nothing | nothing |
+| Each joined member's name, score and place | read | nothing | nothing | nothing |
+| Another member's `lifts` | as before: only an accepted friend's | same | same | nothing |
+
+#### Dates
+
+The starter picks a start date, from today to 30 days ahead, and a length. All of it is counted in the starter's time zone, for every member: a day starts at midnight there, wherever the member is. The app says so in small text when a member's own zone differs. The zone is an IANA id (`America/Los_Angeles`) that the database knows; it is checked when the challenge is made, so a bad zone can never make the board fail.
+
+- It runs from midnight starting the start date (`starts_at`) to midnight ending its last day (`ends_at`), 7, 14 or 28 days later. Daylight saving time moves neither: both are local midnights.
+- Joining closes at midnight ending the start date (`joins_close`), not at its start, so a challenge that starts today can still be joined today. Sessions earlier on the start date count all the same.
+- Invites not answered when joining closes lapse: they are no longer listed and cannot be joined.
+- When joining closes with fewer than 2 members in, the starter included, the challenge is called off.
+- Nothing runs on a schedule. Each state is worked out from these times whenever the challenge is read.
+
+| `state` | Meaning |
+|---|---|
+| `invited` | The caller is invited and joining is open. |
+| `upcoming` | The caller is in, and it has not started. |
+| `running` | Started and not ended. On its start date, with fewer than 2 in, it is still called off at midnight unless someone joins. |
+| `ended` | Over: the board is final. |
+| `called_off` | Joining closed with fewer than 2 in (see also `delete_account` below). |
+
+#### Leaving
+
+`leave_challenge` does one of four things, by who calls it and when:
+
+- An invitee declines: the invite is deleted.
+- A member leaves before joining closes: their row is deleted.
+- The starter leaves before joining closes: that cancels the challenge, which is deleted for everyone.
+- A member, the starter included, leaves after joining closes: they drop off the board and off their own list. Their row is kept as `left`, shown to no one, so the challenge still counts them among those who were in when it started: the last member left in keeps the board, and it is not called off.
+
+Removing a friend changes nothing in a challenge either of the two is in. It only stops new invites.
+
+#### Scores
+
+The board answers, for each joined member, their display name, score and place, and whether the row is the caller's. Nothing else: no user id and no lift.
+
+- Days lifted: the number of dates, in the challenge's zone, on which the member has a `lifts` row with `started_at` from `starts_at` up to, not including, `ends_at`. A session at 23:59 and one at 00:01 are two days.
+- Strength gain: `(best - baseline) / baseline x 100`, rounded to one decimal, from the member's `lifts` rows whose `exercise` is the challenge's:
+  - The baseline is the best `e1rm_lb` from midnight 14 days before the start up to the start, the same two weeks each point of the lift charts looks back over. Without one, it is the `e1rm_lb` of the last session of that lift before the start.
+  - The best is the best `e1rm_lb` during the challenge. A member with a baseline and no session yet scores 0.0. One whose sessions so far are all below the baseline scores below 0, and is placed under 0.0.
+  - No baseline: a member who never did the lift before the start, or whose baseline is 0 or less, has a null `score` and `place`. The app shows "No baseline" and does not rank them.
+- Places: highest score first. Ties share a place and the next place skips one for each (1, 1, 3).
+- Scores come from members' `lifts` rows, so a member can claim anything a `lifts` row can hold (see "A friend's rows are not yours"). A session uploaded or corrected after the end changes the final board.
+
+The lift is paired by `exercise` id, as on the comparison chart. A library exercise has the same id on every phone. A custom one has the id made from its name (`newId` in `log/Commands.kt`: Cable Crunch is `cable_crunch`, with `_2` added when that id is taken), so two phones share it when both named the exercise alike. A member whose phone gave the lift another id shows "No baseline".
+
+#### Consent
+
+Before a user starts or joins a challenge, the app shows one sentence, with the lift's `name` in place of Squat:
+
+> Everyone in this challenge will see your name and how many days you lifted.
+
+> Everyone in this challenge will see your name and how much your Squat estimated one-rep max rose.
+
+Members who are your accepted friends already read your lifts, and nothing about that changes. Members who are not see your name and your score, and nothing else.
+
+#### Requests
+
+Each is `POST /rest/v1/rpc/<function>` with the user's token. A refusal is HTTP 400 with one word in `message`; signed out, each answers 401. `my_challenges` and `challenge_board` only read, so `GET` works for them too.
+
+**start_challenge** returns the new challenge's id, as a JSON string. The caller is its first member.
+
+```
+POST /rest/v1/rpc/start_challenge
+{"kind":"strength","exercise":"squat","name":"Squat","starts_on":"2026-12-01","weeks":2,"time_zone":"America/Los_Angeles","invite":["<friend id>","<friend id>"]}
+```
+
+`kind` is `days` or `strength`. For `days` leave out `exercise` and `name`; for `strength` send both, as the starter's own `lifts.exercise` and `lifts.name` (1 to 64 characters, no control characters). `weeks` is 1, 2 or 4. `invite` holds accepted friends' user ids; a repeat and the caller's own id are dropped. A wrong `kind`, `weeks` or lift is refused by the table's checks (code `23514`).
+
+| `message` | Meaning |
+|---|---|
+| `bad_time_zone` | Not a zone id this database knows, or a POSIX one (`UTC+3`, which Postgres reads as three hours behind UTC and a phone as three ahead, or `posix/...`). Send `ZoneId.systemDefault().id`. |
+| `bad_start_date` | Before today or more than 30 days ahead, in that zone. |
+| `no_invites` | No one invited but the caller. |
+| `too_many_members` | More than 19 invited. |
+| `not_a_friend` | Someone invited is not an accepted friend of the caller. |
+| `too_many_challenges` | The caller is already in 10 that have not ended. |
+| `server_full` | The database is nearly full. See "When the database is full". |
+| `no profile`, `not signed in` | As for `request_friend`. |
+
+**join_challenge** `{"challenge":"<id>"}` answers 204. Joining again does nothing.
+
+| `message` | Meaning |
+|---|---|
+| `not_invited` | No invite: never sent, declined, or the challenge was cancelled. |
+| `joining_closed` | Past midnight ending the start date. |
+| `too_many_challenges` | The caller is already in 10 that have not ended. |
+
+**leave_challenge** `{"challenge":"<id>"}` answers 204 and refuses nothing: leaving one the caller is not in does nothing.
+
+**my_challenges** `{}` answers one row for each challenge the caller has joined, and for each invite until joining closes, newest start first. An ended or called-off challenge is listed until 30 days after its end.
+
+| Column | |
+|---|---|
+| `id` | |
+| `starter_name` | The starter's display name. |
+| `started_by_me` | Whether the caller started it: before joining closes, the starter's leave is a cancel. |
+| `kind`, `exercise`, `name` | As sent to `start_challenge`. |
+| `starts_on`, `weeks`, `time_zone` | As sent to `start_challenge`. |
+| `starts_at`, `joins_close`, `ends_at` | Midnight starting the start date, midnight ending it, and midnight ending the last day, in `time_zone`, as instants. |
+| `members` | How many have joined, the starter included: not invitees and not those who left. |
+| `state` | See the table under "Dates". |
+
+**challenge_board** `{"challenge":"<id>"}` answers rows of `display_name`, `score`, `place` and `me`, best first, then those without a place by name. It answers `[]` to anyone but a joined member: an invitee, a member who left and a stranger read nothing.
+
+Parse all of it as another phone's input (see "A friend's rows are not yours"): `starter_name`, `display_name` and `name` were typed on someone else's phone, and one row that does not parse must not empty the list or the board.
+
+#### Limits and room
+
+- 20 members a challenge, the starter included. Invites are sent only when a challenge is made.
+- 10 challenges per user that have not ended, counting both those they started and those they joined: upcoming, or running and not called off. Starting and joining both check it, and a user's starts and joins take turns on a lock, so two sent at once cannot both pass (`smoke.sh` sends both pairs).
+- When a user starts a challenge, the challenges they started that ended more than 30 days ago are deleted. They are no longer listed by then.
+- `server_full` refuses new challenges as it refuses new lifts. Joining, leaving and reading go on.
+
+Measured on Postgres 17 by loading 1,000 full challenges (20 members each) into empty tables: 3.1 MB, about 3 KB a challenge (250 bytes for the challenge and 138 for each member, with their indexes). With the longest text the checks allow (64 four-byte characters for the lift and its name) it is 3.5 MB, about 3.5 KB a challenge. A starter can keep at most about 590: a challenge no one joins is called off at the end of its start day, which frees its place, so at most 10 a day; and each is deleted when its starter next starts one, at most about 59 days after it was made (one that starts the day it is made and runs 4 weeks ends 28 days later and is listed 30 more; starting later only holds its place longer). That is about 2 MB, against the 54 MB of their log and lifts.
+
+#### Deleting
+
+- `delete_account()`: their memberships go, and every challenge they started is deleted for every member. A member's row goes with their account even after joining closes, so a challenge two people started reads as called off when one of them deletes their account; leaving instead keeps the row, and the board.
+- `delete_backup()`: their `lifts` rows go, so their score drops to what is left (no days, no baseline) until the phone uploads its sessions again.
+
 ### private.log_usage and private.code_misses
 
 Kept by the server, readable by no client. `log_usage` holds each user's line count and bytes of line text, so the limits are checked without counting every row. `code_misses` holds the time of each `request_friend` code that was not found, for the hourly limit; misses older than an hour are dropped.
 
 ### delete_backup() and delete_account()
 
-- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code and friendships stay. Use it to replace the server copy with this phone's log. Afterwards upload the log from line 1 and every session's `lifts` rows again: friends see nothing of this user until the lifts are back. If another phone on the account is uploading at that moment, its batch is refused with `log_gap` or removed with the rest; the server never keeps the later lines of one log on top of nothing.
-- `POST /rest/v1/rpc/delete_account`: removes the caller's sign-in and everything they own, in every table, including friendships on both sides. An access token issued before stays valid until it expires (Supabase's default is one hour) but can no longer read or write anything.
+- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code, friendships and challenges stay; their challenge scores drop to what is left. Use it to replace the server copy with this phone's log. Afterwards upload the log from line 1 and every session's `lifts` rows again: friends see nothing of this user until the lifts are back. If another phone on the account is uploading at that moment, its batch is refused with `log_gap` or removed with the rest; the server never keeps the later lines of one log on top of nothing.
+- `POST /rest/v1/rpc/delete_account`: removes the caller's sign-in and everything they own, in every table, including friendships on both sides, their challenge memberships and every challenge they started. An access token issued before stays valid until it expires (Supabase's default is one hour) but can no longer read or write anything.
 
 ## Back up
 
@@ -273,7 +422,7 @@ Measured by loading the demo log (`Demo.kt`, 3,300 lines, about six months of us
 
 So one user takes about 1.2 MB per six months, 2.3 MB a year. Uploads stop at 400 MB (below), and a new local stack is 37 MB before any user (CI prints it; a cloud project's start was not measured). That leaves about 360 MB: about 150 users with a year of history each (360 / 2.3), or about 75 with two years. Not counted: the sign-in rows in `auth`.
 
-The limits cap what one account keeps at about 54 MB on disk, 11% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with every text column at 64 four-byte characters (the limit counts characters, not bytes) take 21.2 MB on an empty table. With plain ASCII text they take 6.3 MB. The rest of what an account can hold is small and fixed: one profile and friend code, 20 unanswered requests out, 10 missed codes. Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
+The limits cap what one account keeps at about 54 MB on disk, 11% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with every text column at 64 four-byte characters (the limit counts characters, not bytes) take 21.2 MB on an empty table. With plain ASCII text they take 6.3 MB. The rest of what an account can hold is small and fixed: one profile and friend code, 20 unanswered requests out, 10 missed codes, and about 2 MB of challenges at most (see "Limits and room" under Challenges). Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
 
 The limits hold when requests arrive together: uploads to one log take turns on the user's `log_usage` row, and inserts into one user's `lifts` take turns on a lock (`smoke.sh` sends both pairs).
 
@@ -281,7 +430,7 @@ The limits hold when requests arrive together: uploads to one log take turns on 
 
 The limits above bound what an account keeps. They do not bound what it writes. Postgres keeps the old copy of every updated or deleted row, and every row of a refused upload, until autovacuum has passed; after that the space is used again but not given back. Measured on Postgres 16 with autovacuum at its defaults: one account rewriting its own 10,000 `lifts` rows in a loop took the database from 31 MB to 759 MB in three minutes (measured with an earlier row shape of `lifts`, without the start time, length and set count). And ten accounts filled to their limits pass 500 MB with no trick at all.
 
-No per-user rule stops the first (a count kept inside a transaction is undone when its statement is refused), and no per-user limit that leaves room for a real log stops the second. So there is one rule for the whole database. Once it is past 400 MB (`pg_database_size`), inserts into `log_lines` and inserts and updates on `lifts` are refused with `server_full`, for everyone. Measured the same way, the loop then stops at 400 MB; `tests/full_test.sql` checks the refusal. Everything else goes on: reading and restore, deleting, profiles, friends, sign-in. The phones keep their logs, so nothing is lost; backups wait.
+No per-user rule stops the first (a count kept inside a transaction is undone when its statement is refused), and no per-user limit that leaves room for a real log stops the second. So there is one rule for the whole database. Once it is past 400 MB (`pg_database_size`), inserts into `log_lines`, inserts and updates on `lifts`, and new challenges are refused with `server_full`, for everyone. Measured the same way, the loop then stops at 400 MB; `tests/full_test.sql` and `tests/challenges_full_test.sql` check the refusal. Everything else goes on: reading and restore, deleting, profiles, friends, sign-in. The phones keep their logs, so nothing is lost; backups wait.
 
 It is a brake, not a cure. One account can still stop everyone's uploads, in about a minute, and they stay stopped until the owner clears the space: autovacuum does not shrink the database on its own. What the brake buys is that the damage ends there, with no 402 for the whole organization, no read-only database and no full disk, and that one person can undo it in a few minutes.
 
