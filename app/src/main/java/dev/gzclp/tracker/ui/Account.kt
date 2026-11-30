@@ -30,6 +30,8 @@ data class AccountUi(
     val lastBackup: String? = null,
     val seq: Long? = null,
     val notice: String? = null,
+    /** The server holds the most lifts it keeps for one person (10,000), so new sessions are not shared. */
+    val liftsFull: Boolean = false,
 )
 
 /** What the account asks before it deletes or replaces anything, each saying exactly what goes. */
@@ -38,7 +40,7 @@ enum class AccountAsk(val title: String, val body: String, val action: String, v
     UsePhone("Keep this phone's log?", "Your backup on the server is deleted, and this phone's log is backed up in its place.", "Replace backup"),
     DeleteBackup(
         "Delete your backup?",
-        "The copy of your log on the server is deleted. Your log on this phone stays, and nothing is backed up until you tap Back up now.",
+        "The copy of your log on the server is deleted, and friends stop seeing your lifts. Your log on this phone stays. Neither comes back until you tap Back up now.",
         "Delete backup",
     ),
     DeleteAccount(
