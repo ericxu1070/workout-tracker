@@ -25,7 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import dev.gzclp.tracker.engine.Descriptions
 import java.time.OffsetDateTime
 import androidx.compose.foundation.lazy.LazyListState
@@ -271,7 +274,8 @@ fun ExerciseScreen(
         NavRow(onBack)
         // The name takes three quarters of the width and the figure the last, both from the top.
         Row(verticalAlignment = Alignment.Top) {
-            Txt(name, Type.largeTitle, Modifier.weight(3f).padding(end = Space.md))
+            // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
+            Txt(name, Type.largeTitle, Modifier.weight(3f).padding(end = Space.md).semantics { heading(); paneTitle = name; traversalIndex = -1f })
             // One he made has no figure to turn, so its plain dumbbell opens nothing.
             if (moving == null) FigureWell(id, t, Modifier.weight(1f).aspectRatio(1f))
             else Pressable(

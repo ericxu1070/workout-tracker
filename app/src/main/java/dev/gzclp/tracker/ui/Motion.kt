@@ -112,6 +112,12 @@ fun loaded(e: Effect): Boolean = e in LocalMotion.current
 /** A whoosh's rise: fast out of the gate and just past full size, as something lifted toward the viewer. */
 fun <T> riseSpring() = spring<T>(dampingRatio = 0.72f, stiffness = 380f)
 
+/**
+ * An exercise's page growing out of its row and back, in both modes, and the figure riding with it: critically damped, so it
+ * never passes the frame it lands on: 90% there in 0.22 s and settled by 0.4 s, as Apple's zoom.
+ */
+fun <T> zoomSpring() = spring<T>(dampingRatio = 1f, stiffness = 300f)
+
 /** A drop back onto the screen: falling, it shrinks past where it lands, then settles a hair back up as it fades. */
 val DropScale = androidx.compose.animation.core.keyframes<Float> {
     durationMillis = 260
