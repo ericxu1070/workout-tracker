@@ -238,10 +238,10 @@ The app signs in with Credential Manager and passes the Google ID token to Supab
    ```sh
    supabase login
    supabase link --project-ref <project ref>
-   supabase db push --dry-run   # shows what will run
-   supabase db push
+   supabase db push --remote --dry-run   # shows what will run
+   supabase db push --remote
    ```
-   `db push` sends only `migrations/`. Nothing in `config.jsonc` reaches the cloud project: that file is the local stack's.
+   `db push` targets the local stack unless given `--remote` (CLI 3.4.0), and sends only `migrations/`. Nothing in `config.jsonc` reaches the cloud project: that file is the local stack's.
 3. Set these in the dashboard. No migration can, and a new project starts with the wrong value for the first:
    - Authentication, Sign In / Providers: turn **Email** off. It is on in every new project, and with it anyone can make accounts without Google. Turn Google on (step 5 above). Leave **Allow anonymous sign-ins** off, and Phone and every other provider off.
    - Authentication, Audit Logs: turn "Write audit logs to the database" off. It keeps a row for every sign-in event in `auth.audit_log_entries`, which takes room in the 500 MB. Whether `delete_account` removes a user's rows there was not tested.
