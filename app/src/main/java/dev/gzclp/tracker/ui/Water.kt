@@ -11,6 +11,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -407,12 +408,14 @@ fun InteractiveCup(
     var isDragging by remember { mutableStateOf(false) }
     var fillFraction by remember { mutableFloatStateOf(0f) }
     var lastTickStep by remember { mutableIntStateOf(0) }
-    // After release the water settles out of the cup instead of vanishing: drains on a log, sinks back on a cancel.
-    val settle = remember { Animatable(0f) }
+    // At rest the cup is full: what one tap logs. A log drains it into the ring and it fills again; a cancelled pour rises back.
+    val settle = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val shownFill = if (isDragging) fillFraction else settle.value
-    // The wave only runs while there is water to move, so an idle cup costs no frames.
-    val animWavePhase = if (shownFill > 0f) {
+    // Loaded refills with the spring things rise on; Performance with a plain ease. Remove animations shows it full at once.
+    val refill: AnimationSpec<Float> = if (pour != null) riseSpring() else tween(320, easing = EaseOutQuart)
+    // The wave only runs while the water moves, so a resting cup costs no frames and a still render goes idle.
+    val animWavePhase = if (isDragging || settle.isRunning) {
         val infiniteTransition = rememberInfiniteTransition(label = "wave")
         infiniteTransition.animateFloat(
             initialValue = 0f,
@@ -431,6 +434,7 @@ fun InteractiveCup(
         scope.launch {
             settle.snapTo(1f)
             settle.animateTo(0f, tween(420, easing = EaseOutQuart))
+            settle.animateTo(1f, refill)
         }
     }
 
@@ -510,7 +514,8 @@ fun InteractiveCup(
                         lastTickStep = 0
                         scope.launch {
                             settle.snapTo(from)
-                            settle.animateTo(0f, tween(if (logged) 420 else 220, easing = EaseOutQuart))
+                            if (logged) settle.animateTo(0f, tween(420, easing = EaseOutQuart))
+                            settle.animateTo(1f, refill)
                         }
                     }
                 },
@@ -601,7 +606,9 @@ fun WaterDailyRing(
 @Composable
 fun WaterScreen(
     state: AppState,
-    day: LocalDate = LocalDate.now(),
+    day: LocalDate,
+    today: LocalDate,
+    now: () -> LocalTime,
     goalMl: Int = WaterLog.DEFAULT_GOAL_ML,
     cupSizeMl: Int = WaterLog.DEFAULT_CUP_ML,
     onBack: (() -> Unit)? = null,
@@ -616,8 +623,8 @@ fun WaterScreen(
     val totalToday = remember(todayEntries) { todayEntries.sumOf { it.ml } }
     // Pace follows the pace reminder: with it off, or on a past day, there is no pace to keep.
     val deficit = remember(totalToday, goalMl, day, pace) {
-        if (!pace || day != LocalDate.now()) null
-        else WaterLog.intakeDeficitMl(totalToday, LocalTime.now(), goalMl, WaterLog.predictedWakeTime(day))
+        if (!pace || day != today) null
+        else WaterLog.intakeDeficitMl(totalToday, now(), goalMl, WaterLog.predictedWakeTime(day))
     }
 
     ScreenFrame {
@@ -668,7 +675,7 @@ fun WaterScreen(
             totalMl = totalToday,
             goalMl = goalMl,
             deficitMl = deficit,
-            dayLabel = Fmt.day(day, LocalDate.now()),
+            dayLabel = Fmt.day(day, today),
             pour = pour,
         )
         }

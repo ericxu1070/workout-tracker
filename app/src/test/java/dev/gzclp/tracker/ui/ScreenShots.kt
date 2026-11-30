@@ -632,8 +632,8 @@ class ScreenShots {
                 }
             }
             shot(p, "18-food") { TabFrame(Tab.Food, {}) { FoodScreen(food, today, today, null, {}, {}, {}, {}) } }
-            shot(p, "29-water") { WaterScreen(idle, today, WaterLog.goalMl(idle, today, null), pace = false) }
-            shot(p, "29-water-rest-day") { today.minusDays(8).let { d -> WaterScreen(idle, d, WaterLog.goalMl(idle, d, null), pace = false) } }
+            shot(p, "29-water") { WaterScreen(idle, today, today, { Demo.now.toLocalTime() }, WaterLog.goalMl(idle, today, null), pace = false) }
+            shot(p, "29-water-rest-day") { today.minusDays(8).let { d -> WaterScreen(idle, d, today, { Demo.now.toLocalTime() }, WaterLog.goalMl(idle, d, null), pace = false) } }
             shot(p, "18-food-empty") { TabFrame(Tab.Food, {}) { FoodScreen(food, today.minusDays(1), today, null, {}, {}, {}, {}) } }
             shot(p, "18-meal-sheet") {
                 Box(Modifier.fillMaxSize()) {
@@ -781,6 +781,12 @@ class ReadmeShots {
             Sheet(true, {}) { MealSheet(meal, today, {}, {}, classify = { guesses }) }
         }
         each("32-meal-guesses")
+    }
+
+    /** Water opened from the Food tab on the demo's last day: the cup resting full, the day's ring past its goal, and the log. */
+    @Test fun water() {
+        show { TabFrame(Tab.Food, {}) { WaterScreen(idle, today, today, { Demo.now.toLocalTime() }, WaterLog.goalMl(idle, today, null), onBack = {}, pace = false) } }
+        each("36-water")
     }
 
     @Composable

@@ -120,6 +120,8 @@ class WaterUiTest {
                     WaterScreen(
                         state = state,
                         day = LocalDate.parse("2026-11-23"),
+                        today = LocalDate.parse("2026-11-23"),
+                        now = { java.time.LocalTime.NOON },
                         goalMl = 2500,
                         cupSizeMl = 300,
                         onBack = {},
