@@ -83,19 +83,18 @@ class ExercisePageShots {
     }
 
     /** The whole page, logged (Bench press) and not (Leg press), on a screen tall enough to hold it, to show its order. */
-    @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun order() {
+    private fun order(id: String) {
         val out = System.getProperty("gzclp.shots")
         assumeNotNull(out)
         assumeTrue(System.getProperty("roborazzi.test.record") == "true")
-        var id by mutableStateOf("bench")
         rule.setContent { GzTheme(Palettes.light) { ExerciseScreen(idle, id, {}, {}, today = Demo.today) } }
         rule.mainClock.autoAdvance = false
-        for (ex in listOf("bench", "leg_press")) {
-            id = ex
-            rule.mainClock.advanceTimeBy(1000)
-            rule.onRoot().captureRoboImage(File(out, "order-$ex.png").path)
-        }
+        rule.mainClock.advanceTimeBy(1000)
+        rule.onRoot().captureRoboImage(File(out, "order-$id.png").path)
     }
+
+    @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun orderLogged() = order("bench")
+    @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun orderNotLogged() = order("leg_press")
 
     @Test fun light() = shots(Palettes.light, "light", turn = true)
     @Test fun dark() = shots(Palettes.dark, "dark", turn = false)
