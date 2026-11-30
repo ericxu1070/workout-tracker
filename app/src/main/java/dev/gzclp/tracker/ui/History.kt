@@ -272,6 +272,8 @@ fun LineChart(
     value: (Float) -> String = { it.roundToInt().toString() },
     /** Times whose points show as rings on the line: a workout logged as top sets. */
     rings: Set<OffsetDateTime> = emptySet(),
+    /** A last line for a time's readout, as "That workout: Est. 187 lb": what the day gave on its own when the lines are a best over days. */
+    note: (OffsetDateTime) -> String? = { null },
 ) {
     val p = LocalPalette.current
     val tm = rememberTextMeasurer()
@@ -295,7 +297,7 @@ fun LineChart(
     // Each series' value at time i, as "Top 185 lb", for the callout and screen readers.
     fun at(i: Int) = series.mapIndexedNotNull { si, (pts, color) ->
         pts.firstOrNull { it.t.toEpochSecond() == times[i] }?.let { pt -> listOf(names[si], value(pt.v) + unit).filter { it.isNotEmpty() }.joinToString(" ") to color }
-    }
+    } + listOfNotNull(note(all.first { it.t.toEpochSecond() == times[i] }.t)?.let { it to p.fg2 })
     fun read(i: Int) = Fmt.shortDate(all.first { it.t.toEpochSecond() == times[i] }.t) + ", " + at(i).joinToString(", ") { it.first }
     val pick = remember(times) { mutableStateOf<Int?>(null) }
     Canvas(Modifier.fillMaxWidth().height(200.dp).chartPick(pick, times.size, times.indices.joinToString("; ") { read(it) }, ::read) { i, w -> xAt(i, w) }) {
