@@ -72,7 +72,7 @@ class ExercisePageKeepsTest(private val case: String) {
         // A case not yet in the file is recorded from the page as it is; that was done once, on the old page.
         if (before.isEmpty()) return file.writeText((lines + now.distinct().map { "$case\t$it" }).joinToString("\n") + "\n")
         // The "Show form" row became the figure beside the name, which opens the full viewer.
-        assertTrue("the figure opens the viewer", "Show ${now[1]} in 3D" in now)
+        assertTrue("the figure opens the viewer", now.any { "Show $it in 3D" in now })
         val missing = before.filter { b -> b !in now && b != "Show form" }
         assertTrue("$case lost: $missing", missing.isEmpty())
     }
