@@ -178,7 +178,7 @@ class AccountUiTest {
         tap("Sign in with Google")
         tap("Delete backup")
         shows("Delete your backup?")
-        shows("The copy of your log on the server is deleted. Your log on this phone stays")
+        shows("The copy of your log on the server is deleted, and friends stop seeing your lifts. Your log on this phone stays.")
         tap("Cancel")
         assertEquals(lines(), server.log("u1").values.toList())
         tap("Delete backup")

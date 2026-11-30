@@ -82,8 +82,12 @@ class AccountModelTest {
 
     private fun weighIn() = model.dispatch { listOf(BodyWeightLogged(UUID.randomUUID().toString(), "2026-11-30T07:00:00-08:00", 181.0)) }
     private fun lines() = model.store.bytes().decodeToString().lines().filter { it.isNotBlank() }
-    private fun backedUp() = server.log("u1").values.toList()
+    // The server's maps change on the account's thread, under the server's lock.
+    private fun backedUp() = synchronized(server) { server.log("u1").values.toList() }
     private fun posts() = server.requests.count { it == "POST rest/v1/log_lines" }
+    /** The lifts friends would see, by key, against what the phone's log makes of them. */
+    private fun shared() = synchronized(server) { server.lifts("u1").keys.map { "${it.first}\t${it.second}" }.toSet() }
+    private fun fromLog() = Lifts.rows(model.store.state.value, java.time.OffsetDateTime.now()).map { it.key }.toSet()
 
     @Test fun signedOutNothingIsEverSent() {
         open()
@@ -104,6 +108,8 @@ class AccountModelTest {
         assertEquals(BackupState.Idle, account.ui.backup)
         assertNotNull(account.ui.lastBackup)
         assertEquals(lines(), backedUp())
+        assertTrue(fromLog().size > 100)
+        assertEquals(fromLog(), shared())
         // The session lives in its own file, never in the log or the sync folder's copy of it.
         val token = account.account.session!!.access
         assertFalse(model.store.bytes().decodeToString().contains(token))
@@ -208,6 +214,7 @@ class AccountModelTest {
         assertTrue(app.filesDir.listFiles()!!.any { it.name.startsWith(Mirror.NAME + ".replaced-") })
         assertEquals(BackupState.Idle, account.ui.backup)
         assertEquals(lines(), backedUp())
+        assertEquals(fromLog(), shared())
     }
 
     @Test fun anEmptyBackupRestoresNothing() {
@@ -221,15 +228,19 @@ class AccountModelTest {
         assertTrue(before.contentEquals(model.store.bytes()))
     }
 
-    @Test fun keepingThisPhonesLogReplacesTheBackup() {
+    @Test fun keepingThisPhonesLogReplacesTheBackupAndTheLifts() {
         open()
         server.log("u1")[1] = """{"v":2,"seq":1,"other":"phone"}"""
+        server.lifts("u1")["other" to "squat"] = kotlinx.serialization.json.buildJsonObject { put("session_id", kotlinx.serialization.json.JsonPrimitive("other")) }
         signIn()
         assertEquals(BackupState.Diverged, account.ui.backup)
+        // Until the user chooses, friends go on seeing what the other phone sent.
+        assertEquals(0, server.requests.count { it.contains("rest/v1/lifts") })
         account.keepPhone()
         settle()
         assertEquals(BackupState.Idle, account.ui.backup)
         assertEquals(lines(), backedUp())
+        assertEquals(fromLog(), shared())
     }
 
     @Test fun deletingTheBackupStopsBackingUpUntilBackUpNow() {
@@ -238,6 +249,7 @@ class AccountModelTest {
         account.deleteBackup()
         settle()
         assertTrue(backedUp().isEmpty())
+        assertTrue("friends stop seeing the lifts", shared().isEmpty())
         assertEquals(BackupState.Off, account.ui.backup)
         assertNull(account.ui.lastBackup)
         weighIn()
@@ -245,9 +257,11 @@ class AccountModelTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
         Thread.sleep(50)
         assertTrue(backedUp().isEmpty())
+        assertTrue(shared().isEmpty())
         account.backUp()
         settle()
         assertEquals(lines(), backedUp())
+        assertEquals(fromLog(), shared())
     }
 
     @Test fun deletingWithNoNetworkDeletesNothingAndSaysSo() {
