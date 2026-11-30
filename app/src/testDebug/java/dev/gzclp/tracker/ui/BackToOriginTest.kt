@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import dev.gzclp.tracker.MainActivity
 import dev.gzclp.tracker.log.Commands
@@ -47,7 +48,8 @@ class BackToOriginTest {
         org.junit.Assert.assertTrue("\"$text\" still shown", it.isEmpty())
     }
     private fun systemBack() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }.also { rule.waitForIdle() }
-    private fun backButton() = rule.onNodeWithContentDescription("Back").performClick().also { rule.waitForIdle() }
+    // A page opened on his numbers starts scrolled to them, so Back is first scrolled back into view.
+    private fun backButton() = rule.onNodeWithContentDescription("Back").performScrollTo().performClick().also { rule.waitForIdle() }
 
     @Test fun aLiftOpenedFromStrengthOpensOnPercentileAndGoesBackToStrength() {
         tap("Exercises")

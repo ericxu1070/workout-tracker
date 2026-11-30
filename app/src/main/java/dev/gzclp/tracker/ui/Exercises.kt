@@ -10,6 +10,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -302,8 +309,18 @@ fun ExerciseScreen(
         added?.let { GroupFooter("Added to $it.") }
         if (!canQuickLog && state.started) GroupFooter("Quick log opens again once this workout ends.")
         // His own numbers, once he has some, after what the exercise is and the two ways to put it in his log.
-        if (log != null) Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
-            single = true; quickLogs++; logging = true
+        if (log != null) {
+            // Opened on one of their views (Strength's link opens Percentile), the page starts at them, just below the small
+            // bar (44 dp) that then covers the top. Asking for all of them from there lines their top up with the bar's bottom.
+            val numbers = remember { BringIntoViewRequester() }
+            var tall by remember { mutableIntStateOf(0) }
+            val bar = with(LocalDensity.current) { 44.dp.toPx() }
+            if (initialView != 0) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, tall.toFloat())) }
+            Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.bringIntoViewRequester(numbers)) {
+                Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
+                    single = true; quickLogs++; logging = true
+                }
+            }
         }
     }
 

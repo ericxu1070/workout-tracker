@@ -96,6 +96,16 @@ class ExercisePageShots {
     @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun orderLogged() = order("bench")
     @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun orderNotLogged() = order("leg_press")
 
+    /** Bench press opened from Strength's link, on Percentile: the page starts at his numbers. */
+    @Test fun fromStrength() {
+        val out = System.getProperty("gzclp.shots")
+        assumeNotNull(out)
+        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        rule.setContent { GzTheme(Palettes.light) { ExerciseScreen(idle, "bench", {}, {}, today = Demo.today, initialView = 2) } }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage(File(out, "from-strength.png").path)
+    }
+
     @Test fun light() = shots(Palettes.light, "light", turn = true)
     @Test fun dark() = shots(Palettes.dark, "dark", turn = false)
     @Test fun glassLight() = shots(Palettes.light.glassed, "glass-light", turn = true)
