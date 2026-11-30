@@ -146,7 +146,9 @@ fun <T> BackStack(
             val p = transition.animateFloat({ if (zooms(nav.currentState, nav.targetState)) if (swiping) swipeTween() else zoomSpring() else snap() }, "zoom") {
                 if (it == EnterExitState.Visible) 1f else 0f
             }
-            Box(if (!zoomed) Modifier else Modifier.zoomFrom(zoom, { zooms(nav.currentState, nav.targetState) }, { p.value }, whoosh)) {
+            // Once its way back is over the page is still composed for a frame: kept on its row, unseen, not drawn whole again.
+            val on = { zooms(nav.currentState, nav.targetState) || nav.currentState == nav.targetState && s != nav.targetState }
+            Box(if (!zoomed) Modifier else Modifier.zoomFrom(zoom, on, { p.value }, whoosh)) {
                 CompositionLocalProvider(LocalSharedScope provides this@SharedTransitionLayout, LocalRouteScope provides scope, LocalZoom provides zoom) { content(s) }
             }
         }

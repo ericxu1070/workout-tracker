@@ -69,9 +69,7 @@ class ZoomTest {
         rule.mainClock.advanceTimeBy(150)
         val late = stage.frame(rule)
         assertTrue("$late is not nearly on the row", late.top.value < ROW_AT.top.value + 8 && late.top.value > ROW_AT.top.value - 60)
-        rule.mainClock.autoAdvance = true
-        rule.waitForIdle()
-        rule.onNodeWithTag("page").assertDoesNotExist()
+        stage.shrinksUntilGone(rule)
     }
 
     @Test fun aBackSwipeShrinksItWithTheFingerAndACancelPutsItBack() {
@@ -89,6 +87,17 @@ class ZoomTest {
         near(WHOLE, stage.frame(rule), 0.5f)
         rule.onNodeWithTag("tabs").assertDoesNotExist()
         assertEquals("page", stage.route)
+    }
+
+    @Test fun lettingGoOfASwipeShrinksItEveryFrameUntilItIsGone() {
+        stage.open(rule)
+        val back = rule.activity.onBackPressedDispatcher
+        rule.runOnIdle { back.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT)) }
+        rule.runOnIdle { back.dispatchOnBackProgressed(BackEventCompat(0f, 400f, 0.6f, BackEventCompat.EDGE_LEFT)) }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.runOnIdle { back.onBackPressed() }
+        stage.shrinksUntilGone(rule)
     }
 
     @Test fun aRowThatIsGoneByThenHasThePageShrinkTowardTheMiddle() {
@@ -252,6 +261,20 @@ private class ZoomStage {
             rule.mainClock.advanceTimeByFrame()
         }
         error("$tag never appeared")
+    }
+
+    /** Steps the paused clock until the page is gone, failing if any frame on the way is larger than the one before. */
+    fun shrinksUntilGone(rule: AndroidComposeTestRule<*, *>) {
+        var last = frame(rule).width.value
+        repeat(60) {
+            rule.mainClock.advanceTimeByFrame()
+            if (rule.onAllNodesWithTag("page").fetchSemanticsNodes().isEmpty()) return
+            // Its last frame on screen once drew the whole page again.
+            val w = frame(rule).width.value
+            assertTrue("grew from $last to $w", w <= last + 0.5f)
+            last = w
+        }
+        error("the page never went")
     }
 
     fun frame(rule: AndroidComposeTestRule<*, *>, tag: String = "page") = rule.onNodeWithTag(tag).getBoundsInRoot().let { DpRect(it.left, it.top, it.right, it.bottom) }
