@@ -257,7 +257,9 @@ private fun pistol(kind: Kind) = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = tru
         }
         Kind.ASSISTED -> {
             rod(V(0.1, 0.0, 0.45), V(0.1, 1.5, 0.45), 0.025)
-            for (s in SIDES) grip(s, V(0.1 + s * 0.035, lerp(1.1, 0.85, d), 0.45), V(s * 0.5, -0.8, -0.3), V(-s * 1.0, 0.0, 0.0))
+            // The hands slide down the post with the body to the height of its chest, below the face and above the leg held out.
+            val y = lerp(1.1, this[Bone.CHEST].at(0.0, 0.18, 0.0).y, d)
+            for (s in SIDES) grip(s, V(0.1 + s * 0.035, y, 0.45), V(s * 0.5, -0.8, -0.3), V(-s * 1.0, 0.0, 0.0))
         }
         Kind.PLAIN -> for (s in SIDES) arm(s, raise = lerp(70.0, 100.0 + pitch / 2, d), plane = 85.0, elbow = 10.0, fist = true)
     }
