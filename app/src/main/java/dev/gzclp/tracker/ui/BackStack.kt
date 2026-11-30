@@ -148,8 +148,11 @@ fun <T> BackStack(
             }
             // Once its way back is over the page is still composed for a frame: kept on its row, unseen, not drawn whole again.
             val on = { zooms(nav.currentState, nav.targetState) || nav.currentState == nav.targetState && s != nav.targetState }
+            val grown = remember(zoomed, p) { if (zoomed) { { if (on()) p.value else 1f } } else null }
             Box(if (!zoomed) Modifier else Modifier.zoomFrom(zoom, on, { p.value }, whoosh)) {
-                CompositionLocalProvider(LocalSharedScope provides this@SharedTransitionLayout, LocalRouteScope provides scope, LocalZoom provides zoom) { content(s) }
+                CompositionLocalProvider(
+                    LocalSharedScope provides this@SharedTransitionLayout, LocalRouteScope provides scope, LocalZoom provides zoom, LocalZoomGrown provides grown,
+                ) { content(s) }
             }
         }
     }
@@ -190,6 +193,9 @@ fun <T> swipeTween() = tween<T>(300, easing = LinearEasing)
 /** The [BackStack]'s [Zoom], for a row to arm. */
 val LocalZoom = staticCompositionLocalOf<Zoom?> { null }
 
+/** How far the page it is read in has grown out of its row, 0 on the row to 1 whole; null on a page that did not grow out of one. */
+val LocalZoomGrown = staticCompositionLocalOf<(() -> Float)?> { null }
+
 /** Marks a row a zoomed page can grow out of and shrink back into, by [key]. */
 @Composable
 fun Modifier.zoomSource(key: Any): Modifier {
@@ -210,6 +216,12 @@ internal fun zoomFrame(p: Float, row: Rect, whole: Rect, corner: Float): ZoomFra
 
 /** The page fades in over the first part of its rise, and out over the last of its return, so the row shows until it is covered. */
 internal fun zoomAlpha(p: Float) = (p / 0.3f).coerceIn(0f, 1f)
+
+/**
+ * A zoomed page's title, which has no place in its row: it goes from 0.7 to 0.4, before the page itself fades from 0.3
+ * ([zoomAlpha]), so the row shows through with its own name the only one, not a second, larger one fading over it.
+ */
+internal fun zoomTitleAlpha(p: Float) = ((p - 0.4f) / 0.3f).coerceIn(0f, 1f)
 
 /** With its row out of sight, the page shrinks a little toward the middle of the screen as it fades. */
 internal fun zoomFallback(whole: Rect) = Rect(
