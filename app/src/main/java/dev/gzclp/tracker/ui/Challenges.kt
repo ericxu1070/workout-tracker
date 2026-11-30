@@ -93,7 +93,7 @@ fun liftName(c: Challenge, mine: Map<String, String>) = c.exercise?.let { mine[i
 /** `supabase/README.md`'s sentence before starting or joining: who sees what. */
 fun challengeConsent(kind: ChallengeKind, lift: String?) =
     if (kind == ChallengeKind.Days) "Everyone in this challenge will see your name and how many days you lifted."
-    else "Everyone in this challenge will see your name and how much your ${iso(lift.orEmpty())} estimated one-rep max rose."
+    else "Everyone in this challenge will see your name and how much your ${lift?.let { iso(it) + " " }.orEmpty()}estimated one-rep max rose."
 
 fun weeks(n: Int) = if (n == 1) "1 week" else "$n weeks"
 
@@ -126,6 +126,9 @@ fun status(c: Challenge, now: Instant): String {
         }
     }
 }
+
+/** A challenge's line in the list: whose it is, then where it stands, so two of one kind tell apart. */
+fun rowLine(c: Challenge, now: Instant) = (if (c.mine) "Yours, " else "From ${iso(c.starter)}, ") + status(c, now).replaceFirstChar { it.lowercase() }
 
 /** An invite's line: who asked, how long, and from when. */
 fun inviteLine(c: Challenge, now: Instant): String {
@@ -164,7 +167,7 @@ fun boardSentence(c: Challenge, board: List<Standing>, now: Instant): String? {
         me.place == 1 && others.isEmpty() -> if (second == null) "You lead." else "You lead ${by(me.score!!, second)}".let { if (c.kind == ChallengeKind.Days) "$it." else "You lead, ${by(me.score!!, second)}." }
         me.place == 1 -> "You're tied for first with ${names(others)}."
         first.size == 1 -> "${iso(first.single().name)} leads you ".let { if (c.kind == ChallengeKind.Days) it + by(first.single().score!!, me.score!!) + "." else "${iso(first.single().name)} leads you, ${by(first.single().score!!, me.score!!)}." }
-        else -> "${names(first.map { it.name })} lead you."
+        else -> "${names(first.map { it.name })} lead you".let { if (c.kind == ChallengeKind.Days) "$it ${by(first[0].score!!, me.score!!)}." else "$it, ${by(first[0].score!!, me.score!!)}." }
     }
 }
 
@@ -244,7 +247,7 @@ fun ColumnScope.ChallengesSection(
                 GroupRow(first = i == 0, onClick = { onOpen(c.id) }) {
                     Column(Modifier.weight(1f)) {
                         Txt(challengeTitle(c), Type.body)
-                        Txt(busy?.label ?: status(c, now), Type.footnote, color = p.fg2)
+                        Txt(busy?.label ?: rowLine(c, now), Type.footnote, color = p.fg2)
                     }
                     Icon(Icons.chevronRight, p.fg3, 20.dp)
                 }
@@ -260,7 +263,6 @@ fun ColumnScope.ChallengesSection(
         if (friends.isEmpty()) "Add a friend to start a challenge: days lifted or strength gained, over 1, 2 or 4 weeks."
         else "Compete with friends over 1, 2 or 4 weeks, on days lifted or strength gained.",
     )
-    else if (list.any { it.state == ChallengeState.Invited }) GroupFooter("A name is what its sender typed, not proof of who they are.")
 }
 
 /** A challenge's page on the app's model; it reads the list and board itself, so it also works as the first screen shown. */
@@ -371,7 +373,14 @@ private fun ColumnScope.Challenge(
             Txt(ui.busy?.takeIf { ui.about == c.id }?.label ?: if (cancels) "Call off challenge" else "Leave challenge", Type.body, color = p.red)
         }
     }
-    GroupFooter(if (cancels) "It ends for everyone in it." else "You leave the board for good.")
+    GroupFooter(leaveLine(c, cancels))
+}
+
+/** What leaving does: ends it for everyone (the starter, before joining closes), takes it off the list (called off), or leaves the board. */
+private fun leaveLine(c: Challenge, cancels: Boolean) = when {
+    cancels -> "It ends for everyone in it."
+    c.state == ChallengeState.CalledOff -> "It goes from your challenges."
+    else -> "You leave the board for good."
 }
 
 /** Width of the place column, so names line up whatever the place. */
@@ -386,9 +395,9 @@ fun Board(kind: ChallengeKind, board: List<Standing>, started: Boolean = true) {
     val p = LocalPalette.current
     Group {
         board.forEachIndexed { i, s ->
-            GroupRow(first = i == 0, inset = Space.lg + PLACE) {
+            GroupRow(first = i == 0, inset = Space.lg + if (started) PLACE else 0.dp) {
                 val style = Type.body.let { if (s.me) it.copy(fontWeight = FontWeight.SemiBold) else it }
-                Txt(s.place?.takeIf { started }?.toString() ?: "", Type.body.tabular(), Modifier.width(PLACE), if (s.me) p.accent else p.fg2, maxLines = 1)
+                if (started) Txt(s.place?.toString() ?: "", Type.body.tabular(), Modifier.width(PLACE), if (s.me) p.accent else p.fg2, maxLines = 1)
                 Txt(if (s.me) "${iso(s.name)} (you)" else s.name, style, Modifier.weight(1f), maxLines = 2)
                 Spacer(Modifier.width(Space.md))
                 if (started || s.score == null && kind == ChallengeKind.Strength) {
@@ -525,6 +534,7 @@ fun ColumnScope.ChallengeSheetContent(
             val c = ask.challenge
             val cancels = c.mine && Instant.now() < c.joinsClose
             if (cancels) SheetTitle("Call off this challenge?", "It ends for everyone in it, and no one can join it.")
+            else if (c.state == ChallengeState.CalledOff) SheetTitle("Leave this challenge?", "It goes from your challenges.")
             else SheetTitle("Leave this challenge?", "You leave the board for good and cannot join again. The others carry on.")
             CancelOr(if (cancels) "Call off" else "Leave", onClose, destructive = true) { onLeave(c) }
         }

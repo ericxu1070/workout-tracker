@@ -147,7 +147,8 @@ class ChallengesUiTest {
         assertEquals("You lead by 2 days.", s(d.days, sam, Standing("Ben", 2.0, 2, false)))
         assertEquals("You lead.", s(d.days, sam))
         assertEquals("You're tied for first with Ben.", s(d.days, sam, Standing("Ben", 4.0, 1, false)))
-        assertEquals("Ben and Ada lead you.", s(d.days, Standing("Ben", 5.0, 1, false), Standing("Ada", 5.0, 1, false), sam.copy(place = 3)))
+        assertEquals("Ben and Ada lead you by 1 day.", s(d.days, Standing("Ben", 5.0, 1, false), Standing("Ada", 5.0, 1, false), sam.copy(place = 3)))
+        assertEquals("Ben and Ada lead you, +2.6% to −1.0%.", s(d.bench, Standing("Ben", 2.6, 1, false), Standing("Ada", 2.6, 1, false), Standing("Sam", -1.0, 3, true)))
         assertEquals("Ben leads you, +2.6% to −1.0%.", s(d.bench, Standing("Ben", 2.6, 1, false), Standing("Sam", -1.0, 2, true)))
         assertEquals("You did no Bench press before the start to measure from, so you are not ranked.", s(d.bench, Standing("Ben", 2.6, 1, false), Standing("Sam", null, null, true)))
         val over = d.days.endsAt
@@ -170,6 +171,7 @@ class ChallengesUiTest {
     @Test fun theConsentSentences() {
         assertEquals("Everyone in this challenge will see your name and how many days you lifted.", challengeConsent(ChallengeKind.Days, null))
         assertEquals("Everyone in this challenge will see your name and how much your Squat estimated one-rep max rose.", plain(challengeConsent(ChallengeKind.Strength, "Squat")))
+        assertEquals("before a lift is chosen", "Everyone in this challenge will see your name and how much your estimated one-rep max rose.", challengeConsent(ChallengeKind.Strength, null))
     }
 
     @Test fun datesAndInvites() {
@@ -201,13 +203,16 @@ class ChallengesUiTest {
         tap("Join")
         tap("Decline")
         assertEquals(listOf("join ${d.INVITE}", "decline ${d.INVITE}"), asked)
-        shows("A name is what its sender typed, not proof of who they are.")
+        hides("A name is what its sender typed")
     }
 
     @Test fun eachChallengeOpensAndShowsWhereItStands() {
         section(d.ui)
         asked.clear()
-        listOf("7 days left", "14 days left", "Starts in 3 days", "Ended Nov 8", "Called off: fewer than 2 joined").forEach(::shows)
+        listOf(
+            "From Ben, 7 days left", "Yours, 14 days left", "Yours, starts in 3 days", "From Ben, ended Nov 8",
+            "From Aleksandra Wiśniewska-Kowalczyk, called off: fewer than 2 joined",
+        ).forEach(::shows)
         tap("Days lifted")
         tap("Start a challenge")
         assertEquals(listOf("open ${d.DAYS}", "start"), asked)
@@ -266,7 +271,7 @@ class ChallengesUiTest {
     }
 
     @Test fun daysNotYetSentAreSaid() {
-        page(d.ui.copy(boardId = d.DAYS, board = d.boards.getValue(d.DAYS).map { if (it.me) it.copy(score = 3.0) else it }), d.DAYS)
+        page(d.ui.copy(boardId = d.DAYS, board = d.notSent), d.DAYS)
         shows("1 of these days has not reached the server yet, so the board does not count it.")
     }
 
@@ -284,6 +289,7 @@ class ChallengesUiTest {
         shows("Joined")
         shows("Starts in 3 days")
         hides("0 days")
+        assertEquals("no places before the start", 0, rule.onAllNodesWithText("1").fetchSemanticsNodes().size)
         hides("Your days")
         tap("Call off challenge")
         assertEquals("leave ${d.SOON}", asked.last())
@@ -310,6 +316,7 @@ class ChallengesUiTest {
         shows("Called off: fewer than 2 joined")
         hides("Board")
         hides("Your days")
+        shows("It goes from your challenges.")
     }
 
     @Test fun anotherZoneIsNamed() {

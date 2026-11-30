@@ -157,7 +157,7 @@ class ChallengesAppTest {
         rule.onAllNodes(hasText("Join") and hasClickAction())[1].performClick()
         settle()
         assertEquals(1, server.requests.count { it.endsWith("rpc/join_challenge") })
-        shows("Starts tomorrow")
+        shows("From Ben, starts tomorrow")
         tap("Days lifted")
         shows("Ben's challenge")
         shows("Joined")

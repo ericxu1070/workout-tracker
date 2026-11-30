@@ -60,6 +60,9 @@ object ChallengesDemo {
         OFF to emptyList(),
     )
 
+    /** [DAYS]'s board while tonight's session has not reached the server: Sam a day short, now third. */
+    val notSent = boards.getValue(DAYS).let { (ben, sam, ola) -> listOf(ben, ola, sam.copy(score = sam.score!! - 1, place = 3)) }
+
     val ui = ChallengesUi(list = list)
 
     fun page(id: String) = ui.copy(boardId = id, board = boards[id])
