@@ -285,6 +285,13 @@ fun ChallengeScreen(
     val board = ui.board?.takeIf { ui.boardId == id }
     val problem = if (ui.list == null) ui.problem else ui.boardProblem.takeIf { ui.boardId == id }
     val expired = account.backup == BackupState.Expired || problem == SocialProblem.Expired
+    // Over a board already shown, the line says it may be out of date.
+    val retry: @Composable (Boolean) -> Unit = { stale ->
+        if (problem != null || expired) Problem(
+            if (expired) "Signed out on the server. Sign in again to see challenges." else problemLine(problem, stale),
+            expired, account.busy == AccountBusy.SigningIn, onSignIn, onLoad,
+        )
+    }
     ScreenFrame {
         NavRow(onBack)
         when {
@@ -295,22 +302,13 @@ fun ChallengeScreen(
             }
             c == null || (board == null && c.state != ChallengeState.CalledOff) -> {
                 c?.let { Txt(challengeTitle(it, liftName(it, liftNames(mine))), Type.largeTitle) }
-                if (problem != null || expired) {
-                    Spacer(Modifier.height(Space.xxl))
-                    Group {
-                        GroupRow(first = true, onClick = (if (expired) onSignIn else onLoad).takeIf { account.busy != AccountBusy.SigningIn }) {
-                            Column(Modifier.weight(1f)) {
-                                Txt(if (expired) "Sign in again" else "Try again", Type.body, color = p.accent)
-                                Txt(if (expired) "Signed out on the server. Sign in again to see challenges." else problemLine(problem, false), Type.footnote, color = p.fg2)
-                            }
-                        }
-                    }
-                } else {
+                if (problem != null || expired) retry(false)
+                else {
                     Spacer(Modifier.height(Space.lg))
                     Txt("Loading the board…", Type.body, color = p.fg2)
                 }
             }
-            else -> Challenge(account, ui, c, board.orEmpty(), mine, now, phoneZone, onAsk)
+            else -> Challenge(account, ui, c, board.orEmpty(), mine, now, phoneZone, onAsk) { retry(true) }
         }
     }
 }
@@ -320,12 +318,14 @@ private fun liftNames(rows: List<LiftRow>) = rows.sortedBy { it.startedAt }.asso
 @Composable
 private fun ColumnScope.Challenge(
     account: AccountUi, ui: ChallengesUi, c: Challenge, board: List<Standing>, mine: List<LiftRow>, now: Instant, phoneZone: ZoneId, onAsk: (ChallengeAsk) -> Unit,
+    problem: @Composable () -> Unit,
 ) {
     val p = LocalPalette.current
     val lift = liftName(c, remember(mine) { liftNames(mine) })
     Txt(challengeTitle(c, lift), Type.largeTitle)
     Spacer(Modifier.height(Space.xs))
     Txt("${if (c.mine) "Your challenge" else "${iso(c.starter)}'s challenge"}, ${span(c)}", Type.body, color = p.fg2)
+    problem()
     Spacer(Modifier.height(Space.xxl))
     val me = board.firstOrNull { it.me }
     val ranked = c.state == ChallengeState.Running || c.state == ChallengeState.Ended

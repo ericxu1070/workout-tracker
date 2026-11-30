@@ -348,6 +348,21 @@ class ChallengesUiTest {
         shows("Challenge over")
     }
 
+    @Test fun aBoardThatDidNotRefreshSaysItMayBeOutOfDate() {
+        var ui by mutableStateOf(d.page(d.DAYS))
+        rule.setContent { GzTheme(Palettes.light) { ChallengeScreen(SocialDemo.account, ui, d.DAYS, d.mine, now, d.zone, {}, { asked += "load" }, {}, {}) } }
+        hides("Try again")
+        ui = ui.copy(boardProblem = SocialProblem.Offline)
+        rule.waitForIdle()
+        shows("No connection, so this may be out of date.")
+        shows("Ben leads you by 1 day.")
+        tap("Try again")
+        assertEquals("load", asked.last())
+        ui = ui.copy(boardProblem = SocialProblem.Unavailable)
+        rule.waitForIdle()
+        shows("The server did not answer, so this may be out of date.")
+    }
+
     @Test fun startingTakesAFriendAndForStrengthALift() {
         sheet(ChallengeAsk.Start())
         val start = rule.onNode(hasText("Start") and hasClickAction())

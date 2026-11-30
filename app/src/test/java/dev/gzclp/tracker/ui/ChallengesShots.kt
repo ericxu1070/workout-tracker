@@ -173,6 +173,8 @@ class ChallengesShots {
             "leaving" to Triple(d.page(d.DAYS).copy(busy = ChallengeBusy.Leaving, about = d.DAYS), d.DAYS, d.zone),
             "loading" to Triple(d.ui.copy(boardId = d.DAYS), d.DAYS, d.zone),
             "offline" to Triple(d.ui.copy(boardId = d.DAYS, boardProblem = SocialProblem.Offline), d.DAYS, d.zone),
+            "paused" to Triple(d.ui.copy(boardId = d.DAYS, boardProblem = SocialProblem.Unavailable), d.DAYS, d.zone),
+            "stale" to Triple(d.page(d.DAYS).copy(boardProblem = SocialProblem.Offline), d.DAYS, d.zone),
             "expired" to Triple(ChallengesUi(problem = SocialProblem.Expired), d.DAYS, d.zone),
             "gone" to Triple(d.ui.copy(list = d.list.filter { it.id != d.DAYS }), d.DAYS, d.zone),
         )

@@ -296,7 +296,7 @@ fun SocialScreen(
 }
 
 @Composable
-private fun Problem(line: String, expired: Boolean, signingIn: Boolean, onSignIn: () -> Unit, onRetry: () -> Unit) {
+internal fun Problem(line: String, expired: Boolean, signingIn: Boolean, onSignIn: () -> Unit, onRetry: () -> Unit) {
     val p = LocalPalette.current
     Spacer(Modifier.height(Space.xxl))
     Group {
