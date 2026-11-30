@@ -10,6 +10,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -113,10 +121,6 @@ fun ExercisesScreen(
     val daily = state.dailyBodyWeight()
     var span by rememberSaveable { mutableStateOf(MuscleSpan.Week) }
     val shown = LocalTabShown.current.value
-    val context = LocalContext.current
-    val animate = remember { animatorsEnabled(context.contentResolver) }
-    // The figures hold still while the list moves: each one redrawn every frame of a fling costs more than the scroll itself.
-    val t = figureTime(shown && animate && !list.isScrollInProgress, fps = THUMB_FPS)
     // Each figure solves its balance once per launch: now, off the main thread, not mid-scroll on the first fling.
     LaunchedEffect(shown) {
         if (shown) withContext(Dispatchers.Default) { for (m in state.moves.keys) { ensureActive(); Motions.resolve(m)?.let(Motions::of) } }
@@ -201,7 +205,7 @@ fun ExercisesScreen(
                     FigureRow(
                         log.id, state.name(log.id),
                         (best?.let { "Top set ${Fmt.lb(it.topWeight)} × ${it.topReps}, " } ?: "") + Fmt.shortDate(log.last.first.startedAt),
-                        t, i == 0, { onOpen(log.id) },
+                        i == 0, { onOpen(log.id) },
                     ) { if (best != null) Txt(Fmt.lb(best.e1rm), Type.subhead.tabular(), Modifier.padding(start = Space.sm)) }
                 }
             }
@@ -210,7 +214,7 @@ fun ExercisesScreen(
             item(key = "library") { TitleAbove(list); GroupHeader(if (logs.isEmpty()) "All exercises" else "More exercises") }
             itemsIndexed(rest, key = { _, m -> "move/" + m.id }) { i, m ->
                 TitleAbove(list)
-                GroupSlice(i, rest.size) { FigureRow(m.id, m.name, primaryMuscles(m.id), t, i == 0, { onOpen(m.id) }) }
+                GroupSlice(i, rest.size) { FigureRow(m.id, m.name, primaryMuscles(m.id), i == 0, { onOpen(m.id) }) }
             }
         }
     }
@@ -228,9 +232,9 @@ private fun TitleAbove(list: LazyListState) {
 }
 
 /**
- * One exercise's page, whether he has logged it or not: its name with its figure still playing beside it (tap for the full
- * viewer); once logged, his estimated 1RM over time, where he stands, what comes next and his last workout of it; then how
- * it is done, the muscles it works, and Add to split and Quick log.
+ * One exercise's page, whether he has logged it or not: its figure at the top left, playing and slowly turning (tap for the
+ * full viewer), its name beside it; how it is done and the muscles it works; Add to split and Quick log; then, once logged,
+ * his estimated and tested 1RM over time, where he stands, what comes next and his last workout of it.
  */
 @Composable
 fun ExerciseScreen(
@@ -256,7 +260,6 @@ fun ExerciseScreen(
     val moving = remember(id) { Motions.resolve(id) }
     val context = LocalContext.current
     val animate = remember { animatorsEnabled(context.contentResolver) }
-    val t = figureTime(animate)
     var viewing by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var logging by rememberSaveable { mutableStateOf(false) }
@@ -273,20 +276,22 @@ fun ExerciseScreen(
 
     ScreenFrame {
         NavRow(onBack)
-        // The name takes three quarters of the width and the figure the last, both from the top.
+        // The figure takes the left half, where its row's thumbnail sat, so it grows in place as the page does; the name the right.
         Row(verticalAlignment = Alignment.Top) {
-            // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
-            Txt(name, Type.largeTitle, Modifier.weight(3f).padding(end = Space.md).semantics { heading(); paneTitle = name; traversalIndex = -1f })
             // One he made has no figure to turn, so its plain dumbbell opens nothing.
-            if (moving == null) FigureWell(id, t, Modifier.weight(1f).aspectRatio(1f))
+            if (moving == null) FigureWell(id, Modifier.weight(1f).aspectRatio(1f))
             else Pressable(
                 { viewing = true }, Modifier.weight(1f).aspectRatio(1f).semantics { contentDescription = "Show $name in 3D" },
                 RoundedCornerShape(Radius.md), label = "Show in 3D", scale = SMALL_PRESS,
-            ) { FigureWell(id, t, Modifier.fillMaxSize()) }
-        }
-        // His own numbers first, once he has some: what a lifter opens his lift's page for, and where the Strength link lands.
-        if (log != null) Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
-            single = true; quickLogs++; logging = true
+            ) { FigureWell(id, Modifier.fillMaxSize(), playing = animate) }
+            // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
+            // Grown out of its row, it hands over to the row's own name as the page closes onto it.
+            val grown = LocalZoomGrown.current
+            Txt(
+                name, Type.largeTitle,
+                Modifier.weight(1f).padding(start = Space.md).graphicsLayer { if (grown != null) alpha = zoomTitleAlpha(grown()) }
+                    .semantics { heading(); paneTitle = name; traversalIndex = -1f },
+            )
         }
         Descriptions.of(id)?.let {
             GroupHeader("How to do it")
@@ -305,6 +310,22 @@ fun ExerciseScreen(
         }
         added?.let { GroupFooter("Added to $it.") }
         if (!canQuickLog && state.started) GroupFooter("Quick log opens again once this workout ends.")
+        // His own numbers, once he has some, after what the exercise is and the two ways to put it in his log.
+        if (log != null) {
+            // Opened on one of their views (Strength's link opens Percentile), the page starts at them, just below the small
+            // bar (44 dp) that then covers the top. Asking for all of them from there lines their top up with the bar's bottom.
+            val numbers = remember { BringIntoViewRequester() }
+            var tall by remember { mutableIntStateOf(0) }
+            val bar = with(LocalDensity.current) { 44.dp.toPx() }
+            // Once: a page restored where he had scrolled it (after a rotation) stays there.
+            var placed by rememberSaveable { mutableStateOf(initialView == 0) }
+            if (!placed) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, tall.toFloat())); placed = true }
+            Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.bringIntoViewRequester(numbers)) {
+                Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
+                    single = true; quickLogs++; logging = true
+                }
+            }
+        }
     }
 
     if (moving != null) Sheet(viewing, { viewing = false }) {
@@ -313,7 +334,7 @@ fun ExerciseScreen(
         val motion = remember(moving) { Motions.of(moving) }
         FormView(
             motion, Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(Radius.lg)).background(p.fill),
-            time = if (animate) ({ FigureClock.last }) else null,
+            time = if (animate) ({ figureSeconds(id) }) else null,
         )
         Spacer(Modifier.height(Space.md))
         PillButton("Done", { viewing = false }, Modifier.fillMaxWidth())
