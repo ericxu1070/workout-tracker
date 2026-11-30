@@ -40,6 +40,9 @@ import androidx.health.connect.client.PermissionController
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.engine.Activity
 import dev.gzclp.tracker.health.HealthRecords
+import dev.gzclp.tracker.ui.AccountAsk
+import dev.gzclp.tracker.ui.AccountSheet
+import dev.gzclp.tracker.ui.SocialSheet
 import dev.gzclp.tracker.ui.ActivitiesScreen
 import dev.gzclp.tracker.ui.CardioRunScreen
 import dev.gzclp.tracker.ui.cardioClock
@@ -180,7 +183,7 @@ class MainActivity : ComponentActivity() {
  * and nothing for [SettingsPage], which shows the app's settingsPage. [depth] orders them, so going back slides the way it came.
  */
 internal enum class Route(val depth: Int) {
-    Settings(1), SettingsPage(2), Days(3), Session(1), Exercise(1), BodyWeight(1), Strength(1), Activities(1), Split(3), SplitDay(4), Stretch(2), StretchRoutine(1), Upcoming(1),
+    Settings(1), SettingsPage(2), Days(3), Session(1), Exercise(1), BodyWeight(1), Strength(1), Activities(1), Split(3), SplitDay(4), Stretch(2), StretchRoutine(1), Upcoming(1), Friend(1),
 }
 
 /** The weigh-in just saved at [lb] to entry [id]; [before] is that entry before an edit, null for a new one. */
@@ -238,6 +241,11 @@ private fun App(model: AppModel) {
     var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.Program) }
     var sheet by remember { mutableStateOf<SheetState?>(null) }
     var lastSheet by remember { mutableStateOf<SheetState?>(null) }
+    // Settings, Account asks before a restore or a delete; kept apart from [sheet], which holds the log's own questions.
+    var ask by remember { mutableStateOf<AccountAsk?>(null) }
+    var lastAsk by remember { mutableStateOf<AccountAsk?>(null) }
+    var socialAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.SocialAsk?>(null) }
+    var lastSocialAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.SocialAsk?>(null) }
     // The row a Delete question is about stays swiped open until the sheet closes.
     val deleting = (sheet as? SheetState.Delete)?.target
     var weighUndo by remember { mutableStateOf<WeighInUndo?>(null) }
@@ -472,6 +480,7 @@ private fun App(model: AppModel) {
     // Above [motion], which a change of mode replaces, so a wipe started in one mode finishes in the other.
     val wipe = remember { PaletteWipe() }
     val scope = rememberCoroutineScope()
+    val signIn: () -> Unit = { scope.launch { model.account.signIn(context as android.app.Activity) } }
     val latestMotion by rememberUpdatedState(motion)
     fun wiped(on: Boolean, change: () -> Unit) {
         scope.launch { wipe.run(motion.tap, on, { latestMotion.ripples }, change) }
@@ -507,7 +516,7 @@ private fun App(model: AppModel) {
             when {
                 onboarding.step != null -> OnboardingScreen(
                     onboarding, model, state, ::restore, chooseProgram, setup, weighInReminder, mealReminder, stretchReminder, waterReminder, allowNotifications,
-                    chooseTheme, chooseLoaded, onDone = { route = null; tab = Tab.Workout },
+                    chooseTheme, chooseLoaded, onDone = { route = null; tab = Tab.Workout }, onSignIn = signIn,
                 )
                 !state.started && shown != Route.Settings && shown != Route.SettingsPage -> SetupScreen(
                     onStart = setup, onRestore = ::restore, message = model.notice, initialProgram = state.programId,
@@ -539,6 +548,8 @@ private fun App(model: AppModel) {
                     saveToGallery = model.saveToGallery, onSaveToGallery = model::chooseSaveToGallery,
                     waterGoalMl = model.waterGoalMl(state, LocalDate.now()), onWaterGoal = model::chooseWaterGoal,
                     page = settingsPage.takeIf { shown == Route.SettingsPage }, onPage = ::openSettings,
+                    account = model.account.ui, onSignIn = signIn, onSignOut = model.account::signOut, onBackUp = { model.account.backUp() },
+                    onAccountAsk = { ask = it; lastAsk = it }, onAccountClosed = model.account::clearNotice,
                     onHealthConnect = { on ->
                         val unavailable = if (on) model.healthUnavailable() else null
                         if (on && unavailable == null) healthPermissions.launch(HealthRecords.PERMISSIONS) else model.setHealth(false, unavailable)
@@ -587,6 +598,7 @@ private fun App(model: AppModel) {
                     },
                     open = ::open, edit = model::dispatch,
                 )
+                shown == Route.Friend -> dev.gzclp.tracker.ui.FriendPage(model.account, state, arg, ::pop, { socialAsk = it; lastSocialAsk = it }, signIn)
                 shown == Route.Upcoming -> UpcomingScreen(
                     state, LocalDate.now(), ::pop, onUseSuggestion = { ex, w -> model.dispatch { Commands.editWeight(it, ex, w) } },
                 )
@@ -662,6 +674,7 @@ private fun App(model: AppModel) {
                                     onWeek = { historyWeek = it.takeIf { m -> m < thisWeek } }, onExercise = { push(Route.Exercise, it) },
                                 )
                             }
+                            Tab.Social -> dev.gzclp.tracker.ui.SocialTab(model.account, signIn, { push(Route.Friend, it) }) { socialAsk = it; lastSocialAsk = it }
                             Tab.Food -> {
                                 val today = LocalDate.now()
                                 FoodScreen(
@@ -810,6 +823,22 @@ private fun App(model: AppModel) {
                     }
                 },
             )
+        }
+        Sheet(ask != null, { ask = null }, backdrop) {
+            val a = ask ?: lastAsk ?: return@Sheet
+            AccountSheet(a, { ask = null }) {
+                ask = null
+                when (a) {
+                    AccountAsk.Restore -> model.account.restore()
+                    AccountAsk.UsePhone -> model.account.keepPhone()
+                    AccountAsk.DeleteBackup -> model.account.deleteBackup()
+                    AccountAsk.DeleteAccount -> model.account.deleteAccount()
+                }
+            }
+        }
+        Sheet(socialAsk != null, { socialAsk = null; model.account.social.clearNotice() }, backdrop) {
+            val a = socialAsk ?: lastSocialAsk ?: return@Sheet
+            SocialSheet(a, model.account, { socialAsk = null; model.account.social.clearNotice() }) { if (route == Route.Friend) pop() }
         }
         // Last, so it draws over the sheets too; it takes no touch.
         CelebrationOverlay(model.celebrations, party(model.loaded, model.animatorsOn))

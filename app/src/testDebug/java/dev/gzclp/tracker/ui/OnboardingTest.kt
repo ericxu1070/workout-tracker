@@ -103,6 +103,7 @@ class OnboardingTest {
     /** Through Program to Starting weights, entering a 5RM for each lift. */
     private fun startWithWeights() {
         tap("Start fresh")
+        tap("Skip")
         tap("Continue")
         listOf("225", "185", "275", "115").forEachIndexed { i, w -> rule.onAllNodes(hasSetTextAction())[i].performTextInput(w) }
         rule.waitForIdle()
@@ -128,6 +129,7 @@ class OnboardingTest {
     @Test fun eachStepWritesWhatItsSettingsControlWrites() {
         launch()
         tap("Start fresh")
+        tap("Skip")
         tap("Push, pull, legs")
         assertEquals(ProgramChosen("ppl"), events().last())
         tap("Continue")
@@ -176,6 +178,7 @@ class OnboardingTest {
         launch()
         val before = app.getSharedPreferences("gzclp", Context.MODE_PRIVATE).all.filterKeys { it != "onboarding" }
         tap("Start fresh")
+        tap("Skip")
         tap("Continue")
         tap("Skip")
         tap("Continue")
@@ -344,6 +347,7 @@ class OnboardingTest {
     @Test fun startingWeightsTakeFocusOnlyWhenTappedAndNextWalksTheLiftsInOrder() {
         launch()
         tap("Start fresh")
+        tap("Skip")
         tap("Continue")
         val fields = rule.onAllNodes(hasSetTextAction())
         // No keyboard opens by itself on arriving.
@@ -377,18 +381,19 @@ class OnboardingTest {
             }
             // The bar above the question, the question above the actions.
             val action = rule.onAllNodesWithText(
-                when (n) { 1 -> "Start fresh"; 5 -> "Skip"; OnboardingStep.entries.size -> "Done"; else -> "Continue" },
+                when (n) { 1 -> "Start fresh"; 2, 6 -> "Skip"; OnboardingStep.entries.size -> "Done"; else -> "Continue" },
             ).onFirst()
             val actionTop = action.fetchSemanticsNode().boundsInRoot.top
             assertTrue(leave.boundsInRoot.bottom <= title.boundsInRoot.top && title.boundsInRoot.bottom < actionTop)
             when (n) {
                 1 -> tap("Start fresh")
-                3 -> {
+                2 -> tap("Skip")
+                4 -> {
                     // Continue waits for all four lifts; Skip does not.
                     action.assertIsNotEnabled()
                     tap("Skip")
                 }
-                5 -> tap("Skip")
+                6 -> tap("Skip")
                 OnboardingStep.entries.size -> {}
                 else -> tap("Continue")
             }

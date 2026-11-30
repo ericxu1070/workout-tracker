@@ -22,6 +22,15 @@ import dev.gzclp.tracker.stretch.StretchRoutines
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -49,6 +58,29 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.OffsetDateTime
+
+/** Four meals on each of [days], drawn as plates on a table, saved the way the camera flow saves them. */
+internal fun demoMeals(days: List<java.time.LocalDate>): List<dev.gzclp.tracker.food.Meal> {
+    val log = dev.gzclp.tracker.food.FoodLog(java.nio.file.Files.createTempDirectory("food").toFile().apply { deleteOnExit() })
+    val foods = listOf(
+        listOf(0xFFF2C14E, 0xFFE07A5F, 0xFF8D6E63), listOf(0xFF81B29A, 0xFFF4A261, 0xFFE9C46A),
+        listOf(0xFFD4A373, 0xFF6A994E, 0xFFBC4749), listOf(0xFFE76F51, 0xFF2A9D8F, 0xFFF4F1DE),
+    )
+    return days.flatMap { day -> Demo.meals(day).mapIndexed { i, at ->
+        val bmp = android.graphics.Bitmap.createBitmap(1280, 960, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        c.drawColor(0xFF6D4C41.toInt() + i * 0x060302)
+        paint.color = 0xFFF5F5F0.toInt(); c.drawCircle(640f, 480f, 400f, paint)
+        paint.color = 0xFFE0E0D8.toInt(); c.drawCircle(640f, 480f, 330f, paint)
+        foods[i].forEachIndexed { k, col ->
+            paint.color = col.toInt()
+            c.drawCircle(520f + k * 120f, 420f + (k % 2) * 140f, 150f - k * 20f, paint)
+        }
+        val cam = File.createTempFile("cam", ".jpg").apply { outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) } }
+        log.add(cam, at)
+    } }
+}
 
 /** Renders every screen in every theme. Run with ./gradlew recordRoborazziDebug. */
 @RunWith(RobolectricTestRunner::class)
@@ -94,27 +126,7 @@ class ScreenShots {
     }
 
     /** Four meals on each of [days], drawn as plates on a table, saved the way the camera flow saves them. */
-    private fun meals(days: List<java.time.LocalDate>): List<dev.gzclp.tracker.food.Meal> {
-        val log = dev.gzclp.tracker.food.FoodLog(java.nio.file.Files.createTempDirectory("food").toFile().apply { deleteOnExit() })
-        val foods = listOf(
-            listOf(0xFFF2C14E, 0xFFE07A5F, 0xFF8D6E63), listOf(0xFF81B29A, 0xFFF4A261, 0xFFE9C46A),
-            listOf(0xFFD4A373, 0xFF6A994E, 0xFFBC4749), listOf(0xFFE76F51, 0xFF2A9D8F, 0xFFF4F1DE),
-        )
-        return days.flatMap { day -> Demo.meals(day).mapIndexed { i, at ->
-            val bmp = android.graphics.Bitmap.createBitmap(1280, 960, android.graphics.Bitmap.Config.ARGB_8888)
-            val c = android.graphics.Canvas(bmp)
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            c.drawColor(0xFF6D4C41.toInt() + i * 0x060302)
-            paint.color = 0xFFF5F5F0.toInt(); c.drawCircle(640f, 480f, 400f, paint)
-            paint.color = 0xFFE0E0D8.toInt(); c.drawCircle(640f, 480f, 330f, paint)
-            foods[i].forEachIndexed { k, col ->
-                paint.color = col.toInt()
-                c.drawCircle(520f + k * 120f, 420f + (k % 2) * 140f, 150f - k * 20f, paint)
-            }
-            val cam = File.createTempFile("cam", ".jpg").apply { outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) } }
-            log.add(cam, at)
-        } }
-    }
+    private fun meals(days: List<java.time.LocalDate>) = demoMeals(days)
 
     /** [tall] renders the whole scrolling page on a very tall screen, to review everything below the fold. */
     /** [screen] as the Workout tab's [mode] page, under the tab's fixed gear and switch. */
@@ -620,8 +632,8 @@ class ScreenShots {
                 }
             }
             shot(p, "18-food") { TabFrame(Tab.Food, {}) { FoodScreen(food, today, today, null, {}, {}, {}, {}) } }
-            shot(p, "29-water") { WaterScreen(idle, today, WaterLog.goalMl(idle, today, null), pace = false) }
-            shot(p, "29-water-rest-day") { today.minusDays(8).let { d -> WaterScreen(idle, d, WaterLog.goalMl(idle, d, null), pace = false) } }
+            shot(p, "29-water") { WaterScreen(idle, today, today, { Demo.now.toLocalTime() }, WaterLog.goalMl(idle, today, null), pace = false) }
+            shot(p, "29-water-rest-day") { today.minusDays(8).let { d -> WaterScreen(idle, d, today, { Demo.now.toLocalTime() }, WaterLog.goalMl(idle, d, null), pace = false) } }
             shot(p, "18-food-empty") { TabFrame(Tab.Food, {}) { FoodScreen(food, today.minusDays(1), today, null, {}, {}, {}, {}) } }
             shot(p, "18-meal-sheet") {
                 Box(Modifier.fillMaxSize()) {
@@ -667,3 +679,116 @@ class ScreenShots {
     }
 }
 
+/**
+ * The README's shots that need a tap, a model or a sheet's own state: the Workout tab's streak line and its open Start or log menu,
+ * onboarding's first step, and a meal with its three guesses. Tokyo Night with Performance motion, then Liquid Glass with Loaded.
+ * `./gradlew recordRoborazziDebug --tests '*ReadmeShots' -PgzclpShots=dir`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
+class ReadmeShots {
+    @get:org.junit.Rule(order = 0) val activity = ComposeActivity()
+    @get:org.junit.Rule(order = 1) val rule = androidx.compose.ui.test.junit4.createComposeRule()
+    private val out = File(System.getProperty("gzclp.shots") ?: "build/shots").apply { mkdirs() }
+    private val looks = listOf(Palettes.tokyo, Palettes.glass)
+    private val idle = Demo.state.copy(active = null)
+    private val today = Demo.today
+    private var look by androidx.compose.runtime.mutableStateOf(Palettes.tokyo)
+
+    private fun show(content: @Composable () -> Unit) = rule.setContent {
+        val motion = androidx.compose.runtime.remember(look) { dev.gzclp.tracker.ui.Motion(if (look.glass) LoadedEffects else emptySet()) }
+        CompositionLocalProvider(LocalMotion provides motion) { GzTheme(look) { Box(Modifier.fillMaxSize().watchTaps(motion)) { content() } } }
+    }
+
+    private fun each(name: String, before: () -> Unit = {}) {
+        for (p in looks) {
+            look = p
+            before()
+            rule.waitForIdle()
+            rule.onRoot().captureRoboImage(File(out, "${p.id}-$name.png").path)
+        }
+    }
+
+    private val food by lazy { demoMeals((7 downTo 0).map { today.minusDays(it.toLong()) }) }
+    private val streak = { day: java.time.LocalDate -> dev.gzclp.tracker.log.streak(idle, food.map { it.at }, day) }
+
+    /** The next workout under its streak line. */
+    @Test fun workoutStreak() {
+        show { workoutPage { HomeScreen(idle, {}, {}, streakOf = streak) } }
+        each("30-workout-streak")
+    }
+
+    /** The themes row: the Workout tab in each of the other looks. */
+    @Test fun themes() {
+        show { workoutPage { HomeScreen(idle, {}, {}, streakOf = streak) } }
+        for (p in listOf(Palettes.jade, Palettes.dark, Palettes.light, Palettes.light.glassed, Palettes.of("gruvbox").glassed)) {
+            look = p
+            rule.waitForIdle()
+            rule.onRoot().captureRoboImage(File(out, "theme-${p.id}.png").path)
+        }
+    }
+
+    /** The one button opened into its ways to start or log; a rule takes one content, so one test per look. */
+    private fun menu(p: Palette) {
+        look = p
+        show { workoutPage { HomeScreen(idle, {}, {}, streakOf = streak) } }
+        rule.waitForIdle()
+        // The button takes a raw touch, not a click action.
+        val b = rule.onNodeWithText(START_OR_LOG).fetchSemanticsNode().boundsInRoot
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput { down(b.center); up() }
+        rule.mainClock.advanceTimeBy(2000)
+        rule.onNodeWithText("Quick log").assertIsDisplayed()
+        rule.onRoot().captureRoboImage(File(out, "${p.id}-30-start-menu.png").path)
+    }
+
+    @Test fun menuTokyo() = menu(Palettes.tokyo)
+    @Test fun menuGlass() = menu(Palettes.glass)
+
+    /** The Exercises tab scrolled to its library, and a lift's page with its tested 1RM beside the estimate and its muscle map. */
+    @Test fun libraryAndExercisePage() {
+        val maxed = dev.gzclp.tracker.log.Commands.quickLog(idle, "Squat", 1, 1, 300, Demo.now).fold(idle) { st, e -> st.apply(Entry(st.lastSeq + 1, Demo.now, e)) }
+        var squat by androidx.compose.runtime.mutableStateOf(false)
+        show {
+            if (!squat) TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = today) }
+            else ExerciseScreen(maxed, "squat", {}, {}, birthYear = 1992, today = today)
+        }
+        each("33-library") { rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(androidx.compose.ui.test.hasText("More exercises")) }
+        squat = true
+        each("34-exercise-tested") { rule.onNodeWithText("Record a max").performScrollTo() }
+        each("35-exercise-muscles") { rule.onNodeWithText("Trains").performScrollTo() }
+    }
+
+    @Test fun onboarding() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val flow = Onboarding(dev.gzclp.tracker.Prefs(app), hasLog = false)
+        val model = dev.gzclp.tracker.AppModel.get(app)
+        show { OnboardingScreen(flow, model, idle, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, today) }
+        each("31-onboarding")
+    }
+
+    /** A meal's sheet over the Food tab with the three guesses the on-device model offers for its photo. */
+    @Test fun mealGuesses() {
+        val guesses = listOf(
+            dev.gzclp.tracker.food.Prediction("Chicken rice bowl", 0.6f, dev.gzclp.tracker.food.Nutrition.KcalRange(550, 750)),
+            dev.gzclp.tracker.food.Prediction("Burrito bowl", 0.2f, dev.gzclp.tracker.food.Nutrition.KcalRange(650, 900)),
+            dev.gzclp.tracker.food.Prediction("Poke bowl", 0.1f, dev.gzclp.tracker.food.Nutrition.KcalRange(450, 650)),
+        )
+        val meal = food.filter { it.at.toLocalDate() == today }[1]
+        show {
+            TabFrame(Tab.Food, {}) { FoodScreen(food, today, today, null, {}, {}, {}, {}) }
+            Sheet(true, {}) { MealSheet(meal, today, {}, {}, classify = { guesses }) }
+        }
+        each("32-meal-guesses")
+    }
+
+    /** Water opened from the Food tab on the demo's last day: the cup resting full, the day's ring past its goal, and the log. */
+    @Test fun water() {
+        show { TabFrame(Tab.Food, {}) { WaterScreen(idle, today, today, { Demo.now.toLocalTime() }, WaterLog.goalMl(idle, today, null), onBack = {}, pace = false) } }
+        each("36-water")
+    }
+
+    @Composable
+    private fun workoutPage(screen: @Composable () -> Unit) = TabFrame(Tab.Workout, {}) { WorkoutPages(0, {}, {}) { if (it == 0) screen() } }
+}

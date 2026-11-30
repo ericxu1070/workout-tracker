@@ -1,6 +1,8 @@
 package dev.gzclp.tracker.ui
 
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +25,26 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import android.util.LruCache
+import dev.gzclp.tracker.form.Motion
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.ui.util.lerp
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,37 +69,6 @@ import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Muscle
 import dev.gzclp.tracker.log.MuscleWork
 import dev.gzclp.tracker.log.Muscles
-import kotlin.math.floor
-
-/** One clock for every library figure, so a row's thumbnail and its page show the same moment of the rep. */
-object FigureClock {
-    private var epoch = Long.MIN_VALUE
-
-    /** Seconds since the first frame any library figure drew, at its latest tick. */
-    var last = 0.0
-        private set
-
-    fun tick(frameNanos: Long): Double {
-        if (epoch == Long.MIN_VALUE) epoch = frameNanos
-        last = (frameNanos - epoch) / 1e9
-        return last
-    }
-}
-
-/** [FigureClock]'s seconds, ticking every frame while [running], or [fps] times a second; stopped, it holds where it was. */
-@Composable
-fun figureTime(running: Boolean, fps: Int? = null): State<Double> {
-    val t = remember { mutableDoubleStateOf(FigureClock.last) }
-    // A still render (a preview, a screenshot taken without a test clock) never goes idle with a frame loop running.
-    if (running && !LocalInspectionMode.current) LaunchedEffect(fps) {
-        // An infinite animation: a test's clock skips it, and the figures hold still there.
-        while (true) withInfiniteAnimationFrameNanos { n ->
-            val s = FigureClock.tick(n)
-            t.doubleValue = if (fps == null) s else floor(s * fps) / fps
-        }
-    }
-    return t
-}
 
 /** Marks a figure that moves between a row and an exercise's page: the same [id] on both grows one into the other across the push. */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -91,7 +79,11 @@ fun Modifier.sharedFigure(id: String): Modifier {
     // A kept tab out of sight would otherwise fly its row into a page opened from another tab.
     if (!LocalTabShown.current.value) return this
     // No overlay clip: the well rounds its own corners, and a clip here hid the figure for most of its flight.
-    return with(shared) { this@sharedFigure.sharedElement(rememberSharedContentState("figure/$id"), route) }
+    // It rides the zoomed page's spring, so it lands in the page's corner as the page lands, and stays with a swipe's finger as the page does.
+    val zoom = LocalZoom.current
+    return with(shared) {
+        this@sharedFigure.sharedElement(rememberSharedContentState("figure/$id"), route, boundsTransform = { _, _ -> if (zoom?.swiping == true) swipeTween() else zoomSpring() })
+    }
 }
 
 /** [s] folded for search: lower case, letters and digits only, so "pull up", "Pull-up" and "PULLUP" meet. */
@@ -112,25 +104,120 @@ internal fun primaryMuscles(id: String): String? =
     Muscles.of(id)?.primary?.mapIndexed { i, m -> if (i == 0) m.label else m.label.lowercase() }?.joinToString(", ")
 
 /**
- * [id]'s figure at [t] seconds into its rep, still: one clock for a screen's figures, and no drag, so a row's figure never
- * takes the list's scroll. An exercise with no motion of its own (one he made) shows a plain dumbbell instead.
+ * [id]'s figure, with no drag, so a row's never takes the list's scroll. A row's ([playing] null) is its move's still frame at
+ * its own angle, drawn once and kept ([Still]), so a list of them costs nothing a frame. A page's is live: with [playing] it runs
+ * its rep from that still pose and the camera circles it slowly. The two share one [Cam], so the page's figure grows out of the
+ * row's still with no jump, and as the page shrinks back the row's figure eases from where the page left it to its still again.
+ * An exercise with no motion of its own (one he made) shows a plain dumbbell instead.
  */
 @Composable
-fun FigureWell(id: String, t: State<Double>, modifier: Modifier = Modifier) {
+fun FigureWell(id: String, modifier: Modifier = Modifier, playing: Boolean? = null) {
     val p = LocalPalette.current
     val motion = remember(id) { Motions.resolve(id)?.let(Motions::of) }
     Box(modifier.sharedFigure(id).clip(RoundedCornerShape(Radius.md)).background(p.fill).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-        if (motion == null) Icon(Icons.dumbbell, p.fg3, 24.dp)
-        else FormView(motion, Modifier.fillMaxSize(), still = motion.tempo.at(t.value).toFloat())
+        // 24 dp in a row's well, and as much of a page's bigger one.
+        if (motion == null) Icon(Icons.dumbbell, p.fg3, modifier = Modifier.fillMaxSize(24f / 56f))
+        else {
+            val cam = remember(id) { cams.getOrPut(id) { Cam(motion) } }
+            val resting by remember(cam) { derivedStateOf { cam.resting } }
+            // A still render (a preview, a screenshot taken without a test clock) never goes idle with a frame loop running.
+            if (playing == true && !LocalInspectionMode.current) Play(cam)
+            if (playing == null && resting) Still(id, motion, cam.orbit)
+            else FormView(motion, Modifier.fillMaxSize(), still = cam.pose(motion), orbit = cam.orbit)
+        }
     }
 }
 
-/** A library row: the figure in a square on the left, the name, and [detail] under it; [trailing] sits before the chevron. */
+/** Where a library figure rests: the far end of its rep, mostly the move's clearest pose (a squat's bottom, a pull-up's top). */
+private const val STILL = 1f
+
+/**
+ * A library figure's camera and how far into its rep it is. [sec] runs from the rep's [STILL] pose; [k] draws the pose back
+ * to [STILL] (1 resting in its row, 0 playing on its page).
+ */
+private class Cam(motion: Motion) {
+    val home = motion.yaw ?: DEFAULT_YAW
+    val orbit = Orbit(home)
+    var sec by mutableDoubleStateOf(0.0)
+    var k by mutableFloatStateOf(1f)
+
+    /** When in its loop the rep is at [STILL]: a rep at the end of its way out, a flow where it passes it. */
+    val start = motion.tempo.let { if (it.flows) ((STILL - it.at(0.0)) % 1 + 1) % 1 * it.period else it.out }
+    val seconds get() = start + sec
+    val resting get() = k == 1f && orbit.yaw == home
+
+    fun pose(motion: Motion) = lerp(motion.tempo.at(seconds).toFloat(), STILL, k)
+    fun rest() { sec = 0.0; k = 1f; orbit.reset() }
+}
+
+/** Each library figure's [Cam], by exercise. */
+private val cams = HashMap<String, Cam>()
+
+/** Seconds into [id]'s rep as its page plays it, for the 3D sheet to keep in step with the page. */
+fun figureSeconds(id: String) = cams[id]?.seconds ?: 0.0
+
+/**
+ * Plays [cam] while its page is up: the rep runs and the camera circles slowly. As the page goes, the clock stops and the pose
+ * and angle ease back to the row's (the angle the short way) on the page's spring; a back swipe let go of plays on from there.
+ */
 @Composable
-fun FigureRow(id: String, name: String, detail: String?, t: State<Double>, first: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
+private fun Play(cam: Cam) {
+    val leaving = LocalRouteScope.current?.transition?.targetState == EnterExitState.PostExit
+    LaunchedEffect(cam, leaving) {
+        if (leaving) {
+            val yaw = cam.orbit.yaw
+            val by = ((cam.home - yaw) % 360f + 540f) % 360f - 180f
+            val k = cam.k
+            animate(0f, 1f, animationSpec = zoomSpring()) { v, _ -> cam.orbit.yaw = yaw + by * v; cam.k = k + (1 - k) * v }
+            cam.rest()
+        } else coroutineScope {
+            launch { animate(cam.k, 0f, animationSpec = zoomSpring()) { v, _ -> cam.k = v } }
+            var last = 0L
+            // An infinite animation: a test's clock skips it, and the figure holds still there.
+            while (true) withInfiniteAnimationFrameNanos { n ->
+                if (last != 0L) ((n - last) / 1e9f).let { cam.orbit.spin(it); cam.sec += it }
+                last = n
+            }
+        }
+    }
+    // Gone without its spring (Remove animations), it is back in its row all the same.
+    DisposableEffect(cam) { onDispose { cam.rest() } }
+}
+
+/** One row figure's still, by exercise, size in pixels, palette and look. */
+private data class StillKey(val id: String, val px: Int, val p: Palette, val look: Look)
+
+private val stills = LruCache<StillKey, ImageBitmap>(256)
+
+/** [motion]'s still frame at [orbit]'s angle: drawn live once, kept as a picture, and that picture from then on. */
+@Composable
+private fun Still(id: String, motion: Motion, orbit: Orbit) {
+    val px = with(LocalDensity.current) { THUMB.roundToPx() }
+    val key = StillKey(id, px, LocalPalette.current, look)
+    var shot by remember(key) { mutableStateOf(stills[key]) }
+    val kept = shot
+    if (kept != null) Image(kept, null, Modifier.fillMaxSize())
+    else {
+        val layer = rememberGraphicsLayer()
+        FormView(motion, Modifier.fillMaxSize().drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }, still = STILL, orbit = orbit)
+        LaunchedEffect(key) {
+            withFrameNanos {}
+            // Without a picture (none taken), it stays live, as every row was before.
+            runCatching { layer.toImageBitmap() }.getOrNull()?.let { stills.put(key, it); shot = it }
+        }
+    }
+}
+
+/**
+ * A library row: the figure in a square on the left, the name, and [detail] under it; [trailing] sits before the chevron. The
+ * page it opens grows out of it and shrinks back into it.
+ */
+@Composable
+fun FigureRow(id: String, name: String, detail: String?, first: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
     val p = LocalPalette.current
-    GroupRow(first = first, onClick = onClick, inset = Space.lg + THUMB + Space.md) {
-        FigureWell(id, t, Modifier.size(THUMB))
+    val zoom = LocalZoom.current
+    Box(Modifier.zoomSource(id)) { GroupRow(first = first, onClick = { zoom?.arm(id); onClick() }, inset = Space.lg + THUMB + Space.md) {
+        FigureWell(id, Modifier.size(THUMB))
         Spacer(Modifier.width(Space.md))
         Column(Modifier.weight(1f)) {
             Txt(name, Type.headline, maxLines = 1)
@@ -138,14 +225,11 @@ fun FigureRow(id: String, name: String, detail: String?, t: State<Double>, first
         }
         trailing()
         Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
-    }
+    } }
 }
 
 /** A library row's figure. */
 val THUMB: Dp = 56.dp
-
-/** How often the library's row figures step: a screen of them redrawn every frame costs about two full viewers. */
-const val THUMB_FPS = 20
 
 /** The search field above the library: a magnifier, the query as he types, and a clear button once there is one. */
 @Composable

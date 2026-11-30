@@ -75,7 +75,7 @@ class TestedMaxTest {
         page(idle, "squat")
         val max = testedMax(idle.log("squat"))!!
         rule.onNodeWithContentDescription("Tested 1RM ${max.lb} lb, Heaviest single, ${Fmt.shortDate(max.at)}").performScrollTo().assertExists()
-        rule.onNodeWithContentDescription("Estimated 1RM ${idle.log("squat").bests.last().e1rm} lb", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Estimated 1RM ${dev.gzclp.tracker.log.recentBests(idle.log("squat").bests).last().e1rm} lb", substring = true).assertExists()
     }
 
     @Test fun anExerciseWithNoSingleShowsOnlyTheEstimate() {

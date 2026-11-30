@@ -1,0 +1,275 @@
+package dev.gzclp.tracker.account
+
+import android.app.Activity
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.gzclp.tracker.BuildConfig
+import dev.gzclp.tracker.log.Store
+import dev.gzclp.tracker.ui.AccountBusy
+import dev.gzclp.tracker.ui.AccountUi
+import dev.gzclp.tracker.ui.BackupState
+import dev.gzclp.tracker.ui.Fmt
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.util.Locale
+import java.util.concurrent.Executors
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+
+/**
+ * The account and its backup as the app uses them. Every request runs on [net], so a slow or missing network never holds up
+ * logging or the screen; while signed out nothing is sent at all. [restoreLog] replaces the phone's log with a backup's text
+ * (through `Store.restore`, which keeps the replaced log) and returns the entries read.
+ */
+class AccountModel(private val context: Context, private val store: Store, private val restoreLog: (String) -> Int) {
+    private val prefs = context.getSharedPreferences(Account.FILE, Context.MODE_PRIVATE)
+    private val api = Supabase(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, transport)
+    val account = Account(api, prefs)
+    private val backup = Backup(api, account)
+    private val lifts = Lifts(api, account, prefs)
+    private val net = Executors.newSingleThreadExecutor()
+    private val onNet = net.asCoroutineDispatcher()
+    private val main = Handler(Looper.getMainLooper())
+    val social = SocialModel(Social(api, account), account, prefs, net, main)
+    private val later = Runnable { backUp(byUser = false) }
+
+    var ui by mutableStateOf(show(null, null))
+        private set
+
+    /** A new log line: backs up once logging pauses for [QUIET_MS], so a workout's sets go up together. */
+    fun backupLater() {
+        if (account.session == null) return
+        main.removeCallbacks(later)
+        main.postDelayed(later, QUIET_MS)
+    }
+
+    /** The app came to the front: catch up on anything logged while it could not send. */
+    fun refresh() {
+        ui = show(ui.busy, ui.notice)
+        backUp(byUser = false)
+    }
+
+    /**
+     * Sends what the backup lacks. On its own ([byUser] false) it holds off after Delete backup, for a few hours after
+     * `server_full`, and while the backup needs the user to choose; Back up now always tries, and turns it back on.
+     */
+    fun backUp(byUser: Boolean = true) {
+        if (account.session == null) return
+        if (byUser) {
+            if (ui.busy != null) return
+            prefs.edit().putBoolean(AUTO, true).apply()
+            ui = show(AccountBusy.BackingUp, null)
+        } else if (!prefs.getBoolean(AUTO, true) || prefs.getLong(WAIT_UNTIL, 0) > System.currentTimeMillis() || saved() in HOLD) {
+            return
+        }
+        net.execute {
+            attempt()
+            main.post { ui = show(if (byUser) null else ui.busy, ui.notice) }
+        }
+    }
+
+    /** Google's sheet over [activity], then Supabase; a backup run follows, which also finds a backup made on another phone. */
+    suspend fun signIn(activity: Activity) {
+        if (ui.busy != null) return
+        ui = show(AccountBusy.SigningIn, null)
+        val notice = try {
+            val id = google(activity)
+            withContext(onNet) {
+                account.signIn(id.idToken, id.nonce)
+                // Whatever was saved about a backup belonged to whoever signed in before.
+                prefs.edit().remove(STATE).remove(SEQ).remove(LAST).remove(WAIT_UNTIL).remove(Lifts.SENT).remove(LIFTS_FULL).remove(SocialModel.SENT_TO).putBoolean(AUTO, true).apply()
+            }
+            social.reset()
+            ui = show(AccountBusy.BackingUp, null)
+            withContext(onNet) { attempt() }
+            null
+        } catch (e: CancellationException) {
+            ui = show(null, null)
+            throw e
+        } catch (e: SignInCancelled) {
+            null
+        } catch (e: Waits) {
+            if (e.offline) "No connection, so you are not signed in." else "The server did not answer, so you are not signed in."
+        } catch (e: Exception) {
+            "Sign-in failed: ${e.message ?: e.javaClass.simpleName}"
+        }
+        ui = show(null, notice)
+    }
+
+    /** The screen that showed the notice has closed. */
+    fun clearNotice() {
+        if (ui.notice != null) ui = ui.copy(notice = null)
+    }
+
+    /** Forgets the session on this phone at once; the server and Google's account choice are told after, if they can be. */
+    fun signOut() {
+        main.removeCallbacks(later)
+        val s = account.signOut()
+        prefs.edit().clear().apply()
+        social.reset()
+        ui = show(null, null)
+        net.execute {
+            s?.let(account::logout)
+            runBlocking { forget(context) }
+        }
+    }
+
+    /** Replaces this phone's log with the backup. An empty or unreadable backup changes nothing. */
+    fun restore() = act(AccountBusy.Restoring, "nothing changed") {
+        val text = backup.download()
+        if (text.isEmpty()) return@act "Your backup is empty, so nothing changed."
+        val n = try {
+            restoreLog(text)
+        } catch (e: IllegalArgumentException) {
+            return@act "Your backup holds no program, so nothing changed."
+        }
+        attempt()
+        "Restored ${count(n)} log ${if (n == 1) "entry" else "entries"} from your backup."
+    }
+
+    /** "Keep this phone's log": the backup and the lifts are deleted, and this phone's log and lifts go up in their place. */
+    fun keepPhone() = act(AccountBusy.BackingUp, "your backup was not changed") {
+        backup.delete()
+        lifts.cleared()
+        prefs.edit().putBoolean(AUTO, true).apply()
+        attempt()
+        null
+    }
+
+    /** Deletes the backup and the lifts friends see, and stops sending either until Back up now. */
+    fun deleteBackup() = act(AccountBusy.Deleting, "nothing was deleted") {
+        backup.delete()
+        lifts.cleared()
+        prefs.edit().putBoolean(AUTO, false).remove(LAST).remove(SEQ).putString(STATE, BackupState.Off.name).apply()
+        null
+    }
+
+    /** Deletes the account and all it holds on the server, then signs out here. */
+    fun deleteAccount() = act(AccountBusy.Deleting, "nothing was deleted") {
+        backup.deleteAccount()
+        prefs.edit().clear().apply()
+        main.post { social.reset() }
+        runBlocking { forget(context) }
+        "Your account was deleted. Your log stays on this phone."
+    }
+
+    /** Runs [work] on [net] as [busy]; its answer, or why it could not finish ("..., so [unchanged]."), becomes the notice. */
+    private fun act(busy: AccountBusy, unchanged: String, work: () -> String?) {
+        if (account.session == null || ui.busy != null) return
+        main.removeCallbacks(later)
+        ui = show(busy, null)
+        net.execute {
+            val notice = try {
+                work()
+            } catch (e: Waits) {
+                if (e.offline) "No connection, so $unchanged." else "The server did not answer, so $unchanged."
+            } catch (e: Expired) {
+                "Sign in again first, so $unchanged."
+            } catch (e: SignedOut) {
+                null
+            } catch (e: Exception) {
+                "Something went wrong, so $unchanged (${e.message ?: e.javaClass.simpleName})."
+            }
+            main.post { ui = show(null, notice) }
+        }
+    }
+
+    /**
+     * One backup run on [net], saving how it ended, then the lifts friends see. Never throws: every way it stops is a state the screen
+     * explains. Lifts follow a backup that holds this phone's whole log only, so a phone that has not chosen between two logs
+     * never changes what friends see.
+     */
+    private fun attempt() {
+        val (state, seq) = try {
+            when (val r = backup.run(store.bytes())) {
+                is BackupResult.Done -> {
+                    prefs.edit().putLong(LAST, System.currentTimeMillis()).apply()
+                    when (lifts.sync(store.state.value, OffsetDateTime.now())) {
+                        LiftsResult.Done -> {
+                            prefs.edit().remove(LIFTS_FULL).apply()
+                            BackupState.Idle to null
+                        }
+                        LiftsResult.Full -> {
+                            prefs.edit().putBoolean(LIFTS_FULL, true).apply()
+                            BackupState.Idle to null
+                        }
+                        LiftsResult.ServerFull -> {
+                            prefs.edit().putLong(WAIT_UNTIL, System.currentTimeMillis() + SERVER_FULL_WAIT_MS).apply()
+                            BackupState.ServerBusy to null
+                        }
+                    }
+                }
+                is BackupResult.Diverged -> BackupState.Diverged to r.lines
+                BackupResult.Full -> BackupState.Full to null
+                BackupResult.ServerFull -> {
+                    prefs.edit().putLong(WAIT_UNTIL, System.currentTimeMillis() + SERVER_FULL_WAIT_MS).apply()
+                    BackupState.ServerBusy to null
+                }
+                is BackupResult.Stuck -> BackupState.Stuck to r.seq
+            }
+        } catch (e: SignedOut) {
+            return
+        } catch (e: Expired) {
+            return
+        } catch (e: Waits) {
+            (if (e.offline) BackupState.Offline else BackupState.Unavailable) to null
+        } catch (e: Exception) {
+            // An answer this app cannot read: the server's, so it only waits.
+            BackupState.Unavailable to null
+        }
+        if (account.session == null) return
+        val edit = prefs.edit().putString(STATE, state.name)
+        if (seq != null) edit.putLong(SEQ, seq) else edit.remove(SEQ)
+        edit.apply()
+    }
+
+    private fun saved() = prefs.getString(STATE, null)?.let { runCatching { BackupState.valueOf(it) }.getOrNull() } ?: BackupState.Idle
+
+    private fun show(busy: AccountBusy?, notice: String?): AccountUi {
+        val s = account.session
+        return AccountUi(
+            signedIn = s != null,
+            email = s?.email,
+            name = s?.name,
+            busy = busy,
+            backup = if (account.expired) BackupState.Expired else saved(),
+            lastBackup = prefs.getLong(LAST, 0).takeIf { it > 0 }?.let {
+                val t = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toOffsetDateTime()
+                "${Fmt.date(t)}, ${Fmt.time(t)}"
+            },
+            seq = prefs.getLong(SEQ, 0).takeIf { it > 0 },
+            notice = notice,
+            liftsFull = prefs.getBoolean(LIFTS_FULL, false),
+        )
+    }
+
+    companion object {
+        /** How long logging must pause before new lines go up. */
+        const val QUIET_MS = 20_000L
+        /** How long backup waits after `server_full` before trying on its own again. */
+        const val SERVER_FULL_WAIT_MS = 3 * 60 * 60 * 1000L
+        private const val STATE = "backup"
+        private const val SEQ = "backupSeq"
+        private const val LAST = "lastBackup"
+        private const val AUTO = "autoBackup"
+        private const val WAIT_UNTIL = "backupWaitUntil"
+        private const val LIFTS_FULL = "liftsFull"
+        /** States only the user can move on from, so a run on its own does not try. */
+        private val HOLD = setOf(BackupState.Full, BackupState.Diverged, BackupState.Stuck)
+
+        /** Test seams: no test reaches the network or Google's sheet. */
+        @Volatile var transport: Transport = Http
+        @Volatile var google: suspend (Activity) -> GoogleId = GoogleSignIn::request
+        @Volatile var forget: suspend (Context) -> Unit = GoogleSignIn::forget
+
+        private fun count(n: Int) = NumberFormat.getIntegerInstance(Locale.US).format(n)
+    }
+}

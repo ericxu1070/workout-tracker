@@ -3,7 +3,8 @@
 # Screenshots are recorded, never compared: no baselines are committed, and renders differ between hosts (fonts).
 # The renders are attached to the run so a reviewer can look at them. Needs no secrets.
 # The database job starts the Supabase local stack, runs the pgTAP tests in supabase/tests,
-# then sends the phone's requests over HTTP with supabase/smoke.sh.
+# then sends the phone's requests over HTTP with supabase/smoke.sh, then runs the app's own HTTP and backup code
+# against it (LocalStackTest).
 name: CI
 
 on:
@@ -19,9 +20,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The two variants run side by side: one job running both passed 27 of its 30 minutes.
   test:
+    name: test (${{ matrix.variant }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: debug
+            tasks: recordRoborazziDebug assembleDebug
+          - variant: release
+            tasks: testReleaseUnitTest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,15 +43,15 @@ jobs:
       - name: Install Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       - name: Test and build
-        run: ./gradlew --console=plain recordRoborazziDebug testReleaseUnitTest assembleDebug -PgzclpShots="$RUNNER_TEMP/shots"
+        run: ./gradlew --console=plain ${{ matrix.tasks }} -PgzclpShots="$RUNNER_TEMP/shots"
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
+          name: test-reports-${{ matrix.variant }}
           path: app/build/reports/tests/
       - name: Upload screenshots
-        if: success()
+        if: success() && matrix.variant == 'debug'
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
@@ -55,6 +66,13 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.4.0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       - name: Start the local stack (database, auth, Data API)
         run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Database tests
@@ -62,3 +80,11 @@ jobs:
       - name: Data API smoke test
         if: ${{ !cancelled() }} # also when a database test failed: the two report different things
         run: supabase/smoke.sh
+      - name: The app's own backup code against the local stack
+        if: ${{ !cancelled() }}
+        env:
+          LOCAL_STACK: required
+        run: |
+          eval "$(supabase status -o env)"
+          export API_URL PUBLISHABLE_KEY JWT_SECRET DB_URL
+          ./gradlew --console=plain testDebugUnitTest --tests '*LocalStackTest'
