@@ -213,6 +213,10 @@ class ChallengesModelTest {
         challenges.join(c)
         settle()
         assertEquals("Joining closed at midnight at the end of its first day.", challenges.ui.notice)
+        server.refuseChallenge = "not_invited"
+        challenges.join(c)
+        settle()
+        assertEquals("This invite is no longer open: it was called off, or you and its starter are no longer friends.", challenges.ui.notice)
         server.refuseChallenge = null
         server.paused = true
         challenges.decline(c)
