@@ -29,6 +29,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.test.onNodeWithContentDescription
+import org.robolectric.annotation.GraphicsMode
 
 /** Debug-only: the Compose test activity comes from ui-test-manifest, a debug dependency. */
 @RunWith(RobolectricTestRunner::class)
@@ -95,7 +102,7 @@ class SheetAndWaterUiTest {
             ),
         )
         val cleared = mutableListOf<String>()
-        rule.setContent { WaterScreen(state, LocalDate.parse("2026-11-23"), onClearWater = { cleared += it }) }
+        rule.setContent { WaterScreen(state, LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-23"), { java.time.LocalTime.NOON }, onClearWater = { cleared += it }) }
         rule.onAllNodesWithText("Undo", substring = true).assertCountEquals(1)
         rule.onNodeWithText("Undo 500 ml").performClick()
         assertEquals(listOf("wt2"), cleared)
@@ -110,5 +117,45 @@ class SheetAndWaterUiTest {
         rule.onAllNodesWithText("On pace").assertCountEquals(1)
         deficit = 300
         rule.onAllNodesWithText("300 ml behind pace").assertCountEquals(1)
+    }
+
+    /** The screen names the day it is given against the today it is given, never the real clock's: a shot of Nov 30 says Today. */
+    @Test fun waterNamesTheDayItIsGiven() {
+        val today = LocalDate.parse("2025-03-10")
+        var day by mutableStateOf(today)
+        rule.setContent { WaterScreen(AppState(), day, today, { java.time.LocalTime.NOON }, pace = false) }
+        rule.onAllNodesWithText("Today").assertCountEquals(1)
+        day = today.minusDays(1)
+        rule.onAllNodesWithText("Yesterday").assertCountEquals(1)
+    }
+
+    /** A still render, as the screenshots take it, shows the resting cup full; after a tap it drains, fills again and goes idle. */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun theCupRestsFull() {
+        val p = Palettes.tokyo
+        var logged = 0
+        var view: android.view.View? = null
+        rule.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                GzTheme(p) { Box(Modifier.background(p.bg)) { InteractiveCup(250, { logged += it }) } }
+            }
+        }
+        val empty = p.fill.compositeOver(p.bg)
+        fun dist(a: Color, b: Color) = (a.red - b.red) * (a.red - b.red) + (a.green - b.green) * (a.green - b.green) + (a.blue - b.blue) * (a.blue - b.blue)
+        fun assertFull() {
+            val cup = rule.onNodeWithContentDescription("Water cup").fetchSemanticsNode().boundsInRoot
+            val px = rule.runOnIdle {
+                val v = view!!
+                val img = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
+                Color(img.getPixel(cup.center.x.toInt(), (cup.top + cup.height * 0.75f).toInt()))
+            }
+            assertTrue("cup at $px, empty is $empty, water ${p.accent}", dist(px, p.accent) < dist(px, empty))
+        }
+        assertFull()
+        rule.onNodeWithContentDescription("Water cup").performClick()
+        rule.waitForIdle()
+        assertEquals(250, logged)
+        assertFull()
     }
 }

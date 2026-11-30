@@ -53,6 +53,7 @@ import dev.gzclp.tracker.engine.Cycle
 import dev.gzclp.tracker.engine.NormLift
 import dev.gzclp.tracker.log.STANDING_DAYS
 import dev.gzclp.tracker.log.epley
+import dev.gzclp.tracker.log.recentBests
 import dev.gzclp.tracker.log.overall
 import dev.gzclp.tracker.log.peer
 import dev.gzclp.tracker.engine.Schemes
@@ -192,7 +193,7 @@ fun ExercisesScreen(
             }
             itemsIndexed(mine, key = { _, log -> "log/" + log.id }) { i, log ->
                 TitleAbove(list)
-                val best = (if (isCalisthenics(log.id)) calisthenicsBests(state, log) else log.bests).lastOrNull()
+                val best = (if (isCalisthenics(log.id)) calisthenicsBests(state, log) else log.bests).let { b -> b.lastOrNull()?.copy(e1rm = recentBests(b).last().e1rm) }
                 GroupSlice(i, mine.size) {
                     FigureRow(
                         log.id, state.name(log.id),
@@ -347,7 +348,9 @@ private fun ColumnScope.Logged(
 ) {
     val p = LocalPalette.current
     val isBodyweight = isCalisthenics(log.id)
-    val bests = if (isBodyweight) calisthenicsBests(state, log) else log.bests
+    // Each session's best of the two weeks up to it, so a light day (GZCLP's T2) never reads as lost strength.
+    val own = if (isBodyweight) calisthenicsBests(state, log) else log.bests
+    val bests = recentBests(own)
     // 0 Weight, 1 × body weight, 2 Percentile, which only the competition lifts have.
     var view by rememberSaveable { mutableStateOf(initialView) }
     val normLift = NormLift.of(log.id)
@@ -363,7 +366,7 @@ private fun ColumnScope.Logged(
         }
         val current = rated(log)
         if (normLift != null && current != null && view == 2) LiftStanding(normLift, current, state.peer(female, birthYear, today), onLogWeight, onStrength)
-        else if (bests.isNotEmpty() && relative) RelativeStrength(state, bests, onLogWeight)
+        else if (bests.isNotEmpty() && relative) RelativeStrength(state, bests, own, onLogWeight)
         else if (bests.isNotEmpty()) {
             val first = bests.first()
             val last = bests.last()
@@ -394,7 +397,13 @@ private fun ColumnScope.Logged(
                 ),
                 listOfNotNull("Est.", "Top", "Tested".takeIf { maxes.isNotEmpty() }),
                 rings = bests.filter { it.topOnly }.mapTo(HashSet()) { it.at },
+                // Each workout's own numbers stay in the readout, where the line shows a better day before it.
+                note = { t ->
+                    val (b, o) = bests.zip(own).first { it.first.at == t }
+                    if (b.e1rm == o.e1rm && b.topWeight == o.topWeight) null else "That workout: Est. ${Fmt.lb(o.e1rm)}, Top ${Fmt.lb(o.topWeight)}"
+                },
             )
+            if (bests.size > 1) GroupFooter("Each point is your best of the two weeks up to it, so a light day does not pull it down.")
             if (!isBodyweight) {
                 Spacer(Modifier.height(Space.lg))
                 PillButton("Record a max", onRecordMax, Modifier.fillMaxWidth(), icon = Icons.plus, enabled = canQuickLog)
@@ -563,10 +572,11 @@ fun nextTime(state: AppState, ex: String): List<Pair<String, String>> = buildLis
 
 /** The lift's estimated 1RM as a multiple of body weight over time. */
 @Composable
-private fun RelativeStrength(state: AppState, bests: List<SessionBest>, onLogWeight: () -> Unit) {
+private fun RelativeStrength(state: AppState, bests: List<SessionBest>, own: List<SessionBest>, onLogWeight: () -> Unit) {
     val p = LocalPalette.current
     val daily = state.dailyBodyWeight()
     val rs = ratios(bests, daily)
+    val owns = ratios(own, daily).associateBy { it.at }
     Spacer(Modifier.height(Space.lg))
     if (rs.isEmpty()) {
         Txt("No body weight yet", Type.headline)
@@ -591,7 +601,10 @@ private fun RelativeStrength(state: AppState, bests: List<SessionBest>, onLogWei
         )
     }
     Spacer(Modifier.height(Space.md))
-    LineChart(listOf(rs.map { Pt(it.at, it.ratio.toFloat()) } to p.accent), listOf(""), unit = "×", minSpan = 0.3f, value = { Fmt.ratio(it.toDouble()) })
+    LineChart(
+        listOf(rs.map { Pt(it.at, it.ratio.toFloat()) } to p.accent), listOf(""), unit = "×", minSpan = 0.3f, value = { Fmt.ratio(it.toDouble()) },
+        note = { t -> owns[t]?.takeIf { o -> Fmt.ratio(o.ratio) != Fmt.ratio(rs.first { it.at == t }.ratio) }?.let { "That workout: ${Fmt.ratio(it.ratio)}" } },
+    )
     GroupFooter("Estimated 1RM ${Fmt.lb(last.e1rm)} at ${Fmt.lb(last.bodyWeight)} body weight")
     val left = bests.size - rs.size
     if (left > 0) GroupFooter("$left earlier ${if (left == 1) "workout" else "workouts"} before your first weigh-in")
