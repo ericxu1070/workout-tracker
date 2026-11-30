@@ -51,7 +51,7 @@ class SocialLogicTest {
         assertEquals(listOf(22, -16, -33, 17, 6), list.map { it.margin })
         assertEquals("3–2", score(list))
         assertEquals("You lead ⁨Ben⁩.", leadSentence(list, "Ben"))
-        assertEquals("Closest: Overhead press, ahead by 6 lb", closest(list))
+        assertEquals("Closest: Overhead press, you lead by 6 lb", closest(list))
         // Front squat is Ben's alone, so it pairs with nothing.
         assertTrue(list.none { it.exercise == "front_squat" })
     }
@@ -59,7 +59,9 @@ class SocialLogicTest {
     @Test fun leadSentenceCoversBehindAndEven() {
         val behind = listOf(Matchup("squat", "Squat", 100, 120))
         assertEquals("⁨Ben⁩ leads you.", leadSentence(behind, "Ben"))
-        assertEquals("Closest: Squat, behind by 20 lb", closest(behind))
+        assertEquals("Closest: Squat, you trail by 20 lb", closest(behind))
+        // A tied lift is the closest of all, unless every lift is tied.
+        assertEquals("Closest: Bench press, you're even", closest(behind + Matchup("bench", "Bench press", 90, 90)))
         val even = listOf(Matchup("squat", "Squat", 100, 100))
         assertEquals("You and ⁨Ben⁩ are even.", leadSentence(even, "Ben"))
         assertEquals("0–0", score(even))

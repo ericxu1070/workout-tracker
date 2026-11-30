@@ -164,9 +164,13 @@ fun leadSentence(list: List<Matchup>, them: String): String {
     }
 }
 
-/** The lift nearest to changing hands; null when every lift is level. */
-fun closest(list: List<Matchup>): String? = list.filter { it.margin != 0 }.minByOrNull { abs(it.margin) }?.let {
-    "Closest: ${it.name}, ${if (it.margin > 0) "ahead" else "behind"} by ${lbs(abs(it.margin))}"
+/** The lift nearest to changing hands, a tie first; null when every lift is level. */
+fun closest(list: List<Matchup>): String? = list.takeIf { l -> l.any { it.margin != 0 } }?.minByOrNull { abs(it.margin) }?.let {
+    "Closest: ${it.name}, " + when {
+        it.margin > 0 -> "you lead by ${lbs(it.margin)}"
+        it.margin < 0 -> "you trail by ${lbs(-it.margin)}"
+        else -> "you're even"
+    }
 }
 
 /** One of a friend's sessions as their rows tell it. */

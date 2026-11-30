@@ -213,7 +213,7 @@ class SocialUiTest {
         friend(SocialDemo.ui.copy(friendId = SocialDemo.BEN, friendLifts = SocialDemo.ben))
         shows("3–2")
         shows("You lead ⁨Ben⁩.")
-        shows("Closest: Overhead press, ahead by 6 lb")
+        shows("Closest: Overhead press, you lead by 6 lb")
         shows("+22")
         shows("−16")
         rule.onNodeWithContentDescription("⁨Ben⁩ leads by 16 lb", substring = true).assertExists()
