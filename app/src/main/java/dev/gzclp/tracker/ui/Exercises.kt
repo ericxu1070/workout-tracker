@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
@@ -289,7 +290,13 @@ fun ExerciseScreen(
                 RoundedCornerShape(Radius.md), label = "Show in 3D", scale = SMALL_PRESS,
             ) { FigureWell(id, t, Modifier.fillMaxSize(), turning = animate) }
             // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
-            Txt(name, Type.largeTitle, Modifier.weight(1f).padding(start = Space.md).semantics { heading(); paneTitle = name; traversalIndex = -1f })
+            // Grown out of its row, it hands over to the row's own name as the page closes onto it.
+            val grown = LocalZoomGrown.current
+            Txt(
+                name, Type.largeTitle,
+                Modifier.weight(1f).padding(start = Space.md).graphicsLayer { if (grown != null) alpha = zoomTitleAlpha(grown()) }
+                    .semantics { heading(); paneTitle = name; traversalIndex = -1f },
+            )
         }
         Descriptions.of(id)?.let {
             GroupHeader("How to do it")
