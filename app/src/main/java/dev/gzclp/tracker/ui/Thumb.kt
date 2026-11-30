@@ -10,9 +10,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.currentCoroutineContext
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -20,7 +18,6 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -28,10 +25,10 @@ import kotlin.math.tanh
 
 /**
  * How a theme paints the segmented control's thumb, a pill [lift] of the way (0 to 1) from resting in the bar to held up
- * under the finger; a held glass thumb glows in [glow], a held solid one is rimmed in [edge].
+ * under the finger; a held solid one is rimmed in [edge].
  */
 fun interface ThumbPainter {
-    fun DrawScope.paint(pill: RoundRect, color: Color, glow: Color, edge: Color, lift: Float)
+    fun DrawScope.paint(pill: RoundRect, color: Color, edge: Color, lift: Float)
 }
 
 /**
@@ -39,31 +36,21 @@ fun interface ThumbPainter {
  * pill is the color of a card, so where it grows past the bar over one, nothing else marks it, and it looked cut off flat along the
  * bar's top. A see-through pill tints whatever it is over, so it shows as it is.
  */
-val SolidThumb = ThumbPainter { pill, color, _, edge, lift ->
+val SolidThumb = ThumbPainter { pill, color, edge, lift ->
     drawPath(Path().apply { addRoundRect(pill) }, color)
     if (lift > 0f && color.alpha == 1f) drawOutline(Outline.Rounded(pill), edge, alpha = lift, style = Stroke(1.dp.toPx()))
 }
 
 /**
  * Liquid Glass: at rest a pill of [color]; lifted, it turns to clear glass as a held iOS 26 thumb does, a faint frost lit by
- * Liquid Glass's sheen and rim ([glassSheen], [glassRim]), the labels under it bent by [glassLens], a glow of [glow] around it.
+ * Liquid Glass's sheen and rim ([glassSheen], [glassRim]), the labels under it bent by [glassLens]. No glow around it: the owner found it distracting.
  */
-val GlassThumb = ThumbPainter { pill, color, glow, _, lift ->
+val GlassThumb = ThumbPainter { pill, color, _, lift ->
     val outline = Outline.Rounded(pill)
-    if (lift > 0f) {
-        // A circle stretched to the pill's proportions, so the glow hugs it evenly all round.
-        val c = Offset(pill.left + pill.width / 2, pill.top + pill.height / 2)
-        val r = pill.height / 2 * GLOW_REACH
-        scale(pill.width / pill.height, 1f, c) { drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = GLOW * lift), Color.Transparent), c, r), r, c) }
-    }
     drawOutline(outline, lerp(color, GlassFill, lift))
     glassSheen(outline, lift)
     glassRim(outline, lift)
 }
-
-/** A held glass thumb's glow: its glow color at this alpha at its center, fading out to [GLOW_REACH] times its own size. */
-private const val GLOW = 0.35f
-private const val GLOW_REACH = 2f
 
 /** A fully lifted glass thumb: a faint frost, so the labels it bends read through it. */
 private val GlassFill = Color.White.copy(alpha = 0.14f)
