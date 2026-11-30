@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.WeightRecord
+import dev.gzclp.tracker.account.AccountModel
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.engine.Plates
 import dev.gzclp.tracker.engine.Tier
@@ -50,6 +51,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import kotlinx.coroutines.runBlocking
 
@@ -151,6 +153,25 @@ class AppModel private constructor(private val context: Context) {
     /** Records and streak milestones waiting to play; the last milestone played is kept apart from [prefs]. */
     val celebrations = Celebrations(context.getSharedPreferences("celebrations", Context.MODE_PRIVATE))
 
+    /** Sign-in and the backup; nothing is sent while signed out. A restore replaces the log on [io], as the folder's does. */
+    val account = AccountModel(context, store) { text ->
+        try {
+            io.submit<Int> {
+                val n = store.restore(text)
+                store.dispatch(now(), Commands::merge)
+                mirror.sync(store.bytes())
+                n
+            }.get()
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        }.also {
+            main.post {
+                sync = syncUi()
+                celebrateStreak()
+            }
+        }
+    }
+
     init {
         store.dispatch(now(), Commands::merge)
         // Pass the state: scheduling through AppModel.get here would build a second AppModel.
@@ -173,6 +194,7 @@ class AppModel private constructor(private val context: Context) {
             }
         }.forEach { HabitAlarm.schedule(context, it, store.state.value) }
         syncLater()
+        if (entries.isNotEmpty()) account.backupLater()
         if (prefs.healthConnect && entries.isNotEmpty()) writeHealth(before, entries)
         if (entries.isNotEmpty()) celebrateStreak()
     }
@@ -232,6 +254,7 @@ class AppModel private constructor(private val context: Context) {
         notificationsAllowed = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
         sync = syncUi()
         syncLater()
+        account.refresh()
         readLaptopTheme()
         checkHealth()
         // Re-posts a cardio notification the user swiped away; Android 14+ allows that for non-service notifications.

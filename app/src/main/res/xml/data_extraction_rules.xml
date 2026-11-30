@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  allowBackup="false" stops cloud backup, but on Android 12 and later not a transfer to a new phone. The account's session
+  (account.xml) stays on this phone either way; everything else transfers as it always did.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="account.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="account.xml" />
+    </device-transfer>
+</data-extraction-rules>

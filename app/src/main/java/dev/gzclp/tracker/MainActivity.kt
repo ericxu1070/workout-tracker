@@ -40,6 +40,8 @@ import androidx.health.connect.client.PermissionController
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.engine.Activity
 import dev.gzclp.tracker.health.HealthRecords
+import dev.gzclp.tracker.ui.AccountAsk
+import dev.gzclp.tracker.ui.AccountSheet
 import dev.gzclp.tracker.ui.ActivitiesScreen
 import dev.gzclp.tracker.ui.CardioRunScreen
 import dev.gzclp.tracker.ui.cardioClock
@@ -238,6 +240,9 @@ private fun App(model: AppModel) {
     var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.Program) }
     var sheet by remember { mutableStateOf<SheetState?>(null) }
     var lastSheet by remember { mutableStateOf<SheetState?>(null) }
+    // Settings, Account asks before a restore or a delete; kept apart from [sheet], which holds the log's own questions.
+    var ask by remember { mutableStateOf<AccountAsk?>(null) }
+    var lastAsk by remember { mutableStateOf<AccountAsk?>(null) }
     // The row a Delete question is about stays swiped open until the sheet closes.
     val deleting = (sheet as? SheetState.Delete)?.target
     var weighUndo by remember { mutableStateOf<WeighInUndo?>(null) }
@@ -472,6 +477,7 @@ private fun App(model: AppModel) {
     // Above [motion], which a change of mode replaces, so a wipe started in one mode finishes in the other.
     val wipe = remember { PaletteWipe() }
     val scope = rememberCoroutineScope()
+    val signIn: () -> Unit = { scope.launch { model.account.signIn(context as android.app.Activity) } }
     val latestMotion by rememberUpdatedState(motion)
     fun wiped(on: Boolean, change: () -> Unit) {
         scope.launch { wipe.run(motion.tap, on, { latestMotion.ripples }, change) }
@@ -507,7 +513,7 @@ private fun App(model: AppModel) {
             when {
                 onboarding.step != null -> OnboardingScreen(
                     onboarding, model, state, ::restore, chooseProgram, setup, weighInReminder, mealReminder, stretchReminder, waterReminder, allowNotifications,
-                    chooseTheme, chooseLoaded, onDone = { route = null; tab = Tab.Workout },
+                    chooseTheme, chooseLoaded, onDone = { route = null; tab = Tab.Workout }, onSignIn = signIn,
                 )
                 !state.started && shown != Route.Settings && shown != Route.SettingsPage -> SetupScreen(
                     onStart = setup, onRestore = ::restore, message = model.notice, initialProgram = state.programId,
@@ -539,6 +545,8 @@ private fun App(model: AppModel) {
                     saveToGallery = model.saveToGallery, onSaveToGallery = model::chooseSaveToGallery,
                     waterGoalMl = model.waterGoalMl(state, LocalDate.now()), onWaterGoal = model::chooseWaterGoal,
                     page = settingsPage.takeIf { shown == Route.SettingsPage }, onPage = ::openSettings,
+                    account = model.account.ui, onSignIn = signIn, onSignOut = model.account::signOut, onBackUp = { model.account.backUp() },
+                    onAccountAsk = { ask = it; lastAsk = it }, onAccountClosed = model.account::clearNotice,
                     onHealthConnect = { on ->
                         val unavailable = if (on) model.healthUnavailable() else null
                         if (on && unavailable == null) healthPermissions.launch(HealthRecords.PERMISSIONS) else model.setHealth(false, unavailable)
@@ -810,6 +818,18 @@ private fun App(model: AppModel) {
                     }
                 },
             )
+        }
+        Sheet(ask != null, { ask = null }, backdrop) {
+            val a = ask ?: lastAsk ?: return@Sheet
+            AccountSheet(a, { ask = null }) {
+                ask = null
+                when (a) {
+                    AccountAsk.Restore -> model.account.restore()
+                    AccountAsk.UsePhone -> model.account.keepPhone()
+                    AccountAsk.DeleteBackup -> model.account.deleteBackup()
+                    AccountAsk.DeleteAccount -> model.account.deleteAccount()
+                }
+            }
         }
         // Last, so it draws over the sheets too; it takes no touch.
         CelebrationOverlay(model.celebrations, party(model.loaded, model.animatorsOn))

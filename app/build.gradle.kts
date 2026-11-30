@@ -18,6 +18,10 @@ android {
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 2
         versionName = System.getenv("VERSION_NAME") ?: "2.0"
         manifestPlaceholders["appLabel"] = "Repsilon"
+        // Accounts: the Supabase project and the Google web client id (Credential Manager's serverClientId). All three are public by design.
+        buildConfigField("String", "SUPABASE_URL", "\"https://ievaikqxvgoljfxexldp.supabase.co\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable__19yVLRPbffEWPDPF9vXNQ_LkZ0_Yn_\"")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"969448638487-dgasus69eh9jll7heddc4uamg95u4aoj.apps.googleusercontent.com\"")
     }
     // Only when RELEASE_KEYSTORE is set (CI, or a local signed build); otherwise release builds stay unsigned.
     System.getenv("RELEASE_KEYSTORE")?.let { store ->
@@ -33,8 +37,14 @@ android {
     buildTypes.getByName("debug") {
         applicationIdSuffix = ".debug"
         manifestPlaceholders["appLabel"] = "Repsilon test"
+        // Never the real project: the local stack (`supabase start`) as the emulator reaches the host, with its publishable key.
+        buildConfigField("String", "SUPABASE_URL", "\"http://10.0.2.2:54321\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH\"")
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     aaptOptions { noCompress += "tflite" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -55,6 +65,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     // LiteRT, TensorFlow Lite's successor with the same Interpreter API: TFLite 2.14 runs the food model's int8 kernels but returns zeros.
     implementation("com.google.ai.edge.litert:litert:1.4.2")
+    // Sign in with Google: Credential Manager and its Google ID token. The newest that build at compileSdk 35.
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")

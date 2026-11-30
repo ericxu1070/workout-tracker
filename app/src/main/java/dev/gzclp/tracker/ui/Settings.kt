@@ -47,7 +47,8 @@ data class HealthUi(val on: Boolean, val message: String?)
 
 /** A page under Settings' short root list, as in iOS Settings. Program needs a started log. */
 enum class SettingsPage(val title: String) {
-    Program("Program"), Lifting("Lifting"), Goals("Goals"), Stretching("Stretching"), Reminders("Reminders"), Sync("Sync folder"), Appearance("Appearance"),
+    Account("Account"), Program("Program"), Lifting("Lifting"), Goals("Goals"), Stretching("Stretching"), Reminders("Reminders"), Sync("Sync folder"),
+    Appearance("Appearance"),
 }
 
 @Composable
@@ -115,6 +116,12 @@ fun SettingsScreen(
     onStretchHaptics: (Boolean) -> Unit = {},
     page: SettingsPage? = null,
     onPage: (SettingsPage) -> Unit = {},
+    account: AccountUi = AccountUi(),
+    onSignIn: () -> Unit = {},
+    onSignOut: () -> Unit = {},
+    onBackUp: () -> Unit = {},
+    onAccountAsk: (AccountAsk) -> Unit = {},
+    onAccountClosed: () -> Unit = {},
     initialShowMore: Boolean = Palettes.custom.any { it.id == themeId },
 ) {
     val p = LocalPalette.current
@@ -145,6 +152,20 @@ fun SettingsScreen(
 
         when (page) {
             null -> {
+                Spacer(Modifier.height(Space.xxl))
+                Group {
+                    val problem = account.signedIn && account.backup.problem
+                    PageRow(
+                        SettingsPage.Account, true,
+                        when {
+                            !account.signedIn -> "Signed out"
+                            account.backup == BackupState.Expired -> "Sign in again"
+                            problem -> "Check backup"
+                            else -> account.email ?: account.name
+                        },
+                        if (problem) p.red else p.fg2,
+                    )
+                }
                 if (started) {
                     Spacer(Modifier.height(Space.xxl))
                     Group { PageRow(SettingsPage.Program, true, (splits.firstOrNull { it.id == programId } ?: Programs.of(programId)).name) }
@@ -195,6 +216,8 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            SettingsPage.Account -> AccountRows(account, started, onSignIn, onSignOut, onBackUp, onAccountAsk, onAccountClosed)
 
             SettingsPage.Program -> {
                 GroupHeader("Your splits")
