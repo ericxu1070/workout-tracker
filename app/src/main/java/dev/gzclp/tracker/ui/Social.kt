@@ -235,14 +235,17 @@ private fun problemLine(problem: SocialProblem?, expired: Boolean, stale: Boolea
 
 /** The Social tab on the app's model. */
 @Composable
-fun SocialTab(account: AccountModel, onSignIn: () -> Unit, onOpen: (String) -> Unit, onAsk: (SocialAsk) -> Unit) {
+fun SocialTab(
+    account: AccountModel, onSignIn: () -> Unit, onOpen: (String) -> Unit, onOpenChallenge: (String) -> Unit = {}, onChallengeAsk: (ChallengeAsk) -> Unit = {},
+    onAsk: (SocialAsk) -> Unit,
+) {
     val context = LocalContext.current
     val s = account.social
     SocialScreen(
         account.ui, s.ui, LocalDate.now(), onShow = s::load, onSignIn = onSignIn, onSetName = { s.setName(it) },
         onAsk = { s.clearNotice(); onAsk(it) }, onDecline = { s.remove(it.id) }, onCancel = s::remove, onOpen = onOpen,
         onShare = { share(context, it) },
-    )
+    ) { ChallengesOnSocial(account, it, onOpenChallenge, onChallengeAsk) }
 }
 
 private fun share(context: Context, code: String) {
@@ -259,6 +262,7 @@ fun SocialScreen(
     account: AccountUi, ui: SocialUi, today: LocalDate,
     onShow: () -> Unit, onSignIn: () -> Unit, onSetName: (String) -> Unit, onAsk: (SocialAsk) -> Unit,
     onDecline: (Person) -> Unit, onCancel: (String) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit,
+    challenges: @Composable ColumnScope.(Circle) -> Unit = {},
 ) {
     val p = LocalPalette.current
     val shown = LocalTabShown.current.value
@@ -285,7 +289,7 @@ fun SocialScreen(
                     Txt("Loading friends…", Type.body, color = p.fg2)
                 }
                 c.name == null -> NameStep(displayName(account.name.orEmpty()).orEmpty(), ui.busy == SocialBusy.Saving, ui.notice, onSetName)
-                else -> Circle(account, ui, c, today, onAsk, onDecline, onCancel, onOpen, onShare)
+                else -> Circle(account, ui, c, today, onAsk, onDecline, onCancel, onOpen, onShare, challenges)
             }
         }
     }
@@ -324,9 +328,9 @@ private const val FEED_PAGE = 3
 private const val PAGE = 5
 
 @Composable
-private fun Circle(
+private fun ColumnScope.Circle(
     account: AccountUi, ui: SocialUi, c: Circle, today: LocalDate, onAsk: (SocialAsk) -> Unit, onDecline: (Person) -> Unit,
-    onCancel: (String) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit,
+    onCancel: (String) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit, challenges: @Composable ColumnScope.(Circle) -> Unit,
 ) {
     val p = LocalPalette.current
     fun busyFor(id: String) = ui.busy?.takeIf { ui.about == id }
@@ -352,6 +356,7 @@ private fun Circle(
         }
         GroupFooter("A name is what its sender typed, not proof of who they are.")
     }
+    challenges(c)
     val names = c.friends.associate { it.id to it.name }
     val all = remember(ui.feed, names) { sessions(ui.feed.filter { it.user in names }) }
     GroupHeader("Friends")
