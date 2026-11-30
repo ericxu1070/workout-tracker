@@ -102,6 +102,30 @@ call "friend cannot read when a profile was written" 403 "$B" GET "profiles?sele
 call "friend cannot read when a friendship was written" 403 "$B" GET "friendships?select=status,xmin"
 call 'a lift starting at infinity is refused' 400 "$A" POST lifts "[$(lift 237 | jq -c '.started_at = "infinity"')]" 'Prefer: resolution=merge-duplicates,return=minimal'
 call 'request_friend cannot be called with GET, which could not record a miss' 405 "$B" GET "rpc/request_friend?friend_code=$CODE"
+# Challenges: the five requests, as the phone sends them.
+TODAY=$(TZ=America/Los_Angeles date +%F)
+start() { jq -cn --arg day "$TODAY" --arg zone "${2:-America/Los_Angeles}" --arg who "$1" '{kind: "days", starts_on: $day, weeks: 1, time_zone: $zone, invite: [$who]}'; }
+call 'signed out: start_challenge refused' 401 - POST rpc/start_challenge "$(start $BEN)"
+call 'start a challenge today' 200 "$A" POST rpc/start_challenge "$(start $BEN)"
+expect 'answers its id' 'type == "string" and length == 36'
+CH=$(jq -r . /tmp/smoke.last)
+call 'a zone a phone would read differently is refused' 400 "$A" POST rpc/start_challenge "$(start $BEN UTC+3)"
+expect 'error says bad_time_zone' '.message == "bad_time_zone"'
+call 'invitee lists their challenges' 200 "$B" POST rpc/my_challenges '{}'
+expect 'invited by Ada, one in so far' ".[0].id == \"$CH\" and .[0].state == \"invited\" and .[0].starter_name == \"Ada\" and .[0].members == 1"
+call 'invitee asks for the board' 200 "$B" POST rpc/challenge_board "{\"challenge\":\"$CH\"}"
+expect 'nothing until they join' 'length == 0'
+call 'join' 204 "$B" POST rpc/join_challenge "{\"challenge\":\"$CH\"}"
+call 'board' 200 "$B" POST rpc/challenge_board "{\"challenge\":\"$CH\"}"
+expect 'both members, with name, score, place and me only' 'length == 2 and (map(keys) | unique) == [["display_name", "me", "place", "score"]] and (map(.display_name) | sort) == ["Ada", "Ben"]'
+call 'board over GET, as it only reads' 200 "$B" GET "rpc/challenge_board?challenge=$CH"
+call 'leave' 204 "$B" POST rpc/leave_challenge "{\"challenge\":\"$CH\"}"
+call 'the starter cancels' 204 "$A" POST rpc/leave_challenge "{\"challenge\":\"$CH\"}"
+call 'starter lists theirs' 200 "$A" POST rpc/my_challenges '{}'
+expect 'none left' 'length == 0'
+call 'join a cancelled challenge' 400 "$B" POST rpc/join_challenge "{\"challenge\":\"$CH\"}"
+expect 'error says not_invited' '.message == "not_invited"'
+
 call 'remove friend' 204 "$B" DELETE "friendships?requester=eq.$BEN&addressee=eq.$ADA"
 call 'removed friend reads lifts' 200 "$B" GET "lifts?select=exercise&user_id=eq.$ADA"
 expect 'none' 'length == 0'
@@ -109,15 +133,16 @@ expect 'none' 'length == 0'
 # Two connections at once. A test in one transaction cannot show these, so each check holds one
 # request's transaction open and sends a second request while it is.
 sql() { psql "$DB_URL" -qXAt -v ON_ERROR_STOP=1 -c "$1"; }
-as_ada="set role authenticated; select set_config('request.jwt.claims', '{\"sub\":\"$ADA\",\"role\":\"authenticated\"}', false)"
-hold() { # hold <sql>: run it as ada in a transaction that stays open 2 more seconds; returns once it has run
-  psql "$DB_URL" -qXAt -c "$as_ada" -c "begin; $1; select pg_sleep(2) /* smoke hold */; commit" > /dev/null 2>&1 &
+as_user() { echo "set role authenticated; select set_config('request.jwt.claims', '{\"sub\":\"$1\",\"role\":\"authenticated\"}', false)"; }
+as_ada=$(as_user "$ADA")
+hold() { # hold <sql> [user id]: run it as ada, or the user, in a transaction that stays open 2 more seconds; returns once it has run
+  psql "$DB_URL" -qXAt -c "$(as_user "${2:-$ADA}")" -c "begin; $1; select pg_sleep(2) /* smoke hold */; commit" > /dev/null 2>&1 &
   local tries=0
   until [ "$(sql "select count(*) from pg_stat_activity where wait_event = 'PgSleep' and query like '%smoke hold%'")" = 1 ]; do
     sleep 0.1; tries=$((tries + 1)); [ $tries -lt 100 ] || { echo "not ok - held request never ran: $1"; fail=1; return; }
   done
 }
-meanwhile() { psql "$DB_URL" -qXAt -c "$as_ada" -c "$1" > /dev/null 2>&1 || true; wait; } # a second request as ada, then both finish
+meanwhile() { psql "$DB_URL" -qXAt -c "$(as_user "${2:-$ADA}")" -c "$1" > /tmp/smoke.meanwhile 2>&1 || true; wait; } # a second request as ada, or the user, then both finish
 check() { if [ "$(sql "$2")" = t ]; then echo "ok - $1"; else echo "not ok - $1"; fail=1; fi; }
 lifts() { echo "insert into public.lifts (session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb) select '$1' || i, 'squat', 'Squat', '2026-11-02T18:42:05-08:00', 3300, 215, 3, 5, 237 from generate_series(1, 6000) as i"; }
 lines() { echo "insert into public.log_lines (seq, line) select s, format('{\"seq\":%s}', s) from generate_series($1, $2) as s"; }
@@ -136,6 +161,39 @@ hold 'select public.delete_backup()'; meanwhile "$(lines 4 6)"
 check 'an upload during delete_backup: the next lines are not kept alone' "$whole"
 hold 'select public.delete_backup()'; meanwhile "$(lines 1 3)"
 check 'a first upload during delete_backup of an empty backup is whole' "$whole"
+
+# Ada in 9 challenges that have not ended, so one more is her last. Starts and joins sent in pairs must not make 11.
+sql "insert into public.friendships (requester, addressee, status) values ('$ADA', '$BEN', 'accepted')"
+nine="insert into private.challenges (starter, kind, starts_on, weeks, time_zone) select '$ADA', 'days', current_date + 2, 1, 'America/Los_Angeles' from generate_series(1, 9);
+  insert into private.challenge_members (challenge_id, user_id, status) select id, '$ADA', 'joined' from private.challenges where starter = '$ADA'"
+open10="select private.open_challenges('$ADA') = 10"
+challenge="select public.start_challenge('days', current_date + 2, 1, 'America/Los_Angeles', array['$BEN'::uuid])"
+sql "$nine"
+hold "$challenge"; meanwhile "$challenge"
+check 'two challenges started at once from 9: the limit of 10 holds' "$open10"
+sql "delete from private.challenges where starter = '$ADA'"
+sql "$nine"
+sql "insert into private.challenges (starter, kind, starts_on, weeks, time_zone) select '$BEN', 'days', current_date + 2, 1, 'America/Los_Angeles' from generate_series(1, 2);
+  insert into private.challenge_members (challenge_id, user_id, status) select id, '$BEN'::uuid, 'joined' from private.challenges where starter = '$BEN'
+  union all select id, '$ADA'::uuid, 'invited' from private.challenges where starter = '$BEN'"
+J1=$(sql "select id from private.challenges where starter = '$BEN' order by id limit 1")
+J2=$(sql "select id from private.challenges where starter = '$BEN' order by id desc limit 1")
+hold "select public.join_challenge('$J1')"; meanwhile "select public.join_challenge('$J2')"
+check 'two joins at once from 9: the limit of 10 holds' "$open10"
+sql "delete from private.challenges where starter in ('$ADA', '$BEN')"
+
+# Ben joins Ada's challenge while she cancels it. Either way round, it ends cancelled with no one in it,
+# and a join that comes second is told the invite is gone.
+invite="select public.start_challenge('days', current_date + 2, 1, 'America/Los_Angeles', array['$BEN'::uuid])"
+gone() { echo "select not exists (select 1 from private.challenge_members where challenge_id = '$1') and not exists (select 1 from private.challenges where id = '$1')"; }
+C=$(psql "$DB_URL" -qXAt -c "$as_ada" -c "$invite" | tail -n 1)
+hold "select public.leave_challenge('$C')"; meanwhile "select public.join_challenge('$C')" "$BEN"
+check 'a join while the starter cancels: cancelled, no one left in it' "$(gone "$C")"
+check 'and the join is told not_invited' "select $(grep -c not_invited /tmp/smoke.meanwhile) = 1"
+C=$(psql "$DB_URL" -qXAt -c "$as_ada" -c "$invite" | tail -n 1)
+hold "select public.join_challenge('$C')" "$BEN"; meanwhile "select public.leave_challenge('$C')"
+check 'the starter cancels while a join is in: cancelled, no one left in it' "$(gone "$C")"
+sql "delete from public.friendships where requester = '$ADA'"
 
 # GraphQL would be a second way into the same tables, and the app does not use it: it stays off.
 curl -sS -X POST "$API_URL/graphql/v1" -H "apikey: $KEY" -H "Authorization: Bearer $A" -H 'Content-Type: application/json' \
