@@ -448,28 +448,13 @@ fun ThumbRow(
         }
     }
     val motion = remember { ThumbMotion(at()) }
-    // The segment a tap is carrying the thumb to, until it lands there.
-    var tapTo by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
-    // The bar and thumb grow as for a drag, glass and all, only while the tap carries the thumb: they let go a little short of where
-    // it is headed, so the thumb lands as the plain resting pill. A tap that moves nothing grows nothing.
-    val carried by remember(pager) { derivedStateOf { tapTo != null && abs(at() - motion.x) > ThumbMotion.TAP_LET_GO } }
-    LaunchedEffect(tapTo) {
-        val to = tapTo ?: return@LaunchedEffect
-        // A tap the selection never follows (declined, or overridden mid-slide) still lets go after a second, as slowed animations count one.
-        kotlinx.coroutines.withTimeoutOrNull((1000 * motionScale()).toLong()) { androidx.compose.runtime.snapshotFlow { abs(motion.x - to) < 0.02f }.first { it } }
-        tapTo = null
-    }
+    // A tap only slides the resting pill there: nothing lifts, swells or clears, so nothing flashes on the way.
     fun pick(i: Int) {
         motion.momentum = false
-        // With Remove animations on, the thumb lands at once and nothing grows, not even for a frame.
-        val still = scope.coroutineContext[androidx.compose.ui.MotionDurationScale]?.scaleFactor == 0f
-        tapTo = if (!still && abs(motion.x - i) >= 0.02f) i else null
         if (pager != null) tap(i) else select(i)
     }
-    LaunchedEffect(swiped) { if (swiped) { motion.momentum = true; tapTo = null } }
+    LaunchedEffect(swiped) { if (swiped) motion.momentum = true }
     val lifted = held || swiped
-    // A tap's growing and letting go both fit inside its glide; a hold, a drag and a swipe keep their slower springs.
-    val quick = !lifted && tapTo != null
     // Waits, without frames, for the target to move, then chases it until the thumb rests there again.
     LaunchedEffect(motion) {
         while (true) {
@@ -477,10 +462,9 @@ fun ThumbRow(
             motion.chase(at)
         }
     }
-    LaunchedEffect(lifted, carried) { motion.lift.animateTo(if (lifted || carried) 1f else 0f, if (quick) ThumbMotion.TapLift else ThumbMotion.Lift) }
+    LaunchedEffect(lifted) { motion.lift.animateTo(if (lifted) 1f else 0f, ThumbMotion.Lift) }
     val swell by animateFloatAsState(
-        if (held || carried) 1.04f else 1f,
-        if (quick) ThumbMotion.TapLift else androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessLow), label = "swell",
+        if (held) 1.04f else 1f, androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessLow), label = "swell",
     )
     Box(
         modifier.graphicsLayer { scaleX = swell; scaleY = swell }
@@ -496,13 +480,15 @@ fun ThumbRow(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         // Only a finger that lands on the thumb holds or drags it; elsewhere on the bar a touch is a tap on that segment.
-                        if (abs(down.position.x - (motion.x.coerceIn(0f, count - 1f) + 0.5f) * segment) > segment / 2 + grab) {
+                        val off = abs(down.position.x - (motion.x.coerceIn(0f, count - 1f) + 0.5f) * segment)
+                        if (off > segment / 2 + grab) {
                             // Chosen as the finger lands, so a tab or page shows a whole tap sooner; the lift's click then picks it again, a no-op.
                             if (onDown) pick((down.position.x / segment).toInt().coerceIn(0, count - 1))
                             return@awaitEachGesture
                         }
-                        held = true
-                        tapTo = null
+                        // A finger on the pill holds it once it drags or stays down past a long press; in the margin round it, beside the pill,
+                        // only once it drags. A quick tap lifts and swells nothing.
+                        val hold = if (off <= segment / 2) scope.launch { kotlinx.coroutines.delay(viewConfiguration.longPressTimeoutMillis); held = true } else null
                         try {
                             val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
                             if (slop == null) {
@@ -510,6 +496,7 @@ fun ThumbRow(
                                 while (currentEvent.changes.any { it.pressed }) awaitPointerEvent()
                                 return@awaitEachGesture
                             }
+                            held = true
                             motion.momentum = true
                             // The thumb stays under the finger; the pages snap to the segment it is over, so a page held under the finger stays clear.
                             val from = at()
@@ -536,6 +523,7 @@ fun ThumbRow(
                                 } else if (to != shown) scope.launch { pager.scrollToPage(to) }
                             }
                         } finally {
+                            hold?.cancel()
                             held = false
                         }
                     }
@@ -562,7 +550,8 @@ fun ThumbRow(
                 },
             ) {
                 repeat(count) { i ->
-                    Pressable({ pick(i) }, Modifier.weight(1f).then(cell).semantics { this.selected = i == on }, CircleShape, role = Role.Tab) {
+                    // No press fill or give: the pill sliding over is the whole response to a tap.
+                    Pressable({ pick(i) }, Modifier.weight(1f).then(cell).semantics { this.selected = i == on }, CircleShape, pressedFill = Color.Transparent, role = Role.Tab, scale = 1f) {
                         Box(Modifier.halo()) { content(i, false) }
                     }
                 }

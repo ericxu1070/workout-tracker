@@ -104,7 +104,7 @@ fun springStep(x: Float, v: Float, to: Float, dt: Float, stiffness: Float, dampi
  * A segmented thumb's motion: [x] follows its target on a stiff spring. Moved by a gesture with [momentum] (a drag or a swipe), the spring is
  * lightly underdamped, so the thumb arrives just after the finger with a small bounce, and [stretch] chases [stretchFor] its speed on a bouncier
  * one, so stopping overshoots into tall and narrow. Moved by a tap, it glides there on a softer spring, critically damped, no squash, landing
- * in about 330 ms so the tap reads as a deliberate slide. [lift] grows it while held, and while a tap carries it ([TAP_LET_GO]).
+ * in about 330 ms so the tap reads as a deliberate slide. [lift] grows it while held or swiped, never for a tap.
  * Both springs step in one frame loop ([chase]): restarting an animation each frame would hold the thumb still while its target moves.
  */
 class ThumbMotion(start: Float) {
@@ -157,11 +157,5 @@ class ThumbMotion(start: Float) {
         const val SQUASH_STIFFNESS = Spring.StiffnessMedium
         const val SQUASH_DAMPING = 0.4f
         val Lift = spring<Float>(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)
-        /**
-         * A tap grows the bar and thumb only while it carries the thumb: they let go this many segments short of where it is headed,
-         * on [TapLift], quick enough that both are back at rest by the time the thumb lands.
-         */
-        const val TAP_LET_GO = 0.4f
-        val TapLift = spring<Float>(dampingRatio = 1f, stiffness = 3500f)
     }
 }

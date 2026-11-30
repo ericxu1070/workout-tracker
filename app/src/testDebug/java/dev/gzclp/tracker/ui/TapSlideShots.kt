@@ -1,6 +1,7 @@
 package dev.gzclp.tracker.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,8 +22,9 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Frames 32 ms apart after a tap on each pill selector, from demo data: the tab bar, the Workout switch and History's segmented control,
- * in Liquid Glass (Loaded) and dark (Performance), for the PR's GIFs (`./gradlew recordRoborazziDebug --tests '*TapSlideShots' -PgzclpShots=dir`). The pill glides over, the bar and pill grow only while it travels, and both are back at rest as it lands.
+ * Every 16 ms frame of a tap on each pill selector, from demo data: the tab bar, the Workout switch and History's segmented control, in
+ * Liquid Glass (Loaded) and Performance, light and dark, for the PR's GIFs (`./gradlew recordRoborazziDebug --tests '*TapSlideShots' -PgzclpShots=dir`).
+ * The finger stays down for 96 ms, as a real tap does, so whatever a press draws is in the frames. The pill only slides.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -33,21 +35,32 @@ class TapSlideShots {
     private fun frames(p: Palette, name: String, label: String, content: @Composable () -> Unit) {
         val out = System.getProperty("gzclp.shots")
         assumeNotNull(out)
-        // 180 full-screen frames: rendered only by recordRoborazziDebug, not on every test run.
+        // Full-screen frames: rendered only by recordRoborazziDebug, not on every test run.
         assumeTrue(System.getProperty("roborazzi.test.record") == "true")
-        rule.setContent { GzTheme(p) { content() } }
+        rule.setContent {
+            CompositionLocalProvider(LocalMotion provides remember { Motion(if (p.glass) LoadedEffects else emptySet()) }) { GzTheme(p) { content() } }
+        }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1000)
         val b = rule.onNodeWithText(label).fetchSemanticsNode().boundsInRoot
         rule.mainClock.autoAdvance = false
-        rule.onRoot().performTouchInput { down(b.center); up() }
-        repeat(30) { k ->
-            rule.onRoot().captureRoboImage(File(out, "${p.id}-tap-$name-%02d.png".format(k)).path)
-            rule.mainClock.advanceTimeBy(32)
+        fun shot(k: Int) = rule.onRoot().captureRoboImage(File(out, "${p.id}-tap-$name-%02d.png".format(k)).path)
+        shot(0)
+        rule.onRoot().performTouchInput { down(b.center) }
+        for (k in 1..36) {
+            rule.mainClock.advanceTimeByFrame()
+            if (k == 6) rule.onRoot().performTouchInput { up() }
+            shot(k)
         }
     }
 
     private fun tabs(p: Palette) = frames(p, "tabs", "History") {
+        var tab by remember { mutableStateOf(Tab.Workout) }
+        TabFrame(tab, { tab = it }) { HomeScreen(Demo.state, {}, {}) }
+    }
+
+    // A tap on the tab already chosen: the finger lands on the pill itself.
+    private fun current(p: Palette) = frames(p, "current", "Workout") {
         var tab by remember { mutableStateOf(Tab.Workout) }
         TabFrame(tab, { tab = it }) { HomeScreen(Demo.state, {}, {}) }
     }
@@ -63,9 +76,17 @@ class TapSlideShots {
     }
 
     @Test fun tabsGlass() = tabs(Palettes.glass)
+    @Test fun tabsLightGlass() = tabs(Palettes.light.glassed)
     @Test fun tabsDark() = tabs(Palettes.dark)
+    @Test fun tabsLight() = tabs(Palettes.light)
+    @Test fun currentGlass() = current(Palettes.glass)
+    @Test fun currentLightGlass() = current(Palettes.light.glassed)
+    @Test fun currentDark() = current(Palettes.dark)
     @Test fun switchGlass() = switch(Palettes.glass)
+    @Test fun switchLightGlass() = switch(Palettes.light.glassed)
     @Test fun switchDark() = switch(Palettes.dark)
     @Test fun segmentedGlass() = segmented(Palettes.glass)
+    @Test fun segmentedLightGlass() = segmented(Palettes.light.glassed)
     @Test fun segmentedDark() = segmented(Palettes.dark)
+    @Test fun segmentedLight() = segmented(Palettes.light)
 }
