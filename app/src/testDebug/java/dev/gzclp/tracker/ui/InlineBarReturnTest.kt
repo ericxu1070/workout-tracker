@@ -83,9 +83,10 @@ class InlineBarReturnTest {
         rule.onAllNodes(hasText("Bench press") and hasClickAction()).onFirst().performClick()
         rule.mainClock.advanceTimeBy(1500)
         rule.onNodeWithContentDescription("Back").performClick()
-        // From 160 ms on the page has shrunk below the bar, and only its scrim, a few percent by then, dims the list.
-        rule.mainClock.advanceTimeBy(140)
-        for (k in 8..12) {
+        // The page covers the bar for its first two frames; from the third (60 ms) the bar shows, dimmed only by the page's
+        // scrim (34 of 255 there, less after). A bar fading in differed by 196 there, and still by 70 at 120 ms.
+        rule.mainClock.advanceTimeBy(40)
+        for (k in 3..12) {
             rule.mainClock.advanceTimeBy(20)
             val m = most(top("%02d".format(k)), settled)
             assertTrue("the bar differs from its settled look by $m of 255 at ${k * 20} ms back", m < 60)

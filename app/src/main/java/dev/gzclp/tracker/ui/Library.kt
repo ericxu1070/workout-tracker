@@ -1,6 +1,8 @@
 package dev.gzclp.tracker.ui
 
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,16 +118,47 @@ internal fun primaryMuscles(id: String): String? =
     Muscles.of(id)?.primary?.mapIndexed { i, m -> if (i == 0) m.label else m.label.lowercase() }?.joinToString(", ")
 
 /**
- * [id]'s figure at [t] seconds into its rep, still: one clock for a screen's figures, and no drag, so a row's figure never
- * takes the list's scroll. An exercise with no motion of its own (one he made) shows a plain dumbbell instead.
+ * [id]'s figure at [t] seconds into its rep: one clock for a screen's figures, and no drag, so a row's figure never takes the
+ * list's scroll. [turning], the camera circles it slowly (an exercise's page); a row's figure and its page's share one camera,
+ * so the turn the page gave it is the turn the row shows as the page shrinks into it, eased back to the row's own angle on
+ * the way. An exercise with no motion of its own (one he made) shows a plain dumbbell instead.
  */
 @Composable
-fun FigureWell(id: String, t: State<Double>, modifier: Modifier = Modifier) {
+fun FigureWell(id: String, t: State<Double>, modifier: Modifier = Modifier, turning: Boolean = false) {
     val p = LocalPalette.current
     val motion = remember(id) { Motions.resolve(id)?.let(Motions::of) }
     Box(modifier.sharedFigure(id).clip(RoundedCornerShape(Radius.md)).background(p.fill).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-        if (motion == null) Icon(Icons.dumbbell, p.fg3, 24.dp)
-        else FormView(motion, Modifier.fillMaxSize(), still = motion.tempo.at(t.value).toFloat())
+        // 24 dp in a row's well, and as much of a page's bigger one.
+        if (motion == null) Icon(Icons.dumbbell, p.fg3, modifier = Modifier.fillMaxSize(24f / 56f))
+        else {
+            val home = motion.yaw ?: DEFAULT_YAW
+            val orbit = remember(id) { cameras.getOrPut(id) { Orbit(home) } }
+            if (turning) Turn(orbit, home)
+            FormView(motion, Modifier.fillMaxSize(), still = motion.tempo.at(t.value).toFloat(), orbit = orbit)
+        }
+    }
+}
+
+/** Each library figure's camera, by exercise. */
+private val cameras = HashMap<String, Orbit>()
+
+/** Circles [orbit] slowly while its page is up; as the page goes, turns it back to [home] by the short way, on the page's spring. */
+@Composable
+private fun Turn(orbit: Orbit, home: Float) {
+    val leaving = LocalRouteScope.current?.transition?.targetState == EnterExitState.PostExit
+    LaunchedEffect(orbit, leaving) {
+        if (leaving) {
+            val from = orbit.yaw
+            val by = ((home - from) % 360f + 540f) % 360f - 180f
+            animate(0f, 1f, animationSpec = zoomSpring()) { v, _ -> orbit.yaw = from + by * v }
+        } else {
+            var last = 0L
+            // An infinite animation, as the figure's clock is: a test's clock skips it.
+            while (true) withInfiniteAnimationFrameNanos { n ->
+                if (last != 0L) orbit.spin((n - last) / 1e9f)
+                last = n
+            }
+        }
     }
 }
 

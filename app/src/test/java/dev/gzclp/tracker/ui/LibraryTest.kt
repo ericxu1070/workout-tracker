@@ -218,10 +218,20 @@ class LibraryTest {
     @Test fun aScreenReaderMeetsThePageInReadingOrder() {
         page(idle, "bench")
         val heard = buildList { walk(rule.onRoot().fetchSemanticsNode()) { add(it) } }
-        // The page's title first, so TalkBack starts there as the page grows in, then its Back.
-        val want = listOf("Bench press", "Back", "Show Bench press in 3D", "Progress", "Last workout", "How to do it", "Lie on the bench", "Muscles worked", "Add to split", "Quick log")
+        // The page's title first, so TalkBack starts there as the page grows in, then its Back; what the exercise is, the two
+        // ways to log it, then his numbers.
+        val want = listOf("Bench press", "Back", "Show Bench press in 3D", "How to do it", "Lie on the bench", "Muscles worked", "Add to split", "Quick log", "Progress", "Last workout")
         val at = want.map { w -> heard.indexOfFirst { it.startsWith(w) }.also { assertTrue("$w not heard in $heard", it >= 0) } }
         assertEquals(at.sorted(), at)
+    }
+
+    @Test fun oneHeHasNotLoggedReadsTheSameWayWithoutNumbers() {
+        page(idle, "leg_press")
+        val heard = buildList { walk(rule.onRoot().fetchSemanticsNode()) { add(it) } }
+        val want = listOf("Leg press", "Back", "Show Leg press in 3D", "How to do it", "Muscles worked", "Add to split", "Quick log")
+        val at = want.map { w -> heard.indexOfFirst { it.startsWith(w) }.also { assertTrue("$w not heard in $heard", it >= 0) } }
+        assertEquals(at.sorted(), at)
+        assertTrue("no numbers before he has any: $heard", heard.none { it.startsWith("Progress") || it.startsWith("Last workout") })
     }
 
     /** Each merged node's spoken text (its description, else its text), in traversal order: the page is one traversal group, sorted by index, then in place. */

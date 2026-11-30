@@ -228,9 +228,9 @@ private fun TitleAbove(list: LazyListState) {
 }
 
 /**
- * One exercise's page, whether he has logged it or not: its name with its figure still playing beside it (tap for the full
- * viewer); once logged, his estimated 1RM over time, where he stands, what comes next and his last workout of it; then how
- * it is done, the muscles it works, and Add to split and Quick log.
+ * One exercise's page, whether he has logged it or not: its figure at the top left, playing and slowly turning (tap for the
+ * full viewer), its name beside it; how it is done and the muscles it works; Add to split and Quick log; then, once logged,
+ * his estimated and tested 1RM over time, where he stands, what comes next and his last workout of it.
  */
 @Composable
 fun ExerciseScreen(
@@ -273,20 +273,16 @@ fun ExerciseScreen(
 
     ScreenFrame {
         NavRow(onBack)
-        // The name takes three quarters of the width and the figure the last, both from the top.
+        // The figure takes the left half, where its row's thumbnail sat, so it grows in place as the page does; the name the right.
         Row(verticalAlignment = Alignment.Top) {
-            // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
-            Txt(name, Type.largeTitle, Modifier.weight(3f).padding(end = Space.md).semantics { heading(); paneTitle = name; traversalIndex = -1f })
             // One he made has no figure to turn, so its plain dumbbell opens nothing.
             if (moving == null) FigureWell(id, t, Modifier.weight(1f).aspectRatio(1f))
             else Pressable(
                 { viewing = true }, Modifier.weight(1f).aspectRatio(1f).semantics { contentDescription = "Show $name in 3D" },
                 RoundedCornerShape(Radius.md), label = "Show in 3D", scale = SMALL_PRESS,
-            ) { FigureWell(id, t, Modifier.fillMaxSize()) }
-        }
-        // His own numbers first, once he has some: what a lifter opens his lift's page for, and where the Strength link lands.
-        if (log != null) Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
-            single = true; quickLogs++; logging = true
+            ) { FigureWell(id, t, Modifier.fillMaxSize(), turning = animate) }
+            // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
+            Txt(name, Type.largeTitle, Modifier.weight(1f).padding(start = Space.md).semantics { heading(); paneTitle = name; traversalIndex = -1f })
         }
         Descriptions.of(id)?.let {
             GroupHeader("How to do it")
@@ -305,6 +301,10 @@ fun ExerciseScreen(
         }
         added?.let { GroupFooter("Added to $it.") }
         if (!canQuickLog && state.started) GroupFooter("Quick log opens again once this workout ends.")
+        // His own numbers, once he has some, after what the exercise is and the two ways to put it in his log.
+        if (log != null) Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
+            single = true; quickLogs++; logging = true
+        }
     }
 
     if (moving != null) Sheet(viewing, { viewing = false }) {
