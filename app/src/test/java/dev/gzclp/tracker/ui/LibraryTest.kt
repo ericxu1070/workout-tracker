@@ -7,7 +7,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -205,6 +208,17 @@ class LibraryTest {
         rule.onNodeWithText("Done").performClick()
         rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("Drag to turn it, double-tap to reset.").assertDoesNotExist()
+    }
+
+    @Test fun fromStrengthItStartsAtHisNumbersOnceAndARestoreKeepsWhereHeScrolled() {
+        val restore = StateRestorationTester(rule)
+        restore.setContent { GzTheme(Palettes.light) { ExerciseScreen(idle, "bench", {}, {}, today = Demo.today, initialView = 2) } }
+        rule.onNodeWithText("Progress").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Back").assertIsNotDisplayed()
+        // He scrolls back up, then the page is rebuilt (a rotation): it stays where he put it.
+        rule.onNodeWithContentDescription("Back").performScrollTo()
+        restore.emulateSavedInstanceStateRestore()
+        rule.onNodeWithContentDescription("Back").assertIsDisplayed()
     }
 
     @Test fun oneHeMadeHasNoFigureToOpen() {

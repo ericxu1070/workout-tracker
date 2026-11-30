@@ -315,7 +315,9 @@ fun ExerciseScreen(
             val numbers = remember { BringIntoViewRequester() }
             var tall by remember { mutableIntStateOf(0) }
             val bar = with(LocalDensity.current) { 44.dp.toPx() }
-            if (initialView != 0) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, tall.toFloat())) }
+            // Once: a page restored where he had scrolled it (after a rotation) stays there.
+            var placed by rememberSaveable { mutableStateOf(initialView == 0) }
+            if (!placed) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, tall.toFloat())); placed = true }
             Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.bringIntoViewRequester(numbers)) {
                 Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
                     single = true; quickLogs++; logging = true
