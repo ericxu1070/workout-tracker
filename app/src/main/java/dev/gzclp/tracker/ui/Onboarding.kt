@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,7 +62,7 @@ import java.time.LocalDate
  * follows body weight; the look last, since nothing after it depends on it. A step is stored by name, so a new one (an account, a
  * workout plan) slots in wherever it belongs without moving anyone who is part way through.
  */
-enum class OnboardingStep { Restore, Program, StartingWeights, Body, BodyWeight, Goals, Reminders, Look }
+enum class OnboardingStep { Restore, Account, Program, StartingWeights, Body, BodyWeight, Goals, Reminders, Look }
 
 /**
  * Where the first-run setup stands, kept in [prefs] as it changes, so a rotation or a killed app comes back to the same step. Only an
@@ -120,6 +121,7 @@ fun OnboardingScreen(
     onLoaded: (Boolean) -> Unit,
     onDone: () -> Unit,
     today: LocalDate = LocalDate.now(),
+    onSignIn: () -> Unit = {},
 ) {
     val step = flow.step ?: return
     val p = LocalPalette.current
@@ -175,6 +177,52 @@ fun OnboardingScreen(
                         if (failed != null) Txt(failed, Type.body, color = p.red)
                         if (reading || failed != null) Spacer(Modifier.height(Space.lg))
                         Txt("Every answer in this setup can be changed later in Settings.", Type.footnote, color = p.fg2)
+                    }
+                }
+
+                OnboardingStep.Account -> {
+                    val ui = model.account.ui
+                    var restoring by rememberSaveable { mutableStateOf(false) }
+                    // A notice answers this step, so it does not follow the user into Settings.
+                    DisposableEffect(Unit) { onDispose(model.account::clearNotice) }
+                    // Restoring the backup answers the rest, as a restored folder log does.
+                    LaunchedEffect(restoring, state.started) { if (restoring && state.started) leave() }
+                    val offer = ui.signedIn && !state.started && ui.backup == BackupState.Diverged
+                    StepFrame(
+                        "Account", "Sign in to back up and add friends.",
+                        bottom = {
+                            when {
+                                !ui.signedIn -> {
+                                    PillButton("Skip", ::next, Modifier.weight(1f), enabled = ui.busy == null)
+                                    PillButton(ui.busy?.label ?: "Sign in", onSignIn, Modifier.weight(1f), primary = true, enabled = ui.busy == null)
+                                }
+                                offer -> {
+                                    PillButton("Start fresh", ::next, Modifier.weight(1f), enabled = ui.busy == null)
+                                    PillButton(ui.busy?.label ?: "Restore backup", { restoring = true; model.account.restore() }, Modifier.weight(1f), primary = true, enabled = ui.busy == null)
+                                }
+                                // Continue waits for the look for a backup, so a new phone cannot walk past the offer to restore it.
+                                else -> PillButton(if (ui.busy == AccountBusy.BackingUp) "Looking for a backup…" else "Continue", ::next, Modifier.weight(1f), primary = true, enabled = ui.busy == null)
+                            }
+                        },
+                    ) {
+                        if (ui.signedIn) {
+                            Group {
+                                GroupRow(first = true) {
+                                    Column(Modifier.weight(1f)) {
+                                        Txt(ui.name ?: ui.email ?: "Signed in", Type.body, maxLines = 1)
+                                        if (ui.name != null && ui.email != null) Txt(ui.email, Type.footnote, color = p.fg2, maxLines = 1)
+                                    }
+                                    Icon(Icons.check, p.accent, 20.dp)
+                                }
+                            }
+                            GroupFooter(if (offer) backupLine(ui, started = false) else "Your log is backed up as you train.")
+                        } else {
+                            Txt("Uses your Google account. Optional: everything works without one, and you can sign in later in Settings.", Type.footnote, color = p.fg2)
+                        }
+                        ui.notice?.let {
+                            Spacer(Modifier.height(Space.lg))
+                            Txt(it, Type.body, color = p.red)
+                        }
                     }
                 }
 
