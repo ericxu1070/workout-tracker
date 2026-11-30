@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -119,7 +120,8 @@ fun FigureWell(id: String, modifier: Modifier = Modifier, playing: Boolean? = nu
         else {
             val cam = remember(id) { cams.getOrPut(id) { Cam(motion) } }
             val resting by remember(cam) { derivedStateOf { cam.resting } }
-            if (playing == true) Play(cam)
+            // A still render (a preview, a screenshot taken without a test clock) never goes idle with a frame loop running.
+            if (playing == true && !LocalInspectionMode.current) Play(cam)
             if (playing == null && resting) Still(id, motion, cam.orbit)
             else FormView(motion, Modifier.fillMaxSize(), still = cam.pose(motion), orbit = cam.orbit)
         }
