@@ -3,18 +3,18 @@
 Repsilon is an Android app for lifting, cardio, stretching, body weight, food and water. It runs your program, logs every set, and keeps everything on your phone.
 
 <p>
-<img src="docs/images/performance/workout.webp" width="200" alt="Workout tab: the next workout with its lifts and weights">
+<img src="docs/images/performance/workout.webp" width="200" alt="Workout tab: the next workout with its lifts and weights, under a day streak line">
 <img src="docs/images/loaded/sets.webp" width="200" alt="A workout in progress in Liquid Glass: sets, plates per side, and the rest timer">
 <img src="docs/images/performance/history-week.webp" width="200" alt="History week: time by kind, the week's calendar, and sets by muscle group">
-<img src="docs/images/loaded/stretching.webp" width="200" alt="Stretching tab in Liquid Glass: your routines and the built-in library">
+<img src="docs/images/loaded/exercise.webp" width="200" alt="Squat's page in Liquid Glass: estimated and tested 1RM and their chart">
 </p>
 
 ## New in 3.0
 
 Plateline is now Repsilon, with a new icon, a new name, and a launch animation. Updating keeps your log.
 
-- **Stretching tab.** A live player with a get-ready countdown, a continuous timer, paced reps for dynamic moves, and spoken cues. Famous routines (Limber 11, Simple 6, Starting to Stretch, Sun salutation A) and 52 animated moves. Build your own routines, or copy and edit a built-in one.
-- **Workout.** Lifting, Cardio and Stretching sit in one segment you can switch mid-lift. Each tab's main action and the rest timer live in the bottom bar, so logging a set moves nothing. A pill behind the current set springs to the next one.
+- **Stretching.** The third part of the Workout tab's switch. A live player with a get-ready countdown, a continuous timer, paced reps for dynamic moves, and spoken cues. Famous routines (Limber 11, Simple 6, Starting to Stretch, Sun salutation A) and 52 animated moves. Build your own routines, or copy and edit a built-in one.
+- **Workout.** Lifting, Cardio and Stretching sit in one segment you can switch mid-lift. Each part's main action and the rest timer live in the bottom bar, so logging a set moves nothing. A pill behind the current set springs to the next one.
 - **Upcoming** opens from a row under the day's lifts on the Workout tab. It leads with your next workout and the day it will likely fall on.
 - **History.** Week, Month and All. The calendar marks each day with a dot per kind of training, weeks start on Monday, and Month adds sessions per week and the average session of each kind.
 - **Exercises.** A muscle map of the day, week or month, and a 3D form viewer with male and female bodies in athletic, bodybuilder and normal builds (Settings › Appearance › Gender and Build).
@@ -77,22 +77,26 @@ All data stays on the phone, except what you choose to write to Android Health C
 
 Rendered by the Roborazzi screenshot test (`ScreenShots.kt`) from its demo data. Each screen in Tokyo Night with Performance motion, then in Liquid Glass with Loaded motion.
 
-| Workout | Sets and rest | Stretching | Cardio |
+| Workout | Start or log | In progress | History week |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/images/performance/workout.webp" width="190" alt="Next workout"> | <img src="docs/images/performance/sets.webp" width="190" alt="A workout in progress with the rest timer"> | <img src="docs/images/performance/stretching.webp" width="190" alt="Stretching routines and library"> | <img src="docs/images/performance/cardio.webp" width="190" alt="Cardio: this week against the goal, four weeks of bars, quick start"> |
-| <img src="docs/images/loaded/workout.webp" width="190" alt="Next workout in Liquid Glass"> | <img src="docs/images/loaded/sets.webp" width="190" alt="A workout in progress in Liquid Glass"> | <img src="docs/images/loaded/stretching.webp" width="190" alt="Stretching in Liquid Glass"> | <img src="docs/images/loaded/cardio.webp" width="190" alt="Cardio in Liquid Glass"> |
-| **History: Week** | **History: Month** | **Muscle map** | **Exercise** |
-| <img src="docs/images/performance/history-week.webp" width="190" alt="History week"> | <img src="docs/images/performance/history-month.webp" width="190" alt="History month calendar with a dot per kind of training"> | <img src="docs/images/performance/muscle-map.webp" width="190" alt="Exercises: muscle map of the week"> | <img src="docs/images/performance/exercise.webp" width="190" alt="Bench press: estimated 1RM chart and next time"> |
-| <img src="docs/images/loaded/history-week.webp" width="190" alt="History week in Liquid Glass"> | <img src="docs/images/loaded/history-month.webp" width="190" alt="History month in Liquid Glass"> | <img src="docs/images/loaded/muscle-map.webp" width="190" alt="Muscle map in Liquid Glass"> | <img src="docs/images/loaded/exercise.webp" width="190" alt="Bench press in Liquid Glass"> |
-| **Food** | **Water** | **Settings** | **Appearance** |
-| <img src="docs/images/performance/food.webp" width="190" alt="Food: water intake and today's meal photos"> | <img src="docs/images/performance/water.webp" width="190" alt="Water: the cup, the day's ring, and the log"> | <img src="docs/images/performance/settings.webp" width="190" alt="Settings root list"> | <img src="docs/images/performance/appearance.webp" width="190" alt="Appearance: Motion, Theme, Gender and Build"> |
-| <img src="docs/images/loaded/food.webp" width="190" alt="Food in Liquid Glass"> | <img src="docs/images/loaded/water.webp" width="190" alt="Water in Liquid Glass"> | <img src="docs/images/loaded/settings.webp" width="190" alt="Settings in Liquid Glass"> | <img src="docs/images/loaded/appearance.webp" width="190" alt="Appearance in Liquid Glass with Loaded chosen"> |
+| <img src="docs/images/performance/workout.webp" width="190" alt="The Workout tab: the next workout under its day streak"> | <img src="docs/images/performance/start-menu.webp" width="190" alt="The Start or log menu: Quick log, Log top sets, Open session, Start workout"> | <img src="docs/images/performance/sets.webp" width="190" alt="A workout in progress: sets, plates per side, and the rest timer"> | <img src="docs/images/performance/history-week.webp" width="190" alt="History week: time by kind, the calendar, sets by muscle group"> |
+| <img src="docs/images/loaded/workout.webp" width="190" alt="The Workout tab: the next workout under its day streak in Liquid Glass"> | <img src="docs/images/loaded/start-menu.webp" width="190" alt="The Start or log menu: Quick log, Log top sets, Open session, Start workout in Liquid Glass"> | <img src="docs/images/loaded/sets.webp" width="190" alt="A workout in progress: sets, plates per side, and the rest timer in Liquid Glass"> | <img src="docs/images/loaded/history-week.webp" width="190" alt="History week: time by kind, the calendar, sets by muscle group in Liquid Glass"> |
+
+| Exercise library | Exercise page | Muscles worked | Strength |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/performance/library.webp" width="190" alt="Exercises tab scrolled to its library of exercises with figures and top sets"> | <img src="docs/images/performance/exercise.webp" width="190" alt="Squat: estimated and tested 1RM, and the chart of both"> | <img src="docs/images/performance/muscle-map.webp" width="190" alt="Squat's page: the muscles it trains and helps on the body map"> | <img src="docs/images/performance/strength.webp" width="190" alt="Strength: the total's percentile on its curve, each lift's percentile, and who you are compared as"> |
+| <img src="docs/images/loaded/library.webp" width="190" alt="Exercises tab scrolled to its library of exercises with figures and top sets in Liquid Glass"> | <img src="docs/images/loaded/exercise.webp" width="190" alt="Squat: estimated and tested 1RM, and the chart of both in Liquid Glass"> | <img src="docs/images/loaded/muscle-map.webp" width="190" alt="Squat's page: the muscles it trains and helps on the body map in Liquid Glass"> | <img src="docs/images/loaded/strength.webp" width="190" alt="Strength: the total's percentile on its curve, each lift's percentile, and who you are compared as in Liquid Glass"> |
+
+| Food | Meal guesses | Onboarding | Settings |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/performance/food.webp" width="190" alt="Food: water intake and today's meal photos"> | <img src="docs/images/performance/meal.webp" width="190" alt="A meal's sheet with the three guesses and their calorie ranges"> | <img src="docs/images/performance/onboarding.webp" width="190" alt="Onboarding's first step: restore a log, or start fresh"> | <img src="docs/images/performance/settings.webp" width="190" alt="Settings root list"> |
+| <img src="docs/images/loaded/food.webp" width="190" alt="Food: water intake and today's meal photos in Liquid Glass"> | <img src="docs/images/loaded/meal.webp" width="190" alt="A meal's sheet with the three guesses and their calorie ranges in Liquid Glass"> | <img src="docs/images/loaded/onboarding.webp" width="190" alt="Onboarding's first step: restore a log, or start fresh in Liquid Glass"> | <img src="docs/images/loaded/settings.webp" width="190" alt="Settings root list in Liquid Glass"> |
 
 More themes: Jade, Dark, Light, Light with Liquid Glass, and Gruvbox (an Omarchy theme) with Liquid Glass.
 
 | Jade | Dark | Light | Light, Liquid Glass | Gruvbox, Liquid Glass |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/images/themes/jade.webp" width="150" alt="Workout in the Jade theme"> | <img src="docs/images/themes/dark.webp" width="150" alt="Workout in the Dark theme"> | <img src="docs/images/themes/light.webp" width="150" alt="Workout in the Light theme"> | <img src="docs/images/themes/light-glass.webp" width="150" alt="Workout in Light with Liquid Glass"> | <img src="docs/images/themes/gruvbox-glass.webp" width="150" alt="Cardio in Gruvbox with Liquid Glass"> |
+| <img src="docs/images/themes/jade.webp" width="150" alt="Workout tab in the Jade theme"> | <img src="docs/images/themes/dark.webp" width="150" alt="Workout tab in the Dark theme"> | <img src="docs/images/themes/light.webp" width="150" alt="Workout tab in the Light theme"> | <img src="docs/images/themes/light-glass.webp" width="150" alt="Workout tab in Light with Liquid Glass"> | <img src="docs/images/themes/gruvbox-glass.webp" width="150" alt="Workout tab in Gruvbox with Liquid Glass"> |
 
 The desktop app (`desktop/`) reads the synced log, in the phone's themes and Liquid Glass:
 
