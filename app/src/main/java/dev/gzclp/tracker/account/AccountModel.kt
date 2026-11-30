@@ -15,6 +15,7 @@ import dev.gzclp.tracker.ui.BackupState
 import dev.gzclp.tracker.ui.Fmt
 import java.text.NumberFormat
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -33,9 +34,11 @@ class AccountModel(private val context: Context, private val store: Store, priva
     private val api = Supabase(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, transport)
     val account = Account(api, prefs)
     private val backup = Backup(api, account)
+    private val lifts = Lifts(api, account, prefs)
     private val net = Executors.newSingleThreadExecutor()
     private val onNet = net.asCoroutineDispatcher()
     private val main = Handler(Looper.getMainLooper())
+    val social = SocialModel(Social(api, account), account, prefs, net, main)
     private val later = Runnable { backUp(byUser = false) }
 
     var ui by mutableStateOf(show(null, null))
@@ -82,8 +85,9 @@ class AccountModel(private val context: Context, private val store: Store, priva
             withContext(onNet) {
                 account.signIn(id.idToken, id.nonce)
                 // Whatever was saved about a backup belonged to whoever signed in before.
-                prefs.edit().remove(STATE).remove(SEQ).remove(LAST).remove(WAIT_UNTIL).putBoolean(AUTO, true).apply()
+                prefs.edit().remove(STATE).remove(SEQ).remove(LAST).remove(WAIT_UNTIL).remove(Lifts.SENT).remove(LIFTS_FULL).remove(SocialModel.SENT_TO).putBoolean(AUTO, true).apply()
             }
+            social.reset()
             ui = show(AccountBusy.BackingUp, null)
             withContext(onNet) { attempt() }
             null
@@ -110,6 +114,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
         main.removeCallbacks(later)
         val s = account.signOut()
         prefs.edit().clear().apply()
+        social.reset()
         ui = show(null, null)
         net.execute {
             s?.let(account::logout)
@@ -130,17 +135,19 @@ class AccountModel(private val context: Context, private val store: Store, priva
         "Restored ${count(n)} log ${if (n == 1) "entry" else "entries"} from your backup."
     }
 
-    /** "Keep this phone's log": the backup is deleted and this phone's log goes up in its place. */
+    /** "Keep this phone's log": the backup and the lifts are deleted, and this phone's log and lifts go up in their place. */
     fun keepPhone() = act(AccountBusy.BackingUp, "your backup was not changed") {
         backup.delete()
+        lifts.cleared()
         prefs.edit().putBoolean(AUTO, true).apply()
         attempt()
         null
     }
 
-    /** Deletes the backup and stops backing up until Back up now. */
+    /** Deletes the backup and the lifts friends see, and stops sending either until Back up now. */
     fun deleteBackup() = act(AccountBusy.Deleting, "nothing was deleted") {
         backup.delete()
+        lifts.cleared()
         prefs.edit().putBoolean(AUTO, false).remove(LAST).remove(SEQ).putString(STATE, BackupState.Off.name).apply()
         null
     }
@@ -149,6 +156,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
     fun deleteAccount() = act(AccountBusy.Deleting, "nothing was deleted") {
         backup.deleteAccount()
         prefs.edit().clear().apply()
+        main.post { social.reset() }
         runBlocking { forget(context) }
         "Your account was deleted. Your log stays on this phone."
     }
@@ -174,13 +182,30 @@ class AccountModel(private val context: Context, private val store: Store, priva
         }
     }
 
-    /** One backup run on [net], saving how it ended. Never throws: every way it stops is a state the screen explains. */
+    /**
+     * One backup run on [net], saving how it ended, then the lifts friends see. Never throws: every way it stops is a state the screen
+     * explains. Lifts follow a backup that holds this phone's whole log only, so a phone that has not chosen between two logs
+     * never changes what friends see.
+     */
     private fun attempt() {
         val (state, seq) = try {
             when (val r = backup.run(store.bytes())) {
                 is BackupResult.Done -> {
                     prefs.edit().putLong(LAST, System.currentTimeMillis()).apply()
-                    BackupState.Idle to null
+                    when (lifts.sync(store.state.value, OffsetDateTime.now())) {
+                        LiftsResult.Done -> {
+                            prefs.edit().remove(LIFTS_FULL).apply()
+                            BackupState.Idle to null
+                        }
+                        LiftsResult.Full -> {
+                            prefs.edit().putBoolean(LIFTS_FULL, true).apply()
+                            BackupState.Idle to null
+                        }
+                        LiftsResult.ServerFull -> {
+                            prefs.edit().putLong(WAIT_UNTIL, System.currentTimeMillis() + SERVER_FULL_WAIT_MS).apply()
+                            BackupState.ServerBusy to null
+                        }
+                    }
                 }
                 is BackupResult.Diverged -> BackupState.Diverged to r.lines
                 BackupResult.Full -> BackupState.Full to null
@@ -222,6 +247,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
             },
             seq = prefs.getLong(SEQ, 0).takeIf { it > 0 },
             notice = notice,
+            liftsFull = prefs.getBoolean(LIFTS_FULL, false),
         )
     }
 
@@ -235,6 +261,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
         private const val LAST = "lastBackup"
         private const val AUTO = "autoBackup"
         private const val WAIT_UNTIL = "backupWaitUntil"
+        private const val LIFTS_FULL = "liftsFull"
         /** States only the user can move on from, so a run on its own does not try. */
         private val HOLD = setOf(BackupState.Full, BackupState.Diverged, BackupState.Stuck)
 

@@ -66,6 +66,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -114,6 +115,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.offset
@@ -270,12 +272,13 @@ fun PillButton(
     }
 }
 
-/** A compact pill for secondary in-place actions (Skip rest). */
+/** A compact pill for secondary in-place actions (Skip rest); [primary] fills it as [PillButton]'s primary, for the one action of a row that leads. */
 @Composable
-fun SmallPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SmallPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false) {
     val p = LocalPalette.current
-    Pressable(onClick, modifier.heightIn(min = 44.dp), CircleShape, p.fill) {
-        Txt(text, Type.subhead.copy(fontWeight = Type.headline.fontWeight), Modifier.padding(horizontal = Space.lg), maxLines = 1)
+    val fill = if (!primary) p.fill else if (LocalOnGlass.current) p.accent else p.stain
+    Pressable(onClick, modifier.heightIn(min = 44.dp), CircleShape, fill, pressedFill = if (primary) Color.Black.copy(alpha = 0.14f) else p.fillPressed) {
+        Txt(text, Type.subhead.copy(fontWeight = Type.headline.fontWeight), Modifier.padding(horizontal = Space.lg), if (primary) p.onAccent else p.fg, maxLines = 1)
     }
 }
 
@@ -786,7 +789,7 @@ fun BottomBar(content: @Composable RowScope.() -> Unit) {
 }
 
 /** The tabs in bar order. Upcoming is a screen pushed from the Workout tab. */
-enum class Tab(val label: String) { Workout("Workout"), History("History"), Exercises("Exercises"), Food("Food") }
+enum class Tab(val label: String) { Workout("Workout"), History("History"), Exercises("Exercises"), Social("Social"), Food("Food") }
 
 /** The tab the app opens on: Exercises, or Workout while a workout or cardio session is running. */
 fun homeTab(state: dev.gzclp.tracker.log.AppState): Tab = if (state.active != null || state.cardioActive != null) Tab.Workout else Tab.Exercises
@@ -795,8 +798,10 @@ private fun Tab.icon(): ImageVector = when (this) {
     Tab.Workout -> Icons.dumbbell
     Tab.History -> Icons.history
     Tab.Exercises -> Icons.chartLine
+    Tab.Social -> Icons.users
     Tab.Food -> Icons.utensils
 }
+
 
 /**
  * The app's bottom tab bar: one destination per [Tab] on a [ThumbRow], the current one on a neutral pill one shade off the bar, its icon and label
@@ -806,6 +811,11 @@ private fun Tab.icon(): ImageVector = when (this) {
 @Composable
 fun TabBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit) {
     val p = LocalPalette.current
+    // A tab's width: the window's, less the bar's side margins and the row's own padding, shared five ways. Its label keeps
+    // [TabLabelInset] from each side, since the tab is a pill and its rounded ends would cut a label's corners.
+    val window = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
+    val room = (window - (if (p.glass) Space.lg else Space.md) * 2 - Space.xs * 2) / Tab.entries.size - TabLabelInset * 2
+    val label = tabLabel(room)
     val bar: @Composable (Modifier, Modifier) -> Unit = { m, frame ->
         // The current tab's label is heavier as well as brighter, so it reads as selected by more than color.
         ThumbRow(Tab.entries.size, selected.ordinal, { onSelect(Tab.entries[it]) }, if (p.glass) p.pill else p.elevated, m, onDown = true, frame = frame, cell = Modifier.fillMaxHeight()) { i, thumb ->
@@ -813,7 +823,7 @@ fun TabBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit
             val c = if (!thumb) p.fg2 else if (p.glass) p.fg else p.accent
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Icon(t.icon(), c, 24.dp)
-                Txt(t.label, if (thumb) TabLabel.copy(fontWeight = FontWeight.SemiBold) else TabLabel, color = c, maxLines = 1)
+                Txt(t.label, if (thumb) label.copy(fontWeight = FontWeight.SemiBold) else label, Modifier.widthIn(max = room), c, maxLines = 1)
             }
         }
     }
@@ -827,8 +837,30 @@ fun TabBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit
     }
 }
 
-/** A tab's label: 10 sp regular (the app's weights are 400, 600 and 700), small enough that the longest ("Exercises") clears the rounded ends of its pill at 150% text size. */
+/** How far a tab's label keeps from its tab's sides. */
+val TabLabelInset = Space.sm
+
+/** A tab's label: 10 sp regular (the app's weights are 400, 600 and 700). */
 private val TabLabel = Type.caption.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Normal)
+
+/**
+ * [TabLabel] at the largest size at which every tab's label, set in 600 as the current one is, fits a tab [width] wide: large text
+ * on a narrow phone shrinks all five alike, never one word beside four bigger ones. Never below its size at 100% text; a label that
+ * still does not fit is cut short with an ellipsis, and TalkBack still reads its whole name.
+ */
+@Composable
+private fun tabLabel(width: Dp): androidx.compose.ui.text.TextStyle {
+    val tm = rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return remember(width, density) {
+        val px = with(density) { width.toPx() }
+        val widest = Tab.entries.maxOf { tm.measure(it.label, TabLabel.copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width }
+        if (widest <= px) return@remember TabLabel
+        // Text widens in step with its size; the floor is 10 sp as 100% text sets it.
+        val scale = maxOf(px / widest * 0.98f, 1f / density.fontScale)
+        TabLabel.copy(fontSize = TabLabel.fontSize * scale, lineHeight = TabLabel.lineHeight * scale)
+    }
+}
 
 /** The floating glass tab bar's height, above its [Space.xs] margin and the navigation bar. */
 val GlassTabBar = 60.dp
