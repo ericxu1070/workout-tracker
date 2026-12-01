@@ -803,8 +803,9 @@ private fun Tab.icon(): ImageVector = when (this) {
  * In Liquid Glass it floats as a see-through capsule, and the held pill turns to clear glass.
  */
 @Composable
-fun TabBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit) {
+fun TabBar(selected: Tab, modifier: Modifier = Modifier, dot: () -> Tab? = { null }, onSelect: (Tab) -> Unit) {
     val p = LocalPalette.current
+    val marked = dot()
     // A tab's width: the window's, less the bar's side margins and the row's own padding, shared five ways. Its label keeps
     // [TabLabelInset] from each side, since the tab is a pill and its rounded ends would cut a label's corners.
     val window = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
@@ -816,7 +817,11 @@ fun TabBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit
             val t = Tab.entries[i]
             val c = if (!thumb) p.fg2 else if (p.glass) p.fg else p.accent
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Icon(t.icon(), c, 24.dp)
+                // A dot on the icon's corner for news there; drawn over the icon, so no tab moves when it comes or goes.
+                Box {
+                    Icon(t.icon(), c, 24.dp)
+                    if (t == marked) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-1).dp).size(8.dp).clip(CircleShape).background(p.red).semantics { contentDescription = "New" })
+                }
                 Txt(t.label, if (thumb) label.copy(fontWeight = FontWeight.SemiBold) else label, Modifier.widthIn(max = room), c, maxLines = 1)
             }
         }
@@ -869,11 +874,11 @@ fun tabBarHeight(shown: Boolean): Dp = if (!shown) 0.dp else if (LocalPalette.cu
 /** A tab's screen above the tab bar; the bar steps aside while the keyboard is up. In Liquid Glass the screen runs under the floating bar. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TabFrame(tab: Tab, onSelect: (Tab) -> Unit, content: @Composable () -> Unit) {
+fun TabFrame(tab: Tab, onSelect: (Tab) -> Unit, dot: () -> Tab? = { null }, content: @Composable () -> Unit) {
     val bar = !WindowInsets.isImeVisible
     if (!LocalPalette.current.glass) return Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { content() }
-        if (bar) TabBar(tab, onSelect = onSelect)
+        if (bar) TabBar(tab, dot = dot, onSelect = onSelect)
     }
     val b = rememberBackdrop()
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -884,7 +889,7 @@ fun TabFrame(tab: Tab, onSelect: (Tab) -> Unit, content: @Composable () -> Unit)
             // and the screen's edge, around the gesture handle, pulled the eye.
             if (bar) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(GlassTabBar / 2 + Space.xs + nav).scrollEdge(GlassTabBar / 2, up = true))
         }
-        if (bar) androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides b) { TabBar(tab, Modifier.align(Alignment.BottomCenter), onSelect) }
+        if (bar) androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides b) { TabBar(tab, Modifier.align(Alignment.BottomCenter), dot, onSelect) }
     }
 }
 
@@ -926,9 +931,9 @@ fun TabScreens(tab: Tab, content: @Composable (Tab) -> Unit) {
  * the caller, and the [content] it built, are left as they were, and no kept screen runs again.
  */
 @Composable
-fun TabHost(tab: () -> Tab, onSelect: (Tab) -> Unit, content: @Composable (Tab) -> Unit) {
+fun TabHost(tab: () -> Tab, onSelect: (Tab) -> Unit, dot: () -> Tab? = { null }, content: @Composable (Tab) -> Unit) {
     val t = tab()
-    TabFrame(t, onSelect) { TabScreens(t, content) }
+    TabFrame(t, onSelect, dot) { TabScreens(t, content) }
 }
 
 /** One kept tab: skipped when [TabScreens] recomposes, as its arguments stay the same. Out of sight, it is out of the accessibility tree too. */

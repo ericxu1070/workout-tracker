@@ -31,6 +31,11 @@ class FakeSupabase(var now: () -> Long = { System.currentTimeMillis() / 1000 }) 
     var ttl = 3600L
     /** Runs before each POST to `log_lines` is handled: another phone writing between this phone's steps. */
     var beforePost: () -> Unit = {}
+    /** What `my_challenges` answers each user with, and each challenge's board by id, as JSON arrays the server would send. */
+    val challengeLists = mutableMapOf<String, String>()
+    val boards = mutableMapOf<String, String>()
+    /** The word every challenge start, join and leave is refused with, while set. */
+    var refuseChallenge: String? = null
     /** Runs while a refresh is in flight. */
     var duringRefresh: () -> Unit = {}
     /** Each request as "METHOD path", the path from `auth/v1/` or `rest/v1/` on; tests read it while the app's thread adds to it. */
@@ -252,6 +257,10 @@ class FakeSupabase(var now: () -> Long = { System.currentTimeMillis() / 1000 }) 
                 lifts(user).keys.removeIf { it.first in sessions && (exercise == null || it.second == exercise) }
                 Reply(204, "")
             }
+            "POST rpc/my_challenges" -> Reply(200, challengeLists[user] ?: "[]")
+            "POST rpc/challenge_board" -> Reply(200, boards[Json.parseToJsonElement(body!!).jsonObject.s("challenge")] ?: "[]")
+            "POST rpc/start_challenge" -> refuseChallenge?.let(::refused) ?: Reply(200, "\"${java.util.UUID.randomUUID()}\"")
+            "POST rpc/join_challenge", "POST rpc/leave_challenge" -> refuseChallenge?.let(::refused) ?: Reply(204, "")
             "POST rpc/delete_account" -> {
                 logs.remove(user)
                 lifts.remove(user)

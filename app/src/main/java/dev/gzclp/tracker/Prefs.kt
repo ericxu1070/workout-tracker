@@ -22,6 +22,12 @@ class Prefs(context: Context) {
         if (it.getString("theme", null) == "glass") it.edit().putString("theme", "midnight").putBoolean("glass", true).apply()
     }
 
+    /** The challenge news each user has seen on Social (an invite, a start, an end), so the tab's dot marks only what is new. */
+    val challengesSeen = object : dev.gzclp.tracker.account.ChallengesModel.Seen {
+        override fun get(user: String): Set<String> = p.getStringSet("challenges_seen_$user", null).orEmpty().toSet()
+        override fun set(user: String, marks: Set<String>) = p.edit().putStringSet("challenges_seen_$user", marks).apply()
+    }
+
     var theme: String
         get() = p.getString("theme", "tokyo")!!
         set(v) = p.edit().putString("theme", v).apply()
