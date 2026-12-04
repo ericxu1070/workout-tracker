@@ -4,7 +4,6 @@ import QtQuick.Shapes
 
 // A capsule of Liquid Glass over `backdrop`: what lies under it blurred, tinted, lit by a sheen from the top and a rim.
 // Without glass, a solid capsule of the page color with the control fill on it.
-// shortcut: no lens refraction at the edge (the phone bends what is under the pane on Android 13 and up); blur and tint only.
 Item {
     id: pane
     property Item backdrop

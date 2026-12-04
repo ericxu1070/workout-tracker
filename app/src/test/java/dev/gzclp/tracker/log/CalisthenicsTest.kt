@@ -48,12 +48,10 @@ class CalisthenicsTest {
             assertEquals("assisted ${name.lowercase()}", assisted!!.name.lowercase())
         }
 
-        // Pistol squat and variants must be flagged as lower-body compounds
         assertTrue(allIds["pistol_squat"]!!.lower)
         assertTrue(allIds["weighted_pistol_squat"]!!.lower)
         assertTrue(allIds["assisted_pistol_squat"]!!.lower)
 
-        // Upper body moves must have lower = false
         assertFalse(allIds["push_up"]!!.lower)
         assertFalse(allIds["pull_up"]!!.lower)
         assertFalse(allIds["chin_up"]!!.lower)
@@ -61,7 +59,6 @@ class CalisthenicsTest {
         assertFalse(allIds["muscle_up"]!!.lower)
         assertFalse(allIds["inverted_row"]!!.lower)
 
-        // None of the calisthenics moves should be in barbell
         for ((id, _) in baseMoves) {
             assertFalse(id in Catalog.barbell)
             assertFalse("weighted_$id" in Catalog.barbell)
@@ -73,7 +70,6 @@ class CalisthenicsTest {
 
     @Test
     fun defaultBodyweightFactorsFollowSpec() {
-        // pull-up / chin-up / muscle-up: 1.0
         assertEquals(1.0, defaultBodyweightFactor("pull_up")!!, 0.001)
         assertEquals(1.0, defaultBodyweightFactor("weighted_pull_up")!!, 0.001)
         assertEquals(1.0, defaultBodyweightFactor("assisted_pull_up")!!, 0.001)
@@ -86,27 +82,22 @@ class CalisthenicsTest {
         assertEquals(1.0, defaultBodyweightFactor("weighted_muscle_up")!!, 0.001)
         assertEquals(1.0, defaultBodyweightFactor("assisted_muscle_up")!!, 0.001)
 
-        // dip: 0.95
         assertEquals(0.95, defaultBodyweightFactor("dip")!!, 0.001)
         assertEquals(0.95, defaultBodyweightFactor("weighted_dip")!!, 0.001)
         assertEquals(0.95, defaultBodyweightFactor("assisted_dip")!!, 0.001)
 
-        // push-up: 0.65
         assertEquals(0.65, defaultBodyweightFactor("push_up")!!, 0.001)
         assertEquals(0.65, defaultBodyweightFactor("weighted_push_up")!!, 0.001)
         assertEquals(0.65, defaultBodyweightFactor("assisted_push_up")!!, 0.001)
 
-        // inverted row: 0.5
         assertEquals(0.5, defaultBodyweightFactor("inverted_row")!!, 0.001)
         assertEquals(0.5, defaultBodyweightFactor("weighted_inverted_row")!!, 0.001)
         assertEquals(0.5, defaultBodyweightFactor("assisted_inverted_row")!!, 0.001)
 
-        // pistol squat: 0.8
         assertEquals(0.8, defaultBodyweightFactor("pistol_squat")!!, 0.001)
         assertEquals(0.8, defaultBodyweightFactor("weighted_pistol_squat")!!, 0.001)
         assertEquals(0.8, defaultBodyweightFactor("assisted_pistol_squat")!!, 0.001)
 
-        // Non-calisthenics exercises return null
         assertNull(defaultBodyweightFactor("bench"))
         assertNull(defaultBodyweightFactor("squat"))
         assertNull(defaultBodyweightFactor("deadlift"))
@@ -114,14 +105,11 @@ class CalisthenicsTest {
 
     @Test
     fun bodyweightFactorCanBeOverriddenByExerciseMeta() {
-        // Default push-up factor is 0.65
         assertEquals(0.65, bodyweightFactor("push_up")!!, 0.001)
 
-        // Override via ExerciseMeta event to 0.70
         val meta = ExerciseMeta(exercise = "push_up", bodyweightFactor = 0.70)
         assertEquals(0.70, bodyweightFactor("push_up", meta)!!, 0.001)
 
-        // Meta with parent inherits parent factor
         val childMeta = ExerciseMeta(exercise = "custom_pull", parent = "pull_up")
         assertEquals(1.0, bodyweightFactor("custom_pull", childMeta)!!, 0.001)
     }
@@ -150,7 +138,6 @@ class CalisthenicsTest {
         val pushUpLoad = effectiveLoad("push_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = bodyweight)
         assertEquals(117.0, pushUpLoad, 0.001)
 
-        // Non-calisthenics lift ignores bodyweight factor and returns weightLb
         val benchLoad = effectiveLoad("bench", weightLb = 225.0, addedLb = null, bodyweightLb = bodyweight)
         assertEquals(225.0, benchLoad, 0.001)
     }
@@ -171,7 +158,6 @@ class CalisthenicsTest {
         // Case C: 100 lb body weight + 0 added (effective load = 1.0 * 100 + 0 = 100 lb)
         val scoreC = e1rm(effectiveLoad("pull_up", 0.0, 0.0, 100.0), reps, 2.0)
 
-        // Verify effective loads
         val loadA = effectiveLoad("pull_up", weightLb = 100.0, addedLb = 100.0, bodyweightLb = 100.0)
         val loadB = effectiveLoad("pull_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = 200.0)
         val loadC = effectiveLoad("pull_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = 100.0)
@@ -179,13 +165,10 @@ class CalisthenicsTest {
         assertEquals(200.0, loadB, 0.001)
         assertEquals(100.0, loadC, 0.001)
 
-        // Scores A and B must be exactly equal
         assertEquals(scoreA, scoreB, 0.001)
 
-        // Score C must score lower
         assertTrue("Score C ($scoreC) should be lower than Score A ($scoreA)", scoreC < scoreA)
 
-        // Verify against exact e1rm calculation
         // e1rm(200, 5, rir=2.0) = 200 * (1 + 7/30) = 246.6667
         val expectedScore = e1rm(200.0, 5, 2.0)
         assertEquals(expectedScore, scoreA, 0.001)
@@ -198,7 +181,6 @@ class CalisthenicsTest {
         val entry1 = Entry(1, now, BodyWeightLogged("bw1", LogCodec.TS.format(now), 190.0))
         val state1 = AppState.fold(listOf(entry1))
 
-        // Set is logged on day 1 with snapshotted bodyweight 190 lb
         val snapshotBw = state1.snapshotBodyweight(now)
         assertEquals(190.0, snapshotBw!!, 0.001)
 
@@ -217,7 +199,6 @@ class CalisthenicsTest {
             bodyweightLb = snapshotBw,
         )
 
-        // Later, user logs a new weigh-in (e.g. 175 lb)
         val later = now.plusDays(7)
         val entry2 = Entry(2, later, BodyWeightLogged("bw2", LogCodec.TS.format(later), 175.0))
         val state2 = state1.apply(entry2)
@@ -250,7 +231,6 @@ class CalisthenicsTest {
         assertTrue(progHit is CalisthenicsProgression.NextVariation)
         assertEquals("Suggest +5 lb or weighted push-up or dip", progHit.suggestion)
 
-        // Harder variation mappings
         assertEquals("weighted pull-up or muscle-up", harderVariation("pull_up"))
         assertEquals("weighted chin-up or pull-up", harderVariation("chin_up"))
         assertEquals("weighted dip or muscle-up", harderVariation("dip"))
@@ -258,7 +238,6 @@ class CalisthenicsTest {
         assertEquals("weighted pistol squat", harderVariation("pistol_squat"))
         assertEquals("weighted muscle-up", harderVariation("muscle_up"))
 
-        // Assisted variants suggest moving to base bodyweight movement
         assertEquals("push-up", harderVariation("assisted_push_up"))
         assertEquals("pull-up", harderVariation("assisted_pull_up"))
         assertEquals("chin-up", harderVariation("assisted_chin_up"))
@@ -267,7 +246,6 @@ class CalisthenicsTest {
 
     @Test
     fun calisthenicsBestsComputesAbsoluteAndRelativeE1rm() {
-        // Setup AppState with bodyweight and pull-up session
         val entries = listOf(
             Entry(1, now, BodyWeightLogged("bw1", LogCodec.TS.format(now), 180.0)),
             Entry(2, now, SessionStart("s1", "ppl", "pull_a")),
