@@ -40,6 +40,9 @@ class FakeSupabase(var now: () -> Long = { System.currentTimeMillis() / 1000 }) 
     var duringRefresh: () -> Unit = {}
     /** Each request as "METHOD path", the path from `auth/v1/` or `rest/v1/` on; tests read it while the app's thread adds to it. */
     val requests: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
+
+    /** Runs on the caller's thread as each request arrives, before it is answered: a test can hold one there. */
+    @Volatile var arrived: (String) -> Unit = {}
     val logs = mutableMapOf<String, TreeMap<Long, String>>()
     val users = mutableMapOf<String, String>()
     val profiles = mutableMapOf<String, String>()
@@ -80,6 +83,7 @@ class FakeSupabase(var now: () -> Long = { System.currentTimeMillis() / 1000 }) 
     override fun send(method: String, url: String, headers: Map<String, String>, body: String?): Reply {
         val path = url.substringAfter("/auth/v1/", "").let { if (it.isNotEmpty()) "auth/v1/$it" else "rest/v1/" + url.substringAfter("/rest/v1/") }
         requests += "$method $path"
+        arrived("$method $path")
         if (offline) throw IOException("No route to host")
         if (paused) return Reply(540, """{"message":"Project paused"}""")
         check(headers["apikey"]?.startsWith("sb_publishable_") == true) { "No publishable key" }

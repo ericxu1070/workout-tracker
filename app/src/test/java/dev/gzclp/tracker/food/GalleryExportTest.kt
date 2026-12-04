@@ -116,7 +116,6 @@ class GalleryExportTest {
         assertFalse(record.isPending)
         assertTrue(record.data.isNotEmpty())
 
-        // Tracking file exists
         val uriFile = GalleryExport.uriFileFor(photo)
         assertTrue(uriFile.exists())
         assertEquals(uri.toString(), uriFile.readText().trim())
@@ -137,7 +136,6 @@ class GalleryExportTest {
         assertTrue(fake.records.containsKey(uri))
         assertTrue(GalleryExport.uriFileFor(photo).exists())
 
-        // Delete from export
         val deleted = export.delete(meal)
         assertTrue(deleted)
         assertEquals(listOf(uri), fake.deletedUris)
@@ -201,7 +199,6 @@ class GalleryExportTest {
         assertEquals(noon, FoodLog.takenAt(meal.file, la))
         assertEquals(1, log.meals().size)
 
-        // Gallery copy exists
         val uri = export.uriFor(meal)
         assertNotNull(uri)
         assertTrue(fake.records.containsKey(uri))
@@ -244,13 +241,11 @@ class GalleryExportTest {
         val uri = export.export(meal)
         assertNotNull("Real ContentResolver insert should succeed in Robolectric", uri)
 
-        // Verify that the written stream contains valid EXIF
         val input = resolver.openInputStream(uri!!)!!
         val exif = ExifInterface(input)
         assertEquals("2026:11:10 12:30:05", exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
         assertEquals("-08:00", exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL))
 
-        // Clean up through export
         assertTrue(export.delete(meal))
         assertFalse(GalleryExport.uriFileFor(photo).exists())
     }

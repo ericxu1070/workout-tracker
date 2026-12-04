@@ -11,7 +11,6 @@ import dev.gzclp.tracker.form.V
  */
 object StretchMoves {
 
-    // 1. HIPS
     val PIGEON_POSE = StretchMove(
         id = "hips_pigeon",
         name = "Pigeon pose",
@@ -41,7 +40,6 @@ object StretchMoves {
         isUnilateral = true,
     )
 
-    // 2. HAMSTRINGS
     val STANDING_FORWARD_FOLD = StretchMove(
         id = "hamstrings_standing_fold",
         name = "Standing forward fold",
@@ -70,7 +68,6 @@ object StretchMoves {
         focus = Focus.both(0.42, Spot(Bone.THIGH_L, V(0.0, 0.36, -0.06))),
     )
 
-    // 3. QUADS
     val STANDING_QUAD_STRETCH = StretchMove(
         id = "quads_standing",
         name = "Standing quad stretch",
@@ -100,7 +97,6 @@ object StretchMoves {
         focus = Focus.both(0.36, Spot(Bone.THIGH_L, V(0.0, 0.22, 0.08))),
     )
 
-    // 4. CALVES
     val WALL_CALF_STRETCH = StretchMove(
         id = "calves_wall_drive",
         name = "Wall calf stretch",
@@ -121,7 +117,6 @@ object StretchMoves {
         isUnilateral = true,
     )
 
-    // 5. ANKLES
     val KNEELING_ANKLE_DORSI = StretchMove(
         id = "ankles_kneeling_dorsi",
         name = "Kneeling ankle dorsiflexion",
@@ -141,7 +136,6 @@ object StretchMoves {
         focus = Focus.both(0.24, Spot(Bone.FOOT_L, V(0.0, 0.04, 0.0))),
     )
 
-    // 6. UPPER BACK
     val THREAD_THE_NEEDLE = StretchMove(
         id = "upper_back_thread_needle",
         name = "Thread the needle",
@@ -171,7 +165,6 @@ object StretchMoves {
         focus = Focus(0.34, Spot(Bone.CHEST, V(0.0, 0.18, -0.11))),
     )
 
-    // 7. CHEST
     val DOORWAY_PEC_STRETCH = StretchMove(
         id = "chest_doorway",
         name = "Doorway chest stretch",
@@ -191,7 +184,6 @@ object StretchMoves {
         focus = Focus.both(0.3, Spot(Bone.CHEST, V(0.09, 0.17, 0.1))),
     )
 
-    // 8. SHOULDERS
     val CROSS_BODY_SHOULDER = StretchMove(
         id = "shoulders_cross_body",
         name = "Cross-body shoulder stretch",
@@ -222,7 +214,6 @@ object StretchMoves {
         isUnilateral = true,
     )
 
-    // 9. LATS
     val CHILDS_POSE_LAT = StretchMove(
         id = "lats_childs_pose",
         name = "Child's pose lat reach",
@@ -243,7 +234,6 @@ object StretchMoves {
         isUnilateral = true,
     )
 
-    // 10. SPINE
     val SUPINE_SPINAL_TWIST = StretchMove(
         id = "spine_supine_twist",
         name = "Supine spinal twist",

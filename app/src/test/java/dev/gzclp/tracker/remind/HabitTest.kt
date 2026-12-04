@@ -25,19 +25,15 @@ class HabitTest {
     @Test
     fun midnightCrossingMeals() {
         // 1. Time of day representation: 4:00 a.m. day start
-        // 00:30 is 1230 minutes from 4:00 a.m.
         val t0030 = LocalTime.of(0, 30)
         assertEquals(1230, timeToMinutesFrom4am(t0030))
 
-        // 23:30 is 1170 minutes from 4:00 a.m.
         val t2330 = LocalTime.of(23, 30)
         assertEquals(1170, timeToMinutesFrom4am(t2330))
 
-        // Conversion back from minutesFrom4am to LocalTime
         assertEquals(t0030, minutesFrom4amToTime(1230.0))
         assertEquals(t2330, minutesFrom4amToTime(1170.0))
 
-        // Boundary cases: 04:00 is 0, 03:59 is 1439
         assertEquals(0, timeToMinutesFrom4am(LocalTime.of(4, 0)))
         assertEquals(LocalTime.of(4, 0), minutesFrom4amToTime(0.0))
         assertEquals(1439, timeToMinutesFrom4am(LocalTime.of(3, 59)))
@@ -81,7 +77,7 @@ class HabitTest {
         // Convert back to LocalTime: (predictedMinutes.roundToInt() + 4 * 60) % (24 * 60)
         val ema = WeekdayEma(
             mean = doubleArrayOf(300.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0), // Monday mu = 300 (9:00 AM)
-            n = intArrayOf(1, 0, 0, 0, 0, 0, 0),                        // Monday n = 1
+            n = intArrayOf(1, 0, 0, 0, 0, 0, 0),
             allMean = 240.0,                                            // allMean = 240 (8:00 AM)
             allN = 5,
         )
@@ -107,7 +103,6 @@ class HabitTest {
         assertEquals(270.0, ema2.predictMinutes(DayOfWeek.MONDAY)!!, 0.0001)
         assertEquals(LocalTime.of(8, 30), ema2.predictTime(DayOfWeek.MONDAY))
 
-        // When allN is 0, no prediction
         val emptyEma = WeekdayEma()
         assertNull(emptyEma.predictMinutes(DayOfWeek.MONDAY))
         assertNull(emptyEma.predictTime(DayOfWeek.MONDAY))
@@ -129,7 +124,7 @@ class HabitTest {
         // 2. Meal at 13:00 PM (540 min, delta = 60 min <= 90 min) -> updates nearest slot
         tracker = tracker.addMeal(monday1, 540.0)
         slots = tracker.slots[DayOfWeek.MONDAY].orEmpty()
-        assertEquals(1, slots.size) // still 1 slot!
+        assertEquals(1, slots.size)
         assertEquals(2, slots[0].n)
         // 0.7 * 480 + 0.3 * 540 = 336 + 162 = 498 (12:18 PM)
         assertEquals(498.0, slots[0].mean, 0.001)
@@ -142,7 +137,6 @@ class HabitTest {
         assertEquals(LocalTime.of(12, 18), slots[0].time())
         assertEquals(LocalTime.of(18, 0), slots[1].time())
 
-        // Predictions on Monday1
         assertEquals(listOf(LocalTime.of(12, 18), LocalTime.of(18, 0)), tracker.predict(monday1))
 
         // 4. Expiry: 21-day limit
@@ -187,7 +181,6 @@ class HabitTest {
         // Tuesday has lunch at 13:30 PM (570 min from 4am)
         tracker = tracker.addMeal(tue, 570.0)
 
-        // Check predictions for Monday and Tuesday
         val monPred = tracker.predict(mon)
         val tuePred = tracker.predict(tue)
 
@@ -234,17 +227,14 @@ class HabitTest {
 
         val model = rebuildHabits(state, meals, zone)
 
-        // WeighIn has 3 events
         assertEquals(3, model.count(HabitKind.WEIGH_IN))
         val predWeighIn = model.predict(HabitKind.WEIGH_IN, t0.toLocalDate())
         assertEquals(1, predWeighIn.size)
 
-        // Meals has 2 events
         assertEquals(2, model.count(HabitKind.MEAL))
         val predMeals = model.predict(HabitKind.MEAL, t0.toLocalDate())
         assertEquals(listOf(LocalTime.of(12, 0), LocalTime.of(18, 0)), predMeals)
 
-        // Stretch has 1 event
         assertEquals(1, model.count(HabitKind.STRETCH))
         assertEquals(1, model.predict(HabitKind.STRETCH, t0.toLocalDate()).size)
     }
