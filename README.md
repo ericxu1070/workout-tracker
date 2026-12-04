@@ -109,9 +109,11 @@ Requirements: JDK 21 and an Android SDK with `platforms;android-35` and `build-t
 ```bash
 eval "$(mise env -s bash)"            # sets ANDROID_HOME on this machine
 echo "sdk.dir=$ANDROID_HOME" > local.properties
-./gradlew test                         # progression engine and log tests
+./gradlew testDebugUnitTest            # progression engine and log tests
 ./gradlew assembleDebug                # app/build/outputs/apk/debug/app-debug.apk
 ```
+
+While developing, run the debug-variant tasks only. `./gradlew test` also runs `testReleaseUnitTest`, which compiles the app a second time; CI and the release build run it.
 
 Debug builds install as Repsilon test (`dev.gzclp.tracker.debug`) next to the release app, with their own data (`./gradlew installDebug`). To try one with your log, copy `gzclp-log.jsonl` from the sync folder into a new folder and pick that folder under Restore log. Picking the real sync folder makes the debug build write its test workouts into it.
 
@@ -120,6 +122,10 @@ Screenshots of every screen in every theme:
 ```bash
 ./gradlew recordRoborazziDebug -PgzclpShots=/path/to/shots
 ```
+
+## Comments
+
+New code comments fail CI. `scripts/comments.py check .` compares each file's comment count with `.comment-baseline.json` and fails when one rises. After deleting comments, run `scripts/comments.py check . --update` and commit the lower baseline. Record a non-obvious decision in `docs/adr/`, and file a known hack as an issue labeled `tech-debt`. Doc comments (`/** */`), lint suppressions and license headers don't count.
 
 ## Install for friends
 

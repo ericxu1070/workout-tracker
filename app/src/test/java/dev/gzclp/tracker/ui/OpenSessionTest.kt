@@ -52,7 +52,6 @@ class OpenSessionTest {
         val initialFiveRm = state.fiveRm[Lift.SQUAT.id]
         val strengthBefore = state.strengthModel().estimate(Lift.SQUAT.id)
 
-        // 1. Start open session
         val startEvents = Commands.startOpen(state, now)
         state = startEvents.fold(state) { s, e -> s.apply(Entry(100, now, e)) }
 
@@ -61,7 +60,6 @@ class OpenSessionTest {
         val setEvents = Commands.logSet(state, squatEx, setIndex = 1, reps = 5, weight = 250, now = now.plusMinutes(5), restTargets = emptyMap())
         state = setEvents.fold(state) { s, e -> s.apply(Entry(101, now.plusMinutes(5), e)) }
 
-        // 3. End session with counts = false
         val endEvents = Commands.end(state, now.plusMinutes(20), null, counts = false)
         state = endEvents.fold(state) { s, e -> s.apply(Entry(102, now.plusMinutes(20), e)) }
 
@@ -82,22 +80,18 @@ class OpenSessionTest {
         var state = setupGzclp()
         val initialSquatWeight = state.gz[Lift.SQUAT.id to Tier.T1]!!.weight // 210
 
-        // Start open session
         val startEvents = Commands.startOpen(state, now)
         state = startEvents.fold(state) { s, e -> s.apply(Entry(200, now, e)) }
 
-        // Perform all 5 sets of Squat 5x3+ hitting targets
         val squatEx = state.exercises(state.nextDay).first { it.id == Lift.SQUAT.id }
         for (i in 1..5) {
             val setEvents = Commands.logSet(state, squatEx, setIndex = i, reps = 3, weight = 210, now = now.plusMinutes(i.toLong() * 3), restTargets = emptyMap())
             state = setEvents.fold(state) { s, e -> s.apply(Entry(200L + i, now.plusMinutes(i.toLong() * 3), e)) }
         }
 
-        // End session with counts = true
         val endEvents = Commands.end(state, now.plusMinutes(30), null, counts = true)
         state = endEvents.fold(state) { s, e -> s.apply(Entry(210, now.plusMinutes(30), e)) }
 
-        // Assert: Squat T1 progressed by +10 lb to 220
         val afterSquatWeight = state.gz[Lift.SQUAT.id to Tier.T1]!!.weight
         assertEquals("Squat weight should advance when counts = true", initialSquatWeight + 10, afterSquatWeight)
     }
@@ -107,7 +101,6 @@ class OpenSessionTest {
         var state = setupGzclp()
         val monday = mondayOf(today)
 
-        // Session 1: Monday this week
         val s1Time = monday.atTime(10, 0).atOffset(now.offset)
         val s1Start = SessionStart("s1", Programs.GZCLP, "A1")
         val s1Bench = (1..4).map { SetLogged("s1", "bench", "t2", "3x10", it, 10, 10, 150, 150, false) } // Chest: 4
@@ -116,7 +109,6 @@ class OpenSessionTest {
         val s1Events = listOf(s1Start) + s1Bench + s1Pull + listOf(s1End)
         state = s1Events.mapIndexed { i, e -> Entry(300L + i, s1Time, e) }.fold(state) { s, e -> s.apply(e) }
 
-        // Session 2: Tuesday (today)
         val s2Time = today.atTime(11, 0).atOffset(now.offset)
         val s2Start = SessionStart("s2", Programs.GZCLP, "B1")
         val s2Squat = (1..5).map { SetLogged("s2", "squat", "t1", "5x3+", it, 3, 3, 210, 210, false) } // Legs: 5
@@ -156,7 +148,6 @@ class OpenSessionTest {
         val end = SessionEnd("s_heavy", Programs.GZCLP, "A1", LogCodec.TS.format(now), 1800)
         state = listOf(start, set, end).mapIndexed { i, e -> Entry(600L + i, now, e) }.fold(state) { s, e -> s.apply(e) }
 
-        // Start open session manager with blank session
         OpenSessionManager.start(fromToday = false, state, onStartWorkout = {})
         OpenSessionManager.addExercise(state, "squat")
 
@@ -164,12 +155,10 @@ class OpenSessionTest {
         val initialReps = initialEx.targetReps
         val initialWeight = initialEx.targetWeight
 
-        // Changing target reps to 3 (heavier)
         OpenSessionManager.updateReps(state, "squat", 3)
         val heavyWeight = OpenSessionManager.exercises.first().targetWeight
         assertTrue("Lower reps should yield higher suggested weight ($heavyWeight > $initialWeight)", heavyWeight > initialWeight)
 
-        // Changing target reps to 12 (lighter)
         OpenSessionManager.updateReps(state, "squat", 12)
         val lightWeight = OpenSessionManager.exercises.first().targetWeight
         assertTrue("Higher reps should yield lower suggested weight ($lightWeight < $heavyWeight)", lightWeight < heavyWeight)
@@ -187,14 +176,12 @@ class OpenSessionTest {
         val end = SessionEnd("s_bench", Programs.GZCLP, "A1", LogCodec.TS.format(now), 1800)
         state = listOf(start, set, end).mapIndexed { i, e -> Entry(700L + i, now, e) }.fold(state) { s, e -> s.apply(e) }
 
-        // Exercise with parent = "bench", parentRatio = 0.8
         val meta = ExerciseMeta("incline_db_press", parent = "bench", parentRatio = 0.8)
         state = state.apply(Entry(705, now, meta))
 
         val benchWeightFor10 = Commands.suggestWeight(state, "bench", reps = 10)
         val inclineWeightFor10 = Commands.suggestWeight(state, "incline_db_press", reps = 10)
 
-        // Incline DB press should be scaled by parentRatio (0.8) and rounded to 5
         val expected = dev.gzclp.tracker.engine.round5(benchWeightFor10 * 0.8)
         assertEquals(expected, inclineWeightFor10)
     }

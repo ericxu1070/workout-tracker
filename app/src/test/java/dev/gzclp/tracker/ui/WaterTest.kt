@@ -52,7 +52,6 @@ class WaterUiTest {
             }
         }
 
-        // At keyframes exact match
         assertEquals(KEYFRAMES[0], interpolatePoints(100))
         assertEquals(KEYFRAMES[1], interpolatePoints(325))
         assertEquals(KEYFRAMES[2], interpolatePoints(550))

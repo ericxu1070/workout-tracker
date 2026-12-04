@@ -104,7 +104,6 @@ class ThumbTapTest {
     @Test fun workoutSwitchTapInLoaded() { assertSlides(Palettes.glass, "Stretching", 2) { workoutSwitch() }; assertEquals(2, mode) }
     @Test fun workoutSwitchTapInPerformance() { assertSlides(Palettes.light, "Stretching", 2) { workoutSwitch() }; assertEquals(2, mode) }
 
-    // The nearest segment and the farthest.
     @Test fun aTapOnTheNextTab() { assertSlides(Palettes.glass, Tab.entries[1].label, 1) { tabBar() } }
     @Test fun aTapOnTheFarthestTab() { assertSlides(Palettes.dark, Tab.entries.last().label, Tab.entries.lastIndex) { tabBar() } }
     @Test fun aTapOnTheNextPage() { assertSlides(Palettes.glass, "Cardio", 1) { workoutSwitch() }; assertEquals(1, mode) }

@@ -202,7 +202,6 @@ class ChallengesAppTest {
         rule.onNode(hasText("Start") and hasClickAction()).performClick()
         settle()
         assertEquals(1, server.requests.count { it.endsWith("rpc/start_challenge") })
-        // The sheet closed on success.
         assertTrue(rule.onAllNodesWithText("A point for each day you lift.", substring = true).fetchSemanticsNodes().isEmpty())
 
         // A refusal keeps the sheet open and says why.

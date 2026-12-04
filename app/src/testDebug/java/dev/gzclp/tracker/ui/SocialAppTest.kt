@@ -128,7 +128,6 @@ class SocialAppTest {
         rule.mainClock.advanceTimeBy(2000)
         settle()
         assertEquals(emptyList<String>(), socialReads())
-        // Shown, it reads.
         tab("Social")
         shows("Choose the name friends see beside your lifts.")
         assertTrue(socialReads().isNotEmpty())

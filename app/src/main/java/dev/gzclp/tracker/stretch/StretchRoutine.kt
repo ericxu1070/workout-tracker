@@ -450,7 +450,6 @@ object StretchRoutines {
 
         val areas = mutableSetOf<BodyArea>()
 
-        // Check active session or today's session exercises
         val activeEx = state.active?.sets?.keys?.map { it.exercise } ?: emptyList()
         val todaySessions = state.sessions.filter {
             it.startedAt.toLocalDate() == date
@@ -459,7 +458,6 @@ object StretchRoutines {
             sess.sets.map { it.exercise }
         }
 
-        // Or exercises in today's program slot
         val dayExercises = state.program.days.flatMap { day ->
             state.slots(state.program, day).map { state.name(it.ex).lowercase() }
         }

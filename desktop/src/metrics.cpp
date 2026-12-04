@@ -129,7 +129,7 @@ QVariantMap strength(const Log &log) {
     return {{"lifts", lifts}, {"gzclp", gzclp}, {"cycle", cycle}, {"custom", custom}};
 }
 
-}  // namespace
+}
 
 QVariantMap dashboard(const Log &log) {
     QVector<Session> workouts;
@@ -273,7 +273,6 @@ QVariantMap dashboard(const Log &log) {
         body.append(QVariantMap{{"t", msecs(w.day)}, {"v", w.weight}, {"avg", sum / n}});
     }
 
-    // Water per day
     QMap<QDate, int> dailyWater;
     for (const WaterEntry &w : log.water)
         dailyWater[w.at.date()] += w.ml;

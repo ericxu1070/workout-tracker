@@ -108,7 +108,6 @@ class ZoomTest {
         stage.firstFrame(rule, "tabs")
         rule.mainClock.advanceTimeBy(150)
         val f = stage.frame(rule)
-        // Smaller, and about the middle of the screen.
         assertTrue("$f did not shrink", f.width.value < WHOLE.width.value - 8 && f.width.value > WHOLE.width.value * 0.8f)
         assertEquals(WHOLE.left.value + WHOLE.width.value / 2, (f.left.value + f.right.value) / 2, 1f)
         assertEquals(WHOLE.height.value / 2, (f.top.value + f.bottom.value) / 2, 1f)
