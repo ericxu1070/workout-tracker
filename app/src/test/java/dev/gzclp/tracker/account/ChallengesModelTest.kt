@@ -52,10 +52,7 @@ class ChallengesModelTest {
         model = AppModel.get(app)
     }
 
-    private fun fresh() = AppModel::class.java.getDeclaredField("instance").run {
-        isAccessible = true
-        set(null, null)
-    }
+    private fun fresh() = AppModel.reset()
 
     @After fun reset() {
         fresh()

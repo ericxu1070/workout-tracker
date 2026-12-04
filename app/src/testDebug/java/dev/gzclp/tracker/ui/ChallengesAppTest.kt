@@ -53,10 +53,7 @@ class ChallengesAppTest {
     private val id = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 
     @Before fun fresh() {
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         android.provider.Settings.Global.putFloat(app.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         AccountModel.transport = server
         AccountModel.google = { GoogleId(server.idToken("sam.lifter@gmail.com", GoogleSignIn.sha256("raw")), "raw") }
@@ -68,10 +65,7 @@ class ChallengesAppTest {
 
     @After fun close() {
         scenario?.close()
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
         AccountModel.forget = GoogleSignIn::forget
@@ -208,7 +202,6 @@ class ChallengesAppTest {
         rule.onNode(hasText("Start") and hasClickAction()).performClick()
         settle()
         assertEquals(1, server.requests.count { it.endsWith("rpc/start_challenge") })
-        // The sheet closed on success.
         assertTrue(rule.onAllNodesWithText("A point for each day you lift.", substring = true).fetchSemanticsNodes().isEmpty())
 
         // A refusal keeps the sheet open and says why.
