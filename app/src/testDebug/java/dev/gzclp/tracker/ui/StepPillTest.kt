@@ -128,7 +128,6 @@ class StepPillTest {
         rule.waitForIdle()
         assertPillOn("Log ${first.name} set 2")
 
-        // Clearing set 1 brings it back.
         check("Clear ${first.name} set 1").performClick()
         rule.waitForIdle()
         assertPillOn("Log ${first.name} set 1")

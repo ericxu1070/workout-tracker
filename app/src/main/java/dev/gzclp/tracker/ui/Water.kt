@@ -653,7 +653,6 @@ fun WaterScreen(
 
         Spacer(Modifier.height(Space.md))
 
-        // 2 & 3. Interactive morphing cup with drag-to-fill
         val pour = if (loaded(Effect.WaterPour)) remember { Pour() } else null
         val scope = rememberCoroutineScope()
         // Loaded: the stream from cup to ring is drawn over both, outside the ring's card, which would clip it.
@@ -670,7 +669,6 @@ fun WaterScreen(
 
         Spacer(Modifier.height(Space.lg))
 
-        // 4. Daily ring against goal
         WaterDailyRing(
             totalMl = totalToday,
             goalMl = goalMl,
@@ -682,7 +680,6 @@ fun WaterScreen(
 
         Spacer(Modifier.height(Space.lg))
 
-        // 5. Entries list with undo
         if (todayEntries.isNotEmpty()) {
             GroupHeader("Log (${todayEntries.size})")
             Group {

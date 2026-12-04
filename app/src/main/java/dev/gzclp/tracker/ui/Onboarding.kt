@@ -160,8 +160,6 @@ fun OnboardingScreen(
                     LaunchedEffect(restoring, state.started) { if (restoring && state.started) leave() }
                     // A folder is chosen and its log is still being read: a long log takes seconds, and starting fresh meanwhile would race it.
                     // Not saved, so a process killed mid-read comes back with both buttons free rather than waiting on a read that is gone.
-                    // shortcut: a rotation mid-read frees them too, which only lets Start fresh run ahead of a read that still lands; move
-                    // the in-flight flag into AppModel if that matters.
                     var asked by androidx.compose.runtime.remember { mutableStateOf(false) }
                     val reading = asked && model.sync.folder != null && model.notice == null && !state.started
                     StepFrame(

@@ -39,10 +39,8 @@ class WaterTest {
         val wake = LocalTime.of(7, 0)
         val goal = 2800
 
-        // Before wake: 0 expected
         assertEquals(0, WaterLog.expectedIntakeMl(LocalTime.of(6, 30), goal, wake, activeHours = 14))
 
-        // At wake: 0 expected
         assertEquals(0, WaterLog.expectedIntakeMl(LocalTime.of(7, 0), goal, wake, activeHours = 14))
 
         // 7 hours after wake (halfway, 14:00): half goal = 1400 ml

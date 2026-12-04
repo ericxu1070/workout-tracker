@@ -123,6 +123,10 @@ Screenshots of every screen in every theme:
 ./gradlew recordRoborazziDebug -PgzclpShots=/path/to/shots
 ```
 
+## Comments
+
+New code comments fail CI. `scripts/comments.py check .` compares each file's comment count with `.comment-baseline.json` and fails when one rises. After deleting comments, run `scripts/comments.py check . --update` and commit the lower baseline. Record a non-obvious decision in `docs/adr/`, and file a known hack as an issue labeled `tech-debt`. Doc comments (`/** */`), lint suppressions and license headers don't count.
+
 ## Install for friends
 
 No cable or computer needed. The app needs Android 12 or later.

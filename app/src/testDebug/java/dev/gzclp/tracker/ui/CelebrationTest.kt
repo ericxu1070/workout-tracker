@@ -116,7 +116,6 @@ class CelebrationTest {
         rule.mainClock.advanceTimeBy(50)
         rule.onNode(clickLabel("Clear $name set 2")).assertExists()
         assertTrue("still playing when set 2 logged", celebrations.queue.isNotEmpty())
-        // And it is over quickly.
         rule.mainClock.advanceTimeBy(Ladder.record.durationMs.toLong() + 200)
         assertTrue(celebrations.queue.isEmpty())
         rule.onNodeWithTag(PARTY_TAG).assertDoesNotExist()

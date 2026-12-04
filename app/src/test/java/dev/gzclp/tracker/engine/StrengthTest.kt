@@ -34,19 +34,16 @@ class StrengthTest {
         // α = 0.6 update: 122.5 + 0.6 * (133 - 122.5) = 128.8 -> 128.8 / (7/6) = 110.4 -> round5 is 110.
         // Both cases must yield 110 or 115.
 
-        // Case A: Fresh manual edit
         val freshState = StrengthState().observeManualEdit("ohp", 95.0, 10)
         val freshSuggestion = freshState.suggest("ohp", reps = 3, targetRir = 2.0)
         assertEquals(115, freshSuggestion)
 
-        // Case B: Manual edit on top of existing baseline (105 lb 5x3)
         val baseline = e1rm(105.0, 3, 2.0) // 122.5
         val updatedState = StrengthState().observeSession("ohp", baseline)
             .observeManualEdit("ohp", 95.0, 10)
         val updatedSuggestion = updatedState.suggest("ohp", reps = 3, targetRir = 2.0)
         assertEquals(110, updatedSuggestion)
 
-        // Case C: log replay
         val entries = listOf(
             Entry(1, now.minusDays(2), ProgressionEvent("ohp", "t1", "initial", toWeight = 105, toStage = "5x3+")),
             Entry(2, now.minusDays(1), ProgressionEvent("ohp", "t2", "manual_edit", toWeight = 95, toStage = "3x10")),
@@ -62,15 +59,12 @@ class StrengthTest {
         // Spec: α_up = 0.4, α_down = 0.15
         val baseline = 100.0
 
-        // Step up by 50 lb (100 -> 150)
         val up = updateEma(baseline, 150.0, alphaUp = 0.4, alphaDown = 0.15)
         assertEquals(120.0, up, 0.001) // 100 + 0.4 * 50 = 120.0
 
-        // Step down by 50 lb from 120 (120 -> 70)
         val down = updateEma(up, 70.0, alphaUp = 0.4, alphaDown = 0.15)
         assertEquals(112.5, down, 0.001) // 120 + 0.15 * (-50) = 112.5
 
-        // Verify across sessions with StrengthState
         var state = StrengthState().observeSession("squat", 100.0)
         state = state.observeSession("squat", 150.0)
         assertEquals(120.0, state.estimate("squat")!!, 0.001)
@@ -91,11 +85,9 @@ class StrengthTest {
         assertEquals(1.0, rirForSet(9.0, true), 0.001) // RPE overrides AMRAP
         assertEquals(0.0, rirForSet(10.0, false), 0.001)
 
-        // Without RPE
         assertEquals(0.0, rirForSet(null, amrap = true), 0.001)
         assertEquals(2.0, rirForSet(null, amrap = false), 0.001)
 
-        // e1RM calculation with RPE
         val load = 200.0
         val reps = 5
         // RPE 8 -> RIR 2: 200 * (1 + (5 + 2)/30) = 200 * (1 + 7/30) = 246.6667
@@ -124,7 +116,6 @@ class StrengthTest {
         assertEquals(0.0, e1rm(100.0, 15, 2.0), 0.001)
         assertEquals(0.0, e1rm(100.0, 20, 0.0), 0.001)
 
-        // Exactly 12 reps is not ignored
         assertTrue(e1rm(100.0, 12, 0.0) > 0.0)
 
         // Session with only sets over 12 reps must not feed the model

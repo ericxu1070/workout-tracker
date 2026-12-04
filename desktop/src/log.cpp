@@ -42,7 +42,7 @@ QString setKey(const QJsonObject &o) {
            + QString::number(o["set_index"].toInt());
 }
 
-}  // namespace
+}
 
 QString Log::name(const QString &exercise) const {
     if (names.contains(exercise))

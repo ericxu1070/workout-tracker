@@ -109,7 +109,6 @@ class Social(private val api: Supabase, private val account: Account) {
         return friends.chunked(FRIENDS_A_REQUEST).flatMap { ids ->
             val out = mutableListOf<FriendLift>()
             var offset = 0
-            // shortcut: stops at FEED_MAX rows a few friends; load further pages as the list scrolls if friends ever train that much.
             while (offset < FEED_MAX) {
                 val page = rows(
                     get(

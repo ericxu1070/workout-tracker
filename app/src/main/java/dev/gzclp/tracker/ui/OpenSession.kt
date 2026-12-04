@@ -207,7 +207,6 @@ object OpenSessionManager {
         if (idx < 0) return
         val current = exercises[idx]
         val clampedReps = newReps.coerceIn(1, 50)
-        // Changing target reps recalculates the weight immediately
         val newWeight = Commands.suggestWeight(state, exerciseId, clampedReps)
         val updatedEx = current.exercise.copy(
             scheme = current.exercise.scheme.copy(reps = clampedReps),
@@ -355,7 +354,6 @@ fun AddExerciseSheet(
         }
         Spacer(Modifier.height(Space.md))
 
-        // Search input
         Box(
             Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(Radius.md))
                 .background(p.fill).padding(horizontal = Space.md),
@@ -542,7 +540,6 @@ fun OpenExerciseCard(
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg)).background(p.card).padding(Space.lg),
     ) {
-        // Exercise header
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Txt(ex.name, Type.title3, maxLines = 1)
@@ -558,9 +555,7 @@ fun OpenExerciseCard(
 
         Spacer(Modifier.height(Space.md))
 
-        // +/- steppers for weight and reps
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            // Weight stepper
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(Radius.md)).background(p.fill).padding(Space.md),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -595,7 +590,6 @@ fun OpenExerciseCard(
                 }
             }
 
-            // Reps stepper (changing target reps recalculates weight immediately)
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(Radius.md)).background(p.fill).padding(Space.md),
                 horizontalAlignment = Alignment.CenterHorizontally,

@@ -31,7 +31,7 @@ QVariantMap find(const QVariantList &list, const QString &key, const QVariant &v
     return {};
 }
 
-}  // namespace
+}
 
 class Tests : public QObject {
     Q_OBJECT
@@ -413,7 +413,6 @@ private slots:
         QCOMPARE(water.size(), 2);
         // Day 1: 500 + 750 = 1250 ml
         QCOMPARE(water[0].toMap()["v"].toDouble(), 1250.0);
-        // Day 2: 1000 ml
         QCOMPARE(water[1].toMap()["v"].toDouble(), 1000.0);
     }
 

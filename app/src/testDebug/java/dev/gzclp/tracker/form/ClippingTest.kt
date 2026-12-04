@@ -80,7 +80,6 @@ class ClippingTest(private val body: String) {
     }
 
     @Test fun noJointBendsPastWhatAPersonCan() {
-        // Side by side, as above.
         val found = ids.parallelStream().map { id ->
             val p = Poser()
             val m = Motions.of(id)
@@ -110,7 +109,6 @@ class ClippingTest(private val body: String) {
      * half a turn about its own length in a few frames without ever jumping.
      */
     @Test fun noPartJumpsOrSpinsBetweenTwoMomentsOfAMove() {
-        // Side by side, as above.
         val found = ids.parallelStream().map { id -> played(id) }.toList()
         out?.let { File(it, "jumps-$body.tsv").writeText(found.joinToString("", "move\td\tkind\tvalue\tbone\n") { it.first }) }
         hold(found.fold(HashMap()) { all, (_, worst) -> all.apply { putAll(worst) } }, { if (it == "jump") JUMP else SPIN }, "mm, or degrees a second")

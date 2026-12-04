@@ -160,7 +160,7 @@ def candidates():
         seen += [r for r in commons(key) if r["url"] not in {s["url"] for s in seen}]
         d = out / key
         d.mkdir(parents=True, exist_ok=True)
-        for i in range(commons_start, len(seen)):  # serial and slow, see commons()
+        for i in range(commons_start, len(seen)):
             f = d / f"{i:03d}.jpg"
             try:
                 f.exists() or f.write_bytes(get(seen[i]["url"], tries=3))

@@ -61,7 +61,6 @@ class QuickLogTest {
         assertTrue(record.quick)
         assertEquals("Quick log", record.title)
         assertEquals("it ends now, its estimated length ago", t0.minusSeconds(end.durationSec), record.startedAt)
-        // Read back from the file, it is the same.
         assertEquals(st, Store(file).state.value)
         assertTrue(Store(file).state.value.sessions.last().quick)
     }

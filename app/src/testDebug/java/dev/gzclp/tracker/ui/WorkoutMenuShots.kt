@@ -54,7 +54,6 @@ class WorkoutMenuShots {
     private fun shots(p: Palette, name: String) {
         val (out, b) = workout(p)
         rule.onRoot().captureRoboImage(File(out, "$name-0-closed.png").path)
-        // Frames 32 ms apart from the tap, then the menu at rest.
         rule.mainClock.autoAdvance = false
         rule.onRoot().performTouchInput { down(b.center); up() }
         repeat(12) { k ->

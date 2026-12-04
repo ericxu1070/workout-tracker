@@ -87,7 +87,6 @@ class DemoTest {
         assertTrue(progressions.any { it.tier == Tier.T3.id && it.kind == "weight_increase" })
         assertTrue(progressions.any { it.kind == "manual_edit" })
         assertTrue(progressions.any { it.kind == "reset" && it.fiveRm != null })
-        // Every T1 lift ends heavier than it started.
         for (lift in listOf("squat", "bench", "deadlift", "ohp")) {
             val t1 = progressions.filter { it.exercise == lift && it.tier == Tier.T1.id }
             assertTrue(lift, t1.last().toWeight > t1.first().toWeight)

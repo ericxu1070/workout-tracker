@@ -92,7 +92,7 @@ object HabitAlarm {
 
     internal fun fire(context: Context, kind: HabitKind) {
         val prefs = Prefs(context)
-        schedule(context, kind) // Arm next alarm for this kind
+        schedule(context, kind)
 
         val nm = context.getSystemService(NotificationManager::class.java)
         if (!nm.areNotificationsEnabled()) return

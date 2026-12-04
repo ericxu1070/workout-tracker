@@ -20,6 +20,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  comments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: No new comments
+        run: scripts/comments.py check .
+
   # The two variants run side by side: one job running both passed 27 of its 30 minutes.
   test:
     name: test (${{ matrix.variant }})

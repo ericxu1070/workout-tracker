@@ -152,14 +152,11 @@ object WaterLog {
         val minutesFromWake = Duration.between(wakeTime, now).toMinutes().let {
             if (it < 0) it + 24 * 60 else it
         }
-        // Outside active window: no reminders while sleeping
         if (minutesFromWake > totalActiveMinutes || now.isBefore(wakeTime)) return false
 
-        // Check if behind pace by more than threshold (500 ml)
         val deficit = intakeDeficitMl(currentIntakeMl, now, goalMl, wakeTime, activeHours)
         if (deficit <= deficitThresholdMl) return false
 
-        // Check 90-minute cooldown
         if (lastReminderTime != null) {
             val minutesSinceLast = ChronoUnit.MINUTES.between(lastReminderTime, now)
             if (minutesSinceLast in 0 until minIntervalMinutes) return false

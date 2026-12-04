@@ -20,7 +20,6 @@ double lum(const QColor &c) {
 double ratio(double a, double b) { return (std::max(a, b) + .05) / (std::min(a, b) + .05); }
 QColor alpha(QColor c, double a) { c.setAlphaF(float(a)); return c; }
 
-// shortcut: blends in sRGB where the phone's Compose lerp blends in Oklab; derived shades can differ by a few levels.
 QColor lerp(const QColor &a, const QColor &b, double t) {
     auto mix = [t](int x, int y) { return int(std::lround(x + (y - x) * t)); };
     return QColor(mix(a.red(), b.red()), mix(a.green(), b.green()), mix(a.blue(), b.blue()));
@@ -72,7 +71,7 @@ QVector<QColor> glowsFor(const QColor &accent, double strength) {
     return out;
 }
 
-}  // namespace
+}
 
 double contrast(const QColor &a, const QColor &b) { return ratio(lum(a), lum(b)); }
 
