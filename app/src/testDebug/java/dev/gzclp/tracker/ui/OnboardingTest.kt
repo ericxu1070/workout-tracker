@@ -62,10 +62,7 @@ class OnboardingTest {
     private var scenario: ActivityScenario<MainActivity>? = null
 
     /** A new AppModel per test, as a new process would build; it is a process-wide singleton. */
-    @Before fun newProcess() = AppModel::class.java.getDeclaredField("instance").run {
-        isAccessible = true
-        set(null, null)
-    }
+    @Before fun newProcess() = AppModel.reset()
 
     /** Remove animations on, so the body step's figure stands still and the test clock can go idle. */
     @Before fun noAnimations() {

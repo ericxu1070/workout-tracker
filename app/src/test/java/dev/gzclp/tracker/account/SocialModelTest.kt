@@ -23,6 +23,8 @@ import org.robolectric.annotation.Config
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit.SECONDS
 
 /** Social as the app runs it, against the fake server: what is read when, each answer to a request, and what a sign-out leaves. */
 @RunWith(RobolectricTestRunner::class)
@@ -38,10 +40,7 @@ class SocialModelTest {
     private val me get() = account.account.session!!.userId
 
     @Before fun start() {
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
         AccountModel.transport = server
         AccountModel.google = { GoogleId(server.idToken("sam@example.com", GoogleSignIn.sha256("raw")), "raw") }
@@ -50,10 +49,7 @@ class SocialModelTest {
     }
 
     @After fun reset() {
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         TimeZone.setDefault(zone)
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
@@ -300,13 +296,21 @@ class SocialModelTest {
         signIn()
         server.profile(ben, "Ben", "7K3M9QAZ")
         server.friendships[ben to me] = "accepted"
+        val asked = CountDownLatch(1)
+        val answer = CountDownLatch(1)
+        val out = CountDownLatch(1)
+        server.arrived = {
+            if (it.startsWith("GET rest/v1/lifts?user_id=in.")) {
+                asked.countDown()
+                answer.await(5, SECONDS)
+            }
+            if (it.startsWith("POST auth/v1/logout")) out.countDown()
+        }
         social.load()
-        // The read is done and its answer waits for the main thread, which signs out first.
-        val until = System.currentTimeMillis() + 5000
-        while (server.requests.none { it.startsWith("GET rest/v1/lifts?user_id=in.") }) check(System.currentTimeMillis() < until).also { Thread.sleep(5) }
-        Thread.sleep(50)
+        assertTrue(asked.await(5, SECONDS))
         account.signOut()
-        settle { account.ui.busy == null && !account.ui.signedIn }
+        answer.countDown()
+        assertTrue(out.await(5, SECONDS))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(SocialUi(), social.ui)
     }
