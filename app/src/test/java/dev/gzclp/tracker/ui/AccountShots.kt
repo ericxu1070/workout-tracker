@@ -136,21 +136,14 @@ class AccountStepShots {
     private val server = FakeSupabase()
 
     @Before fun fake() {
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         AccountModel.transport = server
         AccountModel.google = { GoogleId(server.idToken("sam.lifter@gmail.com", GoogleSignIn.sha256("raw")), "raw") }
         AccountModel.forget = {}
     }
 
     @After fun real() {
-        // The next test class may share this sandbox: leave no model behind for it.
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
         AccountModel.forget = GoogleSignIn::forget

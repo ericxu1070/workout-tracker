@@ -13,6 +13,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).parent))
+from groups import group  # noqa: E402
+
 try:
     from tflite_runtime.interpreter import Interpreter
 except ImportError:
@@ -75,21 +78,6 @@ def aiy_top(scores, labels, k=5):
     keep = [i for i, l in enumerate(labels) if l != "__background__" and not l.startswith("/")]
     order = sorted(keep, key=lambda i: -int(scores[i]))[:k]
     return [[labels[i], int(scores[i]) / 255.0] for i in order]
-
-
-# Named steak dishes that are a plain grilled or broiled steak on the plate.
-STEAK_DISHES = {"london broil", "churrasco", "delmonico steak", "steak diane", "steak de burgo"}
-
-
-def group(label):
-    """Coarse group of an AIY label: its head noun, so 'Neapolitan pizza' becomes 'pizza'."""
-    l = label.lstrip('"').lower()
-    if l in STEAK_DISHES:
-        return "steak"
-    head = l.split()[-1]
-    if head.endswith("burger"):
-        return "burger"
-    return head[:-1] if head.endswith("s") and not head.endswith("ss") else head
 
 
 def aiy_grouped(scores, labels, k=5):

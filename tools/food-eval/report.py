@@ -8,9 +8,13 @@ such as London broil). Intervals are 95% Wilson intervals.
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+from groups import group  # noqa: E402
 
 HERE = Path(__file__).parent
 RES = HERE / "build" / "results"
@@ -25,17 +29,6 @@ def wilson(k, n, z=1.96):
     c = (p + z * z / (2 * n)) / d
     h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
     return (max(0.0, c - h), min(1.0, c + h))
-
-
-def group(label):
-    # same as evaluate.group, kept here so this script needs no cv2
-    l = label.lstrip('"').lower()
-    if l in {"london broil", "churrasco", "delmonico steak", "steak diane", "steak de burgo"}:
-        return "steak"
-    head = l.split()[-1]
-    if head.endswith("burger"):
-        return "burger"
-    return head[:-1] if head.endswith("s") and not head.endswith("ss") else head
 
 
 def accepted(keys, cls, run, lenient):

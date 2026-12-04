@@ -503,5 +503,10 @@ class AppModel private constructor(private val context: Context) {
         fun get(context: Context): AppModel = instance ?: synchronized(this) {
             instance ?: AppModel(context.applicationContext).also { instance = it }
         }
+
+        /** Drops the model, so the next [get] builds a fresh one: for tests that share one process. */
+        internal fun reset() {
+            instance = null
+        }
     }
 }

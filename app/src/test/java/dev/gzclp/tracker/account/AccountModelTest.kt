@@ -39,21 +39,14 @@ class AccountModelTest {
     private val activity by lazy { Robolectric.buildActivity(Activity::class.java).get() }
 
     @Before fun start() {
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         AccountModel.transport = server
         AccountModel.google = { GoogleId(server.idToken("lifter@example.com", GoogleSignIn.sha256("raw")), "raw") }
         AccountModel.forget = { forgot++ }
     }
 
     @After fun reset() {
-        // The next test class may share this sandbox: leave no model behind for it.
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
         AccountModel.forget = GoogleSignIn::forget

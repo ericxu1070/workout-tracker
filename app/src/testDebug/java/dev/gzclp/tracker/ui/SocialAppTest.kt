@@ -51,10 +51,7 @@ class SocialAppTest {
     private val model get() = AppModel.get(app)
 
     @Before fun fresh() {
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         android.provider.Settings.Global.putFloat(app.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         AccountModel.transport = Transport { method, url, headers, body ->
             if ("rpc/request_friend" in url) hold?.await()
@@ -69,10 +66,7 @@ class SocialAppTest {
 
     @After fun close() {
         scenario?.close()
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
         AccountModel.forget = GoogleSignIn::forget
