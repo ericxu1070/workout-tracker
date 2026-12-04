@@ -44,10 +44,7 @@ class AccountUiTest {
     private val model get() = AppModel.get(app)
 
     @Before fun fresh() {
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         android.provider.Settings.Global.putFloat(app.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         AccountModel.transport = server
         AccountModel.google = { GoogleId(server.idToken("sam.lifter@gmail.com", GoogleSignIn.sha256("raw")), "raw") }
@@ -57,10 +54,7 @@ class AccountUiTest {
     @After fun close() {
         scenario?.close()
         // The next test class may share this sandbox: leave no model behind for it.
-        AppModel::class.java.getDeclaredField("instance").run {
-            isAccessible = true
-            set(null, null)
-        }
+        AppModel.reset()
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
         AccountModel.forget = GoogleSignIn::forget
