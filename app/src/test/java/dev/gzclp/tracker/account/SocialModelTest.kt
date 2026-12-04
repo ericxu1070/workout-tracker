@@ -172,7 +172,7 @@ class SocialModelTest {
         settle()
         assertEquals(listOf(Person(ben, "Ben")), social.ui.circle!!.friends)
         assertEquals(emptyMap<String, String>(), social.ui.sentTo)
-        assertFalse(app.getSharedPreferences("gzclp", 0).getString(SocialModel.SENT_TO, "").orEmpty().contains(ben))
+        assertFalse(app.getSharedPreferences(Account.FILE, 0).getString(SocialModel.SENT_TO, "").orEmpty().contains(ben))
     }
 
     @Test fun twentyUnansweredRequestsStopTheNext() {
@@ -325,6 +325,6 @@ class SocialModelTest {
         runBlocking { account.signIn(activity) }
         settle()
         assertEquals(SocialUi(), social.ui)
-        assertNull(app.getSharedPreferences("gzclp", 0).getString(SocialModel.SENT_TO, null))
+        assertNull(app.getSharedPreferences(Account.FILE, 0).getString(SocialModel.SENT_TO, null))
     }
 }
