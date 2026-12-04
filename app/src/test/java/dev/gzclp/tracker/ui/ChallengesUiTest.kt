@@ -450,7 +450,6 @@ class ChallengesUiTest {
         rule.setContent { GzTheme(Palettes.light) { TabBar(Tab.Exercises, dot = { dot }) {} } }
         fun dots() = rule.onAllNodesWithContentDescription("New", useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(dots().isNotEmpty())
-        // On the Social tab's icon.
         val social = rule.onAllNodesWithText("Social").fetchSemanticsNodes().first().boundsInRoot
         assertTrue(dots().all { it.boundsInRoot.center.x in social.left..social.right })
         dot = null

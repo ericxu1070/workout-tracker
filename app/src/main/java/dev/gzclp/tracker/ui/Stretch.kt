@@ -152,7 +152,6 @@ fun StretchScreen(
 
             GroupHeader("Moves")
 
-            // Area Filter Chips
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -204,7 +203,6 @@ fun StretchScreen(
         }
     }
 
-    // Move Detail Modal Preview
     previewMove?.let { move ->
         MovePreviewDialog(move = move, onDismiss = { previewMove = null })
     }
@@ -360,7 +358,6 @@ fun GuidedStretchPlayerScreen(
     val nextMove = player.nextMove
 
     if (player.isFinished || currentMove == null) {
-        // Routine Complete View
         RoutineCompleteView(
             player = player,
             onBack = onBack,
@@ -374,7 +371,6 @@ fun GuidedStretchPlayerScreen(
 
     ScreenFrame(
         bottom = {
-            // Player Bottom Control Bar
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -419,7 +415,6 @@ fun GuidedStretchPlayerScreen(
     ) {
         NavRow(onBack)
 
-        // Routine header & progress
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -429,7 +424,6 @@ fun GuidedStretchPlayerScreen(
             Txt("Move ${moveIndex + 1} of ${routine.moves.size}", Type.footnote.tabular(), color = p.fg2)
         }
 
-        // Progress bar
         Spacer(Modifier.height(Space.xs))
         Box(
             Modifier
@@ -443,7 +437,6 @@ fun GuidedStretchPlayerScreen(
 
         Spacer(Modifier.height(Space.md))
 
-        // 3D form, orbitable
         Box(
             Modifier
                 .fillMaxWidth()
@@ -460,7 +453,6 @@ fun GuidedStretchPlayerScreen(
 
         Spacer(Modifier.height(Space.md))
 
-        // Target Area Chip + Move Title
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
@@ -486,7 +478,6 @@ fun GuidedStretchPlayerScreen(
         Spacer(Modifier.height(Space.xs))
         Txt(currentMove.name, Type.title1)
 
-        // Cue
         Spacer(Modifier.height(Space.xs))
         Txt(currentMove.cue, Type.body, color = p.fg)
 
@@ -496,7 +487,6 @@ fun GuidedStretchPlayerScreen(
 
         Spacer(Modifier.height(Space.md))
 
-        // Next Move Preview Banner
         Box(
             Modifier
                 .fillMaxWidth()

@@ -36,7 +36,6 @@ class StretchTest {
         val moves = StretchMoves.ALL
         assertTrue("At least 20 moves must be present (got ${moves.size})", moves.size >= 20)
 
-        // Verify all 10 target body areas are covered
         val requiredAreas = setOf(
             BodyArea.HIPS,
             BodyArea.HAMSTRINGS,
@@ -53,13 +52,11 @@ class StretchTest {
         val coveredAreas = moves.map { it.targetArea }.toSet()
         assertEquals("All 10 required body areas must be covered", requiredAreas, coveredAreas)
 
-        // Verify every area has at least 2 distinct moves
         for (area in requiredAreas) {
             val count = moves.count { it.targetArea == area }
             assertTrue("Area ${area.displayName} should have at least 2 moves (found $count)", count >= 2)
         }
 
-        // Verify valid hold times (20-45s) and cues
         for (m in moves) {
             assertTrue("Move ${m.id} holdSec (${m.holdSec}s) should be between 20 and 45s", m.holdSec in 20..45)
             assertTrue("Move ${m.id} cue must not be blank", m.cue.isNotBlank())
@@ -77,7 +74,6 @@ class StretchTest {
 
     @Test
     fun testAfterWorkoutDynamicAdaptation() {
-        // 1. Default empty state: 8-10 minutes (480-600s)
         val defaultRoutine = StretchRoutines.afterWorkout()
         assertEquals(StretchRoutines.ID_AFTER_WORKOUT, defaultRoutine.id)
         assertTrue(
@@ -89,7 +85,6 @@ class StretchTest {
         val dummyProgram = Programs.of(Programs.GZCLP)
         val dummyDay = dummyProgram.days.first()
 
-        // 2. State with Squat lift: should target Hips, Quads, Hamstrings
         val squatSession = SessionRecord(
             id = "s1",
             program = dummyProgram,
@@ -113,7 +108,6 @@ class StretchTest {
             squatRoutine.totalDurationSec in 480..600,
         )
 
-        // 3. State with Bench Press: should target Chest and Shoulders
         val benchSession = SessionRecord(
             id = "s2",
             program = dummyProgram,
@@ -135,7 +129,6 @@ class StretchTest {
             benchRoutine.totalDurationSec in 480..600,
         )
 
-        // 4. State with Deadlift: should target Hamstrings and Spine/Hips
         val deadliftSession = SessionRecord(
             id = "s3",
             program = dummyProgram,
@@ -170,7 +163,6 @@ class StretchTest {
         assertTrue("Must include Back-Bending day", names.any { it.contains("Back") })
         assertTrue("Must include Rest & Recovery day", names.any { it.contains("Rest") })
 
-        // Cycle repeats on day 3
         val r3 = StretchRoutines.flexibility(d0.plusDays(3))
         assertEquals(r0.name, r3.name)
     }
@@ -242,7 +234,6 @@ class StretchTest {
         assertFalse(player.isGettingReady)
         assertEquals(2, player.secondsRemaining)
 
-        // Tick 1s
         player.tick()
         assertEquals(1, player.secondsRemaining)
         assertEquals(0, player.moveIndex)
@@ -256,11 +247,10 @@ class StretchTest {
         assertEquals(StretchMoves.STANDING_FORWARD_FOLD.id, player.currentMove?.id)
         assertEquals(listOf(StretchMoves.BUTTERFLY_STRETCH.id), player.completedMoves)
 
-        // Pause test
         player.pause()
         assertTrue(player.isPaused)
         player.tick()
-        assertEquals(ready, player.readyRemaining) // did not decrement
+        assertEquals(ready, player.readyRemaining)
         player.resume()
         assertFalse(player.isPaused)
 
@@ -269,7 +259,6 @@ class StretchTest {
         assertTrue(player.isFinished)
         assertEquals(listOf(StretchMoves.BUTTERFLY_STRETCH.id), player.completedMoves)
 
-        // Create log event
         val atTime = OffsetDateTime.parse("2026-11-24T10:00:00Z")
         val logged = player.createLoggedEvent(id = "st_test_123", at = atTime)
         assertEquals("st_test_123", logged.id)
@@ -357,14 +346,12 @@ class StretchTest {
             moves = listOf("hips_pigeon", "quads_standing"),
         )
 
-        // Test decode/encode in LogCodec
         val entry = Entry(1, OffsetDateTime.parse(event.at, LogCodec.TS), event)
         val encoded = LogCodec.encode(entry)
         val decoded = LogCodec.decode(encoded)
         assertNotNull(decoded)
         assertEquals(event, decoded?.event)
 
-        // The fold handles stretch and stretch_clear
         val stateWithStretch = AppState.fold(listOf(entry))
         assertEquals(mapOf("st100" to event), stateWithStretch.stretches)
         val stateCleared = stateWithStretch.apply(Entry(2, entry.ts, StretchCleared("st100")))
