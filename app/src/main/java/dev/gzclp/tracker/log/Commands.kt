@@ -52,13 +52,13 @@ object Commands {
 
     /** Custom exercises that were typed in place of a built-in one, each merged into it once. */
     private val merges = listOf(ExerciseRemap("pull_ups", "pull_up", bodyweight = true), ExerciseRemap("incl", "incline_db_press")) + mapOf(
-        "pec_deck" to "pec_dec pec_deck_fly pec_fly machine_fly",
+        "pec_deck" to "pec_dec pec_deck_fly machine_fly",
         "reverse_pec_deck" to "reverse_pec_dec reverse_pec_deck_fly rear_delt_machine",
         "cable_rear_delt_fly" to "cable_rear_delt_flys cable_reverse_fly",
         "dumbbell_bench_press" to "db_bench db_bench_press dumbbell_bench",
         "incline_bench_press" to "incline_bench incline_barbell_bench_press incline_barbell_press",
         "close_grip_bench_press" to "close_grip_bench cgbp",
-        "machine_chest_press" to "chest_press chest_press_machine",
+        "machine_chest_press" to "chest_press_machine",
         "dumbbell_shoulder_press" to "db_shoulder_press dumbbell_ohp db_ohp",
         "machine_shoulder_press" to "shoulder_press_machine",
         "cable_lateral_raise" to "cable_lateral_raises cable_lateral",
