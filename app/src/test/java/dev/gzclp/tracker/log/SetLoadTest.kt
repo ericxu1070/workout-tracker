@@ -139,4 +139,13 @@ class SetLoadTest {
         assertEquals(-st.bump("pull_up"), st.bump("band_pull"))
         assertEquals("Suggest 5 lb less help", calisthenicsProgression("band_pull", List(3) { old.copy(actualReps = 12, setIndex = it + 1) }, meta["band_pull"]).suggestion)
     }
+
+    @Test fun helpStoredAsAddedWeightBeforeTheAssistedRuleStillCountsAsHelp() {
+        val meta = mapOf("band_pull" to ExerciseMeta("band_pull", parent = "assisted_pull_up"))
+        val before = SetLogged("s", "band_pull", "cycle", "3x8", 1, 8, 8, 40, 40, false, addedLb = 40.0, bodyweightLb = 180.0)
+        val after = before.copy(addedLb = -40.0)
+        assertEquals("A set logged before the rule and one after both move 180 less 40.", listOf(140.0, 140.0), listOf(before, after).map { it.load(meta, null) })
+        val st = AppState(exerciseMeta = meta, sessions = listOf(session(0, before), session(2, after)))
+        assertEquals("The chart does not drop on the day of the update.", listOf(177, 177), st.log("band_pull").bests.map { it.e1rm })
+    }
 }
