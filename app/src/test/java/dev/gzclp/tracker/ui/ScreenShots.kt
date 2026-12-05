@@ -306,7 +306,7 @@ class ScreenShots {
                     GroupRow(false) { StepSlider(60, 100, {}, "Slider") }
                 }
                 Spacer(Modifier.height(Space.md))
-                LineChart(listOf(pts.mapIndexed { i, t -> Pt(t, 150f + i * 4) } to p.fg2, pts.mapIndexed { i, t -> Pt(t, 120f + i * 5) } to p.accent), listOf("1RM", "Top"))
+                LineChart(listOf(pts.mapIndexed { i, t -> Pt(t, 150f + i * 4) } to p.fg2, pts.mapIndexed { i, t -> Pt(t, 120f + i * 5) } to p.accent), listOf("1RM", "Top"), title = "Bench press")
                 Spacer(Modifier.height(Space.md))
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                     PillButton("Start", {}, Modifier.weight(1f), primary = true)
