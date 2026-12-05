@@ -111,6 +111,12 @@ class BodyWeightTest {
         assertTrue(!s.centered)
     }
 
+    @Test fun weighInScaleKeepsEveryStopNearTheFloor() {
+        val s = weighInScale(BodyWeight("w", day(0, 6), 50.3), day(0).toLocalDate())
+        assertEquals(50.0, s.lb(0), 1e-9)
+        assertEquals(3, s.start)
+    }
+
     @Test fun weighInScaleNeverOffersARejectedWeight() {
         val s = weighInScale(BodyWeight("w", day(0, 6), 52.0), day(0).toLocalDate())
         assertEquals(50.0, s.lb(0), 1e-9)

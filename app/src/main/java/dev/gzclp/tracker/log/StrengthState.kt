@@ -31,23 +31,13 @@ data class StrengthState(
         return suggestLoad(e1rm, reps, targetRir)
     }
 
-    /** Never suggests more than a 10% drop from [currentWeight] at once. */
-    fun suggest(exercise: String, reps: Int, targetRir: Double, currentWeight: Int?): Int? {
-        val raw = suggest(exercise, reps, targetRir) ?: return null
-        if (currentWeight != null && currentWeight > 0) {
-            val minAllowed = round5(currentWeight * 0.90)
-            return maxOf(raw, minAllowed)
-        }
-        return raw
-    }
-
     /**
      * [suggest], but never above [currentWeight] scaled by the lifter's margin, so only beating a prescription offers more,
      * and by as much as it was beaten. Null until the lifter has sets or weight edits for [exercise].
      */
     fun suggestFromMargin(exercise: String, tier: String, reps: Int, targetRir: Double, currentWeight: Int): Int? {
         val supported = round5(currentWeight * (margin(exercise, tier) ?: return null))
-        return suggest(exercise, reps, targetRir, currentWeight)?.let { minOf(it, supported) }
+        return suggest(exercise, reps, targetRir)?.let { minOf(it, supported) }
     }
 
     fun margin(exercise: String, tier: String): Double? = margins[exercise]?.let { it[tier] ?: it[ANY_TIER] }

@@ -108,7 +108,7 @@ object Commands {
     private fun bodyweight(state: AppState, e: SetLogged, existing: SetLogged?, now: OffsetDateTime): SetLogged =
         if (!isCalisthenics(e.exercise)) e
         else e.copy(
-            addedLb = signedAdded(e.exercise, e.weight.toDouble()),
+            addedLb = signedAdded(e.exercise, e.weight.toDouble(), state.exerciseMeta[e.exercise]),
             bodyweightLb = existing?.bodyweightLb ?: state.snapshotBodyweight(now),
         )
 

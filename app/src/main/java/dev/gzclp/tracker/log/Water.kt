@@ -27,9 +27,10 @@ object WaterLog {
     private const val KG_PER_LB = 0.45359237
 
     /**
-     * A day's water goal: 30 ml per kg of body weight (NICE CG174's 25 to 30 ml/kg/day), or [DEFAULT_GOAL_ML] with no
-     * weigh-in, plus 0.5 L per hour of lifting and 1 L per hour of cardio (at most [MAX_ACTIVITY_ML]) to replace sweat
-     * (ACSM 2007, Exercise and Fluid Replacement). Rounded to 100 ml so the Settings stepper can land on it.
+     * A day's water goal: 30 ml per kg of body weight, a rule of thumb (2.4 L at 180 lb, near EFSA 2010's adequate intake of
+     * 2.5 L of total water a day for men and 2.0 L for women, EFSA Journal 8(3):1459), or [DEFAULT_GOAL_ML] with no weigh-in,
+     * plus 0.5 L per hour of lifting and 1 L per hour of cardio (at most [MAX_ACTIVITY_ML]) to replace sweat (ACSM 2007,
+     * Exercise and Fluid Replacement). Rounded to 100 ml so the Settings stepper can land on it.
      */
     fun recommendedMl(weightLb: Double?, liftSec: Long, cardioSec: Long): Int {
         val base = weightLb?.let { it * KG_PER_LB * ML_PER_KG } ?: DEFAULT_GOAL_ML.toDouble()

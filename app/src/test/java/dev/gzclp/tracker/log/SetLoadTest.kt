@@ -129,4 +129,14 @@ class SetLoadTest {
         val st = StrengthState().observeSets(listOf(set), meta) { 180.0 }
         assertEquals("180 lb x10 with 2 in reserve: 180 x (1 + 12/30).", 252.0, st.estimate("band_pull")!!, 0.001)
     }
+
+    @Test fun aCustomMoveOnAnAssistedParentCountsItsWeightAsHelp() {
+        val meta = mapOf("band_pull" to ExerciseMeta("band_pull", parent = "assisted_pull_up"))
+        val old = SetLogged("s", "band_pull", "cycle", "3x8", 1, 8, 8, 40, 40, false)
+        assertEquals("180 lb less 40 lb of help", 140.0, old.load(meta, 180.0)!!, 0.0)
+        val st = AppState(exerciseMeta = meta)
+        assertEquals(-st.step("pull_up"), st.step("band_pull"))
+        assertEquals(-st.bump("pull_up"), st.bump("band_pull"))
+        assertEquals("Suggest 5 lb less help", calisthenicsProgression("band_pull", List(3) { old.copy(actualReps = 12, setIndex = it + 1) }, meta["band_pull"]).suggestion)
+    }
 }

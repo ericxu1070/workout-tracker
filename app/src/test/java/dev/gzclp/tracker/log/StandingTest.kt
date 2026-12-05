@@ -11,16 +11,7 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 
 class StandingTest {
-    private val t0 = OffsetDateTime.parse("2026-06-01T07:00:00-07:00")
-    private fun best(day: Long, e1rm: Int) = SessionBest(t0.plusDays(day), e1rm - 20, 5, e1rm)
     private val peer = Peer(female = false, bodyKg = 82.0, age = 34.0)
-
-    @Test fun recentBestIsTheBestOfTheNinetyDaysBeforeTheLatestSession() {
-        assertNull(recentBest(emptyList()))
-        assertEquals(250, recentBest(listOf(best(0, 250))))
-        // 300 is 100 days before the latest session, so it no longer counts; 280 at 90 days does.
-        assertEquals(280, recentBest(listOf(best(0, 300), best(10, 280), best(60, 260), best(100, 255))))
-    }
 
     @Test fun peerNeedsAWeighInAndTakesAgeFromTheBirthYear() {
         val today = LocalDate.of(2026, 11, 27)

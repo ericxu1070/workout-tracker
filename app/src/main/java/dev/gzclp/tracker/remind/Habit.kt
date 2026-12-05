@@ -141,8 +141,7 @@ data class MealTracker(
         var nearestIdx = -1
         var nearestDist = Double.MAX_VALUE
         for (i in activeSlots.indices) {
-            val diff = abs(minutes - activeSlots[i].mean)
-            val dist = minOf(diff, MINUTES_PER_DAY - diff)
+            val dist = abs(minutes - activeSlots[i].mean)
             if (dist < nearestDist) {
                 nearestDist = dist
                 nearestIdx = i

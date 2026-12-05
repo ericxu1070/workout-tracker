@@ -23,20 +23,8 @@ fun AppState.peer(female: Boolean, birthYear: Int?, today: LocalDate): Peer? {
     return Peer(female, lb * Norms.KG_PER_LB, birthYear?.let { (today.year - it).toDouble() })
 }
 
-/** Current strength from a lift's session [bests]: the best estimated 1RM in the [STANDING_DAYS] up to the latest session. */
-fun recentBest(bests: List<SessionBest>): Int? {
-    val from = bests.lastOrNull()?.at?.minusDays(STANDING_DAYS) ?: return null
-    return bests.filter { !it.at.isBefore(from) }.maxOf { it.e1rm }
-}
-
 fun standing(lift: NormLift, lb: Int, peer: Peer): Standing =
     Standing(lift, lb, Norms.of(peer.female, lift).percentile(lb * Norms.KG_PER_LB, peer), peer)
-
-/** Each competition lift's current estimated 1RM in lb; a lift never logged is left out. */
-fun AppState.currentLifts(): Map<NormLift, Int> {
-    val logs = exerciseLogs().associateBy { it.id }
-    return NormLift.lifts.mapNotNull { l -> logs[l.id]?.let { recentBest(it.bests) }?.let { l to it } }.toMap()
-}
 
 /** The three lifts summed and ranked as a competition total; null until all three are logged. */
 fun overall(lifts: Map<NormLift, Int>, peer: Peer): Standing? =
