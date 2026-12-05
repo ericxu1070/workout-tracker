@@ -64,6 +64,7 @@ History opens on a Monday to Sunday week you can page back through: lifting, car
 ### Body weight, food and water
 - **Body weight**: each morning's first weigh-in, a 7-day average, and a daily reminder. Each lift can chart its estimated 1RM as a multiple of body weight.
 - **Photo food log**: take one or more photos of each meal (the plate, the drink, the dessert) or pick several from your gallery at once, saved at the earliest photo's capture time. Each photo gets its own guesses, and the meal's calories add them up. The guesses learn your foods: when a new photo looks like three you confirmed, that food comes first and says how often you logged it, including foods you typed yourself. What it learns (each confirmed photo's embedding, capped at 1,000 photos, oldest dropped first) stays in a private file on the phone, never in the log, the backup or the gallery. An on-device model on LiteRT (Meta's PE-Core-T16-384, Apache 2.0) offers its top three of 312 plain foods and dishes for each photo, each with a rough per-serving calorie range by food category (hand-assigned; only the lowest ranges are checked against USDA FoodData Central). It runs offline; photos never leave the phone.
+- **Barcode scanner**: Scan barcode, under Packaged food, reads a packaged food's barcode with Google's code scanner (no camera permission) and looks it up on [Open Food Facts](https://world.openfoodfacts.org) (ODbL, see `NOTICE`): its name, brand and calories per serving, with a servings stepper. Saving logs it with its exact calories, in the log, so it survives a restore from the backup.
 - **Gallery export**: optionally save a copy of meal photos to `Pictures/Food` (MediaStore, no extra permissions). Deleting a meal removes the gallery copy. Photos in the gallery may be backed up by Google Photos or another backup service on your phone.
 - **Water**: a cup you drag to fill, with a live wave, preset amounts, and pace reminders against the day's goal.
 
@@ -71,7 +72,7 @@ History opens on a Monday to Sunday week you can page back through: lifting, car
 Weekday-aware reminders learn your habits with an EMA anchored to minutes since 4:00 AM (so midnight never wraps) and Bayesian shrinkage toward the all-days mean. They nudge you to weigh in, stretch, and log meals (up to 4 meal slots per weekday, 20 minutes after your usual time if no photo is logged). They use fixed times until at least 3 events are recorded.
 
 ### Your data
-All data stays on the phone, except what you choose to back up to your account or write to Android Health Connect. Optionally, the app also mirrors its log to a folder you share with Syncthing (Settings › Advanced › Sync folder). `docs/log-format.md` describes that log (version 2) for the desktop analysis app.
+All data stays on the phone, except what you choose to back up to your account or write to Android Health Connect, and the barcodes you scan: each scan sends the barcode's digits, and nothing else, to Open Food Facts to look the product up. Optionally, the app also mirrors its log to a folder you share with Syncthing (Settings › Advanced › Sync folder). `docs/log-format.md` describes that log (version 2) for the desktop analysis app.
 
 ## Screenshots
 

@@ -93,6 +93,13 @@ class StreakTest {
         assertEquals(1, streak(waterGone, nineMeals, today).days)
     }
 
+    @Test fun aScannedFoodCountsItsDayUntilItIsRemoved() {
+        val scans = (0L..8L).map { at(it) to FoodEstimate(FoodLog.scanName(at(it, 15)), "Yogurt", 150, 150, true, barcode = "0123456789012") }
+        assertEquals(9, streak(fold(nine + scans), emptyList(), today).days)
+        val removed = at(8, 20) to (scans.last().second as FoodEstimate).copy(confirmed = false)
+        assertEquals(0, streak(fold(nine + scans + removed), emptyList(), today).days)
+    }
+
     @Test fun aMealEstimateCountsAfterItsPhotoIsGone() {
         val estimates = (0L..8L).map { at(it) to FoodEstimate(FoodLog.name(at(it, 12)), "Rice", 400, 600, confirmed = true) }
         assertEquals(9, streak(fold(nine + estimates), emptyList(), today).days)

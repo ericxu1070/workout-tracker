@@ -384,7 +384,7 @@ Deletes a water intake entry.
 
 ### `food_estimate`
 
-On-device food classifier estimate for a saved meal photo.
+On-device food classifier estimate for a saved meal photo, or a packaged food scanned by its barcode.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -392,7 +392,12 @@ On-device food classifier estimate for a saved meal photo.
 | `label` | string | Food label. |
 | `kcal_low` | int | Lower bound of estimated kcal. |
 | `kcal_high` | int | Upper bound of estimated kcal. |
-| `confirmed` | bool | Whether confirmed by user. |
+| `confirmed` | bool | Whether confirmed by user. A scanned food the user removed is logged again with `false`. |
+| `barcode` | string, optional | Set only for a scanned food: the barcode looked up on Open Food Facts. `meal` is then the scan's time with `.scan` in place of `.jpg` (`20261201T153000-0800.scan`), which names no file, and `kcal_low` equals `kcal_high`: the product's calories per serving times `servings`, rounded. |
+| `brand` | string, optional | The scanned product's brand, when Open Food Facts has one. |
+| `servings` | number, optional | How many servings of the scanned product were eaten, in steps of 0.5. |
+
+A reader that predates `barcode`, `brand` and `servings` ignores them and reads a scanned food as an estimate for a photo it cannot find.
 
 ### `session_edit`
 
@@ -546,4 +551,5 @@ First resolve sets: newest `set` per identity wins, drop cleared sets (a clear c
 {"v":2,"seq":125,"ts":"2026-12-05T07:30:00-08:00","type":"set","session_id":"s1796484600","exercise":"handstand_press","tier":"custom","stage":"2x5","set_index":1,"target_reps":5,"actual_reps":5,"target_weight":0,"weight":0,"amrap":false,"added_lb":0.0,"bodyweight_lb":181.4}
 {"v":2,"seq":126,"ts":"2026-12-05T07:30:00-08:00","type":"set","session_id":"s1796484600","exercise":"handstand_press","tier":"custom","stage":"2x5","set_index":2,"target_reps":5,"actual_reps":5,"target_weight":0,"weight":0,"amrap":false,"added_lb":0.0,"bodyweight_lb":181.4}
 {"v":2,"seq":127,"ts":"2026-12-05T07:30:00-08:00","type":"session_end","session_id":"s1796484600","program":"gzclp","day":"A2","started_at":"2026-12-05T07:25:00-08:00","duration_sec":300,"counts":false}
+{"v":2,"seq":128,"ts":"2026-12-05T15:30:00-08:00","type":"food_estimate","meal":"20261205T153000-0800.scan","label":"Greek yogurt","kcal_low":225,"kcal_high":225,"confirmed":true,"barcode":"0012345678905","brand":"Plain Dairy","servings":1.5}
 ```
