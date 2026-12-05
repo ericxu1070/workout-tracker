@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -48,16 +49,17 @@ private val PillSpring = spring<Rect>(dampingRatio = 0.6f, stiffness = 300f)
  * Draws one accent-tinted pill behind whichever row inside it carries [stepPill] with `on = true`.
  * As the current row changes, the pill springs to it; with no current row it fades out where it was.
  * [surface] is what the host sits on, so controls on the pill can be filled opaque: see [pillFill].
+ * [bleed] is how far the pill runs past the row each side: 12dp on a card's 16dp padding, where a 10dp corner nests inside
+ * the card's 14dp one; 8dp on the bare page, so it stops 8dp short of the screen's edges.
  */
 @Composable
-fun StepPillHost(surface: Color, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun StepPillHost(surface: Color, modifier: Modifier = Modifier, bleed: Dp = Space.md, content: @Composable () -> Unit) {
     val p = LocalPalette.current
     val state = remember(surface) { StepPillState(surface) }
     val rect = remember { Animatable(Rect.Zero, Rect.VectorConverter) }
     val shown = remember { Animatable(0f) }
     val inflate = with(LocalDensity.current) { Space.xs.toPx() }
-    // 12dp past the row each side: on a card's 16dp padding, a 10dp corner nests inside the card's 14dp one.
-    val bleed = with(LocalDensity.current) { Space.md.toPx() }
+    val bleedPx = with(LocalDensity.current) { bleed.toPx() }
     val corner = with(LocalDensity.current) { Radius.md.toPx() }
     val maxStretch = with(LocalDensity.current) { Space.sm.toPx() }
     LaunchedEffect(state) {
@@ -77,7 +79,7 @@ fun StepPillHost(surface: Color, modifier: Modifier = Modifier, content: @Compos
             val stretch = (abs(rect.velocity.top) * 0.01f).coerceAtMost(maxStretch)
             val h = r.height + 2 * inflate + stretch
             drawRoundRect(
-                p.stepPill, Offset(r.left - bleed, r.top - inflate - stretch / 2), Size(r.width + 2 * bleed, h),
+                p.stepPill, Offset(r.left - bleedPx, r.top - inflate - stretch / 2), Size(r.width + 2 * bleedPx, h),
                 CornerRadius(corner), alpha = a,
             )
         },

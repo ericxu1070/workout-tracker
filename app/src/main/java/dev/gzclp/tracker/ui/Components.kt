@@ -257,7 +257,7 @@ fun PillButton(
     val fill = when {
         destructive -> if (onGlass) p.red else p.redStain
         primary -> if (onGlass) p.accent else p.stain
-        onSurface || onGlass -> p.fill
+        onSurface || onGlass || (!enabled && LocalOnSheet.current) -> p.fill
         p.glass -> p.thumb
         else -> p.card
     }
@@ -299,19 +299,26 @@ fun Hairline(modifier: Modifier = Modifier, start: Dp = 0.dp) =
     Box(modifier.padding(start = start).fillMaxWidth().height(1.dp).background(LocalPalette.current.separator))
 
 @Composable
-fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg)).background(groupFill()), content = content)
+
+/** A [Group]'s fill: the card, or on a flat sheet, whose surface is the card's color, a fill one step above the sheet. */
+@Composable
+private fun groupFill(): Color {
     val p = LocalPalette.current
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg)).background(p.card), content = content)
+    return if (LocalOnSheet.current && !p.glass) p.fill.compositeOver(p.elevated) else p.card
 }
+
+/** True inside a [Sheet], whose surface is [Palette.elevated]. */
+val LocalOnSheet = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** Row [i] of [count] in a [Group] split across lazy items: the first and last carry its rounded corners. */
 @Composable
 fun GroupSlice(i: Int, count: Int, content: @Composable ColumnScope.() -> Unit) {
     val top = if (i == 0) Radius.lg else 0.dp
     val end = if (i == count - 1) Radius.lg else 0.dp
-    val p = LocalPalette.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, end, end)).background(p.card),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, end, end)).background(groupFill()),
         content = content,
     )
 }
@@ -720,7 +727,7 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBa
                     )
                     .clickable(remember { MutableInteractionSource() }, null) {},
             ) {
-                androidx.compose.runtime.CompositionLocalProvider(LocalOnGlass provides p.glass) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalOnGlass provides p.glass, LocalOnSheet provides true) {
                     Column(
                         Modifier.fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.navigationBars)
@@ -757,10 +764,10 @@ fun BoxScope.UndoBar(text: String?, onUndo: () -> Unit, modifier: Modifier = Mod
                 // In a dark theme the bar steps above the cards it floats over, or it melts into them.
                 .then(if (p.dark && !p.glass) Modifier.background(p.fillPressed) else Modifier)
                 .pointerInput(Unit) { detectTapGestures() }
-                .padding(start = Space.xl, end = Space.xs).height(52.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                .padding(start = Space.xl, end = Space.xs).heightIn(min = 52.dp).semantics { liveRegion = LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Txt(last[0], Type.body.tabular(), Modifier.weight(1f))
+            Txt(last[0], Type.body.tabular(), Modifier.weight(1f).padding(vertical = Space.xs), maxLines = 2)
             Pressable(onUndo, Modifier.heightIn(min = 44.dp), shape = CircleShape, label = "Undo") {
                 Txt("Undo", Type.headline, Modifier.padding(horizontal = Space.lg), p.accent)
             }

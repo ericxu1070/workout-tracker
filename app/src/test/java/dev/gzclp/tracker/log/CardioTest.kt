@@ -71,6 +71,19 @@ class CardioTest {
         assertTrue(s.dispatch(later) { Commands.clearCardio(it, run) }.isEmpty())
     }
 
+    /** Undo after deleting a session from History puts it back exactly as it was. */
+    @Test fun aDeletedSessionComesBackAsItWas() {
+        val s = store()
+        val id = (s.log(running, t0, 2490, km = 8047, rpe = 7.0, notes = "Hills").single().event as CardioLogged).entryId
+        val before = s.state.value.cardio.getValue(id)
+        s.dispatch(t0.plusHours(2)) { Commands.delete(it, Deletion.Cardio(id)) }
+        assertTrue(s.state.value.cardio.isEmpty())
+        s.dispatch(t0.plusHours(2)) { Commands.restoreCardio(it, before) }
+        assertEquals(mapOf(id to before), s.state.value.cardio)
+        assertEquals(s.state.value.cardio, Store(file).state.value.cardio)
+        assertTrue("already back", Commands.restoreCardio(s.state.value, before).isEmpty())
+    }
+
     @Test fun liftingAndCardioAreOneAtATime() {
         val s = store()
         while (true) {
