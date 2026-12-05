@@ -161,8 +161,8 @@ fun scoreText(kind: ChallengeKind, score: Double?): String = when {
     else -> (if (score > 0) "+" else if (score < 0) "−" else "") + "%.1f%%".format(Locale.US, abs(score))
 }
 
-/** "Ben", "Ben and Rae", or past two a count, so the headline stays short: "3 people", or "3 others" with [who]. */
-private fun names(list: List<String>, who: String = "people") = list.map(::iso).let { if (it.size > 2) "${it.size} $who" else it.joinToString(" and ") }
+/** "Ben", or for more than one a count, so the headline stays short whatever the names: "2 people", or "2 others" with [who]. */
+private fun names(list: List<String>, who: String = "people") = if (list.size == 1) iso(list.single()) else "${list.size} $who"
 
 /** The board's answer in one sentence: who won, or who leads and by how much. Null when there is nothing to rank yet. */
 fun boardSentence(c: Challenge, board: List<Standing>, now: Instant): String? {

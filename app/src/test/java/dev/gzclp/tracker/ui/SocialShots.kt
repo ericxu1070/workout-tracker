@@ -114,10 +114,14 @@ class SocialShots {
                 incoming = SocialDemo.circle.incoming + dev.gzclp.tracker.account.Person(SocialDemo.JO + "r", "محمد علي"),
             ),
         )
-        show { Tab(SocialDemo.account, ui) }
+        var friend by mutableStateOf(false)
+        val hebrew = withBen.copy(circle = SocialDemo.circle.copy(friends = listOf(dev.gzclp.tracker.account.Person(SocialDemo.BEN, "שרה כהן"))))
+        show { if (friend) Friend(hebrew) else Tab(SocialDemo.account, ui) }
         each("tab-rtl")
         rule.onAllNodesWithText("Friends").onFirst().performScrollTo()
         each("tab-rtl-friends")
+        friend = true
+        each("friend-rtl")
     }
 
     @Composable
