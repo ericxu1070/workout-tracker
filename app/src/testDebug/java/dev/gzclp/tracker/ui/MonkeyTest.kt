@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.MainActivity
 import dev.gzclp.tracker.sync.Mirror
 import org.junit.Rule
@@ -24,7 +25,8 @@ import kotlin.random.Random
 
 /**
  * A monkey on the real app in Loaded, over the demo log: random taps, swipes and Backs from a fixed seed, so a crash it finds
- * comes back on the next run. -PgzclpMonkey=N runs N events (default 150); -PgzclpMonkeyShots=/path saves every 20th screen.
+ * comes back on the next run. It builds its own [AppModel], which is one per process, so a test class run before it cannot leave
+ * it on another screen. -PgzclpMonkey=N runs N events (default 150); -PgzclpMonkeyShots=/path saves every 20th screen.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -32,10 +34,12 @@ import kotlin.random.Random
 class MonkeyTest {
     @get:Rule(order = 0) val seed = object : ExternalResource() {
         override fun before() {
+            AppModel.reset()
             val app = ApplicationProvider.getApplicationContext<Application>()
             app.getSharedPreferences("gzclp", Context.MODE_PRIVATE).edit().putBoolean("loaded", true).commit()
             Demo.build(File(app.filesDir, Mirror.NAME))
         }
+        override fun after() = AppModel.reset()
     }
     @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
