@@ -476,8 +476,7 @@ First resolve sets: newest `set` per identity wins, drop cleared sets (a clear c
 
 | Metric | How |
 |---|---|
-| Estimated 1RM, GZCLP | From `set` lines with `amrap: true` and `tier: t1` (optionally `t3`). Epley: `weight * (1 + actual_reps / 30)`. Plot by `ts`. |
-| Estimated 1RM, cycle programs and custom splits | Epley on any `cycle` or `custom` set with `actual_reps > 0`; take the best per session. |
+| Estimated 1RM | The best estimate of any `set` with `actual_reps > 0` in each session, at every tier, plotted by the session's start. A set's estimate is Epley on its load: a single is its load, otherwise `load * (1 + min(actual_reps, 12) / 30)`, since Epley is not trusted past 12 reps; 0 for a load of 0 or less. The phone rounds it to whole lb. A set's load is its `weight`, or for a bodyweight move (one with a bodyweight factor, see `exercise_meta`) `factor * body weight + added`: body weight is the set's `bodyweight_lb`, else the body weight in effect on the session's day; added is `added_lb`, else `weight`; for an assisted move (an `assisted_` id, or one whose `exercise_meta` parent is one) it is help and always counts against body weight, whatever sign was stored. A bodyweight set with no body weight on record has no load and no estimate. |
 | Weekly volume and tonnage per exercise | Volume = sum of `actual_reps`. Tonnage = sum of `weight * actual_reps`, using each set's own `weight`. Group by `exercise`, `tier`, and the ISO week of `ts`. A top-sets line adds its one set only: the reps and weights of the exercise's other sets are not known. |
 | Sets per muscle | Count `set` lines with `actual_reps > 0`; a top-sets line counts `sets`. |
 | GZCLP stalls and resets | `progression` lines with `kind` `stage_change` (stall) and `reset`, by `ts`, with `from_stage`, `to_stage`, and weights. |
