@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,7 +81,7 @@ fun SwipeToDelete(
             x.animateTo(0f, SwipeSpring)
         }
     }
-    val open = x.value < 0f
+    val open by remember { derivedStateOf { x.value < 0f } }
     // An open row holds the pages still, so closing it never turns the page.
     HoldPages(open || confirming)
     fun ask() {
@@ -132,18 +136,16 @@ fun SwipeToDelete(
                 }
             },
     ) {
-        val shown = -x.value
         // The row's own height: a row in a scrolling column has no height to fill.
-        if (shown > 0f) Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-            Box(
-                Modifier.fillMaxHeight().width(with(LocalDensity.current) { shown.toDp() }).background(p.red)
-                    .pointerInput(Unit) { detectTapGestures { ask() } },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                // Centered in the resting action, then riding the row's edge as the swipe runs past it.
-                val icon = with(LocalDensity.current) { 22.dp.toPx() }
-                Icon(Icons.trash, p.onRed, 22.dp, Modifier.offset { IntOffset(((minOf(shown, reveal) - icon) / 2).roundToInt(), 0) })
-            }
+        if (open) Box(
+            Modifier.matchParentSize()
+                .drawBehind { drawRect(p.red, Offset(size.width + x.value, 0f), Size(-x.value, size.height)) }
+                .pointerInput(Unit) { detectTapGestures { if (it.x >= size.width + x.value) ask() } },
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            // Centered in the resting action, then riding the row's edge as the swipe runs past it.
+            val icon = with(LocalDensity.current) { 22.dp.toPx() }
+            Icon(Icons.trash, p.onRed, 22.dp, Modifier.offset { val shown = -x.value; IntOffset((icon - shown + (minOf(shown, reveal) - icon) / 2).roundToInt(), 0) })
         }
         Box(Modifier.offset { IntOffset(x.value.roundToInt(), 0) }) {
             content()

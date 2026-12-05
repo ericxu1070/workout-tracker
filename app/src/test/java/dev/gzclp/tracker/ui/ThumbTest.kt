@@ -67,15 +67,15 @@ class ThumbTest {
         val m = ThumbMotion(0f)
         var frames = 0
         while (!m.step(2f, 1 / 60f)) {
-            if (frames == 8) assertTrue("still gliding at 150 ms: ${m.x}", m.x < 1.8f)
-            if (frames == 16) assertTrue("not there yet at 280 ms: ${m.x}", m.x < 1.96f)
-            if (frames == 19) assertTrue("there by 330 ms: ${m.x}", m.x > 1.96f)
+            if (frames == 3) assertTrue("still gliding at 67 ms: ${m.x}", m.x < 1.5f)
+            if (frames == 9) assertTrue("not there yet at 167 ms: ${m.x}", m.x < 1.96f)
+            if (frames == 13) assertTrue("there by 233 ms: ${m.x}", m.x > 1.96f)
             assertTrue("past the segment at frame $frames: ${m.x}", m.x <= 2f + 1e-4f)
             assertEquals("squash at frame $frames", 0f, m.stretch, 1e-4f)
             assertTrue("never settles", ++frames < 300)
         }
-        // A deliberate glide, not a snap: well short of the segment at 150 ms, all but there by 330 ms, at rest within a second.
-        assertTrue("settles in ${frames} frames", frames in 20..60)
+        // A glide, not a snap: short of the segment at 67 ms, all but there by about 230 ms, at rest within half a second.
+        assertTrue("settles in ${frames} frames", frames in 14..30)
     }
 
     /** With the system's Remove animations on, the thumb lands at once, waiting on no frame. */

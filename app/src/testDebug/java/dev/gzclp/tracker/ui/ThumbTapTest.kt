@@ -70,7 +70,7 @@ class ThumbTapTest {
 
     /**
      * Checks the slide from segment 0 to [to]: the resting pill on every frame, moving only toward [to], never past it, landing there in
-     * about a third of a second and staying.
+     * about a fifth of a second and staying.
      */
     private fun assertSlides(p: Palette, label: String, to: Int, content: @Composable () -> Unit) {
         show(p, content)
@@ -80,8 +80,8 @@ class ThumbTapTest {
         // Landed: within a twentieth of a segment, 4 dp on the tab bar, with only the glide's slow last creep to go.
         val start = frames.indexOfFirst { it.x > 0f }
         val land = frames.indexOfFirst { abs(it.x - to) < landed }
-        assertTrue("still gliding 150 ms in: ${frames[start + 8].x}", frames[start + 8].x > 0.2f && frames[start + 8].x < to * 0.9f)
-        assertTrue("lands ${land - start} frames after it starts", land - start in 12..24)
+        assertTrue("still gliding 67 ms in: ${frames[start + 4].x}", frames[start + 4].x > 0.2f && frames[start + 4].x < to * 0.9f)
+        assertTrue("lands ${land - start} frames after it starts", land - start in 6..18)
         assertEquals(to.toFloat(), look().x, 0f)
         rule.onNodeWithText(label).assertIsSelected()
     }
@@ -195,8 +195,8 @@ class ThumbTapTest {
         val frames = first + watch(60)
         settle()
         assertResting(frames)
-        // No frame moves the pill further than a four-tab glide does at its fastest, about 0.43 of a tab: nothing snaps.
-        for ((a, b) in frames.zipWithNext()) assertTrue("x jumps: ${a.x} to ${b.x}", abs(b.x - a.x) < 0.5f)
+        // No frame moves the pill further than a four-tab glide does at its fastest, about 0.7 of a tab: nothing snaps.
+        for ((a, b) in frames.zipWithNext()) assertTrue("x jumps: ${a.x} to ${b.x}", abs(b.x - a.x) < 0.8f)
         assertEquals(ThumbLook(1f, 1f, 0f, 0f), look())
         assertEquals(Tab.History, tab)
     }

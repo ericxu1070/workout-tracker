@@ -118,10 +118,13 @@ fun <T> riseSpring() = spring<T>(dampingRatio = 0.72f, stiffness = 380f)
  */
 fun <T> zoomSpring() = spring<T>(dampingRatio = 1f, stiffness = 300f)
 
-/** A drop back onto the screen: falling, it shrinks past where it lands, then settles a hair back up as it fades. */
+/** How things leave: fast at first and easing to a stop, so an exit answers the finger at once. */
+val ExitEase = androidx.compose.animation.core.CubicBezierEasing(0.25f, 1f, 0.5f, 1f)
+
+/** A drop back onto the screen: it shrinks past where it lands, then settles a hair back up as it fades. */
 val DropScale = androidx.compose.animation.core.keyframes<Float> {
     durationMillis = 260
-    0.86f at 200 using androidx.compose.animation.core.EaseIn
+    0.86f at 200 using ExitEase
 }
 
 /** How long a drop takes to land, when its ripple starts. */

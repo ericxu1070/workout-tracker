@@ -18,6 +18,7 @@ import dev.gzclp.tracker.log.Store
 import dev.gzclp.tracker.sync.Mirror
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -26,7 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** A cleared set and a deleted weigh-in each offer Undo, and Undo puts back exactly what was there. */
+/** A cleared set and a deleted weigh-in each offer Undo, and Undo puts back exactly what was there; Back mid-workout returns to it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class UndoAppTest {
@@ -55,6 +56,15 @@ class UndoAppTest {
         rule.waitUntil(5000) { Store(log).state.value.active!!.sets[key] != null }
         assertEquals(saved, Store(log).state.value.active!!.sets[key])
         rule.onNode(clickLabel("Clear Squat set 3")).assertExists()
+    }
+
+    /** Back from another tab mid-workout returns to the workout, not to Exercises. */
+    @Test fun backFromHistoryMidWorkoutLandsOnTheWorkout() {
+        tap("History")
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        val workout = listOf("End workout", "Skip rest").sumOf { rule.onAllNodesWithText(it).fetchSemanticsNodes().size }
+        assertTrue("not on the workout", workout > 0)
     }
 
     @Test fun deletingAWeighInOffersUndo() {
