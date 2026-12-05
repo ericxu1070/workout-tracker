@@ -165,7 +165,11 @@ data class AppState(
     fun cycleState(ex: String, wave: Wave?): CycleState? = if (wave == null) cycle[ex] else custom[ex to wave.key]
 
     fun name(id: String): String = moves[id]?.name ?: id
-    fun step(id: String): Int = increments.step(moves[id]?.lower ?: false)
+    /** A cycle week's change in [id]'s weight: an assisted move's weight is help, so a heavier week has less of it. */
+    fun step(id: String): Int = increments.step(moves[id]?.lower ?: false).let { if (id.startsWith("assisted_")) -it else it }
+
+    /** The cycle bump for [id], by the same rule as [step]. */
+    fun bump(id: String): Int = increments.cycleBump.let { if (id.startsWith("assisted_")) -it else it }
 
     fun slots(program: Program, day: ProgramDay): List<Slot> {
         if (program.custom) return day.slots
@@ -219,7 +223,7 @@ data class AppState(
                 val p = customPrograms[e.program] ?: return s
                 s.copy(customPrograms = customPrograms - p.id, programId = if (programId == p.id) p.from!! else programId)
             }
-            is ProgressionEvent -> s.progress(e).copy(strength = strength.observeProgression(e))
+            is ProgressionEvent -> s.progress(e).copy(strength = strength.observeProgression(e, exerciseMeta[e.exercise]))
             is SessionStart -> {
                 val program = programOf(e.program)
                 program.day(e.day)?.let { s.copy(active = ActiveSession(e.sessionId, program, it, entry.ts, emptyMap(), open = e.mode == "open", top = e.mode == "top", quick = e.mode == "quick")) } ?: s
@@ -269,7 +273,7 @@ data class AppState(
                     // An open session answered "doesn't count" leaves the rotation where it was; a quick log never moves it.
                     next = if (a.sets.isEmpty() || e.counts == false || a.quick) next else advanced(a),
                     // A quick log is stats only: it never feeds the model behind adaptive weight suggestions.
-                    strength = if (a.quick) strength else strength.observeSets(record.sets, exerciseMeta),
+                    strength = if (a.quick) strength else strength.observeSets(record.sets, exerciseMeta) { dailyBodyWeight().inEffect(start.toLocalDate()) },
                 )
             }
             is ExerciseMeta -> s.copy(exerciseMeta = exerciseMeta + (e.exercise to e))

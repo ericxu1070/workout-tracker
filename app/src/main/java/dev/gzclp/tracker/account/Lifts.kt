@@ -2,8 +2,13 @@ package dev.gzclp.tracker.account
 
 import android.content.SharedPreferences
 import dev.gzclp.tracker.log.AppState
+import dev.gzclp.tracker.log.SessionBest
+import dev.gzclp.tracker.log.SetLogged
 import dev.gzclp.tracker.log.best
+import dev.gzclp.tracker.log.bodyweightFactor
+import dev.gzclp.tracker.log.epley
 import dev.gzclp.tracker.log.exerciseLogs
+import dev.gzclp.tracker.log.signedAdded
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -14,6 +19,7 @@ import kotlinx.serialization.json.put
 import java.net.URLEncoder
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import kotlin.math.roundToInt
 import java.time.format.DateTimeFormatter
 
 /** One `lifts` row: one exercise of one finished session, as `supabase/README.md` "lifts" makes it from the log. */
@@ -151,14 +157,24 @@ class Lifts(private val api: Supabase, private val account: Account, private val
 
         private fun ok(id: String) = id.length in 1..64 && id == clean(id)
 
+        /** The best of bodyweight [sets] by what was added alone: the top set by added weight, and the estimate on it. */
+        private fun added(at: OffsetDateTime, sets: List<SetLogged>): SessionBest {
+            val added = sets.map { it to signedAdded(it.exercise, it.weight.toDouble()).coerceAtLeast(0.0) }
+            val (top, lb) = added.maxWith(compareBy({ it.second }, { it.first.actualReps }))
+            return SessionBest(at, lb.roundToInt(), top.actualReps, added.maxOf { (s, a) -> epley(a, s.actualReps) })
+        }
+
         /**
          * Every row [state]'s finished sessions make, each held to the server's checks: a session that cannot pass (started before
          * 2000 or after [now], run over a week, an id the server refuses, a number out of range) is left out until an edit fixes it.
+         * Nothing sent depends on a weigh-in, since friends are promised never to see body weight: a bodyweight move sends only
+         * what was added (help is not a load, so an assisted set adds 0), and a plain one sends 0 and still counts as a day lifted.
          */
         fun rows(state: AppState, now: OffsetDateTime): List<LiftRow> = state.exerciseLogs().flatMap { log ->
             log.sessions.mapNotNull { (s, sets) ->
-                val b = best(s.startedAt, sets) ?: return@mapNotNull null
-                val count = sets.filter { it.actualReps > 0 }.sumOf { it.sets ?: 1 }
+                val done = sets.filter { it.actualReps > 0 }.ifEmpty { return@mapNotNull null }
+                val b = if (bodyweightFactor(log.id, log.meta[log.id]) == null) best(s.startedAt, done, log.meta, null)!! else added(s.startedAt, done)
+                val count = done.sumOf { it.sets ?: 1 }
                 val name = clean(state.name(log.id)).ifEmpty { log.id }
                 LiftRow(s.id, log.id, name, s.startedAt, s.durationSec, b.topWeight, b.topReps, count, b.e1rm).takeIf {
                     ok(s.id) && ok(log.id) && !s.startedAt.isBefore(EARLIEST) && !s.startedAt.isAfter(now) &&

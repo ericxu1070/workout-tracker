@@ -1,6 +1,7 @@
 package dev.gzclp.tracker.log
 
 import dev.gzclp.tracker.engine.ChangeKind
+import dev.gzclp.tracker.engine.E1RM_MAX_REPS
 import dev.gzclp.tracker.engine.ProgramDay
 import dev.gzclp.tracker.engine.Schemes
 import dev.gzclp.tracker.engine.Tier
@@ -72,7 +73,7 @@ data class StrengthState(
     }
 
     fun observeManualEdit(exercise: String, loadLb: Double, reps: Int): StrengthState {
-        if (reps > 12 || reps <= 0 || loadLb <= 0.0) return this
+        if (reps > E1RM_MAX_REPS || reps <= 0 || loadLb <= 0.0) return this
         val obs = e1rm(loadLb, reps, rir = 2.0)
         if (obs <= 0.0) return this
         val prev = estimates[exercise]
@@ -93,32 +94,40 @@ data class StrengthState(
 }
 
 /**
- * Folds [sets] in as one session: each exercise's best e1RM on effective load updates its EMA,
+ * Folds [sets] in as one session: each exercise's best e1RM on its [load] updates its EMA,
  * and its best margin (the set's e1RM over the same set logged as written) updates the margin's.
+ * [dayBodyWeight] is the weigh-in in effect that day, asked for only by a bodyweight set with no snapshot of its own.
  */
-fun StrengthState.observeSets(sets: List<SetLogged>, meta: Map<String, ExerciseMeta>): StrengthState =
-    sets.groupBy { it.exercise }.entries.fold(this) { st, (ex, list) ->
-        fun load(set: SetLogged, lb: Int) = effectiveLoad(set.exercise, lb.toDouble(), set.addedLb, set.bodyweightLb, meta[set.exercise])
-        val best = list.maxOfOrNull { set -> e1rm(load(set, set.weight), set.actualReps, rirForSet(set.rpe, set.amrap)) } ?: 0.0
+fun StrengthState.observeSets(sets: List<SetLogged>, meta: Map<String, ExerciseMeta>, dayBodyWeight: () -> Double? = { null }): StrengthState {
+    val day by lazy(dayBodyWeight)
+    return sets.groupBy { it.exercise }.entries.fold(this) { st, (ex, list) ->
+        val bodyweight = bodyweightFactor(ex, meta[ex]) != null
+        fun done(set: SetLogged) =
+            e1rm(set.load(meta, if (bodyweight) day else null) ?: 0.0, set.actualReps, rirForSet(set.rpe, set.amrap, set.actualReps < set.targetReps))
+        val best = list.maxOfOrNull(::done) ?: 0.0
         val margin = list.maxOfOrNull { set ->
-            val written = e1rm(load(set, set.targetWeight), set.targetReps, rirForSet(null, set.amrap))
-            if (written > 0.0) e1rm(load(set, set.weight), set.actualReps, rirForSet(set.rpe, set.amrap)) / written else 0.0
+            val plan = effectiveLoad(ex, set.targetWeight.toDouble(), null, set.bodyweightLb ?: if (bodyweight) day else null, meta[ex]) ?: 0.0
+            val written = e1rm(plan, set.targetReps, rirForSet(null, set.amrap))
+            if (written > 0.0) done(set) / written else 0.0
         } ?: 0.0
         st.observeSession(ex, best).observeMargin(ex, margin)
     }
+}
 
 /**
  * A manual edit is a strong observation at its prescribed reps and RIR 2, up or down.
  * An initial weight seeds the estimate as a prior, and only raises one that already exists.
+ * A bodyweight move's plan is added weight or help, not a load, so it tells the model nothing.
  */
-fun StrengthState.observeProgression(e: ProgressionEvent): StrengthState {
+fun StrengthState.observeProgression(e: ProgressionEvent, meta: ExerciseMeta? = null): StrengthState {
+    if (bodyweightFactor(e.exercise, meta) != null) return this
     val raise = e.fromWeight?.takeIf { it > 0 }?.let { e.toWeight.toDouble() / it }
     val edited = if (e.kind == ChangeKind.MANUAL_EDIT.id && raise != null) observeMargin(e.exercise, raise, alphaUp = 0.6, alphaDown = 0.6) else this
     return (if (raise != null && raise > 1.0) edited.observeRaise(e.exercise, e.tier, raise) else edited).observeEstimate(e)
 }
 
 private fun StrengthState.observeEstimate(e: ProgressionEvent): StrengthState {
-    val reps = StrengthState.parsePrescribedReps(e.toStage, e.tier)?.takeIf { it in 1..12 } ?: return this
+    val reps = StrengthState.parsePrescribedReps(e.toStage, e.tier)?.takeIf { it in 1..E1RM_MAX_REPS } ?: return this
     return when (e.kind) {
         ChangeKind.MANUAL_EDIT.id -> observeManualEdit(e.exercise, e.toWeight.toDouble(), reps)
         ChangeKind.INITIAL.id -> {
@@ -137,11 +146,14 @@ private fun StrengthState.observeEstimate(e: ProgressionEvent): StrengthState {
 
 /** The model as of the log, plus the sets of the session in progress. */
 fun AppState.strengthModel(): StrengthState =
-    active?.let { a -> strength.observeSets(a.sets.values.map { it.event }, exerciseMeta) } ?: strength
+    active?.let { a -> strength.observeSets(a.sets.values.map { it.event }, exerciseMeta) { dailyBodyWeight().inEffect(a.startedAt.toLocalDate()) } } ?: strength
 
-/** The weight to offer for [ex], from [StrengthState.suggestFromMargin]: null on a new log, and no more than the plan after sets done as written. */
+/**
+ * The weight to offer for [ex], from [StrengthState.suggestFromMargin]: null on a new log, and no more than the plan after sets done as written.
+ * Null for a bodyweight move, whose plan is added weight or help rather than a load.
+ */
 fun AppState.strengthSuggestion(ex: Exercise, model: StrengthState = strengthModel()): Int? {
-    val plan = ex.weight ?: return null
+    val plan = ex.weight?.takeIf { bodyweightFactor(ex.id, exerciseMeta[ex.id]) == null } ?: return null
     return model.suggestFromMargin(ex.id, ex.tier.id, ex.scheme.reps, targetRir(ex.tier), currentWeight = plan)
 }
 

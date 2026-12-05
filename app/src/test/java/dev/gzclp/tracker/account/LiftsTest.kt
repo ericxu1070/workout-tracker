@@ -60,6 +60,33 @@ class LiftsTest {
         assertEquals("2026-11-02T18:42:05-08:00", squat.json()["started_at"]!!.jsonPrimitive.content)
     }
 
+    private fun bodyweightLog(lb: Double?): AppState {
+        fun bw(session: String, ex: String, w: Int, reps: Int, i: Int = 1) = SetLogged(session, ex, Tier.T3.id, "3x8", i, 8, reps, w, w, false,
+            addedLb = if (ex.startsWith("assisted_")) -w.toDouble() else w.toDouble(), bodyweightLb = lb)
+        return AppState(
+            sessions = listOf(
+                session("s1", "2026-11-02T18:42:05-08:00", 3300, bw("s1", "pull_up", 0, 12), bw("s1", "assisted_pull_up", 40, 8), bw("s1", "push_up", 0, 20)),
+                session("s2", "2026-11-04T18:42:05-08:00", 3300, bw("s2", "pull_up", 25, 5), bw("s2", "assisted_pull_up", 60, 8), set("s2", "squat", 205, 5)),
+            ),
+            bodyWeights = lb?.let { mapOf("bw" to dev.gzclp.tracker.log.BodyWeight("bw", OffsetDateTime.parse("2026-11-01T07:00:00-08:00"), it)) }.orEmpty(),
+        )
+    }
+
+    @Test fun noRowDependsOnABodyWeight() {
+        val rows = Lifts.rows(bodyweightLog(180.0), now)
+        assertEquals("friends never see body weight, so a new weigh-in changes no row", rows, Lifts.rows(bodyweightLog(230.0), now))
+        assertEquals("nor does having none", rows, Lifts.rows(bodyweightLog(null), now))
+    }
+
+    @Test fun aBodyweightRowSendsWhatWasAddedAndNothingElse() {
+        val rows = Lifts.rows(bodyweightLog(180.0), now).associate { it.key to (it.topWeight to it.e1rm) }
+        assertEquals("a plain pull-up sends 0 and still counts as a day lifted", 0 to 0, rows.getValue("s1\tpull_up"))
+        assertEquals("a weighted one sends its added weight: 25 x 5 is 29", 25 to 29, rows.getValue("s2\tpull_up"))
+        assertEquals("help is not a load", 0 to 0, rows.getValue("s1\tassisted_pull_up"))
+        assertEquals("more help never sends more", 0 to 0, rows.getValue("s2\tassisted_pull_up"))
+        assertEquals(205 to 239, rows.getValue("s2\tsquat"))
+    }
+
     @Test fun aTopSetsLineCountsAsItsSets() {
         val top = session("s3", "2026-11-06T10:00:00-08:00", 600, set("s3", "squat", 225, 3, sets = 4))
         assertEquals(4, Lifts.rows(state(top), now).single().sets)

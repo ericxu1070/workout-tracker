@@ -119,26 +119,26 @@ class CalisthenicsTest {
         val bodyweight = 180.0
 
         // Bodyweight pull-up (factor 1.0, added weight 0): load = 1.0 * 180 + 0 = 180 lb
-        val bwPullUp = effectiveLoad("pull_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = bodyweight)
+        val bwPullUp = effectiveLoad("pull_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = bodyweight)!!
         assertEquals(180.0, bwPullUp, 0.001)
 
         // Weighted pull-up (+25 lb): load = 1.0 * 180 + 25 = 205 lb
-        val weightedPullUp = effectiveLoad("pull_up", weightLb = 25.0, addedLb = 25.0, bodyweightLb = bodyweight)
+        val weightedPullUp = effectiveLoad("pull_up", weightLb = 25.0, addedLb = 25.0, bodyweightLb = bodyweight)!!
         assertEquals(205.0, weightedPullUp, 0.001)
 
         // Band-assisted pull-up (-30 lb band): load = 1.0 * 180 - 30 = 150 lb
-        val assistedPullUp = effectiveLoad("pull_up", weightLb = 0.0, addedLb = -30.0, bodyweightLb = bodyweight)
+        val assistedPullUp = effectiveLoad("pull_up", weightLb = 0.0, addedLb = -30.0, bodyweightLb = bodyweight)!!
         assertEquals(150.0, assistedPullUp, 0.001)
 
         // Dip (factor 0.95): load = 0.95 * 180 = 171 lb
-        val dipLoad = effectiveLoad("dip", weightLb = 0.0, addedLb = 0.0, bodyweightLb = bodyweight)
+        val dipLoad = effectiveLoad("dip", weightLb = 0.0, addedLb = 0.0, bodyweightLb = bodyweight)!!
         assertEquals(171.0, dipLoad, 0.001)
 
         // Push-up (factor 0.65): load = 0.65 * 180 = 117 lb
-        val pushUpLoad = effectiveLoad("push_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = bodyweight)
+        val pushUpLoad = effectiveLoad("push_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = bodyweight)!!
         assertEquals(117.0, pushUpLoad, 0.001)
 
-        val benchLoad = effectiveLoad("bench", weightLb = 225.0, addedLb = null, bodyweightLb = bodyweight)
+        val benchLoad = effectiveLoad("bench", weightLb = 225.0, addedLb = null, bodyweightLb = bodyweight)!!
         assertEquals(225.0, benchLoad, 0.001)
     }
 
@@ -150,17 +150,17 @@ class CalisthenicsTest {
         val reps = 5
 
         // Case A: 100 lb body weight + 100 lb added (effective load = 1.0 * 100 + 100 = 200 lb)
-        val scoreA = e1rm(effectiveLoad("pull_up", 100.0, 100.0, 100.0), reps, 2.0)
+        val scoreA = e1rm(effectiveLoad("pull_up", 100.0, 100.0, 100.0)!!, reps, 2.0)
 
         // Case B: 200 lb body weight + 0 added (effective load = 1.0 * 200 + 0 = 200 lb)
-        val scoreB = e1rm(effectiveLoad("pull_up", 0.0, 0.0, 200.0), reps, 2.0)
+        val scoreB = e1rm(effectiveLoad("pull_up", 0.0, 0.0, 200.0)!!, reps, 2.0)
 
         // Case C: 100 lb body weight + 0 added (effective load = 1.0 * 100 + 0 = 100 lb)
-        val scoreC = e1rm(effectiveLoad("pull_up", 0.0, 0.0, 100.0), reps, 2.0)
+        val scoreC = e1rm(effectiveLoad("pull_up", 0.0, 0.0, 100.0)!!, reps, 2.0)
 
-        val loadA = effectiveLoad("pull_up", weightLb = 100.0, addedLb = 100.0, bodyweightLb = 100.0)
-        val loadB = effectiveLoad("pull_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = 200.0)
-        val loadC = effectiveLoad("pull_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = 100.0)
+        val loadA = effectiveLoad("pull_up", weightLb = 100.0, addedLb = 100.0, bodyweightLb = 100.0)!!
+        val loadB = effectiveLoad("pull_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = 200.0)!!
+        val loadC = effectiveLoad("pull_up", weightLb = 0.0, addedLb = 0.0, bodyweightLb = 100.0)!!
         assertEquals(200.0, loadA, 0.001)
         assertEquals(200.0, loadB, 0.001)
         assertEquals(100.0, loadC, 0.001)
@@ -205,7 +205,7 @@ class CalisthenicsTest {
         assertEquals(175.0, state2.snapshotBodyweight(later)!!, 0.001)
 
         // Evaluating effective load from the snapshotted set preserves original 190 lb
-        val load = effectiveLoad(set.exercise, set.weight.toDouble(), set.addedLb, set.bodyweightLb)
+        val load = effectiveLoad(set.exercise, set.weight.toDouble(), set.addedLb, set.bodyweightLb)!!
         assertEquals(190.0, load, 0.001)
     }
 
@@ -245,7 +245,7 @@ class CalisthenicsTest {
     }
 
     @Test
-    fun calisthenicsBestsComputesAbsoluteAndRelativeE1rm() {
+    fun sessionBestsComputeAbsoluteAndRelativeE1rm() {
         val entries = listOf(
             Entry(1, now, BodyWeightLogged("bw1", LogCodec.TS.format(now), 180.0)),
             Entry(2, now, SessionStart("s1", "ppl", "pull_a")),
@@ -257,18 +257,18 @@ class CalisthenicsTest {
         val logs = state.exerciseLogs()
         val pullUpLog = logs.first { it.id == "pull_up" }
 
-        val bests = calisthenicsBests(state, pullUpLog)
+        val bests = pullUpLog.bests
         assertFalse(bests.isEmpty())
         val best = bests.first()
 
-        // Effective load is 180 lb. Top set 10 reps @ RIR 2: e1rm = 180 * (1 + 12/30) = 252 lb.
+        // Effective load is 180 lb. Top set 10 reps, Epley as for every lift: e1rm = 180 * (1 + 10/30) = 240 lb.
         assertEquals(180, best.topWeight)
         assertEquals(10, best.topReps)
-        assertEquals(252, best.e1rm)
+        assertEquals(240, best.e1rm)
 
-        // Relative ratio = e1rm / bodyweight = 252 / 180 = 1.40x
+        // Relative ratio = e1rm / bodyweight = 240 / 180 = 1.33x
         val relativeRatio = best.e1rm / 180.0
-        assertEquals(1.40, relativeRatio, 0.01)
+        assertEquals(1.33, relativeRatio, 0.01)
     }
 
     @Test
@@ -287,8 +287,9 @@ class CalisthenicsTest {
     }
 
     @Test
-    fun assistanceWithoutABodyWeightIsNotScoredAsLoad() {
-        assertEquals(0.0, effectiveLoad("assisted_pull_up", 40.0, -40.0, null), 0.0)
-        assertEquals(25.0, effectiveLoad("pull_up", 25.0, 25.0, null), 0.0)
+    fun aBodyweightSetWithNoBodyWeightHasNoLoad() {
+        assertNull(effectiveLoad("assisted_pull_up", 40.0, -40.0, null))
+        assertNull(effectiveLoad("pull_up", 25.0, 25.0, null))
+        assertEquals("an assisted set with no snapshot reads its weight as help", 140.0, effectiveLoad("assisted_pull_up", 40.0, null, 180.0)!!, 0.0)
     }
 }

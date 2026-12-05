@@ -61,6 +61,7 @@ import dev.gzclp.tracker.log.Deletion
 import dev.gzclp.tracker.engine.NormLift
 import dev.gzclp.tracker.engine.Programs
 import dev.gzclp.tracker.log.Commands
+import dev.gzclp.tracker.log.bodyweightFactor
 import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.adaptSessionStartEvents
 import dev.gzclp.tracker.log.Exercise
@@ -469,8 +470,10 @@ private fun App(model: AppModel) {
         stopCardio()
     }
 
-    /** The weight sheet for [ex]; a missing starting weight is prefilled with an estimate from its recent sets. */
-    fun weightSheet(ex: Exercise) = SheetState.Weight(ex, ex.weight ?: Commands.estimate(model.store.state.value, ex, model.plates) ?: 45)
+    /** The weight sheet for [ex]; a missing starting weight is prefilled with an estimate from its recent sets, or nothing added for a bodyweight move. */
+    fun weightSheet(ex: Exercise) = model.store.state.value.let { st ->
+        SheetState.Weight(ex, ex.weight ?: Commands.estimate(st, ex, model.plates) ?: if (bodyweightFactor(ex.id, st.exerciseMeta[ex.id]) != null) 0 else 45)
+    }
 
     /** Asks for each missing starting weight in turn, then starts the workout. */
     fun startFlow() {
