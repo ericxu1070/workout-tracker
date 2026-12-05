@@ -115,7 +115,7 @@ class SheetAndWaterUiTest {
         rule.setContent { WaterDailyRing(500, 2500, deficitMl = deficit) }
         rule.onNodeWithContentDescription("Water today, 500 of 2,500 ml, 20 percent").assertExists()
         deficit = 0
-        rule.onNodeWithContentDescription("Water today, 500 of 2,500 ml, 20 percent, On pace").assertExists()
+        rule.onNodeWithContentDescription("Water today, 500 of 2,500 ml, 20 percent, on pace").assertExists()
         deficit = 1300
         rule.onNodeWithContentDescription("Water today, 500 of 2,500 ml, 20 percent, 1,300 ml behind pace").assertExists()
     }
@@ -134,7 +134,7 @@ class SheetAndWaterUiTest {
     @Test fun theRingReadsAsOneLine() {
         rule.setContent { WaterDailyRing(3050, 3000, deficitMl = null) }
         rule.onNodeWithContentDescription("Water today, 3,050 of 3,000 ml, 101 percent").assertExists()
-        rule.onAllNodesWithText("3050", substring = true).assertCountEquals(0)
+        assertEquals("3,050 / 3,000 ml", ringAmount(3050, 3000))
     }
 
     /** The water page opens as every pushed page does: Back above its title. */

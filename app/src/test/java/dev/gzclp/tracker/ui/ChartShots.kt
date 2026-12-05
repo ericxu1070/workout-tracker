@@ -7,10 +7,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.engine.Activities
 import dev.gzclp.tracker.log.Commands
@@ -114,6 +118,7 @@ class ChartShots {
             shot(p, "11-session") { SessionScreen(idle, idle.sessions.last(), {}, {}) }
             shot(p, "19-cardio") { CardioScreen(idle, today, 180, {}, {}, {}, {}) }
             shot(p, "19-cardio-mid-lift") { CardioScreen(idle, today, 180, {}, {}, {}, {}, lifting = true) }
+            shot(p, "19-cardio-over-goal") { CardioScreen(idle, today, 120, {}, {}, {}, {}) }
             shot(p, "19-cardio-empty") { CardioScreen(idle.copy(cardio = emptyMap()), today, 150, {}, {}, {}, {}) }
             val start = now.minusMinutes(41)
             val run = Commands.startCardio(idle, Activities.of("running")!!, start).fold(idle) { s, e -> s.apply(Entry(s.lastSeq + 1, start, e)) }.cardioActive!!
@@ -181,6 +186,20 @@ class ReadoutShots {
     @Test fun bars() = each("bars", { BarChart(idle.sessions.filter { it.sets.isNotEmpty() && !it.quick }.takeLast(16)) }, 0.5f)
 
     @Test fun cardio() = each("cardio", { CardioScreen(idle, today, 180, {}, {}, {}, {}) }, 0.67f)
+
+    /** The oldest week over a two-hour goal, its bar picked: the readout and the bar both stay clear of "Goal". */
+    @Test fun cardioOverGoal() = each("cardio-over-goal", { CardioScreen(idle, today, 120, {}, {}, {}, {}) }, 0.2f)
+
+    /** A 320 dp phone at twice the text size, the last point picked: the readout wraps inside the chart. */
+    @Test fun lineLargeText() {
+        val t0 = Demo.now.minusDays(30)
+        val est = listOf(0L to 180f, 2L to 184f, 4L to 186f, 14L to 190f, 16L to 191f, 18L to 194f).map { (d, v) -> Pt(t0.plusDays(d), v) }
+        each("line-large-text", {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                Box(Modifier.width(288.dp)) { LineChart(listOf(est to look.accent, est.map { it.copy(v = it.v - 30f) } to look.fg2), listOf("Est.", "Top"), title = "Bench press", note = { "That workout: Est. 181 lb, Top 150 lb" }) }
+            }
+        }, 0.7f)
+    }
 
     @Test fun standing() = each("standing", { StandingCurve(standing(dev.gzclp.tracker.engine.NormLift.SQUAT, 315, dev.gzclp.tracker.engine.Peer(false, 82.0, 34.0))) }, 0.4f)
 }

@@ -2,6 +2,7 @@ package dev.gzclp.tracker.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -338,10 +339,13 @@ fun LineChart(
     fun read(i: Int) = Fmt.shortDate(dateOf.getValue(times[i])) + ", " + (at(i).map { it.first } + listOfNotNull(note(dateOf.getValue(times[i])))).joinToString(", ")
     val describe = lineSummary(title, series.mapIndexed { si, (pts, _) -> names[si] to pts }, ::withUnit)
     val pick = remember(times) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(200.dp + READOUT_BAND).chartPick(pick, times.size, describe, ::read) { i, w -> xAt(i, w) }) {
+    fun readout(i: Int) = dateOf.getValue(times[i]).let { ReadoutText(Fmt.shortDate(it), at(i), note(it)) }
+    BoxWithConstraints {
+    val band = readoutBand(constraints.maxWidth, times.indices.map(::readout))
+    Canvas(Modifier.fillMaxWidth().height(200.dp + band).chartPick(pick, times.size, describe, ::read) { i, w -> xAt(i, w) }) {
         val left = 48.dp.toPx()
         val right = size.width - rightGap()
-        val top = READOUT_BAND.toPx() + 8.dp.toPx()
+        val top = band.toPx() + 8.dp.toPx()
         val bottom = size.height - 24.dp.toPx()
         fun x(t: Long) = xOf(t, size.width)
         fun y(v: Float) = bottom - (bottom - top) * (v - lo) / (hi - lo)
@@ -391,8 +395,9 @@ fun LineChart(
                     drawCircle(color, 4.dp.toPx(), Offset(px, y(it.v)))
                 }
             }
-            callout(tm, p, px, Fmt.shortDate(dateOf.getValue(times[i])), at(i), note(dateOf.getValue(times[i])))
+            callout(tm, p, px, readout(i))
         }
+    }
     }
 }
 
@@ -406,12 +411,15 @@ fun BarChart(sessions: List<SessionRecord>, averageSec: Long? = null) {
     fun read(i: Int) = Fmt.shortDate(sessions[i].startedAt) + ", " + Fmt.minutes(sessions[i].durationSec)
     val describe = barSummary(count(sessions.size, "workout"), sessions.first().startedAt, sessions.last().startedAt, sessions.map { it.durationSec })
     val pick = remember(sessions) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(160.dp + READOUT_BAND).chartPick(pick, sessions.size, describe, ::read) { i, w ->
+    fun readout(i: Int) = ReadoutText(Fmt.shortDate(sessions[i].startedAt), listOf(Fmt.minutes(sessions[i].durationSec) to if (i == mins.lastIndex) p.accent else p.fg2))
+    BoxWithConstraints {
+    val band = readoutBand(constraints.maxWidth, sessions.indices.map(::readout))
+    Canvas(Modifier.fillMaxWidth().height(160.dp + band).chartPick(pick, sessions.size, describe, ::read) { i, w ->
         val left = 48.dp.toPx()
         left + (w - left) / sessions.size * (i + 0.5f)
     }) {
         val left = 48.dp.toPx()
-        val top = READOUT_BAND.toPx() + 8.dp.toPx()
+        val top = band.toPx() + 8.dp.toPx()
         val bottom = size.height - 24.dp.toPx()
         fun y(v: Float) = bottom - (bottom - top) * v / hi
         var g = 0f
@@ -431,20 +439,27 @@ fun BarChart(sessions: List<SessionRecord>, averageSec: Long? = null) {
             val c = if (i == mins.lastIndex) p.accent else p.fg2
             drawRoundRect(if (dim) c.copy(alpha = 0.35f) else c, Offset(x, bottom - h), Size(barW, h), CornerRadius(3.dp.toPx()))
         }
-        averageSec?.let { avg -> dashed(p.fg, y(avg / 60f), left, size.width) }
+        averageSec?.let { avg -> dashed(p.fg, p.bg, y(avg / 60f), left, size.width) }
         label(tm, Fmt.shortDate(sessions.first().startedAt), Offset(left, bottom + 6.dp.toPx()), p.fg2)
         if (sessions.size > 1) {
             label(tm, Fmt.shortDate(sessions.last().startedAt), Offset(size.width, bottom + 6.dp.toPx()), p.fg2, alignX = 1f)
         }
         pick.value?.takeIf { it < sessions.size }?.let { i ->
-            callout(tm, p, left + slot * (i + 0.5f), Fmt.shortDate(sessions[i].startedAt), listOf(Fmt.minutes(sessions[i].durationSec) to if (i == mins.lastIndex) p.accent else p.fg2))
+            callout(tm, p, left + slot * (i + 0.5f), readout(i))
         }
+    }
     }
 }
 
-/** A dashed 1 dp line across a chart at height [y], from [from] to [to]: a reference such as an average or a goal. */
-fun DrawScope.dashed(color: Color, y: Float, from: Float, to: Float) =
-    drawLine(color, Offset(from, y), Offset(to, y), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
+/**
+ * A dashed 1 dp line across a chart at height [y], from [from] to [to]: a reference such as an average or a goal. Each dash sits on a
+ * 3 dp dash of [halo], the page color, so it reads over a bar as well as over the page.
+ */
+fun DrawScope.dashed(color: Color, halo: Color, y: Float, from: Float, to: Float) {
+    val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+    drawLine(halo, Offset(from, y), Offset(to, y), 3.dp.toPx(), pathEffect = dash)
+    drawLine(color, Offset(from, y), Offset(to, y), 1.dp.toPx(), pathEffect = dash)
+}
 
 fun DrawScope.label(tm: TextMeasurer, text: String, at: Offset, color: Color, alignX: Float = 0f, alignY: Float = 0f) {
     val r = tm.measure(text, Type.caption.tabular().copy(color = color))

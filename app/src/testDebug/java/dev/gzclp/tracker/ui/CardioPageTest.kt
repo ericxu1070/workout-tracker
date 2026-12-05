@@ -52,6 +52,12 @@ class CardioPageTest {
         rule.onNodeWithText("Log your first session to see your weeks add up.").assertExists()
     }
 
+    /** The empty body weight page says how to start its trend; the bottom bar's Log weight stays the only button. */
+    @Test fun anEmptyBodyWeightPageSaysWhatToDo() {
+        rule.setContent { GzTheme(p) { BodyWeightScreen(idle.copy(bodyWeights = emptyMap()), today, {}, {}, {}) } }
+        rule.onNodeWithText("Log your first weigh-in to see your trend.").assertExists()
+    }
+
     /** The four weeks' bars carry the goal, and a week with no cardio still shows a sliver of a bar. */
     @Test fun theBarsShowTheGoalAndAnEmptyWeek() {
         val week = mondayOf(today)

@@ -156,7 +156,7 @@ class SwipeShots {
 
     private val workout get() = state.sessions.last { it.sets.isNotEmpty() }
 
-    private fun history(p: Palette) = swipeDelete(p, "31-history-delete", "${Fmt.date(workout.startedAt)} · ") { d, on ->
+    private fun history(p: Palette) = swipeDelete(p, "31-history-delete", "${Fmt.date(workout.startedAt)} · ${state.name(workout.sets[0].exercise)}") { d, on ->
         TabFrame(Tab.History, {}) { HistoryScreen(state, HistoryView.All, {}, {}, {}, today, d, on) {} }
     }
 

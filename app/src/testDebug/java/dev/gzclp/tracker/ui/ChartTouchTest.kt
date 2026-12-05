@@ -3,6 +3,15 @@ package dev.gzclp.tracker.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -29,6 +38,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.OffsetDateTime
+import kotlin.math.abs
 
 /** Tap and scrub on the charts, read back through the value screen readers hear; renders each picked state to build/shots. */
 @RunWith(RobolectricTestRunner::class)
@@ -150,19 +160,58 @@ class ChartTouchTest {
         assertTrue(said, said.startsWith("Body weight, "))
     }
 
-    /** The readout of a picked point sits in its own band above the plot: the line it was drawn over before still shows. */
+    /**
+     * At 1.0, 1.3 and 2.0 times the text size, a picked point's readout sits in its own band above the plot: outside the picked point's
+     * own column (the first to change just above the dates), everything a pick draws sits at least 4 px above the top of what was drawn before.
+     */
     @Test fun theReadoutCoversNoData() {
         val p = Palettes.darkGreen
         val flat = listOf(150f, 160f, 160f, 160f, 160f).mapIndexed { i, v -> Pt(t0.plusDays(i * 3L), v) }
-        show { LineChart(listOf(flat to p.accent), listOf("Top"), title = "Bench press") }
-        fun image() = screen()
-        fun near(px: Int, c: Color) = Color(px).let { (it.red - c.red).let { d -> d * d } + (it.green - c.green).let { d -> d * d } + (it.blue - c.blue).let { d -> d * d } } < 0.02f
-        val x = with(rule.density) { (16 + 125).dp.roundToPx() }
-        val before = image()
-        val y = (0 until before.height).first { near(before.getPixel(x, it), p.accent) }
-        val chart = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
-        chart.performTouchInput { click(Offset(plotX(0f).toPx(), height / 2f)) }
-        chart.assert(state("Oct\u00A01, Top 150 lb"))
-        assertTrue(near(image().getPixel(x, y + 1), p.accent))
+        var scale by mutableStateOf(1f)
+        rule.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                GzTheme(p) { Box(Modifier.background(p.bg).padding(Space.lg)) { key(scale) { LineChart(listOf(flat to p.accent), listOf("Top"), title = "Bench press", note = { LONG_NOTE }) } } }
+            }
+        }
+        for (s in listOf(1f, 1.3f, 2f)) {
+            scale = s
+            val before = screen()
+            repeat(3) { act("Next point") }
+            val after = screen()
+            val chart = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).getUnclippedBoundsInRoot()
+            val (left, right) = with(rule.density) { chart.left.roundToPx() to chart.right.roundToPx() }
+            val (top, bottom) = with(rule.density) { chart.top.roundToPx() to chart.bottom.roundToPx() }
+            val probe = with(rule.density) { (chart.bottom - 40.dp).roundToPx() }
+            val picked = (left until right).first { before.getPixel(it, probe) != after.getPixel(it, probe) }
+            val clear = with(rule.density) { 10.dp.roundToPx() }
+            val ink = (top until bottom).first { y -> (left until right).any { x -> !near(before.getPixel(x, y), p.bg) } }
+            for (y in ink - 4 until bottom) for (x in left until right) {
+                if (abs(x - picked) >= clear) assertTrue("at ${s}x the readout reaches ($x, $y), below the top of the chart at $ink", near(after.getPixel(x, y), Color(before.getPixel(x, y))))
+            }
+        }
     }
+
+    /** On a 320 dp phone at twice the text size, the readout of the last point wraps inside the chart instead of running off its edge. */
+    @Test fun aLongReadoutStaysInsideANarrowChart() {
+        val p = Palettes.darkGreen
+        rule.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                GzTheme(p) { Box(Modifier.width(320.dp).background(p.bg).padding(Space.lg)) { LineChart(listOf(e1rm to p.accent, top to p.fg2), listOf("Est.", "Top"), title = "Bench press", note = { LONG_NOTE }) } }
+            }
+        }
+        repeat(5) { act("Next point") }
+        val img = screen()
+        val chart = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).getUnclippedBoundsInRoot()
+        val (from, to) = with(rule.density) { chart.right.roundToPx() to 320.dp.roundToPx() }
+        val (y0, y1) = with(rule.density) { chart.top.roundToPx() to chart.bottom.roundToPx() }
+        for (x in from until to) for (y in y0 until y1) assertTrue("ink at ($x, $y), right of the chart", near(img.getPixel(x, y), p.bg))
+    }
+
+    private fun near(px: Int, c: Color) = Color(px).let { (it.red - c.red).let { d -> d * d } + (it.green - c.green).let { d -> d * d } + (it.blue - c.blue).let { d -> d * d } } < 0.02f
+    private fun act(label: String) = rule.runOnIdle {
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == label }.action()
+    }
+    private val LONG_NOTE = "That workout: Est. 181 lb, Top 150 lb"
 }

@@ -1,6 +1,7 @@
 package dev.gzclp.tracker.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,8 +85,11 @@ fun StandingCurve(standing: Standing) {
     fun read(i: Int) = "${ordinal(i + 1)} percentile, ${stops[i].roundToInt()} lb, ${Fmt.ratio(stops[i] / bodyLb)} body weight"
     val describe = "${standing.lift.label} among ${peer.describe()}: median ${stops[49].roundToInt()} lb, you ${standing.lb} lb, ${ordinal(standing.rank)} percentile"
     val pick = remember(norm, peer) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(172.dp + READOUT_BAND).chartPick(pick, stops.size, describe, ::read) { i, w -> w * (stops[i] - lo) / (hi - lo) }) {
-        val top = READOUT_BAND.toPx()
+    fun readout(i: Int) = ReadoutText("${ordinal(i + 1)} percentile", listOf("${stops[i].roundToInt()} lb" to p.fg), "${Fmt.ratio(stops[i] / bodyLb)} body weight")
+    BoxWithConstraints {
+    val band = readoutBand(constraints.maxWidth, stops.indices.map(::readout))
+    Canvas(Modifier.fillMaxWidth().height(172.dp + band).chartPick(pick, stops.size, describe, ::read) { i, w -> w * (stops[i] - lo) / (hi - lo) }) {
+        val top = band.toPx()
         val bottom = size.height - 24.dp.toPx()
         fun x(lb: Float) = size.width * (lb - lo) / (hi - lo)
         fun y(d: Float) = bottom - (bottom - top) * d / peak
@@ -129,8 +133,9 @@ fun StandingCurve(standing: Standing) {
             drawLine(p.fg3, Offset(px, top), Offset(px, bottom), 1.dp.toPx())
             drawCircle(p.bg, 6.dp.toPx(), Offset(px, y(density(stops[i]))))
             drawCircle(p.fg, 4.dp.toPx(), Offset(px, y(density(stops[i]))))
-            callout(tm, p, px, "${ordinal(i + 1)} percentile", listOf("${stops[i].roundToInt()} lb" to p.fg), "${Fmt.ratio(stops[i] / bodyLb)} body weight")
+            callout(tm, p, px, readout(i))
         }
+    }
     }
 }
 

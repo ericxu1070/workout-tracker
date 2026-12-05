@@ -2,6 +2,7 @@ package dev.gzclp.tracker.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,8 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.Locale
 import kotlin.math.ceil
+import androidx.compose.ui.unit.Density
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -218,7 +221,9 @@ fun CardioScreen(
 
 /**
  * Minutes per week as bars, the last one (this week) in the accent, under a dashed line at the weekly [goalMin]; the scale always
- * reaches the goal, and its gridlines are a multiple of 15 min apart, read in hours once it passes two.
+ * reaches the goal, and its gridlines are a multiple of 15 min apart, read in hours once it passes two. "Goal" is the axis label at
+ * the line's height, 4 px clear of the readout above, and a tick label it would touch is left out; the axis is as wide as its widest
+ * label and never under 48 dp.
  */
 @Composable
 private fun WeekBars(labels: List<String>, mins: List<Float>, goalMin: Int) {
@@ -233,19 +238,27 @@ private fun WeekBars(labels: List<String>, mins: List<Float>, goalMin: Int) {
     val describe = "Cardio per week, ${labels.first()} to ${labels.last().replaceFirstChar { it.lowercase() }}, goal ${Fmt.minutes(goalMin * 60L)}, " +
         "${Fmt.minutes((mins.min() * 60).roundToLong())} to ${Fmt.minutes((mins.max() * 60).roundToLong())}, latest ${Fmt.minutes((mins.last() * 60).roundToLong())}"
     val pick = remember(labels, mins) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(140.dp + READOUT_BAND).chartPick(pick, mins.size, describe, ::read) { i, w ->
-        val left = 48.dp.toPx()
+    fun readout(i: Int) = ReadoutText(labels[i], listOf(Fmt.minutes((mins[i] * 60).roundToLong()) to if (i == mins.lastIndex) p.accent else p.fg2))
+    val ticks = generateSequence(0f) { it + step }.takeWhile { it <= hi + 0.1f }.toList()
+    val tickText = ticks.mapIndexed { i, g -> if (i == ticks.lastIndex) tick(g) + if (hours) " hr" else " min" else tick(g) }
+    val goalText = tm.measure("Goal", Type.caption.tabular())
+    val gutter = (tickText.map { tm.measure(it, Type.caption.tabular()).size.width } + goalText.size.width).max()
+    fun Density.leftGap() = maxOf(48.dp.toPx(), gutter + 8.dp.toPx())
+    BoxWithConstraints {
+    val band = readoutBand(constraints.maxWidth, mins.indices.map(::readout))
+    Canvas(Modifier.fillMaxWidth().height(140.dp + band).chartPick(pick, mins.size, describe, ::read) { i, w ->
+        val left = leftGap()
         left + (w - left) / mins.size * (i + 0.5f)
     }) {
-        val left = 48.dp.toPx()
+        val left = leftGap()
         val bottom = size.height - 24.dp.toPx()
-        val plotTop = READOUT_BAND.toPx() + 8.dp.toPx()
+        val plotTop = band.toPx() + 8.dp.toPx()
         fun y(v: Float) = bottom - (bottom - plotTop) * v / hi
-        var g = 0f
-        while (g <= hi + 0.1f) {
+        val gy = y(goalMin.toFloat())
+        val goalY = maxOf(gy, band.toPx() + 4f + goalText.size.height / 2f)
+        ticks.forEachIndexed { i, g ->
             drawLine(p.separator, Offset(left, y(g)), Offset(size.width, y(g)), 1.dp.toPx())
-            label(tm, if (g + step > hi + 0.1f) tick(g) + if (hours) " hr" else " min" else tick(g), Offset(0f, y(g)), p.fg2, alignY = 0.5f)
-            g += step
+            if (abs(y(g) - goalY) >= goalText.size.height + 4f) label(tm, tickText[i], Offset(0f, y(g)), p.fg2, alignY = 0.5f)
         }
         val slot = (size.width - left) / mins.size
         val barW = slot * 0.42f
@@ -256,12 +269,12 @@ private fun WeekBars(labels: List<String>, mins: List<Float>, goalMin: Int) {
             drawRoundRect(if (pick.value.let { it != null && it != i }) color.copy(alpha = color.alpha * 0.35f) else color, Offset(x, bottom - h), Size(barW, h), CornerRadius(3.dp.toPx()))
             label(tm, labels[i], Offset(x + barW / 2, bottom + 6.dp.toPx()), p.fg2, alignX = 0.5f)
         }
-        val gy = y(goalMin.toFloat())
-        dashed(p.fg, gy, left, size.width)
-        label(tm, "Goal ${Fmt.minutes(goalMin * 60L)}", Offset(left + 4.dp.toPx(), gy - 2.dp.toPx()), p.fg, alignY = 1f)
+        dashed(p.fg, p.bg, gy, left, size.width)
+        label(tm, "Goal", Offset(0f, goalY), p.fg, alignY = 0.5f)
         pick.value?.takeIf { it < mins.size }?.let { i ->
-            callout(tm, p, left + slot * (i + 0.5f), labels[i], listOf(Fmt.minutes((mins[i] * 60).roundToLong()) to if (i == mins.lastIndex) p.accent else p.fg2))
+            callout(tm, p, left + slot * (i + 0.5f), readout(i))
         }
+    }
     }
 }
 

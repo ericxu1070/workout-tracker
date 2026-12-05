@@ -692,6 +692,7 @@ fun BodyWeightScreen(
         if (entries.isEmpty()) {
             Spacer(Modifier.height(Space.lg))
             Txt("No weigh-ins yet", Type.headline)
+            Txt("Log your first weigh-in to see your trend.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
             return@ScreenFrame
         }
         val avg = sevenDayAverage(daily)

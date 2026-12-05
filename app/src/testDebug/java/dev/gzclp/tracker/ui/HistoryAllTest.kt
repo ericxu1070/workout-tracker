@@ -16,6 +16,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.gzclp.tracker.log.mondayOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +78,8 @@ class HistoryAllTest {
 
     @Test fun weekDeltasSayWhatTheyCompareWith() {
         rule.setContent { GzTheme(Palettes.dark) { Column(Modifier.verticalScroll(rememberScrollState())) { WeekView(Demo.state, emptyList(), mondayOf(Demo.today).minusWeeks(1), Demo.today, {}, {}) } } }
-        rule.onNodeWithText("Change from the week before").assertExists()
+        val note = rule.onNodeWithText("Change from the week before").getUnclippedBoundsInRoot()
+        val strip = rule.onAllNodesWithText("Mon")[0].getUnclippedBoundsInRoot()
+        assertTrue("the note ends at ${note.bottom}, the day strip's card starts ${strip.top - Space.md}", strip.top - Space.md - note.bottom >= Space.xxl - 1.dp)
     }
 }

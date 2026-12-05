@@ -568,7 +568,7 @@ fun WaterDailyRing(
             .clearAndSetSemantics {
                 val day = if (dayLabel == "Today" || dayLabel == "Yesterday") dayLabel.lowercase(Locale.US) else dayLabel
                 contentDescription = "Water $day, ${"%,d".format(Locale.US, totalMl)} of ${"%,d".format(Locale.US, goalMl)} ml, $pct percent" +
-                    (paceText(totalMl, goalMl, deficitMl)?.let { ", $it" } ?: "")
+                    (paceText(totalMl, goalMl, deficitMl)?.let { ", " + it.replaceFirstChar { c -> c.lowercase() } } ?: "")
                 progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f)
             }
             .clip(RoundedCornerShape(Radius.lg))
@@ -595,12 +595,15 @@ fun WaterDailyRing(
 
         Column(Modifier.weight(1f)) {
             Txt(dayLabel, Type.footnote, color = p.fg2)
-            Txt("%,d / %,d ml".format(Locale.US, totalMl, goalMl), Type.title2.tabular())
+            Txt(ringAmount(totalMl, goalMl), Type.title2.tabular())
             // Pace is a status, not a control: fg2, red only when far behind.
             paceText(totalMl, goalMl, deficitMl)?.let { Txt(it, Type.footnote, color = if (totalMl < goalMl && (deficitMl ?: 0) > 500) p.red else p.fg2) }
         }
     }
 }
+
+/** "3,050 / 3,000 ml": the ring's amount as it is printed. */
+internal fun ringAmount(totalMl: Int, goalMl: Int) = "%,d / %,d ml".format(Locale.US, totalMl, goalMl)
 
 /** "500 ml behind pace" or "On pace"; null with no pace to show ([deficitMl] null) or once the goal is reached. */
 private fun paceText(totalMl: Int, goalMl: Int, deficitMl: Int?): String? = when {

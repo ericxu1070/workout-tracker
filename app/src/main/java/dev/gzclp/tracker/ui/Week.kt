@@ -92,7 +92,7 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
         }
     }
     GroupFooter("Change from the week before")
-    Spacer(Modifier.height(Space.md))
+    Spacer(Modifier.height(Space.xxl))
     Group {
         Row(Modifier.padding(Space.md)) {
             for (i in 0L until 7L) {

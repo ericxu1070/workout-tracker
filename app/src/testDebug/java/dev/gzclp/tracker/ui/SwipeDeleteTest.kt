@@ -107,7 +107,7 @@ class SwipeDeleteTest {
             GzTheme(Palettes.light) { TabFrame(Tab.History, {}) { HistoryScreen(state, view, { view = it }, {}, {}, today, deleting, { asked += it; deleting = it }) {} } }
         }
         val workout = state.sessions.last { it.sets.isNotEmpty() }
-        val y = rule.onNodeWithText("${Fmt.date(workout.startedAt)} · ", substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.y
+        val y = rule.onNodeWithText("${Fmt.date(workout.startedAt)} · ${state.name(workout.sets[0].exercise)}", substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.y
         rule.onRoot().performTouchInput { swipe(Offset(width * 0.2f, y), Offset(width * 0.9f, y), 300) }
         rule.waitForIdle()
         assertEquals(HistoryView.Month, view)
