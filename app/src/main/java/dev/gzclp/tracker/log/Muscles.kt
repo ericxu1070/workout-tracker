@@ -5,7 +5,7 @@ import java.time.temporal.ChronoUnit
 
 /** The muscles the muscle map shades, front and rear; [REAR_DELTS] is the deltoid seen from behind, [SHOULDERS] the one seen from the front. */
 enum class Muscle(val label: String) {
-    CHEST("Chest"), SHOULDERS("Front delts"), REAR_DELTS("Rear delts"), BICEPS("Biceps"), TRICEPS("Triceps"), FOREARMS("Forearms"),
+    CHEST("Chest"), SHOULDERS("Front and side delts"), REAR_DELTS("Rear delts"), BICEPS("Biceps"), TRICEPS("Triceps"), FOREARMS("Forearms"),
     ABS("Abs"), OBLIQUES("Obliques"), TRAPS("Traps"), UPPER_BACK("Lats and upper back"), LOWER_BACK("Lower back"),
     GLUTES("Glutes"), QUADS("Quads"), HAMSTRINGS("Hamstrings"), ADDUCTORS("Adductors"), CALVES("Calves"),
 }
@@ -72,6 +72,9 @@ object Muscles {
         "hip_adduction" to t("ADDUCTORS"),
         "back_extension" to t("LOWER_BACK", "GLUTES HAMSTRINGS"),
         "cable_crunch" to t("ABS", "OBLIQUES"),
+        "goblet_squat" to t("QUADS GLUTES", "ADDUCTORS"),
+        "dumbbell_fly" to t("CHEST", "SHOULDERS"),
+        "seated_leg_curl" to t("HAMSTRINGS", "CALVES"),
         "push_up" to t("CHEST", "SHOULDERS TRICEPS ABS"),
         "pull_up" to t("UPPER_BACK", "BICEPS FOREARMS"),
         "chin_up" to t("UPPER_BACK BICEPS", "FOREARMS"),
@@ -80,6 +83,28 @@ object Muscles {
         "inverted_row" to t("UPPER_BACK", "BICEPS REAR_DELTS"),
         "pistol_squat" to t("QUADS GLUTES", "HAMSTRINGS ADDUCTORS"),
         "handstand_press" to t("SHOULDERS TRICEPS", "TRAPS UPPER_BACK"),
+        "incline_push_up" to t("CHEST", "SHOULDERS TRICEPS"),
+        "knee_push_up" to t("CHEST", "SHOULDERS TRICEPS"),
+        "diamond_push_up" to t("TRICEPS CHEST", "SHOULDERS"),
+        "archer_push_up" to t("CHEST", "SHOULDERS TRICEPS ABS"),
+        "pike_push_up" to t("SHOULDERS", "TRICEPS TRAPS"),
+        "elevated_pike_push_up" to t("SHOULDERS", "TRICEPS TRAPS"),
+        "wall_handstand_push_up" to t("SHOULDERS", "TRICEPS TRAPS"),
+        "scapular_pull_up" to t("UPPER_BACK", "TRAPS FOREARMS"),
+        "negative_pull_up" to t("UPPER_BACK", "BICEPS FOREARMS"),
+        "l_sit_pull_up" to t("UPPER_BACK", "BICEPS ABS"),
+        "archer_pull_up" to t("UPPER_BACK", "BICEPS FOREARMS"),
+        "bench_dip" to t("TRICEPS", "CHEST SHOULDERS"),
+        "ring_dip" to t("CHEST TRICEPS", "SHOULDERS"),
+        "bodyweight_squat" to t("QUADS GLUTES", "ADDUCTORS"),
+        "bulgarian_split_squat" to t("QUADS GLUTES", "HAMSTRINGS ADDUCTORS"),
+        "shrimp_squat" to t("QUADS GLUTES", "HAMSTRINGS"),
+        "glute_bridge" to t("GLUTES", "HAMSTRINGS"),
+        "nordic_curl" to t("HAMSTRINGS", "CALVES"),
+        "hanging_knee_raise" to t("ABS", "FOREARMS"),
+        "hanging_leg_raise" to t("ABS", "OBLIQUES FOREARMS"),
+        "toes_to_bar" to t("ABS", "OBLIQUES UPPER_BACK"),
+        "ab_wheel_rollout" to t("ABS", "UPPER_BACK SHOULDERS"),
     )
 
     /** A custom move by whole words in its id, checked in order (a leg curl is hamstrings, not quads or biceps); null when nothing matches. */

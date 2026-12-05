@@ -97,7 +97,7 @@ class SetLoadTest {
         assertEquals(listOf(5, 0, 0), (0..2).map { w -> st.copy(cycle = mapOf("assisted_pull_up" to CycleState(5, w))).exercise(Slot("assisted_pull_up", Tier.CYCLE)).weight })
         assertEquals(CycleState(35), Cycle.advance(CycleState(40, 2), listOf(8, 8, 8), st.bump("assisted_pull_up"))!!.second)
         assertEquals(CycleState(45), Cycle.advance(CycleState(40, 2), listOf(8, 8, 8), st.bump("pull_up"))!!.second)
-        assertEquals("Suggest 5 lb less help or pull-up", calisthenicsProgression("assisted_pull_up", List(3) { set("assisted_pull_up", 40, 12, it + 1) }).suggestion)
+        assertEquals("Suggest 5 lb less help or chin-up", calisthenicsProgression("assisted_pull_up", List(3) { set("assisted_pull_up", 40, 12, it + 1) }).suggestion)
     }
 
     @Test fun anAssistedPlanNeverOffersMoreHelp() {
