@@ -11,10 +11,6 @@ create index push_tokens_user on public.push_tokens (user_id, created_at);
 alter table public.push_tokens enable row level security;
 revoke all on table public.push_tokens from public, anon, authenticated;
 grant select (token), insert (token), delete on table public.push_tokens to authenticated;
-comment on table public.push_tokens is
-  'One row per phone that takes pushes: its Firebase Cloud Messaging token. The owner inserts (token only: user_id is always the caller) '
-  'and deletes their own and reads only their own tokens; no one else reads any. The push Edge Function reads them with the service role. '
-  'See "Push" in supabase/README.md.';
 
 create policy push_tokens_select_own on public.push_tokens
   for select to authenticated
@@ -39,9 +35,6 @@ begin
 end
 $$;
 revoke all on function private.take_push_token() from public;
-comment on function private.take_push_token() is
-  'Before a token is stored: a phone holds one token, so the same token under anyone (another account signed in on this phone before, '
-  'or this account again) is replaced, and a user keeps their 10 newest phones. Registering the same token twice succeeds.';
 create trigger take_push_token before insert on public.push_tokens
   for each row execute function private.take_push_token();
 create trigger refuse_when_full before insert on public.push_tokens
@@ -76,10 +69,6 @@ exception when others then
 end
 $$;
 revoke all on function private.push(jsonb) from public;
-comment on function private.push(jsonb) is
-  'Hands pushes to the push Edge Function, one HTTP request for all of them, queued with pg_net and sent after the transaction commits, '
-  'so a slow or failing push never holds up or fails the write. Only pushes to users with a token go. Does nothing until the vault holds '
-  'push_url and push_secret (see "Turn push on" in supabase/README.md). Each push is {"to": user id, "type": ..., ...}: ids and a display name, never more.';
 
 
 create function private.push_friendship() returns trigger
@@ -96,9 +85,6 @@ begin
 end
 $$;
 revoke all on function private.push_friendship() from public;
-comment on function private.push_friendship() is
-  'A request: its addressee hears the requester''s name, which they can read already. An accept (also request_friend answering a request '
-  'the other side sent): the requester hears the addressee''s name, which they can read from then on.';
 create trigger push_friendship after insert or update of status on public.friendships
   for each row execute function private.push_friendship();
 
@@ -115,8 +101,6 @@ begin
 end
 $$;
 revoke all on function private.push_invites() from public;
-comment on function private.push_invites() is
-  'A new challenge: each invitee hears the starter''s name, as my_challenges shows it to them. The starter hears nothing.';
 create trigger push_invites after insert on private.challenge_members
   referencing new table as added
   for each statement execute function private.push_invites();
@@ -135,8 +119,6 @@ begin
 end
 $$;
 revoke all on function private.push_join() from public;
-comment on function private.push_join() is
-  'Someone joins: every other joined member hears their name, as the board shows it to them. Invitees hear nothing: they read no member''s name.';
 create trigger push_join after update of status on private.challenge_members
   for each row when (old.status = 'invited' and new.status = 'joined') execute function private.push_join();
 
@@ -179,8 +161,6 @@ language sql stable set search_path = '' as $$
   from scored s
 $$;
 revoke all on function private.board(uuid) from public;
-comment on function private.board(uuid) is
-  'Every joined member''s score and place, for anyone: challenge_board answers it to a joined member, and push_ended to each member at the end.';
 
 create or replace function public.challenge_board(challenge uuid)
 returns table (display_name text, score numeric, place integer, me boolean)
@@ -195,7 +175,6 @@ $$;
 
 
 alter table private.challenges add column end_pushed boolean not null default false;
-comment on column private.challenges.end_pushed is 'push_ended has dealt with this challenge''s end.';
 
 create function private.push_ended() returns void
 language plpgsql security definer set search_path = '' as $$
@@ -219,8 +198,5 @@ begin
 end
 $$;
 revoke all on function private.push_ended() from public;
-comment on function private.push_ended() is
-  'Run by pg_cron every hour: each challenge that has ended since tells its joined members, with their place when the board gives one. '
-  'Called-off challenges, and those that ended more than a day ago (before this ran first, or while the project was paused), are marked and not told.';
 
 select cron.schedule('push-ended-challenges', '5 * * * *', 'select private.push_ended()');
