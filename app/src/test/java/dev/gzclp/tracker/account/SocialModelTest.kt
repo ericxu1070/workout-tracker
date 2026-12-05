@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.ui.SocialProblem
 import dev.gzclp.tracker.ui.SocialUi
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +24,9 @@ import java.time.ZoneOffset
 import java.util.TimeZone
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.SECONDS
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** Social as the app runs it, against the fake server: what is read when, each answer to a request, and what a sign-out leaves. */
 @RunWith(RobolectricTestRunner::class)
@@ -68,7 +70,7 @@ class SocialModelTest {
     }
 
     private fun signIn(name: String? = "Sam") {
-        runBlocking { account.signIn(activity) }
+        CoroutineScope(Dispatchers.Unconfined).launch { account.signIn(activity) }
         settle()
         if (name != null) server.profile(me, name, "SAM00000")
     }
@@ -358,7 +360,7 @@ class SocialModelTest {
         account.signOut()
         settle()
         AccountModel.google = { GoogleId(server.idToken("ada@example.com", GoogleSignIn.sha256("raw")), "raw") }
-        runBlocking { account.signIn(activity) }
+        CoroutineScope(Dispatchers.Unconfined).launch { account.signIn(activity) }
         settle()
         assertEquals(SocialUi(), social.ui)
         assertNull(app.getSharedPreferences(Account.FILE, 0).getString(SocialModel.SENT_TO, null))

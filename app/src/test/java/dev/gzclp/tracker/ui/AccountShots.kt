@@ -25,7 +25,6 @@ import dev.gzclp.tracker.engine.Increments
 import dev.gzclp.tracker.engine.Plates
 import dev.gzclp.tracker.engine.Programs
 import dev.gzclp.tracker.engine.Tier
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -37,6 +36,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Settings, Account in every state, its four questions, the Settings row, and the setup's Account step, in the Performance look
@@ -163,7 +165,7 @@ class AccountStepShots {
     }
 
     private fun signIn(model: AppModel) {
-        runBlocking { model.account.signIn(Robolectric.buildActivity(Activity::class.java).get()) }
+        CoroutineScope(Dispatchers.Unconfined).launch { model.account.signIn(Robolectric.buildActivity(Activity::class.java).get()) }
         val until = System.currentTimeMillis() + 5000
         while (model.account.ui.busy != null && System.currentTimeMillis() < until) {
             shadowOf(Looper.getMainLooper()).idle()
