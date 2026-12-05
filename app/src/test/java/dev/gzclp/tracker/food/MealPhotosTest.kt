@@ -74,6 +74,20 @@ class MealPhotosTest {
         assertNull(confirmed(second.name))
     }
 
+    /** Saving a meal and then starting the next one at once, before the save has run, keeps every photo of the first. */
+    @Test fun startingTheNextMealNeverTakesTheLastOnesPhotos() {
+        repeat(3) {
+            model.capture.parentFile?.mkdirs()
+            photo().copyTo(model.capture, overwrite = true)
+            model.keepShot()
+        }
+        model.addMeal(model.pending(), noon)
+        model.clearPending()
+        settle { model.meals.isNotEmpty() }
+        assertNull(model.mealError)
+        assertEquals(3, model.meals.single().photos.size)
+    }
+
     @Test fun aMealsCaloriesAreTheSumOfItsConfirmedPhotos() {
         val meal = Meal(File("a.jpg"), noon, listOf(File("a.jpg"), File("a_2.jpg"), File("a_3.jpg")))
         val est = mapOf(

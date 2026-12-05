@@ -47,6 +47,7 @@ import dev.gzclp.tracker.ui.RestUi
 import dev.gzclp.tracker.ui.SyncUi
 import dev.gzclp.tracker.ui.restLabel
 import java.io.File
+import java.util.UUID
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -450,14 +451,21 @@ class AppModel private constructor(private val context: Context) {
     }
 
     /** Saves [photos] as one meal at [at]. */
-    fun addMeal(photos: List<File>, at: OffsetDateTime) = saveMeals { food.add(photos, at) }
+    fun addMeal(photos: List<File>, at: OffsetDateTime) = saveMeals(photos) { food.add(it, at) }
 
     /** Adds [photos] to [meal]. */
-    fun addPhotos(meal: Meal, photos: List<File>) = saveMeals { photos.forEach { food.addPhoto(meal, it) } }
+    fun addPhotos(meal: Meal, photos: List<File>) = saveMeals(photos) { it.forEach { p -> food.addPhoto(meal, p) } }
 
-    private fun saveMeals(save: () -> Unit) {
+    /**
+     * Moves [photos] out of [pending] into a folder of their own before [save] is queued, so starting the next meal, which clears
+     * [pending], cannot delete them before they are saved.
+     */
+    private fun saveMeals(photos: List<File>, save: (List<File>) -> Unit) {
+        val dir = File(context.cacheDir, "saving/${UUID.randomUUID()}").apply { mkdirs() }
+        val mine = photos.mapIndexed { i, f -> File(dir, "${i + 1}.jpg").takeIf { f.renameTo(it) } ?: f }
         io.execute {
-            val error = runCatching(save).exceptionOrNull()
+            val error = runCatching { save(mine) }.exceptionOrNull()
+            dir.deleteRecursively()
             main.post {
                 meals = food.meals()
                 mealError = error?.let { "Meal not saved: ${it.message ?: it.javaClass.simpleName}" }
