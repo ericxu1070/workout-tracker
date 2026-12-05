@@ -111,7 +111,7 @@ class ScanFlowTest {
         answer = { Lookup.Offline }
         scan()
         waitFor("No connection")
-        assertEquals(1, count("The barcode couldn't be looked up offline, so scan it again once you're online."))
+        assertEquals(1, count("The barcode could not be looked up offline, so scan it again once you are online."))
         next = ScanResult.CannotStart
         tap("Scan again")
         assertEquals(1, count("Scanner unavailable"))

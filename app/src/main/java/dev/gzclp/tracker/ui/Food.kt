@@ -26,13 +26,16 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -204,7 +207,7 @@ fun FoodScreen(
             GroupSlice(i, shown.size) {
                 GroupRow(first = i == 0, onClick = { onOpen(m) }) {
                     MealPhoto(m, 240, Modifier.align(Alignment.Top).size(72.dp).clip(RoundedCornerShape(Radius.md)))
-                    Column(Modifier.align(Alignment.Top).weight(1f).padding(start = Space.lg)) {
+                    Column(Modifier.weight(1f).padding(start = Space.lg)) {
                         // Named once estimated, so the list scans by what was eaten; the time drops to the subtitle.
                         val labels = m.photos.mapNotNull { currentEstimates[it.name]?.label }
                         val count = if (m.photos.size > 1) "${m.photos.size} photos" else null
@@ -294,7 +297,8 @@ fun AddMealSheet(s: SheetState.AddMeal, onTime: () -> Unit, update: (SheetState)
 
 /**
  * The meal sheet: each photo large with its own top 3 calorie estimates to confirm or edit, paged when the meal has several, and
- * buttons to add a photo; Delete meal and Save meal stay pinned under the scroll.
+ * buttons to add a photo; Delete meal and Save meal stay pinned under the scroll, and give way to an open estimate editor's own
+ * Cancel and Save. Closed while an edit is open (Back, a drag, the scrim), the sheet keeps the edit, as Save meal would.
  */
 @Composable
 fun ColumnScope.MealSheet(
@@ -313,14 +317,17 @@ fun ColumnScope.MealSheet(
     val model = remember(context) { runCatching { AppModel.get(context) }.getOrNull() }
     val confirmed = model?.store?.state?.collectAsState()?.value?.confirmedEstimates().orEmpty()
     val n = meal.photos.size
+    var editing by remember(meal.at) { mutableStateOf(emptySet<String>()) }
+    val onEditing: (java.io.File, Boolean) -> Unit = { photo, on -> editing = if (on) editing + photo.name else editing - photo.name }
+    val scroll = rememberScrollState()
 
     Txt(Fmt.weighInTime(meal.at, today), Type.title2)
     if (n > 1) {
         val kcal = mealKcal(meal, confirmed)?.let { " · ${it.first}–${it.last} kcal" }.orEmpty()
         Txt("$n photos$kcal", Type.subhead.tabular(), color = p.fg2)
     }
-    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-        if (n == 1) PhotoEstimates(meal, meal.photos[0], removable = false, onRemovePhoto, classify)
+    Column(Modifier.weight(1f, fill = false).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
+        if (n == 1) PhotoEstimates(meal, meal.photos[0], removable = false, onRemovePhoto, classify, onEditing)
         else {
             val pager = rememberPagerState { n }
             val scope = rememberCoroutineScope()
@@ -331,7 +338,7 @@ fun ColumnScope.MealSheet(
                 MiniStep(Icons.chevronRight, "Next photo", enabled = page < n - 1) { scope.launch { pager.animateScrollToPage(page + 1) } }
             }
             HorizontalPager(pager, verticalAlignment = Alignment.Top, pageSpacing = Space.lg, key = { meal.photos[it].name }) { i ->
-                Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) { PhotoEstimates(meal, meal.photos[i], removable = true, onRemovePhoto, classify) }
+                Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) { PhotoEstimates(meal, meal.photos[i], removable = true, onRemovePhoto, classify, onEditing) }
             }
         }
 
@@ -341,13 +348,19 @@ fun ColumnScope.MealSheet(
             PillButton("Choose photo", { onAddPhoto(false, meal) }, Modifier.weight(1f), onSurface = true)
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        PillButton("Delete meal", onDelete, Modifier.weight(1f), onSurface = true, danger = true)
-        PillButton("Save meal", onDone, Modifier.weight(1f), primary = true)
+    if (editing.isEmpty()) {
+        Hairline(Modifier.graphicsLayer { alpha = if (scroll.canScrollForward) 1f else 0f })
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+            PillButton("Delete meal", onDelete, Modifier.weight(1f), onSurface = true, danger = true)
+            PillButton("Save meal", onDone, Modifier.weight(1f), primary = true)
+        }
     }
 }
 
-/** One photo of [meal], whole, with its own estimates; [removable] offers to remove it from the meal. */
+/**
+ * One photo of [meal] with its own estimates; [removable] offers to remove it from the meal. [onEditing] hears when its estimate
+ * editor opens and closes; an edit with changes still open when it leaves the screen is saved.
+ */
 @Composable
 private fun PhotoEstimates(
     meal: Meal,
@@ -355,6 +368,7 @@ private fun PhotoEstimates(
     removable: Boolean,
     onRemovePhoto: (Meal, java.io.File) -> Unit,
     classify: (suspend (java.io.File) -> List<Prediction>)?,
+    onEditing: (java.io.File, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val p = LocalPalette.current
@@ -368,6 +382,23 @@ private fun PhotoEstimates(
     var editLabel by remember(currentEst) { mutableStateOf(currentEst?.label ?: "") }
     var editLow by remember(currentEst) { mutableStateOf(currentEst?.kcalLow ?: 500) }
     var editHigh by remember(currentEst) { mutableStateOf(currentEst?.kcalHigh ?: 700) }
+    var opened by remember(photo.name) { mutableStateOf(Triple("", 0, 0)) }
+    fun edit(label: String, low: Int, high: Int) {
+        editLabel = label; editLow = low; editHigh = high
+        opened = Triple(label, low, high)
+        editing = true
+    }
+    fun save() {
+        val r = editedRange(editLow, editHigh)
+        dispatchEstimate(FoodEstimate(photo.name, editLabel.trim().ifEmpty { "Meal" }, r.low, r.high, confirmed = true))
+        editing = false
+    }
+    LaunchedEffect(editing) { onEditing(photo, editing) }
+    val keep by rememberUpdatedState {
+        if (editing && Triple(editLabel, editLow, editHigh) != opened) save()
+        onEditing(photo, false)
+    }
+    DisposableEffect(photo.name) { onDispose { keep() } }
 
     LaunchedEffect(photo.name) {
         suggestions = classify?.invoke(photo) ?: model?.let { Classifier.guesses(context, photo, it.foodMemory) } ?: Classifier.classify(context, photo, topK = 3)
@@ -410,17 +441,7 @@ private fun PhotoEstimates(
         Spacer(Modifier.height(Space.sm))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             PillButton("Cancel", { editing = false }, Modifier.weight(1f), onSurface = true)
-            PillButton(
-                "Save",
-                {
-                    val validLabel = editLabel.trim().ifEmpty { "Meal" }
-                    val r = editedRange(editLow, editHigh)
-                    dispatchEstimate(FoodEstimate(photo.name, validLabel, r.low, r.high, confirmed = true))
-                    editing = false
-                },
-                Modifier.weight(1f),
-                primary = true
-            )
+            PillButton("Save", ::save, Modifier.weight(1f), primary = true)
         }
     } else {
         if (currentEst != null) {
@@ -431,12 +452,7 @@ private fun PhotoEstimates(
                         Txt(currentEst.label, Type.headline)
                         Txt("${currentEst.kcalLow}–${currentEst.kcalHigh} kcal", Type.subhead, color = p.fg2)
                     }
-                    SmallPill("Edit", {
-                        editLabel = currentEst.label
-                        editLow = currentEst.kcalLow
-                        editHigh = currentEst.kcalHigh
-                        editing = true
-                    })
+                    SmallPill("Edit", { edit(currentEst.label, currentEst.kcalLow, currentEst.kcalHigh) })
                 }
             }
             Spacer(Modifier.height(Space.sm))
@@ -462,10 +478,7 @@ private fun PhotoEstimates(
             }
             if (currentEst == null) GroupRow(first = showSuggestions.isEmpty(), onClick = {
                 val initial = showSuggestions.firstOrNull()
-                editLabel = initial?.label ?: ""
-                editLow = initial?.kcalRange?.low ?: 500
-                editHigh = initial?.kcalRange?.high ?: 700
-                editing = true
+                edit(initial?.label ?: "", initial?.kcalRange?.low ?: 500, initial?.kcalRange?.high ?: 700)
             }) { Txt("Custom estimate", Type.body, color = p.accent) }
         }
         if (removable) {
