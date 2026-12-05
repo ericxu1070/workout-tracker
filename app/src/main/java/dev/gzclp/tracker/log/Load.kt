@@ -1,5 +1,7 @@
 package dev.gzclp.tracker.log
 
+import dev.gzclp.tracker.engine.Catalog
+import dev.gzclp.tracker.engine.Equipment
 import dev.gzclp.tracker.engine.e1rm
 import dev.gzclp.tracker.engine.rirForSet
 import java.time.LocalDate
@@ -32,6 +34,28 @@ fun defaultBodyweightFactor(exercise: String): Double? =
 
 /** Whether the given exercise ID or name is a calisthenics movement. */
 fun isCalisthenics(exercise: String): Boolean = defaultBodyweightFactor(exercise) != null
+
+private val catalogGear = Catalog.all.mapNotNull { m -> m.equipment?.let { m.id to it } }.toMap()
+
+/** A custom exercise's equipment by whole words in its id, as [Muscles.of] reads muscles: "cable_crunch" is a cable move. */
+private val gearWords: List<Pair<Set<String>, Equipment>> = listOf(
+    setOf("barbell", "bb", "ez") to Equipment.Barbell,
+    setOf("dumbbell", "dumbbells", "db") to Equipment.Dumbbell,
+    setOf("cable", "cables", "rope", "pulley") to Equipment.Cable,
+    setOf("machine", "smith", "sled") to Equipment.Machine,
+    setOf("bodyweight", "bw", "calisthenics") to Equipment.Bodyweight,
+)
+
+/**
+ * What [exercise] is done with: a catalog move's own equipment, bodyweight for a move with a bodyweight factor, else read from
+ * the words of a custom id, and [Equipment.Other] when none say.
+ */
+fun equipmentOf(exercise: String): Equipment {
+    catalogGear[exercise]?.let { return it }
+    if (isCalisthenics(exercise)) return Equipment.Bodyweight
+    val words = exercise.lowercase().split('_', '-', ' ').toSet()
+    return gearWords.firstOrNull { (keys, _) -> keys.any { it in words } }?.second ?: Equipment.Other
+}
 
 /**
  * Effective bodyweight factor: uses explicit [meta] factor if present,

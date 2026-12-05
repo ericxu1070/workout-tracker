@@ -46,6 +46,8 @@ import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.engine.Scheme
 import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.log.AppState
+import dev.gzclp.tracker.log.Muscle
+import dev.gzclp.tracker.log.Muscles
 import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Exercise
 import dev.gzclp.tracker.log.SetKey
@@ -68,28 +70,17 @@ enum class MuscleGroup(val label: String, val targetSets: Int = 10) {
     Core("Core", 10);
 
     companion object {
-        private val catalog: Map<String, MuscleGroup> = mapOf(
-            Legs to "squat leg_press leg_curl leg_extension calf_raise romanian_deadlift pistol_squat",
-            Chest to "bench incline_db_press chest_fly push_up dip",
-            Arms to "barbell_curl hammer_curl tricep_pushdown overhead_tricep_extension",
-            Shoulders to "ohp lateral_raise handstand_press",
-            Pull to "deadlift barbell_row lat_pulldown dumbbell_row seated_cable_row face_pull rear_delt_fly pull_up chin_up muscle_up inverted_row",
-        ).flatMap { (g, ids) -> ids.split(" ").map { it to g } }.toMap()
-
-        /** Catalog moves by table; a custom exercise by whole words in its id, so "seated_cable_row" never reads as "ab". */
-        fun of(exerciseId: String): MuscleGroup {
-            val id = exerciseId.lowercase().removePrefix("weighted_").removePrefix("assisted_")
-            catalog[id]?.let { return it }
-            val words = id.split('_', '-', ' ').toSet()
-            fun has(vararg w: String) = w.any { it in words }
-            return when {
-                has("squat", "leg", "legs", "calf", "lunge", "quad", "quads", "hamstring", "glute") -> Legs
-                has("chest", "bench", "fly", "dip") -> Chest
-                has("curl", "tricep", "triceps", "bicep", "biceps") -> Arms
-                has("crunch", "plank", "ab", "abs", "core", "situp") -> Core
-                has("shoulder", "delt", "ohp", "raise") -> Shoulders
-                else -> Pull
-            }
+        /**
+         * By the muscle an exercise trains first ([Muscles.of]), so the catalog has one table of what each move works; rear delts
+         * count with the back they are trained beside, and a custom exercise whose id names no muscle is Pull.
+         */
+        fun of(exerciseId: String): MuscleGroup = when (Muscles.of(exerciseId)?.primary?.first()) {
+            Muscle.CHEST -> Chest
+            Muscle.SHOULDERS -> Shoulders
+            Muscle.BICEPS, Muscle.TRICEPS, Muscle.FOREARMS -> Arms
+            Muscle.ABS, Muscle.OBLIQUES -> Core
+            Muscle.QUADS, Muscle.GLUTES, Muscle.HAMSTRINGS, Muscle.ADDUCTORS, Muscle.CALVES -> Legs
+            else -> Pull
         }
     }
 }
@@ -341,8 +332,7 @@ fun AddExerciseSheet(
     val recents = remember(state, exclude) { recentExercises(state).filter { it !in exclude } }
     val allMoves = state.moves.values.filter { it.id !in exclude }
     val filtered = remember(query, allMoves) {
-        if (query.isBlank()) allMoves
-        else allMoves.filter { it.name.contains(query, ignoreCase = true) || it.id.contains(query, ignoreCase = true) }
+        if (query.isBlank()) allMoves else allMoves.filter { matches(query, it.name, it.id) }
     }
 
     Column(
@@ -354,21 +344,7 @@ fun AddExerciseSheet(
         }
         Spacer(Modifier.height(Space.md))
 
-        Box(
-            Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(Radius.md))
-                .background(p.fill).padding(horizontal = Space.md),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            if (query.isEmpty()) Txt("Search exercises", Type.body, color = p.fg3)
-            BasicTextField(
-                value = query,
-                onValueChange = { query = it },
-                textStyle = Type.body.copy(color = p.fg),
-                singleLine = true,
-                cursorBrush = SolidColor(p.accent),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        SearchField(query, { query = it })
 
         Spacer(Modifier.height(Space.md))
 
