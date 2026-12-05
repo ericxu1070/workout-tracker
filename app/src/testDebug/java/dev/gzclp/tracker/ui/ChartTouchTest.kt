@@ -29,6 +29,7 @@ import dev.gzclp.tracker.engine.Program
 import dev.gzclp.tracker.engine.ProgramDay
 import dev.gzclp.tracker.log.SessionRecord
 import androidx.compose.ui.graphics.Color
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -207,6 +208,116 @@ class ChartTouchTest {
         val (from, to) = with(rule.density) { chart.right.roundToPx() to 320.dp.roundToPx() }
         val (y0, y1) = with(rule.density) { chart.top.roundToPx() to chart.bottom.roundToPx() }
         for (x in from until to) for (y in y0 until y1) assertTrue("ink at ($x, $y), right of the chart", near(img.getPixel(x, y), p.bg))
+    }
+
+    private fun chartBounds() = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).getUnclippedBoundsInRoot()
+    private fun px(d: androidx.compose.ui.unit.Dp) = with(rule.density) { d.roundToPx() }
+    private fun ink(img: android.graphics.Bitmap, x: Int, y: Int) = !near(img.getPixel(x, y), Palettes.darkGreen.bg)
+
+    /** One point prints its date once, under the point, and not at both ends of an axis with no span. */
+    @Test fun aSinglePointPrintsItsDateOnce() {
+        show { LineChart(listOf(single to Palettes.darkGreen.accent), listOf("Top"), title = "Bench press") }
+        val img = screen()
+        val c = chartBounds()
+        val rows = px(c.bottom - 18.dp) until px(c.bottom)
+        val left = px(c.left + 48.dp)
+        assertTrue("a date under the left end", (left until left + px(40.dp)).none { x -> rows.any { ink(img, x, it) } })
+        val mid = px((c.left + c.right) / 2)
+        assertTrue("a date under the point", (mid - px(20.dp)..mid + px(20.dp)).any { x -> rows.any { ink(img, x, it) } })
+    }
+
+    /** An axis keeps one count of decimals: 0.8, 1.0, 1.2 and never 0.8, 1, 1.2. */
+    @Test fun anAxisKeepsOneCountOfDecimals() {
+        assertEquals(0, decimals(5f))
+        assertEquals(1, decimals(0.2f))
+        assertEquals(1, decimals(2.5f))
+        assertEquals(2, decimals(0.25f))
+    }
+
+    /** Up to 20 points, each measured point shows as a dot wider than the line, so a straight run reads as its days. */
+    @Test fun aFewPointsShowAsDots() {
+        val p = Palettes.darkGreen
+        val flat = List(5) { Pt(t0.plusDays(it * 3L), 150f) }
+        show { LineChart(listOf(flat to p.accent), listOf("Top"), title = "Bench press") }
+        val img = screen()
+        val x = px(16.dp + plotX(0.5f))
+        val tall = (0 until img.height).count { near(img.getPixel(x, it), p.accent) }
+        assertTrue("the middle point is $tall px tall", tall >= px(4.5.dp))
+    }
+
+    /** At twice the text size the axis widens with its labels: no label ink reaches the line. */
+    @Test fun theAxisWidensWithTheText() {
+        val p = Palettes.darkGreen
+        rule.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                GzTheme(p) { Box(Modifier.background(p.bg).padding(Space.lg)) { LineChart(listOf(top to p.accent), listOf("Top"), title = "Bench press") } }
+            }
+        }
+        val img = screen()
+        val c = chartBounds()
+        val rows = px(c.top) until px(c.bottom - 24.dp)
+        val start = (px(c.left) until px(c.right)).first { x -> rows.any { near(img.getPixel(x, it), p.accent) } }
+        val labels = (px(c.left) until px(c.right)).last { x -> rows.any { near(img.getPixel(x, it), p.fg2) } }
+        assertTrue("labels end at $labels, the line starts at $start", labels < start)
+    }
+
+    /** A long end label takes at most a third of the chart: the plot keeps two thirds, and the label is cut inside the chart. */
+    @Test fun aLongNameLeavesThePlotTwoThirds() {
+        val p = Palettes.darkGreen
+        val flat = List(5) { Pt(t0.plusDays(it * 3L), 165f) }
+        show { LineChart(listOf(flat to p.accent, top to p.fg2), listOf("You", "Bartholomew the Great"), title = "Squat") }
+        val img = screen()
+        val c = chartBounds()
+        val y = (px(c.top) until px(c.bottom)).first { near(img.getPixel(px(c.left + 60.dp), it), p.accent) } + px(1.dp)
+        val end = (px(c.left + 60.dp) until px(c.right)).first { !near(img.getPixel(it, y), p.accent) }
+        assertTrue("the plot ends at ${end - px(4.dp)}", end - px(4.dp) >= px(c.left) + (px(c.right) - px(c.left)) * 2 / 3 - px(2.dp))
+        for (x in px(c.right) until px(c.right + 16.dp)) for (yy in px(c.top) until px(c.bottom)) assertTrue("ink at ($x, $yy), right of the chart", !ink(img, x, yy))
+    }
+
+    /** Two lines ending at the floor push their labels apart upward, never down into the dates. */
+    @Test fun endLabelsStayOffTheFloor() {
+        val p = Palettes.darkGreen
+        val low = listOf(160f, 155f, 150f).mapIndexed { i, v -> Pt(t0.plusDays(i * 3L), v) }
+        show { LineChart(listOf(low to p.accent, low to p.fg2), listOf("Est.", "Top"), title = "Bench press") }
+        val img = screen()
+        val c = chartBounds()
+        val floor = px(c.bottom - 24.dp)
+        val lowest = (px(c.top) until px(c.bottom)).last { y -> (px(c.right - 56.dp) until px(c.right)).any { ink(img, it, y) } }
+        assertTrue("an end label reaches $lowest, the floor is $floor", lowest <= floor + px(10.dp))
+    }
+
+    /** At twice the text size two lines ending together still keep their labels apart: no row holds ink of both. */
+    @Test fun endLabelsKeepApartAtLargeText() {
+        val p = Palettes.darkGreen
+        val high = listOf(160f, 175f, 170f, 165f, 152f).mapIndexed { i, v -> Pt(t0.plusDays(i * 5L), v) }
+        val low = listOf(150f, 160f, 158f, 155f, 150f).mapIndexed { i, v -> Pt(t0.plusDays(i * 5L), v) }
+        rule.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                GzTheme(p) { Box(Modifier.background(p.bg).padding(Space.lg)) { LineChart(listOf(high to p.accent, low to p.fg2), listOf("Est.", "Top"), title = "Bench press") } }
+            }
+        }
+        val img = screen()
+        val c = chartBounds()
+        val xs = px(c.right - 40.dp) until px(c.right)
+        val rows = px(c.top) until px(c.bottom - 24.dp)
+        val est = rows.filter { y -> xs.any { near(img.getPixel(it, y), p.accent) } }.toSet()
+        val top = rows.filter { y -> xs.any { near(img.getPixel(it, y), p.fg2) } }.toSet()
+        assertTrue("rows with both labels: ${est intersect top}", (est intersect top).isEmpty())
+    }
+
+    /** Each series can take its own line width: a thin line under a thick one. */
+    @Test fun aSeriesTakesItsOwnWidth() {
+        val p = Palettes.darkGreen
+        val lo = List(5) { Pt(t0.plusDays(it * 3L), 150f) }
+        val hi = List(5) { Pt(t0.plusDays(it * 3L), 160f) }
+        show { LineChart(listOf(lo to p.accent, hi to p.fg), listOf("Day", "Avg"), title = "Body weight", widths = listOf(1.5.dp, 2.5.dp)) }
+        val img = screen()
+        val x = px(16.dp + plotX(0.3f))
+        val thin = (0 until img.height).count { near(img.getPixel(x, it), p.accent) }
+        val thick = (0 until img.height).count { near(img.getPixel(x, it), p.fg) }
+        assertTrue("thin $thin px, thick $thick px", thin < thick)
     }
 
     private fun near(px: Int, c: Color) = Color(px).let { (it.red - c.red).let { d -> d * d } + (it.green - c.green).let { d -> d * d } + (it.blue - c.blue).let { d -> d * d } } < 0.02f

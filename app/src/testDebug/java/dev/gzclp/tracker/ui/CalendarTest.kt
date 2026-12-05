@@ -1,6 +1,14 @@
 package dev.gzclp.tracker.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -42,5 +50,16 @@ class CalendarTest {
         val day = dayMix(Demo.state.bouts()).keys.max()
         rule.setContent { Column { MonthGrid(Demo.state, day, YearMonth.from(day), {}) } }
         rule.onNodeWithContentDescription("Today, ", substring = true).assertExists()
+    }
+
+    /** Today's circle is the text color, no kind's: beside the blue lifting dots it never reads as a workout. */
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE) fun todayIsNotAKindsColor() {
+        val p = Palettes.dark
+        var view: android.view.View? = null
+        rule.setContent { view = androidx.compose.ui.platform.LocalView.current; GzTheme(p) { Box(Modifier.background(p.bg).padding(24.dp)) { DayCell(Demo.today, Demo.today, null, null) } } }
+        val img = rule.runOnIdle { val v = view!!; android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) } }
+        val at = with(rule.density) { Offset((24 + 18 - 13).dp.toPx(), (24 + 18).dp.toPx()) }
+        val c = Color(img.getPixel(at.x.toInt(), at.y.toInt()))
+        assertTrue("today's circle is $c", abs(c.red - p.fg.red) + abs(c.green - p.fg.green) + abs(c.blue - p.fg.blue) < 0.1f)
     }
 }
