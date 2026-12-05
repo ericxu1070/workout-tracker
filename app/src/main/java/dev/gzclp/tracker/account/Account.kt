@@ -148,6 +148,10 @@ class Account(private val api: Supabase, private val prefs: SharedPreferences, p
         private const val SESSION = "session"
         private const val EXPIRED = "expired"
         private val REFUSED = setOf(400, 401, 403, 404)
+
+        /** Who is signed in according to [prefs] (the [FILE] preferences), for the push service, which runs without the app. */
+        fun userId(prefs: SharedPreferences): String? =
+            prefs.getString(SESSION, null)?.let { runCatching { json.decodeFromString(Session.serializer(), it).userId }.getOrNull() }
         private val json = Json { ignoreUnknownKeys = true }
     }
 }

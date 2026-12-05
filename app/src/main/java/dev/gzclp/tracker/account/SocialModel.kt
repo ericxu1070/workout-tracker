@@ -13,13 +13,13 @@ import java.time.ZoneId
 import java.util.concurrent.Executor
 
 /**
- * Social as the app uses it. Nothing is read until the Social tab or a friend's page asks ([load], [openFriend]), and every request
+ * Social as the app uses it. [engaged] hears of each request sent or accepted, when asking to notify makes sense. Nothing is read until the Social tab or a friend's page asks ([load], [openFriend]), and every request
  * runs on the account's [net] thread. A result that arrives after a sign-out or a sign-in as someone else is dropped ([reset]).
  * Only main-thread code touches [ui].
  */
 class SocialModel internal constructor(
     private val social: Social, private val account: Account, private val prefs: SharedPreferences, private val net: Executor, private val main: Handler,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val zone: () -> ZoneId = ZoneId::systemDefault, private val engaged: () -> Unit = {},
 ) {
     var ui by mutableStateOf(SocialUi())
         private set
@@ -102,7 +102,12 @@ class SocialModel internal constructor(
         onNet({ ui.copy(busy = null, about = null, notice = failed(it, unchanged)).also { done(false) } }) {
             val answer = work()
             val read = runCatching { read() }.getOrNull()
-            val next: (SocialUi) -> SocialUi = { u -> (read?.invoke(u) ?: u).copy(busy = null, about = null, notice = answer).also { done(answer == null) } }
+            val next: (SocialUi) -> SocialUi = { u ->
+                (read?.invoke(u) ?: u).copy(busy = null, about = null, notice = answer).also {
+                    done(answer == null)
+                    if (answer == null && (busy == SocialBusy.Sending || busy == SocialBusy.Accepting)) engaged()
+                }
+            }
             next
         }
     }

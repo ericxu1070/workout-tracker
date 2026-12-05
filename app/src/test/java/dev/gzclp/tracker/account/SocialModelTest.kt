@@ -171,6 +171,27 @@ class SocialModelTest {
         assertFalse(app.getSharedPreferences(Account.FILE, 0).getString(SocialModel.SENT_TO, "").orEmpty().contains(ben))
     }
 
+    @Test fun aRequestSentIsWhenToAskToNotifyAndWithPushOffTheAppNeverAsksNorSendsAToken() {
+        signIn()
+        server.profile(ben, "Ben", "7K3M9QAZ")
+        var engaged = 0
+        val other = SocialModel(
+            Social(Supabase(dev.gzclp.tracker.BuildConfig.SUPABASE_URL, dev.gzclp.tracker.BuildConfig.SUPABASE_KEY, server), account.account), account.account,
+            app.getSharedPreferences("push-test", 0), { it.run() }, android.os.Handler(Looper.getMainLooper()), engaged = { engaged++ },
+        )
+        other.request("ZZZZZZZZ") {}
+        settle { other.ui.busy == null }
+        assertEquals("a refused request", 0, engaged)
+        other.request("7K3M9QAZ") {}
+        settle { other.ui.busy == null }
+        assertEquals(1, engaged)
+
+        social.request("7K3M9QAZ") {}
+        settle()
+        assertFalse(account.askNotifications)
+        assertTrue(server.requests.none { "push_tokens" in it })
+    }
+
     @Test fun twentyUnansweredRequestsStopTheNext() {
         signIn()
         repeat(20) { i ->
