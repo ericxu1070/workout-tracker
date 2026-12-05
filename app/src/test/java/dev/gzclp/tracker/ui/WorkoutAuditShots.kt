@@ -136,6 +136,20 @@ class WorkoutAuditShots {
         }
     }
 
+    @Test fun lowItems() {
+        val idle = Demo.state.copy(active = null)
+        val today = Demo.today
+        val last = idle.weighIns().last()
+        val run = dev.gzclp.tracker.log.CardioRun("c1", "running", "Running", Demo.now.minusMinutes(30))
+        fun over(sheet: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) = @Composable { Box(Modifier.fillMaxSize()) { BodyWeightScreen(idle, today, {}, {}, {}); Sheet(true, {}) { sheet() } } }
+        shots("duration-sheet", over { SheetContent(SheetState.SessionTime("s", Demo.now, 22 * 60L), idle, {}, {}, {}) })
+        shots("weigh-in-tick", over { SheetContent(SheetState.BodyWeight(null, weighInScale(last, today), Demo.now, today), idle, {}, {}, {}) })
+        shots("wave-sheet", over { SheetContent(SheetState.SplitWave("x", null, null, "Wave", dev.gzclp.tracker.engine.Wave(3, listOf(10, 8, 6))), idle, {}, {}, {}) })
+        shots("cardio-sheet", over { CardioStopSheet(SheetState.CardioStop(run, 1800), idle, {}, {}, {}, {}, {}) })
+        shots("activities") { ActivitiesScreen(idle, {}, {}) }
+        shots("exercise-page") { ExerciseScreen(idle, "squat", {}, {}, today = today) }
+    }
+
     @Test fun undoAndSetRow() {
         val live = Demo.state
         shots("undo-bar") {

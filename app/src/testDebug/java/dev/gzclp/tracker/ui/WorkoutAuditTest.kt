@@ -1,8 +1,15 @@
 package dev.gzclp.tracker.ui
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
+import dev.gzclp.tracker.log.SetKey
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.text.TextLayoutResult
@@ -376,5 +383,105 @@ class WorkoutAuditTest {
         val img = frame()
         val y = pill.center.y.toInt()
         assertNotEquals(img.getPixel(pill.left.toInt() - px(4f), y), img.getPixel(pill.left.toInt() + px(12f), y))
+    }
+
+    @Test fun theDurationSheetIsTitledDuration() {
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { SheetContent(SheetState.SessionTime("s", now, 22 * 60L), started(), {}, {}, {}) } } } }
+        rule.onNodeWithText("Duration").assertExists()
+        rule.onNodeWithText(Fmt.minutes(22 * 60L)).assertExists()
+    }
+
+    /** The slider's tick says what it marks: the last weigh-in when logging, the weigh-in's own weight when editing. */
+    @Test fun theWeighInSlidersTickIsLabeled() {
+        val idle = Demo.state.copy(active = null)
+        val last = idle.weighIns().last()
+        var sheet by mutableStateOf<SheetState>(SheetState.BodyWeight(null, weighInScale(last, Demo.today), Demo.now, Demo.today))
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { SheetContent(sheet, idle, {}, {}, {}) } } } }
+        rule.onNodeWithText("Last ${Fmt.tenths(last.lb)}").assertExists()
+        sheet = SheetState.BodyWeight(last.id, weighInScale(last, last.at.toLocalDate()), last.at, Demo.today)
+        rule.onNodeWithText("Was ${Fmt.tenths(last.lb)}").assertExists()
+    }
+
+    /** A group's hairline ends 16dp short of the card's right edge, with the rows' trailing values. */
+    @Test fun aGroupsHairlineEndsWithItsRows() {
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize().padding(Space.lg)) { Group { GroupRow(true) { Txt("One", Type.body) }; GroupRow(false) { Txt("Two", Type.body) } } } } }
+        val one = rule.onNodeWithText("One").fetchSemanticsNode().boundsInRoot
+        val two = rule.onNodeWithText("Two").fetchSemanticsNode().boundsInRoot
+        val img = frame()
+        val x = px(40f)
+        val fill = img.getPixel(x, one.bottom.toInt() + 2)
+        val y = (one.bottom.toInt() + 2 until two.top.toInt()).first { img.getPixel(x, it) != fill }
+        assertEquals("hairline within 8dp of the card's edge", fill, img.getPixel(img.width - px(Space.lg.value + 8f), y))
+    }
+
+    @Test fun aGroupHeaderCanSitFlushLeft() {
+        rule.setContent { GzTheme(p) { Column { GroupHeader("Muscles worked", inset = 0.dp) } } }
+        assertEquals(0f, rule.onNodeWithText("Muscles worked").fetchSemanticsNode().boundsInRoot.left, 0.5f)
+    }
+
+    /** Changing a logged set's weight confirms with a tap when the field lets go; leaving it as it was stays quiet. */
+    @Test fun editingALoggedSetConfirmsWithAHaptic() {
+        val state = started().then { Commands.start(it, now) }
+        val ex = state.sessionExercises().first()
+        val logged = state.then { Commands.logSet(it, ex, 1, ex.scheme.reps, ex.weight!!, now, emptyMap()) }.active!!.sets[SetKey(ex.id, ex.tier, 1)]!!.event
+        val felt = mutableListOf<HapticFeedbackType>()
+        val haptics = object : HapticFeedback { override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { felt += hapticFeedbackType } }
+        rule.setContent {
+            GzTheme(p) { CompositionLocalProvider(LocalHapticFeedback provides haptics) { SetRow(1, false, ex.scheme.reps, ex.weight, logged, false, ex.name, null, null, { _, _, _ -> }, {}) } }
+        }
+        val weight = rule.onNodeWithContentDescription("${ex.name} set 1 weight")
+        val reps = rule.onNodeWithContentDescription("${ex.name} set 1 reps")
+        weight.performClick()
+        reps.performClick()
+        assertEquals("unchanged", emptyList<HapticFeedbackType>(), felt)
+        weight.performTextReplacement("${ex.weight!! + 5}")
+        reps.performClick()
+        assertEquals(listOf(HapticFeedbackType.Confirm), felt)
+    }
+
+    /** The wave sheet's sets row steps as its weeks' rows do, with 44dp buttons, not the 64dp stepper. */
+    @Test fun theWaveSheetStepsSetsLikeItsWeeks() {
+        val state = started()
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { SheetContent(SheetState.SplitWave("x", null, null, "Wave", dev.gzclp.tracker.engine.Wave(3, listOf(10, 8, 6))), state, {}, {}, {}) } } } }
+        assertEquals(44f, rule.onNodeWithContentDescription("More sets").fetchSemanticsNode().boundsInRoot.width / rule.density.density, 0.5f)
+        assertEquals(44f, rule.onNodeWithContentDescription("More week 1 reps").fetchSemanticsNode().boundsInRoot.width / rule.density.density, 0.5f)
+    }
+
+    /** A segmented control's resting thumb reads at 3:1 against its track, in Dark, Light and Liquid Glass. */
+    @Test fun aSegmentedThumbReadsAgainstItsTrack() {
+        var look by mutableStateOf(Palettes.dark)
+        rule.setContent { GzTheme(look) { Box(Modifier.fillMaxSize().background(look.bg).padding(Space.lg)) { Segmented(listOf("Lifting", "Cardio", "Stretching"), 0, {}) } } }
+        for (pal in listOf(Palettes.dark, Palettes.light, Palettes.glass)) {
+            look = pal
+            val segs = rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }.sortedBy { it.left }
+            val (thumb, next) = segs[0] to segs[1]
+            val img = frame()
+            val y = thumb.center.y.toInt()
+            val track = androidx.compose.ui.graphics.Color(img.getPixel(next.left.toInt() + px(4f), y))
+            val best = (thumb.left.toInt() - px(2f)..thumb.left.toInt() + px(3f)).maxOf { contrast(androidx.compose.ui.graphics.Color(img.getPixel(it, y)), track) }
+            assertTrue("${pal.id}: thumb edge at $best:1 against its track", best >= 3f)
+        }
+    }
+
+    /** The Activities search is the library's field: once something is typed it offers to clear it. */
+    @Test fun theActivitiesSearchIsTheLibrarysField() {
+        rule.setContent { GzTheme(p) { ActivitiesScreen(AppState(), {}, {}) } }
+        rule.onNodeWithContentDescription("Search").performTextInput("run")
+        rule.onNodeWithContentDescription("Clear search").assertExists()
+    }
+
+    /** The cardio sheet's duration stepper names what it changes. */
+    @Test fun theCardioDurationStepperNamesItsSubject() {
+        val run = dev.gzclp.tracker.log.CardioRun("c1", "running", "Running", OffsetDateTime.parse("2026-11-27T07:00:00-08:00"))
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { CardioStopSheet(SheetState.CardioStop(run, 1800), AppState(), {}, {}, {}, {}, {}) } } } }
+        rule.onNodeWithContentDescription("Decrease duration").assertExists()
+        rule.onNodeWithContentDescription("Increase duration").assertExists()
+    }
+
+    /** On an exercise's page the headers over plain text and charts start where that text starts, not 16dp in. */
+    @Test fun exercisePageHeadersSitFlushWithTheirText() {
+        rule.setContent { GzTheme(p) { ExerciseScreen(AppState(), "squat", {}, {}) } }
+        val text = rule.onNodeWithText(dev.gzclp.tracker.engine.Descriptions.of("squat")!!).fetchSemanticsNode().boundsInRoot.left
+        for (h in listOf("How to do it", "Muscles worked")) assertEquals(h, text, rule.onNodeWithText(h).fetchSemanticsNode().boundsInRoot.left, 0.5f)
     }
 }

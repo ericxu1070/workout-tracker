@@ -183,6 +183,16 @@ fun SheetTitle(title: String, body: String?) {
     }
 }
 
+/** [text] centered under a [StepSlider]'s tick at stop [stop] of [count], kept inside the slider's ends. */
+@Composable
+private fun SliderTickLabel(stop: Int, count: Int, text: String) =
+    androidx.compose.ui.layout.Layout({ Txt(text, Type.footnote.tabular(), color = LocalPalette.current.fg2, maxLines = 1) }, Modifier.fillMaxWidth()) { m, c ->
+        val pl = m.first().measure(c.copy(minWidth = 0))
+        val thumb = 28.dp.roundToPx()
+        val x = thumb / 2 + (c.maxWidth - thumb) * stop / count.coerceAtLeast(1)
+        layout(c.maxWidth, pl.height) { pl.place((x - pl.width / 2).coerceIn(0, (c.maxWidth - pl.width).coerceAtLeast(0)), 0) }
+    }
+
 /** A one-line text field, an exercise name by default. */
 @Composable
 fun NameField(name: String, placeholder: String = "Name, e.g. Face pull", max: Int = 40, onChange: (String) -> Unit) {
@@ -270,6 +280,7 @@ fun ColumnScope.SheetContent(
                 description = "Weight",
                 from = s.scale.start.takeIf { s.scale.centered },
             )
+            if (s.scale.centered) SliderTickLabel(s.scale.start, s.scale.count, "${if (s.id == null) "Last" else "Was"} ${Fmt.tenths(s.scale.lb(s.scale.start))}")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MiniStep(Icons.chevronLeft, "Day before") { update(s.copy(at = s.at.minusDays(1))) }
                 Txt(Fmt.weighInTime(s.at, s.today), Type.body.tabular(), Modifier.weight(1f), align = TextAlign.Center)
@@ -317,7 +328,7 @@ fun ColumnScope.SheetContent(
             CardioStopSheet(s, state, update, { onPickEnd(s) }, { onPickStart(s) }, { onActivity(s) }) { onConfirm(s) }
         }
         is SheetState.SessionTime -> {
-            SheetTitle(Fmt.minutes(s.durationSec), null)
+            SheetTitle("Duration", Fmt.minutes(s.durationSec))
             val p = LocalPalette.current
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -412,22 +423,18 @@ fun ColumnScope.SheetContent(
             PillButton(if (s.add) "Add day" else "Save name", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true, enabled = s.name.isNotBlank())
         }
         is SheetState.SplitWave -> {
-            val p = LocalPalette.current
             val w = s.wave
             SheetTitle(s.title, null)
-            Column {
-                Txt("Sets", Type.footnote, color = p.fg2)
-                Stepper(
-                    w.sets.toString(),
-                    { update(s.copy(wave = w.copy(sets = (w.sets - 1).coerceAtLeast(Wave.SETS.first)))) },
-                    { update(s.copy(wave = w.copy(sets = (w.sets + 1).coerceAtMost(Wave.SETS.last)))) },
-                    label = "sets",
-                )
-            }
             Group {
+                GroupRow(first = true) {
+                    Txt("Sets", Type.body, Modifier.weight(1f))
+                    MiniStep(Icons.minus, "Fewer sets", enabled = w.sets > Wave.SETS.first) { update(s.copy(wave = w.copy(sets = w.sets - 1))) }
+                    Txt("${w.sets}", Type.body.tabular(), Modifier.width(56.dp), align = TextAlign.Center)
+                    MiniStep(Icons.plus, "More sets", enabled = w.sets < Wave.SETS.last) { update(s.copy(wave = w.copy(sets = w.sets + 1))) }
+                }
                 w.reps.forEachIndexed { i, r ->
                     fun set(v: Int) = update(s.copy(wave = w.copy(reps = w.reps.toMutableList().also { it[i] = v.coerceIn(Wave.REPS) })))
-                    GroupRow(first = i == 0) {
+                    GroupRow(first = false) {
                         Txt("Week ${i + 1}", Type.body, Modifier.weight(1f))
                         MiniStep(Icons.minus, "Fewer week ${i + 1} reps", enabled = r > Wave.REPS.first) { set(r - 1) }
                         Txt("$r", Type.body.tabular(), Modifier.width(56.dp), align = TextAlign.Center)
