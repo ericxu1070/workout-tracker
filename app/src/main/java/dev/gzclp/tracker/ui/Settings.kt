@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +23,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.engine.Increments
@@ -56,8 +59,7 @@ fun SettingsScreen(
     started: Boolean,
     programId: String,
     increments: Increments,
-    themeId: String,
-    laptop: Palette?,
+    theme: Theme,
     restTargets: Map<Tier, Int>,
     sync: SyncUi,
     notificationsAllowed: Boolean,
@@ -66,7 +68,7 @@ fun SettingsScreen(
     health: HealthUi,
     plates: Plates,
     onBack: () -> Unit,
-    onTheme: (String) -> Unit,
+    onTheme: (Theme) -> Unit,
     onRest: (Tier, Int) -> Unit,
     onProgram: (String) -> Unit,
     onIncrements: (Increments) -> Unit,
@@ -122,10 +124,8 @@ fun SettingsScreen(
     onBackUp: () -> Unit = {},
     onAccountAsk: (AccountAsk) -> Unit = {},
     onAccountClosed: () -> Unit = {},
-    initialShowMore: Boolean = Palettes.custom.any { it.id == themeId },
 ) {
     val p = LocalPalette.current
-    var showMore by rememberSaveable { mutableStateOf(initialShowMore) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = androidx.compose.runtime.remember(context) { dev.gzclp.tracker.Prefs(context) }
     val galleryState = androidx.compose.runtime.remember(prefs) { androidx.compose.runtime.mutableStateOf(prefs.saveToGallery) }
@@ -208,7 +208,7 @@ fun SettingsScreen(
                     )
                 }
                 Spacer(Modifier.height(Space.xxl))
-                Group { PageRow(SettingsPage.Appearance, true, Palettes.label(themeId)) }
+                Group { PageRow(SettingsPage.Appearance, true, theme.label) }
                 if (!notificationsAllowed) {
                     Spacer(Modifier.height(Space.xxl))
                     Group {
@@ -356,10 +356,10 @@ fun SettingsScreen(
             }
 
             SettingsPage.Appearance -> {
+                GroupHeader("Theme")
+                ThemeControls(theme, onTheme)
                 GroupHeader("Motion")
                 MotionRows(loaded, onLoaded)
-                GroupHeader("Theme")
-                ThemeRows(themeId, laptop, sync.folder != null, showMore, { showMore = !showMore }, onTheme)
                 GroupHeader("Gender")
                 Group {
                     for ((female, name) in listOf(false to "Male", true to "Female")) GroupRow(first = !female, onClick = { onBodyFemale(female) }) {
@@ -456,43 +456,37 @@ fun MotionRows(loaded: Boolean, onLoaded: (Boolean) -> Unit) = Group {
     }
 }
 
-/** Settings, Appearance, Theme: Light, Dark, System, the custom themes behind Show more, and the laptop's theme from the sync folder. */
+/** Settings, Appearance, Theme: Light, Dark or System, and under it a swatch for each tint, the current one ringed. */
 @Composable
-fun ThemeRows(themeId: String, laptop: Palette?, hasFolder: Boolean, showMore: Boolean, onShowMore: () -> Unit, onTheme: (String) -> Unit) = Group {
+fun ThemeControls(theme: Theme, onTheme: (Theme) -> Unit) {
     val p = LocalPalette.current
-    @Composable
-    fun ThemeRow(id: String, name: String, first: Boolean, detail: String? = null, swatch: @Composable () -> Unit) =
-        GroupRow(first = first, onClick = { onTheme(id) }, inset = Space.lg + 22.dp + Space.md) {
-            swatch()
-            Spacer(Modifier.width(Space.md))
-            Column(Modifier.weight(1f)) {
-                Txt(name, Type.body, maxLines = 1)
-                detail?.let { Txt(it, Type.footnote, color = p.fg2, maxLines = 1) }
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    Segmented(Mode.entries.map { it.name }, theme.mode.ordinal, { onTheme(theme.copy(mode = Mode.entries[it])) })
+    Spacer(Modifier.height(Space.md))
+    Group {
+        Row(Modifier.fillMaxWidth().padding(vertical = Space.xs)) {
+            for (t in Tint.entries) {
+                val on = t == theme.tint
+                val swatch = Palettes.resolve(theme.copy(tint = t), systemDark)
+                Pressable(
+                    { onTheme(theme.copy(tint = t)) },
+                    Modifier.weight(1f).height(48.dp).semantics { contentDescription = t.name; selected = on }, CircleShape,
+                ) {
+                    Box(Modifier.size(36.dp).then(if (on) Modifier.border(2.dp, p.fg, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
+                        Swatch(swatch)
+                    }
+                }
             }
-            if (id == themeId) Icon(Icons.check, p.accent, 20.dp)
         }
-    ThemeRow(Palettes.light.id, "Light", true) { Swatch(Palettes.light) }
-    ThemeRow(Palettes.dark.id, "Dark", false) { Swatch(Palettes.dark) }
-    ThemeRow(Palettes.SYSTEM, "System", false) { Swatch(Palettes.light, Palettes.dark) }
-    ShowMoreRow(showMore, onShowMore, lead = 22.dp + Space.md)
-    Disclosed(showMore) { Palettes.custom.forEach { t -> ThemeRow(t.id, t.name, false) { Swatch(t) } } }
-    ThemeRow(
-        LaptopTheme.ID, "Laptop", false,
-        laptop?.name?.split('-')?.joinToString(" ") { it.replaceFirstChar(Char::uppercase) } ?: if (!hasFolder) "Choose a sync folder first" else "Not found in the sync folder",
-    ) { Swatch(laptop) }
-}
-
-/** A theme's page color ringed by a hairline, with its accent dotted in; [second] splits it down the middle, and null is an empty ring. */
-@Composable
-private fun Swatch(palette: Palette?, second: Palette? = null) {
-    Box(Modifier.size(22.dp).clip(CircleShape).border(1.dp, LocalPalette.current.separator, CircleShape)) {
-        if (palette != null) Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxHeight().background(palette.bg))
-            Box(Modifier.weight(1f).fillMaxHeight().background((second ?: palette).bg))
-        }
-        if (palette != null && second == null) Box(Modifier.size(8.dp).align(Alignment.Center).clip(CircleShape).background(palette.accent))
     }
 }
+
+/** A palette's page color ringed by a hairline, with its accent dotted in. */
+@Composable
+private fun Swatch(palette: Palette) =
+    Box(Modifier.size(26.dp).clip(CircleShape).background(palette.bg).border(1.dp, LocalPalette.current.separator, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(palette.accent))
+    }
 
 /** A preset's exercises per day. Edit shows the red remove and Delete, as in a split's edit mode; presets keep their order. */
 @Composable

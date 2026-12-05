@@ -67,7 +67,7 @@ class AccountShots {
 
     @Composable
     private fun Settings(ui: AccountUi, page: SettingsPage? = SettingsPage.Account, started: Boolean = true) = SettingsScreen(
-        started, Programs.GZCLP, Increments(), "tokyo", null, Tier.entries.associateWith { it.defaultRestSec },
+        started, Programs.GZCLP, Increments(), Theme.DEFAULT, Tier.entries.associateWith { it.defaultRestSec },
         SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
         {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = page, account = ui,
     )

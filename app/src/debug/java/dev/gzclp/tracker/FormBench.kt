@@ -38,7 +38,7 @@ class FormBench : ComponentActivity() {
         val read = SystemClock.elapsedRealtimeNanos()
         val motion = Motions.of(intent.getStringExtra("id") ?: "squat")
         Log.i("FormBench", "read ${(read - start) / 1_000_000} ms, solve ${(SystemClock.elapsedRealtimeNanos() - read) / 1_000_000} ms")
-        val p = Palettes.jade
+        val p = Palettes.darkGreen
         setContent { GzTheme(p) { FormView(motion, Modifier.fillMaxSize().background(p.bg)) } }
     }
 

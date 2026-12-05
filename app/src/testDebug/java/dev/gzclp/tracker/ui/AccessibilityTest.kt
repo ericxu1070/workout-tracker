@@ -43,7 +43,7 @@ class AccessibilityTest {
     @Test fun restoreNoticeIsNotASyncFailure() {
         rule.setContent {
             SettingsScreen(
-                false, Programs.GZCLP, Increments(), "jade", null, Tier.entries.associateWith { it.defaultRestSec },
+                false, Programs.GZCLP, Increments(), Theme(Mode.Dark, Tint.Green), Tier.entries.associateWith { it.defaultRestSec },
                 SyncUi("GZCLP", "Fri, Oct 30, 7:42 PM", null, notice = "Restored 79 log entries"), true, false, 0, HealthUi(false, null), Plates(),
                 {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Sync,
             )

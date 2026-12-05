@@ -54,7 +54,7 @@ class StartMenuTest {
             override fun requestInputMode(inputMode: InputMode) = false
         }
         CompositionLocalProvider(LocalInputModeManager provides input) {
-            GzTheme(Palettes.tokyo) { HomeScreen(Demo.state, { picked += "start" }, {}, onStartTop = { picked += "top" }) }
+            GzTheme(Palettes.darkBlue) { HomeScreen(Demo.state, { picked += "start" }, {}, onStartTop = { picked += "top" }) }
         }
     }
 
@@ -172,14 +172,14 @@ class StartMenuTest {
         assertEquals(1, settings)
     }
 
-    @Test fun aTapOnTheDimmedHeaderClosesIt() = aTapOnTheDimmedHeaderClosesIt(Palettes.tokyo)
+    @Test fun aTapOnTheDimmedHeaderClosesIt() = aTapOnTheDimmedHeaderClosesIt(Palettes.darkBlue)
     @Test fun aTapOnTheDimmedHeaderClosesItInLiquidGlass() = aTapOnTheDimmedHeaderClosesIt(Palettes.glass)
 
     /** Under a sheet the header still swallows taps: the menu's way of closing does not outlive the menu, even into the sheet it opened. */
     @Test fun theHeaderStillSwallowsTapsUnderASheet() {
         var mode by mutableStateOf(0)
         var settings = 0
-        underTheHeader(Palettes.tokyo, { mode }, { mode = it }, { settings++ })
+        underTheHeader(Palettes.darkBlue, { mode }, { mode = it }, { settings++ })
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Quick log").performClick()
         rule.onNodeWithText("Choose").assertExists()
@@ -231,7 +231,7 @@ class StartMenuTest {
     /** The tab bar stays live under the open menu: leaving the tab closes it, so it is not found open on the way back. */
     @Test fun leavingTheTabClosesIt() {
         var tab by mutableStateOf(Tab.Workout)
-        rule.setContent { GzTheme(Palettes.tokyo) { TabHost({ tab }, { tab = it }) { if (it == Tab.Workout) HomeScreen(Demo.state, { picked += "start" }, {}) } } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { TabHost({ tab }, { tab = it }) { if (it == Tab.Workout) HomeScreen(Demo.state, { picked += "start" }, {}) } } }
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Start workout").assertExists()
         rule.onNodeWithText("History").performClick()
@@ -287,7 +287,7 @@ class StartMenuNoMotionTest {
     @get:Rule val rule = createComposeRule(effectContext = object : androidx.compose.ui.MotionDurationScale { override val scaleFactor = 0f })
 
     @Test fun itOpensAndClosesAtOnce() {
-        rule.setContent { GzTheme(Palettes.tokyo) { HomeScreen(Demo.state, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { HomeScreen(Demo.state, {}, {}) } }
         rule.waitForIdle()
         val closed = rule.onNodeWithText(START_OR_LOG).fetchSemanticsNode().boundsInRoot.height
         rule.mainClock.autoAdvance = false

@@ -40,7 +40,7 @@ class OpenSessionUiTest {
         val state = AppState().then { Commands.setup(mapOf(Lift.SQUAT to 225, Lift.BENCH to 165, Lift.DEADLIFT to 275, Lift.OHP to 105), Programs.GZCLP) }
             .then { Commands.startOpen(it, now) }
         OpenSessionManager.start(fromToday = true, state) {}
-        rule.setContent { GzTheme(Palettes.tokyo) { OpenSessionScreen(state, now, { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { OpenSessionScreen(state, now, { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
         rule.onNodeWithText("Add exercise").performScrollTo().performClick()
         rule.onNodeWithText("All exercises").assertExists()
         // Squat and lat pulldown are already cards; deadlift is not, so the sheet lists it.

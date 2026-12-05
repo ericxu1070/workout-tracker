@@ -25,7 +25,7 @@ class InlineTitleTest {
 
     @Test fun titleShowsInlineOnceTheLargeTitleScrollsAway() {
         rule.setContent {
-            GzTheme(Palettes.tokyo) {
+            GzTheme(Palettes.darkBlue) {
                 ScreenFrame {
                     NavRow({})
                     Txt("Bench press", Type.largeTitle)
@@ -37,7 +37,7 @@ class InlineTitleTest {
         rule.onRoot().performTouchInput { swipeUp() }
         rule.waitForIdle()
         rule.onAllNodesWithText("Bench press").assertCountEquals(2)
-        System.getProperty("gzclp.shots")?.let { rule.onRoot().captureRoboImage(File(it, "tokyo-inline-title.png").path) }
+        System.getProperty("gzclp.shots")?.let { rule.onRoot().captureRoboImage(File(it, "dark-blue-inline-title.png").path) }
         rule.onRoot().performTouchInput { swipeDown() }
         rule.waitForIdle()
         rule.onAllNodesWithText("Bench press").assertCountEquals(1)

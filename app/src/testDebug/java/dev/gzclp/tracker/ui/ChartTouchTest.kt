@@ -47,7 +47,7 @@ class ChartTouchTest {
     }
 
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit) = rule.setContent {
-        val p = Palettes.jade
+        val p = Palettes.darkGreen
         GzTheme(p) { Box(Modifier.background(p.bg).padding(Space.lg)) { content() } }
     }
 
@@ -67,7 +67,7 @@ class ChartTouchTest {
     }
 
     @Test fun draggingALineScrubsAndReleasingHidesIt() {
-        show { LineChart(listOf(e1rm to Palettes.jade.fg2, top to Palettes.jade.accent), listOf("1RM", "Top")) }
+        show { LineChart(listOf(e1rm to Palettes.darkGreen.fg2, top to Palettes.darkGreen.accent), listOf("1RM", "Top")) }
         val chart = rule.onNodeWithContentDescription("Oct\u00A01, 1RM 160 lb, Top 135 lb", substring = true)
         chart.performTouchInput {
             down(Offset(60.dp.toPx(), height / 2f))
@@ -83,7 +83,7 @@ class ChartTouchTest {
     }
 
     @Test fun aVerticalDragIsNotAScrub() {
-        show { LineChart(listOf(top to Palettes.jade.accent), listOf("Top")) }
+        show { LineChart(listOf(top to Palettes.darkGreen.accent), listOf("Top")) }
         val chart = rule.onNodeWithContentDescription("Oct\u00A01, Top 135 lb", substring = true)
         chart.performTouchInput {
             down(center)

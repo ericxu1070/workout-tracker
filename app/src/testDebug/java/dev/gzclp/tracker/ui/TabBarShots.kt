@@ -73,6 +73,6 @@ class TabBarShots {
     @Test fun glass() = shots(Palettes.glass)
     @Test fun darkOverCards() = shots(Palettes.dark, Tab.History, "42-tabs-over-cards")
     @Test fun lightOverCards() = shots(Palettes.light, Tab.History, "42-tabs-over-cards")
-    @Test fun tokyoOverCards() = shots(Palettes.tokyo, Tab.History, "42-tabs-over-cards")
+    @Test fun tokyoOverCards() = shots(Palettes.darkBlue, Tab.History, "42-tabs-over-cards")
     @Test fun glassOverCards() = shots(Palettes.glass, Tab.History, "42-tabs-over-cards")
 }

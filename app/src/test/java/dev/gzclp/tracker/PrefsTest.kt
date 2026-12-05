@@ -1,6 +1,10 @@
 package dev.gzclp.tracker
 
 import androidx.test.core.app.ApplicationProvider
+import dev.gzclp.tracker.ui.Mode
+import dev.gzclp.tracker.ui.Palettes
+import dev.gzclp.tracker.ui.Theme
+import dev.gzclp.tracker.ui.Tint
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -10,25 +14,36 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PrefsTest {
-    @Test fun themeDefaultsToTokyoNightAndKeepsAChosenOne() {
+    @Test fun themeDefaultsToDarkBlueAndKeepsAChosenOne() {
         val prefs = Prefs(ApplicationProvider.getApplicationContext())
-        assertEquals("tokyo", prefs.theme)
-        prefs.theme = "jade"
-        assertEquals("jade", Prefs(ApplicationProvider.getApplicationContext()).theme)
+        assertEquals(Theme(Mode.Dark, Tint.Blue), prefs.theme)
+        prefs.theme = Theme(Mode.System, Tint.Green)
+        assertEquals(Theme(Mode.System, Tint.Green), Prefs(ApplicationProvider.getApplicationContext()).theme)
     }
 
-    @Test fun theOldLiquidGlassThemeLoadsAsMidnightInLoaded() {
+    @Test fun everyOldThemeIdBecomesAModeAndATintOnFirstLaunch() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val raw = context.getSharedPreferences("gzclp", android.content.Context.MODE_PRIVATE)
+        for ((id, want) in Palettes.saved + ("glass" to Theme(Mode.Dark, Tint.Blue)) + ("laptop" to Theme(Mode.Dark, Tint.Green))) {
+            raw.edit().clear().putString("theme", id).putString("laptop_theme", "mode = \"dark\"\naccent = \"#7daea3\"\n").commit()
+            assertEquals(id, want, Prefs(context).theme)
+            assertEquals(id, false, raw.contains("theme") || raw.contains("laptop_theme"))
+            assertEquals(id, want, Prefs(context).theme)
+        }
+    }
+
+    @Test fun theOldLiquidGlassThemeLoadsAsDarkBlueInLoaded() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         context.getSharedPreferences("gzclp", android.content.Context.MODE_PRIVATE).edit().putString("theme", "glass").commit()
         val prefs = Prefs(context)
-        assertEquals("midnight", prefs.theme)
+        assertEquals(Theme(Mode.Dark, Tint.Blue), prefs.theme)
         assertEquals(true, prefs.loaded)
         // Loaded stays on after choosing another theme, and off once Performance is chosen.
-        prefs.theme = "light"
+        prefs.theme = Theme(Mode.Light, Tint.Graphite)
         assertEquals(true, Prefs(context).loaded)
         prefs.loaded = false
         assertEquals(false, Prefs(context).loaded)
-        assertEquals("light", Prefs(context).theme)
+        assertEquals(Theme(Mode.Light, Tint.Graphite), Prefs(context).theme)
     }
 
     @Test fun theLiquidGlassSwitchCarriesOverToMotionAndAnUntouchedOneTakesTheDefault() {

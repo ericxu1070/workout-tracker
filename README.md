@@ -21,7 +21,7 @@ Plateline is now Repsilon, with a new icon, a new name, and a launch animation. 
 - **Swipe left to delete** workouts, cardio, exercises and weigh-ins. Weigh-ins get a Saved · Undo bar.
 - **Water goal** follows your body weight and the day's lifting and cardio.
 - **Settings** is a short list with sub-pages. Exercises per workout gets an edit mode, and Show plates hides the per-side plate lines.
-- **Appearance.** Light, Dark, System, every Omarchy theme, and the Laptop theme that follows your computer. Motion is Performance (flat and fast, the default) or Loaded: Liquid Glass bars and sheets, plus a whoosh on sheets and pushed screens, ripples, a sloshing rest bar, and a pour into the water ring.
+- **Appearance.** Light, Dark or System, in one of seven colors that tint every page and set the accent: Graphite (plain), Blue, Purple, Pink, Orange, Green and Teal. Motion is Performance (flat and fast, the default) or Loaded: Liquid Glass bars and sheets, plus a whoosh on sheets and pushed screens, ripples, a sloshing rest bar, and a pour into the water ring.
 - **Feel.** A tab bar pill you can hold and drag, swipeable pages, sheets that follow your finger and settle by momentum, and Back that swipes a screen out under your finger. Remove animations in Android turns the motion off.
 - **Readability.** Text at 4.5:1 and controls at 3:1 contrast in every theme, and screen reader names on every icon button.
 
@@ -75,7 +75,7 @@ All data stays on the phone, except what you choose to write to Android Health C
 
 ## Screenshots
 
-Rendered by the Roborazzi screenshot test (`ScreenShots.kt`) from its demo data. Each screen in Tokyo Night with Performance motion, then in Liquid Glass with Loaded motion.
+Rendered by the Roborazzi screenshot test (`ScreenShots.kt`) from its demo data. Each screen in Dark and Blue with Performance motion, then in Liquid Glass with Loaded motion.
 
 | Workout | Start or log | In progress | History week |
 | :---: | :---: | :---: | :---: |
@@ -92,11 +92,11 @@ Rendered by the Roborazzi screenshot test (`ScreenShots.kt`) from its demo data.
 | <img src="docs/images/performance/food.webp" width="150" alt="Food: water intake and today's meal photos"> | <img src="docs/images/performance/water.webp" width="150" alt="Water: the cup full at its size, the day's ring past its goal, and the log"> | <img src="docs/images/performance/meal.webp" width="150" alt="A meal's sheet with the three guesses and their calorie ranges"> | <img src="docs/images/performance/onboarding.webp" width="150" alt="Onboarding's first step: restore a log, or start fresh"> | <img src="docs/images/performance/settings.webp" width="150" alt="Settings root list"> |
 | <img src="docs/images/loaded/food.webp" width="150" alt="Food: water intake and today's meal photos in Liquid Glass"> | <img src="docs/images/loaded/water.webp" width="150" alt="Water: the cup full at its size, the day's ring past its goal, and the log in Liquid Glass"> | <img src="docs/images/loaded/meal.webp" width="150" alt="A meal's sheet with the three guesses and their calorie ranges in Liquid Glass"> | <img src="docs/images/loaded/onboarding.webp" width="150" alt="Onboarding's first step: restore a log, or start fresh in Liquid Glass"> | <img src="docs/images/loaded/settings.webp" width="150" alt="Settings root list in Liquid Glass"> |
 
-More themes: Jade, Dark, Light, Light with Liquid Glass, and Gruvbox (an Omarchy theme) with Liquid Glass.
+More themes: the Workout tab in other modes and colors.
 
-| Jade | Dark | Light | Light, Liquid Glass | Gruvbox, Liquid Glass |
+| Dark, Green | Dark, Graphite | Light, Graphite | Light, Orange | Dark, Purple, Liquid Glass |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/images/themes/jade.webp" width="150" alt="Workout tab in the Jade theme"> | <img src="docs/images/themes/dark.webp" width="150" alt="Workout tab in the Dark theme"> | <img src="docs/images/themes/light.webp" width="150" alt="Workout tab in the Light theme"> | <img src="docs/images/themes/light-glass.webp" width="150" alt="Workout tab in Light with Liquid Glass"> | <img src="docs/images/themes/gruvbox-glass.webp" width="150" alt="Workout tab in Gruvbox with Liquid Glass"> |
+| <img src="docs/images/themes/dark-green.webp" width="150" alt="Workout tab in Dark with the Green color"> | <img src="docs/images/themes/dark-graphite.webp" width="150" alt="Workout tab in Dark with the Graphite color"> | <img src="docs/images/themes/light-graphite.webp" width="150" alt="Workout tab in Light with the Graphite color"> | <img src="docs/images/themes/light-orange.webp" width="150" alt="Workout tab in Light with the Orange color"> | <img src="docs/images/themes/dark-purple-glass.webp" width="150" alt="Workout tab in Dark with the Purple color and Liquid Glass"> |
 
 The desktop app (`desktop/`) reads the synced log, in the phone's themes and Liquid Glass:
 
@@ -165,7 +165,7 @@ adb shell am start -n dev.gzclp.tracker/.MainActivity
 ## First run
 
 1. Enter a 5-rep max for each main lift and pick a program. GZCLP starts T1 at 85% and T2 at 65%; the cycle programs start week 1 at 65%. All rounded to 5 lb. Other exercises ask for a starting weight the first time they come up.
-2. In Settings, choose the sync folder (for example `Documents/GZCLP`) and share it with Syncthing. The app writes `gzclp-log.jsonl` there. If the laptop also syncs `omarchy-theme.toml` into that folder, the Laptop theme in Settings follows it; the app reads that file and never writes it.
+2. In Settings, choose the sync folder (for example `Documents/GZCLP`) and share it with Syncthing. The app writes `gzclp-log.jsonl` there.
 3. Allow notifications when asked, so the rest timer can alert you with the screen off and the 7:00 AM weigh-in reminder can reach you.
 
 After a reinstall, tap Restore log on the first screen and pick the same folder.
@@ -187,5 +187,5 @@ Version 2 reads only version 2 logs. On first launch it sets an older local log 
 - `food/` keeps meal photos in app-private storage, gallery export via MediaStore, and on-device TFLite food classification and calorie estimation.
 - `stretch/` holds the procedural 2D stick-figure animation engine, 52 keyframed stretching moves, routines, and audio chimes.
 - `health/` turns finished workouts, cardio sessions, and weigh-ins into Health Connect records, and holds the privacy note Health Connect shows.
-- `ui/` holds the Compose screens (workouts, open sessions, water tracker canvas, guided stretching player, history, food log, settings) and the four color themes.
+- `ui/` holds the Compose screens (workouts, open sessions, water tracker canvas, guided stretching player, history, food log, settings) and the light and dark palettes, one per color.
 - `desktop/` holds the standalone Qt6/QML desktop app, with Lifting, Cardio, Stretching, and Body tabs.

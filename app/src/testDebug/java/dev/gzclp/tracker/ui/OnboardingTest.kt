@@ -159,8 +159,9 @@ class OnboardingTest {
         tap("Continue")
         tap("Loaded")
         tap("Light")
+        tapLabel("Teal")
         assertTrue(prefs.loaded)
-        assertEquals("light", prefs.theme)
+        assertEquals(Theme(Mode.Light, Tint.Teal), prefs.theme)
         tap("Done")
         assertEquals(Prefs.ONBOARDED, prefs.onboarding)
         // Lands on the Workout tab, the program's first day ready.

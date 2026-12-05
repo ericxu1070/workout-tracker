@@ -40,7 +40,7 @@ import dev.gzclp.tracker.ui.Celebrations
 import dev.gzclp.tracker.ui.animatorsEnabled
 import dev.gzclp.tracker.ui.Fmt
 import dev.gzclp.tracker.ui.HealthUi
-import dev.gzclp.tracker.ui.LaptopTheme
+import dev.gzclp.tracker.ui.Theme
 import dev.gzclp.tracker.ui.Palette
 import dev.gzclp.tracker.ui.Palettes
 import dev.gzclp.tracker.ui.RestUi
@@ -76,16 +76,13 @@ class AppModel private constructor(private val context: Context) {
 
     var theme by mutableStateOf(prefs.theme)
         private set
-    /** Null until a laptop theme file has been read once. */
-    var laptop by mutableStateOf(prefs.laptopTheme?.let(LaptopTheme::parse))
-        private set
     /** Loaded or Performance; Loaded wears Liquid Glass. */
     var loaded by mutableStateOf(prefs.loaded)
         private set
     /** False while the system's Remove animations is on, which turns every Loaded effect off; read again on each resume. */
     var animatorsOn by mutableStateOf(animatorsEnabled(context.contentResolver))
         private set
-    fun palette(systemDark: Boolean): Palette = Palettes.resolve(theme, systemDark, laptop).withGlass(loaded)
+    fun palette(systemDark: Boolean): Palette = Palettes.resolve(theme, systemDark).withGlass(loaded)
     var restTargets by mutableStateOf(prefs.restTargets())
         private set
     var plates by mutableStateOf(prefs.plates)
@@ -255,29 +252,15 @@ class AppModel private constructor(private val context: Context) {
         sync = syncUi()
         syncLater()
         account.refresh()
-        readLaptopTheme()
         checkHealth()
         // Re-posts a cardio notification the user swiped away; Android 14+ allows that for non-service notifications.
         CardioNotice.sync(context, store.state.value.cardioActive)
         celebrateStreak()
     }
 
-    /** Never writes the file; a missing or unreadable one keeps the whole cached palette. */
-    private fun readLaptopTheme() {
-        val uri = prefs.folderUri?.let(Uri::parse) ?: return
-        io.execute {
-            val text = runCatching { mirror.read(uri, LaptopTheme.FILE) }.getOrNull() ?: return@execute
-            main.post {
-                val next = LaptopTheme.parse(text) ?: return@post
-                prefs.laptopTheme = LaptopTheme.encode(next)
-                laptop = next
-            }
-        }
-    }
-
-    fun chooseTheme(id: String) {
-        prefs.theme = id
-        theme = id
+    fun chooseTheme(t: Theme) {
+        prefs.theme = t
+        theme = t
     }
 
     fun chooseLoaded(on: Boolean) {
@@ -416,7 +399,6 @@ class AppModel private constructor(private val context: Context) {
     fun setFolder(uri: Uri) {
         prefs.folderUri = uri.toString()
         sync = syncUi()
-        readLaptopTheme()
     }
 
     fun hasFolder() = prefs.folderUri != null

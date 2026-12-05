@@ -45,7 +45,7 @@ class TopSetsUiTest {
         val squat = state.sessionExercises().first()
         val logged = mutableListOf<List<Any>>()
         rule.setContent {
-            GzTheme(Palettes.tokyo) { WorkoutScreen(state, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, onLogTop = { ex: Exercise, w, r, n -> logged += listOf(ex.id, w, r, n) }) }
+            GzTheme(Palettes.darkBlue) { WorkoutScreen(state, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, onLogTop = { ex: Exercise, w, r, n -> logged += listOf(ex.id, w, r, n) }) }
         }
         rule.onNodeWithText("Top sets").assertExists()
         rule.onNodeWithText("Cancel").assertExists()
@@ -58,7 +58,7 @@ class TopSetsUiTest {
         val squat = state.sessionExercises().first()
         state = state.then { Commands.logSet(it, squat, 1, 3, squat.weight!!, now, emptyMap(), sets = 5) }.then { Commands.endTop(it, now, 2400) }
         val opened = mutableListOf<String>()
-        rule.setContent { GzTheme(Palettes.tokyo) { SessionScreen(state, state.sessions.single(), {}, {}, onExercise = { opened += it }) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}, onExercise = { opened += it }) } }
         rule.onNodeWithText("40 min").assertExists()
         rule.onNodeWithText("Set 1").assertDoesNotExist()
         rule.onNodeWithText("Left running").assertDoesNotExist()
@@ -67,7 +67,7 @@ class TopSetsUiTest {
     }
 
     @Test fun theFinishSheetStartsAtTheEstimate() {
-        rule.setContent { GzTheme(Palettes.tokyo) { Sheet(true, {}) { SheetContent(SheetState.TopFinish(40 * 60L), AppState(), {}, {}, {}) } } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { Sheet(true, {}) { SheetContent(SheetState.TopFinish(40 * 60L), AppState(), {}, {}, {}) } } }
         rule.onNodeWithText("How long?").assertExists()
         rule.onNodeWithText("40 min").assertExists()
         rule.onNodeWithText("1 hr 20 min").assertExists()
@@ -78,13 +78,13 @@ class TopSetsUiTest {
         val (squat, bench, row) = state.sessionExercises()
         state = state.then { Commands.logSet(it, squat, 1, 3, squat.weight!!, now, emptyMap(), sets = 5) }
             .then { Commands.logSet(it, bench, 1, 10, bench.weight!!, now, emptyMap(), sets = 3) }
-        rule.setContent { GzTheme(Palettes.tokyo) { Sheet(true, {}) { SheetContent(SheetState.TopFinish(40 * 60L, unlogged = state.topUnlogged()), state, {}, {}, {}) } } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { Sheet(true, {}) { SheetContent(SheetState.TopFinish(40 * 60L, unlogged = state.topUnlogged()), state, {}, {}, {}) } } }
         rule.onNodeWithText("${row.name} is not logged").assertExists()
     }
 
     @Test fun addExerciseLeavesOutTheRowsAlreadyThere() {
         val state = open()
-        rule.setContent { GzTheme(Palettes.tokyo) { WorkoutScreen(state, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { WorkoutScreen(state, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
         rule.onNodeWithText("Add exercise").performClick()
         rule.onNodeWithText("All exercises").assertExists()
         // Only the day's own row: the sheet no longer lists squat or lat pulldown.

@@ -136,6 +136,12 @@ class ScreenShots {
     /** Liquid Glass over a dark and a light theme, rendered beside the flat themes. */
     private val glassThemes = listOf(Palettes.glass, Palettes.light.glassed)
 
+    /** Two tinted and the two plain palettes, rendered for every screen; [paletteSheets] covers all fourteen. */
+    private val flatThemes = listOf(Palettes.darkGreen, Palettes.darkBlue, Palettes.dark, Palettes.light)
+
+    /** The theme Settings shows as chosen while [p] is on screen. */
+    private fun themeOf(p: Palette) = Theme(if (p.dark) Mode.Dark else Mode.Light, Tint.entries.first { Palettes.of(p.dark, it).bg == p.bg })
+
     private fun shot(p: Palette, name: String, tall: Boolean = false, content: @Composable () -> Unit) {
         out.mkdirs()
         if (tall) RuntimeEnvironment.setQualifiers("w411dp-h3000dp-420dpi")
@@ -151,7 +157,7 @@ class ScreenShots {
     @Test fun formViewer() {
         val views = listOf("squat" to 1f, "bench" to 0f, "deadlift" to 0f, "pull_up" to 1f)
             .map { (id, t) -> Triple(id, Motions.of(id), t) } + Triple("stretch", Motions.of(StretchMoves.PIGEON_POSE), 1f)
-        for (p in listOf(Palettes.jade, Palettes.light)) for ((name, motion, t) in views) for ((view, yaw, pitch) in listOf(Triple("side", 90f, 3f), Triple("top", 35f, 70f))) {
+        for (p in listOf(Palettes.darkGreen, Palettes.light)) for ((name, motion, t) in views) for ((view, yaw, pitch) in listOf(Triple("side", 90f, 3f), Triple("top", 35f, 70f))) {
             val orbit = Orbit().apply { this.yaw = yaw; this.pitch = pitch }
             shot(p, "form-$name-$view") {
                 Column(Modifier.fillMaxSize().background(p.bg).padding(horizontal = Space.lg).padding(top = 64.dp)) {
@@ -165,7 +171,7 @@ class ScreenShots {
 
     /** Each stretch held, lit where it is felt: from its opening view, from behind, and mirrored for its second side. */
     @Test fun stretchFocus() {
-        val p = Palettes.jade
+        val p = Palettes.darkGreen
         RuntimeEnvironment.setQualifiers("w420dp-h200dp-420dpi")
         for (move in StretchMoves.ALL) captureRoboImage(File(out, "focus/${move.id}.png").path) {
             GzTheme(p) {
@@ -183,7 +189,7 @@ class ScreenShots {
     /** Every exercise and stretch at its start and far end, from the side and three-quarters, one row each, to review them all at once. */
     @Test fun formGallery() {
         val ids = Catalog.all.map { it.id } + StretchMoves.ALL.map { it.id }
-        val p = Palettes.jade
+        val p = Palettes.darkGreen
         RuntimeEnvironment.setQualifiers("w420dp-h120dp-420dpi")
         for (id in ids) captureRoboImage(File(out, "gallery/$id.png").path) {
             GzTheme(p) {
@@ -203,7 +209,7 @@ class ScreenShots {
         RuntimeEnvironment.setQualifiers("w1440dp-h400dp-420dpi")
         try {
             dev.gzclp.tracker.form.Figure.on = true
-            for (p in listOf(Palettes.jade, Palettes.light)) for (body in dev.gzclp.tracker.form.Figure.bodies) {
+            for (p in listOf(Palettes.darkGreen, Palettes.light)) for (body in dev.gzclp.tracker.form.Figure.bodies) {
                 dev.gzclp.tracker.form.Figure.shape = body
                 captureRoboImage(File(out, "bodies/${p.id}-$body.png").path) {
                     GzTheme(p) {
@@ -262,7 +268,7 @@ class ScreenShots {
         val poses = listOf("squat" to 1f, "squat" to 0.6f, "deadlift" to 0f, "ohp" to 1f, "pull_up" to 0f, "push_up" to 1f, "bench" to 0f, "hips_pigeon" to 1f, "upper_back_foam_roll" to 0.5f)
         RuntimeEnvironment.setQualifiers("w450dp-h1350dp-420dpi")
         try {
-            for (p in listOf(Palettes.jade, Palettes.light)) for (mesh in listOf(false, true)) {
+            for (p in listOf(Palettes.darkGreen, Palettes.light)) for (mesh in listOf(false, true)) {
                 dev.gzclp.tracker.form.Figure.on = mesh
                 captureRoboImage(File(out, "figure/${p.id}-${if (mesh) "mesh" else "pieces"}.png").path) {
                     GzTheme(p) {
@@ -318,32 +324,6 @@ class ScreenShots {
         }
     }
 
-    /** The Laptop theme for every Omarchy theme on the laptop, as the laptop hook syncs it. */
-    @Test fun laptopThemes() {
-        val (live, now) = history()
-        val idle = live.copy(active = null)
-        val ex = live.exercises(live.active!!.program, live.active!!.day)
-        val food = meals(listOf(now.toLocalDate()))
-        val themes = File(javaClass.getResource("/themes")!!.toURI()).list()!!.filter { it.endsWith(".raw.toml") }.map { it.removeSuffix(".raw.toml") }
-        for (name in themes.sorted()) {
-            val p = LaptopTheme.parse(javaClass.getResource("/themes/$name.toml")!!.readText())!!
-            val file = p.copy(id = "laptop-$name")
-            shot(file, "03-workout-rest") {
-                workoutTab(0) { WorkoutScreen(live, now, RestUi(67, 90, restLabel(ex[1], 1)), { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
-            }
-            shot(file, "18-food") { TabFrame(Tab.Food, {}) { FoodScreen(food, now.toLocalDate(), now.toLocalDate(), null, {}, {}, {}, {}) } }
-            shot(file, "14-workout-full", tall = true) {
-                workoutTab(0) { WorkoutScreen(live, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
-            }
-            for (tall in listOf(false, true)) shot(file, if (tall) "12-settings-full" else "12-settings", tall) {
-                SettingsScreen(
-                    true, idle.programId, idle.increments, LaptopTheme.ID, p, rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
-                    {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-                )
-            }
-        }
-    }
-
     @Test fun cardioScreens() {
         val (live, now) = history()
         val week = live.copy(active = null)
@@ -351,7 +331,7 @@ class ScreenShots {
         val running = Commands.startCardio(week, Activities.of("running")!!, start).fold(week) { s, e -> s.apply(Entry(s.lastSeq + 1, start, e)) }
         val run = running.cardioActive!!
         val today = now.toLocalDate()
-        for (p in Palettes.all + glassThemes + Palettes.of("gruvbox").glassed) {
+        for (p in flatThemes + glassThemes + Palettes.of(false, Tint.Orange).glassed) {
             shot(p, "19-cardio") { workoutTab(1) { CardioScreen(week, today, 180, {}, {}, {}, {}) } }
             shot(p, "19-cardio-full", tall = true) { workoutTab(1) { CardioScreen(week, today, 180, {}, {}, {}, {}) } }
             shot(p, "19-cardio-mid-lift") { workoutTab(1) { CardioScreen(week, today, 180, {}, {}, {}, {}, lifting = true) } }
@@ -397,6 +377,18 @@ class ScreenShots {
         }
     }
 
+    /** Settings, Appearance in a dark and a light theme, flat and in Liquid Glass. */
+    @Test fun appearance() {
+        val idle = history().first.copy(active = null)
+        for (p in listOf(Palettes.light, Palettes.darkBlue, Palettes.glass, Palettes.light.glassed)) shot(p, "27-appearance") {
+            SettingsScreen(
+                true, idle.programId, idle.increments, themeOf(p), rest,
+                SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
+                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, loaded = p.glass, page = SettingsPage.Appearance,
+            )
+        }
+    }
+
     @Test fun allScreensAllThemes() {
         val (live, now) = history()
         val idle = live.copy(active = null)
@@ -423,17 +415,11 @@ class ScreenShots {
         val evening = stretchy.customStretches.values.last()
         fun settings(p: Palette) = @Composable {
             SettingsScreen(
-                true, mine.programId, mine.increments, p.id, null, rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
+                true, mine.programId, mine.increments, themeOf(p), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
                 {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, splits = mine.customPrograms.values.toList(), page = SettingsPage.Program,
             )
         }
-        for (p in listOf(Palettes.light, Palettes.tokyo, Palettes.glass, Palettes.light.glassed)) for (more in listOf(false, true)) shot(p, "27-appearance${if (more) "-more" else ""}", tall = more) {
-            SettingsScreen(
-                true, mine.programId, mine.increments, p.id.removeSuffix("-glass"), Palettes.of("gruvbox").copy(id = LaptopTheme.ID, name = "gruvbox"), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
-                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, loaded = p.glass, page = SettingsPage.Appearance, initialShowMore = more,
-            )
-        }
-        for (p in Palettes.all + glassThemes) {
+        for (p in flatThemes + glassThemes) {
             shot(p, "23-settings-splits") { settings(p)() }
             shot(p, "23-start-from-sheet") {
                 Box(Modifier.fillMaxSize()) {
@@ -598,13 +584,13 @@ class ScreenShots {
             shot(p, "11-session-left-running") { SessionScreen(idle, idle.sessions.last().let { it.copy(durationSec = 22 * 3600L) }, {}, {}) }
             shot(p, "12-settings") {
                 SettingsScreen(
-                    true, idle.programId, idle.increments, p.id, null, rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
+                    true, idle.programId, idle.increments, themeOf(p), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
                     {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                 )
             }
             for (page in SettingsPage.entries) shot(p, "12-settings-${page.name.lowercase()}", tall = page == SettingsPage.Lifting) {
                 SettingsScreen(
-                    true, idle.programId, idle.increments, p.id, null, rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
+                    true, idle.programId, idle.increments, themeOf(p), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
                     {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, stretchReminder = true, page = page,
                 )
             }
@@ -681,7 +667,7 @@ class ScreenShots {
 
 /**
  * The README's shots that need a tap, a model or a sheet's own state: the Workout tab's streak line and its open Start or log menu,
- * onboarding's first step, and a meal with its three guesses. Tokyo Night with Performance motion, then Liquid Glass with Loaded.
+ * onboarding's first step, and a meal with its three guesses. Dark and Blue with Performance motion, then Liquid Glass with Loaded.
  * `./gradlew recordRoborazziDebug --tests '*ReadmeShots' -PgzclpShots=dir`.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -691,10 +677,10 @@ class ReadmeShots {
     @get:org.junit.Rule(order = 0) val activity = ComposeActivity()
     @get:org.junit.Rule(order = 1) val rule = androidx.compose.ui.test.junit4.createComposeRule()
     private val out = File(System.getProperty("gzclp.shots") ?: "build/shots").apply { mkdirs() }
-    private val looks = listOf(Palettes.tokyo, Palettes.glass)
+    private val looks = listOf(Palettes.darkBlue, Palettes.glass)
     private val idle = Demo.state.copy(active = null)
     private val today = Demo.today
-    private var look by androidx.compose.runtime.mutableStateOf(Palettes.tokyo)
+    private var look by androidx.compose.runtime.mutableStateOf(Palettes.darkBlue)
 
     private fun show(content: @Composable () -> Unit) = rule.setContent {
         val motion = androidx.compose.runtime.remember(look) { dev.gzclp.tracker.ui.Motion(if (look.glass) LoadedEffects else emptySet()) }
@@ -719,10 +705,10 @@ class ReadmeShots {
         each("30-workout-streak")
     }
 
-    /** The themes row: the Workout tab in each of the other looks. */
+    /** The Workout tab in all fourteen palettes, flat and in Liquid Glass; the README's themes row picks five. */
     @Test fun themes() {
         show { workoutPage { HomeScreen(idle, {}, {}, streakOf = streak) } }
-        for (p in listOf(Palettes.jade, Palettes.dark, Palettes.light, Palettes.light.glassed, Palettes.of("gruvbox").glassed)) {
+        for (p in Palettes.all + Palettes.all.map { it.glassed }) {
             look = p
             rule.waitForIdle()
             rule.onRoot().captureRoboImage(File(out, "theme-${p.id}.png").path)
@@ -743,7 +729,7 @@ class ReadmeShots {
         rule.onRoot().captureRoboImage(File(out, "${p.id}-30-start-menu.png").path)
     }
 
-    @Test fun menuTokyo() = menu(Palettes.tokyo)
+    @Test fun menuTokyo() = menu(Palettes.darkBlue)
     @Test fun menuGlass() = menu(Palettes.glass)
 
     /** The Exercises tab scrolled to its library, and a lift's page with its tested 1RM beside the estimate and its muscle map. */

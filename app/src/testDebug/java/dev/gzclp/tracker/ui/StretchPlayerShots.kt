@@ -24,7 +24,7 @@ import java.io.File
 class StretchPlayerShots {
     @get:Rule val rule = createComposeRule()
 
-    private fun shot(name: String, routine: StretchRoutine, atMs: Long, p: Palette = Palettes.jade) {
+    private fun shot(name: String, routine: StretchRoutine, atMs: Long, p: Palette = Palettes.darkGreen) {
         val out = System.getProperty("gzclp.shots") ?: return
         rule.mainClock.autoAdvance = false
         rule.setContent { GzTheme(p) { GuidedStretchPlayerScreen(routine, {}, {}) } }
@@ -43,7 +43,7 @@ class StretchPlayerShots {
         val out = System.getProperty("gzclp.shots") ?: return
         val routine = StretchRoutine("t", "Bedtime wind-down", "", "", listOf(StretchMoves.STANDING_FORWARD_FOLD, StretchMoves.PIGEON_POSE))
         rule.mainClock.autoAdvance = false
-        rule.setContent { GzTheme(Palettes.jade) { GuidedStretchPlayerScreen(routine, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkGreen) { GuidedStretchPlayerScreen(routine, {}, {}) } }
         rule.mainClock.advanceTimeBy(100)
         repeat(routine.moves.size) {
             rule.onNodeWithContentDescription("Next move").performClick()

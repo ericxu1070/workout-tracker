@@ -61,7 +61,7 @@ class FormLookShots {
     /** The same five figures in each look, in a light and a dark theme, full size and as the stretch list's thumbnail. */
     @Test fun variants() {
         for ((name, l) in looks) wearing(l) {
-            for (p in listOf(Palettes.light, Palettes.jade)) for (pose in poses) {
+            for (p in listOf(Palettes.light, Palettes.darkGreen)) for (pose in poses) {
                 tile(p, "$name/${p.id}-${pose.name}", pose)
                 tile(p, "$name/${p.id}-${pose.name}-thumb", pose, "w44dp-h44dp-420dpi")
             }
@@ -76,7 +76,7 @@ class FormLookShots {
             tile(Palettes.light, "bodies/$body-squat", Pose("squat", "squat", 1f, 150f, 12f))
         }
         Figure.shape = "male"
-        for (p in listOf(Palettes.light, Palettes.light.glassed, Palettes.jade, Palettes.tokyo, Palettes.dark, Palettes.glass)) {
+        for (p in listOf(Palettes.light, Palettes.light.glassed, Palettes.darkGreen, Palettes.darkBlue, Palettes.dark, Palettes.glass)) {
             tile(p, "themes/${p.id}-bench", poses[2])
             tile(p, "themes/${p.id}-pigeon", poses[3])
         }
@@ -89,7 +89,7 @@ class FormLookShots {
         for (i in 0 until 12) tile(Palettes.light, "steady/fold-${"%02d".format(i)}", Pose("leg_press", "leg_press", 0.5f, 270f + i, 10f))
         for (i in 0 until 48) tile(Palettes.light, "spin/${"%02d".format(i)}", Pose("squat", "squat", if (i < 24) i / 23f else (47 - i) / 23f, i * 7.5f, 12f), "w200dp-h160dp-420dpi")
         for ((id, yaw) in listOf("pull_up" to 90f, "pull_up" to 0f, "calf_raise" to 200f, "lat_pulldown" to 180f, "leg_press" to 270f, "bench" to 235f)) {
-            for (p in listOf(Palettes.light, Palettes.jade)) tile(p, "through/${p.id}-$id-${yaw.toInt()}", Pose(id, id, 0.5f, yaw, 10f))
+            for (p in listOf(Palettes.light, Palettes.darkGreen)) tile(p, "through/${p.id}-$id-${yaw.toInt()}", Pose(id, id, 0.5f, yaw, 10f))
         }
     }
 }

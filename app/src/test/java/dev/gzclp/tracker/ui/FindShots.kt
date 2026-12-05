@@ -37,10 +37,10 @@ class FindShots {
     @get:Rule(order = 1) val rule = createComposeRule()
     private val out = File(System.getProperty("gzclp.shots") ?: "build/shots").apply { mkdirs() }
     private val idle = Demo.state.copy(active = null)
-    private var look by mutableStateOf(Palettes.tokyo)
+    private var look by mutableStateOf(Palettes.darkBlue)
 
     private fun each(name: String, before: () -> Unit = {}) {
-        for (p in listOf(Palettes.tokyo, Palettes.glass)) {
+        for (p in listOf(Palettes.darkBlue, Palettes.glass)) {
             look = p
             before()
             rule.waitForIdle()

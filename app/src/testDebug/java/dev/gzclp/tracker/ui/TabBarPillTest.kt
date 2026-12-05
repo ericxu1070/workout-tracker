@@ -73,5 +73,5 @@ class TabBarPillTest {
 
     @Test fun heldPillShowsOverACardInDark() = heldPillShowsOverACard(Palettes.dark)
     @Test fun heldPillShowsOverACardInLight() = heldPillShowsOverACard(Palettes.light)
-    @Test fun heldPillShowsOverACardInTokyoNight() = heldPillShowsOverACard(Palettes.tokyo)
+    @Test fun heldPillShowsOverACardInTokyoNight() = heldPillShowsOverACard(Palettes.darkBlue)
 }

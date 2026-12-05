@@ -117,7 +117,7 @@ fun OnboardingScreen(
     onStretchReminder: (Boolean) -> Unit,
     onWaterReminder: (Boolean) -> Unit,
     onAllowNotifications: () -> Unit,
-    onTheme: (String) -> Unit,
+    onTheme: (Theme) -> Unit,
     onLoaded: (Boolean) -> Unit,
     onDone: () -> Unit,
     today: LocalDate = LocalDate.now(),
@@ -327,12 +327,11 @@ fun OnboardingScreen(
                 }
 
                 OnboardingStep.Look -> StepFrame("Look", "Each choice shows here as you make it.", bottom = { Continue(::next, "Done") }) {
-                    var showMore by rememberSaveable { mutableStateOf(false) }
+                    GroupHeader("Theme")
+                    ThemeControls(model.theme, onTheme)
                     GroupHeader("Motion")
                     MotionRows(model.loaded, onLoaded)
                     GroupFooter("Loaded wears Liquid Glass and moves more. Performance is quicker.")
-                    GroupHeader("Theme")
-                    ThemeRows(model.theme, model.laptop, model.hasFolder(), showMore, { showMore = !showMore }, onTheme)
                 }
             }
         }

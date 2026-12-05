@@ -55,7 +55,7 @@ class MuscleMapTest {
     }
 
     @Test fun aDayWithNoSetsKeysAsNoSets() {
-        rule.setContent { GzTheme(Palettes.tokyo) { MuscleScale(emptyMap(), 1) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { MuscleScale(emptyMap(), 1) } }
         rule.onNodeWithText("No sets").assertExists()
         rule.onAllNodesWithText("0 to", substring = true).assertCountEquals(0)
     }
@@ -63,7 +63,7 @@ class MuscleMapTest {
     @Test fun tappingAMuscleShowsItsNameAndSets() {
         val week = muscleWindow(sunday, MuscleSpan.Week)
         val chest = idle.muscleWork(week.first, week.second).getValue(Muscle.CHEST).sets
-        rule.setContent { GzTheme(Palettes.tokyo) { ExercisesScreen(idle, {}, {}, {}, today = sunday) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { ExercisesScreen(idle, {}, {}, {}, today = sunday) } }
         val map = rule.onNodeWithContentDescription("Muscles worked: ", substring = true)
         map.assertExists()
         // The front figure's chest, in a 340 dp tall chart on a 411 dp wide screen.
@@ -92,7 +92,7 @@ class MuscleMapTest {
     @Test fun theSwitchHoldsDayWeekAndMonthAndStartsOnWeek() {
         // The last day lifted, so Day has sets of its own, fewer than its week's.
         val day = idle.sessions.maxOf { it.startedAt }.toLocalDate()
-        rule.setContent { GzTheme(Palettes.tokyo) { ExercisesScreen(idle, {}, {}, {}, today = day) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { ExercisesScreen(idle, {}, {}, {}, today = day) } }
         rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).assertCountEquals(3)
         val said = { span: MuscleSpan ->
             val w = muscleWindow(day, span)

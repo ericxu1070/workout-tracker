@@ -41,7 +41,7 @@ class UndoBarTest {
         rule.runOnIdle { assertEquals("${p.id}: a tap on the bar reached Log weight", 0, logs) }
     }
 
-    @Test fun coversLogWeight() = check(Palettes.tokyo)
+    @Test fun coversLogWeight() = check(Palettes.darkBlue)
 
-    @Test fun coversLogWeightInLiquidGlass() = check(Palettes.tokyo.glassed)
+    @Test fun coversLogWeightInLiquidGlass() = check(Palettes.darkBlue.glassed)
 }
