@@ -705,10 +705,10 @@ class ReadmeShots {
         each("30-workout-streak")
     }
 
-    /** The Workout tab in all fourteen palettes, and two in Liquid Glass, for the themes row. */
+    /** The Workout tab in all fourteen palettes, flat and in Liquid Glass; the README's themes row picks five. */
     @Test fun themes() {
         show { workoutPage { HomeScreen(idle, {}, {}, streakOf = streak) } }
-        for (p in Palettes.all + Palettes.light.glassed + Palettes.of(true, Tint.Purple).glassed) {
+        for (p in Palettes.all + Palettes.all.map { it.glassed }) {
             look = p
             rule.waitForIdle()
             rule.onRoot().captureRoboImage(File(out, "theme-${p.id}.png").path)
