@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -101,23 +104,31 @@ import dev.gzclp.tracker.ui.Type.tabular
 import kotlin.math.roundToInt
 
 /**
- * The Exercises tab: a search field, the muscle map of recent work, body weight and Strength, then every exercise the app
- * knows, each with its figure playing: the ones he has logged first, most recent first with their estimated 1RM, then the
- * rest A to Z. Typing searches both and hides the rest of the tab. [list] and [query] live above the tab, so going back
- * from an exercise's page lands on the row it opened from.
+ * The Exercises tab: a search field and two filters (muscle and equipment) that stay in reach as the page scrolls, the muscle
+ * map of recent work, body weight and Strength, then every exercise the app knows, each with its figure playing: the ones he
+ * has logged first, most recent first with their estimated 1RM, then the rest A to Z. Typing or filtering narrows both and
+ * hides the rest of the tab. [list], [query] and [filter] live above the tab, so going back from an exercise's page lands on
+ * the row it opened from. Scrolled, the search and filters stop under the small bar, and in Liquid Glass under its fade too, on
+ * the page's colour, so the field never dims in it.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ExercisesScreen(
     state: AppState, onOpen: (String) -> Unit, onBodyWeight: () -> Unit, onLogWeight: () -> Unit,
     today: LocalDate = LocalDate.now(), female: Boolean = false, birthYear: Int? = null, onStrength: () -> Unit = {},
     list: LazyListState = rememberLazyListState(), query: String = "", onQuery: (String) -> Unit = {},
+    filter: LibraryFilter = LibraryFilter(), onFilter: (LibraryFilter) -> Unit = {},
 ) {
     val p = LocalPalette.current
     val logs = remember(state) { state.exerciseLogs() }
     val library = remember(state, logs) { libraryMoves(state, logs.mapTo(HashSet()) { it.id }) }
     val searching = query.isNotBlank()
-    val mine = if (searching) logs.filter { matches(query, state.name(it.id), it.id) } else logs
-    val rest = if (searching) library.filter { matches(query, it.name, it.id) } else library
+    val finding = searching || filter.any
+    val mine = if (finding) logs.filter { filter.keeps(it.id) && (!searching || matches(query, state.name(it.id), it.id)) } else logs
+    val rest = if (finding) library.filter { filter.keeps(it.id) && (!searching || matches(query, it.name, it.id)) } else library
+    val choices = remember(state) { filterChoices(state.moves.keys - state.remappedFrom) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var byMuscle by rememberSaveable { mutableStateOf(true) }
     val daily = state.dailyBodyWeight()
     var span by rememberSaveable { mutableStateOf(MuscleSpan.Week) }
     val shown = LocalTabShown.current.value
@@ -130,9 +141,22 @@ fun ExercisesScreen(
             Spacer(Modifier.height(52.dp))
             Txt("Exercises", Type.largeTitle)
             Spacer(Modifier.height(Space.md))
-            SearchField(query, onQuery)
         } }
-        if (!searching) item(key = "map") { TitleAbove(list); Column {
+        stickyHeader(key = "find") {
+            TitleAbove(list)
+            val edge = with(LocalDensity.current) { (if (p.glass) ScrollEdgeFade else 1.dp).toPx() }
+            val bar = with(LocalDensity.current) { 44.dp.toPx() } + edge
+            Column(
+                Modifier.fillMaxWidth().graphicsLayer {
+                    translationY = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "find" }?.let { (bar - it.offset).coerceAtLeast(0f) } ?: 0f
+                }.drawBehind { drawRect(p.bg, Offset(0f, -edge), Size(size.width, size.height + edge)) }.padding(bottom = Space.sm),
+            ) {
+                SearchField(query, onQuery)
+                Spacer(Modifier.height(Space.sm))
+                FilterPills(filter, { byMuscle = it; picking = true }, { onFilter(LibraryFilter()) })
+            }
+        }
+        if (!finding) item(key = "map") { TitleAbove(list); Column {
             Spacer(Modifier.height(Space.lg))
             // A new span fades in through a short blur in place; the map never slides.
             AnimatedContent(span, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) }, label = "span") { s ->
@@ -183,10 +207,14 @@ fun ExercisesScreen(
                 }
             }
         } }
-        if (searching && mine.isEmpty() && rest.isEmpty()) item(key = "none") {
+        if (finding && mine.isEmpty() && rest.isEmpty()) item(key = "none") {
             Column(Modifier.fillMaxWidth().padding(top = Space.x4), horizontalAlignment = Alignment.CenterHorizontally) {
-                Txt("No exercises match \u201c${query.trim()}\u201d", Type.headline, align = TextAlign.Center)
-                Txt("Check the spelling, or try part of the name.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2, align = TextAlign.Center)
+                Txt(if (searching) "No exercises match \u201c${query.trim()}\u201d" else "No exercises match these filters", Type.headline, align = TextAlign.Center)
+                if (filter.any) {
+                    Txt(if (searching) "Clear the filters to search every exercise." else "Clear them to see every exercise.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2, align = TextAlign.Center)
+                    Spacer(Modifier.height(Space.lg))
+                    PillButton("Clear filters", { onFilter(LibraryFilter()) })
+                } else Txt("Check the spelling, or try part of the name.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2, align = TextAlign.Center)
             }
         }
         if (mine.isNotEmpty()) {
@@ -217,6 +245,10 @@ fun ExercisesScreen(
                 GroupSlice(i, rest.size) { FigureRow(m.id, m.name, primaryMuscles(m.id), i == 0, { onOpen(m.id) }) }
             }
         }
+    }
+    Sheet(picking, { picking = false }) {
+        if (byMuscle) FilterSheet("Muscle", "All muscles", choices.first.map { it to it.label }, filter.muscle) { onFilter(filter.copy(muscle = it)); picking = false }
+        else FilterSheet("Equipment", "All equipment", choices.second.map { it to it.label }, filter.equipment) { onFilter(filter.copy(equipment = it)); picking = false }
     }
 }
 

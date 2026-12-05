@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,6 +70,10 @@ import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Muscle
 import dev.gzclp.tracker.log.MuscleWork
 import dev.gzclp.tracker.log.Muscles
+import dev.gzclp.tracker.log.equipmentOf
+import dev.gzclp.tracker.engine.Equipment
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.Role
 
 /** Marks a figure that moves between a row and an exercise's page: the same [id] on both grows one into the other across the push. */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -98,6 +103,72 @@ internal fun matches(query: String, name: String, id: String): Boolean {
 /** Every exercise the app knows that [state] has not logged, A to Z: the catalog and the ones he made, less any merged into another. */
 internal fun libraryMoves(state: AppState, logged: Set<String>) =
     state.moves.values.filter { it.id !in logged && it.id !in state.remappedFrom }.sortedBy { it.name.lowercase() }
+
+/** The library's two filters: by a muscle an exercise trains most, and by what it is done with; null lets every one through. */
+data class LibraryFilter(val muscle: Muscle? = null, val equipment: Equipment? = null) : java.io.Serializable {
+    val any: Boolean get() = muscle != null || equipment != null
+
+    /** Whether [id] passes both: [muscle] among its primary muscles ([primaryMuscles] names them on its row) and its equipment. */
+    fun keeps(id: String): Boolean =
+        (muscle == null || muscle in Muscles.of(id)?.primary.orEmpty()) && (equipment == null || equipmentOf(id) == equipment)
+}
+
+/** The muscles some move in [ids] trains most, and the equipment they use, in their own order: the filters' choices, none empty. */
+internal fun filterChoices(ids: Collection<String>): Pair<List<Muscle>, List<Equipment>> {
+    val muscles = ids.flatMapTo(HashSet()) { Muscles.of(it)?.primary.orEmpty() }
+    val gear = ids.mapTo(HashSet(), ::equipmentOf)
+    return Muscle.entries.filter { it in muscles } to Equipment.entries.filter { it in gear }
+}
+
+/**
+ * The two filter pills under the search field, each saying what it is set to and opening its list, and Clear once either is
+ * set. Set, a pill takes the accent's stain, as a primary button does.
+ */
+@Composable
+fun FilterPills(filter: LibraryFilter, onPick: (muscle: Boolean) -> Unit, onClear: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
+        FilterPill("Muscle", filter.muscle?.label, "All muscles") { onPick(true) }
+        FilterPill("Equipment", filter.equipment?.label, "All equipment") { onPick(false) }
+        Spacer(Modifier.weight(1f))
+        if (filter.any) SmallPill("Clear", onClear, Modifier.semantics { contentDescription = "Clear filters" })
+    }
+}
+
+@Composable
+private fun FilterPill(what: String, set: String?, all: String, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val on = set != null
+    val fill = if (!on) p.fill else if (LocalOnGlass.current) p.accent else p.stain
+    val fg = if (on) p.onAccent else p.fg
+    Pressable(
+        onClick, Modifier.heightIn(min = 44.dp).semantics { contentDescription = "$what: ${set ?: all}" }, CircleShape, fill,
+        pressedFill = if (on) Color.Black.copy(alpha = 0.14f) else p.fillPressed, label = "Choose ${what.lowercase()}", role = Role.Button,
+    ) {
+        Row(Modifier.padding(start = Space.lg, end = Space.md), verticalAlignment = Alignment.CenterVertically) {
+            Txt(set ?: all, Type.subhead.copy(fontWeight = Type.headline.fontWeight), color = fg, maxLines = 1)
+            Spacer(Modifier.width(Space.xs))
+            Icon(Icons.chevronDown, fg, 16.dp)
+        }
+    }
+}
+
+/** A filter's list: [all] first, then each choice, the one set checked; a tap picks it. */
+@Composable
+fun <T> ColumnScope.FilterSheet(title: String, all: String, choices: List<Pair<T, String>>, set: T?, onPick: (T?) -> Unit) {
+    val p = LocalPalette.current
+    SheetTitle(title, null)
+    Spacer(Modifier.height(Space.md))
+    Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+        Group {
+            (listOf(null to all) + choices).forEachIndexed { i, (value, label) ->
+                Box(Modifier.semantics(mergeDescendants = true) { selected = value == set }) { GroupRow(first = i == 0, onClick = { onPick(value) }) {
+                    Txt(label, Type.body, Modifier.weight(1f), maxLines = 1)
+                    if (value == set) Icon(Icons.check, p.accent, 20.dp)
+                } }
+            }
+        }
+    }
+}
 
 /** The muscles [id] trains most, for its row: "Quads, glutes". */
 internal fun primaryMuscles(id: String): String? =

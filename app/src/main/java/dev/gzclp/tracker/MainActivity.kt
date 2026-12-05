@@ -479,6 +479,7 @@ private fun App(model: AppModel) {
     // Above the stack, which drops the tabs while a page is pushed: back from an exercise lands on the row it opened from.
     val exercisesList = androidx.compose.foundation.lazy.rememberLazyListState()
     var exercisesQuery by rememberSaveable { mutableStateOf("") }
+    var exercisesFilter by rememberSaveable { mutableStateOf(dev.gzclp.tracker.ui.LibraryFilter()) }
     RippleClock(motion.water)
     // Above [motion], which a change of mode replaces, so a wipe started in one mode finishes in the other.
     val wipe = remember { PaletteWipe() }
@@ -666,6 +667,7 @@ private fun App(model: AppModel) {
                             Tab.Exercises -> ExercisesScreen(
                                 state, onOpen = { push(Route.Exercise, it) }, onBodyWeight = { push(Route.BodyWeight) }, onLogWeight = { logWeight() }, female = model.bodyFemale, birthYear = model.birthYear,
                                 onStrength = { push(Route.Strength) }, list = exercisesList, query = exercisesQuery, onQuery = { exercisesQuery = it },
+                                filter = exercisesFilter, onFilter = { exercisesFilter = it },
                             )
                             Tab.History -> HistoryScreen(
                                 state, historyView, { historyView = it }, onOpen = { push(Route.Session, it) }, onCardio = { open(cardioEdit(it, model.now())) },
