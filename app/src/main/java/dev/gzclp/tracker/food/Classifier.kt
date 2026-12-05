@@ -24,6 +24,8 @@ data class Prediction(
     /** Cosine similarity between the photo and the label's text, about 0.2 to 0.6; only the order means anything. */
     val score: Float,
     val kcalRange: Nutrition.KcalRange,
+    /** Why this guess leads, in a few words, when it comes from the foods the user logged ([FoodMemory]) rather than the model. */
+    val why: String? = null,
 ) {
     fun toEstimate(mealFileName: String): FoodEstimate =
         FoodEstimate(
@@ -60,6 +62,8 @@ object Classifier {
     private var text: FloatArray? = null
     @Volatile
     private var loadMs = -1L
+    @Volatile
+    private var modelMs = 0L
 
     /** Synchronously classifies [photo] into the top [topK] candidate predictions. */
     fun classifySync(context: Context, photo: File, topK: Int = 3): List<Prediction> {
@@ -74,14 +78,53 @@ object Classifier {
             classifySync(context, photo, topK)
         }
 
+    /**
+     * [photo]'s guesses with the foods the user logged: the one [memory] recalls for photos like it first, then the model's, [topK] in all.
+     * Off the main thread.
+     */
+    suspend fun guesses(context: Context, photo: File, memory: FoodMemory, topK: Int = 3): List<Prediction> =
+        withContext(Dispatchers.IO) {
+            val start = SystemClock.elapsedRealtime()
+            val bmp = square(photo, INPUT_SIZE) ?: return@withContext emptyList()
+            val decodeMs = SystemClock.elapsedRealtime() - start
+            val emb = embedBitmap(context, bmp) ?: return@withContext emptyList()
+            FoodMemory.merge(memory.suggest(emb), scored(context, emb, topK, decodeMs), topK)
+        }
+
+    /** [photo]'s embedding, L2-normalised, or null when it cannot be read or the model cannot run. */
+    fun embed(context: Context, photo: File): FloatArray? = square(photo, INPUT_SIZE)?.let { embedBitmap(context, it) }
+
     /** Classifies a decoded [bmp], centre-cropping it to a square first; [decodeMs] only goes into the log line. */
-    fun classifyBitmap(context: Context, bmp: Bitmap, topK: Int = 3, decodeMs: Long = 0): List<Prediction> {
+    fun classifyBitmap(context: Context, bmp: Bitmap, topK: Int = 3, decodeMs: Long = 0): List<Prediction> =
+        embedBitmap(context, bmp)?.let { scored(context, it, topK, decodeMs) }.orEmpty()
+
+    /** The labels nearest [emb], best first. */
+    private fun scored(context: Context, emb: FloatArray, topK: Int, decodeMs: Long): List<Prediction> {
+        val classLabels = getLabels(context)
+        val table = getText(context, classLabels.size) ?: return emptyList()
+        val scores = FloatArray(classLabels.size) { row ->
+            var s = 0f
+            val o = row * DIM
+            for (j in 0 until DIM) s += table[o + j] * emb[j]
+            s
+        }
+        val results = scores.indices.sortedByDescending { scores[it] }.take(topK).map { i ->
+            Prediction(classLabels[i], scores[i], Nutrition.range(classLabels[i], context))
+        }
+        val load = loadMs.also { loadMs = -1L }
+        Log.i(TAG, "decode $decodeMs ms, model $modelMs ms" + (if (load >= 0) ", first photo after a $load ms model load" else "") +
+            ": " + results.joinToString { "${it.label} %.3f".format(java.util.Locale.US, it.score) })
+        return results
+    }
+
+    /** The embedding of [bmp], centre-cropped to a square, L2-normalised; null without the model. */
+    private fun embedBitmap(context: Context, bmp: Bitmap): FloatArray? {
         val classLabels = getLabels(context)
         val table = getText(context, classLabels.size)
         val interp = getInterpreter(context)
 
         // No model, no guess: a made-up label would read as the photo's estimate.
-        if (interp == null || classLabels.isEmpty() || table == null) return emptyList()
+        if (interp == null || classLabels.isEmpty() || table == null) return null
 
         return try {
             val start = SystemClock.elapsedRealtime()
@@ -101,29 +144,17 @@ object Classifier {
             // One shared Interpreter, which is not thread-safe; meals classify concurrently.
             synchronized(interp) { interp.run(input, output) }
             val emb = output[0]
-            val modelMs = SystemClock.elapsedRealtime() - start
-
+            modelMs = SystemClock.elapsedRealtime() - start
+            val norm = kotlin.math.sqrt(emb.sumOf { (it * it).toDouble() }).toFloat()
             // A runtime without the model's int8 kernels returns zeros, and every label would tie.
-            if (emb.sumOf { (it * it).toDouble() } < 0.5) {
+            if (norm * norm < 0.5f) {
                 Log.w(TAG, "model returned an empty embedding; no guesses")
-                return emptyList()
+                return null
             }
-            val scores = FloatArray(classLabels.size) { row ->
-                var s = 0f
-                val o = row * DIM
-                for (j in 0 until DIM) s += table[o + j] * emb[j]
-                s
-            }
-            val results = scores.indices.sortedByDescending { scores[it] }.take(topK).map { i ->
-                Prediction(classLabels[i], scores[i], Nutrition.range(classLabels[i], context))
-            }
-            val load = loadMs.also { loadMs = -1L }
-            Log.i(TAG, "decode $decodeMs ms, model $modelMs ms" + (if (load >= 0) ", first photo after a $load ms model load" else "") +
-                ": " + results.joinToString { "${it.label} %.3f".format(java.util.Locale.US, it.score) })
-            results
+            FloatArray(DIM) { emb[it] / norm }
         } catch (t: Throwable) {
             Log.w(TAG, "classify failed", t)
-            emptyList()
+            null
         }
     }
 
