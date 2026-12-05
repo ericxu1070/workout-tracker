@@ -26,6 +26,7 @@ import java.time.ZoneId
 import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -148,9 +149,12 @@ class AccountModel(private val context: Context, private val store: Store, priva
         }
     }
 
-    /** Google's sheet over [activity], then Supabase; a backup run follows, which also finds a backup made on another phone. */
-    suspend fun signIn(activity: Activity) {
-        if (ui.busy != null) return
+    /**
+     * Google's sheet over [activity], then Supabase; a backup run follows, which also finds a backup made on another phone. Runs on
+     * the main thread whatever [kotlinx.coroutines.CoroutineDispatcher] the caller's scope has, so [ui] is never written from [net].
+     */
+    suspend fun signIn(activity: Activity) = withContext(Dispatchers.Main.immediate) {
+        if (ui.busy != null) return@withContext
         ui = show(AccountBusy.SigningIn, null)
         val notice = try {
             val id = google(activity)
