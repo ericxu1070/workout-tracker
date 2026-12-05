@@ -124,10 +124,11 @@ private fun ColumnScope.AllHistory(state: AppState, onOpen: (String) -> Unit, on
                 Column(Modifier.weight(1f)) {
                     Txt("${s.name} · ${Fmt.date(s.startedAt)}", Type.headline, maxLines = 1)
                     Txt(
-                        listOfNotNull(Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { HealthRecords.pace(s.activity, unit, it, s.durationSec) }, kcalText(listOf(s), daily))
+                        listOfNotNull(Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { HealthRecords.pace(s.activity, unit, it, s.durationSec) })
                             .joinToString(" · "),
                         Type.footnote, color = p.fg2, maxLines = 1,
                     )
+                    kcalText(listOf(s), daily)?.let { Txt(it, Type.footnote, color = p.fg2, maxLines = 1) }
                 }
                 Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2)
                 Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
