@@ -69,6 +69,16 @@ class ExerciseAuditTest {
         assertEquals(0, rule.onAllNodes(hasText("${Fmt.lb(180)} × 10", substring = true), useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
+    /** Two sessions that share a start time, the lighter found first: the row still names the set its number comes from. */
+    @Test fun sessionsThatShareAStartTimeStillNameTheBestSet() {
+        var s = AppState().at(t0) { Commands.setup(mapOf(Lift.SQUAT to 225, Lift.BENCH to 165, Lift.DEADLIFT to 275, Lift.OHP to 105), Programs.GZCLP) }
+        s = s.at(t0) { Commands.quickLog(it, "Squat", 3, 10, 180, t0) }
+        s = s.at(t0) { Commands.quickLog(it, "Squat", 3, 6, 245, t0) }
+        rule.setContent { GzTheme(Palettes.light) { TabFrame(Tab.Exercises, {}) { ExercisesScreen(s, {}, {}, {}, today = t0.toLocalDate()) } } }
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Squat"))
+        rule.onNodeWithText("Best ${Fmt.lb(245)} × 6, ${Fmt.shortDate(t0)}", useUnmergedTree = true).assertExists()
+    }
+
     /**
      * With no weigh-in, [view] says [why] it is empty, and its Log weight is drawn plain, not as a second filled button under
      * Quick log: the pill's fill, sampled beside its icon, is not the accent.

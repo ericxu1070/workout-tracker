@@ -62,15 +62,16 @@ data class NamedSet(val at: OffsetDateTime, val lb: Int, val reps: Int)
 
 /**
  * The set behind [ExerciseLog]'s latest estimated 1RM, the last of [recentBests]: the one of its window whose estimate is that
- * number, the latest on a tie. Null with no set that has a load.
+ * number, the latest on a tie, from any session that started at its time. Null with no set that has a load.
  */
 fun ExerciseLog.recentBestSet(): NamedSet? {
     if (bests.isEmpty()) return null
-    val best = recentWindow(bests, bests.size - 1).last { b -> b.e1rm == recentBests(bests).last().e1rm }
-    val sets = sessions.first { it.first.startedAt == best.at }.second
+    val e1rm = recentBests(bests).last().e1rm
+    val best = recentWindow(bests, bests.size - 1).lastOrNull { it.e1rm == e1rm } ?: return null
+    val sets = sessions.filter { it.first.startedAt == best.at }.flatMap { it.second }
     val bw = daily.inEffect(best.at.toLocalDate())
     val (set, load) = sets.filter { it.actualReps > 0 }.mapNotNull { s -> s.load(meta, bw)?.let { s to it } }
-        .filter { (s, l) -> epley(l, s.actualReps) == best.e1rm }.maxWith(compareBy({ it.second }, { it.first.actualReps }))
+        .filter { (s, l) -> epley(l, s.actualReps) == best.e1rm }.maxWithOrNull(compareBy({ it.second }, { it.first.actualReps })) ?: return null
     return NamedSet(best.at, load.roundToInt(), set.actualReps)
 }
 

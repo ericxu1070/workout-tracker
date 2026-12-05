@@ -230,8 +230,8 @@ fun ExercisesScreen(
             }
             itemsIndexed(mine, key = { _, log -> "log/" + log.id }) { i, log ->
                 TitleAbove(list, "Exercises")
-                val e1rm = log.bests.takeIf { it.isNotEmpty() }?.let { recentBests(it).last().e1rm }
-                val set = log.recentBestSet()
+                val e1rm = remember(log) { log.bests.takeIf { it.isNotEmpty() }?.let { recentBests(it).last().e1rm } }
+                val set = remember(log) { log.recentBestSet() }
                 GroupSlice(i, mine.size) {
                     FigureRow(
                         log.id, state.name(log.id),
@@ -365,7 +365,7 @@ fun ExerciseScreen(
             time = if (animate) ({ figureSeconds(id) }) else null,
         )
         Spacer(Modifier.height(Space.md))
-        PillButton("Close", { viewing = false }, Modifier.fillMaxWidth())
+        PillButton("Close", { viewing = false }, Modifier.fillMaxWidth(), onSurface = true)
     }
     Sheet(adding, { adding = false }) {
         AddToSplitSheet(
