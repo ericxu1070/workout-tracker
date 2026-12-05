@@ -14,6 +14,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.onNodeWithContentDescription
 import dev.gzclp.tracker.log.mondayOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,6 +43,17 @@ class HistoryAllTest {
         rule.onAllNodesWithText(title, substring = true, useUnmergedTree = true).assertCountEquals(0)
         rule.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(title, substring = true))
         rule.onAllNodesWithText(title, substring = true, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    /** Search narrows the list to workouts with that exercise in them, cardio out, and says so when nothing matches. */
+    @Test fun searchFindsWorkoutsByExercise() {
+        val state = Demo.state
+        rule.setContent { GzTheme(Palettes.dark) { TabFrame(Tab.History, {}) { HistoryScreen(state, HistoryView.All, {}, {}, {}, Demo.today) {} } } }
+        rule.onNodeWithContentDescription("Search workouts").performTextInput("deadlift")
+        rule.onAllNodesWithText("Running", useUnmergedTree = true).assertCountEquals(0)
+        rule.onAllNodesWithText("Deadlift", substring = true, useUnmergedTree = true)[0].assertExists()
+        rule.onNodeWithContentDescription("Search workouts").performTextReplacement("zzz")
+        rule.onNodeWithText("No workouts match \u201czzz\u201d").assertExists()
     }
 
     /** The headline averages the 16 workouts the bars show, and says so. */

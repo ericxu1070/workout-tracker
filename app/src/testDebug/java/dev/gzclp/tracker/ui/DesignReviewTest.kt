@@ -89,13 +89,14 @@ class DesignReviewTest {
         assertEquals(1, taps)
     }
 
-    /** A finished workout's Rest header sits above its sets, not stacked under their group inside the swipe to delete. */
-    @Test fun aFinishedWorkoutShowsItsRestHeaderAboveTheSets() {
+    /** A finished workout prints each rest on its own set's row, inside the group a swipe deletes, and no lone Rest caption over it. */
+    @Test fun aFinishedWorkoutShowsEachRestOnItsSet() {
         val state = Demo.state.copy(active = null)
         rule.setContent { SessionScreen(state, state.sessions.last(), {}, {}) }
-        val rest = rule.onAllNodesWithText("Rest", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
+        rule.onAllNodesWithText("Rest", useUnmergedTree = true).assertCountEquals(0)
+        val rest = rule.onAllNodesWithText(" rest", substring = true, useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
         val swipe = SemanticsMatcher("swipes to delete") { n -> n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label.startsWith("Delete") } }
         val group = rule.onAllNodes(swipe)[0].getUnclippedBoundsInRoot()
-        assertTrue("Rest ends at ${rest.bottom}, its group starts at ${group.top}", rest.bottom <= group.top)
+        assertTrue("the rest at ${rest.top} sits in its group from ${group.top} to ${group.bottom}", rest.top >= group.top && rest.bottom <= group.bottom)
     }
 }

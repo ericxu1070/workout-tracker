@@ -143,6 +143,11 @@ fun FoodScreen(
                     Txt("Water intake", Type.body)
                     Txt("$intake / $goal ml", Type.footnote, color = p.fg2)
                 }
+                if (model != null && storeState != null) {
+                    val ml = model.waterCupMl
+                    SmallPill("+$ml ml", { model.dispatch { WaterLog.logWater(it, ml, model.now().with(day)) } })
+                    Spacer(Modifier.width(Space.sm))
+                }
                 Icon(Icons.chevronRight, p.fg3, 20.dp)
             }
         }

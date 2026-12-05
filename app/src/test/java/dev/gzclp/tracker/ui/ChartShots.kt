@@ -99,6 +99,27 @@ class ChartShots {
         }
     }
 
+    /** The line chart's finish: a ratio axis, large text, a long end label, two lines ending at the floor; then the month view and Food's water row. */
+    @Test fun finish() {
+        val t0 = now.minusDays(30)
+        fun line(vararg v: Pair<Long, Float>) = v.map { (d, x) -> Pt(t0.plusDays(d), x) }
+        val ratio = line(0L to 0.82f, 4L to 0.9f, 9L to 0.97f, 14L to 1.05f, 20L to 1.12f, 24L to 1.18f)
+        val high = line(0L to 160f, 5L to 175f, 10L to 170f, 15L to 165f, 20L to 152f)
+        val low = line(0L to 150f, 5L to 160f, 10L to 158f, 15L to 155f, 20L to 150f)
+        for (p in looks) {
+            shot(p, "chart-ratio") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(ratio to p.accent), listOf(""), unit = "×", minSpan = 0.3f, value = { Fmt.ratio(it.toDouble()) }, title = "Estimated 1RM per body weight") } }
+            shot(p, "chart-large-font") {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
+                    Column(Modifier.padding(Space.lg)) { LineChart(listOf(high to p.accent, low to p.fg2), listOf("Est.", "Top"), title = "Estimated 1RM") }
+                }
+            }
+            shot(p, "chart-long-name") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(high to p.accent, low to p.fg2), listOf("You", "Bartholomew…"), title = "Squat") } }
+            shot(p, "chart-floor") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(low to p.accent, low.map { it.copy(v = it.v + 1f) } to p.fg2), listOf("Est.", "Top"), title = "Estimated 1RM") } }
+            shot(p, "10-history-month") { TabFrame(Tab.History, {}) { HistoryScreen(idle, HistoryView.Month, {}, {}, {}, today) {} } }
+            shot(p, "22-food") { TabFrame(Tab.Food, {}) { FoodScreen(emptyList(), today, today, null, {}, {}, {}, {}) } }
+        }
+    }
+
     @Test fun screens() {
         val lastWeek = mondayOf(today).minusDays(7)
         val bench = idle.exerciseLogs().first { it.id == "bench" }
