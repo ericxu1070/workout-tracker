@@ -37,7 +37,7 @@ fun isCalisthenics(exercise: String): Boolean = defaultBodyweightFactor(exercise
 
 private val catalogGear = Catalog.all.mapNotNull { m -> m.equipment?.let { m.id to it } }.toMap()
 
-/** A custom exercise's equipment by whole words in its id, as [Muscles.of] reads muscles: "cable_crunch" is a cable move. */
+/** A custom exercise's equipment by whole words in its id, as [Muscles.of] reads muscles: "cable_kickback" is a cable move. */
 private val gearWords: List<Pair<Set<String>, Equipment>> = listOf(
     setOf("barbell", "bb", "ez") to Equipment.Barbell,
     setOf("dumbbell", "dumbbells", "db") to Equipment.Dumbbell,

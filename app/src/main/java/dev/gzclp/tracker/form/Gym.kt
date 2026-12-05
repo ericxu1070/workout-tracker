@@ -170,12 +170,12 @@ internal val GYM: Map<String, () -> Motion> = mapOf(
     "cable_lateral_raise" to {
         Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
             stand(4.0)
-            for (s in SIDES) arm(s, raise = lerp(14.0, 85.0, d), plane = 25.0, elbow = 15.0, fist = true, clear = hang(0.06))
-            for (s in SIDES) handle(s, V(s * 0.5, 0.12, 0.05))
+            arm(L, raise = lerp(14.0, 85.0, d), plane = 25.0, elbow = 15.0, fist = true, clear = hang(0.06))
+            handle(L, V(-0.4, 0.12, 0.3))
         }
     },
     "t_bar_row" to {
-        Motion(Tempo(0.9, 0.3, 1.5, 0.6), balance = true) { d ->
+        Motion(Tempo(0.9, 0.3, 1.5, 0.6), balance = true, yaw = 80f) { d ->
             shoulders(fwd = lerp(0.03, -0.04, d))
             val hip = V(0.0, 0.86, -0.2)
             trunk(hip, hip + V(0.0, 0.3, 0.41), waist = -3.0, chest = 3.0)
@@ -249,7 +249,10 @@ internal val GYM: Map<String, () -> Motion> = mapOf(
             val at = (shoulder(L) + shoulder(R)) * 0.5 + arm * 0.33
             val pad = at - face * (proud(listOf(Bone.ARM_L, Bone.ARM_R), at, -face, 0.12, V.LEFT) + 0.03)
             block(Frame.along(pad, arm, face), 0.5, 0.2, 0.06)
-            rod(pad + arm * 0.1 - face * 0.03, V(0.0, 0.0, pad.z + 0.4), 0.03)
+            val edge = pad + arm * 0.1 - face * 0.03
+            val post = V(0.0, edge.y, maxOf(edge.z, this[Bone.SHIN_L].o.z + 0.16))
+            rod(edge, post, 0.03)
+            rod(post, V(0.0, 0.0, post.z), 0.03)
             val mid = (hand(L) + hand(R)) * 0.5
             barbell(mid, plate = 0.14, half = 0.38, sleeve = 0.16)
         }
@@ -312,27 +315,31 @@ internal val GYM: Map<String, () -> Motion> = mapOf(
         }
     },
     "hack_squat" to {
-        Motion(Tempo(1.7, 0.3, 1.2, 0.9)) { d ->
+        Motion(Tempo(1.7, 0.3, 1.2, 0.9), yaw = 60f) { d ->
             val lean = 22.0 * DEG
             val up = V(0.0, cos(lean), -sin(lean))
-            val hip = V(0.0, 0.93, -0.12) - up * (0.42 * d)
+            val hip = V(0.0, 0.88, -0.05) - up * (0.38 * d)
             trunk(hip, hip + up * trunkLength(-4.0, 2.0), waist = -4.0, chest = 2.0)
             head(nod = 6.0)
-            for (s in SIDES) plant(s, V(s * 0.15, 0.06, 0.3), 15.0)
+            for (s in SIDES) plant(s, V(s * 0.15, 0.06, 0.45), 15.0)
             val front = this[Bone.CHEST].z
             val sh = shoulders()
             val mid = lerp(hip, sh, 0.5)
-            block(Frame.along(mid - front * (backOf(mid, front) + 0.04), up, front), 0.32, 0.9, 0.08)
+            val sled = mid - front * (backOf(mid, front) + 0.04)
+            block(Frame.along(sled, up, front), 0.32, 0.9, 0.08)
             for (s in SIDES) {
                 val top = shoulder(s) + V.UP * (proud(listOf(Bone.CHEST), shoulder(s), V.UP, 0.06) + 0.045)
                 block(Frame.WORLD.moved(top), 0.12, 0.08, 0.22)
                 val h = V(s * 0.3, sh.y - 0.02, sh.z + 0.12)
                 grip(s, h, V(s * 0.6, -1.0, -0.2), V(-s * 1.0, 0.0, 0.0))
                 rod(h - V.UP * 0.08, h + V.UP * 0.08, 0.014)
-                val rail = V(s * 0.36, 0.0, -0.62)
+                // Each rail runs behind the sled, from the floor up past the shoulders, and the sled rides on it.
+                val behind = sled - front * 0.07 + V(s * 0.2, 0.0, 0.0)
+                val rail = behind - up * (behind.y / up.y)
                 rod(rail, rail + up * 2.0, 0.03)
+                rod(behind - up * 0.3, behind - up * 0.3 + front * 0.07, 0.02)
             }
-            block(Frame.WORLD.moved(V(0.0, 0.03, 0.35)), 0.7, 0.06, 0.5, Tone.METAL)
+            block(Frame.WORLD.moved(V(0.0, 0.03, 0.4)), 0.7, 0.06, 0.6, Tone.METAL)
         }
     },
     "lunge" to {
@@ -454,7 +461,15 @@ private fun hipMachine(out: Boolean) = Motion(Tempo(1.0, 0.5, 1.6, 0.6)) { d ->
         val t = this[Bone.thigh(s)]
         val at = t.at(0.0, Build.THIGH - 0.06, 0.0)
         val n = (t.y cross V.UP).unit() * (if (out) -s.toDouble() else s.toDouble())
-        block(Frame.along(at + n * (proud(listOf(Bone.thigh(s), Bone.shin(s)), at, n, 0.14) + 0.03), V.UP, n), 0.2, 0.24, 0.06)
+        val pad = at + n * (proud(listOf(Bone.thigh(s), Bone.shin(s)), at, n, 0.14) + 0.03)
+        block(Frame.along(pad, V.UP, n), 0.2, 0.24, 0.06)
+        // A footrest on the pad's arm under each foot, which swings with it.
+        val f = this[Bone.foot(s)]
+        val sole = V(f.o.x, lowest(listOf(Bone.foot(s), Bone.toes(s))) - 0.015, f.o.z + 0.05)
+        block(Frame.WORLD.moved(sole), 0.12, 0.03, 0.22, Tone.METAL)
+        val drop = V(pad.x, sole.y, pad.z)
+        rod(pad - V.UP * 0.12, drop, 0.015)
+        rod(drop, sole + V(n.x, 0.0, n.z).unit() * 0.06, 0.015)
         grip(s, V(s * 0.28, 0.52, hip.z), V(s * 0.6, 0.3, -0.6), V(-s * 1.0, 0.0, 0.0))
         rod(V(s * 0.28, 0.44, hip.z - 0.1), V(s * 0.28, 0.44, hip.z + 0.1), 0.014)
     }

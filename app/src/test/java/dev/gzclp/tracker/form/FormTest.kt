@@ -174,6 +174,12 @@ open class FormTest {
         ends.filter { e -> posts.none { V(e.x - it.x, 0.0, e.z - it.z).len < 0.03 } }.takeIf { it.isNotEmpty() }?.let { "bar end $it past the posts" }
     }
 
+    @Test fun theHackSquatKeepsBothFeetFlatOnItsPlatform() = everyPose(listOf("hack_squat")) { _, _, p, _ ->
+        val soles = SIDES.map { p.lowest(listOf(Bone.foot(it), Bone.toes(it))) }
+        val heels = SIDES.map { p[Bone.foot(it)].o.z }
+        if (soles.any { kotlin.math.abs(it - 0.06) > 0.01 } || heels.any { it !in 0.1..0.6 }) "soles at $soles, ankles at z $heels" else null
+    }
+
     @Test fun theBarNeverPassesThroughTheLegs() = everyPose(listOf("deadlift", "romanian_deadlift", "barbell_row")) { _, _, p, _ ->
         val bar = p.gear.firstOrNull { it.mesh == Body.rod && it.sx == 0.014 }?.frame?.o ?: return@everyPose "no barbell"
         var worst = 1.0
