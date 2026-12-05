@@ -65,6 +65,8 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
@@ -121,6 +123,17 @@ fun LazyScreenFrame(bottom: (@Composable () -> Unit)? = null, state: androidx.co
     // A list whose place outlives it (a tab's, hoisted above a pushed page) comes back with the bar as it left it.
     Frame(bottom, remember(state) { bars.getOrPut(state, ::LargeTitle) }) {
     LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3 + LocalBottomInset.current), content = content)
+}
+
+/**
+ * Tells the bar the large title is above the screen once [list] has scrolled past it, named [title]: come back to a list scrolled down and
+ * the title's item is not composed to say so itself, and the bar would stay hidden.
+ */
+@Composable
+internal fun TitleAbove(list: androidx.compose.foundation.lazy.LazyListState, title: String) {
+    val bar = LocalLargeTitle.current ?: return
+    val past by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    if (past) SideEffect { if (bar.text.isEmpty()) bar.text = title; bar.bottom = Float.NEGATIVE_INFINITY }
 }
 
 /**

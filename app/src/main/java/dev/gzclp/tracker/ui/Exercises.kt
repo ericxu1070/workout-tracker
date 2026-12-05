@@ -47,8 +47,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import dev.gzclp.tracker.form.Motions
@@ -144,7 +142,7 @@ fun ExercisesScreen(
             Spacer(Modifier.height(Space.md))
         } }
         stickyHeader(key = "find") {
-            TitleAbove(list)
+            TitleAbove(list, "Exercises")
             val edge = with(LocalDensity.current) { (if (p.glass) ScrollEdgeFade else Space.sm).toPx() }
             val bar = with(LocalDensity.current) { 44.dp.toPx() } + edge
             fun push() = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "find" }?.let { (bar - it.offset).coerceAtLeast(0f) } ?: 0f
@@ -159,7 +157,7 @@ fun ExercisesScreen(
                 FilterPills(filter, { byMuscle = it; picking = true }, { onFilter(LibraryFilter()) })
             }
         }
-        if (!finding) item(key = "map") { TitleAbove(list); Column {
+        if (!finding) item(key = "map") { TitleAbove(list, "Exercises"); Column {
             Spacer(Modifier.height(Space.lg))
             // A new span fades in through a short blur in place; the map never slides.
             AnimatedContent(span, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) }, label = "span") { s ->
@@ -223,14 +221,14 @@ fun ExercisesScreen(
         if (mine.isNotEmpty()) {
             // "est. 1RM" once, its right edge on the values' right edge (row padding plus the chevron).
             item(key = "mine") {
-                TitleAbove(list)
+                TitleAbove(list, "Exercises")
                 Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg + Space.xs + 20.dp, top = Space.xxl, bottom = Space.sm)) {
                     Txt("Lifts", Type.footnote, Modifier.weight(1f), p.fg2)
                     Txt("est. 1RM", Type.footnote, color = p.fg2)
                 }
             }
             itemsIndexed(mine, key = { _, log -> "log/" + log.id }) { i, log ->
-                TitleAbove(list)
+                TitleAbove(list, "Exercises")
                 val best = log.bests.let { b -> b.lastOrNull()?.copy(e1rm = recentBests(b).last().e1rm) }
                 GroupSlice(i, mine.size) {
                     FigureRow(
@@ -242,9 +240,9 @@ fun ExercisesScreen(
             }
         }
         if (rest.isNotEmpty()) {
-            item(key = "library") { TitleAbove(list); GroupHeader(if (logs.isEmpty()) "All exercises" else "More exercises") }
+            item(key = "library") { TitleAbove(list, "Exercises"); GroupHeader(if (logs.isEmpty()) "All exercises" else "More exercises") }
             itemsIndexed(rest, key = { _, m -> "move/" + m.id }) { i, m ->
-                TitleAbove(list)
+                TitleAbove(list, "Exercises")
                 GroupSlice(i, rest.size) { FigureRow(m.id, m.name, primaryMuscles(m.id), i == 0, { onOpen(m.id) }) }
             }
         }
@@ -253,17 +251,6 @@ fun ExercisesScreen(
         if (byMuscle) FilterSheet("Muscle", "All muscles", choices.first.map { it to it.label }, filter.muscle) { onFilter(filter.copy(muscle = it)); picking = false }
         else FilterSheet("Equipment", "All equipment", choices.second.map { it to it.label }, filter.equipment) { onFilter(filter.copy(equipment = it)); picking = false }
     }
-}
-
-/**
- * Tells the bar the large title is above the screen once [list] has scrolled past it: come back to a list scrolled down and
- * the title's item is not composed to say so itself, and the bar would stay hidden.
- */
-@Composable
-private fun TitleAbove(list: LazyListState) {
-    val bar = LocalLargeTitle.current ?: return
-    val past by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
-    if (past) SideEffect { if (bar.text.isEmpty()) bar.text = "Exercises"; bar.bottom = Float.NEGATIVE_INFINITY }
 }
 
 /**

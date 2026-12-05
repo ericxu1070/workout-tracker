@@ -73,4 +73,17 @@ class OpenFoodFactsTest {
         assertEquals("012345000096", Scanner.upcA("01234596"))
         assertEquals("04252614", Scanner.digits("04252614", upcE = false))
     }
+
+    /** An answer past 1 MB is not a product: it is cut off unread and the scan says the lookup failed. */
+    @Test fun anAnswerPastOneMegabyteFails() {
+        val ok = answer("""{"product_name":"Rice","nutriments":{"energy-kcal_100g":360}}""")
+        assertEquals(360, (OpenFoodFacts.answer(200, ok.byteInputStream(), code) as Lookup.Found).product.kcal)
+        var read = 0L
+        val endless = object : java.io.InputStream() {
+            override fun read(): Int = 'x'.code.also { read++ }
+        }
+        assertEquals(Lookup.Failed, OpenFoodFacts.answer(200, endless, code))
+        assertTrue("stopped soon past the cap, read $read", read <= OpenFoodFacts.MAX_BODY + 8192)
+        assertEquals(Lookup.NotFound, OpenFoodFacts.answer(404, null, code))
+    }
 }
