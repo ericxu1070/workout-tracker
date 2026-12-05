@@ -232,7 +232,7 @@ class MultiPhotoShots {
         model.dispatch { listOf(FoodEstimate(m.photos[0].name, "Burger", 550, 800, true), FoodEstimate(m.photos[1].name, "Milkshake", 350, 600, true)) }
         val others = listOf(meal(1280, 960, at.minusHours(4)))
         val pending = (0 until 3).map { File.createTempFile("pending", ".jpg").apply { m.photos[it].copyTo(this, overwrite = true) } }
-        for ((look, p) in listOf("performance" to Palettes.tokyo, "glass" to Palettes.tokyo.glassed)) {
+        for ((look, p) in listOf("performance" to Palettes.darkBlue, "glass" to Palettes.darkBlue.glassed)) {
             captureRoboImage(File(out, "food-$look.png").path) {
                 GzTheme(p) { TabFrame(Tab.Food, {}) { FoodScreen(others + m, at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) } }
             }
