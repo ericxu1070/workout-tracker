@@ -274,7 +274,7 @@ class WorkoutAuditTest {
     @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextPutsTheRestLabelUnderItsClock() {
         RuntimeEnvironment.setFontScale(2f)
         val state = started()
-        val label = restLabel(state.exercises(state.nextDay).first(), 1)
+        val label = restLabel(state.exercises(state.nextDay).maxBy { it.name.length }, 1)
         rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { RestBar(RestUi(67, 90, label), {}) } } }
         assertTrue("clock shrank", drawnDp(textLayout(text(Fmt.clock(67)))) > 22f)
         assertTrue("label beside its clock", text(label).fetchSemanticsNode().boundsInRoot.top >= text(Fmt.clock(67)).fetchSemanticsNode().boundsInRoot.bottom)

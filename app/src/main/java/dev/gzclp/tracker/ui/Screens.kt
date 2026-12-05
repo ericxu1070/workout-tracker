@@ -511,27 +511,34 @@ fun RowScope.RestOr(rest: RestUi?, onSkipRest: () -> Unit, idle: @Composable (Mo
     }
 }
 
-/** The running rest in the bottom bar: time left over a draining bar, and Skip rest. Above 130% text the label goes under the time. */
+/** The running rest in the bottom bar: time left over a draining bar, and Skip rest. Above 130% text the label runs the full width under the time and Skip rest. */
 @Composable
 fun RestBar(rest: RestUi, onSkip: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+    val clock = Fmt.clock(rest.remainingSec)
+    val bar = @Composable {
+        Spacer(Modifier.height(Space.sm))
+        val frac = (rest.remainingSec.toFloat() / rest.totalSec.coerceAtLeast(1)).coerceIn(0f, 1f)
+        if (loaded(Effect.RestLiquid)) LiquidChannel(frac, rest.remainingSec, Modifier.fillMaxWidth().height(8.dp))
+        else Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(p.fillPressed)) {
+            Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(p.accent))
+        }
+    }
+    if (LocalDensity.current.fontScale > 1.3f) Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+            Txt(clock, Type.title2.tabular(), Modifier.weight(1f))
+            PillButton("Skip rest", onSkip)
+        }
+        Txt(rest.label, Type.footnote, color = p.fg2)
+        bar()
+    } else Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
         Column(Modifier.weight(1f)) {
-            val clock = Fmt.clock(rest.remainingSec)
-            if (LocalDensity.current.fontScale > 1.3f) {
-                Txt(clock, Type.title2.tabular())
-                Txt(rest.label, Type.footnote, color = p.fg2, maxLines = 3)
-            } else Row(verticalAlignment = Alignment.Bottom) {
+            Row(verticalAlignment = Alignment.Bottom) {
                 Txt(clock, Type.title2.tabular(), Modifier.alignByBaseline())
                 Spacer(Modifier.width(Space.sm))
                 Txt(rest.label, Type.footnote, Modifier.weight(1f).alignByBaseline(), p.fg2, maxLines = 2)
             }
-            Spacer(Modifier.height(Space.sm))
-            val frac = (rest.remainingSec.toFloat() / rest.totalSec.coerceAtLeast(1)).coerceIn(0f, 1f)
-            if (loaded(Effect.RestLiquid)) LiquidChannel(frac, rest.remainingSec, Modifier.fillMaxWidth().height(8.dp))
-            else Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(p.fillPressed)) {
-                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(p.accent))
-            }
+            bar()
         }
         PillButton("Skip rest", onSkip)
     }
