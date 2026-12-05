@@ -26,8 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -570,8 +573,8 @@ fun ColumnScope.ChallengeSheetContent(
 @Composable
 private fun CheckRow(text: String, on: Boolean, first: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val p = LocalPalette.current
-    GroupRow(first = first, onClick = onClick.takeIf { enabled }) {
-        Txt(text, Type.body, Modifier.weight(1f).semantics { contentDescription = if (on) "$text, chosen" else text }, if (enabled) p.fg else p.fg3, maxLines = 2)
+    GroupRow(first = first, onClick = onClick.takeIf { enabled }, role = Role.Checkbox) {
+        Txt(text, Type.body, Modifier.weight(1f).semantics { toggleableState = ToggleableState(on); if (!enabled) disabled() }, if (enabled) p.fg else p.fg3, maxLines = 2)
         Spacer(Modifier.width(Space.md))
         if (on) Box(Modifier.size(22.dp).clip(CircleShape).background(p.accent), contentAlignment = Alignment.Center) { Icon(Icons.check, p.onAccent, 14.dp) }
         else Box(Modifier.size(22.dp).border(1.5.dp, if (enabled) p.fg3 else p.fg3.copy(alpha = 0.4f), CircleShape))

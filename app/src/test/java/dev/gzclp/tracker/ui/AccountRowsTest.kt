@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -35,9 +36,22 @@ class AccountRowsTest {
         for (state in listOf(BackupState.Offline, BackupState.Unavailable, BackupState.ServerBusy)) {
             ui = signedIn.copy(backup = state)
             rule.waitForIdle()
-            rule.onNodeWithText("Back up now").assertExists()
+            rule.onNodeWithText("Back up now").assertExists().assertIsNotEnabled()
             assertTrue("$state", !tappable("Back up now"))
         }
+    }
+
+    /** While one action runs, the others take no tap, and TalkBack hears them as unavailable. */
+    @Test fun whileOneActionRunsTheOthersAreUnavailable() {
+        ui = signedIn.copy(busy = AccountBusy.Deleting, backup = BackupState.Offline)
+        show()
+        for (row in listOf("Back up now", "Restore from backup", "Sign out", "Delete account")) {
+            rule.onNodeWithText(row).assertIsNotEnabled()
+            assertTrue(row, !tappable(row))
+        }
+        ui = signedIn
+        rule.waitForIdle()
+        for (row in listOf("Back up now", "Restore from backup", "Sign out", "Delete backup", "Delete account")) assertTrue(row, tappable(row))
     }
 
     @Test fun twoLogsThatDifferShowOnlyWhyAboveTheTwoChoices() {

@@ -1,6 +1,12 @@
 package dev.gzclp.tracker.ui
 
 import android.app.Application
+import java.time.Duration
+import org.robolectric.shadows.ShadowNetwork
+import org.robolectric.Shadows.shadowOf
+import androidx.lifecycle.Lifecycle
+import android.os.Looper
+import android.net.ConnectivityManager
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -142,6 +148,17 @@ class AccountUiTest {
         assertEquals(lines(), server.log("u1").values.toList())
     }
 
+    /** The phone's connection comes back: every callback the app registered hears it, and backup tries again a moment later. */
+    private fun connectionReturns(until: () -> Boolean) {
+        val cm = app.getSystemService(ConnectivityManager::class.java)
+        rule.runOnIdle { shadowOf(cm).networkCallbacks.forEach { it.onAvailable(ShadowNetwork.newInstance(1)) } }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AccountModel.RETRY_MS))
+        rule.waitUntil(5000) { until() }
+        rule.waitForIdle()
+    }
+
+    private fun showing(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
     @Test fun noNetworkAndAPausedProjectSayBackupWaitsAndLoggingGoesOn() {
         launch(withLog = true)
         openAccount()
@@ -152,22 +169,27 @@ class AccountUiTest {
         shows("Waiting for a connection. Your log is safe on this phone.")
         assertEquals(lines().size - 1, server.log("u1").size)
         rule.onNode(hasText("Back up now") and hasClickAction()).assertDoesNotExist()
-        fun run() {
-            rule.runOnIdle { model.account.backUp() }
-            settle()
-        }
         server.offline = false
         server.paused = true
-        run()
+        connectionReturns { showing("Waiting for the server.") }
         shows("Waiting for the server. Your log is safe on this phone.")
         server.paused = false
-        server.serverFull = true
-        run()
-        shows("The server is short of room, so backup waits a few hours.")
-        server.serverFull = false
-        run()
-        shows("Last backed up ")
+        connectionReturns { showing("Last backed up ") }
         assertEquals(lines(), server.log("u1").values.toList())
+    }
+
+    /** The server short of room holds backup for hours; the app coming to the front says so, and logging goes on. */
+    @Test fun aServerShortOfRoomSaysBackupWaitsHours() {
+        launch(withLog = true)
+        openAccount()
+        tap("Sign in with Google")
+        server.serverFull = true
+        weighIn()
+        scenario!!.moveToState(Lifecycle.State.STARTED)
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
+        rule.waitUntil(5000) { showing("The server is short of room") }
+        shows("The server is short of room, so backup waits a few hours.")
+        rule.onNode(hasText("Back up now") and hasClickAction()).assertDoesNotExist()
     }
 
     @Test fun deletingTheBackupAsksFirstAndSaysWhatGoes() {

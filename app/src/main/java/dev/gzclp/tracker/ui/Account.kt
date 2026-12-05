@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -67,6 +69,7 @@ fun AccountRows(
     DisposableEffect(Unit) { onDispose(onClose) }
     val idle = ui.busy == null
     fun dim(c: Color) = if (idle) c else c.copy(alpha = 0.4f)
+    val off = Modifier.semantics { if (!idle) disabled() }
     Spacer(Modifier.height(Space.xxl))
     if (!ui.signedIn) {
         Group {
@@ -97,7 +100,10 @@ fun AccountRows(
                 when {
                     backingUp != null -> Txt(backingUp.label, Type.body, color = p.fg2)
                     diverged -> {}
-                    else -> Txt(if (expired) "Sign in again" else "Back up now", Type.body, color = if (waits) p.fg else dim(p.accent))
+                    else -> Txt(
+                        if (expired) "Sign in again" else "Back up now", Type.body, Modifier.semantics { if (waits || !idle) disabled() },
+                        dim(if (waits) p.fg else p.accent),
+                    )
                 }
                 Txt(backupLine(ui, started), if (diverged && backingUp == null) Type.body else Type.footnote, color = if (ui.backup.problem) p.red else p.fg2)
             }
@@ -115,14 +121,14 @@ fun AccountRows(
     val deleting = ui.noticeFrom == AccountBusy.Deleting
     if (!deleting) ui.notice?.let { GroupFooter(it) }
     Spacer(Modifier.height(Space.xxl))
-    Group { GroupRow(first = true, onClick = onSignOut.takeIf { idle }) { Txt("Sign out", Type.body, color = dim(p.accent)) } }
+    Group { GroupRow(first = true, onClick = onSignOut.takeIf { idle }) { Txt("Sign out", Type.body, off, dim(p.accent)) } }
     GroupFooter("Signing out keeps your backup and your log on this phone.")
     Spacer(Modifier.height(Space.xxl))
     Group {
         GroupRow(first = true, onClick = { onAsk(AccountAsk.DeleteBackup) }.takeIf { idle }) {
-            if (ui.busy == AccountBusy.Deleting) Txt(ui.busy.label, Type.body, color = p.fg2) else Txt("Delete backup", Type.body, color = dim(p.red))
+            if (ui.busy == AccountBusy.Deleting) Txt(ui.busy.label, Type.body, color = p.fg2) else Txt("Delete backup", Type.body, off, dim(p.red))
         }
-        GroupRow(first = false, onClick = { onAsk(AccountAsk.DeleteAccount) }.takeIf { idle }) { Txt("Delete account", Type.body, color = dim(p.red)) }
+        GroupRow(first = false, onClick = { onAsk(AccountAsk.DeleteAccount) }.takeIf { idle }) { Txt("Delete account", Type.body, off, dim(p.red)) }
     }
     if (deleting) ui.notice?.let { GroupFooter(it) }
 }
@@ -133,7 +139,7 @@ private fun ActionRow(title: String, detail: String, enabled: Boolean, color: Co
     val p = LocalPalette.current
     GroupRow(first = false, onClick = onClick.takeIf { enabled }) {
         Column(Modifier.weight(1f)) {
-            Txt(title, Type.body, color = color ?: if (enabled) p.accent else p.accent.copy(alpha = 0.4f))
+            Txt(title, Type.body, Modifier.semantics { if (!enabled) disabled() }, color ?: if (enabled) p.accent else p.accent.copy(alpha = 0.4f))
             Txt(detail, Type.footnote, color = p.fg2)
         }
     }

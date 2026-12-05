@@ -268,6 +268,10 @@ class AccountModelTest {
         settle()
         assertEquals("No connection, so nothing was deleted.", account.ui.notice)
         assertEquals("the notice belongs to the delete rows", AccountBusy.Deleting, account.ui.noticeFrom)
+        account.refresh()
+        settle()
+        assertEquals("No connection, so nothing was deleted.", account.ui.notice)
+        assertEquals("coming back to the page keeps it there", AccountBusy.Deleting, account.ui.noticeFrom)
         assertEquals(lines(), backedUp())
         server.offline = false
         server.fails = IllegalStateException("Unexpected JSON token at offset 0")
@@ -314,7 +318,7 @@ class AccountModelTest {
         AccountModel.google = { GoogleId(server.idToken("lifter@example.com", GoogleSignIn.sha256("raw")), "other") }
         signIn()
         assertFalse(account.ui.signedIn)
-        assertEquals("Could not sign in. Check your connection and try again.", account.ui.notice)
+        assertEquals("Could not sign in. Try again in a minute.", account.ui.notice)
         server.offline = true
         AccountModel.google = { GoogleId(server.idToken("lifter@example.com", GoogleSignIn.sha256("raw")), "raw") }
         signIn()

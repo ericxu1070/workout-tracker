@@ -12,7 +12,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -110,7 +109,11 @@ class ChallengesUiTest {
 
     private fun shows(text: String) = assertTrue("\"$text\" not shown in ${texts()}", texts().any { text in it })
     private fun hides(text: String) = assertTrue("\"$text\" shown", texts().none { text in it })
-    private fun chosen(name: String) = rule.onAllNodes(hasContentDescription("$name, chosen")).fetchSemanticsNodes().isNotEmpty()
+    /** A friend's row as TalkBack has it: a checkbox, checked. */
+    private fun chosen(name: String) = rule.onAllNodes(
+        hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Checkbox) and
+            SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, androidx.compose.ui.state.ToggleableState.On),
+    ).fetchSemanticsNodes().isNotEmpty()
 
     @Test fun statusSaysWhenItStartsHowLongIsLeftOrHowItEnded() {
         assertEquals("Starts tomorrow", status(d.invite, now))
@@ -428,7 +431,7 @@ class ChallengesUiTest {
     @Test fun decliningAsksFirst() {
         sheet(ChallengeAsk.Decline(d.invite))
         shows("Decline Ada's challenge?")
-        shows("You can't join it later.")
+        shows("You cannot join it later.")
         tap("Cancel")
         assertEquals(listOf("close"), asked)
         rule.onNode(hasText("Decline") and hasClickAction()).performClick()

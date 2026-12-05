@@ -214,10 +214,10 @@ class ChallengesShots {
         val states = listOf(
             "start" to (start to ChallengesUi()),
             "start-refused" to (start to ChallengesUi(notice = ChallengesModel.refusal(dev.gzclp.tracker.account.Refusal.TooManyChallenges))),
+            "start-at-limit" to (start to ChallengesUi(list = (1..MAX_OPEN).map { d.challenge("c$it", "Ben", ChallengeKind.Days, d.today, 1, 2, ChallengeState.Running) })),
             "join" to (ChallengeAsk.Join(d.invite) to ChallengesUi()),
             "leave" to (ChallengeAsk.Leave(d.days) to ChallengesUi()),
             "decline" to (ChallengeAsk.Decline(d.invite) to ChallengesUi()),
-            "start-at-limit" to (start to ChallengesUi(list = (1..MAX_OPEN).map { d.challenge("c$it", "Ben", ChallengeKind.Days, d.today, 1, 2, ChallengeState.Running) })),
         )
         var state by mutableStateOf(states.first().second)
         show {
