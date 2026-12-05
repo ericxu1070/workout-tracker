@@ -7,6 +7,7 @@ import org.robolectric.Shadows.shadowOf
 import androidx.lifecycle.Lifecycle
 import android.os.Looper
 import android.net.ConnectivityManager
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -39,6 +40,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** The account on the real app: the setup's step, Settings, Account, and each question, against a fake server. */
 @RunWith(RobolectricTestRunner::class)
@@ -112,18 +117,44 @@ class AccountUiTest {
         assertTrue(app.getSharedPreferences(Account.FILE, 0).all.isEmpty())
     }
 
-    @Test fun signingInDuringSetupFindsABackupAndRestoringItEndsTheSetup() {
+    /** Signs in on the setup's account step through [signIn], finds the backup made on another phone, and restores it; returns that backup's lines. */
+    private fun restoreDuringSetup(signIn: () -> Unit = { tap("Sign in") }): List<String> {
         val demo = File(app.cacheDir, "demo.jsonl").also { Demo.build(it) }.readLines().filter { it.isNotBlank() }
         server.users["u1"] = "sam.lifter@gmail.com"
         demo.forEachIndexed { i, l -> server.log("u1")[i + 1L] = l }
         launch(withLog = false)
-        tap("Sign in")
+        signIn()
         shows("sam.lifter@gmail.com")
         shows("You have a backup of ${"%,d".format(demo.size)} entries.")
         tap("Restore backup")
+        return demo
+    }
+
+    @Test fun signingInDuringSetupFindsABackupAndRestoringItEndsTheSetup() {
+        val demo = restoreDuringSetup()
         gone("Sign in to restore your backup")
         assertTrue(model.store.state.value.started)
         assertEquals(demo, lines().take(demo.size))
+    }
+
+    /**
+     * The test's coroutines resume on whatever thread wakes them, so a state the screen reads that is written from the network or disk
+     * thread recomposes and lays out from there: views touched from the wrong thread, or a layout inside a layout. Sign-in is started
+     * from a scope that always resumes that way, so its writes are checked every run rather than when the timing allows.
+     */
+    @Test fun signingInAndRestoringWriteWhatTheScreenReadsOnTheMainThread() {
+        val offMain = ConcurrentLinkedQueue<String>()
+        val watch = Snapshot.registerGlobalWriteObserver { if (Looper.myLooper() != Looper.getMainLooper()) offMain.add("${Thread.currentThread().name}: $it") }
+        try {
+            restoreDuringSetup {
+                scenario!!.onActivity { CoroutineScope(Dispatchers.Unconfined).launch { model.account.signIn(it) } }
+                settle()
+            }
+            gone("Sign in to restore your backup")
+        } finally {
+            watch.dispose()
+        }
+        assertTrue(offMain.joinToString("\n"), offMain.isEmpty())
     }
 
     @Test fun signingInDuringSetupWithNoBackupContinues() {

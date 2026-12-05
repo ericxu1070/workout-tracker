@@ -246,7 +246,7 @@ private fun LazyBackHandler(enabled: () -> Boolean, onBack: () -> Unit) {
 
 @Composable
 private fun App(model: AppModel) {
-    val state by model.store.state.collectAsState()
+    val state by model.store.state.collectAsState(context = kotlinx.coroutines.Dispatchers.Main)
     var tab by rememberSaveable { mutableStateOf(homeTab(state)) }
     val onboarding = remember { Onboarding(model.prefs, state.started) }
     var route by rememberSaveable { mutableStateOf<Route?>(null) }
