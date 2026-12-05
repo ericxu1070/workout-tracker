@@ -108,11 +108,10 @@ fun challengeTitle(c: Challenge, lift: String? = c.name) = if (c.kind == Challen
 /** The lift's name as this phone's log has it, else as the starter's did: the two pair by id, and may be named differently. */
 fun liftName(c: Challenge, mine: Map<String, String>) = c.exercise?.let { mine[it] } ?: c.name
 
-/** `supabase/README.md`'s sentence before starting or joining: who sees what. */
-fun challengeConsent(kind: ChallengeKind, lift: String?) =
+/** `supabase/README.md`'s sentences before starting or joining: who sees what. */
+fun challengeConsent(kind: ChallengeKind) =
     if (kind == ChallengeKind.Days) "Everyone in this challenge will see your name and, as it goes, the days you lift."
-    else lift?.let { "Everyone in this challenge will see your name, whether you have done ${iso(it)} before, and, as it goes, how much your ${iso(it)} estimated one-rep max rises." }
-        ?: "Everyone in this challenge will see your name, whether you have done the lift before, and, as it goes, how much your estimated one-rep max on it rises."
+    else "Everyone in the challenge sees your name and whether you have logged this lift. They also see how much your estimated 1RM rises."
 
 fun weeks(n: Int) = if (n == 1) "1 week" else "$n weeks"
 
@@ -162,8 +161,8 @@ fun scoreText(kind: ChallengeKind, score: Double?): String = when {
     else -> (if (score > 0) "+" else if (score < 0) "−" else "") + "%.1f%%".format(Locale.US, abs(score))
 }
 
-/** "Ben", "Ben and Rae", "Ben, Rae and Zoe". */
-private fun names(list: List<String>) = list.map(::iso).let { if (it.size <= 1) it.joinToString("") else it.dropLast(1).joinToString(", ") + " and " + it.last() }
+/** "Ben", or for more than one a count, so the headline stays short whatever the names: "2 people", or "2 others" with [who]. */
+private fun names(list: List<String>, who: String = "people") = if (list.size == 1) iso(list.single()) else "${list.size} $who"
 
 /** The board's answer in one sentence: who won, or who leads and by how much. Null when there is nothing to rank yet. */
 fun boardSentence(c: Challenge, board: List<Standing>, now: Instant): String? {
@@ -175,7 +174,7 @@ fun boardSentence(c: Challenge, board: List<Standing>, now: Instant): String? {
     if (me != null && me.place == null) return "You did no ${iso(c.name.orEmpty())} before the start to measure from, so you are not ranked."
     if (over) return when {
         me?.place == 1 && others.isEmpty() -> "You won."
-        me?.place == 1 -> "You and ${names(others)} tied for first."
+        me?.place == 1 -> "You and ${names(others, "others")} tied for first."
         first.size == 1 -> "${iso(first.single().name)} won."
         else -> "${names(others)} tied for first."
     }
@@ -184,7 +183,7 @@ fun boardSentence(c: Challenge, board: List<Standing>, now: Instant): String? {
     return when {
         me == null -> null
         me.place == 1 && others.isEmpty() -> if (second == null) "You lead." else "You lead ${by(me.score!!, second)}".let { if (c.kind == ChallengeKind.Days) "$it." else "You lead, ${by(me.score!!, second)}." }
-        me.place == 1 -> "You're tied for first with ${names(others)}."
+        me.place == 1 -> "You're tied for first with ${names(others, "others")}."
         first.size == 1 -> "${iso(first.single().name)} leads you ".let { if (c.kind == ChallengeKind.Days) it + by(first.single().score!!, me.score!!) + "." else "${iso(first.single().name)} leads you, ${by(first.single().score!!, me.score!!)}." }
         else -> "${names(first.map { it.name })} lead you".let { if (c.kind == ChallengeKind.Days) "$it ${by(first[0].score!!, me.score!!)}." else "$it, ${by(first[0].score!!, me.score!!)}." }
     }
@@ -318,6 +317,8 @@ fun ChallengeScreen(
                 Txt("Challenge over", Type.largeTitle)
                 Spacer(Modifier.height(Space.sm))
                 Txt("You are no longer in this challenge: it was called off, you left, or it ended more than 30 days ago.", Type.body, color = p.fg2)
+                Spacer(Modifier.height(Space.xxl))
+                PillButton("Back to Social", onBack, Modifier.fillMaxWidth(), primary = true)
             }
             c == null || (board == null && c.state != ChallengeState.CalledOff) -> {
                 c?.let { Txt(challengeTitle(it, liftName(it, liftNames(mine))), Type.largeTitle) }
@@ -536,7 +537,7 @@ fun ColumnScope.ChallengeSheetContent(
                     )
                 }
             }
-            Txt(challengeConsent(k, picked?.second), Type.footnote, color = p.fg2)
+            Txt(challengeConsent(k), Type.footnote, color = p.fg2)
             val full = atLimit(ui.list)
             if (full) Txt(ChallengesModel.refusal(Refusal.TooManyChallenges), Type.footnote, color = p.fg2)
             else ui.notice?.let { Txt(it, Type.footnote, color = p.red) }
@@ -550,7 +551,7 @@ fun ColumnScope.ChallengeSheetContent(
         }
         is ChallengeAsk.Join -> {
             val c = ask.challenge
-            SheetTitle("Join ${iso(c.starter)}'s challenge?", "${challengeTitle(c)}, ${weeks(c.weeks)}, ${span(c)}. ${challengeConsent(c.kind, liftName(c, liftNames(mine)))}")
+            SheetTitle("Join ${iso(c.starter)}'s challenge?", "${challengeTitle(c)}, ${weeks(c.weeks)}, ${span(c)}. ${challengeConsent(c.kind)}")
             CancelOr("Join", onClose) { onJoin(c) }
         }
         is ChallengeAsk.Leave -> {
