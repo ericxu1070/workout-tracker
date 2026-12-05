@@ -256,3 +256,29 @@ class MultiPhotoShots {
         AppModel.reset()
     }
 }
+
+/**
+ * A meal's sheet whose photo looks like ones the user confirmed: their food leads the guesses and says why, in Performance and
+ * Liquid Glass: `./gradlew recordRoborazziDebug --tests '*LearnedGuessShots*' -PgzclpShots=build/review/after`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
+class LearnedGuessShots {
+    private val out = File(System.getProperty("gzclp.shots") ?: "build/shots", "learned")
+
+    @Test fun shots() {
+        val m = meal(1280, 960)
+        val learned = listOf(Prediction("Mom's fried rice", 0.9f, Nutrition.KcalRange(500, 700), why = "Logged 6 times")) + guesses.take(2)
+        for ((look, p) in listOf("performance" to Palettes.darkBlue, "glass" to Palettes.darkBlue.glassed)) {
+            captureRoboImage(File(out, "meal-sheet-$look.png").path) {
+                GzTheme(p) {
+                    Box(Modifier.fillMaxSize()) {
+                        TabFrame(Tab.Food, {}) { FoodScreen(listOf(m), at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) }
+                        Sheet(true, {}) { MealSheet(m, at.toLocalDate(), {}, {}) { learned } }
+                    }
+                }
+            }
+        }
+    }
+}

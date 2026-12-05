@@ -99,6 +99,7 @@ fun FoodScreen(
     val currentEstimates = storeState?.confirmedEstimates().orEmpty()
     // Only a tapped or edited estimate is logged (confirmed); the classifier's guesses stay in the meal sheet.
     val shown = meals.filter { it.at.toLocalDate() == day }
+    LaunchedEffect(model) { model?.backfillFoodMemory() }
 
     ScreenFrame(bottom = {
         BottomBar {
@@ -299,7 +300,7 @@ private fun PhotoEstimates(
     val p = LocalPalette.current
     val model = remember(context) { runCatching { AppModel.get(context) }.getOrNull() }
     val storeState = model?.store?.state?.collectAsState()?.value
-    val dispatchEstimate: (FoodEstimate) -> Unit = { est -> model?.dispatch { listOf(est) } }
+    val dispatchEstimate: (FoodEstimate) -> Unit = { est -> model?.confirmFood(photo, est) }
     val currentEst = storeState?.confirmedEstimates()?.get(photo.name)
 
     var suggestions by remember(photo.name) { mutableStateOf<List<Prediction>>(emptyList()) }
@@ -308,7 +309,9 @@ private fun PhotoEstimates(
     var editLow by remember(currentEst) { mutableStateOf(currentEst?.kcalLow ?: 500) }
     var editHigh by remember(currentEst) { mutableStateOf(currentEst?.kcalHigh ?: 700) }
 
-    LaunchedEffect(photo.name) { suggestions = classify?.invoke(photo) ?: Classifier.classify(context, photo, topK = 3) }
+    LaunchedEffect(photo.name) {
+        suggestions = classify?.invoke(photo) ?: model?.let { Classifier.guesses(context, photo, it.foodMemory) } ?: Classifier.classify(context, photo, topK = 3)
+    }
 
     MealPhoto(Meal(photo, meal.at), FoodLog.SHORT_SIDE, Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg)), ownShape = true)
     Spacer(Modifier.height(Space.md))
@@ -389,7 +392,7 @@ private fun PhotoEstimates(
                 }) {
                     Column(Modifier.weight(1f)) {
                         Txt(pred.label, Type.body)
-                        Txt(pred.kcalRange.formatted, Type.caption, color = p.fg2)
+                        Txt(listOfNotNull(pred.why, pred.kcalRange.formatted).joinToString(" · "), Type.caption, color = p.fg2)
                     }
                     if (currentEst?.label == pred.label) {
                         Icon(Icons.check, p.accent, 18.dp)

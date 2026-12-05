@@ -15,7 +15,9 @@ import dev.gzclp.tracker.account.AccountModel
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.engine.Plates
 import dev.gzclp.tracker.engine.Tier
+import dev.gzclp.tracker.food.Classifier
 import dev.gzclp.tracker.food.FoodLog
+import dev.gzclp.tracker.food.FoodMemory
 import dev.gzclp.tracker.form.Figure
 import dev.gzclp.tracker.food.GalleryExport
 import dev.gzclp.tracker.food.Meal
@@ -25,6 +27,7 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.Event
 import dev.gzclp.tracker.log.Exercise
+import dev.gzclp.tracker.log.FoodEstimate
 import dev.gzclp.tracker.log.BodyWeightLogged
 import dev.gzclp.tracker.log.StretchLogged
 import dev.gzclp.tracker.log.Store
@@ -72,6 +75,11 @@ class AppModel private constructor(private val context: Context) {
     val capture = File(context.cacheDir, "camera/meal.jpg")
     /** Photos taken or picked for a meal not saved yet, numbered in the order they came; on disk, so they outlast the activity. */
     private val pendingDir = File(context.cacheDir, "pending")
+    /** The foods confirmed for past photos, by what the photos look like; app-private, never in the log, the backup or the gallery. */
+    val foodMemory = FoodMemory(File(context.filesDir, "food-memory.bin"))
+    /** Runs the model for [foodMemory] in order, apart from [io], so a backfill never holds up saving a meal. */
+    private val memoryIo = Executors.newSingleThreadExecutor()
+    private var backfilled = false
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -493,6 +501,7 @@ class AppModel private constructor(private val context: Context) {
     fun deleteMeal(meal: Meal) {
         food.delete(meal)
         forgetEstimates(meal.photos)
+        forgetFoods(meal.photos)
         meals = food.meals()
     }
 
@@ -500,7 +509,31 @@ class AppModel private constructor(private val context: Context) {
     fun removePhoto(meal: Meal, photo: File) {
         food.removePhoto(meal, photo)
         forgetEstimates(listOf(photo))
+        forgetFoods(listOf(photo))
         meals = food.meals()
+    }
+
+    /** Logs [est] for [photo] and, once confirmed, teaches [foodMemory] what [photo] looks like. */
+    fun confirmFood(photo: File, est: FoodEstimate) {
+        dispatch { listOf(est) }
+        if (est.confirmed) memoryIo.execute { Classifier.embed(context, photo)?.let { foodMemory.remember(photo.name, est.label, est.kcalLow, est.kcalHigh, it) } }
+    }
+
+    private fun forgetFoods(photos: List<File>) = memoryIo.execute { foodMemory.forget(photos.map { it.name }) }
+
+    /** Teaches [foodMemory] the meals confirmed before it existed or since it was cleared, oldest first, once per run. */
+    fun backfillFoodMemory() {
+        if (backfilled) return
+        backfilled = true
+        val confirmed = store.state.value.foodEstimates.values.filter { it.confirmed }.associateBy { it.meal }
+        val photos = meals.flatMap { it.photos }.filter { it.name in confirmed }
+        memoryIo.execute {
+            for (photo in photos) {
+                if (!photo.exists() || foodMemory.has(photo.name)) continue
+                val est = confirmed.getValue(photo.name)
+                Classifier.embed(context, photo)?.let { foodMemory.remember(photo.name, est.label, est.kcalLow, est.kcalHigh, it) }
+            }
+        }
     }
 
     /** Unconfirms [photos]' estimates, so a later photo saved under the same name starts without one. */
