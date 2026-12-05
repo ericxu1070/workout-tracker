@@ -74,6 +74,7 @@ import dev.gzclp.tracker.ui.Fmt
 import dev.gzclp.tracker.ui.Space
 import dev.gzclp.tracker.ui.UndoBar
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import dev.gzclp.tracker.log.SetKey
 import dev.gzclp.tracker.log.exerciseLogs
 import dev.gzclp.tracker.log.mondayOf
@@ -131,7 +132,8 @@ import dev.gzclp.tracker.ui.SheetState
 import dev.gzclp.tracker.ui.WeekView
 import dev.gzclp.tracker.ui.WorkoutPages
 import dev.gzclp.tracker.ui.WorkoutScreen
-import dev.gzclp.tracker.ui.photoTimeNote
+import dev.gzclp.tracker.ui.pickedTime
+import dev.gzclp.tracker.food.Meal
 import dev.gzclp.tracker.ui.unloggedSets
 import dev.gzclp.tracker.ui.topUnlogged
 import kotlinx.coroutines.delay
@@ -282,10 +284,21 @@ private fun App(model: AppModel) {
         }
         restoreAfterPick = false
     }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) model.addMeal() }
-    fun snapMeal() {
-        foodDay = null
-        model.mealError = null
+    /** The meal a photo being taken or picked joins, by its time; null while it starts a new meal. */
+    var photoFor by rememberSaveable { mutableStateOf<OffsetDateTime?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (!ok) return@rememberLauncherForActivityResult
+        val photos = model.keepShot()
+        val meal = photoFor?.let { t -> model.meals.firstOrNull { it.at.isEqual(t) } }
+        if (meal != null) {
+            model.addPhotos(meal, photos)
+        } else {
+            val c = sheet as? SheetState.AddMeal
+            val now = model.now()
+            (c?.copy(photos = photos) ?: SheetState.AddMeal(photos, now, now, null, camera = true)).let { lastSheet = it; sheet = it }
+        }
+    }
+    fun launchCamera() {
         model.capture.parentFile?.mkdirs()
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", model.capture)
         try {
@@ -309,17 +322,26 @@ private fun App(model: AppModel) {
     fun close() {
         sheet = null
     }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) model.importMeal(uri) { taken ->
-            val now = model.now()
-            val note = photoTimeNote(taken, now)
-            open(SheetState.AddMeal(model.upload, if (note == null && taken != null) taken else now, now, note))
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        if (uris.isNotEmpty()) model.importPhotos(uris) { picked ->
+            val meal = photoFor?.let { t -> model.meals.firstOrNull { it.at.isEqual(t) } }
+            if (meal != null) {
+                model.addPhotos(meal, picked.map { it.first })
+            } else {
+                val c = sheet as? SheetState.AddMeal
+                val now = model.now()
+                val (at, note) = pickedTime(picked.map { it.second }, now)
+                open(c?.copy(photos = model.pending()) ?: SheetState.AddMeal(model.pending(), at, now, note))
+            }
         }
     }
-    fun uploadMeal() {
-        foodDay = null
+    /** Starts a new meal, or with [meal] adds to that one, from the camera when [fromCamera], else from the gallery. */
+    fun addPhoto(fromCamera: Boolean, meal: Meal? = null) {
+        if (meal != null || sheet !is SheetState.AddMeal) model.clearPending()
+        if (meal == null && sheet !is SheetState.AddMeal) foodDay = null
         model.mealError = null
-        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        photoFor = meal?.at
+        if (fromCamera) launchCamera() else gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
     /** The system time picker for a picked photo's meal time. */
     fun pickMealTime(s: SheetState.AddMeal) {
@@ -686,7 +708,7 @@ private fun App(model: AppModel) {
                                 val today = LocalDate.now()
                                 FoodScreen(
                                     model.meals, foodDay ?: today, today, model.mealError,
-                                    onDay = { foodDay = it.takeIf { d -> d < today } }, onSnap = ::snapMeal, onUpload = ::uploadMeal,
+                                    onDay = { foodDay = it.takeIf { d -> d < today } }, onSnap = { addPhoto(true) }, onUpload = { addPhoto(false) },
                                     onOpen = { open(SheetState.Meal(it, today)) },
                                 )
                             }
@@ -708,9 +730,11 @@ private fun App(model: AppModel) {
             backdrop,
         )
         Sheet(sheet != null, ::close, backdrop) {
-            val s = sheet ?: lastSheet ?: return@Sheet
+            val s = (sheet ?: lastSheet ?: return@Sheet).let { s ->
+                if (s is SheetState.Meal) s.copy(meal = model.meals.firstOrNull { it.at.isEqual(s.meal.at) } ?: s.meal) else s
+            }
             SheetContent(
-                s, state, update = { sheet = it; lastSheet = it }, onDismiss = ::close, onPickTime = ::pickMealTime, onPickEnd = ::pickCardioEnd,
+                s, state, update = { sheet = it; lastSheet = it }, onDismiss = ::close, onPickTime = ::pickMealTime, onPhoto = { camera, meal -> addPhoto(camera, meal) }, onPickEnd = ::pickCardioEnd,
                 onPickStart = ::pickCardioStart, onPickSessionEnd = ::pickSessionEnd, onPickSessionStart = ::pickSessionStart, onActivity = { close(); push(Route.Activities, "change") },
                 onConfirm = { c ->
                     when (c) {
@@ -741,12 +765,15 @@ private fun App(model: AppModel) {
                             model.dispatch { Commands.swap(it, c.ex, c.name) }
                             close()
                         }
-                        is SheetState.Meal -> {
+                        is SheetState.Meal -> if (c.remove != null) {
+                            model.removePhoto(c.meal, c.remove)
+                            open(c.copy(remove = null))
+                        } else {
                             model.deleteMeal(c.meal)
                             close()
                         }
                         is SheetState.AddMeal -> {
-                            model.addMeal(c.photo, c.at)
+                            model.addMeal(c.photos, c.at)
                             foodDay = c.at.toLocalDate().takeIf { it < LocalDate.now() }
                             close()
                         }

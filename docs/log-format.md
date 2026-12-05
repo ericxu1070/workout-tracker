@@ -388,7 +388,7 @@ On-device food classifier estimate for a saved meal photo.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `meal` | string | Photo file name (e.g. `20261201T123000-0800.jpg`). |
+| `meal` | string | Photo file name (e.g. `20261201T123000-0800.jpg`). A meal of several photos names its second and later photos `_2`, `_3` and so on (`20261201T123000-0800_2.jpg`), each with its own estimate; the meal's calories are the sum of its photos' confirmed estimates. |
 | `label` | string | Food label. |
 | `kcal_low` | int | Lower bound of estimated kcal. |
 | `kcal_high` | int | Upper bound of estimated kcal. |
