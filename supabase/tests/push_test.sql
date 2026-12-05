@@ -180,7 +180,50 @@ select is(pg_temp.taken(), '[]'::jsonb, 'the next run sends nothing again');
 select is((select schedule from cron.job where command = 'select private.push_ended()'), '5 * * * *', 'it runs every hour, five past');
 
 
-select is((select count(*)::int from every_push), 11, 'eleven pushes in all');
+reset role;
+create temp table loop_sent (n int);
+grant all on loop_sent to authenticated;
+select pg_temp.login('sam');
+do $$
+begin
+  for i in 1..5 loop
+    perform public.request_friend(pg_temp.code('ben'));
+    delete from public.friendships where requester = pg_temp.uid('sam') and addressee = pg_temp.uid('ben');
+    insert into loop_sent select jsonb_array_length(pg_temp.taken());
+  end loop;
+end
+$$;
+select results_eq($$ select n from loop_sent $$, array[1, 1, 1, 0, 0],
+  'a request cancelled and sent again, five times: the addressee hears it three times, then nothing for an hour');
+
+reset role;
+insert into public.friendships (requester, addressee, status) values (pg_temp.uid('pat'), pg_temp.uid('ben'), 'accepted');
+delete from loop_sent;
+select pg_temp.login('pat');
+do $$
+declare
+  c uuid;
+begin
+  for i in 1..5 loop
+    c := public.start_challenge('days', (now() at time zone 'America/Los_Angeles')::date, 1, 'America/Los_Angeles', array[pg_temp.uid('ben')]);
+    perform public.leave_challenge(c);
+    insert into loop_sent select jsonb_array_length(pg_temp.taken());
+  end loop;
+end
+$$;
+select results_eq($$ select n from loop_sent $$, array[1, 1, 1, 0, 0],
+  'a challenge started and called off, five times: the invitee hears it three times, then nothing for an hour');
+
+reset role;
+update private.push_sent set sent_at = sent_at - interval '1 hour';
+select private.push_ended();
+select is((select count(*)::int from private.push_sent), 0, 'the hourly job forgets what is an hour old');
+select pg_temp.login('sam');
+select is(public.request_friend(pg_temp.code('ben')), 'requested', 'an hour on, the request again');
+select is(jsonb_array_length(pg_temp.taken()), 1, 'is heard again');
+
+reset role;
+select is((select count(*)::int from every_push), 18, 'eighteen pushes in all');
 select is_empty($$
   select k from every_push, jsonb_object_keys(push) as k
   where k not in ('type', 'to', 'user', 'challenge', 'name', 'mine', 'place', 'of')

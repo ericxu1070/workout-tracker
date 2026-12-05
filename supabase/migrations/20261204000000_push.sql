@@ -41,6 +41,16 @@ create trigger refuse_when_full before insert on public.push_tokens
   for each statement execute function private.refuse_when_full();
 
 
+create table private.push_sent (
+  sender uuid not null references auth.users (id) on delete cascade,
+  recipient uuid not null references auth.users (id) on delete cascade,
+  sent_at timestamptz not null default now()
+);
+create index push_sent_pair on private.push_sent (sender, recipient, sent_at);
+alter table private.push_sent enable row level security;
+revoke all on table private.push_sent from public, anon, authenticated;
+
+
 create function private.push(pushes jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -49,7 +59,11 @@ declare
   wanted jsonb;
 begin
   select coalesce(jsonb_agg(p), '[]') into wanted from jsonb_array_elements(pushes) as p
-  where exists (select 1 from public.push_tokens t where t.user_id = (p ->> 'to')::uuid);
+  where exists (select 1 from public.push_tokens t where t.user_id = (p ->> 'to')::uuid)
+    and (not p ? 'from' or (
+      select count(*) from private.push_sent s
+      where s.sender = (p ->> 'from')::uuid and s.recipient = (p ->> 'to')::uuid and s.sent_at > now() - interval '1 hour'
+    ) < 3);
   if jsonb_array_length(wanted) = 0 then
     return;
   end if;
@@ -58,9 +72,11 @@ begin
   if url is null or secret is null then
     return;
   end if;
+  insert into private.push_sent (sender, recipient)
+  select (p ->> 'from')::uuid, (p ->> 'to')::uuid from jsonb_array_elements(wanted) as p where p ? 'from';
   perform net.http_post(
     url := url,
-    body := jsonb_build_object('pushes', wanted),
+    body := jsonb_build_object('pushes', (select jsonb_agg(p - 'from') from jsonb_array_elements(wanted) as p)),
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', secret),
     timeout_milliseconds := 10000
   );
@@ -75,10 +91,10 @@ create function private.push_friendship() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' and new.status = 'pending' then
-    perform private.push(jsonb_build_array(jsonb_build_object('type', 'friend_request', 'to', new.addressee, 'user', new.requester,
+    perform private.push(jsonb_build_array(jsonb_build_object('type', 'friend_request', 'to', new.addressee, 'user', new.requester, 'from', new.requester,
       'name', (select p.display_name from public.profiles p where p.user_id = new.requester))));
   elsif tg_op = 'UPDATE' and old.status = 'pending' and new.status = 'accepted' then
-    perform private.push(jsonb_build_array(jsonb_build_object('type', 'friend_accepted', 'to', new.requester, 'user', new.addressee,
+    perform private.push(jsonb_build_array(jsonb_build_object('type', 'friend_accepted', 'to', new.requester, 'user', new.addressee, 'from', new.addressee,
       'name', (select p.display_name from public.profiles p where p.user_id = new.addressee))));
   end if;
   return null;
@@ -93,7 +109,7 @@ create function private.push_invites() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.push(coalesce((
-    select jsonb_agg(jsonb_build_object('type', 'challenge_invite', 'to', a.user_id, 'challenge', a.challenge_id, 'name', p.display_name))
+    select jsonb_agg(jsonb_build_object('type', 'challenge_invite', 'to', a.user_id, 'challenge', a.challenge_id, 'name', p.display_name, 'from', c.starter))
     from added a join private.challenges c on c.id = a.challenge_id join public.profiles p on p.user_id = c.starter
     where a.status = 'invited'
   ), '[]'));
@@ -110,7 +126,7 @@ create function private.push_join() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.push(coalesce((
-    select jsonb_agg(jsonb_build_object('type', 'challenge_joined', 'to', m.user_id, 'challenge', m.challenge_id, 'mine', m.user_id = c.starter,
+    select jsonb_agg(jsonb_build_object('type', 'challenge_joined', 'to', m.user_id, 'challenge', m.challenge_id, 'mine', m.user_id = c.starter, 'from', new.user_id,
       'name', (select p.display_name from public.profiles p where p.user_id = new.user_id)))
     from private.challenge_members m join private.challenges c on c.id = m.challenge_id
     where m.challenge_id = new.challenge_id and m.status = 'joined' and m.user_id <> new.user_id
@@ -181,6 +197,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   c record;
 begin
+  delete from private.push_sent s where s.sent_at <= now() - interval '1 hour';
   for c in
     update private.challenges ch set end_pushed = true
     where not ch.end_pushed and ch.ends_at <= now()
