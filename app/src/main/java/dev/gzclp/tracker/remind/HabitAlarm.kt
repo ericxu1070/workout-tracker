@@ -109,11 +109,11 @@ object HabitAlarm {
             }
             HabitKind.MEAL -> {
                 if (!prefs.mealReminder) return
-                val meals = FoodLog(File(context.filesDir, "food")).meals()
+                val scanned = FoodLog.scans(AppModel.get(context).store.state.value.foodEstimates.values).map { it.first }
+                val eaten = FoodLog(File(context.filesDir, "food")).meals().map { it.at } + scanned
                 val now = OffsetDateTime.now()
                 val slotEstimate = now.minusMinutes(20)
-                val hasPhoto = meals.any { Duration.between(it.at, slotEstimate).abs().toMinutes() <= 90 }
-                if (hasPhoto) return
+                if (eaten.any { Duration.between(it, slotEstimate).abs().toMinutes() <= 90 }) return
                 val meal = when (now.hour) {
                     in 4..10 -> "Breakfast"
                     in 11..15 -> "Lunch"

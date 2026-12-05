@@ -132,10 +132,12 @@ import dev.gzclp.tracker.ui.OnboardingScreen
 import dev.gzclp.tracker.ui.Sheet
 import dev.gzclp.tracker.ui.SheetContent
 import dev.gzclp.tracker.ui.SheetState
+import dev.gzclp.tracker.ui.ScanStage
 import dev.gzclp.tracker.ui.WeekView
 import dev.gzclp.tracker.ui.WorkoutPages
 import dev.gzclp.tracker.ui.WorkoutScreen
 import dev.gzclp.tracker.ui.pickedTime
+import dev.gzclp.tracker.food.ScanResult
 import dev.gzclp.tracker.food.Meal
 import dev.gzclp.tracker.ui.unloggedSets
 import dev.gzclp.tracker.ui.topUnlogged
@@ -352,6 +354,22 @@ private fun App(model: AppModel) {
         model.mealError = null
         photoFor = meal?.at
         if (fromCamera) launchCamera() else gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+    /** Scans a barcode for [day]'s food, saying first, once, what leaves the phone; a lookup that ends after its sheet closed is dropped. */
+    fun scanBarcode(day: LocalDate) {
+        model.mealError = null
+        if (!model.prefs.scanNoticeSeen) return open(SheetState.Scan(day, ScanStage.Notice))
+        model.scanner(context) { r ->
+            when (r) {
+                ScanResult.Cancelled -> close()
+                ScanResult.CannotStart -> open(SheetState.Scan(day, ScanStage.cannotStart))
+                is ScanResult.Code -> {
+                    val looking = SheetState.Scan(day, ScanStage.Looking(r.digits))
+                    open(looking)
+                    model.lookupBarcode(r.digits) { if (sheet == looking) open(SheetState.Scan(day, ScanStage.of(it))) }
+                }
+            }
+        }
     }
     /** The system time picker for a picked photo's meal time. */
     fun pickMealTime(s: SheetState.AddMeal) {
@@ -747,6 +765,7 @@ private fun App(model: AppModel) {
                                     model.meals, foodDay ?: today, today, model.mealError,
                                     onDay = { foodDay = it.takeIf { d -> d < today } }, onSnap = { addPhoto(true) }, onUpload = { addPhoto(false) },
                                     onOpen = { open(SheetState.Meal(it, today)) },
+                                    onScan = { scanBarcode(foodDay ?: today) }, onOpenScan = { open(SheetState.Scanned(it)) },
                                 )
                             }
                         } }
@@ -771,7 +790,8 @@ private fun App(model: AppModel) {
                 if (s is SheetState.Meal) s.copy(meal = model.meals.firstOrNull { it.at.isEqual(s.meal.at) } ?: s.meal) else s
             }
             SheetContent(
-                s, state, update = { sheet = it; lastSheet = it }, onDismiss = ::close, onPickTime = ::pickMealTime, onPhoto = { camera, meal -> addPhoto(camera, meal) }, onPickEnd = ::pickCardioEnd,
+                s, state, update = { sheet = it; lastSheet = it }, onDismiss = ::close, onPickTime = ::pickMealTime, onPhoto = { camera, meal -> addPhoto(camera, meal) },
+                onScan = { (s as? SheetState.Scan)?.day?.let { model.prefs.scanNoticeSeen = true; scanBarcode(it) } }, onPickEnd = ::pickCardioEnd,
                 onPickStart = ::pickCardioStart, onPickSessionEnd = ::pickSessionEnd, onPickSessionStart = ::pickSessionStart, onActivity = { close(); push(Route.Activities, "change") },
                 onConfirm = { c ->
                     when (c) {
@@ -807,6 +827,14 @@ private fun App(model: AppModel) {
                             open(c.copy(remove = null))
                         } else {
                             model.deleteMeal(c.meal)
+                            close()
+                        }
+                        is SheetState.Scan -> (c.stage as? ScanStage.Found)?.let {
+                            model.addScanned(it.product, it.servings, model.now().with(c.day))
+                            close()
+                        }
+                        is SheetState.Scanned -> {
+                            model.removeScanned(c.est)
                             close()
                         }
                         is SheetState.AddMeal -> {

@@ -60,8 +60,12 @@ import dev.gzclp.tracker.ui.Type.tabular
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
-/** What I ate on [day]: one row per meal, however many photos it has, oldest first, with camera and gallery buttons for the next one. */
+/**
+ * What I ate on [day]: one row per meal, however many photos it has, oldest first, with camera and gallery buttons for the next one,
+ * and the packaged foods scanned that day, which live only in the log, so they show after a restore that brought no photos back.
+ */
 @Composable
 fun FoodScreen(
     meals: List<Meal>,
@@ -72,6 +76,8 @@ fun FoodScreen(
     onSnap: () -> Unit,
     onUpload: () -> Unit,
     onOpen: (Meal) -> Unit,
+    onScan: () -> Unit = {},
+    onOpenScan: (FoodEstimate) -> Unit = {},
 ) {
     val context = LocalContext.current
     val p = LocalPalette.current
@@ -139,6 +145,20 @@ fun FoodScreen(
                 }
                 Icon(Icons.chevronRight, p.fg3, 20.dp)
             }
+        }
+        val scans = storeState?.let { st -> FoodLog.scans(st.foodEstimates.values).filter { it.first.toLocalDate() == day } }.orEmpty()
+        GroupHeader("Packaged food")
+        Group {
+            scans.forEachIndexed { i, (t, e) ->
+                GroupRow(first = i == 0, onClick = { onOpenScan(e) }) {
+                    Column(Modifier.weight(1f)) {
+                        Txt(e.label, Type.body, maxLines = 1)
+                        Txt(listOfNotNull(Fmt.time(t), e.brand, "${e.kcalLow} kcal").joinToString(" · "), Type.footnote.tabular(), color = p.fg2, maxLines = 1)
+                    }
+                    Icon(Icons.chevronRight, p.fg3, 20.dp)
+                }
+            }
+            GroupRow(first = scans.isEmpty(), onClick = onScan) { Txt("Scan barcode", Type.body, color = p.accent) }
         }
         if (shown.isEmpty()) {
             Spacer(Modifier.height(Space.xxl))
@@ -439,3 +459,73 @@ private fun KcalRow(label: String, kcal: Int, first: Boolean, onSet: (Int) -> Un
 
 /** Unconfirmed guesses an earlier build logged are not the user's answer, so they never show. */
 private fun dev.gzclp.tracker.log.AppState.confirmedEstimates(): Map<String, FoodEstimate> = foodEstimates.filterValues { it.confirmed }
+
+/** [n] servings as the stepper shows them: whole, or with one decimal. */
+fun servingsText(n: Double): String = if (n % 1.0 == 0.0) "${n.toInt()}" else "%.1f".format(java.util.Locale.US, n)
+
+/** Where a product's numbers come from, beside its brand: Open Food Facts' data is under the ODbL, which asks for the credit. */
+private fun source(brand: String?) = listOfNotNull(brand, "Open Food Facts").joinToString(" · ")
+
+/** A barcode scan: what leaves the phone (once), the lookup, the product with a servings stepper, or why there is none. */
+@Composable
+fun ScanSheet(s: SheetState.Scan, update: (SheetState) -> Unit, onDismiss: () -> Unit, onConfirm: (SheetState) -> Unit, onScan: () -> Unit, onPhoto: () -> Unit) {
+    when (val st = s.stage) {
+        ScanStage.Notice -> {
+            SheetTitle("Before you scan", "To find the product, the app sends its barcode, and nothing else, to Open Food Facts.")
+            CancelOr("Scan barcode", onDismiss, onAction = onScan)
+        }
+        is ScanStage.Looking -> {
+            SheetTitle("Looking up barcode", "Asking Open Food Facts about ${st.barcode}.")
+            PillButton("Cancel", onDismiss, Modifier.fillMaxWidth(), onSurface = true)
+        }
+        is ScanStage.Found -> {
+            val pr = st.product
+            SheetTitle(pr.name, source(pr.brand))
+            val per = if (pr.serving == "1 serving") "serving" else pr.serving
+            Txt("${pr.kcal} kcal per $per", Type.body.tabular(), color = LocalPalette.current.fg2)
+            Stepper(
+                servingsText(st.servings), { update(s.copy(stage = st.copy(servings = (st.servings - 0.5).coerceAtLeast(0.5)))) },
+                { update(s.copy(stage = st.copy(servings = (st.servings + 0.5).coerceAtMost(20.0)))) },
+                unit = if (st.servings == 1.0) "serving" else "servings",
+            )
+            PillButton("Add ${(pr.kcal * st.servings).roundToInt()} kcal", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
+        }
+        is ScanStage.Problem -> {
+            SheetTitle(st.title, st.message)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                PillButton("Take photo", onPhoto, Modifier.weight(1f), onSurface = true)
+                PillButton("Scan again", onScan, Modifier.weight(1f), primary = true)
+            }
+        }
+    }
+}
+
+/** A scanned food already logged: what, how much and when, with Remove, which asks first. */
+@Composable
+fun ScannedSheet(s: SheetState.Scanned, update: (SheetState) -> Unit, onDismiss: () -> Unit, onConfirm: (SheetState) -> Unit) {
+    val e = s.est
+    if (s.remove) {
+        SheetTitle("Remove this food?", "It comes off this day's food. Scan it again to add it back.")
+        CancelOr("Remove food", { update(s.copy(remove = false)) }, destructive = true) { onConfirm(s) }
+        return
+    }
+    val p = LocalPalette.current
+    SheetTitle(e.label, source(e.brand))
+    Group {
+        listOfNotNull(
+            "Calories" to "${e.kcalLow} kcal",
+            e.servings?.let { "Servings" to servingsText(it) },
+            FoodLog.scanTime(e.meal)?.let { "Time" to Fmt.time(it) },
+            e.barcode?.let { "Barcode" to it },
+        ).forEachIndexed { i, (label, value) ->
+            GroupRow(first = i == 0) {
+                Txt(label, Type.body, Modifier.weight(1f))
+                Txt(value, Type.body.tabular(), color = p.fg2)
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        PillButton("Remove food", { update(s.copy(remove = true)) }, Modifier.weight(1f), onSurface = true, danger = true)
+        PillButton("Done", onDismiss, Modifier.weight(1f), primary = true)
+    }
+}

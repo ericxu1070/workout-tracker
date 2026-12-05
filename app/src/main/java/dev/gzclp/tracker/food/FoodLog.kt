@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
+import dev.gzclp.tracker.log.FoodEstimate
 import java.io.File
 import java.time.Duration
 import java.time.LocalDateTime
@@ -94,6 +95,17 @@ class FoodLog(private val dir: File, private val export: GalleryExport? = null) 
             if (!name.endsWith(".jpg") || index(name) == 0) return null
             return runCatching { OffsetDateTime.parse(name.removeSuffix(".jpg").substringBefore('_'), fmt) }.getOrNull()
         }
+        /** The `food_estimate` name of a food scanned by its barcode at [at]: no file has it, so it lives only in the log. */
+        fun scanName(at: OffsetDateTime) = fmt.format(at) + ".scan"
+
+        /** The time of the scan named [name], or null when [name] is not a scan's. */
+        fun scanTime(name: String): OffsetDateTime? =
+            if (!name.endsWith(".scan")) null else runCatching { OffsetDateTime.parse(name.removeSuffix(".scan"), fmt) }.getOrNull()
+
+        /** The scanned foods among [estimates] still logged (a removed one is unconfirmed), oldest first, each with its time. */
+        fun scans(estimates: Collection<FoodEstimate>): List<Pair<OffsetDateTime, FoodEstimate>> =
+            estimates.filter { it.confirmed }.mapNotNull { e -> scanTime(e.meal)?.let { it to e } }.sortedBy { it.first }
+
         /** Which photo of its meal [name] is, from 1; 0 when the suffix is not a number from 2 up. */
         private fun index(name: String): Int {
             val base = name.removeSuffix(".jpg")

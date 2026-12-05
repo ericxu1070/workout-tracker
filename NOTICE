@@ -81,3 +81,14 @@ Food photo model (app/src/main/assets/food/model.tflite and text.bin)
   label names of the app's earlier food model, Google AIY Vision Classifier
   Food V1 (Copyright Google LLC, Apache License, Version 2.0), so meals logged
   with them still resolve. Details are in app/src/main/assets/food/LICENSES.md.
+
+Product names, brands and calories shown for a scanned barcode
+
+  Looked up at the moment of the scan from Open Food Facts,
+  https://world.openfoodfacts.org, and stored only in the user's own log.
+
+  The Open Food Facts database is made available under the Open Database
+  License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+  Its contents are under the Database Contents License (DbCL) 1.0:
+  https://opendatacommons.org/licenses/dbcl/1-0/
+  Product images are not used.

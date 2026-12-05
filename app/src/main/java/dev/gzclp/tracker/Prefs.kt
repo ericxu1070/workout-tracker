@@ -172,6 +172,11 @@ class Prefs(context: Context) {
         get() = p.getBoolean("meal_reminder", true)
         set(v) = p.edit().putBoolean("meal_reminder", v).apply()
 
+    /** Whether the barcode scanner has said, once, that it sends the barcode to Open Food Facts. */
+    var scanNoticeSeen: Boolean
+        get() = p.getBoolean("scan_notice_seen", false)
+        set(v) = p.edit().putBoolean("scan_notice_seen", v).apply()
+
     var stretchReminder: Boolean
         get() = p.getBoolean("stretch_reminder", false)
         set(v) = p.edit().putBoolean("stretch_reminder", v).apply()
