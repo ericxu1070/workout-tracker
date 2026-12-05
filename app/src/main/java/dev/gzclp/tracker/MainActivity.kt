@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
 import androidx.health.connect.client.PermissionController
+import dev.gzclp.tracker.account.Push
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.engine.Activity
 import dev.gzclp.tracker.health.HealthRecords
@@ -170,11 +172,18 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.action == WeighIn.ACTION_LOG) model.logWeightRequested = true
         if (intent.action == CardioNotice.ACTION_STOP) model.stopCardioRequested = true
+        if (intent.action == Push.ACTION_OPEN) model.account.opening = intent.getStringExtra(Push.EXTRA_TARGET)
     }
 
     override fun onResume() {
         super.onResume()
+        Push.resumed = true
         model.refresh()
+    }
+
+    override fun onPause() {
+        Push.resumed = false
+        super.onPause()
     }
 }
 
@@ -402,6 +411,31 @@ private fun App(model: AppModel) {
             arg == "change" && draft != null -> open(if (a == null) draft else draft.withActivity(a))
             a != null -> startCardio(a)
         }
+    }
+    LaunchedEffect(model.account.askNotifications) {
+        if (!model.account.askNotifications) return@LaunchedEffect
+        model.account.askNotifications = false
+        requestNotifications()
+    }
+    LaunchedEffect(model.account.opening, state.started) {
+        val target = model.account.opening ?: return@LaunchedEffect
+        if (!state.started) return@LaunchedEffect
+        model.account.opening = null
+        sheet = null
+        route = null
+        tab = Tab.Social
+        if (target.startsWith("friend/")) push(Route.Friend, target.substringAfter('/'))
+        if (target.startsWith("challenge/")) push(Route.Challenge, target.substringAfter('/'))
+    }
+    val pushScreen = when {
+        route == Route.Friend -> Push.friend(arg)
+        route == Route.Challenge -> Push.challenge(arg)
+        route == null && tab == Tab.Social -> Push.SOCIAL
+        else -> null
+    }
+    DisposableEffect(pushScreen) {
+        Push.screen = pushScreen
+        onDispose { Push.screen = null }
     }
     LaunchedEffect(model.stopCardioRequested, state.cardioActive) {
         if (!model.stopCardioRequested) return@LaunchedEffect
