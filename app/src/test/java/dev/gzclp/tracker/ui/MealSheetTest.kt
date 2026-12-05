@@ -270,7 +270,7 @@ class LearnedGuessShots {
     @Test fun shots() {
         val m = meal(1280, 960)
         val learned = listOf(Prediction("Mom's fried rice", 0.9f, Nutrition.KcalRange(500, 700), why = "Logged 6 times")) + guesses.take(2)
-        for ((look, p) in listOf("performance" to Palettes.tokyo, "glass" to Palettes.tokyo.glassed)) {
+        for ((look, p) in listOf("performance" to Palettes.darkBlue, "glass" to Palettes.darkBlue.glassed)) {
             captureRoboImage(File(out, "meal-sheet-$look.png").path) {
                 GzTheme(p) {
                     Box(Modifier.fillMaxSize()) {
