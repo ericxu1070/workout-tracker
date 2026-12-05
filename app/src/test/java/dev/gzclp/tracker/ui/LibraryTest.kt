@@ -80,6 +80,50 @@ class LibraryTest {
         rule.onNodeWithText("Body weight").assertExists()
     }
 
+    /** Logged and not: his lat pulldown and the cable fly he never did. */
+    @Test fun theFiltersNarrowBothListsAndOneTapClearsThem() {
+        var filter by mutableStateOf(LibraryFilter())
+        rule.setContent { GzTheme(Palettes.light) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today, filter = filter, onFilter = { filter = it }) } }
+        rule.onNodeWithContentDescription("Equipment: All equipment").performClick()
+        rule.onNodeWithText("Cable").performClick()
+        assertEquals(LibraryFilter(equipment = dev.gzclp.tracker.engine.Equipment.Cable), filter)
+        rule.onNodeWithContentDescription("Equipment: Cable").assertExists()
+        rule.onNodeWithText("Lat pulldown").assertExists()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Cable fly"))
+        rule.onNodeWithText("Bench press").assertDoesNotExist()
+        rule.onNodeWithText("Body weight").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Muscle: All muscles").performClick()
+        rule.onNodeWithText("Calves").performScrollTo().performClick()
+        rule.onNodeWithText("No exercises match these filters").assertExists()
+        rule.onNodeWithText("Clear filters").performClick()
+        assertEquals(LibraryFilter(), filter)
+        rule.onNodeWithText("Body weight").assertExists()
+    }
+
+    @Test fun searchAndFiltersCombine() {
+        var query by mutableStateOf("press")
+        var filter by mutableStateOf(LibraryFilter(equipment = dev.gzclp.tracker.engine.Equipment.Dumbbell))
+        rule.setContent { GzTheme(Palettes.light) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today, query = query, onQuery = { query = it }, filter = filter, onFilter = { filter = it }) } }
+        rule.onNodeWithText("Incline dumbbell press").assertExists()
+        rule.onNodeWithText("Bench press").assertDoesNotExist()
+        rule.onNodeWithText("Leg press").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Clear filters").performClick()
+        rule.onNodeWithText("Bench press").assertExists()
+    }
+
+    @Test fun theFiltersSurviveARestore() {
+        val restore = StateRestorationTester(rule)
+        restore.setContent {
+            var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(LibraryFilter()) }
+            GzTheme(Palettes.light) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today, filter = filter, onFilter = { filter = it }) }
+        }
+        rule.onNodeWithContentDescription("Muscle: All muscles").performClick()
+        rule.onNodeWithText("Biceps").performScrollTo().performClick()
+        restore.emulateSavedInstanceStateRestore()
+        rule.onNodeWithContentDescription("Muscle: Biceps").assertExists()
+        rule.onNodeWithText("Bench press").assertDoesNotExist()
+    }
+
     @Test fun noMatchSaysSoPlainly() {
         library({ "zercher" })
         rule.onNodeWithText("No exercises match “zercher”").assertExists()

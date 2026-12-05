@@ -28,6 +28,7 @@ object Icons {
     )
     val chevronLeft = lucide("chevron-left", "m15 18-6-6 6-6")
     val chevronRight = lucide("chevron-right", "m9 18 6-6-6-6")
+    val chevronDown = lucide("chevron-down", "m6 9 6 6 6-6")
     val plus = lucide("plus", "M5 12h14", "M12 5v14")
     val minus = lucide("minus", "M5 12h14")
     val x = lucide("x", "M18 6 6 18", "m6 6 12 12")

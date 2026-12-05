@@ -1,32 +1,38 @@
 package dev.gzclp.tracker.engine
 
-/** A known exercise. [lower] marks lower-body compounds, which step up by the larger cycle increment. */
-data class Move(val id: String, val name: String, val lower: Boolean = false)
+/** What an exercise is done with. [Other] is a custom exercise whose name says none of the rest. */
+enum class Equipment(val label: String) { Barbell("Barbell"), Dumbbell("Dumbbell"), Cable("Cable"), Machine("Machine"), Bodyweight("Bodyweight"), Other("Other") }
+
+/**
+ * A known exercise. [lower] marks lower-body compounds, which step up by the larger cycle increment. [equipment] is null for a
+ * bodyweight move, which is one because it has a bodyweight factor (see equipmentOf).
+ */
+data class Move(val id: String, val name: String, val lower: Boolean = false, val equipment: Equipment? = null)
 
 object Catalog {
     val all = listOf(
-        Move("squat", "Squat", true),
-        Move("bench", "Bench press"),
-        Move("deadlift", "Deadlift", true),
-        Move("ohp", "Overhead press"),
-        Move("barbell_row", "Barbell row"),
-        Move("lat_pulldown", "Lat pulldown"),
-        Move("dumbbell_row", "Dumbbell row"),
-        Move("seated_cable_row", "Seated cable row"),
-        Move("incline_db_press", "Incline dumbbell press"),
-        Move("chest_fly", "Cable fly"),
-        Move("lateral_raise", "Lateral raise"),
-        Move("rear_delt_fly", "Rear delt fly"),
-        Move("face_pull", "Face pull"),
-        Move("barbell_curl", "Barbell curl"),
-        Move("hammer_curl", "Hammer curl"),
-        Move("tricep_pushdown", "Tricep pushdown"),
-        Move("overhead_tricep_extension", "Overhead tricep extension"),
-        Move("romanian_deadlift", "Romanian deadlift", true),
-        Move("leg_press", "Leg press", true),
-        Move("leg_curl", "Leg curl"),
-        Move("leg_extension", "Leg extension"),
-        Move("calf_raise", "Calf raise"),
+        Move("squat", "Squat", true, Equipment.Barbell),
+        Move("bench", "Bench press", false, Equipment.Barbell),
+        Move("deadlift", "Deadlift", true, Equipment.Barbell),
+        Move("ohp", "Overhead press", false, Equipment.Barbell),
+        Move("barbell_row", "Barbell row", false, Equipment.Barbell),
+        Move("lat_pulldown", "Lat pulldown", false, Equipment.Cable),
+        Move("dumbbell_row", "Dumbbell row", false, Equipment.Dumbbell),
+        Move("seated_cable_row", "Seated cable row", false, Equipment.Cable),
+        Move("incline_db_press", "Incline dumbbell press", false, Equipment.Dumbbell),
+        Move("chest_fly", "Cable fly", false, Equipment.Cable),
+        Move("lateral_raise", "Lateral raise", false, Equipment.Dumbbell),
+        Move("rear_delt_fly", "Rear delt fly", false, Equipment.Dumbbell),
+        Move("face_pull", "Face pull", false, Equipment.Cable),
+        Move("barbell_curl", "Barbell curl", false, Equipment.Barbell),
+        Move("hammer_curl", "Hammer curl", false, Equipment.Dumbbell),
+        Move("tricep_pushdown", "Tricep pushdown", false, Equipment.Cable),
+        Move("overhead_tricep_extension", "Overhead tricep extension", false, Equipment.Dumbbell),
+        Move("romanian_deadlift", "Romanian deadlift", true, Equipment.Barbell),
+        Move("leg_press", "Leg press", true, Equipment.Machine),
+        Move("leg_curl", "Leg curl", false, Equipment.Machine),
+        Move("leg_extension", "Leg extension", false, Equipment.Machine),
+        Move("calf_raise", "Calf raise", false, Equipment.Dumbbell),
         Move("push_up", "Push-up"),
         Move("weighted_push_up", "Weighted push-up"),
         Move("assisted_push_up", "Assisted push-up"),
@@ -52,7 +58,7 @@ object Catalog {
     )
 
     /** Exercises loaded on a barbell: their targets round to what the plates make, and each set shows its plates. */
-    val barbell = setOf("squat", "bench", "deadlift", "ohp", "barbell_row", "barbell_curl", "romanian_deadlift")
+    val barbell = all.filter { it.equipment == Equipment.Barbell }.mapTo(HashSet()) { it.id }
 }
 
 /** One exercise slot in a program day. Cycle programs use [Tier.CYCLE] for every slot; custom splits use [Tier.CUSTOM] with a [wave]. */
