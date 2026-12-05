@@ -521,7 +521,7 @@ fun ScanSheet(s: SheetState.Scan, update: (SheetState) -> Unit, onDismiss: () ->
             Stepper(
                 servingsText(st.servings), { update(s.copy(stage = st.copy(servings = (st.servings - 0.5).coerceAtLeast(0.5)))) },
                 { update(s.copy(stage = st.copy(servings = (st.servings + 0.5).coerceAtMost(20.0)))) },
-                unit = if (st.servings == 1.0) "serving" else "servings",
+                unit = if (st.servings == 1.0) "serving" else "servings", label = "servings",
             )
             PillButton("Add ${(pr.kcal * st.servings).roundToInt()} kcal", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
         }

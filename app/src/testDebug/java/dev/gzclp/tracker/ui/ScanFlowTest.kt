@@ -69,7 +69,8 @@ class ScanFlowTest {
         waitFor("Add 150 kcal")
         assertEquals(1, count("Plain Dairy · Open Food Facts"))
         assertEquals(1, count("150 kcal per 170 g"))
-        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Increase")).onFirst().performClick()
+        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Increase servings")).onFirst().performClick()
+        assertEquals(1, rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Decrease servings")).fetchSemanticsNodes().size)
         rule.waitForIdle()
         tap("Add 225 kcal")
 
