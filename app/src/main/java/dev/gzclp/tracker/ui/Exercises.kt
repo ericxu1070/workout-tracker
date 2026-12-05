@@ -225,7 +225,7 @@ fun ExercisesScreen(
                 TitleAbove(list, "Exercises")
                 Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg + Space.xs + 20.dp, top = Space.xxl, bottom = Space.sm)) {
                     Txt("Lifts", Type.footnote, Modifier.weight(1f), p.fg2)
-                    Txt("est. 1RM", Type.footnote, color = p.fg2)
+                    Txt("Estimated 1RM", Type.footnote, color = p.fg2)
                 }
             }
             itemsIndexed(mine, key = { _, log -> "log/" + log.id }) { i, log ->

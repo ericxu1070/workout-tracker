@@ -130,7 +130,7 @@ class MealSheetTest {
         }
         assertEquals("two steppers' buttons", 4, steps.size)
         steps.forEach { assertWhole("stepper button", it, root) }
-        for (t in listOf("Cancel", "Save")) assertWhole(t, bounds(t), root)
+        for (t in listOf("Cancel", "Save estimate")) assertWhole(t, bounds(t), root)
         for (t in listOf("Delete meal", "Save meal")) rule.onNodeWithText(t).assertDoesNotExist()
     }
 
@@ -244,7 +244,7 @@ class MealSheetTest {
         rule.waitForIdle()
     }
 
-    /** While an estimate is being edited its own Save is the only one on screen; once saved the meal keeps it. */
+    /** While an estimate is being edited its own Save estimate is the only save on screen; once saved the meal keeps it. */
     @Test fun anOpenEditHidesSaveMealAndItsSaveKeepsTheEstimate() {
         AppModel.reset()
         val m = meal(1280, 720)
@@ -253,7 +253,7 @@ class MealSheetTest {
         rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextReplacement("Leftover pad thai")
         rule.onNodeWithText("Save meal").assertDoesNotExist()
         rule.onNodeWithText("Delete meal").assertDoesNotExist()
-        shown(hasClickAction() and hasAnyChild(hasText("Save"))).performClick()
+        shown(hasClickAction() and hasAnyChild(hasText("Save estimate"))).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Save meal").assertExists()
         rule.onNodeWithText("Save meal").performClick()
