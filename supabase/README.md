@@ -263,11 +263,11 @@ The lift is paired by `exercise` id, as on the comparison chart. A library exerc
 
 #### Consent
 
-Before a user starts or joins a challenge, the app shows one sentence, with the lift's `name` in place of Squat:
+Before a user starts or joins a challenge, the app shows what members see:
 
 > Everyone in this challenge will see your name and, as it goes, the days you lift.
 
-> Everyone in this challenge will see your name, whether you have done Squat before, and, as it goes, how much your Squat estimated one-rep max rises.
+> Everyone in the challenge sees your name and whether you have logged this lift. They also see how much your estimated 1RM rises.
 
 Members who are your accepted friends already read your lifts, and nothing about that changes. Members who are not read only your name and your score, but the board is live: one who reads it each day learns which days you lifted, or on which days your best on the lift rose. Before the start, a score of 0.0 against "No baseline" tells them whether you have done the lift before. The sentences say so.
 
