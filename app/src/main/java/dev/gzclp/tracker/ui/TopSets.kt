@@ -103,7 +103,7 @@ fun TopSetsScreen(
             Txt("Sets", Type.caption, Modifier.width(TOP_SETS_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
             Spacer(Modifier.width(44.dp))
         }
-        StepPillHost(p.bg, Modifier.fillMaxWidth()) {
+        StepPillHost(p.bg, Modifier.fillMaxWidth(), bleed = Space.sm) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 lines.forEach { ex ->
                     val logged = a.sets[topKey(ex)]?.event
@@ -167,7 +167,7 @@ private fun TopRow(
     val name = "${ex.name} top set"
     val fieldFill = pillFill(current)
     Row(Modifier.fillMaxWidth().stepPill(current), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Txt(ex.name, Type.subhead.copy(fontWeight = Type.headline.fontWeight), Modifier.weight(1f), if (current) p.fg else p.fg2, maxLines = 2)
+        Txt(ex.name, Type.subhead.copy(fontWeight = Type.headline.fontWeight), Modifier.weight(1f), if (current || logged == null) p.fg else p.fg2, maxLines = 2)
         NumberField(
             w, { w = it.filter(Char::isDigit).take(4) }, last = false, Modifier.focusRequester(weightFocus), placeholder = "",
             width = TOP_WEIGHT_COL, onCommit = commit, label = "$name weight", fill = fieldFill,
