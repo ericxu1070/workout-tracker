@@ -404,6 +404,49 @@ internal val GYM: Map<String, () -> Motion> = mapOf(
             rod(V(0.0, 0.0, back.z), V(0.0, back.y, back.z), 0.03)
         }
     },
+    "goblet_squat" to {
+        Motion(Tempo(1.7, 0.25, 1.2, 1.0), balance = true) { d ->
+            pelvis(V(0.0, lerp(STAND - 0.015, 0.46, d), -0.18 * d), pitch = 6 + 30 * d)
+            spine(waist = -10 + 6 * d, chest = 6.0)
+            head(nod = 6 + 6 * d)
+            val c = this[Bone.CHEST]
+            val held = c.at(0.0, 0.16, 0.0).let { it + c.z * (proud(listOf(Bone.CHEST), it, c.z, 0.1) + 0.11) }
+            for (s in SIDES) grip(s, held + V(s * 0.03, 0.0, 0.0), V(s * 0.25, -1.0, 0.2), V(-s * 1.0, 0.0, 0.0))
+            dumbbell(held, V.UP, 0.07)
+            carry(0.15, held)
+            feet(0.5, 0.12, 25.0)
+        }
+    },
+    "dumbbell_fly" to {
+        Motion(Tempo(1.6, 0.3, 1.2, 0.8)) { d ->
+            flatBench()
+            for (s in SIDES) {
+                val dir = lerp(V.UP, V(s * 1.0, -0.12, 0.0), d).unit()
+                grip(s, shoulder(s) + dir * (Build.ARM - 0.03), lerp(V(s * 1.0, 0.0, 0.0), V(0.0, -1.0, 0.2), d), lerp(V(-s * 1.0, 0.0, 0.0), V.UP, d))
+                dumbbell(hand(s), V.FWD, 0.07)
+            }
+        }
+    },
+    "seated_leg_curl" to {
+        Motion(Tempo(1.0, 0.5, 1.8, 0.6)) { d ->
+            seated(12.0) { for (s in SIDES) leg(s, raise = 84.0, plane = 90.0, knee = lerp(8.0, 100.0, d), ankle = 10.0) }
+            val t = this[Bone.THIGH_L]
+            val knee = t.at(0.0, Build.THIGH - 0.1, 0.0)
+            val top = proud(listOf(Bone.THIGH_L, Bone.THIGH_R), knee, V.UP, 0.05, V.LEFT)
+            rod(V(-0.25, knee.y + top + 0.045, knee.z), V(0.25, knee.y + top + 0.045, knee.z), 0.04, Tone.PAD)
+            val sh = this[Bone.SHIN_L]
+            val at = sh.at(0.0, Build.SHIN - 0.14, 0.0)
+            val back = -sh.z
+            val roll = at + back * (proud(listOf(Bone.SHIN_L, Bone.SHIN_R, Bone.FOOT_L, Bone.FOOT_R), at, back, 0.08, V.LEFT) + 0.05)
+            rod(V(-0.25, roll.y, roll.z), V(0.25, roll.y, roll.z), 0.04, Tone.PAD)
+            for (s in SIDES) rod(V(s * 0.27, roll.y, roll.z), V(s * 0.27, knee.y + top + 0.045, knee.z), 0.02)
+            val hip = this[Bone.PELVIS].o
+            for (s in SIDES) {
+                grip(s, V(s * 0.28, 0.56, hip.z), V(s * 0.6, 0.3, -0.6), V(-s * 1.0, 0.0, 0.0))
+                rod(V(s * 0.28, 0.48, hip.z - 0.1), V(s * 0.28, 0.48, hip.z + 0.1), 0.014)
+            }
+        }
+    },
     "cable_crunch" to {
         Motion(Tempo(1.0, 0.5, 1.6, 0.6)) { d ->
             pelvis(kneeling(0.26, 0.0, lerp(0.0, 8.0, d)), pitch = lerp(12.0, 30.0, d))

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -68,5 +69,21 @@ class FindShots {
         each("find-machine")
         filter = LibraryFilter(dev.gzclp.tracker.log.Muscle.CALVES, dev.gzclp.tracker.engine.Equipment.Cable)
         each("find-none")
+    }
+
+    @Test fun ladder() {
+        var filter by mutableStateOf(LibraryFilter(equipment = dev.gzclp.tracker.engine.Equipment.Bodyweight))
+        var page by mutableStateOf(false)
+        rule.setContent {
+            val motion = androidx.compose.runtime.remember(look) { Motion(if (look.glass) LoadedEffects else emptySet()) }
+            CompositionLocalProvider(LocalMotion provides motion) { GzTheme(look) { Box(Modifier.fillMaxSize()) {
+                if (page) ExerciseScreen(idle, "knee_push_up", {}, {}, today = Demo.today)
+                else TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today, list = LazyListState(), query = "", onQuery = {}, filter = filter, onFilter = { filter = it }) }
+            } } }
+        }
+        each("find-bodyweight")
+        each("find-bodyweight-scrolled") { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Toes to bar")) }
+        page = true
+        each("ladder") { rule.onNodeWithText("Learn in this order").performScrollTo() }
     }
 }

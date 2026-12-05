@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import dev.gzclp.tracker.engine.Descriptions
+import dev.gzclp.tracker.engine.Ladders
 import java.time.OffsetDateTime
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -328,6 +329,7 @@ fun ExerciseScreen(
             GroupHeader("How to do it")
             Txt(it, Type.body)
         }
+        Ladders.of(id)?.let { Ladder(it, id, state::name) }
         targetWork(id)?.let { work ->
             GroupHeader("Muscles worked")
             MuscleChart(work, 1, female, Modifier.fillMaxWidth().height(260.dp), say = ::targetSay)
@@ -396,6 +398,28 @@ fun ExerciseScreen(
  * The page's half from his log: his estimated and tested 1RM over time, or against body weight or other lifters, then what
  * comes next and his last workout. [onRecordMax] opens a quick log of one single, while [canQuickLog].
  */
+/** The ladder [id] sits on, easiest first: the step to master before it and the one that comes next are named. */
+@Composable
+private fun Ladder(steps: List<String>, id: String, name: (String) -> String) {
+    val p = LocalPalette.current
+    val at = steps.indexOf(id)
+    GroupHeader("Learn in this order")
+    Group {
+        steps.forEachIndexed { i, step ->
+            GroupRow(first = i == 0) {
+                Txt("${i + 1}", Type.body.tabular(), Modifier.width(Space.xl), color = p.fg2)
+                Txt(name(step), if (i == at) Type.headline else Type.body, Modifier.weight(1f), color = if (i == at) p.fg else p.fg2)
+                when (i) {
+                    at - 1 -> "Master first"
+                    at -> "This one"
+                    at + 1 -> "Next"
+                    else -> null
+                }?.let { Txt(it, Type.subhead, color = if (i == at) p.accent else p.fg2) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ColumnScope.Logged(
     state: AppState, log: ExerciseLog, onLogWeight: () -> Unit, onSaveMeta: ((ExerciseMeta) -> Unit)?,

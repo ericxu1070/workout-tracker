@@ -2,6 +2,7 @@ package dev.gzclp.tracker.log
 
 import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.engine.Equipment
+import dev.gzclp.tracker.engine.Ladders
 import dev.gzclp.tracker.engine.round5
 import java.time.OffsetDateTime
 import kotlin.math.abs
@@ -24,6 +25,26 @@ val DEFAULT_BODYWEIGHT_FACTORS: Map<String, Double> = mapOf(
     "inverted_row" to 0.5,
     "pistol_squat" to 0.8,
     "handstand_press" to 0.9,
+    "incline_push_up" to 0.48,
+    "knee_push_up" to 0.49,
+    "diamond_push_up" to 0.64,
+    "archer_push_up" to 0.64,
+    "pike_push_up" to 0.74,
+    "scapular_pull_up" to 1.0,
+    "negative_pull_up" to 1.0,
+    "l_sit_pull_up" to 1.0,
+    "archer_pull_up" to 1.0,
+    "bench_dip" to 0.6,
+    "ring_dip" to 0.95,
+    "bodyweight_squat" to 0.88,
+    "bulgarian_split_squat" to 0.84,
+    "shrimp_squat" to 0.8,
+    "glute_bridge" to 0.4,
+    "nordic_curl" to 0.88,
+    "hanging_knee_raise" to 0.32,
+    "hanging_leg_raise" to 0.32,
+    "toes_to_bar" to 0.32,
+    "ab_wheel_rollout" to 0.5,
 )
 
 /** The default bodyweight factor for a calisthenics move or its weighted_ / assisted_ variant. */
@@ -137,7 +158,7 @@ fun harderVariation(exercise: String): String? {
         "assisted_pistol_squat" -> "pistol squat"
         "muscle_up" -> "weighted muscle-up"
         "assisted_muscle_up" -> "muscle-up"
-        else -> null
+        else -> Ladders.next(clean)?.let { next -> Catalog.all.first { it.id == next }.name.lowercase() }
     }
 }
 

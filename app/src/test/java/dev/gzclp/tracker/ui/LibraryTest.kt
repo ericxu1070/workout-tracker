@@ -181,6 +181,18 @@ class LibraryTest {
     private fun page(state: AppState, id: String, onQuickLog: (String, Int, Int, Int?) -> Unit = { _, _, _, _ -> }, onAdd: (String, String, String) -> Unit = { _, _, _ -> }, onNewSplit: () -> Unit = {}) =
         rule.setContent { GzTheme(Palettes.light) { ExerciseScreen(state, id, {}, {}, today = Demo.today, now = { now }, onQuickLog = onQuickLog, onAddToSplit = onAdd, onNewSplit = onNewSplit) } }
 
+    @Test fun aBodyweightMovesPageNamesTheStepToMasterFirstAndTheNext() {
+        page(idle, "knee_push_up")
+        rule.onNodeWithText("Learn in this order").performScrollTo().assertIsDisplayed()
+        for (t in listOf("Incline push-up", "Master first", "This one", "Push-up", "Next", "Archer push-up")) rule.onNodeWithText(t).assertExists()
+    }
+
+    @Test fun aGymMovesPageHasNoLadder() {
+        page(idle, "pec_deck")
+        rule.onNodeWithText("How to do it").assertExists()
+        rule.onNodeWithText("Learn in this order").assertDoesNotExist()
+    }
+
     @Test fun addToSplitPutsItOnThePickedDay() {
         val split = idle.then { Commands.copySplit(it, "ppl", "My push pull legs") }
         val program = split.customPrograms.values.single()
