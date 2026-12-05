@@ -61,8 +61,11 @@ fun equipmentOf(exercise: String): Equipment {
 fun bodyweightFactor(exercise: String, meta: ExerciseMeta? = null): Double? =
     meta?.bodyweightFactor ?: (meta?.parent?.let { defaultBodyweightFactor(it) }) ?: defaultBodyweightFactor(exercise)
 
-/** What a bodyweight move's weight field adds to the body weight: an assisted_ move's is help, so it counts against it. */
-fun signedAdded(exercise: String, weight: Double): Double = if (exercise.startsWith("assisted_")) -weight else weight
+/** Whether [exercise]'s weight is help: an assisted_ move, or a custom move whose [meta] parent is one, as [bodyweightFactor] follows it. */
+fun isAssisted(exercise: String, meta: ExerciseMeta? = null): Boolean = exercise.startsWith("assisted_") || meta?.parent?.startsWith("assisted_") == true
+
+/** What a bodyweight move's weight field adds to the body weight: an [isAssisted] move's is help, so it counts against it. */
+fun signedAdded(exercise: String, weight: Double, meta: ExerciseMeta? = null): Double = if (isAssisted(exercise, meta)) -weight else weight
 
 /**
  * The load a set of [exercise] moved: [weightLb] for a loaded move; for a bodyweight move
@@ -77,7 +80,7 @@ fun effectiveLoad(
     meta: ExerciseMeta? = null,
 ): Double? {
     val factor = bodyweightFactor(exercise, meta) ?: return weightLb
-    return factor * (bodyweightLb ?: return null) + (addedLb ?: signedAdded(exercise, weightLb))
+    return factor * (bodyweightLb ?: return null) + (addedLb ?: signedAdded(exercise, weightLb, meta))
 }
 
 /**
@@ -90,7 +93,7 @@ fun SetLogged.load(meta: Map<String, ExerciseMeta>, dayBodyWeight: Double?): Dou
 /** The weight field that makes [load] for [exercise], to 5 lb and never below 0: help for an assisted_ move, added weight for another bodyweight move. */
 fun weightFieldFor(exercise: String, load: Double, bodyweightLb: Double?, meta: ExerciseMeta? = null): Int? {
     val factor = bodyweightFactor(exercise, meta) ?: return round5(load)
-    return round5(signedAdded(exercise, load - factor * (bodyweightLb ?: return null))).coerceAtLeast(0)
+    return round5(signedAdded(exercise, load - factor * (bodyweightLb ?: return null), meta)).coerceAtLeast(0)
 }
 
 /** Snapshot the bodyweight in effect for an entry timestamp. */
@@ -142,6 +145,7 @@ fun harderVariation(exercise: String): String? {
 fun calisthenicsProgression(
     exercise: String,
     sets: List<SetLogged>,
+    meta: ExerciseMeta? = null,
 ): CalisthenicsProgression {
     val done = sets.filter { it.actualReps > 0 }
     val repsList = done.map { it.actualReps }
@@ -150,7 +154,7 @@ fun calisthenicsProgression(
         CalisthenicsProgression.NextVariation(
             addedLb = 5,
             harderMove = harderVariation(exercise),
-            assisted = exercise.startsWith("assisted_"),
+            assisted = isAssisted(exercise, meta),
         )
     } else {
         CalisthenicsProgression.AddReps(repsList)
