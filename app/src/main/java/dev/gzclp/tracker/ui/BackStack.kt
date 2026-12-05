@@ -68,7 +68,11 @@ import kotlinx.coroutines.launch
  * finishes it with [onBack], and a cancelled swipe puts it back. [canPop] says whether Back pops a screen at all. A push
  * a library row armed ([Zoom]) is the one exception: that page grows out of its row and shrinks back into it.
  */
-/** The [BackStack]'s shared-element scope and the pushed screen's own transition, for an element that moves between two screens. */
+/**
+ * The [BackStack]'s shared-element scope and the pushed screen's own transition, for an element that moves between two screens.
+ * The scope is null on a screen still leaving from an interrupted transition: its elements have nowhere to land, and the same
+ * key leaving from two screens at once lays itself out again on every pass until the next transition ends.
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalSharedScope = compositionLocalOf<SharedTransitionScope?> { null }
 val LocalRouteScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
@@ -150,7 +154,8 @@ fun <T> BackStack(
             val grown = remember(zoomed, p) { if (zoomed) { { if (on()) p.value else 1f } } else null }
             Box(if (!zoomed) Modifier else Modifier.zoomFrom(zoom, on, { p.value }, whoosh)) {
                 CompositionLocalProvider(
-                    LocalSharedScope provides this@SharedTransitionLayout, LocalRouteScope provides scope, LocalZoom provides zoom, LocalZoomGrown provides grown,
+                    LocalSharedScope provides this@SharedTransitionLayout.takeIf { nav.currentState == nav.targetState || s == nav.currentState || s == nav.targetState },
+                    LocalRouteScope provides scope, LocalZoom provides zoom, LocalZoomGrown provides grown,
                 ) { content(s) }
             }
         }
