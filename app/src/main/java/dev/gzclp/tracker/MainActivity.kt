@@ -101,6 +101,7 @@ import dev.gzclp.tracker.ui.effectsFor
 import dev.gzclp.tracker.ui.ripples
 import dev.gzclp.tracker.ui.watchTaps
 import dev.gzclp.tracker.ui.PaletteWipe
+import dev.gzclp.tracker.ui.Theme
 import dev.gzclp.tracker.ui.LoadedEffects
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -490,7 +491,7 @@ private fun App(model: AppModel) {
         scope.launch { wipe.run(motion.tap, on, { latestMotion.ripples }, change) }
     }
     // What Settings and the first-run setup both do for these, so the two never drift apart.
-    val chooseTheme: (String) -> Unit = { id -> if (id != model.theme) wiped(Effect.PaletteWipe in motion) { model.chooseTheme(id) } }
+    val chooseTheme: (Theme) -> Unit = { t -> if (t != model.theme) wiped(Effect.PaletteWipe in motion) { model.chooseTheme(t) } }
     val chooseLoaded: (Boolean) -> Unit = { on -> if (on != model.loaded) wiped(model.animatorsOn && Effect.PaletteWipe in LoadedEffects) { model.chooseLoaded(on) } }
     val chooseProgram: (String) -> Unit = { id -> model.dispatch { Commands.chooseProgram(it, id) } }
     val setup: (Map<dev.gzclp.tracker.engine.Lift, Int>, String) -> Unit = { rm, program -> model.dispatch { if (it.started) emptyList() else Commands.setup(rm, program) } }
@@ -527,7 +528,7 @@ private fun App(model: AppModel) {
                 )
                 shown == Route.Settings || shown == Route.SettingsPage -> SettingsScreen(
                     started = state.started, programId = state.programId, increments = state.increments,
-                    themeId = model.theme, laptop = model.laptop, restTargets = model.restTargets, loaded = model.loaded, onLoaded = chooseLoaded,
+                    theme = model.theme, restTargets = model.restTargets, loaded = model.loaded, onLoaded = chooseLoaded,
                     sync = model.sync.copy(notice = model.notice), notificationsAllowed = model.notificationsAllowed,
                     weighInReminder = model.weighInReminder, weighInMinutes = model.weighInMinutes, health = model.health, plates = model.plates,
                     onBack = { route = if (shown == Route.SettingsPage) Route.Settings else null }, onTheme = chooseTheme, onRest = model::setRest,

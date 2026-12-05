@@ -5,14 +5,10 @@ import androidx.compose.ui.graphics.compositeOver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
-/** WCAG minimums for every built-in theme and every Omarchy theme the Laptop theme can take, each with Liquid Glass off and on: 4.5:1 for text, 3:1 for controls and chart marks. */
+/** WCAG minimums for all fourteen palettes, each mode in each tint, with Liquid Glass off and on: 4.5:1 for text, 3:1 for controls and chart marks. */
 class PaletteContrastTest {
-    private val laptop = File(javaClass.getResource("/themes")!!.toURI()).list()!!
-        .filter { it.endsWith(".raw.toml") }.sorted()
-        .map { LaptopTheme.parse(javaClass.getResource("/themes/$it")!!.readText())!!.let { p -> p.copy(id = "laptop-${it.removeSuffix(".raw.toml")}") } }
-    private val flat = Palettes.all + Palettes.midnight + Palettes.omarchy + laptop
+    private val flat = Palettes.all
     private val glass = flat.map { it.glassed }
     private val themes = flat + glass
 
@@ -22,7 +18,7 @@ class PaletteContrastTest {
         assertTrue("$id $what %.2f < $min".format(c), c >= min)
     }
 
-    @Test fun coversEveryTheme() = assertEquals(2 * (4 + 1 + 24 + 26), themes.size)
+    @Test fun coversEveryTheme() = assertEquals(2 * 2 * 7, themes.size)
 
     @Test fun textReadsOnEverySurface() {
         for (p in themes) for ((i, s) in p.surfaces.withIndex()) {
@@ -124,15 +120,6 @@ class PaletteContrastTest {
         assertEquals(p.red, p.redStain)
         assertEquals(p.accent, p.thumb)
         assertEquals(p.onAccent, p.onThumb)
-    }
-
-    @Test fun theLiquidGlassThemeKeepsItsLook() {
-        // Midnight under glass is what the Liquid Glass theme was, on a flat page: bars at 82%, secondary text as it was.
-        val p = Palettes.midnight.glassed
-        assertEquals(0.82f, p.chrome.alpha, 1e-3f)
-        assertEquals(Palettes.midnight.fg2, p.fg2)
-        // Its accent, the blue its controls and charts were tuned in, moves by at most a few 8-bit steps.
-        for ((a, b) in listOf(Palettes.midnight.accent to p.accent).flatMap { (a, b) -> listOf(a.red to b.red, a.green to b.green, a.blue to b.blue) }) assertEquals(a, b, 4 / 255f)
     }
 
     @Test fun tertiaryTextIsTheFaintestThatReads() = themes.forEach { p ->

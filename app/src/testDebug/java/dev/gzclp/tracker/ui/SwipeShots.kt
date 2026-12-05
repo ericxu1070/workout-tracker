@@ -50,7 +50,7 @@ class SwipeShots {
         rule.onRoot().performTouchInput { up() }
     }
 
-    @Test fun workoutMidSwipe() = midSwipe(Palettes.jade, "30-workout-mid-swipe") { workout() }
+    @Test fun workoutMidSwipe() = midSwipe(Palettes.darkGreen, "30-workout-mid-swipe") { workout() }
 
     /** Liquid Glass's thumb, lifted by the swipe: clearer glass than at rest, the labels under it bent at its rim. */
     @Test fun glassMidSwipe() = midSwipe(Palettes.glass, "30-workout-mid-swipe") { workout() }
@@ -120,7 +120,7 @@ class SwipeShots {
     @Test fun lightGlassScrolled() = scrolled(Palettes.light.glassed)
 
     /** A theme with a colored page: its bars are glass tinted that color. */
-    @Test fun tokyoGlassScrolled() = scrolled(Palettes.tokyo.glassed)
+    @Test fun tokyoGlassScrolled() = scrolled(Palettes.darkBlue.glassed)
 
     /**
      * Swipes the row showing [rowText] open and shoots it, then taps its trash and shoots the question over it, as the
@@ -165,7 +165,7 @@ class SwipeShots {
     // One render per test: a compose rule takes one setContent.
     @Test fun weighInDeleteLight() = weighIn(Palettes.light)
     @Test fun weighInDeleteGlass() = weighIn(Palettes.glass)
-    @Test fun historyDeleteJade() = history(Palettes.jade)
+    @Test fun historyDeleteJade() = history(Palettes.darkGreen)
     @Test fun historyDeleteGlass() = history(Palettes.glass)
     @Test fun exerciseDeleteLight() = exercise(Palettes.light)
     @Test fun exerciseDeleteGlass() = exercise(Palettes.glass)

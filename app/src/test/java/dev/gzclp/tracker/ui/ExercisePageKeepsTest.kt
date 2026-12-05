@@ -64,7 +64,7 @@ class ExercisePageKeepsTest(private val case: String) {
     }
 
     @Test fun keepsEverything() {
-        rule.setContent { GzTheme(Palettes.tokyo) { page() } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { page() } }
         val now = texts(rule.onRoot(useUnmergedTree = true).fetchSemanticsNode())
         val file = File("src/test/resources/exercise-page-before.txt")
         val lines = if (file.exists()) file.readLines() else emptyList()

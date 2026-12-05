@@ -25,7 +25,7 @@ class InlineTitleTest {
 
     @Test fun titleShowsInlineOnceTheLargeTitleScrollsAway() {
         rule.setContent {
-            GzTheme(Palettes.tokyo) {
+            GzTheme(Palettes.darkBlue) {
                 ScreenFrame {
                     NavRow({})
                     Txt("Bench press", Type.largeTitle)

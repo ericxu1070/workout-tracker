@@ -29,7 +29,7 @@ class FormatTest {
     /** The demo's last workout starts on Nov 30 at 6:42 PM. On a phone whose clock read Nov 27, its header showed "-4167 min". */
     @Test fun aWorkoutStartingLaterThanTheClockShowsNoNegativeTime() {
         val early = Demo.state.active!!.startedAt.minusMinutes(4167)
-        rule.setContent { GzTheme(Palettes.tokyo) { WorkoutScreen(Demo.state, early, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { WorkoutScreen(Demo.state, early, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
         rule.onNodeWithText("0 min").assertExists()
         rule.onNodeWithText("-4167 min").assertDoesNotExist()
         System.getProperty("gzclp.shots")?.let { rule.onRoot().captureRoboImage(File(it, "tokyo-workout-before-its-start.png").path) }

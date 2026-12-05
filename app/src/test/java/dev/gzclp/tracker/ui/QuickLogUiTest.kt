@@ -35,7 +35,7 @@ class QuickLogUiTest {
             .then { Commands.logBodyWeight(it, null, now, 180.0) }
 
     private fun home(state: AppState, logged: MutableList<List<Any?>>) = rule.setContent {
-        GzTheme(Palettes.tokyo) { HomeScreen(state, {}, {}, onQuickLog = { n, s, r, w -> logged += listOf(n, s, r, w) }, now = { now }) }
+        GzTheme(Palettes.darkBlue) { HomeScreen(state, {}, {}, onQuickLog = { n, s, r, w -> logged += listOf(n, s, r, w) }, now = { now }) }
     }
 
     @Test fun aCatalogMoveLogsAsSetsTimesRepsWithBodyWeightAsItsLoad() {
@@ -68,7 +68,7 @@ class QuickLogUiTest {
     @Test fun historyShowsItAsAQuickLogWithNoClock() {
         val state = setUp().then { Commands.quickLog(it, "Push-up", 3, 15, null, now) }
         val s = state.sessions.single()
-        rule.setContent { GzTheme(Palettes.tokyo) { SessionScreen(state, s, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, s, {}, {}) } }
         rule.onNodeWithText("Quick log").assertExists()
         rule.onNodeWithText("Push-up").assertExists()
         rule.onNodeWithText("3 × 15 at 0 lb").assertExists()
