@@ -61,7 +61,7 @@ Every line has these fields.
 |---|---|---|
 | `v` | int | Schema version, `2`. |
 | `seq` | int | Starts at 1 and goes up by 1 per line. |
-| `ts` | string | When the line was written, ISO-8601 with offset, second precision: `2026-11-10T18:42:05-08:00`. Lines written together in one action share a `ts`. |
+| `ts` | string | When the line was written, ISO-8601 with offset, second precision: `2026-11-10T18:42:05-08:00`. Lines written together in one action share a `ts`. One exception: a `set` line that undoes a `set_clear` carries the `ts` of the set it puts back, so a set keeps its time, and that `ts` can be earlier than the line before it. |
 | `type` | string | One of the types below. |
 
 Names used in several types:

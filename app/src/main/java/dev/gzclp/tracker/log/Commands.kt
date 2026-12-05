@@ -146,6 +146,13 @@ object Commands {
         return listOf(SetCleared(a.id, ex.id, ex.tier.id, setIndex))
     }
 
+    /** Puts back [e], a set of the running session cleared a moment ago, unchanged; nothing once its session has ended or the set is logged again. */
+    fun restoreSet(state: AppState, e: SetLogged): List<Event> {
+        val a = state.active?.takeIf { it.id == e.sessionId } ?: return emptyList()
+        val tier = Tier.of(e.tier) ?: return emptyList()
+        return if (SetKey(e.exercise, tier, e.setIndex) in a.sets) emptyList() else listOf(e)
+    }
+
     /** Clears every set of [target] (a whole finished workout, or one exercise of it), a cardio session or a weigh-in. */
     fun delete(state: AppState, target: Deletion): List<Event> = when (target) {
         is Deletion.Workout -> clearSets(state, target.id) { true }
@@ -527,6 +534,11 @@ object Commands {
     /** Deletes a finished session, or discards the running one. */
     fun clearCardio(state: AppState, id: String): List<Event> =
         if (id in state.cardio || state.cardioActive?.id == id) listOf(CardioCleared(id)) else emptyList()
+
+    /** Puts back [c], a finished cardio session deleted a moment ago, as it was. */
+    fun restoreCardio(state: AppState, c: Cardio): List<Event> =
+        if (c.id in state.cardio) emptyList()
+        else listOf(CardioLogged(c.id, c.activity, c.name, LogCodec.TS.format(c.startedAt), c.durationSec, c.distanceM, c.rpe, c.notes))
 
     /** The last [n] distinct activities done, newest first. */
     fun recentActivities(state: AppState, n: Int): List<Activity> =

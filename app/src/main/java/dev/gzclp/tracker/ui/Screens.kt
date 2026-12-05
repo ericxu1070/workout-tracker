@@ -432,6 +432,8 @@ fun WorkoutScreen(
             now = now,
             onLog = onLog,
             onClear = onClear,
+            rest = rest,
+            onSkipRest = onSkipRest,
             onFinish = { counts ->
                 OpenSessionManager.reset()
                 onFinishOpen(counts)
@@ -465,7 +467,8 @@ fun WorkoutScreen(
         // One pill for the whole session, so it springs from the last set of one exercise to the first of the next.
         StepPillHost(
             p.bg,
-            Modifier.fillMaxWidth().then(
+            bleed = Space.sm,
+            modifier = Modifier.fillMaxWidth().then(
                 if (Effect.Bookends !in motion) Modifier else Modifier.graphicsLayer {
                     translationY = (1f - rise.value) * 56.dp.toPx()
                     alpha = rise.value
@@ -541,12 +544,19 @@ private fun ExerciseBlock(
         StrengthSuggestion(suggested, { onUseSuggestion(ex, suggested) })
     }
     Spacer(Modifier.height(Space.sm))
-    Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+    var showRpe by rememberSaveable(ex.id, ex.tier) { mutableStateOf(false) }
+    androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth)
+    Column {
+    Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
         Txt("Set", Type.caption, Modifier.width(SET_COL), p.fg2)
         // Header labels end where the field digits end, inside the fields' horizontal padding.
         Txt("lb", Type.caption, Modifier.width(WEIGHT_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
         Txt("Reps", Type.caption, Modifier.width(REPS_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
-        Txt("RPE", Type.caption, Modifier.width(RPE_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
+        if (!tucked) Txt("RPE", Type.caption, Modifier.width(RPE_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
+        else {
+            Spacer(Modifier.weight(1f))
+            RpeToggle(showRpe, ex.name) { showRpe = !showRpe }
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         val allPlates = LocalPlates.current
@@ -574,8 +584,25 @@ private fun ExerciseBlock(
                 last = i == ex.scheme.sets,
                 best = past?.let { bestSoFar(it, sets, ex.id, key, state.exerciseMeta, dayBodyWeight) },
                 loadOf = { w -> effectiveLoad(ex.id, w.toDouble(), null, dayBodyWeight, state.exerciseMeta[ex.id]) },
+                rpeTucked = tucked,
+                rpeShown = showRpe,
             )
         }
+    }
+    }
+    }
+}
+
+/** Whether a set row [width] wide keeps its RPE field behind [RpeToggle]: too narrow for every field, or text above 130%. */
+@Composable
+fun rpeTucked(width: Dp): Boolean = width < FULL_ROW || LocalDensity.current.fontScale > 1.3f
+
+/** Add RPE, or Hide RPE while [shown]: puts each set row's RPE field on a line of its own under the row, for [exName]'s sets. */
+@Composable
+fun RpeToggle(shown: Boolean, exName: String, onToggle: () -> Unit) {
+    val label = if (shown) "Hide RPE" else "Add RPE"
+    Pressable(onToggle, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$label for $exName" }, CircleShape, label = "$label for $exName") {
+        Txt(label, Type.subhead, Modifier.padding(horizontal = Space.md), LocalPalette.current.accent, maxLines = 1)
     }
 }
 
@@ -594,6 +621,9 @@ private val SET_COL = 32.dp
 private val WEIGHT_COL = 76.dp
 private val REPS_COL = 60.dp
 private val RPE_COL = 56.dp
+private val CHECK = 44.dp
+/** A set row with every field in line: set, weight, reps, RPE and the check, 12dp apart. */
+private val FULL_ROW = SET_COL + WEIGHT_COL + REPS_COL + RPE_COL + CHECK + Space.md * 4
 
 /** What the RPE field accepts while typing: empty, 1 to 9 with an optional .5, or 10. */
 private val RPE_INPUT = Regex("(10|[1-9](\\.5?)?)?")
@@ -607,6 +637,8 @@ fun PlateLine(plates: Plates, weight: Int, modifier: Modifier = Modifier) {
 /**
  * One set: its own weight and reps, prefilled from the prescription, an optional RPE, and a check that logs or clears it.
  * Its plate line shows only when its weight differs from [plateWeight], the one the exercise header already loads.
+ * With [rpeTucked] the RPE field leaves the row, which is then narrow enough for a 320dp phone or large text, and shows on a
+ * line under it while [rpeShown] or once an RPE is logged.
  */
 @Composable
 fun SetRow(
@@ -624,6 +656,8 @@ fun SetRow(
     last: Boolean = false,
     best: Int? = null,
     loadOf: (weight: Int) -> Double? = { it.toDouble() },
+    rpeTucked: Boolean = false,
+    rpeShown: Boolean = false,
 ) {
     val p = LocalPalette.current
     val focus = LocalFocusManager.current
@@ -642,7 +676,14 @@ fun SetRow(
     val short = logged != null && logged.actualReps < targetReps
     val name = "$exName set $index"
     val fieldFill = pillFill(current)
-    Row(Modifier.fillMaxWidth().stepPill(current).then(if (motion.effects.isEmpty()) Modifier else Modifier.landingRing(landing, p.accent, 44.dp)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+    val rpeField = @Composable { w: Dp, placeholder: String ->
+        NumberField(
+            e, { if (RPE_INPUT.matches(it)) e = it }, width = w, placeholder = placeholder,
+            onCommit = commit, label = "$name RPE", keyboardType = KeyboardType.Decimal, fill = fieldFill,
+        )
+    }
+    Column(Modifier.fillMaxWidth().stepPill(current), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+    Row(Modifier.fillMaxWidth().then(if (motion.effects.isEmpty()) Modifier else Modifier.landingRing(landing, p.accent, 44.dp)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Txt(if (amrap) "$index+" else "$index", Type.headline.tabular(), Modifier.width(SET_COL), if (current) p.fg else p.fg2)
         // No weight known (a first-time substitute) leaves the field empty; the check then asks for one instead of logging 0.
         NumberField(
@@ -653,12 +694,9 @@ fun SetRow(
             r, { r = it.filter(Char::isDigit).take(3) }, width = REPS_COL, placeholder = if (amrap) "$targetReps+" else "$targetReps",
             color = if (short) p.red else p.fg, onCommit = commit, label = "$name reps", fill = fieldFill,
         )
-        NumberField(
-            e, { if (RPE_INPUT.matches(it)) e = it }, width = RPE_COL, placeholder = "",
-            onCommit = commit, label = "$name RPE", keyboardType = KeyboardType.Decimal, fill = fieldFill,
-        )
-        Spacer(Modifier.weight(1f))
+        if (!rpeTucked) rpeField(RPE_COL, "")
         val hit = logged != null && !short
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
         Pressable(
             {
                 focus.clearFocus()
@@ -685,7 +723,7 @@ fun SetRow(
                     }
                 }
             },
-            Modifier.landingSquash(landing).size(44.dp).semantics { contentDescription = if (logged != null) "Clear $name" else "Log $name" }, CircleShape,
+            Modifier.landingSquash(landing).size(CHECK).semantics { contentDescription = if (logged != null) "Clear $name" else "Log $name" }, CircleShape,
             fill = when {
                 hit -> p.accent
                 short -> p.red.copy(alpha = 0.18f)
@@ -698,6 +736,9 @@ fun SetRow(
         ) {
             Icon(Icons.check, if (hit) p.onAccent else if (short) p.red else p.fg3, 20.dp)
         }
+        }
+    }
+    if (rpeTucked && (rpeShown || logged?.rpe != null)) Row(Modifier.padding(start = SET_COL + Space.md)) { rpeField(WEIGHT_COL, "RPE") }
     }
     val wt = weight()
     if (plates != null && wt != null && wt != plateWeight) PlateLine(plates, wt, Modifier.padding(start = SET_COL + Space.md))

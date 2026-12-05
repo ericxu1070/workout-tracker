@@ -250,6 +250,32 @@ class LogTest {
         assertEquals(listOf(3, null, null, null, null), Commands.reps(s.state.value, ex))
     }
 
+    /** An undo of a cleared set writes the saved line back stamped with its first time, so the set comes back as it was: time, weight, reps and RPE. */
+    @Test fun undoingAClearPutsTheSetBackUnchanged() {
+        val f = File(tmp.root, "log.jsonl")
+        val s = store(f)
+        s.fillWeights()
+        s.dispatch(t0) { Commands.start(it, t0) }
+        val ex = s.state.value.exercises(gzclp.days[0])[0]
+        val t1 = t0.plusSeconds(10)
+        val t2 = t0.plusSeconds(200)
+        s.dispatch(t1) { Commands.logSet(it, ex, 1, 3, 190, t1, rest) }
+        s.dispatch(t2) { Commands.logSet(it, ex, 2, 5, 195, t2, rest, rpe = 8.5) }
+        val key = SetKey("squat", Tier.T1, 2)
+        val saved = s.state.value.active!!.sets[key]!!
+        s.dispatch(t0.plusSeconds(400)) { Commands.clearSet(it, ex, 2) }
+        assertNull(s.state.value.active!!.sets[key])
+        s.dispatch(saved.ts) { Commands.restoreSet(it, saved.event) }
+        for (st in listOf(s.state.value, Store(f).state.value)) {
+            val back = st.active!!.sets[key]!!
+            assertEquals(saved, back)
+            assertEquals(listOf(t2, 195, 5, 8.5), listOf(back.ts, back.event.weight, back.event.actualReps, back.event.rpe))
+        }
+        assertTrue("a set logged again is not overwritten", Commands.restoreSet(s.state.value, saved.event).isEmpty())
+        s.dispatch(t0.plusSeconds(500)) { Commands.end(it, t0.plusSeconds(500), null) }
+        assertTrue("nothing to put back into once the session ended", Commands.restoreSet(s.state.value, saved.event.copy(setIndex = 3)).isEmpty())
+    }
+
     @Test fun aSwapLastsOneSessionAndLeavesTheSlotsLiftAlone() {
         val f = File(tmp.root, "log.jsonl")
         val s = store(f)

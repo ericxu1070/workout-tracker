@@ -202,8 +202,8 @@ internal enum class Route(val depth: Int) {
     Settings(1), SettingsPage(2), Days(3), Session(1), Exercise(1), BodyWeight(1), Strength(1), Activities(1), Split(3), SplitDay(4), Stretch(2), StretchRoutine(1), Upcoming(1), Friend(1), Challenge(1),
 }
 
-/** The weigh-in just saved at [lb] to entry [id]; [before] is that entry before an edit, null for a new one. */
-private data class WeighInUndo(val id: String, val before: BodyWeight?, val lb: Double)
+/** What the undo bar offers for 8 s after a save, a delete or a cleared set: [label], and [run] to take it back. */
+private data class Undo(val label: String, val run: () -> Unit)
 
 /**
  * One screen of the stack: [route] at [arg] (null is the tabs). [depth] counts the screens under it, so going back slides
@@ -266,7 +266,7 @@ private fun App(model: AppModel) {
     var lastSocialAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.SocialAsk?>(null) }
     // The row a Delete question is about stays swiped open until the sheet closes.
     val deleting = (sheet as? SheetState.Delete)?.target
-    var weighUndo by remember { mutableStateOf<WeighInUndo?>(null) }
+    var undo by remember { mutableStateOf<Undo?>(null) }
     var restoreAfterPick by remember { mutableStateOf(false) }
     var foodDay by rememberSaveable { mutableStateOf<LocalDate?>(null) } // null follows today across midnight
     var historyView by rememberSaveable { mutableStateOf(HistoryView.Week) }
@@ -403,6 +403,13 @@ private fun App(model: AppModel) {
             tab = Tab.Exercises
             logWeight()
         }
+    }
+
+    /** Deletes weigh-in [id], with an undo that puts it back as it was. */
+    fun deleteWeighIn(id: String) {
+        val before = model.store.state.value.bodyWeights[id] ?: return
+        model.dispatchWeighIn { Commands.clearBodyWeight(it, id) }
+        undo = Undo("Deleted weigh-in") { model.dispatch { Commands.undoBodyWeight(it, id, before) } }
     }
 
     fun startCardio(a: Activity) {
@@ -724,8 +731,12 @@ private fun App(model: AppModel) {
                                             if (!wasLogged) model.startRest(ex, i)
                                         },
                                         onClear = { ex, i ->
+                                            val saved = state.active?.sets?.get(SetKey(ex.id, ex.tier, i))
                                             model.dispatch { Commands.clearSet(it, ex, i) }
                                             model.cancelRestFor(ex, i)
+                                            if (saved != null) undo = Undo(if (state.active?.top == true) "Cleared ${ex.name}" else "Cleared ${ex.name} set $i") {
+                                                model.dispatchAt(saved.ts) { Commands.restoreSet(it, saved.event) }
+                                            }
                                         },
                                         onEditWeight = { open(weightSheet(it)) },
                                         onSwap = { open(SheetState.Swap(it, "")) },
@@ -771,15 +782,15 @@ private fun App(model: AppModel) {
                         } }
             }
         }
-        LaunchedEffect(weighUndo) {
+        LaunchedEffect(undo) {
             delay(8000)
-            weighUndo = null
+            undo = null
         }
         UndoBar(
-            weighUndo?.let { "Saved ${Fmt.lb(it.lb)}" },
+            undo?.label,
             onUndo = {
-                weighUndo?.let { u -> model.dispatch { Commands.undoBodyWeight(it, u.id, u.before) } }
-                weighUndo = null
+                undo?.run?.invoke()
+                undo = null
             },
             // Over the bottom bar's pill, above the tab bar where there is one.
             Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = tabBarHeight(route == null) + Space.lg),
@@ -802,10 +813,13 @@ private fun App(model: AppModel) {
                         is SheetState.FiveRm -> finishWorkout(c.fiveRm)
                         is SheetState.EndConfirm -> endFlow()
                         is SheetState.BodyWeight -> {
-                            if (c.delete && c.id != null) model.dispatchWeighIn { Commands.clearBodyWeight(it, c.id) }
+                            if (c.delete && c.id != null) deleteWeighIn(c.id)
                             else model.dispatchWeighIn { s ->
                                 Commands.logBodyWeight(s, c.id, c.at, c.lb).also { e ->
-                                    e.filterIsInstance<BodyWeightLogged>().firstOrNull()?.let { weighUndo = WeighInUndo(it.entryId, s.bodyWeights[it.entryId], it.weight) }
+                                    e.filterIsInstance<BodyWeightLogged>().firstOrNull()?.let { w ->
+                                        val before = s.bodyWeights[w.entryId]
+                                        undo = Undo("Saved ${Fmt.lb(w.weight)}") { model.dispatch { Commands.undoBodyWeight(it, w.entryId, before) } }
+                                    }
                                 }
                             }
                             close()
@@ -815,7 +829,14 @@ private fun App(model: AppModel) {
                             val t = c.target
                             // Its last exercise gone, the workout's page has nothing left to show.
                             if (t is Deletion.Exercise && state.sessions.firstOrNull { it.id == t.sessionId }?.sets?.all { it.exercise == t.exercise && it.tier == t.tier } == true) route = null
-                            model.dispatch { Commands.delete(it, t) }
+                            when (t) {
+                                is Deletion.WeighIn -> deleteWeighIn(t.id)
+                                is Deletion.Cardio -> state.cardio[t.id]?.let { run ->
+                                    model.dispatch { Commands.delete(it, t) }
+                                    undo = Undo("Deleted session") { model.dispatch { Commands.restoreCardio(it, run) } }
+                                }
+                                else -> model.dispatch { Commands.delete(it, t) }
+                            }
                             close()
                         }
                         is SheetState.Swap -> {
