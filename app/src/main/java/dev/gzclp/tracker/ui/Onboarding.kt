@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -57,12 +58,12 @@ import dev.gzclp.tracker.ui.Type.tabular
 import java.time.LocalDate
 
 /**
- * The first-run setup's steps, in the order they are asked. Restore comes first because a restored log ends the setup; the program
+ * The first-run setup's steps, in the order they are asked. The account comes first because a restored backup or folder log ends the setup; the program
  * before its starting weights, which it reads; the body before the weigh-in, and the weigh-in before the goals, since the water goal
  * follows body weight; the look last, since nothing after it depends on it. A step is stored by name, so a new one (an account, a
  * workout plan) slots in wherever it belongs without moving anyone who is part way through.
  */
-enum class OnboardingStep { Restore, Account, Program, StartingWeights, Body, BodyWeight, Goals, Reminders, Look }
+enum class OnboardingStep { Account, Program, StartingWeights, Body, BodyWeight, Goals, Reminders, Look }
 
 /**
  * Where the first-run setup stands, kept in [prefs] as it changes, so a rotation or a killed app comes back to the same step. Only an
@@ -154,45 +155,25 @@ fun OnboardingScreen(
             },
         ) { shown ->
             when (shown) {
-                OnboardingStep.Restore -> {
-                    var restoring by rememberSaveable { mutableStateOf(false) }
-                    // A restored log answers the rest, so the setup ends; a failed one says why under the button.
-                    LaunchedEffect(restoring, state.started) { if (restoring && state.started) leave() }
-                    // A folder is chosen and its log is still being read: a long log takes seconds, and starting fresh meanwhile would race it.
-                    // Not saved, so a process killed mid-read comes back with both buttons free rather than waiting on a read that is gone.
-                    var asked by androidx.compose.runtime.remember { mutableStateOf(false) }
-                    val reading = asked && model.sync.folder != null && model.notice == null && !state.started
-                    StepFrame(
-                        "Have a log already?", "Restore it from your sync folder and pick up where you left off.",
-                        bottom = {
-                            if (!state.started) PillButton("Restore log", { restoring = true; asked = true; onRestore() }, Modifier.weight(1f), enabled = !reading)
-                            PillButton(if (state.started) "Continue" else "Start fresh", ::next, Modifier.weight(1f), primary = true, enabled = !reading)
-                        },
-                    ) {
-                        // Plain notes under the question, so they line up with it rather than with a group's rows.
-                        val failed = model.notice?.takeIf { restoring }
-                        if (reading) Txt("Restoring from ${model.sync.folder}.", Type.body)
-                        if (failed != null) Txt(failed, Type.body, color = p.red)
-                        if (reading || failed != null) Spacer(Modifier.height(Space.lg))
-                        Txt("Every answer in this setup can be changed later in Settings.", Type.footnote, color = p.fg2)
-                    }
-                }
-
                 OnboardingStep.Account -> {
                     val ui = model.account.ui
                     var restoring by rememberSaveable { mutableStateOf(false) }
                     // A notice answers this step, so it does not follow the user into Settings.
                     DisposableEffect(Unit) { onDispose(model.account::clearNotice) }
-                    // Restoring the backup answers the rest, as a restored folder log does.
+                    // A restored backup or folder log answers the rest, so the setup ends.
                     LaunchedEffect(restoring, state.started) { if (restoring && state.started) leave() }
+                    // A folder is chosen and its log is still being read: a long log takes seconds, and starting fresh meanwhile would race it.
+                    // Not saved, so a process killed mid-read comes back with every button free rather than waiting on a read that is gone.
+                    var asked by androidx.compose.runtime.remember { mutableStateOf(false) }
+                    val reading = asked && model.sync.folder != null && model.notice == null && !state.started
                     val offer = ui.signedIn && !state.started && ui.backup == BackupState.Diverged
                     StepFrame(
-                        "Account", "Sign in to back up and add friends.",
+                        "Have a log already?", "Sign in to restore your backup and pick up where you left off, or skip to start fresh.",
                         bottom = {
                             when {
                                 !ui.signedIn -> {
-                                    PillButton("Skip", ::next, Modifier.weight(1f), enabled = ui.busy == null)
-                                    PillButton(ui.busy?.label ?: "Sign in", onSignIn, Modifier.weight(1f), primary = true, enabled = ui.busy == null)
+                                    PillButton("Skip", ::next, Modifier.weight(1f), enabled = ui.busy == null && !reading)
+                                    PillButton(ui.busy?.label ?: "Sign in", onSignIn, Modifier.weight(1f), primary = true, enabled = ui.busy == null && !reading)
                                 }
                                 offer -> {
                                     PillButton("Start fresh", ::next, Modifier.weight(1f), enabled = ui.busy == null)
@@ -220,6 +201,15 @@ fun OnboardingScreen(
                         ui.notice?.let {
                             Spacer(Modifier.height(Space.lg))
                             Txt(it, Type.body, color = p.red)
+                        }
+                        if (!state.started) {
+                            Spacer(Modifier.height(Space.xxl))
+                            Pressable({ restoring = true; asked = true; onRestore() }, Modifier.heightIn(min = 48.dp), enabled = !reading) {
+                                Txt("Restore from a sync folder", Type.body, Modifier.padding(horizontal = Space.xs), p.accent)
+                            }
+                            val failed = model.notice?.takeIf { restoring }
+                            if (reading) Txt("Restoring from ${model.sync.folder}.", Type.footnote, color = p.fg2)
+                            if (failed != null) Txt(failed, Type.footnote, color = p.red)
                         }
                     }
                 }

@@ -97,8 +97,7 @@ class AccountUiTest {
 
     @Test fun skippingTheAccountStepIsOneTapAndSendsNothing() {
         launch(withLog = false)
-        tap("Start fresh")
-        shows("Sign in to back up and add friends.")
+        shows("Sign in to restore your backup")
         tap("Skip")
         shows("What each workout is built from.")
         assertTrue(server.requests.isEmpty())
@@ -110,19 +109,17 @@ class AccountUiTest {
         server.users["u1"] = "sam.lifter@gmail.com"
         demo.forEachIndexed { i, l -> server.log("u1")[i + 1L] = l }
         launch(withLog = false)
-        tap("Start fresh")
         tap("Sign in")
         shows("sam.lifter@gmail.com")
         shows("You have a backup of ${"%,d".format(demo.size)} entries.")
         tap("Restore backup")
-        gone("Sign in to back up and add friends.")
+        gone("Sign in to restore your backup")
         assertTrue(model.store.state.value.started)
         assertEquals(demo, lines().take(demo.size))
     }
 
     @Test fun signingInDuringSetupWithNoBackupContinues() {
         launch(withLog = false)
-        tap("Start fresh")
         tap("Sign in")
         shows("Your log is backed up as you train.")
         tap("Continue")

@@ -50,8 +50,8 @@ data class HealthUi(val on: Boolean, val message: String?)
 
 /** A page under Settings' short root list, as in iOS Settings. Program needs a started log. */
 enum class SettingsPage(val title: String) {
-    Account("Account"), Program("Program"), Lifting("Lifting"), Goals("Goals"), Stretching("Stretching"), Reminders("Reminders"), Sync("Sync folder"),
-    Appearance("Appearance"),
+    Account("Account"), Program("Program"), Lifting("Lifting"), Goals("Goals"), Stretching("Stretching"), Reminders("Reminders"),
+    Appearance("Appearance"), Advanced("Advanced"),
 }
 
 @Composable
@@ -197,15 +197,6 @@ fun SettingsScreen(
                             onSaveToGallery?.invoke(enabled) ?: run { prefs.saveToGallery = enabled }
                         }
                     }
-                    PageRow(
-                        SettingsPage.Sync, false,
-                        when {
-                            sync.folder == null -> "Off"
-                            sync.error != null -> "Failed"
-                            else -> sync.folder
-                        },
-                        if (sync.folder != null && sync.error != null) p.red else p.fg2,
-                    )
                 }
                 Spacer(Modifier.height(Space.xxl))
                 Group { PageRow(SettingsPage.Appearance, true, theme.label) }
@@ -214,6 +205,11 @@ fun SettingsScreen(
                     Group {
                         GroupRow(first = true, onClick = onAllowNotifications) { Txt("Allow notifications", Type.body, color = p.accent) }
                     }
+                }
+                Spacer(Modifier.height(Space.xxl))
+                Group {
+                    val failed = sync.folder != null && sync.error != null
+                    PageRow(SettingsPage.Advanced, true, if (failed) "Sync failed" else null, if (failed) p.red else p.fg2)
                 }
             }
 
@@ -323,8 +319,8 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsPage.Sync -> {
-                Spacer(Modifier.height(Space.xxl))
+            SettingsPage.Advanced -> {
+                GroupHeader("Sync folder")
                 // The folder's log has lines this phone lacks, so syncing stopped; both ways on are offered, started or not.
                 val refused = sync.error == Mirror.NOT_HERE
                 Group {
@@ -353,6 +349,7 @@ fun SettingsScreen(
                     }
                     if (refused) GroupRow(first = false, onClick = onChooseFolder) { Txt("Choose another folder", Type.body, color = p.accent) }
                 }
+                GroupFooter("Copies the log to a folder you share with Syncthing, for the desktop app.")
             }
 
             SettingsPage.Appearance -> {

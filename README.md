@@ -71,7 +71,7 @@ History opens on a Monday to Sunday week you can page back through: lifting, car
 Weekday-aware reminders learn your habits with an EMA anchored to minutes since 4:00 AM (so midnight never wraps) and Bayesian shrinkage toward the all-days mean. They nudge you to weigh in, stretch, and log meals (up to 4 meal slots per weekday, 20 minutes after your usual time if no photo is logged). They use fixed times until at least 3 events are recorded.
 
 ### Your data
-All data stays on the phone, except what you choose to write to Android Health Connect. The app mirrors its log to a folder you share with Syncthing. `docs/log-format.md` describes that log (version 2) for the desktop analysis app.
+All data stays on the phone, except what you choose to back up to your account or write to Android Health Connect. Optionally, the app also mirrors its log to a folder you share with Syncthing (Settings › Advanced › Sync folder). `docs/log-format.md` describes that log (version 2) for the desktop analysis app.
 
 ## Screenshots
 
@@ -89,8 +89,8 @@ Rendered by the Roborazzi screenshot test (`ScreenShots.kt`) from its demo data.
 
 | Food | Water | Meal guesses | Onboarding | Settings |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/images/performance/food.webp" width="150" alt="Food: water intake and today's meal photos"> | <img src="docs/images/performance/water.webp" width="150" alt="Water: the cup full at its size, the day's ring past its goal, and the log"> | <img src="docs/images/performance/meal.webp" width="150" alt="A meal's sheet with the three guesses and their calorie ranges"> | <img src="docs/images/performance/onboarding.webp" width="150" alt="Onboarding's first step: restore a log, or start fresh"> | <img src="docs/images/performance/settings.webp" width="150" alt="Settings root list"> |
-| <img src="docs/images/loaded/food.webp" width="150" alt="Food: water intake and today's meal photos in Liquid Glass"> | <img src="docs/images/loaded/water.webp" width="150" alt="Water: the cup full at its size, the day's ring past its goal, and the log in Liquid Glass"> | <img src="docs/images/loaded/meal.webp" width="150" alt="A meal's sheet with the three guesses and their calorie ranges in Liquid Glass"> | <img src="docs/images/loaded/onboarding.webp" width="150" alt="Onboarding's first step: restore a log, or start fresh in Liquid Glass"> | <img src="docs/images/loaded/settings.webp" width="150" alt="Settings root list in Liquid Glass"> |
+| <img src="docs/images/performance/food.webp" width="150" alt="Food: water intake and today's meal photos"> | <img src="docs/images/performance/water.webp" width="150" alt="Water: the cup full at its size, the day's ring past its goal, and the log"> | <img src="docs/images/performance/meal.webp" width="150" alt="A meal's sheet with the three guesses and their calorie ranges"> | <img src="docs/images/performance/onboarding.webp" width="150" alt="Onboarding's first step: sign in to restore a backup, or skip"> | <img src="docs/images/performance/settings.webp" width="150" alt="Settings root list"> |
+| <img src="docs/images/loaded/food.webp" width="150" alt="Food: water intake and today's meal photos in Liquid Glass"> | <img src="docs/images/loaded/water.webp" width="150" alt="Water: the cup full at its size, the day's ring past its goal, and the log in Liquid Glass"> | <img src="docs/images/loaded/meal.webp" width="150" alt="A meal's sheet with the three guesses and their calorie ranges in Liquid Glass"> | <img src="docs/images/loaded/onboarding.webp" width="150" alt="Onboarding's first step: sign in to restore a backup, or skip in Liquid Glass"> | <img src="docs/images/loaded/settings.webp" width="150" alt="Settings root list in Liquid Glass"> |
 
 More themes: the Workout tab in other modes and colors.
 
@@ -115,7 +115,7 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 
 While developing, run the debug-variant tasks only. `./gradlew test` also runs `testReleaseUnitTest`, which compiles the app a second time; CI and the release build run it.
 
-Debug builds install as Repsilon test (`dev.gzclp.tracker.debug`) next to the release app, with their own data (`./gradlew installDebug`). To try one with your log, copy `gzclp-log.jsonl` from the sync folder into a new folder and pick that folder under Restore log. Picking the real sync folder makes the debug build write its test workouts into it.
+Debug builds install as Repsilon test (`dev.gzclp.tracker.debug`) next to the release app, with their own data (`./gradlew installDebug`). To try one with your log, copy `gzclp-log.jsonl` from the sync folder into a new folder and pick that folder with Restore from a sync folder on the first screen. Picking the real sync folder makes the debug build write its test workouts into it.
 
 Screenshots of every screen in every theme:
 
@@ -139,7 +139,7 @@ The app was called GZCLP before v2.2, then Plateline. If you installed it under 
 
 Without Obtainium, download the APK from [Releases](https://github.com/ericxu1070/workout-tracker/releases) and open it; you then install updates by hand the same way.
 
-On first launch, enter your 5-rep maxes and pick a program (see First run below). The sync folder and Health Connect are optional: without them everything stays on your phone and works the same. A sync folder only matters if you want a copy of your log on a computer through Syncthing.
+On first launch, enter your 5-rep maxes and pick a program (see First run below). The sync folder (Settings › Advanced) and Health Connect are optional: without them everything stays on your phone and works the same. A sync folder only matters if you want a copy of your log on a computer through Syncthing.
 
 ## Release
 
@@ -165,10 +165,10 @@ adb shell am start -n dev.gzclp.tracker/.MainActivity
 ## First run
 
 1. Enter a 5-rep max for each main lift and pick a program. GZCLP starts T1 at 85% and T2 at 65%; the cycle programs start week 1 at 65%. All rounded to 5 lb. Other exercises ask for a starting weight the first time they come up.
-2. In Settings, choose the sync folder (for example `Documents/GZCLP`) and share it with Syncthing. The app writes `gzclp-log.jsonl` there.
+2. Optional: to keep a copy of the log on a computer, choose a sync folder under Settings › Advanced (for example `Documents/GZCLP`) and share it with Syncthing. The app writes `gzclp-log.jsonl` there.
 3. Allow notifications when asked, so the rest timer can alert you with the screen off and the 7:00 AM weigh-in reminder can reach you.
 
-After a reinstall, tap Restore log on the first screen and pick the same folder.
+After a reinstall, sign in on the first screen and restore your backup. With only a Syncthing copy, tap Restore from a sync folder on that screen and pick the same folder.
 
 To send workouts, cardio, and weigh-ins to Health Connect, turn on Health Connect in Settings and allow access. From then on, each finished workout becomes a strength-training session (one segment per set with its reps, every set's weight in the notes), each finished cardio session becomes an exercise session of its activity's type (distance, pace or speed, and RPE in the notes), and each weigh-in becomes a weight record; editing or deleting a cardio session or weigh-in updates Health Connect too. The app only writes and never reads. Workouts, cardio, and weigh-ins from before you turned it on are not sent. Without Health Connect, or with access denied, everything else works the same.
 

@@ -63,7 +63,7 @@
  "app/src/main/java/dev/gzclp/tracker/ui/Lens.kt": 1,
  "app/src/main/java/dev/gzclp/tracker/ui/Library.kt": 9,
  "app/src/main/java/dev/gzclp/tracker/ui/Motion.kt": 2,
- "app/src/main/java/dev/gzclp/tracker/ui/Onboarding.kt": 13,
+ "app/src/main/java/dev/gzclp/tracker/ui/Onboarding.kt": 11,
  "app/src/main/java/dev/gzclp/tracker/ui/OpenSession.kt": 4,
  "app/src/main/java/dev/gzclp/tracker/ui/Pages.kt": 12,
  "app/src/main/java/dev/gzclp/tracker/ui/QuickLog.kt": 1,
