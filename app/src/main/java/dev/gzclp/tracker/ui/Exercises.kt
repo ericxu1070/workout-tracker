@@ -144,7 +144,7 @@ fun ExercisesScreen(
         } }
         stickyHeader(key = "find") {
             TitleAbove(list)
-            val edge = with(LocalDensity.current) { (if (p.glass) ScrollEdgeFade else 1.dp).toPx() }
+            val edge = with(LocalDensity.current) { (if (p.glass) ScrollEdgeFade else Space.sm).toPx() }
             val bar = with(LocalDensity.current) { 44.dp.toPx() } + edge
             Column(
                 Modifier.fillMaxWidth().graphicsLayer {

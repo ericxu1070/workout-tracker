@@ -12,8 +12,8 @@ import org.junit.Test
 
 /** What each exercise is done with, and the library filters that read it. */
 class EquipmentTest {
-    @Test fun barbellMovesAreTheSevenThatShowPlates() {
-        assertEquals(setOf("squat", "bench", "deadlift", "ohp", "barbell_row", "barbell_curl", "romanian_deadlift"), Catalog.barbell)
+    @Test fun barbellMovesAreTheOnesThatShowPlates() {
+        assertEquals(setOf("squat", "bench", "deadlift", "ohp", "barbell_row", "barbell_curl", "romanian_deadlift", "incline_bench_press", "close_grip_bench_press", "preacher_curl", "skullcrusher", "front_squat", "hip_thrust"), Catalog.barbell)
     }
 
     @Test fun everyCatalogMoveHasEquipmentAndBodyweightMeansABodyweightFactor() {
@@ -25,7 +25,7 @@ class EquipmentTest {
     }
 
     @Test fun aCustomExerciseIsReadFromTheWordsOfItsName() {
-        assertEquals(Equipment.Cable, equipmentOf("cable_crunch"))
+        assertEquals(Equipment.Cable, equipmentOf("cable_kickback"))
         assertEquals(Equipment.Dumbbell, equipmentOf("db_shrug"))
         assertEquals(Equipment.Barbell, equipmentOf("ez_bar_curl"))
         assertEquals(Equipment.Machine, equipmentOf("smith_machine_squat"))
@@ -37,7 +37,7 @@ class EquipmentTest {
     @Test fun filtersHoldInALogThatDefinedEveryMoveAgain() {
         val state = Commands.setup(Lift.entries.associateWith { 100 }, Programs.GZCLP).fold(AppState()) { s, e -> s.apply(Entry(s.lastSeq + 1, java.time.OffsetDateTime.now(), e)) }
         val cable = state.moves.keys.filter { LibraryFilter(equipment = Equipment.Cable).keeps(it) }.toSet()
-        assertEquals(setOf("lat_pulldown", "seated_cable_row", "chest_fly", "face_pull", "tricep_pushdown"), cable)
+        assertEquals(setOf("lat_pulldown", "seated_cable_row", "chest_fly", "face_pull", "tricep_pushdown", "cable_rear_delt_fly", "cable_lateral_raise", "straight_arm_pulldown", "cable_curl", "cable_crunch"), cable)
         val chestCable = state.moves.keys.filter { LibraryFilter(Muscle.CHEST, Equipment.Cable).keeps(it) }
         assertEquals(listOf("chest_fly"), chestCable)
         assertTrue(state.moves.keys.filter { LibraryFilter(Muscle.REAR_DELTS).keeps(it) }.containsAll(listOf("rear_delt_fly", "face_pull")))

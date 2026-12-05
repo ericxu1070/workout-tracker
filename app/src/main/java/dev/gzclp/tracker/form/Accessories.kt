@@ -5,17 +5,17 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** A dumbbell in each closed hand, its handle running across the fist. */
-private fun Poser.bells(head: Double = 0.06) { for (s in SIDES) dumbbell(hand(s), this[Bone.hand(s)].x, head) }
+internal fun Poser.bells(head: Double = 0.06) { for (s in SIDES) dumbbell(hand(s), this[Bone.hand(s)].x, head) }
 
 /** Standing tall with soft knees, hip-width feet, the trunk tipped forward [lean] degrees. */
-private fun Poser.stand(lean: Double = 0.0, width: Double = 0.3) {
+internal fun Poser.stand(lean: Double = 0.0, width: Double = 0.3) {
     pelvis(V(0.0, STAND, 0.0), pitch = lean)
     spine(waist = -6.0, chest = 3.0)
     feet(width, 0.1, 8.0)
 }
 
 /** A cable tower: a post from the floor at [x], [z] and a pulley at [top], with the cable running to [to]. */
-private fun Poser.tower(x: Double, z: Double, top: V, to: V) {
+internal fun Poser.tower(x: Double, z: Double, top: V, to: V) {
     rod(V(x, 0.0, z), V(x, top.y + 0.12, z), 0.04)
     rod(V(x, top.y, z), top, 0.025)
     disc(top, V.LEFT, 0.045, 0.03, Tone.METAL)
