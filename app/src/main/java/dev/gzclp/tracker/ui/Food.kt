@@ -269,7 +269,7 @@ fun pickedTime(taken: List<OffsetDateTime?>, now: OffsetDateTime): Pair<OffsetDa
 
 /** Why a picked photo's own time can't be the meal's, or null when it can. */
 fun photoTimeNote(taken: OffsetDateTime?, now: OffsetDateTime): String? = when {
-    taken == null -> "This photo doesn't say when it was taken. Set when you ate it."
+    taken == null -> "This photo does not say when it was taken. Set when you ate it."
     taken.isAfter(now) -> "This photo's time is in the future. Set when you ate it."
     !FoodLog.feasible(taken, now) -> "This photo was taken ${Fmt.date(taken)}, over a week ago. Set when you ate it."
     else -> null
