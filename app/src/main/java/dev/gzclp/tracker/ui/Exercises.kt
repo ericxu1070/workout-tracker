@@ -145,10 +145,12 @@ fun ExercisesScreen(
             TitleAbove(list)
             val edge = with(LocalDensity.current) { (if (p.glass) ScrollEdgeFade else Space.sm).toPx() }
             val bar = with(LocalDensity.current) { 44.dp.toPx() } + edge
+            fun push() = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "find" }?.let { (bar - it.offset).coerceAtLeast(0f) } ?: 0f
             Column(
-                Modifier.fillMaxWidth().graphicsLayer {
-                    translationY = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "find" }?.let { (bar - it.offset).coerceAtLeast(0f) } ?: 0f
-                }.drawBehind { drawRect(p.bg, Offset(0f, -edge), Size(size.width, size.height + edge)) }.padding(bottom = Space.sm),
+                Modifier.fillMaxWidth().graphicsLayer { translationY = push() }.drawBehind {
+                    val up = push().coerceAtMost(edge)
+                    drawRect(p.bg, Offset(0f, -up), Size(size.width, size.height + up))
+                }.padding(bottom = Space.sm),
             ) {
                 SearchField(query, onQuery)
                 Spacer(Modifier.height(Space.sm))
