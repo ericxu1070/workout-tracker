@@ -187,6 +187,19 @@ class OpenSessionTest {
     }
 
     @Test
+    fun aBodyweightMovePrefillsWhatWasLastAdded() {
+        var state = setupGzclp()
+        assertEquals("never done, nothing added", 0, Commands.suggestWeight(state, "pull_up", reps = 8))
+        fun session(id: String, added: Int, at: OffsetDateTime) = listOf(SessionStart(id, Programs.GZCLP, "A1")) +
+            (1..3).map { SetLogged(id, "pull_up", "t3", "3x8", it, 8, 8, added, added, false, addedLb = added.toDouble(), bodyweightLb = 180.0) } +
+            SessionEnd(id, Programs.GZCLP, "A1", LogCodec.TS.format(at), 1800)
+        state = session("s_bw", 0, now).mapIndexed { i, e -> Entry(800L + i, now, e) }.fold(state) { s, e -> s.apply(e) }
+        assertEquals("3x8 at body weight added nothing", 0, Commands.suggestWeight(state, "pull_up", reps = 8))
+        state = session("s_w", 25, now.plusDays(1)).mapIndexed { i, e -> Entry(810L + i, now, e) }.fold(state) { s, e -> s.apply(e) }
+        assertEquals(25, Commands.suggestWeight(state, "pull_up", reps = 8))
+    }
+
+    @Test
     fun recentExercisesReturnsPastSessionExercises() {
         var state = setupGzclp()
         val s0 = listOf(

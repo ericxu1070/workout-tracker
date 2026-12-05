@@ -82,7 +82,6 @@ import dev.gzclp.tracker.log.Deletion
 import androidx.compose.runtime.key
 import dev.gzclp.tracker.log.SessionBest
 import dev.gzclp.tracker.log.bodyweightFactor
-import dev.gzclp.tracker.log.calisthenicsBests
 import dev.gzclp.tracker.log.calisthenicsProgression
 import dev.gzclp.tracker.log.dailyBodyWeight
 import dev.gzclp.tracker.log.defaultBodyweightFactor
@@ -228,7 +227,7 @@ fun ExercisesScreen(
             }
             itemsIndexed(mine, key = { _, log -> "log/" + log.id }) { i, log ->
                 TitleAbove(list)
-                val best = (if (isCalisthenics(log.id)) calisthenicsBests(state, log) else log.bests).let { b -> b.lastOrNull()?.copy(e1rm = recentBests(b).last().e1rm) }
+                val best = log.bests.let { b -> b.lastOrNull()?.copy(e1rm = recentBests(b).last().e1rm) }
                 GroupSlice(i, mine.size) {
                     FigureRow(
                         log.id, state.name(log.id),
@@ -406,7 +405,7 @@ private fun ColumnScope.Logged(
     val p = LocalPalette.current
     val isBodyweight = isCalisthenics(log.id)
     // Each session's best of the two weeks up to it, so a light day (GZCLP's T2) never reads as lost strength.
-    val own = if (isBodyweight) calisthenicsBests(state, log) else log.bests
+    val own = log.bests
     val bests = recentBests(own)
     // 0 Weight, 1 × body weight, 2 Percentile, which only the competition lifts have.
     var view by rememberSaveable { mutableStateOf(initialView) }

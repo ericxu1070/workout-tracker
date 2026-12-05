@@ -48,7 +48,8 @@ data class CycleState(val base: Int, val week: Int = 0)
 object Cycle {
     val weeks = listOf(Scheme(3, 12, false), Scheme(3, 10, false), Scheme(3, 8, false))
 
-    fun weight(s: CycleState, step: Int): Int = s.base + s.week * step
+    /** [s]'s weight this week, never below 0: an assisted move's [step] is negative, toward less help. */
+    fun weight(s: CycleState, step: Int): Int = (s.base + s.week * step).coerceAtLeast(0)
     fun baseFromFiveRm(fiveRm: Int): Int = round5(fiveRm * 0.65)
 
     /** [reps] has one entry per set; null is a set not logged. Null result: nothing logged, state stays. */
@@ -58,7 +59,7 @@ object Cycle {
         val heavy = weeks.last()
         // The rule: every heavy-week set at its target reps (8 in the built-in cycle) earns the next cycle at base + bump; anything less repeats the cycle.
         val earned = reps.size >= heavy.sets && reps.take(heavy.sets).all { it != null && it >= heavy.reps }
-        return if (earned) ChangeKind.CYCLE_UP to CycleState(s.base + bump) else ChangeKind.CYCLE_REPEAT to CycleState(s.base)
+        return if (earned) ChangeKind.CYCLE_UP to CycleState((s.base + bump).coerceAtLeast(0)) else ChangeKind.CYCLE_REPEAT to CycleState(s.base)
     }
 
     /** A hand edit sets this week's weight; the base moves so the rest of the cycle keeps its steps. */

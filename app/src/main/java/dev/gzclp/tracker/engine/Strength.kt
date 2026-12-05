@@ -1,11 +1,14 @@
 package dev.gzclp.tracker.engine
 
+/** The most reps an estimated 1RM trusts: log's epley() counts a longer set as this many, and the model ignores it. */
+const val E1RM_MAX_REPS = 12
+
 /**
  * Estimated 1RM using Epley with RIR: `load * (1 + (reps + rir) / 30)`, with reps + rir as the reps to failure.
- * One rep to failure is the load itself, as in log's epley(). Sets over 12 reps are ignored (returns 0.0).
+ * One rep to failure is the load itself, as in log's epley(). Sets over [E1RM_MAX_REPS] reps are ignored (returns 0.0).
  */
 fun e1rm(loadLb: Double, reps: Int, rir: Double = 0.0): Double {
-    if (reps > 12 || reps <= 0 || loadLb <= 0.0) return 0.0
+    if (reps > E1RM_MAX_REPS || reps <= 0 || loadLb <= 0.0) return 0.0
     if (reps + rir <= 1.0) return loadLb
     return loadLb * (1.0 + (reps + rir) / 30.0)
 }
@@ -40,10 +43,11 @@ fun updateEma(current: Double?, observation: Double, alphaUp: Double = 0.4, alph
 
 /**
  * RIR for a set:
- * Uses RIR = 10 - RPE when RPE is logged; otherwise 0 for an AMRAP last set, 2 for fixed sets.
+ * Uses RIR = 10 - RPE when RPE is logged; otherwise 0 for an AMRAP last set or a [missed] one (fewer reps than its target,
+ * so taken to failure), 2 for fixed sets.
  */
-fun rirForSet(rpe: Double?, amrap: Boolean): Double = when {
+fun rirForSet(rpe: Double?, amrap: Boolean, missed: Boolean = false): Double = when {
     rpe != null -> (10.0 - rpe).coerceAtLeast(0.0)
-    amrap -> 0.0
+    amrap || missed -> 0.0
     else -> 2.0
 }

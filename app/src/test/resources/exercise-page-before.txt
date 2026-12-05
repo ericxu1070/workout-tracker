@@ -85,9 +85,9 @@ pull-up	Pull-up
 pull-up	Show form
 pull-up	Weight
 pull-up	× body weight
-pull-up	275 lb
+pull-up	261 lb
 pull-up	estimated 1RM
-pull-up	Nov 30, Est. 275 lb, Top 206 lb
+pull-up	Nov 30, Est. 261 lb, Top 206 lb
 pull-up	Bodyweight factor
 pull-up	100%
 pull-up	Next time
