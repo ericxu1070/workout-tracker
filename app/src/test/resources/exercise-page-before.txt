@@ -6,7 +6,7 @@ bench	× body weight
 bench	Percentile
 bench	209 lb
 bench	estimated 1RM, up 69 lb since Jun 1
-bench	34 points, Jun 1 to Nov 25. Est. 140 lb to 210 lb, latest 209 lb; Top 105 lb to 195 lb, latest 195 lb
+bench	Estimated 1RM, 34 points, Jun 1 to Nov 25. Est. 140 lb to 210 lb, latest 209 lb; Top 105 lb to 195 lb, latest 195 lb
 bench	Next time
 bench	GZCLP T1
 bench	6×2+ at 200 lb
@@ -32,7 +32,7 @@ bench-relative	× body weight
 bench-relative	Percentile
 bench-relative	1.15×
 bench-relative	body weight, up 0.36 since Jun 1
-bench-relative	34 points, Jun 1 to Nov 25. 0.79× to 1.15×, latest 1.15×
+bench-relative	Estimated 1RM per body weight, 34 points, Jun 1 to Nov 25. 0.79× to 1.15×, latest 1.15×
 bench-relative	Estimated 1RM 209 lb at 181.3 lb body weight
 bench-relative	Next time
 bench-relative	GZCLP T1
@@ -87,7 +87,7 @@ pull-up	Weight
 pull-up	× body weight
 pull-up	261 lb
 pull-up	estimated 1RM
-pull-up	1 point, Nov 30. Est. 261 lb; Top 206 lb
+pull-up	Estimated 1RM, 1 point, Nov 30. Est. 261 lb; Top 206 lb
 pull-up	Bodyweight factor
 pull-up	100%
 pull-up	Next time
@@ -103,7 +103,7 @@ top-sets	× body weight
 top-sets	Percentile
 top-sets	293 lb
 top-sets	Estimated 1RM 293 lb, up 52 lb since Jun 1
-top-sets	35 points, Jun 1 to Nov 30. Est. 241 lb to 293 lb, latest 293 lb; Top 185 lb to 280 lb, latest 225 lb; Tested 265 lb to 280 lb, latest 280 lb
+top-sets	Estimated 1RM, 35 points, Jun 1 to Nov 30. Est. 241 lb to 293 lb, latest 293 lb; Top 185 lb to 280 lb, latest 225 lb; Tested 265 lb to 280 lb, latest 280 lb
 top-sets	Next time
 top-sets	GZCLP T1
 top-sets	5×3+ at 235 lb

@@ -18,6 +18,14 @@ import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.WaterLog
 import dev.gzclp.tracker.log.exerciseLogs
 import dev.gzclp.tracker.log.mondayOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -57,8 +65,8 @@ class ChartShots {
         val uneven = listOf(0L to 150f, 2L to 152f, 4L to 155f, 14L to 158f, 16L to 160f, 18L to 161f).map { (d, v) -> Pt(t0.plusDays(d), v) }
         val single = listOf(Pt(t0, 152f))
         for (p in looks) {
-            shot(p, "chart-uneven") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(uneven to p.accent), listOf("Top")) } }
-            shot(p, "chart-single") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(single to p.accent), listOf("Top")) } }
+            shot(p, "chart-uneven") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(uneven to p.accent), listOf("Top"), title = "Top set") } }
+            shot(p, "chart-single") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(single to p.accent), listOf("Top"), title = "Top set") } }
         }
     }
 
@@ -106,6 +114,29 @@ class ChartShots {
             val run = Commands.startCardio(idle, Activities.of("running")!!, start).fold(idle) { s, e -> s.apply(Entry(s.lastSeq + 1, start, e)) }.cardioActive!!
             shot(p, "20-cardio-running") { CardioRunScreen(run, now, {}, {}, {}) }
             shot(p, "29-water") { WaterScreen(idle, today, today, { now.toLocalTime() }, WaterLog.goalMl(idle, today, null), onBack = {}, pace = false) }
+        }
+    }
+}
+
+/** The water page mid-pour at 800 and 1000 ml, the vessels that reach highest, to check the pour's amount clears them. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
+class PourShots {
+    @get:Rule val rule = createComposeRule()
+    private val out = File(System.getProperty("gzclp.shots") ?: "build/shots")
+
+    @Test fun pours() {
+        val idle = Demo.state.copy(active = null)
+        var ml by mutableStateOf(800)
+        rule.setContent { GzTheme(Palettes.dark) { androidx.compose.runtime.key(ml) { WaterScreen(idle, Demo.today, Demo.today, { Demo.now.toLocalTime() }, cupSizeMl = ml, onBack = {}, pace = false) } } }
+        for (size in listOf(800, 1000)) {
+            ml = size
+            rule.waitForIdle()
+            val cup = rule.onNode(androidx.compose.ui.test.hasContentDescription("Water cup"))
+            cup.performTouchInput { down(Offset(centerX, bottom - 4f)); moveTo(Offset(centerX, centerY)) }
+            rule.onRoot().captureRoboImage(File(out, "dark-graphite-29-water-pour-$size.png").path)
+            cup.performTouchInput { up() }
         }
     }
 }

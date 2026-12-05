@@ -19,6 +19,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.engine.Program
 import dev.gzclp.tracker.engine.ProgramDay
 import dev.gzclp.tracker.log.SessionRecord
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,7 +72,7 @@ class ChartTouchTest {
     }
 
     @Test fun draggingALineScrubsAndReleasingHidesIt() {
-        show { LineChart(listOf(e1rm to Palettes.darkGreen.fg2, top to Palettes.darkGreen.accent), listOf("1RM", "Top")) }
+        show { LineChart(listOf(e1rm to Palettes.darkGreen.fg2, top to Palettes.darkGreen.accent), listOf("1RM", "Top"), title = "Bench press") }
         val chart = rule.onNodeWithContentDescription("5 points", substring = true)
         chart.performTouchInput {
             down(Offset(60.dp.toPx(), height / 2f))
@@ -87,7 +88,7 @@ class ChartTouchTest {
     }
 
     @Test fun aVerticalDragIsNotAScrub() {
-        show { LineChart(listOf(top to Palettes.darkGreen.accent), listOf("Top")) }
+        show { LineChart(listOf(top to Palettes.darkGreen.accent), listOf("Top"), title = "Bench press") }
         val chart = rule.onNodeWithContentDescription("5 points", substring = true)
         chart.performTouchInput {
             down(center)
@@ -102,7 +103,7 @@ class ChartTouchTest {
 
     /** Day 14 of 18 sits 14/18 of the way along, not 3/5 as the fourth of six evenly spaced points. */
     @Test fun pointsSitAtTheirDatesSoAGapLooksLikeOne() {
-        show { LineChart(listOf(uneven to Palettes.darkGreen.accent), listOf("Top")) }
+        show { LineChart(listOf(uneven to Palettes.darkGreen.accent), listOf("Top"), title = "Bench press") }
         val chart = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
         chart.performTouchInput { click(Offset(plotX(14f / 18).toPx(), height / 2f)) }
         chart.assert(state("Oct\u00A015, Top 158 lb"))
@@ -112,11 +113,11 @@ class ChartTouchTest {
     }
 
     @Test fun aSinglePointSitsInTheMiddle() {
-        show { LineChart(listOf(single to Palettes.darkGreen.accent), listOf("Top")) }
+        show { LineChart(listOf(single to Palettes.darkGreen.accent), listOf("Top"), title = "Bench press") }
         val chart = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
         chart.performTouchInput { click(Offset(plotX(0.5f).toPx(), height / 2f)) }
         chart.assert(state("Oct\u00A01, Top 152 lb"))
-        rule.onNodeWithContentDescription("1 point, Oct\u00A01. Top 152 lb").assertExists()
+        rule.onNodeWithContentDescription("Bench press, 1 point, Oct\u00A01. Top 152 lb").assertExists()
     }
 
     @Test fun aScreenReaderHearsOneSummaryAndStepsThroughThePoints() {
@@ -132,5 +133,12 @@ class ChartTouchTest {
         act("Previous point")
         act("Previous point")
         chart.assert(state("Oct\u00A01, 1RM 160 lb, Top 135 lb"))
+    }
+
+    /** Each chart's summary starts with the name the screen shows for it. */
+    @Test fun aSummaryStartsWithItsChartsName() {
+        rule.setContent { GzTheme(Palettes.darkGreen) { BodyWeightScreen(Demo.state, Demo.today, {}, {}, {}) } }
+        val said = rule.onNodeWithContentDescription("points,", substring = true).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        assertTrue(said, said.startsWith("Body weight, "))
     }
 }

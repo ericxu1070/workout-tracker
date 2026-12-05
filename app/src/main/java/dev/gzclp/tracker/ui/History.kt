@@ -303,7 +303,7 @@ fun LineChart(
     /** A last line for a time's readout, as "That workout: Est. 187 lb": what the day gave on its own when the lines are a best over days. */
     note: (OffsetDateTime) -> String? = { null },
     /** What the chart shows, as "Body weight", leading what screen readers hear. */
-    title: String = "",
+    title: String,
 ) {
     val p = LocalPalette.current
     val tm = rememberTextMeasurer()
@@ -328,12 +328,12 @@ fun LineChart(
         return if (span <= 0L) (left + right) / 2 else left + (right - left) * ((t - times.first()).toFloat() / span)
     }
     fun Density.xAt(i: Int, w: Float) = xOf(times[i], w)
-    val at = remember(series, times) { times.associateWith { t -> all.first { it.t.toEpochSecond() == t }.t } }
+    val dateOf = remember(series, times) { times.associateWith { t -> all.first { it.t.toEpochSecond() == t }.t } }
     // Each series' value at time i, as "Top 185 lb", for the callout and screen readers.
     fun at(i: Int) = series.mapIndexedNotNull { si, (pts, color) ->
         pts.firstOrNull { it.t.toEpochSecond() == times[i] }?.let { pt -> listOf(names[si], withUnit(pt.v)).filter { it.isNotEmpty() }.joinToString(" ") to color }
-    } + listOfNotNull(note(at.getValue(times[i]))?.let { it to p.fg2 })
-    fun read(i: Int) = Fmt.shortDate(at.getValue(times[i])) + ", " + at(i).joinToString(", ") { it.first }
+    } + listOfNotNull(note(dateOf.getValue(times[i]))?.let { it to p.fg2 })
+    fun read(i: Int) = Fmt.shortDate(dateOf.getValue(times[i])) + ", " + at(i).joinToString(", ") { it.first }
     val describe = lineSummary(title, series.mapIndexed { si, (pts, _) -> names[si] to pts }, ::withUnit)
     val pick = remember(times) { mutableStateOf<Int?>(null) }
     Canvas(Modifier.fillMaxWidth().height(200.dp).chartPick(pick, times.size, describe, ::read) { i, w -> xAt(i, w) }) {
@@ -389,7 +389,7 @@ fun LineChart(
                     drawCircle(color, 4.dp.toPx(), Offset(px, y(it.v)))
                 }
             }
-            callout(tm, p, px, Fmt.shortDate(at.getValue(times[i])), at(i))
+            callout(tm, p, px, Fmt.shortDate(dateOf.getValue(times[i])), at(i))
         }
     }
 }

@@ -3,6 +3,7 @@ package dev.gzclp.tracker.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -128,6 +129,33 @@ class SheetAndWaterUiTest {
         rule.onAllNodesWithText("Today").assertCountEquals(1)
         day = today.minusDays(1)
         rule.onAllNodesWithText("Yesterday").assertCountEquals(1)
+    }
+
+    /** The cup's box is as tall as the cup, so every vessel sits one group gap under the slider. */
+    @Test fun theCupSitsOneGroupGapUnderTheSlider() {
+        var ml by mutableStateOf(250)
+        rule.setContent { key(ml) { WaterScreen(AppState(), LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-23"), { java.time.LocalTime.NOON }, cupSizeMl = ml, pace = false) } }
+        for (size in listOf(250, 1000)) {
+            ml = size
+            rule.waitForIdle()
+            val gap = rule.onNodeWithContentDescription("Water cup").getBoundsInRoot().top - rule.onNodeWithContentDescription("Cup size slider").getBoundsInRoot().bottom
+            assertEquals("$size ml", Space.xxl.value, gap.value, 1f)
+        }
+    }
+
+    /** A dragged pour's amount shows in the row above the cup, never over the vessel. */
+    @Test fun aDraggedPoursAmountSitsAboveTheCup() {
+        rule.setContent { WaterScreen(AppState(), LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-23"), { java.time.LocalTime.NOON }, cupSizeMl = 1000, pace = false) }
+        val cup = rule.onNodeWithContentDescription("Water cup")
+        cup.performTouchInput {
+            down(Offset(centerX, bottom - 4f))
+            moveTo(Offset(centerX, centerY))
+        }
+        val readout = rule.onNodeWithText("+ ", substring = true)
+        assertTrue(readout.getBoundsInRoot().bottom <= cup.getBoundsInRoot().top)
+        rule.onAllNodesWithText("Jug").assertCountEquals(0)
+        cup.performTouchInput { up() }
+        rule.onAllNodesWithText("+ ", substring = true).assertCountEquals(0)
     }
 
     /** Whether the cup shows water three quarters of the way down, read off [view]'s pixels in [p]. */

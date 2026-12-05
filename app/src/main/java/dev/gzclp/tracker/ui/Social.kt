@@ -518,7 +518,7 @@ private fun ColumnScope.Friend(friend: Person, lifts: List<FriendLift>, mine: Li
         LeadBars(list, friend.name, open, { open = if (open == it) null else it }) { m ->
             val (a, b) = remember(m, mine, lifts) { trend(m.exercise, mine, lifts, zone) }
             Column(Modifier.padding(horizontal = Space.lg).padding(bottom = Space.md)) {
-                LineChart(listOf(a to p.accent, b to p.fg2), listOf("You", short(friend.name)))
+                LineChart(listOf(a to p.accent, b to p.fg2), listOf("You", short(friend.name)), title = m.name)
                 Txt("Each point is the best of a week, over the last $TREND_WEEKS weeks at most.", Type.footnote, color = p.fg2)
             }
         }
