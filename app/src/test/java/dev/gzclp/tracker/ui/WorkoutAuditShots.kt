@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -128,6 +129,14 @@ class WorkoutAuditShots {
             Box(Modifier.fillMaxSize()) {
                 workoutTab { WorkoutScreen(live, Demo.now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
                 UndoBar("Cleared Barbell bench press set 4", {}, Modifier.padding(bottom = tabBarHeight(true) + Space.lg))
+            }
+        }
+        val logged = live.active!!.sets.values.first().event.copy(rpe = 8.5)
+        shots("rpe-open") {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(LocalPalette.current.bg).padding(horizontal = Space.lg).padding(top = 80.dp)) {
+                StepPillHost(LocalPalette.current.bg) {
+                    SetRow(1, false, logged.actualReps, logged.weight, logged, false, "Squat", null, null, { _, _, _ -> }, {}, rpeTucked = true, rpeShown = true)
+                }
             }
         }
         shots("set-row-heavy") {

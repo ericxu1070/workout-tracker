@@ -1,6 +1,14 @@
 package dev.gzclp.tracker.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.onFirst
+import org.junit.Assert.assertFalse
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
@@ -80,7 +88,7 @@ class WorkoutAuditTest {
         val state = started().then { Commands.startOpen(it, now) }
         OpenSessionManager.start(fromToday = true, state) {}
         var rest by mutableStateOf<RestUi?>(RestUi(60, 90, "Rest after squat set 1"))
-        rule.setContent { GzTheme(p) { OpenSessionScreen(state, now, { _, _, _, _, _ -> }, { _, _ -> }, {}, rest, onSkipRest = { rest = null }) } }
+        rule.setContent { GzTheme(p) { WorkoutScreen(state, now, rest, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, onSkipRest = { rest = null }, onEnd = {}) } }
         rule.onNodeWithText("Rest after squat set 1").assertExists()
         rule.onAllNodesWithText("Finish session").assertCountEquals(0)
         rule.onNodeWithText("Skip rest").performClick()
@@ -145,8 +153,8 @@ class WorkoutAuditTest {
         val img = frame()
         val done = brightest(img, rule.onNodeWithText(first.name).fetchSemanticsNode().boundsInRoot)
         val waiting = brightest(img, rule.onNodeWithText(todo.name).fetchSemanticsNode().boundsInRoot)
-        assertTrue("${todo.name}, still to do, reads dim: $waiting", waiting > 220)
-        assertTrue("${first.name}, done, reads as primary: $done", done < 190)
+        assertTrue("${todo.name}, still to do, should read as primary: $waiting", waiting > 220)
+        assertTrue("${first.name}, done, should read dim: $done", done < 190)
     }
 
     /** On a flat sheet a group's rows sit on a fill of their own, not on the sheet's color with hairlines ending at nothing. */
@@ -165,5 +173,37 @@ class WorkoutAuditTest {
         val img = frame()
         val y = pill.center.y.toInt()
         assertNotEquals(img.getPixel(px(8f), y), img.getPixel(pill.left.toInt() + px(12f), y))
+    }
+
+    private fun textLayout(n: SemanticsNode): TextLayoutResult =
+        mutableListOf<TextLayoutResult>().also { n.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(it) }.first()
+    private fun textLayout(n: SemanticsNodeInteraction) = textLayout(n.fetchSemanticsNode())
+    private fun text(t: String) = rule.onAllNodesWithText(t, useUnmergedTree = true).onFirst()
+
+    /** At 200% on a 320dp phone every header label stays whole on one line: no "Se t" or "Rep s", no "A…". */
+    @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextKeepsTheSetHeadersOnOneLine() {
+        RuntimeEnvironment.setFontScale(2f)
+        workout()
+        for (h in listOf("Set", "lb", "Reps", "Add RPE")) textLayout(text(h)).let {
+            assertEquals("$h lines", 1, it.lineCount)
+            assertFalse("$h cut short", it.isLineEllipsized(0))
+        }
+    }
+
+    /** At 200% on a 320dp phone the opened RPE line keeps its label whole beside the field. */
+    @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextKeepsTheRpeLabelWhole() {
+        RuntimeEnvironment.setFontScale(2f)
+        rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { SetRow(1, false, 5, 225, null, true, "Squat", null, null, { _, _, _ -> }, {}, rpeTucked = true, rpeShown = true) } } }
+        textLayout(text("RPE")).let { assertFalse("RPE cut short", it.isLineEllipsized(0)) }
+        rule.onNodeWithContentDescription("Squat set 1 RPE").assertExists()
+    }
+
+    /** Off a sheet a disabled pill keeps the card fill an enabled one has; only a flat sheet gives it a fill of its own. */
+    @Test fun aDisabledPillOffASheetKeepsItsFill() {
+        rule.setContent { GzTheme(p) { Row { PillButton("On", {}); PillButton("Off", {}, enabled = false) } } }
+        val on = rule.onNodeWithText("On").fetchSemanticsNode().boundsInRoot
+        val off = rule.onNodeWithText("Off").fetchSemanticsNode().boundsInRoot
+        val img = frame()
+        assertEquals(img.getPixel(on.left.toInt() + px(8f), on.center.y.toInt()), img.getPixel(off.left.toInt() + px(8f), off.center.y.toInt()))
     }
 }

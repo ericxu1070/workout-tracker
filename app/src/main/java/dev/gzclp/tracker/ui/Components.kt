@@ -257,7 +257,7 @@ fun PillButton(
     val fill = when {
         destructive -> if (onGlass) p.red else p.redStain
         primary -> if (onGlass) p.accent else p.stain
-        onSurface || onGlass || !enabled -> p.fill
+        onSurface || onGlass || (!enabled && LocalOnSheet.current) -> p.fill
         p.glass -> p.thumb
         else -> p.card
     }

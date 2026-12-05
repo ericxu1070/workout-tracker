@@ -607,7 +607,7 @@ fun OpenExerciseCard(
         if (ex.id in Catalog.barbell) PlateLine(plates, openEx.targetWeight, Modifier.padding(top = Space.sm))
         Spacer(Modifier.height(Space.md))
 
-        var showRpe by remember(ex.id) { mutableStateOf(false) }
+        var showRpe by androidx.compose.runtime.saveable.rememberSaveable(ex.id) { mutableStateOf(false) }
         androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth)
         Column {
         if (tucked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }

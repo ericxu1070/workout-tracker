@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -546,14 +548,17 @@ private fun ExerciseBlock(
     Spacer(Modifier.height(Space.sm))
     var showRpe by rememberSaveable(ex.id, ex.tier) { mutableStateOf(false) }
     androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth)
+    val cols = setCols()
+    val toggleOwnRow = tucked && maxWidth - (cols.set + cols.weight + cols.reps + Space.md * 3) < textWidth("Hide RPE", Type.subhead) + Space.sm * 2
     Column {
+    if (toggleOwnRow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
     Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
-        Txt("Set", Type.caption, Modifier.width(SET_COL), p.fg2)
+        Txt("Set", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)
         // Header labels end where the field digits end, inside the fields' horizontal padding.
-        Txt("lb", Type.caption, Modifier.width(WEIGHT_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
-        Txt("Reps", Type.caption, Modifier.width(REPS_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
-        if (!tucked) Txt("RPE", Type.caption, Modifier.width(RPE_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
-        else {
+        Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+        Txt("Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+        if (!tucked) Txt("RPE", Type.caption, Modifier.width(cols.rpe).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+        else if (!toggleOwnRow) {
             Spacer(Modifier.weight(1f))
             RpeToggle(showRpe, ex.name) { showRpe = !showRpe }
         }
@@ -602,7 +607,7 @@ fun rpeTucked(width: Dp): Boolean = width < FULL_ROW || LocalDensity.current.fon
 fun RpeToggle(shown: Boolean, exName: String, onToggle: () -> Unit) {
     val label = if (shown) "Hide RPE" else "Add RPE"
     Pressable(onToggle, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$label for $exName" }, CircleShape, label = "$label for $exName") {
-        Txt(label, Type.subhead, Modifier.padding(horizontal = Space.md), LocalPalette.current.accent, maxLines = 1)
+        Txt(label, Type.subhead, Modifier.padding(horizontal = Space.sm), LocalPalette.current.accent, maxLines = 1)
     }
 }
 
@@ -624,6 +629,31 @@ private val RPE_COL = 56.dp
 private val CHECK = 44.dp
 /** A set row with every field in line: set, weight, reps, RPE and the check, 12dp apart. */
 private val FULL_ROW = SET_COL + WEIGHT_COL + REPS_COL + RPE_COL + CHECK + Space.md * 4
+
+/** The room a text field keeps after its text for the caret. */
+private val CARET = 2.dp
+
+/** How wide [text] sets in [style] at the current font scale. */
+@Composable
+fun textWidth(text: String, style: TextStyle): Dp {
+    val m = rememberTextMeasurer()
+    val d = LocalDensity.current
+    return remember(text, style, d) { with(d) { m.measure(text, style, maxLines = 1).size.width.toDp() } }
+}
+
+/** A set row's column widths: each its size at 100% text, grown to hold its widest number and its header at a larger font scale. */
+data class SetCols(val set: Dp, val weight: Dp, val reps: Dp, val rpe: Dp)
+
+@Composable
+fun setCols(): SetCols = SetCols(
+    maxOf(SET_COL, textWidth("0+", Type.headline.tabular()), textWidth("Set", Type.caption), textWidth("RPE", Type.caption)),
+    fieldCol(WEIGHT_COL, "000", "lb"), fieldCol(REPS_COL, "00", "Reps"), fieldCol(RPE_COL, "9.5", "RPE"),
+)
+
+/** A number field's column: [min] wide, or as wide as [sample] in the field or its [header] above it needs. */
+@Composable
+fun fieldCol(min: Dp, sample: String, header: String): Dp =
+    maxOf(min, textWidth(sample, Type.body.tabular()) + Space.md * 2 + CARET, textWidth(header, Type.caption) + Space.md)
 
 /** What the RPE field accepts while typing: empty, 1 to 9 with an optional .5, or 10. */
 private val RPE_INPUT = Regex("(10|[1-9](\\.5?)?)?")
@@ -676,6 +706,7 @@ fun SetRow(
     val short = logged != null && logged.actualReps < targetReps
     val name = "$exName set $index"
     val fieldFill = pillFill(current)
+    val cols = setCols()
     val rpeField = @Composable { w: Dp, placeholder: String ->
         NumberField(
             e, { if (RPE_INPUT.matches(it)) e = it }, width = w, placeholder = placeholder,
@@ -684,17 +715,17 @@ fun SetRow(
     }
     Column(Modifier.fillMaxWidth().stepPill(current), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
     Row(Modifier.fillMaxWidth().then(if (motion.effects.isEmpty()) Modifier else Modifier.landingRing(landing, p.accent, 44.dp)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        Txt(if (amrap) "$index+" else "$index", Type.headline.tabular(), Modifier.width(SET_COL), if (current) p.fg else p.fg2)
+        Txt(if (amrap) "$index+" else "$index", Type.headline.tabular(), Modifier.width(cols.set), if (current) p.fg else p.fg2, maxLines = 1)
         // No weight known (a first-time substitute) leaves the field empty; the check then asks for one instead of logging 0.
         NumberField(
             w, { w = it.filter(Char::isDigit).take(4) }, last = false, Modifier.focusRequester(weightFocus), placeholder = "",
-            width = WEIGHT_COL, onCommit = commit, label = "$name weight", fill = fieldFill,
+            width = cols.weight, onCommit = commit, label = "$name weight", fill = fieldFill,
         )
         NumberField(
-            r, { r = it.filter(Char::isDigit).take(3) }, width = REPS_COL, placeholder = if (amrap) "$targetReps+" else "$targetReps",
+            r, { r = it.filter(Char::isDigit).take(3) }, width = cols.reps, placeholder = if (amrap) "$targetReps+" else "$targetReps",
             color = if (short) p.red else p.fg, onCommit = commit, label = "$name reps", fill = fieldFill,
         )
-        if (!rpeTucked) rpeField(RPE_COL, "")
+        if (!rpeTucked) rpeField(cols.rpe, "")
         val hit = logged != null && !short
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
         Pressable(
@@ -738,10 +769,13 @@ fun SetRow(
         }
         }
     }
-    if (rpeTucked && (rpeShown || logged?.rpe != null)) Row(Modifier.padding(start = SET_COL + Space.md)) { rpeField(WEIGHT_COL, "RPE") }
+    if (rpeTucked && (rpeShown || logged?.rpe != null)) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
+        Txt("RPE", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)
+        rpeField(cols.weight, "")
+    }
     }
     val wt = weight()
-    if (plates != null && wt != null && wt != plateWeight) PlateLine(plates, wt, Modifier.padding(start = SET_COL + Space.md))
+    if (plates != null && wt != null && wt != plateWeight) PlateLine(plates, wt, Modifier.padding(start = cols.set + Space.md))
 }
 
 /** A warm-up: fixed weight and reps, and a check that only lives on screen (never logged). */
@@ -751,14 +785,15 @@ private fun WarmupRow(sessionId: String, name: String, weight: Int, reps: Int, p
     var done by rememberSaveable(sessionId) { mutableStateOf(false) }
     // The plate line sits inside its own row, under the numbers, so it never reads as the next row's.
     val plateLine = if (LocalShowPlates.current) plates.perSideLabel(weight) else null
+    val cols = setCols()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                Txt("W", Type.headline, Modifier.width(SET_COL), p.fg2)
-                Txt("$weight", Type.body.tabular(), Modifier.width(WEIGHT_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
-                Txt("$reps", Type.body.tabular(), Modifier.width(REPS_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
+                Txt("W", Type.headline, Modifier.width(cols.set), p.fg2)
+                Txt("$weight", Type.body.tabular(), Modifier.width(cols.weight).padding(end = Space.md), p.fg2, align = TextAlign.End)
+                Txt("$reps", Type.body.tabular(), Modifier.width(cols.reps).padding(end = Space.md), p.fg2, align = TextAlign.End)
             }
-            plateLine?.let { Txt(it, Type.footnote.tabular(), Modifier.padding(start = SET_COL + Space.md), p.fg2, maxLines = 1) }
+            plateLine?.let { Txt(it, Type.footnote.tabular(), Modifier.padding(start = cols.set + Space.md), p.fg2, maxLines = 1) }
         }
         Pressable(
             { done = !done }, Modifier.size(44.dp).semantics { contentDescription = if (done) "Undo $name" else "Done $name" }, CircleShape,
