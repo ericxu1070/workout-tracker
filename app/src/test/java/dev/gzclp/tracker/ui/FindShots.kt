@@ -74,10 +74,11 @@ class FindShots {
     @Test fun ladder() {
         var filter by mutableStateOf(LibraryFilter(equipment = dev.gzclp.tracker.engine.Equipment.Bodyweight))
         var page by mutableStateOf(false)
+        var id by mutableStateOf("knee_push_up")
         rule.setContent {
             val motion = androidx.compose.runtime.remember(look) { Motion(if (look.glass) LoadedEffects else emptySet()) }
             CompositionLocalProvider(LocalMotion provides motion) { GzTheme(look) { Box(Modifier.fillMaxSize()) {
-                if (page) ExerciseScreen(idle, "knee_push_up", {}, {}, today = Demo.today)
+                if (page) ExerciseScreen(idle, id, {}, {}, today = Demo.today)
                 else TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today, list = LazyListState(), query = "", onQuery = {}, filter = filter, onFilter = { filter = it }) }
             } } }
         }
@@ -85,5 +86,7 @@ class FindShots {
         each("find-bodyweight-scrolled") { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Toes to bar")) }
         page = true
         each("ladder") { rule.onNodeWithText("Learn in this order").performScrollTo() }
+        id = "weighted_dip"
+        each("ladder-variant") { rule.onNodeWithText("Learn in this order").performScrollTo() }
     }
 }

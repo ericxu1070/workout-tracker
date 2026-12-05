@@ -88,6 +88,8 @@ object Commands {
         "diamond_push_up" to "diamond_push_ups diamond_pushup diamond_pushups",
         "archer_push_up" to "archer_push_ups archer_pushup archer_pushups",
         "pike_push_up" to "pike_push_ups pike_pushup pike_pushups",
+        "elevated_pike_push_up" to "elevated_pike_push_ups elevated_pike_pushup feet_elevated_pike_push_up decline_pike_push_up",
+        "wall_handstand_push_up" to "wall_handstand_push_ups wall_hspu",
         "scapular_pull_up" to "scapular_pull_ups scap_pull_up scap_pull_ups scap_pulls",
         "negative_pull_up" to "negative_pull_ups pull_up_negative pull_up_negatives",
         "l_sit_pull_up" to "l_sit_pull_ups",

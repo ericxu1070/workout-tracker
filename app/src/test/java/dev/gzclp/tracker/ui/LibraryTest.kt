@@ -178,13 +178,31 @@ class LibraryTest {
         rule.onNodeWithText("Leg press").assertExists()
     }
 
-    private fun page(state: AppState, id: String, onQuickLog: (String, Int, Int, Int?) -> Unit = { _, _, _, _ -> }, onAdd: (String, String, String) -> Unit = { _, _, _ -> }, onNewSplit: () -> Unit = {}) =
-        rule.setContent { GzTheme(Palettes.light) { ExerciseScreen(state, id, {}, {}, today = Demo.today, now = { now }, onQuickLog = onQuickLog, onAddToSplit = onAdd, onNewSplit = onNewSplit) } }
+    private fun page(state: AppState, id: String, onQuickLog: (String, Int, Int, Int?) -> Unit = { _, _, _, _ -> }, onAdd: (String, String, String) -> Unit = { _, _, _ -> }, onNewSplit: () -> Unit = {}, onOpen: (String) -> Unit = {}) =
+        rule.setContent { GzTheme(Palettes.light) { ExerciseScreen(state, id, {}, {}, today = Demo.today, now = { now }, onQuickLog = onQuickLog, onAddToSplit = onAdd, onNewSplit = onNewSplit, onOpen = onOpen) } }
 
     @Test fun aBodyweightMovesPageNamesTheStepToMasterFirstAndTheNext() {
         page(idle, "knee_push_up")
         rule.onNodeWithText("Learn in this order").performScrollTo().assertIsDisplayed()
         for (t in listOf("Incline push-up", "Master first", "This one", "Push-up", "Next", "Archer push-up")) rule.onNodeWithText(t).assertExists()
+    }
+
+    @Test fun eachOtherStepOnTheLadderOpensItsPage() {
+        val opened = mutableListOf<String>()
+        page(idle, "knee_push_up", onOpen = { opened += it })
+        rule.onNodeWithText("Archer push-up").performScrollTo().performClick()
+        rule.onNodeWithText("Incline push-up").performScrollTo().performClick()
+        rule.onNodeWithText("This one").performClick()
+        assertEquals(listOf("archer_push_up", "incline_push_up"), opened)
+    }
+
+    @Test fun aWeightedVariantsPageShowsItsMovesLadder() {
+        val opened = mutableListOf<String>()
+        page(idle, "weighted_dip", onOpen = { opened += it })
+        rule.onNodeWithText("Learn in this order").performScrollTo().assertIsDisplayed()
+        for (t in listOf("Assisted dip", "Master first", "Without weight", "Next", "Ring dip")) rule.onNodeWithText(t).assertExists()
+        rule.onNodeWithText("Dip").performScrollTo().performClick()
+        assertEquals(listOf("dip"), opened)
     }
 
     @Test fun aGymMovesPageHasNoLadder() {

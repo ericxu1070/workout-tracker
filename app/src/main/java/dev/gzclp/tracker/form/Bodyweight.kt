@@ -181,6 +181,41 @@ private fun pikePushUp() = Motion(Tempo(1.8, 0.3, 1.2, 0.6)) { d ->
     for (s in SIDES) plant(s, V(s * 0.1, 0.0, ball), rise = 55.0, knee = V.FWD)
 }
 
+/** An elevated pike push-up: the toes on a box behind, hips high over the shoulders, the head lowering toward the floor just ahead of the hands. */
+private fun elevatedPikePushUp() = Motion(Tempo(1.8, 0.3, 1.2, 0.6)) { d ->
+    val ball = -0.8
+    val ank = ankle(V(0.0, PAD, ball), 40.0)
+    val sh = V(0.0, lerp(0.56, 0.34, d), lerp(-0.04, 0.05, d))
+    trunk(reach(ank, sh, 0.855, trunkLength(), V.UP), sh)
+    head(nod = 25.0)
+    for (s in SIDES) palm(s, V(s * 0.26, 0.0, 0.0), V.FWD, V(s * 0.6, 0.0, -1.0))
+    for (s in SIDES) plant(s, V(s * 0.1, PAD, ball), rise = 40.0, knee = V.FWD)
+    block(0.0, -0.86, 0.5, PAD, 0.36)
+}
+
+/** A wall handstand push-up: upside down with the heels resting on a wall, lowering until the head nears the floor, then pressing back to straight arms. */
+private fun wallHandstandPushUp(): Motion {
+    var wall = Double.NaN
+    return Motion(Tempo(2.0, 0.3, 1.2, 0.6), yaw = 80f) { d ->
+        val len = trunkLength()
+        fun pose(t: Double) {
+            val sh = V(0.0, lerp(drop(0.6) - 0.06, 0.38, t), lerp(0.0, 0.06, t))
+            trunk(sh + V(0.0, len * cos(12 * DEG), len * sin(12 * DEG)), sh)
+            for (s in SIDES) leg(s, raise = 3.0, plane = 0.0, ankle = -40.0)
+        }
+        if (wall.isNaN()) wall = listOf(0.0, 0.5, 1.0).maxOf { t ->
+            pose(t)
+            var far = Double.NEGATIVE_INFINITY
+            skin(listOf(Bone.FOOT_L, Bone.FOOT_R, Bone.TOES_L, Bone.TOES_R, Bone.SHIN_L, Bone.SHIN_R)) { _, _, z -> far = maxOf(far, z) }
+            far
+        }
+        pose(d)
+        head(nod = -25.0)
+        for (s in SIDES) palm(s, V(s * 0.3, 0.0, -0.06), V(s * 0.1, 0.0, -1.0), V(s * 0.9, 0.2, -0.5))
+        block(Frame.WORLD.moved(V(0.0, 1.1, wall + 0.05)), 1.2, 2.2, 0.1)
+    }
+}
+
 /**
  * A handstand press: upside down on straight arms, the body straight from hands to heels, lowering until the head nears the
  * floor between the hands, the elbows travelling forward and out.
@@ -326,13 +361,13 @@ private fun pistol(kind: Kind) = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = tru
     }
 }
 
-/** A bench dip: hands on a bench's front edge behind the hips, feet flat ahead, the hips lowering until the upper arms are level. */
-private fun benchDip() = Motion(Tempo(1.8, 0.3, 1.0, 0.6)) { d ->
+/** A bench dip: hands on a bench's front edge behind the hips, which hang clear in front of it, feet flat ahead, the hips lowering until the upper arms are level. */
+private fun benchDip() = Motion(Tempo(1.8, 0.3, 1.0, 0.6), yaw = 60f) { d ->
     val sh = V(0.0, lerp(PAD + 0.56, PAD + 0.31, d), lerp(-0.04, 0.04, d))
-    trunk(sh + V(0.0, -trunkLength(), 0.08), sh, waist = -4.0)
+    trunk(sh + V(0.0, -trunkLength(), 0.22), sh, waist = -4.0)
     head(nod = 6.0)
     for (s in SIDES) palm(s, V(s * 0.21, PAD, -0.06), V.FWD, V(s * 0.2, 0.0, -1.0))
-    for (s in SIDES) plant(s, V(s * 0.14, 0.0, 0.8), 6.0)
+    for (s in SIDES) plant(s, V(s * 0.14, 0.0, 0.92), 6.0)
     block(0.0, -0.3, 0.9, PAD, 0.48)
 }
 
@@ -379,7 +414,7 @@ private fun gluteBridge() = Motion(Tempo(1.0, 0.6, 1.6, 0.6), ground = true, yaw
 }
 
 /** A Nordic curl: kneeling with the heels held under a pad, the body straight from knees to head lowering forward under control. */
-private fun nordicCurl() = Motion(Tempo(3.5, 0.3, 1.4, 0.8)) { d ->
+private fun nordicCurl() = Motion(Tempo(3.5, 0.3, 1.4, 0.8), yaw = 110f) { d ->
     val lean = lerp(0.0, 62.0, d)
     pelvis(kneeling(0.24, 0.0, -lean), pitch = lean)
     spine(waist = -4.0, chest = 2.0)
@@ -388,8 +423,8 @@ private fun nordicCurl() = Motion(Tempo(3.5, 0.3, 1.4, 0.8)) { d ->
     for (s in SIDES) arm(s, raise = 40.0, plane = 80.0, elbow = 120.0, fist = true)
     val heel = this[Bone.FOOT_L].o
     val top = heel.y + proud(listOf(Bone.FOOT_L, Bone.SHIN_L), heel, V.UP, 0.05, V.LEFT) - heel.y + 0.045
-    rod(V(-0.25, heel.y + top, heel.z), V(0.25, heel.y + top, heel.z), 0.04, Tone.PAD)
-    for (s in SIDES) rod(V(s * 0.25, 0.0, heel.z), V(s * 0.25, heel.y + top, heel.z), 0.02)
+    rod(V(-0.25, heel.y + top + 0.02, heel.z), V(0.25, heel.y + top + 0.02, heel.z), 0.06, Tone.RUBBER)
+    for (s in SIDES) rod(V(s * 0.25, 0.0, heel.z), V(s * 0.25, heel.y + top + 0.02, heel.z), 0.03)
 }
 
 /** An ab wheel rollout from the knees: the wheel rolls out ahead as the hips and arms open, then back under the shoulders. */
@@ -422,6 +457,8 @@ internal val BODYWEIGHT: Map<String, () -> Motion> = buildMap {
     put("diamond_push_up") { pushUp(Kind.PLAIN, width = 0.08) }
     put("archer_push_up") { pushUp(Kind.PLAIN, width = 0.4, archer = true) }
     put("pike_push_up") { pikePushUp() }
+    put("elevated_pike_push_up") { elevatedPikePushUp() }
+    put("wall_handstand_push_up") { wallHandstandPushUp() }
     put("scapular_pull_up") { scapularPull() }
     put("negative_pull_up") { pull(Kind.PLAIN, chin = false, tempo = Tempo(0.7, 0.6, 4.0, 0.8)) }
     put("l_sit_pull_up") { pull(Kind.PLAIN, chin = false, legs = true) }

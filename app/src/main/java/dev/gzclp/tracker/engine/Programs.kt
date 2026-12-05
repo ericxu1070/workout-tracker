@@ -91,6 +91,8 @@ object Catalog {
         Move("diamond_push_up", "Diamond push-up"),
         Move("archer_push_up", "Archer push-up"),
         Move("pike_push_up", "Pike push-up"),
+        Move("elevated_pike_push_up", "Elevated pike push-up"),
+        Move("wall_handstand_push_up", "Wall handstand push-up"),
         Move("scapular_pull_up", "Scapular pull-up"),
         Move("negative_pull_up", "Negative pull-up"),
         Move("l_sit_pull_up", "L-sit pull-up"),

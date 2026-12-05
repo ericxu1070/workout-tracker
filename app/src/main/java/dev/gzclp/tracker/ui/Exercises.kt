@@ -285,6 +285,7 @@ fun ExerciseScreen(
     onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?) -> Unit = { _, _, _, _ -> },
     onAddToSplit: (split: String, day: String, name: String) -> Unit = { _, _, _ -> },
     onNewSplit: () -> Unit = {},
+    onOpen: (String) -> Unit = {},
 ) {
     val p = LocalPalette.current
     val log = remember(state, id) { state.exerciseLogs().firstOrNull { it.id == id } }
@@ -329,7 +330,7 @@ fun ExerciseScreen(
             GroupHeader("How to do it")
             Txt(it, Type.body)
         }
-        Ladders.of(id)?.let { Ladder(it, id, state::name) }
+        Ladders.of(id)?.let { Ladder(it, id, state::name, onOpen) }
         targetWork(id)?.let { work ->
             GroupHeader("Muscles worked")
             MuscleChart(work, 1, female, Modifier.fillMaxWidth().height(260.dp), say = ::targetSay)
@@ -394,32 +395,33 @@ fun ExerciseScreen(
     }
 }
 
-/**
- * The page's half from his log: his estimated and tested 1RM over time, or against body weight or other lifters, then what
- * comes next and his last workout. [onRecordMax] opens a quick log of one single, while [canQuickLog].
- */
-/** The ladder [id] sits on, easiest first: the step to master before it and the one that comes next are named. */
+/** The ladder [id] sits on, easiest first: the step to master before it and the one that comes next are named, and each other step opens its page. */
 @Composable
-private fun Ladder(steps: List<String>, id: String, name: (String) -> String) {
+private fun Ladder(steps: List<String>, id: String, name: (String) -> String, onOpen: (String) -> Unit) {
     val p = LocalPalette.current
-    val at = steps.indexOf(id)
+    val at = steps.indexOf(Ladders.step(id))
     GroupHeader("Learn in this order")
     Group {
         steps.forEachIndexed { i, step ->
-            GroupRow(first = i == 0) {
+            GroupRow(first = i == 0, onClick = if (step == id) null else ({ onOpen(step) })) {
                 Txt("${i + 1}", Type.body.tabular(), Modifier.width(Space.xl), color = p.fg2)
                 Txt(name(step), if (i == at) Type.headline else Type.body, Modifier.weight(1f), color = if (i == at) p.fg else p.fg2)
                 when (i) {
                     at - 1 -> "Master first"
-                    at -> "This one"
+                    at -> if (step == id) "This one" else if (id.startsWith("weighted_")) "Without weight" else "Without help"
                     at + 1 -> "Next"
                     else -> null
                 }?.let { Txt(it, Type.subhead, color = if (i == at) p.accent else p.fg2) }
+                if (step != id) Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
             }
         }
     }
 }
 
+/**
+ * The page's half from his log: his estimated and tested 1RM over time, or against body weight or other lifters, then what
+ * comes next and his last workout. [onRecordMax] opens a quick log of one single, while [canQuickLog].
+ */
 @Composable
 private fun ColumnScope.Logged(
     state: AppState, log: ExerciseLog, onLogWeight: () -> Unit, onSaveMeta: ((ExerciseMeta) -> Unit)?,

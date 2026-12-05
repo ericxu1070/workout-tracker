@@ -20,13 +20,13 @@ class LaddersTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private val learn = listOf(
-        "incline_push_up", "knee_push_up", "diamond_push_up", "archer_push_up", "pike_push_up", "scapular_pull_up", "negative_pull_up",
-        "l_sit_pull_up", "archer_pull_up", "bench_dip", "ring_dip", "bodyweight_squat", "bulgarian_split_squat", "shrimp_squat",
-        "glute_bridge", "nordic_curl", "hanging_knee_raise", "hanging_leg_raise", "toes_to_bar",
+        "incline_push_up", "knee_push_up", "diamond_push_up", "archer_push_up", "pike_push_up", "elevated_pike_push_up",
+        "wall_handstand_push_up", "scapular_pull_up", "negative_pull_up", "l_sit_pull_up", "archer_pull_up", "bench_dip", "ring_dip",
+        "bodyweight_squat", "bulgarian_split_squat", "shrimp_squat", "hanging_knee_raise", "hanging_leg_raise", "toes_to_bar",
     )
 
     @Test fun everyNewMoveIsABodyweightCatalogMoveWithEverythingAnOldOneHas() {
-        for (id in learn + "ab_wheel_rollout") {
+        for (id in learn + listOf("ab_wheel_rollout", "glute_bridge", "nordic_curl")) {
             assertTrue(id, Catalog.all.any { it.id == id })
             assertNotNull(id, defaultBodyweightFactor(id))
             assertEquals(id, Equipment.Bodyweight, equipmentOf(id))
@@ -46,15 +46,33 @@ class LaddersTest {
     @Test fun aLadderSaysWhatToMasterFirstAndWhatComesNext() {
         assertEquals(listOf("incline_push_up", "knee_push_up", "push_up", "diamond_push_up", "archer_push_up"), Ladders.of("knee_push_up"))
         assertEquals("push_up", Ladders.next("knee_push_up"))
-        assertEquals("handstand_press", Ladders.next("pike_push_up"))
+        assertEquals("elevated_pike_push_up", Ladders.next("pike_push_up"))
+        assertEquals("wall_handstand_push_up", Ladders.next("elevated_pike_push_up"))
+        assertEquals("chin_up", Ladders.next("assisted_pull_up"))
+        assertEquals("pull_up", Ladders.next("chin_up"))
+        assertEquals("dip", Ladders.next("assisted_dip"))
+        assertEquals("pistol_squat", Ladders.next("assisted_pistol_squat"))
         assertEquals(null, Ladders.next("toes_to_bar"))
-        assertEquals(null, Ladders.of("ab_wheel_rollout"))
+        for (id in listOf("ab_wheel_rollout", "glute_bridge", "nordic_curl")) assertEquals(id, null, Ladders.of(id))
     }
 
-    @Test fun progressionNamesTheNextStepWhereNoOlderSuggestionDoes() {
-        assertEquals("push-up", harderVariation("knee_push_up"))
-        assertEquals("hanging leg raise", harderVariation("hanging_knee_raise"))
-        assertEquals("weighted push-up or dip", harderVariation("push_up"))
+    @Test fun anAssistedOrWeightedVariantStandsOnItsMovesLadder() {
+        assertEquals("dip", Ladders.step("weighted_dip"))
+        assertEquals(Ladders.of("dip"), Ladders.of("weighted_dip"))
+        assertEquals("chin_up", Ladders.step("assisted_chin_up"))
+        assertEquals("assisted_dip", Ladders.step("assisted_dip"))
+        assertEquals(null, Ladders.of("weighted_squat"))
+    }
+
+    @Test fun progressionNamesTheLaddersNextStepForEveryStep() {
+        for (ladder in Ladders.all) for ((id, next) in ladder.zipWithNext()) {
+            val name = Catalog.all.first { it.id == next }.name
+            assertEquals(id, name.lowercase(), harderVariation(id)?.lowercase())
+            assertEquals(id, "Suggest +5 lb or ${harderVariation(id)}", CalisthenicsProgression.NextVariation(harderMove = harderVariation(id)).suggestion)
+        }
+        assertEquals("diamond push-up", harderVariation("push_up"))
+        assertEquals("L-sit pull-up", harderVariation("pull_up"))
+        assertEquals("weighted pistol squat", harderVariation("pistol_squat"))
         assertEquals(null, harderVariation("archer_push_up"))
     }
 

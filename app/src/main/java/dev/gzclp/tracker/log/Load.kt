@@ -27,9 +27,11 @@ val DEFAULT_BODYWEIGHT_FACTORS: Map<String, Double> = mapOf(
     "handstand_press" to 0.9,
     "incline_push_up" to 0.48,
     "knee_push_up" to 0.49,
-    "diamond_push_up" to 0.64,
-    "archer_push_up" to 0.64,
+    "diamond_push_up" to 0.65,
+    "archer_push_up" to 0.65,
     "pike_push_up" to 0.74,
+    "elevated_pike_push_up" to 0.8,
+    "wall_handstand_push_up" to 0.9,
     "scapular_pull_up" to 1.0,
     "negative_pull_up" to 1.0,
     "l_sit_pull_up" to 1.0,
@@ -140,25 +142,21 @@ sealed interface CalisthenicsProgression {
     }
 }
 
-/** Next harder variation for bodyweight movements. */
+/** Next harder variation for bodyweight movements: the next step on the move's ladder, else the older suggestions. */
 fun harderVariation(exercise: String): String? {
     val clean = exercise.lowercase().trim().replace('-', '_')
+    Ladders.next(clean)?.let { next ->
+        val name = Catalog.all.first { it.id == next }.name
+        return if (name.getOrNull(1)?.isLowerCase() == true) name.replaceFirstChar { it.lowercase() } else name
+    }
     return when (clean) {
-        "push_up" -> "weighted push-up or dip"
         "assisted_push_up" -> "push-up"
-        "pull_up" -> "weighted pull-up or muscle-up"
-        "assisted_pull_up" -> "pull-up"
-        "chin_up" -> "weighted chin-up or pull-up"
         "assisted_chin_up" -> "chin-up"
-        "dip" -> "weighted dip or muscle-up"
-        "assisted_dip" -> "dip"
-        "inverted_row" -> "pull-up or weighted inverted row"
         "assisted_inverted_row" -> "inverted row"
-        "pistol_squat" -> "weighted pistol squat"
-        "assisted_pistol_squat" -> "pistol squat"
-        "muscle_up" -> "weighted muscle-up"
         "assisted_muscle_up" -> "muscle-up"
-        else -> Ladders.next(clean)?.let { next -> Catalog.all.first { it.id == next }.name.lowercase() }
+        "pistol_squat" -> "weighted pistol squat"
+        "muscle_up" -> "weighted muscle-up"
+        else -> null
     }
 }
 

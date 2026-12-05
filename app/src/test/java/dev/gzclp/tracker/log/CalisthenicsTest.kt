@@ -229,17 +229,17 @@ class CalisthenicsTest {
         )
         val progHit = calisthenicsProgression("push_up", setsHit12)
         assertTrue(progHit is CalisthenicsProgression.NextVariation)
-        assertEquals("Suggest +5 lb or weighted push-up or dip", progHit.suggestion)
+        assertEquals("Suggest +5 lb or diamond push-up", progHit.suggestion)
 
-        assertEquals("weighted pull-up or muscle-up", harderVariation("pull_up"))
-        assertEquals("weighted chin-up or pull-up", harderVariation("chin_up"))
-        assertEquals("weighted dip or muscle-up", harderVariation("dip"))
-        assertEquals("pull-up or weighted inverted row", harderVariation("inverted_row"))
+        assertEquals("L-sit pull-up", harderVariation("pull_up"))
+        assertEquals("pull-up", harderVariation("chin_up"))
+        assertEquals("ring dip", harderVariation("dip"))
+        assertEquals("scapular pull-up", harderVariation("inverted_row"))
         assertEquals("weighted pistol squat", harderVariation("pistol_squat"))
         assertEquals("weighted muscle-up", harderVariation("muscle_up"))
 
         assertEquals("push-up", harderVariation("assisted_push_up"))
-        assertEquals("pull-up", harderVariation("assisted_pull_up"))
+        assertEquals("chin-up", harderVariation("assisted_pull_up"))
         assertEquals("chin-up", harderVariation("assisted_chin_up"))
         assertEquals("dip", harderVariation("assisted_dip"))
     }

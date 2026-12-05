@@ -88,6 +88,8 @@ object Muscles {
         "diamond_push_up" to t("TRICEPS CHEST", "SHOULDERS"),
         "archer_push_up" to t("CHEST", "SHOULDERS TRICEPS ABS"),
         "pike_push_up" to t("SHOULDERS", "TRICEPS TRAPS"),
+        "elevated_pike_push_up" to t("SHOULDERS", "TRICEPS TRAPS"),
+        "wall_handstand_push_up" to t("SHOULDERS", "TRICEPS TRAPS"),
         "scapular_pull_up" to t("UPPER_BACK", "TRAPS FOREARMS"),
         "negative_pull_up" to t("UPPER_BACK", "BICEPS FOREARMS"),
         "l_sit_pull_up" to t("UPPER_BACK", "BICEPS ABS"),

@@ -666,7 +666,7 @@ private fun App(model: AppModel) {
                     initialView = if (screen.from == Route.Strength && NormLift.of(arg) != null) 2 else 0,
                     now = model::now, onQuickLog = { name, sets, reps, w -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now()) } },
                     onAddToSplit = { split, day, name -> model.dispatch { Commands.addSplitExercise(it, split, day, name) } },
-                    onNewSplit = { open(SheetState.NewSplit()) },
+                    onNewSplit = { open(SheetState.NewSplit()) }, onOpen = { push(Route.Exercise, it) },
                 )
                 shown == Route.Strength -> StrengthScreen(
                     state, model.bodyFemale, model.birthYear, LocalDate.now(), ::pop, model::chooseBirthYear, { push(Route.Exercise, it) }, { logWeight() },
