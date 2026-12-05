@@ -42,7 +42,7 @@ class StepPillTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val t0 = OffsetDateTime.parse("2026-11-25T18:00:00-08:00")
-    private val p = Palettes.tokyo
+    private val p = Palettes.darkBlue
 
     private fun clickLabel(label: String) = SemanticsMatcher("click label $label") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
     private fun check(label: String) = rule.onNode(clickLabel(label))
@@ -167,7 +167,7 @@ class StepPillTest {
         rule.onAllNodes(androidx.compose.ui.test.isSelected()).assertCountEquals(1)
         rule.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasAnyDescendant(clickLabel("Log ${first.name} set 2"))).assertExists()
         System.getProperty("gzclp.shots")?.let { out ->
-            for (t in listOf(Palettes.tokyo, Palettes.light, Palettes.glass)) {
+            for (t in listOf(Palettes.darkBlue, Palettes.light, Palettes.glass)) {
                 palette = t
                 rule.waitForIdle()
                 rule.onRoot().captureRoboImage(File(out, "${t.id}-02-open-session-pill.png").path)

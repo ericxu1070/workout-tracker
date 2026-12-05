@@ -1,6 +1,13 @@
 package dev.gzclp.tracker.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -35,21 +42,21 @@ class SettingsUiTest {
         var opened: SettingsPage? = null
         rule.setContent {
             SettingsScreen(
-                true, Programs.GZCLP, Increments(), "tokyo", null, Tier.entries.associateWith { it.defaultRestSec },
+                true, Programs.GZCLP, Increments(), Theme.DEFAULT, Tier.entries.associateWith { it.defaultRestSec },
                 SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
                 {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, onPage = { opened = it },
             )
         }
         // The root holds no setting of its own beyond two switches; rest timers live on Lifting.
         rule.onAllNodesWithText("Rest timer").assertCountEquals(0)
-        rule.onNodeWithText("Tokyo Night").assertExists()
+        rule.onNodeWithText("Dark · Blue").assertExists()
         rule.onNodeWithText("Lifting").performClick()
         assertEquals(SettingsPage.Lifting, opened)
     }
 
     private fun syncPage(sync: SyncUi, started: Boolean, onChoose: () -> Unit = {}, onRestore: () -> Unit = {}) = rule.setContent {
         SettingsScreen(
-            started, Programs.GZCLP, Increments(), "tokyo", null, Tier.entries.associateWith { it.defaultRestSec },
+            started, Programs.GZCLP, Increments(), Theme.DEFAULT, Tier.entries.associateWith { it.defaultRestSec },
             sync, true, true, 7 * 60, HealthUi(false, null), Plates(),
             {}, {}, { _, _ -> }, {}, {}, {}, onChoose, onRestore, {}, {}, {}, {}, {}, page = SettingsPage.Sync,
         )
@@ -74,32 +81,56 @@ class SettingsUiTest {
         rule.onAllNodesWithText("Choose another folder").assertCountEquals(0)
     }
 
-    private fun appearance(themeId: String, onBuild: (String) -> Unit = {}, onTheme: (String) -> Unit = {}) = rule.setContent {
+    private fun appearance(theme: Theme, onBuild: (String) -> Unit = {}, onTheme: (Theme) -> Unit = {}) = rule.setContent {
         SettingsScreen(
-            true, Programs.GZCLP, Increments(), themeId, null, Tier.entries.associateWith { it.defaultRestSec },
+            true, Programs.GZCLP, Increments(), theme, Tier.entries.associateWith { it.defaultRestSec },
             SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
             {}, onTheme, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance, onBodyBuild = onBuild,
         )
     }
 
-    @Test fun showMoreRevealsEveryCustomTheme() {
-        var chosen: String? = null
-        appearance("light") { chosen = it }
-        rule.onNodeWithText("System").assertExists()
-        rule.onNodeWithText("Laptop").assertExists()
-        rule.onAllNodesWithText("Gruvbox").assertCountEquals(0)
-        // The Motion choice above the themes puts Show more below the fold.
-        rule.onNodeWithText("Show more").performScrollTo().performClick()
-        rule.onNodeWithText("Gruvbox").performScrollTo().performClick()
-        assertEquals("gruvbox", chosen)
-        rule.onNodeWithText("Show less").assertExists()
+    @Test fun themeIsAModeAndASwatchPerTintWithNoNames() {
+        var chosen = Theme(Mode.Light, Tint.Graphite)
+        rule.setContent {
+            var theme by androidx.compose.runtime.remember { mutableStateOf(chosen) }
+            SettingsScreen(
+                true, Programs.GZCLP, Increments(), theme, Tier.entries.associateWith { it.defaultRestSec },
+                SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
+                {}, { theme = it; chosen = it }, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance,
+            )
+        }
+        for (mode in listOf("Light", "Dark", "System")) rule.onAllNodesWithText(mode).onFirst().assertExists()
+        for (name in listOf("Graphite", "Blue", "Purple", "Pink", "Orange", "Green", "Teal")) {
+            rule.onNodeWithContentDescription(name).assertExists()
+            rule.onAllNodesWithText(name).assertCountEquals(0)
+        }
+        rule.onAllNodesWithText("Show more").assertCountEquals(0)
+        rule.onAllNodesWithText("Laptop").assertCountEquals(0)
+        rule.onNodeWithContentDescription("Graphite").assertIsSelected()
+        rule.onNodeWithContentDescription("Green").performClick()
+        assertEquals(Theme(Mode.Light, Tint.Green), chosen)
+        rule.onNodeWithContentDescription("Green").assertIsSelected()
+        rule.onNodeWithContentDescription("Graphite").assertIsNotSelected()
+        rule.onAllNodesWithText("Dark").onFirst().performClick()
+        assertEquals(Theme(Mode.Dark, Tint.Green), chosen)
+    }
+
+    @Test fun theRootRowNamesTheModeAndTint() {
+        rule.setContent {
+            SettingsScreen(
+                true, Programs.GZCLP, Increments(), Theme(Mode.System, Tint.Teal), Tier.entries.associateWith { it.defaultRestSec },
+                SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
+                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+            )
+        }
+        rule.onNodeWithText("System · Teal").performScrollTo().assertExists()
     }
 
     @Test fun appearanceChoosesLoadedOrPerformance() {
         var loaded: Boolean? = null
         rule.setContent {
             SettingsScreen(
-                true, Programs.GZCLP, Increments(), "light", null, Tier.entries.associateWith { it.defaultRestSec },
+                true, Programs.GZCLP, Increments(), Theme(Mode.Light, Tint.Graphite), Tier.entries.associateWith { it.defaultRestSec },
                 SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
                 {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance, loaded = true, onLoaded = { loaded = it },
             )
@@ -111,7 +142,7 @@ class SettingsUiTest {
     }
 
     @Test fun appearanceAsksForGender() {
-        appearance("light")
+        appearance(Theme(Mode.Light, Tint.Graphite))
         rule.onNodeWithText("Gender").performScrollTo().assertExists()
         rule.onAllNodesWithText("Muscle map body").assertCountEquals(0)
         rule.onNodeWithText("Female").assertExists()
@@ -121,7 +152,7 @@ class SettingsUiTest {
         var chosen: String? = null
         Figure.on = true
         try {
-            appearance("light", onBuild = { chosen = it })
+            appearance(Theme(Mode.Light, Tint.Graphite), onBuild = { chosen = it })
             rule.onNodeWithText("Bodybuilder").performScrollTo().performClick()
             assertEquals("bodybuilder", chosen)
         } finally {
@@ -130,24 +161,18 @@ class SettingsUiTest {
     }
 
     @Test fun theBuildIsAskedByDefault() {
-        appearance("light")
+        appearance(Theme(Mode.Light, Tint.Graphite))
         rule.onNodeWithText("Build").performScrollTo().assertExists()
     }
 
     @Test fun theBuildHidesWhileTheFigureIsPieces() {
         Figure.on = false
         try {
-            appearance("light")
+            appearance(Theme(Mode.Light, Tint.Graphite))
             rule.onAllNodesWithText("Build").assertCountEquals(0)
         } finally {
             Figure.on = true
         }
-    }
-
-    @Test fun aCustomThemeOpensExpanded() {
-        appearance("tokyo")
-        rule.onNodeWithText("Show less").assertExists()
-        rule.onNodeWithText("Jade").assertExists()
     }
 
     @Test fun presetExercisesRemoveOnlyInEditModeAfterDelete() {
