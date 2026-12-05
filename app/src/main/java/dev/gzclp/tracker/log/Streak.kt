@@ -21,14 +21,15 @@ data class Streak(val days: Int, val today: DayNeeds, val ended: Int?) {
 }
 
 /**
- * The streak as the log and the meal photos have it. A day counts when it holds a meal (a photo taken that day, or a
- * `food_estimate` naming one, which outlives the photo after a restore), water and a weigh-in, and is not in
+ * The streak as the log and the meal photos have it. A day counts when it holds a meal (a photo taken that day, a
+ * `food_estimate` naming one, which outlives the photo after a restore, or a scanned food not removed), water and a weigh-in, and is not in
  * [missedWorkouts]: the past days whose planned workout was not done. The app has no schedule yet, so that is empty today.
  * Days are the local date each entry was logged on, as everywhere in the app, so a trip across time zones moves no past day.
  */
 fun streak(state: AppState, meals: List<OffsetDateTime>, today: LocalDate, missedWorkouts: Set<LocalDate> = emptySet()): Streak {
     val mealDays = meals.mapTo(HashSet()) { it.toLocalDate() }
     state.foodEstimates.keys.mapNotNullTo(mealDays) { FoodLog.parse(it)?.toLocalDate() }
+    FoodLog.scans(state.foodEstimates.values).mapTo(mealDays) { it.first.toLocalDate() }
     val waterDays = state.water.values.mapNotNullTo(HashSet()) { runCatching { OffsetDateTime.parse(it.at, LogCodec.TS).toLocalDate() }.getOrNull() }
     val weighDays = state.bodyWeights.values.mapTo(HashSet()) { it.at.toLocalDate() }
     val workoutDays = state.sessions.filter { it.sets.isNotEmpty() && !it.quick }.mapTo(HashSet()) { it.startedAt.toLocalDate() }

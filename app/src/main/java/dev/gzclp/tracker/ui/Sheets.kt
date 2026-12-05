@@ -62,6 +62,28 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 
+/** Where a barcode scan is: saying once what leaves the phone, looking the code up, the product found, or why there is none. */
+sealed interface ScanStage {
+    data object Notice : ScanStage
+    data class Looking(val barcode: String) : ScanStage
+    data class Found(val product: dev.gzclp.tracker.food.Product, val servings: Double = 1.0) : ScanStage
+    /** No product to show: [title] says what, and [message], one sentence, what to do instead. */
+    data class Problem(val title: String, val message: String) : ScanStage
+
+    companion object {
+        val cannotStart = Problem("Scanner unavailable", "The scanner couldn't start on this phone, so take a photo of the food instead.")
+
+        /** The stage a lookup's [result] leads to. */
+        fun of(result: dev.gzclp.tracker.food.Lookup): ScanStage = when (result) {
+            is dev.gzclp.tracker.food.Lookup.Found -> Found(result.product)
+            dev.gzclp.tracker.food.Lookup.NotFound -> Problem("Product not found", "Open Food Facts doesn't know this barcode, so take a photo of the food instead.")
+            dev.gzclp.tracker.food.Lookup.NoCalories -> Problem("No calories listed", "Open Food Facts has this product but not its calories, so take a photo of the food instead.")
+            dev.gzclp.tracker.food.Lookup.Offline -> Problem("No connection", "The barcode couldn't be looked up offline, so scan it again once you're online.")
+            dev.gzclp.tracker.food.Lookup.Failed -> Problem("Lookup failed", "Open Food Facts didn't answer, so scan it again in a moment.")
+        }
+    }
+}
+
 /** Which sheet is open; values being edited live here so the sheet is a pure view. */
 sealed interface SheetState {
     /** The working weight; [starting] when the exercise has none yet and the workout waits on it. */
@@ -89,6 +111,10 @@ sealed interface SheetState {
     data class Swap(val ex: Exercise, val name: String, val create: Boolean = false) : SheetState
     /** A logged meal's photos, with Delete as the confirm action once [delete] has asked, or Remove once [remove] has asked about that photo. */
     data class Meal(val meal: dev.gzclp.tracker.food.Meal, val today: LocalDate, val delete: Boolean = false, val remove: java.io.File? = null) : SheetState
+    /** A barcode scan on its way to [day]'s food, at [stage]. */
+    data class Scan(val day: LocalDate, val stage: ScanStage) : SheetState
+    /** A scanned food already logged, with Remove as the confirm action once [remove] has asked. */
+    data class Scanned(val est: dev.gzclp.tracker.log.FoodEstimate, val remove: Boolean = false) : SheetState
     /**
      * [photos] about to be saved as one meal at [at], taken with the camera when [camera], else picked from the gallery, which is where
      * Add another photo goes; [note] says why a picked photo's own time was not usable.
@@ -198,6 +224,7 @@ fun ColumnScope.SheetContent(
     s: SheetState, state: AppState, update: (SheetState) -> Unit, onDismiss: () -> Unit, onConfirm: (SheetState) -> Unit,
     onPickTime: (SheetState.AddMeal) -> Unit = {}, onPickEnd: (SheetState.CardioStop) -> Unit = {},
     onPhoto: (camera: Boolean, meal: dev.gzclp.tracker.food.Meal?) -> Unit = { _, _ -> },
+    onScan: () -> Unit = {},
     onPickStart: (SheetState.CardioStop) -> Unit = {}, onActivity: (SheetState.CardioStop) -> Unit = {},
     onPickSessionEnd: (SheetState.SessionTime) -> Unit = {}, onPickSessionStart: (SheetState.SessionTime) -> Unit = {},
 ) {
@@ -267,6 +294,8 @@ fun ColumnScope.SheetContent(
                 onAddPhoto = { camera, meal -> onPhoto(camera, meal) }, onRemovePhoto = { meal, photo -> update(s.copy(meal = meal, remove = photo)) },
             )
         }
+        is SheetState.Scan -> ScanSheet(s, update, onDismiss, onConfirm, onScan, { onPhoto(true, null) })
+        is SheetState.Scanned -> ScannedSheet(s, update, onDismiss, onConfirm)
         is SheetState.AddMeal -> {
             SheetTitle("Add meal", s.note)
             AddMealSheet(s, { onPickTime(s) }, update, { onPhoto(s.camera, null) }) { onConfirm(s) }

@@ -167,6 +167,10 @@ data class FoodEstimate(
     val kcalLow: Int,
     val kcalHigh: Int,
     val confirmed: Boolean = false,
+    /** Set for a food scanned by its barcode: [meal] is then a scan's name (FoodLog.scanName), no photo, and kcalLow == kcalHigh. */
+    val barcode: String? = null,
+    val brand: String? = null,
+    val servings: Double? = null,
 ) : Event
 
 /** Corrects a finished session's [durationSec], such as one left running, and its start when [startedAt] is set; the newest line per [sessionId] wins. */

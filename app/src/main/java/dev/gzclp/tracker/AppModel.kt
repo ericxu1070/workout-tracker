@@ -18,6 +18,11 @@ import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.food.Classifier
 import dev.gzclp.tracker.food.FoodLog
 import dev.gzclp.tracker.food.FoodMemory
+import dev.gzclp.tracker.food.Lookup
+import dev.gzclp.tracker.food.OpenFoodFacts
+import dev.gzclp.tracker.food.Product
+import dev.gzclp.tracker.food.ScanResult
+import dev.gzclp.tracker.food.Scanner
 import dev.gzclp.tracker.form.Figure
 import dev.gzclp.tracker.food.GalleryExport
 import dev.gzclp.tracker.food.Meal
@@ -50,6 +55,8 @@ import dev.gzclp.tracker.ui.RestUi
 import dev.gzclp.tracker.ui.SyncUi
 import dev.gzclp.tracker.ui.restLabel
 import java.io.File
+import kotlin.concurrent.thread
+import kotlin.math.roundToInt
 import java.util.UUID
 import java.time.Instant
 import java.time.LocalDate
@@ -512,6 +519,35 @@ class AppModel private constructor(private val context: Context) {
         forgetFoods(listOf(photo))
         meals = food.meals()
     }
+
+    /** Opens the barcode scanner; tests replace it, since Play services does not run off a phone. */
+    var scanner: (Context, (ScanResult) -> Unit) -> Unit = Scanner::scan
+    /** Looks a barcode up, blocking; tests replace it so no test reaches the network. */
+    var lookup: (String) -> Lookup = { OpenFoodFacts.lookup(it, BuildConfig.VERSION_NAME) }
+
+    /** Looks [barcode] up on a thread of its own, so a slow answer never holds up a meal's save, then hands [done] the result. */
+    fun lookupBarcode(barcode: String, done: (Lookup) -> Unit) {
+        thread(name = "barcode") {
+            val result = runCatching { lookup(barcode) }.getOrDefault(Lookup.Failed)
+            main.post { done(result) }
+        }
+    }
+
+    /**
+     * Logs [servings] of [product] as food eaten at [at], confirmed, with its exact calories; a second later while another scan
+     * holds that second, removed ones included, so no scan ever replaces another.
+     */
+    fun addScanned(product: Product, servings: Double, at: OffsetDateTime) {
+        val kcal = (product.kcal * servings).roundToInt()
+        dispatch { s ->
+            var t = at.withNano(0)
+            while (FoodLog.scanName(t) in s.foodEstimates) t = t.plusSeconds(1)
+            listOf(FoodEstimate(FoodLog.scanName(t), product.name, kcal, kcal, true, product.barcode, product.brand, servings))
+        }
+    }
+
+    /** Takes a scanned food off its day: the log keeps it unconfirmed, as it keeps a removed photo's estimate. */
+    fun removeScanned(est: FoodEstimate) = dispatch { listOf(est.copy(confirmed = false)) }
 
     /** Logs [est] for [photo] and, once confirmed, teaches [foodMemory] what [photo] looks like. */
     fun confirmFood(photo: File, est: FoodEstimate) {
