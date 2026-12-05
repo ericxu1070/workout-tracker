@@ -273,6 +273,17 @@ class SocialModelTest {
         assertNull(social.ui.notice)
     }
 
+    /** A failure the app has no words for says only what did not happen, never the exception's own text. */
+    @Test fun anUnexpectedFailureSaysWhatDidNotHappenAndNotWhy() {
+        signIn()
+        social.load()
+        settle()
+        server.fails = IllegalStateException("Unexpected JSON token at offset 0")
+        social.request("7K3M9QAZ") {}
+        settle()
+        assertEquals("Could not finish, so the request was not sent. Try again in a minute.", social.ui.notice)
+    }
+
     @Test fun aFriendsPageReadsTheCircleWhenTheTabNeverDid() {
         signIn()
         server.profile(ben, "Ben", "7K3M9QAZ")

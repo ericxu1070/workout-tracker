@@ -111,7 +111,7 @@ class ChallengesShots {
     @Composable
     private fun Tab(ui: ChallengesUi, account: AccountUi = SocialDemo.account, social: SocialUi = SocialDemo.ui) =
         SocialScreen(account, social, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}, {}) { circle ->
-            ChallengesSection(ui, circle.friends, d.now, {}, {}, {}, {}, {})
+            ChallengesSection(ui, circle.friends, d.now, {}, {}, {}, {})
         }
 
     /** The Social tab scrolled to Challenges, in each state. */
@@ -194,6 +194,13 @@ class ChallengesShots {
         each("page-crowd")
     }
 
+    /** Four lead the user, tied, one with a long name and one in a right-to-left script. */
+    @Test fun pageLeaders() {
+        val board = listOf("Aleksandra Wiśniewska-Kowalczyk", "Ben", "שרה כהן", "Ada").map { Standing(it, 6.0, 1, false) } + Standing("Sam", 4.0, 5, true)
+        show { Page(d.ui.copy(boardId = d.DAYS, board = board), d.DAYS) }
+        each("page-leaders")
+    }
+
     /** A page scrolled to its end: the days strip's note, Leave and its footnote. */
     @Test fun pageEnd() {
         show { Page(d.page(d.DAYS), d.DAYS) }
@@ -207,8 +214,10 @@ class ChallengesShots {
         val states = listOf(
             "start" to (start to ChallengesUi()),
             "start-refused" to (start to ChallengesUi(notice = ChallengesModel.refusal(dev.gzclp.tracker.account.Refusal.TooManyChallenges))),
+            "start-at-limit" to (start to ChallengesUi(list = (1..MAX_OPEN).map { d.challenge("c$it", "Ben", ChallengeKind.Days, d.today, 1, 2, ChallengeState.Running) })),
             "join" to (ChallengeAsk.Join(d.invite) to ChallengesUi()),
             "leave" to (ChallengeAsk.Leave(d.days) to ChallengesUi()),
+            "decline" to (ChallengeAsk.Decline(d.invite) to ChallengesUi()),
         )
         var state by mutableStateOf(states.first().second)
         show {
