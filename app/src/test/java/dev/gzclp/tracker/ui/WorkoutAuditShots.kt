@@ -126,11 +126,12 @@ class WorkoutAuditShots {
     @Test fun homeAndVolume() {
         val idle = Demo.state.copy(active = null)
         shots("home") { workoutTab { HomeScreen(idle, {}, {}) } }
-        val counts = idle.weeklyMuscleGroupSets(Demo.today)
+        val day = generateSequence(Demo.today) { it.minusDays(7) }.take(20).first { d -> idle.weeklyMuscleGroupSets(d).values.any { it > 0 } }
+        val counts = idle.weeklyMuscleGroupSets(day)
         val top = counts.maxBy { it.value }.key
         shots("weekly-volume") {
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(Space.lg)) {
-                WeeklyVolumeSection(idle, targets = mapOf(top to ((counts[top] ?: 2) / 2).coerceAtLeast(1)), date = Demo.today)
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(LocalPalette.current.bg).padding(Space.lg)) {
+                WeeklyVolumeSection(idle, targets = mapOf(top to ((counts[top] ?: 2) / 2).coerceAtLeast(1)), date = day)
             }
         }
     }
