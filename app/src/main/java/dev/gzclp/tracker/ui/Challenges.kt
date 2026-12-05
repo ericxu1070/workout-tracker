@@ -560,7 +560,7 @@ fun ColumnScope.ChallengeSheetContent(
         }
         is ChallengeAsk.Decline -> {
             val c = ask.challenge
-            SheetTitle("Decline ${iso(c.starter)}'s challenge?", "You can't join it later.")
+            SheetTitle("Decline ${iso(c.starter)}'s challenge?", "You cannot join it later.")
             CancelOr("Decline", onClose, destructive = true) { onDecline(c) }
         }
     }

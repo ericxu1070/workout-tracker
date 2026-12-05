@@ -161,7 +161,7 @@ class SocialModel internal constructor(
             is Waits -> if (e.offline) "No connection, so $unchanged." else "The server did not answer, so $unchanged."
             is SignedOut -> null
             else -> {
-                Log.w(TAG, "request failed", e)
+                Log.w(TAG, "request failed: ${e.javaClass.name}")
                 "Could not finish, so $unchanged. Try again in a minute."
             }
         }
