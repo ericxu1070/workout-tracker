@@ -464,7 +464,7 @@ fun ColumnScope.SheetContent(
                 "${s.sec}",
                 { update(s.copy(sec = (s.sec - StretchRoutines.HOLD_STEP).coerceAtLeast(hold.first))) },
                 { update(s.copy(sec = (s.sec + StretchRoutines.HOLD_STEP).coerceAtMost(hold.last))) },
-                unit = "sec", repeat = true, label = "hold",
+                unit = "sec", repeat = true, label = "hold time",
             )
             PillButton("Save hold", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
         }
@@ -492,7 +492,7 @@ fun ColumnScope.SheetContent(
         }
         is SheetState.Swap -> if (s.create) {
             val q = s.name.trim()
-            SheetTitle("Create \"$q\"?", "Adds it as a new exercise and swaps it in for this workout.")
+            SheetTitle("Create \u201c$q\u201d?", "Adds it as a new exercise and swaps it in for this workout.")
             CancelOr("Create", { update(s.copy(create = false)) }) { onConfirm(s) }
         } else {
             val original = state.name(s.ex.swappedFrom ?: s.ex.id)
@@ -510,7 +510,7 @@ fun ColumnScope.SheetContent(
             PillButton(
                 when { q.isEmpty() -> "Swap exercise"; creates -> "Create \u201c$q\u201d"; else -> "Swap for $q" },
                 { if (creates) update(s.copy(create = true)) else onConfirm(s) },
-                Modifier.fillMaxWidth(), primary = !creates || picks.isEmpty(), enabled = events.isNotEmpty(),
+                Modifier.fillMaxWidth(), primary = !creates || picks.isEmpty(), enabled = events.isNotEmpty(), onSurface = true,
             )
         }
     }
@@ -529,7 +529,7 @@ private fun WeighInNumber(lb: Double, onSet: (Double) -> Unit) {
     var bad by remember(lb) { mutableStateOf(false) }
     // The tap that focuses the field also drops a caret; the first selection after focus is widened back to all.
     var selectAll by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         BasicTextField(
             edit ?: TextFieldValue(shown, TextRange(shown.length)),
             { v ->
@@ -538,7 +538,7 @@ private fun WeighInNumber(lb: Double, onSet: (Double) -> Unit) {
                 selectAll = false
                 bad = false
             },
-            Modifier.width(IntrinsicSize.Min).widthIn(min = 40.dp)
+            Modifier.alignByBaseline().width(IntrinsicSize.Min).widthIn(min = 40.dp)
                 .onFocusChanged {
                     edit = if (it.isFocused) TextFieldValue(shown, TextRange(0, shown.length)) else null
                     selectAll = it.isFocused
@@ -555,6 +555,6 @@ private fun WeighInNumber(lb: Double, onSet: (Double) -> Unit) {
                 }
             }),
         )
-        Txt(" lb", Type.title3, Modifier.padding(bottom = 12.dp), p.fg2)
+        Txt(" lb", Type.title3, Modifier.alignByBaseline(), p.fg2)
     }
 }

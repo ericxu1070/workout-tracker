@@ -139,10 +139,7 @@ class LargeTitle {
 }
 val LocalLargeTitle = androidx.compose.runtime.staticCompositionLocalOf<LargeTitle?> { null }
 
-/**
- * A [Type.largeTitle] text inside a [ScreenFrame] reports itself as the screen's title. With [fit] a text too wide for its line
- * shrinks toward its size at 100% text before it is cut short.
- */
+/** A [Type.largeTitle] text inside a [ScreenFrame] reports itself as the screen's title. */
 @Composable
 fun Txt(
     text: String,
@@ -151,9 +148,7 @@ fun Txt(
     color: Color = LocalPalette.current.fg,
     maxLines: Int = Int.MAX_VALUE,
     align: TextAlign? = null,
-    fit: Boolean = false,
 ) {
-    val scale = LocalDensity.current.fontScale
     val title = if (style == Type.largeTitle) LocalLargeTitle.current else null
     BasicText(
         text,
@@ -163,7 +158,6 @@ fun Txt(
         },
         style = style.copy(color = color, textAlign = align ?: TextAlign.Unspecified),
         maxLines = maxLines, overflow = TextOverflow.Ellipsis,
-        autoSize = if (fit && scale > 1f) androidx.compose.foundation.text.TextAutoSize.StepBased(style.fontSize / scale, style.fontSize, 0.5.sp) else null,
     )
 }
 
@@ -394,9 +388,9 @@ fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Mo
     val more = listOfNotNull("Increase", label).joinToString(" ")
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Pressable(onMinus, Modifier.size(64.dp).semantics { contentDescription = less }, CircleShape, p.fill, label = less, repeat = repeat) { Icon(Icons.minus, p.fg, 24.dp) }
-        Row(verticalAlignment = Alignment.Bottom) {
-            Txt(value, Type.display.fixed())
-            if (unit != null) Txt(" $unit", Type.title3, Modifier.padding(bottom = 12.dp), p.fg2)
+        Row {
+            Txt(value, Type.display.fixed(), Modifier.alignByBaseline())
+            if (unit != null) Txt(" $unit", Type.title3, Modifier.alignByBaseline(), p.fg2)
         }
         Pressable(onPlus, Modifier.size(64.dp).semantics { contentDescription = more }, CircleShape, p.fill, label = more, repeat = repeat) { Icon(Icons.plus, p.fg, 24.dp) }
     }
@@ -414,9 +408,12 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
         p.glass -> Modifier.background(p.fill, CircleShape).glassEdge(CircleShape)
         else -> Modifier.background(p.fill, CircleShape)
     }
-    ThumbRow(options.size, selected, onSelect, p.pill, modifier.fillMaxWidth(), pager, track, Modifier.height(36.dp)) { i, thumb ->
-        if (thumb) Txt(options[i], Type.subhead.copy(fontWeight = Type.headline.fontWeight), color = p.fg, maxLines = 1, fit = true)
-        else Txt(options[i], Type.subhead, color = p.fg, maxLines = 1, fit = true)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val label = fitLabels(options, Type.subhead, (maxWidth - Space.xs * 2) / options.size - Space.xs * 2)
+        ThumbRow(options.size, selected, onSelect, p.pill, Modifier.fillMaxWidth(), pager, track, Modifier.height(36.dp)) { i, thumb ->
+            if (thumb) Txt(options[i], label.copy(fontWeight = Type.headline.fontWeight), color = p.fg, maxLines = 1)
+            else Txt(options[i], label, color = p.fg, maxLines = 1)
+        }
     }
 }
 
@@ -806,11 +803,32 @@ fun BottomBar(content: @Composable RowScope.() -> Unit) {
     }
 }
 
-/** This style at its size for 100% text, for a big display number that must not grow with the font scale. */
+/**
+ * [base] at the largest size at which every one of [labels], set in 600 as a selected one is, fits [width]: large text on a narrow
+ * phone shrinks them all alike, never one word beside bigger ones. Never below its size at 100% text.
+ */
+@Composable
+private fun fitLabels(labels: List<String>, base: TextStyle, width: Dp): TextStyle {
+    val tm = rememberTextMeasurer()
+    val d = LocalDensity.current
+    return remember(labels, base, width, d) {
+        val px = with(d) { width.toPx() }
+        val widest = labels.maxOf { tm.measure(it, base.copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width }
+        if (widest <= px) return@remember base
+        val floor = with(d) { base.fontSize.value.dp.toSp() }.value / base.fontSize.value
+        val scale = maxOf(px / widest * 0.98f, floor)
+        base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale)
+    }
+}
+
+/**
+ * This style at its size for 100% text, for a big display number that must not grow with the font scale. It converts through the
+ * density, which inverts Android's non-linear font scaling, so the number draws at the same dp at every scale.
+ */
 @Composable
 fun TextStyle.fixed(): TextStyle {
-    val s = LocalDensity.current.fontScale
-    return copy(fontSize = fontSize / s, lineHeight = if (lineHeight.isSp) lineHeight / s else lineHeight)
+    val d = LocalDensity.current
+    return copy(fontSize = with(d) { fontSize.value.dp.toSp() }, lineHeight = if (lineHeight.isSp) with(d) { lineHeight.value.dp.toSp() } else lineHeight)
 }
 
 /** The tabs in bar order. Upcoming is a screen pushed from the Workout tab. */

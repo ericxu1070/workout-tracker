@@ -81,7 +81,7 @@ fun SwipeToDelete(
             x.animateTo(0f, SwipeSpring)
         }
     }
-    val open = x.value < 0f
+    val open by remember { derivedStateOf { x.value < 0f } }
     // An open row holds the pages still, so closing it never turns the page.
     HoldPages(open || confirming)
     fun ask() {
@@ -136,9 +136,8 @@ fun SwipeToDelete(
                 }
             },
     ) {
-        val revealed by remember { derivedStateOf { x.value < 0f } }
         // The row's own height: a row in a scrolling column has no height to fill.
-        if (revealed) Box(
+        if (open) Box(
             Modifier.matchParentSize()
                 .drawBehind { drawRect(p.red, Offset(size.width + x.value, 0f), Size(-x.value, size.height)) }
                 .pointerInput(Unit) { detectTapGestures { if (it.x >= size.width + x.value) ask() } },

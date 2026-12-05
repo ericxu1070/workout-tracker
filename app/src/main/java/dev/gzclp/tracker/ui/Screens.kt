@@ -511,14 +511,18 @@ fun RowScope.RestOr(rest: RestUi?, onSkipRest: () -> Unit, idle: @Composable (Mo
     }
 }
 
-/** The running rest in the bottom bar: time left over a draining bar, and Skip rest. Same height as End workout. */
+/** The running rest in the bottom bar: time left over a draining bar, and Skip rest. Above 130% text the label goes under the time. */
 @Composable
 fun RestBar(rest: RestUi, onSkip: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Txt(Fmt.clock(rest.remainingSec), Type.title2.tabular().fixed(), Modifier.alignByBaseline())
+            val clock = Fmt.clock(rest.remainingSec)
+            if (LocalDensity.current.fontScale > 1.3f) {
+                Txt(clock, Type.title2.tabular())
+                Txt(rest.label, Type.footnote, color = p.fg2, maxLines = 3)
+            } else Row(verticalAlignment = Alignment.Bottom) {
+                Txt(clock, Type.title2.tabular(), Modifier.alignByBaseline())
                 Spacer(Modifier.width(Space.sm))
                 Txt(rest.label, Type.footnote, Modifier.weight(1f).alignByBaseline(), p.fg2, maxLines = 2)
             }
@@ -653,7 +657,7 @@ private val SET_COL = 32.dp
 private val WEIGHT_COL = 76.dp
 private val REPS_COL = 60.dp
 private val RPE_COL = 56.dp
-private val CHECK = 44.dp
+val CHECK = 44.dp
 /** A set row with every field in line: set, weight, reps, RPE and the check, 12dp apart. */
 private val FULL_ROW = SET_COL + WEIGHT_COL + REPS_COL + RPE_COL + CHECK + Space.md * 4
 

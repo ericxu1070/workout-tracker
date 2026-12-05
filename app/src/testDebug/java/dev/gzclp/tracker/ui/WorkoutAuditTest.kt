@@ -242,6 +242,7 @@ class WorkoutAuditTest {
         RuntimeEnvironment.setFontScale(2f)
         rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { Segmented(listOf("Lifting", "Cardio", "Stretching"), 0, {}) } } }
         for (label in listOf("Cardio", "Stretching")) textLayout(text(label)).let { assertFalse(label, it.isLineEllipsized(0)) }
+        assertEquals("one size for every label", 1, listOf("Lifting", "Cardio", "Stretching").map { textLayout(text(it)).let { l -> Math.round(l.getLineBottom(0) - l.getLineTop(0)) } }.distinct().size)
     }
 
     @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextStacksTheBottomBarsPills() {
@@ -252,13 +253,32 @@ class WorkoutAuditTest {
     }
 
     /** The font size a text is drawn at, in dp. */
-    private fun drawnDp(l: TextLayoutResult) = l.layoutInput.style.fontSize.value * l.layoutInput.density.fontScale
+    /** The dp a laid-out text draws at, through its density's own font scaling (non-linear above 103%). */
+    private fun drawnDp(l: TextLayoutResult) = with(l.layoutInput.density) { l.layoutInput.style.fontSize.toDp().value }
 
-    @Test fun bigNumbersKeepTheirSizeAtLargeText() {
+    /** Where a text's first baseline sits in the root, in px. */
+    private fun baseline(t: SemanticsNodeInteraction) = t.fetchSemanticsNode().boundsInRoot.top + textLayout(t).firstBaseline
+
+    private fun stepperAt(scale: Float) {
+        RuntimeEnvironment.setFontScale(scale)
+        rule.setContent { GzTheme(p) { Column { Stepper("225", {}, {}, unit = "lb") } } }
+        assertEquals("number at $scale", 64f, drawnDp(textLayout(text("225"))), 1f)
+        assertEquals("unit on the number's baseline at $scale", baseline(text("225")), baseline(text(" lb")), px(1f).toFloat())
+    }
+
+    @Test fun bigNumbersKeepTheirSizeAtLargeText() = stepperAt(2f)
+
+    @Test fun bigNumbersKeepTheirSizeAt130() = stepperAt(1.3f)
+
+    /** At 200% on a 320dp phone the rest clock grows with the text and its label goes under it, cut at no word. */
+    @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextPutsTheRestLabelUnderItsClock() {
         RuntimeEnvironment.setFontScale(2f)
-        rule.setContent { GzTheme(p) { Column { Stepper("225", {}, {}, unit = "lb"); RestBar(RestUi(67, 90, "Rest"), {}) } } }
-        assertEquals(64f, drawnDp(textLayout(text("225"))), 0.01f)
-        assertEquals(22f, drawnDp(textLayout(text(Fmt.clock(67)))), 0.01f)
+        val state = started()
+        val label = restLabel(state.exercises(state.nextDay).first(), 1)
+        rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { RestBar(RestUi(67, 90, label), {}) } } }
+        assertTrue("clock shrank", drawnDp(textLayout(text(Fmt.clock(67)))) > 22f)
+        assertTrue("label beside its clock", text(label).fetchSemanticsNode().boundsInRoot.top >= text(Fmt.clock(67)).fetchSemanticsNode().boundsInRoot.bottom)
+        textLayout(text(label)).let { assertFalse("label cut short", it.isLineEllipsized(it.lineCount - 1)) }
     }
 
     @Test fun theWeighInNumberKeepsItsSizeAtLargeText() {
@@ -266,7 +286,8 @@ class WorkoutAuditTest {
         val idle = Demo.state.copy(active = null)
         val last = idle.weighIns().last()
         rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { SheetContent(SheetState.BodyWeight(null, weighInScale(last, Demo.today), Demo.now, Demo.today), idle, {}, {}, {}) } } } }
-        assertEquals(64f, drawnDp(textLayout(field("Weight in pounds"))), 0.01f)
+        assertEquals(64f, drawnDp(textLayout(field("Weight in pounds"))), 1f)
+        assertEquals("lb on the number's baseline", field("Weight in pounds").let { it.boundsInRoot.top + textLayout(it).firstBaseline }, baseline(text(" lb")), px(1f).toFloat())
     }
 
 
@@ -333,5 +354,27 @@ class WorkoutAuditTest {
         text("Add day").performTouchInput { down(center); moveBy(Offset(0f, 150f)); moveBy(Offset(0f, 150f)) }
         val pulled = android.graphics.Color.red(frame().getPixel(px(20f), px(40f)))
         assertTrue("scrim at $open, pulled $pulled", pulled > open + 10)
+    }
+
+    /** At 100% text on a 360dp phone every top set's name sits beside its fields, as it always has. */
+    @Test @Config(qualifiers = "w360dp-h891dp-420dpi") fun topSetsNamesSitBesideTheirFieldsAt360() {
+        val state = started().then { Commands.startTop(it, now) }
+        rule.setContent { GzTheme(p) { TopSetsScreen(state, { _, _, _, _ -> }, {}, {}) } }
+        for (ex in state.sessionExercises()) {
+            val name = text(ex.name).fetchSemanticsNode().boundsInRoot
+            val weight = field("${ex.name} top set weight").boundsInRoot
+            assertTrue("${ex.name} above its fields", name.bottom > weight.top && name.top < weight.bottom)
+        }
+    }
+
+    /** With matches listed, the swap sheet's Create pill still has a fill on a flat sheet, so it reads as a button. */
+    @Test fun theSwapSheetsCreatePillReadsAsAButton() {
+        val live = started().then { Commands.start(it, now) }
+        val ex = live.sessionExercises().last()
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { SheetContent(SheetState.Swap(ex, "fly"), live, {}, {}, {}) } } } }
+        val pill = rule.onNodeWithText("Create \u201cfly\u201d").fetchSemanticsNode().boundsInRoot
+        val img = frame()
+        val y = pill.center.y.toInt()
+        assertNotEquals(img.getPixel(pill.left.toInt() - px(4f), y), img.getPixel(pill.left.toInt() + px(12f), y))
     }
 }
