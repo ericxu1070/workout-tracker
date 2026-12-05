@@ -10,7 +10,6 @@ import dev.gzclp.tracker.sync.Mirror
 import dev.gzclp.tracker.ui.AccountBusy
 import dev.gzclp.tracker.ui.BackupState
 import dev.gzclp.tracker.ui.Demo
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +26,9 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Duration
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** The account as the app runs it: what goes up when, what waits, and that the phone's log is never at risk. */
 @RunWith(RobolectricTestRunner::class)
@@ -70,7 +72,7 @@ class AccountModelTest {
     }
 
     private fun signIn() {
-        runBlocking { account.signIn(activity) }
+        CoroutineScope(Dispatchers.Unconfined).launch { account.signIn(activity) }
         settle()
     }
 

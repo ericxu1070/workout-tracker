@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.ui.ChallengesUi
 import dev.gzclp.tracker.ui.SocialProblem
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +22,9 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** Challenges as the app runs them, against the fake server: when the list is read, what lights the tab's dot and what clears it, and each answer to a request. */
 @RunWith(RobolectricTestRunner::class)
@@ -73,7 +75,7 @@ class ChallengesModelTest {
     }
 
     private fun signIn() {
-        runBlocking { account.signIn(activity) }
+        CoroutineScope(Dispatchers.Unconfined).launch { account.signIn(activity) }
         settle()
     }
 
