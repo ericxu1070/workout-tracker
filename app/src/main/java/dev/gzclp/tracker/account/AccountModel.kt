@@ -3,6 +3,7 @@ package dev.gzclp.tracker.account
 import android.app.Activity
 import android.content.Context
 import android.os.Handler
+import android.util.Log
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -158,7 +159,8 @@ class AccountModel(private val context: Context, private val store: Store, priva
         } catch (e: Waits) {
             if (e.offline) "No connection, so you are not signed in." else "The server did not answer, so you are not signed in."
         } catch (e: Exception) {
-            "Sign-in failed: ${e.message ?: e.javaClass.simpleName}"
+            Log.w(TAG, "sign-in failed", e)
+            "Could not sign in. Check your connection and try again."
         }
         ui = show(null, notice)
     }
@@ -240,9 +242,10 @@ class AccountModel(private val context: Context, private val store: Store, priva
             } catch (e: SignedOut) {
                 null
             } catch (e: Exception) {
-                "Something went wrong, so $unchanged (${e.message ?: e.javaClass.simpleName})."
+                Log.w(TAG, "$busy failed", e)
+                "Could not finish, so $unchanged. Try again in a minute."
             }
-            main.post { ui = show(null, notice) }
+            main.post { ui = show(null, notice).copy(noticeFrom = busy.takeIf { notice != null }) }
         }
     }
 
@@ -320,6 +323,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
         const val QUIET_MS = 20_000L
         /** How long backup waits after `server_full` before trying on its own again. */
         const val SERVER_FULL_WAIT_MS = 3 * 60 * 60 * 1000L
+        private const val TAG = "Account"
         private const val STATE = "backup"
         private const val SEQ = "backupSeq"
         private const val LAST = "lastBackup"

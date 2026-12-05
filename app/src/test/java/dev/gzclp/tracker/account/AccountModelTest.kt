@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.log.BodyWeightLogged
 import dev.gzclp.tracker.sync.Mirror
+import dev.gzclp.tracker.ui.AccountBusy
 import dev.gzclp.tracker.ui.BackupState
 import dev.gzclp.tracker.ui.Demo
 import kotlinx.coroutines.runBlocking
@@ -266,7 +267,15 @@ class AccountModelTest {
         account.deleteBackup()
         settle()
         assertEquals("No connection, so nothing was deleted.", account.ui.notice)
+        assertEquals("the notice belongs to the delete rows", AccountBusy.Deleting, account.ui.noticeFrom)
         assertEquals(lines(), backedUp())
+        server.offline = false
+        server.fails = IllegalStateException("Unexpected JSON token at offset 0")
+        account.deleteBackup()
+        settle()
+        assertEquals("Could not finish, so nothing was deleted. Try again in a minute.", account.ui.notice)
+        server.fails = null
+        server.offline = true
         account.deleteAccount()
         settle()
         assertTrue(account.ui.signedIn)
@@ -305,7 +314,7 @@ class AccountModelTest {
         AccountModel.google = { GoogleId(server.idToken("lifter@example.com", GoogleSignIn.sha256("raw")), "other") }
         signIn()
         assertFalse(account.ui.signedIn)
-        assertEquals("Sign-in failed: Nonces mismatch", account.ui.notice)
+        assertEquals("Could not sign in. Check your connection and try again.", account.ui.notice)
         server.offline = true
         AccountModel.google = { GoogleId(server.idToken("lifter@example.com", GoogleSignIn.sha256("raw")), "raw") }
         signIn()

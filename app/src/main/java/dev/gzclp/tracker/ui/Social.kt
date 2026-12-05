@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,9 +29,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -582,6 +585,7 @@ fun LeadBars(list: List<Matchup>, them: String, open: String?, onToggle: (String
     }
 }
 
+/** An 8 dp bar split at [Matchup.share] with a gap, under a taller mark at even, which still shows where the split meets it. */
 @Composable
 private fun SplitBar(m: Matchup, them: String, modifier: Modifier) {
     val p = LocalPalette.current
@@ -592,10 +596,17 @@ private fun SplitBar(m: Matchup, them: String, modifier: Modifier) {
         m.margin < 0 -> "${iso(them)} leads by ${lbs(-m.margin)}"
         else -> "Even"
     }
-    Canvas(modifier.height(8.dp).clip(CircleShape).semantics { contentDescription = says }) {
+    val tick = p.fg3
+    Canvas(modifier.height(14.dp).semantics { contentDescription = says }) {
+        val bar = 8.dp.toPx()
+        val top = (size.height - bar) / 2
+        val gap = if (m.margin == 0) 0f else 1.dp.toPx()
         val split = size.width * m.share
-        drawRect(me, Offset.Zero, Size(split, size.height))
-        drawRect(other, Offset(split, 0f), Size(size.width - split, size.height))
+        clipPath(Path().apply { addRoundRect(RoundRect(0f, top, size.width, top + bar, CornerRadius(bar / 2))) }) {
+            drawRect(me, Offset(0f, top), Size(split - gap, bar))
+            drawRect(other, Offset(split + gap, top), Size(size.width - split - gap, bar))
+        }
+        drawRect(tick, Offset(size.width / 2 - 0.5.dp.toPx(), 0f), Size(1.dp.toPx(), size.height))
     }
 }
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -30,6 +31,8 @@ data class AccountUi(
     val lastBackup: String? = null,
     val seq: Long? = null,
     val notice: String? = null,
+    /** The action [notice] answers, so it shows under that action's group; null for a sign-in's. */
+    val noticeFrom: AccountBusy? = null,
     /** The server holds the most lifts it keeps for one person (10,000), so new sessions are not shared. */
     val liftsFull: Boolean = false,
 )
@@ -50,7 +53,10 @@ enum class AccountAsk(val title: String, val body: String, val action: String, v
     ),
 }
 
-/** Settings, Account: who is signed in, the backup and its actions, signing out, and the two deletes. */
+/**
+ * Settings, Account: who is signed in, the backup and its actions, signing out, and the two deletes. While a backup waits it fixes
+ * itself, so Back up now takes no tap; while an action runs, the other rows keep their own color, faded.
+ */
 @Composable
 fun AccountRows(
     ui: AccountUi, started: Boolean, onSignIn: () -> Unit, onSignOut: () -> Unit, onBackUp: () -> Unit, onAsk: (AccountAsk) -> Unit,
@@ -60,6 +66,7 @@ fun AccountRows(
     // A notice answers what was just done here, so it goes when the page does.
     DisposableEffect(Unit) { onDispose(onClose) }
     val idle = ui.busy == null
+    fun dim(c: Color) = if (idle) c else c.copy(alpha = 0.4f)
     Spacer(Modifier.height(Space.xxl))
     if (!ui.signedIn) {
         Group {
@@ -82,42 +89,51 @@ fun AccountRows(
     GroupHeader("Backup")
     Group {
         val expired = ui.backup == BackupState.Expired
-        GroupRow(first = true, onClick = (if (expired) onSignIn else onBackUp).takeIf { idle }) {
+        val diverged = ui.backup == BackupState.Diverged
+        val waits = ui.backup == BackupState.Offline || ui.backup == BackupState.Unavailable || ui.backup == BackupState.ServerBusy
+        val backingUp = ui.busy?.takeIf { it == AccountBusy.BackingUp || it == AccountBusy.SigningIn }
+        GroupRow(first = true, onClick = (if (expired) onSignIn else onBackUp).takeIf { idle && !waits && !diverged }) {
             Column(Modifier.weight(1f)) {
-                val action = if (expired) "Sign in again" else "Back up now"
-                Txt(ui.busy?.takeIf { it == AccountBusy.BackingUp || it == AccountBusy.SigningIn }?.label ?: action, Type.body, color = if (idle) p.accent else p.fg2)
-                Txt(backupLine(ui, started), Type.footnote, color = if (ui.backup.problem) p.red else p.fg2)
+                when {
+                    backingUp != null -> Txt(backingUp.label, Type.body, color = p.fg2)
+                    diverged -> {}
+                    else -> Txt(if (expired) "Sign in again" else "Back up now", Type.body, color = if (waits) p.fg else dim(p.accent))
+                }
+                Txt(backupLine(ui, started), if (diverged && backingUp == null) Type.body else Type.footnote, color = if (ui.backup.problem) p.red else p.fg2)
             }
         }
-        if (ui.backup == BackupState.Diverged) {
+        if (diverged) {
             ActionRow("Use the backup", "Replaces everything logged on this phone.", idle) { onAsk(AccountAsk.Restore) }
             // With nothing logged here, keeping this phone's log would only delete the backup.
             if (started) ActionRow("Keep this phone's log", "Deletes the backup and backs up this phone's log.", idle) { onAsk(AccountAsk.UsePhone) }
         } else if (ui.backup != BackupState.Off) {
             // Off means the backup was deleted here: there is nothing to restore.
-            ActionRow(if (ui.busy == AccountBusy.Restoring) ui.busy.label else "Restore from backup", "Replaces everything logged on this phone.", idle) { onAsk(AccountAsk.Restore) }
+            if (ui.busy == AccountBusy.Restoring) ActionRow(ui.busy.label, "Replaces everything logged on this phone.", false, p.fg2) {}
+            else ActionRow("Restore from backup", "Replaces everything logged on this phone.", idle) { onAsk(AccountAsk.Restore) }
         }
     }
-    ui.notice?.let { GroupFooter(it) }
+    val deleting = ui.noticeFrom == AccountBusy.Deleting
+    if (!deleting) ui.notice?.let { GroupFooter(it) }
     Spacer(Modifier.height(Space.xxl))
-    Group { GroupRow(first = true, onClick = onSignOut.takeIf { idle }) { Txt("Sign out", Type.body, color = if (idle) p.accent else p.fg2) } }
+    Group { GroupRow(first = true, onClick = onSignOut.takeIf { idle }) { Txt("Sign out", Type.body, color = dim(p.accent)) } }
     GroupFooter("Signing out keeps your backup and your log on this phone.")
     Spacer(Modifier.height(Space.xxl))
     Group {
         GroupRow(first = true, onClick = { onAsk(AccountAsk.DeleteBackup) }.takeIf { idle }) {
-            Txt(if (ui.busy == AccountBusy.Deleting) ui.busy.label else "Delete backup", Type.body, color = if (idle) p.red else p.fg2)
+            if (ui.busy == AccountBusy.Deleting) Txt(ui.busy.label, Type.body, color = p.fg2) else Txt("Delete backup", Type.body, color = dim(p.red))
         }
-        GroupRow(first = false, onClick = { onAsk(AccountAsk.DeleteAccount) }.takeIf { idle }) { Txt("Delete account", Type.body, color = if (idle) p.red else p.fg2) }
+        GroupRow(first = false, onClick = { onAsk(AccountAsk.DeleteAccount) }.takeIf { idle }) { Txt("Delete account", Type.body, color = dim(p.red)) }
     }
+    if (deleting) ui.notice?.let { GroupFooter(it) }
 }
 
-/** A tappable action in accent with a line of what it does under it. */
+/** A tappable action with a line of what it does under it: in accent, faded while another action runs, or in [color]. */
 @Composable
-private fun ActionRow(title: String, detail: String, enabled: Boolean, onClick: () -> Unit) {
+private fun ActionRow(title: String, detail: String, enabled: Boolean, color: Color? = null, onClick: () -> Unit) {
     val p = LocalPalette.current
     GroupRow(first = false, onClick = onClick.takeIf { enabled }) {
         Column(Modifier.weight(1f)) {
-            Txt(title, Type.body, color = if (enabled) p.accent else p.fg2)
+            Txt(title, Type.body, color = color ?: if (enabled) p.accent else p.accent.copy(alpha = 0.4f))
             Txt(detail, Type.footnote, color = p.fg2)
         }
     }

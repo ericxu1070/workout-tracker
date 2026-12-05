@@ -1,6 +1,8 @@
 package dev.gzclp.tracker.ui
 
 import android.app.Application
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -149,16 +151,21 @@ class AccountUiTest {
         tap("Back up now")
         shows("Waiting for a connection. Your log is safe on this phone.")
         assertEquals(lines().size - 1, server.log("u1").size)
+        rule.onNode(hasText("Back up now") and hasClickAction()).assertDoesNotExist()
+        fun run() {
+            rule.runOnIdle { model.account.backUp() }
+            settle()
+        }
         server.offline = false
         server.paused = true
-        tap("Back up now")
+        run()
         shows("Waiting for the server. Your log is safe on this phone.")
         server.paused = false
         server.serverFull = true
-        tap("Back up now")
+        run()
         shows("The server is short of room, so backup waits a few hours.")
         server.serverFull = false
-        tap("Back up now")
+        run()
         shows("Last backed up ")
         assertEquals(lines(), server.log("u1").values.toList())
     }

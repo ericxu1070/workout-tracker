@@ -2,6 +2,7 @@ package dev.gzclp.tracker.account
 
 import android.content.SharedPreferences
 import android.os.Handler
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -147,6 +148,8 @@ class SocialModel internal constructor(
         const val SENT_TO = "socialSentTo"
         const val FEED_DAYS = 30L
 
+        private const val TAG = "Social"
+
         private fun problem(e: Exception) = when (e) {
             is Expired -> SocialProblem.Expired
             is Waits -> if (e.offline) SocialProblem.Offline else SocialProblem.Unavailable
@@ -157,7 +160,10 @@ class SocialModel internal constructor(
             is Expired -> "Sign in again first, so $unchanged."
             is Waits -> if (e.offline) "No connection, so $unchanged." else "The server did not answer, so $unchanged."
             is SignedOut -> null
-            else -> "Something went wrong, so $unchanged (${e.message ?: e.javaClass.simpleName})."
+            else -> {
+                Log.w(TAG, "request failed", e)
+                "Could not finish, so $unchanged. Try again in a minute."
+            }
         }
     }
 }

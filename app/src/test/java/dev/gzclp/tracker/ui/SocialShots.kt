@@ -94,6 +94,32 @@ class SocialShots {
         }
     }
 
+    /** Leads too small to see in a bar: 315 against 295 lb, a 1 lb lead each way, and a tie. */
+    @Test fun smallLeads() {
+        val list = listOf(Matchup("squat", "Squat", 315, 295), Matchup("bench", "Bench press", 225, 226), Matchup("deadlift", "Deadlift", 406, 405), Matchup("row", "Barbell row", 185, 185))
+        show {
+            Column(Modifier.fillMaxWidth().wrapContentHeight().padding(Space.lg)) {
+                GroupHeader("Best estimated one-rep max, lb")
+                LeadBars(list, "Ben", null, {}) {}
+            }
+        }
+        each("chart-small-leads")
+    }
+
+    /** Names in a right-to-left script among left-to-right ones: a request, a friend and the friend's own page. */
+    @Test fun rtlNames() {
+        val ui = SocialDemo.ui.copy(
+            circle = SocialDemo.circle.copy(
+                friends = SocialDemo.circle.friends + dev.gzclp.tracker.account.Person(SocialDemo.BEN + "r", "שרה כהן"),
+                incoming = SocialDemo.circle.incoming + dev.gzclp.tracker.account.Person(SocialDemo.JO + "r", "محمد علي"),
+            ),
+        )
+        show { Tab(SocialDemo.account, ui) }
+        each("tab-rtl")
+        rule.onAllNodesWithText("Friends").onFirst().performScrollTo()
+        each("tab-rtl-friends")
+    }
+
     @Composable
     private fun Tab(account: AccountUi, ui: SocialUi) = SocialScreen(account, ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}, {})
 
