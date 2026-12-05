@@ -2,6 +2,7 @@ package dev.gzclp.tracker.ui
 
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -46,6 +47,8 @@ class BackToOriginTest {
     private fun gone(text: String, substring: Boolean = false) = rule.onAllNodesWithText(text, substring).fetchSemanticsNodes().let {
         org.junit.Assert.assertTrue("\"$text\" still shown", it.isEmpty())
     }
+    /** Nowhere in view: Pages keeps a neighbor composed out of sight, so its text can be in the tree. */
+    private fun hidden(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().indices.forEach { rule.onAllNodesWithText(text)[it].assertIsNotDisplayed() }
     private fun systemBack() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }.also { rule.waitForIdle() }
     private fun backButton() = rule.onNodeWithContentDescription("Back").performClick().also { rule.waitForIdle() }
 
@@ -63,7 +66,7 @@ class BackToOriginTest {
         backButton()
         shows("Estimated 1RM", substring = true)
         backButton()
-        gone("Estimated 1RM", substring = true)
+        hidden("Estimated 1RM")
         shows("Strength")
     }
 
