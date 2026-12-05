@@ -29,6 +29,7 @@ import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.MainActivity
 import dev.gzclp.tracker.Prefs
 import dev.gzclp.tracker.log.BodyWeightLogged
+import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.LogCodec
 import dev.gzclp.tracker.log.ProgramChosen
 import dev.gzclp.tracker.log.ProgramStart
@@ -162,7 +163,7 @@ class OnboardingTest {
         tapLabel("Teal")
         assertTrue(prefs.loaded)
         assertEquals(Theme(Mode.Light, Tint.Teal), prefs.theme)
-        tap("Done")
+        tap("Finish setup")
         assertEquals(Prefs.ONBOARDED, prefs.onboarding)
         // Lands on the Workout tab, the program's first day ready.
         shows("Push A")
@@ -182,7 +183,7 @@ class OnboardingTest {
         tap("Skip")
         tap("Continue")
         tap("Continue")
-        tap("Done")
+        tap("Finish setup")
         assertEquals(before, app.getSharedPreferences("gzclp", Context.MODE_PRIVATE).all.filterKeys { it != "onboarding" })
         assertTrue(events().isEmpty())
         // No log was started, so the app still asks for starting weights before its tabs.
@@ -319,12 +320,41 @@ class OnboardingTest {
         tap("Restore from a sync folder")
         pick(uri)
         shows("No ${Mirror.NAME} in that folder")
+        assertTrue("a failure is said in red", red("No ${Mirror.NAME} in that folder"))
         assertNull("so the next Restore tap opens the picker again", prefs.folderUri)
         tap("Restore from a sync folder")
         scenario!!.onActivity { assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE, shadowOf(it).nextStartedActivityForResult.intent.action) }
         AppModel.get(app).syncLater()
         rule.waitForIdle()
         assertFalse("nothing was written into it", there.exists())
+    }
+
+    @Test fun aRestoredLogWithNoStartingWeightsIsNotSaidInRed() {
+        val (uri, there) = pickedFolder(withLog = false)
+        there.writeText(LogCodec.encode(Entry(1, java.time.OffsetDateTime.parse("2026-11-25T20:00:00-08:00"), ProgramStart(emptyMap(), "gzclp"))) + "\n")
+        launch()
+        tap("Restore from a sync folder")
+        pick(uri)
+        shows("Have a log already?")
+        shows("Restored ")
+        assertFalse("a log restored is not a failure", red("Restored "))
+    }
+
+    /** Whether [text] is drawn in red: any of its pixels far redder than green and blue. */
+    private fun red(text: String): Boolean {
+        val box = rule.onNodeWithText(text, substring = true).fetchSemanticsNode().boundsInWindow
+        var bmp: android.graphics.Bitmap? = null
+        scenario!!.onActivity { a ->
+            val v = a.window.decorView
+            bmp = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
+        }
+        val b = bmp!!
+        for (y in box.top.toInt() until box.bottom.toInt().coerceAtMost(b.height)) for (x in box.left.toInt() until box.right.toInt().coerceAtMost(b.width)) {
+            val c = b.getPixel(x, y)
+            val r = (c shr 16) and 255; val g = (c shr 8) and 255; val bl = c and 255
+            if (r - g > 80 && r - bl > 80) return true
+        }
+        return false
     }
 
     @Test fun notificationsAreAskedForOnlyWhenAReminderIsTurnedOn() {
@@ -377,7 +407,7 @@ class OnboardingTest {
             }
             // The bar above the question, the question above the actions.
             val action = rule.onAllNodesWithText(
-                when (n) { 1, 5 -> "Skip"; OnboardingStep.entries.size -> "Done"; else -> "Continue" },
+                when (n) { 1, 5 -> "Skip"; OnboardingStep.entries.size -> "Finish setup"; else -> "Continue" },
             ).onFirst()
             val actionTop = action.fetchSemanticsNode().boundsInRoot.top
             assertTrue(leave.boundsInRoot.bottom <= title.boundsInRoot.top && title.boundsInRoot.bottom < actionTop)

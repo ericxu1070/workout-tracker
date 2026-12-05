@@ -112,7 +112,7 @@ class AccountUiTest {
         launch(withLog = false)
         shows("Sign in to restore your backup")
         tap("Skip")
-        shows("What each workout is built from.")
+        shows("Choose how your lifts progress.")
         assertTrue(server.requests.isEmpty())
         assertTrue(app.getSharedPreferences(Account.FILE, 0).all.isEmpty())
     }
@@ -162,7 +162,7 @@ class AccountUiTest {
         tap("Sign in")
         shows("Your log is backed up as you train.")
         tap("Continue")
-        shows("What each workout is built from.")
+        shows("Choose how your lifts progress.")
     }
 
     @Test fun settingsShowsWhoIsSignedInAndWhenTheLogWentUp() {

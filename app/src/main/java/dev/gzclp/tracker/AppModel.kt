@@ -118,6 +118,9 @@ class AppModel private constructor(private val context: Context) {
     var sync by mutableStateOf(syncUi())
         private set
     var notice by mutableStateOf<String?>(null)
+    /** Whether the last [restore]'s [notice] says why it failed, rather than what it restored. */
+    var restoreFailed by mutableStateOf(false)
+        private set
     var notificationsAllowed by mutableStateOf(true)
         private set
     var warmups by mutableStateOf(prefs.warmups)
@@ -428,6 +431,7 @@ class AppModel private constructor(private val context: Context) {
         picked?.let(::setFolder)
         val uri = prefs.folderUri?.let(Uri::parse) ?: return
         io.execute {
+            var failed = false
             val msg = try {
                 val text = mirror.read(uri) ?: error("No ${Mirror.NAME} in that folder")
                 val n = store.restore(text)
@@ -437,10 +441,12 @@ class AppModel private constructor(private val context: Context) {
             } catch (e: Exception) {
                 // A folder picked to read from becomes the sync folder only once its log is here, so Restore can ask for another.
                 if (picked != null) prefs.folderUri = before
+                failed = true
                 e.message ?: "Restore failed"
             }
             main.post {
                 notice = msg
+                restoreFailed = failed
                 sync = syncUi()
                 celebrateStreak()
             }
