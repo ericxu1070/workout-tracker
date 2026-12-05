@@ -95,6 +95,7 @@ import dev.gzclp.tracker.log.muscleWindow
 import dev.gzclp.tracker.log.muscleWork
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -292,7 +293,8 @@ fun ExerciseScreen(
     val name = state.name(id)
     val moving = remember(id) { Motions.resolve(id) }
     val context = LocalContext.current
-    val animate = remember { animatorsEnabled(context.contentResolver) }
+    var animate by remember { mutableStateOf(animatorsEnabled(context.contentResolver)) }
+    LifecycleResumeEffect(Unit) { animate = animatorsEnabled(context.contentResolver); onPauseOrDispose {} }
     var viewing by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var logging by rememberSaveable { mutableStateOf(false) }
@@ -327,11 +329,11 @@ fun ExerciseScreen(
             )
         }
         Descriptions.of(id)?.let {
-            GroupHeader("How to do it")
+            GroupHeader("How to do it", inset = 0.dp)
             Txt(it, Type.body)
         }
         targetWork(id)?.let { work ->
-            GroupHeader("Muscles worked")
+            GroupHeader("Muscles worked", inset = 0.dp)
             MuscleChart(work, 1, female, Modifier.fillMaxWidth().height(260.dp), say = ::targetSay)
             Spacer(Modifier.height(Space.sm))
             TargetKey(Modifier.align(Alignment.CenterHorizontally))
@@ -419,7 +421,7 @@ private fun ColumnScope.Logged(
     var factorInput by rememberSaveable { mutableStateOf((factor * 100).roundToInt().toString()) }
 
         if (bests.isNotEmpty()) {
-            GroupHeader("Progress")
+            GroupHeader("Progress", inset = 0.dp)
             Segmented(listOfNotNull("Weight", "× body weight", normLift?.let { "Percentile" }), view, { view = it })
         }
         val current = rated(log)

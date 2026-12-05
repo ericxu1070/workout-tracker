@@ -308,7 +308,7 @@ fun ActivitiesScreen(state: AppState, onBack: () -> Unit, onPick: (Activity) -> 
         NavRow(onBack)
         Txt(title, Type.largeTitle)
         Spacer(Modifier.height(Space.lg))
-        NameField(q, "Search", Activities.NAME_MAX) { q = it }
+        SearchField(q, { q = it.take(Activities.NAME_MAX) }, label = "Search")
         val t = q.trim()
         if (t.isEmpty()) {
             val recent = Commands.recentActivities(state, 5)
@@ -369,6 +369,7 @@ fun CardioStopSheet(
                 { update(s.copy(durationSec = maxOf(s.durationSec - 60, minOf(60, s.maxSec)))) },
                 { update(s.copy(durationSec = minOf(s.durationSec + 60, s.maxSec))) },
                 repeat = true,
+                label = "duration",
             )
             val end = s.run.startedAt.plusSeconds(s.durationSec)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

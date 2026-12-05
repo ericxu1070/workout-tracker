@@ -740,7 +740,13 @@ fun SetRow(
     fun weight() = w.toIntOrNull() ?: logged?.weight ?: defaultWeight
     var e by remember(logged?.rpe) { mutableStateOf(logged?.rpe?.let(Fmt::rpe) ?: "") }
     fun reps() = r.toIntOrNull() ?: logged?.actualReps ?: targetReps
-    val commit = { if (logged != null) onLog(weight() ?: logged.weight, reps(), e.toDoubleOrNull()) }
+    val commit = {
+        if (logged != null) {
+            val (wt, rp, rpe) = Triple(weight() ?: logged.weight, reps(), e.toDoubleOrNull())
+            if (wt != logged.weight || rp != logged.actualReps || rpe != logged.rpe) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            onLog(wt, rp, rpe)
+        }
+    }
     val short = logged != null && logged.actualReps < targetReps
     val name = "$exName set $index"
     val fieldFill = pillFill(current)
