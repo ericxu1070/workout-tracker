@@ -2,6 +2,7 @@ package dev.gzclp.tracker.log
 
 import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.engine.Equipment
+import dev.gzclp.tracker.engine.Ladders
 import dev.gzclp.tracker.engine.round5
 import java.time.OffsetDateTime
 import kotlin.math.abs
@@ -24,6 +25,28 @@ val DEFAULT_BODYWEIGHT_FACTORS: Map<String, Double> = mapOf(
     "inverted_row" to 0.5,
     "pistol_squat" to 0.8,
     "handstand_press" to 0.9,
+    "incline_push_up" to 0.48,
+    "knee_push_up" to 0.49,
+    "diamond_push_up" to 0.65,
+    "archer_push_up" to 0.65,
+    "pike_push_up" to 0.74,
+    "elevated_pike_push_up" to 0.8,
+    "wall_handstand_push_up" to 0.9,
+    "scapular_pull_up" to 1.0,
+    "negative_pull_up" to 1.0,
+    "l_sit_pull_up" to 1.0,
+    "archer_pull_up" to 1.0,
+    "bench_dip" to 0.6,
+    "ring_dip" to 0.95,
+    "bodyweight_squat" to 0.88,
+    "bulgarian_split_squat" to 0.84,
+    "shrimp_squat" to 0.8,
+    "glute_bridge" to 0.4,
+    "nordic_curl" to 0.88,
+    "hanging_knee_raise" to 0.32,
+    "hanging_leg_raise" to 0.32,
+    "toes_to_bar" to 0.32,
+    "ab_wheel_rollout" to 0.5,
 )
 
 /** The default bodyweight factor for a calisthenics move or its weighted_ / assisted_ variant. */
@@ -119,24 +142,20 @@ sealed interface CalisthenicsProgression {
     }
 }
 
-/** Next harder variation for bodyweight movements. */
+/** Next harder variation for bodyweight movements: the next step on the move's ladder, else the older suggestions. */
 fun harderVariation(exercise: String): String? {
     val clean = exercise.lowercase().trim().replace('-', '_')
+    Ladders.next(clean)?.let { next ->
+        val name = Catalog.all.first { it.id == next }.name
+        return if (name.getOrNull(1)?.isLowerCase() == true) name.replaceFirstChar { it.lowercase() } else name
+    }
     return when (clean) {
-        "push_up" -> "weighted push-up or dip"
         "assisted_push_up" -> "push-up"
-        "pull_up" -> "weighted pull-up or muscle-up"
-        "assisted_pull_up" -> "pull-up"
-        "chin_up" -> "weighted chin-up or pull-up"
         "assisted_chin_up" -> "chin-up"
-        "dip" -> "weighted dip or muscle-up"
-        "assisted_dip" -> "dip"
-        "inverted_row" -> "pull-up or weighted inverted row"
         "assisted_inverted_row" -> "inverted row"
-        "pistol_squat" -> "weighted pistol squat"
-        "assisted_pistol_squat" -> "pistol squat"
-        "muscle_up" -> "weighted muscle-up"
         "assisted_muscle_up" -> "muscle-up"
+        "pistol_squat" -> "weighted pistol squat"
+        "muscle_up" -> "weighted muscle-up"
         else -> null
     }
 }
