@@ -47,6 +47,7 @@ import dev.gzclp.tracker.ui.RestUi
 import dev.gzclp.tracker.ui.SyncUi
 import dev.gzclp.tracker.ui.restLabel
 import java.io.File
+import java.util.UUID
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -67,10 +68,10 @@ class AppModel private constructor(private val context: Context) {
     private val mirror = Mirror(context, prefs)
     /** Meal photos stay in app-private files; [mirror] never sees them. */
     private val food = FoodLog(File(context.filesDir, "food"), GalleryExport(context, prefs))
-    /** Where the camera writes a photo before [addMeal] downscales it into [food]. */
+    /** Where the camera writes a photo before [keepShot] moves it into [pending]. */
     val capture = File(context.cacheDir, "camera/meal.jpg")
-    /** Where a photo picked from the gallery is copied before the meal sheet saves it into [food]. */
-    val upload = File(context.cacheDir, "upload/meal.jpg")
+    /** Photos taken or picked for a meal not saved yet, numbered in the order they came; on disk, so they outlast the activity. */
+    private val pendingDir = File(context.cacheDir, "pending")
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -428,10 +429,43 @@ class AppModel private constructor(private val context: Context) {
         }
     }
 
-    /** Saves [photo] (by default the one the camera just wrote to [capture]) as a meal at [at]. */
-    fun addMeal(photo: File = capture, at: OffsetDateTime = now()) {
+    /** The photos waiting to be saved as one meal, oldest first. */
+    fun pending(): List<File> = pendingDir.listFiles().orEmpty().filter { pendingNumber(it) > 0 }.sortedBy(::pendingNumber)
+
+    private fun pendingNumber(f: File) = f.name.removeSuffix(".jpg").toIntOrNull() ?: 0
+
+    private fun nextPending(): File {
+        pendingDir.mkdirs()
+        return File(pendingDir, "${(pending().maxOfOrNull(::pendingNumber) ?: 0) + 1}.jpg")
+    }
+
+    /** Starts a new meal's photos, dropping any an add sheet closed without saving left behind. */
+    fun clearPending() {
+        pendingDir.deleteRecursively()
+    }
+
+    /** Moves the shot the camera just wrote to [capture] into [pending], and returns them all. */
+    fun keepShot(): List<File> {
+        capture.renameTo(nextPending())
+        return pending()
+    }
+
+    /** Saves [photos] as one meal at [at]. */
+    fun addMeal(photos: List<File>, at: OffsetDateTime) = saveMeals(photos) { food.add(it, at) }
+
+    /** Adds [photos] to [meal]. */
+    fun addPhotos(meal: Meal, photos: List<File>) = saveMeals(photos) { it.forEach { p -> food.addPhoto(meal, p) } }
+
+    /**
+     * Moves [photos] out of [pending] into a folder of their own before [save] is queued, so starting the next meal, which clears
+     * [pending], cannot delete them before they are saved.
+     */
+    private fun saveMeals(photos: List<File>, save: (List<File>) -> Unit) {
+        val dir = File(context.cacheDir, "saving/${UUID.randomUUID()}").apply { mkdirs() }
+        val mine = photos.mapIndexed { i, f -> File(dir, "${i + 1}.jpg").takeIf { f.renameTo(it) } ?: f }
         io.execute {
-            val error = runCatching { food.add(photo, at) }.exceptionOrNull()
+            val error = runCatching { save(mine) }.exceptionOrNull()
+            dir.deleteRecursively()
             main.post {
                 meals = food.meals()
                 mealError = error?.let { "Meal not saved: ${it.message ?: it.javaClass.simpleName}" }
@@ -441,23 +475,37 @@ class AppModel private constructor(private val context: Context) {
         }
     }
 
-    /** Copies the picked photo at [uri] into [upload], then hands [done] its capture time (null when it has none). */
-    fun importMeal(uri: Uri, done: (OffsetDateTime?) -> Unit) {
+    /** Copies the picked photos at [uris] into [pending], then hands [done] each new one with its capture time (null when it has none). */
+    fun importPhotos(uris: List<Uri>, done: (List<Pair<File, OffsetDateTime?>>) -> Unit) {
         io.execute {
-            val taken = runCatching {
-                upload.parentFile?.mkdirs()
-                val input = context.contentResolver.openInputStream(uri) ?: error("Could not open the photo")
-                input.use { i -> upload.outputStream().use { i.copyTo(it) } }
-                FoodLog.takenAt(upload, ZoneId.systemDefault())
+            val picked = runCatching {
+                uris.map { uri ->
+                    val f = nextPending()
+                    val input = context.contentResolver.openInputStream(uri) ?: error("Could not open the photo")
+                    input.use { i -> f.outputStream().use { i.copyTo(it) } }
+                    f to FoodLog.takenAt(f, ZoneId.systemDefault())
+                }
             }
-            main.post { taken.fold(done) { mealError = "Photo not added: ${it.message ?: it.javaClass.simpleName}" } }
+            main.post { picked.fold(done) { mealError = "Photo not added: ${it.message ?: it.javaClass.simpleName}" } }
         }
     }
 
     fun deleteMeal(meal: Meal) {
         food.delete(meal)
+        forgetEstimates(meal.photos)
         meals = food.meals()
     }
+
+    /** Deletes one photo of [meal], with its gallery copy and its estimate. */
+    fun removePhoto(meal: Meal, photo: File) {
+        food.removePhoto(meal, photo)
+        forgetEstimates(listOf(photo))
+        meals = food.meals()
+    }
+
+    /** Unconfirms [photos]' estimates, so a later photo saved under the same name starts without one. */
+    private fun forgetEstimates(photos: List<File>) =
+        dispatch { s -> photos.mapNotNull { s.foodEstimates[it.name]?.takeIf { e -> e.confirmed }?.copy(confirmed = false) } }
 
     fun startRest(ex: Exercise, setIndex: Int) =
         RestAlarm.start(context, Commands.restSec(ex.tier, ex.scheme.reps, restTargets) ?: ex.tier.defaultRestSec, restLabel(ex, setIndex))
