@@ -64,7 +64,9 @@ class FindShots {
         each("find-sheet") { rule.onNodeWithContentDescription("Equipment: All equipment").performClick() }
         rule.onNodeWithText("Cable").performClick()
         each("find-cable")
-        filter = LibraryFilter(dev.gzclp.tracker.log.Muscle.CHEST, dev.gzclp.tracker.engine.Equipment.Machine)
+        filter = LibraryFilter(equipment = dev.gzclp.tracker.engine.Equipment.Machine)
+        each("find-machine")
+        filter = LibraryFilter(dev.gzclp.tracker.log.Muscle.CALVES, dev.gzclp.tracker.engine.Equipment.Cable)
         each("find-none")
     }
 }

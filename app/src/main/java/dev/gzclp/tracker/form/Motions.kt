@@ -431,7 +431,7 @@ private val SETTLES = Bone.entries.filter { b -> SIDES.none { b == Bone.hand(it)
 private fun Poser.near(b: Bone) = has(b) && this[b].let { f -> minOf(f.o.y, f.at(0.0, Figure.length(b), 0.0).y) } < Figure.reach(b) + 0.05
 
 object Motions {
-    private val defs: Map<String, () -> Motion> = LIFTS + ACCESSORIES + BODYWEIGHT + STRETCHES
+    private val defs: Map<String, () -> Motion> = LIFTS + ACCESSORIES + GYM + BODYWEIGHT + STRETCHES
 
     private fun generic() = Motion(Tempo(1.4, 0.6, 1.4, 0.8), balance = true) { d ->
         pelvis(V(0.0, STAND, 0.0), pitch = 4.0)
