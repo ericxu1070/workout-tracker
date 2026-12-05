@@ -367,3 +367,24 @@ class ScanShots {
         AppModel.reset()
     }
 }
+
+/**
+ * The Food tab on a 320 dp phone at 200% text, in Performance and Liquid Glass, so its bottom bar's labels can be checked whole:
+ * `./gradlew recordRoborazziDebug --tests '*FoodNarrowShots*' -PgzclpShots=build/review/after`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w320dp-h640dp-320dpi")
+class FoodNarrowShots {
+    private val out = File(System.getProperty("gzclp.shots") ?: "build/shots", "narrow")
+
+    @Test fun shots() {
+        RuntimeEnvironment.setFontScale(2f)
+        val meals = listOf(meal(1280, 960), meal(960, 1280, at.minusHours(4)))
+        for ((look, p) in listOf("performance" to Palettes.darkBlue, "glass" to Palettes.darkBlue.glassed)) {
+            captureRoboImage(File(out, "food-320-200-$look.png").path) {
+                GzTheme(p) { TabFrame(Tab.Food, {}) { FoodScreen(meals, at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) } }
+            }
+        }
+    }
+}
