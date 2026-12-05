@@ -3,6 +3,7 @@ package dev.gzclp.tracker.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -127,6 +128,63 @@ class SheetAndWaterUiTest {
         rule.onAllNodesWithText("Today").assertCountEquals(1)
         day = today.minusDays(1)
         rule.onAllNodesWithText("Yesterday").assertCountEquals(1)
+    }
+
+    /** Whether the cup shows water three quarters of the way down, read off [view]'s pixels in [p]. */
+    private fun waterLow(view: android.view.View, p: Palette): Boolean {
+        val empty = p.fill.compositeOver(p.bg)
+        fun dist(a: Color, b: Color) = (a.red - b.red) * (a.red - b.red) + (a.green - b.green) * (a.green - b.green) + (a.blue - b.blue) * (a.blue - b.blue)
+        val cup = rule.onNodeWithContentDescription("Water cup").fetchSemanticsNode().boundsInRoot
+        val px = rule.runOnIdle {
+            val img = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888).also { view.draw(android.graphics.Canvas(it)) }
+            Color(img.getPixel(cup.center.x.toInt(), (cup.top + cup.height * 0.75f).toInt()))
+        }
+        return dist(px, p.accent) < dist(px, empty)
+    }
+
+    /** Performance: a tap logs the cup and it stays full; nothing drains. */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun inPerformanceATapLeavesTheCupFull() {
+        val p = Palettes.dark
+        var view: android.view.View? = null
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            GzTheme(p) { Box(Modifier.background(p.bg)) { InteractiveCup(250, {}) } }
+        }
+        rule.onNodeWithContentDescription("Water cup").performClick()
+        rule.mainClock.advanceTimeBy(200)
+        assertTrue(waterLow(view!!, p))
+    }
+
+    /** Loaded: a second tap while the cup drains carries on from where it is, never jumping back to full first. */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun aSecondTapMidPourDoesNotJumpTheCup() {
+        val p = Palettes.dark
+        var view: android.view.View? = null
+        var logged = 0
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            GzTheme(p) { Box(Modifier.background(p.bg)) { InteractiveCup(250, { logged += it }, pour = remember { Pour() }) } }
+        }
+        rule.onNodeWithContentDescription("Water cup").performClick()
+        rule.mainClock.advanceTimeBy(300)
+        assertTrue(!waterLow(view!!, p))
+        rule.onNodeWithContentDescription("Water cup").performClick()
+        rule.mainClock.advanceTimeBy(32)
+        assertTrue(!waterLow(view!!, p))
+        assertEquals(500, logged)
+    }
+
+    /** The water page's Log button sits in the bottom bar, under the thumb, and logs the cup. */
+    @Test fun theLogButtonSitsAtTheBottom() {
+        var logged = 0
+        rule.setContent { WaterScreen(AppState(), LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-23"), { java.time.LocalTime.NOON }, onLogWater = { logged += it }, pace = false) }
+        val button = rule.onNodeWithText("Log 250 ml")
+        assertTrue(button.getBoundsInRoot().top > rule.onRoot().getBoundsInRoot().bottom * 0.8f)
+        button.performClick()
+        assertEquals(250, logged)
     }
 
     /** A still render, as the screenshots take it, shows the resting cup full; after a tap it drains, fills again and goes idle. */

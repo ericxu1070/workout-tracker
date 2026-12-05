@@ -11,7 +11,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -207,6 +207,9 @@ val KEYFRAMES = listOf(
     ),
 )
 
+/** The espresso cup's handle, which folds flat into the tumbler's wall by halfway, so no cup between them shows it half folded. */
+private val HANDLE = 5..9
+
 fun interpolatePoints(cupSizeMl: Int): List<Point> {
     val size = cupSizeMl.coerceIn(100, 1000)
     for (i in 0 until KEYFRAME_SIZES.size - 1) {
@@ -219,9 +222,10 @@ fun interpolatePoints(cupSizeMl: Int): List<Point> {
             val k0 = KEYFRAMES[i]
             val k1 = KEYFRAMES[i + 1]
             return List(k0.size) { idx ->
+                val u = if (i == 0 && idx in HANDLE) (t * 2).coerceAtMost(1f) else t
                 Point(
-                    x = k0[idx].x + (k1[idx].x - k0[idx].x) * t,
-                    y = k0[idx].y + (k1[idx].y - k0[idx].y) * t,
+                    x = k0[idx].x + (k1[idx].x - k0[idx].x) * u,
+                    y = k0[idx].y + (k1[idx].y - k0[idx].y) * u,
                 )
             }
         }
@@ -403,17 +407,14 @@ fun InteractiveCup(
     onLogWater: (Int) -> Unit,
     modifier: Modifier = Modifier,
     pour: Pour? = null,
+    settle: Animatable<Float, AnimationVector1D> = remember { Animatable(1f) },
 ) {
     val haptic = LocalHapticFeedback.current
     var isDragging by remember { mutableStateOf(false) }
     var fillFraction by remember { mutableFloatStateOf(0f) }
     var lastTickStep by remember { mutableIntStateOf(0) }
-    // At rest the cup is full: what one tap logs. A log drains it into the ring and it fills again; a cancelled pour rises back.
-    val settle = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val shownFill = if (isDragging) fillFraction else settle.value
-    // Loaded refills with the spring things rise on; Performance with a plain ease. Remove animations shows it full at once.
-    val refill: AnimationSpec<Float> = if (pour != null) riseSpring() else tween(320, easing = EaseOutQuart)
     // The wave only runs while the water moves, so a resting cup costs no frames and a still render goes idle.
     val animWavePhase = if (isDragging || settle.isRunning) {
         val infiniteTransition = rememberInfiniteTransition(label = "wave")
@@ -427,39 +428,13 @@ fun InteractiveCup(
             label = "phase",
         ).value
     } else 0f
-    // The whole cup, from a tap on it or on its pill: it fills and drains as the amount logs.
     fun logFull() {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onLogWater(cupSizeMl)
-        scope.launch {
-            settle.snapTo(1f)
-            settle.animateTo(0f, tween(420, easing = EaseOutQuart))
-            settle.animateTo(1f, refill)
-        }
+        scope.launch { settle.pourOut(pour) }
     }
 
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .height(36.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isDragging && fillFraction > 0.05f) {
-                val currentMl = (fillFraction * cupSizeMl).roundToInt()
-                Txt(
-                    "+ ${WaterLog.formatVolume(currentMl)}",
-                    Type.headline.tabular(),
-                    color = LocalPalette.current.accent,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(Space.xs))
-
+    Box(modifier, contentAlignment = Alignment.TopCenter) {
         Box(
             modifier = Modifier
                 .size(240.dp)
@@ -513,9 +488,9 @@ fun InteractiveCup(
                         fillFraction = 0f
                         lastTickStep = 0
                         scope.launch {
+                            if (pour == null && logged) return@launch settle.snapTo(1f)
                             settle.snapTo(from)
-                            if (logged) settle.animateTo(0f, tween(420, easing = EaseOutQuart))
-                            settle.animateTo(1f, refill)
+                            if (logged) settle.pourOut(pour) else settle.animateTo(1f, if (pour != null) riseSpring() else tween(320, easing = EaseOutQuart))
                         }
                     }
                 },
@@ -529,9 +504,20 @@ fun InteractiveCup(
                 isDragging = isDragging,
             )
         }
-        Spacer(Modifier.height(Space.md))
-        PillButton("Log ${WaterLog.formatVolume(cupSizeMl)}", ::logFull, primary = true)
+        if (isDragging && fillFraction > 0.05f) {
+            Txt("+ ${WaterLog.formatVolume((fillFraction * cupSizeMl).roundToInt())}", Type.headline.tabular(), color = LocalPalette.current.accent)
+        }
     }
+}
+
+/**
+ * At rest the cup is full: what one tap logs. In Loaded a log drains it into the ring from wherever it stands and it fills again on
+ * the spring things rise on, so a second tap mid-pour never jumps it; in Performance it stays full.
+ */
+suspend fun Animatable<Float, AnimationVector1D>.pourOut(pour: Pour?) {
+    if (pour == null) return snapTo(1f)
+    animateTo(0f, tween(420, easing = EaseOutQuart))
+    animateTo(1f, riseSpring())
 }
 
 @Composable
@@ -545,7 +531,7 @@ fun WaterDailyRing(
 ) {
     val p = LocalPalette.current
     val target = if (goalMl > 0) (totalMl.toFloat() / goalMl).coerceIn(0f, 1f) else 0f
-    val eased by animateFloatAsState(target, tween(300, easing = EaseOutQuart), label = "ring")
+    val eased by animateFloatAsState(target, tween(200, easing = EaseOutQuart), label = "ring")
     // Loaded: the arc waits for the poured water to arrive, then surges to its new length just past it; reaching the goal rings out.
     val surge = remember { Animatable(target) }
     if (pour != null) LaunchedEffect(target) {
@@ -627,7 +613,23 @@ fun WaterScreen(
         else WaterLog.intakeDeficitMl(totalToday, now(), goalMl, WaterLog.predictedWakeTime(day))
     }
 
-    ScreenFrame {
+    val pour = if (loaded(Effect.WaterPour)) remember { Pour() } else null
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val settle = remember { Animatable(1f) }
+    val log: (Int) -> Unit = { ml ->
+        pour?.let { scope.launch { it.play() } }
+        onLogWater(ml)
+    }
+    ScreenFrame(bottom = {
+        BottomBar {
+            PillButton("Log ${WaterLog.formatVolume(currentCupSize)}", {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                log(currentCupSize)
+                scope.launch { settle.pourOut(pour) }
+            }, Modifier.weight(1f), primary = true)
+        }
+    }) {
         Spacer(Modifier.height(52.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -651,19 +653,13 @@ fun WaterScreen(
             },
         )
 
-        Spacer(Modifier.height(Space.md))
-
-        val pour = if (loaded(Effect.WaterPour)) remember { Pour() } else null
-        val scope = rememberCoroutineScope()
         // Loaded: the stream from cup to ring is drawn over both, outside the ring's card, which would clip it.
         Column(if (pour == null) Modifier else Modifier.pourStream(pour, p.accent)) {
         InteractiveCup(
             cupSizeMl = currentCupSize,
-            onLogWater = { ml ->
-                pour?.let { scope.launch { it.play() } }
-                onLogWater(ml)
-            },
+            onLogWater = log,
             pour = pour,
+            settle = settle,
             modifier = Modifier.fillMaxWidth(),
         )
 

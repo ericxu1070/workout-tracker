@@ -26,6 +26,15 @@ import java.time.LocalDate
 class WaterUiTest {
     private val out = File(System.getProperty("gzclp.shots") ?: "build/shots")
 
+    /** Between the espresso cup and the tumbler the right wall runs straight down: the handle has folded flat by halfway, not left as a bite. */
+    @Test
+    fun theHandleIsFoldedFlatFromHalfwayToTheTumbler() {
+        for (ml in 213..325) {
+            val xs = interpolatePoints(ml).subList(5, 11).map { it.x }
+            assertTrue("$ml ml right wall $xs", xs.zipWithNext().all { (a, b) -> b <= a + 1e-4f })
+        }
+    }
+
     @Test
     fun keyframePointsValidation() {
         assertEquals(5, KEYFRAME_SIZES.size)

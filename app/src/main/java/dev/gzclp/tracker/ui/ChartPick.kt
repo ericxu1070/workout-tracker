@@ -15,7 +15,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextMeasurer
@@ -30,11 +32,14 @@ import kotlin.math.abs
 fun nearestPoint(x: Float, count: Int, reach: Float = Float.POSITIVE_INFINITY, xAt: (Int) -> Float): Int? =
     (0 until count).minByOrNull { abs(xAt(it) - x) }?.takeIf { abs(xAt(it) - x) <= reach }
 
+/** The pick one point on from [i] in direction [by], held at the ends; from no pick, the first point forward or the last back. */
+fun stepPick(i: Int?, count: Int, by: Int): Int = if (i == null || i >= count) (if (by > 0) 0 else count - 1) else (i + by).coerceIn(0, count - 1)
+
 /**
  * Touch for every chart, writing the picked point's index to [pick]. A tap pins the nearest point; tapping it
  * again or empty plot clears it. A sideways drag scrubs with a haptic tick at each new point and clears on
  * release; a vertical drag is left to the page's scroll. [xAt] places point i for a chart [width] px wide.
- * [describe] is the whole chart for screen readers and [read] the picked point's value.
+ * [describe] sums the chart up for screen readers, whose Next point and Previous point actions step the pick, and [read] is the picked point's value.
  */
 fun Modifier.chartPick(
     pick: MutableState<Int?>,
@@ -48,6 +53,10 @@ fun Modifier.chartPick(
     semantics {
         contentDescription = describe
         pick.value?.takeIf { it < count }?.let { stateDescription = read(it) }
+        if (count > 0) customActions = listOf(
+            CustomAccessibilityAction("Next point") { pick.value = stepPick(pick.value, count, 1); true },
+            CustomAccessibilityAction("Previous point") { pick.value = stepPick(pick.value, count, -1); true },
+        )
     }.pointerInput(count) {
         detectTapGestures { o ->
             val i = nearestPoint(o.x, count, 24.dp.toPx()) { place(it, size.width.toFloat()) }
