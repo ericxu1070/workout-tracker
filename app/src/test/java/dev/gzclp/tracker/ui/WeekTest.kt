@@ -8,6 +8,6 @@ class WeekTest {
     fun weekChangeIsSignedTime() {
         assertEquals("−1 hr 6 min", signedMinutes(-66 * 60L))
         assertEquals("+26 min", signedMinutes(26 * 60L + 10))
-        assertEquals("±0 min", signedMinutes(20L))
+        assertEquals("0 min", signedMinutes(20L))
     }
 }

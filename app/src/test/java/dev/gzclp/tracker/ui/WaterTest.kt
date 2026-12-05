@@ -26,16 +26,18 @@ import java.time.LocalDate
 class WaterUiTest {
     private val out = File(System.getProperty("gzclp.shots") ?: "build/shots")
 
-    /** From halfway between the espresso cup and the tumbler on, the right wall runs in one straight line from the rim to the base: no handle, no notch. */
+    /** From halfway between the espresso cup and the tumbler on, each wall runs in one straight line from the rim to the base: no handle, no notch, no rounded corner. */
     @Test
-    fun theRightWallIsStraightOnceTheHandleFolds() {
+    fun theWallsAreStraightOnceTheHandleFolds() {
         for (ml in 213..325) {
             val pts = interpolatePoints(ml)
-            val (rim, base) = pts[4] to pts[12]
-            for (k in 5..11) {
-                val along = (pts[k].y - rim.y) / (base.y - rim.y)
-                val off = pts[k].x - (rim.x + (base.x - rim.x) * along)
-                assertTrue("$ml ml point $k is ${off * 240} dp off the wall", kotlin.math.abs(off) < 1e-3f)
+            for ((wall, r, b) in listOf(Triple(5..11, 4, 12), Triple(16..19, 0, 15))) {
+                val (rim, base) = pts[r] to pts[b]
+                for (k in wall) {
+                    val along = (pts[k].y - rim.y) / (base.y - rim.y)
+                    val off = pts[k].x - (rim.x + (base.x - rim.x) * along)
+                    assertTrue("$ml ml point $k is ${off * 240} dp off the wall", kotlin.math.abs(off) < 1e-3f)
+                }
             }
         }
     }

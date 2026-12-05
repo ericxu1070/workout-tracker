@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,7 +53,12 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
     }
     if (w.days.isEmpty() && w.bodyWeight == null && mealCount == 0) {
         Spacer(Modifier.height(Space.xxl))
-        Txt("Nothing logged", Type.headline)
+        Txt("Nothing logged this week", Type.headline)
+        Txt("Workouts, cardio, stretches, weigh-ins and meals show up here, totaled for the week.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
+        if (monday < thisWeek) {
+            Spacer(Modifier.height(Space.lg))
+            PillButton("Go to this week", { onWeek(thisWeek) }, Modifier.fillMaxWidth())
+        }
         return
     }
     Spacer(Modifier.height(Space.lg))
@@ -85,7 +91,8 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
             }
         }
     }
-    Spacer(Modifier.height(Space.md))
+    GroupFooter("Change from the week before")
+    Spacer(Modifier.height(Space.xxl))
     Group {
         Row(Modifier.padding(Space.md)) {
             for (i in 0L until 7L) {
@@ -176,13 +183,13 @@ private fun signed(lb: Double): String {
     }
 }
 
-/** +25 min, −1 hr 6 min, ±0 min: a week's time against the week before. */
+/** +25 min, −1 hr 6 min, 0 min: a week's time against the week before. */
 internal fun signedMinutes(sec: Long): String {
     val m = (sec / 60.0).roundToLong()
     return when {
         m > 0 -> "+" + Fmt.minutes(m * 60)
         m < 0 -> "−" + Fmt.minutes(-m * 60)
-        else -> "±0 min"
+        else -> "0 min"
     }
 }
 

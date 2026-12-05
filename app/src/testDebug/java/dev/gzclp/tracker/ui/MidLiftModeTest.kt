@@ -1,7 +1,7 @@
 package dev.gzclp.tracker.ui
 
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -51,7 +51,7 @@ class MidLiftModeTest {
     @Test fun cardioDuringALiftOnlyLogsPastSessions() {
         val state = lifting()
         rule.setContent { CardioScreen(state, t0.toLocalDate(), 150, {}, {}, {}, {}, lifting = true) }
-        rule.onNodeWithText("Lift in progress").assertIsNotEnabled()
+        rule.onNodeWithText("Back to workout").assertIsEnabled()
         rule.onAllNodesWithText("Quick start").assertCountEquals(0)
     }
 }

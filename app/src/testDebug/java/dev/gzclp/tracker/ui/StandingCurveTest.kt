@@ -28,6 +28,8 @@ import dev.gzclp.tracker.engine.Norms
 import dev.gzclp.tracker.engine.Peer
 import dev.gzclp.tracker.log.exerciseLogs
 import dev.gzclp.tracker.log.standing
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,6 +47,12 @@ import kotlin.math.roundToInt
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class StandingCurveTest {
     @get:Rule val rule = createComposeRule()
+    private var view: android.view.View? = null
+    /** The screen drawn to a bitmap, as [SheetAndWaterUiTest] reads the cup: captureToImage never settles under Robolectric here. */
+    private fun screen(): android.graphics.Bitmap = rule.runOnIdle {
+        val v = view!!
+        android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
+    }
     private val out = File(System.getProperty("gzclp.shots") ?: "build/shots")
     private val peer = Peer(female = false, bodyKg = 82.0, age = 34.0)
     private val mine = standing(NormLift.SQUAT, 315, peer)
@@ -57,6 +65,7 @@ class StandingCurveTest {
     }
 
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit) = rule.setContent {
+        view = androidx.compose.ui.platform.LocalView.current
         val p = Palettes.darkGreen
         GzTheme(p) { Box(Modifier.background(p.bg).padding(Space.lg)) { content() } }
     }
@@ -198,5 +207,21 @@ class StandingCurveTest {
             (0 until (img.height * 0.8f).toInt()).count { y -> img.getPixel(x, y).let { near(it shr 16 and 255, line.red) && near(it shr 8 and 255, line.green) && near(it and 255, line.blue) } }
         }
         assertTrue("curve pixels: $drawn", drawn > 200)
+    }
+
+    /** A lifter just past the 10th percentile: its reference tick, 8 dp or less from the lifter's line, is left out so the two never read as one. */
+    @Test fun aReferenceTickBesideTheLifterIsLeftOut() {
+        val p = Palettes.darkGreen
+        val near = standing(NormLift.SQUAT, lbAt(10) + 2, peer)
+        show { StandingCurve(near) }
+        val chart = rule.onNodeWithContentDescription("Squat among men", substring = true).fetchSemanticsNode().boundsInRoot
+        val lo = norm.liftAt(0.005, peer)
+        val hi = norm.liftAt(0.995, peer)
+        val sx = chart.left + chart.width * ((norm.liftAt(0.10, peer) - lo) / (hi - lo)).toFloat()
+        val y = chart.bottom - with(rule.density) { 34.dp.toPx() }
+        val px = Color(screen().getPixel(sx.roundToInt(), y.roundToInt()))
+        fun dist(a: Color, b: Color) = (a.red - b.red) * (a.red - b.red) + (a.green - b.green) * (a.green - b.green) + (a.blue - b.blue) * (a.blue - b.blue)
+        val fill = p.accent.copy(alpha = 0.28f).compositeOver(p.bg)
+        assertTrue("tick at $px", dist(px, fill) < dist(px, p.fg3.compositeOver(fill)))
     }
 }
