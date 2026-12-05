@@ -333,7 +333,6 @@ internal val GYM: Map<String, () -> Motion> = mapOf(
                 val h = V(s * 0.3, sh.y - 0.02, sh.z + 0.12)
                 grip(s, h, V(s * 0.6, -1.0, -0.2), V(-s * 1.0, 0.0, 0.0))
                 rod(h - V.UP * 0.08, h + V.UP * 0.08, 0.014)
-                // Each rail runs behind the sled, from the floor up past the shoulders, and the sled rides on it.
                 val behind = sled - front * 0.07 + V(s * 0.2, 0.0, 0.0)
                 val rail = behind - up * (behind.y / up.y)
                 rod(rail, rail + up * 2.0, 0.03)
@@ -463,7 +462,6 @@ private fun hipMachine(out: Boolean) = Motion(Tempo(1.0, 0.5, 1.6, 0.6)) { d ->
         val n = (t.y cross V.UP).unit() * (if (out) -s.toDouble() else s.toDouble())
         val pad = at + n * (proud(listOf(Bone.thigh(s), Bone.shin(s)), at, n, 0.14) + 0.03)
         block(Frame.along(pad, V.UP, n), 0.2, 0.24, 0.06)
-        // A footrest on the pad's arm under each foot, which swings with it.
         val f = this[Bone.foot(s)]
         val sole = V(f.o.x, lowest(listOf(Bone.foot(s), Bone.toes(s))) - 0.015, f.o.z + 0.05)
         block(Frame.WORLD.moved(sole), 0.12, 0.03, 0.22, Tone.METAL)
