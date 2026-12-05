@@ -98,7 +98,7 @@ class ScanFlowTest {
         answer = { Lookup.NotFound }
         scan()
         waitFor("Product not found")
-        assertEquals(1, count("Open Food Facts doesn't know this barcode, so take a photo of the food instead."))
+        assertEquals(1, count("Open Food Facts does not know this barcode, so take a photo of the food instead."))
         assertEquals(1, count("Scan again"))
         next = ScanResult.Cancelled
         tap("Scan again")

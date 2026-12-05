@@ -6,6 +6,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyChild
+import org.junit.Assert.assertFalse
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -91,33 +95,26 @@ class MealSheetTest {
 
     private fun photo() = rule.onNodeWithContentDescription("Meal at", substring = true, useUnmergedTree = true)
 
-    /**
-     * The photo is as wide as the sheet's content and at its own proportions, and scrolling shows all of it: its top edge under the
-     * title, then its bottom edge above [below], what follows it. Bounds in root are clipped to the scroll, so an edge shows when its
-     * clipped and unclipped positions agree.
-     */
-    private fun assertPhotoWhole(w: Int, h: Int, below: String) {
+    /** The photo spans the sheet's content at its own proportions, but never taller than [MealPhotoMax], where it is cropped. */
+    private fun assertPhotoShown(w: Int, h: Int) {
         val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
         val size = photo().fetchSemanticsNode().size
-        assertEquals("photo width", root.width - 2 * Space.xl.value * density(), size.width.toFloat(), 1f)
-        assertEquals("photo proportions", w.toFloat() / h, size.width.toFloat() / size.height, 0.01f)
-        val top = photo().performScrollTo().fetchSemanticsNode()
-        assertEquals("photo's top edge on screen", top.positionInRoot.y, top.boundsInRoot.top, 1f)
-        val title = rule.onNodeWithText(Fmt.weighInTime(at, at.toLocalDate()), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue("the photo runs onto the title", top.boundsInRoot.top >= title.bottom)
-        shown(hasText(below))
-        val bottom = photo().fetchSemanticsNode()
-        assertEquals("photo's bottom edge on screen", bottom.positionInRoot.y + bottom.size.height, bottom.boundsInRoot.bottom, 1f)
-        assertTrue("the photo runs onto $below", bottom.boundsInRoot.bottom <= rule.onNodeWithText(below, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top)
+        val width = root.width - 2 * Space.xl.value * density()
+        assertEquals("photo width", width, size.width.toFloat(), 1f)
+        assertEquals("photo height", minOf(width * h / w, MealPhotoMax.value * density()), size.height.toFloat(), 1f)
     }
+
+    /** [text]'s button as it stands, unscrolled: Delete meal and Save meal are pinned under the scroll. */
+    private fun pinned(text: String): Rect = rule.onNode(hasClickAction() and hasAnyChild(hasText(text)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
     private fun check(p: Palette, name: String) {
         val m = meal(900, 1200)
         rule.setContent { GzTheme(p) { Sheet(true, {}) { MealSheet(m, at.toLocalDate(), {}, {}) { guesses } } } }
         rule.waitForIdle()
-        assertPhotoWhole(900, 1200, "Top estimates")
+        assertPhotoShown(900, 1200)
         val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        for (t in listOf("Custom estimate", "Delete meal", "Done")) assertWhole(t, bounds(t), root)
+        for (t in listOf("Delete meal", "Save meal")) assertWhole(t, pinned(t), root)
+        assertWhole("Custom estimate", bounds("Custom estimate"), root)
         rule.onNodeWithText("Custom estimate").performClick()
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/shots/meal-sheet-$name.png")
@@ -127,8 +124,8 @@ class MealSheetTest {
         }
         assertEquals("two steppers' buttons", 4, steps.size)
         steps.forEach { assertWhole("stepper button", it, root) }
-        for (t in listOf("Cancel", "Save", "Delete meal", "Done")) assertWhole(t, bounds(t), root)
-        assertPhotoWhole(900, 1200, "Edit estimate")
+        for (t in listOf("Cancel", "Save")) assertWhole(t, bounds(t), root)
+        for (t in listOf("Delete meal", "Save meal")) assertWhole(t, pinned(t), root)
     }
 
     @Test fun fitsFlat() = check(Palettes.darkBlue, "flat")
@@ -170,13 +167,72 @@ class MealSheetTest {
         rule.onNodeWithText("3 photos").assertExists()
     }
 
-    /** A 9:16 phone photo is never cropped to 3:4 or squeezed by the estimates below it. */
+    /** A 9:16 phone photo stops at [MealPhotoMax], so on a small phone its estimates and the pinned buttons show without a scroll. */
     @Test @Config(qualifiers = "w360dp-h640dp-320dpi")
-    fun tallPhotoWholeAfterScrolling() {
+    fun aTallPhotoLeavesItsEstimatesInSight() {
         val m = meal(720, 1280)
         rule.setContent { GzTheme(Palettes.light) { Sheet(true, {}) { MealSheet(m, at.toLocalDate(), {}, {}) { guesses } } } }
         rule.waitForIdle()
-        assertPhotoWhole(720, 1280, "Top estimates")
+        assertPhotoShown(720, 1280)
+        rule.onNodeWithText("Top estimates").assertIsDisplayed()
+        rule.onNodeWithText("Chicken rice bowl").assertIsDisplayed()
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        for (t in listOf("Delete meal", "Save meal")) assertWhole(t, pinned(t), root)
+    }
+
+    /** Custom estimate is the estimates' last row, as wide as they are, not a pill floating on its own. */
+    @Test fun customEstimateIsTheLastEstimateRow() {
+        val m = meal(1280, 720)
+        rule.setContent { GzTheme(Palettes.light) { Sheet(true, {}) { MealSheet(m, at.toLocalDate(), {}, {}) { guesses } } } }
+        rule.waitForIdle()
+        val last = bounds("Poke bowl")
+        val custom = bounds("Custom estimate")
+        assertEquals("left edge", last.left, custom.left, 1f)
+        assertEquals("right edge", last.right, custom.right, 1f)
+        assertEquals("right under the last estimate, past its hairline", last.bottom, custom.top, 2 * density())
+    }
+
+    /** A long meal name wraps to a second line rather than being cut at one. */
+    @Test fun aLongMealNameTakesTwoLines() {
+        AppModel.reset()
+        val model = AppModel.get(RuntimeEnvironment.getApplication())
+        val m = meal(1280, 960)
+        val name = "Chicken teriyaki rice bowl with edamame"
+        model.dispatch { listOf(FoodEstimate(m.photos[0].name, name, 600, 800, true)) }
+        rule.setContent { GzTheme(Palettes.light) { FoodScreen(listOf(m), at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) } }
+        val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        rule.onNodeWithText(name, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        assertEquals(2, layout.single().lineCount)
+        assertFalse("cut off", layout.single().hasVisualOverflow)
+        AppModel.reset()
+    }
+
+    /** The Food tab composes a meal's row, and decodes its photo, only as it scrolls into view. */
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi")
+    fun mealPhotosLoadAsTheyScrollIn() {
+        val meals = (0 until 12).map { meal(640, 480, at.minusMinutes(it * 30L)) }
+        rule.setContent { GzTheme(Palettes.light) { FoodScreen(meals, at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) } }
+        rule.onNodeWithText("12 meals").assertExists()
+        val composed = rule.onAllNodesWithContentDescription("Meal at", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue("all $composed of 12 photos decoded at once", composed in 1 until 12)
+    }
+
+    /** The bottom bar says what the gallery button does, and a meal set in the future says how to fix it. */
+    @Test fun labelsSayWhatToDo() {
+        AppModel.reset()
+        val model = AppModel.get(RuntimeEnvironment.getApplication())
+        val pending = listOf(File.createTempFile("pending", ".jpg").apply { meal(640, 480).file.copyTo(this, overwrite = true) })
+        rule.setContent {
+            GzTheme(Palettes.light) {
+                Box(Modifier.fillMaxSize()) {
+                    FoodScreen(emptyList(), at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {})
+                    Sheet(true, {}) { SheetContent(SheetState.AddMeal(pending, at.plusHours(1), at, null, camera = true), model.store.state.value, {}, {}, {}) }
+                }
+            }
+        }
+        rule.onNodeWithText("Choose photo").assertExists()
+        rule.onNode(hasClickAction() and hasAnyChild(hasText("Choose an earlier time")), useUnmergedTree = true).assertIsNotEnabled()
+        AppModel.reset()
     }
 }
 
@@ -280,5 +336,34 @@ class LearnedGuessShots {
                 }
             }
         }
+    }
+}
+
+/**
+ * A barcode's result over the Food tab, found and not found, in Performance and Liquid Glass:
+ * `./gradlew recordRoborazziDebug --tests '*ScanShots*' -PgzclpShots=build/review/after`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
+class ScanShots {
+    private val out = File(System.getProperty("gzclp.shots") ?: "build/shots", "scan")
+
+    @Test fun shots() {
+        AppModel.reset()
+        val model = AppModel.get(RuntimeEnvironment.getApplication())
+        val found = ScanStage.Found(dev.gzclp.tracker.food.Product("3017620422003", "Hazelnut spread with cocoa", "Nutella", 81, "15 g"), 2.0)
+        val stages = listOf("found" to found, "not-found" to ScanStage.Problem("Product not found", "Open Food Facts does not know this barcode, so take a photo of the food instead."))
+        for ((look, p) in listOf("performance" to Palettes.darkBlue, "glass" to Palettes.darkBlue.glassed)) for ((name, stage) in stages) {
+            captureRoboImage(File(out, "$name-$look.png").path) {
+                GzTheme(p) {
+                    Box(Modifier.fillMaxSize()) {
+                        TabFrame(Tab.Food, {}) { FoodScreen(emptyList(), at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) }
+                        Sheet(true, {}) { SheetContent(SheetState.Scan(at.toLocalDate(), stage), model.store.state.value, {}, {}, {}) }
+                    }
+                }
+            }
+        }
+        AppModel.reset()
     }
 }

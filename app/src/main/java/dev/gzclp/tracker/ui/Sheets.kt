@@ -76,7 +76,7 @@ sealed interface ScanStage {
         /** The stage a lookup's [result] leads to. */
         fun of(result: dev.gzclp.tracker.food.Lookup): ScanStage = when (result) {
             is dev.gzclp.tracker.food.Lookup.Found -> Found(result.product)
-            dev.gzclp.tracker.food.Lookup.NotFound -> Problem("Product not found", "Open Food Facts doesn't know this barcode, so take a photo of the food instead.")
+            dev.gzclp.tracker.food.Lookup.NotFound -> Problem("Product not found", "Open Food Facts does not know this barcode, so take a photo of the food instead.")
             dev.gzclp.tracker.food.Lookup.NoCalories -> Problem("No calories listed", "Open Food Facts has this product but not its calories, so take a photo of the food instead.")
             dev.gzclp.tracker.food.Lookup.Offline -> Problem("No connection", "The barcode couldn't be looked up offline, so scan it again once you're online.")
             dev.gzclp.tracker.food.Lookup.Failed -> Problem("Lookup failed", "Open Food Facts didn't answer, so scan it again in a moment.")

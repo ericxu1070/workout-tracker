@@ -38,6 +38,8 @@ object OpenFoodFacts {
     private const val MAX_PER_100G = 950.0
     private const val MAX_PER_SERVING = 3000.0
     private const val KJ_PER_KCAL = 4.184
+    /** A product's answer is a few kB; one past 1 MB is not what was asked for, and is never read whole. */
+    const val MAX_BODY = 1 shl 20
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -55,17 +57,27 @@ object OpenFoodFacts {
             c.setRequestProperty("Accept", "application/json")
             try {
                 val code = c.responseCode
-                val body = (if (code < 400) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-                when {
-                    code == 404 -> Lookup.NotFound
-                    code != 200 -> Lookup.Failed
-                    else -> parse(body, barcode)
-                }
+                answer(code, if (code < 400) c.inputStream else c.errorStream, barcode)
             } finally {
                 c.disconnect()
             }
         } catch (e: IOException) {
             Lookup.Offline
+        }
+    }
+
+    /** What an answer of HTTP [code] with [body] says about [barcode]: a body past [MAX_BODY] bytes is not a product, so it is [Lookup.Failed]. */
+    fun answer(code: Int, body: java.io.InputStream?, barcode: String): Lookup {
+        val bytes = java.io.ByteArrayOutputStream().also { out ->
+            body?.use { s ->
+                val buf = ByteArray(8192)
+                while (out.size() <= MAX_BODY) out.write(buf, 0, s.read(buf).takeIf { it >= 0 } ?: break)
+            }
+        }.toByteArray()
+        return when {
+            code == 404 -> Lookup.NotFound
+            code != 200 || bytes.size > MAX_BODY -> Lookup.Failed
+            else -> parse(bytes.decodeToString(), barcode)
         }
     }
 
