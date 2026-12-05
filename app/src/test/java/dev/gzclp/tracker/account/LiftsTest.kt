@@ -60,6 +60,22 @@ class LiftsTest {
         assertEquals("2026-11-02T18:42:05-08:00", squat.json()["started_at"]!!.jsonPrimitive.content)
     }
 
+    @Test fun aBodyweightSetSendsTheLoadItMoved() {
+        val bw = mapOf("bw" to dev.gzclp.tracker.log.BodyWeight("bw", OffsetDateTime.parse("2026-11-01T07:00:00-08:00"), 180.0))
+        fun pullUps(session: String, reps: Int, bodyweight: Double?) =
+            SetLogged(session, "pull_up", Tier.T3.id, "3x8", 1, 8, reps, 0, 0, false, addedLb = 0.0, bodyweightLb = bodyweight)
+        val st = AppState(
+            sessions = listOf(
+                session("s1", "2026-11-02T18:42:05-08:00", 3300, pullUps("s1", 12, 180.0)),
+                session("s0", "2026-10-02T18:42:05-08:00", 3300, pullUps("s0", 12, null)),
+            ),
+            bodyWeights = bw,
+        )
+        val rows = Lifts.rows(st, now).associateBy { it.session }
+        assertEquals("180 lb moved x12: 180 x 1.4.", 180 to 252, rows.getValue("s1").let { it.topWeight to it.e1rm })
+        assertEquals("Before any weigh-in it moved no known load, but the workout still counts as a day lifted.", 0 to 0, rows.getValue("s0").let { it.topWeight to it.e1rm })
+    }
+
     @Test fun aTopSetsLineCountsAsItsSets() {
         val top = session("s3", "2026-11-06T10:00:00-08:00", 600, set("s3", "squat", 225, 3, sets = 4))
         assertEquals(4, Lifts.rows(state(top), now).single().sets)

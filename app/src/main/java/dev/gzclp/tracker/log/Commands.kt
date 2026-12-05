@@ -108,7 +108,7 @@ object Commands {
     private fun bodyweight(state: AppState, e: SetLogged, existing: SetLogged?, now: OffsetDateTime): SetLogged =
         if (!isCalisthenics(e.exercise)) e
         else e.copy(
-            addedLb = e.weight.toDouble().let { if (e.exercise.startsWith("assisted_")) -it else it },
+            addedLb = signedAdded(e.exercise, e.weight.toDouble()),
             bodyweightLb = existing?.bodyweightLb ?: state.snapshotBodyweight(now),
         )
 
@@ -201,7 +201,7 @@ object Commands {
             val reps = repsOf(ex)
             if (ex.tier.cyclic) {
                 val c = state.cycleState(ex.id, ex.wave) ?: return@mapNotNull null
-                val (kind, to) = Cycle.advance(c, reps, state.increments.cycleBump, ex.weeks) ?: return@mapNotNull null
+                val (kind, to) = Cycle.advance(c, reps, state.bump(ex.id), ex.weeks) ?: return@mapNotNull null
                 return@mapNotNull cycleEvent(state, ex, kind, to, sessionId)
             }
             when (val o = outcome(state, ex, reps)) {
@@ -265,8 +265,14 @@ object Commands {
         return changes + SessionEnd(a.id, a.program.id, a.day.id, LogCodec.TS.format(now.minusSeconds(sec)), sec)
     }
 
-    /** Prefills weight for [exerciseId] at [reps] from the strength model or parent ratio. */
+    /**
+     * Prefills weight for [exerciseId] at [reps] from the strength model or parent ratio. A bodyweight move's weight is what was
+     * added, so it is the last one logged (0 when none was), never the model's load.
+     */
     fun suggestWeight(state: AppState, exerciseId: String, reps: Int): Int {
+        if (bodyweightFactor(exerciseId, state.exerciseMeta[exerciseId]) != null) {
+            return state.sessions.asReversed().firstNotNullOfOrNull { s -> s.sets.lastOrNull { it.exercise == exerciseId }?.weight } ?: 0
+        }
         val model = state.strengthModel()
         val direct = model.suggest(exerciseId, reps, targetRir = 2.0)
         if (direct != null && direct > 0) return direct
@@ -420,13 +426,18 @@ object Commands {
         editSplit(state, id) { p -> p.copy(days = p.days.map { d -> d.copy(slots = d.slots.map { it.copy(wave = wave) }) }) }
 
     /**
-     * A starting weight to prefill for [ex]: the best Epley 1RM among its sets in the last session that has any,
-     * taken back to [ex]'s reps and rounded to [plates] for a barbell lift, to 5 lb otherwise. Null when it was never done.
+     * A starting weight to prefill for [ex]: the best Epley 1RM among its sets in the last session that has any with a load,
+     * taken back to [ex]'s reps and rounded to [plates] for a barbell lift, to 5 lb otherwise; for a bodyweight move, the weight
+     * field that makes that load at that day's body weight. Null when it was never done with a load.
      */
     fun estimate(state: AppState, ex: Exercise, plates: Plates): Int? {
-        val sets = state.sessions.asReversed().firstNotNullOfOrNull { s -> s.sets.filter { it.exercise == ex.id && it.actualReps > 0 }.ifEmpty { null } } ?: return null
-        val w = sets.maxOf { epley(it.weight, it.actualReps) } / (1 + ex.scheme.reps / 30.0)
-        return if (ex.id in Catalog.barbell) plates.round(w.roundToInt()) else round5(w)
+        val daily = state.dailyBodyWeight()
+        val (bw, best) = state.sessions.asReversed().firstNotNullOfOrNull { s ->
+            val bw = daily.inEffect(s.startedAt.toLocalDate())
+            best(s.startedAt, s.sets.filter { it.exercise == ex.id }, state.exerciseMeta, bw)?.let { bw to it.e1rm }
+        } ?: return null
+        val load = epleyLoad(best, ex.scheme.reps)
+        return if (ex.id in Catalog.barbell) plates.round(load.roundToInt()) else weightFieldFor(ex.id, load, bw, state.exerciseMeta[ex.id])
     }
 
     const val SPLIT_NAME_MAX = 40

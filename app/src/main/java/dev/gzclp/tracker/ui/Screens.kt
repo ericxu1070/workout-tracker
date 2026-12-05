@@ -9,6 +9,8 @@ import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.Animatable
 
 import dev.gzclp.tracker.log.bestSoFar
+import dev.gzclp.tracker.log.effectiveLoad
+import dev.gzclp.tracker.log.snapshotBodyweight
 import dev.gzclp.tracker.log.pastBest
 import dev.gzclp.tracker.log.isRecord
 import androidx.compose.runtime.rememberCoroutineScope
@@ -553,7 +555,8 @@ private fun ExerciseBlock(
             WarmupRow(state.active?.id.orEmpty(), "${ex.name} warm-up ${i + 1}", w, r, allPlates)
         }
         // Every mode celebrates a record. Kept across the session's quarter-second tick, so the log is scanned once per finished workout.
-        val past = remember(state.sessions, ex.id) { state.pastBest(ex.id) }
+        val past = remember(state.sessions, state.bodyWeights, state.exerciseMeta, ex.id) { state.pastBest(ex.id) }
+        val dayBodyWeight = remember(state.bodyWeights, state.active?.startedAt) { state.active?.let { state.snapshotBodyweight(it.startedAt) } }
         for (i in 1..ex.scheme.sets) {
             val key = SetKey(ex.id, ex.tier, i)
             SetRow(
@@ -569,7 +572,8 @@ private fun ExerciseBlock(
                 onLog = { w, r, rpe -> onLog(ex, i, w, r, rpe) },
                 onClear = { onClear(ex, i) },
                 last = i == ex.scheme.sets,
-                best = past?.let { bestSoFar(it, sets, ex.id, key) },
+                best = past?.let { bestSoFar(it, sets, ex.id, key, state.exerciseMeta, dayBodyWeight) },
+                loadOf = { w -> effectiveLoad(ex.id, w.toDouble(), null, dayBodyWeight, state.exerciseMeta[ex.id]) },
             )
         }
     }
@@ -619,6 +623,7 @@ fun SetRow(
     onClear: () -> Unit,
     last: Boolean = false,
     best: Int? = null,
+    loadOf: (weight: Int) -> Double? = { it.toDouble() },
 ) {
     val p = LocalPalette.current
     val focus = LocalFocusManager.current
@@ -666,8 +671,8 @@ fun SetRow(
                     wt == null -> weightFocus.requestFocus()
                     else -> {
                         // Every mode celebrates a record; Loaded's landing also splashes.
-                        val pr = isRecord(best, wt, reps())
-                        if (pr) celebrations.record("New record: $exName ${Fmt.lb(wt)}", motion.tap)
+                        val pr = isRecord(best, loadOf(wt), reps())
+                        if (pr) celebrations.record("New record: $exName " + if (wt > 0) Fmt.lb(wt) else "× ${reps()}", motion.tap)
                         val record = Effect.PrSplash in motion && pr
                         if (record || Effect.PlateDrop in motion) scope.launch { landing.play(record, last) }
                         val feel = motion.feel

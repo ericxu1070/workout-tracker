@@ -54,7 +54,7 @@ fun AppState.week(monday: LocalDate): WeekSummary {
 
     fun slot(s: SetLogged) = Triple(s.exercise, s.tier, if (Tier.of(s.tier)?.cyclic == true) s.stage else "")
     val lifts = gym.flatMap { s -> s.sets.map(::slot) }.distinct().mapNotNull { key ->
-        val history = lifted.mapNotNull { s -> best(s.startedAt, s.sets.filter { slot(it) == key })?.let { s to it } }
+        val history = lifted.mapNotNull { s -> best(s.startedAt, s.sets.filter { slot(it) == key }, exerciseMeta, daily.inEffect(s.startedAt.toLocalDate()))?.let { s to it } }
         val i = history.indexOfLast { it.first.startedAt.toLocalDate().inWeek(monday) }.takeIf { it >= 0 } ?: return@mapNotNull null
         val (session, now) = history[i]
         val stage = session.sets.first { slot(it) == key }.stage

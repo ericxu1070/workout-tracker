@@ -2,8 +2,10 @@ package dev.gzclp.tracker.account
 
 import android.content.SharedPreferences
 import dev.gzclp.tracker.log.AppState
+import dev.gzclp.tracker.log.SessionBest
 import dev.gzclp.tracker.log.best
 import dev.gzclp.tracker.log.exerciseLogs
+import dev.gzclp.tracker.log.inEffect
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -154,11 +156,13 @@ class Lifts(private val api: Supabase, private val account: Account, private val
         /**
          * Every row [state]'s finished sessions make, each held to the server's checks: a session that cannot pass (started before
          * 2000 or after [now], run over a week, an id the server refuses, a number out of range) is left out until an edit fixes it.
+         * A bodyweight session with no body weight on record moved no known load: it sends 0 for both, and still counts as a day lifted.
          */
         fun rows(state: AppState, now: OffsetDateTime): List<LiftRow> = state.exerciseLogs().flatMap { log ->
             log.sessions.mapNotNull { (s, sets) ->
-                val b = best(s.startedAt, sets) ?: return@mapNotNull null
-                val count = sets.filter { it.actualReps > 0 }.sumOf { it.sets ?: 1 }
+                val done = sets.filter { it.actualReps > 0 }.ifEmpty { return@mapNotNull null }
+                val b = best(s.startedAt, sets, log.meta, log.daily.inEffect(s.startedAt.toLocalDate())) ?: SessionBest(s.startedAt, 0, done.maxOf { it.actualReps }, 0)
+                val count = done.sumOf { it.sets ?: 1 }
                 val name = clean(state.name(log.id)).ifEmpty { log.id }
                 LiftRow(s.id, log.id, name, s.startedAt, s.durationSec, b.topWeight, b.topReps, count, b.e1rm).takeIf {
                     ok(s.id) && ok(log.id) && !s.startedAt.isBefore(EARLIEST) && !s.startedAt.isAfter(now) &&

@@ -63,7 +63,7 @@ class RemapTest {
         // The 170 typed as the weight was the body weight: nothing added.
         assertTrue(sets.all { it.weight == 0 && it.addedLb == 0.0 && it.bodyweightLb == 170.0 })
         assertEquals(8.0, sets[0].rpe)
-        val best = calisthenicsBests(s, s.exerciseLogs().first { it.id == "pull_up" }).single()
+        val best = s.exerciseLogs().first { it.id == "pull_up" }.bests.single()
         assertEquals("load is the body weight, not counted twice", 170, best.topWeight)
 
         val entries = remapped(f.readLines().mapNotNull { LogCodec.decode(it) })

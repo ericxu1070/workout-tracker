@@ -1,19 +1,40 @@
 package dev.gzclp.tracker.log
 
+import dev.gzclp.tracker.engine.E1RM_MAX_REPS
+import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.util.TreeMap
 import kotlin.math.roundToInt
 
-/** Epley estimated 1-rep max, in whole lb. A single is its own weight: it is a 1RM, not an estimate of one. */
-fun epley(weight: Int, reps: Int): Int = if (reps == 1) weight else (weight * (1 + reps / 30.0)).roundToInt()
+/**
+ * Epley estimated 1-rep max of [load] lifted [reps] times, in whole lb; 0 with no reps or no load. A single is its own weight:
+ * it is a 1RM, not an estimate of one. Reps past [E1RM_MAX_REPS] count as that many, since Epley is not trusted further.
+ */
+fun epley(load: Double, reps: Int): Int = when {
+    reps <= 0 || load <= 0.0 -> 0
+    reps == 1 -> load.roundToInt()
+    else -> (load * (1 + minOf(reps, E1RM_MAX_REPS) / 30.0)).roundToInt()
+}
+
+fun epley(weight: Int, reps: Int): Int = epley(weight.toDouble(), reps)
+
+/** [this] set's estimated 1RM: [epley] on its [load]. Null with no load. */
+fun SetLogged.estimate(meta: Map<String, ExerciseMeta>, dayBodyWeight: Double?): Int? = load(meta, dayBodyWeight)?.let { epley(it, actualReps) }
+
+/** The load that [epley] says is lifted [reps] times at an estimated 1RM of [e1rm]. */
+fun epleyLoad(e1rm: Int, reps: Int): Double = if (reps <= 1) e1rm.toDouble() else e1rm / (1 + minOf(reps, E1RM_MAX_REPS) / 30.0)
 
 /** One session's best for an exercise: the heaviest set and the best estimated 1RM. [topOnly] when a top-sets line is all there is of it. */
 data class SessionBest(val at: OffsetDateTime, val topWeight: Int, val topReps: Int, val e1rm: Int, val topOnly: Boolean = false)
 
-/** The heaviest set (then most reps) and best estimated 1RM over [sets] with reps; null when none has reps. */
-fun best(at: OffsetDateTime, sets: List<SetLogged>): SessionBest? {
-    val done = sets.filter { it.actualReps > 0 }
-    val top = done.maxWithOrNull(compareBy({ it.weight }, { it.actualReps })) ?: return null
-    return SessionBest(at, top.weight, top.actualReps, done.maxOf { epley(it.weight, it.actualReps) }, done.all { it.sets != null })
+/**
+ * The heaviest set by [load] (then most reps) and best estimated 1RM over [sets] with reps, done on a day when [dayBodyWeight]
+ * was in effect; null when none has reps and a load.
+ */
+fun best(at: OffsetDateTime, sets: List<SetLogged>, meta: Map<String, ExerciseMeta>, dayBodyWeight: Double?): SessionBest? {
+    val done = sets.filter { it.actualReps > 0 }.mapNotNull { s -> s.load(meta, dayBodyWeight)?.let { s to it } }
+    val (top, load) = done.maxWithOrNull(compareBy({ it.second }, { it.first.actualReps })) ?: return null
+    return SessionBest(at, load.roundToInt(), top.actualReps, done.maxOf { (s, l) -> epley(l, s.actualReps) }, done.all { it.first.sets != null })
 }
 
 /** How far back each point of a lift's chart looks for his best: two weeks, and never fewer than his last two workouts of it. */
@@ -31,25 +52,31 @@ fun recentBests(bests: List<SessionBest>): List<SessionBest> = bests.mapIndexed 
     b.copy(e1rm = window.maxOf { it.e1rm }, topWeight = top.topWeight, topReps = top.topReps)
 }
 
-/** Every logged set of one exercise, by session, oldest first. */
-data class ExerciseLog(val id: String, val sessions: List<Pair<SessionRecord, List<SetLogged>>>) {
-    val bests: List<SessionBest> = sessions.mapNotNull { (s, sets) -> best(s.startedAt, sets) }
+/** Every logged set of one exercise, by session, oldest first, with the [meta] and [daily] body weights its loads need. */
+data class ExerciseLog(
+    val id: String, val sessions: List<Pair<SessionRecord, List<SetLogged>>>, val meta: Map<String, ExerciseMeta>, val daily: TreeMap<LocalDate, Double>,
+) {
+    val bests: List<SessionBest> = sessions.mapNotNull { (s, sets) -> best(s.startedAt, sets, meta, daily.inEffect(s.startedAt.toLocalDate())) }
     val last: Pair<SessionRecord, List<SetLogged>> get() = sessions.last()
 }
 
 /** Every exercise ever logged, most recently done first. */
-fun AppState.exerciseLogs(): List<ExerciseLog> =
-    sessions.flatMap { s -> s.sets.map { it.exercise } }.distinct()
-        .map { id -> ExerciseLog(id, sessions.mapNotNull { s -> s.sets.filter { it.exercise == id }.takeIf { it.isNotEmpty() }?.let { s to it } }) }
+fun AppState.exerciseLogs(): List<ExerciseLog> {
+    val daily = dailyBodyWeight()
+    return sessions.flatMap { s -> s.sets.map { it.exercise } }.distinct()
+        .map { id -> ExerciseLog(id, sessions.mapNotNull { s -> s.sets.filter { it.exercise == id }.takeIf { it.isNotEmpty() }?.let { s to it } }, exerciseMeta, daily) }
         .sortedByDescending { it.last.first.startedAt }
+}
 
-/** The best estimated 1RM of [exercise] over finished sessions; null if it was never done. */
-fun AppState.pastBest(exercise: String): Int? =
-    sessions.asSequence().flatMap { it.sets }.filter { it.exercise == exercise && it.actualReps > 0 }.maxOfOrNull { epley(it.weight, it.actualReps) }
+/** The best estimated 1RM of [exercise] over finished sessions; null if it was never done with a load. */
+fun AppState.pastBest(exercise: String): Int? {
+    val daily = dailyBodyWeight()
+    return sessions.flatMap { s -> s.sets.filter { it.exercise == exercise && it.actualReps > 0 }.mapNotNull { it.estimate(exerciseMeta, daily.inEffect(s.startedAt.toLocalDate())) } }.maxOrNull()
+}
 
-/** [past] raised by this workout's logged [sets] of [exercise] but [except], the set being logged. */
-fun bestSoFar(past: Int?, sets: Map<SetKey, LoggedSet>, exercise: String, except: SetKey): Int? =
-    (sets.filterKeys { it != except }.values.map { it.event }.filter { it.exercise == exercise && it.actualReps > 0 }.map { epley(it.weight, it.actualReps) } + listOfNotNull(past)).maxOrNull()
+/** [past] raised by this workout's logged [sets] of [exercise] but [except], the set being logged, on a day of [dayBodyWeight]. */
+fun bestSoFar(past: Int?, sets: Map<SetKey, LoggedSet>, exercise: String, except: SetKey, meta: Map<String, ExerciseMeta>, dayBodyWeight: Double?): Int? =
+    (sets.filterKeys { it != except }.values.map { it.event }.filter { it.exercise == exercise && it.actualReps > 0 }.mapNotNull { it.estimate(meta, dayBodyWeight) } + listOfNotNull(past)).maxOrNull()
 
-/** Whether [weight] for [reps] beats [best], the lift's best estimated 1RM so far. A lift with no best yet sets no record. */
-fun isRecord(best: Int?, weight: Int, reps: Int): Boolean = best != null && reps > 0 && epley(weight, reps) > best
+/** Whether [load] for [reps] beats [best], the lift's best estimated 1RM so far. A lift with no best yet, or a set with no load, sets no record. */
+fun isRecord(best: Int?, load: Double?, reps: Int): Boolean = best != null && load != null && reps > 0 && epley(load, reps) > best
