@@ -398,6 +398,17 @@ private slots:
         QVERIFY(pullUp.isEmpty());
     }
 
+    void assistedHelpCountsAgainstBodyWeightWhateverItsSign() {
+        const QByteArray lines =
+            "{\"v\":2,\"seq\":1,\"ts\":\"2026-11-20T17:00:00-08:00\",\"type\":\"exercise_meta\",\"exercise\":\"band_pull\",\"parent\":\"assisted_pull_up\"}\n"
+            "{\"v\":2,\"seq\":2,\"ts\":\"2026-11-21T17:10:00-08:00\",\"type\":\"set\",\"session_id\":\"s1\",\"exercise\":\"band_pull\",\"tier\":\"t3\",\"stage\":\"3x8\",\"set_index\":1,\"target_reps\":8,\"actual_reps\":8,\"weight\":40,\"added_lb\":40.0,\"bodyweight_lb\":180.0}\n"
+            "{\"v\":2,\"seq\":3,\"ts\":\"2026-11-21T17:10:00-08:00\",\"type\":\"set\",\"session_id\":\"s1\",\"exercise\":\"assisted_pull_up\",\"tier\":\"t3\",\"stage\":\"3x8\",\"set_index\":1,\"target_reps\":8,\"actual_reps\":8,\"weight\":40,\"added_lb\":40.0,\"bodyweight_lb\":180.0}\n"
+            "{\"v\":2,\"seq\":4,\"ts\":\"2026-11-21T17:30:00-08:00\",\"type\":\"session_end\",\"session_id\":\"s1\",\"program\":\"ppl\",\"day\":\"pull\",\"started_at\":\"2026-11-21T17:00:00-08:00\",\"duration_sec\":1800}\n";
+        const QVariantList lifts = dashboard(parseLog(lines))["strength"].toMap()["lifts"].toList();
+        QCOMPARE(find(lifts, "id", "band_pull")["latest"].toDouble(), 140.0 * (1.0 + 8 / 30.0));
+        QCOMPARE(find(lifts, "id", "assisted_pull_up")["latest"].toDouble(), 140.0 * (1.0 + 8 / 30.0));
+    }
+
     void remapMergesEarlierLinesIntoTheBuiltIn() {
         const QByteArray lines =
             "{\"v\":2,\"seq\":1,\"ts\":\"2026-11-20T07:00:00-08:00\",\"type\":\"body_weight\",\"entry_id\":\"w1\",\"at\":\"2026-11-20T07:00:00-08:00\",\"weight\":180.0}\n"

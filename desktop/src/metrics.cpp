@@ -4,6 +4,7 @@
 #include <QMap>
 #include <QVariantList>
 #include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -77,7 +78,7 @@ QVariantMap strength(const Log &log) {
         sessionStart.insert(s.id, s.start);
 
     // Best estimate per (lift, session) over every set with reps, on its load: a bodyweight set's is factor x body weight
-    // plus what was added (help negative), and one with no body weight on record has none.
+    // plus what was added (help always negative, whatever sign it was stored with), and one with no body weight on record has none.
     QMap<QString, QMap<QDateTime, double>> best;
     bool gzclp = false, cycle = false, custom = false;
     for (const LoggedSet &s : log.sets) {
@@ -99,9 +100,10 @@ QVariantMap strength(const Log &log) {
             const double bw = s.hasBodyweightLb ? s.bodyweightLb : bodyWeightOn(log, sessionStart.value(s.session).date());
             if (bw <= 0)
                 continue;
-            const double added = s.hasAddedLb ? s.addedLb : (s.exercise.startsWith("assisted_") ? -s.weight : s.weight);
+            const double added = s.hasAddedLb ? s.addedLb : s.weight;
+            const bool assisted = s.exercise.startsWith("assisted_") || log.meta.value(s.exercise).parent.startsWith("assisted_");
             double &value = best[s.exercise][sessionStart.value(s.session)];
-            value = std::max(value, epley(factor * bw + added, s.reps));
+            value = std::max(value, epley(factor * bw + (assisted ? -std::abs(added) : added), s.reps));
         }
     }
 
