@@ -21,6 +21,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
+/** A Strength row reads "Estimated 1RM 320 lb"; the Exercises list header has the term with no number after it. */
+private const val STRENGTH_ROW_MAX = "Estimated 1RM "
+
 /** Back from a screen opened from another pushed screen returns to that screen, not to the tabs. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
@@ -58,13 +61,12 @@ class BackToOriginTest {
         shows("three lifts", substring = true)
         systemBack()
         gone("three lifts", substring = true)
-        // A Strength row, "Estimated 1RM 320 lb"; the Exercises list header has no number after it.
-        shows("Estimated 1RM ", substring = true)
+        shows(STRENGTH_ROW_MAX, substring = true)
         tap("Squat")
         backButton()
-        shows("Estimated 1RM ", substring = true)
+        shows(STRENGTH_ROW_MAX, substring = true)
         backButton()
-        gone("Estimated 1RM ", substring = true)
+        gone(STRENGTH_ROW_MAX, substring = true)
         shows("Strength")
     }
 
