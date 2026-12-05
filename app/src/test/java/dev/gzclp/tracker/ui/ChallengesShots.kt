@@ -110,7 +110,7 @@ class ChallengesShots {
 
     @Composable
     private fun Tab(ui: ChallengesUi, account: AccountUi = SocialDemo.account, social: SocialUi = SocialDemo.ui) =
-        SocialScreen(account, social, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}, {}) { circle ->
+        SocialScreen(account, social, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) { circle ->
             ChallengesSection(ui, circle.friends, d.now, {}, {}, {}, {})
         }
 

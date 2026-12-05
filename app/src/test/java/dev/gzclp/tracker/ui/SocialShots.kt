@@ -121,7 +121,7 @@ class SocialShots {
     }
 
     @Composable
-    private fun Tab(account: AccountUi, ui: SocialUi) = SocialScreen(account, ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}, {})
+    private fun Tab(account: AccountUi, ui: SocialUi) = SocialScreen(account, ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {})
 
     @Test fun tab() {
         val a = SocialDemo.account
@@ -232,6 +232,14 @@ class SocialShots {
         each("tab-worst")
     }
 
+    /** More friends than a page: the list ends in Show more above Add a friend. */
+    @Test fun tabManyFriends() {
+        val many = (1..FRIENDS_PAGE + 3).map { dev.gzclp.tracker.account.Person("f$it", "Friend $it") }
+        show { Tab(SocialDemo.account, SocialDemo.ui.copy(circle = SocialDemo.circle.copy(friends = many))) }
+        rule.onAllNodesWithText("Add a friend").onFirst().performScrollTo()
+        each("tab-many-friends")
+    }
+
     @Test fun sheets() {
         val jo = SocialDemo.circle.incoming[0]
         val chris = SocialDemo.circle.incoming[1]
@@ -243,6 +251,7 @@ class SocialShots {
             "accept" to (SocialAsk.Accept(jo) to SocialUi()),
             "accept-long" to (SocialAsk.Accept(chris) to SocialUi()),
             "remove" to (SocialAsk.Remove(ben) to SocialUi()),
+            "decline" to (SocialAsk.Decline(jo) to SocialUi()),
         )
         var state by mutableStateOf(states.first().second)
         show {

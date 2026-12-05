@@ -46,7 +46,7 @@ class SocialUiTest {
                 SocialScreen(
                     account, ui, SocialDemo.today,
                     onShow = { asked += "show" }, onSignIn = { asked += "sign in" }, onSetName = { asked += "name $it" },
-                    onAsk = { asked += "ask ${ask(it)}" }, onDecline = { asked += "decline ${it.name}" }, onCancel = { asked += "cancel $it" },
+                    onAsk = { asked += "ask ${ask(it)}" }, onCancel = { asked += "cancel $it" },
                     onOpen = { asked += "open $it" }, onShare = { asked += "share $it" },
                 )
             }
@@ -58,6 +58,7 @@ class SocialUiTest {
         is SocialAsk.Rename -> "rename ${a.name}"
         is SocialAsk.Accept -> "accept ${a.person.name}"
         is SocialAsk.Remove -> "remove ${a.person.name}"
+        is SocialAsk.Decline -> "decline ${a.person.name}"
     }
 
     private fun tap(text: String) {
@@ -125,7 +126,7 @@ class SocialUiTest {
         tap("Name")
         rule.onAllNodesWithText("Cancel").onFirst().performScrollTo().performClick()
         assertEquals(
-            listOf("show", "decline Jo", "ask accept Jo", "open ${SocialDemo.ADA}", "ask add", "share 7K3M9QAZ", "ask rename Sam", "cancel ${SocialDemo.PENDING}"),
+            listOf("show", "ask decline Jo", "ask accept Jo", "open ${SocialDemo.ADA}", "ask add", "share 7K3M9QAZ", "ask rename Sam", "cancel ${SocialDemo.PENDING}"),
             asked,
         )
         // The request sent from this phone shows the code it went to; one from another phone says so.
@@ -158,10 +159,30 @@ class SocialUiTest {
             Column {
                 SocialSheetContent(
                     ask, ui, { asked += "close" }, { asked += "send $it" }, { asked += "rename $it" },
-                    { asked += "accept ${it.name}" }, { asked += "remove ${it.name}" },
+                    { asked += "accept ${it.name}" }, { asked += "remove ${it.name}" }, { asked += "decline ${it.name}" },
                 )
             }
         }
+    }
+
+    /** Declining a request asks first; cancelling one sent stays one tap. */
+    @Test fun decliningARequestAsksFirst() {
+        sheet(SocialAsk.Decline(SocialDemo.circle.incoming[0]))
+        shows("Decline Jo's request?".replace("Jo", "\u2068Jo\u2069"))
+        tap("Cancel")
+        assertEquals(listOf("close"), asked)
+        rule.onNode(hasText("Decline") and hasClickAction()).performClick()
+        assertEquals("decline Jo", asked.last())
+    }
+
+    /** The server keeps no limit on friends, so the list shows a page of them and Show more. */
+    @Test fun manyFriendsShowAPageAtATime() {
+        val many = (1..FRIENDS_PAGE + 3).map { dev.gzclp.tracker.account.Person("f$it", "Friend $it") }
+        tab(SocialDemo.account, SocialDemo.ui.copy(circle = SocialDemo.circle.copy(friends = many)))
+        assertTrue(rule.onAllNodesWithText("Friend $FRIENDS_PAGE").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodesWithText("Friend ${FRIENDS_PAGE + 1}").fetchSemanticsNodes().isEmpty())
+        tap("Show more")
+        assertTrue(rule.onAllNodesWithText("Friend ${FRIENDS_PAGE + 3}").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test fun addingAFriendShowsTheConsentAndSendsOnlyAWholeCode() {

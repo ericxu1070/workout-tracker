@@ -97,6 +97,7 @@ sealed interface SocialAsk {
     class Rename(val name: String) : SocialAsk
     data class Accept(val person: Person) : SocialAsk
     data class Remove(val person: Person) : SocialAsk
+    data class Decline(val person: Person) : SocialAsk
 }
 
 private const val SEES =
@@ -246,7 +247,7 @@ fun SocialTab(
     val s = account.social
     SocialScreen(
         account.ui, s.ui, LocalDate.now(), onShow = s::load, onSignIn = onSignIn, onSetName = { s.setName(it) },
-        onAsk = { s.clearNotice(); onAsk(it) }, onDecline = { s.remove(it.id) }, onCancel = s::remove, onOpen = onOpen,
+        onAsk = { s.clearNotice(); onAsk(it) }, onCancel = s::remove, onOpen = onOpen,
         onShare = { share(context, it) },
     ) { ChallengesOnSocial(account, it, onOpenChallenge, onChallengeAsk) }
 }
@@ -264,7 +265,7 @@ private fun share(context: Context, code: String) {
 fun SocialScreen(
     account: AccountUi, ui: SocialUi, today: LocalDate,
     onShow: () -> Unit, onSignIn: () -> Unit, onSetName: (String) -> Unit, onAsk: (SocialAsk) -> Unit,
-    onDecline: (Person) -> Unit, onCancel: (String) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit,
+    onCancel: (String) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit,
     challenges: @Composable ColumnScope.(Circle) -> Unit = {},
 ) {
     val p = LocalPalette.current
@@ -292,7 +293,7 @@ fun SocialScreen(
                     Txt("Loading friends…", Type.body, color = p.fg2)
                 }
                 c.name == null -> NameStep(displayName(account.name.orEmpty()).orEmpty(), ui.busy == SocialBusy.Saving, ui.notice, onSetName)
-                else -> Circle(account, ui, c, today, onAsk, onDecline, onCancel, onOpen, onShare, challenges)
+                else -> Circle(account, ui, c, today, onAsk, onCancel, onOpen, onShare, challenges)
             }
         }
     }
@@ -330,9 +331,12 @@ private fun ColumnScope.NameStep(initial: String, busy: Boolean, notice: String?
 private const val FEED_PAGE = 3
 private const val PAGE = 5
 
+/** How many friends show before Show more: the server keeps no limit on friends, and the app reads up to 1,000. */
+const val FRIENDS_PAGE = 50
+
 @Composable
 private fun ColumnScope.Circle(
-    account: AccountUi, ui: SocialUi, c: Circle, today: LocalDate, onAsk: (SocialAsk) -> Unit, onDecline: (Person) -> Unit,
+    account: AccountUi, ui: SocialUi, c: Circle, today: LocalDate, onAsk: (SocialAsk) -> Unit,
     onCancel: (String) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit, challenges: @Composable ColumnScope.(Circle) -> Unit,
 ) {
     val p = LocalPalette.current
@@ -350,7 +354,7 @@ private fun ColumnScope.Circle(
                     Spacer(Modifier.width(Space.md))
                     val b = busyFor(r.id)
                     if (b != null) Txt(b.label, Type.subhead, color = p.fg2) else {
-                        SmallPill("Decline", { onDecline(r) })
+                        SmallPill("Decline", { onAsk(SocialAsk.Decline(r)) })
                         Spacer(Modifier.width(Space.sm))
                         SmallPill("Accept", { onAsk(SocialAsk.Accept(r)) }, primary = true)
                     }
@@ -365,7 +369,8 @@ private fun ColumnScope.Circle(
     GroupHeader("Friends")
     Group {
         val trained = all.groupingBy { it.user }.eachCount()
-        c.friends.forEachIndexed { i, f ->
+        var shownFriends by rememberSaveable { mutableIntStateOf(FRIENDS_PAGE) }
+        c.friends.take(shownFriends).forEachIndexed { i, f ->
             GroupRow(first = i == 0, onClick = { onOpen(f.id) }) {
                 Column(Modifier.weight(1f)) {
                     Txt(f.name, Type.body)
@@ -375,6 +380,7 @@ private fun ColumnScope.Circle(
                 Icon(Icons.chevronRight, p.fg3, 20.dp)
             }
         }
+        if (c.friends.size > shownFriends) GroupRow(first = false, onClick = { shownFriends += FRIENDS_PAGE }) { Txt("Show more", Type.body, color = p.accent) }
         GroupRow(first = c.friends.isEmpty(), onClick = { onAsk(SocialAsk.Add()) }) {
             Icon(Icons.plus, p.accent, 20.dp)
             Spacer(Modifier.width(Space.md))
@@ -626,12 +632,14 @@ fun ColumnScope.SocialSheet(ask: SocialAsk, account: AccountModel, onClose: () -
         onRename = { name -> s.setName(name) { if (it) close(SocialBusy.Saving) } },
         onAccept = { onClose(); s.accept(it) },
         onRemove = { onClose(); onRemoved(); s.remove(it.id) },
+        onDecline = { onClose(); s.remove(it.id) },
     )
 }
 
 @Composable
 fun ColumnScope.SocialSheetContent(
     ask: SocialAsk, ui: SocialUi, onClose: () -> Unit, onSend: (String) -> Unit, onRename: (String) -> Unit, onAccept: (Person) -> Unit, onRemove: (Person) -> Unit,
+    onDecline: (Person) -> Unit = {},
 ) {
     val p = LocalPalette.current
     when (ask) {
@@ -658,6 +666,10 @@ fun ColumnScope.SocialSheetContent(
         is SocialAsk.Remove -> {
             SheetTitle("Remove ${iso(ask.person.name)}?", "You stop seeing each other's lifts at once. ${iso(ask.person.name)} can send you a request again with your code.")
             CancelOr("Remove friend", onClose, destructive = true) { onRemove(ask.person) }
+        }
+        is SocialAsk.Decline -> {
+            SheetTitle("Decline ${iso(ask.person.name)}'s request?", "Nothing is shared. ${iso(ask.person.name)} can send you a request again with your code.")
+            CancelOr("Decline", onClose, destructive = true) { onDecline(ask.person) }
         }
     }
 }

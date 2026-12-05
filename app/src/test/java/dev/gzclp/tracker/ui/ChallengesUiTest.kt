@@ -35,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -160,6 +161,11 @@ class ChallengesUiTest {
         assertEquals("Ben won.", s(d.days, Standing("Ben", 5.0, 1, false), sam.copy(place = 2), at = over))
         assertEquals("Ben and Ada tied for first.", s(d.days, Standing("Ben", 5.0, 1, false), Standing("Ada", 5.0, 1, false), sam.copy(place = 3), at = over))
         assertEquals(null, s(d.days))
+        val four = listOf("Ben", "Ada", "Zoe", "Rae").map { Standing(it, 5.0, 1, false) }
+        assertEquals("past two leaders, a count", "4 people lead you by 1 day.", s(d.days, *four.toTypedArray(), Standing("Sam", 4.0, 5, true)))
+        assertEquals("You're tied for first with 4 others.", s(d.days, *four.toTypedArray(), sam.copy(score = 5.0)))
+        assertEquals("4 people tied for first.", s(d.days, *four.toTypedArray(), Standing("Sam", 4.0, 5, true), at = over))
+        assertEquals("You and 4 others tied for first.", s(d.days, *four.toTypedArray(), sam.copy(score = 5.0), at = over))
     }
 
     /** A day counts once however many sessions it has, in the challenge's zone, from its start to today. */
@@ -173,9 +179,10 @@ class ChallengesUiTest {
     }
 
     @Test fun theConsentSentences() {
-        assertEquals("Everyone in this challenge will see your name and, as it goes, the days you lift.", challengeConsent(ChallengeKind.Days, null))
-        assertEquals("Everyone in this challenge will see your name, whether you have done Squat before, and, as it goes, how much your Squat estimated one-rep max rises.", plain(challengeConsent(ChallengeKind.Strength, "Squat")))
-        assertEquals("before a lift is chosen", "Everyone in this challenge will see your name, whether you have done the lift before, and, as it goes, how much your estimated one-rep max on it rises.", challengeConsent(ChallengeKind.Strength, null))
+        assertEquals("Everyone in this challenge will see your name and, as it goes, the days you lift.", challengeConsent(ChallengeKind.Days))
+        assertEquals("Everyone in the challenge sees your name and whether you have logged this lift. They also see how much your estimated 1RM rises.", challengeConsent(ChallengeKind.Strength))
+        val readme = (File("../supabase/README.md").takeIf { it.exists() } ?: File("supabase/README.md")).readLines()
+        for (k in ChallengeKind.entries) assertTrue("the README quotes it", "> ${challengeConsent(k)}" in readme)
     }
 
     @Test fun datesAndInvites() {
@@ -331,7 +338,7 @@ class ChallengesUiTest {
     @Test fun loadingOfflineExpiredAndGone() {
         var ui by mutableStateOf(d.ui.copy(boardId = d.DAYS))
         var account by mutableStateOf(SocialDemo.account)
-        rule.setContent { GzTheme(Palettes.light) { ChallengeScreen(account, ui, d.DAYS, d.mine, now, d.zone, {}, { asked += "load" }, {}, { asked += "sign in" }) } }
+        rule.setContent { GzTheme(Palettes.light) { ChallengeScreen(account, ui, d.DAYS, d.mine, now, d.zone, { asked += "back" }, { asked += "load" }, {}, { asked += "sign in" }) } }
         shows("Loading the board…")
         assertEquals(listOf("load"), asked)
         ui = ui.copy(boardProblem = SocialProblem.Offline)
@@ -346,6 +353,8 @@ class ChallengesUiTest {
         ui = d.ui.copy(list = d.ui.list!!.filter { it.id != d.DAYS })
         rule.waitForIdle()
         shows("Challenge over")
+        tap("Back to Social")
+        assertEquals("back", asked.last())
         account = AccountUi()
         ui = ChallengesUi()
         rule.waitForIdle()
@@ -384,7 +393,7 @@ class ChallengesUiTest {
         start.assertIsNotEnabled()
         shows("Squat")
         tap("Deadlift")
-        shows("Everyone in this challenge will see your name, whether you have done Deadlift before, and, as it goes, how much your Deadlift estimated one-rep max rises.")
+        shows("Everyone in the challenge sees your name and whether you have logged this lift. They also see how much your estimated 1RM rises.")
         start.performClick()
         assertEquals("start Strength deadlift ${d.today.plusDays(2)} 4 ${SocialDemo.BEN}", asked.last())
     }
@@ -459,7 +468,7 @@ class ChallengesUiTest {
     @Test fun joiningShowsWhatOthersWillSee() {
         sheet(ChallengeAsk.Join(d.invite))
         shows("Join Ada's challenge?")
-        shows("Squat strength gain, 2 weeks, Dec 1 – 14. Everyone in this challenge will see your name, whether you have done Squat before, and, as it goes, how much your Squat estimated one-rep max rises.")
+        shows("Squat strength gain, 2 weeks, Dec 1 – 14. Everyone in the challenge sees your name and whether you have logged this lift. They also see how much your estimated 1RM rises.")
         rule.onNode(hasText("Join") and hasClickAction()).performClick()
         assertEquals("join ${d.INVITE}", asked.last())
     }
