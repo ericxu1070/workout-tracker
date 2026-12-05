@@ -2,6 +2,7 @@ package dev.gzclp.tracker.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,16 +92,17 @@ fun TopSetsScreen(
         BottomBar { PillButton(if (any) "Finish" else "Cancel", { onFinish(added) }, Modifier.weight(1f), primary = any) }
     }) {
         Spacer(Modifier.height(Space.xxl))
-        Txt(a.day.title, Type.largeTitle, maxLines = 1)
+        Txt(a.day.title, Type.largeTitle, maxLines = 2)
         Spacer(Modifier.height(Space.xs))
         Txt("Top sets", Type.subhead, color = p.fg2)
         Spacer(Modifier.height(Space.x3))
         Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Spacer(Modifier.weight(1f))
             // Header labels end where the field digits end, inside the fields' horizontal padding.
-            Txt("lb", Type.caption, Modifier.width(TOP_WEIGHT_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
-            Txt("Reps", Type.caption, Modifier.width(TOP_REPS_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
-            Txt("Sets", Type.caption, Modifier.width(TOP_SETS_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
+            val cols = topCols()
+            Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+            Txt("Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+            Txt("Sets", Type.caption, Modifier.width(cols.rpe).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
             Spacer(Modifier.width(44.dp))
         }
         StepPillHost(p.bg, Modifier.fillMaxWidth(), bleed = Space.sm) {
@@ -138,6 +140,13 @@ private val TOP_WEIGHT_COL = 64.dp
 private val TOP_REPS_COL = 52.dp
 private val TOP_SETS_COL = 48.dp
 
+/** Top sets' columns as [SetCols]: weight, reps, and sets in the last. */
+@Composable
+private fun topCols() = SetCols(0.dp, fieldCol(TOP_WEIGHT_COL, "000", "lb"), fieldCol(TOP_REPS_COL, "00", "Reps"), fieldCol(TOP_SETS_COL, "0", "Sets"))
+
+/** The least room a top-sets name keeps beside its fields; with less it takes a line of its own above them. */
+private val TOP_NAME_MIN = 96.dp
+
 /**
  * One exercise of a top-sets session: its best set's weight and reps, how many sets it got in all, and a check that logs or clears
  * the line. The fields start from the prescription, or [defaultWeight] where there is none.
@@ -166,18 +175,24 @@ private fun TopRow(
     val short = logged != null && logged.actualReps < logged.targetReps
     val name = "${ex.name} top set"
     val fieldFill = pillFill(current)
-    Row(Modifier.fillMaxWidth().stepPill(current), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Txt(ex.name, Type.subhead.copy(fontWeight = Type.headline.fontWeight), Modifier.weight(1f), if (current || logged == null) p.fg else p.fg2, maxLines = 2)
+    val cols = topCols()
+    val title = @Composable { m: Modifier -> Txt(ex.name, Type.subhead.copy(fontWeight = Type.headline.fontWeight), m, if (current || logged == null) p.fg else p.fg2, maxLines = 2) }
+    BoxWithConstraints(Modifier.fillMaxWidth().stepPill(current)) {
+    val stacked = maxWidth - (cols.weight + cols.reps + cols.rpe + 44.dp + Space.sm * 4) < TOP_NAME_MIN
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+    if (stacked) title(Modifier)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        if (stacked) Spacer(Modifier.weight(1f)) else title(Modifier.weight(1f))
         NumberField(
             w, { w = it.filter(Char::isDigit).take(4) }, last = false, Modifier.focusRequester(weightFocus), placeholder = "",
-            width = TOP_WEIGHT_COL, onCommit = commit, label = "$name weight", fill = fieldFill,
+            width = cols.weight, onCommit = commit, label = "$name weight", fill = fieldFill,
         )
         NumberField(
-            r, { r = it.filter(Char::isDigit).take(3) }, last = false, width = TOP_REPS_COL, placeholder = "${ex.scheme.reps}",
+            r, { r = it.filter(Char::isDigit).take(3) }, last = false, width = cols.reps, placeholder = "${ex.scheme.reps}",
             color = if (short) p.red else p.fg, onCommit = commit, label = "$name reps", fill = fieldFill,
         )
         NumberField(
-            n, { n = it.filter(Char::isDigit).take(2) }, width = TOP_SETS_COL, placeholder = "${ex.scheme.sets}",
+            n, { n = it.filter(Char::isDigit).take(2) }, width = cols.rpe, placeholder = "${ex.scheme.sets}",
             onCommit = commit, label = "${ex.name} sets", fill = fieldFill,
         )
         val hit = logged != null && !short
@@ -211,5 +226,7 @@ private fun TopRow(
         ) {
             Icon(Icons.check, if (hit) p.onAccent else if (short) p.red else p.fg3, 20.dp)
         }
+    }
+    }
     }
 }

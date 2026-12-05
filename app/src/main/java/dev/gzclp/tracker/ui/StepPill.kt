@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /** Where the current row of a [StepPillHost] sits, in the host's own coordinates; null while no row is current. */
 class StepPillState(internal val surface: Color) {
@@ -42,8 +41,8 @@ class StepPillState(internal val surface: Color) {
 
 private val LocalStepPill = staticCompositionLocalOf<StepPillState?> { null }
 
-/** The spring the pill rides from one row to the next: underdamped, so it overshoots by about a tenth of the move and settles back. */
-private val PillSpring = spring<Rect>(dampingRatio = 0.6f, stiffness = 300f)
+/** The spring the pill rides from one row to the next: critically damped and quick, so it lands on the row in about 200 ms and never passes it. */
+private val PillSpring = spring<Rect>(dampingRatio = 1f, stiffness = 800f)
 
 /**
  * Draws one accent-tinted pill behind whichever row inside it carries [stepPill] with `on = true`.
@@ -61,7 +60,6 @@ fun StepPillHost(surface: Color, modifier: Modifier = Modifier, bleed: Dp = Spac
     val inflate = with(LocalDensity.current) { Space.xs.toPx() }
     val bleedPx = with(LocalDensity.current) { bleed.toPx() }
     val corner = with(LocalDensity.current) { Radius.md.toPx() }
-    val maxStretch = with(LocalDensity.current) { Space.sm.toPx() }
     LaunchedEffect(state) {
         snapshotFlow { state.target }.collect { t ->
             if (t == null) { launch { shown.animateTo(0f) }; return@collect }
@@ -75,11 +73,8 @@ fun StepPillHost(surface: Color, modifier: Modifier = Modifier, bleed: Dp = Spac
             val a = shown.value
             if (a == 0f) return@drawBehind
             val r = rect.value
-            // In flight it stretches along the move with its speed, up to 8dp, and is back to its row's height at rest.
-            val stretch = (abs(rect.velocity.top) * 0.01f).coerceAtMost(maxStretch)
-            val h = r.height + 2 * inflate + stretch
             drawRoundRect(
-                p.stepPill, Offset(r.left - bleedPx, r.top - inflate - stretch / 2), Size(r.width + 2 * bleedPx, h),
+                p.stepPill, Offset(r.left - bleedPx, r.top - inflate), Size(r.width + 2 * bleedPx, r.height + 2 * inflate),
                 CornerRadius(corner), alpha = a,
             )
         },

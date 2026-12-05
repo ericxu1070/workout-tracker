@@ -140,6 +140,7 @@ import dev.gzclp.tracker.ui.pickedTime
 import dev.gzclp.tracker.food.ScanResult
 import dev.gzclp.tracker.food.Meal
 import dev.gzclp.tracker.ui.unloggedSets
+import dev.gzclp.tracker.ui.startsRest
 import dev.gzclp.tracker.ui.topUnlogged
 import kotlinx.coroutines.delay
 
@@ -552,14 +553,14 @@ private fun App(model: AppModel) {
         val r = route
         when {
             sheet != null -> close()
-            r == null -> tab = Tab.Exercises
+            r == null -> tab = homeTab(state)
             r == Route.Activities -> closeActivities()
             else -> pop()
         }
     }
     // Read in its own scope: a tab switch would otherwise recompose all of this, and every kept tab's screen with it.
     // A pushed screen's pop is the [BackStack]'s, which shows it under the finger.
-    LazyBackHandler({ sheet != null || route != null || tab != Tab.Exercises }, ::back)
+    LazyBackHandler({ sheet != null || route != null || tab != homeTab(state) }, ::back)
 
     // Above the stack, which drops the tabs while a page is pushed: back from an exercise lands on the row it opened from.
     val exercisesList = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -726,9 +727,9 @@ private fun App(model: AppModel) {
                                     ) else WorkoutScreen(
                                         state, java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime(), model.rest(nowMillis),
                                         onLog = { ex, i, w, r, rpe ->
-                                            val wasLogged = state.active?.sets?.containsKey(SetKey(ex.id, ex.tier, i)) == true
+                                            val rest = startsRest(state, SetKey(ex.id, ex.tier, i))
                                             model.dispatch { Commands.logSet(it, ex, i, r, w, model.now(), model.restTargets, rpe) }
-                                            if (!wasLogged) model.startRest(ex, i)
+                                            if (rest) model.startRest(ex, i)
                                         },
                                         onClear = { ex, i ->
                                             val saved = state.active?.sets?.get(SetKey(ex.id, ex.tier, i))

@@ -8,6 +8,14 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.onFirst
+import androidx.compose.foundation.background
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import dev.gzclp.tracker.log.weighIns
+import dev.gzclp.tracker.log.weighInScale
 import org.junit.Assert.assertFalse
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -180,6 +188,17 @@ class WorkoutAuditTest {
     private fun textLayout(n: SemanticsNodeInteraction) = textLayout(n.fetchSemanticsNode())
     private fun text(t: String) = rule.onAllNodesWithText(t, useUnmergedTree = true).onFirst()
 
+    private fun field(label: String) = rule.onNodeWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNode()
+    /** Whether a field's number fits inside it, none of it scrolled out of sight. */
+    private fun fits(n: SemanticsNode) = textLayout(n).let { it.getLineRight(0) - it.getLineLeft(0) <= n.boundsInRoot.width }
+
+    @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextShowsAFourDigitWeightWhole() {
+        RuntimeEnvironment.setFontScale(2f)
+        rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { SetRow(1, false, 5, 1225, null, true, "Deadlift", null, null, { _, _, _ -> }, {}, rpeTucked = true) } } }
+        assertTrue("1225 is cut off", fits(field("Deadlift set 1 weight")))
+        assertEquals(44f, widthDp("Log Deadlift set 1"), 0.5f)
+    }
+
     /** At 200% on a 320dp phone every header label stays whole on one line: no "Se t" or "Rep s", no "A…". */
     @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextKeepsTheSetHeadersOnOneLine() {
         RuntimeEnvironment.setFontScale(2f)
@@ -205,5 +224,114 @@ class WorkoutAuditTest {
         val off = rule.onNodeWithText("Off").fetchSemanticsNode().boundsInRoot
         val img = frame()
         assertEquals(img.getPixel(on.left.toInt() + px(8f), on.center.y.toInt()), img.getPixel(off.left.toInt() + px(8f), off.center.y.toInt()))
+    }
+
+    /** At 200% on a 320dp phone a top set's name takes a line above its fields, and the weight shows whole. */
+    @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextPutsATopSetsNameAboveItsFields() {
+        RuntimeEnvironment.setFontScale(2f)
+        val state = started().then { Commands.startTop(it, now) }
+        val ex = state.sessionExercises().first()
+        rule.setContent { GzTheme(p) { TopSetsScreen(state, { _, _, _, _ -> }, {}, {}) } }
+        val weight = field("${ex.name} top set weight")
+        assertTrue("name beside its fields", text(ex.name).fetchSemanticsNode().boundsInRoot.bottom <= weight.boundsInRoot.top)
+        assertTrue("weight cut off", fits(weight))
+    }
+
+    /** At 200% on a 320dp phone a segmented control's labels shrink to fit rather than read "Stretc…". */
+    @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextFitsSegmentedLabels() {
+        RuntimeEnvironment.setFontScale(2f)
+        rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { Segmented(listOf("Lifting", "Cardio", "Stretching"), 0, {}) } } }
+        for (label in listOf("Cardio", "Stretching")) textLayout(text(label)).let { assertFalse(label, it.isLineEllipsized(0)) }
+    }
+
+    @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextStacksTheBottomBarsPills() {
+        RuntimeEnvironment.setFontScale(2f)
+        rule.setContent { GzTheme(p) { SetupScreen({ _, _ -> }, {}, null) } }
+        for (label in listOf("Restore log", "Start program")) textLayout(text(label)).let { assertFalse(label, it.isLineEllipsized(it.lineCount - 1)) }
+        assertTrue("side by side", text("Restore log").fetchSemanticsNode().boundsInRoot.bottom <= text("Start program").fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    /** The font size a text is drawn at, in dp. */
+    private fun drawnDp(l: TextLayoutResult) = l.layoutInput.style.fontSize.value * l.layoutInput.density.fontScale
+
+    @Test fun bigNumbersKeepTheirSizeAtLargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        rule.setContent { GzTheme(p) { Column { Stepper("225", {}, {}, unit = "lb"); RestBar(RestUi(67, 90, "Rest"), {}) } } }
+        assertEquals(64f, drawnDp(textLayout(text("225"))), 0.01f)
+        assertEquals(22f, drawnDp(textLayout(text(Fmt.clock(67)))), 0.01f)
+    }
+
+    @Test fun theWeighInNumberKeepsItsSizeAtLargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        val idle = Demo.state.copy(active = null)
+        val last = idle.weighIns().last()
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { SheetContent(SheetState.BodyWeight(null, weighInScale(last, Demo.today), Demo.now, Demo.today), idle, {}, {}, {}) } } } }
+        assertEquals(64f, drawnDp(textLayout(field("Weight in pounds"))), 0.01f)
+    }
+
+
+    /** The suggestion keeps its width at 200% on a 320dp phone, its pill under it, and a weight lines up with its name. */
+    @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextGivesTheSuggestionItsWidth() {
+        RuntimeEnvironment.setFontScale(2f)
+        val idle = Demo.state.copy(active = null)
+        rule.setContent { GzTheme(p) { HomeScreen(idle, {}, {}) } }
+        val l = textLayout(text("Your recent sets say you can lift more."))
+        assertTrue("${l.lineCount} lines", l.lineCount <= 4)
+        val ex = idle.exercises(idle.nextDay).first()
+        val name = text(ex.name).fetchSemanticsNode().boundsInRoot.top
+        val weight = text(Fmt.lb(ex.weight!!)).fetchSemanticsNode().boundsInRoot.top
+        assertEquals("weight beside its name", name, weight, px(2f).toFloat())
+    }
+
+    @Test fun setupSaysWhyStartIsOff() {
+        val values = mapOf(Lift.SQUAT to "245", Lift.BENCH to "175", Lift.DEADLIFT to "295")
+        rule.setContent { GzTheme(p) { SetupScreen({ _, _ -> }, {}, null, values) } }
+        rule.onNodeWithText("Enter all four 5RMs to start.").assertExists()
+        rule.onNodeWithContentDescription("${Lift.OHP.label} 5-rep max").performTextInput("115")
+        rule.onAllNodesWithText("Enter all four 5RMs to start.").assertCountEquals(0)
+    }
+
+    @Test fun stepperButtonsNameWhatTheyChange() {
+        val state = started()
+        val ex = state.exercises(state.nextDay).first()
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { SheetContent(SheetState.Weight(ex, 225), state, {}, {}, {}) } } } }
+        rule.onNodeWithContentDescription("Decrease ${ex.name.lowercase()} weight").assertExists()
+        rule.onNodeWithContentDescription("Increase ${ex.name.lowercase()} weight").assertExists()
+    }
+
+    /** Remove and Remove set leave a card once it has a logged set, so nothing logged drops off the screen while staying in the log. */
+    @Test fun anOpenSessionOffersNoRemoveForLoggedSets() {
+        val idle = started()
+        val open = idle.then { Commands.startOpen(it, now) }
+        OpenSessionManager.start(fromToday = true, idle) {}
+        val card = OpenSessionManager.exercises.first()
+        assertTrue("a card with more than one set", card.setsCount > 1)
+        var state by mutableStateOf(open)
+        rule.setContent { GzTheme(p) { OpenSessionScreen(state, now, { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
+        val removes = rule.onAllNodesWithText("Remove").fetchSemanticsNodes().size
+        val removeSets = rule.onAllNodesWithText("- Remove set").fetchSemanticsNodes().size
+        val ex = card.exercise
+        state = open.then { Commands.logSet(it, ex, card.setsCount, ex.scheme.reps, ex.weight ?: 100, now, emptyMap()) }
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Remove").assertCountEquals(removes - 1)
+        rule.onAllNodesWithText("- Remove set").assertCountEquals(removeSets - 1)
+    }
+
+    @Test fun theSwapSheetOffersTheMatchAndNamesTheCreate() {
+        val state = started().then { Commands.start(it, now) }
+        val ex = state.sessionExercises().last()
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { SheetContent(SheetState.Swap(ex, "fly"), state, {}, {}, {}) } } } }
+        rule.onNodeWithText("Cable fly").assertHasClickAction()
+        rule.onNodeWithText("Create \u201cfly\u201d").assertExists()
+        rule.onAllNodesWithText("Swap for fly").assertCountEquals(0)
+    }
+
+    /** Pulled halfway down, a sheet lets the screen behind it show through: the scrim follows the sheet, not a fade of its own. */
+    @Test fun pullingASheetDownLightensTheScrim() {
+        rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize().background(p.fg)) { Sheet(true, {}) { SheetContent(SheetState.SplitName("x", null, "", add = true), started(), {}, {}, {}) } } } }
+        val open = android.graphics.Color.red(frame().getPixel(px(20f), px(40f)))
+        text("Add day").performTouchInput { down(center); moveBy(Offset(0f, 150f)); moveBy(Offset(0f, 150f)) }
+        val pulled = android.graphics.Color.red(frame().getPixel(px(20f), px(40f)))
+        assertTrue("scrim at $open, pulled $pulled", pulled > open + 10)
     }
 }

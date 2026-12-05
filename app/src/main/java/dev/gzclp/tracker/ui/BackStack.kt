@@ -36,7 +36,6 @@ import kotlin.math.sin
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.ui.geometry.Offset
@@ -134,7 +133,7 @@ fun <T> BackStack(
                     swiping -> EnterTransition.None togetherWith slideOutHorizontally(swipeTween()) { it }
                     // Loaded: the pushed screen whooshes up from the tap toward the viewer, and drops back onto the screen under it.
                     whoosh && push -> scaleIn(riseSpring(), 0.4f, Motion.pivot(motion.tap, Offset.Zero, motion.window.toSize())) + fadeIn(tween(150)) togetherWith fadeOut(tween(200))
-                    whoosh -> fadeIn(tween(200)) togetherWith scaleOut(DropScale, 0.86f) + fadeOut(tween(220, easing = EaseIn))
+                    whoosh -> fadeIn(tween(200)) togetherWith scaleOut(DropScale, 0.86f) + fadeOut(tween(150, easing = ExitEase))
                     push -> slideInHorizontally(tween(300, easing = ease)) { it } togetherWith fadeOut(tween(200))
                     else -> fadeIn(tween(200)) togetherWith slideOutHorizontally(tween(200, easing = ease)) { it }
                 }.apply { targetContentZIndex = if (push) 1f else -1f }

@@ -200,12 +200,15 @@ fun NameField(name: String, placeholder: String = "Name, e.g. Face pull", max: I
     }
 }
 
-/** Tappable (label, exercise name) rows under a [NameField]. */
+/** Tappable (label, exercise name) rows under a name or search field, each with a chevron as the exercise list's rows have. */
 @Composable
 private fun Suggestions(items: List<Pair<String, String>>, onPick: (String) -> Unit) {
     if (items.isNotEmpty()) Group {
         items.forEachIndexed { i, (label, name) ->
-            GroupRow(first = i == 0, onClick = { onPick(name) }) { Txt(label, Type.body, color = LocalPalette.current.accent) }
+            GroupRow(first = i == 0, onClick = { onPick(name) }) {
+                Txt(label, Type.body, Modifier.weight(1f), maxLines = 2)
+                Icon(Icons.chevronRight, LocalPalette.current.fg3, 16.dp)
+            }
         }
     }
 }
@@ -232,7 +235,7 @@ fun ColumnScope.SheetContent(
         is SheetState.Weight -> {
             if (s.starting) SheetTitle("Starting weight for ${s.ex.name.lowercase()}", s.ex.detail())
             else SheetTitle("${s.ex.name} weight", s.ex.detail())
-            Stepper(s.weight.toString(), { update(s.copy(weight = (s.weight - 5).coerceAtLeast(0))) }, { update(s.copy(weight = s.weight + 5)) }, unit = "lb")
+            Stepper(s.weight.toString(), { update(s.copy(weight = (s.weight - 5).coerceAtLeast(0))) }, { update(s.copy(weight = s.weight + 5)) }, unit = "lb", label = "${s.ex.name.lowercase()} weight")
             PillButton(
                 if (s.starting) "Save and continue" else "Save ${Fmt.lb(s.weight)}", { onConfirm(s) }, Modifier.fillMaxWidth(),
                 primary = true, enabled = s.starting || s.weight != s.ex.weight,
@@ -240,7 +243,7 @@ fun ColumnScope.SheetContent(
         }
         is SheetState.FiveRm -> {
             SheetTitle("New 5RM for ${s.ex.name.lowercase()}", "${s.ex.name} missed 10×1+. It restarts at 5×3+ with 85% of this 5RM: ${Fmt.lb(dev.gzclp.tracker.engine.Progression.t1FromFiveRm(s.fiveRm))}.")
-            Stepper(s.fiveRm.toString(), { update(s.copy(fiveRm = (s.fiveRm - 5).coerceAtLeast(5))) }, { update(s.copy(fiveRm = s.fiveRm + 5)) }, unit = "lb")
+            Stepper(s.fiveRm.toString(), { update(s.copy(fiveRm = (s.fiveRm - 5).coerceAtLeast(5))) }, { update(s.copy(fiveRm = s.fiveRm + 5)) }, unit = "lb", label = "5RM")
             PillButton("End workout", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
         }
         is SheetState.EndConfirm -> {
@@ -396,7 +399,7 @@ fun ColumnScope.SheetContent(
             Group {
                 Programs.all.filter { !it.gzclp }.forEachIndexed { i, prog ->
                     GroupRow(first = i == 0, onClick = { onConfirm(s.copy(from = prog.id)) }) {
-                        Txt(prog.name, Type.body, Modifier.weight(1f), maxLines = 1)
+                        Txt(prog.name, Type.body, Modifier.weight(1f), maxLines = 2)
                         Txt("${prog.days.size} days", Type.body, color = p.fg2)
                     }
                 }
@@ -418,6 +421,7 @@ fun ColumnScope.SheetContent(
                     w.sets.toString(),
                     { update(s.copy(wave = w.copy(sets = (w.sets - 1).coerceAtLeast(Wave.SETS.first)))) },
                     { update(s.copy(wave = w.copy(sets = (w.sets + 1).coerceAtMost(Wave.SETS.last)))) },
+                    label = "sets",
                 )
             }
             Group {
@@ -460,7 +464,7 @@ fun ColumnScope.SheetContent(
                 "${s.sec}",
                 { update(s.copy(sec = (s.sec - StretchRoutines.HOLD_STEP).coerceAtLeast(hold.first))) },
                 { update(s.copy(sec = (s.sec + StretchRoutines.HOLD_STEP).coerceAtMost(hold.last))) },
-                unit = "sec", repeat = true,
+                unit = "sec", repeat = true, label = "hold",
             )
             PillButton("Save hold", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
         }
@@ -473,7 +477,7 @@ fun ColumnScope.SheetContent(
                         MoveThumb(move)
                         Spacer(Modifier.width(Space.sm))
                         Column(Modifier.weight(1f)) {
-                            Txt(move.name, Type.body, maxLines = 1)
+                            Txt(move.name, Type.body, maxLines = 2)
                             Txt(move.targetArea.displayName, Type.footnote, color = p.fg2)
                         }
                         Txt("${move.holdSec} sec", Type.body.tabular(), Modifier.padding(start = Space.sm), p.fg2)
@@ -493,17 +497,20 @@ fun ColumnScope.SheetContent(
         } else {
             val original = state.name(s.ex.swappedFrom ?: s.ex.id)
             SheetTitle("Swap ${s.ex.name.lowercase()}", "For this workout only")
-            NameField(s.name) { update(s.copy(name = it)) }
+            SearchField(s.name, { update(s.copy(name = it.take(40))) })
             val q = s.name.trim()
             val back = if (s.ex.swappedFrom != null && q.isEmpty()) listOf("Back to $original" to original) else emptyList()
             val matches = state.moves.values.map { it.name }.filter {
                 q.isNotEmpty() && it.contains(q, ignoreCase = true) && !it.equals(q, ignoreCase = true) && Commands.swap(state, s.ex, it).isNotEmpty()
             }
-            Suggestions(back + matches.take(4).map { it to it }) { onConfirm(s.copy(name = it)) }
+            val picks = back + matches.take(4).map { it to it }
+            Suggestions(picks) { onConfirm(s.copy(name = it)) }
             val events = Commands.swap(state, s.ex, q)
+            val creates = events.any { it is ExerciseDefine }
             PillButton(
-                if (q.isEmpty()) "Swap exercise" else "Swap for $q", { if (events.any { it is ExerciseDefine }) update(s.copy(create = true)) else onConfirm(s) },
-                Modifier.fillMaxWidth(), primary = true, enabled = events.isNotEmpty(),
+                when { q.isEmpty() -> "Swap exercise"; creates -> "Create \u201c$q\u201d"; else -> "Swap for $q" },
+                { if (creates) update(s.copy(create = true)) else onConfirm(s) },
+                Modifier.fillMaxWidth(), primary = !creates || picks.isEmpty(), enabled = events.isNotEmpty(),
             )
         }
     }
@@ -537,7 +544,7 @@ private fun WeighInNumber(lb: Double, onSet: (Double) -> Unit) {
                     selectAll = it.isFocused
                 }
                 .semantics { contentDescription = "Weight in pounds" },
-            textStyle = Type.display.copy(color = if (bad) p.red else p.fg),
+            textStyle = Type.display.fixed().copy(color = if (bad) p.red else p.fg),
             singleLine = true, cursorBrush = SolidColor(p.accent),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = {

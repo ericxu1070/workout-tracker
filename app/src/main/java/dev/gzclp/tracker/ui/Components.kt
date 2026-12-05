@@ -112,6 +112,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -138,7 +139,10 @@ class LargeTitle {
 }
 val LocalLargeTitle = androidx.compose.runtime.staticCompositionLocalOf<LargeTitle?> { null }
 
-/** A [Type.largeTitle] text inside a [ScreenFrame] reports itself as the screen's title. */
+/**
+ * A [Type.largeTitle] text inside a [ScreenFrame] reports itself as the screen's title. With [fit] a text too wide for its line
+ * shrinks toward its size at 100% text before it is cut short.
+ */
 @Composable
 fun Txt(
     text: String,
@@ -147,7 +151,9 @@ fun Txt(
     color: Color = LocalPalette.current.fg,
     maxLines: Int = Int.MAX_VALUE,
     align: TextAlign? = null,
+    fit: Boolean = false,
 ) {
+    val scale = LocalDensity.current.fontScale
     val title = if (style == Type.largeTitle) LocalLargeTitle.current else null
     BasicText(
         text,
@@ -157,6 +163,7 @@ fun Txt(
         },
         style = style.copy(color = color, textAlign = align ?: TextAlign.Unspecified),
         maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+        autoSize = if (fit && scale > 1f) androidx.compose.foundation.text.TextAutoSize.StepBased(style.fontSize / scale, style.fontSize, 0.5.sp) else null,
     )
 }
 
@@ -272,7 +279,7 @@ fun PillButton(
                 Icon(icon, fg, 18.dp)
                 Spacer(Modifier.width(Space.sm))
             }
-            Txt(text, Type.headline, color = fg, maxLines = 1)
+            Txt(text, Type.headline, color = fg, maxLines = 2, align = TextAlign.Center)
         }
     }
 }
@@ -363,7 +370,7 @@ fun Disclosed(open: Boolean, content: @Composable ColumnScope.() -> Unit) {
         enter = expandVertically(tween(260, easing = EaseOutQuart)) + fadeIn(tween(260)) +
             (if (whoosh) androidx.compose.animation.scaleIn(riseSpring(), 0.9f, top) else EnterTransition.None),
         exit = shrinkVertically(tween(180, easing = EaseOutQuart)) + fadeOut(tween(120)) +
-            (if (whoosh) androidx.compose.animation.scaleOut(tween(180, easing = androidx.compose.animation.core.EaseIn), 0.92f, top) else androidx.compose.animation.ExitTransition.None),
+            (if (whoosh) androidx.compose.animation.scaleOut(tween(150, easing = ExitEase), 0.92f, top) else androidx.compose.animation.ExitTransition.None),
     ) { Column(content = content) }
 }
 
@@ -379,16 +386,19 @@ fun ShowMoreRow(open: Boolean, onClick: () -> Unit, lead: Dp = 0.dp) {
     }
 }
 
+/** A big value between − and +; [label] names what they change for a screen reader ("Decrease squat weight"). */
 @Composable
-fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Modifier, unit: String? = null, repeat: Boolean = false) {
+fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Modifier, unit: String? = null, repeat: Boolean = false, label: String? = null) {
     val p = LocalPalette.current
+    val less = listOfNotNull("Decrease", label).joinToString(" ")
+    val more = listOfNotNull("Increase", label).joinToString(" ")
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Pressable(onMinus, Modifier.size(64.dp).semantics { contentDescription = "Decrease" }, CircleShape, p.fill, label = "Decrease", repeat = repeat) { Icon(Icons.minus, p.fg, 24.dp) }
+        Pressable(onMinus, Modifier.size(64.dp).semantics { contentDescription = less }, CircleShape, p.fill, label = less, repeat = repeat) { Icon(Icons.minus, p.fg, 24.dp) }
         Row(verticalAlignment = Alignment.Bottom) {
-            Txt(value, Type.display)
+            Txt(value, Type.display.fixed())
             if (unit != null) Txt(" $unit", Type.title3, Modifier.padding(bottom = 12.dp), p.fg2)
         }
-        Pressable(onPlus, Modifier.size(64.dp).semantics { contentDescription = "Increase" }, CircleShape, p.fill, label = "Increase", repeat = repeat) { Icon(Icons.plus, p.fg, 24.dp) }
+        Pressable(onPlus, Modifier.size(64.dp).semantics { contentDescription = more }, CircleShape, p.fill, label = more, repeat = repeat) { Icon(Icons.plus, p.fg, 24.dp) }
     }
 }
 
@@ -405,8 +415,8 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
         else -> Modifier.background(p.fill, CircleShape)
     }
     ThumbRow(options.size, selected, onSelect, p.pill, modifier.fillMaxWidth(), pager, track, Modifier.height(36.dp)) { i, thumb ->
-        if (thumb) Txt(options[i], Type.subhead.copy(fontWeight = Type.headline.fontWeight), color = p.fg, maxLines = 1)
-        else Txt(options[i], Type.subhead, color = p.fg, maxLines = 1)
+        if (thumb) Txt(options[i], Type.subhead.copy(fontWeight = Type.headline.fontWeight), color = p.fg, maxLines = 1, fit = true)
+        else Txt(options[i], Type.subhead, color = p.fg, maxLines = 1, fit = true)
     }
 }
 
@@ -615,7 +625,7 @@ fun Toggle(on: Boolean, label: String, onChange: (Boolean) -> Unit) {
         Modifier.size(width = 51.dp, height = 31.dp).semantics { contentDescription = label; toggleableState = ToggleableState(on) },
         CircleShape, if (on) p.accent else p.fillPressed, role = Role.Switch,
     ) {
-        Box(Modifier.align(Alignment.CenterStart).padding(start = x).size(27.dp).clip(CircleShape).background(Color.White))
+        Box(Modifier.align(Alignment.CenterStart).offset { androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0) }.size(27.dp).clip(CircleShape).background(Color.White))
     }
 }
 
@@ -630,7 +640,7 @@ internal fun sheetCloses(down: Float, speed: Float): Boolean = down + speed * 0.
 /** Where a sheet pulled [pulled] heights below open sits: 1:1 downward; pulled up past open, it gives a third as much, as there is nowhere higher to go. */
 internal fun sheetBand(pulled: Float): Float = if (pulled < 0f) pulled / 3 else pulled
 
-/** Bottom sheet over a scrim; tapping the scrim dismisses. */
+/** Bottom sheet over a scrim; tapping the scrim dismisses, and the scrim lightens as a finger pulls the sheet away. */
 @Composable
 fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBackdrop.current, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
@@ -642,16 +652,17 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBa
     // One flung away keeps the slide its finger started.
     val whoosh = Effect.Whoosh in motion
     var flung by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var position by remember { androidx.compose.runtime.mutableStateOf({ 0f }) }
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(visible, enter = fadeIn(tween(240)), exit = fadeOut(tween(160))) {
-            Box(Modifier.fillMaxSize().background(p.scrim).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss))
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - position().coerceIn(0f, 1f) }.background(p.scrim).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss))
         }
         AnimatedVisibility(
             // A sheet as tall as the screen still stops short of the status bar, so its handle and title stay clear of it.
             visible, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = Space.sm),
             // Coming in, the sheet's own [down] carries it, so a finger can catch it on the way; leaving takes about two thirds as long.
             enter = EnterTransition.None,
-            exit = if (whoosh && !flung) androidx.compose.animation.scaleOut(DropScale, 0.86f) + fadeOut(tween(220, easing = androidx.compose.animation.core.EaseIn))
+            exit = if (whoosh && !flung) androidx.compose.animation.scaleOut(DropScale, 0.86f) + fadeOut(tween(150, easing = ExitEase))
             else slideOutVertically(tween(200, easing = SheetEase)) { it },
         ) {
             // How far down the sheet sits, in sheet heights: 1 is out of sight, 0 open. One value the finger, the entrance and the
@@ -660,6 +671,7 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBa
             val height = remember { androidx.compose.runtime.mutableIntStateOf(1) }
             // While a finger holds it, where the finger has pulled it (null otherwise), drawn on the same frame it moves.
             var pulled by remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
+            LaunchedEffect(Unit) { position = { pulled?.let(::sheetBand) ?: down.value } }
             // How far a whoosh has risen, 0 to 1 (just past 1 at its height); 1 without one. The tap it rises from, and where it lands.
             val rise = remember { Animatable(1f) }
             val from = remember { arrayOf(Offset.Unspecified) }
@@ -775,18 +787,30 @@ fun BoxScope.UndoBar(text: String?, onUndo: () -> Unit, modifier: Modifier = Mod
     }
 }
 
-/** Two equal pills on a hairline, pinned to the bottom of a screen; in Liquid Glass the screen's frame draws a scroll edge under them instead. */
+/**
+ * Two equal pills on a hairline, pinned to the bottom of a screen; in Liquid Glass the screen's frame draws a scroll edge under them instead.
+ * Above 130% text the pills stack, one a row, so each keeps its whole label.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BottomBar(content: @Composable RowScope.() -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxWidth().then(if (p.glass) Modifier else Modifier.background(p.bg))) {
         // In Liquid Glass the frame's scroll edge stands in for the hairline.
         if (!p.glass) Hairline()
-        Row(
+        androidx.compose.foundation.layout.FlowRow(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime)).padding(Space.lg),
-            horizontalArrangement = Arrangement.spacedBy(Space.md), content = content,
-        )
+            horizontalArrangement = Arrangement.spacedBy(Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm),
+            maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 1 else Int.MAX_VALUE,
+        ) { content() }
     }
+}
+
+/** This style at its size for 100% text, for a big display number that must not grow with the font scale. */
+@Composable
+fun TextStyle.fixed(): TextStyle {
+    val s = LocalDensity.current.fontScale
+    return copy(fontSize = fontSize / s, lineHeight = if (lineHeight.isSp) lineHeight / s else lineHeight)
 }
 
 /** The tabs in bar order. Upcoming is a screen pushed from the Workout tab. */

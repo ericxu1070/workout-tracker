@@ -123,6 +123,18 @@ class WorkoutAuditShots {
         }
     }
 
+    @Test fun homeAndVolume() {
+        val idle = Demo.state.copy(active = null)
+        shots("home") { workoutTab { HomeScreen(idle, {}, {}) } }
+        val counts = idle.weeklyMuscleGroupSets(Demo.today)
+        val top = counts.maxBy { it.value }.key
+        shots("weekly-volume") {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(Space.lg)) {
+                WeeklyVolumeSection(idle, targets = mapOf(top to ((counts[top] ?: 2) / 2).coerceAtLeast(1)), date = Demo.today)
+            }
+        }
+    }
+
     @Test fun undoAndSetRow() {
         val live = Demo.state
         shots("undo-bar") {
