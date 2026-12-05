@@ -2,6 +2,7 @@ package dev.gzclp.tracker.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -100,21 +102,22 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
             if (rows.isEmpty()) {
                 Spacer(Modifier.height(Space.xxl))
                 Txt("No workouts yet", Type.headline)
+                Txt("Workouts and cardio show up here once you finish them.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
                 return@Column
             }
             // A quick log's length is an estimate of a few sets, not a workout's.
             val workouts = done.filter { !it.quick }
             if (workouts.isNotEmpty()) {
                 val recent = workouts.takeLast(16)
-                val avg = workouts.sumOf { it.durationSec } / workouts.size
+                val avg = recent.sumOf { it.durationSec } / recent.size
                 Spacer(Modifier.height(Space.xxl))
                 Row(verticalAlignment = Alignment.Bottom) {
                     Txt(Fmt.minutes(avg), Type.title1)
                     Spacer(Modifier.width(Space.sm))
-                    Txt("average workout", Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
+                    Txt(if (workouts.size > recent.size) "average of the last ${recent.size} workouts" else "average workout", Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
                 }
                 Spacer(Modifier.height(Space.md))
-                BarChart(recent)
+                BarChart(recent, avg)
             }
             GroupHeader(if (cardio.isEmpty()) "${done.size} ${if (done.size == 1) "workout" else "workouts"}" else "${done.size} lifting · ${cardio.size} cardio")
         } }
@@ -124,22 +127,22 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
                 if (s is Cardio) GroupRow(first = i == 0, onClick = { onCardio(s) }) {
                     val unit = Activities.of(s.activity)?.unit ?: DistanceUnit.MI
                     Column(Modifier.weight(1f)) {
-                        Txt("${s.name} · ${Fmt.date(s.startedAt)}", Type.headline, maxLines = 1)
+                        Txt(s.name, Type.headline, maxLines = 2)
                         Txt(
-                            listOfNotNull(Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { HealthRecords.pace(s.activity, unit, it, s.durationSec) })
+                            listOfNotNull(Fmt.date(s.startedAt), Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { HealthRecords.pace(s.activity, unit, it, s.durationSec) })
                                 .joinToString(" · "),
                             Type.footnote, color = p.fg2, maxLines = 1,
                         )
                         kcalText(listOf(s), daily)?.let { Txt(it, Type.footnote, color = p.fg2, maxLines = 1) }
                     }
-                    Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2)
+                    Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2, maxLines = 1)
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                 } else if (s is SessionRecord) GroupRow(first = i == 0, onClick = { onOpen(s.id) }) {
                     Column(Modifier.weight(1f)) {
-                        Txt("${s.title} · ${Fmt.date(s.startedAt)}", Type.headline, maxLines = 1)
-                        Txt(s.sets.map { it.exercise }.distinct().joinToString(", ") { state.name(it) } + if (s.quick) " · ${s.sets.size} × ${s.sets[0].actualReps}" else "", Type.footnote, color = p.fg2, maxLines = 1)
+                        Txt(s.title, Type.headline, maxLines = 2)
+                        Txt(Fmt.date(s.startedAt) + " · " + s.sets.map { it.exercise }.distinct().joinToString(", ") { state.name(it) } + if (s.quick) " · ${s.sets.size} × ${s.sets[0].actualReps}" else "", Type.footnote, color = p.fg2, maxLines = 1)
                     }
-                    Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2)
+                    Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2, maxLines = 1)
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                 }
             } }
@@ -332,14 +335,17 @@ fun LineChart(
     // Each series' value at time i, as "Top 185 lb", for the callout and screen readers.
     fun at(i: Int) = series.mapIndexedNotNull { si, (pts, color) ->
         pts.firstOrNull { it.t.toEpochSecond() == times[i] }?.let { pt -> listOf(names[si], withUnit(pt.v)).filter { it.isNotEmpty() }.joinToString(" ") to color }
-    } + listOfNotNull(note(dateOf.getValue(times[i]))?.let { it to p.fg2 })
-    fun read(i: Int) = Fmt.shortDate(dateOf.getValue(times[i])) + ", " + at(i).joinToString(", ") { it.first }
+    }
+    fun read(i: Int) = Fmt.shortDate(dateOf.getValue(times[i])) + ", " + (at(i).map { it.first } + listOfNotNull(note(dateOf.getValue(times[i])))).joinToString(", ")
     val describe = lineSummary(title, series.mapIndexed { si, (pts, _) -> names[si] to pts }, ::withUnit)
     val pick = remember(times) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(200.dp).chartPick(pick, times.size, describe, ::read) { i, w -> xAt(i, w) }) {
+    fun readout(i: Int) = dateOf.getValue(times[i]).let { ReadoutText(Fmt.shortDate(it), at(i), note(it)) }
+    BoxWithConstraints {
+    val band = readoutBand(constraints.maxWidth, times.indices.map(::readout))
+    Canvas(Modifier.fillMaxWidth().height(200.dp + band).chartPick(pick, times.size, describe, ::read) { i, w -> xAt(i, w) }) {
         val left = 48.dp.toPx()
         val right = size.width - rightGap()
-        val top = 8.dp.toPx()
+        val top = band.toPx() + 8.dp.toPx()
         val bottom = size.height - 24.dp.toPx()
         fun x(t: Long) = xOf(t, size.width)
         fun y(v: Float) = bottom - (bottom - top) * (v - lo) / (hi - lo)
@@ -389,13 +395,14 @@ fun LineChart(
                     drawCircle(color, 4.dp.toPx(), Offset(px, y(it.v)))
                 }
             }
-            callout(tm, p, px, Fmt.shortDate(dateOf.getValue(times[i])), at(i))
+            callout(tm, p, px, readout(i))
         }
+    }
     }
 }
 
 @Composable
-fun BarChart(sessions: List<SessionRecord>) {
+fun BarChart(sessions: List<SessionRecord>, averageSec: Long? = null) {
     val p = LocalPalette.current
     val tm = rememberTextMeasurer()
     val mins = sessions.map { it.durationSec / 60f }
@@ -404,12 +411,15 @@ fun BarChart(sessions: List<SessionRecord>) {
     fun read(i: Int) = Fmt.shortDate(sessions[i].startedAt) + ", " + Fmt.minutes(sessions[i].durationSec)
     val describe = barSummary(count(sessions.size, "workout"), sessions.first().startedAt, sessions.last().startedAt, sessions.map { it.durationSec })
     val pick = remember(sessions) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(160.dp).chartPick(pick, sessions.size, describe, ::read) { i, w ->
+    fun readout(i: Int) = ReadoutText(Fmt.shortDate(sessions[i].startedAt), listOf(Fmt.minutes(sessions[i].durationSec) to if (i == mins.lastIndex) p.accent else p.fg2))
+    BoxWithConstraints {
+    val band = readoutBand(constraints.maxWidth, sessions.indices.map(::readout))
+    Canvas(Modifier.fillMaxWidth().height(160.dp + band).chartPick(pick, sessions.size, describe, ::read) { i, w ->
         val left = 48.dp.toPx()
         left + (w - left) / sessions.size * (i + 0.5f)
     }) {
         val left = 48.dp.toPx()
-        val top = 8.dp.toPx()
+        val top = band.toPx() + 8.dp.toPx()
         val bottom = size.height - 24.dp.toPx()
         fun y(v: Float) = bottom - (bottom - top) * v / hi
         var g = 0f
@@ -429,14 +439,26 @@ fun BarChart(sessions: List<SessionRecord>) {
             val c = if (i == mins.lastIndex) p.accent else p.fg2
             drawRoundRect(if (dim) c.copy(alpha = 0.35f) else c, Offset(x, bottom - h), Size(barW, h), CornerRadius(3.dp.toPx()))
         }
+        averageSec?.let { avg -> dashed(p.fg, p.bg, y(avg / 60f), left, size.width) }
         label(tm, Fmt.shortDate(sessions.first().startedAt), Offset(left, bottom + 6.dp.toPx()), p.fg2)
         if (sessions.size > 1) {
             label(tm, Fmt.shortDate(sessions.last().startedAt), Offset(size.width, bottom + 6.dp.toPx()), p.fg2, alignX = 1f)
         }
         pick.value?.takeIf { it < sessions.size }?.let { i ->
-            callout(tm, p, left + slot * (i + 0.5f), Fmt.shortDate(sessions[i].startedAt), listOf(Fmt.minutes(sessions[i].durationSec) to p.fg), barW / 2)
+            callout(tm, p, left + slot * (i + 0.5f), readout(i))
         }
     }
+    }
+}
+
+/**
+ * A dashed 1 dp line across a chart at height [y], from [from] to [to]: a reference such as an average or a goal. Each dash sits on a
+ * 3 dp dash of [halo], the page color, so it reads over a bar as well as over the page.
+ */
+fun DrawScope.dashed(color: Color, halo: Color, y: Float, from: Float, to: Float) {
+    val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+    drawLine(halo, Offset(from, y), Offset(to, y), 3.dp.toPx(), pathEffect = dash)
+    drawLine(color, Offset(from, y), Offset(to, y), 1.dp.toPx(), pathEffect = dash)
 }
 
 fun DrawScope.label(tm: TextMeasurer, text: String, at: Offset, color: Color, alignX: Float = 0f, alignY: Float = 0f) {

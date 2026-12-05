@@ -70,7 +70,7 @@ class BackToOriginTest {
     @Test fun anExerciseOpenedFromAWorkoutGoesBackToThatWorkout() {
         tap("History")
         tap("All")
-        rule.onAllNodesWithText("Workout A1 · Mon, Nov 30").onFirst().performClick()
+        rule.onAllNodesWithText("Mon, Nov 30 · Squat", substring = true).onFirst().performClick()
         rule.waitForIdle()
         shows("Duration")
         tap("Squat")
