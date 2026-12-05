@@ -72,6 +72,13 @@ class HabitTest {
     }
 
     @Test
+    fun aMealNearFourInTheMorningKeepsItsOwnSlot() {
+        val monday = LocalDate.of(2026, 11, 23)
+        val tracker = MealTracker().addMeal(monday, 10.0).addMeal(monday.plusDays(7), 1430.0)
+        assertEquals("4:10 and 3:50 are the two ends of one logical day, not 20 minutes apart", listOf(10.0, 1430.0), tracker.slots[DayOfWeek.MONDAY]!!.map { it.mean }.sorted())
+    }
+
+    @Test
     fun shrinkageCalculationTowardsAllDaysMean() {
         // Spec 3: predictedMinutes = (n_d * mu_d + 2.0 * mu_all) / (n_d + 2.0)
         // Convert back to LocalTime: (predictedMinutes.roundToInt() + 4 * 60) % (24 * 60)

@@ -17,4 +17,10 @@ class WarmupTest {
         assertEquals(emptyList<Pair<Int, Int>>(), Warmup.sets(45))
         assertEquals(emptyList<Pair<Int, Int>>(), Warmup.sets(0))
     }
+
+    @Test fun theBarIsTheOneInPlateSettings() {
+        assertEquals(emptyList<Pair<Int, Int>>(), Warmup.sets(55, bar = 55))
+        assertEquals(listOf(55 to 5, 80 to 5, 110 to 3), Warmup.sets(135, bar = 55))
+        assertEquals(listOf(35 to 5, 40 to 5, 50 to 3), Warmup.sets(65, bar = 35))
+    }
 }

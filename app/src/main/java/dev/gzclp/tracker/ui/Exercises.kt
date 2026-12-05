@@ -516,7 +516,7 @@ private fun ColumnScope.Logged(
         val now = buildList {
             addAll(nextTime(state, log.id))
             if (isBodyweight) {
-                val prog = calisthenicsProgression(log.id, log.last.second)
+                val prog = calisthenicsProgression(log.id, log.last.second, state.exerciseMeta[log.id])
                 add("Progression" to prog.suggestion)
             }
         }

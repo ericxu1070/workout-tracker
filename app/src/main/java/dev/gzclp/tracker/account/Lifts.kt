@@ -2,6 +2,7 @@ package dev.gzclp.tracker.account
 
 import android.content.SharedPreferences
 import dev.gzclp.tracker.log.AppState
+import dev.gzclp.tracker.log.ExerciseMeta
 import dev.gzclp.tracker.log.SessionBest
 import dev.gzclp.tracker.log.SetLogged
 import dev.gzclp.tracker.log.best
@@ -158,8 +159,8 @@ class Lifts(private val api: Supabase, private val account: Account, private val
         private fun ok(id: String) = id.length in 1..64 && id == clean(id)
 
         /** The best of bodyweight [sets] by what was added alone: the top set by added weight, and the estimate on it. */
-        private fun added(at: OffsetDateTime, sets: List<SetLogged>): SessionBest {
-            val added = sets.map { it to signedAdded(it.exercise, it.weight.toDouble()).coerceAtLeast(0.0) }
+        private fun added(at: OffsetDateTime, sets: List<SetLogged>, meta: ExerciseMeta?): SessionBest {
+            val added = sets.map { it to signedAdded(it.exercise, it.weight.toDouble(), meta).coerceAtLeast(0.0) }
             val (top, lb) = added.maxWith(compareBy({ it.second }, { it.first.actualReps }))
             return SessionBest(at, lb.roundToInt(), top.actualReps, added.maxOf { (s, a) -> epley(a, s.actualReps) })
         }
@@ -173,7 +174,7 @@ class Lifts(private val api: Supabase, private val account: Account, private val
         fun rows(state: AppState, now: OffsetDateTime): List<LiftRow> = state.exerciseLogs().flatMap { log ->
             log.sessions.mapNotNull { (s, sets) ->
                 val done = sets.filter { it.actualReps > 0 }.ifEmpty { return@mapNotNull null }
-                val b = if (bodyweightFactor(log.id, log.meta[log.id]) == null) best(s.startedAt, done, log.meta, null)!! else added(s.startedAt, done)
+                val b = if (bodyweightFactor(log.id, log.meta[log.id]) == null) best(s.startedAt, done, log.meta, null)!! else added(s.startedAt, done, log.meta[log.id])
                 val count = done.sumOf { it.sets ?: 1 }
                 val name = clean(state.name(log.id)).ifEmpty { log.id }
                 LiftRow(s.id, log.id, name, s.startedAt, s.durationSec, b.topWeight, b.topReps, count, b.e1rm).takeIf {

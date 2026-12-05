@@ -47,6 +47,6 @@ fun weighInScale(last: BodyWeight?, today: LocalDate): WeighInScale {
     val (span, step) = if (recent) 5.0 to 0.1 else 25.0 to 0.5
     val half = (span / step).toInt()
     // Near the bottom of the valid range the low side shrinks so every stop is a weight the log accepts.
-    val below = minOf(half, ((last.lb - Commands.BODY_WEIGHT_RANGE.start) / step).toInt())
+    val below = minOf(half, Math.round((last.lb - Commands.BODY_WEIGHT_RANGE.start) * 10).toInt() / Math.round(step * 10).toInt())
     return WeighInScale(last.lb - below * step, step, below + half, below, centered = true)
 }

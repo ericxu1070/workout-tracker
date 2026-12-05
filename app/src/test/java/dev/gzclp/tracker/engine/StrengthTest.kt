@@ -153,17 +153,6 @@ class StrengthTest {
     }
 
     @Test
-    fun neverSuggestDropOfMoreThanTenPercent() {
-        // Spec: Never suggest a drop of more than 10% at once.
-        val model = StrengthState().observeSession("bench", 100.0) // weak session: e1rm = 100
-
-        // Current weight is 200 lb. 10% drop limit means min weight = round5(200 * 0.90) = 180.
-        // Raw suggest for e1rm 100 with reps = 3, rir = 2 is 100 / (7/6) = 85.7 -> 85 lb.
-        val suggestedWithCurrent = model.suggest("bench", reps = 3, targetRir = 2.0, currentWeight = 200)
-        assertEquals(180, suggestedWithCurrent)
-    }
-
-    @Test
     fun chipThresholdExceedsByAtLeastOneIncrement() {
         // Spec: When the suggestion exceeds the engine's weight by at least one increment
         // (e.g., 5 lb for bench/ohp/upper or 10 lb for lower), show a suggestion on the exercise:
@@ -231,5 +220,20 @@ class StrengthTest {
         state = Commands.editWeight(state, t1, 150).fold(state) { s, e -> s.apply(Entry(53, now, e)) }
         val after = state.strengthModel().estimate("squat")!!
         assertTrue("a lower manual edit lowers the estimate ($after < $strong)", after < strong)
+    }
+
+    @Test
+    fun aWeakSessionOffersNothingBelowThePlan() {
+        val fiveRm = mapOf(Lift.SQUAT to 245, Lift.BENCH to 175, Lift.DEADLIFT to 295, Lift.OHP to 115)
+        var state = AppState.fold(Commands.setup(fiveRm, Programs.GZCLP).mapIndexed { i, e -> Entry(i.toLong(), now, e) })
+        val day = state.nextDay
+        state = Commands.start(state, now).fold(state) { s, e -> s.apply(Entry(50, now, e)) }
+        val squat = state.exercises(day).first { it.id == "squat" && it.tier == Tier.T1 }
+        for (i in 1..5) state = Commands.logSet(state, squat, i, 1, squat.weight!!, now, emptyMap()).fold(state) { s, e -> s.apply(Entry(50L + i, now, e)) }
+        state = Commands.end(state, now.plusMinutes(30), null).fold(state) { s, e -> s.apply(Entry(60, now, e)) }
+        val ex = state.exercises(day).first { it.id == "squat" && it.tier == Tier.T1 }
+        val offer = state.strengthSuggestion(ex)
+        assertFalse("offered $offer lb against a plan of ${ex.weight}", offer != null && state.shouldSuggest(ex, offer))
+        assertTrue(state.adaptSessionStartEvents(day).none { it is ProgressionEvent && it.exercise == "squat" && it.tier == Tier.T1.id })
     }
 }

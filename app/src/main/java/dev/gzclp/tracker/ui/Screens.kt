@@ -551,7 +551,7 @@ private fun ExerciseBlock(
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         val allPlates = LocalPlates.current
         // A substitute never logged before has no weight to warm up to.
-        if (warmups && ex.warmsUp() && ex.weight != null) Warmup.sets(ex.weight).map { (w, r) -> allPlates.round(w) to r }.distinctBy { it.first }.forEachIndexed { i, (w, r) ->
+        if (warmups && ex.warmsUp() && ex.weight != null) Warmup.sets(ex.weight, allPlates.bar).map { (w, r) -> allPlates.round(w) to r }.distinctBy { it.first }.forEachIndexed { i, (w, r) ->
             WarmupRow(state.active?.id.orEmpty(), "${ex.name} warm-up ${i + 1}", w, r, allPlates)
         }
         // Every mode celebrates a record. Kept across the session's quarter-second tick, so the log is scanned once per finished workout.
