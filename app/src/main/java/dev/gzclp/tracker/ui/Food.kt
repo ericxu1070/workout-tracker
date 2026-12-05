@@ -441,7 +441,7 @@ private fun PhotoEstimates(
         Spacer(Modifier.height(Space.sm))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             PillButton("Cancel", { editing = false }, Modifier.weight(1f), onSurface = true)
-            PillButton("Save estimate", ::save, Modifier.weight(1f), primary = true)
+            PillButton("Save", ::save, Modifier.weight(1f), primary = true)
         }
     } else {
         if (currentEst != null) {
