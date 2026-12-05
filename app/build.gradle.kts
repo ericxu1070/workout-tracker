@@ -81,8 +81,6 @@ dependencies {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 tasks.withType<Test>().configureEach {
-    // Temp files from tests (food logs, camera JPEGs, demo stores) go under build/, wiped at the start of each run,
-    // instead of piling up in the RAM-backed /tmp.
     val testTmp = layout.buildDirectory.dir("tmp/test-jvm").get().asFile
     systemProperty("java.io.tmpdir", testTmp.path)
     doFirst { testTmp.deleteRecursively(); testTmp.mkdirs() }
