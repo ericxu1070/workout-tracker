@@ -636,7 +636,7 @@ class ScreenShots {
             shot(p, "18-add-meal-sheet") {
                 Box(Modifier.fillMaxSize()) {
                     TabFrame(Tab.Food, {}) { FoodScreen(food, today, today, null, {}, {}, {}, {}) }
-                    Sheet(true, {}) { SheetContent(SheetState.AddMeal(food[2].file, now, now, photoTimeNote(null, now)), idle, {}, {}, {}) }
+                    Sheet(true, {}) { SheetContent(SheetState.AddMeal(listOf(food[2].file), now, now, photoTimeNote(null, now)), idle, {}, {}, {}) }
                 }
             }
             shot(p, "17-swap-back-sheet") {

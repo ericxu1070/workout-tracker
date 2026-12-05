@@ -184,6 +184,21 @@ class GalleryExportTest {
         assertTrue(meal.file.exists())
     }
 
+    /** Each photo of a meal gets its own gallery copy; removing one photo removes its copy, deleting the meal removes the rest. */
+    @Test
+    fun everyPhotoOfAMealIsCopiedAndEveryCopyRemoved() {
+        val fake = FakeMediaStoreWriter()
+        val log = FoodLog(File(dir, "food_multi"), GalleryExport(fake, isEnabled = { true }))
+        val meal = log.add(listOf(samplePhoto("a.jpg"), samplePhoto("b.jpg"), samplePhoto("c.jpg")), noon)
+        assertEquals(meal.photos.map { it.name }, fake.records.values.map { it.name })
+        val uris = fake.records.keys.toList()
+        log.removePhoto(meal, meal.photos[1])
+        assertEquals(listOf(uris[1]), fake.deletedUris)
+        log.delete(log.meals().single())
+        assertEquals(uris.toSet(), fake.deletedUris.toSet())
+        assertEquals(3, fake.deletedUris.size)
+    }
+
     @Test
     fun foodLogIntegrationWithExport() {
         val foodDir = File(dir, "food_int")

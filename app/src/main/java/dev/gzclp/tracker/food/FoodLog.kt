@@ -14,39 +14,69 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.max
 import kotlin.math.min
 
-/** One meal: its photo, named for the time it was taken. */
-data class Meal(val file: File, val at: OffsetDateTime)
+/**
+ * One meal: its photos, oldest first, all named for the meal's time. [file] is the first photo still there, and keys the meal
+ * wherever one name has to stand for it.
+ */
+data class Meal(val file: File, val at: OffsetDateTime, val photos: List<File> = listOf(file))
 
 /**
- * Meal photos in app-private storage, one JPEG per meal; the file name is the meal's time, so the folder is the log.
+ * Meal photos in app-private storage; the file name is the meal's time, so the folder is the log. A meal's first photo is
+ * `<time>.jpg` and later ones `<time>_2.jpg`, `<time>_3.jpg`, so a meal is every photo sharing one time.
  * Never mirrored or synced: nothing here touches the event log.
  */
 class FoodLog(private val dir: File, private val export: GalleryExport? = null) {
     fun meals(): List<Meal> =
-        dir.listFiles().orEmpty().mapNotNull { f -> parse(f.name)?.let { Meal(f, it) } }.sortedBy { it.at }
+        dir.listFiles().orEmpty().mapNotNull { f -> parse(f.name)?.let { it to f } }
+            .groupBy({ it.first }, { it.second })
+            .map { (at, files) -> files.sortedBy { index(it.name) }.let { Meal(it.first(), at, it) } }
+            .sortedBy { it.at }
 
     /** Downscales [photo] (from the camera or the photo picker) into the log as a meal at [at], then deletes [photo]. */
-    fun add(photo: File, at: OffsetDateTime): Meal {
+    fun add(photo: File, at: OffsetDateTime): Meal = add(listOf(photo), at)
+
+    /**
+     * Saves [photos] as one meal at [at], moved a second later while another meal holds that second, so two meals never merge.
+     * The sources are deleted once saved.
+     */
+    fun add(photos: List<File>, at: OffsetDateTime): Meal {
+        require(photos.isNotEmpty()) { "A meal needs a photo" }
         dir.mkdirs()
+        val taken = meals().mapTo(HashSet()) { it.at.toInstant() }
         var t = at.withNano(0)
-        while (File(dir, name(t)).exists()) t = t.plusSeconds(1)
-        val out = File(dir, name(t))
+        while (t.toInstant() in taken) t = t.plusSeconds(1)
+        return photos.foldIndexed(null as Meal?) { i, meal, photo -> save(photo, t, i + 1, meal) }!!
+    }
+
+    /** Adds [photo] to [meal] after its last photo, then deletes [photo]. */
+    fun addPhoto(meal: Meal, photo: File): Meal {
+        val current = meals().firstOrNull { it.at.isEqual(meal.at) }
+        val next = (current?.photos?.maxOf { index(it.name) } ?: 0) + 1
+        return save(photo, meal.at, next, current)
+    }
+
+    private fun save(photo: File, at: OffsetDateTime, index: Int, meal: Meal?): Meal {
+        dir.mkdirs()
+        val out = File(dir, name(at, index))
         val bmp = downscale(photo) ?: error("Could not read the photo")
         val tmp = File(dir, out.name + ".tmp")
         tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 82, it) }
         check(tmp.renameTo(out)) { "Could not save the photo" }
         photo.delete()
-        GalleryExport.ensureExif(out, t)
-        val meal = Meal(out, t)
+        GalleryExport.ensureExif(out, at)
         // A failed gallery copy never loses the meal: the private file is the source of truth.
-        runCatching { export?.export(meal) }
-        return meal
+        runCatching { export?.export(Meal(out, at)) }
+        return if (meal == null) Meal(out, at) else Meal(meal.file, meal.at, meal.photos + out)
     }
 
-    fun delete(meal: Meal): Boolean {
-        runCatching { export?.delete(meal) }
-        return meal.file.delete()
+    /** Deletes one of a meal's photos and its gallery copy; the meal's other photos stay. */
+    fun removePhoto(meal: Meal, photo: File): Boolean {
+        runCatching { export?.delete(Meal(photo, meal.at)) }
+        return photo.delete()
     }
+
+    /** Deletes every photo of [meal] and every gallery copy. */
+    fun delete(meal: Meal): Boolean = meal.photos.map { removePhoto(meal, it) }.all { it }
 
     companion object {
         /** Short side of a saved photo, in pixels: as wide as the meal sheet shows it on a 1080 px phone, whatever its shape. */
@@ -57,9 +87,20 @@ class FoodLog(private val dir: File, private val export: GalleryExport? = null) 
         /** How old a picked photo's own time may be and still be trusted as when the meal was eaten. */
         val MAX_AGE: Duration = Duration.ofDays(7)
 
-        fun name(at: OffsetDateTime) = fmt.format(at) + ".jpg"
-        fun parse(name: String): OffsetDateTime? =
-            if (!name.endsWith(".jpg")) null else runCatching { OffsetDateTime.parse(name.removeSuffix(".jpg"), fmt) }.getOrNull()
+        /** The [index]th photo of the meal at [at]: the first has no suffix, so an app that predates several photos lists only it. */
+        fun name(at: OffsetDateTime, index: Int = 1) = fmt.format(at) + (if (index > 1) "_$index" else "") + ".jpg"
+        /** The time of the meal a photo named [name] belongs to, or null when [name] is not a meal photo. */
+        fun parse(name: String): OffsetDateTime? {
+            if (!name.endsWith(".jpg") || index(name) == 0) return null
+            return runCatching { OffsetDateTime.parse(name.removeSuffix(".jpg").substringBefore('_'), fmt) }.getOrNull()
+        }
+        /** Which photo of its meal [name] is, from 1; 0 when the suffix is not a number from 2 up. */
+        private fun index(name: String): Int {
+            val base = name.removeSuffix(".jpg")
+            if ('_' !in base) return 1
+            val suffix = base.substringAfter('_')
+            return suffix.toIntOrNull()?.takeIf { it >= 2 && suffix == "$it" } ?: 0
+        }
 
         /** When [file] was taken, from its EXIF; null when it has no readable capture time. */
         fun takenAt(file: File, zone: ZoneId): OffsetDateTime? = runCatching {

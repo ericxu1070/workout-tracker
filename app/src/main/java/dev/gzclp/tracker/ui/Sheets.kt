@@ -87,10 +87,13 @@ sealed interface SheetState {
     data class DeleteStretchRoutine(val routine: String) : SheetState
     /** Swaps [ex] for the exercise named [name], for the active workout only; [create] asks before adding [name] as a new exercise. */
     data class Swap(val ex: Exercise, val name: String, val create: Boolean = false) : SheetState
-    /** A logged meal's photo, with Delete as the confirm action once [delete] has asked. */
-    data class Meal(val meal: dev.gzclp.tracker.food.Meal, val today: LocalDate, val delete: Boolean = false) : SheetState
-    /** A gallery [photo] about to be saved as a meal at [at]; [note] says why its own time was not usable. */
-    data class AddMeal(val photo: java.io.File, val at: OffsetDateTime, val now: OffsetDateTime, val note: String?) : SheetState
+    /** A logged meal's photos, with Delete as the confirm action once [delete] has asked, or Remove once [remove] has asked about that photo. */
+    data class Meal(val meal: dev.gzclp.tracker.food.Meal, val today: LocalDate, val delete: Boolean = false, val remove: java.io.File? = null) : SheetState
+    /**
+     * [photos] about to be saved as one meal at [at], taken with the camera when [camera], else picked from the gallery, which is where
+     * Add another photo goes; [note] says why a picked photo's own time was not usable.
+     */
+    data class AddMeal(val photos: List<java.io.File>, val at: OffsetDateTime, val now: OffsetDateTime, val note: String?, val camera: Boolean = false) : SheetState
     /**
      * A new weigh-in when [id] is null, else an edit of that one, at stop [stop] of [scale], or the [typed] weight when the
      * number was typed; [delete] marks the Delete button.
@@ -194,6 +197,7 @@ fun CancelOr(action: String, onCancel: () -> Unit, destructive: Boolean = false,
 fun ColumnScope.SheetContent(
     s: SheetState, state: AppState, update: (SheetState) -> Unit, onDismiss: () -> Unit, onConfirm: (SheetState) -> Unit,
     onPickTime: (SheetState.AddMeal) -> Unit = {}, onPickEnd: (SheetState.CardioStop) -> Unit = {},
+    onPhoto: (camera: Boolean, meal: dev.gzclp.tracker.food.Meal?) -> Unit = { _, _ -> },
     onPickStart: (SheetState.CardioStop) -> Unit = {}, onActivity: (SheetState.CardioStop) -> Unit = {},
     onPickSessionEnd: (SheetState.SessionTime) -> Unit = {}, onPickSessionStart: (SheetState.SessionTime) -> Unit = {},
 ) {
@@ -248,13 +252,24 @@ fun ColumnScope.SheetContent(
                 PillButton(save, { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onConfirm(s) }, Modifier.weight(1f), primary = true)
             }
         }
-        is SheetState.Meal -> if (!s.delete) MealSheet(s.meal, s.today, { update(s.copy(delete = true)) }, onDismiss) else {
-            SheetTitle("Delete this meal?", "Its photo is deleted from this phone and can't be recovered.")
-            CancelOr("Delete meal", { update(s.copy(delete = false)) }, destructive = true) { onConfirm(s) }
+        is SheetState.Meal -> when {
+            s.delete -> {
+                val n = s.meal.photos.size
+                SheetTitle("Delete this meal?", if (n == 1) "Its photo is deleted from this phone and can't be recovered." else "Its $n photos are deleted from this phone and can't be recovered.")
+                CancelOr("Delete meal", { update(s.copy(delete = false)) }, destructive = true) { onConfirm(s) }
+            }
+            s.remove != null -> {
+                SheetTitle("Remove this photo?", "It is deleted from this phone and can't be recovered. The meal keeps its other photos.")
+                CancelOr("Remove photo", { update(s.copy(remove = null)) }, destructive = true) { onConfirm(s) }
+            }
+            else -> MealSheet(
+                s.meal, s.today, { update(s.copy(delete = true)) }, onDismiss,
+                onAddPhoto = { camera, meal -> onPhoto(camera, meal) }, onRemovePhoto = { meal, photo -> update(s.copy(meal = meal, remove = photo)) },
+            )
         }
         is SheetState.AddMeal -> {
             SheetTitle("Add meal", s.note)
-            AddMealSheet(s, { onPickTime(s) }, update) { onConfirm(s) }
+            AddMealSheet(s, { onPickTime(s) }, update, { onPhoto(s.camera, null) }) { onConfirm(s) }
         }
         is SheetState.CardioStop -> {
             val n = s.run.name

@@ -15,8 +15,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.food.FoodLog
+import dev.gzclp.tracker.log.FoodEstimate
 import dev.gzclp.tracker.food.Meal
 import dev.gzclp.tracker.food.Nutrition
 import dev.gzclp.tracker.food.Prediction
@@ -137,6 +141,35 @@ class MealSheetTest {
         check(Palettes.darkBlue, "small")
     }
 
+    /** A meal of two photos pages between them, each with its own guesses, and offers to remove the one shown (clicked by its action: performScrollTo stops at the pager). */
+    @Test fun aMealOfSeveralPhotosPagesThroughThem() {
+        val first = meal(900, 1200)
+        val dir = first.file.parentFile!!
+        val m = FoodLog(dir).addPhoto(first, File.createTempFile("cam", ".jpg").apply { first.file.copyTo(this, overwrite = true) })
+        var removed: File? = null
+        rule.setContent { GzTheme(Palettes.light) { Sheet(true, {}) { MealSheet(m, at.toLocalDate(), {}, {}, onRemovePhoto = { _, f -> removed = f }) { guesses } } } }
+        rule.waitForIdle()
+        rule.onNodeWithText("2 photos").assertExists()
+        rule.onNodeWithText("Photo 1 of 2").assertExists()
+        rule.onNodeWithContentDescription("Next photo").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Photo 2 of 2").assertExists()
+        rule.onNodeWithText("Remove photo").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(m.photos[1], removed)
+    }
+
+    /** The Food tab lists a meal of three photos once, saying how many it holds. */
+    @Test fun aMealOfSeveralPhotosIsOneRow() {
+        val first = meal(900, 1200)
+        val log = FoodLog(first.file.parentFile!!)
+        repeat(2) { log.addPhoto(first, File.createTempFile("cam", ".jpg").apply { first.file.copyTo(this, overwrite = true) }) }
+        val meals = log.meals()
+        assertEquals(1, meals.size)
+        rule.setContent { GzTheme(Palettes.light) { FoodScreen(meals, at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) } }
+        rule.onNodeWithText("1 meal").assertExists()
+        rule.onNodeWithText("3 photos").assertExists()
+    }
+
     /** A 9:16 phone photo is never cropped to 3:4 or squeezed by the estimates below it. */
     @Test @Config(qualifiers = "w360dp-h640dp-320dpi")
     fun tallPhotoWholeAfterScrolling() {
@@ -176,5 +209,50 @@ class MealSheetShots {
                 }
             }
         }
+    }
+}
+
+/**
+ * A meal of three photos on the Food tab, in its sheet, and in the add sheet before it is saved, in Performance and Liquid Glass:
+ * `./gradlew recordRoborazziDebug --tests '*MultiPhotoShots*' -PgzclpShots=build/review/after`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
+class MultiPhotoShots {
+    private val out = File(System.getProperty("gzclp.shots") ?: "build/shots", "multi-photo")
+
+    @Test fun shots() {
+        AppModel.reset()
+        val model = AppModel.get(RuntimeEnvironment.getApplication())
+        val first = meal(1280, 960)
+        val log = FoodLog(first.file.parentFile!!)
+        repeat(2) { log.addPhoto(first, File.createTempFile("cam", ".jpg").apply { meal(960, 1280).file.copyTo(this, overwrite = true) }) }
+        val m = log.meals().single()
+        model.dispatch { listOf(FoodEstimate(m.photos[0].name, "Burger", 550, 800, true), FoodEstimate(m.photos[1].name, "Milkshake", 350, 600, true)) }
+        val others = listOf(meal(1280, 960, at.minusHours(4)))
+        val pending = (0 until 3).map { File.createTempFile("pending", ".jpg").apply { m.photos[it].copyTo(this, overwrite = true) } }
+        for ((look, p) in listOf("performance" to Palettes.darkBlue, "glass" to Palettes.darkBlue.glassed)) {
+            captureRoboImage(File(out, "food-$look.png").path) {
+                GzTheme(p) { TabFrame(Tab.Food, {}) { FoodScreen(others + m, at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) } }
+            }
+            captureRoboImage(File(out, "meal-sheet-$look.png").path) {
+                GzTheme(p) {
+                    Box(Modifier.fillMaxSize()) {
+                        TabFrame(Tab.Food, {}) { FoodScreen(others + m, at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) }
+                        Sheet(true, {}) { MealSheet(m, at.toLocalDate(), {}, {}) { guesses } }
+                    }
+                }
+            }
+            captureRoboImage(File(out, "add-sheet-$look.png").path) {
+                GzTheme(p) {
+                    Box(Modifier.fillMaxSize()) {
+                        TabFrame(Tab.Food, {}) { FoodScreen(others, at.toLocalDate(), at.toLocalDate(), null, {}, {}, {}, {}) }
+                        Sheet(true, {}) { SheetContent(SheetState.AddMeal(pending, at, at, null, camera = true), model.store.state.value, {}, {}, {}) }
+                    }
+                }
+            }
+        }
+        AppModel.reset()
     }
 }
