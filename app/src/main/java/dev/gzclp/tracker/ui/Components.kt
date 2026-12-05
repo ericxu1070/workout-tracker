@@ -896,8 +896,8 @@ fun TabBar(selected: Tab, modifier: Modifier = Modifier, dot: () -> Tab? = { nul
     }
 }
 
-/** How far a tab's label keeps from its tab's sides. */
-val TabLabelInset = Space.sm
+/** How far a tab's label keeps from its tab's sides: little enough that "Exercises" fits whole at 100% text on a 320 dp phone. */
+val TabLabelInset = Space.xs
 
 /** A tab's label: 10 sp regular (the app's weights are 400, 600 and 700). */
 private val TabLabel = Type.caption.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Normal)

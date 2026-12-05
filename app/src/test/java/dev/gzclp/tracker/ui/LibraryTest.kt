@@ -279,7 +279,7 @@ class LibraryTest {
         rule.onNodeWithContentDescription("Show Bench press in 3D").performClick()
         rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("Drag to turn it, double-tap to reset.").assertExists()
-        rule.onNodeWithText("Done").performClick()
+        rule.onNodeWithText("Close").performClick()
         rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("Drag to turn it, double-tap to reset.").assertDoesNotExist()
     }

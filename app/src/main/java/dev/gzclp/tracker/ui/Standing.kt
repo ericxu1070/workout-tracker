@@ -158,9 +158,9 @@ fun LiftStanding(lift: NormLift, rated: Rated, peer: Peer?, onLogWeight: () -> U
     Spacer(Modifier.height(Space.lg))
     if (peer == null) {
         Txt("No body weight yet", Type.headline)
-        Txt("A percentile compares you with lifters of your body weight", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
+        Txt("Log your body weight to see percentiles.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
         Spacer(Modifier.height(Space.lg))
-        PillButton("Log weight", onLogWeight, Modifier.fillMaxWidth(), primary = true, icon = Icons.plus)
+        PillButton("Log weight", onLogWeight, Modifier.fillMaxWidth(), icon = Icons.plus)
         return
     }
     StandingBlock(standing(lift, rated.lb, peer), rated.what)
@@ -193,9 +193,9 @@ fun StrengthScreen(
         Spacer(Modifier.height(Space.lg))
         if (peer == null) {
             Txt("No body weight yet", Type.headline)
-            Txt("A percentile compares you with lifters of your body weight", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
+            Txt("Log your body weight to see percentiles.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
             Spacer(Modifier.height(Space.lg))
-            PillButton("Log weight", onLogWeight, Modifier.fillMaxWidth(), primary = true, icon = Icons.plus)
+            PillButton("Log weight", onLogWeight, Modifier.fillMaxWidth(), icon = Icons.plus)
         } else {
             val total = overall(lifts, peer)
             if (total != null) StandingBlock(total, "Total ${total.lb} lb")
