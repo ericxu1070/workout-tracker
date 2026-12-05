@@ -94,8 +94,10 @@ fun HistoryScreen(
     }
 }
 
-/** Every finished lift and cardio session, newest first, under the average workout and the last 16 lifts' bars; a row swipes away. Rows compose as they scroll into view. */
-/** Every workout and cardio session, newest first, under a search that matches a workout's title or any exercise in it and cardio's name or activity. */
+/**
+ * Every finished lift and cardio session, newest first, under the average workout and the last 16 lifts' bars; a row swipes away.
+ * A search matches a workout's title or any exercise in it and cardio's name or activity. Rows compose as they scroll into view.
+ */
 @Composable
 private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Cardio) -> Unit, deleting: Deletion?, onDelete: (Deletion) -> Unit) {
     val p = LocalPalette.current
@@ -137,7 +139,8 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
                 return@Column
             }
             val lifts = rows.count { it is SessionRecord }
-            GroupHeader(if (cardio.isEmpty()) count(lifts, "workout") else "$lifts lifting · ${rows.size - lifts} cardio")
+            val runs = rows.size - lifts
+            GroupHeader(if (runs == 0) count(lifts, "workout") else if (lifts == 0) count(runs, "cardio session") else "$lifts lifting · $runs cardio")
         } }
         itemsIndexed(rows, key = { _, s -> if (s is Cardio) "cardio/${s.id}" else "workout/${(s as SessionRecord).id}" }) { i, s ->
             val target = if (s is Cardio) Deletion.Cardio(s.id) else Deletion.Workout((s as SessionRecord).id)

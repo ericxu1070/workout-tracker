@@ -113,11 +113,22 @@ class ChartShots {
                     Column(Modifier.padding(Space.lg)) { LineChart(listOf(high to p.accent, low to p.fg2), listOf("Est.", "Top"), title = "Estimated 1RM") }
                 }
             }
-            shot(p, "chart-long-name") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(high to p.accent, low to p.fg2), listOf("You", "Bartholomew…"), title = "Squat") } }
+            shot(p, "chart-long-name") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(high to p.accent, low to p.fg2), listOf("You", "Bartholomew the Great"), title = "Squat") } }
             shot(p, "chart-floor") { Column(Modifier.padding(Space.lg)) { LineChart(listOf(low to p.accent, low.map { it.copy(v = it.v + 1f) } to p.fg2), listOf("Est.", "Top"), title = "Estimated 1RM") } }
             shot(p, "10-history-month") { TabFrame(Tab.History, {}) { HistoryScreen(idle, HistoryView.Month, {}, {}, {}, today) {} } }
             shot(p, "22-food") { TabFrame(Tab.Food, {}) { FoodScreen(emptyList(), today, today, null, {}, {}, {}, {}) } }
         }
+    }
+
+    /** Food's water row on a 320 dp phone at twice the text size. */
+    @Test fun foodLargeText() {
+        RuntimeEnvironment.setQualifiers("w320dp-h891dp-420dpi")
+        for (p in looks) shot(p, "22-food-large-text") {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                TabFrame(Tab.Food, {}) { FoodScreen(emptyList(), today, today, null, {}, {}, {}, {}) }
+            }
+        }
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-420dpi")
     }
 
     @Test fun screens() {

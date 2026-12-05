@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.AppModel
@@ -56,6 +58,7 @@ import dev.gzclp.tracker.food.Prediction
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.FoodEstimate
 import dev.gzclp.tracker.log.WaterLog
+import dev.gzclp.tracker.log.WaterLogged
 import dev.gzclp.tracker.ui.Type.tabular
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -65,6 +68,7 @@ import kotlin.math.roundToInt
 /**
  * What I ate on [day]: one row per meal, however many photos it has, oldest first, with camera and gallery buttons for the next one,
  * and the packaged foods scanned that day, which live only in the log, so they show after a restore that brought no photos back.
+ * The water row's pill logs a cup and hands [onUndo] a label and the action that takes it back.
  */
 @Composable
 fun FoodScreen(
@@ -78,6 +82,7 @@ fun FoodScreen(
     onOpen: (Meal) -> Unit,
     onScan: () -> Unit = {},
     onOpenScan: (FoodEstimate) -> Unit = {},
+    onUndo: (String, () -> Unit) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val p = LocalPalette.current
@@ -139,13 +144,30 @@ fun FoodScreen(
                     drawArc(p.accent, -90f, 360f * frac, false, tl, arcSize, style = Stroke(w, cap = StrokeCap.Round))
                 }
                 Spacer(Modifier.width(Space.md))
+                val pill: (@Composable () -> Unit)? = if (model == null || storeState == null) null else {
+                    {
+                        val ml = model.waterCupMl
+                        SmallPill("+$ml ml", {
+                            model.dispatch { s ->
+                                WaterLog.logWater(s, ml, model.now().with(day)).onEach { e ->
+                                    if (e is WaterLogged) onUndo("Logged $ml ml") { model.dispatch { WaterLog.clearWater(e.id) } }
+                                }
+                            }
+                        }, Modifier.semantics { contentDescription = "Log $ml ml of water" })
+                    }
+                }
+                /** Large text needs the row's width for the labels, so the pill goes under them. */
+                val stacked = LocalDensity.current.fontScale > 1.3f
                 Column(Modifier.weight(1f)) {
                     Txt("Water intake", Type.body)
                     Txt("$intake / $goal ml", Type.footnote, color = p.fg2)
+                    if (stacked && pill != null) {
+                        Spacer(Modifier.height(Space.sm))
+                        pill()
+                    }
                 }
-                if (model != null && storeState != null) {
-                    val ml = model.waterCupMl
-                    SmallPill("+$ml ml", { model.dispatch { WaterLog.logWater(it, ml, model.now().with(day)) } })
+                if (!stacked && pill != null) {
+                    pill()
                     Spacer(Modifier.width(Space.sm))
                 }
                 Icon(Icons.chevronRight, p.fg3, 20.dp)

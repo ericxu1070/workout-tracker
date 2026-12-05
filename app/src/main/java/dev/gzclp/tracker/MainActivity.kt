@@ -202,7 +202,7 @@ internal enum class Route(val depth: Int) {
     Settings(1), SettingsPage(2), Days(3), Session(1), Exercise(1), BodyWeight(1), Strength(1), Activities(1), Split(3), SplitDay(4), Stretch(2), StretchRoutine(1), Upcoming(1), Friend(1), Challenge(1),
 }
 
-/** What the undo bar offers for 8 s after a save, a delete or a cleared set: [label], and [run] to take it back. */
+/** What the undo bar offers for 8 s after a save, a delete, a cleared set or a cup logged from Food: [label], and [run] to take it back. */
 private data class Undo(val label: String, val run: () -> Unit)
 
 /**
@@ -778,6 +778,7 @@ private fun App(model: AppModel) {
                                     onDay = { foodDay = it.takeIf { d -> d < today } }, onSnap = { addPhoto(true) }, onUpload = { addPhoto(false) },
                                     onOpen = { open(SheetState.Meal(it, today)) },
                                     onScan = { scanBarcode(foodDay ?: today) }, onOpenScan = { open(SheetState.Scanned(it)) },
+                                    onUndo = { label, run -> undo = Undo(label, run) },
                                 )
                             }
                         } }

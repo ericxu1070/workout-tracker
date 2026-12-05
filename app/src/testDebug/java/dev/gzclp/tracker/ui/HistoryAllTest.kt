@@ -56,6 +56,19 @@ class HistoryAllTest {
         rule.onNodeWithText("No workouts match \u201czzz\u201d").assertExists()
     }
 
+    /** A search that matches only one kind counts only that kind, in the header's words, with no zero for the other. */
+    @Test fun aOneKindSearchCountsOnlyThatKind() {
+        val state = Demo.state
+        rule.setContent { GzTheme(Palettes.dark) { TabFrame(Tab.History, {}) { HistoryScreen(state, HistoryView.All, {}, {}, {}, Demo.today) {} } } }
+        fun header(r: Regex) = rule.onAllNodes(SemanticsMatcher("text matches $r") { n -> n.config.getOrElseNullable(SemanticsProperties.Text) { null }.orEmpty().any { r.matches(it.text) } })
+        rule.onNodeWithContentDescription("Search workouts").performTextInput("deadlift")
+        header(Regex("\\d+ workouts?")).assertCountEquals(1)
+        header(Regex(".*\\b0 (cardio|lifting).*")).assertCountEquals(0)
+        rule.onNodeWithContentDescription("Search workouts").performTextReplacement("running")
+        header(Regex("\\d+ cardio sessions?")).assertCountEquals(1)
+        header(Regex(".*\\b0 (cardio|lifting).*")).assertCountEquals(0)
+    }
+
     /** The headline averages the 16 workouts the bars show, and says so. */
     @Test fun theAverageIsOfTheBarsShown() {
         val state = Demo.state
