@@ -2,7 +2,10 @@ package dev.gzclp.tracker.account
 
 import android.app.Activity
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Handler
+import android.util.Log
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,9 +49,22 @@ class AccountModel(private val context: Context, private val store: Store, priva
     val social = SocialModel(Social(api, account), account, prefs, net, main, engaged = ::engaged)
     val challenges = ChallengesModel(Challenges(api, account), account, dev.gzclp.tracker.Prefs(context).challengesSeen, net, main, engaged = ::engaged)
     private val later = Runnable { backUp(byUser = false) }
+    /** A wait on the connection or the server ends by itself once a connection returns, while the app runs, with no tap needed. */
+    private val retry = Runnable { if (saved() in WAITS) backUp(byUser = false) }
 
     var ui by mutableStateOf(show(null, null))
         private set
+
+    init {
+        runCatching {
+            context.getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    main.removeCallbacks(retry)
+                    main.postDelayed(retry, RETRY_MS)
+                }
+            })
+        }
+    }
 
     /** Push is on and the user just sent or accepted a first request, or joined or started a first challenge: MainActivity asks to notify, then clears it. */
     var askNotifications by mutableStateOf(false)
@@ -65,7 +81,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
 
     /** The app came to the front: catch up on anything logged while it could not send. */
     fun refresh() {
-        ui = show(ui.busy, ui.notice)
+        ui = show(ui.busy, ui.notice, ui.noticeFrom)
         backUp(byUser = false)
         challenges.load()
         registerPush()
@@ -128,7 +144,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
         }
         net.execute {
             attempt()
-            main.post { ui = show(if (byUser) null else ui.busy, ui.notice) }
+            main.post { ui = show(if (byUser) null else ui.busy, ui.notice, ui.noticeFrom) }
         }
     }
 
@@ -158,7 +174,8 @@ class AccountModel(private val context: Context, private val store: Store, priva
         } catch (e: Waits) {
             if (e.offline) "No connection, so you are not signed in." else "The server did not answer, so you are not signed in."
         } catch (e: Exception) {
-            "Sign-in failed: ${e.message ?: e.javaClass.simpleName}"
+            Log.w(TAG, "sign-in failed: ${e.javaClass.name}")
+            "Could not sign in. Try again in a minute."
         }
         ui = show(null, notice)
     }
@@ -240,9 +257,10 @@ class AccountModel(private val context: Context, private val store: Store, priva
             } catch (e: SignedOut) {
                 null
             } catch (e: Exception) {
-                "Something went wrong, so $unchanged (${e.message ?: e.javaClass.simpleName})."
+                Log.w(TAG, "$busy failed: ${e.javaClass.name}")
+                "Could not finish, so $unchanged. Try again in a minute."
             }
-            main.post { ui = show(null, notice) }
+            main.post { ui = show(null, notice, busy.takeIf { notice != null }) }
         }
     }
 
@@ -297,7 +315,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
 
     private fun saved() = prefs.getString(STATE, null)?.let { runCatching { BackupState.valueOf(it) }.getOrNull() } ?: BackupState.Idle
 
-    private fun show(busy: AccountBusy?, notice: String?): AccountUi {
+    private fun show(busy: AccountBusy?, notice: String?, noticeFrom: AccountBusy? = null): AccountUi {
         val s = account.session
         return AccountUi(
             signedIn = s != null,
@@ -311,6 +329,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
             },
             seq = prefs.getLong(SEQ, 0).takeIf { it > 0 },
             notice = notice,
+            noticeFrom = noticeFrom,
             liftsFull = prefs.getBoolean(LIFTS_FULL, false),
         )
     }
@@ -320,6 +339,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
         const val QUIET_MS = 20_000L
         /** How long backup waits after `server_full` before trying on its own again. */
         const val SERVER_FULL_WAIT_MS = 3 * 60 * 60 * 1000L
+        private const val TAG = "Account"
         private const val STATE = "backup"
         private const val SEQ = "backupSeq"
         private const val LAST = "lastBackup"
@@ -330,6 +350,10 @@ class AccountModel(private val context: Context, private val store: Store, priva
         private const val PUSH_ASKED = "pushAsked"
         /** States only the user can move on from, so a run on its own does not try. */
         private val HOLD = setOf(BackupState.Full, BackupState.Diverged, BackupState.Stuck)
+        /** The waits a returning connection may end. */
+        private val WAITS = setOf(BackupState.Offline, BackupState.Unavailable)
+        /** How long after a connection returns backup tries again, so the network is ready to use. */
+        const val RETRY_MS = 2_000L
 
         /** Test seams: no test reaches the network or Google's sheet. */
         @Volatile var transport: Transport = Http

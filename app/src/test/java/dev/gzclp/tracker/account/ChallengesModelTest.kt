@@ -232,6 +232,11 @@ class ChallengesModelTest {
         settle()
         assertEquals("The server did not answer, so nothing changed.", challenges.ui.notice)
         server.paused = false
+        server.fails = IllegalStateException("Unexpected JSON token at offset 0")
+        challenges.join(c)
+        settle()
+        assertEquals("Could not finish, so you did not join. Try again in a minute.", challenges.ui.notice)
+        server.fails = null
         challenges.clearNotice()
         assertNull(challenges.ui.notice)
         var left: Boolean? = null

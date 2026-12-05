@@ -22,6 +22,8 @@ import java.util.TreeMap
  */
 class FakeSupabase(var now: () -> Long = { System.currentTimeMillis() / 1000 }) : Transport {
     var offline = false
+    /** Thrown by every request while set: a failure the app has no words for, such as a bug in reading an answer. */
+    var fails: RuntimeException? = null
     var paused = false
     var serverFull = false
     var maxLines = 100_000
@@ -85,6 +87,7 @@ class FakeSupabase(var now: () -> Long = { System.currentTimeMillis() / 1000 }) 
         requests += "$method $path"
         arrived("$method $path")
         if (offline) throw IOException("No route to host")
+        fails?.let { throw it }
         if (paused) return Reply(540, """{"message":"Project paused"}""")
         check(headers["apikey"]?.startsWith("sb_publishable_") == true) { "No publishable key" }
         return when {

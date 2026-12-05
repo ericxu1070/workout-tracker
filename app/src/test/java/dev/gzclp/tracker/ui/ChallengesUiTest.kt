@@ -12,7 +12,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -62,6 +61,7 @@ class ChallengesUiTest {
         is ChallengeAsk.Start -> "start"
         is ChallengeAsk.Join -> "join ${a.challenge.id}"
         is ChallengeAsk.Leave -> "leave ${a.challenge.id}"
+        is ChallengeAsk.Decline -> "ask decline ${a.challenge.id}"
     }
 
     private fun section(ui: ChallengesUi, friends: List<Person> = this.friends) = rule.setContent {
@@ -70,7 +70,7 @@ class ChallengesUiTest {
                 Column {
                     ChallengesSection(
                         ui, friends, now, onLoad = { asked += "load" }, onSeen = { asked += "seen" }, onOpen = { asked += "open $it" },
-                        onAsk = { asked += ask(it) }, onDecline = { asked += "decline ${it.id}" },
+                        onAsk = { asked += ask(it) },
                     )
                 }
             }
@@ -89,12 +89,12 @@ class ChallengesUiTest {
             ChallengeSheetContent(
                 ask, ui, friends, mine, d.today, { asked += "close" },
                 onStart = { kind, lift, start, weeks, invite -> asked += "start $kind $lift $start $weeks ${invite.joinToString(",")}" },
-                onJoin = { asked += "join ${it.id}" }, onLeave = { asked += "leave ${it.id}" },
+                onJoin = { asked += "join ${it.id}" }, onLeave = { asked += "leave ${it.id}" }, onDecline = { asked += "decline ${it.id}" },
             )
         }
 
-    private fun sheet(ask: ChallengeAsk, friends: List<Person> = this.friends, mine: List<LiftRow> = d.mine) =
-        rule.setContent { GzTheme(Palettes.light) { SheetHost(ask, friends = friends, mine = mine) } }
+    private fun sheet(ask: ChallengeAsk, friends: List<Person> = this.friends, mine: List<LiftRow> = d.mine, ui: ChallengesUi = ChallengesUi()) =
+        rule.setContent { GzTheme(Palettes.light) { SheetHost(ask, ui, friends = friends, mine = mine) } }
 
     private fun tap(text: String) {
         val node = rule.onAllNodesWithText(text).onFirst()
@@ -109,7 +109,11 @@ class ChallengesUiTest {
 
     private fun shows(text: String) = assertTrue("\"$text\" not shown in ${texts()}", texts().any { text in it })
     private fun hides(text: String) = assertTrue("\"$text\" shown", texts().none { text in it })
-    private fun chosen(name: String) = rule.onAllNodes(hasContentDescription("$name, chosen")).fetchSemanticsNodes().isNotEmpty()
+    /** A friend's row as TalkBack has it: a checkbox, checked. */
+    private fun chosen(name: String) = rule.onAllNodes(
+        hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Checkbox) and
+            SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, androidx.compose.ui.state.ToggleableState.On),
+    ).fetchSemanticsNodes().isNotEmpty()
 
     @Test fun statusSaysWhenItStartsHowLongIsLeftOrHowItEnded() {
         assertEquals("Starts tomorrow", status(d.invite, now))
@@ -202,7 +206,7 @@ class ChallengesUiTest {
         shows("From Ada, 2 weeks, starts tomorrow")
         tap("Join")
         tap("Decline")
-        assertEquals(listOf("join ${d.INVITE}", "decline ${d.INVITE}"), asked)
+        assertEquals("Decline asks first", listOf("join ${d.INVITE}", "ask decline ${d.INVITE}"), asked)
         hides("A name is what its sender typed")
     }
 
@@ -421,6 +425,35 @@ class ChallengesUiTest {
         sheet(ChallengeAsk.Start(), mine = emptyList())
         tap("Strength gain")
         shows("Log a lift first")
+    }
+
+    /** Declining cannot be taken back, so it asks first, in red, with Cancel beside it. */
+    @Test fun decliningAsksFirst() {
+        sheet(ChallengeAsk.Decline(d.invite))
+        shows("Decline Ada's challenge?")
+        shows("You cannot join it later.")
+        tap("Cancel")
+        assertEquals(listOf("close"), asked)
+        rule.onNode(hasText("Decline") and hasClickAction()).performClick()
+        assertEquals("decline ${d.INVITE}", asked.last())
+    }
+
+    /** In the most challenges a user can be in, Start waits and says why before it is tapped. */
+    @Test fun atTheLimitStartSaysWhyBeforeTheTap() {
+        val open = (1..MAX_OPEN).map { d.challenge("c$it", "Ben", ChallengeKind.Days, d.today, 1, 2, if (it % 2 == 0) ChallengeState.Running else ChallengeState.Upcoming) }
+        sheet(ChallengeAsk.Start(), ui = ChallengesUi(list = open))
+        tap("Ben")
+        shows("You are in 10 challenges that have not ended. Leave one first.")
+        rule.onNode(hasText("Start") and hasClickAction()).assertIsNotEnabled()
+    }
+
+    @Test fun belowTheLimitEndedAndInvitedOnesDoNotCount() {
+        val list = (1..MAX_OPEN - 1).map { d.challenge("c$it", "Ben", ChallengeKind.Days, d.today, 1, 2, ChallengeState.Running) } +
+            d.challenge("e", "Ben", ChallengeKind.Days, d.today, 1, 2, ChallengeState.Ended) + d.challenge("i", "Ben", ChallengeKind.Days, d.today, 1, 2, ChallengeState.Invited)
+        sheet(ChallengeAsk.Start(), ui = ChallengesUi(list = list))
+        tap("Ben")
+        hides("Leave one first")
+        rule.onNode(hasText("Start") and hasClickAction()).assertIsEnabled()
     }
 
     @Test fun joiningShowsWhatOthersWillSee() {

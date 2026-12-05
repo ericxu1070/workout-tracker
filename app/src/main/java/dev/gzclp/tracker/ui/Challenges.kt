@@ -1,6 +1,9 @@
 package dev.gzclp.tracker.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -8,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,8 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,6 +38,8 @@ import dev.gzclp.tracker.account.AccountModel
 import dev.gzclp.tracker.account.Challenge
 import dev.gzclp.tracker.account.ChallengeKind
 import dev.gzclp.tracker.account.ChallengeState
+import dev.gzclp.tracker.account.ChallengesModel
+import dev.gzclp.tracker.account.Refusal
 import dev.gzclp.tracker.account.Circle
 import dev.gzclp.tracker.account.LiftRow
 import dev.gzclp.tracker.account.Lifts
@@ -73,10 +84,17 @@ sealed interface ChallengeAsk {
     class Start : ChallengeAsk
     data class Join(val challenge: Challenge) : ChallengeAsk
     data class Leave(val challenge: Challenge) : ChallengeAsk
+    data class Decline(val challenge: Challenge) : ChallengeAsk
 }
 
 /** The most a starter can invite: 20 members, the starter included. */
 const val MAX_INVITES = 19
+
+/** The most challenges a user can be in that have not ended; the server refuses a start or a join past it. */
+const val MAX_OPEN = 10
+
+/** Whether [list] already holds [MAX_OPEN] challenges that have not ended, so a start would be refused. */
+fun atLimit(list: List<Challenge>?) = list.orEmpty().count { it.state == ChallengeState.Running || it.state == ChallengeState.Upcoming } >= MAX_OPEN
 
 /** How far ahead a challenge can start. */
 const val MAX_DAYS_AHEAD = 30L
@@ -204,7 +222,7 @@ private fun ordered(list: List<Challenge>) = list.sortedBy {
 @Composable
 fun ColumnScope.ChallengesSection(
     ui: ChallengesUi, friends: List<Person>, now: Instant,
-    onLoad: () -> Unit, onSeen: () -> Unit, onOpen: (String) -> Unit, onAsk: (ChallengeAsk) -> Unit, onDecline: (Challenge) -> Unit,
+    onLoad: () -> Unit, onSeen: () -> Unit, onOpen: (String) -> Unit, onAsk: (ChallengeAsk) -> Unit,
 ) {
     val p = LocalPalette.current
     val shown = LocalTabShown.current.value
@@ -239,7 +257,7 @@ fun ColumnScope.ChallengesSection(
                     }
                     Spacer(Modifier.width(Space.md))
                     if (busy != null) Txt(busy.label, Type.subhead, color = p.fg2) else {
-                        SmallPill("Decline", { onDecline(c) })
+                        SmallPill("Decline", { onAsk(ChallengeAsk.Decline(c)) })
                         Spacer(Modifier.width(Space.sm))
                         SmallPill("Join", { onAsk(ChallengeAsk.Join(c)) }, primary = true)
                     }
@@ -443,6 +461,7 @@ fun ColumnScope.ChallengeSheet(ask: ChallengeAsk, account: AccountModel, state: 
         onStart = { kind, lift, start, weeks, invite -> m.start(kind, lift, start, weeks, invite) { if (it) { closing = ChallengeBusy.Starting; onClose() } } },
         onJoin = { onClose(); m.join(it) },
         onLeave = { onClose(); onLeft(); m.leave(it) },
+        onDecline = { onClose(); m.decline(it) },
     )
 }
 
@@ -457,6 +476,7 @@ private const val LIFTS_SHOWN = 5
 fun ColumnScope.ChallengeSheetContent(
     ask: ChallengeAsk, ui: ChallengesUi, friends: List<Person>, mine: List<LiftRow>, today: LocalDate, onClose: () -> Unit,
     onStart: (ChallengeKind, String?, LocalDate, Int, List<String>) -> Unit, onJoin: (Challenge) -> Unit, onLeave: (Challenge) -> Unit,
+    onDecline: (Challenge) -> Unit = {},
 ) {
     val p = LocalPalette.current
     when (ask) {
@@ -517,8 +537,10 @@ fun ColumnScope.ChallengeSheetContent(
                 }
             }
             Txt(challengeConsent(k, picked?.second), Type.footnote, color = p.fg2)
-            ui.notice?.let { Txt(it, Type.footnote, color = p.red) }
-            val ready = invite.isNotEmpty() && (k == ChallengeKind.Days || picked != null) && ui.busy == null
+            val full = atLimit(ui.list)
+            if (full) Txt(ChallengesModel.refusal(Refusal.TooManyChallenges), Type.footnote, color = p.fg2)
+            else ui.notice?.let { Txt(it, Type.footnote, color = p.red) }
+            val ready = invite.isNotEmpty() && (k == ChallengeKind.Days || picked != null) && ui.busy == null && !full
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 PillButton("Cancel", onClose, Modifier.weight(1f), onSurface = true)
                 PillButton(if (ui.busy == ChallengeBusy.Starting) ChallengeBusy.Starting.label else "Start", {
@@ -539,16 +561,23 @@ fun ColumnScope.ChallengeSheetContent(
             else SheetTitle("Leave this challenge?", "You leave the board for good and cannot join again. The others carry on.")
             CancelOr(if (cancels) "Call off" else "Leave", onClose, destructive = true) { onLeave(c) }
         }
+        is ChallengeAsk.Decline -> {
+            val c = ask.challenge
+            SheetTitle("Decline ${iso(c.starter)}'s challenge?", "You cannot join it later.")
+            CancelOr("Decline", onClose, destructive = true) { onDecline(c) }
+        }
     }
 }
 
-/** A row that is chosen or not, with a check mark when chosen. */
+/** A row that is chosen or not: an empty ring at its end, filled with a check once chosen. */
 @Composable
 private fun CheckRow(text: String, on: Boolean, first: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val p = LocalPalette.current
-    GroupRow(first = first, onClick = onClick.takeIf { enabled }) {
-        Txt(text, Type.body, Modifier.weight(1f).semantics { contentDescription = if (on) "$text, chosen" else text }, if (enabled) p.fg else p.fg3, maxLines = 2)
-        if (on) Icon(Icons.check, p.accent, 20.dp)
+    GroupRow(first = first, onClick = onClick.takeIf { enabled }, role = Role.Checkbox) {
+        Txt(text, Type.body, Modifier.weight(1f).semantics { toggleableState = ToggleableState(on); if (!enabled) disabled() }, if (enabled) p.fg else p.fg3, maxLines = 2)
+        Spacer(Modifier.width(Space.md))
+        if (on) Box(Modifier.size(22.dp).clip(CircleShape).background(p.accent), contentAlignment = Alignment.Center) { Icon(Icons.check, p.onAccent, 14.dp) }
+        else Box(Modifier.size(22.dp).border(1.5.dp, if (enabled) p.fg3 else p.fg3.copy(alpha = 0.4f), CircleShape))
     }
 }
 
@@ -556,5 +585,5 @@ private fun CheckRow(text: String, on: Boolean, first: Boolean, enabled: Boolean
 @Composable
 fun ColumnScope.ChallengesOnSocial(account: AccountModel, circle: Circle, onOpen: (String) -> Unit, onAsk: (ChallengeAsk) -> Unit) {
     val m = account.challenges
-    ChallengesSection(m.ui, circle.friends, Instant.now(), m::load, m::markSeen, onOpen, { m.clearNotice(); onAsk(it) }, m::decline)
+    ChallengesSection(m.ui, circle.friends, Instant.now(), m::load, m::markSeen, onOpen, { m.clearNotice(); onAsk(it) })
 }

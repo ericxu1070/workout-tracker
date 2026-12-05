@@ -331,12 +331,13 @@ fun GroupHeader(text: String, modifier: Modifier = Modifier) =
 fun GroupFooter(text: String, modifier: Modifier = Modifier, color: Color = LocalPalette.current.fg2) =
     Txt(text, Type.footnote, modifier.padding(start = Space.lg, end = Space.lg, top = Space.sm), color)
 
-/** A row inside a [Group]; rows below the first get a hairline on the text column. */
+/** A row inside a [Group]; rows below the first get a hairline on the text column. A tappable one is a [role], a button unless said. */
 @Composable
 fun GroupRow(
     first: Boolean,
     onClick: (() -> Unit)? = null,
     inset: Dp = Space.lg,
+    role: Role = Role.Button,
     content: @Composable RowScope.() -> Unit,
 ) {
     Column {
@@ -348,7 +349,7 @@ fun GroupRow(
             )
         }
         // A full-width row takes the pressed fill only: shrunk, its highlight would stop short of the card.
-        if (onClick != null) Pressable(onClick, Modifier.fillMaxWidth(), RectangleShape, scale = 1f) { inner() } else inner()
+        if (onClick != null) Pressable(onClick, Modifier.fillMaxWidth(), RectangleShape, role = role, scale = 1f) { inner() } else inner()
     }
 }
 

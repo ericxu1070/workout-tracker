@@ -86,7 +86,7 @@ class AccountShots {
             "diverged" to signedIn.copy(backup = BackupState.Diverged, seq = 1204),
             "stuck" to signedIn.copy(backup = BackupState.Stuck, seq = 318),
             "off" to signedIn.copy(backup = BackupState.Off, lastBackup = null),
-            "delete-offline" to signedIn.copy(backup = BackupState.Offline, notice = "No connection, so nothing was deleted."),
+            "delete-offline" to signedIn.copy(backup = BackupState.Offline, notice = "No connection, so nothing was deleted.", noticeFrom = AccountBusy.Deleting),
             "deleted" to AccountUi(notice = "Your account was deleted. Your log stays on this phone."),
         )
         var ui by mutableStateOf(states.first().second)

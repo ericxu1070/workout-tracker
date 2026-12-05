@@ -1,6 +1,7 @@
 package dev.gzclp.tracker.account
 
 import android.os.Handler
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -148,6 +149,8 @@ class ChallengesModel internal constructor(
             }
         }.toSet()
 
+        private const val TAG = "Challenges"
+
         private fun problem(e: Exception) = when (e) {
             is Expired -> SocialProblem.Expired
             is Waits -> if (e.offline) SocialProblem.Offline else SocialProblem.Unavailable
@@ -159,7 +162,10 @@ class ChallengesModel internal constructor(
             is Expired -> "Sign in again first, so $unchanged."
             is Waits -> if (e.offline) "No connection, so $unchanged." else "The server did not answer, so $unchanged."
             is SignedOut -> null
-            else -> "Something went wrong, so $unchanged (${e.message ?: e.javaClass.simpleName})."
+            else -> {
+                Log.w(TAG, "request failed: ${e.javaClass.name}")
+                "Could not finish, so $unchanged. Try again in a minute."
+            }
         }
 
         /** What each refusal means to the user, in `supabase/README.md`'s terms. */
