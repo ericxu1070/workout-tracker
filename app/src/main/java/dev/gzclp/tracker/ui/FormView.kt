@@ -789,6 +789,7 @@ fun FormView(
     var clock by remember { mutableLongStateOf(0L) }
     // A kept tab out of sight stops the clock, so it runs no frames there.
     if (still == null && LocalTabShown.current.value) LaunchedEffect(motion, orbit) {
+        if (motionScale() == 0f) return@LaunchedEffect
         val start = withFrameNanos { it }
         var last = start
         while (true) withFrameNanos {

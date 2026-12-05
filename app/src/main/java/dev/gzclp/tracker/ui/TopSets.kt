@@ -2,6 +2,7 @@ package dev.gzclp.tracker.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,16 +92,17 @@ fun TopSetsScreen(
         BottomBar { PillButton(if (any) "Finish" else "Cancel", { onFinish(added) }, Modifier.weight(1f), primary = any) }
     }) {
         Spacer(Modifier.height(Space.xxl))
-        Txt(a.day.title, Type.largeTitle, maxLines = 1)
+        Txt(a.day.title, Type.largeTitle, maxLines = 2)
         Spacer(Modifier.height(Space.xs))
         Txt("Top sets", Type.subhead, color = p.fg2)
         Spacer(Modifier.height(Space.x3))
         Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Spacer(Modifier.weight(1f))
             // Header labels end where the field digits end, inside the fields' horizontal padding.
-            Txt("lb", Type.caption, Modifier.width(TOP_WEIGHT_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
-            Txt("Reps", Type.caption, Modifier.width(TOP_REPS_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
-            Txt("Sets", Type.caption, Modifier.width(TOP_SETS_COL).padding(end = Space.md), p.fg2, align = TextAlign.End)
+            val cols = topCols()
+            Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+            Txt("Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+            Txt("Sets", Type.caption, Modifier.width(cols.rpe).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
             Spacer(Modifier.width(44.dp))
         }
         StepPillHost(p.bg, Modifier.fillMaxWidth(), bleed = Space.sm) {
@@ -138,9 +140,14 @@ private val TOP_WEIGHT_COL = 64.dp
 private val TOP_REPS_COL = 52.dp
 private val TOP_SETS_COL = 48.dp
 
+/** Top sets' columns as [SetCols]: weight, reps, and sets in the last. */
+@Composable
+private fun topCols() = SetCols(0.dp, fieldCol(TOP_WEIGHT_COL, "000", "lb"), fieldCol(TOP_REPS_COL, "00", "Reps"), fieldCol(TOP_SETS_COL, "0", "Sets"))
+
 /**
  * One exercise of a top-sets session: its best set's weight and reps, how many sets it got in all, and a check that logs or clears
- * the line. The fields start from the prescription, or [defaultWeight] where there is none.
+ * the line. The fields start from the prescription, or [defaultWeight] where there is none. A name with a word too wide for the room
+ * beside the fields, or too long for two lines there, takes a line of its own above them.
  */
 @Composable
 private fun TopRow(
@@ -166,50 +173,60 @@ private fun TopRow(
     val short = logged != null && logged.actualReps < logged.targetReps
     val name = "${ex.name} top set"
     val fieldFill = pillFill(current)
-    Row(Modifier.fillMaxWidth().stepPill(current), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Txt(ex.name, Type.subhead.copy(fontWeight = Type.headline.fontWeight), Modifier.weight(1f), if (current || logged == null) p.fg else p.fg2, maxLines = 2)
-        NumberField(
-            w, { w = it.filter(Char::isDigit).take(4) }, last = false, Modifier.focusRequester(weightFocus), placeholder = "",
-            width = TOP_WEIGHT_COL, onCommit = commit, label = "$name weight", fill = fieldFill,
-        )
-        NumberField(
-            r, { r = it.filter(Char::isDigit).take(3) }, last = false, width = TOP_REPS_COL, placeholder = "${ex.scheme.reps}",
-            color = if (short) p.red else p.fg, onCommit = commit, label = "$name reps", fill = fieldFill,
-        )
-        NumberField(
-            n, { n = it.filter(Char::isDigit).take(2) }, width = TOP_SETS_COL, placeholder = "${ex.scheme.sets}",
-            onCommit = commit, label = "${ex.name} sets", fill = fieldFill,
-        )
-        val hit = logged != null && !short
-        Pressable(
-            {
-                focus.clearFocus()
-                val wt = weight()
-                when {
-                    logged != null -> {
-                        haptic.performHapticFeedback(HapticFeedbackType.Reject)
-                        onClear()
-                    }
-                    // An emptied weight field asks for one instead of logging 0.
-                    wt == null -> weightFocus.requestFocus()
-                    else -> {
-                        if (feel == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm) else feel.land(0.3f)
-                        onLog(wt, reps(), sets())
-                    }
+    val cols = topCols()
+    val nameStyle = Type.subhead.copy(fontWeight = Type.headline.fontWeight)
+    val title = @Composable { m: Modifier -> Txt(ex.name, nameStyle, m, if (current || logged == null) p.fg else p.fg2, maxLines = 2) }
+    BoxWithConstraints(Modifier.fillMaxWidth().stepPill(current)) {
+        val room = maxWidth - (cols.weight + cols.reps + cols.rpe + CHECK + Space.sm * 4)
+        val stacked = ex.name.split(' ').map { textWidth(it, nameStyle) }.any { it > room } || textWidth(ex.name, nameStyle) > room * 2
+        Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            if (stacked) title(Modifier)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                if (stacked) Spacer(Modifier.weight(1f)) else title(Modifier.weight(1f))
+                NumberField(
+                    w, { w = it.filter(Char::isDigit).take(4) }, last = false, Modifier.focusRequester(weightFocus), placeholder = "",
+                    width = cols.weight, onCommit = commit, label = "$name weight", fill = fieldFill,
+                )
+                NumberField(
+                    r, { r = it.filter(Char::isDigit).take(3) }, last = false, width = cols.reps, placeholder = "${ex.scheme.reps}",
+                    color = if (short) p.red else p.fg, onCommit = commit, label = "$name reps", fill = fieldFill,
+                )
+                NumberField(
+                    n, { n = it.filter(Char::isDigit).take(2) }, width = cols.rpe, placeholder = "${ex.scheme.sets}",
+                    onCommit = commit, label = "${ex.name} sets", fill = fieldFill,
+                )
+                val hit = logged != null && !short
+                Pressable(
+                    {
+                        focus.clearFocus()
+                        val wt = weight()
+                        when {
+                            logged != null -> {
+                                haptic.performHapticFeedback(HapticFeedbackType.Reject)
+                                onClear()
+                            }
+                            // An emptied weight field asks for one instead of logging 0.
+                            wt == null -> weightFocus.requestFocus()
+                            else -> {
+                                if (feel == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm) else feel.land(0.3f)
+                                onLog(wt, reps(), sets())
+                            }
+                        }
+                    },
+                    Modifier.size(CHECK).semantics { contentDescription = if (logged != null) "Clear $name" else "Log $name" }, CircleShape,
+                    fill = when {
+                        hit -> p.accent
+                        short -> p.red.copy(alpha = 0.18f)
+                        else -> fieldFill
+                    },
+                    pressedFill = if (hit) Color.Black.copy(alpha = 0.14f) else p.fillPressed,
+                    border = if (current) p.accent else null,
+                    label = if (logged != null) "Clear $name" else "Log $name",
+                    scale = SMALL_PRESS,
+                ) {
+                    Icon(Icons.check, if (hit) p.onAccent else if (short) p.red else p.fg3, 20.dp)
                 }
-            },
-            Modifier.size(44.dp).semantics { contentDescription = if (logged != null) "Clear $name" else "Log $name" }, CircleShape,
-            fill = when {
-                hit -> p.accent
-                short -> p.red.copy(alpha = 0.18f)
-                else -> fieldFill
-            },
-            pressedFill = if (hit) Color.Black.copy(alpha = 0.14f) else p.fillPressed,
-            border = if (current) p.accent else null,
-            label = if (logged != null) "Clear $name" else "Log $name",
-            scale = SMALL_PRESS,
-        ) {
-            Icon(Icons.check, if (hit) p.onAccent else if (short) p.red else p.fg3, 20.dp)
+            }
         }
     }
 }

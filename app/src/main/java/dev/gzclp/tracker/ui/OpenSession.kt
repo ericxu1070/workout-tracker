@@ -33,6 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
@@ -247,7 +250,16 @@ object OpenSessionManager {
     }
 }
 
-/** Sets per muscle group in the week of [date] against each group's target ("8 of 10"); groups at 0 are left out, and nothing shows at all 0. */
+/** Each group's bar and target tick as fractions of one scale, the largest count or target, so a group past its target runs past its tick. */
+fun volumeBars(counts: Map<MuscleGroup, Int>, targets: Map<MuscleGroup, Int>): Map<MuscleGroup, Pair<Float, Float>> {
+    val scale = counts.keys.maxOfOrNull { maxOf(counts[it] ?: 0, targets[it] ?: it.targetSets) }?.coerceAtLeast(1)?.toFloat() ?: 1f
+    return counts.mapValues { (g, n) -> (n / scale).coerceIn(0f, 1f) to ((targets[g] ?: g.targetSets) / scale).coerceIn(0f, 1f) }
+}
+
+/**
+ * Sets per muscle group in the week of [date] against each group's target ("8 of 10"); groups at 0 are left out, and nothing shows at all 0.
+ * Bars share one scale ([volumeBars]), with a 2dp tick at each group's target.
+ */
 @Composable
 fun WeeklyVolumeSection(
     state: AppState,
@@ -259,12 +271,13 @@ fun WeeklyVolumeSection(
     val counts = state.weeklyMuscleGroupSets(date)
     val groups = MuscleGroup.entries.filter { (counts[it] ?: 0) > 0 }
     if (groups.isEmpty()) return
+    val bars = volumeBars(groups.associateWith { counts[it] ?: 0 }, targets)
     GroupHeader("Sets by muscle group")
     Group(modifier) {
         groups.forEachIndexed { i, group ->
             val done = counts[group] ?: 0
             val target = targets[group] ?: group.targetSets
-            val frac = (done.toFloat() / target.coerceAtLeast(1)).coerceIn(0f, 1f)
+            val (frac, tick) = bars.getValue(group)
             GroupRow(first = i == 0) {
                 Column(Modifier.fillMaxWidth().padding(vertical = Space.xs)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -274,6 +287,11 @@ fun WeeklyVolumeSection(
                     Spacer(Modifier.height(Space.xs))
                     Box(
                         Modifier.fillMaxWidth().height(6.dp)
+                            .drawWithContent {
+                                drawContent()
+                                val w = 2.dp.toPx()
+                                drawRect(p.fg, Offset((size.width * tick - w).coerceAtLeast(0f), 0f), Size(w, size.height))
+                            }
                             .clip(RoundedCornerShape(3.dp))
                             .background(p.separator),
                     ) {
@@ -418,13 +436,12 @@ fun OpenSessionScreen(
 
     ScreenFrame(bottom = {
         BottomBar {
-            if (rest != null && rest.remainingSec > 0) RestBar(rest, onSkipRest, Modifier.weight(1f))
-            else PillButton(
+            RestOr(rest, onSkipRest) { PillButton(
                 "Finish session",
                 onClick = { if (anyLogged) OpenSessionManager.showCountSheet = true else onFinish(false) },
-                modifier = Modifier.weight(1f),
+                modifier = it,
                 primary = anyLogged,
-            )
+            ) }
         }
     }) {
         Spacer(Modifier.height(Space.xxl))
@@ -521,14 +538,14 @@ fun OpenExerciseCard(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Txt(ex.name, Type.title3, maxLines = 1)
+                Txt(ex.name, Type.title3, maxLines = 2)
                 if (openEx.isMatchingProgramSlot) {
                     Txt("Matches program slot (${ex.tier.label})", Type.footnote, color = p.accent)
                 } else {
                     Txt(MuscleGroup.of(ex.id).label, Type.footnote, color = p.fg2)
                 }
             }
-            SmallPill("Remove", onRemoveExercise)
+            if ((1..openEx.setsCount).none { SetKey(ex.id, ex.tier, it) in sets }) SmallPill("Remove", onRemoveExercise)
         }
         FormToggle(ex.id)
 
@@ -637,7 +654,7 @@ fun OpenExerciseCard(
         Spacer(Modifier.height(Space.sm))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             SmallPill("Add set", onAddSet)
-            if (openEx.setsCount > 1) {
+            if (openEx.setsCount > 1 && SetKey(ex.id, ex.tier, openEx.setsCount) !in sets) {
                 SmallPill("- Remove set", onRemoveSet)
             }
         }

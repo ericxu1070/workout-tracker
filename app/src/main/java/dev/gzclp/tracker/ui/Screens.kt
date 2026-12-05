@@ -3,6 +3,11 @@ package dev.gzclp.tracker.ui
 import androidx.compose.ui.graphics.graphicsLayer
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.RowScope
 
 import androidx.compose.animation.core.EaseOutCubic
 
@@ -225,6 +230,7 @@ fun SetupScreen(onStart: (Map<Lift, Int>, String) -> Unit, onRestore: () -> Unit
         Spacer(Modifier.height(Space.xxl))
         FiveRmRows(values, program)
         if (message != null) GroupFooter(message, color = p.red)
+        else if (!ready) GroupFooter("Enter all four 5RMs to start.")
         GroupHeader("Program")
         ProgramPicker(program) { program = it }
     }
@@ -276,6 +282,7 @@ fun ProgramPicker(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
+/** A number in a filled field, [width] wide or wider when large text or a long number needs it, with [CARET] room for the caret. */
 @Composable
 fun NumberField(
     value: String,
@@ -297,7 +304,8 @@ fun NumberField(
     val bring = remember { BringIntoViewRequester() }
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(focused, ime) { if (focused) bring.bringIntoView() }
-    Box(modifier.bringIntoViewRequester(bring).width(width).height(44.dp).clip(RoundedCornerShape(Radius.md)).background(fill).padding(horizontal = Space.md), contentAlignment = Alignment.CenterEnd) {
+    val need = textWidth(value.ifEmpty { placeholder }, Type.body.tabular()) + Space.md * 2 + CARET
+    Box(modifier.bringIntoViewRequester(bring).width(maxOf(width, need)).heightIn(min = 44.dp).clip(RoundedCornerShape(Radius.md)).background(fill).padding(horizontal = Space.md), contentAlignment = Alignment.CenterEnd) {
         if (value.isEmpty()) Txt(placeholder, Type.body.tabular(), color = p.fg3, align = TextAlign.End)
         BasicTextField(
             value, onChange,
@@ -354,14 +362,14 @@ fun HomeScreen(
                 val suggested = if (plan != null) state.strengthSuggestion(ex) else null
                 GroupRow(first = i == 0, onClick = { onEditWeight(ex) }) {
                     Column(Modifier.weight(1f)) {
-                        Txt(ex.name, Type.headline, maxLines = 1)
-                        Txt(ex.detail(), Type.footnote, color = p.fg2)
+                        Txt(ex.name, Type.headline, maxLines = 2)
+                        Txt(ex.detail(), Type.footnote, color = p.fg2, maxLines = 1)
                         if (plan != null && suggested != null && state.shouldSuggest(ex, suggested)) {
                             Spacer(Modifier.height(Space.xs))
                             StrengthSuggestion(suggested, { onUseSuggestion(ex, suggested) })
                         }
                     }
-                    Txt(ex.weight?.let(Fmt::lb) ?: "Set weight", Type.headline.tabular(), color = p.accent)
+                    Txt(ex.weight?.let(Fmt::lb) ?: "Set weight", Type.headline.tabular(), Modifier.align(Alignment.Top), p.accent)
                 }
             }
         }
@@ -446,12 +454,11 @@ fun WorkoutScreen(
     // The rest timer lives in the fixed bar, never in the list, so logging a set moves no row under the thumb.
     ScreenFrame(bottom = {
         BottomBar {
-            if (rest != null && rest.remainingSec > 0) RestBar(rest, onSkipRest, Modifier.weight(1f))
-            else PillButton("End workout", onEnd, Modifier.weight(1f))
+            RestOr(rest, onSkipRest) { PillButton("End workout", onEnd, it) }
         }
     }) {
         Spacer(Modifier.height(Space.xxl))
-        Txt(a.day.title, Type.largeTitle, maxLines = 1)
+        Txt(a.day.title, Type.largeTitle, maxLines = 2)
         Spacer(Modifier.height(Space.xs))
         Txt(Fmt.minutes(Duration.between(a.startedAt, now).seconds), Type.subhead.tabular(), color = p.fg2)
         val exercises = state.sessionExercises().map(LocalPlates.current::prescribe)
@@ -487,23 +494,51 @@ fun WorkoutScreen(
     }
 }
 
-/** The running rest in the bottom bar: time left over a draining bar, and Skip rest. Same height as End workout. */
+/**
+ * The bottom bar's one control: [RestBar] while [rest] runs, else [idle]. They cross-fade, opacity only, 120 ms in over 80 ms out;
+ * with Remove animations on the swap is a cut.
+ */
+@Composable
+fun RowScope.RestOr(rest: RestUi?, onSkipRest: () -> Unit, idle: @Composable (Modifier) -> Unit) {
+    var last by remember { mutableStateOf(rest) }
+    if (rest != null) last = rest
+    AnimatedContent(
+        rest != null && rest.remainingSec > 0, Modifier.weight(1f),
+        transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(80)) using null }, label = "rest",
+    ) { resting ->
+        val r = last
+        if (resting && r != null) RestBar(r, onSkipRest, Modifier.fillMaxWidth()) else idle(Modifier.fillMaxWidth())
+    }
+}
+
+/** The running rest in the bottom bar: time left over a draining bar, and Skip rest. Above 130% text the label runs the full width under the time and Skip rest. */
 @Composable
 fun RestBar(rest: RestUi, onSkip: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+    val clock = Fmt.clock(rest.remainingSec)
+    val bar = @Composable {
+        Spacer(Modifier.height(Space.sm))
+        val frac = (rest.remainingSec.toFloat() / rest.totalSec.coerceAtLeast(1)).coerceIn(0f, 1f)
+        if (loaded(Effect.RestLiquid)) LiquidChannel(frac, rest.remainingSec, Modifier.fillMaxWidth().height(8.dp))
+        else Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(p.fillPressed)) {
+            Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(p.accent))
+        }
+    }
+    if (LocalDensity.current.fontScale > 1.3f) Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+            Txt(clock, Type.title2.tabular(), Modifier.weight(1f))
+            PillButton("Skip rest", onSkip)
+        }
+        Txt(rest.label, Type.footnote, color = p.fg2)
+        bar()
+    } else Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Txt(Fmt.clock(rest.remainingSec), Type.title2.tabular(), Modifier.alignByBaseline())
+                Txt(clock, Type.title2.tabular(), Modifier.alignByBaseline())
                 Spacer(Modifier.width(Space.sm))
                 Txt(rest.label, Type.footnote, Modifier.weight(1f).alignByBaseline(), p.fg2, maxLines = 2)
             }
-            Spacer(Modifier.height(Space.sm))
-            val frac = (rest.remainingSec.toFloat() / rest.totalSec.coerceAtLeast(1)).coerceIn(0f, 1f)
-            if (loaded(Effect.RestLiquid)) LiquidChannel(frac, rest.remainingSec, Modifier.fillMaxWidth().height(8.dp))
-            else Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(p.fillPressed)) {
-                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(p.accent))
-            }
+            bar()
         }
         PillButton("Skip rest", onSkip)
     }
@@ -526,7 +561,7 @@ private fun ExerciseBlock(
     val plates = LocalPlates.current.takeIf { ex.id in Catalog.barbell }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Txt(ex.name, Type.title3, maxLines = 1)
+            Txt(ex.name, Type.title3, maxLines = 2)
             Txt(ex.detail(), Type.footnote, color = p.fg2)
             ex.swappedFrom?.let { Txt("In place of ${state.name(it)}", Type.footnote, color = p.fg2, maxLines = 1) }
             if (plates != null && ex.weight != null) PlateLine(plates, ex.weight)
@@ -611,11 +646,14 @@ fun RpeToggle(shown: Boolean, exName: String, onToggle: () -> Unit) {
     }
 }
 
-/** A heavier weight the recent sets support than the plan: a sentence and a button that takes it. */
+/** A heavier weight the recent sets support than the plan: a sentence and a button that takes it, under the sentence above 130% text. */
 @Composable
 fun StrengthSuggestion(suggested: Int, onUse: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    if (LocalDensity.current.fontScale > 1.3f) Column(modifier.padding(end = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Txt("Your recent sets say you can lift more.", Type.footnote, color = p.fg2)
+        SmallPill("Use ${Fmt.lb(suggested)}", onUse)
+    } else Row(modifier.padding(end = Space.sm), verticalAlignment = Alignment.CenterVertically) {
         Txt("Your recent sets say you can lift more.", Type.footnote, Modifier.weight(1f), p.fg2)
         SmallPill("Use ${Fmt.lb(suggested)}", onUse, Modifier.padding(start = Space.sm))
     }
@@ -626,7 +664,7 @@ private val SET_COL = 32.dp
 private val WEIGHT_COL = 76.dp
 private val REPS_COL = 60.dp
 private val RPE_COL = 56.dp
-private val CHECK = 44.dp
+val CHECK = 44.dp
 /** A set row with every field in line: set, weight, reps, RPE and the check, 12dp apart. */
 private val FULL_ROW = SET_COL + WEIGHT_COL + REPS_COL + RPE_COL + CHECK + Space.md * 4
 
@@ -810,7 +848,12 @@ fun restLabel(ex: Exercise, setIndex: Int): String =
     "Rest after ${ex.name.lowercase()} " + // A no-break space keeps "set 3" whole when the label wraps.
         if (setIndex == ex.scheme.sets) "last\u00A0set" else "set\u00A0$setIndex"
 
+/** Sets of the running session not yet logged: an open session's are its cards' rows, any other's its day's prescription. */
 fun unloggedSets(state: AppState): Int {
-    if (state.active == null) return 0
+    val a = state.active ?: return 0
+    if (a.open) return OpenSessionManager.exercises.sumOf { o -> (1..o.setsCount).count { SetKey(o.exercise.id, o.exercise.tier, it) !in a.sets } }
     return state.sessionExercises().sumOf { ex -> Commands.reps(state, ex).count { it == null } }
 }
+
+/** Whether logging the set at [key] starts a rest: it is not logged yet, and another set is still to do after it. */
+fun startsRest(state: AppState, key: SetKey): Boolean = state.active?.sets?.containsKey(key) == false && unloggedSets(state) > 1

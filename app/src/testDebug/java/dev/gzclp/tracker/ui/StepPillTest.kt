@@ -51,7 +51,7 @@ class StepPillTest {
     private fun pillCenter(img: Bitmap = frame()): Float? {
         val x = (12 * rule.density.density).toInt()
         val bg = p.bg.toArgb()
-        // Runs of tinted pixels; the pill is the one between 16 and 64dp tall (a row, its inflation and its stretch), not a bar at the screen's edge.
+        // Runs of tinted pixels; the pill is the one between 16 and 64dp tall (a row and its inflation), not a bar at the screen's edge.
         val runs = mutableListOf<IntRange>()
         var start = -1
         for (y in 0..img.height) {
@@ -114,7 +114,7 @@ class StepPillTest {
         val mid = pillCenter()
         assertNotNull("pill vanished mid-flight", mid)
         assertTrue("pill at $mid, not between $from and $to", mid!! > from + 2 && mid < to - 2)
-        // A springy move: it carries past set 2 and settles back onto it.
+        // A critically damped move: it lands on set 2 without passing it.
         val shots = System.getProperty("gzclp.shots")
         val path = (1..40).mapNotNull { n ->
             rule.mainClock.advanceTimeByFrame()
@@ -122,7 +122,7 @@ class StepPillTest {
             if (shots != null && n % 3 == 0) File(shots, "pill-flight/%02d.png".format(n)).apply { parentFile!!.mkdirs() }.outputStream().use { img.compress(Bitmap.CompressFormat.PNG, 100, it) }
             pillCenter(img)
         }
-        assertTrue("no overshoot past $to: max ${path.max()}", path.max() > to + 2)
+        assertTrue("overshot $to: max ${path.max()}", path.max() <= to + 2)
         assertEquals(to, path.last(), 2f)
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
