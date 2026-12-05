@@ -45,6 +45,8 @@ import dev.gzclp.tracker.engine.DistanceUnit
 import dev.gzclp.tracker.health.HealthRecords
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Cardio
+import dev.gzclp.tracker.log.dailyBodyWeight
+import dev.gzclp.tracker.log.kcalText
 import dev.gzclp.tracker.log.Deletion
 import dev.gzclp.tracker.log.SessionRecord
 import dev.gzclp.tracker.log.SetLogged
@@ -111,6 +113,7 @@ private fun ColumnScope.AllHistory(state: AppState, onOpen: (String) -> Unit, on
         Spacer(Modifier.height(Space.md))
         BarChart(recent)
     }
+    val daily = remember(state.bodyWeights) { state.dailyBodyWeight() }
     GroupHeader(if (cardio.isEmpty()) "${done.size} ${if (done.size == 1) "workout" else "workouts"}" else "${done.size} lifting · ${cardio.size} cardio")
     Group {
         (done.map { it.startedAt to it } + cardio.map { it.startedAt to it }).sortedByDescending { it.first }.forEachIndexed { i, (_, s) ->
@@ -125,6 +128,7 @@ private fun ColumnScope.AllHistory(state: AppState, onOpen: (String) -> Unit, on
                             .joinToString(" · "),
                         Type.footnote, color = p.fg2, maxLines = 1,
                     )
+                    kcalText(listOf(s), daily)?.let { Txt(it, Type.footnote, color = p.fg2, maxLines = 1) }
                 }
                 Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2)
                 Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))

@@ -19,12 +19,13 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.isCalisthenics
 import dev.gzclp.tracker.log.snapshotBodyweight
 import java.time.OffsetDateTime
+import kotlin.math.abs
 
-/** What a quick log of [exercise] starts from: its last logged sets, reps and weight (added weight for a bodyweight move), or 3 × 10 and none. */
+/** What a quick log of [exercise] starts from: its last logged sets, reps and weight (added weight or help for a bodyweight move, as typed), or 3 × 10 and none. */
 internal fun quickDefaults(state: AppState, exercise: String): Triple<Int, Int, Int?> {
     val last = state.sessions.asReversed().firstNotNullOfOrNull { s -> s.sets.filter { it.exercise == exercise && it.actualReps > 0 }.ifEmpty { null } }
         ?: return Triple(3, 10, null)
-    val w = last[0].addedLb?.toInt() ?: last[0].weight
+    val w = last[0].addedLb?.let { abs(it).toInt() } ?: last[0].weight
     return Triple(last.size.coerceIn(Commands.QUICK_SETS), last[0].actualReps.coerceIn(Commands.QUICK_REPS), w.takeIf { it != 0 })
 }
 
