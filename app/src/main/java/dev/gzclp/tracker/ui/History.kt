@@ -45,6 +45,8 @@ import dev.gzclp.tracker.engine.DistanceUnit
 import dev.gzclp.tracker.health.HealthRecords
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Cardio
+import dev.gzclp.tracker.log.dailyBodyWeight
+import dev.gzclp.tracker.log.kcalText
 import dev.gzclp.tracker.log.Deletion
 import dev.gzclp.tracker.log.SessionRecord
 import dev.gzclp.tracker.log.SetLogged
@@ -111,6 +113,7 @@ private fun ColumnScope.AllHistory(state: AppState, onOpen: (String) -> Unit, on
         Spacer(Modifier.height(Space.md))
         BarChart(recent)
     }
+    val daily = remember(state.bodyWeights) { state.dailyBodyWeight() }
     GroupHeader(if (cardio.isEmpty()) "${done.size} ${if (done.size == 1) "workout" else "workouts"}" else "${done.size} lifting · ${cardio.size} cardio")
     Group {
         (done.map { it.startedAt to it } + cardio.map { it.startedAt to it }).sortedByDescending { it.first }.forEachIndexed { i, (_, s) ->
@@ -121,7 +124,7 @@ private fun ColumnScope.AllHistory(state: AppState, onOpen: (String) -> Unit, on
                 Column(Modifier.weight(1f)) {
                     Txt("${s.name} · ${Fmt.date(s.startedAt)}", Type.headline, maxLines = 1)
                     Txt(
-                        listOfNotNull(Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { HealthRecords.pace(s.activity, unit, it, s.durationSec) })
+                        listOfNotNull(Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { HealthRecords.pace(s.activity, unit, it, s.durationSec) }, kcalText(listOf(s), daily))
                             .joinToString(" · "),
                         Type.footnote, color = p.fg2, maxLines = 1,
                     )
