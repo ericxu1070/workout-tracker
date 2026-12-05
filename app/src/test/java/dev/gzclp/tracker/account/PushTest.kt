@@ -1,6 +1,7 @@
 package dev.gzclp.tracker.account
 
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
@@ -99,6 +100,16 @@ class PushTest {
         assertFalse("Social, with the app behind another", Push.refreshes(accepted))
     }
 
+    @Test fun onlyATargetOfOursOpensFromOutside() {
+        fun open(target: String?, action: String = Push.ACTION_OPEN) = Push.opening(Intent(action).putExtra(Push.EXTRA_TARGET, target))
+        assertEquals(Push.SOCIAL, open("social"))
+        assertEquals("friend/$ben", open("friend/$ben"))
+        assertEquals("challenge/$ch", open("challenge/$ch"))
+        for (bad in listOf(null, "", "settings", "friend/", "friend/../settings", "challenge/$ch/edit", "friend/${ben.uppercase()}", "lift/$ch", " social"))
+            assertNull(bad, open(bad))
+        assertNull("another action", open(Push.SOCIAL, Intent.ACTION_VIEW))
+    }
+
     @Test fun postingUsesItsChannelReplacesByTagAndOpensTheTarget() {
         val nm = app.getSystemService(NotificationManager::class.java)
         Push.post(app, Push.note(push("challenge_joined", "challenge" to ch, "mine" to "true"), me)!!)
@@ -114,6 +125,7 @@ class PushTest {
         assertEquals(MainActivity::class.java.name, open.component!!.className)
         assertEquals(Push.ACTION_OPEN, open.action)
         assertEquals("challenge/$ch", open.getStringExtra(Push.EXTRA_TARGET))
+        assertTrue("a replaced notification does not sound again", joined.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
         assertEquals(Push.SOCIAL, shadowOf(shown.getValue("request/$ben").notification.contentIntent).savedIntent.getStringExtra(Push.EXTRA_TARGET))
     }
 }

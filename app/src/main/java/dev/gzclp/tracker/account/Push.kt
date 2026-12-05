@@ -56,7 +56,13 @@ object Push {
     /** Whether a push for [note] should read the screen again instead of notifying: its own screen, or Social, which lists everything, is in front. */
     fun refreshes(note: Note): Boolean = resumed && screen.let { it == note.target || it == SOCIAL }
 
-    private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+    private const val ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    private val UUID = Regex(ID)
+    private val PAGE = Regex("(friend|challenge)/$ID")
+
+    /** The target [intent] asks to open, or null when it is not an [ACTION_OPEN] for one of ours: MainActivity is exported, so any app may send one. */
+    fun opening(intent: Intent): String? =
+        intent.getStringExtra(EXTRA_TARGET)?.takeIf { intent.action == ACTION_OPEN && (it == SOCIAL || PAGE.matches(it)) }
 
     /**
      * What a push's [data] says to [me], the user signed in here, or null when it is not for them (sent before a sign-out, to a phone
@@ -95,7 +101,7 @@ object Push {
         else -> "th"
     }
 
-    /** Posts [n], replacing an earlier one with its tag. Nothing when notifications are off for the app; Android drops it when its channel is off. */
+    /** Posts [n], replacing an earlier one with its tag without sounding again. Nothing when notifications are off for the app; Android drops it when its channel is off. */
     fun post(context: Context, n: Note) {
         val nm = context.getSystemService(NotificationManager::class.java)
         channels(context)
@@ -109,6 +115,7 @@ object Push {
                 .setStyle(Notification.BigTextStyle().bigText(n.text))
                 .setCategory(Notification.CATEGORY_SOCIAL)
                 .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
                 .setContentIntent(PendingIntent.getActivity(context, n.tag.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 .build(),
         )

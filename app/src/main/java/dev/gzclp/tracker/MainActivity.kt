@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.action == WeighIn.ACTION_LOG) model.logWeightRequested = true
         if (intent.action == CardioNotice.ACTION_STOP) model.stopCardioRequested = true
-        if (intent.action == Push.ACTION_OPEN) model.account.opening = intent.getStringExtra(Push.EXTRA_TARGET)
+        Push.opening(intent)?.let { model.account.opening = it }
     }
 
     override fun onResume() {
