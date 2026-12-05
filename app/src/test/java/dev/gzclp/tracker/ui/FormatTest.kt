@@ -32,6 +32,6 @@ class FormatTest {
         rule.setContent { GzTheme(Palettes.darkBlue) { WorkoutScreen(Demo.state, early, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
         rule.onNodeWithText("0 min").assertExists()
         rule.onNodeWithText("-4167 min").assertDoesNotExist()
-        System.getProperty("gzclp.shots")?.let { rule.onRoot().captureRoboImage(File(it, "tokyo-workout-before-its-start.png").path) }
+        System.getProperty("gzclp.shots")?.let { rule.onRoot().captureRoboImage(File(it, "dark-blue-workout-before-its-start.png").path) }
     }
 }

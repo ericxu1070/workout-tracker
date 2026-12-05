@@ -47,7 +47,7 @@ class MuscleMapShots {
         look.value = Palettes.darkBlue to false
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Muscles worked: ", substring = true).performTouchInput { click(percentOffset(0.244f, 0.255f)) }
-        rule.onRoot().captureRoboImage(File(out, "tokyo-muscles-tapped.png").path)
+        rule.onRoot().captureRoboImage(File(out, "dark-blue-muscles-tapped.png").path)
     }
 
     /** Day, Week and Month on the demo's last day lifted, so Day has sets of its own. */
@@ -59,7 +59,7 @@ class MuscleMapShots {
         for (span in listOf("Day", "Week", "Month")) {
             rule.onNodeWithText(span).performClick()
             rule.waitForIdle()
-            rule.onRoot().captureRoboImage(File(out, "tokyo-muscles-${span.lowercase()}.png").path)
+            rule.onRoot().captureRoboImage(File(out, "dark-blue-muscles-${span.lowercase()}.png").path)
         }
     }
 }
