@@ -127,14 +127,14 @@ class MealSheetTest {
         assertPhotoWhole(900, 1200, "Edit estimate")
     }
 
-    @Test fun fitsFlat() = check(Palettes.tokyo, "flat")
+    @Test fun fitsFlat() = check(Palettes.darkBlue, "flat")
 
-    @Test fun fitsLiquidGlass() = check(Palettes.tokyo.glassed, "glass")
+    @Test fun fitsLiquidGlass() = check(Palettes.darkBlue.glassed, "glass")
 
     @Test @Config(qualifiers = "w360dp-h640dp-320dpi")
     fun fitsSmallPhoneAtLargeText() {
         RuntimeEnvironment.setFontScale(1.3f)
-        check(Palettes.tokyo, "small")
+        check(Palettes.darkBlue, "small")
     }
 
     /** A 9:16 phone photo is never cropped to 3:4 or squeezed by the estimates below it. */

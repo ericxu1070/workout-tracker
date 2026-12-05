@@ -132,7 +132,7 @@ class SheetAndWaterUiTest {
     /** A still render, as the screenshots take it, shows the resting cup full; after a tap it drains, fills again and goes idle. */
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun theCupRestsFull() {
-        val p = Palettes.tokyo
+        val p = Palettes.darkBlue
         var logged = 0
         var view: android.view.View? = null
         rule.setContent {

@@ -57,7 +57,7 @@ class StandingCurveTest {
     }
 
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit) = rule.setContent {
-        val p = Palettes.jade
+        val p = Palettes.darkGreen
         GzTheme(p) { Box(Modifier.background(p.bg).padding(Space.lg)) { content() } }
     }
 
@@ -112,7 +112,7 @@ class StandingCurveTest {
         var year: Int? = null
         var opened: String? = null
         val idle = Demo.state.copy(active = null)
-        rule.setContent { GzTheme(Palettes.tokyo) { StrengthScreen(idle, false, year, Demo.today, {}, { year = it }, { opened = it }, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { StrengthScreen(idle, false, year, Demo.today, {}, { year = it }, { opened = it }, {}) } }
         rule.onNodeWithText("Not set").assertExists()
         rule.onNodeWithContentDescription("Later birth year").performClick()
         assertEquals(Demo.today.year - 30, year)
@@ -122,7 +122,7 @@ class StandingCurveTest {
 
     @Test fun strengthWithoutAWeighInAsksForOne() {
         var logs = 0
-        rule.setContent { GzTheme(Palettes.tokyo) { StrengthScreen(Demo.state.copy(active = null, bodyWeights = emptyMap()), false, 1992, Demo.today, {}, {}, {}, { logs++ }) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { StrengthScreen(Demo.state.copy(active = null, bodyWeights = emptyMap()), false, 1992, Demo.today, {}, {}, {}, { logs++ }) } }
         rule.onNodeWithText("No body weight yet").assertExists()
         rule.onNodeWithText("Log weight").performClick()
         assertEquals(1, logs)
@@ -131,14 +131,14 @@ class StandingCurveTest {
     @Test fun aCompetitionLiftHasAPercentileViewAndOthersDoNot() {
         val idle = Demo.state.copy(active = null)
         val logs = idle.exerciseLogs()
-        rule.setContent { GzTheme(Palettes.tokyo) { ExerciseScreen(idle, "ohp", {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { ExerciseScreen(idle, "ohp", {}, {}) } }
         rule.onNodeWithText("Percentile").assertDoesNotExist()
     }
 
     @Test fun thePercentileViewShowsTheRankAndLeadsToStrength() {
         var strength = 0
         val idle = Demo.state.copy(active = null)
-        rule.setContent { GzTheme(Palettes.tokyo) { ExerciseScreen(idle, "squat", {}, {}, birthYear = 1992, today = Demo.today, onStrength = { strength++ }) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { ExerciseScreen(idle, "squat", {}, {}, birthYear = 1992, today = Demo.today, onStrength = { strength++ }) } }
         rule.onNodeWithText("Percentile").performScrollTo().performClick()
         rule.onNodeWithText("percentile", substring = true).assertExists()
         rule.onNodeWithContentDescription("Squat among men", substring = true).assertExists()
@@ -150,7 +150,7 @@ class StandingCurveTest {
         var year: Int? = 1992
         var calls = 0
         val idle = Demo.state.copy(active = null)
-        rule.setContent { GzTheme(Palettes.tokyo) { StrengthScreen(idle, false, year, Demo.today, {}, { year = it; calls++ }, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { StrengthScreen(idle, false, year, Demo.today, {}, { year = it; calls++ }, {}, {}) } }
         rule.onNodeWithText("Clear birth year").performClick()
         assertEquals(1, calls)
         assertEquals(null, year)
@@ -158,7 +158,7 @@ class StandingCurveTest {
 
     @Test fun anUnsetBirthYearHasNothingToClear() {
         val idle = Demo.state.copy(active = null)
-        rule.setContent { GzTheme(Palettes.tokyo) { StrengthScreen(idle, false, null, Demo.today, {}, {}, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { StrengthScreen(idle, false, null, Demo.today, {}, {}, {}, {}) } }
         rule.onNodeWithText("Not set").assertExists()
         rule.onNodeWithText("Clear birth year").assertDoesNotExist()
     }
@@ -166,7 +166,7 @@ class StandingCurveTest {
     @Test fun theAgeNeverBreaksAcrossLines() {
         val width = mutableIntStateOf(200)
         val ageless = Peer(female = false, bodyKg = 82.0, age = null)
-        rule.setContent { GzTheme(Palettes.jade) { Column(Modifier.width(width.intValue.dp)) { StandingBlock(standing(NormLift.TOTAL, 1040, ageless), "Total 1040 lb") } } }
+        rule.setContent { GzTheme(Palettes.darkGreen) { Column(Modifier.width(width.intValue.dp)) { StandingBlock(standing(NormLift.TOTAL, 1040, ageless), "Total 1040 lb") } } }
         for (w in 200..411 step 3) {
             width.intValue = w
             rule.waitForIdle()
@@ -191,7 +191,7 @@ class StandingCurveTest {
             val v = view!!
             android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
         }
-        val line = Palettes.jade.fg2
+        val line = Palettes.darkGreen.fg2
         fun near(c: Int, f: Float) = kotlin.math.abs(c / 255f - f) < 0.06f
         // Only the plot, above its axis: the labels under it share the line's color.
         val drawn = (0 until img.width).sumOf { x ->

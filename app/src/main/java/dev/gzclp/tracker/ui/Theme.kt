@@ -13,6 +13,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cbrt
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.pow
+import kotlin.math.sin
 
 /**
  * Color tokens only: every theme shares the same components and layout.
@@ -186,72 +193,131 @@ data class Palette(
     }
 }
 
-object Palettes {
-    val jade = Palette("jade", "Jade", true, Color(0xFF142620), Color(0xFF203B31), Color(0xFFDFEDE5), Color(0xFF9BB5A8), Color(0xFF8BCBB1), Color(0xFF0F1E19), Color(0xFFDF9EA1))
-    val tokyo = Palette("tokyo", "Tokyo Night", true, Color(0xFF1A1B26), Color(0xFF24283B), Color(0xFFC0CAF5), Color(0xFFA9B1D6), Color(0xFF7AA2F7), Color(0xFF1A1B26), Color(0xFFF7768E))
-    val dark = Palette("dark", "Dark", true, Color(0xFF000000), Color(0xFF1C1C1E), Color(0xFFF5F5F7), Color(0xFFA1A1A6), Color(0xFF2A94FF), Color(0xFF000000), Color(0xFFFF584E))
-    val light = Palette("light", "Light", false, Color(0xFFF2F2F7), Color(0xFFFFFFFF), Color(0xFF1C1C1E), Color(0xFF65656A), Color(0xFF0062CC), Color(0xFFFFFFFF), Color(0xFFCE0014))
-    /** The colors the Liquid Glass theme had before glass became a switch; a saved `glass` theme loads as Midnight with glass on. */
-    val midnight = Palette("midnight", "Midnight", true, Color(0xFF0B0F1A), Color(0xFF1C202A), Color(0xFFF2F5FF), Color(0xFFB4BDD2), Color(0xFF7DBFFF), Color(0xFF0B0F1A), Color(0xFFFF9E96))
-    /** Midnight in Liquid Glass, the look the Liquid Glass theme shipped with. */
-    val glass get() = midnight.glassed
-    /** The hand-tuned themes, which every screenshot renders. */
-    val all = listOf(jade, tokyo, dark, light)
+/** Light, Dark, or following the phone. */
+enum class Mode { Light, Dark, System }
 
-    /** Omarchy's themes (Jade and Tokyo Night are hand-tuned above), read the way the Laptop theme reads its file. */
-    val omarchy = listOf(
-        omarchy("catppuccin-latte", "Catppuccin Latte", "light", "#eff1f5", "#dce0e8", "#4c4f69", "#9ca0b0", "#1e66f5", "#d20f39"),
-        omarchy("catppuccin", "Catppuccin", "dark", "#1e1e2e", "#313244", "#cdd6f4", "#6c7086", "#89b4fa", "#f38ba8"),
-        omarchy("city-783", "City 783", "dark", "#181a1f", "#20232a", "#b9bec6", "#6a707a", "#ff5c5c", "#e53939"),
-        omarchy("deep-ocean", "Deep Ocean", "dark", "#0a1a1f", "#12282f", "#c8e6e3", "#6a8f93", "#3ee6d6", "#ff6b6b"),
-        omarchy("desert-dusk", "Desert Dusk", "dark", "#1f1a24", "#2c2532", "#e8d9c8", "#8a7a80", "#e8925a", "#e06c6c"),
-        omarchy("ethereal", "Ethereal", "dark", "#060b1e", "#131a3a", "#ffcead", "#6d7db6", "#7d82d9", "#ed5b5a"),
-        omarchy("everforest", "Everforest", "dark", "#2d353b", "#343f44", "#d3c6aa", "#4f585e", "#7fbbb3", "#e67e80"),
-        omarchy("flexoki-light", "Flexoki Light", "light", "#fffcf0", "#e6e4d9", "#100f0f", "#878580", "#205ea6", "#d14d41"),
-        omarchy("gruvbox", "Gruvbox", "dark", "#282828", "#3c3836", "#d4be98", "#7c6f64", "#7daea3", "#ea6962"),
-        omarchy("hackerman", "Hackerman", "dark", "#0b0c16", "#151828", "#ddf7ff", "#6a6e95", "#82fb9c", "#50f872"),
-        omarchy("kanagawa", "Kanagawa", "dark", "#1f1f28", "#223249", "#dcd7ba", "#727169", "#dcd7ba", "#c34043"),
-        omarchy("last-horizon", "Last Horizon", "dark", "#0c0b0c", null, "#fafcfb", "#584e51", "#b59790", "#c38b7b"),
-        omarchy("lumon", "Lumon", "dark", "#16242d", "#1b2d40", "#d6e2ee", "#4d86b0", "#8bc9eb", "#4d86b0"),
-        omarchy("lupine", "Lupine", "light", "#fafafa", "#f5f5f5", "#212121", "#757575", "#3264eb", "#c900c4"),
-        omarchy("matte-black", "Matte Black", "dark", "#121212", "#1e1e1e", "#bebebe", "#555555", "#e68e0d", "#d35f5f"),
-        omarchy("miasma", "Miasma", "dark", "#222222", "#2c2c2c", "#c2c2b0", "#555555", "#78824b", "#685742"),
-        omarchy("nord", "Nord", "dark", "#2e3440", "#3b4252", "#d8dee9", "#667080", "#81a1c1", "#bf616a"),
-        omarchy("retro-82", "Retro 82", "dark", "#05182e", "#0a2540", "#f6dcac", "#3f8f8a", "#faa968", "#f85525"),
-        omarchy("ristretto", "Ristretto", "dark", "#2c2525", "#3d2f2a", "#e6d9db", "#72696a", "#f38d70", "#fd6883"),
-        omarchy("rose-pine", "Rose Pine", "light", "#faf4ed", "#f2e9e1", "#575279", "#9893a5", "#56949f", "#b4637a"),
-        omarchy("solitude", "Solitude", "dark", "#101315", null, "#cacccc", "#4b4e55", "#798186", "#565d60"),
-        omarchy("starship", "Starship", "dark", "#1c1c1e", "#2c2c2e", "#f5f5f7", "#98989d", "#ff9f0a", "#ff5f4a"),
-        omarchy("vantablack", "Vantablack", "dark", "#000000", "#1a1a1a", "#ffffff", "#505050", "#8d8d8d", "#a4a4a4"),
-        omarchy("white", "White", "light", "#ffffff", "#c0c0c0", "#000000", "#c0c0c0", "#6e6e6e", "#2a2a2a"),
+/** A theme's color: every page is tinted toward [hue] (Oklch degrees) and the accent is drawn from it. Graphite has none: plain Light and Dark. */
+enum class Tint(val hue: Float?) { Graphite(null), Blue(260f), Purple(305f), Pink(355f), Orange(60f), Green(155f), Teal(205f) }
+
+/** Settings, Appearance's theme: a mode and a tint. */
+data class Theme(val mode: Mode, val tint: Tint) {
+    /** The Settings row's value, as "Dark · Blue". */
+    val label: String get() = "${mode.name} · ${tint.name}"
+
+    companion object {
+        /** A fresh install's theme, the nearest to Tokyo Night, the old default. */
+        val DEFAULT = Theme(Mode.Dark, Tint.Blue)
+    }
+}
+
+object Palettes {
+    val dark = Palette("dark-graphite", "Dark · Graphite", true, Color(0xFF000000), Color(0xFF1C1C1E), Color(0xFFF5F5F7), Color(0xFFA1A1A6), Color(0xFF2A94FF), Color(0xFF000000), Color(0xFFFF584E))
+    val light = Palette("light-graphite", "Light · Graphite", false, Color(0xFFF2F2F7), Color(0xFFFFFFFF), Color(0xFF1C1C1E), Color(0xFF65656A), Color(0xFF0062CC), Color(0xFFFFFFFF), Color(0xFFCE0014))
+
+    /**
+     * Each mode's rule, as Oklch lightness and chroma at the tint's hue: page, card, text, secondary text, accent.
+     * Secondary text, the accent and red are then lifted until they read; red is Graphite's.
+     */
+    private val darkRule = listOf(0.21f to 0.028f, 0.275f to 0.036f, 0.9f to 0.03f, 0.76f to 0.035f, 0.74f to 0.15f)
+    private val lightRule = listOf(0.955f to 0.012f, 0.995f to 0.003f, 0.24f to 0.03f, 0.47f to 0.03f, 0.53f to 0.16f)
+
+    /** One instance per mode and tint, built when first shown, since every token search keys on the instance. */
+    private val made = Tint.entries.map { t -> listOf(true, false).map { d -> lazy { tinted(d, t) } } }
+
+    fun of(dark: Boolean, tint: Tint): Palette = made[tint.ordinal][if (dark) 0 else 1].value
+
+    /** All fourteen, dark and light for each tint. */
+    val all: List<Palette> get() = Tint.entries.flatMap { listOf(of(true, it), of(false, it)) }
+
+    /** Dark and Blue, the default. */
+    val darkBlue: Palette get() = of(true, Tint.Blue)
+    val darkGreen: Palette get() = of(true, Tint.Green)
+    /** Dark and Blue in Liquid Glass. */
+    val glass: Palette get() = darkBlue.glassed
+
+    fun resolve(theme: Theme, systemDark: Boolean) = of(
+        when (theme.mode) {
+            Mode.Light -> false
+            Mode.Dark -> true
+            Mode.System -> systemDark
+        },
+        theme.tint,
     )
 
-    /** Every theme past Light, Dark and System, by name. */
-    val custom = (listOf(jade, tokyo, midnight) + omarchy).sortedBy { it.name }
-
-    /** Light or Dark, following the phone. */
-    const val SYSTEM = "system"
-
-    fun of(id: String) = (all + midnight + omarchy).firstOrNull { it.id == id } ?: tokyo
-
-    fun resolve(id: String, systemDark: Boolean, laptop: Palette?) = when (id) {
-        SYSTEM -> if (systemDark) dark else light
-        LaptopTheme.ID -> laptop ?: tokyo
-        else -> of(id)
+    private fun tinted(isDark: Boolean, tint: Tint): Palette {
+        val base = if (isDark) dark else light
+        val h = tint.hue ?: return base
+        val (bg, elevated, fg, fg2, accent) = (if (isDark) darkRule else lightRule).map { (l, c) -> oklch(l, c, h) }
+        val on = surfaces(bg, elevated, fg)
+        val toward = if (isDark) Color.White else Color.Black
+        val ac = readable(accent, on, toward)
+        return Palette(
+            "${if (isDark) "dark" else "light"}-${tint.name.lowercase()}", "${if (isDark) "Dark" else "Light"} · ${tint.name}", isDark, bg, elevated, fg,
+            readable(fg2, on, fg), ac, if (contrast(Color.Black, ac) >= contrast(Color.White, ac)) Color.Black else Color.White, readable(base.red, on, toward),
+        )
     }
 
-    fun label(id: String) = when (id) {
-        SYSTEM -> "System"
-        LaptopTheme.ID -> "Laptop"
-        else -> of(id).name
+    /**
+     * The theme each id saved before themes were a mode and a tint becomes: Omarchy themes keep their lightness and take the
+     * tint nearest their accent's hue ([nearest]).
+     */
+    val saved: Map<String, Theme> = mapOf(
+        "light" to Theme(Mode.Light, Tint.Graphite), "dark" to Theme(Mode.Dark, Tint.Graphite), "system" to Theme(Mode.System, Tint.Graphite),
+        "tokyo" to Theme(Mode.Dark, Tint.Blue), "midnight" to Theme(Mode.Dark, Tint.Blue), "jade" to Theme(Mode.Dark, Tint.Green),
+        "catppuccin-latte" to Theme(Mode.Light, Tint.Blue), "catppuccin" to Theme(Mode.Dark, Tint.Blue), "city-783" to Theme(Mode.Dark, Tint.Pink),
+        "deep-ocean" to Theme(Mode.Dark, Tint.Teal), "desert-dusk" to Theme(Mode.Dark, Tint.Orange), "ethereal" to Theme(Mode.Dark, Tint.Blue),
+        "everforest" to Theme(Mode.Dark, Tint.Teal), "flexoki-light" to Theme(Mode.Light, Tint.Blue), "gruvbox" to Theme(Mode.Dark, Tint.Green),
+        "hackerman" to Theme(Mode.Dark, Tint.Green), "kanagawa" to Theme(Mode.Dark, Tint.Graphite), "last-horizon" to Theme(Mode.Dark, Tint.Graphite),
+        "lumon" to Theme(Mode.Dark, Tint.Blue), "lupine" to Theme(Mode.Light, Tint.Blue), "matte-black" to Theme(Mode.Dark, Tint.Orange),
+        "miasma" to Theme(Mode.Dark, Tint.Green), "nord" to Theme(Mode.Dark, Tint.Blue), "retro-82" to Theme(Mode.Dark, Tint.Orange),
+        "ristretto" to Theme(Mode.Dark, Tint.Orange), "rose-pine" to Theme(Mode.Light, Tint.Teal), "solitude" to Theme(Mode.Dark, Tint.Graphite),
+        "starship" to Theme(Mode.Dark, Tint.Orange), "vantablack" to Theme(Mode.Dark, Tint.Graphite), "white" to Theme(Mode.Light, Tint.Graphite),
+    )
+
+    /**
+     * An old saved theme id as a mode and a tint. The Laptop theme reads its cached copy of the laptop's file ([laptop], in
+     * omarchy-theme.toml's format) for its mode and accent; anything unknown becomes the default, as it fell back to Tokyo Night.
+     */
+    fun migrate(id: String, laptop: String?): Theme {
+        saved[id]?.let { return it }
+        if (id != "laptop" || laptop == null) return Theme.DEFAULT
+        val kv = Regex("""(?m)^\s*(\w+)\s*=\s*"([^"]*)"""").findAll(laptop).associate { it.groupValues[1] to it.groupValues[2] }
+        val accent = kv["accent"]?.takeIf { Regex("#[0-9a-fA-F]{6}").matches(it) }?.let { Color(("FF" + it.drop(1)).toLong(16)) }
+        return Theme(if (kv["mode"] == "light") Mode.Light else Mode.Dark, accent?.let(::nearest) ?: Theme.DEFAULT.tint)
     }
 
-    private fun omarchy(id: String, name: String, mode: String, bg: String, lighterBg: String?, fg: String, darkFg: String?, accent: String, red: String) =
-        LaptopTheme.parse(
-            listOf("mode" to mode, "background" to bg, "lighter_background" to lighterBg, "foreground" to fg, "dark_foreground" to darkFg, "accent" to accent, "red" to red)
-                .mapNotNull { (k, v) -> v?.let { "$k = \"$it\"" } }.joinToString("\n"),
-        )!!.copy(id = id, name = name)
+    /** The tint whose hue is nearest [accent]'s; Graphite when [accent] is a gray, below [GRAY] Oklch chroma. */
+    fun nearest(accent: Color): Tint {
+        fun lin(v: Float) = if (v <= 0.04045f) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
+        val (r, g, b) = listOf(accent.red, accent.green, accent.blue).map(::lin)
+        val l = cbrt(0.4122214708 * r + 0.5363288310 * g + 0.0514459929 * b)
+        val m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+        val s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+        val a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+        val bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+        if (hypot(a, bb) < GRAY) return Tint.Graphite
+        val h = (Math.toDegrees(atan2(bb, a)) + 360) % 360
+        return Tint.entries.filter { it.hue != null }.minBy { t -> abs(h - t.hue!!).let { minOf(it, 360 - it) } }
+    }
+
+    /** Below this Oklch chroma an accent counts as gray: Kanagawa's (0.039) and Last Horizon's (0.037) do, Gruvbox's (0.055) does not. */
+    private const val GRAY = 0.045
 }
+
+/** An sRGB color from Oklch lightness, chroma and hue in degrees, clipped to the gamut and snapped to 8 bits. */
+fun oklch(l: Float, c: Float, h: Float): Color {
+    val a = c * cos(Math.toRadians(h.toDouble()))
+    val b = c * sin(Math.toRadians(h.toDouble()))
+    val x = (l + 0.3963377774 * a + 0.2158037573 * b).pow(3)
+    val m = (l - 0.1055613458 * a - 0.0638541728 * b).pow(3)
+    val s = (l - 0.0894841775 * a - 1.2914855480 * b).pow(3)
+    fun g(v: Double) = (if (v <= 0.0031308) 12.92 * v else 1.055 * v.pow(1 / 2.4) - 0.055).coerceIn(0.0, 1.0).toFloat()
+    return Color(Color(g(4.0767416621 * x - 3.3077115913 * m + 0.2309699292 * s), g(-1.2684380046 * x + 2.6097574011 * m - 0.3413193965 * s), g(-0.0041960863 * x - 0.7034186147 * m + 1.7076147010 * s)).toArgb())
+}
+
+/** [c] when it reads at 4.5:1 on every one of [on]; otherwise the nearest blend toward [toward] that does, snapped to 8 bits. */
+private fun readable(c: Color, on: List<Color>, toward: Color): Color =
+    (0..100).asSequence().map { Color(lerp(c, toward, it / 100f).toArgb()) }.firstOrNull { s -> on.all { contrast(s, it) >= 4.5f } } ?: toward
 
 /** The clearest Liquid Glass bars get, in percent: the alpha the Liquid Glass theme was tuned with. */
 const val CLEAREST_CHROME = 82
@@ -284,7 +350,7 @@ fun contrast(a: Color, b: Color): Float = ratio(a.luminance(), b.luminance())
 
 private fun ratio(a: Float, b: Float) = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
 
-val LocalPalette = staticCompositionLocalOf { Palettes.tokyo }
+val LocalPalette = staticCompositionLocalOf { Palettes.darkBlue }
 
 @Composable
 fun GzTheme(palette: Palette, content: @Composable () -> Unit) =

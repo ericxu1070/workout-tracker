@@ -71,7 +71,7 @@ class WaterUiTest {
     @Test
     fun morphingCupThreeSizesScreenshots() {
         out.mkdirs()
-        val p = Palettes.jade
+        val p = Palettes.darkGreen
         val testCases = listOf(
             Triple(100, 0.4f, "small-espresso-100ml"),
             Triple(300, 0.6f, "medium-glass-300ml"),
@@ -101,7 +101,7 @@ class WaterUiTest {
     @Test
     fun waterScreenScreenshot() {
         out.mkdirs()
-        val p = Palettes.jade
+        val p = Palettes.darkGreen
         val state = AppState().copy(
             water = mapOf(
                 "wt1" to WaterLogged("wt1", "2026-11-23T08:30:00-08:00", 250),
@@ -133,7 +133,7 @@ class WaterUiTest {
     @Test
     fun foodScreenWithWaterEntryPointScreenshot() {
         out.mkdirs()
-        val p = Palettes.jade
+        val p = Palettes.darkGreen
         val day = LocalDate.parse("2026-11-23")
 
         captureRoboImage(File(out, "food-with-water.png").path) {

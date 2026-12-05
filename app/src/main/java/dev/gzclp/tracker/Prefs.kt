@@ -3,6 +3,10 @@ package dev.gzclp.tracker
 import android.content.Context
 import dev.gzclp.tracker.engine.Plates
 import dev.gzclp.tracker.engine.Tier
+import dev.gzclp.tracker.ui.Mode
+import dev.gzclp.tracker.ui.Palettes
+import dev.gzclp.tracker.ui.Theme
+import dev.gzclp.tracker.ui.Tint
 
 /** Device-local settings. Program data never lives here; it lives in the log. */
 class Prefs(context: Context) {
@@ -18,8 +22,11 @@ class Prefs(context: Context) {
     }
 
     private val p = context.getSharedPreferences("gzclp", Context.MODE_PRIVATE).also {
-        // Liquid Glass was a theme before it was a switch: its colors are Midnight now.
+        // Liquid Glass was a theme before it was a switch; Midnight, its colors, then maps to Dark and Blue like any old theme id.
         if (it.getString("theme", null) == "glass") it.edit().putString("theme", "midnight").putBoolean("glass", true).apply()
+        val old = it.getString("theme", null) ?: return@also
+        val theme = Palettes.migrate(old, it.getString("laptop_theme", null))
+        it.edit().putString("mode", theme.mode.name).putString("tint", theme.tint.name).remove("theme").remove("laptop_theme").apply()
     }
 
     /** The challenge news each user has seen on Social (an invite, a start, an end), so the tab's dot marks only what is new. */
@@ -28,9 +35,13 @@ class Prefs(context: Context) {
         override fun set(user: String, marks: Set<String>) = p.edit().putStringSet("challenges_seen_$user", marks).apply()
     }
 
-    var theme: String
-        get() = p.getString("theme", "tokyo")!!
-        set(v) = p.edit().putString("theme", v).apply()
+    /** Before a theme was a mode and a tint it was one id, which the first launch maps ([Palettes.migrate]). */
+    var theme: Theme
+        get() = Theme(
+            Mode.entries.firstOrNull { it.name == p.getString("mode", null) } ?: Theme.DEFAULT.mode,
+            Tint.entries.firstOrNull { it.name == p.getString("tint", null) } ?: Theme.DEFAULT.tint,
+        )
+        set(v) = p.edit().putString("mode", v.mode.name).putString("tint", v.tint.name).apply()
 
     /**
      * Loaded (Liquid Glass and every Loaded effect) or Performance. Before Motion was a choice, the Liquid Glass switch stood for it:
@@ -39,11 +50,6 @@ class Prefs(context: Context) {
     var loaded: Boolean
         get() = p.getBoolean("loaded", if (p.contains("glass")) p.getBoolean("glass", false) else LOADED_BY_DEFAULT)
         set(v) = p.edit().putBoolean("loaded", v).apply()
-
-    /** The last good laptop theme, in omarchy-theme.toml's format. */
-    var laptopTheme: String?
-        get() = p.getString("laptop_theme", null)
-        set(v) = p.edit().putString("laptop_theme", v).apply()
 
     fun rest(tier: Tier): Int = p.getInt("rest_${tier.id}", tier.defaultRestSec)
     fun setRest(tier: Tier, sec: Int) = p.edit().putInt("rest_${tier.id}", sec).apply()
