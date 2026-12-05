@@ -67,6 +67,7 @@ import dev.gzclp.tracker.engine.NormLift
 import dev.gzclp.tracker.log.STANDING_DAYS
 import dev.gzclp.tracker.log.epley
 import dev.gzclp.tracker.log.recentBests
+import dev.gzclp.tracker.log.recentBestSet
 import dev.gzclp.tracker.log.overall
 import dev.gzclp.tracker.log.peer
 import dev.gzclp.tracker.engine.Schemes
@@ -160,7 +161,7 @@ fun ExercisesScreen(
         if (!finding) item(key = "map") { TitleAbove(list, "Exercises"); Column {
             Spacer(Modifier.height(Space.lg))
             // A new span fades in through a short blur in place; the map never slides.
-            AnimatedContent(span, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) }, label = "span") { s ->
+            AnimatedContent(span, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(130)) }, label = "span") { s ->
                 val blur by transition.animateDp({ tween(200) }, label = "blur") { if (it == EnterExitState.Visible) 0.dp else 8.dp }
                 val window = muscleWindow(today, s)
                 val work = state.muscleWork(window.first, window.second)
@@ -229,13 +230,14 @@ fun ExercisesScreen(
             }
             itemsIndexed(mine, key = { _, log -> "log/" + log.id }) { i, log ->
                 TitleAbove(list, "Exercises")
-                val best = log.bests.let { b -> b.lastOrNull()?.copy(e1rm = recentBests(b).last().e1rm) }
+                val e1rm = log.bests.takeIf { it.isNotEmpty() }?.let { recentBests(it).last().e1rm }
+                val set = log.recentBestSet()
                 GroupSlice(i, mine.size) {
                     FigureRow(
                         log.id, state.name(log.id),
-                        (best?.let { "Top set ${Fmt.lb(it.topWeight)} × ${it.topReps}, " } ?: "") + Fmt.shortDate(log.last.first.startedAt),
+                        set?.let { "Best ${Fmt.lb(it.lb)} × ${it.reps}, ${Fmt.shortDate(it.at)}" } ?: Fmt.shortDate(log.last.first.startedAt),
                         i == 0, { onOpen(log.id) },
-                    ) { if (best != null) Txt(Fmt.lb(best.e1rm), Type.subhead.tabular(), Modifier.padding(start = Space.sm)) }
+                    ) { if (e1rm != null) Txt(Fmt.lb(e1rm), Type.subhead.tabular(), Modifier.padding(start = Space.sm)) }
                 }
             }
         }
@@ -254,7 +256,7 @@ fun ExercisesScreen(
 }
 
 /**
- * One exercise's page, whether he has logged it or not: its figure at the top left, playing and slowly turning (tap for the
+ * One exercise's page, whether he has logged it or not: its name in full, its figure under it at the left, playing and slowly turning (tap for the
  * full viewer), its name beside it; how it is done and the muscles it works; Add to split and Quick log; then, once logged,
  * his estimated and tested 1RM over time, where he stands, what comes next and his last workout of it.
  */
@@ -300,7 +302,15 @@ fun ExerciseScreen(
 
     ScreenFrame {
         NavRow(onBack)
-        // The figure takes the left half, where its row's thumbnail sat, so it grows in place as the page does; the name the right.
+        // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
+        // Grown out of its row, it hands over to the row's own name as the page closes onto it.
+        val grown = LocalZoomGrown.current
+        Txt(
+            name, Type.largeTitle,
+            Modifier.graphicsLayer { if (grown != null) alpha = zoomTitleAlpha(grown()) }.semantics { heading(); paneTitle = name; traversalIndex = -1f },
+        )
+        Spacer(Modifier.height(Space.md))
+        // The figure takes the left half, where its row's thumbnail sat, so it grows in place as the page does; the name sits whole above it.
         Row(verticalAlignment = Alignment.Top) {
             // One he made has no figure to turn, so its plain dumbbell opens nothing.
             if (moving == null) FigureWell(id, Modifier.weight(1f).aspectRatio(1f))
@@ -308,14 +318,7 @@ fun ExerciseScreen(
                 { viewing = true }, Modifier.weight(1f).aspectRatio(1f).semantics { contentDescription = "Show $name in 3D" },
                 RoundedCornerShape(Radius.md), label = "Show in 3D", scale = SMALL_PRESS,
             ) { FigureWell(id, Modifier.fillMaxSize(), playing = animate) }
-            // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
-            // Grown out of its row, it hands over to the row's own name as the page closes onto it.
-            val grown = LocalZoomGrown.current
-            Txt(
-                name, Type.largeTitle,
-                Modifier.weight(1f).padding(start = Space.md).graphicsLayer { if (grown != null) alpha = zoomTitleAlpha(grown()) }
-                    .semantics { heading(); paneTitle = name; traversalIndex = -1f },
-            )
+            Spacer(Modifier.weight(1f))
         }
         Descriptions.of(id)?.let {
             GroupHeader("How to do it", inset = 0.dp)
@@ -324,7 +327,7 @@ fun ExerciseScreen(
         Ladders.of(id)?.let { Ladder(it, id, state::name, onOpen) }
         targetWork(id)?.let { work ->
             GroupHeader("Muscles worked", inset = 0.dp)
-            MuscleChart(work, 1, female, Modifier.fillMaxWidth().height(260.dp), say = ::targetSay)
+            MuscleChart(work, 1, female, Modifier.fillMaxWidth().height(260.dp), say = ::targetSay, outlined = work.filterValues { it.sets == 1 }.keys)
             Spacer(Modifier.height(Space.sm))
             TargetKey(Modifier.align(Alignment.CenterHorizontally))
         }
@@ -362,7 +365,7 @@ fun ExerciseScreen(
             time = if (animate) ({ figureSeconds(id) }) else null,
         )
         Spacer(Modifier.height(Space.md))
-        PillButton("Done", { viewing = false }, Modifier.fillMaxWidth())
+        PillButton("Close", { viewing = false }, Modifier.fillMaxWidth())
     }
     Sheet(adding, { adding = false }) {
         AddToSplitSheet(
@@ -424,7 +427,7 @@ private fun ColumnScope.Logged(
     // Each session's best of the two weeks up to it, so a light day (GZCLP's T2) never reads as lost strength.
     val own = log.bests
     val bests = recentBests(own)
-    // 0 Weight, 1 × body weight, 2 Percentile, which only the competition lifts have.
+    // 0 Weight, 1 Per body weight, 2 Percentile, which only the competition lifts have.
     var view by rememberSaveable { mutableStateOf(initialView) }
     val normLift = NormLift.of(log.id)
     val relative = view == 1
@@ -435,7 +438,7 @@ private fun ColumnScope.Logged(
 
         if (bests.isNotEmpty()) {
             GroupHeader("Progress", inset = 0.dp)
-            Segmented(listOfNotNull("Weight", "× body weight", normLift?.let { "Percentile" }), view, { view = it })
+            Segmented(listOfNotNull("Weight", "Per body weight", normLift?.let { "Percentile" }), view, { view = it })
         }
         val current = rated(log)
         if (normLift != null && current != null && view == 2) LiftStanding(normLift, current, state.peer(female, birthYear, today), onLogWeight, onStrength)
@@ -654,9 +657,12 @@ private fun RelativeStrength(state: AppState, bests: List<SessionBest>, own: Lis
     Spacer(Modifier.height(Space.lg))
     if (rs.isEmpty()) {
         Txt("No body weight yet", Type.headline)
-        if (daily.isNotEmpty()) Txt("All before your first weigh-in on ${Fmt.shortDate(state.weighIns().first().at)}", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
+        Txt(
+            if (daily.isNotEmpty()) "All before your first weigh-in on ${Fmt.shortDate(state.weighIns().first().at)}" else "Log your body weight to see this lift per body weight.",
+            Type.subhead, Modifier.padding(top = Space.xs), p.fg2,
+        )
         Spacer(Modifier.height(Space.lg))
-        PillButton("Log weight", onLogWeight, Modifier.fillMaxWidth(), primary = true, icon = Icons.plus)
+        PillButton("Log weight", onLogWeight, Modifier.fillMaxWidth(), icon = Icons.plus)
         return
     }
     val first = rs.first()

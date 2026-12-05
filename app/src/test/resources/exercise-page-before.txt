@@ -2,7 +2,7 @@ bench	Back
 bench	Bench press
 bench	Show form
 bench	Weight
-bench	× body weight
+bench	Per body weight
 bench	Percentile
 bench	209 lb
 bench	estimated 1RM, up 69 lb since Jun 1
@@ -28,7 +28,7 @@ bench-relative	Back
 bench-relative	Bench press
 bench-relative	Show form
 bench-relative	Weight
-bench-relative	× body weight
+bench-relative	Per body weight
 bench-relative	Percentile
 bench-relative	1.15×
 bench-relative	body weight, up 0.36 since Jun 1
@@ -55,7 +55,7 @@ bench-percentile	Back
 bench-percentile	Bench press
 bench-percentile	Show form
 bench-percentile	Weight
-bench-percentile	× body weight
+bench-percentile	Per body weight
 bench-percentile	Percentile
 bench-percentile	9th percentile
 bench-percentile	Estimated 1RM 210 lb, more than 9% of men at 182 lb, age 31
@@ -84,7 +84,7 @@ pull-up	Back
 pull-up	Pull-up
 pull-up	Show form
 pull-up	Weight
-pull-up	× body weight
+pull-up	Per body weight
 pull-up	261 lb
 pull-up	estimated 1RM
 pull-up	Estimated 1RM, 1 point, Nov 30. Est. 261 lb; Top 206 lb
@@ -99,7 +99,7 @@ top-sets	Back
 top-sets	Squat
 top-sets	Show form
 top-sets	Weight
-top-sets	× body weight
+top-sets	Per body weight
 top-sets	Percentile
 top-sets	293 lb
 top-sets	Estimated 1RM 293 lb, up 52 lb since Jun 1

@@ -46,10 +46,32 @@ const val RECENT_DAYS = 14L
  * A new best shows the day he lifts it; a drop shows once the window has passed it.
  */
 fun recentBests(bests: List<SessionBest>): List<SessionBest> = bests.mapIndexed { i, b ->
-    val from = b.at.minusDays(RECENT_DAYS)
-    val window = bests.subList(0, i + 1).filterIndexed { k, it -> k >= i - 1 || !it.at.isBefore(from) }
+    val window = recentWindow(bests, i)
     val top = window.maxWith(compareBy({ it.topWeight }, { it.topReps }))
     b.copy(e1rm = window.maxOf { it.e1rm }, topWeight = top.topWeight, topReps = top.topReps)
+}
+
+/** The sessions [recentBests] looks back over from session [i]: the [RECENT_DAYS] up to it, and at least its last two. */
+private fun recentWindow(bests: List<SessionBest>, i: Int): List<SessionBest> {
+    val from = bests[i].at.minusDays(RECENT_DAYS)
+    return bests.subList(0, i + 1).filterIndexed { k, it -> k >= i - 1 || !it.at.isBefore(from) }
+}
+
+/** A set as a lift's row names it: [lb] lifted [reps] times in the session at [at]. */
+data class NamedSet(val at: OffsetDateTime, val lb: Int, val reps: Int)
+
+/**
+ * The set behind [ExerciseLog]'s latest estimated 1RM, the last of [recentBests]: the one of its window whose estimate is that
+ * number, the latest on a tie. Null with no set that has a load.
+ */
+fun ExerciseLog.recentBestSet(): NamedSet? {
+    if (bests.isEmpty()) return null
+    val best = recentWindow(bests, bests.size - 1).last { b -> b.e1rm == recentBests(bests).last().e1rm }
+    val sets = sessions.first { it.first.startedAt == best.at }.second
+    val bw = daily.inEffect(best.at.toLocalDate())
+    val (set, load) = sets.filter { it.actualReps > 0 }.mapNotNull { s -> s.load(meta, bw)?.let { s to it } }
+        .filter { (s, l) -> epley(l, s.actualReps) == best.e1rm }.maxWith(compareBy({ it.second }, { it.first.actualReps }))
+    return NamedSet(best.at, load.roundToInt(), set.actualReps)
 }
 
 /** Every logged set of one exercise, by session, oldest first, with the [meta] and [daily] body weights its loads need. */

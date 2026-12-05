@@ -4,6 +4,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -167,6 +168,7 @@ fun <T> ColumnScope.FilterSheet(title: String, all: String, choices: List<Pair<T
             }
         }
     }
+    LocalBottomInset.current.takeIf { it > 0.dp }?.let { Spacer(Modifier.height(it - Space.lg)) }
 }
 
 /** The muscles [id] trains most, for its row: "Quads, glutes". */
@@ -341,17 +343,18 @@ internal fun targetWork(id: String): Map<Muscle, MuscleWork>? = Muscles.of(id)?.
 /** What the map's callout says of a muscle on an exercise's page. */
 internal fun targetSay(w: MuscleWork) = when (w.sets) { 0 -> "Not worked"; 1 -> "Helps"; else -> "Trains" }
 
-/** The page map's key: a swatch for what the exercise trains and one for what helps. */
+/** The page map's key: a shaded swatch for what the exercise trains and an outlined one for what helps. */
 @Composable
 fun TargetKey(modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        for ((i, pair) in listOf("Trains" to 1f, "Helps" to 0.5f).withIndex()) {
-            if (i > 0) Spacer(Modifier.width(Space.lg))
-            Box(Modifier.size(10.dp).clip(CircleShape).background(muscleFill(p, pair.second)))
-            Spacer(Modifier.width(Space.xs))
-            Txt(pair.first, Type.footnote, color = p.fg2)
-        }
+        Box(Modifier.size(10.dp).clip(CircleShape).background(muscleFill(p, 1f)))
+        Spacer(Modifier.width(Space.xs))
+        Txt("Trains", Type.footnote, color = p.fg2)
+        Spacer(Modifier.width(Space.lg))
+        Box(Modifier.size(10.dp).clip(CircleShape).background(p.muscle).border(HelpsStroke, p.accent, CircleShape))
+        Spacer(Modifier.width(Space.xs))
+        Txt("Helps", Type.footnote, color = p.fg2)
     }
 }
 

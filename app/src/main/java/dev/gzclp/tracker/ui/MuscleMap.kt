@@ -93,6 +93,9 @@ internal object BodyPaths {
 /** A muscle's fill at [level] (0..1) of a full week: the base when untrained, then from a pale accent tint to the full accent. */
 internal fun muscleFill(p: Palette, level: Float): Color = if (level <= 0f) p.muscle else lerp(p.muscle, p.accent, 0.25f + 0.75f * level.coerceIn(0f, 1f))
 
+/** The accent outline of a muscle an exercise helps (see [MuscleChart]'s outlined), and of its swatch in [TargetKey]. */
+internal val HelpsStroke = 1.5.dp
+
 /** How far outside a muscle a tap still picks it. */
 private val HitSlop = 12.dp
 
@@ -115,9 +118,13 @@ private class Picked(val muscle: Muscle, val y: Float, val left: Float, val righ
  * The flat anatomy chart: front and rear side by side, each muscle filled by its share of the window's [work] over
  * [days] (see [Muscles.levels]). Tapping a muscle outlines it and shows its name and set count above it; tapping
  * anywhere else hides them. [say] is what the callout and the description say of a muscle's work, its set count unless given.
+ * The [outlined] muscles are drawn unshaded inside an accent outline, set apart from the shaded ones by shape as well as shade.
  */
 @Composable
-fun MuscleChart(work: Map<Muscle, MuscleWork>, days: Long, female: Boolean, modifier: Modifier = Modifier, say: (MuscleWork) -> String = { sets(it.sets) }) {
+fun MuscleChart(
+    work: Map<Muscle, MuscleWork>, days: Long, female: Boolean, modifier: Modifier = Modifier, say: (MuscleWork) -> String = { sets(it.sets) },
+    outlined: Set<Muscle> = emptySet(),
+) {
     val p = LocalPalette.current
     val g = if (female) "f" else "m"
     val views = listOf(BodyPaths.views.getValue(g + "f"), BodyPaths.views.getValue(g + "b"))
@@ -147,8 +154,9 @@ fun MuscleChart(work: Map<Muscle, MuscleWork>, days: Long, female: Boolean, modi
                 translate(f.dx, f.dy) {
                     scale(f.s, f.s, Offset.Zero) {
                         translate(-v.x, -v.y) {
-                            for ((m, path) in v.parts) drawPath(path, if (m == null) p.muscle else muscleFill(p, levels[m] ?: 0f))
+                            for ((m, path) in v.parts) drawPath(path, if (m == null || m in outlined) p.muscle else muscleFill(p, levels[m] ?: 0f))
                             drawPath(v.outline, p.fg.copy(alpha = 0.22f), style = Stroke(1.dp.toPx() / f.s))
+                            for ((m, path) in v.parts) if (m in outlined) drawPath(path, p.accent, style = Stroke(HelpsStroke.toPx() / f.s))
                             picked?.let { sel ->
                                 for ((m, path) in v.parts) if (m == sel.muscle) drawPath(path, p.fg, style = Stroke(2.dp.toPx() / f.s))
                             }

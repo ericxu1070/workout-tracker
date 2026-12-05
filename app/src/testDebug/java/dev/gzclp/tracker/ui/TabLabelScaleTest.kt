@@ -55,4 +55,10 @@ class TabLabelScaleTest {
     @Test fun performance() { assertTrue(fits(Palettes.dark)[0] > px100) }
     @Test fun liquidGlass() { assertTrue(fits(Palettes.glass)[0] > px100) }
     @Test fun atNormalTextTheLabelIsItsOwnSize() { assertEquals(px100, fits(Palettes.glass, 1f)[0], 0.01f) }
+
+    /** On a 320 dp phone no label is cut, "Exercises" the longest, at 100% text at its own size, and at 200%. */
+    @Test @Config(qualifiers = "w320dp-h640dp-320dpi") fun at320dpPerformance() { assertEquals(px100, fits(Palettes.dark, 1f)[0], 0.01f) }
+    @Test @Config(qualifiers = "w320dp-h640dp-320dpi") fun at320dpLiquidGlass() { assertEquals(px100, fits(Palettes.glass, 1f)[0], 0.01f) }
+    @Test @Config(qualifiers = "w320dp-h640dp-320dpi") fun at320dpLargeTextPerformance() { fits(Palettes.dark, 2f) }
+    @Test @Config(qualifiers = "w320dp-h640dp-320dpi") fun at320dpLargeTextLiquidGlass() { fits(Palettes.glass, 2f) }
 }
