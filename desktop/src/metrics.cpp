@@ -9,15 +9,19 @@ namespace {
 
 const QStringList kMainLifts{"squat", "bench", "deadlift", "ohp"};
 
-double epley(double weight, int reps) { return weight * (1.0 + reps / 30.0); }
+double epley(double load, int reps) {
+    if (reps <= 0 || load <= 0)
+        return 0;
+    return reps == 1 ? load : load * (1.0 + std::min(reps, 12) / 30.0);
+}
 
 double bodyweightFactorFor(const QString &exercise, const QHash<QString, ExerciseMeta> &meta) {
     if (meta.contains(exercise) && meta[exercise].bodyweightFactor >= 0)
         return meta[exercise].bodyweightFactor;
     if (meta.contains(exercise) && !meta[exercise].parent.isEmpty()) {
-        const QString parent = meta[exercise].parent;
-        if (meta.contains(parent) && meta[parent].bodyweightFactor >= 0)
-            return meta[parent].bodyweightFactor;
+        const double parent = bodyweightFactorFor(meta[exercise].parent, {});
+        if (parent >= 0)
+            return parent;
     }
     static const QHash<QString, double> kDefaults{
         {"pull_up", 1.0}, {"chin_up", 1.0}, {"muscle_up", 1.0},
@@ -72,8 +76,8 @@ QVariantMap strength(const Log &log) {
     for (const Session &s : log.sessions)
         sessionStart.insert(s.id, s.start);
 
-    // Best estimate per (lift, session): GZCLP counts its T1 AMRAP sets, cycle programs and custom splits any set with reps,
-    // and calisthenics exercises count any set with reps using effective load.
+    // Best estimate per (lift, session) over every set with reps, on its load: a bodyweight set's is factor x body weight
+    // plus what was added (help negative), and one with no body weight on record has none.
     QMap<QString, QMap<QDateTime, double>> best;
     bool gzclp = false, cycle = false, custom = false;
     for (const LoggedSet &s : log.sets) {
@@ -84,7 +88,7 @@ QVariantMap strength(const Log &log) {
         const bool amrap = s.tier == "t1" && s.amrap, cycleSet = s.tier == "cycle", customSet = s.tier == "custom";
 
         if (!isCalisthenics) {
-            if (!kMainLifts.contains(s.exercise) || !(amrap || cycleSet || customSet))
+            if (!kMainLifts.contains(s.exercise))
                 continue;
             gzclp |= amrap;
             cycle |= cycleSet;
@@ -93,10 +97,11 @@ QVariantMap strength(const Log &log) {
             value = std::max(value, epley(s.weight, s.reps));
         } else {
             const double bw = s.hasBodyweightLb ? s.bodyweightLb : bodyWeightOn(log, sessionStart.value(s.session).date());
-            const double added = s.hasAddedLb ? s.addedLb : s.weight;
-            const double load = bw > 0 ? (factor * bw + added) : added;
+            if (bw <= 0)
+                continue;
+            const double added = s.hasAddedLb ? s.addedLb : (s.exercise.startsWith("assisted_") ? -s.weight : s.weight);
             double &value = best[s.exercise][sessionStart.value(s.session)];
-            value = std::max(value, epley(load, s.reps));
+            value = std::max(value, epley(factor * bw + added, s.reps));
         }
     }
 

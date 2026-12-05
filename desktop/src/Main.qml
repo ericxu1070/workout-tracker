@@ -103,7 +103,7 @@ ApplicationWindow {
                         width: win.half
                         readonly property var s: d.strength || ({ lifts: [] })
                         title: qsTr("Estimated 1RM")
-                        empty: s.lifts.length ? "" : qsTr("No AMRAP or cycle sets yet.")
+                        empty: s.lifts.length ? "" : qsTr("No lifts logged yet.")
                         LineChart {
                             width: strength.width
                             height: 256  // its axis on the volume chart's, below two rows of filters

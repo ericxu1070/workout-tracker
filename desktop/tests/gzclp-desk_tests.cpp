@@ -50,10 +50,11 @@ private slots:
 
         const QVariantMap d = dashboard(log);
         QCOMPARE(d["workouts"].toInt(), 2);  // A1 and the top-sets day; the quick log is not a workout
-        // No AMRAP or cycle sets; the quick log's handstand presses are a bodyweight move, so they count.
+        // Every set with reps counts at any tier: A1's squats, the top-sets day's press, and the quick log's handstand presses.
         const QVariantList lifts = d["strength"].toMap()["lifts"].toList();
-        QCOMPARE(lifts.size(), 1);
-        QCOMPARE(lifts[0].toMap()["id"].toString(), QString("handstand_press"));
+        QCOMPARE(lifts.size(), 3);
+        QCOMPARE(find(lifts, "id", "squat")["latest"].toDouble(), 215 * (1 + 3 / 30.0));
+        QVERIFY(!find(lifts, "id", "handstand_press").isEmpty());
         const QVariantMap volume = find(d["volume"].toList(), "lift", "squat");
         QCOMPARE(volume["reps"].toInt(), 6);
         QCOMPARE(volume["tonnage"].toDouble(), 210.0 * 3 + 215 * 3);  // each set's own weight
@@ -180,11 +181,11 @@ private slots:
         QCOMPARE(find(rows, "id", "deadlift")["events"].toList().size(), 0);
         QCOMPARE(find(rows, "id", "leg_curl")["events"].toList().size(), 1);
 
-        // Squat has GZCLP AMRAP points and cycle points; its latest is the last cycle session.
+        // Squat has a point for every GZCLP T1 and T2 session and every cycle session; its latest is the last cycle session.
         const QVariantMap strength = d["strength"].toMap();
         QVERIFY(strength["gzclp"].toBool() && strength["cycle"].toBool());
         const QVariantMap squat = find(strength["lifts"].toList(), "id", "squat");
-        QCOMPARE(squat["points"].toList().size(), 5 + 3);
+        QCOMPARE(squat["points"].toList().size(), 5 + 4 + 3);
         QCOMPARE(squat["latest"].toDouble(), 180 * (1 + 8 / 30.0));  // week 3: 160 + 2 x 10 for 8 reps
         // The last weigh-in (Nov 16) is the body weight in effect on Nov 19.
         QCOMPARE(squat["ratio"].toDouble(), squat["latest"].toDouble() / body.last().toMap()["v"].toDouble());
@@ -250,7 +251,7 @@ private slots:
         deliver("");
         QTRY_COMPARE(backend.status(), QString("empty"));
         deliver(docExample());
-        QTRY_COMPARE(backend.data()["workouts"].toInt(), 1);
+        QTRY_COMPARE(backend.data()["workouts"].toInt(), 2);
         deliver(readFile("GZCLP_FIXTURE"));
         QTRY_COMPARE(backend.data()["workouts"].toInt(), 27);
     }
@@ -373,6 +374,28 @@ private slots:
         const double expectedDip = 171.0 * (1.0 + 10.0 / 30.0);
         QCOMPARE(dip["latest"].toDouble(), expectedDip);
         QCOMPARE(dip["ratio"].toDouble(), expectedDip / 180.0);
+    }
+
+    void estimateFollowsTheLogFormatDefinition() {
+        const QByteArray lines =
+            "{\"v\":2,\"seq\":1,\"ts\":\"2026-11-21T17:00:00-08:00\",\"type\":\"session_start\",\"session_id\":\"s1\",\"program\":\"ppl\",\"day\":\"push\"}\n"
+            "{\"v\":2,\"seq\":2,\"ts\":\"2026-11-21T17:10:00-08:00\",\"type\":\"set\",\"session_id\":\"s1\",\"exercise\":\"pull_up\",\"tier\":\"t3\",\"stage\":\"3x10\",\"set_index\":1,\"target_reps\":10,\"actual_reps\":5,\"weight\":45,\"added_lb\":45.0}\n"
+            "{\"v\":2,\"seq\":3,\"ts\":\"2026-11-21T17:30:00-08:00\",\"type\":\"session_end\",\"session_id\":\"s1\",\"program\":\"ppl\",\"day\":\"push\",\"started_at\":\"2026-11-21T17:00:00-08:00\",\"duration_sec\":1800}\n"
+            "{\"v\":2,\"seq\":4,\"ts\":\"2026-11-22T07:00:00-08:00\",\"type\":\"body_weight\",\"entry_id\":\"w1\",\"at\":\"2026-11-22T07:00:00-08:00\",\"weight\":180.0}\n"
+            "{\"v\":2,\"seq\":5,\"ts\":\"2026-11-23T17:00:00-08:00\",\"type\":\"session_start\",\"session_id\":\"s3\",\"program\":\"ppl\",\"day\":\"push\"}\n"
+            "{\"v\":2,\"seq\":6,\"ts\":\"2026-11-23T17:10:00-08:00\",\"type\":\"set\",\"session_id\":\"s3\",\"exercise\":\"squat\",\"tier\":\"cycle\",\"stage\":\"3x10\",\"set_index\":1,\"target_reps\":10,\"actual_reps\":1,\"weight\":300}\n"
+            "{\"v\":2,\"seq\":7,\"ts\":\"2026-11-23T17:10:00-08:00\",\"type\":\"set\",\"session_id\":\"s3\",\"exercise\":\"bench\",\"tier\":\"t2\",\"stage\":\"3x10\",\"set_index\":1,\"target_reps\":10,\"actual_reps\":10,\"weight\":160}\n"
+            "{\"v\":2,\"seq\":8,\"ts\":\"2026-11-23T17:10:00-08:00\",\"type\":\"set\",\"session_id\":\"s3\",\"exercise\":\"push_up\",\"tier\":\"t3\",\"stage\":\"3x10\",\"set_index\":1,\"target_reps\":10,\"actual_reps\":20,\"weight\":0,\"added_lb\":0.0,\"bodyweight_lb\":180.0}\n"
+            "{\"v\":2,\"seq\":9,\"ts\":\"2026-11-23T17:10:00-08:00\",\"type\":\"set\",\"session_id\":\"s3\",\"exercise\":\"assisted_pull_up\",\"tier\":\"t3\",\"stage\":\"3x10\",\"set_index\":1,\"target_reps\":10,\"actual_reps\":8,\"weight\":40}\n"
+            "{\"v\":2,\"seq\":10,\"ts\":\"2026-11-23T17:30:00-08:00\",\"type\":\"session_end\",\"session_id\":\"s3\",\"program\":\"ppl\",\"day\":\"push\",\"started_at\":\"2026-11-23T17:00:00-08:00\",\"duration_sec\":1800}\n"
+            ;
+        const QVariantList lifts = dashboard(parseLog(lines))["strength"].toMap()["lifts"].toList();
+        QCOMPARE(find(lifts, "id", "squat")["latest"].toDouble(), 300.0);
+        QCOMPARE(find(lifts, "id", "bench")["latest"].toDouble(), 160.0 * (1.0 + 10 / 30.0));
+        QCOMPARE(find(lifts, "id", "push_up")["latest"].toDouble(), 0.65 * 180 * (1.0 + 12 / 30.0));
+        QCOMPARE(find(lifts, "id", "assisted_pull_up")["latest"].toDouble(), 140.0 * (1.0 + 8 / 30.0));
+        const QVariantMap pullUp = find(lifts, "id", "pull_up");
+        QVERIFY(pullUp.isEmpty());
     }
 
     void remapMergesEarlierLinesIntoTheBuiltIn() {

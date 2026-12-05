@@ -4,7 +4,7 @@ A desktop dashboard for the Repsilon phone app. It reads the log the phone mirro
 
 Four tabs, switched from a floating segmented control at the top:
 
-1. Lifting. Estimated 1RM per main lift and calisthenics movement (Epley), using effective load (bodyweight factor × body weight + added weight) for bodyweight exercises, from GZCLP T1 AMRAP sets and the best set of each cycle-program or custom-split session, with the latest value and its multiple of body weight at each line's end. Weekly tonnage or reps, filtered by tier and lift. GZCLP stage changes and resets, and repeated cycles, per lift on one timeline. Workout length, workouts per week, and median rest against the timer's target by tier.
+1. Lifting. Estimated 1RM per main lift and calisthenics movement (Epley), using effective load (bodyweight factor × body weight + added weight) for bodyweight exercises, from the best set of each session at any tier, as `docs/log-format.md` defines it (a single counts as its weight, reps past 12 count as 12), with the latest value and its multiple of body weight at each line's end. Weekly tonnage or reps, filtered by tier and lift. GZCLP stage changes and resets, and repeated cycles, per lift on one timeline. Workout length, workouts per week, and median rest against the timer's target by tier.
 2. Cardio. Minutes per week, and sessions, time, and distance per activity over the last 8 weeks.
 3. Stretching. Sessions per week, and sessions and time per routine over the last 8 weeks, with custom routines by their own names.
 4. Body. The morning weigh-in and daily water, each with its 7-day average.
