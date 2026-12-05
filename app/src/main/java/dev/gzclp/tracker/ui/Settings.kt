@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -453,7 +454,10 @@ fun MotionRows(loaded: Boolean, onLoaded: (Boolean) -> Unit) = Group {
     }
 }
 
-/** Settings, Appearance, Theme: Light, Dark or System, and under it a swatch for each tint, the current one ringed. */
+/**
+ * Settings, Appearance, Theme: Light, Dark or System, and under it a swatch for each tint, the current one ringed. The swatches
+ * share one row, or two where one would give each less than a 48 dp touch target.
+ */
 @Composable
 fun ThemeControls(theme: Theme, onTheme: (Theme) -> Unit) {
     val p = LocalPalette.current
@@ -461,17 +465,23 @@ fun ThemeControls(theme: Theme, onTheme: (Theme) -> Unit) {
     Segmented(Mode.entries.map { it.name }, theme.mode.ordinal, { onTheme(theme.copy(mode = Mode.entries[it])) })
     Spacer(Modifier.height(Space.md))
     Group {
-        Row(Modifier.fillMaxWidth().padding(vertical = Space.xs)) {
-            for (t in Tint.entries) {
-                val on = t == theme.tint
-                val swatch = Palettes.resolve(theme.copy(tint = t), systemDark)
-                Pressable(
-                    { onTheme(theme.copy(tint = t)) },
-                    Modifier.weight(1f).height(48.dp).semantics { contentDescription = t.name; selected = on }, CircleShape,
-                ) {
-                    Box(Modifier.size(36.dp).then(if (on) Modifier.border(2.dp, p.fg, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
-                        Swatch(swatch)
+        BoxWithConstraints {
+            val perRow = if (maxWidth / Tint.entries.size < 48.dp) (Tint.entries.size + 1) / 2 else Tint.entries.size
+            Column {
+                for (row in Tint.entries.chunked(perRow)) Row(Modifier.fillMaxWidth().padding(vertical = Space.xs)) {
+                    for (t in row) {
+                        val on = t == theme.tint
+                        val swatch = Palettes.resolve(theme.copy(tint = t), systemDark)
+                        Pressable(
+                            { onTheme(theme.copy(tint = t)) },
+                            Modifier.weight(1f).height(48.dp).semantics { contentDescription = t.name; selected = on }, CircleShape,
+                        ) {
+                            Box(Modifier.size(36.dp).then(if (on) Modifier.border(2.dp, p.fg, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
+                                Swatch(swatch)
+                            }
+                        }
                     }
+                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

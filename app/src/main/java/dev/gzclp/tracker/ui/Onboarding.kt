@@ -196,7 +196,7 @@ fun OnboardingScreen(
                             }
                             GroupFooter(if (offer) backupLine(ui, started = false) else "Your log is backed up as you train.")
                         } else {
-                            Txt("Uses your Google account. Optional: everything works without one, and you can sign in later in Settings.", Type.footnote, color = p.fg2)
+                            Txt("Uses your Google account. You can skip this and sign in later in Settings.", Type.footnote, color = p.fg2)
                         }
                         ui.notice?.let {
                             Spacer(Modifier.height(Space.lg))
@@ -207,14 +207,14 @@ fun OnboardingScreen(
                             Pressable({ restoring = true; asked = true; onRestore() }, Modifier.heightIn(min = 48.dp), enabled = !reading) {
                                 Txt("Restore from a sync folder", Type.body, Modifier.padding(horizontal = Space.xs), p.accent)
                             }
-                            val failed = model.notice?.takeIf { restoring }
+                            val said = model.notice?.takeIf { restoring }
                             if (reading) Txt("Restoring from ${model.sync.folder}.", Type.footnote, color = p.fg2)
-                            if (failed != null) Txt(failed, Type.footnote, color = p.red)
+                            if (said != null) Txt(said, Type.footnote, color = if (model.restoreFailed) p.red else p.fg2)
                         }
                     }
                 }
 
-                OnboardingStep.Program -> StepFrame("Program", "What each workout is built from.", bottom = { Continue(::next) }) {
+                OnboardingStep.Program -> StepFrame("Program", "Choose how your lifts progress.", bottom = { Continue(::next) }) {
                     ProgramPicker(state.programId, onProgram)
                     GroupFooter("You can build your own split once you have started.")
                 }
@@ -316,7 +316,7 @@ fun OnboardingScreen(
                     GroupFooter("Turning one on asks to allow notifications.")
                 }
 
-                OnboardingStep.Look -> StepFrame("Look", "Each choice shows here as you make it.", bottom = { Continue(::next, "Done") }) {
+                OnboardingStep.Look -> StepFrame("Look", "Each choice shows here as you make it.", bottom = { Continue(::next, "Finish setup") }) {
                     GroupHeader("Theme")
                     ThemeControls(model.theme, onTheme)
                     GroupHeader("Motion")
