@@ -25,6 +25,7 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.sync.Mirror
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,11 +55,39 @@ class SettingsUiTest {
         assertEquals(SettingsPage.Lifting, opened)
     }
 
+    @Test fun theSyncFolderLivesUnderAdvancedTheRootListsLastRow() {
+        var opened: SettingsPage? = null
+        rule.setContent {
+            SettingsScreen(
+                true, Programs.GZCLP, Increments(), Theme.DEFAULT, Tier.entries.associateWith { it.defaultRestSec },
+                SyncUi("Sync", null, "Folder not found"), true, true, 7 * 60, HealthUi(false, null), Plates(),
+                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, onPage = { opened = it },
+            )
+        }
+        rule.onAllNodesWithText("Sync folder").assertCountEquals(0)
+        rule.onAllNodesWithText("Sync", substring = true).assertCountEquals(1)
+        rule.onNodeWithText("Sync failed").assertExists()
+        val advanced = rule.onNodeWithText("Advanced").performScrollTo().fetchSemanticsNode().boundsInRoot.top
+        val appearance = rule.onNodeWithText("Appearance").fetchSemanticsNode().boundsInRoot.top
+        assertTrue(advanced > appearance)
+        rule.onNodeWithText("Advanced").performClick()
+        assertEquals(SettingsPage.Advanced, opened)
+    }
+
+    @Test fun advancedHoldsTheSyncFolderAndRestoresFromItBeforeAProgramIsSetUp() {
+        var restored = 0
+        syncPage(SyncUi(null, null, null), started = false, onRestore = { restored++ })
+        rule.onNodeWithText("Sync folder").assertExists()
+        rule.onNodeWithText("Choose").assertExists()
+        rule.onNodeWithText("Restore from folder").performClick()
+        assertEquals(1, restored)
+    }
+
     private fun syncPage(sync: SyncUi, started: Boolean, onChoose: () -> Unit = {}, onRestore: () -> Unit = {}) = rule.setContent {
         SettingsScreen(
             started, Programs.GZCLP, Increments(), Theme.DEFAULT, Tier.entries.associateWith { it.defaultRestSec },
             sync, true, true, 7 * 60, HealthUi(false, null), Plates(),
-            {}, {}, { _, _ -> }, {}, {}, {}, onChoose, onRestore, {}, {}, {}, {}, {}, page = SettingsPage.Sync,
+            {}, {}, { _, _ -> }, {}, {}, {}, onChoose, onRestore, {}, {}, {}, {}, {}, page = SettingsPage.Advanced,
         )
     }
 

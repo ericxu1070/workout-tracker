@@ -750,7 +750,7 @@ class ReadmeShots {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         val flow = Onboarding(dev.gzclp.tracker.Prefs(app), hasLog = false)
         val model = dev.gzclp.tracker.AppModel.get(app)
-        show { OnboardingScreen(flow, model, idle, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, today) }
+        show { OnboardingScreen(flow, model, dev.gzclp.tracker.log.AppState(), {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, today) }
         each("31-onboarding")
     }
 

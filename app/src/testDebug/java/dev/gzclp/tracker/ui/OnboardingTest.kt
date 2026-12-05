@@ -99,7 +99,6 @@ class OnboardingTest {
 
     /** Through Program to Starting weights, entering a 5RM for each lift. */
     private fun startWithWeights() {
-        tap("Start fresh")
         tap("Skip")
         tap("Continue")
         listOf("225", "185", "275", "115").forEachIndexed { i, w -> rule.onAllNodes(hasSetTextAction())[i].performTextInput(w) }
@@ -125,7 +124,6 @@ class OnboardingTest {
 
     @Test fun eachStepWritesWhatItsSettingsControlWrites() {
         launch()
-        tap("Start fresh")
         tap("Skip")
         tap("Push, pull, legs")
         assertEquals(ProgramChosen("ppl"), events().last())
@@ -175,7 +173,6 @@ class OnboardingTest {
     @Test fun skippingEveryStepKeepsTheDefaultsAndAsksForStartingWeightsAfter() {
         launch()
         val before = app.getSharedPreferences("gzclp", Context.MODE_PRIVATE).all.filterKeys { it != "onboarding" }
-        tap("Start fresh")
         tap("Skip")
         tap("Continue")
         tap("Skip")
@@ -230,8 +227,8 @@ class OnboardingTest {
         launch()
         // The folder picker is the system's; restoring is the store reading the folder's log.
         val text = File(app.cacheDir, "demo.jsonl").also { Demo.build(it) }.readText()
-        rule.onNodeWithText("Restore log").assertIsEnabled()
-        tap("Restore log")
+        rule.onNodeWithText("Restore from a sync folder").assertIsEnabled()
+        tap("Restore from a sync folder")
         rule.runOnIdle { AppModel.get(app).store.restore(text) }
         rule.waitForIdle()
         gone("Have a log already?")
@@ -243,12 +240,12 @@ class OnboardingTest {
         // A folder with no log in it: the restore reads it on a worker thread and fails.
         prefs.folderUri = "content://nowhere/tree/empty"
         launch()
-        tap("Restore log")
+        tap("Restore from a sync folder")
         rule.waitUntil(5_000) { AppModel.get(app).notice != null }
         rule.waitForIdle()
         shows("Have a log already?")
         shows(AppModel.get(app).notice!!)
-        rule.onNodeWithText("Start fresh").assertIsEnabled()
+        rule.onNodeWithText("Skip").assertIsEnabled()
         assertTrue(events().isEmpty())
         assertEquals("a folder that was the sync folder before the tap stays it", "content://nowhere/tree/empty", prefs.folderUri)
         // Killed after the failure: nothing is being read any more, so neither button stays held.
@@ -256,8 +253,8 @@ class OnboardingTest {
         scenario!!.recreate()
         rule.waitForIdle()
         gone("Restoring from")
-        rule.onNodeWithText("Start fresh").assertIsEnabled()
-        rule.onNodeWithText("Restore log").assertIsEnabled()
+        rule.onNodeWithText("Skip").assertIsEnabled()
+        rule.onNodeWithText("Restore from a sync folder").assertIsEnabled()
     }
 
     /** A picked folder served from disk, as the system picker would hand it over. */
@@ -289,7 +286,7 @@ class OnboardingTest {
         val (uri, there) = pickedFolder(withLog = true)
         val years = there.readBytes()
         launch()
-        tap("Restore log")
+        tap("Restore from a sync folder")
         pick(uri)
         assertTrue(AppModel.get(app).notice!!.startsWith("Restored "))
         gone("Have a log already?")
@@ -305,7 +302,7 @@ class OnboardingTest {
         // The phone cannot write its copy (a full disk, say), so the restore fails after the folder was picked.
         File(app.filesDir, Mirror.NAME + ".restore").mkdirs()
         launch()
-        tap("Restore log")
+        tap("Restore from a sync folder")
         pick(uri)
         shows("Have a log already?")
         AppModel.get(app).refresh()
@@ -317,11 +314,11 @@ class OnboardingTest {
     @Test fun aFolderPickedForARestoreThatFailsIsNotKeptOrWrittenTo() {
         val (uri, there) = pickedFolder(withLog = false)
         launch()
-        tap("Restore log")
+        tap("Restore from a sync folder")
         pick(uri)
         shows("No ${Mirror.NAME} in that folder")
         assertNull("so the next Restore tap opens the picker again", prefs.folderUri)
-        tap("Restore log")
+        tap("Restore from a sync folder")
         scenario!!.onActivity { assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE, shadowOf(it).nextStartedActivityForResult.intent.action) }
         AppModel.get(app).syncLater()
         rule.waitForIdle()
@@ -344,7 +341,6 @@ class OnboardingTest {
 
     @Test fun startingWeightsTakeFocusOnlyWhenTappedAndNextWalksTheLiftsInOrder() {
         launch()
-        tap("Start fresh")
         tap("Skip")
         tap("Continue")
         val fields = rule.onAllNodes(hasSetTextAction())
@@ -379,19 +375,18 @@ class OnboardingTest {
             }
             // The bar above the question, the question above the actions.
             val action = rule.onAllNodesWithText(
-                when (n) { 1 -> "Start fresh"; 2, 6 -> "Skip"; OnboardingStep.entries.size -> "Done"; else -> "Continue" },
+                when (n) { 1, 5 -> "Skip"; OnboardingStep.entries.size -> "Done"; else -> "Continue" },
             ).onFirst()
             val actionTop = action.fetchSemanticsNode().boundsInRoot.top
             assertTrue(leave.boundsInRoot.bottom <= title.boundsInRoot.top && title.boundsInRoot.bottom < actionTop)
             when (n) {
-                1 -> tap("Start fresh")
-                2 -> tap("Skip")
-                4 -> {
+                1 -> tap("Skip")
+                3 -> {
                     // Continue waits for all four lifts; Skip does not.
                     action.assertIsNotEnabled()
                     tap("Skip")
                 }
-                6 -> tap("Skip")
+                5 -> tap("Skip")
                 OnboardingStep.entries.size -> {}
                 else -> tap("Continue")
             }
