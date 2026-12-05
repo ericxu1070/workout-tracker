@@ -84,6 +84,7 @@ class WorkoutAuditShots {
         val first = OpenSessionManager.exercises.first().exercise
         open = open.then(now) { Commands.logSet(it, first, 1, first.scheme.reps, first.weight ?: 100, now, Tier.entries.associateWith { t -> t.defaultRestSec }) }
         shots("open-session") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
+        shots("open-session-rest") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _ -> }, { _, _ -> }, {}, RestUi(67, 90, restLabel(first, 1))) } }
         OpenSessionManager.reset()
     }
 
@@ -104,6 +105,12 @@ class WorkoutAuditShots {
                 Sheet(true, {}) { SheetContent(SheetState.BodyWeight(last.id, weighInScale(last, last.at.toLocalDate()), last.at, today), idle, {}, {}, {}) }
             }
         }
+        val live = Demo.state
+        val ex = live.sessionExercises()
+        shots("start-from-sheet") { Box(Modifier.fillMaxSize()) { BodyWeightScreen(idle, Demo.today, {}, {}, {}); Sheet(true, {}) { SheetContent(SheetState.NewSplit(), idle, {}, {}, {}) } } }
+        shots("split-name-sheet") { Box(Modifier.fillMaxSize()) { BodyWeightScreen(idle, Demo.today, {}, {}, {}); Sheet(true, {}) { SheetContent(SheetState.SplitName("x", null, "", add = true), idle, {}, {}, {}) } } }
+        shots("swap-sheet") { Box(Modifier.fillMaxSize()) { BodyWeightScreen(idle, Demo.today, {}, {}, {}); Sheet(true, {}) { SheetContent(SheetState.Swap(ex.last(), "fly"), live, {}, {}, {}) } } }
+        shots("end-confirm-sheet") { Box(Modifier.fillMaxSize()) { BodyWeightScreen(idle, Demo.today, {}, {}, {}); Sheet(true, {}) { SheetContent(SheetState.EndConfirm(3), live, {}, {}, {}) } } }
     }
 
     @Test fun setupAndSheets() {
@@ -113,10 +120,10 @@ class WorkoutAuditShots {
         shots("setup") {
             SetupScreen({ _, _ -> }, {}, null, mapOf(dev.gzclp.tracker.engine.Lift.SQUAT to "245", dev.gzclp.tracker.engine.Lift.BENCH to "175", dev.gzclp.tracker.engine.Lift.DEADLIFT to "295"), initialProgram = "ppl")
         }
-        shots("start-from-sheet") { Box(Modifier.fillMaxSize()) { BodyWeightScreen(idle, Demo.today, {}, {}, {}); Sheet(true, {}) { SheetContent(SheetState.NewSplit(), idle, {}, {}, {}) } } }
-        shots("split-name-sheet") { Box(Modifier.fillMaxSize()) { BodyWeightScreen(idle, Demo.today, {}, {}, {}); Sheet(true, {}) { SheetContent(SheetState.SplitName("x", null, "", add = true), idle, {}, {}, {}) } } }
-        shots("swap-sheet") { Box(Modifier.fillMaxSize()) { BodyWeightScreen(idle, Demo.today, {}, {}, {}); Sheet(true, {}) { SheetContent(SheetState.Swap(ex.last(), "fly"), live, {}, {}, {}) } } }
-        shots("end-confirm-sheet") { Box(Modifier.fillMaxSize()) { BodyWeightScreen(idle, Demo.today, {}, {}, {}); Sheet(true, {}) { SheetContent(SheetState.EndConfirm(3), live, {}, {}, {}) } } }
+    }
+
+    @Test fun undoAndSetRow() {
+        val live = Demo.state
         shots("undo-bar") {
             Box(Modifier.fillMaxSize()) {
                 workoutTab { WorkoutScreen(live, Demo.now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
