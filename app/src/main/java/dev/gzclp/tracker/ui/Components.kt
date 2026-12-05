@@ -419,7 +419,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
         else -> Modifier.background(p.fill, CircleShape)
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val label = fitLabels(options, Type.subhead, (maxWidth - Space.xs * 2) / options.size - Space.xs * 2)
+        val label = fitLabels(options, Type.subhead, (maxWidth - Space.xs * 2) / options.size - Space.md * 2)
         ThumbRow(options.size, selected, onSelect, p.pill, Modifier.fillMaxWidth(), pager, track, Modifier.height(36.dp), ring = p.thumbRing()) { i, thumb ->
             if (thumb) Txt(options[i], label.copy(fontWeight = Type.headline.fontWeight), color = p.fg, maxLines = 1)
             else Txt(options[i], label, color = p.fg, maxLines = 1)
@@ -816,7 +816,8 @@ fun BottomBar(content: @Composable RowScope.() -> Unit) {
 
 /**
  * [base] at the largest size at which every one of [labels], set in 600 as a selected one is, fits [width]: large text on a narrow
- * phone shrinks them all alike, never one word beside bigger ones. Never below its size at 100% text.
+ * phone shrinks them all alike, never one word beside bigger ones. Never below its size at 100% text. [Segmented] passes its
+ * segment less [Space.md] a side, so a label keeps clear of the thumb's round ends as far as that floor allows.
  */
 @Composable
 private fun fitLabels(labels: List<String>, base: TextStyle, width: Dp): TextStyle {
