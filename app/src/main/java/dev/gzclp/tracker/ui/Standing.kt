@@ -228,7 +228,7 @@ fun StrengthScreen(
             }
             GroupRow(first = false) {
                 Txt("Body weight", Type.body, Modifier.weight(1f), maxLines = 1)
-                Txt(peer?.let { "${Fmt.tenths(it.bodyKg / Norms.KG_PER_LB)} lb" } ?: "No weigh-in yet", Type.body.tabular(), color = p.fg2)
+                Txt(peer?.let { "${Fmt.tenths(it.bodyKg / Norms.KG_PER_LB)} lb" } ?: "None", Type.body.tabular(), color = p.fg2)
             }
             BirthYearRows(birthYear, today, first = false, onBirthYear)
         }

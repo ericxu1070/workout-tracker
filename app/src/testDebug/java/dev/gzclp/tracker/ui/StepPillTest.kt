@@ -170,7 +170,7 @@ class StepPillTest {
             for (t in listOf(Palettes.darkBlue, Palettes.light, Palettes.glass)) {
                 palette = t
                 rule.waitForIdle()
-                rule.onRoot().captureRoboImage(File(out, "${t.id}-02-open-session-pill.png").path)
+                rule.onRoot().captureRoboImage(File(out, "${t.id}-02-open-workout-pill.png").path)
             }
         }
         OpenSessionManager.reset()
