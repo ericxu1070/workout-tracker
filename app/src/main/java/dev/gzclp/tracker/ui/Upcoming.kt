@@ -202,7 +202,7 @@ fun MonthGrid(state: AppState, today: LocalDate, initialMonth: YearMonth, onOpen
             GroupRow(first = i == 0) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(kinds.of(kind)))
                 Txt(kind.label, Type.body, Modifier.weight(1f).padding(start = Space.md))
-                Txt(sec?.let(Fmt::minutes) ?: "None", Type.body.tabular(), color = p.fg2)
+                Txt(sec?.let(Fmt::minutes) ?: "Not logged", Type.body.tabular(), color = p.fg2)
             }
         }
     }

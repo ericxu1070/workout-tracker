@@ -184,7 +184,7 @@ class ChallengesModelTest {
         server.refuseChallenge = "unknown_lift"
         challenges.start(ChallengeKind.Strength, "squat", today, 2, listOf("ben")) { started = it }
         settle()
-        assertEquals("The server has no backup of this lift yet. Tap Back up now in Settings, then try again.", challenges.ui.notice)
+        assertEquals("The server has no backup of this lift yet. Choose Back up now in Settings, then try again.", challenges.ui.notice)
         server.refuseChallenge = "too_many_started"
         challenges.start(ChallengeKind.Days, null, today, 1, listOf("ben")) { started = it }
         settle()

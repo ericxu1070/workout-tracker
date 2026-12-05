@@ -70,7 +70,7 @@ object RestAlarm {
             Notification.Builder(context, CHANNEL_DONE)
                 .setSmallIcon(R.drawable.ic_stat_rest)
                 .setContentTitle("Rest over")
-                .setContentText("Time for the next set")
+                .setContentText("Start the next set.")
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setContentIntent(openApp(context))
                 .setAutoCancel(true)

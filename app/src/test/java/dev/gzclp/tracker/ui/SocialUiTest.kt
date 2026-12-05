@@ -132,7 +132,7 @@ class SocialUiTest {
         // The request sent from this phone shows the code it went to; one from another phone says so.
         shows("R4TW-8XQ2")
         shows("Sent from another phone")
-        shows("9 sessions in 30 days")
+        shows("9 workouts in 30 days")
     }
 
     @Test fun theFeedShowsThreeSessionsThenMoreOnRequest() {
@@ -143,10 +143,10 @@ class SocialUiTest {
         assertEquals(3, headers())
         tap("Show more")
         assertEquals(minOf(8, sessions.size), headers())
-        // Each card: exact start, duration, and per lift the top set, sets and e1RM.
+        // Each card: exact start, duration, and per lift the top set, sets and est. 1RM.
         shows("Sat, Nov 28, 7:10 AM, 48 min")
         shows("255 lb × 3")
-        shows("5 sets, e1RM 281 lb")
+        shows("5 sets, est. 1RM 281 lb")
     }
 
     @Test fun aBusyRowSaysWhatItIsDoing() {
@@ -206,7 +206,7 @@ class SocialUiTest {
         sheet(SocialAsk.Accept(jo))
         rule.onNodeWithText("Accept the request from ⁨Jo⁩?").assertExists()
         rule.onNodeWithText(
-            "⁨Jo⁩ will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated one-rep max, but never your food, water or body weight.",
+            "⁨Jo⁩ will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated 1RM, but never your food, water or body weight.",
         ).assertExists()
         rule.onNode(hasText("Accept") and hasClickAction()).performClick()
         assertEquals(listOf("accept Jo"), asked)
@@ -247,12 +247,14 @@ class SocialUiTest {
     @Test fun aFriendsPageWaitsThenSaysWhenTheyAreNoLongerAFriend() {
         var ui by mutableStateOf(SocialDemo.ui.copy(friendId = SocialDemo.BEN))
         rule.setContent {
-            GzTheme(Palettes.light) { FriendScreen(SocialDemo.account, ui, SocialDemo.BEN, SocialDemo.mine, SocialDemo.today, SocialDemo.zone, {}, {}, {}, {}) }
+            GzTheme(Palettes.light) { FriendScreen(SocialDemo.account, ui, SocialDemo.BEN, SocialDemo.mine, SocialDemo.today, SocialDemo.zone, { asked += "back" }, {}, {}, {}) }
         }
         shows("Loading lifts…")
         ui = ui.copy(circle = SocialDemo.circle.copy(friends = SocialDemo.circle.friends.filter { it.id != SocialDemo.BEN }))
         rule.waitForIdle()
         shows("You no longer share lifts with this person.")
+        tap("Back to Social")
+        assertEquals(listOf("back"), asked)
     }
 
     @Test fun aFriendsPageOfflineOffersTryAgain() {

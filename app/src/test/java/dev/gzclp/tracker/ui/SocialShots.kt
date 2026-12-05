@@ -80,7 +80,7 @@ class SocialShots {
         show {
             Column(Modifier.fillMaxWidth().wrapContentHeight().padding(Space.lg)) {
                 Txt(score(list) + "  " + leadSentence(list, "Ben"), Type.headline)
-                GroupHeader("Best estimated one-rep max, lb")
+                GroupHeader("Best estimated 1RM, lb")
                 when (variant) {
                     "a" -> LeadBars(list, "Ben", null, {}) {}
                     "b" -> PairedDots(list, "Ben")
@@ -99,7 +99,7 @@ class SocialShots {
         val list = listOf(Matchup("squat", "Squat", 315, 295), Matchup("bench", "Bench press", 225, 226), Matchup("deadlift", "Deadlift", 406, 405), Matchup("row", "Barbell row", 185, 185))
         show {
             Column(Modifier.fillMaxWidth().wrapContentHeight().padding(Space.lg)) {
-                GroupHeader("Best estimated one-rep max, lb")
+                GroupHeader("Best estimated 1RM, lb")
                 LeadBars(list, "Ben", null, {}) {}
             }
         }

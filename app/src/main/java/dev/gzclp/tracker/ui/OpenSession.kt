@@ -315,7 +315,7 @@ fun OpenSessionStartSheet(
     onStartBlank: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    SheetTitle("Open session", null)
+    SheetTitle("Open workout", null)
     PillButton("Start ${state.nextDay.title}", onStartFromToday, Modifier.fillMaxWidth(), primary = true, icon = Icons.dumbbell)
     PillButton("Start blank", onStartBlank, Modifier.fillMaxWidth(), onSurface = true, icon = Icons.plus)
     PillButton("Cancel", onDismiss, Modifier.fillMaxWidth(), onSurface = true)
@@ -329,7 +329,7 @@ fun OpenSessionCountSheet(
 ) {
     SheetTitle("Count toward your program?", null)
     Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        PillButton("Keep it off plan", onNo, Modifier.weight(1f), onSurface = true)
+        PillButton("Leave out", onNo, Modifier.weight(1f), onSurface = true)
         PillButton("Count it", onYes, Modifier.weight(1f), primary = true)
     }
 }
@@ -437,7 +437,7 @@ fun OpenSessionScreen(
     ScreenFrame(bottom = {
         BottomBar {
             RestOr(rest, onSkipRest) { PillButton(
-                "Finish session",
+                "Finish workout",
                 onClick = { if (anyLogged) OpenSessionManager.showCountSheet = true else onFinish(false) },
                 modifier = it,
                 primary = anyLogged,
@@ -445,7 +445,7 @@ fun OpenSessionScreen(
         }
     }) {
         Spacer(Modifier.height(Space.xxl))
-        Txt("Open session", Type.largeTitle)
+        Txt("Open workout", Type.largeTitle)
         val elapsed = if (a != null) Duration.between(a.startedAt, now).seconds else 0L
         Txt(Fmt.clock(elapsed) + " elapsed", Type.subhead.tabular(), color = p.fg2)
 

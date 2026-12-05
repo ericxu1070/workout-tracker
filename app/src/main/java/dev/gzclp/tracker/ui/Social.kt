@@ -101,7 +101,7 @@ sealed interface SocialAsk {
 }
 
 private const val SEES =
-    "will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated one-rep max, but never your food, water or body weight."
+    "will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated 1RM, but never your food, water or body weight."
 
 /** `supabase/README.md`'s sentence before accepting [name]'s request; the name is isolated, so a right-to-left one cannot reorder the rest. */
 fun acceptConsent(name: String) = "${iso(name)} $SEES"
@@ -173,7 +173,7 @@ fun closest(list: List<Matchup>): String? = list.takeIf { l -> l.any { it.margin
     "Closest: ${it.name}, " + when {
         it.margin > 0 -> "you lead by ${lbs(it.margin)}"
         it.margin < 0 -> "you trail by ${lbs(-it.margin)}"
-        else -> "you're even"
+        else -> "you are even"
     }
 }
 
@@ -223,11 +223,11 @@ private fun short(name: String): String {
 
 /** Why friends' lifts may be behind this phone's log: sharing follows a backup of the whole log, and stops at the server's limit. */
 fun sharingLine(a: AccountUi): String? = when {
-    a.backup == BackupState.Off -> "Friends see none of your sessions since you deleted your backup. Back up now in Settings shares them again."
-    a.backup == BackupState.Diverged -> "New sessions are not shared until you choose which log to keep in Settings."
-    a.backup == BackupState.Full -> "Your backup is full, so new sessions are not shared."
-    a.backup == BackupState.Stuck -> "Backup stopped at an entry it cannot send, so new sessions are not shared."
-    a.liftsFull -> "You share the most lifts the server keeps (10,000), so new sessions are not shared."
+    a.backup == BackupState.Off -> "Friends see none of your workouts since you deleted your backup. Back up now in Settings shares them again."
+    a.backup == BackupState.Diverged -> "New workouts are not shared until you choose which log to keep in Settings."
+    a.backup == BackupState.Full -> "Your backup is full, so new workouts are not shared."
+    a.backup == BackupState.Stuck -> "Backup stopped at an entry it cannot send, so new workouts are not shared."
+    a.liftsFull -> "You share the most lifts the server keeps (10,000), so new workouts are not shared."
     else -> null
 }
 
@@ -375,7 +375,7 @@ private fun ColumnScope.Circle(
                 Column(Modifier.weight(1f)) {
                     Txt(f.name, Type.body)
                     val n = trained[f.id] ?: 0
-                    Txt(busyFor(f.id)?.label ?: if (n == 0) "No sessions in 30 days" else "${num(n)} ${if (n == 1) "session" else "sessions"} in 30 days", Type.footnote, color = p.fg2)
+                    Txt(busyFor(f.id)?.label ?: if (n == 0) "No workouts in 30 days" else "${num(n)} ${if (n == 1) "workout" else "workouts"} in 30 days", Type.footnote, color = p.fg2)
                 }
                 Icon(Icons.chevronRight, p.fg3, 20.dp)
             }
@@ -388,11 +388,11 @@ private fun ColumnScope.Circle(
         }
     }
     if (c.friends.isEmpty()) {
-        GroupFooter("Friends see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated one-rep max. Never your food, water or body weight.")
+        GroupFooter("Friends see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated 1RM. Never your food, water or body weight.")
     }
     if (c.friends.isNotEmpty()) {
         GroupHeader("Last 30 days")
-        if (all.isEmpty()) GroupFooter("No sessions from friends in the last 30 days.", Modifier.padding(bottom = Space.sm))
+        if (all.isEmpty()) GroupFooter("No workouts from friends in the last 30 days.", Modifier.padding(bottom = Space.sm))
         var more by rememberSaveable { mutableIntStateOf(FEED_PAGE) }
         all.take(more).forEachIndexed { i, s ->
             if (i > 0) Spacer(Modifier.height(Space.md))
@@ -423,7 +423,7 @@ private fun ColumnScope.Circle(
         GroupRow(first = true) {
             Column(Modifier.weight(1f)) {
                 Txt("Friend code", Type.footnote, color = p.fg2)
-                Txt(c.code?.let(::showCode) ?: "Not made yet", Type.title3.tabular(), color = if (c.code != null) p.fg else p.fg2)
+                Txt(c.code?.let(::showCode) ?: "No code yet", Type.title3.tabular(), color = if (c.code != null) p.fg else p.fg2)
             }
             c.code?.let { code -> SmallPill("Share", { onShare(code) }) }
         }
@@ -455,7 +455,7 @@ private fun SessionCard(s: FriendSession, name: String?, today: LocalDate, onOpe
             GroupRow(first = false) {
                 Column(Modifier.weight(1f)) {
                     Txt(l.name, Type.body)
-                    Txt("${sets(l.sets)}, e1RM ${lbs(l.e1rm)}", Type.footnote, color = p.fg2)
+                    Txt("${sets(l.sets)}, est. 1RM ${lbs(l.e1rm)}", Type.footnote, color = p.fg2)
                 }
                 Spacer(Modifier.width(Space.md))
                 Txt("${lbs(l.topWeight)} × ${num(l.topReps)}", Type.body.tabular())
@@ -491,6 +491,8 @@ fun FriendScreen(
                 Txt("Not friends", Type.largeTitle)
                 Spacer(Modifier.height(Space.sm))
                 Txt("You no longer share lifts with this person.", Type.body, color = p.fg2)
+                Spacer(Modifier.height(Space.xxl))
+                PillButton("Back to Social", onBack, Modifier.fillMaxWidth(), primary = true)
             }
             friend == null || lifts == null -> {
                 friend?.let { Txt(it.name, Type.largeTitle) }
@@ -522,7 +524,7 @@ private fun ColumnScope.Friend(friend: Person, lifts: List<FriendLift>, mine: Li
                 closest(list)?.let { Txt(it, Type.footnote, color = p.fg2) }
             }
         }
-        GroupHeader("Best estimated one-rep max, lb")
+        GroupHeader("Best estimated 1RM, lb")
         var open by rememberSaveable { mutableStateOf<String?>(null) }
         LeadBars(list, friend.name, open, { open = if (open == it) null else it }) { m ->
             val (a, b) = remember(m, mine, lifts) { trend(m.exercise, mine, lifts, zone) }
@@ -533,8 +535,8 @@ private fun ColumnScope.Friend(friend: Person, lifts: List<FriendLift>, mine: Li
         }
     }
     val all = remember(lifts) { sessions(lifts) }
-    GroupHeader("Recent sessions")
-    if (all.isEmpty()) GroupFooter("${iso(friend.name)} has shared no sessions yet.")
+    GroupHeader("Recent workouts")
+    if (all.isEmpty()) GroupFooter("${iso(friend.name)} has shared no workouts yet.")
     var more by rememberSaveable { mutableIntStateOf(PAGE) }
     all.take(more).forEachIndexed { i, s ->
         if (i > 0) Spacer(Modifier.height(Space.md))
