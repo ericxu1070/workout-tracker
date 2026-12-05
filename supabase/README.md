@@ -366,6 +366,8 @@ Each push also holds `to`, the recipient's user id, and the phone drops one whos
 
 Left out, as each would fire many times a day or tell nothing new: a friend's new lifts, a change of place on a board, a member leaving, a declined or cancelled request, and a challenge called off. `push_ended` marks a challenge that ended more than a day before it ran (before push was on, or while the project was paused) and tells no one.
 
+Repeating an action cannot ring someone's phone without end (sending a request, cancelling it and sending it again; starting a challenge, calling it off and starting it again). Each push but `challenge_ended` has a sender, the account whose action caused it, and `private.push` drops it when that sender has already alerted that recipient 3 times in the last hour. `private.push_sent` (RLS on, no grants) keeps who alerted whom and when, and `push_ended` deletes rows an hour old. On the phone, a push that replaces a notification with the same tag does not sound again.
+
 `push_tokens`: `token` (an FCM registration token: 1 to 4096 of `A-Z a-z 0-9 _ : -`), `user_id` (always the caller), `created_at`. The phone stores its token with `POST /rest/v1/push_tokens {"token":"..."}` and deletes it with `DELETE /rest/v1/push_tokens?token=eq.<token>` on sign-out. A phone holds one token, so storing a token deletes any row with the same token first, whoever holds it (another account signed in on that phone before, or this one again), and storing it twice succeeds. A user keeps their 10 newest tokens. `delete_account()` deletes them with the account.
 
 `net.http_post` can be executed by `anon` and `authenticated`: Supabase's own grant when pg_net is created, which `postgres` cannot revoke. No client can reach it, as `net` is not a schema the Data API serves (`smoke.sh` checks that a request for it answers 406), and nothing a client can call runs it but `private.push`, through the triggers.
@@ -438,18 +440,22 @@ Only Eric can do these; each is one command or one click. Push the migration fir
 4. Print the four values as the line `app/build.gradle.kts` wants, and put it in place of the first `firebase("", "", "", "")` (the one in `defaultConfig`; the debug one stays empty):
    `jq -r '"firebase(\"\(.project_info.project_id)\", \"\(.client[0].client_info.mobilesdk_app_id)\", \"\(.client[0].api_key[0].current_key)\", \"\(.project_info.project_number)\")"' ~/Downloads/google-services.json`
    These are the project id, the app id, the API key and the sender id (the project number). Like the publishable key they are public identifiers and are committed.
-5. **Project settings**, **Cloud Messaging**: check that **Firebase Cloud Messaging API (V1)** says Enabled.
-6. **Project settings**, **Service accounts**, **Generate new private key**, **Generate key**. Keep it out of the repo, store it as a function secret, and delete the download:
+5. Restrict that API key, as the repository is public. Google Cloud console, the Firebase project, **APIs & Services**, **Credentials**, the key whose value step 4 printed (Firebase names it **Android key (auto created by Firebase)**):
+   - **Application restrictions**: **Android apps**, package name `dev.gzclp.tracker` with the SHA-1 of the release key, printed as in "Google sign-in" step 3.
+   - **API restrictions**: **Restrict key**, and keep only **Firebase Installations API** (`firebaseinstallations.googleapis.com`) and **FCM Registration API** (`fcmregistrations.googleapis.com`), the two Firebase lists for Cloud Messaging under "Which APIs are required in the "API restrictions" allowlist for a Firebase API key?" on https://firebase.google.com/docs/projects/api-keys#faq-required-apis-for-restricted-firebase-api-key. **Save**.
+   A restriction is not access control (the shared secret and the policies are), but it keeps the key from being spent on anything else. When a debug app is registered too (below), add `dev.gzclp.tracker.debug` with the debug key's SHA-1 to the same key.
+6. **Project settings**, **Cloud Messaging**: check that **Firebase Cloud Messaging API (V1)** says Enabled.
+7. **Project settings**, **Service accounts**, **Generate new private key**, **Generate key**. Keep it out of the repo, store it as a function secret, and delete the download:
    `supabase secrets set FCM_SERVICE_ACCOUNT="$(cat ~/Downloads/*-firebase-adminsdk-*.json)" && rm ~/Downloads/*-firebase-adminsdk-*.json`
-7. Make the shared secret, store it for the function, and print it once for the next step:
+8. Make the shared secret, store it for the function, and print it once for the next step:
    `PUSH_SECRET=$(openssl rand -hex 32) && supabase secrets set PUSH_SECRET="$PUSH_SECRET" && echo "$PUSH_SECRET"`
-8. Deploy the function, without Supabase's JWT check: the shared secret is its check.
+9. Deploy the function, without Supabase's JWT check: the shared secret is its check.
    `supabase functions deploy push --no-verify-jwt`
-9. Supabase dashboard, SQL Editor, with the project ref and the secret from step 7:
-   `select vault.create_secret('https://<project ref>.supabase.co/functions/v1/push', 'push_url'); select vault.create_secret('<secret from step 7>', 'push_secret');`
-10. Build and install the release app (README.md, "Release"). After signing in, send yourself a friend request from a second account to see the first push.
+10. Supabase dashboard, SQL Editor, with the project ref and the secret from step 8:
+    `select vault.create_secret('https://<project ref>.supabase.co/functions/v1/push', 'push_url'); select vault.create_secret('<secret from step 8>', 'push_secret');`
+11. Build and install the release app (README.md, "Release"). After signing in, send yourself a friend request from a second account to see the first push.
 
-To change the secret later, run step 7 again and, in the SQL Editor, `select vault.update_secret((select id from vault.secrets where name = 'push_secret'), '<new secret>');`. To turn push off without a release, `delete from vault.secrets where name in ('push_url', 'push_secret');`.
+To change the secret later, run step 8 again and, in the SQL Editor, `select vault.update_secret((select id from vault.secrets where name = 'push_secret'), '<new secret>');`. To turn push off without a release, `delete from vault.secrets where name in ('push_url', 'push_secret');`.
 
 A debug build gets push only with values of its own: register a second Android app for `dev.gzclp.tracker.debug` in step 3 and fill the debug `firebase(...)` line. It talks to the local stack, so its pushes go through `supabase functions serve` as in "Push".
 
@@ -529,4 +535,5 @@ Not built, and why:
 - Google sign-in on Supabase: https://supabase.com/docs/guides/auth/social-login/auth-google
 - Credential Manager sign-in: https://developer.android.com/identity/sign-in/credential-manager-siwg
 - SHA-1 fingerprints: https://developers.google.com/android/guides/client-auth
+- Restricting a Firebase API key: https://firebase.google.com/docs/projects/api-keys
 - Google Auth Platform: https://support.google.com/cloud/answer/15544987 (setup), https://support.google.com/cloud/answer/15549257 (clients), https://support.google.com/cloud/answer/15549945 (audience and test users)
