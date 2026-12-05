@@ -169,7 +169,13 @@ private fun TopRow(
     fun weight() = w.toIntOrNull() ?: logged?.weight
     fun reps() = r.toIntOrNull() ?: logged?.actualReps ?: ex.scheme.reps
     fun sets() = (n.toIntOrNull() ?: logged?.sets ?: ex.scheme.sets).coerceIn(Commands.TOP_SETS)
-    val commit = { if (logged != null) onLog(weight() ?: logged.weight, reps(), sets()) }
+    val commit = {
+        if (logged != null) {
+            val (wt, rp, n) = Triple(weight() ?: logged.weight, reps(), sets())
+            if (wt != logged.weight || rp != logged.actualReps || n != logged.sets) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            onLog(wt, rp, n)
+        }
+    }
     val short = logged != null && logged.actualReps < logged.targetReps
     val name = "${ex.name} top set"
     val fieldFill = pillFill(current)

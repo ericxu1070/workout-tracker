@@ -296,8 +296,8 @@ fun IconButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: 
 const val SMALL_PRESS = 0.92f
 
 @Composable
-fun Hairline(modifier: Modifier = Modifier, start: Dp = 0.dp) =
-    Box(modifier.padding(start = start).fillMaxWidth().height(1.dp).background(LocalPalette.current.separator))
+fun Hairline(modifier: Modifier = Modifier, start: Dp = 0.dp, end: Dp = 0.dp) =
+    Box(modifier.padding(start = start, end = end).fillMaxWidth().height(1.dp).background(LocalPalette.current.separator))
 
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
@@ -325,8 +325,8 @@ fun GroupSlice(i: Int, count: Int, content: @Composable ColumnScope.() -> Unit) 
 }
 
 @Composable
-fun GroupHeader(text: String, modifier: Modifier = Modifier) =
-    Txt(text, Type.footnote, modifier.padding(start = Space.lg, top = Space.xxl, bottom = Space.sm), LocalPalette.current.fg2)
+fun GroupHeader(text: String, modifier: Modifier = Modifier, inset: Dp = Space.lg) =
+    Txt(text, Type.footnote, modifier.padding(start = inset, top = Space.xxl, bottom = Space.sm), LocalPalette.current.fg2)
 
 @Composable
 fun GroupFooter(text: String, modifier: Modifier = Modifier, color: Color = LocalPalette.current.fg2) =
@@ -342,7 +342,7 @@ fun GroupRow(
     content: @Composable RowScope.() -> Unit,
 ) {
     Column {
-        if (!first) Hairline(start = inset)
+        if (!first) Hairline(start = inset, end = Space.lg)
         val inner: @Composable () -> Unit = {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = Space.lg, vertical = Space.sm),
@@ -397,7 +397,16 @@ fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Mo
     }
 }
 
-/** A segmented control: one neutral thumb slides under the labels, which cross-fade as it passes ([ThumbRow]). */
+/** A ring for a thumb resting on a [Palette.fill] track over the page: the faintest [Palette.fg] that reads at 3:1 against the track. */
+fun Palette.thumbRing(): Color {
+    val track = fill.compositeOver(bg)
+    return (20..100 step 5).map { fg.copy(alpha = it / 100f) }.first { contrast(it.compositeOver(track), track) >= 3f }
+}
+
+/**
+ * A segmented control: one neutral thumb slides under the labels, which cross-fade as it passes ([ThumbRow]). The thumb wears a
+ * [thumbRing], so it reads at 3:1 against its track in every theme.
+ */
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, pager: PagerState? = null) {
     val p = LocalPalette.current
@@ -411,7 +420,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val label = fitLabels(options, Type.subhead, (maxWidth - Space.xs * 2) / options.size - Space.xs * 2)
-        ThumbRow(options.size, selected, onSelect, p.pill, Modifier.fillMaxWidth(), pager, track, Modifier.height(36.dp)) { i, thumb ->
+        ThumbRow(options.size, selected, onSelect, p.pill, Modifier.fillMaxWidth(), pager, track, Modifier.height(36.dp), ring = p.thumbRing()) { i, thumb ->
             if (thumb) Txt(options[i], label.copy(fontWeight = Type.headline.fontWeight), color = p.fg, maxLines = 1)
             else Txt(options[i], label, color = p.fg, maxLines = 1)
         }
@@ -435,7 +444,7 @@ var androidx.compose.ui.semantics.SemanticsPropertyReceiver.thumbLook by ThumbLo
 @Composable
 fun ThumbRow(
     count: Int, selected: Int, onSelect: (Int) -> Unit, thumb: Color, modifier: Modifier, pager: PagerState? = null,
-    frame: Modifier, cell: Modifier, onDown: Boolean = pager != null, content: @Composable (Int, Boolean) -> Unit,
+    frame: Modifier, cell: Modifier, onDown: Boolean = pager != null, ring: Color? = null, content: @Composable (Int, Boolean) -> Unit,
 ) {
     val p = LocalPalette.current
     val scope = rememberCoroutineScope()
@@ -577,6 +586,7 @@ fun ThumbRow(
                 Modifier.matchParentSize().clearAndSetSemantics {}.drawWithContent {
                     val pill = pill(size)
                     with(p.thumbPainter) { paint(pill, thumb, p.separator, motion.lift.value.coerceIn(0f, 1f)) }
+                    if (ring != null) drawPath(Path().apply { addRoundRect(pill) }, ring, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
                     // Its labels fade as it clears, leaving the bar's own labels seen through the glass.
                     val a = 1f - clear()
                     if (a > 0f) clipPath(Path().apply { addRoundRect(pill) }) {
