@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Optional account: Google sign-in, log backup and friends' lifts. Nothing else goes online. -->
+    <!-- Optional account: Google sign-in, log backup, friends' lifts, and their notifications through Firebase Cloud Messaging. Nothing else goes online. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Rest timer is a timer: USE_EXACT_ALARM is granted at install on 33+; 31-32 use SCHEDULE_EXACT_ALARM. -->
@@ -62,6 +62,12 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <service android:name=".account.PushService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />
         <receiver android:name=".rest.RestAlarmReceiver" android:exported="false" />
         <receiver android:name=".remind.WeighInReceiver" android:exported="false">
             <intent-filter>

@@ -2,7 +2,7 @@
 # The phone's requests from supabase/README.md, sent over HTTP to the local stack (`supabase start`).
 # The pgTAP tests prove the rules in SQL; this proves the same calls work through the Data API.
 # Users are made in SQL and their tokens signed with the local stack's JWT secret: local only.
-# Needs curl, jq, psql and python3. Safe to run again: it first removes the two users it makes.
+# Needs curl, jq, psql, python3, openssl and docker. Safe to run again: it first removes the two users it makes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 eval "$(supabase status -o env)"
@@ -194,6 +194,51 @@ C=$(psql "$DB_URL" -qXAt -c "$as_ada" -c "$invite" | tail -n 1)
 hold "select public.join_challenge('$C')" "$BEN"; meanwhile "select public.leave_challenge('$C')"
 check 'the starter cancels while a join is in: cancelled, no one left in it' "$(gone "$C")"
 sql "delete from public.friendships where requester = '$ADA'"
+
+PUSH=$(mktemp -d)
+PROJECT=$(sed -n 's/^ *"project_id": "\(.*\)",$/\1/p' supabase/config.jsonc | head -n 1)
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$PUSH/key.pem" 2> /dev/null
+touch "$PUSH/sent.jsonl"
+docker run -q -d --rm --name "supabase_fake_fcm_$PROJECT" --network "supabase_network_$PROJECT" --user "$(id -u)" -v "$PWD/supabase:/app:ro" -v "$PUSH:/push" \
+  python:3.13-alpine python3 /app/fake_fcm.py 8080 "$(openssl rsa -in "$PUSH/key.pem" -noout -modulus | cut -d= -f2)" /push/sent.jsonl > /dev/null
+FCM="http://supabase_fake_fcm_$PROJECT:8080"
+SECRET=$(openssl rand -hex 32)
+ACCOUNT=$(jq -cn --rawfile key "$PUSH/key.pem" --arg uri "$FCM/token" \
+  '{project_id: "repsilon-test", client_email: "push@repsilon-test.iam.gserviceaccount.com", private_key: $key, token_uri: $uri}')
+printf "PUSH_SECRET=%s\nFCM_URL=%s\nFCM_SERVICE_ACCOUNT='%s'\n" "$SECRET" "$FCM" "$ACCOUNT" > "$PUSH/env"
+supabase functions serve --env-file "$PUSH/env" --no-verify-jwt > "$PUSH/serve.log" 2>&1 &
+SERVE=$!
+fn() { curl -sS -o /tmp/smoke.last -w '%{http_code}' -X POST "$API_URL/functions/v1/push" -H 'Content-Type: application/json' "$@" || true; }
+tries=0
+until [ "$(fn --data '{}')" = 401 ] || [ $tries -ge 120 ]; do sleep 1; tries=$((tries + 1)); done
+said() { if [ "$2" = "$3" ]; then echo "ok - $1 ($2)"; else echo "not ok - $1: got $2, want $3: $(cat /tmp/smoke.last)"; fail=1; fi; }
+said 'the push function refuses a call without the shared secret' "$(fn --data '{"pushes":[]}')" 401
+said 'and one with a wrong secret' "$(fn -H 'x-push-secret: wrong' --data '{"pushes":[]}')" 401
+said 'and answers one with the secret' "$(fn -H "x-push-secret: $SECRET" --data '{"pushes":[]}')" 200
+call 'signed out: storing a push token refused' 401 - POST push_tokens '{"token":"anon-phone"}'
+call 'store a push token' 201 "$A" POST push_tokens '{"token":"ada-phone"}' 'Prefer: return=minimal'
+call 'store the same token again' 201 "$A" POST push_tokens '{"token":"ada-phone"}' 'Prefer: return=minimal'
+call 'store a token FCM no longer knows' 201 "$A" POST push_tokens '{"token":"gone-ada"}' 'Prefer: return=minimal'
+call 'the owner reads their tokens' 200 "$A" GET 'push_tokens?select=token&order=token'
+expect 'both' 'map(.token) == ["ada-phone", "gone-ada"]'
+call 'a friend reads tokens' 200 "$B" GET 'push_tokens?select=token'
+expect 'none' 'length == 0'
+call 'pg_net is not in the Data API' 406 "$A" POST rpc/http_post '{"url":"http://example.com"}' 'Content-Profile: net'
+sql "select vault.create_secret('http://supabase_kong_$PROJECT:8000/functions/v1/push', 'push_url'); select vault.create_secret('$SECRET', 'push_secret')" > /dev/null
+call 'a name with characters that reorder text' 204 "$B" PATCH "profiles?user_id=eq.$BEN" '{"display_name":"Ben\u202e\u2066"}'
+call 'a friend request with push on' 200 "$B" POST rpc/request_friend "{\"friend_code\":\"$CODE\"}"
+tries=0
+until [ "$(wc -l < "$PUSH/sent.jsonl")" -ge 2 ] || [ $tries -ge 60 ]; do sleep 1; tries=$((tries + 1)); done
+jq -s . "$PUSH/sent.jsonl" > /tmp/smoke.last
+expect "FCM gets it for each of ada's phones: the kind, the ids and the requester's name without those characters, nothing else" \
+  "length == 2 and (map(.token) | sort) == [\"ada-phone\", \"gone-ada\"] and all(.[]; .data == {to: \"$ADA\", type: \"friend_request\", user: \"$BEN\", name: \"Ben\"} and .android.priority == \"HIGH\" and .path == \"/v1/projects/repsilon-test/messages:send\")"
+tries=0
+until [ "$(sql "select count(*) from public.push_tokens where user_id = '$ADA'")" = 1 ] || [ $tries -ge 30 ]; do sleep 1; tries=$((tries + 1)); done
+check 'the token FCM reported gone is removed, and the other kept' "select array_agg(token) = '{ada-phone}' from public.push_tokens where user_id = '$ADA'"
+sql "delete from vault.secrets where name in ('push_url', 'push_secret'); delete from public.friendships where requester = '$BEN'; update public.profiles set display_name = 'Ben' where user_id = '$BEN'"
+kill "$SERVE" 2> /dev/null || true
+wait "$SERVE" 2> /dev/null || true
+docker stop "supabase_fake_fcm_$PROJECT" > /dev/null
 
 # GraphQL would be a second way into the same tables, and the app does not use it: it stays off.
 curl -sS -X POST "$API_URL/graphql/v1" -H "apikey: $KEY" -H "Authorization: Bearer $A" -H 'Content-Type: application/json' \

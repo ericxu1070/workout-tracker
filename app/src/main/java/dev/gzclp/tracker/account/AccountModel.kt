@@ -7,12 +7,15 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.messaging.FirebaseMessaging
 import dev.gzclp.tracker.BuildConfig
 import dev.gzclp.tracker.log.Store
 import dev.gzclp.tracker.ui.AccountBusy
 import dev.gzclp.tracker.ui.AccountUi
 import dev.gzclp.tracker.ui.BackupState
 import dev.gzclp.tracker.ui.Fmt
+import java.net.URLEncoder
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -23,6 +26,8 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * The account and its backup as the app uses them. Every request runs on [net], so a slow or missing network never holds up
@@ -38,12 +43,18 @@ class AccountModel(private val context: Context, private val store: Store, priva
     private val net = Executors.newSingleThreadExecutor()
     private val onNet = net.asCoroutineDispatcher()
     private val main = Handler(Looper.getMainLooper())
-    val social = SocialModel(Social(api, account), account, prefs, net, main)
-    val challenges = ChallengesModel(Challenges(api, account), account, dev.gzclp.tracker.Prefs(context).challengesSeen, net, main)
+    val social = SocialModel(Social(api, account), account, prefs, net, main, engaged = ::engaged)
+    val challenges = ChallengesModel(Challenges(api, account), account, dev.gzclp.tracker.Prefs(context).challengesSeen, net, main, engaged = ::engaged)
     private val later = Runnable { backUp(byUser = false) }
 
     var ui by mutableStateOf(show(null, null))
         private set
+
+    /** Push is on and the user just sent or accepted a first request, or joined or started a first challenge: MainActivity asks to notify, then clears it. */
+    var askNotifications by mutableStateOf(false)
+
+    /** The target ([Push.SOCIAL], [Push.friend], [Push.challenge]) of a notification the user tapped: MainActivity opens it, then clears it. */
+    var opening by mutableStateOf<String?>(null)
 
     /** A new log line: backs up once logging pauses for [QUIET_MS], so a workout's sets go up together. */
     fun backupLater() {
@@ -57,6 +68,49 @@ class AccountModel(private val context: Context, private val store: Store, priva
         ui = show(ui.busy, ui.notice)
         backUp(byUser = false)
         challenges.load()
+        registerPush()
+    }
+
+    /** A push about the screen in front ([Push.screen]): read it again instead of notifying. */
+    fun reload() {
+        val s = Push.screen ?: return
+        when {
+            s == Push.SOCIAL -> { social.load(); challenges.load() }
+            s.startsWith("friend/") -> social.openFriend(s.substringAfter('/'))
+            s.startsWith("challenge/") -> { challenges.load(); challenges.open(s.substringAfter('/')) }
+        }
+    }
+
+    /**
+     * With push on and someone signed in, hands this phone's token to the server once per token and sign-in, replacing the one sent
+     * before. [token] is one Firebase just made; without it Firebase is asked. A phone without Play services gets no token and stays quiet.
+     */
+    fun registerPush(token: String? = null) {
+        if (account.session == null || !Push.start(context)) return
+        Push.channels(context)
+        if (token != null) return net.execute { sendToken(token) }
+        runCatching { FirebaseMessaging.getInstance().token.addOnSuccessListener { t -> net.execute { sendToken(t) } } }
+    }
+
+    private fun sendToken(t: String) {
+        val old = prefs.getString(PUSH_TOKEN, null)
+        if (old == t || account.session == null) return
+        runCatching {
+            if (old != null) account.call { api.rest("DELETE", "push_tokens?token=eq.${enc(old)}", it) }
+            account.call { api.rest("POST", "push_tokens", it, buildJsonObject { put("token", t) }.toString(), "return=minimal") }.orWait("Push token")
+            prefs.edit().putString(PUSH_TOKEN, t).apply()
+        }
+    }
+
+    /** This phone's token is no longer anyone's: Firebase drops it, so a row the server could not be told about stops working too. */
+    private fun dropPush() {
+        if (Push.start(context)) runCatching { Tasks.await(FirebaseMessaging.getInstance().deleteToken()) }
+    }
+
+    private fun engaged() {
+        if (!Push.on || prefs.getBoolean(PUSH_ASKED, false)) return
+        prefs.edit().putBoolean(PUSH_ASKED, true).apply()
+        askNotifications = true
     }
 
     /**
@@ -87,11 +141,12 @@ class AccountModel(private val context: Context, private val store: Store, priva
             withContext(onNet) {
                 account.signIn(id.idToken, id.nonce)
                 // Whatever was saved about a backup belonged to whoever signed in before.
-                prefs.edit().remove(STATE).remove(SEQ).remove(LAST).remove(WAIT_UNTIL).remove(Lifts.SENT).remove(LIFTS_FULL).remove(SocialModel.SENT_TO).putBoolean(AUTO, true).apply()
+                prefs.edit().remove(STATE).remove(SEQ).remove(LAST).remove(WAIT_UNTIL).remove(Lifts.SENT).remove(LIFTS_FULL).remove(SocialModel.SENT_TO).remove(PUSH_TOKEN).putBoolean(AUTO, true).apply()
             }
             social.reset()
             challenges.reset()
             challenges.load()
+            registerPush()
             ui = show(AccountBusy.BackingUp, null)
             withContext(onNet) { attempt() }
             null
@@ -116,12 +171,15 @@ class AccountModel(private val context: Context, private val store: Store, priva
     /** Forgets the session on this phone at once; the server and Google's account choice are told after, if they can be. */
     fun signOut() {
         main.removeCallbacks(later)
+        val pushToken = prefs.getString(PUSH_TOKEN, null)
         val s = account.signOut()
         prefs.edit().clear().apply()
         social.reset()
         challenges.reset()
         ui = show(null, null)
         net.execute {
+            if (s != null && pushToken != null) runCatching { api.rest("DELETE", "push_tokens?token=eq.${enc(pushToken)}", s.access) }
+            dropPush()
             s?.let(account::logout)
             runBlocking { forget(context) }
         }
@@ -161,6 +219,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
     fun deleteAccount() = act(AccountBusy.Deleting, "nothing was deleted") {
         backup.deleteAccount()
         prefs.edit().clear().apply()
+        dropPush()
         main.post { social.reset(); challenges.reset() }
         runBlocking { forget(context) }
         "Your account was deleted. Your log stays on this phone."
@@ -267,6 +326,8 @@ class AccountModel(private val context: Context, private val store: Store, priva
         private const val AUTO = "autoBackup"
         private const val WAIT_UNTIL = "backupWaitUntil"
         private const val LIFTS_FULL = "liftsFull"
+        private const val PUSH_TOKEN = "pushToken"
+        private const val PUSH_ASKED = "pushAsked"
         /** States only the user can move on from, so a run on its own does not try. */
         private val HOLD = setOf(BackupState.Full, BackupState.Diverged, BackupState.Stuck)
 
@@ -276,5 +337,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
         @Volatile var forget: suspend (Context) -> Unit = GoogleSignIn::forget
 
         private fun count(n: Int) = NumberFormat.getIntegerInstance(Locale.US).format(n)
+
+        private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
     }
 }

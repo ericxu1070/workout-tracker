@@ -54,7 +54,10 @@ select results_eq($$ select * from pg_temp.grants() order by 1, 2, 3 $$, $$ valu
   ('profiles.display_name', 'authenticated', 'SELECT'),
   ('profiles.display_name', 'authenticated', 'UPDATE'),
   ('profiles.user_id', 'authenticated', 'INSERT'),
-  ('profiles.user_id', 'authenticated', 'SELECT')
+  ('profiles.user_id', 'authenticated', 'SELECT'),
+  ('push_tokens', 'authenticated', 'DELETE'),
+  ('push_tokens.token', 'authenticated', 'INSERT'),
+  ('push_tokens.token', 'authenticated', 'SELECT')
 $$, 'the API roles hold exactly these table privileges: nothing for anon, no TRUNCATE, nothing in private');
 
 -- A row's system columns say when it was written: xmin is the transaction that wrote it and ctid is
@@ -91,7 +94,8 @@ select results_eq($$
   select p.oid::regprocedure::text from pg_proc p
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef order by 1
 $$, array['challenge_board(uuid)', 'delete_account()', 'delete_backup()', 'join_challenge(uuid)', 'leave_challenge(uuid)', 'my_challenges()',
-  'private.count_log_lines()', 'private.give_friend_code()', 'private.refuse_when_full()', 'request_friend(text)',
+  'private.count_log_lines()', 'private.give_friend_code()', 'private.push_ended()', 'private.push_friendship()', 'private.push_invites()',
+  'private.push_join()', 'private.push(jsonb)', 'private.refuse_when_full()', 'private.take_push_token()', 'request_friend(text)',
   'start_challenge(text,date,integer,text,uuid[],text)'],
   'exactly these functions run as their owner');
 
@@ -110,6 +114,7 @@ select policies_are('public', 'profiles', array['profiles_select_own', 'profiles
 select policies_are('public', 'friend_codes', array['friend_codes_select_own']);
 select policies_are('public', 'friendships', array['friendships_select_own', 'friendships_accept', 'friendships_delete_own']);
 select policies_are('public', 'log_lines', array['log_lines_select_own', 'log_lines_insert_own']);
+select policies_are('public', 'push_tokens', array['push_tokens_select_own', 'push_tokens_insert_own', 'push_tokens_delete_own']);
 select policies_are('public', 'lifts', array['lifts_select_own', 'lifts_select_friends', 'lifts_insert_own', 'lifts_update_own', 'lifts_delete_own']);
 select results_eq($$ select count(*)::int from pg_policies where schemaname = 'private' $$, array[0], 'private tables have no policies: no one but the owner reads them');
 

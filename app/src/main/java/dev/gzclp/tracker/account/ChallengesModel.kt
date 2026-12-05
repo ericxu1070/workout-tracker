@@ -15,11 +15,12 @@ import java.util.concurrent.Executor
 /**
  * Challenges as the app uses them. The list is read on launch, on resume and whenever Social shows ([load]); a board only when its
  * page opens ([open]). Every request runs on the account's [net] thread, and a result that arrives after a [reset] is dropped.
- * [seen] keeps, per user, the news the user has already had (an invite, a start, an end), which is what clears the tab's dot.
+ * [seen] keeps, per user, the news the user has already had (an invite, a start, an end), which is what clears the tab's dot. [engaged] hears
+ * of each challenge joined or started, when asking to notify makes sense.
  */
 class ChallengesModel internal constructor(
     private val challenges: Challenges, private val account: Account, private val seen: Seen, private val net: Executor, private val main: Handler,
-    private val now: () -> Instant = Instant::now, private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val now: () -> Instant = Instant::now, private val zone: () -> ZoneId = ZoneId::systemDefault, private val engaged: () -> Unit = {},
 ) {
     /** The marks of news already shown, by user id. */
     interface Seen {
@@ -107,7 +108,10 @@ class ChallengesModel internal constructor(
             val read = runCatching { read() }.getOrNull()
             val next: (ChallengesUi) -> ChallengesUi = { u ->
                 (read?.invoke(u) ?: u).let { r -> if (gone) r.copy(list = r.list?.filterNot { it.id == about }) else r }
-                    .copy(busy = null, about = null, notice = answer).also { done(answer == null) }
+                    .copy(busy = null, about = null, notice = answer).also {
+                        done(answer == null)
+                        if (answer == null && (busy == ChallengeBusy.Joining || busy == ChallengeBusy.Starting)) engaged()
+                    }
             }
             next
         }

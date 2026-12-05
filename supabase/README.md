@@ -1,15 +1,16 @@
 # Repsilon backend
 
-Supabase holds four things for a signed-in user: a copy of their log, a profile with a friend code, a short summary of their lifts that accepted friends can read, and the challenges they run with friends. Nothing here changes what the app does on its own.
+Supabase holds five things for a signed-in user: a copy of their log, a profile with a friend code, a short summary of their lifts that accepted friends can read, the challenges they run with friends, and, once push is on, a token for each of their phones. Nothing here changes what the app does on its own.
 
 The phone's log and its Syncthing mirror stay the source of truth. The Supabase copy is a backup, and on the Free plan Supabase keeps no backups of it. A paused or unreachable project stops backup and friends, never the app: the phone keeps logging and catches up when the project is back.
 
 Everything is in this folder:
 
 - `config.jsonc`: the local stack (`supabase init` output, with email sign-in off and Google on).
-- `migrations/`: every table, rule and function. `20261128000000_accounts_backup_friends.sql` holds accounts, backup, friends and lifts; `20261130000000_challenges.sql` holds challenges.
+- `migrations/`: every table, rule and function. `20261128000000_accounts_backup_friends.sql` holds accounts, backup, friends and lifts; `20261130000000_challenges.sql` holds challenges; `20261204000000_push.sql` holds push tokens and the triggers that send pushes.
+- `functions/push/`: the Edge Function that sends pushes through Firebase Cloud Messaging (see "Push").
 - `tests/*.sql`: pgTAP tests, run by `supabase test db`. `tests/fixture.psql` is the shared cast of users.
-- `smoke.sh`: the phone's requests sent over HTTP to the local stack, checking each answer. It also sends pairs of requests at the same moment, which a pgTAP test (one connection) cannot.
+- `smoke.sh`: the phone's requests sent over HTTP to the local stack, checking each answer. It also sends pairs of requests at the same moment, which a pgTAP test (one connection) cannot. Last, it serves the push function with `supabase functions serve` and sends a friend request through to `fake_fcm.py`, a stand-in for FCM run in a container on the stack's network.
 
 ## Run it locally
 
@@ -46,6 +47,7 @@ Every table has row level security on and nothing is allowed unless a policy say
 | `friendships` | read rows they are in; the addressee accepts; either side deletes | same | same | nothing | nothing |
 | `log_lines` | read own; append | nothing | nothing | nothing | nothing |
 | `lifts` | read, insert, update, delete own | read | nothing | nothing | nothing |
+| `push_tokens` | read own tokens, insert (the token only), delete own | nothing | nothing | nothing | nothing |
 | `request_friend(code)` | call | call | call | call | refused |
 | `delete_backup()`, `delete_account()` | call (acts on the caller only) | | | | refused |
 | `start_challenge`, `join_challenge`, `leave_challenge`, `my_challenges`, `challenge_board` | call; what each answers is under "Challenges" | call | call | call | refused |
@@ -193,7 +195,7 @@ A group of friends competes for 1, 2 or 4 weeks on one of two scores:
 - Days lifted (`days`): one point for each day with at least one `lifts` row, so a workout or a quick log. Two sessions on one day count once.
 - Strength gain (`strength`): the starter picks one lift. A member's score is how much, in percent, their best estimated 1RM on it during the challenge rose over their baseline.
 
-The starter invites any of their accepted friends; with the starter, a challenge has 2 to 20 members, and a 1v1 is a group of two. Everyone who joins reads the same board. Nothing is pushed: the app reads `my_challenges` on launch and on resume, and marks the Social tab when there is something new.
+The starter invites any of their accepted friends; with the starter, a challenge has 2 to 20 members, and a 1v1 is a group of two. Everyone who joins reads the same board. The app reads `my_challenges` on launch and on resume, and marks the Social tab when there is something new; with push on, members also hear of invites, joins and the end (see "Push").
 
 Both tables, `private.challenges` and `private.challenge_members`, are readable and writable by no client. Every request is one of five functions, which run as the database owner and check the caller themselves. The board has to work that way: members need not be each other's friends, so it reads `lifts` that no policy lets the caller read, and answers only each member's name and score. The other requests are functions too, so each rule is written once, next to the word it answers.
 
@@ -224,7 +226,7 @@ The starter picks a start date, from today to 30 days ahead, and a length. All o
 - Joining closes at midnight ending the start date (`joins_close`), not at its start, so a challenge that starts today can still be joined today. Sessions earlier on the start date count all the same.
 - Invites not answered when joining closes lapse: they are no longer listed and cannot be joined.
 - When joining closes with fewer than 2 members in, the starter included, the challenge is called off.
-- Nothing runs on a schedule. Each state is worked out from these times whenever the challenge is read.
+- No state is kept up to date on a schedule. Each state is worked out from these times whenever the challenge is read. The one scheduled job, `private.push_ended`, only tells members a challenge has ended (see "Push").
 
 | `state` | Meaning |
 |---|---|
@@ -346,6 +348,32 @@ Kept by the server, readable by no client. `log_usage` holds each user's line co
 - `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code, friendships and challenges stay; their challenge scores drop to what is left. Use it to replace the server copy with this phone's log. Afterwards upload the log from line 1 and every session's `lifts` rows again: friends see nothing of this user until the lifts are back. If another phone on the account is uploading at that moment, its batch is refused with `log_gap` or removed with the rest; the server never keeps the later lines of one log on top of nothing.
 - `POST /rest/v1/rpc/delete_account`: removes the caller's sign-in and everything they own, in every table, including friendships on both sides, their challenge memberships and every challenge they started. An access token issued before stays valid until it expires (Supabase's default is one hour) but can no longer read or write anything.
 
+## Push
+
+With push on, a phone hears of its user's friend requests and challenges while the app is closed. It is off until the steps in "Turn push on" are done: until then the triggers below send nothing and the app makes no token.
+
+How a push travels: a write fires a trigger, which hands a small job to `private.push`. That function drops recipients with no token, reads the function's address and shared secret from the vault (`push_url`, `push_secret`; without both it does nothing), and queues one HTTP request with pg_net. pg_net sends it after the transaction commits, from a background worker, so a slow, failing or refused push never delays or fails the write that caused it (`push_test.sql` checks a write still goes through when pg_net refuses the request). The Edge Function `push` checks the secret, reads the recipients' tokens with the service role, gets an access token from the Firebase service account's key, sends each push through FCM's HTTP v1 API, and deletes the tokens FCM answers as gone (`UNREGISTERED`, `SENDER_ID_MISMATCH`, or 404).
+
+| Event | Where it fires | Who hears it | What the push holds |
+|---|---|---|---|
+| A friend request arrives | insert into `friendships` (`request_friend`) | the addressee | `friend_request`, the requester's id and display name |
+| A request is accepted | `friendships` set to accepted, by PATCH or by `request_friend` answering the other side's request | the requester | `friend_accepted`, the addressee's id and display name |
+| A friend starts a challenge and invites you | insert into `private.challenge_members` (`start_challenge`) | each invitee | `challenge_invite`, the challenge id, the starter's display name |
+| Someone joins a challenge you are in | `private.challenge_members` from invited to joined (`join_challenge`) | every other joined member | `challenge_joined`, the challenge id, the joiner's display name, whether the recipient started it |
+| A challenge you are in ends | `private.push_ended`, run by pg_cron at five past every hour | each joined member | `challenge_ended`, the challenge id, the starter's display name, whether the recipient started it, their place and how many were on the board |
+
+Each push also holds `to`, the recipient's user id, and the phone drops one whose `to` is not the user signed in there. A push holds nothing the recipient cannot already read under "Who can do what": never an email, a friend code, a lift or a score. The joiner's user id is left out, as the board leaves it out. A display name is someone else's text: the function drops control and format characters and keeps 40 at most, and the phone shows it isolated, so it can change neither the length nor the order of the sentence around it.
+
+Left out, as each would fire many times a day or tell nothing new: a friend's new lifts, a change of place on a board, a member leaving, a declined or cancelled request, and a challenge called off. `push_ended` marks a challenge that ended more than a day before it ran (before push was on, or while the project was paused) and tells no one.
+
+Repeating an action cannot ring someone's phone without end (sending a request, cancelling it and sending it again; starting a challenge, calling it off and starting it again). Each push but `challenge_ended` has a sender, the account whose action caused it, and `private.push` drops it when that sender has already alerted that recipient 3 times in the last hour. `private.push_sent` (RLS on, no grants) keeps who alerted whom and when, and `push_ended` deletes rows an hour old. On the phone, a push that replaces a notification with the same tag does not sound again.
+
+`push_tokens`: `token` (an FCM registration token: 1 to 4096 of `A-Z a-z 0-9 _ : -`), `user_id` (always the caller), `created_at`. The phone stores its token with `POST /rest/v1/push_tokens {"token":"..."}` and deletes it with `DELETE /rest/v1/push_tokens?token=eq.<token>` on sign-out. A phone holds one token, so storing a token deletes any row with the same token first, whoever holds it (another account signed in on that phone before, or this one again), and storing it twice succeeds. A user keeps their 10 newest tokens. `delete_account()` deletes them with the account.
+
+`net.http_post` can be executed by `anon` and `authenticated`: Supabase's own grant when pg_net is created, which `postgres` cannot revoke. No client can reach it, as `net` is not a schema the Data API serves (`smoke.sh` checks that a request for it answers 406), and nothing a client can call runs it but `private.push`, through the triggers.
+
+To try it locally, `smoke.sh` shows every step: it serves the function with `supabase functions serve --env-file <file> --no-verify-jwt`, sets `push_url` to `http://supabase_kong_repsilon:8000/functions/v1/push` (the database reaches Kong on the stack's network; a firewall on the host can block `host.docker.internal`), and points `FCM_URL` and the service account's `token_uri` at the fake.
+
 ## Back up
 
 Send these with the user's access token and the publishable key.
@@ -401,6 +429,35 @@ The app signs in with Credential Manager and passes the Google ID token to Supab
    - Database, Extensions: `pg_graphql` stays off (it is off in the local stack, and `smoke.sh` checks that). It would open a second way into the same tables that no test here covers.
    - Storage: no buckets. None means no one can store a file.
 4. The project URL and publishable key are in the dashboard's Connect dialog. Only the release build uses them. The publishable key is meant to ship in apps; the secret and service role keys never go in the repo or the APK.
+
+## Turn push on
+
+Only Eric can do these; each is one command or one click. Push the migration first (step 1): until then the release build's tokens would have nowhere to go.
+
+1. Push the migration, as in "The cloud project": `supabase db push --remote --dry-run`, then `supabase db push --remote`.
+2. https://console.firebase.google.com: **Create a Firebase project** (or add Firebase to the Google Cloud project that holds the sign-in clients). Google Analytics off.
+3. In it, **Add app**, Android, **Android package name** `dev.gzclp.tracker`, **Register app**, and **Download google-services.json**. Do not commit the file.
+4. Print the four values as the line `app/build.gradle.kts` wants, and put it in place of the first `firebase("", "", "", "")` (the one in `defaultConfig`; the debug one stays empty):
+   `jq -r '"firebase(\"\(.project_info.project_id)\", \"\(.client[0].client_info.mobilesdk_app_id)\", \"\(.client[0].api_key[0].current_key)\", \"\(.project_info.project_number)\")"' ~/Downloads/google-services.json`
+   These are the project id, the app id, the API key and the sender id (the project number). Like the publishable key they are public identifiers and are committed.
+5. Restrict that API key, as the repository is public. Google Cloud console, the Firebase project, **APIs & Services**, **Credentials**, the key whose value step 4 printed (Firebase names it **Android key (auto created by Firebase)**):
+   - **Application restrictions**: **Android apps**, package name `dev.gzclp.tracker` with the SHA-1 of the release key, printed as in "Google sign-in" step 3.
+   - **API restrictions**: **Restrict key**, and keep only **Firebase Installations API** (`firebaseinstallations.googleapis.com`) and **FCM Registration API** (`fcmregistrations.googleapis.com`), the two Firebase lists for Cloud Messaging under "Which APIs are required in the "API restrictions" allowlist for a Firebase API key?" on https://firebase.google.com/docs/projects/api-keys#faq-required-apis-for-restricted-firebase-api-key. **Save**.
+   A restriction is not access control (the shared secret and the policies are), but it keeps the key from being spent on anything else. When a debug app is registered too (below), add `dev.gzclp.tracker.debug` with the debug key's SHA-1 to the same key.
+6. **Project settings**, **Cloud Messaging**: check that **Firebase Cloud Messaging API (V1)** says Enabled.
+7. **Project settings**, **Service accounts**, **Generate new private key**, **Generate key**. Keep it out of the repo, store it as a function secret, and delete the download:
+   `supabase secrets set FCM_SERVICE_ACCOUNT="$(cat ~/Downloads/*-firebase-adminsdk-*.json)" && rm ~/Downloads/*-firebase-adminsdk-*.json`
+8. Make the shared secret, store it for the function, and print it once for the next step:
+   `PUSH_SECRET=$(openssl rand -hex 32) && supabase secrets set PUSH_SECRET="$PUSH_SECRET" && echo "$PUSH_SECRET"`
+9. Deploy the function, without Supabase's JWT check: the shared secret is its check.
+   `supabase functions deploy push --no-verify-jwt`
+10. Supabase dashboard, SQL Editor, with the project ref and the secret from step 8:
+    `select vault.create_secret('https://<project ref>.supabase.co/functions/v1/push', 'push_url'); select vault.create_secret('<secret from step 8>', 'push_secret');`
+11. Build and install the release app (README.md, "Release"). After signing in, send yourself a friend request from a second account to see the first push.
+
+To change the secret later, run step 8 again and, in the SQL Editor, `select vault.update_secret((select id from vault.secrets where name = 'push_secret'), '<new secret>');`. To turn push off without a release, `delete from vault.secrets where name in ('push_url', 'push_secret');`.
+
+A debug build gets push only with values of its own: register a second Android app for `dev.gzclp.tracker.debug` in step 3 and fill the debug `firebase(...)` line. It talks to the local stack, so its pushes go through `supabase functions serve` as in "Push".
 
 ## Free plan limits
 
@@ -468,6 +525,9 @@ Not built, and why:
 - Securing the Data API: https://supabase.com/docs/guides/api/securing-your-api
 - API keys: https://supabase.com/docs/guides/api/api-keys
 - Database functions: https://supabase.com/docs/guides/database/functions
+- pg_net: https://supabase.com/docs/guides/database/extensions/pg_net; pg_cron: https://supabase.com/docs/guides/cron; Vault: https://supabase.com/docs/guides/database/vault
+- Edge Functions secrets and deploy: https://supabase.com/docs/guides/functions/secrets, https://supabase.com/docs/reference/cli/supabase-functions-deploy
+- FCM HTTP v1: https://firebase.google.com/docs/cloud-messaging/send/v1-api, error codes: https://firebase.google.com/docs/reference/fcm/rest/v1/ErrorCode
 - pgTAP tests: https://supabase.com/docs/guides/local-development/testing/overview, https://supabase.com/docs/reference/cli/supabase-test-db
 - CLI config: https://supabase.com/docs/guides/local-development/cli/config
 - Link and push: https://supabase.com/docs/reference/cli/supabase-link, https://supabase.com/docs/reference/cli/supabase-db-push, https://supabase.com/docs/guides/deployment/managing-environments
@@ -475,4 +535,5 @@ Not built, and why:
 - Google sign-in on Supabase: https://supabase.com/docs/guides/auth/social-login/auth-google
 - Credential Manager sign-in: https://developer.android.com/identity/sign-in/credential-manager-siwg
 - SHA-1 fingerprints: https://developers.google.com/android/guides/client-auth
+- Restricting a Firebase API key: https://firebase.google.com/docs/projects/api-keys
 - Google Auth Platform: https://support.google.com/cloud/answer/15544987 (setup), https://support.google.com/cloud/answer/15549257 (clients), https://support.google.com/cloud/answer/15549945 (audience and test users)

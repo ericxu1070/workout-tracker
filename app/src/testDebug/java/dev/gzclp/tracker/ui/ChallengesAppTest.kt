@@ -22,6 +22,7 @@ import dev.gzclp.tracker.account.FakeSupabase
 import dev.gzclp.tracker.account.GoogleId
 import dev.gzclp.tracker.account.GoogleSignIn
 import dev.gzclp.tracker.account.Http
+import dev.gzclp.tracker.account.Push
 import dev.gzclp.tracker.account.challengeRow
 import dev.gzclp.tracker.account.rows
 import dev.gzclp.tracker.account.standingRow
@@ -65,6 +66,8 @@ class ChallengesAppTest {
 
     @After fun close() {
         scenario?.close()
+        Push.screen = null
+        Push.resumed = false
         AppModel.reset()
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
@@ -157,6 +160,35 @@ class ChallengesAppTest {
         shows("Joined")
         shows("Sam Lifter (you)")
         shows("Leave challenge")
+    }
+
+    /** A tapped notification opens its challenge, and a push about it while it shows reads it again instead of notifying. */
+    @Test fun aTappedPushOpensItsChallengeAndOneForTheScreenInFrontReadsItAgain() {
+        server.users["ben"] = "ben@example.com"
+        server.profile("ben", "Ben", "7K3M9QAZ")
+        tab("Social")
+        tap("Sign in with Google")
+        tap("Save name")
+        val me = model.account.account.session!!.userId
+        server.friendships[me to "ben"] = "accepted"
+        val tomorrow = LocalDate.now(ZoneId.systemDefault()).plusDays(1)
+        server.challengeLists[me] = rows(challengeRow(id, "upcoming", tomorrow, weeks = 1, members = 2, zone = ZoneId.systemDefault().id))
+        server.boards[id] = rows(standingRow("Ben", 0, 1), standingRow("Sam Lifter", 0, 1, true))
+        tab("Workout")
+
+        model.account.opening = Push.challenge(id)
+        settle()
+        shows("Ben's challenge")
+        assertEquals(Push.challenge(id), Push.screen)
+        val joined = Push.note(mapOf("to" to me, "type" to "challenge_joined", "challenge" to id, "name" to "Ada", "mine" to "false"), me)!!
+        assertTrue(Push.refreshes(joined))
+
+        server.boards[id] = rows(standingRow("Ada", 0, 1), standingRow("Ben", 0, 1), standingRow("Sam Lifter", 0, 1, true))
+        val boards = server.requests.count { it.endsWith("rpc/challenge_board") }
+        model.account.reload()
+        settle()
+        assertEquals(boards + 1, server.requests.count { it.endsWith("rpc/challenge_board") })
+        shows("Ada")
     }
 
     /** Ben removes Sam while Sam's invite shows: Join is refused, and the notice stands alone, with no Decline or Join under it. */
