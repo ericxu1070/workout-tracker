@@ -48,9 +48,10 @@ class CardioKcalTest {
         assertNull(kcalText(listOf(session(custom), session("other")), daily()))
     }
 
-    @Test fun theWeekTotalSumsBeforeRounding() {
-        val week = listOf(session("running", m = threeMiles), session("yoga", 3600, at = t0.plusDays(1)))
-        assertEquals("372 + 2.3 x 80 x 1 = 556, about 560", "about 560 kcal", kcalText(week, daily()))
+    @Test fun theWeekTotalIsTheSumOfTheRowsItLists() {
+        val week = listOf(session("running", m = threeMiles), session("yoga", 3600, at = t0.plusDays(1)), session("cycling", 3600, 5 * threeMiles, t0.plusDays(2)))
+        assertEquals(listOf("about 370 kcal", "about 180 kcal", "about 800 kcal"), week.map { kcalText(listOf(it), daily()) })
+        assertEquals("370 + 180 + 800, not 372 + 184 + 800 = 1,356 rounded to 1,360", "about 1,350 kcal", kcalText(week, daily()))
     }
 
     @Test fun everyBuiltInBesidesTheUnlistedHasAValue() {

@@ -55,7 +55,7 @@ class CardioKcalShots {
                 if (history) HistoryScreen(shown, HistoryView.All, {}, {}, {}, today) {} else CardioScreen(shown, today, 150, {}, {}, {}, {})
             }
         }
-        rule.onNodeWithText("about 1,360 kcal").assertExists()
+        rule.onNodeWithText("about 1,350 kcal").assertExists()
         rule.onNodeWithText("about 180 kcal").assertExists()
         history = true
         rule.waitForIdle()
