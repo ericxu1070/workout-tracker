@@ -8,6 +8,7 @@ import dev.gzclp.tracker.engine.Scheme
 import dev.gzclp.tracker.engine.Slot
 import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.engine.Wave
+import dev.gzclp.tracker.ui.quickDefaults
 import dev.gzclp.tracker.ui.rated
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -147,5 +148,10 @@ class SetLoadTest {
         assertEquals("A set logged before the rule and one after both move 180 less 40.", listOf(140.0, 140.0), listOf(before, after).map { it.load(meta, null) })
         val st = AppState(exerciseMeta = meta, sessions = listOf(session(0, before), session(2, after)))
         assertEquals("The chart does not drop on the day of the update.", listOf(177, 177), st.log("band_pull").bests.map { it.e1rm })
+    }
+
+    @Test fun aQuickLogOfAnAssistedMoveStartsFromTheHelpAsTyped() {
+        val st = state(session(0, set("assisted_pull_up", 40, 8)))
+        assertEquals("40 lb of help, stored as -40, prefills 40.", 40, quickDefaults(st, "assisted_pull_up").third)
     }
 }
