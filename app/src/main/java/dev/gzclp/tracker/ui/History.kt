@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.animateFloatAsState
@@ -45,6 +46,8 @@ import dev.gzclp.tracker.engine.DistanceUnit
 import dev.gzclp.tracker.health.HealthRecords
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Cardio
+import dev.gzclp.tracker.log.dailyBodyWeight
+import dev.gzclp.tracker.log.kcalText
 import dev.gzclp.tracker.log.Deletion
 import dev.gzclp.tracker.log.SessionRecord
 import dev.gzclp.tracker.log.SetLogged
@@ -73,69 +76,72 @@ fun HistoryScreen(
         Spacer(Modifier.height(Space.lg))
         Segmented(HistoryView.entries.map { it.name }, view.ordinal, { onView(HistoryView.entries[it]) }, pager = pager)
     }) { page ->
-        ScreenFrame {
-            when (HistoryView.entries[page]) {
-                HistoryView.Week -> week()
-                HistoryView.Month -> {
-                    Spacer(Modifier.height(Space.lg))
-                    MonthGrid(state, today, java.time.YearMonth.from(today), onOpen, onCardio)
-                }
-                HistoryView.All -> AllHistory(state, onOpen, onCardio, deleting, onDelete)
+        when (HistoryView.entries[page]) {
+            HistoryView.Week -> ScreenFrame { week() }
+            HistoryView.Month -> ScreenFrame {
+                Spacer(Modifier.height(Space.lg))
+                MonthGrid(state, today, java.time.YearMonth.from(today), onOpen, onCardio)
             }
+            HistoryView.All -> AllHistory(state, onOpen, onCardio, deleting, onDelete)
         }
     }
 }
 
-/** Every finished lift and cardio session, newest first, under the average workout and the last 16 lifts' bars; a row swipes away. */
+/** Every finished lift and cardio session, newest first, under the average workout and the last 16 lifts' bars; a row swipes away. Rows compose as they scroll into view. */
 @Composable
-private fun ColumnScope.AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Cardio) -> Unit, deleting: Deletion?, onDelete: (Deletion) -> Unit) {
+private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Cardio) -> Unit, deleting: Deletion?, onDelete: (Deletion) -> Unit) {
     val p = LocalPalette.current
-    val done = state.sessions.filter { it.sets.isNotEmpty() }
+    val done = remember(state.sessions) { state.sessions.filter { it.sets.isNotEmpty() } }
     val cardio = state.cardio.values
-    if (done.isEmpty() && cardio.isEmpty()) {
-        Spacer(Modifier.height(Space.xxl))
-        Txt("No workouts yet", Type.headline)
-        return
-    }
-    // A quick log's length is an estimate of a few sets, not a workout's.
-    val workouts = done.filter { !it.quick }
-    if (workouts.isNotEmpty()) {
-        val recent = workouts.takeLast(16)
-        val avg = workouts.sumOf { it.durationSec } / workouts.size
-        Spacer(Modifier.height(Space.xxl))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Txt(Fmt.minutes(avg), Type.title1)
-            Spacer(Modifier.width(Space.sm))
-            Txt("average workout", Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
-        }
-        Spacer(Modifier.height(Space.md))
-        BarChart(recent)
-    }
-    GroupHeader(if (cardio.isEmpty()) "${done.size} ${if (done.size == 1) "workout" else "workouts"}" else "${done.size} lifting · ${cardio.size} cardio")
-    Group {
-        (done.map { it.startedAt to it } + cardio.map { it.startedAt to it }).sortedByDescending { it.first }.forEachIndexed { i, (_, s) ->
-            val target = if (s is Cardio) Deletion.Cardio(s.id) else Deletion.Workout((s as SessionRecord).id)
-            key(target) { SwipeToDelete("Delete", deleting == target, { onDelete(target) }) {
-            if (s is Cardio) GroupRow(first = i == 0, onClick = { onCardio(s) }) {
-                val unit = Activities.of(s.activity)?.unit ?: DistanceUnit.MI
-                Column(Modifier.weight(1f)) {
-                    Txt("${s.name} · ${Fmt.date(s.startedAt)}", Type.headline, maxLines = 1)
-                    Txt(
-                        listOfNotNull(Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { HealthRecords.pace(s.activity, unit, it, s.durationSec) })
-                            .joinToString(" · "),
-                        Type.footnote, color = p.fg2, maxLines = 1,
-                    )
-                }
-                Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2)
-                Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
-            } else if (s is SessionRecord) GroupRow(first = i == 0, onClick = { onOpen(s.id) }) {
-                Column(Modifier.weight(1f)) {
-                    Txt("${s.title} · ${Fmt.date(s.startedAt)}", Type.headline, maxLines = 1)
-                    Txt(s.sets.map { it.exercise }.distinct().joinToString(", ") { state.name(it) } + if (s.quick) " · ${s.sets.size} × ${s.sets[0].actualReps}" else "", Type.footnote, color = p.fg2, maxLines = 1)
-                }
-                Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2)
-                Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
+    val daily = remember(state.bodyWeights) { state.dailyBodyWeight() }
+    val rows = remember(done, state.cardio) { (done.map { it.startedAt to it } + cardio.map { it.startedAt to it }).sortedByDescending { it.first }.map { it.second } }
+    LazyScreenFrame {
+        item(key = "head") { Column {
+            if (rows.isEmpty()) {
+                Spacer(Modifier.height(Space.xxl))
+                Txt("No workouts yet", Type.headline)
+                return@Column
             }
+            // A quick log's length is an estimate of a few sets, not a workout's.
+            val workouts = done.filter { !it.quick }
+            if (workouts.isNotEmpty()) {
+                val recent = workouts.takeLast(16)
+                val avg = workouts.sumOf { it.durationSec } / workouts.size
+                Spacer(Modifier.height(Space.xxl))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Txt(Fmt.minutes(avg), Type.title1)
+                    Spacer(Modifier.width(Space.sm))
+                    Txt("average workout", Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
+                }
+                Spacer(Modifier.height(Space.md))
+                BarChart(recent)
+            }
+            GroupHeader(if (cardio.isEmpty()) "${done.size} ${if (done.size == 1) "workout" else "workouts"}" else "${done.size} lifting · ${cardio.size} cardio")
+        } }
+        itemsIndexed(rows, key = { _, s -> if (s is Cardio) "cardio/${s.id}" else "workout/${(s as SessionRecord).id}" }) { i, s ->
+            val target = if (s is Cardio) Deletion.Cardio(s.id) else Deletion.Workout((s as SessionRecord).id)
+            GroupSlice(i, rows.size) { SwipeToDelete("Delete", deleting == target, { onDelete(target) }) {
+                if (s is Cardio) GroupRow(first = i == 0, onClick = { onCardio(s) }) {
+                    val unit = Activities.of(s.activity)?.unit ?: DistanceUnit.MI
+                    Column(Modifier.weight(1f)) {
+                        Txt("${s.name} · ${Fmt.date(s.startedAt)}", Type.headline, maxLines = 1)
+                        Txt(
+                            listOfNotNull(Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { HealthRecords.pace(s.activity, unit, it, s.durationSec) })
+                                .joinToString(" · "),
+                            Type.footnote, color = p.fg2, maxLines = 1,
+                        )
+                        kcalText(listOf(s), daily)?.let { Txt(it, Type.footnote, color = p.fg2, maxLines = 1) }
+                    }
+                    Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2)
+                    Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
+                } else if (s is SessionRecord) GroupRow(first = i == 0, onClick = { onOpen(s.id) }) {
+                    Column(Modifier.weight(1f)) {
+                        Txt("${s.title} · ${Fmt.date(s.startedAt)}", Type.headline, maxLines = 1)
+                        Txt(s.sets.map { it.exercise }.distinct().joinToString(", ") { state.name(it) } + if (s.quick) " · ${s.sets.size} × ${s.sets[0].actualReps}" else "", Type.footnote, color = p.fg2, maxLines = 1)
+                    }
+                    Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2)
+                    Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
+                }
             } }
         }
     }
@@ -263,6 +269,28 @@ private fun tick(v: Float) = "%.2f".format(v).trimEnd('0').trimEnd('.')
 
 data class Pt(val t: OffsetDateTime, val v: Float)
 
+/** "Body weight, 140 points, Jun 1 to Nov 30. Day 176.8 to 186.4 lb, latest 181.0 lb": a line chart in one breath, each series' range and newest value. */
+internal fun lineSummary(title: String, series: List<Pair<String, List<Pt>>>, value: (Float) -> String): String {
+    val all = series.flatMap { it.second }
+    val n = all.map { it.t.toEpochSecond() }.distinct().size
+    val first = all.minOf { it.t }
+    val last = all.maxOf { it.t }
+    val span = if (n == 1) Fmt.shortDate(first) else "${Fmt.shortDate(first)} to ${Fmt.shortDate(last)}"
+    val lines = series.filter { it.second.isNotEmpty() }.joinToString("; ") { (name, pts) ->
+        val lo = pts.minOf { it.v }
+        val hi = pts.maxOf { it.v }
+        val said = if (pts.size == 1 || value(lo) == value(hi)) value(pts.last().v) else "${value(lo)} to ${value(hi)}, latest ${value(pts.last().v)}"
+        listOf(name, said).filter { it.isNotEmpty() }.joinToString(" ")
+    }
+    return listOf(title, count(n, "point")).filter { it.isNotEmpty() }.joinToString(", ") + ", $span. $lines"
+}
+
+/** "16 workouts, Aug 1 to Nov 30, 45 min to 1 hr 20 min, latest 52 min": a bar chart of durations in one breath. */
+internal fun barSummary(what: String, first: java.time.temporal.TemporalAccessor, last: java.time.temporal.TemporalAccessor, secs: List<Long>): String =
+    "$what, ${Fmt.shortDate(first)} to ${Fmt.shortDate(last)}, ${Fmt.minutes(secs.min())} to ${Fmt.minutes(secs.max())}, latest ${Fmt.minutes(secs.last())}"
+
+private fun count(n: Int, noun: String) = "$n " + if (n == 1) noun else noun + "s"
+
 @Composable
 fun LineChart(
     series: List<Pair<List<Pt>, Color>>,
@@ -274,6 +302,8 @@ fun LineChart(
     rings: Set<OffsetDateTime> = emptySet(),
     /** A last line for a time's readout, as "That workout: Est. 187 lb": what the day gave on its own when the lines are a best over days. */
     note: (OffsetDateTime) -> String? = { null },
+    /** What the chart shows, as "Body weight", leading what screen readers hear. */
+    title: String,
 ) {
     val p = LocalPalette.current
     val tm = rememberTextMeasurer()
@@ -285,27 +315,33 @@ fun LineChart(
     val lo = floor(lo0 / step + 0.001f) * step
     val hi = (ceil(hi0 / step - 0.001f) * step).let { if (it <= lo) lo + step else it }
     val ticks = (0..((hi - lo) / step).roundToInt()).map { lo + it * step }
+    fun withUnit(v: Float) = value(v).let { if (unit.isNotBlank() && it.endsWith(unit.trim())) it else it + unit }
     // The plot stops where the widest end label still fits beside its point, and never more than 64 dp in.
     val endWidth = series.mapIndexedNotNull { si, (pts, _) -> pts.lastOrNull()?.let { listOf(names[si], value(it.v)).filter { s -> s.isNotEmpty() }.joinToString(" ") } }
         .maxOfOrNull { tm.measure(it, Type.caption.tabular()).size.width } ?: 0
     fun Density.rightGap() = maxOf(64.dp.toPx(), 8.dp.toPx() + endWidth)
-    fun Density.xAt(i: Int, w: Float): Float {
+    /** Each point sits at its date, so a gap of ten days looks ten times as wide as a day. */
+    fun Density.xOf(t: Long, w: Float): Float {
         val left = 48.dp.toPx()
         val right = w - rightGap()
-        return if (times.size < 2) (left + right) / 2 else left + (right - left) * i / (times.size - 1)
+        val span = times.last() - times.first()
+        return if (span <= 0L) (left + right) / 2 else left + (right - left) * ((t - times.first()).toFloat() / span)
     }
+    fun Density.xAt(i: Int, w: Float) = xOf(times[i], w)
+    val dateOf = remember(series, times) { times.associateWith { t -> all.first { it.t.toEpochSecond() == t }.t } }
     // Each series' value at time i, as "Top 185 lb", for the callout and screen readers.
     fun at(i: Int) = series.mapIndexedNotNull { si, (pts, color) ->
-        pts.firstOrNull { it.t.toEpochSecond() == times[i] }?.let { pt -> listOf(names[si], value(pt.v) + unit).filter { it.isNotEmpty() }.joinToString(" ") to color }
-    } + listOfNotNull(note(all.first { it.t.toEpochSecond() == times[i] }.t)?.let { it to p.fg2 })
-    fun read(i: Int) = Fmt.shortDate(all.first { it.t.toEpochSecond() == times[i] }.t) + ", " + at(i).joinToString(", ") { it.first }
+        pts.firstOrNull { it.t.toEpochSecond() == times[i] }?.let { pt -> listOf(names[si], withUnit(pt.v)).filter { it.isNotEmpty() }.joinToString(" ") to color }
+    } + listOfNotNull(note(dateOf.getValue(times[i]))?.let { it to p.fg2 })
+    fun read(i: Int) = Fmt.shortDate(dateOf.getValue(times[i])) + ", " + at(i).joinToString(", ") { it.first }
+    val describe = lineSummary(title, series.mapIndexed { si, (pts, _) -> names[si] to pts }, ::withUnit)
     val pick = remember(times) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(200.dp).chartPick(pick, times.size, times.indices.joinToString("; ") { read(it) }, ::read) { i, w -> xAt(i, w) }) {
+    Canvas(Modifier.fillMaxWidth().height(200.dp).chartPick(pick, times.size, describe, ::read) { i, w -> xAt(i, w) }) {
         val left = 48.dp.toPx()
         val right = size.width - rightGap()
         val top = 8.dp.toPx()
         val bottom = size.height - 24.dp.toPx()
-        fun x(t: Long) = xAt(times.indexOf(t), size.width)
+        fun x(t: Long) = xOf(t, size.width)
         fun y(v: Float) = bottom - (bottom - top) * (v - lo) / (hi - lo)
         ticks.forEachIndexed { i, g ->
             drawLine(p.separator, Offset(left, y(g)), Offset(size.width, y(g)), 1.dp.toPx())
@@ -353,7 +389,7 @@ fun LineChart(
                     drawCircle(color, 4.dp.toPx(), Offset(px, y(it.v)))
                 }
             }
-            callout(tm, p, px, Fmt.shortDate(all.first { it.t.toEpochSecond() == times[i] }.t), at(i))
+            callout(tm, p, px, Fmt.shortDate(dateOf.getValue(times[i])), at(i))
         }
     }
 }
@@ -366,8 +402,9 @@ fun BarChart(sessions: List<SessionRecord>) {
     val step = niceStep(mins.max().coerceAtLeast(30f))
     val hi = ceil(mins.max() / step) * step
     fun read(i: Int) = Fmt.shortDate(sessions[i].startedAt) + ", " + Fmt.minutes(sessions[i].durationSec)
+    val describe = barSummary(count(sessions.size, "workout"), sessions.first().startedAt, sessions.last().startedAt, sessions.map { it.durationSec })
     val pick = remember(sessions) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(160.dp).chartPick(pick, sessions.size, sessions.indices.joinToString("; ") { read(it) }, ::read) { i, w ->
+    Canvas(Modifier.fillMaxWidth().height(160.dp).chartPick(pick, sessions.size, describe, ::read) { i, w ->
         val left = 48.dp.toPx()
         left + (w - left) / sessions.size * (i + 0.5f)
     }) {

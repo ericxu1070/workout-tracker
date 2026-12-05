@@ -4,6 +4,7 @@ import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.engine.Equipment
 import dev.gzclp.tracker.engine.round5
 import java.time.OffsetDateTime
+import kotlin.math.abs
 
 /**
  * Default bodyweight factors per spec: approximations for effective load.
@@ -34,7 +35,7 @@ fun isCalisthenics(exercise: String): Boolean = defaultBodyweightFactor(exercise
 
 private val catalogGear = Catalog.all.mapNotNull { m -> m.equipment?.let { m.id to it } }.toMap()
 
-/** A custom exercise's equipment by whole words in its id, as [Muscles.of] reads muscles: "cable_crunch" is a cable move. */
+/** A custom exercise's equipment by whole words in its id, as [Muscles.of] reads muscles: "cable_kickback" is a cable move. */
 private val gearWords: List<Pair<Set<String>, Equipment>> = listOf(
     setOf("barbell", "bb", "ez") to Equipment.Barbell,
     setOf("dumbbell", "dumbbells", "db") to Equipment.Dumbbell,
@@ -70,7 +71,8 @@ fun signedAdded(exercise: String, weight: Double, meta: ExerciseMeta? = null): D
 /**
  * The load a set of [exercise] moved: [weightLb] for a loaded move; for a bodyweight move
  * `factor * (body weight in effect that day) + added weight`, where [addedLb] (negative for help) falls back to the weight
- * field read by [signedAdded]. Null for a bodyweight move with no body weight on record: its added weight alone is not a load.
+ * field read by [signedAdded]. An [isAssisted] move's help always counts against the body weight, whatever sign an older
+ * event stored it with. Null for a bodyweight move with no body weight on record: its added weight alone is not a load.
  */
 fun effectiveLoad(
     exercise: String,
@@ -80,7 +82,8 @@ fun effectiveLoad(
     meta: ExerciseMeta? = null,
 ): Double? {
     val factor = bodyweightFactor(exercise, meta) ?: return weightLb
-    return factor * (bodyweightLb ?: return null) + (addedLb ?: signedAdded(exercise, weightLb, meta))
+    val added = addedLb ?: weightLb
+    return factor * (bodyweightLb ?: return null) + if (isAssisted(exercise, meta)) -abs(added) else added
 }
 
 /**

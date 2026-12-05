@@ -407,6 +407,8 @@ fun OpenSessionScreen(
     onLog: (Exercise, Int, Int, Int, Double?) -> Unit,
     onClear: (Exercise, Int) -> Unit,
     onFinish: (Boolean) -> Unit,
+    rest: RestUi? = null,
+    onSkipRest: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     val a = state.active
@@ -416,7 +418,8 @@ fun OpenSessionScreen(
 
     ScreenFrame(bottom = {
         BottomBar {
-            PillButton(
+            if (rest != null && rest.remainingSec > 0) RestBar(rest, onSkipRest, Modifier.weight(1f))
+            else PillButton(
                 "Finish session",
                 onClick = { if (anyLogged) OpenSessionManager.showCountSheet = true else onFinish(false) },
                 modifier = Modifier.weight(1f),
@@ -604,6 +607,10 @@ fun OpenExerciseCard(
         if (ex.id in Catalog.barbell) PlateLine(plates, openEx.targetWeight, Modifier.padding(top = Space.sm))
         Spacer(Modifier.height(Space.md))
 
+        var showRpe by androidx.compose.runtime.saveable.rememberSaveable(ex.id) { mutableStateOf(false) }
+        androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth)
+        Column {
+        if (tucked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
         // Sets column; each card has its own pill, since the card's surface would hide one drawn under the whole list.
         StepPillHost(p.card.compositeOver(p.bg), Modifier.fillMaxWidth()) { Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             for (i in 1..openEx.setsCount) {
@@ -621,6 +628,8 @@ fun OpenExerciseCard(
                     plateWeight = openEx.targetWeight,
                     onLog = { w, r, rpe -> onLog(ex, i, w, r, rpe) },
                     onClear = { onClear(ex, i) },
+                    rpeTucked = tucked,
+                    rpeShown = showRpe,
                 )
             }
         } }
@@ -631,6 +640,8 @@ fun OpenExerciseCard(
             if (openEx.setsCount > 1) {
                 SmallPill("- Remove set", onRemoveSet)
             }
+        }
+        }
         }
     }
 }

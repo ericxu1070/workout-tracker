@@ -157,7 +157,6 @@ private fun FilterPill(what: String, set: String?, all: String, onClick: () -> U
 fun <T> ColumnScope.FilterSheet(title: String, all: String, choices: List<Pair<T, String>>, set: T?, onPick: (T?) -> Unit) {
     val p = LocalPalette.current
     SheetTitle(title, null)
-    Spacer(Modifier.height(Space.md))
     Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
         Group {
             (listOf(null to all) + choices).forEachIndexed { i, (value, label) ->

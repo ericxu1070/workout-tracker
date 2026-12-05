@@ -143,7 +143,7 @@ fun ExercisesScreen(
         } }
         stickyHeader(key = "find") {
             TitleAbove(list)
-            val edge = with(LocalDensity.current) { (if (p.glass) ScrollEdgeFade else 1.dp).toPx() }
+            val edge = with(LocalDensity.current) { (if (p.glass) ScrollEdgeFade else Space.sm).toPx() }
             val bar = with(LocalDensity.current) { 44.dp.toPx() } + edge
             Column(
                 Modifier.fillMaxWidth().graphicsLayer {
@@ -452,6 +452,7 @@ private fun ColumnScope.Logged(
                     maxes.takeIf { it.isNotEmpty() }?.let { m -> m.map { Pt(it.at, it.lb.toFloat()) } to p.fg },
                 ),
                 listOfNotNull("Est.", "Top", "Tested".takeIf { maxes.isNotEmpty() }),
+                title = "Estimated 1RM",
                 rings = bests.filter { it.topOnly }.mapTo(HashSet()) { it.at },
                 // Each workout's own numbers stay in the readout, where the line shows a better day before it.
                 note = { t ->
@@ -658,7 +659,7 @@ private fun RelativeStrength(state: AppState, bests: List<SessionBest>, own: Lis
     }
     Spacer(Modifier.height(Space.md))
     LineChart(
-        listOf(rs.map { Pt(it.at, it.ratio.toFloat()) } to p.accent), listOf(""), unit = "×", minSpan = 0.3f, value = { Fmt.ratio(it.toDouble()) },
+        listOf(rs.map { Pt(it.at, it.ratio.toFloat()) } to p.accent), listOf(""), title = "Estimated 1RM per body weight", unit = "×", minSpan = 0.3f, value = { Fmt.ratio(it.toDouble()) },
         note = { t -> owns[t]?.takeIf { o -> Fmt.ratio(o.ratio) != Fmt.ratio(rs.first { it.at == t }.ratio) }?.let { "That workout: ${Fmt.ratio(it.ratio)}" } },
     )
     GroupFooter("Estimated 1RM ${Fmt.lb(last.e1rm)} at ${Fmt.lb(last.bodyWeight)} body weight")
@@ -720,7 +721,7 @@ fun BodyWeightScreen(
                 daily.map { (d, v) -> Pt(dayAt.getValue(d), v.toFloat()) } to p.fg2,
                 avg.map { (d, v) -> Pt(dayAt.getValue(d), v.toFloat()) } to p.accent,
             ),
-            listOf("Day", "Avg"), minSpan = 6f, value = { Fmt.tenths(it.toDouble()) },
+            listOf("Day", "Avg"), title = "Body weight", minSpan = 6f, value = { Fmt.tenths(it.toDouble()) },
         )
         GroupHeader("Weigh-ins")
         Group {

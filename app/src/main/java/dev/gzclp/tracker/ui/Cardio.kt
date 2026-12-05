@@ -43,6 +43,8 @@ import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Cardio
 import dev.gzclp.tracker.log.CardioRun
 import dev.gzclp.tracker.log.Commands
+import dev.gzclp.tracker.log.dailyBodyWeight
+import dev.gzclp.tracker.log.kcalText
 import dev.gzclp.tracker.log.mondayOf
 import dev.gzclp.tracker.log.week
 import dev.gzclp.tracker.health.HealthRecords
@@ -148,6 +150,7 @@ fun CardioScreen(
     val week = mondayOf(today)
     val summary = state.week(week)
     val total = summary.cardioSec
+    val daily = remember(state.bodyWeights) { state.dailyBodyWeight() }
     ScreenFrame(bottom = { BottomBar { PillButton(if (lifting) "Lift in progress" else "Start cardio", onStart, Modifier.weight(1f), primary = true, enabled = !lifting) } }) {
         Spacer(Modifier.height(Space.xxl))
         Row(verticalAlignment = Alignment.Bottom) {
@@ -159,6 +162,7 @@ fun CardioScreen(
         Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(p.fill)) {
             Box(Modifier.fillMaxWidth((total / 60f / goalMin).coerceIn(0f, 1f)).height(8.dp).clip(CircleShape).background(p.accent))
         }
+        kcalText(state.cardioWeek(week), daily)?.let { Spacer(Modifier.height(Space.sm)); Txt(it, Type.footnote, color = p.fg2) }
         val weeks = (3 downTo 0).map { week.minusWeeks(it.toLong()) }
         val mins = weeks.map { w -> (if (w == week) total else state.week(w).cardioSec) / 60f }
         if (mins.any { it > 0f }) {
@@ -198,6 +202,7 @@ fun CardioScreen(
                             ).joinToString(" · "),
                             Type.footnote, color = p.fg2, maxLines = 1,
                         )
+                        kcalText(listOf(c), daily)?.let { Txt(it, Type.footnote, color = p.fg2, maxLines = 1) }
                     }
                     Txt(Fmt.minutes(c.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2)
                 }
@@ -216,8 +221,10 @@ private fun WeekBars(labels: List<String>, mins: List<Float>) {
     val step = generateSequence(15f) { it * 2 }.first { it * 3 >= top }
     val hi = ceil(top / step) * step
     fun read(i: Int) = labels[i] + ", " + Fmt.minutes((mins[i] * 60).roundToLong())
+    val describe = "Cardio per week, ${labels.first()} to ${labels.last().replaceFirstChar { it.lowercase() }}, " +
+        "${Fmt.minutes((mins.min() * 60).roundToLong())} to ${Fmt.minutes((mins.max() * 60).roundToLong())}, latest ${Fmt.minutes((mins.last() * 60).roundToLong())}"
     val pick = remember(labels, mins) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(140.dp).chartPick(pick, mins.size, mins.indices.joinToString("; ") { read(it) }, ::read) { i, w ->
+    Canvas(Modifier.fillMaxWidth().height(140.dp).chartPick(pick, mins.size, describe, ::read) { i, w ->
         val left = 48.dp.toPx()
         left + (w - left) / mins.size * (i + 0.5f)
     }) {

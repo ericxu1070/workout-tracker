@@ -51,7 +51,36 @@ object Commands {
         cycleEvent(ex.id, kind, ex, to, state.step(ex.id), sessionId, ex.wave)
 
     /** Custom exercises that were typed in place of a built-in one, each merged into it once. */
-    private val merges = listOf(ExerciseRemap("pull_ups", "pull_up", bodyweight = true), ExerciseRemap("incl", "incline_db_press"))
+    private val merges = listOf(ExerciseRemap("pull_ups", "pull_up", bodyweight = true), ExerciseRemap("incl", "incline_db_press")) + mapOf(
+        "pec_deck" to "pec_dec pec_deck_fly machine_fly",
+        "reverse_pec_deck" to "reverse_pec_dec reverse_pec_deck_fly rear_delt_machine",
+        "cable_rear_delt_fly" to "cable_rear_delt_flys cable_reverse_fly",
+        "dumbbell_bench_press" to "db_bench db_bench_press dumbbell_bench",
+        "incline_bench_press" to "incline_barbell_bench_press incline_barbell_press",
+        "close_grip_bench_press" to "close_grip_bench cgbp",
+        "machine_chest_press" to "chest_press_machine",
+        "dumbbell_shoulder_press" to "db_shoulder_press dumbbell_ohp db_ohp",
+        "machine_shoulder_press" to "shoulder_press_machine",
+        "cable_lateral_raise" to "cable_lateral_raises cable_lateral",
+        "shrug" to "shrugs dumbbell_shrug dumbbell_shrugs db_shrug db_shrugs",
+        "t_bar_row" to "t_bar_rows tbar_row",
+        "chest_supported_row" to "chest_supported_rows chest_supported_db_row",
+        "straight_arm_pulldown" to "straight_arm_pulldowns straight_arm_lat_pulldown",
+        "dumbbell_curl" to "dumbbell_curls db_curl db_curls",
+        "preacher_curl" to "preacher_curls",
+        "incline_dumbbell_curl" to "incline_curl incline_curls incline_db_curl",
+        "cable_curl" to "cable_curls cable_bicep_curl",
+        "skullcrusher" to "skullcrushers skull_crusher skull_crushers",
+        "front_squat" to "front_squats",
+        "hack_squat" to "hack_squats",
+        "lunge" to "lunges dumbbell_lunge dumbbell_lunges",
+        "hip_thrust" to "hip_thrusts barbell_hip_thrust",
+        "seated_calf_raise" to "seated_calf_raises",
+        "hip_abduction" to "hip_abductor abductor abductors",
+        "hip_adduction" to "hip_adductor adductor adductors",
+        "back_extension" to "back_extensions hyperextension hyperextensions",
+        "cable_crunch" to "cable_crunches",
+    ).flatMap { (to, from) -> from.split(" ").map { ExerciseRemap(it, to) } }
 
     /** The [merges] this log still needs: a custom exercise with that id exists and was never merged before. */
     fun merge(state: AppState): List<Event> =
@@ -144,6 +173,13 @@ object Commands {
         val a = state.active ?: return emptyList()
         if (SetKey(ex.id, ex.tier, setIndex) !in a.sets) return emptyList()
         return listOf(SetCleared(a.id, ex.id, ex.tier.id, setIndex))
+    }
+
+    /** Puts back [e], a set of the running session cleared a moment ago, unchanged; nothing once its session has ended or the set is logged again. */
+    fun restoreSet(state: AppState, e: SetLogged): List<Event> {
+        val a = state.active?.takeIf { it.id == e.sessionId } ?: return emptyList()
+        val tier = Tier.of(e.tier) ?: return emptyList()
+        return if (SetKey(e.exercise, tier, e.setIndex) in a.sets) emptyList() else listOf(e)
     }
 
     /** Clears every set of [target] (a whole finished workout, or one exercise of it), a cardio session or a weigh-in. */
@@ -527,6 +563,11 @@ object Commands {
     /** Deletes a finished session, or discards the running one. */
     fun clearCardio(state: AppState, id: String): List<Event> =
         if (id in state.cardio || state.cardioActive?.id == id) listOf(CardioCleared(id)) else emptyList()
+
+    /** Puts back [c], a finished cardio session deleted a moment ago, as it was. */
+    fun restoreCardio(state: AppState, c: Cardio): List<Event> =
+        if (c.id in state.cardio) emptyList()
+        else listOf(CardioLogged(c.id, c.activity, c.name, LogCodec.TS.format(c.startedAt), c.durationSec, c.distanceM, c.rpe, c.notes))
 
     /** The last [n] distinct activities done, newest first. */
     fun recentActivities(state: AppState, n: Int): List<Activity> =

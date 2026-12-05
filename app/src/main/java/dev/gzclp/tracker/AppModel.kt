@@ -193,9 +193,12 @@ class AppModel private constructor(private val context: Context) {
 
     fun now(): OffsetDateTime = OffsetDateTime.now().withNano(0)
 
-    fun dispatch(build: (AppState) -> List<Event>) {
+    fun dispatch(build: (AppState) -> List<Event>) = dispatchAt(now(), build)
+
+    /** As [dispatch], with the lines stamped [at]: an undo puts a line back with the time it first had. */
+    fun dispatchAt(at: OffsetDateTime, build: (AppState) -> List<Event>) {
         val before = store.state.value
-        val entries = store.dispatch(now(), build)
+        val entries = store.dispatch(at, build)
         if (store.state.value.cardioActive != before.cardioActive) CardioNotice.sync(context, store.state.value.cardioActive)
         // Habit predictions learn from each new weigh-in, stretch and drink.
         entries.mapNotNullTo(mutableSetOf()) {
