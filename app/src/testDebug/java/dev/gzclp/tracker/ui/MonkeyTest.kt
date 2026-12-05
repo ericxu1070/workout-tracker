@@ -5,10 +5,13 @@ import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.MainActivity
@@ -50,28 +53,38 @@ class MonkeyTest {
         rule.mainClock.autoAdvance = false
         rule.mainClock.advanceTimeBy(1000)
         repeat(n) { i ->
-            val root = rule.onRoot()
-            when (r.nextInt(10)) {
-                0 -> rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-                1, 2 -> root.performTouchInput {
-                    val y = height * (0.15f + 0.7f * r.nextFloat())
-                    val (a, b) = if (r.nextBoolean()) 0.8f to 0.2f else 0.2f to 0.8f
-                    swipe(Offset(width * a, y), Offset(width * b, y), 120)
+            try {
+                val root = appRoot()
+                when (r.nextInt(10)) {
+                    0 -> rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+                    1, 2 -> root.performTouchInput {
+                        val y = height * (0.15f + 0.7f * r.nextFloat())
+                        val (a, b) = if (r.nextBoolean()) 0.8f to 0.2f else 0.2f to 0.8f
+                        swipe(Offset(width * a, y), Offset(width * b, y), 120)
+                    }
+                    3 -> root.performTouchInput {
+                        val x = width * r.nextFloat()
+                        val (a, b) = if (r.nextBoolean()) 0.75f to 0.3f else 0.3f to 0.75f
+                        swipe(Offset(x, height * a), Offset(x, height * b), 150)
+                    }
+                    // The tab bar and a header's switch get their share, or the monkey rarely leaves a screen.
+                    4 -> root.performTouchInput { click(Offset(width * r.nextFloat(), height * 0.95f)) }
+                    5 -> root.performTouchInput { click(Offset(width * r.nextFloat(), height * 0.13f)) }
+                    else -> root.performTouchInput { click(Offset(width * r.nextFloat(), height * r.nextFloat())) }
                 }
-                3 -> root.performTouchInput {
-                    val x = width * r.nextFloat()
-                    val (a, b) = if (r.nextBoolean()) 0.75f to 0.3f else 0.3f to 0.75f
-                    swipe(Offset(x, height * a), Offset(x, height * b), 150)
-                }
-                // The tab bar and a header's switch get their share, or the monkey rarely leaves a screen.
-                4 -> root.performTouchInput { click(Offset(width * r.nextFloat(), height * 0.95f)) }
-                5 -> root.performTouchInput { click(Offset(width * r.nextFloat(), height * 0.13f)) }
-                else -> root.performTouchInput { click(Offset(width * r.nextFloat(), height * r.nextFloat())) }
+                // Short and long gaps, so some events land mid-animation and some after it.
+                rule.mainClock.advanceTimeBy(if (r.nextInt(3) == 0) 600L else 48L)
+                if (shots != null && i % 20 == 0) appRoot().captureRoboImage(File(shots, "monkey-%04d.png".format(i)).path, RoborazziOptions(taskType = RoborazziTaskType.Record))
+            } catch (e: Throwable) {
+                throw AssertionError("Monkey event $i of $n failed: the event, or the wait for idle after event ${i - 1}", e)
             }
-            // Short and long gaps, so some events land mid-animation and some after it.
-            rule.mainClock.advanceTimeBy(if (r.nextInt(3) == 0) 600L else 48L)
-            if (shots != null && i % 20 == 0) rule.onRoot().captureRoboImage(File(shots, "monkey-%04d.png".format(i)).path)
         }
         rule.mainClock.advanceTimeBy(2000)
+    }
+
+    /** The app's own window: a popup the monkey opened (a text field's cursor handle, a menu) is a second root, and the largest root is the app's. */
+    private fun appRoot(): SemanticsNodeInteraction {
+        val roots = rule.onAllNodes(isRoot())
+        return roots[roots.fetchSemanticsNodes().withIndex().maxBy { (_, n) -> n.size.width.toLong() * n.size.height }.index]
     }
 }
