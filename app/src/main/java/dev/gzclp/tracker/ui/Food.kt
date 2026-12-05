@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,13 +26,16 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +46,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -112,91 +120,93 @@ fun FoodScreen(
     val shown = meals.filter { it.at.toLocalDate() == day }
     LaunchedEffect(model) { model?.backfillFoodMemory() }
 
-    ScreenFrame(bottom = {
+    val list = rememberLazyListState()
+    LazyScreenFrame(bottom = {
         BottomBar {
             PillButton("Take photo", onSnap, Modifier.weight(1f), primary = true, icon = Icons.camera)
-            PillButton("Upload", onUpload, Modifier.weight(1f), icon = Icons.image)
+            PillButton("Choose photo", onUpload, Modifier.weight(1f), icon = Icons.image)
         }
-    }) {
-        Spacer(Modifier.height(52.dp))
-        Txt("Food", Type.largeTitle)
-        Spacer(Modifier.height(Space.lg))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MiniStep(Icons.chevronLeft, "Day before") { onDay(day.minusDays(1)) }
-            Txt(Fmt.day(day, today), Type.headline, Modifier.weight(1f), align = TextAlign.Center)
-            MiniStep(Icons.chevronRight, "Day after", enabled = day < today) { onDay(day.plusDays(1)) }
-        }
-        if (error != null) GroupFooter(error, color = p.red)
-
-        Spacer(Modifier.height(Space.md))
-        GroupHeader("Water")
-        Group {
-            GroupRow(first = true, onClick = { showWaterTracker = true }) {
-                val intake = storeState?.let { WaterLog.totalMlForDay(it, day) } ?: 0
-                val goal = if (model != null && storeState != null) model.waterGoalMl(storeState, day) else WaterLog.DEFAULT_GOAL_ML
-                val frac = if (goal > 0) (intake.toFloat() / goal).coerceIn(0f, 1f) else 0f
-                Canvas(Modifier.size(24.dp)) {
-                    val w = 3.dp.toPx()
-                    val inset = w / 2
-                    val arcSize = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
-                    val tl = androidx.compose.ui.geometry.Offset(inset, inset)
-                    drawArc(p.separator, 0f, 360f, false, tl, arcSize, style = Stroke(w))
-                    drawArc(p.accent, -90f, 360f * frac, false, tl, arcSize, style = Stroke(w, cap = StrokeCap.Round))
-                }
-                Spacer(Modifier.width(Space.md))
-                val pill: (@Composable () -> Unit)? = if (model == null || storeState == null) null else {
-                    {
-                        val ml = model.waterCupMl
-                        SmallPill("+$ml ml", {
-                            model.dispatch { s ->
-                                WaterLog.logWater(s, ml, model.now().with(day)).onEach { e ->
-                                    if (e is WaterLogged) onUndo("Logged $ml ml") { model.dispatch { WaterLog.clearWater(e.id) } }
-                                }
-                            }
-                        }, Modifier.semantics { contentDescription = "Log $ml ml of water" })
-                    }
-                }
-                /** Large text needs the row's width for the labels, so the pill goes under them. */
-                val stacked = LocalDensity.current.fontScale > 1.3f
-                Column(Modifier.weight(1f)) {
-                    Txt("Water intake", Type.body)
-                    Txt("$intake / $goal ml", Type.footnote, color = p.fg2)
-                    if (stacked && pill != null) {
-                        Spacer(Modifier.height(Space.sm))
-                        pill()
-                    }
-                }
-                if (!stacked && pill != null) {
-                    pill()
-                    Spacer(Modifier.width(Space.sm))
-                }
-                Icon(Icons.chevronRight, p.fg3, 20.dp)
+    }, state = list) {
+        item(key = "top") { Column {
+            Spacer(Modifier.height(52.dp))
+            Txt("Food", Type.largeTitle)
+            Spacer(Modifier.height(Space.lg))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MiniStep(Icons.chevronLeft, "Day before") { onDay(day.minusDays(1)) }
+                Txt(Fmt.day(day, today), Type.headline, Modifier.weight(1f), align = TextAlign.Center)
+                MiniStep(Icons.chevronRight, "Day after", enabled = day < today) { onDay(day.plusDays(1)) }
             }
-        }
-        val scans = storeState?.let { st -> FoodLog.scans(st.foodEstimates.values).filter { it.first.toLocalDate() == day } }.orEmpty()
-        GroupHeader("Packaged food")
-        Group {
-            scans.forEachIndexed { i, (t, e) ->
-                GroupRow(first = i == 0, onClick = { onOpenScan(e) }) {
+            if (error != null) GroupFooter(error, color = p.red)
+
+            Spacer(Modifier.height(Space.md))
+            GroupHeader("Water")
+            Group {
+                GroupRow(first = true, onClick = { showWaterTracker = true }) {
+                    val intake = storeState?.let { WaterLog.totalMlForDay(it, day) } ?: 0
+                    val goal = if (model != null && storeState != null) model.waterGoalMl(storeState, day) else WaterLog.DEFAULT_GOAL_ML
+                    val frac = if (goal > 0) (intake.toFloat() / goal).coerceIn(0f, 1f) else 0f
+                    Canvas(Modifier.size(24.dp)) {
+                        val w = 3.dp.toPx()
+                        val inset = w / 2
+                        val arcSize = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
+                        val tl = androidx.compose.ui.geometry.Offset(inset, inset)
+                        drawArc(p.separator, 0f, 360f, false, tl, arcSize, style = Stroke(w))
+                        drawArc(p.accent, -90f, 360f * frac, false, tl, arcSize, style = Stroke(w, cap = StrokeCap.Round))
+                    }
+                    Spacer(Modifier.width(Space.md))
+                    val pill: (@Composable () -> Unit)? = if (model == null || storeState == null) null else {
+                        {
+                            val ml = model.waterCupMl
+                            SmallPill("+$ml ml", {
+                                model.dispatch { s ->
+                                    WaterLog.logWater(s, ml, model.now().with(day)).onEach { e ->
+                                        if (e is WaterLogged) onUndo("Logged $ml ml") { model.dispatch { WaterLog.clearWater(e.id) } }
+                                    }
+                                }
+                            }, Modifier.semantics { contentDescription = "Log $ml ml of water" })
+                        }
+                    }
+                    /** Large text needs the row's width for the labels, so the pill goes under them. */
+                    val stacked = LocalDensity.current.fontScale > 1.3f
                     Column(Modifier.weight(1f)) {
-                        Txt(e.label, Type.body, maxLines = 1)
-                        Txt(listOfNotNull(Fmt.time(t), e.brand, "${e.kcalLow} kcal").joinToString(" · "), Type.footnote.tabular(), color = p.fg2, maxLines = 1)
+                        Txt("Water intake", Type.body)
+                        Txt("$intake / $goal ml", Type.footnote, color = p.fg2)
+                        if (stacked && pill != null) {
+                            Spacer(Modifier.height(Space.sm))
+                            pill()
+                        }
+                    }
+                    if (!stacked && pill != null) {
+                        pill()
+                        Spacer(Modifier.width(Space.sm))
                     }
                     Icon(Icons.chevronRight, p.fg3, 20.dp)
                 }
             }
-            GroupRow(first = scans.isEmpty(), onClick = onScan) { Txt("Scan barcode", Type.body, color = p.accent) }
-        }
-        if (shown.isEmpty()) {
-            Spacer(Modifier.height(Space.xxl))
-            Txt(if (day == today) "No meals yet today" else "No meals logged", Type.headline)
-            return@ScreenFrame
-        }
-        GroupHeader("${shown.size} ${if (shown.size == 1) "meal" else "meals"}")
-        Group {
-            shown.forEachIndexed { i, m ->
+            val scans = storeState?.let { st -> FoodLog.scans(st.foodEstimates.values).filter { it.first.toLocalDate() == day } }.orEmpty()
+            GroupHeader("Packaged food")
+            Group {
+                scans.forEachIndexed { i, (t, e) ->
+                    GroupRow(first = i == 0, onClick = { onOpenScan(e) }) {
+                        Column(Modifier.weight(1f)) {
+                            Txt(e.label, Type.body, maxLines = 2)
+                            Txt(listOfNotNull(Fmt.time(t), e.brand, "${e.kcalLow} kcal").joinToString(" · "), Type.footnote.tabular(), color = p.fg2, maxLines = 1)
+                        }
+                        Icon(Icons.chevronRight, p.fg3, 20.dp)
+                    }
+                }
+                GroupRow(first = scans.isEmpty(), onClick = onScan) { Txt("Scan barcode", Type.body, color = p.accent) }
+            }
+            if (shown.isEmpty()) {
+                Spacer(Modifier.height(Space.xxl))
+                Txt(if (day == today) "No meals yet today" else "No meals logged", Type.headline)
+            } else GroupHeader("${shown.size} ${if (shown.size == 1) "meal" else "meals"}")
+        } }
+        itemsIndexed(shown, key = { _, m -> m.file.name }) { i, m ->
+            TitleAbove(list, "Food")
+            GroupSlice(i, shown.size) {
                 GroupRow(first = i == 0, onClick = { onOpen(m) }) {
-                    MealPhoto(m, 240, Modifier.size(72.dp).clip(RoundedCornerShape(Radius.md)))
+                    MealPhoto(m, 240, Modifier.align(Alignment.Top).size(72.dp).clip(RoundedCornerShape(Radius.md)))
                     Column(Modifier.weight(1f).padding(start = Space.lg)) {
                         // Named once estimated, so the list scans by what was eaten; the time drops to the subtitle.
                         val labels = m.photos.mapNotNull { currentEstimates[it.name]?.label }
@@ -205,7 +215,7 @@ fun FoodScreen(
                             Txt(Fmt.time(m.at), Type.body.tabular(), maxLines = 1)
                             if (count != null) Txt(count, Type.footnote, color = p.fg2, maxLines = 1)
                         } else {
-                            Txt(labels.joinToString(), Type.body, maxLines = 1)
+                            Txt(labels.joinToString(), Type.body, maxLines = 2)
                             val kcal = mealKcal(m, currentEstimates)?.let { "${it.first}–${it.last} kcal" }
                             Txt(listOfNotNull(Fmt.time(m.at), count, kcal).joinToString(" · "), Type.footnote.tabular(), color = p.fg2, maxLines = 1)
                         }
@@ -218,19 +228,26 @@ fun FoodScreen(
 }
 
 /**
- * A meal's photo, decoded with its short side about [shortSide] pixels and cropped to fill [modifier]; [ownShape] sizes it to the
- * whole photo, uncropped, across the full width.
+ * A meal's photo, decoded with its short side about [shortSide] pixels and cropped to fill [modifier]; with [maxHeight] it spans the
+ * full width at its own shape, cropped only where that would stand taller than [maxHeight].
  */
 @Composable
-fun MealPhoto(meal: Meal, shortSide: Int, modifier: Modifier, ownShape: Boolean = false) {
+fun MealPhoto(meal: Meal, shortSide: Int, modifier: Modifier, maxHeight: Dp? = null) {
     val bmp = remember(meal.file, meal.file.lastModified(), shortSide) { FoodLog.downscale(meal.file, shortSide)?.asImageBitmap() }
     if (bmp == null) Box(modifier.background(LocalPalette.current.fill))
     else Image(
         bmp, "Meal at ${Fmt.time(meal.at)}",
-        if (ownShape) modifier.aspectRatio(bmp.width.toFloat() / bmp.height) else modifier,
+        if (maxHeight == null) modifier else modifier.layout { m, c ->
+            val h = minOf(c.maxWidth * bmp.height / bmp.width, maxHeight.roundToPx())
+            val pl = m.measure(Constraints.fixed(c.maxWidth, h))
+            layout(pl.width, pl.height) { pl.place(0, 0) }
+        },
         contentScale = ContentScale.Crop,
     )
 }
+
+/** How tall a meal's photo stands in its sheet at most, so a tall one leaves its estimates in sight. */
+val MealPhotoMax = 320.dp
 
 /** A typed or stepped [low] and [high] as a range: low at least 0, as black coffee is, and high above it. */
 fun editedRange(low: Int, high: Int): Nutrition.KcalRange = low.coerceAtLeast(0).let { Nutrition.KcalRange(it, maxOf(it + 1, high)) }
@@ -275,15 +292,16 @@ fun AddMealSheet(s: SheetState.AddMeal, onTime: () -> Unit, update: (SheetState)
     PillButton(Fmt.time(s.at), onTime, Modifier.fillMaxWidth(), onSurface = true)
     val future = s.at.isAfter(s.now)
     PillButton("Add another photo", onMore, Modifier.fillMaxWidth(), onSurface = true)
-    PillButton(if (future) "Time is in the future" else "Save meal", onSave, Modifier.fillMaxWidth(), primary = true, enabled = !future)
+    PillButton(if (future) "Choose an earlier time" else "Save meal", onSave, Modifier.fillMaxWidth(), primary = true, enabled = !future)
 }
 
 /**
- * The meal sheet: each photo large with its own top 3 calorie estimates to confirm or edit, paged when the meal has several, then
- * buttons to add a photo, delete the meal, or close.
+ * The meal sheet: each photo large with its own top 3 calorie estimates to confirm or edit, paged when the meal has several, and
+ * buttons to add a photo; Delete meal and Save meal stay pinned under the scroll, and give way to an open estimate editor's own
+ * Cancel and Save. Closed while an edit is open (Back, a drag, the scrim), the sheet keeps the edit, as Save meal would.
  */
 @Composable
-fun MealSheet(
+fun ColumnScope.MealSheet(
     meal: Meal,
     today: LocalDate,
     onDelete: () -> Unit,
@@ -299,15 +317,17 @@ fun MealSheet(
     val model = remember(context) { runCatching { AppModel.get(context) }.getOrNull() }
     val confirmed = model?.store?.state?.collectAsState()?.value?.confirmedEstimates().orEmpty()
     val n = meal.photos.size
+    var editing by remember(meal.at) { mutableStateOf(emptySet<String>()) }
+    val onEditing: (java.io.File, Boolean) -> Unit = { photo, on -> editing = if (on) editing + photo.name else editing - photo.name }
+    val scroll = rememberScrollState()
 
     Txt(Fmt.weighInTime(meal.at, today), Type.title2)
     if (n > 1) {
         val kcal = mealKcal(meal, confirmed)?.let { " · ${it.first}–${it.last} kcal" }.orEmpty()
         Txt("$n photos$kcal", Type.subhead.tabular(), color = p.fg2)
     }
-    // Everything under the title scrolls, the whole photo with it, so a tall photo pushes the estimates down instead of being cut to fit.
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-        if (n == 1) PhotoEstimates(meal, meal.photos[0], removable = false, onRemovePhoto, classify)
+    Column(Modifier.weight(1f, fill = false).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
+        if (n == 1) PhotoEstimates(meal, meal.photos[0], removable = false, onRemovePhoto, classify, onEditing)
         else {
             val pager = rememberPagerState { n }
             val scope = rememberCoroutineScope()
@@ -318,23 +338,29 @@ fun MealSheet(
                 MiniStep(Icons.chevronRight, "Next photo", enabled = page < n - 1) { scope.launch { pager.animateScrollToPage(page + 1) } }
             }
             HorizontalPager(pager, verticalAlignment = Alignment.Top, pageSpacing = Space.lg, key = { meal.photos[it].name }) { i ->
-                Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) { PhotoEstimates(meal, meal.photos[i], removable = true, onRemovePhoto, classify) }
+                Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) { PhotoEstimates(meal, meal.photos[i], removable = true, onRemovePhoto, classify, onEditing) }
             }
         }
 
         Spacer(Modifier.height(Space.md))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             PillButton("Take photo", { onAddPhoto(true, meal) }, Modifier.weight(1f), onSurface = true)
-            PillButton("Upload photo", { onAddPhoto(false, meal) }, Modifier.weight(1f), onSurface = true)
+            PillButton("Choose photo", { onAddPhoto(false, meal) }, Modifier.weight(1f), onSurface = true)
         }
+    }
+    if (editing.isEmpty()) {
+        Hairline(Modifier.graphicsLayer { alpha = if (scroll.canScrollForward) 1f else 0f })
         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             PillButton("Delete meal", onDelete, Modifier.weight(1f), onSurface = true, danger = true)
-            PillButton("Done", onDone, Modifier.weight(1f), primary = true)
+            PillButton("Save meal", onDone, Modifier.weight(1f), primary = true)
         }
     }
 }
 
-/** One photo of [meal], whole, with its own estimates; [removable] offers to remove it from the meal. */
+/**
+ * One photo of [meal] with its own estimates; [removable] offers to remove it from the meal. [onEditing] hears when its estimate
+ * editor opens and closes; an edit with changes still open when it leaves the screen is saved.
+ */
 @Composable
 private fun PhotoEstimates(
     meal: Meal,
@@ -342,6 +368,7 @@ private fun PhotoEstimates(
     removable: Boolean,
     onRemovePhoto: (Meal, java.io.File) -> Unit,
     classify: (suspend (java.io.File) -> List<Prediction>)?,
+    onEditing: (java.io.File, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val p = LocalPalette.current
@@ -355,13 +382,29 @@ private fun PhotoEstimates(
     var editLabel by remember(currentEst) { mutableStateOf(currentEst?.label ?: "") }
     var editLow by remember(currentEst) { mutableStateOf(currentEst?.kcalLow ?: 500) }
     var editHigh by remember(currentEst) { mutableStateOf(currentEst?.kcalHigh ?: 700) }
+    var opened by remember(photo.name) { mutableStateOf(Triple("", 0, 0)) }
+    fun edit(label: String, low: Int, high: Int) {
+        editLabel = label; editLow = low; editHigh = high
+        opened = Triple(label, low, high)
+        editing = true
+    }
+    fun save() {
+        val r = editedRange(editLow, editHigh)
+        dispatchEstimate(FoodEstimate(photo.name, editLabel.trim().ifEmpty { "Meal" }, r.low, r.high, confirmed = true))
+        editing = false
+    }
+    LaunchedEffect(editing) { onEditing(photo, editing) }
+    val keep by rememberUpdatedState {
+        if (editing && Triple(editLabel, editLow, editHigh) != opened) save()
+        onEditing(photo, false)
+    }
+    DisposableEffect(photo.name) { onDispose { keep() } }
 
     LaunchedEffect(photo.name) {
         suggestions = classify?.invoke(photo) ?: model?.let { Classifier.guesses(context, photo, it.foodMemory) } ?: Classifier.classify(context, photo, topK = 3)
     }
 
-    MealPhoto(Meal(photo, meal.at), FoodLog.SHORT_SIDE, Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg)), ownShape = true)
-    Spacer(Modifier.height(Space.md))
+    MealPhoto(Meal(photo, meal.at), FoodLog.SHORT_SIDE, Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg)), maxHeight = MealPhotoMax)
     if (editing) {
         Txt("Edit estimate", Type.headline)
         Spacer(Modifier.height(Space.sm))
@@ -398,17 +441,7 @@ private fun PhotoEstimates(
         Spacer(Modifier.height(Space.sm))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             PillButton("Cancel", { editing = false }, Modifier.weight(1f), onSurface = true)
-            PillButton(
-                "Save",
-                {
-                    val validLabel = editLabel.trim().ifEmpty { "Meal" }
-                    val r = editedRange(editLow, editHigh)
-                    dispatchEstimate(FoodEstimate(photo.name, validLabel, r.low, r.high, confirmed = true))
-                    editing = false
-                },
-                Modifier.weight(1f),
-                primary = true
-            )
+            PillButton("Save", ::save, Modifier.weight(1f), primary = true)
         }
     } else {
         if (currentEst != null) {
@@ -419,12 +452,7 @@ private fun PhotoEstimates(
                         Txt(currentEst.label, Type.headline)
                         Txt("${currentEst.kcalLow}–${currentEst.kcalHigh} kcal", Type.subhead, color = p.fg2)
                     }
-                    SmallPill("Edit", {
-                        editLabel = currentEst.label
-                        editLow = currentEst.kcalLow
-                        editHigh = currentEst.kcalHigh
-                        editing = true
-                    })
+                    SmallPill("Edit", { edit(currentEst.label, currentEst.kcalLow, currentEst.kcalHigh) })
                 }
             }
             Spacer(Modifier.height(Space.sm))
@@ -432,7 +460,7 @@ private fun PhotoEstimates(
 
         val showSuggestions = suggestions
         if (showSuggestions.isNotEmpty()) GroupHeader(if (currentEst != null) "Other suggestions" else "Top estimates")
-        if (showSuggestions.isNotEmpty()) Group {
+        if (showSuggestions.isNotEmpty() || currentEst == null) Group {
             showSuggestions.forEachIndexed { idx, pred ->
                 GroupRow(first = idx == 0, onClick = {
                     dispatchEstimate(pred.toEstimate(photo.name))
@@ -448,21 +476,14 @@ private fun PhotoEstimates(
                     }
                 }
             }
+            if (currentEst == null) GroupRow(first = showSuggestions.isEmpty(), onClick = {
+                val initial = showSuggestions.firstOrNull()
+                edit(initial?.label ?: "", initial?.kcalRange?.low ?: 500, initial?.kcalRange?.high ?: 700)
+            }) { Txt("Custom estimate", Type.body, color = p.accent) }
         }
-        if (currentEst == null || removable) {
-            Spacer(Modifier.height(Space.xs))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
-                if (removable) SmallPill("Remove photo", { onRemovePhoto(meal, photo) })
-                if (currentEst == null) SmallPill("Custom estimate", {
-                    val initial = currentEst ?: showSuggestions.firstOrNull()?.let {
-                        FoodEstimate(photo.name, it.label, it.kcalRange.low, it.kcalRange.high, false)
-                    }
-                    editLabel = initial?.label ?: ""
-                    editLow = initial?.kcalLow ?: 500
-                    editHigh = initial?.kcalHigh ?: 700
-                    editing = true
-                })
-            }
+        if (removable) {
+            Spacer(Modifier.height(Space.lg))
+            Group { GroupRow(first = true, onClick = { onRemovePhoto(meal, photo) }) { Txt("Remove photo", Type.body, color = p.red) } }
         }
     }
 }
@@ -513,7 +534,7 @@ fun ScanSheet(s: SheetState.Scan, update: (SheetState) -> Unit, onDismiss: () ->
             Stepper(
                 servingsText(st.servings), { update(s.copy(stage = st.copy(servings = (st.servings - 0.5).coerceAtLeast(0.5)))) },
                 { update(s.copy(stage = st.copy(servings = (st.servings + 0.5).coerceAtMost(20.0)))) },
-                unit = if (st.servings == 1.0) "serving" else "servings",
+                unit = if (st.servings == 1.0) "serving" else "servings", label = "servings",
             )
             PillButton("Add ${(pr.kcal * st.servings).roundToInt()} kcal", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
         }

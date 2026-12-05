@@ -69,7 +69,8 @@ class ScanFlowTest {
         waitFor("Add 150 kcal")
         assertEquals(1, count("Plain Dairy · Open Food Facts"))
         assertEquals(1, count("150 kcal per 170 g"))
-        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Increase")).onFirst().performClick()
+        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Increase servings")).onFirst().performClick()
+        assertEquals(1, rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Decrease servings")).fetchSemanticsNodes().size)
         rule.waitForIdle()
         tap("Add 225 kcal")
 
@@ -98,7 +99,7 @@ class ScanFlowTest {
         answer = { Lookup.NotFound }
         scan()
         waitFor("Product not found")
-        assertEquals(1, count("Open Food Facts doesn't know this barcode, so take a photo of the food instead."))
+        assertEquals(1, count("Open Food Facts does not know this barcode, so take a photo of the food instead."))
         assertEquals(1, count("Scan again"))
         next = ScanResult.Cancelled
         tap("Scan again")
@@ -110,7 +111,7 @@ class ScanFlowTest {
         answer = { Lookup.Offline }
         scan()
         waitFor("No connection")
-        assertEquals(1, count("The barcode couldn't be looked up offline, so scan it again once you're online."))
+        assertEquals(1, count("The barcode could not be looked up offline, so scan it again once you are online."))
         next = ScanResult.CannotStart
         tap("Scan again")
         assertEquals(1, count("Scanner unavailable"))

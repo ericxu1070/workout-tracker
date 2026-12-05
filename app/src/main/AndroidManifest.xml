@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Optional account: Google sign-in, log backup, friends' lifts, and their notifications through Firebase Cloud Messaging. Nothing else goes online. -->
+    <!-- Optional account: Google sign-in, log backup, friends' lifts, and their notifications through Firebase Cloud Messaging. Without an account, a barcode scan sends the barcode alone to Open Food Facts. Nothing else goes online. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
