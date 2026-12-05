@@ -75,7 +75,7 @@ class AccessibilityTest {
     @Test fun cupLogsAFullCupFromTalkBack() {
         var logged = 0
         rule.setContent { InteractiveCup(350, { logged = it }) }
-        val action = rule.onNodeWithContentDescription("Water cup").fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
+        val action = rule.onNodeWithContentDescription("Log one cup").fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
         assertEquals("Log 350 ml", action.label)
         rule.runOnIdle { action.action() }
         assertEquals(350, logged)

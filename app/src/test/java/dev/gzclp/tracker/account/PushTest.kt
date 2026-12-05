@@ -37,22 +37,22 @@ class PushTest {
 
     @Test fun eachKindIsOneSentenceOnItsChannelAndOpensItsScreen() {
         val cases = listOf(
-            push("friend_request", "user" to ben) to Note(Push.FRIENDS, "⁨Ben⁩ sent you a friend request", Push.SOCIAL, "request/$ben"),
-            push("friend_accepted", "user" to ben) to Note(Push.FRIENDS, "⁨Ben⁩ accepted your friend request", "friend/$ben", "friend/$ben"),
-            push("challenge_invite", "challenge" to ch) to Note(Push.CHALLENGES, "⁨Ben⁩ invited you to a challenge", "challenge/$ch", "challenge/$ch"),
-            push("challenge_joined", "challenge" to ch, "mine" to "true") to Note(Push.CHALLENGES, "⁨Ben⁩ joined your challenge", "challenge/$ch", "challenge/$ch"),
+            push("friend_request", "user" to ben) to Note(Push.FRIENDS, "⁨Ben⁩ sent you a friend request.", Push.SOCIAL, "request/$ben"),
+            push("friend_accepted", "user" to ben) to Note(Push.FRIENDS, "⁨Ben⁩ accepted your friend request.", "friend/$ben", "friend/$ben"),
+            push("challenge_invite", "challenge" to ch) to Note(Push.CHALLENGES, "⁨Ben⁩ invited you to a challenge.", "challenge/$ch", "challenge/$ch"),
+            push("challenge_joined", "challenge" to ch, "mine" to "true") to Note(Push.CHALLENGES, "⁨Ben⁩ joined your challenge.", "challenge/$ch", "challenge/$ch"),
             push("challenge_joined", "challenge" to ch, "mine" to "false") to
-                Note(Push.CHALLENGES, "⁨Ben⁩ joined a challenge you are in", "challenge/$ch", "challenge/$ch"),
+                Note(Push.CHALLENGES, "⁨Ben⁩ joined a challenge you are in.", "challenge/$ch", "challenge/$ch"),
             push("challenge_ended", "challenge" to ch, "mine" to "false", "place" to "2", "of" to "4") to
-                Note(Push.CHALLENGES, "⁨Ben⁩'s challenge ended and you finished 2nd of 4", "challenge/$ch", "challenge/$ch"),
+                Note(Push.CHALLENGES, "⁨Ben⁩'s challenge ended and you finished 2nd of 4.", "challenge/$ch", "challenge/$ch"),
             push("challenge_ended", "challenge" to ch, "mine" to "true", "place" to "1", "of" to "3") to
-                Note(Push.CHALLENGES, "Your challenge ended and you finished 1st of 3", "challenge/$ch", "challenge/$ch"),
+                Note(Push.CHALLENGES, "Your challenge ended and you finished 1st of 3.", "challenge/$ch", "challenge/$ch"),
             push("challenge_ended", "challenge" to ch, "mine" to "false", "of" to "3") to
-                Note(Push.CHALLENGES, "⁨Ben⁩'s challenge ended", "challenge/$ch", "challenge/$ch"),
+                Note(Push.CHALLENGES, "⁨Ben⁩'s challenge ended.", "challenge/$ch", "challenge/$ch"),
         )
         for ((data, note) in cases) assertEquals(data.toString(), note, Push.note(data, me))
         for ((_, note) in cases) {
-            assertFalse(note.text, note.text.contains('!') || note.text.endsWith('.'))
+            assertTrue(note.text, !note.text.contains('!') && note.text.endsWith('.'))
             assertTrue(note.text, note.text.removePrefix("⁨").first().isUpperCase())
         }
     }
@@ -70,7 +70,7 @@ class PushTest {
     @Test fun aNameIsAtMostFortyCharactersAndCannotReorderTheSentence() {
         val hostile = "‮" + "x".repeat(60) + "\n"
         val text = Push.note(push("friend_request", "user" to ben) + ("name" to hostile), me)!!.text
-        assertEquals("⁨‮${"x".repeat(39)}⁩ sent you a friend request", text)
+        assertEquals("⁨‮${"x".repeat(39)}⁩ sent you a friend request.", text)
     }
 
     @Test fun ordinals() {
@@ -120,7 +120,7 @@ class PushTest {
         assertEquals(setOf("challenge/$ch", "request/$ben"), shown.keys)
         val joined = shown.getValue("challenge/$ch").notification
         assertEquals(Push.CHALLENGES, joined.channelId)
-        assertEquals("⁨Ada⁩ joined your challenge", joined.extras.getCharSequence("android.text").toString())
+        assertEquals("⁨Ada⁩ joined your challenge.", joined.extras.getCharSequence("android.text").toString())
         val open: Intent = shadowOf(joined.contentIntent).savedIntent
         assertEquals(MainActivity::class.java.name, open.component!!.className)
         assertEquals(Push.ACTION_OPEN, open.action)

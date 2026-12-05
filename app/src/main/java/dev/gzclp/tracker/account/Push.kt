@@ -76,18 +76,18 @@ object Push {
         val challenge = data["challenge"]?.takeIf(UUID::matches)
         val mine = data["mine"] == "true"
         return when (data["type"]) {
-            "friend_request" -> user?.let { Note(FRIENDS, "$name sent you a friend request", SOCIAL, "request/$it") }
-            "friend_accepted" -> user?.let { Note(FRIENDS, "$name accepted your friend request", friend(it), friend(it)) }
-            "challenge_invite" -> challenge?.let { Note(CHALLENGES, "$name invited you to a challenge", challenge(it), challenge(it)) }
+            "friend_request" -> user?.let { Note(FRIENDS, "$name sent you a friend request.", SOCIAL, "request/$it") }
+            "friend_accepted" -> user?.let { Note(FRIENDS, "$name accepted your friend request.", friend(it), friend(it)) }
+            "challenge_invite" -> challenge?.let { Note(CHALLENGES, "$name invited you to a challenge.", challenge(it), challenge(it)) }
             "challenge_joined" -> challenge?.let {
-                Note(CHALLENGES, if (mine) "$name joined your challenge" else "$name joined a challenge you are in", challenge(it), challenge(it))
+                Note(CHALLENGES, if (mine) "$name joined your challenge." else "$name joined a challenge you are in.", challenge(it), challenge(it))
             }
             "challenge_ended" -> challenge?.let {
                 val place = data["place"]?.toIntOrNull()?.takeIf { p -> p > 0 }
                 val of = data["of"]?.toIntOrNull()?.takeIf { n -> place != null && n >= place }
                 val ended = if (mine) "Your challenge ended" else "$name's challenge ended"
                 val text = if (place == null) ended else "$ended and you finished ${ordinal(place)}${of?.let { n -> " of $n" }.orEmpty()}"
-                Note(CHALLENGES, text, challenge(it), challenge(it))
+                Note(CHALLENGES, "$text.", challenge(it), challenge(it))
             }
             else -> null
         }

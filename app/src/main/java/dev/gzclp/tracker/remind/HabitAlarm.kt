@@ -102,8 +102,8 @@ object HabitAlarm {
                 if (!prefs.weighInReminder || AppModel.get(context).store.state.value.hasWeighIn(LocalDate.now())) return
                 postNotification(
                     context, kind,
-                    title = "Log your weight",
-                    text = "Weigh in before breakfast for a steady number.",
+                    title = "No weigh-in today",
+                    text = "Weigh in before breakfast.",
                     contentIntent = logIntent(context),
                 )
             }
@@ -121,8 +121,8 @@ object HabitAlarm {
                 }
                 postNotification(
                     context, kind,
-                    title = "Meal reminder",
-                    text = "$meal? Snap it before you eat",
+                    title = "No ${meal.lowercase()} logged",
+                    text = "Take a photo before you eat.",
                     contentIntent = mainIntent(context),
                 )
             }
@@ -130,8 +130,8 @@ object HabitAlarm {
                 if (!prefs.stretchReminder || AppModel.get(context).store.state.value.hasStretch(LocalDate.now())) return
                 postNotification(
                     context, kind,
-                    title = "Time to stretch",
-                    text = "Keep your mobility work consistent.",
+                    title = "No stretch today",
+                    text = "Start a stretch routine.",
                     contentIntent = mainIntent(context),
                 )
             }
@@ -145,8 +145,8 @@ object HabitAlarm {
                 prefs.waterRemindedMillis = now.toInstant().toEpochMilli()
                 postNotification(
                     context, kind,
-                    title = "Behind on water",
-                    text = "You're over 500 ml behind today's pace.",
+                    title = "Over 500 ml behind on water",
+                    text = "Drink a cup and log it.",
                     contentIntent = mainIntent(context),
                 )
             }

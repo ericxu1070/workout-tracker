@@ -153,7 +153,7 @@ class SheetAndWaterUiTest {
         for (size in listOf(250, 1000)) {
             ml = size
             rule.waitForIdle()
-            val gap = rule.onNodeWithContentDescription("Water cup").getBoundsInRoot().top - rule.onNodeWithContentDescription("Cup size slider").getBoundsInRoot().bottom
+            val gap = rule.onNodeWithContentDescription("Log one cup").getBoundsInRoot().top - rule.onNodeWithContentDescription("Cup size slider").getBoundsInRoot().bottom
             assertEquals("$size ml", Space.xxl.value, gap.value, 1f)
         }
     }
@@ -161,7 +161,7 @@ class SheetAndWaterUiTest {
     /** A dragged pour's amount shows in the row above the cup, never over the vessel. */
     @Test fun aDraggedPoursAmountSitsAboveTheCup() {
         rule.setContent { WaterScreen(AppState(), LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-23"), { java.time.LocalTime.NOON }, cupSizeMl = 1000, pace = false) }
-        val cup = rule.onNodeWithContentDescription("Water cup")
+        val cup = rule.onNodeWithContentDescription("Log one cup")
         cup.performTouchInput {
             down(Offset(centerX, bottom - 4f))
             moveTo(Offset(centerX, centerY))
@@ -177,7 +177,7 @@ class SheetAndWaterUiTest {
     private fun waterLow(view: android.view.View, p: Palette): Boolean {
         val empty = p.fill.compositeOver(p.bg)
         fun dist(a: Color, b: Color) = (a.red - b.red) * (a.red - b.red) + (a.green - b.green) * (a.green - b.green) + (a.blue - b.blue) * (a.blue - b.blue)
-        val cup = rule.onNodeWithContentDescription("Water cup").fetchSemanticsNode().boundsInRoot
+        val cup = rule.onNodeWithContentDescription("Log one cup").fetchSemanticsNode().boundsInRoot
         val px = rule.runOnIdle {
             val img = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888).also { view.draw(android.graphics.Canvas(it)) }
             Color(img.getPixel(cup.center.x.toInt(), (cup.top + cup.height * 0.75f).toInt()))
@@ -195,7 +195,7 @@ class SheetAndWaterUiTest {
             view = androidx.compose.ui.platform.LocalView.current
             GzTheme(p) { Box(Modifier.background(p.bg)) { InteractiveCup(250, {}) } }
         }
-        rule.onNodeWithContentDescription("Water cup").performClick()
+        rule.onNodeWithContentDescription("Log one cup").performClick()
         rule.mainClock.advanceTimeBy(200)
         assertTrue(waterLow(view!!, p))
     }
@@ -211,10 +211,10 @@ class SheetAndWaterUiTest {
             view = androidx.compose.ui.platform.LocalView.current
             GzTheme(p) { Box(Modifier.background(p.bg)) { InteractiveCup(250, { logged += it }, pour = remember { Pour() }) } }
         }
-        rule.onNodeWithContentDescription("Water cup").performClick()
+        rule.onNodeWithContentDescription("Log one cup").performClick()
         rule.mainClock.advanceTimeBy(300)
         assertTrue(!waterLow(view!!, p))
-        rule.onNodeWithContentDescription("Water cup").performClick()
+        rule.onNodeWithContentDescription("Log one cup").performClick()
         rule.mainClock.advanceTimeBy(32)
         assertTrue(!waterLow(view!!, p))
         assertEquals(500, logged)
@@ -245,7 +245,7 @@ class SheetAndWaterUiTest {
         val empty = p.fill.compositeOver(p.bg)
         fun dist(a: Color, b: Color) = (a.red - b.red) * (a.red - b.red) + (a.green - b.green) * (a.green - b.green) + (a.blue - b.blue) * (a.blue - b.blue)
         fun assertFull() {
-            val cup = rule.onNodeWithContentDescription("Water cup").fetchSemanticsNode().boundsInRoot
+            val cup = rule.onNodeWithContentDescription("Log one cup").fetchSemanticsNode().boundsInRoot
             val px = rule.runOnIdle {
                 val v = view!!
                 val img = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
@@ -254,7 +254,7 @@ class SheetAndWaterUiTest {
             assertTrue("cup at $px, empty is $empty, water ${p.accent}", dist(px, p.accent) < dist(px, empty))
         }
         assertFull()
-        rule.onNodeWithContentDescription("Water cup").performClick()
+        rule.onNodeWithContentDescription("Log one cup").performClick()
         rule.waitForIdle()
         assertEquals(250, logged)
         assertFull()

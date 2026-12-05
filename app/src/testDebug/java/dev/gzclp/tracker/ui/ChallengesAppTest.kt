@@ -147,7 +147,7 @@ class ChallengesAppTest {
         tab("Social")
         tap("Join")
         shows("Join Ben's challenge?")
-        shows("Everyone in this challenge will see your name and, as it goes, the days you lift.")
+        shows("Everyone in the challenge sees your name and, as it goes, the days you lift.")
         server.challengeLists[me] = rows(challengeRow(id, "upcoming", tomorrow, weeks = 1, members = 2, zone = ZoneId.systemDefault().id))
         server.boards[id] = rows(standingRow("Ben", 0, 1), standingRow("Sam Lifter", 0, 1, true))
         rule.onAllNodes(hasText("Join") and hasClickAction()).fetchSemanticsNodes().let { assertEquals("the row's and the sheet's", 2, it.size) }

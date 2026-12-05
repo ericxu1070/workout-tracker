@@ -179,7 +179,7 @@ class ChallengesModel internal constructor(
             Refusal.ServerFull -> "The server is out of room for now, so no new challenge can start. Try again in a few hours."
             Refusal.NotInvited -> "This invite is no longer open: it was called off, or you and its starter are no longer friends."
             Refusal.JoiningClosed -> "Joining closed at midnight at the end of its first day."
-            Refusal.UnknownLift -> "The server has no backup of this lift yet. Tap Back up now in Settings, then try again."
+            Refusal.UnknownLift -> "The server has no backup of this lift yet. Choose Back up now in Settings, then try again."
             Refusal.TooManyStarted -> "You started 30 challenges the server still keeps, the most it holds. Each goes 30 days after it ends."
         }
     }

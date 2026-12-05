@@ -156,7 +156,7 @@ class StrengthTest {
     fun chipThresholdExceedsByAtLeastOneIncrement() {
         // Spec: When the suggestion exceeds the engine's weight by at least one increment
         // (e.g., 5 lb for bench/ohp/upper or 10 lb for lower), show a suggestion on the exercise:
-        // "Your recent sets say you can lift more." with a "Use 115 lb" button.
+        // "Recent sets were easy." with a "Use 115 lb" button.
 
         val fiveRm = mapOf(Lift.BENCH to 165, Lift.SQUAT to 225)
         val setupEvents = Commands.setup(fiveRm, Programs.GZCLP)

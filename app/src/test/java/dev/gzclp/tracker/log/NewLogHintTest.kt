@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.OffsetDateTime
 
-/** "Your recent sets say you can lift more" only when the lifter's own sets or weight edits say so, never from starting weights. */
+/** "Recent sets were easy" only when the lifter's own sets or weight edits say so, never from starting weights. */
 class NewLogHintTest {
     private val now = OffsetDateTime.parse("2026-11-24T10:00:00-08:00")
     private val rest = Tier.entries.associateWith { it.defaultRestSec }

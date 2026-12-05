@@ -45,7 +45,7 @@ enum class AccountAsk(val title: String, val body: String, val action: String, v
     UsePhone("Keep this phone's log?", "Your backup on the server is deleted, and this phone's log is backed up in its place.", "Replace backup"),
     DeleteBackup(
         "Delete your backup?",
-        "The copy of your log on the server is deleted, and friends stop seeing your lifts. Your log on this phone stays. Neither comes back until you tap Back up now.",
+        "The copy of your log on the server is deleted, and friends stop seeing your lifts. Your log on this phone stays. Neither comes back until you choose Back up now.",
         "Delete backup",
     ),
     DeleteAccount(
