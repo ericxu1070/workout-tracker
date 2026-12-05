@@ -11,7 +11,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -120,13 +122,13 @@ val KEYFRAMES = listOf(
         Point(0.50f, 0.35f), // 2: rim center
         Point(0.63f, 0.35f), // 3
         Point(0.75f, 0.35f), // 4: rim right
-        Point(0.74f, 0.44f), // 5: collapsed handle points along right wall
-        Point(0.73f, 0.53f), // 6
-        Point(0.72f, 0.62f), // 7
-        Point(0.71f, 0.71f), // 8
-        Point(0.70f, 0.80f), // 9
-        Point(0.69f, 0.85f), // 10
-        Point(0.685f, 0.88f), // 11
+        Point(0.7389f, 0.44f), // 5: collapsed handle points along right wall
+        Point(0.7279f, 0.53f), // 6
+        Point(0.7168f, 0.62f), // 7
+        Point(0.7058f, 0.71f), // 8
+        Point(0.6947f, 0.80f), // 9
+        Point(0.6886f, 0.85f), // 10
+        Point(0.6849f, 0.88f), // 11
         Point(0.68f, 0.92f), // 12: base right
         Point(0.56f, 0.92f), // 13: base center right
         Point(0.44f, 0.92f), // 14: base center left
@@ -207,6 +209,12 @@ val KEYFRAMES = listOf(
     ),
 )
 
+/**
+ * The espresso cup's handle and the wall under it, which fold onto the straight line from the rim to the base by halfway to the
+ * tumbler (whose wall is that line), so no cup between them shows a half-folded handle or a notch.
+ */
+private val WALL = 5..11
+
 fun interpolatePoints(cupSizeMl: Int): List<Point> {
     val size = cupSizeMl.coerceIn(100, 1000)
     for (i in 0 until KEYFRAME_SIZES.size - 1) {
@@ -218,11 +226,12 @@ fun interpolatePoints(cupSizeMl: Int): List<Point> {
             if (t >= 1f) return KEYFRAMES[i + 1]
             val k0 = KEYFRAMES[i]
             val k1 = KEYFRAMES[i + 1]
+            fun lerp(a: Point, b: Point, f: Float) = Point(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
             return List(k0.size) { idx ->
-                Point(
-                    x = k0[idx].x + (k1[idx].x - k0[idx].x) * t,
-                    y = k0[idx].y + (k1[idx].y - k0[idx].y) * t,
-                )
+                if (i == 0 && idx in WALL) {
+                    val along = (k1[idx].y - k1[4].y) / (k1[12].y - k1[4].y)
+                    lerp(k0[idx], lerp(lerp(k0[4], k1[4], t), lerp(k0[12], k1[12], t), along), (t * 2).coerceAtMost(1f))
+                } else lerp(k0[idx], k1[idx], t)
             }
         }
     }
@@ -315,6 +324,7 @@ fun CupSizeSlider(
     maxMl: Int = 1000,
     stepMl: Int = 50,
     modifier: Modifier = Modifier,
+    pouring: Int? = null,
 ) {
     val p = LocalPalette.current
     Column(modifier = modifier.fillMaxWidth()) {
@@ -323,8 +333,12 @@ fun CupSizeSlider(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Txt(vesselName(valueMl), Type.headline)
-            Txt(WaterLog.formatVolume(valueMl), Type.body.tabular(), color = p.accent)
+            // While a pour is dragged out of the cup, its amount takes this row, the one above the cup.
+            if (pouring != null) Txt("+ ${WaterLog.formatVolume(pouring)}", Type.headline.tabular(), color = p.accent)
+            else {
+                Txt(vesselName(valueMl), Type.headline)
+                Txt(WaterLog.formatVolume(valueMl), Type.body.tabular(), color = p.accent)
+            }
         }
         Spacer(Modifier.height(Space.xs))
         StepSlider(
@@ -403,17 +417,15 @@ fun InteractiveCup(
     onLogWater: (Int) -> Unit,
     modifier: Modifier = Modifier,
     pour: Pour? = null,
+    settle: Animatable<Float, AnimationVector1D> = remember { Animatable(1f) },
+    onPouring: (Int?) -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
     var isDragging by remember { mutableStateOf(false) }
     var fillFraction by remember { mutableFloatStateOf(0f) }
     var lastTickStep by remember { mutableIntStateOf(0) }
-    // At rest the cup is full: what one tap logs. A log drains it into the ring and it fills again; a cancelled pour rises back.
-    val settle = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val shownFill = if (isDragging) fillFraction else settle.value
-    // Loaded refills with the spring things rise on; Performance with a plain ease. Remove animations shows it full at once.
-    val refill: AnimationSpec<Float> = if (pour != null) riseSpring() else tween(320, easing = EaseOutQuart)
     // The wave only runs while the water moves, so a resting cup costs no frames and a still render goes idle.
     val animWavePhase = if (isDragging || settle.isRunning) {
         val infiniteTransition = rememberInfiniteTransition(label = "wave")
@@ -427,44 +439,20 @@ fun InteractiveCup(
             label = "phase",
         ).value
     } else 0f
-    // The whole cup, from a tap on it or on its pill: it fills and drains as the amount logs.
     fun logFull() {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onLogWater(cupSizeMl)
-        scope.launch {
-            settle.snapTo(1f)
-            settle.animateTo(0f, tween(420, easing = EaseOutQuart))
-            settle.animateTo(1f, refill)
-        }
+        scope.launch { settle.pourOut(pour) }
     }
 
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val points = remember(cupSizeMl) { interpolatePoints(cupSizeMl) }
+    val top = points.minOf { it.y }
+    val pad = 2.dp
+    Box(modifier, contentAlignment = Alignment.TopCenter) {
         Box(
             modifier = Modifier
-                .height(36.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isDragging && fillFraction > 0.05f) {
-                val currentMl = (fillFraction * cupSizeMl).roundToInt()
-                Txt(
-                    "+ ${WaterLog.formatVolume(currentMl)}",
-                    Type.headline.tabular(),
-                    color = LocalPalette.current.accent,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(Space.xs))
-
-        Box(
-            modifier = Modifier
-                .size(240.dp)
-                // Loaded: the logged water leaves from the cup's base.
-                .then(if (pour == null) Modifier else Modifier.onGloballyPositioned { pour.from = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height * 0.9f) })
+                .size(CUP, CUP * (points.maxOf { it.y } - top) + pad * 2)
+                .then(if (pour == null) Modifier else Modifier.onGloballyPositioned { pour.from = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height.toFloat()) })
                 .semantics {
                     contentDescription = "Water cup"
                     customActions = listOf(CustomAccessibilityAction("Log $cupSizeMl ml") { onLogWater(cupSizeMl); true })
@@ -472,15 +460,15 @@ fun InteractiveCup(
                 .pointerInput(cupSizeMl) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val h = size.height.toFloat()
-                        val bottomY = h * 0.92f
-                        val topY = h * 0.15f
+                        val topY = pad.toPx()
+                        val bottomY = size.height - topY
                         val range = (bottomY - topY).coerceAtLeast(1f)
 
                         fun updateFraction(touchY: Float) {
                             val frac = ((bottomY - touchY) / range).coerceIn(0f, 1f)
                             fillFraction = frac
                             val currentMl = (frac * cupSizeMl).roundToInt()
+                            onPouring(currentMl.takeIf { frac > 0.05f })
                             val tick = currentMl / 50
                             if (tick != lastTickStep) {
                                 lastTickStep = tick
@@ -510,28 +498,40 @@ fun InteractiveCup(
                         }
                         val from = fillFraction
                         isDragging = false
+                        onPouring(null)
                         fillFraction = 0f
                         lastTickStep = 0
                         scope.launch {
+                            if (pour == null && logged) return@launch settle.snapTo(1f)
                             settle.snapTo(from)
-                            if (logged) settle.animateTo(0f, tween(420, easing = EaseOutQuart))
-                            settle.animateTo(1f, refill)
+                            if (logged) settle.pourOut(pour) else settle.animateTo(1f, if (pour != null) riseSpring() else tween(320, easing = EaseOutQuart))
                         }
                     }
                 },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.TopCenter,
         ) {
             MorphingCup(
                 cupSizeMl = cupSizeMl,
                 fillFraction = shownFill,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).offset(y = pad - CUP * top).size(CUP),
                 wavePhase = animWavePhase,
                 isDragging = isDragging,
             )
         }
-        Spacer(Modifier.height(Space.md))
-        PillButton("Log ${WaterLog.formatVolume(cupSizeMl)}", ::logFull, primary = true)
     }
+}
+
+/** The cup's drawing square. The cup's box keeps its width and only the height the cup fills, a stroke's width either side, so the cup sits a set gap under the slider at every size. */
+private val CUP = 240.dp
+
+/**
+ * At rest the cup is full: what one tap logs. In Loaded a log drains it into the ring from wherever it stands and it fills again on
+ * the spring things rise on, so a second tap mid-pour never jumps it; in Performance it stays full.
+ */
+suspend fun Animatable<Float, AnimationVector1D>.pourOut(pour: Pour?) {
+    if (pour == null) return snapTo(1f)
+    animateTo(0f, tween(420, easing = EaseOutQuart))
+    animateTo(1f, riseSpring())
 }
 
 @Composable
@@ -545,7 +545,7 @@ fun WaterDailyRing(
 ) {
     val p = LocalPalette.current
     val target = if (goalMl > 0) (totalMl.toFloat() / goalMl).coerceIn(0f, 1f) else 0f
-    val eased by animateFloatAsState(target, tween(300, easing = EaseOutQuart), label = "ring")
+    val eased by animateFloatAsState(target, tween(200, easing = EaseOutQuart), label = "ring")
     // Loaded: the arc waits for the poured water to arrive, then surges to its new length just past it; reaching the goal rings out.
     val surge = remember { Animatable(target) }
     if (pour != null) LaunchedEffect(target) {
@@ -627,7 +627,24 @@ fun WaterScreen(
         else WaterLog.intakeDeficitMl(totalToday, now(), goalMl, WaterLog.predictedWakeTime(day))
     }
 
-    ScreenFrame {
+    val pour = if (loaded(Effect.WaterPour)) remember { Pour() } else null
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val settle = remember { Animatable(1f) }
+    var pouring by remember { mutableStateOf<Int?>(null) }
+    val log: (Int) -> Unit = { ml ->
+        pour?.let { scope.launch { it.play() } }
+        onLogWater(ml)
+    }
+    ScreenFrame(bottom = {
+        BottomBar {
+            PillButton("Log ${WaterLog.formatVolume(currentCupSize)}", {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                log(currentCupSize)
+                scope.launch { settle.pourOut(pour) }
+            }, Modifier.weight(1f), primary = true)
+        }
+    }) {
         Spacer(Modifier.height(52.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -644,6 +661,7 @@ fun WaterScreen(
 
         // 1. Top slider for cup size (100 to 1000 ml, snap to 50 ml)
         CupSizeSlider(
+            pouring = pouring,
             valueMl = currentCupSize,
             onValueChange = {
                 currentCupSize = it
@@ -651,19 +669,16 @@ fun WaterScreen(
             },
         )
 
-        Spacer(Modifier.height(Space.md))
+        Spacer(Modifier.height(Space.xxl))
 
-        val pour = if (loaded(Effect.WaterPour)) remember { Pour() } else null
-        val scope = rememberCoroutineScope()
         // Loaded: the stream from cup to ring is drawn over both, outside the ring's card, which would clip it.
         Column(if (pour == null) Modifier else Modifier.pourStream(pour, p.accent)) {
         InteractiveCup(
             cupSizeMl = currentCupSize,
-            onLogWater = { ml ->
-                pour?.let { scope.launch { it.play() } }
-                onLogWater(ml)
-            },
+            onLogWater = log,
             pour = pour,
+            settle = settle,
+            onPouring = { pouring = it },
             modifier = Modifier.fillMaxWidth(),
         )
 

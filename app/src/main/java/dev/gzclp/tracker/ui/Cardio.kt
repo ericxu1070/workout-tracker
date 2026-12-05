@@ -221,8 +221,10 @@ private fun WeekBars(labels: List<String>, mins: List<Float>) {
     val step = generateSequence(15f) { it * 2 }.first { it * 3 >= top }
     val hi = ceil(top / step) * step
     fun read(i: Int) = labels[i] + ", " + Fmt.minutes((mins[i] * 60).roundToLong())
+    val describe = "Cardio per week, ${labels.first()} to ${labels.last().replaceFirstChar { it.lowercase() }}, " +
+        "${Fmt.minutes((mins.min() * 60).roundToLong())} to ${Fmt.minutes((mins.max() * 60).roundToLong())}, latest ${Fmt.minutes((mins.last() * 60).roundToLong())}"
     val pick = remember(labels, mins) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(140.dp).chartPick(pick, mins.size, mins.indices.joinToString("; ") { read(it) }, ::read) { i, w ->
+    Canvas(Modifier.fillMaxWidth().height(140.dp).chartPick(pick, mins.size, describe, ::read) { i, w ->
         val left = 48.dp.toPx()
         left + (w - left) / mins.size * (i + 0.5f)
     }) {

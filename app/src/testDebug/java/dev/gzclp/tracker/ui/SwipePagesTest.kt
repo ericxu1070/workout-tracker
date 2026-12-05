@@ -98,7 +98,7 @@ class SwipePagesTest {
                 if (page == 1) CardioScreen(state, now.toLocalDate(), 150, {}, {}, {}, {}) else ScreenFrame {}
             }
         }
-        rule.onNodeWithContentDescription("This week", substring = true).performTouchInput { swipeLeft() }
+        rule.onNodeWithContentDescription("Cardio per week", substring = true).performTouchInput { swipeLeft() }
         rule.waitForIdle()
         assertEquals(1, mode)
     }

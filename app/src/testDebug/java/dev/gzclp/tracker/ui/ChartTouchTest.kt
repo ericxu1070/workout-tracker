@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -18,6 +19,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.engine.Program
 import dev.gzclp.tracker.engine.ProgramDay
 import dev.gzclp.tracker.log.SessionRecord
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +43,9 @@ class ChartTouchTest {
     }
     private val top = listOf(135f, 140f, 145f, 145f, 150f).mapIndexed { i, v -> Pt(t0.plusDays(i * 3L), v) }
     private val e1rm = listOf(160f, 166f, 171f, 172f, 178f).mapIndexed { i, v -> Pt(t0.plusDays(i * 3L), v) }
+    /** Six workouts with ten days off between the third and the fourth. */
+    private val uneven = listOf(0L to 150f, 2L to 152f, 4L to 155f, 14L to 158f, 16L to 160f, 18L to 161f).map { (d, v) -> Pt(t0.plusDays(d), v) }
+    private val single = listOf(Pt(t0, 152f))
 
     private fun state(text: String?) = SemanticsMatcher("stateDescription is $text") {
         it.config.getOrElseNullable(SemanticsProperties.StateDescription) { null } == text
@@ -53,7 +58,7 @@ class ChartTouchTest {
 
     @Test fun tappingABarShowsItsValueUntilTappedAgain() {
         show { BarChart(sessions) }
-        val chart = rule.onNodeWithContentDescription("Oct\u00A01, 52 min", substring = true)
+        val chart = rule.onNodeWithContentDescription("6 workouts, Oct\u00A01 to Oct\u00A011, 47 min to 1 hr 10 min, latest 1 hr 6 min")
         chart.assert(state(null))
         // The six bars share the 331 dp after a 48 dp axis, in a 379 dp wide chart: bar 3 centers at 48 + 55.2 × 3.5.
         chart.performTouchInput { click(Offset((48 + 331f / 6 * 3.5f).dp.toPx(), height / 2f)) }
@@ -67,8 +72,8 @@ class ChartTouchTest {
     }
 
     @Test fun draggingALineScrubsAndReleasingHidesIt() {
-        show { LineChart(listOf(e1rm to Palettes.darkGreen.fg2, top to Palettes.darkGreen.accent), listOf("1RM", "Top")) }
-        val chart = rule.onNodeWithContentDescription("Oct\u00A01, 1RM 160 lb, Top 135 lb", substring = true)
+        show { LineChart(listOf(e1rm to Palettes.darkGreen.fg2, top to Palettes.darkGreen.accent), listOf("1RM", "Top"), title = "Bench press") }
+        val chart = rule.onNodeWithContentDescription("5 points", substring = true)
         chart.performTouchInput {
             down(Offset(60.dp.toPx(), height / 2f))
             moveBy(Offset(40.dp.toPx(), 0f))
@@ -83,13 +88,57 @@ class ChartTouchTest {
     }
 
     @Test fun aVerticalDragIsNotAScrub() {
-        show { LineChart(listOf(top to Palettes.darkGreen.accent), listOf("Top")) }
-        val chart = rule.onNodeWithContentDescription("Oct\u00A01, Top 135 lb", substring = true)
+        show { LineChart(listOf(top to Palettes.darkGreen.accent), listOf("Top"), title = "Bench press") }
+        val chart = rule.onNodeWithContentDescription("5 points", substring = true)
         chart.performTouchInput {
             down(center)
             moveBy(Offset(0f, 60.dp.toPx()))
         }
         chart.assert(state(null))
         chart.performTouchInput { up() }
+    }
+
+    /** The plot of a 379 dp chart with one short end label: from 48 dp to 64 dp short of the right edge. */
+    private fun plotX(fraction: Float) = (48 + (379 - 48 - 64) * fraction).dp
+
+    /** Day 14 of 18 sits 14/18 of the way along, not 3/5 as the fourth of six evenly spaced points. */
+    @Test fun pointsSitAtTheirDatesSoAGapLooksLikeOne() {
+        show { LineChart(listOf(uneven to Palettes.darkGreen.accent), listOf("Top"), title = "Bench press") }
+        val chart = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
+        chart.performTouchInput { click(Offset(plotX(14f / 18).toPx(), height / 2f)) }
+        chart.assert(state("Oct\u00A015, Top 158 lb"))
+        chart.performTouchInput { click(Offset(plotX(14f / 18).toPx(), height / 2f)) }
+        chart.performTouchInput { click(Offset(plotX(4f / 18).toPx(), height / 2f)) }
+        chart.assert(state("Oct\u00A05, Top 155 lb"))
+    }
+
+    @Test fun aSinglePointSitsInTheMiddle() {
+        show { LineChart(listOf(single to Palettes.darkGreen.accent), listOf("Top"), title = "Bench press") }
+        val chart = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
+        chart.performTouchInput { click(Offset(plotX(0.5f).toPx(), height / 2f)) }
+        chart.assert(state("Oct\u00A01, Top 152 lb"))
+        rule.onNodeWithContentDescription("Bench press, 1 point, Oct\u00A01. Top 152 lb").assertExists()
+    }
+
+    @Test fun aScreenReaderHearsOneSummaryAndStepsThroughThePoints() {
+        show { LineChart(listOf(e1rm to Palettes.darkGreen.fg2, top to Palettes.darkGreen.accent), listOf("1RM", "Top"), title = "Bench press") }
+        val chart = rule.onNodeWithContentDescription(
+            "Bench press, 5 points, Oct\u00A01 to Oct\u00A013. 1RM 160 lb to 178 lb, latest 178 lb; Top 135 lb to 150 lb, latest 150 lb",
+        )
+        fun act(label: String) = rule.runOnIdle { chart.fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == label }.action() }
+        act("Next point")
+        chart.assert(state("Oct\u00A01, 1RM 160 lb, Top 135 lb"))
+        act("Next point")
+        chart.assert(state("Oct\u00A04, 1RM 166 lb, Top 140 lb"))
+        act("Previous point")
+        act("Previous point")
+        chart.assert(state("Oct\u00A01, 1RM 160 lb, Top 135 lb"))
+    }
+
+    /** Each chart's summary starts with the name the screen shows for it. */
+    @Test fun aSummaryStartsWithItsChartsName() {
+        rule.setContent { GzTheme(Palettes.darkGreen) { BodyWeightScreen(Demo.state, Demo.today, {}, {}, {}) } }
+        val said = rule.onNodeWithContentDescription("points,", substring = true).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        assertTrue(said, said.startsWith("Body weight, "))
     }
 }

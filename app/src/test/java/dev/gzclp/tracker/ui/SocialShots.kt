@@ -296,7 +296,7 @@ class SocialShots {
                             Txt(if (m.margin > 0) "+${m.margin} lb" else "−${-m.margin} lb", Type.subhead.tabular())
                         }
                         val (a, b) = trend(m.exercise, SocialDemo.mine, SocialDemo.ben, SocialDemo.zone)
-                        LineChart(listOf(a to p.accent, b to p.fg2), listOf("You", "Ben"))
+                        LineChart(listOf(a to p.accent, b to p.fg2), listOf("You", "Ben"), title = "Bench press")
                     }
                 }
             }
