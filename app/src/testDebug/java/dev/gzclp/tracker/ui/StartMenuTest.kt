@@ -36,7 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private val OPTIONS = listOf("Start workout", "Open session", "Log top sets", "Quick log")
+private val OPTIONS = listOf("Start workout", "Open workout", "Log top sets", "Quick log")
 private val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, START_OR_LOG)
 
 /** The Workout tab's one button: closed it is a single pill, and a tap opens it into the four ways to start or log. */
@@ -112,9 +112,9 @@ class StartMenuTest {
         assertEquals(listOf("start", "top"), picked)
         assertClosed()
         rule.onNodeWithText(START_OR_LOG).performClick()
-        rule.onNodeWithText("Open session").performClick()
+        rule.onNodeWithText("Open workout").performClick()
         // Its sheet carries its name, so the menu is known closed by the others.
-        for (o in OPTIONS - "Open session") rule.onNodeWithText(o).assertDoesNotExist()
+        for (o in OPTIONS - "Open workout") rule.onNodeWithText(o).assertDoesNotExist()
         rule.onNodeWithText("Start blank").assertExists()
         rule.onNodeWithText("Cancel").performClick()
         rule.onNodeWithText("Start blank").assertDoesNotExist()

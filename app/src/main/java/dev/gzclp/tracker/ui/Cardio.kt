@@ -332,7 +332,7 @@ fun ActivitiesScreen(state: AppState, onBack: () -> Unit, onPick: (Activity) -> 
 private fun ActivityList(items: List<Activity>, onPick: (Activity) -> Unit, add: Activity? = null) {
     Group {
         items.forEachIndexed { i, a -> GroupRow(first = i == 0, onClick = { onPick(a) }) { Txt(a.name, Type.body, Modifier.weight(1f), maxLines = 1) } }
-        if (add != null) AddRow("Add \"${add.name}\"", first = items.isEmpty()) { onPick(add) }
+        if (add != null) AddRow("Add \u201c${add.name}\u201d", first = items.isEmpty()) { onPick(add) }
     }
 }
 

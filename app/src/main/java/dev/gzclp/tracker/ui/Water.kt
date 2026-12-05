@@ -459,7 +459,7 @@ fun InteractiveCup(
                 .size(CUP, CUP * (points.maxOf { it.y } - top) + pad * 2)
                 .then(if (pour == null) Modifier else Modifier.onGloballyPositioned { pour.from = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height.toFloat()) })
                 .semantics {
-                    contentDescription = "Water cup"
+                    contentDescription = "Log one cup"
                     customActions = listOf(CustomAccessibilityAction("Log $cupSizeMl ml") { onLogWater(cupSizeMl); true })
                 }
                 .pointerInput(cupSizeMl) {

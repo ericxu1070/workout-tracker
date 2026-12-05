@@ -296,7 +296,7 @@ fun StretchRoutineScreen(
             }
             if (!routine.custom) {
                 Spacer(Modifier.height(Space.xxl))
-                Group { GroupRow(first = true, onClick = onDuplicate) { Txt("Duplicate", Type.body, color = p.accent) } }
+                Group { GroupRow(first = true, onClick = onDuplicate) { Txt("Duplicate routine", Type.body, color = p.accent) } }
             }
         }
     }

@@ -458,15 +458,15 @@ class ScreenShots {
                 SetupScreen({ _, _ -> }, {}, null, mapOf(Lift.SQUAT to "245", Lift.BENCH to "175", Lift.DEADLIFT to "295"), initialProgram = "ppl")
             }
             shot(p, "02-next-workout") { workoutTab(0) { HomeScreen(idle, {}, {}) } }
-            shot(p, "02-open-session-sheet") {
+            shot(p, "02-open-workout-sheet") {
                 Box(Modifier.fillMaxSize()) {
                     workoutTab(0) { HomeScreen(idle, {}, {}) }
                     Sheet(true, {}) { OpenSessionStartSheet(idle, {}, {}, {}) }
                 }
             }
             OpenSessionManager.reset()
-            shot(p, "02-open-session-empty") { workoutTab(0) { OpenSessionScreen(idle, now, { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
-            shot(p, "02-open-session-count-sheet") {
+            shot(p, "02-open-workout-empty") { workoutTab(0) { OpenSessionScreen(idle, now, { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
+            shot(p, "02-open-workout-count-sheet") {
                 Box(Modifier.fillMaxSize()) {
                     workoutTab(0) { OpenSessionScreen(idle, now, { _, _, _, _, _ -> }, { _, _ -> }, {}) }
                     Sheet(true, {}) { OpenSessionCountSheet({}, {}) }

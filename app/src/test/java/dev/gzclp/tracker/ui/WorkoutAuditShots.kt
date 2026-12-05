@@ -84,8 +84,8 @@ class WorkoutAuditShots {
         OpenSessionManager.start(fromToday = true, idle) {}
         val first = OpenSessionManager.exercises.first().exercise
         open = open.then(now) { Commands.logSet(it, first, 1, first.scheme.reps, first.weight ?: 100, now, Tier.entries.associateWith { t -> t.defaultRestSec }) }
-        shots("open-session") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
-        shots("open-session-rest") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _ -> }, { _, _ -> }, {}, RestUi(67, 90, restLabel(first, 1))) } }
+        shots("open-workout") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
+        shots("open-workout-rest") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _ -> }, { _, _ -> }, {}, RestUi(67, 90, restLabel(first, 1))) } }
         OpenSessionManager.reset()
     }
 

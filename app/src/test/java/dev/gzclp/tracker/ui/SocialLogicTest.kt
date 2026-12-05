@@ -61,7 +61,7 @@ class SocialLogicTest {
         assertEquals("⁨Ben⁩ leads you.", leadSentence(behind, "Ben"))
         assertEquals("Closest: Squat, you trail by 20 lb", closest(behind))
         // A tied lift is the closest of all, unless every lift is tied.
-        assertEquals("Closest: Bench press, you're even", closest(behind + Matchup("bench", "Bench press", 90, 90)))
+        assertEquals("Closest: Bench press, you are even", closest(behind + Matchup("bench", "Bench press", 90, 90)))
         val even = listOf(Matchup("squat", "Squat", 100, 100))
         assertEquals("You and ⁨Ben⁩ are even.", leadSentence(even, "Ben"))
         assertEquals("0–0", score(even))
@@ -124,9 +124,9 @@ class SocialLogicTest {
     @Test fun sharingLineNamesWhyFriendsMayBeBehind() {
         assertNull(sharingLine(SocialDemo.account))
         assertEquals(
-            "Friends see none of your sessions since you deleted your backup. Back up now in Settings shares them again.",
+            "Friends see none of your workouts since you deleted your backup. Back up now in Settings shares them again.",
             sharingLine(SocialDemo.account.copy(backup = BackupState.Off)),
         )
-        assertEquals("You share the most lifts the server keeps (10,000), so new sessions are not shared.", sharingLine(SocialDemo.account.copy(liftsFull = true)))
+        assertEquals("You share the most lifts the server keeps (10,000), so new workouts are not shared.", sharingLine(SocialDemo.account.copy(liftsFull = true)))
     }
 }

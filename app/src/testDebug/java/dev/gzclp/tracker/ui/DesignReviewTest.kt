@@ -65,7 +65,7 @@ class DesignReviewTest {
     @Test fun aTapOnTheCupLogsTheWholeCup() {
         val logged = mutableListOf<Int>()
         rule.setContent { InteractiveCup(350, { logged += it }) }
-        rule.onNodeWithContentDescription("Water cup").performClick()
+        rule.onNodeWithContentDescription("Log one cup").performClick()
         rule.waitForIdle()
         assertEquals(listOf(350), logged)
     }
@@ -76,7 +76,7 @@ class DesignReviewTest {
         val finished = mutableListOf<Boolean>()
         rule.setContent { OpenSessionScreen(state, now, { _, _, _, _, _ -> }, { _, _ -> }, { finished += it }) }
         rule.onAllNodesWithText("Add exercise").assertCountEquals(1)
-        rule.onNodeWithText("Finish session").performClick()
+        rule.onNodeWithText("Finish workout").performClick()
         assertEquals(listOf(false), finished)
         rule.onAllNodesWithText("Count it").assertCountEquals(0)
     }

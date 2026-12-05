@@ -102,7 +102,7 @@ object StretchRoutines {
             id = ID_AFTER_WORKOUT,
             name = "After workout",
             description = "8–10 minute post-training recovery tailored to today's muscle groups ($areaNames).",
-            frequency = "After every lifting session",
+            frequency = "After every workout",
             moves = selectedMoves,
             note = "Customized from today's lifts",
             goal = "Bring the muscles you trained back to resting length while you cool down.",

@@ -224,7 +224,7 @@ fun SetupScreen(onStart: (Map<Lift, Int>, String) -> Unit, onRestore: () -> Unit
         Txt("Starting weights", Type.largeTitle)
         Spacer(Modifier.height(Space.sm))
         Txt(
-            "Enter a recent 5-rep max for each lift.",
+            "Enter a recent 5RM for each lift.",
             Type.body, color = p.fg2,
         )
         Spacer(Modifier.height(Space.xxl))
@@ -382,7 +382,7 @@ fun HomeScreen(
         listOf(
             StartOption("Quick log", "Counts toward your stats, never your program.") { quickLogs++; showQuickLog = true },
             StartOption("Log top sets", "Your best set of each exercise, no clock.", onStartTop),
-            StartOption("Open session", "Train freely, then choose if it counts.") { showOpenSessionSheet = true },
+            StartOption("Open workout", "Train freely, then choose if it counts.") { showOpenSessionSheet = true },
         ),
     )
     Sheet(showOpenSessionSheet, { showOpenSessionSheet = false }) {
@@ -651,10 +651,10 @@ fun RpeToggle(shown: Boolean, exName: String, onToggle: () -> Unit) {
 fun StrengthSuggestion(suggested: Int, onUse: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     if (LocalDensity.current.fontScale > 1.3f) Column(modifier.padding(end = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Txt("Your recent sets say you can lift more.", Type.footnote, color = p.fg2)
+        Txt("Recent sets were easy.", Type.footnote, color = p.fg2)
         SmallPill("Use ${Fmt.lb(suggested)}", onUse)
     } else Row(modifier.padding(end = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-        Txt("Your recent sets say you can lift more.", Type.footnote, Modifier.weight(1f), p.fg2)
+        Txt("Recent sets were easy.", Type.footnote, Modifier.weight(1f), p.fg2)
         SmallPill("Use ${Fmt.lb(suggested)}", onUse, Modifier.padding(start = Space.sm))
     }
 }

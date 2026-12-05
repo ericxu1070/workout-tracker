@@ -58,7 +58,7 @@ An accepted friend reads your `lifts` rows and your display name, and nothing el
 
 Before a user accepts a request, the app shows this one sentence with the requester's name:
 
-> Ben will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated one-rep max, but never your food, water or body weight.
+> Ben will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated 1RM, but never your food, water or body weight.
 
 Before a user sends a request, the app shows the same sentence without a name ("The person with this code will see ..."): the server gives the sender no name for a code until that person accepts, so the app has none to show. The exercises named in the sentence include the names the user gave their own exercises: friends read `lifts.name` as typed.
 
@@ -265,7 +265,7 @@ The lift is paired by `exercise` id, as on the comparison chart. A library exerc
 
 Before a user starts or joins a challenge, the app shows what members see:
 
-> Everyone in this challenge will see your name and, as it goes, the days you lift.
+> Everyone in the challenge sees your name and, as it goes, the days you lift.
 
 > Everyone in the challenge sees your name and whether you have logged this lift. They also see how much your estimated 1RM rises.
 

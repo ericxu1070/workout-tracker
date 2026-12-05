@@ -110,7 +110,7 @@ fun liftName(c: Challenge, mine: Map<String, String>) = c.exercise?.let { mine[i
 
 /** `supabase/README.md`'s sentences before starting or joining: who sees what. */
 fun challengeConsent(kind: ChallengeKind) =
-    if (kind == ChallengeKind.Days) "Everyone in this challenge will see your name and, as it goes, the days you lift."
+    if (kind == ChallengeKind.Days) "Everyone in the challenge sees your name and, as it goes, the days you lift."
     else "Everyone in the challenge sees your name and whether you have logged this lift. They also see how much your estimated 1RM rises."
 
 fun weeks(n: Int) = if (n == 1) "1 week" else "$n weeks"
@@ -183,7 +183,7 @@ fun boardSentence(c: Challenge, board: List<Standing>, now: Instant): String? {
     return when {
         me == null -> null
         me.place == 1 && others.isEmpty() -> if (second == null) "You lead." else "You lead ${by(me.score!!, second)}".let { if (c.kind == ChallengeKind.Days) "$it." else "You lead, ${by(me.score!!, second)}." }
-        me.place == 1 -> "You're tied for first with ${names(others, "others")}."
+        me.place == 1 -> "You are tied for first with ${names(others, "others")}."
         first.size == 1 -> "${iso(first.single().name)} leads you ".let { if (c.kind == ChallengeKind.Days) it + by(first.single().score!!, me.score!!) + "." else "${iso(first.single().name)} leads you, ${by(first.single().score!!, me.score!!)}." }
         else -> "${names(first.map { it.name })} lead you".let { if (c.kind == ChallengeKind.Days) "$it ${by(first[0].score!!, me.score!!)}." else "$it, ${by(first[0].score!!, me.score!!)}." }
     }
@@ -370,7 +370,7 @@ private fun ColumnScope.Challenge(
         Board(c.kind, board, started)
         if (c.kind == ChallengeKind.Strength) GroupFooter(
             if (!started && me != null && me.score == null) "You have no ${iso(lift.orEmpty())} logged to measure from. Log one before ${Fmt.shortDate(c.startsOn)}, or you will not be ranked."
-            else "Each score is how far the best estimated one-rep max of ${iso(lift.orEmpty())} rose over the best in the 14 days before the start.",
+            else "Each score is how far the best estimated 1RM of ${iso(lift.orEmpty())} rose over the best in the 14 days before the start.",
         )
     }
     if (c.kind == ChallengeKind.Days && now >= c.startsAt && c.state != ChallengeState.CalledOff) {
@@ -496,8 +496,8 @@ fun ColumnScope.ChallengeSheetContent(
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
                 Segmented(listOf("Days lifted", "Strength gain"), kind, { kind = it })
                 Txt(
-                    if (k == ChallengeKind.Days) "A point for each day you lift. Two sessions on one day count once."
-                    else "How far your best estimated one-rep max on one lift rises over your best in the two weeks before the start.",
+                    if (k == ChallengeKind.Days) "A point for each day you lift. Two workouts on one day count once."
+                    else "How far your best estimated 1RM on one lift rises over your best in the two weeks before the start.",
                     Type.footnote, color = p.fg2,
                 )
                 if (k == ChallengeKind.Strength) Column {

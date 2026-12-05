@@ -151,7 +151,7 @@ class ChallengesUiTest {
         val sam = Standing("Sam", 4.0, 1, true)
         assertEquals("You lead by 2 days.", s(d.days, sam, Standing("Ben", 2.0, 2, false)))
         assertEquals("You lead.", s(d.days, sam))
-        assertEquals("You're tied for first with Ben.", s(d.days, sam, Standing("Ben", 4.0, 1, false)))
+        assertEquals("You are tied for first with Ben.", s(d.days, sam, Standing("Ben", 4.0, 1, false)))
         assertEquals("2 people lead you by 1 day.", s(d.days, Standing("Ben", 5.0, 1, false), Standing("Ada", 5.0, 1, false), sam.copy(place = 3)))
         assertEquals("2 people lead you, +2.6% to −1.0%.", s(d.bench, Standing("Ben", 2.6, 1, false), Standing("Ada", 2.6, 1, false), Standing("Sam", -1.0, 3, true)))
         assertEquals("Ben leads you, +2.6% to −1.0%.", s(d.bench, Standing("Ben", 2.6, 1, false), Standing("Sam", -1.0, 2, true)))
@@ -163,7 +163,7 @@ class ChallengesUiTest {
         assertEquals(null, s(d.days))
         val four = listOf("Ben", "Ada", "Zoe", "Rae").map { Standing(it, 5.0, 1, false) }
         assertEquals("4 people lead you by 1 day.", s(d.days, *four.toTypedArray(), Standing("Sam", 4.0, 5, true)))
-        assertEquals("You're tied for first with 4 others.", s(d.days, *four.toTypedArray(), sam.copy(score = 5.0)))
+        assertEquals("You are tied for first with 4 others.", s(d.days, *four.toTypedArray(), sam.copy(score = 5.0)))
         assertEquals("4 people tied for first.", s(d.days, *four.toTypedArray(), Standing("Sam", 4.0, 5, true), at = over))
         assertEquals("You and 4 others tied for first.", s(d.days, *four.toTypedArray(), sam.copy(score = 5.0), at = over))
     }
@@ -179,7 +179,7 @@ class ChallengesUiTest {
     }
 
     @Test fun theConsentSentences() {
-        assertEquals("Everyone in this challenge will see your name and, as it goes, the days you lift.", challengeConsent(ChallengeKind.Days))
+        assertEquals("Everyone in the challenge sees your name and, as it goes, the days you lift.", challengeConsent(ChallengeKind.Days))
         assertEquals("Everyone in the challenge sees your name and whether you have logged this lift. They also see how much your estimated 1RM rises.", challengeConsent(ChallengeKind.Strength))
         val readme = (File("../supabase/README.md").takeIf { it.exists() } ?: File("supabase/README.md")).readLines()
         for (k in ChallengeKind.entries) assertTrue("the README quotes it", "> ${challengeConsent(k)}" in readme)
@@ -380,7 +380,7 @@ class ChallengesUiTest {
         sheet(ChallengeAsk.Start())
         val start = rule.onNode(hasText("Start") and hasClickAction())
         start.assertIsNotEnabled()
-        shows("Everyone in this challenge will see your name and, as it goes, the days you lift.")
+        shows("Everyone in the challenge sees your name and, as it goes, the days you lift.")
         tap("Ben")
         start.assertIsEnabled()
         rule.onNodeWithContentDescription("Start a day later").performClick()

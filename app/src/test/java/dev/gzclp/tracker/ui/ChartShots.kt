@@ -176,7 +176,7 @@ class PourShots {
         for (size in listOf(800, 1000)) {
             ml = size
             rule.waitForIdle()
-            val cup = rule.onNode(androidx.compose.ui.test.hasContentDescription("Water cup"))
+            val cup = rule.onNode(androidx.compose.ui.test.hasContentDescription("Log one cup"))
             cup.performTouchInput { down(Offset(centerX, bottom - 4f)); moveTo(Offset(centerX, centerY)) }
             rule.onRoot().captureRoboImage(File(out, "dark-graphite-29-water-pour-$size.png").path)
             cup.performTouchInput { up() }

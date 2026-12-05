@@ -345,7 +345,7 @@ fun ColumnScope.SheetContent(
                     Txt(Fmt.dayAfter(s.startedAt, s.end), Type.body, color = p.fg2)
                 }
             }
-            PillButton("Save", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true, enabled = s.ok)
+            PillButton("Save duration", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true, enabled = s.ok)
         }
         is SheetState.TopFinish -> {
             val p = LocalPalette.current
@@ -369,7 +369,7 @@ fun ColumnScope.SheetContent(
                     Txt(Fmt.minutes(s.maxSec), Type.caption, color = p.fg2)
                 }
             }
-            PillButton("Finish", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
+            PillButton("Save workout", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
         }
         is SheetState.CardioDiscard -> {
             val finished = s.run.id in state.cardio
@@ -442,7 +442,7 @@ fun ColumnScope.SheetContent(
                     }
                 }
             }
-            PillButton(if (s.ex == null) "Set all" else "Save reps", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
+            PillButton(if (s.ex == null) "Apply to all exercises" else "Save reps", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
         }
         is SheetState.DeleteSplit -> {
             val split = state.customPrograms[s.split]

@@ -105,9 +105,9 @@ class WorkoutAuditTest {
         var rest by mutableStateOf<RestUi?>(RestUi(60, 90, "Rest after squat set 1"))
         rule.setContent { GzTheme(p) { WorkoutScreen(state, now, rest, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, onSkipRest = { rest = null }, onEnd = {}) } }
         rule.onNodeWithText("Rest after squat set 1").assertExists()
-        rule.onAllNodesWithText("Finish session").assertCountEquals(0)
+        rule.onAllNodesWithText("Finish workout").assertCountEquals(0)
         rule.onNodeWithText("Skip rest").performClick()
-        rule.onNodeWithText("Finish session").assertExists()
+        rule.onNodeWithText("Finish workout").assertExists()
     }
 
     private fun workout() {
@@ -303,7 +303,7 @@ class WorkoutAuditTest {
         RuntimeEnvironment.setFontScale(2f)
         val idle = Demo.state.copy(active = null)
         rule.setContent { GzTheme(p) { HomeScreen(idle, {}, {}) } }
-        val l = textLayout(text("Your recent sets say you can lift more."))
+        val l = textLayout(text("Recent sets were easy."))
         assertTrue("${l.lineCount} lines", l.lineCount <= 4)
         val ex = idle.exercises(idle.nextDay).first()
         val name = text(ex.name).fetchSemanticsNode().boundsInRoot.top
