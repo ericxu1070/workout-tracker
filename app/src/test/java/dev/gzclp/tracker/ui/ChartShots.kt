@@ -22,9 +22,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import dev.gzclp.tracker.log.standing
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -140,4 +145,42 @@ class PourShots {
             cup.performTouchInput { up() }
         }
     }
+}
+
+/** Each chart with a point picked, in the same looks as [ChartShots], to review where the readout sits. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
+class ReadoutShots {
+    @get:Rule(order = 0) val activity = ComposeActivity()
+    @get:Rule(order = 1) val rule = createComposeRule()
+    private val out = File(System.getProperty("gzclp.shots") ?: "build/shots")
+    private var look by mutableStateOf(Palettes.dark)
+    private val idle = Demo.state.copy(active = null)
+    private val today = Demo.today
+
+    private fun each(name: String, content: @Composable () -> Unit, tap: Float) {
+        rule.setContent { GzTheme(look) { Box(Modifier.fillMaxSize().background(look.bg)) { Column(Modifier.padding(Space.lg)) { content() } } } }
+        for (p in listOf(Palettes.dark, Palettes.glass)) {
+            look = p
+            rule.waitForIdle()
+            val chart = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).onFirst()
+            chart.performTouchInput { click(Offset(width * tap, height / 2f)) }
+            rule.onRoot().captureRoboImage(File(out, "${p.id}-readout-$name.png").path)
+            chart.performTouchInput { click(Offset(width * tap, height / 2f)) }
+        }
+    }
+
+    @Test fun line() {
+        val t0 = Demo.now.minusDays(30)
+        val est = listOf(0L to 180f, 2L to 184f, 4L to 186f, 14L to 190f, 16L to 191f, 18L to 194f).map { (d, v) -> Pt(t0.plusDays(d), v) }
+        val top = est.map { it.copy(v = it.v - 30f) }
+        each("line", { LineChart(listOf(est to look.accent, top to look.fg2), listOf("Est.", "Top"), title = "Bench press", note = { t -> if (t == est[2].t) "That workout: Est. 181 lb, Top 150 lb" else null }) }, 0.283f)
+    }
+
+    @Test fun bars() = each("bars", { BarChart(idle.sessions.filter { it.sets.isNotEmpty() && !it.quick }.takeLast(16)) }, 0.5f)
+
+    @Test fun cardio() = each("cardio", { CardioScreen(idle, today, 180, {}, {}, {}, {}) }, 0.67f)
+
+    @Test fun standing() = each("standing", { StandingCurve(standing(dev.gzclp.tracker.engine.NormLift.SQUAT, 315, dev.gzclp.tracker.engine.Peer(false, 82.0, 34.0))) }, 0.4f)
 }

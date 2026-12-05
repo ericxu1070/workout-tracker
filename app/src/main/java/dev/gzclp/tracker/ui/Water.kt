@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -85,6 +86,7 @@ import dev.gzclp.tracker.ui.Type.tabular
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.OffsetDateTime
+import java.util.Locale
 import kotlin.math.roundToInt
 
 data class Point(val x: Float, val y: Float)
@@ -133,10 +135,10 @@ val KEYFRAMES = listOf(
         Point(0.56f, 0.92f), // 13: base center right
         Point(0.44f, 0.92f), // 14: base center left
         Point(0.32f, 0.92f), // 15: base left
-        Point(0.315f, 0.88f), // 16
-        Point(0.31f, 0.85f), // 17
-        Point(0.29f, 0.68f), // 18
-        Point(0.27f, 0.52f), // 19
+        Point(0.3151f, 0.88f), // 16: left wall, on the line from rim to base
+        Point(0.3114f, 0.85f), // 17
+        Point(0.2905f, 0.68f), // 18
+        Point(0.2709f, 0.52f), // 19
     ),
     // 2: Tall glass (550 ml)
     listOf(
@@ -210,10 +212,11 @@ val KEYFRAMES = listOf(
 )
 
 /**
- * The espresso cup's handle and the wall under it, which fold onto the straight line from the rim to the base by halfway to the
- * tumbler (whose wall is that line), so no cup between them shows a half-folded handle or a notch.
+ * The espresso cup's walls as (points, rim, base): the handle and the wall under it on the right, the rounded base on the left. Each
+ * folds onto the straight line from its rim to its base by halfway to the tumbler (whose walls are those lines), so no cup between
+ * them shows a half-folded handle, a notch, or one rounded corner.
  */
-private val WALL = 5..11
+private val WALLS = listOf(Triple(5..11, 4, 12), Triple(16..19, 0, 15))
 
 fun interpolatePoints(cupSizeMl: Int): List<Point> {
     val size = cupSizeMl.coerceIn(100, 1000)
@@ -228,9 +231,11 @@ fun interpolatePoints(cupSizeMl: Int): List<Point> {
             val k1 = KEYFRAMES[i + 1]
             fun lerp(a: Point, b: Point, f: Float) = Point(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
             return List(k0.size) { idx ->
-                if (i == 0 && idx in WALL) {
-                    val along = (k1[idx].y - k1[4].y) / (k1[12].y - k1[4].y)
-                    lerp(k0[idx], lerp(lerp(k0[4], k1[4], t), lerp(k0[12], k1[12], t), along), (t * 2).coerceAtMost(1f))
+                val wall = WALLS.firstOrNull { i == 0 && idx in it.first }
+                if (wall != null) {
+                    val (_, rim, base) = wall
+                    val along = (k1[idx].y - k1[rim].y) / (k1[base].y - k1[rim].y)
+                    lerp(k0[idx], lerp(lerp(k0[rim], k1[rim], t), lerp(k0[base], k1[base], t), along), (t * 2).coerceAtMost(1f))
                 } else lerp(k0[idx], k1[idx], t)
             }
         }
@@ -560,6 +565,12 @@ fun WaterDailyRing(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clearAndSetSemantics {
+                val day = if (dayLabel == "Today" || dayLabel == "Yesterday") dayLabel.lowercase(Locale.US) else dayLabel
+                contentDescription = "Water $day, ${"%,d".format(Locale.US, totalMl)} of ${"%,d".format(Locale.US, goalMl)} ml, $pct percent" +
+                    (paceText(totalMl, goalMl, deficitMl)?.let { ", $it" } ?: "")
+                progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f)
+            }
             .clip(RoundedCornerShape(Radius.lg))
             .background(p.card)
             .padding(Space.lg),
@@ -584,20 +595,18 @@ fun WaterDailyRing(
 
         Column(Modifier.weight(1f)) {
             Txt(dayLabel, Type.footnote, color = p.fg2)
-            Txt(
-                "${totalMl} / ${goalMl} ml",
-                Type.title2.tabular(),
-            )
-            // Pace is a status, not a control: fg2, red only when far behind. Null [deficitMl] means no pace to show; a full ring says the goal is reached.
-            val paceText = when {
-                totalMl >= goalMl -> null
-                deficitMl == null -> null
-                deficitMl > 0 -> "$deficitMl ml behind pace"
-                else -> "On pace"
-            }
-            paceText?.let { Txt(it, Type.footnote, color = if (totalMl < goalMl && (deficitMl ?: 0) > 500) p.red else p.fg2) }
+            Txt("%,d / %,d ml".format(Locale.US, totalMl, goalMl), Type.title2.tabular())
+            // Pace is a status, not a control: fg2, red only when far behind.
+            paceText(totalMl, goalMl, deficitMl)?.let { Txt(it, Type.footnote, color = if (totalMl < goalMl && (deficitMl ?: 0) > 500) p.red else p.fg2) }
         }
     }
+}
+
+/** "500 ml behind pace" or "On pace"; null with no pace to show ([deficitMl] null) or once the goal is reached. */
+private fun paceText(totalMl: Int, goalMl: Int, deficitMl: Int?): String? = when {
+    totalMl >= goalMl || deficitMl == null -> null
+    deficitMl > 0 -> "${"%,d".format(Locale.US, deficitMl)} ml behind pace"
+    else -> "On pace"
 }
 
 /**
@@ -645,17 +654,8 @@ fun WaterScreen(
             }, Modifier.weight(1f), primary = true)
         }
     }) {
-        Spacer(Modifier.height(52.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Txt("Water", Type.largeTitle)
-            if (onBack != null) {
-                SmallPill("Done", onBack)
-            }
-        }
+        if (onBack != null) NavRow(onBack) else Spacer(Modifier.height(52.dp))
+        Txt("Water", Type.largeTitle)
 
         Spacer(Modifier.height(Space.lg))
 

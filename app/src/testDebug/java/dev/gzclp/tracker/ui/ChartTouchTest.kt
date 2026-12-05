@@ -19,6 +19,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.engine.Program
 import dev.gzclp.tracker.engine.ProgramDay
 import dev.gzclp.tracker.log.SessionRecord
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,6 +36,12 @@ import java.time.OffsetDateTime
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class ChartTouchTest {
     @get:Rule val rule = createComposeRule()
+    private var view: android.view.View? = null
+    /** The screen drawn to a bitmap, as [SheetAndWaterUiTest] reads the cup: captureToImage never settles under Robolectric here. */
+    private fun screen(): android.graphics.Bitmap = rule.runOnIdle {
+        val v = view!!
+        android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
+    }
     private val out = File(System.getProperty("gzclp.shots") ?: "build/shots")
     private val t0 = OffsetDateTime.parse("2026-10-01T18:00:00-07:00")
     private val day = ProgramDay("a", "A", emptyList())
@@ -52,6 +59,7 @@ class ChartTouchTest {
     }
 
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit) = rule.setContent {
+        view = androidx.compose.ui.platform.LocalView.current
         val p = Palettes.darkGreen
         GzTheme(p) { Box(Modifier.background(p.bg).padding(Space.lg)) { content() } }
     }
@@ -140,5 +148,21 @@ class ChartTouchTest {
         rule.setContent { GzTheme(Palettes.darkGreen) { BodyWeightScreen(Demo.state, Demo.today, {}, {}, {}) } }
         val said = rule.onNodeWithContentDescription("points,", substring = true).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
         assertTrue(said, said.startsWith("Body weight, "))
+    }
+
+    /** The readout of a picked point sits in its own band above the plot: the line it was drawn over before still shows. */
+    @Test fun theReadoutCoversNoData() {
+        val p = Palettes.darkGreen
+        val flat = listOf(150f, 160f, 160f, 160f, 160f).mapIndexed { i, v -> Pt(t0.plusDays(i * 3L), v) }
+        show { LineChart(listOf(flat to p.accent), listOf("Top"), title = "Bench press") }
+        fun image() = screen()
+        fun near(px: Int, c: Color) = Color(px).let { (it.red - c.red).let { d -> d * d } + (it.green - c.green).let { d -> d * d } + (it.blue - c.blue).let { d -> d * d } } < 0.02f
+        val x = with(rule.density) { (16 + 125).dp.roundToPx() }
+        val before = image()
+        val y = (0 until before.height).first { near(before.getPixel(x, it), p.accent) }
+        val chart = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
+        chart.performTouchInput { click(Offset(plotX(0f).toPx(), height / 2f)) }
+        chart.assert(state("Oct\u00A01, Top 150 lb"))
+        assertTrue(near(image().getPixel(x, y + 1), p.accent))
     }
 }

@@ -707,6 +707,7 @@ private fun App(model: AppModel) {
                                         state, LocalDate.now(), model.cardioGoalMin,
                                         onStart = { push(Route.Activities) }, onQuick = ::startCardio,
                                         onLogPast = { push(Route.Activities, "log") }, onEdit = { open(cardioEdit(it, model.now())) }, lifting = state.active != null,
+                                        onLifting = { model.chooseWorkoutMode(0) },
                                     )
                                     2 -> StretchScreen(
                                         state, model.stretchRoutine,

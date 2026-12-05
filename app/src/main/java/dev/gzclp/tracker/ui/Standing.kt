@@ -84,8 +84,8 @@ fun StandingCurve(standing: Standing) {
     fun read(i: Int) = "${ordinal(i + 1)} percentile, ${stops[i].roundToInt()} lb, ${Fmt.ratio(stops[i] / bodyLb)} body weight"
     val describe = "${standing.lift.label} among ${peer.describe()}: median ${stops[49].roundToInt()} lb, you ${standing.lb} lb, ${ordinal(standing.rank)} percentile"
     val pick = remember(norm, peer) { mutableStateOf<Int?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(200.dp).chartPick(pick, stops.size, describe, ::read) { i, w -> w * (stops[i] - lo) / (hi - lo) }) {
-        val top = 28.dp.toPx()
+    Canvas(Modifier.fillMaxWidth().height(172.dp + READOUT_BAND).chartPick(pick, stops.size, describe, ::read) { i, w -> w * (stops[i] - lo) / (hi - lo) }) {
+        val top = READOUT_BAND.toPx()
         val bottom = size.height - 24.dp.toPx()
         fun x(lb: Float) = size.width * (lb - lo) / (hi - lo)
         fun y(d: Float) = bottom - (bottom - top) * d / peak
@@ -109,27 +109,27 @@ fun StandingCurve(standing: Standing) {
         drawPath(line, p.fg2, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         // The median, the 10th and the 90th, ticked under the curve and named on the axis.
         // The median is always named; the 10th and 90th only where their names clear it.
-        val names = listOf(49 to "Median ${stops[49].roundToInt()} lb", 9 to "10th ${stops[9].roundToInt()}", 89 to "90th ${stops[89].roundToInt()}")
+        val names = listOf(49 to "Median ${stops[49].roundToInt()} lb", 9 to "10th ${stops[9].roundToInt()} lb", 89 to "90th ${stops[89].roundToInt()} lb")
         val medianHalf = tm.measure(names[0].second, Type.caption.tabular()).size.width / 2f
+        val yx = x(you).coerceIn(1.dp.toPx(), size.width - 1.dp.toPx())
         names.forEach { (i, name) ->
             val sx = x(stops[i])
-            drawLine(p.fg3, Offset(sx, bottom), Offset(sx, y(density(stops[i]))), 1.dp.toPx())
+            if (kotlin.math.abs(sx - yx) > 8.dp.toPx()) drawLine(p.fg3, Offset(sx, bottom), Offset(sx, y(density(stops[i]))), 1.dp.toPx())
             val half = tm.measure(name, Type.caption.tabular()).size.width / 2f
             if (i == 49 || kotlin.math.abs(sx - x(stops[49])) >= half + medianHalf + 8.dp.toPx()) label(tm, name, Offset(sx, bottom + 6.dp.toPx()), p.fg2, alignX = 0.5f)
         }
-        val yx = x(you).coerceIn(1.dp.toPx(), size.width - 1.dp.toPx())
         drawLine(p.accent, Offset(yx, bottom), Offset(yx, top - 6.dp.toPx()), 2.dp.toPx(), cap = StrokeCap.Round)
         drawCircle(p.bg, 6.dp.toPx(), Offset(yx, y(density(you))))
         drawCircle(p.accent, 4.dp.toPx(), Offset(yx, y(density(you))))
         // "You" sits beside its line, on the side with room.
         val right = yx < size.width * 0.7f
-        label(tm, "You ${standing.lb} lb", Offset(yx + if (right) 8.dp.toPx() else -8.dp.toPx(), 0f), p.accent, alignX = if (right) 0f else 1f)
+        if (pick.value == null) label(tm, "You ${standing.lb} lb", Offset(yx + if (right) 8.dp.toPx() else -8.dp.toPx(), top - 28.dp.toPx()), p.accent, alignX = if (right) 0f else 1f)
         pick.value?.takeIf { it < stops.size }?.let { i ->
             val px = x(stops[i])
             drawLine(p.fg3, Offset(px, top), Offset(px, bottom), 1.dp.toPx())
             drawCircle(p.bg, 6.dp.toPx(), Offset(px, y(density(stops[i]))))
             drawCircle(p.fg, 4.dp.toPx(), Offset(px, y(density(stops[i]))))
-            callout(tm, p, px, "${ordinal(i + 1)} percentile", listOf("${stops[i].roundToInt()} lb" to p.fg, "${Fmt.ratio(stops[i] / bodyLb)} body weight" to p.fg2))
+            callout(tm, p, px, "${ordinal(i + 1)} percentile", listOf("${stops[i].roundToInt()} lb" to p.fg), "${Fmt.ratio(stops[i] / bodyLb)} body weight")
         }
     }
 }

@@ -113,12 +113,11 @@ class SheetAndWaterUiTest {
     @Test fun paceShowsOnlyWhenThereIsOne() {
         var deficit by mutableStateOf<Int?>(null)
         rule.setContent { WaterDailyRing(500, 2500, deficitMl = deficit) }
-        rule.onAllNodesWithText("On pace").assertCountEquals(0)
-        rule.onAllNodesWithText("behind pace", substring = true).assertCountEquals(0)
+        rule.onNodeWithContentDescription("Water today, 500 of 2,500 ml, 20 percent").assertExists()
         deficit = 0
-        rule.onAllNodesWithText("On pace").assertCountEquals(1)
-        deficit = 300
-        rule.onAllNodesWithText("300 ml behind pace").assertCountEquals(1)
+        rule.onNodeWithContentDescription("Water today, 500 of 2,500 ml, 20 percent, On pace").assertExists()
+        deficit = 1300
+        rule.onNodeWithContentDescription("Water today, 500 of 2,500 ml, 20 percent, 1,300 ml behind pace").assertExists()
     }
 
     /** The screen names the day it is given against the today it is given, never the real clock's: a shot of Nov 30 says Today. */
@@ -126,9 +125,25 @@ class SheetAndWaterUiTest {
         val today = LocalDate.parse("2025-03-10")
         var day by mutableStateOf(today)
         rule.setContent { WaterScreen(AppState(), day, today, { java.time.LocalTime.NOON }, pace = false) }
-        rule.onAllNodesWithText("Today").assertCountEquals(1)
+        rule.onNodeWithContentDescription("Water today", substring = true).assertExists()
         day = today.minusDays(1)
-        rule.onAllNodesWithText("Yesterday").assertCountEquals(1)
+        rule.onNodeWithContentDescription("Water yesterday", substring = true).assertExists()
+    }
+
+    /** The ring reads as one progress line with thousands separated, not three loose texts. */
+    @Test fun theRingReadsAsOneLine() {
+        rule.setContent { WaterDailyRing(3050, 3000, deficitMl = null) }
+        rule.onNodeWithContentDescription("Water today, 3,050 of 3,000 ml, 101 percent").assertExists()
+        rule.onAllNodesWithText("3050", substring = true).assertCountEquals(0)
+    }
+
+    /** The water page opens as every pushed page does: Back above its title. */
+    @Test fun theWaterPageHasBackAboveItsTitle() {
+        var back = 0
+        rule.setContent { WaterScreen(AppState(), LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-23"), { java.time.LocalTime.NOON }, onBack = { back++ }, pace = false) }
+        rule.onAllNodesWithText("Done").assertCountEquals(0)
+        rule.onNodeWithContentDescription("Back").performClick()
+        assertEquals(1, back)
     }
 
     /** The cup's box is as tall as the cup, so every vessel sits one group gap under the slider. */

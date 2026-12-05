@@ -7,9 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -82,20 +80,28 @@ fun Modifier.chartPick(
     }
 }
 
-/** The picked point's readout at the top of the chart, beside a mark centered on [x] and [half] px wide each side: right of it, or left when it would run off. */
-fun DrawScope.callout(tm: TextMeasurer, p: Palette, x: Float, title: String, values: List<Pair<String, Color>>, half: Float = 0f) {
-    val rows = listOf(tm.measure(title, Type.caption.tabular().copy(color = p.fg2))) +
-        values.map { (text, color) -> tm.measure(text, Type.footnote.tabular().copy(color = color)) }
-    val padX = 8.dp.toPx()
-    val padY = 4.dp.toPx()
-    val gap = 8.dp.toPx()
-    val w = rows.maxOf { it.size.width } + padX * 2
-    val h = rows.sumOf { it.size.height } + padY * 2
-    val left = if (x + half + gap + w <= size.width) x + half + gap else (x - half - gap - w).coerceAtLeast(0f)
-    drawRoundRect(p.elevated, Offset(left, 0f), Size(w, h), CornerRadius(Radius.sm.toPx()))
-    var y = padY
-    rows.forEach {
-        drawText(it, topLeft = Offset(left + padX, y))
-        y += it.size.height
+/** The band above a chart's plot that holds the picked point's readout, so the readout never covers the data. */
+val READOUT_BAND = 44.dp
+
+/**
+ * The picked point's readout in [READOUT_BAND]: [title] and any [note] in a caption, then each value in the text color after a dot in
+ * its series' color, centered on [x] and kept inside the chart.
+ */
+fun DrawScope.callout(tm: TextMeasurer, p: Palette, x: Float, title: String, values: List<Pair<String, Color>>, note: String? = null) {
+    val head = tm.measure(listOfNotNull(title, note).joinToString(" · "), Type.caption.tabular().copy(color = p.fg2))
+    val items = values.map { (text, color) -> tm.measure(text, Type.footnote.tabular().copy(color = p.fg)) to color }
+    val r = 3.dp.toPx()
+    val toText = r * 2 + 4.dp.toPx()
+    val between = 12.dp.toPx()
+    val row = items.sumOf { (it.first.size.width + toText).toDouble() }.toFloat() + between * (items.size - 1).coerceAtLeast(0)
+    val w = maxOf(head.size.width.toFloat(), row)
+    val left = (x - w / 2).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
+    drawText(head, topLeft = Offset(left, 0f))
+    var at = left
+    val y = head.size.height.toFloat()
+    items.forEach { (text, color) ->
+        drawCircle(color, r, Offset(at + r, y + text.size.height / 2f))
+        drawText(text, topLeft = Offset(at + toText, y))
+        at += toText + text.size.width + between
     }
 }

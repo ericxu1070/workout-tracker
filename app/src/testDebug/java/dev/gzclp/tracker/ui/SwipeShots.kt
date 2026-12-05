@@ -139,7 +139,7 @@ class SwipeShots {
                 }
             }
         }
-        val y = rule.onAllNodesWithText(rowText, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot.center.y
+        val y = rule.onAllNodesWithText(rowText, substring = true, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot.center.y
         rule.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * 0.75f, y), 300) }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage(File(out, "${p.id}-$name-open.png").path)
@@ -156,7 +156,7 @@ class SwipeShots {
 
     private val workout get() = state.sessions.last { it.sets.isNotEmpty() }
 
-    private fun history(p: Palette) = swipeDelete(p, "31-history-delete", "${workout.day.title} · ${Fmt.date(workout.startedAt)}") { d, on ->
+    private fun history(p: Palette) = swipeDelete(p, "31-history-delete", "${Fmt.date(workout.startedAt)} · ") { d, on ->
         TabFrame(Tab.History, {}) { HistoryScreen(state, HistoryView.All, {}, {}, {}, today, d, on) {} }
     }
 
