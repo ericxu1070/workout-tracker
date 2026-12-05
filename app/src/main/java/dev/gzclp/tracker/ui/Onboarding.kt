@@ -226,7 +226,7 @@ fun OnboardingScreen(
                     val parsed = parseFiveRms(values)
                     val ready = parsed.values.all { it != null }
                     StepFrame(
-                        "Starting weights", "A recent 5-rep max for each lift. Your first workouts are worked out from these.",
+                        "Starting weights", "A recent 5RM for each lift. Your first workouts start from these.",
                         bottom = {
                             if (state.started) Continue(::next)
                             else {
@@ -316,7 +316,7 @@ fun OnboardingScreen(
                     GroupFooter("Turning one on asks to allow notifications.")
                 }
 
-                OnboardingStep.Look -> StepFrame("Look", "Each choice shows here as you make it.", bottom = { Continue(::next, "Finish setup") }) {
+                OnboardingStep.Look -> StepFrame("Appearance", "Each choice shows here as you make it.", bottom = { Continue(::next, "Finish setup") }) {
                     GroupHeader("Theme")
                     ThemeControls(model.theme, onTheme)
                     GroupHeader("Motion")

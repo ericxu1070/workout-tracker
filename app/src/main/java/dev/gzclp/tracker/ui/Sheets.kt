@@ -296,11 +296,11 @@ fun ColumnScope.SheetContent(
         is SheetState.Meal -> when {
             s.delete -> {
                 val n = s.meal.photos.size
-                SheetTitle("Delete this meal?", if (n == 1) "Its photo is deleted from this phone and can't be recovered." else "Its $n photos are deleted from this phone and can't be recovered.")
+                SheetTitle("Delete this meal?", if (n == 1) "Its photo is deleted from this phone and cannot be recovered." else "Its $n photos are deleted from this phone and cannot be recovered.")
                 CancelOr("Delete meal", { update(s.copy(delete = false)) }, destructive = true) { onConfirm(s) }
             }
             s.remove != null -> {
-                SheetTitle("Remove this photo?", "It is deleted from this phone and can't be recovered. The meal keeps its other photos.")
+                SheetTitle("Remove this photo?", "It is deleted from this phone and cannot be recovered. The meal keeps its other photos.")
                 CancelOr("Remove photo", { update(s.copy(remove = null)) }, destructive = true) { onConfirm(s) }
             }
             else -> MealSheet(

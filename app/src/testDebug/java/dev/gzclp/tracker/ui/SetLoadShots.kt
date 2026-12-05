@@ -72,7 +72,7 @@ class SetLoadShots {
                 else Column(Modifier.background(Palettes.dark.bg).verticalScroll(rememberScrollState())) { WeekView(state, emptyList(), mondayOf(today), today, {}, {}) }
             }
         }
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("est. 1RM"))
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Estimated 1RM"))
         rule.waitForIdle()
         rule.onRoot().captureRoboImage(File(out, "exercises.png").path)
         page = 1

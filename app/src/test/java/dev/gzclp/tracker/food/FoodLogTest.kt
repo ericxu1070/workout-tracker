@@ -158,7 +158,7 @@ class FoodLogTest {
         assertTrue(FoodLog.feasible(OffsetDateTime.parse("2026-11-10T15:30:05-05:00"), noon))
 
         assertNull(photoTimeNote(noon.minusHours(2), noon))
-        assertTrue(photoTimeNote(null, noon)!!.startsWith("This photo doesn't say when"))
+        assertTrue(photoTimeNote(null, noon)!!.startsWith("This photo does not say when"))
         assertTrue(photoTimeNote(noon.plusHours(1), noon)!!.contains("future"))
         assertTrue(photoTimeNote(noon.minusDays(30), noon)!!.contains("over a week ago"))
     }
