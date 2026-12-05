@@ -69,8 +69,10 @@ class OnboardingTest {
         android.provider.Settings.Global.putFloat(app.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
     }
 
+    /** The model goes with the activity, so the next test class in this process does not start on this one's state. */
     @After fun close() {
         scenario?.close()
+        AppModel.reset()
     }
 
     private fun launch() {
