@@ -301,9 +301,9 @@ fun FigureRow(id: String, name: String, detail: String?, first: Boolean, onClick
 /** A library row's figure. */
 val THUMB: Dp = 56.dp
 
-/** The search field above the library: a magnifier, the query as he types, and a clear button once there is one. */
+/** The search field above a list: a magnifier, the query as he types, and a clear button once there is one. [label] names what it searches. */
 @Composable
-fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier, label: String = "Search exercises") {
     val p = LocalPalette.current
     val focus = LocalFocusManager.current
     Row(
@@ -313,9 +313,9 @@ fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = M
         Icon(Search, p.fg2, 18.dp)
         Spacer(Modifier.width(Space.sm))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) Txt("Search exercises", Type.body, color = p.fg3, maxLines = 1)
+            if (query.isEmpty()) Txt(label, Type.body, color = p.fg3, maxLines = 1)
             BasicTextField(
-                query, onQuery, Modifier.fillMaxWidth().semantics { contentDescription = "Search exercises" },
+                query, onQuery, Modifier.fillMaxWidth().semantics { contentDescription = label },
                 textStyle = Type.body.copy(color = p.fg), singleLine = true, cursorBrush = SolidColor(p.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             )

@@ -41,6 +41,10 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.engine.Activities
@@ -58,6 +62,7 @@ import java.time.OffsetDateTime
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -89,17 +94,24 @@ fun HistoryScreen(
     }
 }
 
-/** Every finished lift and cardio session, newest first, under the average workout and the last 16 lifts' bars; a row swipes away. Rows compose as they scroll into view. */
+/**
+ * Every finished lift and cardio session, newest first, under the average workout and the last 16 lifts' bars; a row swipes away.
+ * A search matches a workout's title or any exercise in it and cardio's name or activity. Rows compose as they scroll into view.
+ */
 @Composable
 private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Cardio) -> Unit, deleting: Deletion?, onDelete: (Deletion) -> Unit) {
     val p = LocalPalette.current
     val done = remember(state.sessions) { state.sessions.filter { it.sets.isNotEmpty() } }
     val cardio = state.cardio.values
     val daily = remember(state.bodyWeights) { state.dailyBodyWeight() }
-    val rows = remember(done, state.cardio) { (done.map { it.startedAt to it } + cardio.map { it.startedAt to it }).sortedByDescending { it.first }.map { it.second } }
+    val all = remember(done, state.cardio) { (done.map { it.startedAt to it } + cardio.map { it.startedAt to it }).sortedByDescending { it.first }.map { it.second } }
+    var query by rememberSaveable { mutableStateOf("") }
+    val rows = if (query.isBlank()) all else all.filter { s ->
+        if (s is Cardio) matches(query, s.name, s.activity) else (s as SessionRecord).let { w -> matches(query, w.title, "") || w.sets.any { matches(query, state.name(it.exercise), it.exercise) } }
+    }
     LazyScreenFrame {
         item(key = "head") { Column {
-            if (rows.isEmpty()) {
+            if (all.isEmpty()) {
                 Spacer(Modifier.height(Space.xxl))
                 Txt("No workouts yet", Type.headline)
                 Txt("Workouts and cardio show up here once you finish them.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
@@ -119,7 +131,16 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
                 Spacer(Modifier.height(Space.md))
                 BarChart(recent, avg)
             }
-            GroupHeader(if (cardio.isEmpty()) "${done.size} ${if (done.size == 1) "workout" else "workouts"}" else "${done.size} lifting · ${cardio.size} cardio")
+            Spacer(Modifier.height(Space.xl))
+            SearchField(query, { query = it }, label = "Search workouts")
+            if (rows.isEmpty()) {
+                Spacer(Modifier.height(Space.xl))
+                Txt("No workouts match \u201c${query.trim()}\u201d", Type.headline, Modifier.fillMaxWidth(), align = TextAlign.Center)
+                return@Column
+            }
+            val lifts = rows.count { it is SessionRecord }
+            val runs = rows.size - lifts
+            GroupHeader(if (runs == 0) count(lifts, "workout") else if (lifts == 0) count(runs, "cardio session") else "$lifts lifting · $runs cardio")
         } }
         itemsIndexed(rows, key = { _, s -> if (s is Cardio) "cardio/${s.id}" else "workout/${(s as SessionRecord).id}" }) { i, s ->
             val target = if (s is Cardio) Deletion.Cardio(s.id) else Deletion.Workout((s as SessionRecord).id)
@@ -220,7 +241,7 @@ fun SessionScreen(
 private const val LONG_AFTER_LAST_SEC = 15 * 60L
 
 /**
- * Logged sets as rows: "Set 1", its rest before it ([gap]) under a Rest header when given, then weight × reps right-aligned, short
+ * Logged sets as rows: "Set 1", its rest before it ([gap]) as "4:48 rest" when given, then weight × reps right-aligned, short
  * sets in red. Sets that all match (one weight, every rep made, no RPE) fold into one "4 × 3 at 270 lb" row that a tap opens.
  * [wrap] holds the rows' group (a swipe to delete) and not the header, which a wrapping Box would stack under the group.
  */
@@ -229,11 +250,6 @@ fun SetList(sets: List<SetLogged>, gap: (SetLogged) -> Long? = { null }, wrap: @
     val p = LocalPalette.current
     val same = sets.size > 1 && sets.all { it.weight == sets[0].weight && it.actualReps == sets[0].actualReps && it.actualReps >= it.targetReps && it.rpe == null && it.tier == sets[0].tier }
     var open by rememberSaveable { mutableStateOf(false) }
-    val gaps = sets.any { gap(it) != null } && (!same || open)
-    if (gaps) Row(Modifier.padding(start = Space.lg, bottom = Space.xs)) {
-        Spacer(Modifier.width(SET_LABEL))
-        Txt("Rest", Type.footnote, color = p.fg2)
-    }
     wrap { Group {
         if (same) {
             val s0 = sets[0]
@@ -247,7 +263,7 @@ fun SetList(sets: List<SetLogged>, gap: (SetLogged) -> Long? = { null }, wrap: @
             sets.forEachIndexed { i, set ->
                 GroupRow(first = i == 0 && !same) {
                     Txt("Set ${set.setIndex}", Type.body, Modifier.width(SET_LABEL), maxLines = 1)
-                    Txt(gap(set)?.let { Fmt.clock(it) }.orEmpty(), Type.subhead.tabular(), Modifier.weight(1f), p.fg2, maxLines = 1)
+                    Txt(gap(set)?.let { Fmt.clock(it) + " rest" }.orEmpty(), Type.subhead.tabular(), Modifier.weight(1f), p.fg2, maxLines = 1)
                     Txt(Fmt.lb(set.weight) + " × ", Type.body.tabular(), color = p.fg2)
                     Txt("${set.actualReps}" + if (set.amrap) "+" else "", Type.body.tabular(), color = if (set.actualReps < set.targetReps) p.red else p.fg)
                     set.rpe?.let { Txt("  RPE ${Fmt.rpe(it)}", Type.body.tabular(), color = p.fg2) }
@@ -257,7 +273,7 @@ fun SetList(sets: List<SetLogged>, gap: (SetLogged) -> Long? = { null }, wrap: @
     } }
 }
 
-/** The set label's column, so each rest time lines up under its header. */
+/** The set label's column, so each rest time lines up under the one above. */
 private val SET_LABEL = 72.dp
 
 /** About three gridlines over [range], on a 1, 2, 2.5 or 5 step. */
@@ -267,8 +283,8 @@ private fun niceStep(range: Float): Float {
     return listOf(1f, 2f, 2.5f, 5f, 10f).first { it * mag >= raw * 0.999f } * mag
 }
 
-/** 180, 1.6, 2.25: no trailing zeros. */
-private fun tick(v: Float) = "%.2f".format(v).trimEnd('0').trimEnd('.')
+/** The decimals [step] needs, so an axis reads "0.8, 1.0, 1.2" and never "0.8, 1, 1.2". */
+internal fun decimals(step: Float) = (0..2).firstOrNull { d -> (step * 10f.pow(d)).let { abs(it - it.roundToInt()) < 0.01f } } ?: 2
 
 data class Pt(val t: OffsetDateTime, val v: Float)
 
@@ -294,6 +310,10 @@ internal fun barSummary(what: String, first: java.time.temporal.TemporalAccessor
 
 private fun count(n: Int, noun: String) = "$n " + if (n == 1) noun else noun + "s"
 
+/**
+ * Lines over time, each point at its date. The axis is as wide as its widest label at the reader's font size and never under 48 dp;
+ * up to 20 points, each measured one shows as a dot, so a straight run between two reads as two days and not many.
+ */
 @Composable
 fun LineChart(
     series: List<Pair<List<Pt>, Color>>,
@@ -307,6 +327,8 @@ fun LineChart(
     note: (OffsetDateTime) -> String? = { null },
     /** What the chart shows, as "Body weight", leading what screen readers hear. */
     title: String,
+    /** Each series' line width, 2.5 dp when left out: a thinner line sits under the one it feeds, as days under their average. */
+    widths: List<Dp> = emptyList(),
 ) {
     val p = LocalPalette.current
     val tm = rememberTextMeasurer()
@@ -318,15 +340,19 @@ fun LineChart(
     val lo = floor(lo0 / step + 0.001f) * step
     val hi = (ceil(hi0 / step - 0.001f) * step).let { if (it <= lo) lo + step else it }
     val ticks = (0..((hi - lo) / step).roundToInt()).map { lo + it * step }
+    val places = decimals(step)
+    val tickText = ticks.mapIndexed { i, g -> "%.${places}f".format(g) + if (i == ticks.lastIndex) unit else "" }
+    val tickWidth = tickText.maxOf { tm.measure(it, Type.caption.tabular()).size.width }
+    fun Density.leftGap() = maxOf(48.dp.toPx(), tickWidth + 8.dp.toPx())
     fun withUnit(v: Float) = value(v).let { if (unit.isNotBlank() && it.endsWith(unit.trim())) it else it + unit }
-    // The plot stops where the widest end label still fits beside its point, and never more than 64 dp in.
+    // The plot stops where the widest end label still fits beside its point, at least 64 dp in and at most a third of the width.
     val endWidth = series.mapIndexedNotNull { si, (pts, _) -> pts.lastOrNull()?.let { listOf(names[si], value(it.v)).filter { s -> s.isNotEmpty() }.joinToString(" ") } }
         .maxOfOrNull { tm.measure(it, Type.caption.tabular()).size.width } ?: 0
-    fun Density.rightGap() = maxOf(64.dp.toPx(), 8.dp.toPx() + endWidth)
+    fun Density.rightGap(w: Float) = minOf(maxOf(64.dp.toPx(), 8.dp.toPx() + endWidth), w / 3)
     /** Each point sits at its date, so a gap of ten days looks ten times as wide as a day. */
     fun Density.xOf(t: Long, w: Float): Float {
-        val left = 48.dp.toPx()
-        val right = w - rightGap()
+        val left = leftGap()
+        val right = w - rightGap(w)
         val span = times.last() - times.first()
         return if (span <= 0L) (left + right) / 2 else left + (right - left) * ((t - times.first()).toFloat() / span)
     }
@@ -343,19 +369,22 @@ fun LineChart(
     BoxWithConstraints {
     val band = readoutBand(constraints.maxWidth, times.indices.map(::readout))
     Canvas(Modifier.fillMaxWidth().height(200.dp + band).chartPick(pick, times.size, describe, ::read) { i, w -> xAt(i, w) }) {
-        val left = 48.dp.toPx()
-        val right = size.width - rightGap()
+        val left = leftGap()
+        val right = size.width - rightGap(size.width)
         val top = band.toPx() + 8.dp.toPx()
         val bottom = size.height - 24.dp.toPx()
         fun x(t: Long) = xOf(t, size.width)
         fun y(v: Float) = bottom - (bottom - top) * (v - lo) / (hi - lo)
         ticks.forEachIndexed { i, g ->
             drawLine(p.separator, Offset(left, y(g)), Offset(size.width, y(g)), 1.dp.toPx())
-            label(tm, if (i == ticks.lastIndex) tick(g) + unit else tick(g), Offset(0f, y(g)), p.fg2, alignY = 0.5f)
+            label(tm, tickText[i], Offset(0f, y(g)), p.fg2, alignY = 0.5f)
         }
-        all.minByOrNull { it.t }?.let { label(tm, Fmt.shortDate(it.t), Offset(left, bottom + 6.dp.toPx()), p.fg2) }
-        all.maxByOrNull { it.t }?.let { label(tm, Fmt.shortDate(it.t), Offset(right, bottom + 6.dp.toPx()), p.fg2, alignX = 1f) }
-        val ends = mutableListOf<Triple<Offset, String, Color>>()
+        if (times.size == 1) label(tm, Fmt.shortDate(all[0].t), Offset(x(times[0]), bottom + 6.dp.toPx()), p.fg2, alignX = 0.5f)
+        else {
+            label(tm, Fmt.shortDate(all.minOf { it.t }), Offset(left, bottom + 6.dp.toPx()), p.fg2)
+            label(tm, Fmt.shortDate(all.maxOf { it.t }), Offset(right, bottom + 6.dp.toPx()), p.fg2, alignX = 1f)
+        }
+        val ends = mutableListOf<Triple<Offset, Pair<String, String>, Color>>()
         series.forEachIndexed { si, (pts, color) ->
             if (pts.isEmpty()) return@forEachIndexed
             val path = Path()
@@ -363,7 +392,8 @@ fun LineChart(
                 val o = Offset(x(pt.t.toEpochSecond()), y(pt.v))
                 if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
             }
-            drawPath(path, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, color, style = Stroke(widths.getOrElse(si) { 2.5.dp }.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            if (times.size <= 20) pts.dropLast(1).filter { it.t !in rings }.forEach { drawCircle(color, 3.dp.toPx(), Offset(x(it.t.toEpochSecond()), y(it.v))) }
             pts.dropLast(1).filter { it.t in rings }.forEach { pt ->
                 val o = Offset(x(pt.t.toEpochSecond()), y(pt.v))
                 drawCircle(p.bg, 3.5.dp.toPx(), o)
@@ -376,16 +406,15 @@ fun LineChart(
                 drawCircle(p.bg, 4.dp.toPx(), end)
                 drawCircle(color, 4.dp.toPx(), end, style = Stroke(2.dp.toPx()))
             } else drawCircle(color, 4.dp.toPx(), end)
-            ends += Triple(end, listOf(names[si], value(last.v)).filter { it.isNotEmpty() }.joinToString(" "), color)
+            ends += Triple(end, names[si] to value(last.v), color)
         }
-        // End labels sit beside their points, pushed apart vertically so two close series never overlap.
-        val gap = 16.dp.toPx()
-        var floorY = Float.NEGATIVE_INFINITY
-        ends.sortedBy { it.first.y }.forEach { (end, text, color) ->
-            val ly = maxOf(end.y, floorY + gap)
-            floorY = ly
-            label(tm, text, Offset(end.x + 8.dp.toPx(), ly), color, alignY = 0.5f)
-        }
+        // End labels sit beside their points, pushed apart vertically so two close series never overlap, and back up off the floor.
+        val gap = maxOf(16.dp.toPx(), tm.measure("0", Type.caption.tabular()).size.height.toFloat())
+        val sorted = ends.sortedBy { it.first.y }
+        val ys = FloatArray(sorted.size)
+        sorted.forEachIndexed { i, (end) -> ys[i] = if (i == 0) end.y else maxOf(end.y, ys[i - 1] + gap) }
+        for (i in ys.indices.reversed()) ys[i] = minOf(ys[i], if (i == ys.lastIndex) bottom else ys[i + 1] - gap)
+        sorted.forEachIndexed { i, (end, text, color) -> endLabel(tm, text.first, text.second, Offset(end.x + 8.dp.toPx(), ys[i]), color, size.width - end.x - 8.dp.toPx()) }
         pick.value?.takeIf { it < times.size }?.let { i ->
             val px = xAt(i, size.width)
             drawLine(p.fg3, Offset(px, top), Offset(px, bottom), 1.dp.toPx())
@@ -459,6 +488,19 @@ fun DrawScope.dashed(color: Color, halo: Color, y: Float, from: Float, to: Float
     val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
     drawLine(halo, Offset(from, y), Offset(to, y), 3.dp.toPx(), pathEffect = dash)
     drawLine(color, Offset(from, y), Offset(to, y), 1.dp.toPx(), pathEffect = dash)
+}
+
+/** A line's end label, "Top 185", at [at]: a name too long for [room] is cut with an ellipsis, and the number always shows. */
+private fun DrawScope.endLabel(tm: TextMeasurer, name: String, value: String, at: Offset, color: Color, room: Float) {
+    val style = Type.caption.tabular().copy(color = color)
+    val num = tm.measure(if (name.isEmpty()) value else " $value", style)
+    var x = at.x
+    if (name.isNotEmpty()) {
+        val n = tm.measure(name, style, TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = (room - num.size.width).toInt().coerceAtLeast(0)))
+        drawText(n, topLeft = Offset(x, at.y - n.size.height / 2f))
+        x += n.size.width
+    }
+    drawText(num, topLeft = Offset(x, at.y - num.size.height / 2f))
 }
 
 fun DrawScope.label(tm: TextMeasurer, text: String, at: Offset, color: Color, alignX: Float = 0f, alignY: Float = 0f) {

@@ -66,8 +66,8 @@ fun dayLabel(segments: List<Segment>) =
 internal fun weekday(d: DayOfWeek): String = d.getDisplayName(TextStyle.SHORT, Locale.US)
 
 /**
- * A calendar day, the same in Week and Month: a plain number, today's on an accent-filled circle, and under it one 4 dp
- * dot per kind the day held, in [Kind] order. Opens the day when [onClick] is given.
+ * A calendar day, the same in Week and Month: a plain number, today's on a foreground-filled circle (no kind's color, so it
+ * never reads as a workout), and under it one 4 dp dot per kind the day held, in [Kind] order. Opens the day when [onClick] is given.
  */
 @Composable
 fun DayCell(date: LocalDate, today: LocalDate, mix: List<Segment>?, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
@@ -76,11 +76,11 @@ fun DayCell(date: LocalDate, today: LocalDate, mix: List<Segment>?, onClick: (()
     val desc = listOfNotNull("Today".takeIf { isToday }, mix?.let { "${dayLabel(it)} on ${Fmt.shortDate(date)}" }).joinToString(", ")
     val body: @Composable BoxScope.() -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(36.dp).clip(CircleShape).then(if (isToday) Modifier.background(p.accent) else Modifier), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(CircleShape).then(if (isToday) Modifier.background(p.fg) else Modifier), contentAlignment = Alignment.Center) {
                 Txt(
                     "${date.dayOfMonth}", Type.subhead.tabular().copy(fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal),
                     color = when {
-                        isToday -> p.onAccent
+                        isToday -> p.bg
                         date > today -> p.fg2
                         else -> p.fg
                     },

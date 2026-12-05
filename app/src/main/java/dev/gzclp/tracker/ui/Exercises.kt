@@ -724,7 +724,7 @@ fun BodyWeightScreen(
                 daily.map { (d, v) -> Pt(dayAt.getValue(d), v.toFloat()) } to p.fg2,
                 avg.map { (d, v) -> Pt(dayAt.getValue(d), v.toFloat()) } to p.accent,
             ),
-            listOf("Day", "Avg"), title = "Body weight", minSpan = 6f, value = { Fmt.tenths(it.toDouble()) },
+            listOf("Day", "Avg"), title = "Body weight", minSpan = 6f, value = { Fmt.tenths(it.toDouble()) }, widths = listOf(1.5.dp, 2.5.dp),
         )
         GroupHeader("Weigh-ins")
         Group {
