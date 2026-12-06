@@ -112,6 +112,7 @@ val syncRobolectricJars by tasks.registering(Sync::class) {
 
 tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricJars)
+    maxHeapSize = "2g"
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
     val testTmp = layout.buildDirectory.dir("tmp/test-jvm").get().asFile
