@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.TimeZone
 
-/** Two buttons side by side, and a name beside two, on a 320 dp phone at 200% text: every word shows whole (issue 181). */
+/** Two buttons side by side, and a name beside two, on a 320 dp phone at 200% text: every word shows whole (issues 181 and 184). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w320dp-h891dp-420dpi")
@@ -60,6 +60,35 @@ class LargeTextRowsTest {
             rule.waitForIdle()
             assertEquals("sheet $i", emptyList<String>(), ellipsized())
         }
+    }
+
+    /** Each line of the laid-out [text] that is not its last ends at a space or at a zero-width break, never inside a word. */
+    private fun assertWrapsAtWords(text: String, l: TextLayoutResult) {
+        for (i in 0 until l.lineCount - 1) {
+            val end = l.getLineEnd(i)
+            assertTrue("line $i of \"$text\" ends mid-word at $end", text[end - 1] in " \u200B" || text.getOrNull(end) == ' ')
+        }
+    }
+
+    @Test fun exercisePageButtonsShowBothLabelsWhole() {
+        RuntimeEnvironment.setFontScale(2f)
+        rule.setContent { GzTheme(Palettes.dark) { ExerciseScreen(Demo.state.copy(active = null), "bench", {}, {}) } }
+        for (label in listOf("Add to split", "Quick log")) {
+            val l = texts().single { it.first == label }.second
+            assertTrue("\"$label\" cut short", (0 until l.lineCount).none(l::isLineEllipsized))
+            assertWrapsAtWords(label, l)
+        }
+    }
+
+    @Test fun socialWrapsTheFriendCodeNamesAndLiftsAtWords() {
+        RuntimeEnvironment.setFontScale(2f)
+        TimeZone.setDefault(TimeZone.getTimeZone(SocialDemo.zone))
+        rule.setContent { GzTheme(Palettes.dark) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) } }
+        val shown = texts()
+        fun named(text: String) = shown.filter { it.first.replace("\u200B", "") == text }.also { assertTrue("\"$text\" not shown", it.isNotEmpty()) }
+        assertEquals("the friend code on one line", listOf(1), named("7K3M-9QAZ").map { it.second.lineCount })
+        for (text in listOf("Aleksandra Wiśniewska-Kowalczyk", "Overhead press")) for ((t, l) in named(text)) assertWrapsAtWords(t, l)
+        assertEquals(emptyList<String>(), ellipsized())
     }
 
     @Test fun requestRowsWrapANameAtSpacesAndShowBothButtons() {

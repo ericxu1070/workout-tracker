@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -328,10 +327,10 @@ fun ExerciseScreen(
             TargetKey(Modifier.align(Alignment.CenterHorizontally))
         }
         Spacer(Modifier.height(Space.xl))
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            PillButton("Add to split", { adding = true }, Modifier.weight(1f), icon = Icons.plus)
-            PillButton("Quick log", { single = false; quickLogs++; logging = true }, Modifier.weight(1f), primary = true, enabled = canQuickLog)
-        }
+        PillPair(
+            "Add to split", { adding = true }, "Quick log", { single = false; quickLogs++; logging = true },
+            icon = Icons.plus, enabled = canQuickLog, onSurface = false, gap = Space.sm,
+        )
         added?.let { GroupFooter("Added to $it.") }
         if (!canQuickLog && state.started) GroupFooter("Quick log opens again once this workout ends.")
         // His own numbers, once he has some, after what the exercise is and the two ways to put it in his log.

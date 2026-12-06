@@ -312,7 +312,8 @@ private fun count(n: Int, noun: String) = "$n " + if (n == 1) noun else noun + "
 
 /**
  * Lines over time, each point at its date. The axis is as wide as its widest label at the reader's font size and never under 48 dp;
- * up to 20 points, each measured one shows as a dot, so a straight run between two reads as two days and not many.
+ * up to 20 points, each measured one shows as a dot, so a straight run between two reads as two days and not many. Its first
+ * and last dates sit under the plot's ends; two that would come within 4 dp of each other keep the last only.
  */
 @Composable
 fun LineChart(
@@ -381,8 +382,11 @@ fun LineChart(
         }
         if (times.size == 1) label(tm, Fmt.shortDate(all[0].t), Offset(x(times[0]), bottom + 6.dp.toPx()), p.fg2, alignX = 0.5f)
         else {
-            label(tm, Fmt.shortDate(all.minOf { it.t }), Offset(left, bottom + 6.dp.toPx()), p.fg2)
-            label(tm, Fmt.shortDate(all.maxOf { it.t }), Offset(right, bottom + 6.dp.toPx()), p.fg2, alignX = 1f)
+            val first = Fmt.shortDate(all.minOf { it.t })
+            val last = Fmt.shortDate(all.maxOf { it.t })
+            fun wide(text: String) = tm.measure(text, Type.caption.tabular()).size.width
+            if (left + wide(first) + 4.dp.toPx() <= right - wide(last)) label(tm, first, Offset(left, bottom + 6.dp.toPx()), p.fg2)
+            label(tm, last, Offset(right, bottom + 6.dp.toPx()), p.fg2, alignX = 1f)
         }
         val ends = mutableListOf<Triple<Offset, Pair<String, String>, Color>>()
         series.forEachIndexed { si, (pts, color) ->
