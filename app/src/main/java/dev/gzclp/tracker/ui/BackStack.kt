@@ -114,6 +114,9 @@ fun <T> BackStack(
         zoom.zooming = false
         swiping = false
     }
+    val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val held = androidx.compose.runtime.saveable.rememberSaveable { HashMap<String, Int>() }
+    remember(route) { forgetLeft(saved, held, route.toString(), depth(route)) }
     val resolver = LocalContext.current.contentResolver
     // With Remove animations on, a zoomed page holds still under a swipe and simply goes when it is let go.
     PopHandler(canPop, { swiping = true }, { swiping = false }, routes, backTo, onBack) { a, b -> zooms(a, b) && !animatorsEnabled(resolver) }
@@ -148,10 +151,20 @@ fun <T> BackStack(
                 CompositionLocalProvider(
                     LocalSharedScope provides this@SharedTransitionLayout.takeIf { nav.currentState == nav.targetState || s == nav.currentState || s == nav.targetState },
                     LocalRouteScope provides scope, LocalZoom provides zoom, LocalZoomGrown provides grown,
-                ) { content(s) }
+                ) { saved.SaveableStateProvider(s.toString()) { content(s) } }
             }
         }
     }
+}
+
+/**
+ * Each screen keeps what it saves (its scroll, a search) while one is pushed over it, and comes back as it was left: the
+ * screen is gone from the composition meanwhile. Going to [key] at [depth] forgets every other screen [held] at that depth
+ * or deeper, which was popped or replaced, so opening it again starts fresh. Screens are told apart by their `toString`.
+ */
+internal fun forgetLeft(saved: androidx.compose.runtime.saveable.SaveableStateHolder, held: MutableMap<String, Int>, key: String, depth: Int) {
+    held.entries.removeAll { (k, d) -> (k != key && d >= depth).also { if (it) saved.removeState(k) } }
+    held[key] = depth
 }
 
 /**

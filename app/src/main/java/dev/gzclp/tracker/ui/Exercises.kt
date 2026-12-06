@@ -297,7 +297,7 @@ fun ExerciseScreen(
     var single by rememberSaveable { mutableStateOf(false) }
     var added by rememberSaveable { mutableStateOf<String?>(null) }
     // A split he makes from here opens this sheet again on its days, so the day he came to pick is one tap away.
-    var making by rememberSaveable { mutableStateOf(false) }
+    var making by remember { mutableStateOf(false) }
     val splits = state.customPrograms.size
     LaunchedEffect(splits) { if (making && splits > 0) { making = false; adding = true } }
     // Quick log is for stats between workouts: the log takes none while one runs.
@@ -306,7 +306,7 @@ fun ExerciseScreen(
     val steps = Ladders.of(id)
     val from = remember(id) { ladderTap?.takeIf { it.step == id }.also { ladderTap = null } }
     val scroll = rememberScrollState(from?.scroll ?: 0)
-    val title = remember(id) { LargeTitle().apply { if (from != null) { text = name; top = from.top; bottom = from.bottom; back = from.back } } }
+    val title = rememberSaveable(id, saver = titleSaver) { LargeTitle().apply { if (from != null) { text = name; top = from.top; bottom = from.bottom; back = from.back } } }
     ScreenFrame(scroll = scroll, title = title) {
         NavRow(onBack)
         // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.

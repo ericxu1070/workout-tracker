@@ -118,7 +118,7 @@ import java.time.OffsetDateTime
 fun ScreenFrame(
     bottom: (@Composable () -> Unit)? = null,
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
-    title: LargeTitle = remember { LargeTitle() },
+    title: LargeTitle = rememberSaveable(saver = titleSaver) { LargeTitle() },
     content: @Composable ColumnScope.() -> Unit,
 ) = Frame(bottom, title) {
     Column(
@@ -126,6 +126,12 @@ fun ScreenFrame(
         content = content,
     )
 }
+
+/** Where the title was, kept with the scroll: a page back from under a pushed one shows its bar from its first frame, not fading in over the rows. */
+internal val titleSaver = androidx.compose.runtime.saveable.listSaver<LargeTitle, Any>(
+    { listOf(it.text, it.bottom, it.top) },
+    { l -> LargeTitle().apply { text = l[0] as String; bottom = l[1] as Float; top = l[2] as Float } },
+)
 
 /** A [ScreenFrame] whose items compose only as they scroll into view, for a page with a long list below the fold. */
 @Composable
