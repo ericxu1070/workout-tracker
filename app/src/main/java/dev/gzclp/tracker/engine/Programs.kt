@@ -6,9 +6,10 @@ enum class Equipment(val label: String) { Barbell("Barbell"), Dumbbell("Dumbbell
 /**
  * A known exercise. [lower] marks lower-body compounds, which step up by the larger cycle increment. [equipment] is null for a
  * bodyweight move, which is one because it has a bodyweight factor (see equipmentOf). [oneSided] marks a move done one side at
- * a time: each set asks for one weight and the reps on the left and on the right.
+ * a time: each set asks for one weight and the reps on the left and on the right. [hold] marks a move held still: each set
+ * asks for a weight and the seconds held. A side plank would be both.
  */
-data class Move(val id: String, val name: String, val lower: Boolean = false, val equipment: Equipment? = null, val oneSided: Boolean = false)
+data class Move(val id: String, val name: String, val lower: Boolean = false, val equipment: Equipment? = null, val oneSided: Boolean = false, val hold: Boolean = false)
 
 object Catalog {
     val all = listOf(
@@ -109,6 +110,7 @@ object Catalog {
         Move("hanging_leg_raise", "Hanging leg raise"),
         Move("toes_to_bar", "Toes to bar"),
         Move("ab_wheel_rollout", "Ab wheel rollout"),
+        Move("plank", "Plank", hold = true),
     )
 
     /** Exercises loaded on a barbell: their targets round to what the plates make, and each set shows its plates. */
@@ -116,6 +118,9 @@ object Catalog {
 
     /** Moves done one side at a time. A custom move is never one. */
     val oneSided = all.filter { it.oneSided }.mapTo(HashSet()) { it.id }
+
+    /** Moves held still, logged in seconds. A custom move is never one. */
+    val hold = all.filter { it.hold }.mapTo(HashSet()) { it.id }
 }
 
 /** One exercise slot in a program day. Cycle programs use [Tier.CYCLE] for every slot; custom splits use [Tier.CUSTOM] with a [wave]. */

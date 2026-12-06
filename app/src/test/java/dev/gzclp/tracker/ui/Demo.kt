@@ -277,7 +277,12 @@ object Demo {
         // A weigh-in typed wrong and fixed, and an evening one deleted.
         date(7, 14) -> at(day, 6, 35).let { t -> listOf(t to { store.dispatch(t) { Commands.logBodyWeight(it, null, t, 197.4) }; store.dispatch(t.plusMinutes(1)) { s -> Commands.logBodyWeight(s, "w${t.toEpochSecond()}", t, 179.4) } }) }
         date(8, 3) -> at(day, 21, 0).let { t -> listOf(t to { store.dispatch(t) { Commands.logBodyWeight(it, null, t, 182.6) }; store.dispatch(t.plusMinutes(1)) { s -> Commands.clearBodyWeight(s, "w${t.toEpochSecond()}") } }) }
-        date(11, 21) -> at(day, 6, 40).let { t -> listOf(t to { check(store.dispatch(t) { Commands.quickLog(it, "Bulgarian split squat", 3, 10, 25, t, right = 8) }.isNotEmpty()) }) }
+        date(11, 21) -> at(day, 6, 40).let { t ->
+            listOf(
+                t to { check(store.dispatch(t) { Commands.quickLog(it, "Bulgarian split squat", 3, 10, 25, t, right = 8) }.isNotEmpty()) },
+                t.plusMinutes(20) to { check(store.dispatch(t.plusMinutes(20)) { Commands.quickLog(it, "Plank", 3, 45, null, t.plusMinutes(20)) }.isNotEmpty()) },
+            )
+        }
         // A run started by accident and discarded.
         date(9, 2) -> at(day, 12, 15).let { t -> listOf(t to { store.dispatch(t) { Commands.startCardio(it, Activities.of("running")!!, t) }; store.dispatch(t.plusMinutes(1)) { s -> Commands.clearCardio(s, s.cardioActive!!.id) } }) }
         // A push/pull/legs split copied to look at, then deleted.

@@ -38,6 +38,8 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Exercise
 import dev.gzclp.tracker.log.SetKey
 import dev.gzclp.tracker.log.SetLogged
+import dev.gzclp.tracker.log.count
+import dev.gzclp.tracker.log.short
 import dev.gzclp.tracker.ui.Type.tabular
 
 /** The one line a top-sets session logs for [ex]. */
@@ -64,7 +66,7 @@ fun topLines(state: AppState, added: List<String>): List<Exercise> {
         val logged = a.sets.keys.firstOrNull { it.exercise == id }?.tier
         state.programExercise(a.program, id)?.takeIf { logged == null || it.tier == logged } ?: run {
             val last = Commands.lastTop(state, id)
-            Exercise(id, state.name(id), Tier.CUSTOM, Scheme(last?.sets ?: 3, last?.actualReps ?: 10, false), null)
+            Exercise(id, state.name(id), Tier.CUSTOM, Scheme(last?.sets ?: 3, last?.count ?: if (id in Catalog.hold) 30 else 10, false), null)
         }
     }
 }
@@ -87,6 +89,7 @@ fun TopSetsScreen(
     var adding by remember { mutableStateOf(false) }
     val lines = topLines(state, added)
     val sided = lines.any { it.id in Catalog.oneSided }
+    val held = lines.any { it.id in Catalog.hold }
     val next = lines.firstOrNull { topKey(it) !in a.sets }
     // Finish stays quiet until a line is logged, as an open session's does.
     val any = a.sets.isNotEmpty()
@@ -101,7 +104,7 @@ fun TopSetsScreen(
         Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Spacer(Modifier.weight(1f))
             // Header labels end where the field digits end, inside the fields' horizontal padding.
-            val cols = topCols(sided)
+            val cols = topCols(sided, held)
             Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
             Txt("Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
             Txt("Sets", Type.caption, Modifier.width(cols.rpe).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
@@ -112,7 +115,7 @@ fun TopSetsScreen(
                 lines.forEach { ex ->
                     val logged = a.sets[topKey(ex)]?.event
                     TopRow(
-                        ex, logged, ex.weight ?: Commands.lastTop(state, ex.id)?.weight ?: Commands.suggestWeight(state, ex.id, ex.scheme.reps), ex == next, sided,
+                        ex, logged, ex.weight ?: Commands.lastTop(state, ex.id)?.weight ?: Commands.suggestWeight(state, ex.id, ex.scheme.reps), ex == next, sided, held,
                         // A line with no prescription aims at what it logs, so its reps never read as short.
                         onLog = { w, r, n, right -> onLog(if (ex.tier == Tier.CUSTOM && ex.wave == null) ex.copy(scheme = Scheme(n, minOf(r, right ?: r), false)) else ex, w, r, n, right) },
                         onClear = { onClear(ex) },
@@ -142,11 +145,14 @@ private val TOP_WEIGHT_COL = 64.dp
 private val TOP_REPS_COL = 52.dp
 private val TOP_SETS_COL = 48.dp
 
-/** Top sets' columns as [SetCols]: weight, reps, and sets in the last. With a one-sided line among them, [sided], every reps field holds an L or R mark. */
+/**
+ * Top sets' columns as [SetCols]: weight, reps, and sets in the last. With a one-sided line among them, [sided], every reps
+ * field holds an L or R mark; with a hold, [held], every one fits three digits of seconds.
+ */
 @Composable
-private fun topCols(sided: Boolean) = SetCols(
+private fun topCols(sided: Boolean, held: Boolean) = SetCols(
     0.dp, fieldCol(TOP_WEIGHT_COL, "000", "lb"),
-    if (sided) fieldCol(TOP_REPS_COL, "00", "Reps") + markWidth() else fieldCol(TOP_REPS_COL, "00", "Reps"),
+    fieldCol(TOP_REPS_COL, if (held) "000" else "00", "Reps") + if (sided) markWidth() else 0.dp,
     fieldCol(TOP_SETS_COL, "0", "Sets"),
 )
 
@@ -162,6 +168,7 @@ private fun TopRow(
     defaultWeight: Int,
     current: Boolean,
     sided: Boolean,
+    held: Boolean,
     onLog: (weight: Int, reps: Int, sets: Int, right: Int?) -> Unit,
     onClear: () -> Unit,
 ) {
@@ -171,7 +178,9 @@ private fun TopRow(
     val feel = LocalMotion.current.feel
     var w by remember(logged?.weight, defaultWeight) { mutableStateOf((logged?.weight ?: defaultWeight).toString()) }
     val oneSided = ex.id in Catalog.oneSided
-    val loggedLeft = logged?.left ?: logged?.actualReps
+    val hold = ex.id in Catalog.hold
+    val unit = if (hold) "seconds" else "reps"
+    val loggedLeft = logged?.left ?: logged?.count
     var r by remember(loggedLeft, ex.scheme.reps) { mutableStateOf((loggedLeft ?: ex.scheme.reps).toString()) }
     var rr by remember(logged?.right) { mutableStateOf(logged?.right?.toString() ?: "") }
     var n by remember(logged?.sets, ex.scheme.sets) { mutableStateOf((logged?.sets ?: ex.scheme.sets).toString()) }
@@ -187,12 +196,18 @@ private fun TopRow(
             onLog(wt, rp, n, right())
         }
     }
-    val short = logged != null && logged.actualReps < logged.targetReps
+    val short = logged != null && logged.short
     val name = "${ex.name} top set"
     val fieldFill = pillFill(current)
-    val cols = topCols(sided)
+    val cols = topCols(sided, held)
     val nameStyle = Type.subhead.copy(fontWeight = Type.headline.fontWeight)
-    val title = @Composable { m: Modifier -> Txt(ex.name, nameStyle, m, if (current || logged == null) p.fg else p.fg2, maxLines = 2) }
+    val title = @Composable { m: Modifier ->
+        if (!hold) Txt(ex.name, nameStyle, m, if (current || logged == null) p.fg else p.fg2, maxLines = 2)
+        else Column(m) {
+            Txt(ex.name, nameStyle, color = if (current || logged == null) p.fg else p.fg2, maxLines = 2)
+            Txt("Seconds", Type.footnote, color = p.fg2, maxLines = 1)
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth().stepPill(current)) {
         val room = maxWidth - (cols.weight + cols.reps + cols.rpe + CHECK + Space.sm * 4)
         val stacked = ex.name.split(' ').map { textWidth(it, nameStyle) }.any { it > room } || textWidth(ex.name, nameStyle) > room * 2
@@ -206,7 +221,7 @@ private fun TopRow(
                 )
                 NumberField(
                     r, { r = it.filter(Char::isDigit).take(3) }, last = false, width = cols.reps, placeholder = "${ex.scheme.reps}",
-                    color = if (short) p.red else p.fg, onCommit = commit, label = if (oneSided) "$name left reps" else "$name reps", fill = fieldFill,
+                    color = if (short) p.red else p.fg, onCommit = commit, label = if (oneSided) "$name left $unit" else "$name $unit", fill = fieldFill,
                     mark = if (oneSided) "L" else null,
                 )
                 NumberField(
@@ -248,7 +263,7 @@ private fun TopRow(
             if (oneSided) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
                 NumberField(
                     rr, { rr = it.filter(Char::isDigit).take(3) }, last = false, width = cols.reps, placeholder = r.ifEmpty { "${ex.scheme.reps}" },
-                    color = if (short) p.red else p.fg, onCommit = commit, label = "$name right reps", fill = fieldFill, mark = "R",
+                    color = if (short) p.red else p.fg, onCommit = commit, label = "$name right $unit", fill = fieldFill, mark = "R",
                 )
                 Spacer(Modifier.width(cols.rpe + CHECK + Space.sm))
             }
