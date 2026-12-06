@@ -96,7 +96,24 @@ fun com.android.build.api.dsl.VariantDimension.firebase(projectId: String, appId
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
+/**
+ * Robolectric's Android jar, one per SDK the tests run on (35, from `@Config(sdk = [35])` and targetSdk). Gradle resolves it into its
+ * cache (and CI's), from the mirror set in settings.gradle.kts, and the tests run Robolectric offline: Robolectric's own download from
+ * Maven Central got HTTP 429 and failed every test class (#187). The version is Robolectric's for that SDK (`DefaultSdkProvider`), so a
+ * Robolectric bump may need a new one here; offline, a wrong version fails at once with "Unable to locate dependency".
+ */
+val robolectricJars: Configuration by configurations.creating { isTransitive = false }
+dependencies { robolectricJars("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7") }
+val syncRobolectricJars by tasks.registering(Sync::class) {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+    doLast { logger.lifecycle("Robolectric jars from Gradle: ${destinationDir.list()?.sorted()}") }
+}
+
 tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
     val testTmp = layout.buildDirectory.dir("tmp/test-jvm").get().asFile
     systemProperty("java.io.tmpdir", testTmp.path)
     doFirst { testTmp.deleteRecursively(); testTmp.mkdirs() }
