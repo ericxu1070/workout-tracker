@@ -236,7 +236,7 @@ class CalisthenicsTest {
         assertEquals("ring dip", harderVariation("dip"))
         assertEquals("scapular pull-up", harderVariation("inverted_row"))
         assertEquals("weighted pistol squat", harderVariation("pistol_squat"))
-        assertEquals("weighted muscle-up", harderVariation("muscle_up"))
+        assertEquals("one-arm pull-up", harderVariation("muscle_up"))
 
         assertEquals("push-up", harderVariation("assisted_push_up"))
         assertEquals("chin-up", harderVariation("assisted_pull_up"))

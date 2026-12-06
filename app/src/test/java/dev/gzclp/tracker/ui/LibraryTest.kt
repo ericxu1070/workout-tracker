@@ -215,6 +215,28 @@ class LibraryTest {
         assertEquals(listOf("dip"), opened)
     }
 
+    @Test fun theOneArmPushUpTopsThePushUpLadder() {
+        page(idle, "one_arm_push_up")
+        rule.onNodeWithText("Learn in this order").performScrollTo().assertIsDisplayed()
+        for (t in listOf("Archer push-up", "Master first", "This one", "Incline push-up")) rule.onNodeWithText(t).assertExists()
+        rule.onNodeWithText("Next").assertDoesNotExist()
+    }
+
+    @Test fun aHoldsPageSaysHowToHoldItAndHasNoLadder() {
+        page(idle, "wall_sit")
+        rule.onNodeWithText("How to do it").assertExists()
+        rule.onNodeWithText("Learn in this order").assertDoesNotExist()
+    }
+
+    @Test fun eachNewMoveIsFoundByItsName() {
+        var query by mutableStateOf("")
+        library({ query })
+        for ((q, name) in listOf("side plank" to "Side plank", "one-arm pull" to "One-arm pull-up", "single-arm cable curl" to "Single-arm cable curl")) {
+            query = q
+            rule.onNodeWithText(name).assertExists()
+        }
+    }
+
     @Test fun aGymMovesPageHasNoLadder() {
         page(idle, "pec_deck")
         rule.onNodeWithText("How to do it").assertExists()

@@ -47,6 +47,17 @@ val DEFAULT_BODYWEIGHT_FACTORS: Map<String, Double> = mapOf(
     "hanging_leg_raise" to 0.32,
     "toes_to_bar" to 0.32,
     "ab_wheel_rollout" to 0.5,
+    "one_arm_push_up" to 0.65,
+    "one_arm_pull_up" to 1.0,
+    "side_plank" to 0.65,
+    "wall_sit" to 0.88,
+    "dead_hang" to 1.0,
+    "flexed_arm_hang" to 1.0,
+    "l_sit" to 1.0,
+    "hollow_hold" to 0.5,
+    "superman_hold" to 0.5,
+    "wall_handstand_hold" to 0.9,
+    "glute_bridge_hold" to 0.4,
     "plank" to 0.65,
 )
 

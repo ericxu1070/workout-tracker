@@ -14,6 +14,7 @@ import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.reps
 import dev.gzclp.tracker.log.BodyWeightCleared
 import dev.gzclp.tracker.log.SetCleared
+import dev.gzclp.tracker.log.SetLogged
 import dev.gzclp.tracker.log.BodyWeightLogged
 import dev.gzclp.tracker.log.CardioCleared
 import dev.gzclp.tracker.log.CardioLogged
@@ -103,8 +104,11 @@ object HealthRecords {
             val (id, tier) = key
             val label = Tier.of(tier)?.takeIf { !it.cyclic }?.let { " ${it.label}" } ?: ""
             val top = logged.singleOrNull()?.takeIf { it.sets != null }
-            if (top != null) "${state.name(id)}$label: top ${top.weight}×${top.reps} lb, ${top.sets} ${if (top.sets == 1) "set" else "sets"}"
-            else "${state.name(id)}$label: " + logged.joinToString(", ") { "${it.weight}×${it.reps}" } + " lb"
+            val hold = logged.any { it.seconds != null }
+            fun one(set: SetLogged) = if (hold) "${set.weight} lb × ${set.reps}" else "${set.weight}×${set.reps}"
+            val lb = if (hold) "" else " lb"
+            if (top != null) "${state.name(id)}$label: top ${one(top)}$lb, ${top.sets} ${if (top.sets == 1) "set" else "sets"}"
+            else "${state.name(id)}$label: " + logged.joinToString(", ") { one(it) } + lb
         }
         return ExerciseSessionRecord(
             startTime = start, startZoneOffset = a.startedAt.offset, endTime = stop, endZoneOffset = a.startedAt.offset,

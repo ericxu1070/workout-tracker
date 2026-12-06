@@ -21,8 +21,18 @@ class OneSidedTest {
     private fun started() = AppState().then { Commands.setup(mapOf(Lift.SQUAT to 225, Lift.BENCH to 165, Lift.DEADLIFT to 275, Lift.OHP to 105), Programs.GZCLP) }
         .then { Commands.logBodyWeight(it, null, now.minusDays(1), 180.0) }
 
+    /** A move named "Single-..." or "One-..." is one-sided, as are the named few whose names do not say so, and nothing else is. */
     @Test fun theCatalogFlagsTheMovesDoneOneLegAtATime() {
-        assertEquals(setOf("pistol_squat", "weighted_pistol_squat", "assisted_pistol_squat", "shrimp_squat", "bulgarian_split_squat"), Catalog.oneSided)
+        val unprefixed = setOf("pistol_squat", "weighted_pistol_squat", "assisted_pistol_squat", "shrimp_squat", "bulgarian_split_squat")
+        for (m in Catalog.all) assertEquals(m.id, m.name.startsWith("Single-") || m.name.startsWith("One-") || m.id in unprefixed, m.id in Catalog.oneSided)
+        assertTrue(Catalog.oneSided.containsAll(unprefixed + "single_arm_dumbbell_curl" + "one_arm_pull_up"))
+    }
+
+    @Test fun aQuickLogOfASingleArmDumbbellCurlWritesTheLeftAndTheRight() {
+        val set = Commands.quickLog(started(), "Single-arm dumbbell curl", 1, 12, 30, now, right = 10).filterIsInstance<SetLogged>().single()
+        assertEquals("single_arm_dumbbell_curl", set.exercise)
+        assertEquals(listOf(12, 10, 10, 30), listOf(set.left, set.right, set.actualReps, set.weight))
+        assertTrue(LogCodec.encode(Entry(1, now, set)).endsWith("\"left\":12,\"right\":10}"))
     }
 
     @Test fun aQuickLogOfAOneSidedMoveWritesBothSidesOnOneLineReadAsTheLower() {

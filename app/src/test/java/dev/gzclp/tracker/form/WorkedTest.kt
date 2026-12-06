@@ -106,6 +106,12 @@ class WorkedTest {
         assertEquals("a flow", 1f, Worked.strength(Tempo(2.0, 0.0, 0.0, 0.0, from = 0.0), 0.2, moving = true), 0f)
     }
 
+    /** A hold does not move, so its figure lights full from the start of its settle, not rising with it. */
+    @Test fun aCatalogHoldLightsFullFromTheStart() {
+        for (m in Catalog.all) Worked.of(m.id)?.let { assertEquals(m.id, m.id in Catalog.hold, it.held) }
+        assertTrue(Catalog.hold.containsAll(listOf("plank", "side_plank", "wall_sit")))
+    }
+
     @Test fun aMoveThatNamesNoMuscleDrawsPlain() {
         assertNull(Muscles.of("zzz_custom_move"))
         assertNull(Worked.of("zzz_custom_move"))

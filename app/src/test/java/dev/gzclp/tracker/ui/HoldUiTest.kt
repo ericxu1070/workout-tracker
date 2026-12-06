@@ -116,6 +116,13 @@ class HoldUiTest {
         rule.onNodeWithText("2 × 45 s at 25 lb").assertExists()
     }
 
+    /** The caption under the chart names the last workout, so a higher peak on the chart does not contradict it. */
+    @Test fun theExercisePageSaysWhichWorkoutItsLongestHoldIsFrom() {
+        val state = setUp().then { Commands.quickLog(it, "Plank", 2, 45, 25, now) }
+        rule.setContent { GzTheme(Palettes.darkBlue) { ExerciseScreen(state, "plank", {}, {}, today = now.toLocalDate()) } }
+        rule.onNodeWithText("longest hold last workout, at 25 lb").assertExists()
+    }
+
     @Test fun theRecordToastNamesTheWeightAndTheTime() {
         val cs = Celebrations()
         val earlier = listOf(SetLogged("s0", "plank", "custom", "1x40", 1, 0, 0, 0, 25, false, seconds = 40, targetSeconds = 40))
