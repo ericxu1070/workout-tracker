@@ -49,8 +49,12 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
       - name: Install Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      - name: Jar source (temporary)
+        run: ./gradlew --console=plain :app:syncRobolectricJars --info | grep -E "googleapis|repo.maven|android-all-instrumented|Robolectric jars"
       - name: Test and build
         run: ./gradlew --console=plain ${{ matrix.tasks }} -PgzclpShots="$RUNNER_TEMP/shots"
       - name: Proof (temporary)
@@ -85,6 +89,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
       - name: Install Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       - name: Start the local stack (database, auth, Data API)
