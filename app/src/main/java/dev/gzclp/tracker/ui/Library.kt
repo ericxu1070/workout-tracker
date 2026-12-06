@@ -85,10 +85,10 @@ fun Modifier.sharedFigure(id: String): Modifier {
     // A kept tab out of sight would otherwise fly its row into a page opened from another tab.
     if (!LocalTabShown.current.value) return this
     // No overlay clip: the well rounds its own corners, and a clip here hid the figure for most of its flight.
-    // It rides the zoomed page's spring, so it lands in the page's corner as the page lands, and stays with a swipe's finger as the page does.
+    // It rides the zoomed page's fraction, so it lands in the page's corner as the page lands, and stays with a swipe's finger as the page does.
     val zoom = LocalZoom.current
     return with(shared) {
-        this@sharedFigure.sharedElement(rememberSharedContentState("figure/$id"), route, boundsTransform = { _, _ -> if (zoom?.swiping == true) swipeTween() else zoomSpring() })
+        this@sharedFigure.sharedElement(rememberSharedContentState("figure/$id"), route, boundsTransform = { _, _ -> if (zoom?.linear == true) swipeTween() else zoomSpring() })
     }
 }
 

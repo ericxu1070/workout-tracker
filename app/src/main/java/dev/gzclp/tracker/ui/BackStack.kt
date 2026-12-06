@@ -109,7 +109,9 @@ fun <T> BackStack(
             delay(DROP_LAND_MS)
             motion.feel?.land(0.4f)
         } else if (depth(route) > depth(routes.currentState)) motion.feel?.lift()
-        routes.animateTo(route)
+        zoom.zooming = !swiping && zooms(routes.currentState, route)
+        routes.animateTo(route, if (zoom.zooming) zoomSpring() else null)
+        zoom.zooming = false
         swiping = false
     }
     val resolver = LocalContext.current.contentResolver
@@ -135,8 +137,8 @@ fun <T> BackStack(
         ) { s ->
             val scope = this
             val zoomed = zoom.page == s
-            // 0 on its row, 1 filling the screen: linear in a swipe's progress, like the slide, and the no-bounce spring otherwise.
-            val p = transition.animateFloat({ if (zooms(nav.currentState, nav.targetState)) if (swiping) swipeTween() else zoomSpring() else snap() }, "zoom") {
+            // 0 on its row, 1 filling the screen: linear in the swipe's or the zoom's fraction ([Zoom.linear]).
+            val p = transition.animateFloat({ if (zooms(nav.currentState, nav.targetState)) swipeTween() else snap() }, "zoom") {
                 if (it == EnterExitState.Visible) 1f else 0f
             }
             // Once its way back is over the page is still composed for a frame: kept on its row, unseen, not drawn whole again.
@@ -166,6 +168,15 @@ class Zoom {
 
     /** Set before a swipe's first frame, so its pop is linear in the finger's progress rather than eased in time. */
     var swiping by mutableStateOf(false)
+
+    /**
+     * Set while a zoom runs on its spring, which drives its fraction as a finger drives a swipe's. Each part of it is linear in
+     * that one fraction, so the figure heads for where its row is on every frame, not where the row was as the zoom began.
+     */
+    internal var zooming = false
+
+    /** Whether what moves with the page now moves linearly in the transition's fraction: in a swipe, or in a zoom. */
+    val linear get() = swiping || zooming
 
     /** The row [key] was tapped: the push it makes grows out of it. */
     fun arm(key: Any) { armed = key }
