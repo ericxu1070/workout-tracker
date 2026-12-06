@@ -61,7 +61,8 @@ import kotlinx.coroutines.launch
  * Pushed screens over the tabs. A push slides in from the trailing edge and a pop slides back out, as on iOS, the screen
  * underneath staying put. The system Back swipe drives the pop: the screen follows the finger onto [backTo], letting go
  * finishes it with [onBack], and a cancelled swipe puts it back. [canPop] says whether Back pops a screen at all. A push
- * a library row armed ([Zoom]) is the one exception: that page grows out of its row and shrinks back into it.
+ * a library row armed ([Zoom]) grows out of its row and shrinks back into it, and a screen swapped for another at its own
+ * depth cuts.
  */
 /**
  * The [BackStack]'s shared-element scope and the pushed screen's own transition, for an element that moves between two screens.
@@ -119,14 +120,17 @@ fun <T> BackStack(
         nav.AnimatedContent(
             transitionSpec = {
                 val push = depth(targetState) > depth(initialState)
+                val swap = depth(targetState) == depth(initialState)
                 val ease = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
                 when {
+                    // A screen swapped for another at its depth (an exercise's page for another step of its ladder) cuts to it.
+                    swap -> EnterTransition.None togetherWith ExitTransition.None
                     // The zoomed page does all of its own moving (below); the tabs hold still under it.
                     zooms(initialState, targetState) -> EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
                     swiping -> EnterTransition.None togetherWith slideOutHorizontally(swipeTween()) { it }
                     push -> slideInHorizontally(tween(300, easing = ease)) { it } togetherWith fadeOut(tween(200))
                     else -> fadeIn(tween(200)) togetherWith slideOutHorizontally(tween(200, easing = ease)) { it }
-                }.apply { targetContentZIndex = if (push) 1f else -1f }
+                }.apply { targetContentZIndex = if (push || swap) 1f else -1f }
             },
         ) { s ->
             val scope = this
