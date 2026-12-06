@@ -159,7 +159,8 @@ private fun topCols(sided: Boolean, held: Boolean) = SetCols(
 /**
  * One exercise of a top-sets session: its best set's weight and reps, how many sets it got in all, and a check that logs or clears
  * the line. The fields start from the prescription, or [defaultWeight] where there is none. A name with a word too wide for the room
- * beside the fields, or too long for two lines there, takes a line of its own above them.
+ * beside the fields, or too long for two lines there, takes a line of its own above them. A one-sided move's R field takes the
+ * line under its L, laid out like the line above so the two share both edges at any width.
  */
 @Composable
 private fun TopRow(
@@ -213,8 +214,8 @@ private fun TopRow(
         val stacked = ex.name.split(' ').map { textWidth(it, nameStyle) }.any { it > room } || textWidth(ex.name, nameStyle) > room * 2
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             if (stacked) title(Modifier)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                if (stacked) Spacer(Modifier.weight(1f)) else title(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
+                if (!stacked) title(Modifier.weight(1f))
                 NumberField(
                     w, { w = it.filter(Char::isDigit).take(4) }, last = false, Modifier.focusRequester(weightFocus), placeholder = "",
                     width = cols.weight, onCommit = commit, label = "$name weight", fill = fieldFill,
@@ -261,11 +262,14 @@ private fun TopRow(
                 }
             }
             if (oneSided) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
+                if (!stacked) Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(cols.weight))
                 NumberField(
                     rr, { rr = it.filter(Char::isDigit).take(3) }, last = false, width = cols.reps, placeholder = r.ifEmpty { "${ex.scheme.reps}" },
                     color = if (short) p.red else p.fg, onCommit = commit, label = "$name right $unit", fill = fieldFill, mark = "R",
                 )
-                Spacer(Modifier.width(cols.rpe + CHECK + Space.sm))
+                Spacer(Modifier.width(cols.rpe))
+                Spacer(Modifier.width(CHECK))
             }
         }
     }

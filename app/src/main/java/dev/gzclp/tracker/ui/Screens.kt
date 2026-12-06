@@ -620,7 +620,8 @@ private fun ExerciseBlock(
         Txt("Set", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)
         // Header labels end where the field digits end, inside the fields' horizontal padding.
         Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
-        Txt(if (hold) "Sec" else "Reps", Type.caption, Modifier.width(repsHeader).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+        Txt(if (hold) "Sec" else "Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+        if (oneSided && !rightTucked) Spacer(Modifier.width(cols.reps))
         if (hold && !rightTucked) Spacer(Modifier.width(CHECK))
         if (!tucked) Txt("RPE", Type.caption, Modifier.width(cols.rpe).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
         else if (!toggleOwnRow) {
