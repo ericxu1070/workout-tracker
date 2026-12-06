@@ -291,9 +291,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawConfetti(c: Con
 
 /** What each motion mode shows. */
 enum class Party {
-    /** Loaded: the confetti, the rings and flashes, the screen's ripple at each burst, and haptics. */
+    /** Loaded: the confetti, the rings and flashes, and haptics. */
     Loaded,
-    /** Performance: the same confetti and rings, without the ripple or the haptics. */
+    /** Performance: the same confetti and rings, without the haptics. */
     Performance,
     /** Remove animations: a still mark and the words, for a moment, then gone. */
     Still,
@@ -340,9 +340,7 @@ private fun Play(c: Celebration, party: Party, motion: Motion, done: () -> Unit)
             val t = withFrameNanos { it } - start
             clock.longValue = t
             if (party == Party.Loaded) while (next < bursts.size && bursts[next].atMs * 1_000_000L <= t) {
-                val b = bursts[next++]
-                val at = if (c is Celebration.Record) c.at else Offset(b.x.coerceIn(0.1f, 0.9f) * window.width, b.y.coerceIn(0.1f, 0.9f) * window.height)
-                motion.ripples?.drop(at, if (c is Celebration.Record) 0.35f else min(1f, 0.45f + 0.12f * (c as Celebration.Milestone).step))
+                next++
                 // A record's thud is the set's own landing; a milestone's bursts land one after another.
                 if (c is Celebration.Milestone) motion.feel?.let { f -> if (next == 1 && c.step >= 2) f.touchdown() else if (next == 1) f.land(0.8f) else f.rings() }
             }

@@ -50,10 +50,9 @@ class ExercisePageShots {
         val list = LazyListState()
         rule.setContent {
             val motion = remember { Motion(if (p.glass) LoadedEffects else emptySet()) }
-            RippleClock(motion.water)
             CompositionLocalProvider(LocalMotion provides motion) {
                 GzTheme(p) {
-                    Box(Modifier.fillMaxSize().watchTaps(motion).ripples(motion.water)) {
+                    Box(Modifier.fillMaxSize().watchTaps(motion)) {
                         BackStack(route, { if (it == null) 0 else 1 }, { route != null }, { null }, { route = null }) { r ->
                             if (r == null) TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, { route = it }, {}, {}, today = Demo.today, list = list) }
                             else ExerciseScreen(idle, r, { route = null }, {}, today = Demo.today)

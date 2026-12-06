@@ -30,14 +30,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.sin
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.delay
@@ -66,7 +61,8 @@ import kotlinx.coroutines.launch
  * Pushed screens over the tabs. A push slides in from the trailing edge and a pop slides back out, as on iOS, the screen
  * underneath staying put. The system Back swipe drives the pop: the screen follows the finger onto [backTo], letting go
  * finishes it with [onBack], and a cancelled swipe puts it back. [canPop] says whether Back pops a screen at all. A push
- * a library row armed ([Zoom]) is the one exception: that page grows out of its row and shrinks back into it.
+ * a library row armed ([Zoom]) grows out of its row and shrinks back into it, and a screen swapped for another at its own
+ * depth cuts.
  */
 /**
  * The [BackStack]'s shared-element scope and the pushed screen's own transition, for an element that moves between two screens.
@@ -92,7 +88,6 @@ fun <T> BackStack(
     val zoom = remember { Zoom() }
     var swiping by zoom::swiping
     val motion = LocalMotion.current
-    val whoosh = Effect.Whoosh in motion
     // The page a tapped row armed is this push's; a push that no row armed, to that page's depth or under it, means it has gone.
     remember(route) {
         val armed = zoom.armed
@@ -109,17 +104,14 @@ fun <T> BackStack(
         return a == page && depth(b) < depth(page) || b == page && depth(a) < depth(page)
     }
     LaunchedEffect(route) {
-        // Loaded: a screen popped by a tap or Back lands on the one under it, and the landing ripples out from the middle, or from the row a zoomed page shrinks into.
-        if (whoosh && !swiping && depth(route) < depth(routes.currentState)) {
-            val row = zooms(routes.currentState, route)
-            launch {
-                delay(DROP_LAND_MS)
-                val w = motion.window
-                motion.ripples?.drop(zoom.takeIf { row }?.landing() ?: Offset(w.width / 2f, w.height / 2f), 0.5f)
-                motion.feel?.land(0.4f)
-            }
-        } else if (whoosh && depth(route) > depth(routes.currentState)) motion.feel?.lift()
-        routes.animateTo(route)
+        // Loaded's haptics: a push rises, and a screen popped by a tap or Back lands on the one under it.
+        if (!swiping && depth(route) < depth(routes.currentState)) launch {
+            delay(DROP_LAND_MS)
+            motion.feel?.land(0.4f)
+        } else if (depth(route) > depth(routes.currentState)) motion.feel?.lift()
+        zoom.zooming = !swiping && zooms(routes.currentState, route)
+        routes.animateTo(route, if (zoom.zooming) zoomSpring() else null)
+        zoom.zooming = false
         swiping = false
     }
     val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
@@ -133,29 +125,29 @@ fun <T> BackStack(
         nav.AnimatedContent(
             transitionSpec = {
                 val push = depth(targetState) > depth(initialState)
+                val swap = depth(targetState) == depth(initialState)
                 val ease = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
                 when {
+                    // A screen swapped for another at its depth (an exercise's page for another step of its ladder) cuts to it.
+                    swap -> EnterTransition.None togetherWith ExitTransition.None
                     // The zoomed page does all of its own moving (below); the tabs hold still under it.
                     zooms(initialState, targetState) -> EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
                     swiping -> EnterTransition.None togetherWith slideOutHorizontally(swipeTween()) { it }
-                    // Loaded: the pushed screen whooshes up from the tap toward the viewer, and drops back onto the screen under it.
-                    whoosh && push -> scaleIn(riseSpring(), 0.4f, Motion.pivot(motion.tap, Offset.Zero, motion.window.toSize())) + fadeIn(tween(150)) togetherWith fadeOut(tween(200))
-                    whoosh -> fadeIn(tween(200)) togetherWith scaleOut(DropScale, 0.86f) + fadeOut(tween(150, easing = ExitEase))
                     push -> slideInHorizontally(tween(300, easing = ease)) { it } togetherWith fadeOut(tween(200))
                     else -> fadeIn(tween(200)) togetherWith slideOutHorizontally(tween(200, easing = ease)) { it }
-                }.apply { targetContentZIndex = if (push) 1f else -1f }
+                }.apply { targetContentZIndex = if (push || swap) 1f else -1f }
             },
         ) { s ->
             val scope = this
             val zoomed = zoom.page == s
-            // 0 on its row, 1 filling the screen: linear in a swipe's progress, like the slide, and the no-bounce spring otherwise.
-            val p = transition.animateFloat({ if (zooms(nav.currentState, nav.targetState)) if (swiping) swipeTween() else zoomSpring() else snap() }, "zoom") {
+            // 0 on its row, 1 filling the screen: linear in the swipe's or the zoom's fraction ([Zoom.linear]), else on its own spring.
+            val p = transition.animateFloat({ if (zooms(nav.currentState, nav.targetState)) if (zoom.linear) swipeTween() else zoomSpring() else snap() }, "zoom") {
                 if (it == EnterExitState.Visible) 1f else 0f
             }
             // Once its way back is over the page is still composed for a frame: kept on its row, unseen, not drawn whole again.
             val on = { zooms(nav.currentState, nav.targetState) || nav.currentState == nav.targetState && s != nav.targetState }
             val grown = remember(zoomed, p) { if (zoomed) { { if (on()) p.value else 1f } } else null }
-            Box(if (!zoomed) Modifier else Modifier.zoomFrom(zoom, on, { p.value }, whoosh)) {
+            Box(if (!zoomed) Modifier else Modifier.zoomFrom(zoom, on, { p.value })) {
                 CompositionLocalProvider(
                     LocalSharedScope provides this@SharedTransitionLayout.takeIf { nav.currentState == nav.targetState || s == nav.currentState || s == nav.targetState },
                     LocalRouteScope provides scope, LocalZoom provides zoom, LocalZoomGrown provides grown,
@@ -190,6 +182,15 @@ class Zoom {
     /** Set before a swipe's first frame, so its pop is linear in the finger's progress rather than eased in time. */
     var swiping by mutableStateOf(false)
 
+    /**
+     * Set while a zoom runs on its spring, which drives its fraction as a finger drives a swipe's. Each part of it is linear in
+     * that one fraction, so the figure heads for where its row is on every frame, not where the row was as the zoom began.
+     */
+    internal var zooming = false
+
+    /** Whether what moves with the page now moves linearly in the transition's fraction: in a swipe, or in a zoom. */
+    val linear get() = swiping || zooming
+
     /** The row [key] was tapped: the push it makes grows out of it. */
     fun arm(key: Any) { armed = key }
 
@@ -199,9 +200,6 @@ class Zoom {
         val c = key?.let(sources::get)?.takeIf { it.isAttached } ?: return null
         return r.localBoundingBoxOf(c, clipBounds = false).takeIf { !it.isEmpty && it.overlaps(Rect(Offset.Zero, r.size.toSize())) }
     }
-
-    /** The middle of the row, in the window: where a Loaded landing ripples from. */
-    internal fun landing(): Offset? = row()?.let { root?.localToWindow(it.center) }
 }
 
 /** A swiped pop's pace: linear, so what moves stays with the finger. */
@@ -254,8 +252,8 @@ private class FrameShape(val height: Float, val corner: Float) : Shape {
         Outline.Rounded(RoundRect(0f, 0f, size.width, height, CornerRadius(corner)))
 }
 
-/** Grows this page out of [zoom]'s row as [p] goes 0 to 1 while [on]; in Loaded ([lift]) it casts a soft shadow while it floats. */
-private fun Modifier.zoomFrom(zoom: Zoom, on: () -> Boolean, p: () -> Float, lift: Boolean): Modifier =
+/** Grows this page out of [zoom]'s row as [p] goes 0 to 1 while [on]. */
+private fun Modifier.zoomFrom(zoom: Zoom, on: () -> Boolean, p: () -> Float): Modifier =
     drawBehind { if (on()) drawRect(Color.Black, alpha = ZOOM_SCRIM * p()) }.graphicsLayer {
         if (!on()) return@graphicsLayer
         val whole = Rect(Offset.Zero, size)
@@ -269,7 +267,6 @@ private fun Modifier.zoomFrom(zoom: Zoom, on: () -> Boolean, p: () -> Float, lif
         shape = FrameShape(z.frame.height / z.scale, z.corner / z.scale)
         clip = true
         alpha = zoomAlpha(t)
-        if (lift) shadowElevation = 24.dp.toPx() * sin(PI.toFloat() * t)
     }
 
 /** The swipe's handler, in its own scope: [canPop] reads the app's state, and a change to it should recompose only this. */

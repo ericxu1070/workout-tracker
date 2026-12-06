@@ -34,6 +34,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -301,15 +304,21 @@ fun ExerciseScreen(
     // Quick log is for stats between workouts: the log takes none while one runs.
     val canQuickLog = state.started && state.active == null && state.cardioActive == null
 
-    ScreenFrame {
+    val steps = Ladders.of(id)
+    val from = remember(id) { ladderTap?.takeIf { it.step == id }.also { ladderTap = null } }
+    val scroll = rememberScrollState(from?.scroll ?: 0)
+    val title = rememberSaveable(id, saver = titleSaver) { LargeTitle().apply { if (from != null) { text = name; top = from.top; bottom = from.bottom; back = from.back } } }
+    ScreenFrame(scroll = scroll, title = title) {
         NavRow(onBack)
         // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
         // Grown out of its row, it hands over to the row's own name as the page closes onto it.
         val grown = LocalZoomGrown.current
-        Txt(
-            name, Type.largeTitle,
-            Modifier.graphicsLayer { if (grown != null) alpha = zoomTitleAlpha(grown()) }.semantics { heading(); paneTitle = name; traversalIndex = -1f },
-        )
+        Tallest(steps?.map(state::name), Type.largeTitle) {
+            Txt(
+                name, Type.largeTitle,
+                Modifier.graphicsLayer { if (grown != null) alpha = zoomTitleAlpha(grown()) }.semantics { heading(); paneTitle = name; traversalIndex = -1f },
+            )
+        }
         Spacer(Modifier.height(Space.md))
         // One he made has no figure to turn, so its plain dumbbell opens nothing.
         if (moving == null) FigureWell(id, Modifier.fillMaxWidth().aspectRatio(16f / 10f))
@@ -319,9 +328,9 @@ fun ExerciseScreen(
         ) { FigureWell(id, Modifier.fillMaxSize(), playing = animate) }
         Descriptions.of(id)?.let {
             GroupHeader("How to do it", inset = 0.dp)
-            Txt(it, Type.body)
+            Tallest(steps?.mapNotNull(Descriptions::of), Type.body) { Txt(it, Type.body) }
         }
-        Ladders.of(id)?.let { Ladder(it, id, state::name, onOpen) }
+        steps?.let { Ladder(it, id, state::name) { step -> ladderTap = LadderTap(step, scroll.value, title); onOpen(step) } }
         targetWork(id)?.let { work ->
             GroupHeader("Muscles worked", inset = 0.dp)
             MuscleChart(work, 1, female, Modifier.fillMaxWidth().height(260.dp), say = ::targetSay, outlined = work.filterValues { it.sets == 1 }.keys)
@@ -384,6 +393,31 @@ fun ExerciseScreen(
                 onQuickLog(n, sets, reps, w, right)
             }
         }
+    }
+}
+
+/**
+ * The [step] a row under Learn in this order was tapped for, where its page was scrolled to then, and where its large title
+ * was. The step's page opens there, and as every step's page takes the room of the ladder's longest name and How to do it
+ * ([Tallest]), the ladder and the figure stay where they were, and a small bar showing stays up.
+ */
+private class LadderTap(val step: String, val scroll: Int, title: LargeTitle) {
+    val top = title.top
+    val bottom = title.bottom
+    val back = title.back
+}
+
+private var ladderTap: LadderTap? = null
+
+/** [content], a [Txt] in [style], given the room the tallest of [texts] would take in its place; with no [texts], just [content]. */
+@Composable
+private fun Tallest(texts: List<String>?, style: androidx.compose.ui.text.TextStyle, content: @Composable () -> Unit) {
+    if (texts == null) return content()
+    Box {
+        androidx.compose.runtime.CompositionLocalProvider(LocalLargeTitle provides null) {
+            for (t in texts) Txt(t, style, Modifier.drawWithContent {}.clearAndSetSemantics {})
+        }
+        content()
     }
 }
 

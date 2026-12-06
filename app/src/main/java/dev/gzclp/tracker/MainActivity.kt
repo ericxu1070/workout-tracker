@@ -97,12 +97,10 @@ import dev.gzclp.tracker.ui.Effect
 import dev.gzclp.tracker.ui.Feel
 import dev.gzclp.tracker.ui.LocalMotion
 import dev.gzclp.tracker.ui.Motion
-import dev.gzclp.tracker.ui.RippleClock
 import dev.gzclp.tracker.ui.CelebrationOverlay
 import dev.gzclp.tracker.ui.LocalCelebrations
 import dev.gzclp.tracker.ui.party
 import dev.gzclp.tracker.ui.effectsFor
-import dev.gzclp.tracker.ui.ripples
 import dev.gzclp.tracker.ui.watchTaps
 import dev.gzclp.tracker.ui.PaletteWipe
 import dev.gzclp.tracker.ui.Theme
@@ -158,13 +156,12 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(style, style)
             }
             val view = androidx.compose.ui.platform.LocalView.current
-            // A new mode keeps the last tap and the window size, which only a new tap or a resize would set again.
+            // A new mode keeps the last tap, which only a new tap would set again.
             val last = remember { arrayOf(Motion.Off) }
             val motion = remember(model.loaded, model.animatorsOn) {
                 val fx = effectsFor(model.loaded, model.animatorsOn)
-                Motion(fx, last[0].water, Feel(this, view).takeIf { Effect.Feel in fx }).apply {
+                Motion(fx, Feel(this, view).takeIf { Effect.Feel in fx }).apply {
                     tap = last[0].tap
-                    window = last[0].window
                     last[0] = this
                 }
             }
@@ -530,7 +527,7 @@ private fun App(model: AppModel) {
         else open(SheetState.TopFinish(Commands.topDurationSec(lines), unlogged = state.topUnlogged(added)))
     }
     fun finishWorkout(fiveRm: Int?, counts: Boolean? = null) {
-        motion.touchdown(motion.tap)
+        motion.touchdown()
         model.dispatch { Commands.end(it, model.now(), fiveRm, counts) }
         model.cancelRest()
         close()
@@ -566,14 +563,12 @@ private fun App(model: AppModel) {
     val exercisesList = androidx.compose.foundation.lazy.rememberLazyListState()
     var exercisesQuery by rememberSaveable { mutableStateOf("") }
     var exercisesFilter by rememberSaveable { mutableStateOf(dev.gzclp.tracker.ui.LibraryFilter()) }
-    RippleClock(motion.water)
     // Above [motion], which a change of mode replaces, so a wipe started in one mode finishes in the other.
     val wipe = remember { PaletteWipe() }
     val scope = rememberCoroutineScope()
     val signIn: () -> Unit = { scope.launch { model.account.signIn(context as android.app.Activity) } }
-    val latestMotion by rememberUpdatedState(motion)
     fun wiped(on: Boolean, change: () -> Unit) {
-        scope.launch { wipe.run(motion.tap, on, { latestMotion.ripples }, change) }
+        scope.launch { wipe.run(motion.tap, on, change) }
     }
     // What Settings and the first-run setup both do for these, so the two never drift apart.
     val chooseTheme: (Theme) -> Unit = { t -> if (t != model.theme) wiped(Effect.PaletteWipe in motion) { model.chooseTheme(t) } }
@@ -586,7 +581,7 @@ private fun App(model: AppModel) {
     val stretchReminder = reminder(model::chooseStretchReminder)
     val waterReminder = reminder(model::chooseWaterReminder)
     val allowNotifications = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
-    Box(with(wipe) { Modifier.fillMaxSize().watchTaps(motion).ripples(motion.water).wipe(LocalPalette.current.fg) }) {
+    Box(with(wipe) { Modifier.fillMaxSize().watchTaps(motion).wipe(LocalPalette.current.fg) }) {
         // In Liquid Glass the sheet and the undo bar blur the screen under them.
         val backdrop = rememberBackdrop()
         BackStack(
@@ -935,7 +930,7 @@ private fun App(model: AppModel) {
                             close()
                         }
                         is SheetState.TopFinish -> {
-                            motion.touchdown(motion.tap)
+                            motion.touchdown()
                             model.dispatch { Commands.endTop(it, model.now(), c.durationSec) }
                             close()
                         }

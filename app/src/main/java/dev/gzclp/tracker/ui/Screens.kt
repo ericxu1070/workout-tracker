@@ -110,17 +110,25 @@ import dev.gzclp.tracker.ui.Type.tabular
 import java.time.Duration
 import java.time.OffsetDateTime
 
-/** A full-height screen: scrolling content below the status bar, optional bottom bar. */
+/**
+ * A full-height screen: scrolling content below the status bar, optional bottom bar; [scroll] is where it is scrolled to, and
+ * [title] its large title's place, which shows it small in a bar once it has scrolled away.
+ */
 @Composable
-fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Frame(bottom, rememberSaveable(saver = titleSaver) { LargeTitle() }) {
+fun ScreenFrame(
+    bottom: (@Composable () -> Unit)? = null,
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    title: LargeTitle = rememberSaveable(saver = titleSaver) { LargeTitle() },
+    content: @Composable ColumnScope.() -> Unit,
+) = Frame(bottom, title) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3 + LocalBottomInset.current),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3 + LocalBottomInset.current),
         content = content,
     )
 }
 
 /** Where the title was, kept with the scroll: a page back from under a pushed one shows its bar from its first frame, not fading in over the rows. */
-private val titleSaver = androidx.compose.runtime.saveable.listSaver<LargeTitle, Any>(
+internal val titleSaver = androidx.compose.runtime.saveable.listSaver<LargeTitle, Any>(
     { listOf(it.text, it.bottom, it.top) },
     { l -> LargeTitle().apply { text = l[0] as String; bottom = l[1] as Float; top = l[2] as Float } },
 )
