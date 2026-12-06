@@ -11,6 +11,7 @@ import dev.gzclp.tracker.engine.Activities
 import dev.gzclp.tracker.engine.DistanceUnit
 import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.log.AppState
+import dev.gzclp.tracker.log.reps
 import dev.gzclp.tracker.log.BodyWeightCleared
 import dev.gzclp.tracker.log.SetCleared
 import dev.gzclp.tracker.log.BodyWeightLogged
@@ -102,8 +103,8 @@ object HealthRecords {
             val (id, tier) = key
             val label = Tier.of(tier)?.takeIf { !it.cyclic }?.let { " ${it.label}" } ?: ""
             val top = logged.singleOrNull()?.takeIf { it.sets != null }
-            if (top != null) "${state.name(id)}$label: top ${top.weight}×${top.actualReps} lb, ${top.sets} ${if (top.sets == 1) "set" else "sets"}"
-            else "${state.name(id)}$label: " + logged.joinToString(", ") { "${it.weight}×${it.actualReps}" } + " lb"
+            if (top != null) "${state.name(id)}$label: top ${top.weight}×${top.reps} lb, ${top.sets} ${if (top.sets == 1) "set" else "sets"}"
+            else "${state.name(id)}$label: " + logged.joinToString(", ") { "${it.weight}×${it.reps}" } + " lb"
         }
         return ExerciseSessionRecord(
             startTime = start, startZoneOffset = a.startedAt.offset, endTime = stop, endZoneOffset = a.startedAt.offset,

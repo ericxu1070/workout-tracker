@@ -108,7 +108,7 @@ class WorkoutAuditTest {
         val state = started().then { Commands.startOpen(it, now) }
         OpenSessionManager.start(fromToday = true, state) {}
         var rest by mutableStateOf<RestUi?>(RestUi(60, 90, "Rest after squat set 1"))
-        rule.setContent { GzTheme(p) { WorkoutScreen(state, now, rest, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, onSkipRest = { rest = null }, onEnd = {}) } }
+        rule.setContent { GzTheme(p) { WorkoutScreen(state, now, rest, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, onSkipRest = { rest = null }, onEnd = {}) } }
         rule.onNodeWithText("Rest after squat set 1").assertExists()
         rule.onAllNodesWithText("Finish workout").assertCountEquals(0)
         rule.onNodeWithText("Skip rest").performClick()
@@ -117,7 +117,7 @@ class WorkoutAuditTest {
 
     private fun workout() {
         val state = started().then { Commands.start(it, now) }
-        rule.setContent { GzTheme(p) { WorkoutScreen(state, now.plusMinutes(5), null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, warmups = false) } }
+        rule.setContent { GzTheme(p) { WorkoutScreen(state, now.plusMinutes(5), null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, warmups = false) } }
     }
 
     @Test fun aWidePhoneShowsTheRpeFieldInTheRow() {
@@ -169,7 +169,7 @@ class WorkoutAuditTest {
         val first = state.sessionExercises().first()
         state = state.then { Commands.logSet(it, first, 1, first.scheme.reps, first.weight!!, now, emptyMap(), sets = first.scheme.sets) }
         val todo = state.sessionExercises()[2]
-        rule.setContent { GzTheme(p) { TopSetsScreen(state, { _, _, _, _ -> }, {}, {}) } }
+        rule.setContent { GzTheme(p) { TopSetsScreen(state, { _, _, _, _, _ -> }, {}, {}) } }
         val img = frame()
         val done = brightest(img, rule.onNodeWithText(first.name).fetchSemanticsNode().boundsInRoot)
         val waiting = brightest(img, rule.onNodeWithText(todo.name).fetchSemanticsNode().boundsInRoot)
@@ -206,7 +206,7 @@ class WorkoutAuditTest {
 
     @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextShowsAFourDigitWeightWhole() {
         RuntimeEnvironment.setFontScale(2f)
-        rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { SetRow(1, false, 5, 1225, null, true, "Deadlift", null, null, { _, _, _ -> }, {}, rpeTucked = true) } } }
+        rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { SetRow(1, false, 5, 1225, null, true, "Deadlift", null, null, { _, _, _, _ -> }, {}, rpeTucked = true) } } }
         assertTrue("1225 is cut off", fits(field("Deadlift set 1 weight")))
         assertEquals(44f, widthDp("Log Deadlift set 1"), 0.5f)
     }
@@ -224,7 +224,7 @@ class WorkoutAuditTest {
     /** At 200% on a 320dp phone the opened RPE line keeps its label whole beside the field. */
     @Test @Config(qualifiers = "w320dp-h891dp-420dpi") fun largeTextKeepsTheRpeLabelWhole() {
         RuntimeEnvironment.setFontScale(2f)
-        rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { SetRow(1, false, 5, 225, null, true, "Squat", null, null, { _, _, _ -> }, {}, rpeTucked = true, rpeShown = true) } } }
+        rule.setContent { GzTheme(p) { Column(Modifier.padding(horizontal = Space.lg)) { SetRow(1, false, 5, 225, null, true, "Squat", null, null, { _, _, _, _ -> }, {}, rpeTucked = true, rpeShown = true) } } }
         textLayout(text("RPE")).let { assertFalse("RPE cut short", it.isLineEllipsized(0)) }
         rule.onNodeWithContentDescription("Squat set 1 RPE").assertExists()
     }
@@ -243,7 +243,7 @@ class WorkoutAuditTest {
         RuntimeEnvironment.setFontScale(2f)
         val state = started().then { Commands.startTop(it, now) }
         val ex = state.sessionExercises().first()
-        rule.setContent { GzTheme(p) { TopSetsScreen(state, { _, _, _, _ -> }, {}, {}) } }
+        rule.setContent { GzTheme(p) { TopSetsScreen(state, { _, _, _, _, _ -> }, {}, {}) } }
         val weight = field("${ex.name} top set weight")
         assertTrue("name beside its fields", text(ex.name).fetchSemanticsNode().boundsInRoot.bottom <= weight.boundsInRoot.top)
         assertTrue("weight cut off", fits(weight))
@@ -350,7 +350,7 @@ class WorkoutAuditTest {
         val card = OpenSessionManager.exercises.first()
         assertTrue("a card with more than one set", card.setsCount > 1)
         var state by mutableStateOf(open)
-        rule.setContent { GzTheme(p) { OpenSessionScreen(state, now, { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
+        rule.setContent { GzTheme(p) { OpenSessionScreen(state, now, { _, _, _, _, _, _ -> }, { _, _ -> }, {}) } }
         val removes = rule.onAllNodesWithText("Remove").fetchSemanticsNodes().size
         val removeSets = rule.onAllNodesWithText("- Remove set").fetchSemanticsNodes().size
         val ex = card.exercise
@@ -381,7 +381,7 @@ class WorkoutAuditTest {
     /** At 100% text on a 360dp phone every top set's name sits beside its fields, as it always has. */
     @Test @Config(qualifiers = "w360dp-h891dp-420dpi") fun topSetsNamesSitBesideTheirFieldsAt360() {
         val state = started().then { Commands.startTop(it, now) }
-        rule.setContent { GzTheme(p) { TopSetsScreen(state, { _, _, _, _ -> }, {}, {}) } }
+        rule.setContent { GzTheme(p) { TopSetsScreen(state, { _, _, _, _, _ -> }, {}, {}) } }
         for (ex in state.sessionExercises()) {
             val name = text(ex.name).fetchSemanticsNode().boundsInRoot
             val weight = field("${ex.name} top set weight").boundsInRoot
@@ -442,7 +442,7 @@ class WorkoutAuditTest {
         val felt = mutableListOf<HapticFeedbackType>()
         val haptics = object : HapticFeedback { override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { felt += hapticFeedbackType } }
         rule.setContent {
-            GzTheme(p) { CompositionLocalProvider(LocalHapticFeedback provides haptics) { SetRow(1, false, ex.scheme.reps, ex.weight, logged, false, ex.name, null, null, { _, _, _ -> }, {}) } }
+            GzTheme(p) { CompositionLocalProvider(LocalHapticFeedback provides haptics) { SetRow(1, false, ex.scheme.reps, ex.weight, logged, false, ex.name, null, null, { _, _, _, _ -> }, {}) } }
         }
         val weight = rule.onNodeWithContentDescription("${ex.name} set 1 weight")
         val reps = rule.onNodeWithContentDescription("${ex.name} set 1 reps")

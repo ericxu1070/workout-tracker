@@ -67,7 +67,7 @@ class TestedMaxShots {
 
     @Test fun recordAMax() {
         var state by mutableStateOf(idle)
-        show { ExerciseScreen(state, "squat", {}, {}, today = Demo.today, now = { now }, onQuickLog = { n, s, r, w -> state = state.then { Commands.quickLog(it, n, s, r, w, now) } }) }
+        show { ExerciseScreen(state, "squat", {}, {}, today = Demo.today, now = { now }, onQuickLog = { n, s, r, w, _ -> state = state.then { Commands.quickLog(it, n, s, r, w, now) } }) }
         rule.onNodeWithText("Record a max").performScrollTo().performClick()
         rule.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("300")
         each("max-sheet")

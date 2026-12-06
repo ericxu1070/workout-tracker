@@ -188,7 +188,7 @@ class LibraryTest {
         rule.onNodeWithText("Leg press").assertExists()
     }
 
-    private fun page(state: AppState, id: String, onQuickLog: (String, Int, Int, Int?) -> Unit = { _, _, _, _ -> }, onAdd: (String, String, String) -> Unit = { _, _, _ -> }, onNewSplit: () -> Unit = {}, onOpen: (String) -> Unit = {}) =
+    private fun page(state: AppState, id: String, onQuickLog: (String, Int, Int, Int?, Int?) -> Unit = { _, _, _, _, _ -> }, onAdd: (String, String, String) -> Unit = { _, _, _ -> }, onNewSplit: () -> Unit = {}, onOpen: (String) -> Unit = {}) =
         rule.setContent { GzTheme(Palettes.light) { ExerciseScreen(state, id, {}, {}, today = Demo.today, now = { now }, onQuickLog = onQuickLog, onAddToSplit = onAdd, onNewSplit = onNewSplit, onOpen = onOpen) } }
 
     @Test fun aBodyweightMovesPageNamesTheStepToMasterFirstAndTheNext() {
@@ -268,7 +268,7 @@ class LibraryTest {
 
     @Test fun quickLogOpensOnThisExerciseWithItsLastSets() {
         var got: List<Any?>? = null
-        page(idle, "bench", onQuickLog = { n, s, r, w -> got = listOf(n, s, r, w) })
+        page(idle, "bench", onQuickLog = { n, s, r, w, _ -> got = listOf(n, s, r, w) })
         rule.onNodeWithText("Quick log").assertIsEnabled().performScrollTo().performClick()
         val (sets, reps, weight) = quickDefaults(idle, "bench")
         rule.onNodeWithText("Log $sets × $reps").performClick()

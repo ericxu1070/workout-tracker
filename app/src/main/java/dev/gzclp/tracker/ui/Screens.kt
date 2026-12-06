@@ -18,6 +18,8 @@ import dev.gzclp.tracker.log.effectiveLoad
 import dev.gzclp.tracker.log.snapshotBodyweight
 import dev.gzclp.tracker.log.pastBest
 import dev.gzclp.tracker.log.isRecord
+import dev.gzclp.tracker.log.repsText
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 
@@ -309,6 +311,7 @@ fun NumberField(
     label: String? = null,
     keyboardType: KeyboardType = KeyboardType.Number,
     fill: Color = LocalPalette.current.fill,
+    mark: String? = null,
 ) {
     val p = LocalPalette.current
     val focus = LocalFocusManager.current
@@ -317,12 +320,14 @@ fun NumberField(
     val bring = remember { BringIntoViewRequester() }
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(focused, ime) { if (focused) bring.bringIntoView() }
-    val need = textWidth(value.ifEmpty { placeholder }, Type.body.tabular()) + Space.md * 2 + CARET
+    val markWidth = if (mark != null) markWidth() else 0.dp
+    val need = textWidth(value.ifEmpty { placeholder }, Type.body.tabular()) + Space.md * 2 + CARET + markWidth
     Box(modifier.bringIntoViewRequester(bring).width(maxOf(width, need)).heightIn(min = 44.dp).clip(RoundedCornerShape(Radius.md)).background(fill).padding(horizontal = Space.md), contentAlignment = Alignment.CenterEnd) {
+        if (mark != null) Txt(mark, Type.footnote, Modifier.align(Alignment.CenterStart).clearAndSetSemantics {}, p.fg2, maxLines = 1)
         if (value.isEmpty()) Txt(placeholder, Type.body.tabular(), color = p.fg3, align = TextAlign.End)
         BasicTextField(
             value, onChange,
-            Modifier.fillMaxWidth()
+            Modifier.fillMaxWidth().padding(start = markWidth)
                 .onFocusChanged { if (focused && !it.isFocused) onCommit(); focused = it.isFocused }
                 .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier),
             textStyle = Type.body.tabular().copy(color = color, textAlign = TextAlign.End),
@@ -348,7 +353,7 @@ fun HomeScreen(
     onUseSuggestion: (Exercise, Int) -> Unit = { e, _ -> onEditWeight(e) },
     onStartOpen: () -> Unit = {},
     onStartTop: () -> Unit = {},
-    onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?) -> Unit = { _, _, _, _ -> },
+    onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?, right: Int?) -> Unit = { _, _, _, _, _ -> },
     now: () -> java.time.OffsetDateTime = java.time.OffsetDateTime::now,
     onUpcoming: () -> Unit = {},
     /** The streak on a day; null shows no streak row. */
@@ -419,9 +424,9 @@ fun HomeScreen(
     Sheet(showQuickLog, { showQuickLog = false }) {
         // Keyed on each opening, so a quick log starts blank but keeps its fields while the sheet slides away.
         androidx.compose.runtime.key(quickLogs) {
-            QuickLogSheet(state, now) { name, sets, reps, weight ->
+            QuickLogSheet(state, now) { name, sets, reps, weight, right ->
                 showQuickLog = false
-                onQuickLog(name, sets, reps, weight)
+                onQuickLog(name, sets, reps, weight, right)
             }
         }
     }
@@ -434,7 +439,7 @@ fun WorkoutScreen(
     state: AppState,
     now: OffsetDateTime,
     rest: RestUi?,
-    onLog: (Exercise, Int, Int, Int, Double?) -> Unit,
+    onLog: (Exercise, Int, Int, Int, Double?, Int?) -> Unit,
     onClear: (Exercise, Int) -> Unit,
     onEditWeight: (Exercise) -> Unit,
     onSwap: (Exercise) -> Unit,
@@ -443,7 +448,7 @@ fun WorkoutScreen(
     warmups: Boolean = true,
     onUseSuggestion: (Exercise, Int) -> Unit = { e, _ -> onEditWeight(e) },
     onFinishOpen: (counts: Boolean) -> Unit = { onEnd() },
-    onLogTop: (Exercise, weight: Int, reps: Int, sets: Int) -> Unit = { _, _, _, _ -> },
+    onLogTop: (Exercise, weight: Int, reps: Int, sets: Int, right: Int?) -> Unit = { _, _, _, _, _ -> },
     onFinishTop: (added: List<String>) -> Unit = { onEnd() },
 ) {
     val p = LocalPalette.current
@@ -566,7 +571,7 @@ private fun ExerciseBlock(
     state: AppState,
     ex: Exercise,
     next: SetKey?,
-    onLog: (Exercise, Int, Int, Int, Double?) -> Unit,
+    onLog: (Exercise, Int, Int, Int, Double?, Int?) -> Unit,
     onClear: (Exercise, Int) -> Unit,
     onEditWeight: (Exercise) -> Unit,
     onSwap: (Exercise) -> Unit,
@@ -599,16 +604,19 @@ private fun ExerciseBlock(
     }
     Spacer(Modifier.height(Space.sm))
     var showRpe by rememberSaveable(ex.id, ex.tier) { mutableStateOf(false) }
-    androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth)
-    val cols = setCols()
-    val toggleOwnRow = tucked && maxWidth - (cols.set + cols.weight + cols.reps + Space.md * 3) < textWidth("Hide RPE", Type.subhead) + Space.sm * 2
+    val oneSided = ex.id in Catalog.oneSided
+    BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided)
+    val cols = setCols(oneSided)
+    val rightTucked = rightTucked(maxWidth, cols, tucked)
+    val repsHeader = if (oneSided && !rightTucked) cols.reps * 2 + Space.md else cols.reps
+    val toggleOwnRow = tucked && maxWidth - (cols.set + cols.weight + repsHeader + Space.md * 3) < textWidth("Hide RPE", Type.subhead) + Space.sm * 2
     Column {
     if (toggleOwnRow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
     Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
         Txt("Set", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)
         // Header labels end where the field digits end, inside the fields' horizontal padding.
         Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
-        Txt("Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+        Txt("Reps", Type.caption, Modifier.width(repsHeader).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
         if (!tucked) Txt("RPE", Type.caption, Modifier.width(cols.rpe).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
         else if (!toggleOwnRow) {
             Spacer(Modifier.weight(1f))
@@ -636,13 +644,15 @@ private fun ExerciseBlock(
                 exName = ex.name,
                 plates = plates,
                 plateWeight = ex.weight,
-                onLog = { w, r, rpe -> onLog(ex, i, w, r, rpe) },
+                onLog = { w, r, rpe, right -> onLog(ex, i, w, r, rpe, right) },
                 onClear = { onClear(ex, i) },
                 last = i == ex.scheme.sets,
                 best = past?.let { bestSoFar(it, sets, ex.id, key, state.exerciseMeta, dayBodyWeight) },
                 loadOf = { w -> effectiveLoad(ex.id, w.toDouble(), null, dayBodyWeight, state.exerciseMeta[ex.id]) },
                 rpeTucked = tucked,
                 rpeShown = showRpe,
+                oneSided = oneSided,
+                rightTucked = rightTucked,
             )
         }
     }
@@ -650,9 +660,16 @@ private fun ExerciseBlock(
     }
 }
 
-/** Whether a set row [width] wide keeps its RPE field behind [RpeToggle]: too narrow for every field, or text above 130%. */
+/**
+ * Whether a set row [width] wide keeps its RPE field behind [RpeToggle]: too narrow for every field, a [oneSided] move's second
+ * reps field among them, or text above 130%.
+ */
 @Composable
-fun rpeTucked(width: Dp): Boolean = width < FULL_ROW || LocalDensity.current.fontScale > 1.3f
+fun rpeTucked(width: Dp, oneSided: Boolean = false): Boolean = width < FULL_ROW + (if (oneSided) REPS_COL + Space.md else 0.dp) || LocalDensity.current.fontScale > 1.3f
+
+/** Whether a one-sided set row [width] wide puts its R field on a line of its own: the row cannot hold both reps fields in line. */
+fun rightTucked(width: Dp, cols: SetCols, rpeTucked: Boolean): Boolean =
+    width < cols.set + cols.weight + cols.reps * 2 + CHECK + Space.md * 4 + (if (rpeTucked) 0.dp else cols.rpe + Space.md)
 
 /** Add RPE, or Hide RPE while [shown]: puts each set row's RPE field on a line of its own under the row, for [exName]'s sets. */
 @Composable
@@ -685,6 +702,10 @@ val CHECK = 44.dp
 /** A set row with every field in line: set, weight, reps, RPE and the check, 12dp apart. */
 private val FULL_ROW = SET_COL + WEIGHT_COL + REPS_COL + RPE_COL + CHECK + Space.md * 4
 
+/** The room a number field's L or R mark takes before its number. */
+@Composable
+fun markWidth(): Dp = textWidth("R", Type.footnote) + Space.xs
+
 /** The room a text field keeps after its text for the caret. */
 private val CARET = 2.dp
 
@@ -699,10 +720,13 @@ fun textWidth(text: String, style: TextStyle): Dp {
 /** A set row's column widths: each its size at 100% text, grown to hold its widest number and its header at a larger font scale. */
 data class SetCols(val set: Dp, val weight: Dp, val reps: Dp, val rpe: Dp)
 
+/** A [oneSided] move's reps fields hold their L or R mark, and an AMRAP set's "+", beside the number. */
 @Composable
-fun setCols(): SetCols = SetCols(
+fun setCols(oneSided: Boolean = false): SetCols = SetCols(
     maxOf(SET_COL, textWidth("0+", Type.headline.tabular()), textWidth("Set", Type.caption), textWidth("RPE", Type.caption)),
-    fieldCol(WEIGHT_COL, "000", "lb"), fieldCol(REPS_COL, "00", "Reps"), fieldCol(RPE_COL, "9.5", "RPE"),
+    fieldCol(WEIGHT_COL, "000", "lb"),
+    if (oneSided) fieldCol(REPS_COL, "00+", "Reps") + markWidth() else fieldCol(REPS_COL, "00", "Reps"),
+    fieldCol(RPE_COL, "9.5", "RPE"),
 )
 
 /** A number field's column: [min] wide, or as wide as [sample] in the field or its [header] above it needs. */
@@ -723,7 +747,8 @@ fun PlateLine(plates: Plates, weight: Int, modifier: Modifier = Modifier) {
  * One set: its own weight and reps, prefilled from the prescription, an optional RPE, and a check that logs or clears it.
  * Its plate line shows only when its weight differs from [plateWeight], the one the exercise header already loads.
  * With [rpeTucked] the RPE field leaves the row, which is then narrow enough for a 320dp phone or large text, and shows on a
- * line under it while [rpeShown] or once an RPE is logged.
+ * line under it while [rpeShown] or once an RPE is logged. A [oneSided] move's reps are two fields, L and R, the right
+ * starting from the left's value; with [rightTucked] the R field takes a line of its own under the L.
  */
 @Composable
 fun SetRow(
@@ -736,13 +761,15 @@ fun SetRow(
     exName: String,
     plates: Plates?,
     plateWeight: Int?,
-    onLog: (weight: Int, reps: Int, rpe: Double?) -> Unit,
+    onLog: (weight: Int, reps: Int, rpe: Double?, right: Int?) -> Unit,
     onClear: () -> Unit,
     last: Boolean = false,
     best: Int? = null,
     loadOf: (weight: Int) -> Double? = { it.toDouble() },
     rpeTucked: Boolean = false,
     rpeShown: Boolean = false,
+    oneSided: Boolean = false,
+    rightTucked: Boolean = false,
 ) {
     val p = LocalPalette.current
     val focus = LocalFocusManager.current
@@ -753,25 +780,34 @@ fun SetRow(
     val landing = remember { Landing() }
     var w by remember(logged?.weight, defaultWeight) { mutableStateOf((logged?.weight ?: defaultWeight)?.toString() ?: "") }
     val weightFocus = remember { FocusRequester() }
-    var r by remember(logged?.actualReps) { mutableStateOf(logged?.actualReps?.toString() ?: if (amrap) "" else targetReps.toString()) }
+    val loggedLeft = logged?.left ?: logged?.actualReps
+    var r by remember(loggedLeft) { mutableStateOf(loggedLeft?.toString() ?: if (amrap) "" else targetReps.toString()) }
+    var rr by remember(logged?.right) { mutableStateOf(logged?.right?.toString() ?: "") }
     fun weight() = w.toIntOrNull() ?: logged?.weight ?: defaultWeight
     var e by remember(logged?.rpe) { mutableStateOf(logged?.rpe?.let(Fmt::rpe) ?: "") }
-    fun reps() = r.toIntOrNull() ?: logged?.actualReps ?: targetReps
+    fun reps() = r.toIntOrNull() ?: loggedLeft ?: targetReps
+    fun right() = if (oneSided) rr.toIntOrNull() ?: logged?.right ?: reps() else null
     val commit = {
         if (logged != null) {
             val (wt, rp, rpe) = Triple(weight() ?: logged.weight, reps(), e.toDoubleOrNull())
-            if (wt != logged.weight || rp != logged.actualReps || rpe != logged.rpe) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onLog(wt, rp, rpe)
+            if (wt != logged.weight || rp != loggedLeft || right() != logged.right || rpe != logged.rpe) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            onLog(wt, rp, rpe, right())
         }
     }
     val short = logged != null && logged.actualReps < targetReps
     val name = "$exName set $index"
     val fieldFill = pillFill(current)
-    val cols = setCols()
+    val cols = setCols(oneSided)
     val rpeField = @Composable { w: Dp, placeholder: String ->
         NumberField(
             e, { if (RPE_INPUT.matches(it)) e = it }, width = w, placeholder = placeholder,
             onCommit = commit, label = "$name RPE", keyboardType = KeyboardType.Decimal, fill = fieldFill,
+        )
+    }
+    val rightField = @Composable {
+        NumberField(
+            rr, { rr = it.filter(Char::isDigit).take(3) }, width = cols.reps, placeholder = r.ifEmpty { if (amrap) "$targetReps+" else "$targetReps" },
+            color = if (short) p.red else p.fg, onCommit = commit, label = "$name right reps", fill = fieldFill, mark = "R",
         )
     }
     Column(Modifier.fillMaxWidth().stepPill(current), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -784,8 +820,10 @@ fun SetRow(
         )
         NumberField(
             r, { r = it.filter(Char::isDigit).take(3) }, width = cols.reps, placeholder = if (amrap) "$targetReps+" else "$targetReps",
-            color = if (short) p.red else p.fg, onCommit = commit, label = "$name reps", fill = fieldFill,
+            color = if (short) p.red else p.fg, onCommit = commit, label = if (oneSided) "$name left reps" else "$name reps", fill = fieldFill,
+            mark = if (oneSided) "L" else null,
         )
+        if (oneSided && !rightTucked) rightField()
         if (!rpeTucked) rpeField(cols.rpe, "")
         val hit = logged != null && !short
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
@@ -801,8 +839,9 @@ fun SetRow(
                     wt == null -> weightFocus.requestFocus()
                     else -> {
                         // Every mode celebrates a record; Loaded's landing also splashes.
-                        val pr = isRecord(best, loadOf(wt), reps())
-                        if (pr) celebrations.record("New record: $exName " + if (wt > 0) Fmt.lb(wt) else "× ${reps()}", motion.tap)
+                        val right = right()
+                        val pr = isRecord(best, loadOf(wt), minOf(reps(), right ?: reps()))
+                        if (pr) celebrations.record("New record: $exName " + if (wt > 0) Fmt.lb(wt) else "× ${repsText(reps(), reps().takeIf { right != null }, right)}", motion.tap)
                         val record = Effect.PrSplash in motion && pr
                         if (record || Effect.PlateDrop in motion) scope.launch { landing.play(record, last) }
                         val feel = motion.feel
@@ -811,7 +850,7 @@ fun SetRow(
                             record -> feel.double()
                             else -> feel.land(if (last) 0.45f else 0.3f)
                         }
-                        onLog(wt, reps(), e.toDoubleOrNull())
+                        onLog(wt, reps(), e.toDoubleOrNull(), right)
                     }
                 }
             },
@@ -829,6 +868,10 @@ fun SetRow(
             Icon(Icons.check, if (hit) p.onAccent else if (short) p.red else p.fg3, 20.dp)
         }
         }
+    }
+    if (oneSided && rightTucked) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.width(cols.set + cols.weight + Space.md))
+        rightField()
     }
     if (rpeTucked && (rpeShown || logged?.rpe != null)) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
         Txt("RPE", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)

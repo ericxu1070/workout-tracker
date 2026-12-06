@@ -63,8 +63,8 @@ class WorkoutAuditShots {
         val live = Demo.state
         val now = Demo.now
         val ex = live.exercises(live.active!!.program, live.active!!.day)
-        shots("workout-rest") { workoutTab { WorkoutScreen(live, now, RestUi(67, 90, restLabel(ex[1], 1)), { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
-        shots("workout-end") { workoutTab { WorkoutScreen(live, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
+        shots("workout-rest") { workoutTab { WorkoutScreen(live, now, RestUi(67, 90, restLabel(ex[1], 1)), { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
+        shots("workout-end") { workoutTab { WorkoutScreen(live, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
     }
 
     @Test fun topSets() {
@@ -73,7 +73,7 @@ class WorkoutAuditShots {
         val top = idle.then(now) { Commands.startTop(it, now) }.let { s ->
             s.sessionExercises().take(2).fold(s) { st, e -> st.then(now) { Commands.logSet(it, e, 1, e.scheme.reps, e.weight ?: 100, now, emptyMap(), sets = e.scheme.sets) } }
         }
-        shots("top-sets") { workoutTab { TopSetsScreen(top, { _, _, _, _ -> }, {}, {}) } }
+        shots("top-sets") { workoutTab { TopSetsScreen(top, { _, _, _, _, _ -> }, {}, {}) } }
     }
 
     @Test fun openSession() {
@@ -84,8 +84,8 @@ class WorkoutAuditShots {
         OpenSessionManager.start(fromToday = true, idle) {}
         val first = OpenSessionManager.exercises.first().exercise
         open = open.then(now) { Commands.logSet(it, first, 1, first.scheme.reps, first.weight ?: 100, now, Tier.entries.associateWith { t -> t.defaultRestSec }) }
-        shots("open-workout") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
-        shots("open-workout-rest") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _ -> }, { _, _ -> }, {}, RestUi(67, 90, restLabel(first, 1))) } }
+        shots("open-workout") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _, _ -> }, { _, _ -> }, {}) } }
+        shots("open-workout-rest") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _, _ -> }, { _, _ -> }, {}, RestUi(67, 90, restLabel(first, 1))) } }
         OpenSessionManager.reset()
     }
 
@@ -154,7 +154,7 @@ class WorkoutAuditShots {
         val live = Demo.state
         shots("undo-bar") {
             Box(Modifier.fillMaxSize()) {
-                workoutTab { WorkoutScreen(live, Demo.now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                workoutTab { WorkoutScreen(live, Demo.now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
                 UndoBar("Cleared Barbell bench press set 4", {}, Modifier.padding(bottom = tabBarHeight(true) + Space.lg))
             }
         }
@@ -162,14 +162,14 @@ class WorkoutAuditShots {
         shots("rpe-open") {
             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(LocalPalette.current.bg).padding(horizontal = Space.lg).padding(top = 80.dp)) {
                 StepPillHost(LocalPalette.current.bg) {
-                    SetRow(1, false, logged.actualReps, logged.weight, logged, false, "Squat", null, null, { _, _, _ -> }, {}, rpeTucked = true, rpeShown = true)
+                    SetRow(1, false, logged.actualReps, logged.weight, logged, false, "Squat", null, null, { _, _, _, _ -> }, {}, rpeTucked = true, rpeShown = true)
                 }
             }
         }
         shots("set-row-heavy") {
             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(horizontal = Space.lg).padding(top = 80.dp)) {
                 StepPillHost(LocalPalette.current.bg) {
-                    SetRow(1, false, 5, 1225, null, true, "Deadlift", null, null, { _, _, _ -> }, {})
+                    SetRow(1, false, 5, 1225, null, true, "Deadlift", null, null, { _, _, _, _ -> }, {})
                 }
             }
         }

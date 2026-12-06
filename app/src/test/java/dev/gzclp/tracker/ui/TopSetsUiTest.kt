@@ -45,7 +45,7 @@ class TopSetsUiTest {
         val squat = state.sessionExercises().first()
         val logged = mutableListOf<List<Any>>()
         rule.setContent {
-            GzTheme(Palettes.darkBlue) { WorkoutScreen(state, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, onLogTop = { ex: Exercise, w, r, n -> logged += listOf(ex.id, w, r, n) }) }
+            GzTheme(Palettes.darkBlue) { WorkoutScreen(state, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, onLogTop = { ex: Exercise, w, r, n, _ -> logged += listOf(ex.id, w, r, n) }) }
         }
         rule.onNodeWithText("Top sets").assertExists()
         rule.onNodeWithText("Cancel").assertExists()
@@ -84,7 +84,7 @@ class TopSetsUiTest {
 
     @Test fun addExerciseLeavesOutTheRowsAlreadyThere() {
         val state = open()
-        rule.setContent { GzTheme(Palettes.darkBlue) { WorkoutScreen(state, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { WorkoutScreen(state, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
         rule.onNodeWithText("Add exercise").performClick()
         rule.onNodeWithText("All exercises").assertExists()
         // Only the day's own row: the sheet no longer lists squat or lat pulldown.

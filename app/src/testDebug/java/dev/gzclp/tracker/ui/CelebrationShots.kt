@@ -127,7 +127,7 @@ class CelebrationShots {
                         CompositionLocalProvider(LocalMotion provides motion) {
                             RippleClock(motion.water)
                             Box(Modifier.fillMaxSize().ripples(motion.ripples)) {
-                                if (name == "record") WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, warmups = false)
+                                if (name == "record") WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, warmups = false)
                                 else TabFrame(Tab.Workout, {}) { HomeScreen(home, {}, {}, streakOf = { demoStreak(it) }) }
                                 CelebrationOverlay(cs, party, motion)
                             }

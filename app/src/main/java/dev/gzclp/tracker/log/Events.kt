@@ -95,6 +95,9 @@ data class SetLogged(
     val bodyweightLb: Double? = null,
     /** Set on a top-sets line only: every set done of the exercise, at any weight. The line's own weight and reps are the best one's. */
     val sets: Int? = null,
+    /** A one-sided move's reps on the left and on the right, at the one [weight]. [actualReps] is the lower of the two, so a reader that knows neither field reads a true set. */
+    val left: Int? = null,
+    val right: Int? = null,
 ) : Event
 
 /** In [sessionId], the slot ([exercise], [tier]) is done as [substitute]; a null [substitute] puts the original back. */

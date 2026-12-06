@@ -54,7 +54,7 @@ class TestedMaxTest {
         return s.log("squat")
     }
 
-    private fun page(state: AppState, id: String, onQuickLog: (String, Int, Int, Int?) -> Unit = { _, _, _, _ -> }) =
+    private fun page(state: AppState, id: String, onQuickLog: (String, Int, Int, Int?, Int?) -> Unit = { _, _, _, _, _ -> }) =
         rule.setContent { GzTheme(Palettes.light) { ExerciseScreen(state, id, {}, {}, today = Demo.today, now = { now }, onQuickLog = onQuickLog) } }
 
     @Test fun theTestedMaxIsTheHeaviestSingleWithTheDayHeFirstLiftedIt() {
@@ -102,7 +102,7 @@ class TestedMaxTest {
         var got: List<Any?>? = null
         rule.setContent {
             GzTheme(Palettes.light) {
-                ExerciseScreen(state, "squat", {}, {}, today = Demo.today, now = { now }, onQuickLog = { n, s, r, w ->
+                ExerciseScreen(state, "squat", {}, {}, today = Demo.today, now = { now }, onQuickLog = { n, s, r, w, _ ->
                     got = listOf(n, s, r, w)
                     state = state.at(now) { Commands.quickLog(it, n, s, r, 300, now) }
                 })

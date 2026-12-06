@@ -162,7 +162,7 @@ class Lifts(private val api: Supabase, private val account: Account, private val
         private fun added(at: OffsetDateTime, sets: List<SetLogged>, meta: ExerciseMeta?): SessionBest {
             val added = sets.map { it to signedAdded(it.exercise, it.weight.toDouble(), meta).coerceAtLeast(0.0) }
             val (top, lb) = added.maxWith(compareBy({ it.second }, { it.first.actualReps }))
-            return SessionBest(at, lb.roundToInt(), top.actualReps, added.maxOf { (s, a) -> epley(a, s.actualReps) })
+            return SessionBest(at, lb.roundToInt(), top.actualReps, added.maxOf { (s, a) -> epley(a, s.actualReps) }, left = top.left, right = top.right)
         }
 
         /**

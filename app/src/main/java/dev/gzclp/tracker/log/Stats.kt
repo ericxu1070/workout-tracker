@@ -24,8 +24,21 @@ fun SetLogged.estimate(meta: Map<String, ExerciseMeta>, dayBodyWeight: Double?):
 /** The load that [epley] says is lifted [reps] times at an estimated 1RM of [e1rm]. */
 fun epleyLoad(e1rm: Int, reps: Int): Double = if (reps <= 1) e1rm.toDouble() else e1rm / (1 + minOf(reps, E1RM_MAX_REPS) / 30.0)
 
-/** One session's best for an exercise: the heaviest set and the best estimated 1RM. [topOnly] when a top-sets line is all there is of it. */
-data class SessionBest(val at: OffsetDateTime, val topWeight: Int, val topReps: Int, val e1rm: Int, val topOnly: Boolean = false)
+/**
+ * One session's best for an exercise: the heaviest set and the best estimated 1RM. [topOnly] when a top-sets line is all there is
+ * of it. A one-sided top set keeps its [left] and [right] reps; [topReps] is the lower.
+ */
+data class SessionBest(
+    val at: OffsetDateTime, val topWeight: Int, val topReps: Int, val e1rm: Int, val topOnly: Boolean = false, val left: Int? = null, val right: Int? = null,
+) {
+    val reps: String get() = repsText(topReps, left, right)
+}
+
+/** Reps as a set prints them: "10 L, 8 R" for a one-sided set, else "10". */
+fun repsText(reps: Int, left: Int?, right: Int?): String = if (left != null && right != null) "$left L, $right R" else "$reps"
+
+/** [this] set's reps as printed, by [repsText]. */
+val SetLogged.reps: String get() = repsText(actualReps, left, right)
 
 /**
  * The heaviest set by [load] (then most reps) and best estimated 1RM over [sets] with reps, done on a day when [dayBodyWeight]
@@ -34,7 +47,7 @@ data class SessionBest(val at: OffsetDateTime, val topWeight: Int, val topReps: 
 fun best(at: OffsetDateTime, sets: List<SetLogged>, meta: Map<String, ExerciseMeta>, dayBodyWeight: Double?): SessionBest? {
     val done = sets.filter { it.actualReps > 0 }.mapNotNull { s -> s.load(meta, dayBodyWeight)?.let { s to it } }
     val (top, load) = done.maxWithOrNull(compareBy({ it.second }, { it.first.actualReps })) ?: return null
-    return SessionBest(at, load.roundToInt(), top.actualReps, done.maxOf { (s, l) -> epley(l, s.actualReps) }, done.all { it.first.sets != null })
+    return SessionBest(at, load.roundToInt(), top.actualReps, done.maxOf { (s, l) -> epley(l, s.actualReps) }, done.all { it.first.sets != null }, top.left, top.right)
 }
 
 /** How far back each point of a lift's chart looks for his best: two weeks, and never fewer than his last two workouts of it. */
@@ -57,8 +70,10 @@ private fun recentWindow(bests: List<SessionBest>, i: Int): List<SessionBest> {
     return bests.subList(0, i + 1).filterIndexed { k, it -> k >= i - 1 || !it.at.isBefore(from) }
 }
 
-/** A set as a lift's row names it: [lb] lifted [reps] times in the session at [at]. */
-data class NamedSet(val at: OffsetDateTime, val lb: Int, val reps: Int)
+/** A set as a lift's row names it: [lb] lifted [reps] times in the session at [at], [left] and [right] for a one-sided set. */
+data class NamedSet(val at: OffsetDateTime, val lb: Int, val reps: Int, val left: Int? = null, val right: Int? = null) {
+    val text: String get() = repsText(reps, left, right)
+}
 
 /**
  * The set behind [ExerciseLog]'s latest estimated 1RM, the last of [recentBests]: the one of its window whose estimate is that
@@ -72,7 +87,7 @@ fun ExerciseLog.recentBestSet(): NamedSet? {
     val bw = daily.inEffect(best.at.toLocalDate())
     val (set, load) = sets.filter { it.actualReps > 0 }.mapNotNull { s -> s.load(meta, bw)?.let { s to it } }
         .filter { (s, l) -> epley(l, s.actualReps) == best.e1rm }.maxWithOrNull(compareBy({ it.second }, { it.first.actualReps })) ?: return null
-    return NamedSet(best.at, load.roundToInt(), set.actualReps)
+    return NamedSet(best.at, load.roundToInt(), set.actualReps, set.left, set.right)
 }
 
 /** Every logged set of one exercise, by session, oldest first, with the [meta] and [daily] body weights its loads need. */

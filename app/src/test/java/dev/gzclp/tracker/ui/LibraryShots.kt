@@ -126,7 +126,7 @@ class LibraryShots {
 
     @Test fun quickLog() {
         var state by mutableStateOf(idle)
-        show { ExerciseScreen(state, "leg_press", {}, {}, today = Demo.today, now = { now }, onQuickLog = { n, s, r, w -> state = state.then { Commands.quickLog(it, n, s, r, w, now) } }) }
+        show { ExerciseScreen(state, "leg_press", {}, {}, today = Demo.today, now = { now }, onQuickLog = { n, s, r, w, _ -> state = state.then { Commands.quickLog(it, n, s, r, w, now) } }) }
         rule.onNodeWithText("Quick log").performScrollTo().performClick()
         rule.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("200")
         each("sheet-quick-log")

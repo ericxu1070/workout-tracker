@@ -35,7 +35,7 @@ class QuickLogUiTest {
             .then { Commands.logBodyWeight(it, null, now, 180.0) }
 
     private fun home(state: AppState, logged: MutableList<List<Any?>>) = rule.setContent {
-        GzTheme(Palettes.darkBlue) { HomeScreen(state, {}, {}, onQuickLog = { n, s, r, w -> logged += listOf(n, s, r, w) }, now = { now }) }
+        GzTheme(Palettes.darkBlue) { HomeScreen(state, {}, {}, onQuickLog = { n, s, r, w, _ -> logged += listOf(n, s, r, w) }, now = { now }) }
     }
 
     @Test fun aCatalogMoveLogsAsSetsTimesRepsWithBodyWeightAsItsLoad() {

@@ -41,7 +41,7 @@ class ShowPlatesTest {
         var show by mutableStateOf(true)
         rule.setContent {
             CompositionLocalProvider(LocalShowPlates provides show) {
-                WorkoutScreen(state, t0.plusMinutes(5), null, onLog = { _, _, _, _, _ -> }, onClear = { _, _ -> }, onEditWeight = {}, onSwap = {},
+                WorkoutScreen(state, t0.plusMinutes(5), null, onLog = { _, _, _, _, _, _ -> }, onClear = { _, _ -> }, onEditWeight = {}, onSwap = {},
                     onSkipRest = {}, onEnd = {}, warmups = true)
             }
         }

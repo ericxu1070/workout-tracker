@@ -135,10 +135,11 @@ object Commands {
     /**
      * Logs a set, or corrects one already logged (keeping its rest fields). [rpe] outside 1 to 10 is dropped, others round to a half.
      * With [sets] the line is a top-sets session's: the exercise's best set and how many sets it got in all, with no rest and no AMRAP.
+     * A one-sided move's [reps] are the left side's and [right] the right's, the left's when not given.
      */
     fun logSet(
         state: AppState, ex: Exercise, setIndex: Int, reps: Int, weight: Int, now: OffsetDateTime, restTargets: Map<Tier, Int>, rpe: Double? = null,
-        sets: Int? = null,
+        sets: Int? = null, right: Int? = null,
     ): List<Event> {
         val a = state.active ?: return emptyList()
         val key = SetKey(ex.id, ex.tier, setIndex)
@@ -154,8 +155,15 @@ object Commands {
             restTargetSec = if (existing != null) existing.restTargetSec else prev?.let { p -> Tier.of(p.event.tier)?.let { restSec(it, p.event.targetReps, restTargets) } },
             rpe = rpe?.let { Math.round(it * 2) / 2.0 }?.takeIf { it in 1.0..10.0 },
             sets = sets?.coerceIn(TOP_SETS),
-        ).let { bodyweight(state, it, existing, now) }
+        ).let { sided(it, right) }.let { bodyweight(state, it, existing, now) }
         return if (event == existing) emptyList() else listOf(event)
+    }
+
+    /** A one-sided move's set keeps both sides, its [SetLogged.actualReps] being the left's, and reads as the lower. */
+    private fun sided(e: SetLogged, right: Int?): SetLogged {
+        if (e.exercise !in Catalog.oneSided) return e
+        val r = (right ?: e.actualReps).coerceAtLeast(0)
+        return e.copy(actualReps = minOf(e.actualReps, r), left = e.actualReps, right = r)
     }
 
     /** Bodyweight moves snapshot the body weight in effect, so later weigh-ins never rewrite history; an assisted variant's weight is help, logged negative. */
@@ -172,8 +180,8 @@ object Commands {
      * rotation, no strength model. Its length is an estimate, editable later like any workout's. A bodyweight move's weight is
      * what was added. Nothing while a workout or cardio runs, since a session start would replace it.
      */
-    fun quickLog(state: AppState, name: String, sets: Int, reps: Int, weight: Int?, now: OffsetDateTime): List<Event> {
-        if (state.active != null || state.cardioActive != null || !state.started || sets !in QUICK_SETS || reps !in QUICK_REPS) return emptyList()
+    fun quickLog(state: AppState, name: String, sets: Int, reps: Int, weight: Int?, now: OffsetDateTime, right: Int? = null): List<Event> {
+        if (state.active != null || state.cardioActive != null || !state.started || sets !in QUICK_SETS || reps !in QUICK_REPS || (right != null && right !in QUICK_REPS)) return emptyList()
         val (exercise, define) = findOrDefine(state, name) ?: return emptyList()
         // Two quick logs can land in one second.
         val id = generateSequence(now.toEpochSecond()) { it + 1 }.map { "s$it" }.first { id -> state.sessions.none { it.id == id } }
@@ -182,7 +190,7 @@ object Commands {
                 sessionId = id, exercise = exercise, tier = Tier.CUSTOM.id, stage = "${sets}x$reps", setIndex = i,
                 targetReps = reps, actualReps = reps, targetWeight = 0, weight = (weight ?: 0).coerceAtLeast(0), amrap = false,
             )
-            bodyweight(state, e, null, now)
+            bodyweight(state, sided(e, right).let { it.copy(targetReps = it.actualReps) }, null, now)
         }
         // The top-sets estimate for one line counting every set: their work and rest, and getting set up.
         val sec = topDurationSec(listOf(lines[0].copy(sets = sets)))

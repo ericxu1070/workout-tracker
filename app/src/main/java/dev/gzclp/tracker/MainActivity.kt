@@ -665,7 +665,7 @@ private fun App(model: AppModel) {
                     female = model.bodyFemale, birthYear = model.birthYear, onStrength = { push(Route.Strength) },
                     // A lift opened from Strength opens on where it stands, which is what Strength was showing.
                     initialView = if (screen.from == Route.Strength && NormLift.of(arg) != null) 2 else 0,
-                    now = model::now, onQuickLog = { name, sets, reps, w -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now()) } },
+                    now = model::now, onQuickLog = { name, sets, reps, w, right -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now(), right) } },
                     onAddToSplit = { split, day, name -> model.dispatch { Commands.addSplitExercise(it, split, day, name) } },
                     onNewSplit = { open(SheetState.NewSplit()) }, onOpen = { push(Route.Exercise, it) },
                 )
@@ -721,15 +721,15 @@ private fun App(model: AppModel) {
                                                                                 onUseSuggestion = { ex, w -> model.dispatch { Commands.editWeight(it, ex, w) } },
                                         onStartOpen = ::startOpenFlow,
                                         onStartTop = ::startTopFlow,
-                                        onQuickLog = { name, sets, reps, w -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now()) } },
+                                        onQuickLog = { name, sets, reps, w, right -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now(), right) } },
                                         now = model::now,
                                         onUpcoming = { push(Route.Upcoming) },
                                         streakOf = { model.streak(it) },
                                     ) else WorkoutScreen(
                                         state, java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime(), model.rest(nowMillis),
-                                        onLog = { ex, i, w, r, rpe ->
+                                        onLog = { ex, i, w, r, rpe, right ->
                                             val rest = startsRest(state, SetKey(ex.id, ex.tier, i))
-                                            model.dispatch { Commands.logSet(it, ex, i, r, w, model.now(), model.restTargets, rpe) }
+                                            model.dispatch { Commands.logSet(it, ex, i, r, w, model.now(), model.restTargets, rpe, right = right) }
                                             if (rest) model.startRest(ex, i)
                                         },
                                         onClear = { ex, i ->
@@ -750,7 +750,7 @@ private fun App(model: AppModel) {
                                         warmups = model.warmups,
                                         onUseSuggestion = { ex, w -> model.dispatch { Commands.editWeight(it, ex, w) } },
                                         onFinishOpen = { counts -> if (counts) endFlow() else finishWorkout(null, counts = false) },
-                                        onLogTop = { ex, w, r, n -> model.dispatch { Commands.logSet(it, ex, 1, r, w, model.now(), model.restTargets, sets = n) } },
+                                        onLogTop = { ex, w, r, n, right -> model.dispatch { Commands.logSet(it, ex, 1, r, w, model.now(), model.restTargets, sets = n, right = right) } },
                                         onFinishTop = ::finishTopFlow,
                                     )
                                 }

@@ -42,7 +42,7 @@ class MidLiftModeTest {
     @Test fun workoutShowsTheModeSwitchDuringALift() {
         var mode = 0
         val state = lifting()
-        rule.setContent { WorkoutPages(0, { mode = it }, {}) { if (it == 0) WorkoutScreen(state, t0, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.setContent { WorkoutPages(0, { mode = it }, {}) { if (it == 0) WorkoutScreen(state, t0, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
         rule.onNodeWithText("Cardio").performClick()
         rule.waitForIdle()
         assertEquals(1, mode)

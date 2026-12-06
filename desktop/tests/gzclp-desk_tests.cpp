@@ -398,6 +398,14 @@ private slots:
         QVERIFY(pullUp.isEmpty());
     }
 
+    void oneSidedSetScoresItsLowerSide() {
+        const QByteArray lines =
+            "{\"v\":2,\"seq\":1,\"ts\":\"2026-12-06T09:30:00-08:00\",\"type\":\"set\",\"session_id\":\"s1\",\"exercise\":\"pistol_squat\",\"tier\":\"custom\",\"stage\":\"1x10\",\"set_index\":1,\"target_reps\":8,\"actual_reps\":8,\"target_weight\":0,\"weight\":25,\"amrap\":false,\"added_lb\":25.0,\"bodyweight_lb\":180.0,\"left\":10,\"right\":8}\n"
+            "{\"v\":2,\"seq\":2,\"ts\":\"2026-12-06T09:30:00-08:00\",\"type\":\"session_end\",\"session_id\":\"s1\",\"program\":\"gzclp\",\"day\":\"A1\",\"started_at\":\"2026-12-06T09:25:00-08:00\",\"duration_sec\":300}\n";
+        const QVariantList lifts = dashboard(parseLog(lines))["strength"].toMap()["lifts"].toList();
+        QCOMPARE(find(lifts, "id", "pistol_squat")["latest"].toDouble(), (0.8 * 180 + 25) * (1.0 + 8 / 30.0));
+    }
+
     void assistedHelpCountsAgainstBodyWeightWhateverItsSign() {
         const QByteArray lines =
             "{\"v\":2,\"seq\":1,\"ts\":\"2026-11-20T17:00:00-08:00\",\"type\":\"exercise_meta\",\"exercise\":\"band_pull\",\"parent\":\"assisted_pull_up\"}\n"
