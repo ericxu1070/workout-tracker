@@ -137,8 +137,8 @@ fun <T> BackStack(
         ) { s ->
             val scope = this
             val zoomed = zoom.page == s
-            // 0 on its row, 1 filling the screen: linear in the swipe's or the zoom's fraction ([Zoom.linear]).
-            val p = transition.animateFloat({ if (zooms(nav.currentState, nav.targetState)) swipeTween() else snap() }, "zoom") {
+            // 0 on its row, 1 filling the screen: linear in the swipe's or the zoom's fraction ([Zoom.linear]), else on its own spring.
+            val p = transition.animateFloat({ if (zooms(nav.currentState, nav.targetState)) if (zoom.linear) swipeTween() else zoomSpring() else snap() }, "zoom") {
                 if (it == EnterExitState.Visible) 1f else 0f
             }
             // Once its way back is over the page is still composed for a frame: kept on its row, unseen, not drawn whole again.
