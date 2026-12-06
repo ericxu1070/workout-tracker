@@ -164,7 +164,7 @@ private fun weekLabel(monday: LocalDate, thisWeek: LocalDate): String {
 
 private fun count(n: Int, noun: String, plural: String = noun + "s") = "$n " + if (n == 1) noun else plural
 
-private fun top(b: SessionBest) = "${b.topWeight} × ${b.topReps}"
+private fun top(b: SessionBest) = "${b.topWeight} × ${b.reps}"
 
 /** +5, −3, ±0. */
 private fun signed(n: Long) = when {

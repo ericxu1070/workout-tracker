@@ -81,7 +81,7 @@ class CelebrationTest {
                     Box(Modifier.fillMaxSize()) {
                         WorkoutScreen(
                             state, store.state.value.active!!.startedAt.plusMinutes(5), null,
-                            onLog = { e, i, w, r, rpe ->
+                            onLog = { e, i, w, r, rpe, _ ->
                                 store.dispatch(t0) { Commands.logSet(it, e, i, r, w, t0, Tier.entries.associateWith { t -> t.defaultRestSec }, rpe) }
                                 state = store.state.value
                             },

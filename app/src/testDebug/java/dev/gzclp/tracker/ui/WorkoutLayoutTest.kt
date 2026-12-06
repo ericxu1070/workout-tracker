@@ -53,7 +53,7 @@ class WorkoutLayoutTest {
         rule.setContent {
             WorkoutScreen(
                 state, t0.plusMinutes(5), rest,
-                onLog = { e, i, w, r, rpe ->
+                onLog = { e, i, w, r, rpe, _ ->
                     store.dispatch(t0) { Commands.logSet(it, e, i, r, w, t0, Tier.entries.associateWith { t -> t.defaultRestSec }, rpe) }
                     state = store.state.value
                     rest = RestUi(90, 90, restLabel(e, i))
@@ -92,7 +92,7 @@ class WorkoutLayoutTest {
         var state by mutableStateOf(store.state.value)
         rule.setContent {
             if (state.active == null) HomeScreen(state, {}, {}, now = { t0 }, onUpcoming = {})
-            else WorkoutScreen(state, t0.plusMinutes(5), null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {})
+            else WorkoutScreen(state, t0.plusMinutes(5), null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {})
         }
         rule.onAllNodesWithText("Upcoming").assertCountEquals(1)
         store.dispatch(t0) { Commands.start(it, t0) }

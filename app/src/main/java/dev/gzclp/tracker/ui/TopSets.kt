@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.engine.Program
 import dev.gzclp.tracker.engine.Scheme
 import dev.gzclp.tracker.engine.Tier
@@ -76,7 +77,7 @@ private fun AppState.programExercise(program: Program, id: String): Exercise? =
 @Composable
 fun TopSetsScreen(
     state: AppState,
-    onLog: (Exercise, weight: Int, reps: Int, sets: Int) -> Unit,
+    onLog: (Exercise, weight: Int, reps: Int, sets: Int, right: Int?) -> Unit,
     onClear: (Exercise) -> Unit,
     onFinish: (added: List<String>) -> Unit,
 ) {
@@ -112,7 +113,7 @@ fun TopSetsScreen(
                     TopRow(
                         ex, logged, ex.weight ?: Commands.lastTop(state, ex.id)?.weight ?: Commands.suggestWeight(state, ex.id, ex.scheme.reps), ex == next,
                         // A line with no prescription aims at what it logs, so its reps never read as short.
-                        onLog = { w, r, n -> onLog(if (ex.tier == Tier.CUSTOM && ex.wave == null) ex.copy(scheme = Scheme(n, r, false)) else ex, w, r, n) },
+                        onLog = { w, r, n, right -> onLog(if (ex.tier == Tier.CUSTOM && ex.wave == null) ex.copy(scheme = Scheme(n, minOf(r, right ?: r), false)) else ex, w, r, n, right) },
                         onClear = { onClear(ex) },
                     )
                 }
@@ -155,7 +156,7 @@ private fun TopRow(
     logged: SetLogged?,
     defaultWeight: Int,
     current: Boolean,
-    onLog: (weight: Int, reps: Int, sets: Int) -> Unit,
+    onLog: (weight: Int, reps: Int, sets: Int, right: Int?) -> Unit,
     onClear: () -> Unit,
 ) {
     val p = LocalPalette.current
@@ -163,17 +164,21 @@ private fun TopRow(
     val haptic = LocalHapticFeedback.current
     val feel = LocalMotion.current.feel
     var w by remember(logged?.weight, defaultWeight) { mutableStateOf((logged?.weight ?: defaultWeight).toString()) }
-    var r by remember(logged?.actualReps, ex.scheme.reps) { mutableStateOf((logged?.actualReps ?: ex.scheme.reps).toString()) }
+    val oneSided = ex.id in Catalog.oneSided
+    val loggedLeft = logged?.left ?: logged?.actualReps
+    var r by remember(loggedLeft, ex.scheme.reps) { mutableStateOf((loggedLeft ?: ex.scheme.reps).toString()) }
+    var rr by remember(logged?.right) { mutableStateOf(logged?.right?.toString() ?: "") }
     var n by remember(logged?.sets, ex.scheme.sets) { mutableStateOf((logged?.sets ?: ex.scheme.sets).toString()) }
     val weightFocus = remember { FocusRequester() }
     fun weight() = w.toIntOrNull() ?: logged?.weight
-    fun reps() = r.toIntOrNull() ?: logged?.actualReps ?: ex.scheme.reps
+    fun reps() = r.toIntOrNull() ?: loggedLeft ?: ex.scheme.reps
+    fun right() = if (oneSided) rr.toIntOrNull() ?: logged?.right ?: reps() else null
     fun sets() = (n.toIntOrNull() ?: logged?.sets ?: ex.scheme.sets).coerceIn(Commands.TOP_SETS)
     val commit = {
         if (logged != null) {
             val (wt, rp, n) = Triple(weight() ?: logged.weight, reps(), sets())
-            if (wt != logged.weight || rp != logged.actualReps || n != logged.sets) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onLog(wt, rp, n)
+            if (wt != logged.weight || rp != loggedLeft || right() != logged.right || n != logged.sets) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            onLog(wt, rp, n, right())
         }
     }
     val short = logged != null && logged.actualReps < logged.targetReps
@@ -195,7 +200,8 @@ private fun TopRow(
                 )
                 NumberField(
                     r, { r = it.filter(Char::isDigit).take(3) }, last = false, width = cols.reps, placeholder = "${ex.scheme.reps}",
-                    color = if (short) p.red else p.fg, onCommit = commit, label = "$name reps", fill = fieldFill,
+                    color = if (short) p.red else p.fg, onCommit = commit, label = if (oneSided) "$name left reps" else "$name reps", fill = fieldFill,
+                    mark = if (oneSided) "L" else null,
                 )
                 NumberField(
                     n, { n = it.filter(Char::isDigit).take(2) }, width = cols.rpe, placeholder = "${ex.scheme.sets}",
@@ -215,7 +221,7 @@ private fun TopRow(
                             wt == null -> weightFocus.requestFocus()
                             else -> {
                                 if (feel == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm) else feel.land(0.3f)
-                                onLog(wt, reps(), sets())
+                                onLog(wt, reps(), sets(), right())
                             }
                         }
                     },
@@ -232,6 +238,14 @@ private fun TopRow(
                 ) {
                     Icon(Icons.check, if (hit) p.onAccent else if (short) p.red else p.fg3, 20.dp)
                 }
+            }
+            // The R field sits under the L, so every line's fields stay under the one header.
+            if (oneSided) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
+                NumberField(
+                    rr, { rr = it.filter(Char::isDigit).take(3) }, last = false, width = cols.reps, placeholder = r.ifEmpty { "${ex.scheme.reps}" },
+                    color = if (short) p.red else p.fg, onCommit = commit, label = "$name right reps", fill = fieldFill, mark = "R",
+                )
+                Spacer(Modifier.width(cols.rpe + CHECK + Space.sm))
             }
         }
     }

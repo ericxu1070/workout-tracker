@@ -5,9 +5,10 @@ enum class Equipment(val label: String) { Barbell("Barbell"), Dumbbell("Dumbbell
 
 /**
  * A known exercise. [lower] marks lower-body compounds, which step up by the larger cycle increment. [equipment] is null for a
- * bodyweight move, which is one because it has a bodyweight factor (see equipmentOf).
+ * bodyweight move, which is one because it has a bodyweight factor (see equipmentOf). [oneSided] marks a move done one side at
+ * a time: each set asks for one weight and the reps on the left and on the right.
  */
-data class Move(val id: String, val name: String, val lower: Boolean = false, val equipment: Equipment? = null)
+data class Move(val id: String, val name: String, val lower: Boolean = false, val equipment: Equipment? = null, val oneSided: Boolean = false)
 
 object Catalog {
     val all = listOf(
@@ -82,9 +83,9 @@ object Catalog {
         Move("inverted_row", "Inverted row"),
         Move("weighted_inverted_row", "Weighted inverted row"),
         Move("assisted_inverted_row", "Assisted inverted row"),
-        Move("pistol_squat", "Pistol squat", true),
-        Move("weighted_pistol_squat", "Weighted pistol squat", true),
-        Move("assisted_pistol_squat", "Assisted pistol squat", true),
+        Move("pistol_squat", "Pistol squat", true, oneSided = true),
+        Move("weighted_pistol_squat", "Weighted pistol squat", true, oneSided = true),
+        Move("assisted_pistol_squat", "Assisted pistol squat", true, oneSided = true),
         Move("handstand_press", "Handstand press"),
         Move("incline_push_up", "Incline push-up"),
         Move("knee_push_up", "Knee push-up"),
@@ -100,8 +101,8 @@ object Catalog {
         Move("bench_dip", "Bench dip"),
         Move("ring_dip", "Ring dip"),
         Move("bodyweight_squat", "Bodyweight squat", true),
-        Move("bulgarian_split_squat", "Bulgarian split squat", true),
-        Move("shrimp_squat", "Shrimp squat", true),
+        Move("bulgarian_split_squat", "Bulgarian split squat", true, oneSided = true),
+        Move("shrimp_squat", "Shrimp squat", true, oneSided = true),
         Move("glute_bridge", "Glute bridge", true),
         Move("nordic_curl", "Nordic curl", true),
         Move("hanging_knee_raise", "Hanging knee raise"),
@@ -112,6 +113,9 @@ object Catalog {
 
     /** Exercises loaded on a barbell: their targets round to what the plates make, and each set shows its plates. */
     val barbell = all.filter { it.equipment == Equipment.Barbell }.mapTo(HashSet()) { it.id }
+
+    /** Moves done one side at a time. A custom move is never one. */
+    val oneSided = all.filter { it.oneSided }.mapTo(HashSet()) { it.id }
 }
 
 /** One exercise slot in a program day. Cycle programs use [Tier.CYCLE] for every slot; custom splits use [Tier.CUSTOM] with a [wave]. */

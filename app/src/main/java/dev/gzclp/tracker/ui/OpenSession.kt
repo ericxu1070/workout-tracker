@@ -419,7 +419,7 @@ fun AddExerciseSheet(
 fun OpenSessionScreen(
     state: AppState,
     now: OffsetDateTime,
-    onLog: (Exercise, Int, Int, Int, Double?) -> Unit,
+    onLog: (Exercise, Int, Int, Int, Double?, Int?) -> Unit,
     onClear: (Exercise, Int) -> Unit,
     onFinish: (Boolean) -> Unit,
     rest: RestUi? = null,
@@ -517,7 +517,7 @@ fun OpenExerciseCard(
     state: AppState,
     openEx: OpenExercise,
     next: SetKey?,
-    onLog: (Exercise, Int, Int, Int, Double?) -> Unit,
+    onLog: (Exercise, Int, Int, Int, Double?, Int?) -> Unit,
     onClear: (Exercise, Int) -> Unit,
     onUpdateReps: (Int) -> Unit,
     onUpdateWeight: (Int) -> Unit,
@@ -622,7 +622,9 @@ fun OpenExerciseCard(
         Spacer(Modifier.height(Space.md))
 
         var showRpe by androidx.compose.runtime.saveable.rememberSaveable(ex.id) { mutableStateOf(false) }
-        androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth)
+        val oneSided = ex.id in Catalog.oneSided
+        androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided)
+        val rightTucked = rightTucked(maxWidth, setCols(), tucked)
         Column {
         if (tucked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
         // Sets column; each card has its own pill, since the card's surface would hide one drawn under the whole list.
@@ -640,10 +642,12 @@ fun OpenExerciseCard(
                     exName = ex.name,
                     plates = plates.takeIf { ex.id in Catalog.barbell },
                     plateWeight = openEx.targetWeight,
-                    onLog = { w, r, rpe -> onLog(ex, i, w, r, rpe) },
+                    onLog = { w, r, rpe, right -> onLog(ex, i, w, r, rpe, right) },
                     onClear = { onClear(ex, i) },
                     rpeTucked = tucked,
                     rpeShown = showRpe,
+                    oneSided = oneSided,
+                    rightTucked = rightTucked,
                 )
             }
         } }

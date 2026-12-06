@@ -70,7 +70,7 @@ class Audit7Shots {
         val idle = Demo.state.copy(active = null)
         shots("next-workout") { HomeScreen(idle, {}, {}) }
         shots("upcoming", height = 2000) { UpcomingScreen(idle, Demo.today, {}) }
-        shots("in-workout", height = 3000) { WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+        shots("in-workout", height = 3000) { WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
     }
 
     @Test fun exercisePage() {

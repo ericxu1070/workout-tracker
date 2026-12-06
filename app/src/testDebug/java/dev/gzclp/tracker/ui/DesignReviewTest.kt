@@ -74,7 +74,7 @@ class DesignReviewTest {
         val setup = Commands.setup(Lift.entries.associateWith { 100 }, Programs.GZCLP).fold(AppState()) { s, e -> s.apply(Entry(0, now, e)) }
         val state = Commands.startOpen(setup, now).fold(setup) { s, e -> s.apply(Entry(1, now, e)) }
         val finished = mutableListOf<Boolean>()
-        rule.setContent { OpenSessionScreen(state, now, { _, _, _, _, _ -> }, { _, _ -> }, { finished += it }) }
+        rule.setContent { OpenSessionScreen(state, now, { _, _, _, _, _, _ -> }, { _, _ -> }, { finished += it }) }
         rule.onAllNodesWithText("Add exercise").assertCountEquals(1)
         rule.onNodeWithText("Finish workout").performClick()
         assertEquals(listOf(false), finished)
