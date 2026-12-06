@@ -380,7 +380,7 @@ private class Scene {
 
         nv = 0; nt = 0; nk = 0; placed.clear(); meshOf.fill(null); hot = if (focus?.worked == true) tones.worked else tones.accent; strength = glow
         line = ink; inked = tones.ink; flat = tones.look.shade != Shade.SOFT
-        if (Figure.on) figure(tones, if (glow > 0f) focus?.figure else null) else {
+        if (Figure.on) figure(tones, if (glow > 0f) focus?.figureNow() else null) else {
             for ((s, bones) in pose.chains()) if (bones.all { pose.has(it) }) chain(s, bones, tones, focus?.of(s, bones))
             for (b in Bone.entries) if (pose.has(b)) Body.of(b)?.let { part(it, pose[b], 1.0, 1.0, 1.0, tones.body, false, b, focus?.of(it, b)) }
         }

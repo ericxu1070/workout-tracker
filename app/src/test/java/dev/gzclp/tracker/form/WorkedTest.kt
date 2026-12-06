@@ -63,10 +63,9 @@ class WorkedTest {
         }
     }
 
-    @Test fun everyCatalogMoveWithMusclesLightsThem() {
-        val moves = Catalog.all.filter { Muscles.of(it.id)?.primary?.isNotEmpty() == true }
-        assertTrue(moves.size > 50)
-        for (e in moves) {
+    /** Every catalog move, a new one too: one with no muscles in `log/Muscles.kt` would ship plain. */
+    @Test fun everyCatalogMoveLightsItsMuscles() {
+        for (e in Catalog.all) {
             val f = Worked.of(e.id)
             assertNotNull("${e.id} has no highlight", f)
             assertEquals("${e.id} peaks", 1f, f!!.figure.max(), 1e-3f)

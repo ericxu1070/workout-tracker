@@ -1,5 +1,7 @@
 package dev.gzclp.tracker.form
 
+import kotlin.concurrent.withLock
+
 /**
  * A point where a stretch is felt or a muscle works: [at] in [bone]'s frame, for the figure standing in [STAR]. [reach], when
  * above 0, is its own in place of its [Focus]'s, and [weight] how strongly it lights, 0..1.
@@ -26,6 +28,9 @@ private val STAR = Poser().apply {
         leg(s, raise = 35.0, plane = 0.0)
     }
 }
+
+/** Held while any focus poses the [STAR]. */
+private val SHARES = java.util.concurrent.locks.ReentrantLock()
 
 /**
  * Where a stretch is felt or a move works: each of its [spots] at its weight within half of its reach (the spot's own, or
@@ -59,12 +64,15 @@ class Focus(val reach: Double, vararg val spots: Spot, val worked: Boolean = fal
      * Each vertex's share, 0..1, of the [Figure] mesh in the body it wears; worked out once, on whichever thread asks first.
      * Every focus poses the one [STAR], so they take turns.
      */
-    val figure: FloatArray get() = synchronized(STAR) { figures.getOrPut(Figure.shape) {
+    val figure: FloatArray get() = figures[Figure.shape] ?: SHARES.withLock { figures.getOrPut(Figure.shape) {
         val pos = FloatArray(Figure.mesh.verts * 3)
         Figure.pose(STAR, pos)
         FloatArray(Figure.mesh.verts) { at(V(pos[it * 3].toDouble(), pos[it * 3 + 1].toDouble(), pos[it * 3 + 2].toDouble())).toFloat() }
     } }
-    private val figures = HashMap<String, FloatArray>()
+    private val figures = java.util.concurrent.ConcurrentHashMap<String, FloatArray>()
+
+    /** [figure], or null while another thread works shares out, so a frame never waits on it. */
+    fun figureNow(): FloatArray? = figures[Figure.shape] ?: if (SHARES.tryLock()) try { figure } finally { SHARES.unlock() } else null
 
     companion object {
         /** The same spot on both sides of the body, for a stretch that works both at once. */

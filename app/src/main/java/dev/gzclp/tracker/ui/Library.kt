@@ -185,8 +185,8 @@ internal fun primaryMuscles(id: String): String? =
  * its rep from that still pose and the camera circles it slowly. The two share one [Cam], so the page's figure grows out of the
  * row's still with no jump, and as the page shrinks back the row's figure eases from where the page left it to its still again.
  * The muscles it works ([Worked]) light in as the page opens and fade as it shrinks back, so a row's figure is plain; a page
- * that stands still (Remove animations) shows them lit. A page works them out off the main thread as it opens, so its first
- * frames wait on nothing. An exercise with no motion of its own (one he made) shows a plain dumbbell instead.
+ * that stands still (Remove animations) shows them lit. A playing page works them out off the main thread as it opens,
+ * and draws plain any frame they are not ready in rather than wait. An exercise with no motion of its own (one he made) shows a plain dumbbell instead.
  */
 @Composable
 fun FigureWell(id: String, modifier: Modifier = Modifier, playing: Boolean? = null) {
@@ -200,7 +200,7 @@ fun FigureWell(id: String, modifier: Modifier = Modifier, playing: Boolean? = nu
             val resting by remember(cam) { derivedStateOf { cam.resting } }
             // A still render (a preview, a screenshot taken without a test clock) never goes idle with a frame loop running.
             if (playing == true && !LocalInspectionMode.current) Play(cam)
-            if (playing != null) LaunchedEffect(id) { withContext(Dispatchers.Default) { Worked.of(id)?.figure } }
+            if (playing == true) LaunchedEffect(id) { withContext(Dispatchers.Default) { Worked.of(id)?.figure } }
             if (playing == null && resting) Still(id, motion, cam.orbit)
             else FormView(motion, Modifier.fillMaxSize(), focus = Worked.of(id), still = cam.pose(motion), orbit = cam.orbit, glow = if (playing == false) 1f else 1f - cam.k)
         }

@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.form.Motions
 import dev.gzclp.tracker.form.Worked
 import org.junit.Assume.assumeNotNull
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +33,7 @@ import java.io.File
 /**
  * The muscles an exercise works, lit on its figure at the exercise page's size (379 by 237 dp), for the PR: four moves before
  * and after in three themes, the squat in every theme, and the bench press from around its circle
- * (`./gradlew testDebugUnitTest --tests '*FigureGlowShots' -PgzclpShots=dir`).
+ * (`./gradlew recordRoborazziDebug --tests '*FigureGlowShots' -PgzclpShots=dir`).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,9 +41,13 @@ import java.io.File
 class FigureGlowShots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
+    @Before fun recording() {
+        assumeNotNull(System.getProperty("gzclp.shots"))
+        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+    }
+
     private fun save(name: String) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         rule.waitForIdle()
         val v = rule.activity.window.decorView
         val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { rule.runOnUiThread { v.draw(android.graphics.Canvas(it)) } }
