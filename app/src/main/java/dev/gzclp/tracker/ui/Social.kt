@@ -338,12 +338,23 @@ const val FRIENDS_PAGE = 50
 /**
  * [text] beside [trailing] while its widest word between spaces fits there; otherwise [trailing] goes on a line of its own under
  * it, at the row's trailing edge. The words are measured here because the line breaker also breaks at a hyphen, and inside a
- * friend code it breaks mid-word.
+ * friend code it breaks mid-word. [over] and [under] are footnotes above and below [text].
  */
 @Composable
-private fun RowScope.Beside(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, trailing: @Composable () -> Unit) {
-    val widest = text.split(' ').maxOf { textWidth(it, style) }
-    androidx.compose.ui.layout.Layout({ Txt(text, style, color = color); Row(verticalAlignment = Alignment.CenterVertically) { trailing() } }, Modifier.weight(1f)) { (t, end), c ->
+private fun RowScope.Beside(
+    text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color,
+    over: String? = null, under: String? = null, trailing: @Composable () -> Unit,
+) {
+    val p = LocalPalette.current
+    val widest = text.split(' ', WRAP).maxOf { textWidth(it, style) }
+    androidx.compose.ui.layout.Layout({
+        Column {
+            over?.let { Txt(it, Type.footnote, color = p.fg2) }
+            Txt(text, style, color = color)
+            under?.let { Txt(it, Type.footnote, color = p.fg2) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) { trailing() }
+    }, Modifier.weight(1f)) { (t, end), c ->
         val gap = Space.md.roundToPx()
         val tail = end.measure(c.copy(minWidth = 0, minHeight = 0))
         val room = c.maxWidth - tail.width - gap
@@ -358,6 +369,12 @@ private fun RowScope.Beside(text: String, style: androidx.compose.ui.text.TextSt
         }
     }
 }
+
+/** A break the line breaker may take, zero width: it breaks a name at its hyphen rather than inside a word wider than the row. */
+private const val WRAP = '\u200B'
+
+/** [name] with a [WRAP] after each hyphen. */
+private fun wrapping(name: String) = name.replace("-", "-$WRAP")
 
 @Composable
 private fun ColumnScope.Circle(
@@ -397,12 +414,9 @@ private fun ColumnScope.Circle(
         var shownFriends by rememberSaveable { mutableIntStateOf(FRIENDS_PAGE) }
         c.friends.take(shownFriends).forEachIndexed { i, f ->
             GroupRow(first = i == 0, onClick = { onOpen(f.id) }) {
-                Column(Modifier.weight(1f)) {
-                    Txt(f.name, Type.body)
-                    val n = trained[f.id] ?: 0
-                    Txt(busyFor(f.id)?.label ?: if (n == 0) "No workouts in 30 days" else "${num(n)} ${if (n == 1) "workout" else "workouts"} in 30 days", Type.footnote, color = p.fg2)
-                }
-                Icon(Icons.chevronRight, p.fg3, 20.dp)
+                val n = trained[f.id] ?: 0
+                val line = busyFor(f.id)?.label ?: if (n == 0) "No workouts in 30 days" else "${num(n)} ${if (n == 1) "workout" else "workouts"} in 30 days"
+                Beside(wrapping(f.name), Type.body, p.fg, under = line) { Icon(Icons.chevronRight, p.fg3, 20.dp) }
             }
         }
         if (c.friends.size > shownFriends) GroupRow(first = false, onClick = { shownFriends += FRIENDS_PAGE }) { Txt("Show more", Type.body, color = p.accent) }
@@ -446,11 +460,9 @@ private fun ColumnScope.Circle(
     GroupHeader("You")
     Group {
         GroupRow(first = true) {
-            Column(Modifier.weight(1f)) {
-                Txt("Friend code", Type.footnote, color = p.fg2)
-                Txt(c.code?.let(::showCode) ?: "No code yet", Type.title3.tabular(), color = if (c.code != null) p.fg else p.fg2)
+            Beside(c.code?.let(::showCode) ?: "No code yet", Type.title3.tabular(), if (c.code != null) p.fg else p.fg2, over = "Friend code") {
+                c.code?.let { code -> SmallPill("Share", { onShare(code) }) }
             }
-            c.code?.let { code -> SmallPill("Share", { onShare(code) }) }
         }
         GroupRow(first = false, onClick = { onAsk(SocialAsk.Rename(c.name.orEmpty())) }) {
             Txt("Name", Type.body)
@@ -470,20 +482,14 @@ private fun SessionCard(s: FriendSession, name: String?, today: LocalDate, onOpe
     val p = LocalPalette.current
     Group {
         GroupRow(first = true, onClick = onOpen) {
-            Column(Modifier.weight(1f)) {
-                Txt(name ?: started(s.startedAt, today), Type.headline)
-                Txt(if (name != null) "${started(s.startedAt, today)}, ${Fmt.minutes(s.durationSec)}" else Fmt.minutes(s.durationSec), Type.footnote, color = p.fg2)
-            }
-            if (onOpen != null) Icon(Icons.chevronRight, p.fg3, 20.dp)
+            val line = if (name != null) "${started(s.startedAt, today)}, ${Fmt.minutes(s.durationSec)}" else Fmt.minutes(s.durationSec)
+            Beside(wrapping(name ?: started(s.startedAt, today)), Type.headline, p.fg, under = line) { if (onOpen != null) Icon(Icons.chevronRight, p.fg3, 20.dp) }
         }
         s.lifts.forEach { l ->
             GroupRow(first = false) {
-                Column(Modifier.weight(1f)) {
-                    Txt(l.name, Type.body)
-                    Txt("${sets(l.sets)}, est. 1RM ${lbs(l.e1rm)}", Type.footnote, color = p.fg2)
+                Beside(wrapping(l.name), Type.body, p.fg, under = "${sets(l.sets)}, est. 1RM ${lbs(l.e1rm)}") {
+                    Txt("${lbs(l.topWeight)} × ${num(l.topReps)}", Type.body.tabular())
                 }
-                Spacer(Modifier.width(Space.md))
-                Txt("${lbs(l.topWeight)} × ${num(l.topReps)}", Type.body.tabular())
             }
         }
     }

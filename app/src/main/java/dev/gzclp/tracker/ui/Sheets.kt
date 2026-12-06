@@ -33,7 +33,9 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -231,15 +233,19 @@ fun CancelOr(action: String, onCancel: () -> Unit, destructive: Boolean = false,
 
 /**
  * A [secondary] pill beside a [primary] one, each half the width, while both labels fit on one line there; otherwise stacked,
- * each full width, the primary on top. [destructive] makes the primary red, [danger] the secondary's label.
+ * each full width, the primary on top. [destructive] makes the primary red, [danger] the secondary's label. [icon] leads the
+ * secondary's label, [enabled] is the primary's, [onSurface] is false for a pair on a page rather than a sheet, [gap] between them.
  */
 @Composable
-fun PillPair(secondary: String, onSecondary: () -> Unit, primary: String, onPrimary: () -> Unit, destructive: Boolean = false, danger: Boolean = false) =
+fun PillPair(
+    secondary: String, onSecondary: () -> Unit, primary: String, onPrimary: () -> Unit, destructive: Boolean = false, danger: Boolean = false,
+    icon: ImageVector? = null, enabled: Boolean = true, onSurface: Boolean = true, gap: Dp = Space.md,
+) =
     androidx.compose.ui.layout.Layout({
-        PillButton(secondary, onSecondary, onSurface = true, danger = danger)
-        PillButton(primary, onPrimary, primary = true, destructive = destructive)
+        PillButton(secondary, onSecondary, onSurface = onSurface, danger = danger, icon = icon)
+        PillButton(primary, onPrimary, primary = true, destructive = destructive, enabled = enabled)
     }, Modifier.fillMaxWidth()) { (second, first), c ->
-        val gap = Space.md.roundToPx()
+        val gap = gap.roundToPx()
         val half = (c.maxWidth - gap) / 2
         if (second.maxIntrinsicWidth(Constraints.Infinity) <= half && first.maxIntrinsicWidth(Constraints.Infinity) <= half) {
             val l = second.measure(Constraints.fixedWidth(half))

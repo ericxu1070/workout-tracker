@@ -11,13 +11,12 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.withFrameNanos
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -328,23 +326,23 @@ fun ExerciseScreen(
             TargetKey(Modifier.align(Alignment.CenterHorizontally))
         }
         Spacer(Modifier.height(Space.xl))
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            PillButton("Add to split", { adding = true }, Modifier.weight(1f), icon = Icons.plus)
-            PillButton("Quick log", { single = false; quickLogs++; logging = true }, Modifier.weight(1f), primary = true, enabled = canQuickLog)
-        }
+        PillPair(
+            "Add to split", { adding = true }, "Quick log", { single = false; quickLogs++; logging = true },
+            icon = Icons.plus, enabled = canQuickLog, onSurface = false, gap = Space.sm,
+        )
         added?.let { GroupFooter("Added to $it.") }
         if (!canQuickLog && state.started) GroupFooter("Quick log opens again once this workout ends.")
         // His own numbers, once he has some, after what the exercise is and the two ways to put it in his log.
         if (log != null) {
             // Opened on one of their views (Strength's link opens Percentile), the page starts at them, just below the small
-            // bar (44 dp) that then covers the top. Asking for all of them from there lines their top up with the bar's bottom.
+            // bar (44 dp) that then covers the top. Asking for a screen's height from there lines their top up with the bar's bottom.
             val numbers = remember { BringIntoViewRequester() }
-            var tall by remember { mutableIntStateOf(0) }
+            val screen = LocalWindowInfo.current.containerSize.height.toFloat()
             val bar = with(LocalDensity.current) { 44.dp.toPx() }
             // Once: a page restored where he had scrolled it (after a rotation) stays there.
             var placed by rememberSaveable { mutableStateOf(initialView == 0) }
-            if (!placed) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, tall.toFloat())); placed = true }
-            Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.bringIntoViewRequester(numbers)) {
+            if (!placed) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, screen - bar)); placed = true }
+            Column(Modifier.fillMaxWidth().bringIntoViewRequester(numbers)) {
                 Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
                     single = true; quickLogs++; logging = true
                 }
