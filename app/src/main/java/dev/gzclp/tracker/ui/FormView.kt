@@ -826,7 +826,7 @@ fun FormView(
         val d = still?.toDouble() ?: motion.tempo.at(time?.invoke() ?: sec)
         val breath = if (still != null) 0.0 else 0.5 - 0.5 * cos(2 * PI * sec / BREATH_SEC)
         val ink = tones.look.ink.let { if (it == 0f) 0f else max(it * min(1f, size.minDimension / INK_VIEW.dp.toPx()), INK_MIN).dp.toPx() }
-        val lit = if (focus?.worked == true) glow * Worked.strength(motion.tempo, d, moving ?: (still == null && running)) else glow
+        val lit = if (focus?.worked == true) glow * Worked.strength(motion.tempo, d, (moving ?: (still == null && running)) && !focus.held) else glow
         drawIntoCanvas { scene.draw(it.nativeCanvas, size.width, size.height, motion, d, breath, orbit, tones, focus, ink, view, lit) }
     }
 }

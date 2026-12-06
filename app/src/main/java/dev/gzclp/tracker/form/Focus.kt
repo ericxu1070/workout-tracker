@@ -37,7 +37,7 @@ private val SHARES = java.util.concurrent.locks.ReentrantLock()
  * [reach]), fading smoothly to nothing a reach away. Each surface's shares are worked out once, on the [STAR], so they
  * follow the body through any pose. A [worked] one lights the muscles a move works, in a purer accent than a stretch's.
  */
-class Focus(val reach: Double, vararg val spots: Spot, val worked: Boolean = false) {
+class Focus(val reach: Double, vararg val spots: Spot, val worked: Boolean = false, val held: Boolean = false) {
     private val points = spots.map { STAR[it.bone].at(it.at.x, it.at.y, it.at.z) }
     private val reaches = spots.map { if (it.reach > 0) it.reach else reach }
     private val made = HashMap<Pair<Mesh, Bone>, FloatArray>()

@@ -44,7 +44,7 @@ class LaddersTest {
     }
 
     @Test fun aLadderSaysWhatToMasterFirstAndWhatComesNext() {
-        assertEquals(listOf("incline_push_up", "knee_push_up", "push_up", "diamond_push_up", "archer_push_up"), Ladders.of("knee_push_up"))
+        assertEquals(listOf("incline_push_up", "knee_push_up", "push_up", "diamond_push_up", "archer_push_up", "one_arm_push_up"), Ladders.of("knee_push_up"))
         assertEquals("push_up", Ladders.next("knee_push_up"))
         assertEquals("elevated_pike_push_up", Ladders.next("pike_push_up"))
         assertEquals("wall_handstand_push_up", Ladders.next("elevated_pike_push_up"))
@@ -73,7 +73,7 @@ class LaddersTest {
         assertEquals("diamond push-up", harderVariation("push_up"))
         assertEquals("L-sit pull-up", harderVariation("pull_up"))
         assertEquals("weighted pistol squat", harderVariation("pistol_squat"))
-        assertEquals(null, harderVariation("archer_push_up"))
+        assertEquals(null, harderVariation("one_arm_push_up"))
     }
 
     private val t1 = OffsetDateTime.parse("2026-11-24T09:00:00-08:00")

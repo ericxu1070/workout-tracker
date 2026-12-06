@@ -84,6 +84,12 @@ class HealthRecordsTest {
         assertEquals("Squat T1: top ${squat.weight}×3 lb, 5 sets\nBench press T2: top ${bench.weight}×10 lb, 3 sets", rec.notes)
     }
 
+    /** A hold's notes read as the rest of the app prints a hold: the weight, then the seconds. */
+    @Test fun aHoldsNotesGiveTheWeightThenTheSeconds() {
+        val w = store().write(t0) { Commands.quickLog(it, "Plank", 2, 45, 25, t0) }
+        assertEquals("Plank: 25 lb × 45 s, 25 lb × 45 s", (w.upserts.single() as ExerciseSessionRecord).notes)
+    }
+
     @Test fun setsLoggedInTheSameSecondStillMakeAValidSession() {
         val s = store()
         s.dispatch(t0) { Commands.start(it, t0) }

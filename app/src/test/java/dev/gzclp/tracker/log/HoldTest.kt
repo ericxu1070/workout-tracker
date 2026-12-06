@@ -31,12 +31,17 @@ class HoldTest {
 
     private fun plank(weight: Int, seconds: Int) = SetLogged("s1", "plank", "custom", "1x40", 1, 0, 0, 0, weight, false, seconds = seconds, targetSeconds = 40)
 
-    @Test fun thePlankIsTheFirstHoldWithEverythingAMoveHas() {
-        assertEquals(setOf("plank"), Catalog.hold)
-        assertEquals(Equipment.Bodyweight, equipmentOf("plank"))
-        assertNotNull(Muscles.of("plank"))
-        assertNotNull(Descriptions.of("plank"))
-        assertTrue(Motions.known("plank"))
+    /** A move named "... hold" or "... hang" is a hold, as are the named few whose names do not say so, and nothing else is. */
+    @Test fun everyHoldInTheCatalogIsFlaggedWithEverythingAMoveHas() {
+        val unnamed = setOf("plank", "side_plank", "wall_sit", "l_sit")
+        for (m in Catalog.all) assertEquals(m.id, m.name.endsWith(" hold") || m.name.endsWith(" hang") || m.id in unnamed, m.id in Catalog.hold)
+        assertEquals(10, Catalog.hold.size)
+        for (id in Catalog.hold) {
+            assertEquals(id, Equipment.Bodyweight, equipmentOf(id))
+            assertNotNull(id, Muscles.of(id))
+            assertNotNull(id, Descriptions.of(id))
+            assertTrue(id, Motions.known(id))
+        }
     }
 
     @Test fun aQuickLoggedHoldWritesItsSecondsAndNoReps() {

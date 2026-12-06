@@ -425,6 +425,19 @@ private slots:
         QCOMPARE(other["reps"].toInt(), 0);
     }
 
+    void everyHoldLoggedBeforeItWasAHoldMakesNoEstimateOrVolume() {
+        const QStringList holds{"plank", "side_plank", "wall_sit", "dead_hang", "flexed_arm_hang", "l_sit",
+                                "hollow_hold", "superman_hold", "wall_handstand_hold", "glute_bridge_hold"};
+        for (const QString &id : holds) {
+            const QByteArray lines = QStringLiteral(
+                "{\"v\":2,\"seq\":1,\"ts\":\"2026-11-02T18:45:10-08:00\",\"type\":\"set\",\"session_id\":\"s1\",\"exercise\":\"%1\",\"tier\":\"custom\",\"stage\":\"3x45\",\"set_index\":1,\"target_reps\":45,\"actual_reps\":45,\"target_weight\":0,\"weight\":0,\"amrap\":false,\"added_lb\":0.0,\"bodyweight_lb\":180.0}\n"
+                "{\"v\":2,\"seq\":2,\"ts\":\"2026-11-02T18:50:00-08:00\",\"type\":\"session_end\",\"session_id\":\"s1\",\"program\":\"gzclp\",\"day\":\"A1\",\"started_at\":\"2026-11-02T18:40:00-08:00\",\"duration_sec\":600}\n").arg(id).toUtf8();
+            const QVariantMap d = dashboard(parseLog(lines));
+            QVERIFY2(find(d["strength"].toMap()["lifts"].toList(), "id", id).isEmpty(), qPrintable(id));
+            QCOMPARE(find(d["volume"].toList(), "lift", "other")["reps"].toInt(), 0);
+        }
+    }
+
     void assistedHelpCountsAgainstBodyWeightWhateverItsSign() {
         const QByteArray lines =
             "{\"v\":2,\"seq\":1,\"ts\":\"2026-11-20T17:00:00-08:00\",\"type\":\"exercise_meta\",\"exercise\":\"band_pull\",\"parent\":\"assisted_pull_up\"}\n"

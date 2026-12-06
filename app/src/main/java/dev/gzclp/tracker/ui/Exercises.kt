@@ -618,7 +618,7 @@ private fun HoldProgress(log: ExerciseLog) {
     Row(verticalAlignment = Alignment.Bottom) {
         Txt("${last.topReps} s", Type.title1)
         Spacer(Modifier.width(Space.sm))
-        Txt("longest hold, at ${Fmt.lb(last.topWeight)}", Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
+        Txt("longest hold last workout, at ${Fmt.lb(last.topWeight)}", Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
     }
     Spacer(Modifier.height(Space.md))
     LineChart(
