@@ -97,10 +97,10 @@ fun com.android.build.api.dsl.VariantDimension.firebase(projectId: String, appId
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 /**
- * Robolectric's Android jar, one per SDK the tests run on (35, from `@Config(sdk = [35])` and targetSdk). Gradle resolves it, with its
- * retries and its cache, and the tests run Robolectric offline: its own download has no retry, and one dropped connection failed every
- * test class (#187). The version is Robolectric's for that SDK (`DefaultSdkProvider`), so a Robolectric bump may need a new one here;
- * offline, a wrong version fails at once with "Unable to locate dependency".
+ * Robolectric's Android jar, one per SDK the tests run on (35, from `@Config(sdk = [35])` and targetSdk). Gradle resolves it into its
+ * cache (and CI's), from the mirror set in settings.gradle.kts, and the tests run Robolectric offline: Robolectric's own download from
+ * Maven Central got HTTP 429 and failed every test class (#187). The version is Robolectric's for that SDK (`DefaultSdkProvider`), so a
+ * Robolectric bump may need a new one here; offline, a wrong version fails at once with "Unable to locate dependency".
  */
 val robolectricJars: Configuration by configurations.creating { isTransitive = false }
 dependencies { robolectricJars("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7") }
