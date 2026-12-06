@@ -53,13 +53,13 @@ jobs:
           cache-disabled: true
       - name: Install Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
-      - name: Jar source (temporary)
-        run: ./gradlew --console=plain :app:syncRobolectricJars --info | grep -E "googleapis|repo.maven|android-all-instrumented|Robolectric jars"
       - name: Test and build
-        run: ./gradlew --console=plain ${{ matrix.tasks }} -PgzclpShots="$RUNNER_TEMP/shots"
+        run: ./gradlew --console=plain --info ${{ matrix.tasks }} -PgzclpShots="$RUNNER_TEMP/shots" > "$RUNNER_TEMP/gradle.log" 2>&1 || { tail -200 "$RUNNER_TEMP/gradle.log"; exit 1; }
       - name: Proof (temporary)
         if: always()
         run: |
+          grep -oE "^Downloading https://[^/]+" "$RUNNER_TEMP/gradle.log" | sort | uniq -c
+          grep -E "^Downloading .*android-all-instrumented.*\.jar|Robolectric jars from|status code 429" "$RUNNER_TEMP/gradle.log" | cut -c1-200
           cat app/build/test-results/*/*.xml | grep -o '<testsuite [^>]*' | grep -o ' tests="[0-9]*"' | tr -dc '0-9\n' | awk '{s+=$1} END {print "Tests run: " s}'
           ls -la ~/.m2/repository/org/robolectric 2>&1 || true
       - name: Upload test reports
@@ -107,4 +107,10 @@ jobs:
         run: |
           eval "$(supabase status -o env)"
           export API_URL PUBLISHABLE_KEY JWT_SECRET DB_URL
-          ./gradlew --console=plain testDebugUnitTest --tests '*LocalStackTest'
+          ./gradlew --console=plain --info testDebugUnitTest --tests '*LocalStackTest' > "$RUNNER_TEMP/gradle.log" 2>&1 || { tail -200 "$RUNNER_TEMP/gradle.log"; exit 1; }
+      - name: Proof (temporary)
+        if: always()
+        run: |
+          grep -oE "^Downloading https://[^/]+" "$RUNNER_TEMP/gradle.log" | sort | uniq -c
+          grep -E "^Downloading .*android-all-instrumented.*\.jar|Robolectric jars from|status code 429|LocalStackTest.*(PASSED|FAILED|SKIPPED)" "$RUNNER_TEMP/gradle.log" | cut -c1-200
+          ls -la ~/.m2/repository/org/robolectric 2>&1 || true
