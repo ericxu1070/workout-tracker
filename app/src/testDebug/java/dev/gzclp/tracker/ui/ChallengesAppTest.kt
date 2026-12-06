@@ -74,9 +74,14 @@ class ChallengesAppTest {
         AccountModel.forget = GoogleSignIn::forget
     }
 
+    /**
+     * Until every request queued on the account's one thread has run and its result is on screen, and nothing is loading or busy:
+     * a board read ([dev.gzclp.tracker.account.ChallengesModel.open]) sets no flag, so the flags alone can pass while it is in flight.
+     */
     private fun settle() {
         val until = System.currentTimeMillis() + 5000
         while (true) {
+            model.account.net.submit {}.get(5, java.util.concurrent.TimeUnit.SECONDS)
             rule.waitForIdle()
             val s = model.account.social.ui
             val c = model.account.challenges.ui
