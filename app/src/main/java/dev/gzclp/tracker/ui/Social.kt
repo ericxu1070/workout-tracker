@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -334,6 +335,30 @@ private const val PAGE = 5
 /** How many friends show before Show more: the server keeps no limit on friends, and the app reads up to 1,000. */
 const val FRIENDS_PAGE = 50
 
+/**
+ * [text] beside [trailing] while its widest word between spaces fits there; otherwise [trailing] goes on a line of its own under
+ * it, at the row's trailing edge. The words are measured here because the line breaker also breaks at a hyphen, and inside a
+ * friend code it breaks mid-word.
+ */
+@Composable
+private fun RowScope.Beside(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, trailing: @Composable () -> Unit) {
+    val widest = text.split(' ').maxOf { textWidth(it, style) }
+    androidx.compose.ui.layout.Layout({ Txt(text, style, color = color); Row(verticalAlignment = Alignment.CenterVertically) { trailing() } }, Modifier.weight(1f)) { (t, end), c ->
+        val gap = Space.md.roundToPx()
+        val tail = end.measure(c.copy(minWidth = 0, minHeight = 0))
+        val room = c.maxWidth - tail.width - gap
+        if (widest.roundToPx() <= room) {
+            val head = t.measure(androidx.compose.ui.unit.Constraints(maxWidth = room))
+            val h = maxOf(head.height, tail.height)
+            layout(c.maxWidth, h) { head.placeRelative(0, (h - head.height) / 2); tail.placeRelative(c.maxWidth - tail.width, (h - tail.height) / 2) }
+        } else {
+            val head = t.measure(androidx.compose.ui.unit.Constraints(maxWidth = c.maxWidth))
+            val under = Space.sm.roundToPx()
+            layout(c.maxWidth, head.height + under + tail.height) { head.placeRelative(0, 0); tail.placeRelative(c.maxWidth - tail.width, head.height + under) }
+        }
+    }
+}
+
 @Composable
 private fun ColumnScope.Circle(
     account: AccountUi, ui: SocialUi, c: Circle, today: LocalDate, onAsk: (SocialAsk) -> Unit,
@@ -350,13 +375,13 @@ private fun ColumnScope.Circle(
         Group {
             c.incoming.forEachIndexed { i, r ->
                 GroupRow(first = i == 0) {
-                    Txt(r.name, Type.body, Modifier.weight(1f))
-                    Spacer(Modifier.width(Space.md))
                     val b = busyFor(r.id)
-                    if (b != null) Txt(b.label, Type.subhead, color = p.fg2) else {
-                        SmallPill("Decline", { onAsk(SocialAsk.Decline(r)) })
-                        Spacer(Modifier.width(Space.sm))
-                        SmallPill("Accept", { onAsk(SocialAsk.Accept(r)) }, primary = true)
+                    Beside(r.name, Type.body, p.fg) {
+                        if (b != null) Txt(b.label, Type.subhead, color = p.fg2) else {
+                            SmallPill("Decline", { onAsk(SocialAsk.Decline(r)) })
+                            Spacer(Modifier.width(Space.sm))
+                            SmallPill("Accept", { onAsk(SocialAsk.Accept(r)) }, primary = true)
+                        }
                     }
                 }
             }
@@ -409,10 +434,10 @@ private fun ColumnScope.Circle(
             c.outgoing.forEachIndexed { i, id ->
                 GroupRow(first = i == 0) {
                     val code = ui.sentTo[id]
-                    Txt(code?.let(::showCode) ?: "Sent from another phone", Type.body.let { if (code != null) it.tabular() else it }, Modifier.weight(1f), if (code != null) p.fg else p.fg2)
-                    Spacer(Modifier.width(Space.md))
                     val b = busyFor(id)
-                    if (b != null) Txt(b.label, Type.subhead, color = p.fg2) else SmallPill("Cancel", { onCancel(id) })
+                    Beside(code?.let(::showCode) ?: "Sent from another phone", Type.body.let { if (code != null) it.tabular() else it }, if (code != null) p.fg else p.fg2) {
+                        if (b != null) Txt(b.label, Type.subhead, color = p.fg2) else SmallPill("Cancel", { onCancel(id) })
+                    }
                 }
             }
         }

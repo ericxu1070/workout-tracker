@@ -375,14 +375,18 @@ fun HomeScreen(
                 val suggested = if (plan != null) state.strengthSuggestion(ex) else null
                 GroupRow(first = i == 0, onClick = { onEditWeight(ex) }) {
                     Column(Modifier.weight(1f)) {
-                        Txt(ex.name, Type.headline, maxLines = 2)
-                        Txt(ex.detail(), Type.footnote, color = p.fg2, maxLines = 1)
+                        Row {
+                            Column(Modifier.weight(1f)) {
+                                Txt(ex.name, Type.headline, maxLines = 2)
+                                Txt(ex.detail(), Type.footnote, color = p.fg2, maxLines = 1)
+                            }
+                            Txt(ex.weight?.let(Fmt::lb) ?: "Set weight", Type.headline.tabular(), color = p.accent)
+                        }
                         if (plan != null && suggested != null && state.shouldSuggest(ex, suggested)) {
                             Spacer(Modifier.height(Space.xs))
                             StrengthSuggestion(suggested, { onUseSuggestion(ex, suggested) })
                         }
                     }
-                    Txt(ex.weight?.let(Fmt::lb) ?: "Set weight", Type.headline.tabular(), Modifier.align(Alignment.Top), p.accent)
                 }
             }
         }
@@ -591,7 +595,7 @@ private fun ExerciseBlock(
     val suggested = if (plan != null) state.strengthSuggestion(ex) else null
     if (plan != null && suggested != null && state.shouldSuggest(ex, suggested)) {
         Spacer(Modifier.height(Space.xs))
-        StrengthSuggestion(suggested, { onUseSuggestion(ex, suggested) })
+        StrengthSuggestion(suggested, { onUseSuggestion(ex, suggested) }, Modifier.padding(end = Space.sm))
     }
     Spacer(Modifier.height(Space.sm))
     var showRpe by rememberSaveable(ex.id, ex.tier) { mutableStateOf(false) }
@@ -663,10 +667,10 @@ fun RpeToggle(shown: Boolean, exName: String, onToggle: () -> Unit) {
 @Composable
 fun StrengthSuggestion(suggested: Int, onUse: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    if (LocalDensity.current.fontScale > 1.3f) Column(modifier.padding(end = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+    if (LocalDensity.current.fontScale > 1.3f) Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Txt("Recent sets were easy.", Type.footnote, color = p.fg2)
         SmallPill("Use ${Fmt.lb(suggested)}", onUse)
-    } else Row(modifier.padding(end = Space.sm), verticalAlignment = Alignment.CenterVertically) {
+    } else Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Txt("Recent sets were easy.", Type.footnote, Modifier.weight(1f), p.fg2)
         SmallPill("Use ${Fmt.lb(suggested)}", onUse, Modifier.padding(start = Space.sm))
     }
