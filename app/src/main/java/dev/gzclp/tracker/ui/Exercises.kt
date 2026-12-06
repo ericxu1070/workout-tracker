@@ -76,6 +76,7 @@ import dev.gzclp.tracker.engine.Schemes
 import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.engine.Wave
 import dev.gzclp.tracker.log.AppState
+import dev.gzclp.tracker.log.reps
 import dev.gzclp.tracker.log.ExerciseLog
 import dev.gzclp.tracker.log.ExerciseMeta
 import dev.gzclp.tracker.log.exerciseLogs
@@ -237,7 +238,7 @@ fun ExercisesScreen(
                 GroupSlice(i, mine.size) {
                     FigureRow(
                         log.id, state.name(log.id),
-                        set?.let { "Best ${Fmt.lb(it.lb)} × ${it.reps}, ${Fmt.shortDate(it.at)}" } ?: Fmt.shortDate(log.last.first.startedAt),
+                        set?.let { "Best ${Fmt.lb(it.lb)} × ${it.text}, ${Fmt.shortDate(it.at)}" } ?: Fmt.shortDate(log.last.first.startedAt),
                         i == 0, { onOpen(log.id) },
                     ) { if (e1rm != null) Txt(Fmt.lb(e1rm), Type.subhead.tabular(), Modifier.padding(start = Space.sm)) }
                 }
@@ -276,7 +277,7 @@ fun ExerciseScreen(
     onStrength: () -> Unit = {},
     initialView: Int = if (initialRelative) 1 else 0,
     now: () -> OffsetDateTime = { OffsetDateTime.now() },
-    onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?) -> Unit = { _, _, _, _ -> },
+    onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?, right: Int?) -> Unit = { _, _, _, _, _ -> },
     onAddToSplit: (split: String, day: String, name: String) -> Unit = { _, _, _ -> },
     onNewSplit: () -> Unit = {},
     onOpen: (String) -> Unit = {},
@@ -385,9 +386,9 @@ fun ExerciseScreen(
     Sheet(logging, { logging = false }) {
         // Keyed on each opening, so a quick log starts from this exercise but keeps its fields while the sheet slides away.
         key(quickLogs) {
-            QuickLogSheet(state, now, exercise = id, single = single) { n, sets, reps, w ->
+            QuickLogSheet(state, now, exercise = id, single = single) { n, sets, reps, w, right ->
                 logging = false
-                onQuickLog(n, sets, reps, w)
+                onQuickLog(n, sets, reps, w, right)
             }
         }
     }
@@ -590,7 +591,7 @@ private fun ColumnScope.Logged(
         else Group {
             GroupRow(first = true) {
                 Txt("Top set", Type.body, Modifier.weight(1f))
-                Txt("${Fmt.lb(top.weight)} × ${top.actualReps}", Type.body.tabular(), color = p.fg2)
+                Txt("${Fmt.lb(top.weight)} × ${top.reps}", Type.body.tabular(), color = p.fg2)
             }
             GroupRow(first = false) {
                 Txt("Sets", Type.body, Modifier.weight(1f))

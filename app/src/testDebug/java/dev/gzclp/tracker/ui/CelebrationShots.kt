@@ -126,7 +126,7 @@ class CelebrationShots {
                     GzTheme(if (loaded) p.withGlass(true) else p) {
                         CompositionLocalProvider(LocalMotion provides motion) {
                             Box(Modifier.fillMaxSize()) {
-                                if (name == "record") WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, warmups = false)
+                                if (name == "record") WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, warmups = false)
                                 else TabFrame(Tab.Workout, {}) { HomeScreen(home, {}, {}, streakOf = { demoStreak(it) }) }
                                 CelebrationOverlay(cs, party, motion)
                             }
