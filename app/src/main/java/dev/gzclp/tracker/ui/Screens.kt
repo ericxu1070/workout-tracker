@@ -112,12 +112,18 @@ import java.time.OffsetDateTime
 
 /** A full-height screen: scrolling content below the status bar, optional bottom bar. */
 @Composable
-fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Frame(bottom, remember { LargeTitle() }) {
+fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Frame(bottom, rememberSaveable(saver = titleSaver) { LargeTitle() }) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3 + LocalBottomInset.current),
         content = content,
     )
 }
+
+/** Where the title was, kept with the scroll: a page back from under a pushed one shows its bar from its first frame, not fading in over the rows. */
+private val titleSaver = androidx.compose.runtime.saveable.listSaver<LargeTitle, Any>(
+    { listOf(it.text, it.bottom, it.top) },
+    { l -> LargeTitle().apply { text = l[0] as String; bottom = l[1] as Float; top = l[2] as Float } },
+)
 
 /** A [ScreenFrame] whose items compose only as they scroll into view, for a page with a long list below the fold. */
 @Composable

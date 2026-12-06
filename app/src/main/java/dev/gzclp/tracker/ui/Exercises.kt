@@ -295,7 +295,7 @@ fun ExerciseScreen(
     var single by rememberSaveable { mutableStateOf(false) }
     var added by rememberSaveable { mutableStateOf<String?>(null) }
     // A split he makes from here opens this sheet again on its days, so the day he came to pick is one tap away.
-    var making by rememberSaveable { mutableStateOf(false) }
+    var making by remember { mutableStateOf(false) }
     val splits = state.customPrograms.size
     LaunchedEffect(splits) { if (making && splits > 0) { making = false; adding = true } }
     // Quick log is for stats between workouts: the log takes none while one runs.
