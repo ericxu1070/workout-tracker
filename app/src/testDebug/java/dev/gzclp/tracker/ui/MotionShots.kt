@@ -122,15 +122,15 @@ class MotionShots {
     @Test fun backThenScrollPerformance() = backThenScroll(false)
 
     /** Ladder pages with the most room kept for a longer step: Muscle-up's How to do it, and Pike push-up's name. */
-    @Test fun roomKept() {
+    private fun roomKept(id: String) {
         out()
-        show("muscle_up")
-        for (id in listOf("muscle_up", "pike_push_up")) {
-            rule.runOnIdle { route = id }
-            rule.mainClock.advanceTimeBy(1000)
-            rule.onRoot().captureRoboImage(File(out(), "room-$id.png").path)
-        }
+        show(id)
+        rule.mainClock.advanceTimeBy(1000)
+        rule.onRoot().captureRoboImage(File(out(), "room-$id.png").path)
     }
+
+    @Test fun roomKeptMuscleUp() = roomKept("muscle_up")
+    @Test fun roomKeptPikePushUp() = roomKept("pike_push_up")
 
     /** Push-up's page scrolled to its ladder, then Archer push-up tapped on it: before, the first frame, and at rest. */
     @Test @Config(qualifiers = "w411dp-h700dp-420dpi") fun ladder() {
