@@ -8,7 +8,6 @@
 
 namespace {
 
-// The phone's holds (Catalog.hold): a set of one is seconds held, not reps, even on a line written before the move was a hold.
 const QSet<QString> kHolds{"plank"};
 
 QDateTime parseTime(const QJsonValue &value) {
