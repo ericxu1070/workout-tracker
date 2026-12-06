@@ -44,7 +44,8 @@ class AccountModel(private val context: Context, private val store: Store, priva
     val account = Account(api, prefs)
     private val backup = Backup(api, account)
     private val lifts = Lifts(api, account, prefs)
-    private val net = Executors.newSingleThreadExecutor()
+    /** The one thread every request runs on, in order; a test waits on it to know no request is still in flight. */
+    internal val net = Executors.newSingleThreadExecutor()
     private val onNet = net.asCoroutineDispatcher()
     private val main = Handler(Looper.getMainLooper())
     val social = SocialModel(Social(api, account), account, prefs, net, main, engaged = ::engaged)

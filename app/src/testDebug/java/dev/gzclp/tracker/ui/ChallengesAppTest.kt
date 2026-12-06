@@ -74,17 +74,25 @@ class ChallengesAppTest {
         AccountModel.forget = GoogleSignIn::forget
     }
 
+    /**
+     * Until two passes in a row find nothing loading or busy, a pass being: run everything queued on the account's one thread
+     * ([dev.gzclp.tracker.AppModel]'s `account.net`), then let the screen go idle. A board read
+     * ([dev.gzclp.tracker.account.ChallengesModel.open]) sets no flag, and the page's effect often queues it during a pass's idle,
+     * after that pass's drain: the second pass runs it and puts its result on screen. Not covered: a request queued only when
+     * another unflagged request's result is applied needs one more pass.
+     */
     private fun settle() {
         val until = System.currentTimeMillis() + 5000
-        while (true) {
+        var clear = 0
+        while (clear < 2) {
+            model.account.net.submit {}.get(5, java.util.concurrent.TimeUnit.SECONDS)
             rule.waitForIdle()
             val s = model.account.social.ui
             val c = model.account.challenges.ui
-            if (model.account.ui.busy == null && s.busy == null && !s.loading && c.busy == null && !c.loading) break
+            clear = if (model.account.ui.busy == null && s.busy == null && !s.loading && c.busy == null && !c.loading) clear + 1 else 0
             check(System.currentTimeMillis() < until) { "Still busy: ${model.account.ui} $s $c" }
-            Thread.sleep(5)
+            if (clear == 0) Thread.sleep(5)
         }
-        rule.waitForIdle()
     }
 
     private fun tab(name: String) {
