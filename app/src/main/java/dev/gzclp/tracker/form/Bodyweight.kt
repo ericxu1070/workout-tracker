@@ -85,7 +85,11 @@ private fun Poser.dangle(kind: Kind, lift: Double) {
  * [width] widens the grip, and [archer] carries the chin over toward the left hand as the right arm straightens along the bar;
  * [legs] holds the legs straight out level for an L-sit; [tempo] slows the lowering for a negative.
  */
-private fun pull(kind: Kind, chin: Boolean, width: Double = if (chin) 0.4 else 0.62, archer: Boolean = false, legs: Boolean = false, tempo: Tempo = Tempo(1.0, 0.4, 1.6, 0.6)) = Motion(tempo, balance = true) { d ->
+private fun pull(kind: Kind, chin: Boolean, width: Double = if (chin) 0.4 else 0.62, archer: Boolean = false, legs: Boolean = false, tempo: Tempo = Tempo(1.0, 0.4, 1.6, 0.6)) =
+    Motion(tempo, balance = true) { d -> pulling(kind, chin, width, archer, legs, d) }
+
+/** The body of [pull] at [d], from the dead hang (0) to the chin over the bar (1). */
+private fun Poser.pulling(kind: Kind, chin: Boolean, width: Double = if (chin) 0.4 else 0.62, archer: Boolean = false, legs: Boolean = false, d: Double) {
     shoulders(up = 0.03 * (1 - d), fwd = -0.02 * d)
     val sh = V(if (archer) 0.24 * d else 0.0, lerp(BAR - drop(width) + if (legs) 0.03 else 0.0, BAR - 0.13, d), -0.07 * d)
     trunk(sh + V(0.0, -0.5, 0.02 + 0.04 * d), sh, waist = -4.0 * d, chest = -6.0 * d, side = if (archer) -8.0 * d else 0.0)
@@ -99,6 +103,50 @@ private fun pull(kind: Kind, chin: Boolean, width: Double = if (chin) 0.4 else 0
         Kind.ASSISTED -> band(V(0.0, BAR, 0.0))
         Kind.PLAIN -> {}
     }
+}
+
+/** A dead hang: on straight arms from an overhand grip, the shoulders letting go up toward the ears as the body sinks into the hang. */
+private fun deadHang() = Motion(HOLDING, balance = true) { d ->
+    val width = 0.62
+    shoulders(up = lerp(-0.02, 0.04, d))
+    val sh = V(0.0, BAR - drop(width), 0.0)
+    trunk(sh + V(0.0, -0.5, 0.02), sh)
+    hold(V(0.0, BAR, 0.0), width, V(0.0, 0.4, 1.0), V(1.0, -0.2, 0.25))
+    dangle(Kind.PLAIN, 0.0)
+    pullUpBar()
+}
+
+/** A flexed-arm hang: the chin held over the bar from an underhand grip, rising the last few centimetres into it. */
+private fun flexedArmHang() = Motion(HOLDING, balance = true) { d -> pulling(Kind.PLAIN, chin = true, d = lerp(0.85, 1.0, d)) }
+
+/**
+ * A one-arm pull-up on the left hand, palm toward the face, from a dead hang until the chin passes the bar beside the hand. The
+ * body hangs with its weight right under that hand, so the hips swing toward it as the head passes it; the right arm hangs free.
+ */
+private fun oneArmPull() = Motion(Tempo(1.4, 0.4, 2.0, 0.6)) { d ->
+    val grip = V(0.05, BAR, 0.0)
+    val r = lerp(Build.ARM - 0.003, 0.21, d)
+    var at = V.ZERO
+    fun body() {
+        shoulders(up = lerp(0.04, 0.0, d), fwd = -0.02 * d, side = L)
+        pelvis(V(0.0, 1.1, 0.0) + at, pitch = -4.0 * d, roll = -lerp(10.0, 20.0, d))
+        spine(waist = -4.0 * d, chest = -6.0 * d, twist = 12.0 * d)
+        head(nod = -12.0 * d, turn = -15.0 * d, tilt = -14.0 * (1 - d))
+        behind(V(0.0, BAR, 0.0), 0.016)
+        dangle(Kind.PLAIN, 5 * d)
+        arm(R, raise = 20.0, plane = 30.0, elbow = 25.0)
+        arm(L, raise = 170.0, plane = 60.0, elbow = 120.0 * d, fist = true)
+    }
+    repeat(4) {
+        body()
+        val c = com()
+        val sh = shoulder(L)
+        val h = V(c.x, sh.y + kotlin.math.sqrt((r * r - (c.x - sh.x) * (c.x - sh.x) - (c.z - sh.z) * (c.z - sh.z)).coerceAtLeast(0.0)), c.z)
+        at += grip - h
+    }
+    body()
+    grip(L, grip, V(0.7, -0.3, 1.0), V(0.0, 0.4, -1.0), V.LEFT)
+    pullUpBar()
 }
 
 /** Hanging from the bar on straight arms, the shoulder blades drawn down and together so the body rises a few centimetres. */
@@ -170,6 +218,26 @@ private fun pushUp(kind: Kind, width: Double = 0.24, archer: Boolean = false, kn
     }
 }
 
+/**
+ * A one-arm push-up on the left hand, set under the chest a little left of the middle, the feet wide for a base and the right
+ * hand on the hip: the body lowers in one piece, the shoulders turning a little toward the working hand.
+ */
+private fun oneArmPushUp() = Motion(Tempo(1.8, 0.3, 1.2, 0.6)) { d ->
+    val ball = -1.39
+    val rise = 75.0
+    val wide = 0.36
+    val y = lerp(0.54, 0.3, d)
+    val ank = ankle(V(0.0, 0.0, ball), rise)
+    val legs = sqrt(0.855 * 0.855 - (wide - Build.HIP) * (wide - Build.HIP))
+    val len = legs + trunkLength()
+    val sh = V(0.0, y, ank.z + sqrt(len * len - (y - ank.y) * (y - ank.y)))
+    trunk(reach(ank, sh, legs, len - legs, V.UP), sh, twist = lerp(-4.0, -10.0, d))
+    head(nod = -10.0)
+    palm(L, V(0.07, 0.0, -0.04), V.FWD, V(0.5, 0.3, -1.0))
+    handOnHip(R)
+    for (s in SIDES) plant(s, V(s * wide, 0.0, ball), rise = rise, knee = V.DOWN)
+}
+
 /** A pike push-up: hips high over straight legs on the toes, the head lowering toward the floor just ahead of the hands. */
 private fun pikePushUp() = Motion(Tempo(1.8, 0.3, 1.2, 0.6)) { d ->
     val ball = -0.95
@@ -193,13 +261,17 @@ private fun elevatedPikePushUp() = Motion(Tempo(1.8, 0.3, 1.2, 0.6)) { d ->
     block(0.0, -0.86, 0.5, PAD, 0.36)
 }
 
-/** A wall handstand push-up: upside down with the heels resting on a wall, lowering until the head nears the floor, then pressing back to straight arms. */
-private fun wallHandstandPushUp(): Motion {
+/**
+ * A wall handstand push-up: upside down with the heels resting on a wall, lowering until the head nears the floor, then pressing
+ * back to straight arms. Its [hold] stays up on straight arms, the shoulders pushing up toward the ears as it settles.
+ */
+private fun wallHandstandPushUp(hold: Boolean = false): Motion {
     var wall = Double.NaN
-    return Motion(Tempo(2.0, 0.3, 1.2, 0.6), yaw = 80f) { d ->
+    return Motion(if (hold) HOLDING else Tempo(2.0, 0.3, 1.2, 0.6), yaw = 80f) { d ->
         val len = trunkLength()
         fun pose(t: Double) {
-            val sh = V(0.0, lerp(drop(0.6) - 0.06, 0.38, t), lerp(0.0, 0.06, t))
+            if (hold) shoulders(up = lerp(0.0, 0.035, t))
+            val sh = V(0.0, lerp(drop(0.6) - 0.06, 0.38, if (hold) 0.0 else t), lerp(0.0, 0.06, if (hold) 0.0 else t))
             trunk(sh + V(0.0, len * cos(12 * DEG), len * sin(12 * DEG)), sh)
             for (s in SIDES) leg(s, raise = 3.0, plane = 0.0, ankle = -40.0)
         }
@@ -402,9 +474,12 @@ private fun shrimpSquat() = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = true) { 
     for (s in SIDES) arm(s, raise = lerp(40.0, 130.0, d), plane = 80.0, elbow = 8.0, fist = true)
 }
 
-/** A glute bridge: lying on the back, knees bent and feet flat, the hips rising until the body is straight from shoulders to knees. */
-private fun gluteBridge() = Motion(Tempo(1.0, 0.6, 1.6, 0.6), ground = true, yaw = 70f) { d ->
-    val a = lerp(4.0, 30.0, d) * DEG
+/**
+ * A glute bridge: lying on the back, knees bent and feet flat, the hips rising until the body is straight from shoulders to knees.
+ * Its [hold] starts most of the way up and settles into the top.
+ */
+private fun gluteBridge(hold: Boolean = false) = Motion(if (hold) HOLDING else Tempo(1.0, 0.6, 1.6, 0.6), ground = true, yaw = 70f) { d ->
+    val a = lerp(if (hold) 22.0 else 4.0, 30.0, d) * DEG
     val sh = V(0.0, 0.13, 0.0)
     val len = trunkLength(-4.0, 0.0)
     trunk(sh + V(0.0, len * sin(a), len * cos(a)), sh, waist = -4.0)
@@ -474,4 +549,10 @@ internal val BODYWEIGHT: Map<String, () -> Motion> = buildMap {
     put("hanging_leg_raise") { hangingRaise(knees = false, toes = false) }
     put("toes_to_bar") { hangingRaise(knees = false, toes = true) }
     put("ab_wheel_rollout") { abWheel() }
+    put("one_arm_push_up") { oneArmPushUp() }
+    put("one_arm_pull_up") { oneArmPull() }
+    put("dead_hang") { deadHang() }
+    put("flexed_arm_hang") { flexedArmHang() }
+    put("wall_handstand_hold") { wallHandstandPushUp(hold = true) }
+    put("glute_bridge_hold") { gluteBridge(hold = true) }
 }

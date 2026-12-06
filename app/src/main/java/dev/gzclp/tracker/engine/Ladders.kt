@@ -3,11 +3,11 @@ package dev.gzclp.tracker.engine
 /** Bodyweight moves in the order to learn them, easiest first, each move in one ladder: its page names the step before it and the one after. */
 object Ladders {
     val all: List<List<String>> = listOf(
-        listOf("incline_push_up", "knee_push_up", "push_up", "diamond_push_up", "archer_push_up"),
+        listOf("incline_push_up", "knee_push_up", "push_up", "diamond_push_up", "archer_push_up", "one_arm_push_up"),
         listOf("pike_push_up", "elevated_pike_push_up", "wall_handstand_push_up", "handstand_press"),
         listOf(
             "inverted_row", "scapular_pull_up", "negative_pull_up", "assisted_pull_up", "chin_up", "pull_up",
-            "l_sit_pull_up", "archer_pull_up", "muscle_up",
+            "l_sit_pull_up", "archer_pull_up", "muscle_up", "one_arm_pull_up",
         ),
         listOf("bench_dip", "assisted_dip", "dip", "ring_dip"),
         listOf("bodyweight_squat", "bulgarian_split_squat", "shrimp_squat", "assisted_pistol_squat", "pistol_squat"),
