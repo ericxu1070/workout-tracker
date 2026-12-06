@@ -320,10 +320,10 @@ fun NumberField(
     val bring = remember { BringIntoViewRequester() }
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(focused, ime) { if (focused) bring.bringIntoView() }
-    val markWidth = mark?.let { textWidth(it, Type.body) + Space.xs } ?: 0.dp
+    val markWidth = if (mark != null) markWidth() else 0.dp
     val need = textWidth(value.ifEmpty { placeholder }, Type.body.tabular()) + Space.md * 2 + CARET + markWidth
     Box(modifier.bringIntoViewRequester(bring).width(maxOf(width, need)).heightIn(min = 44.dp).clip(RoundedCornerShape(Radius.md)).background(fill).padding(horizontal = Space.md), contentAlignment = Alignment.CenterEnd) {
-        if (mark != null) Txt(mark, Type.body, Modifier.align(Alignment.CenterStart).clearAndSetSemantics {}, p.fg2, maxLines = 1)
+        if (mark != null) Txt(mark, Type.footnote, Modifier.align(Alignment.CenterStart).clearAndSetSemantics {}, p.fg2, maxLines = 1)
         if (value.isEmpty()) Txt(placeholder, Type.body.tabular(), color = p.fg3, align = TextAlign.End)
         BasicTextField(
             value, onChange,
@@ -606,9 +606,8 @@ private fun ExerciseBlock(
     var showRpe by rememberSaveable(ex.id, ex.tier) { mutableStateOf(false) }
     val oneSided = ex.id in Catalog.oneSided
     BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided)
-    val cols = setCols()
+    val cols = setCols(oneSided)
     val rightTucked = rightTucked(maxWidth, cols, tucked)
-    // The reps header spans a one-sided move's two fields while they share the row.
     val repsHeader = if (oneSided && !rightTucked) cols.reps * 2 + Space.md else cols.reps
     val toggleOwnRow = tucked && maxWidth - (cols.set + cols.weight + repsHeader + Space.md * 3) < textWidth("Hide RPE", Type.subhead) + Space.sm * 2
     Column {
@@ -703,6 +702,10 @@ val CHECK = 44.dp
 /** A set row with every field in line: set, weight, reps, RPE and the check, 12dp apart. */
 private val FULL_ROW = SET_COL + WEIGHT_COL + REPS_COL + RPE_COL + CHECK + Space.md * 4
 
+/** The room a number field's L or R mark takes before its number. */
+@Composable
+fun markWidth(): Dp = textWidth("R", Type.footnote) + Space.xs
+
 /** The room a text field keeps after its text for the caret. */
 private val CARET = 2.dp
 
@@ -717,10 +720,13 @@ fun textWidth(text: String, style: TextStyle): Dp {
 /** A set row's column widths: each its size at 100% text, grown to hold its widest number and its header at a larger font scale. */
 data class SetCols(val set: Dp, val weight: Dp, val reps: Dp, val rpe: Dp)
 
+/** A [oneSided] move's reps fields hold their L or R mark, and an AMRAP set's "+", beside the number. */
 @Composable
-fun setCols(): SetCols = SetCols(
+fun setCols(oneSided: Boolean = false): SetCols = SetCols(
     maxOf(SET_COL, textWidth("0+", Type.headline.tabular()), textWidth("Set", Type.caption), textWidth("RPE", Type.caption)),
-    fieldCol(WEIGHT_COL, "000", "lb"), fieldCol(REPS_COL, "00", "Reps"), fieldCol(RPE_COL, "9.5", "RPE"),
+    fieldCol(WEIGHT_COL, "000", "lb"),
+    if (oneSided) fieldCol(REPS_COL, "00+", "Reps") + markWidth() else fieldCol(REPS_COL, "00", "Reps"),
+    fieldCol(RPE_COL, "9.5", "RPE"),
 )
 
 /** A number field's column: [min] wide, or as wide as [sample] in the field or its [header] above it needs. */
@@ -774,7 +780,6 @@ fun SetRow(
     val landing = remember { Landing() }
     var w by remember(logged?.weight, defaultWeight) { mutableStateOf((logged?.weight ?: defaultWeight)?.toString() ?: "") }
     val weightFocus = remember { FocusRequester() }
-    // A one-sided set's first field is its left side; the right starts from the left's value until typed.
     val loggedLeft = logged?.left ?: logged?.actualReps
     var r by remember(loggedLeft) { mutableStateOf(loggedLeft?.toString() ?: if (amrap) "" else targetReps.toString()) }
     var rr by remember(logged?.right) { mutableStateOf(logged?.right?.toString() ?: "") }
@@ -792,7 +797,7 @@ fun SetRow(
     val short = logged != null && logged.actualReps < targetReps
     val name = "$exName set $index"
     val fieldFill = pillFill(current)
-    val cols = setCols()
+    val cols = setCols(oneSided)
     val rpeField = @Composable { w: Dp, placeholder: String ->
         NumberField(
             e, { if (RPE_INPUT.matches(it)) e = it }, width = w, placeholder = placeholder,

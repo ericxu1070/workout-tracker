@@ -190,7 +190,6 @@ object Commands {
                 sessionId = id, exercise = exercise, tier = Tier.CUSTOM.id, stage = "${sets}x$reps", setIndex = i,
                 targetReps = reps, actualReps = reps, targetWeight = 0, weight = (weight ?: 0).coerceAtLeast(0), amrap = false,
             )
-            // A quick log aims at what it logs, so its lower side is its target and never reads as short.
             bodyweight(state, sided(e, right).let { it.copy(targetReps = it.actualReps) }, null, now)
         }
         // The top-sets estimate for one line counting every set: their work and rest, and getting set up.

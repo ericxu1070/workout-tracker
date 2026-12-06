@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -109,5 +110,20 @@ class OneSidedUiTest {
         val state = setUp().then { s -> Commands.quickLog(s, "Bulgarian split squat", 2, 10, 25, now).map { if (it is SetLogged) it.copy(left = null, right = null) else it } }
         rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
         rule.onNodeWithText("2 × 10 at 25 lb").assertExists()
+    }
+
+    /** A bodyweight record names its reps, both sides of a one-sided set; it is scored on the lower. */
+    @Test fun theRecordToastNamesBothSides() {
+        val cs = Celebrations()
+        rule.setContent {
+            GzTheme(Palettes.darkBlue) {
+                CompositionLocalProvider(LocalCelebrations provides cs) {
+                    SetRow(1, false, 12, 0, null, true, "Pistol squat", null, null, { _, _, _, _ -> }, {}, best = 160, loadOf = { 144.0 }, oneSided = true)
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("Pistol squat set 1 right reps").performTextReplacement("8")
+        rule.onNodeWithContentDescription("Log Pistol squat set 1").performClick()
+        assertEquals(listOf("New record: Pistol squat × 12 L, 8 R"), cs.queue.map { it.words })
     }
 }

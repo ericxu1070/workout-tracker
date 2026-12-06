@@ -1,6 +1,10 @@
 package dev.gzclp.tracker.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +54,6 @@ fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exerci
     var sets by rememberSaveable { mutableStateOf(start?.first?.toString().orEmpty()) }
     var reps by rememberSaveable { mutableStateOf(start?.second?.toString().orEmpty()) }
     var weight by rememberSaveable { mutableStateOf(start?.third?.toString().orEmpty()) }
-    // A one-sided move's right reps start from the left's until typed.
     var right by rememberSaveable { mutableStateOf("") }
     if (picking) {
         AddExerciseSheet(
@@ -81,10 +84,21 @@ fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exerci
         QuickField("Sets", sets, "3", last = false) { sets = it.filter(Char::isDigit).take(2) }
         if (!oneSided) QuickField("Reps", reps, "10", last = false) { reps = it.filter(Char::isDigit).take(3) }
         else GroupRow(first = false) {
-            Column(Modifier.weight(1f)) { Txt("Reps", Type.body, maxLines = 1) }
-            NumberField(reps, { reps = it.filter(Char::isDigit).take(3) }, last = false, placeholder = "10", label = "Left reps", mark = "L")
-            Spacer(Modifier.width(Space.sm))
-            NumberField(right, { right = it.filter(Char::isDigit).take(3) }, last = false, placeholder = reps.ifEmpty { "10" }, label = "Right reps", mark = "R")
+            val fields = @Composable {
+                NumberField(reps, { reps = it.filter(Char::isDigit).take(3) }, last = false, placeholder = "10", label = "Left reps", mark = "L")
+                Spacer(Modifier.width(Space.sm))
+                NumberField(right, { right = it.filter(Char::isDigit).take(3) }, last = false, placeholder = reps.ifEmpty { "10" }, label = "Right reps", mark = "R")
+            }
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val field = fieldCol(88.dp, "000", "") + markWidth()
+                if (maxWidth >= textWidth("Reps", Type.body) + Space.sm * 2 + field * 2) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Txt("Reps", Type.body, Modifier.weight(1f), maxLines = 1)
+                    fields()
+                } else Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    Txt("Reps", Type.body)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { fields() }
+                }
+            }
         }
         QuickField(if (bodyweight) "Added weight, lb" else "Weight, lb", weight, if (bodyweight) "0" else "None") { weight = it.filter(Char::isDigit).take(4) }
     }

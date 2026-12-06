@@ -86,6 +86,7 @@ fun TopSetsScreen(
     var added by rememberSaveable(a.id) { mutableStateOf(listOf<String>()) }
     var adding by remember { mutableStateOf(false) }
     val lines = topLines(state, added)
+    val sided = lines.any { it.id in Catalog.oneSided }
     val next = lines.firstOrNull { topKey(it) !in a.sets }
     // Finish stays quiet until a line is logged, as an open session's does.
     val any = a.sets.isNotEmpty()
@@ -100,7 +101,7 @@ fun TopSetsScreen(
         Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Spacer(Modifier.weight(1f))
             // Header labels end where the field digits end, inside the fields' horizontal padding.
-            val cols = topCols()
+            val cols = topCols(sided)
             Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
             Txt("Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
             Txt("Sets", Type.caption, Modifier.width(cols.rpe).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
@@ -111,7 +112,7 @@ fun TopSetsScreen(
                 lines.forEach { ex ->
                     val logged = a.sets[topKey(ex)]?.event
                     TopRow(
-                        ex, logged, ex.weight ?: Commands.lastTop(state, ex.id)?.weight ?: Commands.suggestWeight(state, ex.id, ex.scheme.reps), ex == next,
+                        ex, logged, ex.weight ?: Commands.lastTop(state, ex.id)?.weight ?: Commands.suggestWeight(state, ex.id, ex.scheme.reps), ex == next, sided,
                         // A line with no prescription aims at what it logs, so its reps never read as short.
                         onLog = { w, r, n, right -> onLog(if (ex.tier == Tier.CUSTOM && ex.wave == null) ex.copy(scheme = Scheme(n, minOf(r, right ?: r), false)) else ex, w, r, n, right) },
                         onClear = { onClear(ex) },
@@ -141,9 +142,13 @@ private val TOP_WEIGHT_COL = 64.dp
 private val TOP_REPS_COL = 52.dp
 private val TOP_SETS_COL = 48.dp
 
-/** Top sets' columns as [SetCols]: weight, reps, and sets in the last. */
+/** Top sets' columns as [SetCols]: weight, reps, and sets in the last. With a one-sided line among them, [sided], every reps field holds an L or R mark. */
 @Composable
-private fun topCols() = SetCols(0.dp, fieldCol(TOP_WEIGHT_COL, "000", "lb"), fieldCol(TOP_REPS_COL, "00", "Reps"), fieldCol(TOP_SETS_COL, "0", "Sets"))
+private fun topCols(sided: Boolean) = SetCols(
+    0.dp, fieldCol(TOP_WEIGHT_COL, "000", "lb"),
+    if (sided) fieldCol(TOP_REPS_COL, "00", "Reps") + markWidth() else fieldCol(TOP_REPS_COL, "00", "Reps"),
+    fieldCol(TOP_SETS_COL, "0", "Sets"),
+)
 
 /**
  * One exercise of a top-sets session: its best set's weight and reps, how many sets it got in all, and a check that logs or clears
@@ -156,6 +161,7 @@ private fun TopRow(
     logged: SetLogged?,
     defaultWeight: Int,
     current: Boolean,
+    sided: Boolean,
     onLog: (weight: Int, reps: Int, sets: Int, right: Int?) -> Unit,
     onClear: () -> Unit,
 ) {
@@ -184,7 +190,7 @@ private fun TopRow(
     val short = logged != null && logged.actualReps < logged.targetReps
     val name = "${ex.name} top set"
     val fieldFill = pillFill(current)
-    val cols = topCols()
+    val cols = topCols(sided)
     val nameStyle = Type.subhead.copy(fontWeight = Type.headline.fontWeight)
     val title = @Composable { m: Modifier -> Txt(ex.name, nameStyle, m, if (current || logged == null) p.fg else p.fg2, maxLines = 2) }
     BoxWithConstraints(Modifier.fillMaxWidth().stepPill(current)) {
@@ -239,7 +245,6 @@ private fun TopRow(
                     Icon(Icons.check, if (hit) p.onAccent else if (short) p.red else p.fg3, 20.dp)
                 }
             }
-            // The R field sits under the L, so every line's fields stay under the one header.
             if (oneSided) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
                 NumberField(
                     rr, { rr = it.filter(Char::isDigit).take(3) }, last = false, width = cols.reps, placeholder = r.ifEmpty { "${ex.scheme.reps}" },

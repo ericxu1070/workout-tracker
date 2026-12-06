@@ -624,7 +624,7 @@ fun OpenExerciseCard(
         var showRpe by androidx.compose.runtime.saveable.rememberSaveable(ex.id) { mutableStateOf(false) }
         val oneSided = ex.id in Catalog.oneSided
         androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided)
-        val rightTucked = rightTucked(maxWidth, setCols(), tucked)
+        val rightTucked = rightTucked(maxWidth, setCols(oneSided), tucked)
         Column {
         if (tucked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
         // Sets column; each card has its own pill, since the card's surface would hide one drawn under the whole list.
