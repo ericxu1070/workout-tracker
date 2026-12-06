@@ -128,7 +128,7 @@ private fun oneArmPull() = Motion(Tempo(1.4, 0.4, 2.0, 0.6)) { d ->
     val r = lerp(Build.ARM - 0.003, 0.21, d)
     var at = V.ZERO
     fun body() {
-        shoulders(up = lerp(0.04, 0.0, d), fwd = -0.02 * d, side = L)
+        shoulders(up = lerp(0.02, 0.0, d), fwd = -0.02 * d, side = L)
         pelvis(V(0.0, 1.1, 0.0) + at, pitch = -4.0 * d, roll = -lerp(10.0, 20.0, d))
         spine(waist = -4.0 * d, chest = -6.0 * d, twist = 12.0 * d)
         head(nod = -12.0 * d, turn = -15.0 * d, tilt = -14.0 * (1 - d))
