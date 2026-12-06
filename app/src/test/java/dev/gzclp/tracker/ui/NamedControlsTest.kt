@@ -22,7 +22,7 @@ class NamedControlsTest {
     @get:Rule(order = 1) val rule = createComposeRule()
 
     @Test fun everyControlOnTheWorkoutHasAName() {
-        rule.setContent { GzTheme(Palettes.darkBlue) { WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
         val controls = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).fetchSemanticsNodes()
         assertTrue(controls.size > 10)
         val unnamed = controls.filter { n ->

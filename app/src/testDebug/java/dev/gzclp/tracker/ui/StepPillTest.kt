@@ -93,7 +93,7 @@ class StepPillTest {
             GzTheme(p) {
                 WorkoutScreen(
                     state, t0.plusMinutes(5), null,
-                    onLog = { e, i, w, r, rpe ->
+                    onLog = { e, i, w, r, rpe, _ ->
                         store.dispatch(t0) { Commands.logSet(it, e, i, r, w, t0, Tier.entries.associateWith { t -> t.defaultRestSec }, rpe) }
                         state = store.state.value
                     },
@@ -154,7 +154,7 @@ class StepPillTest {
             GzTheme(palette) {
                 OpenSessionScreen(
                     state, t0.plusMinutes(5),
-                    onLog = { e, i, w, r, rpe ->
+                    onLog = { e, i, w, r, rpe, _ ->
                         store.dispatch(t0) { Commands.logSet(it, e, i, r, w, t0, Tier.entries.associateWith { t -> t.defaultRestSec }, rpe) }
                         state = store.state.value
                     },
