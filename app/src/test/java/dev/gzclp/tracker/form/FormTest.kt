@@ -189,4 +189,53 @@ open class FormTest {
 
     /** How near the leg's axis line the bar may pass. */
     protected open fun clear() = 0.009
+
+    private val holds = listOf("side_plank", "wall_sit", "dead_hang", "flexed_arm_hang", "l_sit", "hollow_hold", "superman_hold", "wall_handstand_hold", "glute_bridge_hold")
+    private val oneArm = listOf(
+        "one_arm_push_up", "one_arm_pull_up", "single_arm_rear_delt_fly", "single_arm_cable_rear_delt_fly", "single_arm_lateral_raise",
+        "single_arm_cable_lateral_raise", "single_arm_cable_curl", "single_arm_dumbbell_curl",
+    )
+    private val oneLeg = listOf("single_leg_deadlift", "single_leg_calf_raise")
+
+    /** A hold eases into its position, a short way, and stays there longer than it takes to get there and back. */
+    @Test fun aHoldSettlesIntoItsPositionAndStays() {
+        val p = Poser()
+        val bad = mutableListOf<String>()
+        for (id in holds) {
+            val m = Motions.of(id)
+            if (m.tempo.pause < m.tempo.out + m.tempo.back) bad += "$id holds ${m.tempo.pause} s of ${m.tempo.period} s"
+            val from = Bone.entries.map { m.pose(p, 0.0); p[it].o }
+            m.pose(p, 1.0)
+            val far = Bone.entries.indices.maxOf { (p[Bone.entries[it]].o - from[it]).len }
+            if (far > 0.3) bad += "$id moves ${"%.2f".format(far)} m settling in"
+        }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
+
+    /** Where [b]'s joint is in the chest's own frame, so a hand that rides along with the body reads as still. */
+    private fun Poser.onChest(b: Bone): V = this[Bone.CHEST].let { c -> (this[b].o - c.o).let { V(it dot c.x, it dot c.y, it dot c.z) } }
+
+    /** One arm works: its hand travels through the rep while the free hand stays where the lifter put it. */
+    @Test fun aOneArmMoveWorksTheLeftArmAndKeepsTheRightStill() {
+        val p = Poser()
+        val bad = mutableListOf<String>()
+        for (id in oneArm) {
+            val m = Motions.of(id)
+            val at = (0..20).map { m.pose(p, it / 20.0); p.onChest(Bone.HAND_L) to p.onChest(Bone.HAND_R) }
+            val work = at.maxOf { (it.first - at[0].first).len }
+            val free = at.maxOf { (it.second - at[0].second).len }
+            if (work < 0.2 || free > 0.06) bad += "$id: the left hand travels ${"%.2f".format(work)} m, the right ${"%.2f".format(free)} m"
+        }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
+
+    /** On one leg the body stands on the left foot alone, the right one off the floor all the way through. */
+    @Test fun aOneLegMoveStandsOnTheLeftFootAlone() = everyPose(oneLeg) { _, _, p, _ ->
+        val free = p.lowest(listOf(Bone.FOOT_R, Bone.TOES_R))
+        when {
+            p.feet != 1 -> "${p.feet} feet planted"
+            free < 0.03 -> "the right foot ${"%.3f".format(free)} m off the floor"
+            else -> null
+        }
+    }
 }

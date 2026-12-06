@@ -37,7 +37,7 @@ class EquipmentTest {
     @Test fun filtersHoldInALogThatDefinedEveryMoveAgain() {
         val state = Commands.setup(Lift.entries.associateWith { 100 }, Programs.GZCLP).fold(AppState()) { s, e -> s.apply(Entry(s.lastSeq + 1, java.time.OffsetDateTime.now(), e)) }
         val cable = state.moves.keys.filter { LibraryFilter(equipment = Equipment.Cable).keeps(it) }.toSet()
-        assertEquals(setOf("lat_pulldown", "seated_cable_row", "chest_fly", "face_pull", "tricep_pushdown", "cable_rear_delt_fly", "cable_lateral_raise", "straight_arm_pulldown", "cable_curl", "cable_crunch"), cable)
+        assertEquals(setOf("lat_pulldown", "seated_cable_row", "chest_fly", "face_pull", "tricep_pushdown", "cable_rear_delt_fly", "cable_lateral_raise", "straight_arm_pulldown", "cable_curl", "cable_crunch", "single_arm_cable_rear_delt_fly", "single_arm_cable_lateral_raise", "single_arm_cable_curl"), cable)
         val chestCable = state.moves.keys.filter { LibraryFilter(Muscle.CHEST, Equipment.Cable).keeps(it) }
         assertEquals(listOf("chest_fly"), chestCable)
         assertTrue(state.moves.keys.filter { LibraryFilter(Muscle.REAR_DELTS).keeps(it) }.containsAll(listOf("rear_delt_fly", "face_pull")))
