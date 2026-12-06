@@ -40,7 +40,8 @@ import kotlin.math.roundToInt
 /**
  * Back from an exercise's page, then the list scrolled at once and on past the page's landing: from 450 ms on, the row's
  * thumbnail is in its row on every frame, in both motion modes (#187). Its well's edges and the row around them are read,
- * where the figure never draws: its pose still eases back to the row's then, by design.
+ * where the figure never draws: its pose still eases back to the row's then, by design. The list moves a whole number of
+ * pixels a frame, from the fourth frame to past 800 ms, as a finger would keep it going.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -76,7 +77,6 @@ class ThumbBackScrollTest {
         rule.mainClock.autoAdvance = false
         rule.mainClock.advanceTimeBy(1500)
         rule.onNode(hasContentDescription("Back") and hasClickAction()).performClick()
-        // Up the list a whole number of pixels a frame, from the fourth frame to past 800 ms, as a finger would keep it going.
         val shots = mutableListOf<Pair<Int, Pair<Rect, Bitmap>>>()
         for (k in 0 until 56) {
             if (k >= 4) rule.runOnIdle { list.dispatchRawDelta(-STEP) }
