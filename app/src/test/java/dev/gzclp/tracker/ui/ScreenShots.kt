@@ -336,7 +336,7 @@ class ScreenShots {
             shot(p, "19-cardio-full", tall = true) { workoutTab(1) { CardioScreen(week, today, 180, {}, {}, {}, {}) } }
             shot(p, "19-cardio-mid-lift") { workoutTab(1) { CardioScreen(week, today, 180, {}, {}, {}, {}, lifting = true) } }
             shot(p, "03-workout-switch") {
-                workoutTab(0) { WorkoutScreen(live, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                workoutTab(0) { WorkoutScreen(live, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
             }
             shot(p, "19-cardio-empty") { workoutTab(1) { CardioScreen(week.copy(cardio = emptyMap()), today, 150, {}, {}, {}, {}) } }
             shot(p, "20-cardio-running") { TabFrame(Tab.Workout, {}) { CardioRunScreen(run, now, {}, {}, {}) } }
@@ -451,7 +451,7 @@ class ScreenShots {
             }
             shot(p, "27-split-next-workout") { workoutTab(0) { HomeScreen(mine, {}, {}) } }
             shot(p, "27-split-workout-full", tall = true) {
-                workoutTab(0) { WorkoutScreen(mineLive, splitNow.plusMinutes(3), null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                workoutTab(0) { WorkoutScreen(mineLive, splitNow.plusMinutes(3), null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
             }
             shot(p, "27-split-exercise-detail") { ExerciseScreen(mine, "bench", {}, {}) }
             shot(p, "01-setup") {
@@ -465,10 +465,10 @@ class ScreenShots {
                 }
             }
             OpenSessionManager.reset()
-            shot(p, "02-open-workout-empty") { workoutTab(0) { OpenSessionScreen(idle, now, { _, _, _, _, _ -> }, { _, _ -> }, {}) } }
+            shot(p, "02-open-workout-empty") { workoutTab(0) { OpenSessionScreen(idle, now, { _, _, _, _, _, _ -> }, { _, _ -> }, {}) } }
             shot(p, "02-open-workout-count-sheet") {
                 Box(Modifier.fillMaxSize()) {
-                    workoutTab(0) { OpenSessionScreen(idle, now, { _, _, _, _, _ -> }, { _, _ -> }, {}) }
+                    workoutTab(0) { OpenSessionScreen(idle, now, { _, _, _, _, _, _ -> }, { _, _ -> }, {}) }
                     Sheet(true, {}) { OpenSessionCountSheet({}, {}) }
                 }
             }
@@ -477,10 +477,10 @@ class ScreenShots {
                 s.sessionExercises().take(2).fold(s) { st, e -> st.then(now) { Commands.logSet(it, e, 1, e.scheme.reps, e.weight ?: 100, now, emptyMap(), sets = e.scheme.sets) } }
             }
             val topDone = top.then(now) { Commands.endTop(it, now, 40 * 60) }
-            shot(p, "03-top-sets") { workoutTab(0) { TopSetsScreen(top, { _, _, _, _ -> }, {}, {}) } }
+            shot(p, "03-top-sets") { workoutTab(0) { TopSetsScreen(top, { _, _, _, _, _ -> }, {}, {}) } }
             shot(p, "03-top-sets-finish-sheet") {
                 Box(Modifier.fillMaxSize()) {
-                    workoutTab(0) { TopSetsScreen(top, { _, _, _, _ -> }, {}, {}) }
+                    workoutTab(0) { TopSetsScreen(top, { _, _, _, _, _ -> }, {}, {}) }
                     Sheet(true, {}) { SheetContent(SheetState.TopFinish(Commands.topDurationSec(top.active!!.sets.values.map { it.event })), top, {}, {}, {}) }
                 }
             }
@@ -511,11 +511,11 @@ class ScreenShots {
                 }
             }
             shot(p, "03-workout-rest") {
-                workoutTab(0) { WorkoutScreen(live, now, RestUi(67, 90, restLabel(ex[1], 1)), { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                workoutTab(0) { WorkoutScreen(live, now, RestUi(67, 90, restLabel(ex[1], 1)), { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
             }
             shot(p, "04-gzclp-next") { workoutTab(0) { HomeScreen(gz, {}, {}) } }
             for (tall in listOf(false, true)) shot(p, if (tall) "04-gzclp-warmups-full" else "04-gzclp-warmups", tall) {
-                workoutTab(0) { WorkoutScreen(gzLive, gzNow, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                workoutTab(0) { WorkoutScreen(gzLive, gzNow, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
             }
             shot(p, "05-starting-weight-sheet") {
                 Box(Modifier.fillMaxSize()) {
@@ -597,23 +597,23 @@ class ScreenShots {
             shot(p, "13-days") { DaysScreen(idle, {}, {}, { _, _ -> }) }
             shot(p, "13-days-edit") { DaysScreen(idle, {}, {}, { _, _ -> }, initialEditing = true) }
             shot(p, "14-workout-full", tall = true) {
-                workoutTab(0) { WorkoutScreen(live, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                workoutTab(0) { WorkoutScreen(live, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
             }
             shot(p, "17-workout-swapped", tall = true) {
-                workoutTab(0) { WorkoutScreen(swapped, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                workoutTab(0) { WorkoutScreen(swapped, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
             }
             shot(p, "17-swap-sheet") {
                 Box(Modifier.fillMaxSize()) {
-                    workoutTab(0) { WorkoutScreen(swapped, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                    workoutTab(0) { WorkoutScreen(swapped, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
                     Sheet(true, {}) { SheetContent(SheetState.Swap(swapped.sessionExercises()[2], "fly"), swapped, {}, {}, {}) }
                 }
             }
             shot(p, "17-workout-new-substitute", tall = true) {
-                workoutTab(0) { WorkoutScreen(newSub, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                workoutTab(0) { WorkoutScreen(newSub, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
             }
             shot(p, "17-swap-create-sheet") {
                 Box(Modifier.fillMaxSize()) {
-                    workoutTab(0) { WorkoutScreen(swapped, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                    workoutTab(0) { WorkoutScreen(swapped, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
                     Sheet(true, {}) { SheetContent(SheetState.Swap(swapped.sessionExercises()[2], "Incl", create = true), swapped, {}, {}, {}) }
                 }
             }
@@ -641,7 +641,7 @@ class ScreenShots {
             }
             shot(p, "17-swap-back-sheet") {
                 Box(Modifier.fillMaxSize()) {
-                    workoutTab(0) { WorkoutScreen(swapped, now, null, { _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
+                    workoutTab(0) { WorkoutScreen(swapped, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) }
                     Sheet(true, {}) { SheetContent(SheetState.Swap(swapped.sessionExercises()[3], ""), swapped, {}, {}, {}) }
                 }
             }
