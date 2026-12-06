@@ -53,6 +53,11 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       - name: Test and build
         run: ./gradlew --console=plain ${{ matrix.tasks }} -PgzclpShots="$RUNNER_TEMP/shots"
+      - name: Proof (temporary)
+        if: always()
+        run: |
+          cat app/build/test-results/*/*.xml | grep -o '<testsuite [^>]*' | grep -o ' tests="[0-9]*"' | tr -dc '0-9\n' | awk '{s+=$1} END {print "Tests run: " s}'
+          ls -la ~/.m2/repository/org/robolectric 2>&1 || true
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
