@@ -58,6 +58,7 @@ import dev.gzclp.tracker.form.Side
 import dev.gzclp.tracker.form.Tone
 import dev.gzclp.tracker.form.Skin
 import dev.gzclp.tracker.form.V
+import dev.gzclp.tracker.form.Worked
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -127,7 +128,7 @@ private const val INK_SINK = 0.03f
 
 /** Where on its ramp a two-tone surface's shaded tone sits (its lit one is the top), and where on the accent's ramp an unlit surface's highlight does: under its top, which is pale. */
 private const val DIM = 0.45f
-private const val HOT = 0.7f
+internal const val HOT = 0.7f
 
 /** The light level where a two-tone surface turns from shaded to lit, and how wide the step is. */
 private const val CEL_AT = 0.45f
@@ -220,12 +221,14 @@ class Projector {
  * Shadow-to-light colour ramps for the body, the highlighted target area and each material, and the floor and shadow paints,
  * for one palette and [look].
  */
-private class Tones(p: Palette, val look: Look) {
+internal class Tones(p: Palette, val look: Look) {
     val ink = p.fg.copy(alpha = 1f).toArgb()
     /** For two tones, what a surface's lit colour is multiplied by at each light level along x from 0 to 1: the step is drawn per pixel, not per vertex. */
     val step: Shader?
     val body: IntArray
     val accent: IntArray
+    /** The accent a move's worked muscles ([Worked]) take: purer than [accent], whose stretch glow is paler, so it reads against a body tinted toward it. */
+    val worked: IntArray
     private val metal: IntArray
     private val rubber: IntArray
     private val pad: IntArray
@@ -240,12 +243,14 @@ private class Tones(p: Palette, val look: Look) {
             val inked = look.ink > 0f
             body = ramp(lerp(fg, bg, 0.66f), if (inked) lerp(fg, bg, 0.33f) else fg)
             accent = ramp(lerp(a, bg, 0.62f), lerp(a, Color.White, 0.2f))
+            worked = ramp(lerp(a, bg, 0.3f), a)
             metal = ramp(lerp(g, bg, 0.72f), if (inked) lerp(g, bg, 0.3f) else lerp(g, Color.White, 0.15f))
             rubber = ramp(lerp(g, bg, 0.9f), lerp(g, bg, 0.55f))
             pad = ramp(lerp(g, bg, 0.86f), lerp(g, bg, 0.45f))
         } else {
             body = ramp(lerp(fg, bg, 0.3f), lerp(fg, bg, 0.8f))
             accent = ramp(lerp(a, fg, 0.4f), lerp(a, bg, 0.45f))
+            worked = ramp(lerp(a, fg, 0.2f), lerp(a, bg, 0.2f))
             metal = ramp(lerp(g, fg, 0.3f), lerp(g, bg, 0.7f))
             rubber = ramp(lerp(fg, bg, 0.08f), lerp(fg, bg, 0.42f))
             pad = ramp(lerp(fg, bg, 0.15f), lerp(fg, bg, 0.5f))
@@ -341,6 +346,8 @@ private class Scene {
     private var nv = 0
     private var nt = 0
     private var hot = IntArray(0)
+    /** How much of its share of the accent each vertex takes this frame, 0..1. */
+    private var strength = 1f
 
     /** Each surface placed this frame and its first vertex; per bone, the surface it moves and where the bone starts in it. */
     private val placed = ArrayList<Mesh>()
@@ -351,8 +358,8 @@ private class Scene {
     private val poly = IntArray(4)
     private var gearAt = IntArray(64)
 
-    /** [ink] is the outline's width in pixels. */
-    fun draw(c: NativeCanvas, w: Float, h: Float, motion: Motion, d: Double, breath: Double, orbit: Orbit, tones: Tones, focus: Focus?, ink: Float, view: Pair<FloatArray, Float>? = null) {
+    /** [ink] is the outline's width in pixels; [glow] scales [focus]'s light, 0..1. */
+    fun draw(c: NativeCanvas, w: Float, h: Float, motion: Motion, d: Double, breath: Double, orbit: Orbit, tones: Tones, focus: Focus?, ink: Float, view: Pair<FloatArray, Float>? = null, glow: Float = 1f) {
         val r = view?.second ?: motion.radius
         val center = view?.first ?: motion.center
         val dist = r * 3.5f
@@ -371,9 +378,9 @@ private class Scene {
             else -> shadow(c, g.frame.o, g.frame.o, max(g.sx, g.sz) / 2, tones.shadow)
         }
 
-        nv = 0; nt = 0; nk = 0; placed.clear(); meshOf.fill(null); hot = tones.accent
+        nv = 0; nt = 0; nk = 0; placed.clear(); meshOf.fill(null); hot = if (focus?.worked == true) tones.worked else tones.accent; strength = glow
         line = ink; inked = tones.ink; flat = tones.look.shade != Shade.SOFT
-        if (Figure.on) figure(tones, focus?.figure) else {
+        if (Figure.on) figure(tones, if (glow > 0f) focus?.figure else null) else {
             for ((s, bones) in pose.chains()) if (bones.all { pose.has(it) }) chain(s, bones, tones, focus?.of(s, bones))
             for (b in Bone.entries) if (pose.has(b)) Body.of(b)?.let { part(it, pose[b], 1.0, 1.0, 1.0, tones.body, false, b, focus?.of(it, b)) }
         }
@@ -595,7 +602,7 @@ private class Scene {
         lean[v * 2] = pr.sx; lean[v * 2 + 1] = pr.sy
         val shade = if (flat) ramp.size - 1 else (k.coerceIn(0f, 1f) * (ramp.size - 1)).toInt()
         var c = ramp[shade]
-        if (glow > 0f) c = mix(c, hot[if (flat) (HOT * (ramp.size - 1)).toInt() else shade], glow)
+        if (glow > 0f && strength > 0f) c = mix(c, hot[if (flat) (HOT * (ramp.size - 1)).toInt() else shade], glow * strength)
         if (metal && !flat) {
             val hx = lit[0] + eye[0]; val hy = lit[1] + eye[1]; val hz = lit[2] + eye[2]
             val s = ((ux * hx + uy * hy + uz * hz) / sqrt(hx * hx + hy * hy + hz * hz)).coerceAtLeast(0f).pow(24) * 0.7f
@@ -768,8 +775,8 @@ private fun mix(a: Int, b: Int, t: Float): Int {
  * The exercise as a 3D figure you can orbit: drag to turn around it or look down on it, double-tap to reset; let go and the
  * camera circles it again. It loops one rep at the lift's real tempo; [still] freezes it at one point of the rep and stops
  * the frame clock and the circling (thumbnails, tests). [time], read every frame, sets the seconds into the rep instead of
- * the frame clock, for a player that keeps the figure in step with its own timer. [focus] lights where a stretch is felt;
- * [mirror] shows the move done on the other side.
+ * the frame clock, for a player that keeps the figure in step with its own timer. [focus] lights where a stretch is felt or
+ * the muscles an exercise works ([Worked]), at [glow] of its strength; [mirror] shows the move done on the other side.
  */
 @Composable
 fun FormView(
@@ -780,6 +787,7 @@ fun FormView(
     still: Float? = null,
     time: (() -> Double)? = null,
     orbit: Orbit = remember(motion) { Orbit(motion.yaw ?: DEFAULT_YAW) },
+    glow: Float = 1f,
 ) {
     val p = LocalPalette.current
     val scene = remember { Scene() }
@@ -814,7 +822,7 @@ fun FormView(
         val d = still?.toDouble() ?: motion.tempo.at(time?.invoke() ?: sec)
         val breath = if (still != null) 0.0 else 0.5 - 0.5 * cos(2 * PI * sec / BREATH_SEC)
         val ink = tones.look.ink.let { if (it == 0f) 0f else max(it * min(1f, size.minDimension / INK_VIEW.dp.toPx()), INK_MIN).dp.toPx() }
-        drawIntoCanvas { scene.draw(it.nativeCanvas, size.width, size.height, motion, d, breath, orbit, tones, focus, ink, view) }
+        drawIntoCanvas { scene.draw(it.nativeCanvas, size.width, size.height, motion, d, breath, orbit, tones, focus, ink, view, glow) }
     }
 }
 
@@ -835,6 +843,7 @@ fun FormToggle(exId: String, modifier: Modifier = Modifier) {
         if (open) FormView(
             Motions.of(id),
             Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(Radius.lg)).background(p.fill),
+            focus = Worked.of(exId),
         )
     }
 }

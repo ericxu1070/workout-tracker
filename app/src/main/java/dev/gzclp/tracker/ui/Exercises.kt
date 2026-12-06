@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import dev.gzclp.tracker.form.Motions
+import dev.gzclp.tracker.form.Worked
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -357,6 +358,7 @@ fun ExerciseScreen(
         val motion = remember(moving) { Motions.of(moving) }
         FormView(
             motion, Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(Radius.lg)).background(p.fill),
+            focus = Worked.of(id),
             time = if (animate) ({ figureSeconds(id) }) else null,
         )
         Spacer(Modifier.height(Space.md))

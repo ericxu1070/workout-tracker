@@ -1,9 +1,12 @@
 package dev.gzclp.tracker.form
 
-/** A point where a stretch is felt: [at] in [bone]'s frame, for the figure standing in [STAR]. */
-class Spot(val bone: Bone, val at: V) {
+/**
+ * A point where a stretch is felt or a muscle works: [at] in [bone]'s frame, for the figure standing in [STAR]. [reach], when
+ * above 0, is its own in place of its [Focus]'s, and [weight] how strongly it lights, 0..1.
+ */
+class Spot(val bone: Bone, val at: V, val reach: Double = 0.0, val weight: Double = 1.0) {
     /** The same point on the other half of the body. */
-    fun mirrored() = Spot(bone.mirrored(), V(-at.x, at.y, at.z))
+    fun mirrored() = Spot(bone.mirrored(), V(-at.x, at.y, at.z), reach, weight)
 }
 
 private fun Bone.mirrored() = when {
@@ -25,15 +28,17 @@ private val STAR = Poser().apply {
 }
 
 /**
- * Where a stretch is felt: full strength within half of [reach] of its [spots], fading smoothly to nothing [reach] metres
- * away along the body. Each surface's shares are worked out once, on the [STAR], so they follow the body through any pose.
+ * Where a stretch is felt or a move works: each of its [spots] at its weight within half of its reach (the spot's own, or
+ * [reach]), fading smoothly to nothing a reach away. Each surface's shares are worked out once, on the [STAR], so they
+ * follow the body through any pose. A [worked] one lights the muscles a move works, in a purer accent than a stretch's.
  */
-class Focus(val reach: Double, vararg val spots: Spot) {
+class Focus(val reach: Double, vararg val spots: Spot, val worked: Boolean = false) {
     private val points = spots.map { STAR[it.bone].at(it.at.x, it.at.y, it.at.z) }
+    private val reaches = spots.map { if (it.reach > 0) it.reach else reach }
     private val made = HashMap<Pair<Mesh, Bone>, FloatArray>()
 
     /** How strongly the point [p] of the [STAR] feels the stretch, 0..1. */
-    fun at(p: V) = points.maxOf { jerk(2 * (1 - (p - it).len / reach)) }
+    fun at(p: V) = spots.indices.maxOf { spots[it].weight * jerk(2 * (1 - (p - points[it]).len / reaches[it])) }
 
     /** Each vertex's share, 0..1, of [skin] bent by [bones]. */
     fun of(skin: Skin, bones: Array<Bone>): FloatArray = made.getOrPut(skin.mesh to bones[0]) {
@@ -50,12 +55,15 @@ class Focus(val reach: Double, vararg val spots: Spot) {
         out
     }
 
-    /** Each vertex's share, 0..1, of the [Figure] mesh in the body it wears. */
-    val figure: FloatArray get() = figures.getOrPut(Figure.shape) {
+    /**
+     * Each vertex's share, 0..1, of the [Figure] mesh in the body it wears; worked out once, on whichever thread asks first.
+     * Every focus poses the one [STAR], so they take turns.
+     */
+    val figure: FloatArray get() = synchronized(STAR) { figures.getOrPut(Figure.shape) {
         val pos = FloatArray(Figure.mesh.verts * 3)
         Figure.pose(STAR, pos)
         FloatArray(Figure.mesh.verts) { at(V(pos[it * 3].toDouble(), pos[it * 3 + 1].toDouble(), pos[it * 3 + 2].toDouble())).toFloat() }
-    }
+    } }
     private val figures = HashMap<String, FloatArray>()
 
     companion object {
