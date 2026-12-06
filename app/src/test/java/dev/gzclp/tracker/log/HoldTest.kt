@@ -64,12 +64,42 @@ class HoldTest {
         assertNull(best(now, listOf(asOld), emptyMap(), 180.0))
     }
 
-    /** A line written before the plank was a hold (a custom "plank") has no seconds: it reads as the reps it logged. */
-    @Test fun anOldPlankLineReadsAsItDid() {
-        val old = """{"v":2,"seq":7,"ts":"2026-11-02T18:45:10-08:00","type":"set","session_id":"s1794191725","exercise":"plank","tier":"custom","stage":"3x60","set_index":1,"target_reps":60,"actual_reps":60,"target_weight":0,"weight":0,"amrap":false}"""
-        val entry = LogCodec.decode(old)!!
-        assertEquals("60", (entry.event as SetLogged).reps)
-        assertEquals(old, LogCodec.encode(entry))
+    /** A set line as a phone wrote it before the plank was a hold: a custom "plank" with [reps] and no seconds. */
+    private fun oldPlank(session: String, index: Int, reps: Int, weight: Int) =
+        """{"v":2,"seq":7,"ts":"2026-11-02T18:45:10-08:00","type":"set","session_id":"$session","exercise":"plank","tier":"custom","stage":"3x60","set_index":$index,"target_reps":60,"actual_reps":$reps,"target_weight":0,"weight":$weight,"amrap":false}"""
+
+    /** [this] with a finished workout [id] at [at] read from the log: its start, the [sets] lines, its end. */
+    private fun AppState.read(id: String, at: OffsetDateTime, vararg sets: String): AppState {
+        val ts = LogCodec.TS.format(at)
+        val start = """{"v":2,"seq":1,"ts":"$ts","type":"session_start","session_id":"$id","program":"gzclp","day":"A1","mode":"program","counts":true}"""
+        val end = """{"v":2,"seq":1,"ts":"$ts","type":"session_end","session_id":"$id","program":"gzclp","day":"A1","started_at":"$ts","duration_sec":600}"""
+        return (listOf(start) + sets + end).fold(this) { s, line -> s.apply(LogCodec.decode(line)!!.copy(seq = s.lastSeq + 1)) }
+    }
+
+    /** A hold has no reps, so a count logged against it before it was a hold was seconds: it reads as them, and the line stays as written. */
+    @Test fun anOldPlankLineReadsAsSecondsAndStaysAsWritten() {
+        val old = oldPlank("s1794191725", 1, 60, 0)
+        assertEquals("60 s", started().read("s1794191725", now.minusDays(1), old).sessions.single().sets.single().reps)
+        assertEquals(old, LogCodec.encode(LogCodec.decode(old)!!))
+    }
+
+    /** Old lines and new ones on a hold: the friend row, the chart and the record read their seconds, and nothing scores a lift. */
+    @Test fun oldHoldLinesAreHoldsToEveryReader() {
+        val earlier = started().read("s1", now.minusDays(2), oldPlank("s1", 1, 60, 0))
+        val s = earlier.read("s2", now.minusDays(1), oldPlank("s2", 1, 50, 25), LogCodec.encode(Entry(1, now, plank(25, 45).copy(sessionId = "s2", setIndex = 2))))
+        val rows = Lifts.rows(s, now).filter { it.exercise == "plank" }
+        assertEquals(listOf(listOf(0, 60, 1, 0), listOf(25, 50, 2, 0)), rows.map { listOf(it.topWeight, it.topReps, it.sets, it.e1rm) })
+        val log = s.exerciseLogs().single { it.id == "plank" }
+        assertEquals(listOf(60 to 0, 50 to 25), log.holds().map { it.topReps to it.topWeight })
+        assertTrue(log.bests.isEmpty())
+        assertNull(log.recentBestSet())
+        assertNull(s.pastBest("plank"))
+        assertNull(s.strength.estimates["plank"])
+        assertEquals(listOf(true, false), s.sessions.last().sets.map { it.short })
+        val first = earlier.sessions.single().sets
+        assertFalse(holdRecord(first, 0, 60))
+        assertTrue(holdRecord(first, 0, 61))
+        assertEquals(2, s.muscleWork(now.minusDays(1).toLocalDate(), now.minusDays(1).toLocalDate())[Muscle.ABS]?.sets)
     }
 
     @Test fun aRecordIsAHoldNoEarlierOneMatchedForWeightAndTime() {

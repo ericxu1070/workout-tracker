@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.log
 
+import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.engine.E1RM_MAX_REPS
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -57,6 +58,14 @@ val SetLogged.short: Boolean get() = count < (targetSeconds ?: targetReps)
 
 /** Whether the set was done: reps, or seconds held. */
 val SetLogged.done: Boolean get() = count > 0
+
+/**
+ * [this] set as every reader takes it. A hold's count moves to [SetLogged.seconds] and its target to [SetLogged.targetSeconds], and
+ * its reps read 0, so nothing scores a lift from it. A hold has no reps, so a line on a hold id with no seconds (logged before the
+ * move was a hold) held its reps as seconds. The line on disk is never rewritten.
+ */
+fun SetLogged.asHold(): SetLogged =
+    if (seconds != null || exercise !in Catalog.hold) this else copy(seconds = actualReps, targetSeconds = targetReps, actualReps = 0, targetReps = 0)
 
 /** A session's longest hold among [sets], then the heaviest; null when none was held. */
 fun longestHold(sets: List<SetLogged>): SetLogged? = sets.filter { (it.seconds ?: 0) > 0 }.maxWithOrNull(compareBy({ it.seconds }, { it.weight }))

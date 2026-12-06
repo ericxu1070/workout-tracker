@@ -8,6 +8,9 @@
 
 namespace {
 
+// The phone's holds (Catalog.hold): a set of one is seconds held, not reps, even on a line written before the move was a hold.
+const QSet<QString> kHolds{"plank"};
+
 QDateTime parseTime(const QJsonValue &value) {
     return QDateTime::fromString(value.toString(), Qt::ISODate);
 }
@@ -124,7 +127,7 @@ Log parseLog(const QByteArray &bytes) {
             s.exercise = o["exercise"].toString();
             s.tier = o["tier"].toString();
             s.index = o["set_index"].toInt();
-            s.reps = o["actual_reps"].toInt();
+            s.reps = kHolds.contains(s.exercise) ? 0 : o["actual_reps"].toInt();
             s.weight = o["weight"].toInt();
             s.amrap = o["amrap"].toBool();
             s.rest = o["rest_sec"].toInt(-1);

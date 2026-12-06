@@ -233,7 +233,7 @@ data class AppState(
                 val tier = Tier.of(e.tier) ?: return s
                 val key = SetKey(e.exercise, tier, e.setIndex)
                 // A correction keeps the set's place in time: when it was first logged.
-                s.copy(active = a.copy(sets = a.sets + (key to LoggedSet(e, a.sets[key]?.ts ?: entry.ts))))
+                s.copy(active = a.copy(sets = a.sets + (key to LoggedSet(e.asHold(), a.sets[key]?.ts ?: entry.ts))))
             }
             is ExerciseSwap -> {
                 val a = active?.takeIf { it.id == e.sessionId } ?: return s

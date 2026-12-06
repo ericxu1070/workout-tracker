@@ -586,7 +586,7 @@ private fun HoldProgress(log: ExerciseLog) {
     }
     Spacer(Modifier.height(Space.md))
     LineChart(
-        listOf(holds.map { Pt(it.at, it.topReps.toFloat()) } to p.accent), listOf("Held"), unit = " s", title = "Longest hold",
+        listOf(holds.map { Pt(it.at, it.topReps.toFloat()) } to p.accent), listOf("Held"), unit = "", value = { "${it.roundToInt()} s" }, title = "Longest hold",
         rings = holds.filter { it.topOnly }.mapTo(HashSet()) { it.at },
         note = { t -> holds.firstOrNull { it.at == t }?.let { "At ${Fmt.lb(it.topWeight)}" } },
     )

@@ -58,11 +58,22 @@ class HoldShots {
         """"type":"set","session_id":"$session","exercise":"plank","tier":"custom","stage":"3x45","set_index":$i,"target_reps":0,"actual_reps":0,"target_weight":0,"weight":25,"amrap":false,"added_lb":25.0,"bodyweight_lb":180.0,"seconds":45,"target_seconds":45"""
 
     /** Three planks at home this morning with a 25 lb plate, a quick log. */
-    private val quick = idle.lines(
+    private val quickLines = arrayOf(
         """"type":"session_start","session_id":"q1","program":"${idle.programId}","day":"${idle.nextDay.id}","mode":"quick","counts":false""",
         plank(1, "q1"), plank(2, "q1"), plank(3, "q1"),
         """"type":"session_end","session_id":"q1","program":"${idle.programId}","day":"${idle.nextDay.id}","started_at":"2026-11-30T10:10:00-08:00","duration_sec":300,"counts":false""",
     )
+    private val quick = idle.lines(*quickLines)
+
+    private fun oldPlank(i: Int) =
+        """"type":"set","session_id":"o1","exercise":"plank","tier":"custom","stage":"3x60","set_index":$i,"target_reps":60,"actual_reps":60,"target_weight":0,"weight":0,"amrap":false"""
+
+    /** [quick] after three planks logged a week before the plank was a hold: a custom move's 60 reps and no seconds, read as 60 s. */
+    private val withOld = idle.lines(
+        """"type":"session_start","session_id":"o1","program":"${idle.programId}","day":"${idle.nextDay.id}","mode":"quick","counts":false""",
+        oldPlank(1), oldPlank(2), oldPlank(3),
+        """"type":"session_end","session_id":"o1","program":"${idle.programId}","day":"${idle.nextDay.id}","started_at":"2026-11-23T10:10:00-08:00","duration_sec":300,"counts":false""",
+    ).lines(*quickLines)
 
     /** [s] with its T3 done as planks, the first held 45 seconds. */
     private fun planks(s: AppState): AppState {
@@ -100,5 +111,11 @@ class HoldShots {
     @Test fun week() = shots("week", height = 3000) {
         TabFrame(Tab.History, {}) { HistoryScreen(quick, HistoryView.Week, {}, {}, {}, Demo.today) { WeekView(quick, emptyList(), mondayOf(Demo.today), Demo.today, {}, {}) } }
     }
+
+    @Test fun oldHistory() = shots("old-history") { SessionScreen(withOld, withOld.sessions.first { it.id == "o1" }, {}, {}) }
+
+    @Test fun oldExercisePage() = shots("old-exercise", height = 4000) { ExerciseScreen(withOld, "plank", {}, {}, today = Demo.today) }
+
+    @Test fun oldExerciseList() = shots("old-exercises", height = 1400) { ExercisesScreen(withOld, {}, {}, {}, today = Demo.today) }
 
 }

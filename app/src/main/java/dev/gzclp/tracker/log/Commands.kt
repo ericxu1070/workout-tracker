@@ -155,7 +155,7 @@ object Commands {
             restTargetSec = if (existing != null) existing.restTargetSec else prev?.let { p -> Tier.of(p.event.tier)?.let { restSec(it, p.event.targetReps, restTargets) } },
             rpe = rpe?.let { Math.round(it * 2) / 2.0 }?.takeIf { it in 1.0..10.0 },
             sets = sets?.coerceIn(TOP_SETS),
-        ).let { sided(it, right) }.let(::held).let { bodyweight(state, it, existing, now) }
+        ).let { sided(it, right) }.asHold().let { bodyweight(state, it, existing, now) }
         return if (event == existing) emptyList() else listOf(event)
     }
 
@@ -165,10 +165,6 @@ object Commands {
         val r = (right ?: e.actualReps).coerceAtLeast(0)
         return e.copy(actualReps = minOf(e.actualReps, r), left = e.actualReps, right = r)
     }
-
-    /** A hold's count is seconds: they move to [SetLogged.seconds] and its target, and its reps stay 0 so no reader scores a lift from it. */
-    private fun held(e: SetLogged): SetLogged =
-        if (e.exercise !in Catalog.hold) e else e.copy(seconds = e.actualReps, targetSeconds = e.targetReps, actualReps = 0, targetReps = 0)
 
     /** Bodyweight moves snapshot the body weight in effect, so later weigh-ins never rewrite history; an assisted variant's weight is help, logged negative. */
     private fun bodyweight(state: AppState, e: SetLogged, existing: SetLogged?, now: OffsetDateTime): SetLogged =
@@ -196,7 +192,7 @@ object Commands {
                 sessionId = id, exercise = exercise, tier = Tier.CUSTOM.id, stage = "${sets}x$reps", setIndex = i,
                 targetReps = reps, actualReps = reps, targetWeight = 0, weight = (weight ?: 0).coerceAtLeast(0), amrap = false,
             )
-            bodyweight(state, held(sided(e, right).let { it.copy(targetReps = it.actualReps) }), null, now)
+            bodyweight(state, sided(e, right).let { it.copy(targetReps = it.actualReps) }.asHold(), null, now)
         }
         // The top-sets estimate for one line counting every set: their work and rest, and getting set up.
         val sec = topDurationSec(listOf(lines[0].copy(sets = sets)))
