@@ -79,6 +79,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
+/** A filter chip over the moves: solid in both looks, Liquid Glass included, with small controls' corners. */
+@Composable
+private fun AreaChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(Radius.md))
+            .background(if (selected) p.accent else p.fill)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Space.sm, vertical = 6.dp),
+    ) {
+        Txt(label, Type.subhead, color = if (selected) p.onAccent else p.fg)
+    }
+}
+
 /** The Workout tab's Stretching page: every routine to pick and start, each with its own page, then the move library. */
 @Composable
 fun StretchScreen(
@@ -159,29 +174,10 @@ fun StretchScreen(
                     .padding(vertical = Space.xs),
                 horizontalArrangement = Arrangement.spacedBy(Space.xs),
             ) {
-                val allSelected = selectedAreaFilter == null
-                Box(
-                    Modifier
-                        .clip(CircleShape)
-                        .background(if (allSelected) p.thumb else p.fill)
-                        .then(if (p.glass) Modifier.glassEdge(CircleShape) else Modifier)
-                        .clickable { selectedAreaFilter = null }
-                        .padding(horizontal = Space.sm, vertical = 6.dp),
-                ) {
-                    Txt("All", Type.subhead, color = if (allSelected) p.onThumb else p.fg)
-                }
+                AreaChip("All", selectedAreaFilter == null) { selectedAreaFilter = null }
                 BodyArea.entries.forEach { area ->
                     val isSelected = selectedAreaFilter == area
-                    Box(
-                        Modifier
-                            .clip(CircleShape)
-                            .background(if (isSelected) p.thumb else p.fill)
-                            .then(if (p.glass) Modifier.glassEdge(CircleShape) else Modifier)
-                            .clickable { selectedAreaFilter = if (isSelected) null else area }
-                            .padding(horizontal = Space.sm, vertical = 6.dp),
-                    ) {
-                        Txt(area.displayName, Type.subhead, color = if (isSelected) p.onThumb else p.fg)
-                    }
+                    AreaChip(area.displayName, isSelected) { selectedAreaFilter = if (isSelected) null else area }
                 }
             }
 
