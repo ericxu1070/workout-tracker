@@ -776,7 +776,8 @@ private fun mix(a: Int, b: Int, t: Float): Int {
  * camera circles it again. It loops one rep at the lift's real tempo; [still] freezes it at one point of the rep and stops
  * the frame clock and the circling (thumbnails, tests). [time], read every frame, sets the seconds into the rep instead of
  * the frame clock, for a player that keeps the figure in step with its own timer. [focus] lights where a stretch is felt or
- * the muscles an exercise works ([Worked]), at [glow] of its strength; [mirror] shows the move done on the other side.
+ * the muscles an exercise works ([Worked]), at [glow] of its strength, rising with the rep while the figure is [moving]
+ * ([Worked.strength]; by default while its own clock runs); [mirror] shows the move done on the other side.
  */
 @Composable
 fun FormView(
@@ -788,6 +789,7 @@ fun FormView(
     time: (() -> Double)? = null,
     orbit: Orbit = remember(motion) { Orbit(motion.yaw ?: DEFAULT_YAW) },
     glow: Float = 1f,
+    moving: Boolean? = null,
 ) {
     val p = LocalPalette.current
     val scene = remember { Scene() }
@@ -795,9 +797,11 @@ fun FormView(
     // A flow's still is framed on its own pose, not on every pose the flow passes through.
     val view = remember(motion, still) { still?.takeIf { motion.tempo.flows }?.let { motion.still(it.toDouble()) } }
     var clock by remember { mutableLongStateOf(0L) }
+    var running by remember { mutableStateOf(false) }
     // A kept tab out of sight stops the clock, so it runs no frames there.
     if (still == null && LocalTabShown.current.value) LaunchedEffect(motion, orbit) {
         if (motionScale() == 0f) return@LaunchedEffect
+        running = true
         val start = withFrameNanos { it }
         var last = start
         while (true) withFrameNanos {
@@ -822,7 +826,8 @@ fun FormView(
         val d = still?.toDouble() ?: motion.tempo.at(time?.invoke() ?: sec)
         val breath = if (still != null) 0.0 else 0.5 - 0.5 * cos(2 * PI * sec / BREATH_SEC)
         val ink = tones.look.ink.let { if (it == 0f) 0f else max(it * min(1f, size.minDimension / INK_VIEW.dp.toPx()), INK_MIN).dp.toPx() }
-        drawIntoCanvas { scene.draw(it.nativeCanvas, size.width, size.height, motion, d, breath, orbit, tones, focus, ink, view, glow) }
+        val lit = if (focus?.worked == true) glow * Worked.strength(motion.tempo, d, moving ?: (still == null && running)) else glow
+        drawIntoCanvas { scene.draw(it.nativeCanvas, size.width, size.height, motion, d, breath, orbit, tones, focus, ink, view, lit) }
     }
 }
 

@@ -32,7 +32,8 @@ import java.io.File
 
 /**
  * The muscles an exercise works, lit on its figure at the exercise page's size (379 by 237 dp), for the PR: four moves before
- * and after in three themes, the squat in every theme, and the bench press from around its circle
+ * and after in three themes, three moves through their rep, the squat at the start of its rep in every theme, and the bench
+ * press from around its circle
  * (`./gradlew recordRoborazziDebug --tests '*FigureGlowShots' -PgzclpShots=dir`).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -55,12 +56,12 @@ class FigureGlowShots {
         File(out, name).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    /** [id]'s figure halfway through its rep in the exercise page's well, lit when [lit]. */
+    /** [id]'s figure [d] of the way through its rep, playing it, in the exercise page's well, lit when [lit]. */
     @Composable
-    private fun Well(p: Palette, id: String, lit: Boolean, yaw: Float? = null) {
+    private fun Well(p: Palette, id: String, lit: Boolean, yaw: Float? = null, d: Float = 0.5f) {
         val motion = remember(id) { Motions.of(id) }
         Box(Modifier.size(379.dp, 237.dp).clip(RoundedCornerShape(Radius.md)).background(p.fill)) {
-            FormView(motion, Modifier.fillMaxSize(), focus = if (lit) Worked.of(id) else null, still = 0.5f, orbit = remember { Orbit(yaw ?: motion.yaw ?: DEFAULT_YAW) })
+            FormView(motion, Modifier.fillMaxSize(), focus = if (lit) Worked.of(id) else null, still = d, orbit = remember { Orbit(yaw ?: motion.yaw ?: DEFAULT_YAW) }, moving = true)
         }
     }
 
@@ -91,13 +92,32 @@ class FigureGlowShots {
             GzTheme(Palettes.darkBlue) {
                 Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Gray).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     (Palettes.all + Palettes.glass).chunked(4).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (p in row) GzTheme(p) { Column(Modifier.background(p.bg).padding(4.dp)) { Txt(p.name, Type.footnote, color = p.fg2); Well(p, "squat", true) } } }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (p in row) GzTheme(p) { Column(Modifier.background(p.bg).padding(4.dp)) { Txt("${p.name}, start of the rep", Type.footnote, color = p.fg2); Well(p, "squat", true, d = 0f) } } }
                     }
                 }
             }
         }
         save("glow-every-theme.png")
     }
+
+    private fun strip(p: Palette, name: String) {
+        rule.setContent {
+            Sheet(p) {
+                for ((id, turn) in listOf("squat" to 0f, "bench" to 0f, "pull_up" to 180f)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val home = Motions.of(id).yaw ?: DEFAULT_YAW
+                    for ((d, at) in listOf(0f to "start", 0.5f to "middle", 1f to "far end")) Column {
+                        Txt("$id${if (turn != 0f) " from behind" else ""}, $at", Type.footnote, color = p.fg2)
+                        Well(p, id, true, home + turn, d)
+                    }
+                }
+            }
+        }
+        save("glow-rep-$name.png")
+    }
+
+    @Test fun repDarkBlue() = strip(Palettes.darkBlue, "dark-blue")
+    @Test fun repLightGraphite() = strip(Palettes.light, "light-graphite")
+    @Test fun repLiquidGlass() = strip(Palettes.glass, "liquid-glass")
 
     @Test fun benchAround() {
         val home = Motions.of("bench").yaw ?: DEFAULT_YAW

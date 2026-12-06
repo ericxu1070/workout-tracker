@@ -8,6 +8,16 @@ object Worked {
     /** How strongly a muscle that only helps lights, against one the move trains. */
     const val HELPS = 0.4
 
+    /** How strongly the muscles light at the start of the rep, against the far end, where they light full. */
+    const val FLOOR = 0.6f
+
+    /**
+     * How strongly the muscles light [d] of the way through a rep at [tempo]: rising with the rep to full at its far end, for a
+     * figure that is [moving]. A still figure, a flow (which has no far end) and a hold (no way out or back) light full.
+     */
+    fun strength(tempo: Tempo, d: Double, moving: Boolean): Float =
+        if (!moving || tempo.flows || tempo.out + tempo.back <= 0) 1f else FLOOR + (1 - FLOOR) * d.toFloat().coerceIn(0f, 1f)
+
     /**
      * Where each muscle sits on the figure's left, each spot fading out over its own reach in metres; every one is mirrored
      * onto the right. Small reaches, several along a long muscle, so the front of a limb lights without its back.

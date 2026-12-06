@@ -92,6 +92,20 @@ class WorkedTest {
         for (m in listOf(Muscle.CHEST, Muscle.BICEPS, Muscle.HAMSTRINGS, Muscle.CALVES)) assertEquals("$m", 0f, peak(m), 0f)
     }
 
+    @Test fun theHighlightRisesWithTheRepWhileTheFigureMoves() {
+        val rep = Tempo(1.0, 0.3, 1.5, 0.5)
+        val start = Worked.strength(rep, 0.0, moving = true)
+        val far = Worked.strength(rep, 1.0, moving = true)
+        assertEquals(Worked.FLOOR, start, 0f)
+        assertEquals(1f, far, 0f)
+        assertTrue("$start < ${Worked.strength(rep, 0.5, moving = true)} < $far", start < Worked.strength(rep, 0.5, moving = true) && Worked.strength(rep, 0.5, moving = true) < far)
+        for (d in listOf(0.0, 0.5, 1.0)) {
+            assertEquals("still at $d", 1f, Worked.strength(rep, d, moving = false), 0f)
+            assertEquals("a hold at $d", 1f, Worked.strength(Tempo(0.0, 30.0, 0.0, 0.0), d, moving = true), 0f)
+        }
+        assertEquals("a flow", 1f, Worked.strength(Tempo(2.0, 0.0, 0.0, 0.0, from = 0.0), 0.2, moving = true), 0f)
+    }
+
     @Test fun aMoveThatNamesNoMuscleDrawsPlain() {
         assertNull(Muscles.of("zzz_custom_move"))
         assertNull(Worked.of("zzz_custom_move"))
