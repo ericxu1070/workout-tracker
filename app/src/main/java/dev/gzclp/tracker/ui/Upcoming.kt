@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -171,12 +169,12 @@ fun MonthGrid(state: AppState, today: LocalDate, initialMonth: YearMonth, onOpen
                 Row {
                     for (col in 0 until 7) {
                         val d = week * 7 + col - lead + 1
-                        Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                             if (d in 1..month.lengthOfMonth()) {
                                 val date = month.atDay(d)
                                 val mix = mixes[date]
                                 val open = if (mix == null) null else sessionOn[date]?.let { s -> { onOpenSession(s.id) } } ?: cardioOn[date]?.let { c -> { onCardio(c) } }
-                                DayCell(date, today, mix, open, Modifier.fillMaxSize())
+                                DayCell(date, today, mix, open, Modifier.fillMaxWidth(), sized = true)
                             }
                         }
                     }
