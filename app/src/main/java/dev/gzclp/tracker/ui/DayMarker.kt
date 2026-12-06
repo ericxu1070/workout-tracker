@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.log.Kind
 import dev.gzclp.tracker.log.Segment
@@ -58,6 +59,15 @@ internal fun kindColors(bg: Color, elevated: Color, fg: Color): KindColors {
     return KindColors(fg, fg, fg, bg)
 }
 
+/**
+ * Month's dot sizes by a kind's minutes that day: under 30, 30 to 59, and 60 or more. The largest is the widest three dots
+ * and their gaps fit a day's cell at 320 dp. A session of no known length (0 s) draws at the smallest.
+ */
+internal val DOT_STEPS = listOf(0L to 4.dp, 30 * 60L to 7.dp, 60 * 60L to 9.dp)
+
+/** The dot for [sec] of one kind on one day, from [DOT_STEPS]. */
+internal fun dotSize(sec: Long): Dp = (DOT_STEPS.lastOrNull { sec >= it.first } ?: DOT_STEPS.first()).second
+
 /** "Lifting 52 min, cardio 30 min" for screen readers. */
 fun dayLabel(segments: List<Segment>) =
     segments.joinToString(", ") { it.kind.label + " " + Fmt.minutes(it.sec) }.lowercase().replaceFirstChar { it.uppercase() }
@@ -67,10 +77,12 @@ internal fun weekday(d: DayOfWeek): String = d.getDisplayName(TextStyle.SHORT, L
 
 /**
  * A calendar day, the same in Week and Month: a plain number, today's on a foreground-filled circle (no kind's color, so it
- * never reads as a workout), and under it one 4 dp dot per kind the day held, in [Kind] order. Opens the day when [onClick] is given.
+ * never reads as a workout), and under it one 4 dp dot per kind the day held, in [Kind] order. When [sized], as in Month, each
+ * dot is sized by its kind's minutes that day ([dotSize]) on a row as tall as the largest, so every day's row is the same height.
+ * Opens the day when [onClick] is given.
  */
 @Composable
-fun DayCell(date: LocalDate, today: LocalDate, mix: List<Segment>?, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun DayCell(date: LocalDate, today: LocalDate, mix: List<Segment>?, onClick: (() -> Unit)?, modifier: Modifier = Modifier, sized: Boolean = false) {
     val p = LocalPalette.current
     val isToday = date == today
     val desc = listOfNotNull("Today".takeIf { isToday }, mix?.let { "${dayLabel(it)} on ${Fmt.shortDate(date)}" }).joinToString(", ")
@@ -87,8 +99,8 @@ fun DayCell(date: LocalDate, today: LocalDate, mix: List<Segment>?, onClick: (()
                 )
             }
             Spacer(Modifier.height(Space.xs))
-            Row(Modifier.height(4.dp), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                mix?.forEach { Box(Modifier.size(4.dp).clip(CircleShape).background(p.kinds.of(it.kind))) }
+            Row(Modifier.height(if (sized) DOT_STEPS.last().second else 4.dp), horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalAlignment = Alignment.CenterVertically) {
+                mix?.forEach { Box(Modifier.size(if (sized) dotSize(it.sec) else 4.dp).clip(CircleShape).background(p.kinds.of(it.kind))) }
             }
         }
     }
