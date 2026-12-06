@@ -9,6 +9,18 @@ Repsilon is an Android app for lifting, cardio, stretching, body weight, food an
 <img src="docs/images/loaded/exercise.webp" width="200" alt="Squat's page in Liquid Glass: estimated and tested 1RM and their chart">
 </p>
 
+## New in 3.5
+
+- **Barcode scanner.** Scan a packaged food's barcode on the Food tab and log it with its calories per serving, looked up on Open Food Facts.
+- **Meals with several photos, and guesses that learn.** One meal holds the plate, the drink and the dessert. A photo that looks like three you confirmed gets that food first.
+- **Exercises.** Pinned search with muscle and equipment filters, 31 more gym moves (pec deck and cable rear delt fly among them), and 22 calisthenics moves with six ladders to learn them from.
+- **One estimated 1RM.** Every screen scores a set the same way, bodyweight moves count your body weight, and cardio sessions show estimated calories.
+- **Appearance.** Light, Dark or System in one of seven colors you pick by swatch.
+- **Undo** for a cleared set, a deleted weigh-in and a deleted cardio session.
+- **Small phones and large text.** More screens hold at 320 dp wide and 200% text.
+
+The full list is in `docs/release-notes/v3.5.md`.
+
 ## New in 3.0
 
 Plateline is now Repsilon, with a new icon, a new name, and a launch animation. Updating keeps your log.
