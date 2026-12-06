@@ -18,14 +18,11 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.withFrameNanos
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlin.math.hypot
 
 /**
  * Loaded's palette wipe: a new theme, or a new motion mode, spreads from the tap as a widening circle over a still of the screen
- * as it was, its edge a bright ring that the screen's ripple bends. A wipe started while others spread joins them: each keeps
+ * as it was, its edge a bright ring. A wipe started while others spread joins them: each keeps
  * its own still and circle, so none stops.
  */
 class PaletteWipe {
@@ -37,9 +34,8 @@ class PaletteWipe {
     private var layer: GraphicsLayer? = null
 
     /** Makes [change], spreading it from [from] when [on]; without a still of the screen it just changes. */
-    suspend fun run(from: Offset, on: Boolean, ripples: () -> RippleField?, change: () -> Unit) {
-        // The still is the content alone, taken under the ripples and the other wipes: a copy of the window had its rings bent
-        // into it, which then stood still on the screen while the live ones ran over them.
+    suspend fun run(from: Offset, on: Boolean, change: () -> Unit) {
+        // The still is the content alone, taken under the other wipes.
         val still = if (on) runCatching { layer?.toImageBitmap() }.getOrNull() else null
         if (still == null) return change()
         // A still is a screen of pixels: past [MAX_RUNS] the oldest wipe, nearly spread, ends early.
@@ -47,14 +43,7 @@ class PaletteWipe {
         val run = Run(still, from).also { runs += it }
         change()
         try {
-            coroutineScope {
-                // A change of mode makes its ripples droppable on the next composition, so the edge's ripple waits a frame for it.
-                launch {
-                    repeat(2) { withFrameNanos {} }
-                    ripples()?.drop(from, 0.5f)
-                }
-                run.spread.animateTo(1f, tween(WIPE_MS, easing = EaseInOutCubic))
-            }
+            run.spread.animateTo(1f, tween(WIPE_MS, easing = EaseInOutCubic))
         } finally {
             runs -= run
         }

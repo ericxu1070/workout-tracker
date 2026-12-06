@@ -114,14 +114,13 @@ fun StartMenuButton(menu: StartMenu, modifier: Modifier = Modifier) {
 /**
  * [menu]'s options, over the screen they are declared after: [options] top to bottom, then [primary] as a pill where the closed
  * button was, under the thumb that opened it. The pane's sides and bottom edge are the button's and its top edge rises, on
- * [Disclosed]'s clock; in Loaded it rises on [riseSpring] and, closed with nothing picked, lands back in the bar with a ripple.
+ * [Disclosed]'s clock.
  * The page dims and holds still under it, as under a [Sheet]; a tap on the page or on the header over it, or Back, closes it.
  */
 @Composable
 fun StartMenuOptions(menu: StartMenu, primary: String, onPrimary: () -> Unit, options: List<StartOption>) {
     val p = LocalPalette.current
     val motion = LocalMotion.current
-    val whoosh = Effect.Whoosh in motion
     // A kept tab stays composed: only the shown one owns Back, and leaving the tab closes the menu.
     val tabShown = LocalTabShown.current
     BackHandler(menu.open && tabShown.value, menu::close)
@@ -133,8 +132,8 @@ fun StartMenuOptions(menu: StartMenu, primary: String, onPrimary: () -> Unit, op
     LaunchedEffect(menu.open) {
         if (menu.open) {
             picked = false
-            if (whoosh) motion.feel?.lift()
-            menu.t.animateTo(1f, if (whoosh) riseSpring() else tween(260, easing = EaseOutQuart))
+            motion.feel?.lift()
+            menu.t.animateTo(1f, tween(260, easing = EaseOutQuart))
         } else if (menu.t.value > 0f) {
             // Focus went into the menu as it opened ([Pane]). Closed with nothing picked, a keyboard gets it back on the button;
             // under a finger it is let go, or the button is left wearing a focus ring. A tab left behind keeps out of both.
@@ -142,10 +141,7 @@ fun StartMenuOptions(menu: StartMenu, primary: String, onPrimary: () -> Unit, op
             if (here) if (input.inputMode == InputMode.Keyboard) menu.button.requestFocus() else focus.clearFocus()
             menu.t.animateTo(0f, tween(180, easing = EaseOutQuart))
             // What was picked brings its own landing: a sheet, or the workout.
-            if (whoosh && here) {
-                motion.ripples?.drop(menu.anchor.center, 0.35f)
-                motion.feel?.land(0.3f)
-            }
+            if (here) motion.feel?.land(0.3f)
         }
     }
     // [Pages] dims its header on this same clock while the pages are held, so the page and the header above it go dark as one.

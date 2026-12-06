@@ -68,4 +68,16 @@ class BackToTest {
         assertEquals(listOf(Route.Split, Route.SettingsPage), listOf(back(day).last().route, back(back(day)).last().route))
         assertEquals(emptyList<Screen>(), originsAfterPush(listOf(Screen(Route.Session, "s")), Screen(null), Route.Exercise))
     }
+
+    /**
+     * A step tapped under Learn in this order replaces the exercise at its own depth, so the BackStack cuts to it, and Back
+     * from it lands where the first exercise was opened from.
+     */
+    @Test fun aLadderStepTakesItsExercisesPlace() {
+        val session = open(tabs, Route.Session, "s")
+        val pushUp = open(session, Route.Exercise, "push_up")
+        val archer = open(pushUp, Route.Exercise, "archer_push_up")
+        assertEquals(pushUp.last().depth, archer.last().depth)
+        assertEquals(session, back(archer))
+    }
 }

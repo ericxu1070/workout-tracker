@@ -21,12 +21,10 @@ import dev.gzclp.tracker.ui.HomeScreen
 import dev.gzclp.tracker.ui.LocalMotion
 import dev.gzclp.tracker.ui.Motion
 import dev.gzclp.tracker.ui.Palettes
-import dev.gzclp.tracker.ui.RippleClock
 import dev.gzclp.tracker.ui.TabFrame
 import dev.gzclp.tracker.ui.Tab
 import dev.gzclp.tracker.ui.effectsFor
 import dev.gzclp.tracker.ui.party
-import dev.gzclp.tracker.ui.ripples
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
@@ -55,8 +53,7 @@ class CelebrationBench : ComponentActivity() {
             }
             GzTheme(if (loaded) p.withGlass(true) else p) {
                 CompositionLocalProvider(LocalMotion provides motion) {
-                    RippleClock(motion.water)
-                    Box(Modifier.fillMaxSize().ripples(motion.ripples)) {
+                    Box(Modifier.fillMaxSize()) {
                         TabFrame(Tab.Workout, {}) { HomeScreen(model.store.state.value, {}, {}, streakOf = { model.streak(it) }) }
                         CelebrationOverlay(celebrations, party(loaded, !still), motion)
                     }
