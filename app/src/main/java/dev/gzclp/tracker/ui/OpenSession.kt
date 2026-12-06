@@ -594,7 +594,7 @@ fun OpenExerciseCard(
                 val step = if (hold) 5 else 1
                 Txt("Target $unit", Type.caption, color = p.fg2)
                 Spacer(Modifier.height(Space.xs))
-                Txt(if (hold) "${openEx.targetReps} s" else "${openEx.targetReps} reps", Type.headline.tabular())
+                Txt(if (hold) "${openEx.targetReps}\u00A0s" else "${openEx.targetReps} reps", Type.headline.tabular())
                 Spacer(Modifier.height(Space.xs))
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Pressable(
@@ -631,7 +631,7 @@ fun OpenExerciseCard(
         val hold = ex.id in Catalog.hold
         val held = remember(state.sessions, ex.id) { if (hold) state.sessions.flatMap { s -> s.sets.filter { it.exercise == ex.id } } else emptyList() }
         androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided || hold)
-        val rightTucked = rightTucked(maxWidth, setCols(oneSided, hold), tucked)
+        val rightTucked = rightTucked(maxWidth, setCols(oneSided, hold), tucked, oneSided && hold)
         Column {
         if (tucked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
         // Sets column; each card has its own pill, since the card's surface would hide one drawn under the whole list.

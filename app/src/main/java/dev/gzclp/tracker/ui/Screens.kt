@@ -625,7 +625,7 @@ private fun ExerciseBlock(
     val hold = ex.id in Catalog.hold
     BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided || hold)
     val cols = setCols(oneSided, hold)
-    val rightTucked = rightTucked(maxWidth, cols, tucked)
+    val rightTucked = rightTucked(maxWidth, cols, tucked, oneSided && hold)
     val repsHeader = if (oneSided && !rightTucked) cols.reps * 2 + Space.md else cols.reps
     val toggleOwnRow = tucked && maxWidth - (cols.set + cols.weight + repsHeader + Space.md * 3) < textWidth("Hide RPE", Type.subhead) + Space.sm * 2
     Column {
@@ -689,9 +689,12 @@ private fun ExerciseBlock(
 @Composable
 fun rpeTucked(width: Dp, oneSided: Boolean = false): Boolean = width < FULL_ROW + (if (oneSided) REPS_COL + Space.md else 0.dp) || LocalDensity.current.fontScale > 1.3f
 
-/** Whether a one-sided set row [width] wide puts its R field on a line of its own: the row cannot hold both reps fields in line. */
-fun rightTucked(width: Dp, cols: SetCols, rpeTucked: Boolean): Boolean =
-    width < cols.set + cols.weight + cols.reps * 2 + CHECK + Space.md * 4 + (if (rpeTucked) 0.dp else cols.rpe + Space.md)
+/**
+ * Whether a one-sided set row [width] wide puts its R field on a line of its own: the row cannot hold both reps fields in line, nor a
+ * one-sided [hold]'s timer after them.
+ */
+fun rightTucked(width: Dp, cols: SetCols, rpeTucked: Boolean, hold: Boolean = false): Boolean =
+    width < cols.set + cols.weight + cols.reps * 2 + CHECK + Space.md * 4 + (if (rpeTucked) 0.dp else cols.rpe + Space.md) + (if (hold) CHECK + Space.md else 0.dp)
 
 /** Add RPE, or Hide RPE while [shown]: puts each set row's RPE field on a line of its own under the row, for [exName]'s sets. */
 @Composable

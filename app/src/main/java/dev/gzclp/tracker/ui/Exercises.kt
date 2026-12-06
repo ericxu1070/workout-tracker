@@ -242,8 +242,8 @@ fun ExercisesScreen(
                 GroupSlice(i, mine.size) {
                     FigureRow(
                         log.id, state.name(log.id),
-                        set?.let { "Best ${Fmt.lb(it.lb)} × ${it.text}, ${Fmt.shortDate(it.at)}" }
-                            ?: held?.let { "Best ${Fmt.lb(it.topWeight)} × ${it.reps}, ${Fmt.shortDate(it.at)}" } ?: Fmt.shortDate(log.last.first.startedAt),
+                        set?.let { "Best ${Fmt.lb(it.lb)} × ${Fmt.reps(it.text)}, ${Fmt.shortDate(it.at)}" }
+                            ?: held?.let { "Best ${Fmt.lb(it.topWeight)} × ${Fmt.reps(it.reps)}, ${Fmt.shortDate(it.at)}" } ?: Fmt.shortDate(log.last.first.startedAt),
                         i == 0, { onOpen(log.id) },
                     ) { if (e1rm != null) Txt(Fmt.lb(e1rm), Type.subhead.tabular(), Modifier.padding(start = Space.sm)) }
                 }
@@ -598,7 +598,7 @@ private fun ColumnScope.Logged(
         else Group {
             GroupRow(first = true) {
                 Txt("Top set", Type.body, Modifier.weight(1f))
-                Txt("${Fmt.lb(top.weight)} × ${top.reps}", Type.body.tabular(), color = p.fg2)
+                Txt("${Fmt.lb(top.weight)} × ${Fmt.reps(top.reps)}", Type.body.tabular(), color = p.fg2)
             }
             GroupRow(first = false) {
                 Txt("Sets", Type.body, Modifier.weight(1f))
@@ -616,13 +616,13 @@ private fun HoldProgress(log: ExerciseLog) {
     GroupHeader("Progress", inset = 0.dp)
     Spacer(Modifier.height(Space.lg))
     Row(verticalAlignment = Alignment.Bottom) {
-        Txt("${last.topReps} s", Type.title1)
+        Txt("${last.topReps}\u00A0s", Type.title1)
         Spacer(Modifier.width(Space.sm))
         Txt("longest hold last workout, at ${Fmt.lb(last.topWeight)}", Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
     }
     Spacer(Modifier.height(Space.md))
     LineChart(
-        listOf(holds.map { Pt(it.at, it.topReps.toFloat()) } to p.accent), listOf("Held"), unit = "", value = { "${it.roundToInt()} s" }, title = "Longest hold",
+        listOf(holds.map { Pt(it.at, it.topReps.toFloat()) } to p.accent), listOf("Held"), unit = "", value = { "${it.roundToInt()}\u00A0s" }, title = "Longest hold",
         rings = holds.filter { it.topOnly }.mapTo(HashSet()) { it.at },
         note = { t -> holds.firstOrNull { it.at == t }?.let { "At ${Fmt.lb(it.topWeight)}" } },
     )
