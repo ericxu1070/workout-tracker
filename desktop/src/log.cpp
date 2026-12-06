@@ -8,7 +8,8 @@
 
 namespace {
 
-const QSet<QString> kHolds{"plank"};
+const QSet<QString> kHolds{"plank", "side_plank", "wall_sit", "dead_hang", "flexed_arm_hang", "l_sit",
+                          "hollow_hold", "superman_hold", "wall_handstand_hold", "glute_bridge_hold"};
 
 QDateTime parseTime(const QJsonValue &value) {
     return QDateTime::fromString(value.toString(), Qt::ISODate);

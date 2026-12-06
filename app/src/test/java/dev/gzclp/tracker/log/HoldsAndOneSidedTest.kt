@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.log
 
+import dev.gzclp.tracker.account.Lifts
 import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.engine.Descriptions
 import dev.gzclp.tracker.engine.Equipment
@@ -77,32 +78,38 @@ class HoldsAndOneSidedTest {
 
     private val t1 = OffsetDateTime.parse("2026-11-24T09:00:00-08:00")
 
-    /** A log where he weighed 180 lb, made [id] named [name] and quick-logged two sets of 10 at [weight] lb. */
-    private fun log(id: String, name: String, weight: Int): File = File(tmp.root, "gzclp-log.jsonl").apply {
-        writeText(listOf(
+    /** A log where he weighed 180 lb, made [id] named [name] and quick-logged [sets] sets of [reps] at [weight] lb. */
+    private fun log(id: String, name: String, weight: Int, reps: Int = 10, sets: Int = 2): File = File(tmp.root, "gzclp-log.jsonl").apply {
+        val set = (1..sets).map { i ->
+            """{"v":2,"seq":${4 + i},"ts":"2026-11-02T18:00:00-08:00","type":"set","session_id":"s1","exercise":"$id","tier":"custom","stage":"${sets}x$reps","set_index":$i,"target_reps":$reps,"actual_reps":$reps,"target_weight":0,"weight":$weight,"amrap":false}"""
+        }
+        writeText((listOf(
             """{"v":2,"seq":1,"ts":"2026-11-01T09:00:00-08:00","type":"program_start","five_rm":{"squat":200,"bench":150,"deadlift":250,"ohp":100},"program":"gzclp"}""",
             """{"v":2,"seq":2,"ts":"2026-11-01T09:00:00-08:00","type":"body_weight","entry_id":"w1","at":"2026-11-01T07:00:00-08:00","weight":180.0}""",
             """{"v":2,"seq":3,"ts":"2026-11-02T18:00:00-08:00","type":"exercise_define","exercise":"$id","name":"$name","lower":false}""",
             """{"v":2,"seq":4,"ts":"2026-11-02T18:00:00-08:00","type":"session_start","session_id":"s1","program":"gzclp","day":"A1","mode":"quick","counts":false}""",
-            """{"v":2,"seq":5,"ts":"2026-11-02T18:00:00-08:00","type":"set","session_id":"s1","exercise":"$id","tier":"custom","stage":"2x10","set_index":1,"target_reps":10,"actual_reps":10,"target_weight":0,"weight":$weight,"amrap":false}""",
-            """{"v":2,"seq":6,"ts":"2026-11-02T18:00:00-08:00","type":"set","session_id":"s1","exercise":"$id","tier":"custom","stage":"2x10","set_index":2,"target_reps":10,"actual_reps":10,"target_weight":0,"weight":$weight,"amrap":false}""",
-            """{"v":2,"seq":7,"ts":"2026-11-02T18:00:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2026-11-02T17:55:00-08:00","duration_sec":300,"counts":false}""",
-        ).joinToString("") { it + "\n" })
+        ) + set + """{"v":2,"seq":${5 + sets},"ts":"2026-11-02T18:00:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2026-11-02T17:55:00-08:00","duration_sec":300,"counts":false}""").joinToString("") { it + "\n" })
     }
 
     /** His log after the merge, folded from [id] named [name]. */
-    private fun merged(id: String, name: String, weight: Int): AppState {
-        val store = Store(log(id, name, weight))
+    private fun merged(id: String, name: String, weight: Int, reps: Int = 10, sets: Int = 2): AppState {
+        val store = Store(log(id, name, weight, reps, sets))
         store.dispatch(t1, Commands::merge)
         return store.state.value
     }
 
-    @Test fun aWallSitSpelledAnotherWayMergesWithItsSetsAndCarriesHisBody() {
-        val s = merged("wall_sits", "Wall sits", 0)
+    /** His own "wall sits", 3 x 45 with no seconds, were seconds all along: after the merge every reader takes them as a hold. */
+    @Test fun hisOldWallSitsMergeIntoAHoldThatScoresNoLift() {
+        val s = merged("wall_sits", "Wall sits", 0, reps = 45, sets = 3)
         assertFalse("wall_sits" in s.moves)
-        assertEquals(listOf("wall_sit"), s.exerciseLogs().map { it.id })
-        assertEquals(20, s.exerciseLogs().single().sessions.flatMap { it.second }.sumOf { it.actualReps })
-        assertEquals((0.88 * 180).roundToInt(), s.exerciseLogs().single().bests.single().topWeight)
+        assertEquals(listOf("45 s", "45 s", "45 s"), s.sessions.single().sets.map { it.reps })
+        val log = s.exerciseLogs().single()
+        assertEquals("wall_sit", log.id)
+        assertEquals(listOf(45 to 0), log.holds().map { it.topReps to it.topWeight })
+        assertTrue(log.bests.isEmpty())
+        assertNull(s.strength.estimates["wall_sit"])
+        val row = Lifts.rows(s, t1).single { it.exercise == "wall_sit" }
+        assertEquals(listOf(0, 45, 3, 0), listOf(row.topWeight, row.topReps, row.sets, row.e1rm))
     }
 
     @Test fun aSingleLegRdlIsTheSingleLegDeadliftWithItsWeight() {

@@ -77,6 +77,24 @@ private fun sidePlank(): Motion {
     }
 }
 
+/**
+ * A forearm plank: the elbows under the shoulders, the forearms flat and the body up on the toes; the hips lift out of a sag
+ * until the body is one line from heels to head.
+ */
+private fun plank() = Motion(HOLDING, yaw = 60f) { d ->
+    val ball = -1.3
+    val rise = 75.0
+    val y = 0.045 + Build.UPPER_ARM
+    val ank = ankle(V(0.0, 0.0, ball), rise)
+    val legs = 0.855
+    val len = legs + trunkLength()
+    val sh = V(0.0, y, ank.z + sqrt(len * len - (y - ank.y) * (y - ank.y)))
+    trunk(reach(ank, sh, legs, len - legs, V.UP), sh, waist = lerp(-10.0, 0.0, d))
+    head(nod = lerp(-4.0, -10.0, d))
+    for (s in SIDES) palm(s, V(s * (Build.SHOULDER - 0.03), 0.022, sh.z + Build.FOREARM + 0.055), V.FWD, V(s * 0.3, -1.0, -0.4))
+    for (s in SIDES) plant(s, V(s * 0.1, 0.0, ball), rise = rise, knee = V.DOWN)
+}
+
 /** A wall sit: the back flat on a wall, sliding down it until the thighs are level over shins standing upright, the hands on the thighs. */
 private fun wallSit(): Motion {
     var wall = Double.NaN
@@ -138,6 +156,7 @@ private fun supermanHold() = Motion(HOLDING, ground = true, yaw = 70f) { d ->
 }
 
 internal val HOLDS: Map<String, () -> Motion> = mapOf(
+    "plank" to { plank() },
     "side_plank" to { sidePlank() },
     "wall_sit" to { wallSit() },
     "l_sit" to { lSit() },

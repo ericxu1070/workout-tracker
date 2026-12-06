@@ -190,7 +190,7 @@ open class FormTest {
     /** How near the leg's axis line the bar may pass. */
     protected open fun clear() = 0.009
 
-    private val holds = listOf("side_plank", "wall_sit", "dead_hang", "flexed_arm_hang", "l_sit", "hollow_hold", "superman_hold", "wall_handstand_hold", "glute_bridge_hold")
+    private val holds = Catalog.hold.toList()
     private val oneArm = listOf(
         "one_arm_push_up", "one_arm_pull_up", "single_arm_rear_delt_fly", "single_arm_cable_rear_delt_fly", "single_arm_lateral_raise",
         "single_arm_cable_lateral_raise", "single_arm_cable_curl", "single_arm_dumbbell_curl",

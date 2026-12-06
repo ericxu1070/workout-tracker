@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.form
 
+import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.log.Muscle
 import dev.gzclp.tracker.log.Muscles
 
@@ -50,10 +51,13 @@ object Worked {
 
     private val made = HashMap<String, Focus?>()
 
-    /** What exercise [id] works as its figure lights it, per [Muscles.of]; null for a move that names no muscle, which draws plain. */
+    /**
+     * What exercise [id] works as its figure lights it, per [Muscles.of]; null for a move that names no muscle, which draws plain.
+     * A hold's is [Focus.held]: it does not move, so it lights full from the start.
+     */
     fun of(id: String): Focus? = synchronized(made) { made.getOrPut(id) {
         Muscles.of(id)?.takeIf { it.primary.isNotEmpty() }?.let { t ->
-            Focus(0.1, *(spots(t.primary, 1.0) + spots(t.secondary - t.primary.toSet(), HELPS)).toTypedArray(), worked = true)
+            Focus(0.1, *(spots(t.primary, 1.0) + spots(t.secondary - t.primary.toSet(), HELPS)).toTypedArray(), worked = true, held = id in Catalog.hold)
         }
     } }
 }

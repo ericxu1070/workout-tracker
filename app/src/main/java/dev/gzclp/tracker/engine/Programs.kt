@@ -120,7 +120,7 @@ object Catalog {
         Move("ab_wheel_rollout", "Ab wheel rollout"),
         Move("one_arm_push_up", "One-arm push-up", oneSided = true),
         Move("one_arm_pull_up", "One-arm pull-up", oneSided = true),
-        Move("side_plank", "Side plank", oneSided = true, hold = true),
+        Move("side_plank", "Side plank", hold = true),
         Move("wall_sit", "Wall sit", true, hold = true),
         Move("dead_hang", "Dead hang", hold = true),
         Move("flexed_arm_hang", "Flexed-arm hang", hold = true),
