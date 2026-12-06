@@ -746,6 +746,18 @@ class ReadmeShots {
         each("35-exercise-muscles") { rule.onNodeWithText("Trains").performScrollTo() }
     }
 
+    /** Bench press as Strength opens it, on its Percentile view; then the Exercises tab's muscle map over the demo's last full week. */
+    @Test fun percentileAndMuscleMap() {
+        var tab by androidx.compose.runtime.mutableStateOf(false)
+        show {
+            if (!tab) ExerciseScreen(idle, "bench", {}, {}, birthYear = 1992, today = today, initialView = 2)
+            else TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = today.minusDays(1)) }
+        }
+        each("37-percentile")
+        tab = true
+        each("38-muscle-map")
+    }
+
     @Test fun onboarding() {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         val flow = Onboarding(dev.gzclp.tracker.Prefs(app), hasLog = false)

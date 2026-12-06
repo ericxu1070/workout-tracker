@@ -249,8 +249,8 @@ fun PillPair(
         val half = (c.maxWidth - gap) / 2
         if (second.maxIntrinsicWidth(Constraints.Infinity) <= half && first.maxIntrinsicWidth(Constraints.Infinity) <= half) {
             val l = second.measure(Constraints.fixedWidth(half))
-            val r = first.measure(Constraints.fixedWidth(half))
-            layout(c.maxWidth, maxOf(l.height, r.height)) { l.placeRelative(0, 0); r.placeRelative(c.maxWidth - half, 0) }
+            val r = first.measure(Constraints.fixedWidth(c.maxWidth - gap - half))
+            layout(c.maxWidth, maxOf(l.height, r.height)) { l.placeRelative(0, 0); r.placeRelative(half + gap, 0) }
         } else {
             val top = first.measure(Constraints.fixedWidth(c.maxWidth))
             val under = second.measure(Constraints.fixedWidth(c.maxWidth))

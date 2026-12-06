@@ -11,12 +11,13 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.withFrameNanos
@@ -335,14 +336,14 @@ fun ExerciseScreen(
         // His own numbers, once he has some, after what the exercise is and the two ways to put it in his log.
         if (log != null) {
             // Opened on one of their views (Strength's link opens Percentile), the page starts at them, just below the small
-            // bar (44 dp) that then covers the top. Asking for a screen's height from there lines their top up with the bar's bottom.
+            // bar (44 dp) that then covers the top. Asking for all of them from there lines their top up with the bar's bottom.
             val numbers = remember { BringIntoViewRequester() }
-            val screen = LocalWindowInfo.current.containerSize.height.toFloat()
+            var tall by remember { mutableIntStateOf(0) }
             val bar = with(LocalDensity.current) { 44.dp.toPx() }
             // Once: a page restored where he had scrolled it (after a rotation) stays there.
             var placed by rememberSaveable { mutableStateOf(initialView == 0) }
-            if (!placed) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, screen - bar)); placed = true }
-            Column(Modifier.fillMaxWidth().bringIntoViewRequester(numbers)) {
+            if (!placed) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, tall.toFloat())); placed = true }
+            Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.bringIntoViewRequester(numbers)) {
                 Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
                     single = true; quickLogs++; logging = true
                 }

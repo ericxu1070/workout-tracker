@@ -17,8 +17,8 @@ import java.io.File
 import java.util.TimeZone
 
 /**
- * What issue 184 changed: the exercise page's Add to split and Quick log, Social's friend code, friends and feed, the body weight
- * chart's dates, and the Percentile view opened from Strength, at a 411 dp phone at 100% text and a 320 dp one at 200%, in
+ * What issue 184 changed: the exercise page's Add to split and Quick log, Social's friend code, friends and feed, and the body
+ * weight chart's dates, at a 411 dp phone at 100% text and a 320 dp one at 200%, in
  * Performance and Liquid Glass: `./gradlew recordRoborazziDebug --tests '*Audit8Shots*' -PgzclpShots=<absolute dir>` writes
  * them to `<absolute dir>/audit8`.
  */
@@ -46,13 +46,13 @@ class Audit8Shots {
 
     @Test fun exerciseButtons() = shots("exercise-buttons", height = 4000) { ExerciseScreen(idle, "bench", {}, {}) }
 
+    /** Mid-workout, where Quick log is off. */
+    @Test fun exerciseButtonsMidWorkout() = shots("exercise-buttons-live", height = 4000) { ExerciseScreen(Demo.state, "bench", {}, {}) }
+
     @Test fun social() {
         TimeZone.setDefault(TimeZone.getTimeZone(SocialDemo.zone))
         shots("social", height = 6000) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) }
     }
 
     @Test fun bodyWeight() = shots("body-weight") { BodyWeightScreen(idle, Demo.today, {}, {}, {}) }
-
-    @Test fun percentileFromStrength() =
-        shots("percentile") { ExerciseScreen(idle, "bench", {}, {}, birthYear = 1992, today = Demo.today, initialView = 2) }
 }

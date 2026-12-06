@@ -20,10 +20,12 @@ import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /** A lift opened from Strength starts on its Percentile view with the view's headline on screen, under the small bar (issue 184). */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class PercentileScrollTest {
     @get:Rule(order = 0) val seed = object : ExternalResource() {
