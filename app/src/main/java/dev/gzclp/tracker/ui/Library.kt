@@ -92,12 +92,13 @@ fun Modifier.sharedFigure(id: String): Modifier {
     }
 }
 
-/** [s] folded for search: lower case, letters and digits only, so "pull up", "Pull-up" and "PULLUP" meet. */
-internal fun fold(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+/** [s] folded for search: lower case, accents dropped, letters and digits only, so "pull up", "Pull-up" and "PULLUP" meet, and "developpe" meets "Développé". */
+internal fun fold(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).filter { it.isLetterOrDigit() }
 
-/** Whether [query] finds the exercise [name] (or its [id]), forgiving case, spacing, hyphens and a plural "s". */
+/** Whether [query] finds the exercise [name] (or its [id]), forgiving case, accents, spacing, hyphens and a plural "s"; punctuation alone finds nothing. */
 internal fun matches(query: String, name: String, id: String): Boolean {
     val q = fold(query).let { if (it.length > 3) it.removeSuffix("s") else it }
+    if (q.isEmpty() && query.isNotBlank()) return false
     return q in fold(name) || q in fold(id)
 }
 
