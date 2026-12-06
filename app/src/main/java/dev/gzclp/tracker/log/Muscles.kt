@@ -124,6 +124,7 @@ object Muscles {
         "superman_hold" to t("LOWER_BACK", "GLUTES UPPER_BACK HAMSTRINGS"),
         "wall_handstand_hold" to t("SHOULDERS", "TRICEPS TRAPS ABS"),
         "glute_bridge_hold" to t("GLUTES", "HAMSTRINGS"),
+        "plank" to t("ABS", "OBLIQUES SHOULDERS"),
     )
 
     /** A custom move by whole words in its id, checked in order (a leg curl is hamstrings, not quads or biceps); null when nothing matches. */
@@ -179,7 +180,7 @@ fun AppState.muscleWork(from: LocalDate, to: LocalDate): Map<Muscle, MuscleWork>
     val load = HashMap<Muscle, Double>()
     // A top-sets line counts every set of its exercise.
     fun count(set: SetLogged) {
-        if (set.actualReps <= 0) return
+        if (!set.done) return
         val t = Muscles.of(set.exercise) ?: return
         val n = set.sets ?: 1
         for (m in t.primary) { sets.merge(m, n, Int::plus); load.merge(m, n.toDouble(), Double::plus) }

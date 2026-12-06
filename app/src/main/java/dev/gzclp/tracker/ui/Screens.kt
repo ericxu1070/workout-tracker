@@ -19,6 +19,9 @@ import dev.gzclp.tracker.log.snapshotBodyweight
 import dev.gzclp.tracker.log.pastBest
 import dev.gzclp.tracker.log.isRecord
 import dev.gzclp.tracker.log.repsText
+import dev.gzclp.tracker.log.count
+import dev.gzclp.tracker.log.holdRecord
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -110,17 +113,25 @@ import dev.gzclp.tracker.ui.Type.tabular
 import java.time.Duration
 import java.time.OffsetDateTime
 
-/** A full-height screen: scrolling content below the status bar, optional bottom bar. */
+/**
+ * A full-height screen: scrolling content below the status bar, optional bottom bar; [scroll] is where it is scrolled to, and
+ * [title] its large title's place, which shows it small in a bar once it has scrolled away.
+ */
 @Composable
-fun ScreenFrame(bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Frame(bottom, rememberSaveable(saver = titleSaver) { LargeTitle() }) {
+fun ScreenFrame(
+    bottom: (@Composable () -> Unit)? = null,
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    title: LargeTitle = rememberSaveable(saver = titleSaver) { LargeTitle() },
+    content: @Composable ColumnScope.() -> Unit,
+) = Frame(bottom, title) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3 + LocalBottomInset.current),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3 + LocalBottomInset.current),
         content = content,
     )
 }
 
 /** Where the title was, kept with the scroll: a page back from under a pushed one shows its bar from its first frame, not fading in over the rows. */
-private val titleSaver = androidx.compose.runtime.saveable.listSaver<LargeTitle, Any>(
+internal val titleSaver = androidx.compose.runtime.saveable.listSaver<LargeTitle, Any>(
     { listOf(it.text, it.bottom, it.top) },
     { l -> LargeTitle().apply { text = l[0] as String; bottom = l[1] as Float; top = l[2] as Float } },
 )
@@ -611,8 +622,9 @@ private fun ExerciseBlock(
     Spacer(Modifier.height(Space.sm))
     var showRpe by rememberSaveable(ex.id, ex.tier) { mutableStateOf(false) }
     val oneSided = ex.id in Catalog.oneSided
-    BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided)
-    val cols = setCols(oneSided)
+    val hold = ex.id in Catalog.hold
+    BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided || hold)
+    val cols = setCols(oneSided, hold)
     val rightTucked = rightTucked(maxWidth, cols, tucked)
     val repsHeader = if (oneSided && !rightTucked) cols.reps * 2 + Space.md else cols.reps
     val toggleOwnRow = tucked && maxWidth - (cols.set + cols.weight + repsHeader + Space.md * 3) < textWidth("Hide RPE", Type.subhead) + Space.sm * 2
@@ -622,7 +634,9 @@ private fun ExerciseBlock(
         Txt("Set", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)
         // Header labels end where the field digits end, inside the fields' horizontal padding.
         Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
-        Txt("Reps", Type.caption, Modifier.width(repsHeader).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+        Txt(if (hold) "Sec" else "Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+        if (oneSided && !rightTucked) Spacer(Modifier.width(cols.reps))
+        if (hold && !rightTucked) Spacer(Modifier.width(CHECK))
         if (!tucked) Txt("RPE", Type.caption, Modifier.width(cols.rpe).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
         else if (!toggleOwnRow) {
             Spacer(Modifier.weight(1f))
@@ -638,6 +652,7 @@ private fun ExerciseBlock(
         // Every mode celebrates a record. Kept across the session's quarter-second tick, so the log is scanned once per finished workout.
         val past = remember(state.sessions, state.bodyWeights, state.exerciseMeta, ex.id) { state.pastBest(ex.id) }
         val dayBodyWeight = remember(state.bodyWeights, state.active?.startedAt) { state.active?.let { state.snapshotBodyweight(it.startedAt) } }
+        val held = remember(state.sessions, ex.id) { if (hold) state.sessions.flatMap { s -> s.sets.filter { it.exercise == ex.id } } else emptyList() }
         for (i in 1..ex.scheme.sets) {
             val key = SetKey(ex.id, ex.tier, i)
             SetRow(
@@ -659,6 +674,7 @@ private fun ExerciseBlock(
                 rpeShown = showRpe,
                 oneSided = oneSided,
                 rightTucked = rightTucked,
+                holdRecord = if (!hold) null else { w, s -> holdRecord(held + (sets - key).values.map { it.event }.filter { it.exercise == ex.id }, w, s) },
             )
         }
     }
@@ -728,10 +744,10 @@ data class SetCols(val set: Dp, val weight: Dp, val reps: Dp, val rpe: Dp)
 
 /** A [oneSided] move's reps fields hold their L or R mark, and an AMRAP set's "+", beside the number. */
 @Composable
-fun setCols(oneSided: Boolean = false): SetCols = SetCols(
+fun setCols(oneSided: Boolean = false, hold: Boolean = false): SetCols = SetCols(
     maxOf(SET_COL, textWidth("0+", Type.headline.tabular()), textWidth("Set", Type.caption), textWidth("RPE", Type.caption)),
     fieldCol(WEIGHT_COL, "000", "lb"),
-    if (oneSided) fieldCol(REPS_COL, "00+", "Reps") + markWidth() else fieldCol(REPS_COL, "00", "Reps"),
+    if (oneSided) fieldCol(REPS_COL, if (hold) "000" else "00+", "Reps") + markWidth() else fieldCol(REPS_COL, if (hold) "000" else "00", "Reps"),
     fieldCol(RPE_COL, "9.5", "RPE"),
 )
 
@@ -754,7 +770,9 @@ fun PlateLine(plates: Plates, weight: Int, modifier: Modifier = Modifier) {
  * Its plate line shows only when its weight differs from [plateWeight], the one the exercise header already loads.
  * With [rpeTucked] the RPE field leaves the row, which is then narrow enough for a 320dp phone or large text, and shows on a
  * line under it while [rpeShown] or once an RPE is logged. A [oneSided] move's reps are two fields, L and R, the right
- * starting from the left's value; with [rightTucked] the R field takes a line of its own under the L.
+ * starting from the left's value; with [rightTucked] the R field takes a line of its own under the L. A hold's [holdRecord]
+ * is set: its reps are seconds, [targetReps] the target, and a timer beside them counts up, buzzes at the target and fills
+ * them in when stopped. With [rightTucked] the timer takes the line under them.
  */
 @Composable
 fun SetRow(
@@ -776,6 +794,7 @@ fun SetRow(
     rpeShown: Boolean = false,
     oneSided: Boolean = false,
     rightTucked: Boolean = false,
+    holdRecord: ((weight: Int, seconds: Int) -> Boolean)? = null,
 ) {
     val p = LocalPalette.current
     val focus = LocalFocusManager.current
@@ -786,7 +805,9 @@ fun SetRow(
     val landing = remember { Landing() }
     var w by remember(logged?.weight, defaultWeight) { mutableStateOf((logged?.weight ?: defaultWeight)?.toString() ?: "") }
     val weightFocus = remember { FocusRequester() }
-    val loggedLeft = logged?.left ?: logged?.actualReps
+    val hold = holdRecord != null
+    val unit = if (hold) "seconds" else "reps"
+    val loggedLeft = logged?.left ?: logged?.count
     var r by remember(loggedLeft) { mutableStateOf(loggedLeft?.toString() ?: if (amrap) "" else targetReps.toString()) }
     var rr by remember(logged?.right) { mutableStateOf(logged?.right?.toString() ?: "") }
     fun weight() = w.toIntOrNull() ?: logged?.weight ?: defaultWeight
@@ -800,10 +821,34 @@ fun SetRow(
             onLog(wt, rp, rpe, right())
         }
     }
-    val short = logged != null && logged.actualReps < targetReps
+    val short = logged != null && logged.count < targetReps
     val name = "$exName set $index"
+    var startedAt by remember { mutableStateOf<Long?>(null) }
+    if (hold) LaunchedEffect(startedAt) {
+        val from = startedAt ?: return@LaunchedEffect
+        var buzzed = false
+        while (true) {
+            val held = ((withFrameNanos { it } - from) / 1_000_000_000L).toInt()
+            if (r != "$held") r = "$held"
+            if (!buzzed && held >= targetReps) {
+                buzzed = true
+                motion.feel?.double() ?: haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+        }
+    }
     val fieldFill = pillFill(current)
-    val cols = setCols(oneSided)
+    val cols = setCols(oneSided, hold)
+    val timer = @Composable {
+        val running = startedAt != null
+        val say = if (running) "Stop timer, $name" else "Start timer, $name"
+        Pressable(
+            { if (running) startedAt = null else scope.launch { startedAt = withFrameNanos { it } } },
+            Modifier.size(CHECK).semantics { contentDescription = say }, CircleShape,
+            fill = if (running) p.accent else fieldFill, pressedFill = p.fillPressed, label = say, scale = SMALL_PRESS,
+        ) {
+            Icon(if (running) Icons.pause else Icons.play, if (running) p.onAccent else p.fg2, 20.dp)
+        }
+    }
     val rpeField = @Composable { w: Dp, placeholder: String ->
         NumberField(
             e, { if (RPE_INPUT.matches(it)) e = it }, width = w, placeholder = placeholder,
@@ -813,7 +858,7 @@ fun SetRow(
     val rightField = @Composable {
         NumberField(
             rr, { rr = it.filter(Char::isDigit).take(3) }, width = cols.reps, placeholder = r.ifEmpty { if (amrap) "$targetReps+" else "$targetReps" },
-            color = if (short) p.red else p.fg, onCommit = commit, label = "$name right reps", fill = fieldFill, mark = "R",
+            color = if (short) p.red else p.fg, onCommit = commit, label = "$name right $unit", fill = fieldFill, mark = "R",
         )
     }
     Column(Modifier.fillMaxWidth().stepPill(current), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -826,10 +871,11 @@ fun SetRow(
         )
         NumberField(
             r, { r = it.filter(Char::isDigit).take(3) }, width = cols.reps, placeholder = if (amrap) "$targetReps+" else "$targetReps",
-            color = if (short) p.red else p.fg, onCommit = commit, label = if (oneSided) "$name left reps" else "$name reps", fill = fieldFill,
+            color = if (short) p.red else p.fg, onCommit = commit, label = if (oneSided) "$name left $unit" else "$name $unit", fill = fieldFill,
             mark = if (oneSided) "L" else null,
         )
         if (oneSided && !rightTucked) rightField()
+        if (hold && !rightTucked) timer()
         if (!rpeTucked) rpeField(cols.rpe, "")
         val hit = logged != null && !short
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
@@ -846,8 +892,11 @@ fun SetRow(
                     else -> {
                         // Every mode celebrates a record; Loaded's landing also splashes.
                         val right = right()
-                        val pr = isRecord(best, loadOf(wt), minOf(reps(), right ?: reps()))
-                        if (pr) celebrations.record("New record: $exName " + if (wt > 0) Fmt.lb(wt) else "× ${repsText(reps(), reps().takeIf { right != null }, right)}", motion.tap)
+                        val low = minOf(reps(), right ?: reps())
+                        val pr = if (holdRecord != null) holdRecord(wt, low) else isRecord(best, loadOf(wt), low)
+                        val count = "× ${repsText(reps(), reps().takeIf { right != null }, right, hold)}"
+                        if (pr) celebrations.record("New record: $exName " + if (hold) (if (wt > 0) "${Fmt.lb(wt)} " else "") + count else if (wt > 0) Fmt.lb(wt) else count, motion.tap)
+                        startedAt = null
                         val record = Effect.PrSplash in motion && pr
                         if (record || Effect.PlateDrop in motion) scope.launch { landing.play(record, last) }
                         val feel = motion.feel
@@ -875,9 +924,10 @@ fun SetRow(
         }
         }
     }
-    if (oneSided && rightTucked) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
+    if ((oneSided || hold) && rightTucked) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.width(cols.set + cols.weight + Space.md))
-        rightField()
+        if (oneSided) rightField()
+        if (hold) timer()
     }
     if (rpeTucked && (rpeShown || logged?.rpe != null)) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
         Txt("RPE", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)

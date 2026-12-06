@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.account.AccountModel
 import dev.gzclp.tracker.account.Circle
 import dev.gzclp.tracker.account.FriendLift
+import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.account.LiftRow
 import dev.gzclp.tracker.account.Lifts
 import dev.gzclp.tracker.account.Person
@@ -146,11 +147,11 @@ data class Matchup(val exercise: String, val name: String, val mine: Int, val th
 private val BIG = listOf("squat", "bench", "deadlift")
 private fun order(id: String) = BIG.indexOf(id).let { if (it < 0) BIG.size else it }
 
-/** Every exercise both logged, paired by id and named as the user names it. */
+/** Every exercise both logged, paired by id and named as the user names it. A hold has no estimate, so it is no matchup. */
 fun matchups(mine: List<LiftRow>, theirs: List<FriendLift>): List<Matchup> {
     val their = theirs.groupBy { it.exercise }
     return mine.groupBy { it.exercise }.mapNotNull { (id, rows) ->
-        val t = their[id] ?: return@mapNotNull null
+        val t = their[id]?.takeIf { id !in Catalog.hold } ?: return@mapNotNull null
         Matchup(id, rows.first().name, rows.maxOf { it.e1rm }, t.maxOf { it.e1rm })
     }.sortedWith(compareBy<Matchup>({ order(it.exercise) }, { it.name.lowercase() }))
 }
@@ -493,8 +494,9 @@ private fun SessionCard(s: FriendSession, name: String?, today: LocalDate, onOpe
         }
         s.lifts.forEach { l ->
             GroupRow(first = false) {
-                Beside(wrapping(l.name), Type.body, p.fg, under = "${sets(l.sets)}, est. 1RM ${lbs(l.e1rm)}") {
-                    Txt("${lbs(l.topWeight)} × ${num(l.topReps)}", Type.body.tabular())
+                val hold = l.exercise in Catalog.hold
+                Beside(wrapping(l.name), Type.body, p.fg, under = if (hold) sets(l.sets) else "${sets(l.sets)}, est. 1RM ${lbs(l.e1rm)}") {
+                    Txt("${lbs(l.topWeight)} × ${num(l.topReps)}" + if (hold) " s" else "", Type.body.tabular())
                 }
             }
         }

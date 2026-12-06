@@ -185,7 +185,8 @@ private fun Poser.pullUpBar() {
  * puts the hands on a box. [width] sets each hand out from the middle (narrow for a diamond, wide for an archer, who lowers toward
  * the left hand), and [knees] pivots about the knees instead of the toes.
  */
-private fun pushUp(kind: Kind, width: Double = 0.24, archer: Boolean = false, knees: Boolean = false) = Motion(Tempo(1.6, 0.3, 1.0, 0.6)) { d ->
+private fun pushUp(kind: Kind, width: Double = 0.24, archer: Boolean = false, knees: Boolean = false, still: Boolean = false) = Motion(Tempo(1.6, 0.3, 1.0, 0.6)) { at ->
+    val d = if (still) 0.0 else at
     val box = if (kind == Kind.ASSISTED) 0.45 else 0.0
     val rise = 75.0 - box * 45
     // On a box the body slopes, so the feet stand further back: the chest comes down to the box's near edge, and the arms
@@ -534,6 +535,7 @@ internal val BODYWEIGHT: Map<String, () -> Motion> = buildMap {
     put("pike_push_up") { pikePushUp() }
     put("elevated_pike_push_up") { elevatedPikePushUp() }
     put("wall_handstand_push_up") { wallHandstandPushUp() }
+    put("plank") { pushUp(Kind.PLAIN, still = true) }
     put("scapular_pull_up") { scapularPull() }
     put("negative_pull_up") { pull(Kind.PLAIN, chin = false, tempo = Tempo(0.7, 0.6, 4.0, 0.8)) }
     put("l_sit_pull_up") { pull(Kind.PLAIN, chin = false, legs = true) }

@@ -108,6 +108,7 @@ object Descriptions {
         "superman_hold" to "Lie face down with your arms stretched overhead. Lift your arms, chest and straight legs off the floor together, and hold. Keep your neck long and look at the floor.",
         "wall_handstand_hold" to "Kick up into a handstand with your heels against a wall, hands about shoulder width and a hand's length from it. Push the floor away so your arms are straight and your shoulders reach toward your ears, and hold. Keep your body tight and your ribs in.",
         "glute_bridge_hold" to "Lie on your back with your knees bent and your feet flat near your hips. Drive your hips up until your body is straight from shoulders to knees, and hold. Squeeze your glutes the whole time.",
+        "plank" to "Set your hands under your shoulders with your arms straight and your body in one line from heels to head, as at the top of a push-up. Hold it, squeezing your glutes and bracing your stomach. Stop when your hips start to sag or pike. A plate on your back adds weight.",
     )
 
     /** How [id] is done: its base move's text, plus what its weighted or assisted gear changes; null for an exercise with none. */

@@ -58,6 +58,7 @@ val DEFAULT_BODYWEIGHT_FACTORS: Map<String, Double> = mapOf(
     "superman_hold" to 0.5,
     "wall_handstand_hold" to 0.9,
     "glute_bridge_hold" to 0.4,
+    "plank" to 0.65,
 )
 
 /** The default bodyweight factor for a calisthenics move or its weighted_ / assisted_ variant. */

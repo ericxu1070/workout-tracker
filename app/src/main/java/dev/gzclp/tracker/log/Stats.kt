@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.log
 
+import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.engine.E1RM_MAX_REPS
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -26,19 +27,54 @@ fun epleyLoad(e1rm: Int, reps: Int): Double = if (reps <= 1) e1rm.toDouble() els
 
 /**
  * One session's best for an exercise: the heaviest set and the best estimated 1RM. [topOnly] when a top-sets line is all there is
- * of it. A one-sided top set keeps its [left] and [right] reps; [topReps] is the lower.
+ * of it. A one-sided top set keeps its [left] and [right] reps; [topReps] is the lower. A [hold]'s is its longest hold, by
+ * [holdBest]: [topReps] are seconds and [e1rm] is 0.
  */
 data class SessionBest(
     val at: OffsetDateTime, val topWeight: Int, val topReps: Int, val e1rm: Int, val topOnly: Boolean = false, val left: Int? = null, val right: Int? = null,
+    val hold: Boolean = false,
 ) {
-    val reps: String get() = repsText(topReps, left, right)
+    val reps: String get() = repsText(topReps, left, right, hold)
 }
 
-/** Reps as a set prints them: "10 L, 8 R" for a one-sided set, else "10". */
-fun repsText(reps: Int, left: Int?, right: Int?): String = if (left != null && right != null) "$left L, $right R" else "$reps"
+/** A session's longest hold of [sets] as a [SessionBest]: its weight and seconds, and no estimate. Null when none was held. */
+fun holdBest(at: OffsetDateTime, sets: List<SetLogged>): SessionBest? =
+    longestHold(sets)?.let { SessionBest(at, it.weight, it.seconds!!, 0, sets.all { s -> s.sets != null }, it.left, it.right, hold = true) }
+
+/** Reps as a set prints them: "10 L, 8 R" for a one-sided set, else "10"; a [hold]'s are seconds, "40 s". */
+fun repsText(reps: Int, left: Int?, right: Int?, hold: Boolean = false): String {
+    val s = if (hold) " s" else ""
+    return if (left != null && right != null) "$left$s L, $right$s R" else "$reps$s"
+}
 
 /** [this] set's reps as printed, by [repsText]. */
-val SetLogged.reps: String get() = repsText(actualReps, left, right)
+val SetLogged.reps: String get() = repsText(count, left, right, seconds != null)
+
+/** What the set's own field took: a hold's seconds, else its reps. */
+val SetLogged.count: Int get() = seconds ?: actualReps
+
+/** Whether the set fell short of its target: reps, or a hold's seconds. */
+val SetLogged.short: Boolean get() = count < (targetSeconds ?: targetReps)
+
+/** Whether the set was done: reps, or seconds held. */
+val SetLogged.done: Boolean get() = count > 0
+
+/**
+ * [this] set as every reader takes it. A hold's count moves to [SetLogged.seconds] and its target to [SetLogged.targetSeconds], and
+ * its reps read 0, so nothing scores a lift from it. A hold has no reps, so a line on a hold id with no seconds (logged before the
+ * move was a hold) held its reps as seconds. The line on disk is never rewritten.
+ */
+fun SetLogged.asHold(): SetLogged =
+    if (seconds != null || exercise !in Catalog.hold) this else copy(seconds = actualReps, targetSeconds = targetReps, actualReps = 0, targetReps = 0)
+
+/** A session's longest hold among [sets], then the heaviest; null when none was held. */
+fun longestHold(sets: List<SetLogged>): SetLogged? = sets.filter { (it.seconds ?: 0) > 0 }.maxWithOrNull(compareBy({ it.seconds }, { it.weight }))
+
+/** Whether holding [weight] lb for [seconds] is a record over the [earlier] holds: none held as much for as long. A first hold is none. */
+fun holdRecord(earlier: List<SetLogged>, weight: Int, seconds: Int): Boolean {
+    val held = earlier.filter { (it.seconds ?: 0) > 0 }
+    return seconds > 0 && held.isNotEmpty() && held.none { it.weight >= weight && it.seconds!! >= seconds }
+}
 
 /**
  * The heaviest set by [load] (then most reps) and best estimated 1RM over [sets] with reps, done on a day when [dayBodyWeight]
@@ -99,6 +135,9 @@ data class ExerciseLog(
 }
 
 /** Every exercise ever logged, most recently done first. */
+/** Each workout's longest hold of this exercise, by [holdBest], oldest first. */
+fun ExerciseLog.holds(): List<SessionBest> = sessions.mapNotNull { (s, sets) -> holdBest(s.startedAt, sets) }
+
 fun AppState.exerciseLogs(): List<ExerciseLog> {
     val daily = dailyBodyWeight()
     return sessions.flatMap { s -> s.sets.map { it.exercise } }.distinct()
