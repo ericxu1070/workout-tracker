@@ -121,9 +121,9 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
                         Txt("${state.name(l.exercise)} · $slot${l.stage.replace("x", "×")}", Type.body, maxLines = 1)
                         Txt(top(l.now) + (l.prev?.let { " vs ${top(it)}, ${Fmt.shortDate(it.at)}" } ?: ""), Type.footnote.tabular(), color = p.fg2)
                     }
-                    val d = l.prev?.let { l.now.e1rm - it.e1rm }
+                    val d = l.prev?.let { if (l.now.hold) l.now.topReps - it.topReps else l.now.e1rm - it.e1rm }
                     // Done before only at another tier or stage: no delta, since that is not this slot's first time.
-                    (if (d != null) signed(d.toLong()) + " lb" else if (l.first) "First time" else null)
+                    (if (d != null) signed(d.toLong()) + (if (l.now.hold) " s" else " lb") else if (l.first) "First time" else null)
                         ?.let { Txt(it, Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2) }
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                 }

@@ -229,8 +229,8 @@ One logged set. Written when the user taps the set done, and again when they cor
 | `tier` | string | Tier. In a swapped slot, the slot's tier. |
 | `stage` | string | The stage in effect for this set. |
 | `set_index` | int | 1-based position in the stage (1 to 10). |
-| `target_reps` | int | Reps the stage asks for. On an AMRAP set this is the minimum. |
-| `actual_reps` | int | Reps done. On a one-sided set, the lower of `left` and `right`. |
+| `target_reps` | int | Reps the stage asks for. On an AMRAP set this is the minimum. On a hold, 0. |
+| `actual_reps` | int | Reps done. On a one-sided set, the lower of `left` and `right`. On a hold, 0. |
 | `target_weight` | int | The prescribed weight for this exercise in this session. In a swapped slot, the substitute's last logged weight, or `0` if it was never logged. |
 | `weight` | int | The weight used for this set, lb. Each set has its own. |
 | `amrap` | bool | True on the last set of a `+` stage. |
@@ -240,7 +240,8 @@ One logged set. Written when the user taps the set done, and again when they cor
 | `added_lb` | number, optional | Weight added (or negative for assistance), lb. |
 | `bodyweight_lb` | number, optional | Body weight snapshot at logging time, lb. |
 | `sets` | int, optional | Only on a top-sets line: how many sets the exercise got in all, 1 to 20. |
-| `left`, `right` | int, optional | Only on a one-sided set: the reps on the left and on the right, both at the one `weight`. |
+| `left`, `right` | int, optional | Only on a one-sided set: the reps on the left and on the right, both at the one `weight`. On a one-sided hold, seconds. |
+| `seconds`, `target_seconds` | int, optional | Only on a hold: the seconds held (on a one-sided hold, the lower side) and the seconds it was set to hold. |
 
 The line's `ts` is when the set was logged.
 
@@ -249,6 +250,8 @@ Only working sets are logged. The warm-up sets the app shows before GZCLP T1 lif
 **Top-sets lines.** A session with `mode` `"top"` logs one `set` line per exercise, with `set_index` 1: the exercise's best set, which the user picks (the heaviest, or the most reps). Its `weight` and `actual_reps` are that set's alone, and `sets` counts every set done of the exercise, lighter ones included, so never read the line as `sets` sets at `weight`. It has no `rest_sec`, and `amrap` is false. An exercise added to the session that the program does on another day keeps that day's `tier` and prescription. Any other added exercise has no prescription: its `tier` is `custom`, its `target_weight` is `0`, and its `stage` and `target_reps` repeat what was logged.
 
 **One-sided sets.** A move done one side at a time (pistol squat and its weighted and assisted variants, shrimp squat, Bulgarian split squat) logs one line per set with one `weight` and the reps of each side in `left` and `right`. `actual_reps` is the lower side, so a reader that knows neither field reads a true set, and every metric below scores the set on its lower side and counts it as one set. A line written before the move was one-sided has no `left` or `right` and reads as an ordinary set; so does every custom exercise.
+
+**Holds.** A move held still (the plank) logs one line per set with its `weight` and the seconds held in `seconds`, and the target in `target_seconds`; its `actual_reps` and `target_reps` are 0. A bodyweight hold's `weight` is what was added, 0 by default, and `added_lb` and `bodyweight_lb` are written as for any bodyweight move. No metric below scores a hold, since each needs reps above 0: it has no estimated 1RM, and it counts as one set wherever sets are counted. Its record is a hold no earlier one matched: none held at least as much weight for at least as long. A split's wave for a hold is seconds, held at one weight; the heavy week's targets all held add the cycle bump. A line written on a hold's id before the move was a hold (a custom "plank") has no `seconds`: a hold has no reps, so its `actual_reps` and `target_reps` read as the seconds held and the target, and it is a hold like any other. The line stays as written.
 
 **Set identity.** A set is identified by (`session_id`, `exercise`, `tier`, `set_index`). If the user corrects a set, a new `set` line with the same identity is written. The newest one wins. A correction keeps the original `rest_sec` and `rest_target_sec`. A correction can add, change, or remove `rpe`; the newest line's value (or its absence) is the set's RPE.
 
@@ -555,4 +558,5 @@ First resolve sets: newest `set` per identity wins, drop cleared sets (a clear c
 {"v":2,"seq":127,"ts":"2026-12-05T07:30:00-08:00","type":"session_end","session_id":"s1796484600","program":"gzclp","day":"A2","started_at":"2026-12-05T07:25:00-08:00","duration_sec":300,"counts":false}
 {"v":2,"seq":128,"ts":"2026-12-05T15:30:00-08:00","type":"food_estimate","meal":"20261205T153000-0800.scan","label":"Greek yogurt","kcal_low":225,"kcal_high":225,"confirmed":true,"barcode":"0012345678905","brand":"Plain Dairy","servings":1.5}
 {"v":2,"seq":129,"ts":"2026-12-06T09:30:00-08:00","type":"set","session_id":"s1796578200","exercise":"bulgarian_split_squat","tier":"custom","stage":"1x10","set_index":1,"target_reps":8,"actual_reps":8,"target_weight":0,"weight":25,"amrap":false,"added_lb":25.0,"bodyweight_lb":180.0,"left":10,"right":8}
+{"v":2,"seq":130,"ts":"2026-12-06T09:45:00-08:00","type":"set","session_id":"s1796579100","exercise":"plank","tier":"custom","stage":"1x40","set_index":1,"target_reps":0,"actual_reps":0,"target_weight":0,"weight":25,"amrap":false,"added_lb":25.0,"bodyweight_lb":180.0,"seconds":45,"target_seconds":40}
 ```

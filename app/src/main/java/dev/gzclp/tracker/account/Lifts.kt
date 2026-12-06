@@ -1,12 +1,15 @@
 package dev.gzclp.tracker.account
 
 import android.content.SharedPreferences
+import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.ExerciseMeta
 import dev.gzclp.tracker.log.SessionBest
 import dev.gzclp.tracker.log.SetLogged
 import dev.gzclp.tracker.log.best
 import dev.gzclp.tracker.log.bodyweightFactor
+import dev.gzclp.tracker.log.done
+import dev.gzclp.tracker.log.holdBest
 import dev.gzclp.tracker.log.epley
 import dev.gzclp.tracker.log.exerciseLogs
 import dev.gzclp.tracker.log.signedAdded
@@ -170,11 +173,16 @@ class Lifts(private val api: Supabase, private val account: Account, private val
          * 2000 or after [now], run over a week, an id the server refuses, a number out of range) is left out until an edit fixes it.
          * Nothing sent depends on a weigh-in, since friends are promised never to see body weight: a bodyweight move sends only
          * what was added (help is not a load, so an assisted set adds 0), and a plain one sends 0 and still counts as a day lifted.
+         * A hold sends its longest hold: the weight on it, its seconds as the reps, and no estimate (0).
          */
         fun rows(state: AppState, now: OffsetDateTime): List<LiftRow> = state.exerciseLogs().flatMap { log ->
             log.sessions.mapNotNull { (s, sets) ->
-                val done = sets.filter { it.actualReps > 0 }.ifEmpty { return@mapNotNull null }
-                val b = if (bodyweightFactor(log.id, log.meta[log.id]) == null) best(s.startedAt, done, log.meta, null)!! else added(s.startedAt, done, log.meta[log.id])
+                val done = sets.filter { it.done }.ifEmpty { return@mapNotNull null }
+                val b = when {
+                    log.id in Catalog.hold -> holdBest(s.startedAt, done)!!
+                    bodyweightFactor(log.id, log.meta[log.id]) == null -> best(s.startedAt, done, log.meta, null)!!
+                    else -> added(s.startedAt, done, log.meta[log.id])
+                }
                 val count = done.sumOf { it.sets ?: 1 }
                 val name = clean(state.name(log.id)).ifEmpty { log.id }
                 LiftRow(s.id, log.id, name, s.startedAt, s.durationSec, b.topWeight, b.topReps, count, b.e1rm).takeIf {

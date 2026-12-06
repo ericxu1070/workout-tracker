@@ -55,6 +55,8 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Exercise
 import dev.gzclp.tracker.log.SetKey
 import dev.gzclp.tracker.log.mondayOf
+import dev.gzclp.tracker.log.done
+import dev.gzclp.tracker.log.holdRecord
 import dev.gzclp.tracker.ui.Type.tabular
 import java.time.Duration
 import java.time.LocalDate
@@ -97,7 +99,7 @@ fun AppState.weeklyMuscleGroupSets(date: LocalDate = LocalDate.now()): Map<Muscl
         val d = s.startedAt.toLocalDate()
         if (d in monday..sunday) {
             for (set in s.sets) {
-                if (set.actualReps > 0) {
+                if (set.done) {
                     val group = MuscleGroup.of(set.exercise)
                     counts[group] = (counts[group] ?: 0) + (set.sets ?: 1)
                 }
@@ -107,7 +109,7 @@ fun AppState.weeklyMuscleGroupSets(date: LocalDate = LocalDate.now()): Map<Muscl
     active?.let { a ->
         if (a.startedAt.toLocalDate() in monday..sunday) {
             for (set in a.sets.values) {
-                if (set.event.actualReps > 0) {
+                if (set.event.done) {
                     val group = MuscleGroup.of(set.event.exercise)
                     counts[group] = (counts[group] ?: 0) + (set.event.sets ?: 1)
                 }
@@ -162,7 +164,7 @@ object OpenSessionManager {
     fun addExercise(state: AppState, exerciseId: String) {
         if (exercises.any { it.exercise.id == exerciseId }) return
         val matchingSlot = state.exercises(state.nextDay).firstOrNull { it.id == exerciseId }
-        val reps = matchingSlot?.scheme?.reps ?: 10
+        val reps = matchingSlot?.scheme?.reps ?: if (exerciseId in Catalog.hold) 30 else 10
         val weight = matchingSlot?.weight ?: Commands.suggestWeight(state, exerciseId, reps)
         val ex = matchingSlot?.copy(weight = weight) ?: Exercise(
             id = exerciseId,
@@ -200,7 +202,7 @@ object OpenSessionManager {
         val idx = exercises.indexOfFirst { it.exercise.id == exerciseId }
         if (idx < 0) return
         val current = exercises[idx]
-        val clampedReps = newReps.coerceIn(1, 50)
+        val clampedReps = newReps.coerceIn(1, if (exerciseId in Catalog.hold) Commands.QUICK_SECONDS.last else 50)
         val newWeight = Commands.suggestWeight(state, exerciseId, clampedReps)
         val updatedEx = current.exercise.copy(
             scheme = current.exercise.scheme.copy(reps = clampedReps),
@@ -587,29 +589,32 @@ fun OpenExerciseCard(
                 Modifier.weight(1f).clip(RoundedCornerShape(Radius.md)).background(p.fill).padding(Space.md),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Txt("Target reps", Type.caption, color = p.fg2)
+                val hold = ex.id in Catalog.hold
+                val unit = if (hold) "seconds" else "reps"
+                val step = if (hold) 5 else 1
+                Txt("Target $unit", Type.caption, color = p.fg2)
                 Spacer(Modifier.height(Space.xs))
-                Txt("${openEx.targetReps} reps", Type.headline.tabular())
+                Txt(if (hold) "${openEx.targetReps} s" else "${openEx.targetReps} reps", Type.headline.tabular())
                 Spacer(Modifier.height(Space.xs))
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Pressable(
-                        onClick = { onUpdateReps(openEx.targetReps - 1) },
-                        modifier = Modifier.size(36.dp).semantics { contentDescription = "Decrease reps" },
+                        onClick = { onUpdateReps(openEx.targetReps - step) },
+                        modifier = Modifier.size(36.dp).semantics { contentDescription = "Decrease $unit" },
                         shape = CircleShape,
                         scale = SMALL_PRESS,
                         fill = p.card,
-                        label = "Decrease reps",
+                        label = "Decrease $unit",
                         repeat = true,
                     ) {
                         Icon(Icons.minus, p.fg, 18.dp)
                     }
                     Pressable(
-                        onClick = { onUpdateReps(openEx.targetReps + 1) },
-                        modifier = Modifier.size(36.dp).semantics { contentDescription = "Increase reps" },
+                        onClick = { onUpdateReps(openEx.targetReps + step) },
+                        modifier = Modifier.size(36.dp).semantics { contentDescription = "Increase $unit" },
                         shape = CircleShape,
                         scale = SMALL_PRESS,
                         fill = p.card,
-                        label = "Increase reps",
+                        label = "Increase $unit",
                         repeat = true,
                     ) {
                         Icon(Icons.plus, p.fg, 18.dp)
@@ -623,8 +628,10 @@ fun OpenExerciseCard(
 
         var showRpe by androidx.compose.runtime.saveable.rememberSaveable(ex.id) { mutableStateOf(false) }
         val oneSided = ex.id in Catalog.oneSided
-        androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided)
-        val rightTucked = rightTucked(maxWidth, setCols(oneSided), tucked)
+        val hold = ex.id in Catalog.hold
+        val held = remember(state.sessions, ex.id) { if (hold) state.sessions.flatMap { s -> s.sets.filter { it.exercise == ex.id } } else emptyList() }
+        androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided || hold)
+        val rightTucked = rightTucked(maxWidth, setCols(oneSided, hold), tucked)
         Column {
         if (tucked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
         // Sets column; each card has its own pill, since the card's surface would hide one drawn under the whole list.
@@ -648,6 +655,7 @@ fun OpenExerciseCard(
                     rpeShown = showRpe,
                     oneSided = oneSided,
                     rightTucked = rightTucked,
+                    holdRecord = if (!hold) null else { w, s -> holdRecord(held + (sets - key).values.map { it.event }.filter { it.exercise == ex.id }, w, s) },
                 )
             }
         } }

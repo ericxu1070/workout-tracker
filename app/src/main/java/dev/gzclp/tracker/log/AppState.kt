@@ -166,7 +166,7 @@ data class AppState(
 
     fun name(id: String): String = moves[id]?.name ?: id
     /** A cycle week's change in [id]'s weight: an assisted move's weight is help, so a heavier week has less of it. */
-    fun step(id: String): Int = increments.step(moves[id]?.lower ?: false).let { if (isAssisted(id, exerciseMeta[id])) -it else it }
+    fun step(id: String): Int = if (id in Catalog.hold) 0 else increments.step(moves[id]?.lower ?: false).let { if (isAssisted(id, exerciseMeta[id])) -it else it }
 
     /** The cycle bump for [id], by the same rule as [step]. */
     fun bump(id: String): Int = increments.cycleBump.let { if (isAssisted(id, exerciseMeta[id])) -it else it }
@@ -233,7 +233,7 @@ data class AppState(
                 val tier = Tier.of(e.tier) ?: return s
                 val key = SetKey(e.exercise, tier, e.setIndex)
                 // A correction keeps the set's place in time: when it was first logged.
-                s.copy(active = a.copy(sets = a.sets + (key to LoggedSet(e, a.sets[key]?.ts ?: entry.ts))))
+                s.copy(active = a.copy(sets = a.sets + (key to LoggedSet(e.asHold(), a.sets[key]?.ts ?: entry.ts))))
             }
             is ExerciseSwap -> {
                 val a = active?.takeIf { it.id == e.sessionId } ?: return s

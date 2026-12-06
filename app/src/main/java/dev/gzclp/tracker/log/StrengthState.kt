@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.log
 
+import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.engine.ChangeKind
 import dev.gzclp.tracker.engine.E1RM_MAX_REPS
 import dev.gzclp.tracker.engine.ProgramDay
@@ -107,10 +108,10 @@ fun StrengthState.observeSets(sets: List<SetLogged>, meta: Map<String, ExerciseM
 /**
  * A manual edit is a strong observation at its prescribed reps and RIR 2, up or down.
  * An initial weight seeds the estimate as a prior, and only raises one that already exists.
- * A bodyweight move's plan is added weight or help, not a load, so it tells the model nothing.
+ * A bodyweight move's plan is added weight or help, not a load, and a hold's is seconds, so neither tells the model anything.
  */
 fun StrengthState.observeProgression(e: ProgressionEvent, meta: ExerciseMeta? = null): StrengthState {
-    if (bodyweightFactor(e.exercise, meta) != null) return this
+    if (bodyweightFactor(e.exercise, meta) != null || e.exercise in Catalog.hold) return this
     val raise = e.fromWeight?.takeIf { it > 0 }?.let { e.toWeight.toDouble() / it }
     val edited = if (e.kind == ChangeKind.MANUAL_EDIT.id && raise != null) observeMargin(e.exercise, raise, alphaUp = 0.6, alphaDown = 0.6) else this
     return (if (raise != null && raise > 1.0) edited.observeRaise(e.exercise, e.tier, raise) else edited).observeEstimate(e)

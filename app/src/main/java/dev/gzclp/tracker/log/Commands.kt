@@ -155,7 +155,7 @@ object Commands {
             restTargetSec = if (existing != null) existing.restTargetSec else prev?.let { p -> Tier.of(p.event.tier)?.let { restSec(it, p.event.targetReps, restTargets) } },
             rpe = rpe?.let { Math.round(it * 2) / 2.0 }?.takeIf { it in 1.0..10.0 },
             sets = sets?.coerceIn(TOP_SETS),
-        ).let { sided(it, right) }.let { bodyweight(state, it, existing, now) }
+        ).let { sided(it, right) }.asHold().let { bodyweight(state, it, existing, now) }
         return if (event == existing) emptyList() else listOf(event)
     }
 
@@ -181,8 +181,10 @@ object Commands {
      * what was added. Nothing while a workout or cardio runs, since a session start would replace it.
      */
     fun quickLog(state: AppState, name: String, sets: Int, reps: Int, weight: Int?, now: OffsetDateTime, right: Int? = null): List<Event> {
-        if (state.active != null || state.cardioActive != null || !state.started || sets !in QUICK_SETS || reps !in QUICK_REPS || (right != null && right !in QUICK_REPS)) return emptyList()
+        if (state.active != null || state.cardioActive != null || !state.started || sets !in QUICK_SETS) return emptyList()
         val (exercise, define) = findOrDefine(state, name) ?: return emptyList()
+        val counts = if (exercise in Catalog.hold) QUICK_SECONDS else QUICK_REPS
+        if (reps !in counts || (right != null && right !in counts)) return emptyList()
         // Two quick logs can land in one second.
         val id = generateSequence(now.toEpochSecond()) { it + 1 }.map { "s$it" }.first { id -> state.sessions.none { it.id == id } }
         val lines = (1..sets).map { i ->
@@ -190,7 +192,7 @@ object Commands {
                 sessionId = id, exercise = exercise, tier = Tier.CUSTOM.id, stage = "${sets}x$reps", setIndex = i,
                 targetReps = reps, actualReps = reps, targetWeight = 0, weight = (weight ?: 0).coerceAtLeast(0), amrap = false,
             )
-            bodyweight(state, sided(e, right).let { it.copy(targetReps = it.actualReps) }, null, now)
+            bodyweight(state, sided(e, right).let { it.copy(targetReps = it.actualReps) }.asHold(), null, now)
         }
         // The top-sets estimate for one line counting every set: their work and rest, and getting set up.
         val sec = topDurationSec(listOf(lines[0].copy(sets = sets)))
@@ -248,7 +250,7 @@ object Commands {
 
     fun reps(state: AppState, ex: Exercise): List<Int?> {
         val sets = state.active?.sets.orEmpty()
-        return (1..ex.scheme.sets).map { sets[SetKey(ex.id, ex.tier, it)]?.event?.actualReps }
+        return (1..ex.scheme.sets).map { sets[SetKey(ex.id, ex.tier, it)]?.event?.count }
     }
 
     private fun outcome(state: AppState, ex: Exercise, reps: List<Int?>): Outcome {
@@ -313,7 +315,7 @@ object Commands {
      * for, and a changeover per exercise. The finish sheet starts here and the user drags it right.
      */
     fun topDurationSec(lines: Collection<SetLogged>): Long {
-        val sec = lines.sumOf { (it.sets ?: 1) * (TOP_SET_SEC + Wave.restSec(it.actualReps)) + TOP_CHANGEOVER_SEC }
+        val sec = lines.sumOf { (it.sets ?: 1) * (TOP_SET_SEC + Wave.restSec(it.count)) + TOP_CHANGEOVER_SEC }
         return (Math.round(sec / TOP_DURATION_STEP_SEC.toDouble()) * TOP_DURATION_STEP_SEC).coerceIn(TOP_DURATION_STEP_SEC, SESSION_DURATION_SEC.last)
     }
 
@@ -323,7 +325,7 @@ object Commands {
      */
     private fun topReps(a: ActiveSession, ex: Exercise): List<Int?> {
         val top = a.sets[SetKey(ex.id, ex.tier, 1)]?.event?.takeIf { it.weight >= (ex.weight ?: 0) }
-        return List(ex.scheme.sets) { top?.actualReps }
+        return List(ex.scheme.sets) { top?.count }
     }
 
     /** Ends a top-sets session as [durationSec] long and ending now. A T1 lift that misses 10×1+ restarts with no 5RM asked, its weight taken as the 5RM (so 85% of it). */
@@ -478,7 +480,7 @@ object Commands {
     /** Adds the exercise named [name] (an existing one, or a new one) to a day at 3 × 12·10·8. */
     fun addSplitExercise(state: AppState, id: String, day: String, name: String): List<Event> {
         val (ex, define) = findOrDefine(state, name) ?: return emptyList()
-        val edit = editDay(state, id, day) { it.copy(slots = it.slots + Slot(ex, Tier.CUSTOM, Wave.DEFAULT)) }
+        val edit = editDay(state, id, day) { it.copy(slots = it.slots + Slot(ex, Tier.CUSTOM, if (ex in Catalog.hold) Wave.HOLD else Wave.DEFAULT)) }
         return if (edit.isEmpty()) emptyList() else define + edit
     }
 
@@ -490,9 +492,9 @@ object Commands {
     fun setWave(state: AppState, id: String, day: String, ex: String, wave: Wave) =
         editDay(state, id, day) { d -> d.copy(slots = d.slots.map { if (it.ex == ex) it.copy(wave = wave) else it }) }
 
-    /** "Set all": every exercise in split [id] gets [wave]. */
+    /** "Set all": every exercise in split [id] gets [wave], but a hold, whose wave is seconds. */
     fun setAll(state: AppState, id: String, wave: Wave) =
-        editSplit(state, id) { p -> p.copy(days = p.days.map { d -> d.copy(slots = d.slots.map { it.copy(wave = wave) }) }) }
+        editSplit(state, id) { p -> p.copy(days = p.days.map { d -> d.copy(slots = d.slots.map { if (it.ex in Catalog.hold) it else it.copy(wave = wave) }) }) }
 
     /**
      * A starting weight to prefill for [ex]: the best Epley 1RM among its sets in the last session that has any with a load,
@@ -633,6 +635,8 @@ object Commands {
     /** A quick log's sets (set_index runs 1 to 10) and reps per set. */
     val QUICK_SETS = 1..10
     val QUICK_REPS = 1..100
+    /** A quick-logged hold's seconds. */
+    val QUICK_SECONDS = 1..600
     /** A top-sets session's estimate: the work of one set, and getting from one exercise to the next. */
     private const val TOP_SET_SEC = 40
     private const val TOP_CHANGEOVER_SEC = 120

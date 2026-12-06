@@ -47,6 +47,7 @@ val DEFAULT_BODYWEIGHT_FACTORS: Map<String, Double> = mapOf(
     "hanging_leg_raise" to 0.32,
     "toes_to_bar" to 0.32,
     "ab_wheel_rollout" to 0.5,
+    "plank" to 0.65,
 )
 
 /** The default bodyweight factor for a calisthenics move or its weighted_ / assisted_ variant. */

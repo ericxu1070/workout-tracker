@@ -52,6 +52,8 @@ import dev.gzclp.tracker.engine.DistanceUnit
 import dev.gzclp.tracker.health.HealthRecords
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.reps
+import dev.gzclp.tracker.log.short
+import dev.gzclp.tracker.log.count
 import dev.gzclp.tracker.log.Cardio
 import dev.gzclp.tracker.log.dailyBodyWeight
 import dev.gzclp.tracker.log.kcalText
@@ -214,7 +216,7 @@ fun SessionScreen(
                         GroupRow(first = i == 0, onClick = { onExercise(set.exercise) }) {
                             Txt(state.name(set.exercise), Type.body, Modifier.weight(1f), maxLines = 1)
                             Txt(Fmt.lb(set.weight) + " × ", Type.body.tabular(), Modifier.padding(start = Space.sm), p.fg2)
-                            Txt(set.reps, Type.body.tabular(), color = if (set.actualReps < set.targetReps) p.red else p.fg)
+                            Txt(set.reps, Type.body.tabular(), color = if (set.short) p.red else p.fg)
                             Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                         }
                     } }
@@ -249,7 +251,7 @@ private const val LONG_AFTER_LAST_SEC = 15 * 60L
 @Composable
 fun SetList(sets: List<SetLogged>, gap: (SetLogged) -> Long? = { null }, wrap: @Composable (@Composable () -> Unit) -> Unit = { it() }) {
     val p = LocalPalette.current
-    val same = sets.size > 1 && sets.all { it.weight == sets[0].weight && it.actualReps == sets[0].actualReps && it.left == sets[0].left && it.right == sets[0].right && it.actualReps >= it.targetReps && it.rpe == null && it.tier == sets[0].tier }
+    val same = sets.size > 1 && sets.all { it.weight == sets[0].weight && it.count == sets[0].count && it.left == sets[0].left && it.right == sets[0].right && !it.short && it.rpe == null && it.tier == sets[0].tier }
     var open by rememberSaveable { mutableStateOf(false) }
     wrap { Group {
         if (same) {
@@ -266,7 +268,7 @@ fun SetList(sets: List<SetLogged>, gap: (SetLogged) -> Long? = { null }, wrap: @
                     Txt("Set ${set.setIndex}", Type.body, Modifier.width(SET_LABEL), maxLines = 1)
                     Txt(gap(set)?.let { Fmt.clock(it) + " rest" }.orEmpty(), Type.subhead.tabular(), Modifier.weight(1f), p.fg2, maxLines = 1)
                     Txt(Fmt.lb(set.weight) + " × ", Type.body.tabular(), color = p.fg2)
-                    Txt(set.reps + if (set.amrap) "+" else "", Type.body.tabular(), color = if (set.actualReps < set.targetReps) p.red else p.fg)
+                    Txt(set.reps + if (set.amrap) "+" else "", Type.body.tabular(), color = if (set.short) p.red else p.fg)
                     set.rpe?.let { Txt("  RPE ${Fmt.rpe(it)}", Type.body.tabular(), color = p.fg2) }
                 }
             }

@@ -23,6 +23,8 @@ import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.repsText
 import dev.gzclp.tracker.log.Commands
+import dev.gzclp.tracker.log.count
+import dev.gzclp.tracker.log.done
 import dev.gzclp.tracker.log.isCalisthenics
 import dev.gzclp.tracker.log.snapshotBodyweight
 import java.time.OffsetDateTime
@@ -30,13 +32,14 @@ import kotlin.math.abs
 
 /**
  * What a quick log of [exercise] starts from: its last logged sets, reps and weight (added weight or help for a bodyweight move,
- * as typed), or 3 × 10 and none. A one-sided set's reps are its left side's.
+ * as typed), or 3 × 10 and none. A one-sided set's reps are its left side's; a hold's are seconds, 30 when none is logged.
  */
 internal fun quickDefaults(state: AppState, exercise: String): Triple<Int, Int, Int?> {
-    val last = state.sessions.asReversed().firstNotNullOfOrNull { s -> s.sets.filter { it.exercise == exercise && it.actualReps > 0 }.ifEmpty { null } }
-        ?: return Triple(3, 10, null)
+    val hold = exercise in Catalog.hold
+    val last = state.sessions.asReversed().firstNotNullOfOrNull { s -> s.sets.filter { it.exercise == exercise && it.done }.ifEmpty { null } }
+        ?: return Triple(3, if (hold) 30 else 10, null)
     val w = last[0].addedLb?.let { abs(it).toInt() } ?: last[0].weight
-    return Triple(last.size.coerceIn(Commands.QUICK_SETS), (last[0].left ?: last[0].actualReps).coerceIn(Commands.QUICK_REPS), w.takeIf { it != 0 })
+    return Triple(last.size.coerceIn(Commands.QUICK_SETS), (last[0].left ?: last[0].count).coerceIn(if (hold) Commands.QUICK_SECONDS else Commands.QUICK_REPS), w.takeIf { it != 0 })
 }
 
 /**
@@ -71,9 +74,13 @@ fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exerci
     val id = name?.let { n -> state.moves.values.firstOrNull { it.name.equals(n, ignoreCase = true) }?.id }
     val bodyweight = id != null && isCalisthenics(id)
     val nSets = sets.toIntOrNull()?.takeIf { it in Commands.QUICK_SETS }
-    val nReps = reps.toIntOrNull()?.takeIf { it in Commands.QUICK_REPS }
+    val hold = id != null && id in Catalog.hold
+    val counts = if (hold) Commands.QUICK_SECONDS else Commands.QUICK_REPS
+    val unit = if (hold) "Seconds" else "Reps"
+    val dflt = if (hold) "30" else "10"
+    val nReps = reps.toIntOrNull()?.takeIf { it in counts }
     val oneSided = id != null && id in Catalog.oneSided
-    val nRight = if (!oneSided) null else if (right.isEmpty()) nReps else right.toIntOrNull()?.takeIf { it in Commands.QUICK_REPS }
+    val nRight = if (!oneSided) null else if (right.isEmpty()) nReps else right.toIntOrNull()?.takeIf { it in counts }
     SheetTitle("Quick log", "Counts toward your stats, never your program.")
     Group {
         GroupRow(first = true, onClick = { picking = true }) {
@@ -82,34 +89,34 @@ fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exerci
             Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
         }
         QuickField("Sets", sets, "3", last = false) { sets = it.filter(Char::isDigit).take(2) }
-        if (!oneSided) QuickField("Reps", reps, "10", last = false) { reps = it.filter(Char::isDigit).take(3) }
+        if (!oneSided) QuickField(unit, reps, dflt, last = false) { reps = it.filter(Char::isDigit).take(3) }
         else GroupRow(first = false) {
             val fields = @Composable {
-                NumberField(reps, { reps = it.filter(Char::isDigit).take(3) }, last = false, placeholder = "10", label = "Left reps", mark = "L")
+                NumberField(reps, { reps = it.filter(Char::isDigit).take(3) }, last = false, placeholder = dflt, label = "Left ${unit.lowercase()}", mark = "L")
                 Spacer(Modifier.width(Space.sm))
-                NumberField(right, { right = it.filter(Char::isDigit).take(3) }, last = false, placeholder = reps.ifEmpty { "10" }, label = "Right reps", mark = "R")
+                NumberField(right, { right = it.filter(Char::isDigit).take(3) }, last = false, placeholder = reps.ifEmpty { dflt }, label = "Right ${unit.lowercase()}", mark = "R")
             }
             BoxWithConstraints(Modifier.weight(1f)) {
                 val field = fieldCol(88.dp, "000", "") + markWidth()
-                if (maxWidth >= textWidth("Reps", Type.body) + Space.sm * 2 + field * 2) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Txt("Reps", Type.body, Modifier.weight(1f), maxLines = 1)
+                if (maxWidth >= textWidth(unit, Type.body) + Space.sm * 2 + field * 2) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Txt(unit, Type.body, Modifier.weight(1f), maxLines = 1)
                     fields()
                 } else Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Txt("Reps", Type.body)
+                    Txt(unit, Type.body)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { fields() }
                 }
             }
         }
         QuickField(if (bodyweight) "Added weight, lb" else "Weight, lb", weight, if (bodyweight) "0" else "None") { weight = it.filter(Char::isDigit).take(4) }
     }
-    if (bodyweight) {
+    if (bodyweight && !hold) {
         val bw = state.snapshotBodyweight(now())
         GroupFooter(if (bw != null) "Your body weight, ${Fmt.lb(bw)}, counts as the load, plus anything added." else "Log a weigh-in and your body weight counts as the load.")
     }
     Spacer(Modifier.height(Space.sm))
     val ready = name != null && nSets != null && nReps != null && (!oneSided || nRight != null)
     PillButton(
-        if (ready) "Log $nSets × ${repsText(nReps!!, nReps.takeIf { oneSided }, nRight)}" else "Log",
+        if (ready) "Log $nSets × ${repsText(nReps!!, nReps.takeIf { oneSided }, nRight, hold)}" else "Log",
         { onLog(name!!, nSets!!, nReps!!, weight.toIntOrNull()?.takeIf { it > 0 }, nRight) },
         Modifier.fillMaxWidth(), primary = true, enabled = ready,
     )

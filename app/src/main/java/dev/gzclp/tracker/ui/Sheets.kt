@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.form.Motions
 import dev.gzclp.tracker.stretch.StretchMoves
 import dev.gzclp.tracker.stretch.StretchRoutines
@@ -444,6 +445,7 @@ fun ColumnScope.SheetContent(
         }
         is SheetState.SplitWave -> {
             val w = s.wave
+            val unit = if (s.ex in Catalog.hold) "seconds" else "reps"
             SheetTitle(s.title, null)
             Group {
                 GroupRow(first = true) {
@@ -456,13 +458,13 @@ fun ColumnScope.SheetContent(
                     fun set(v: Int) = update(s.copy(wave = w.copy(reps = w.reps.toMutableList().also { it[i] = v.coerceIn(Wave.REPS) })))
                     GroupRow(first = false) {
                         Txt("Week ${i + 1}", Type.body, Modifier.weight(1f))
-                        MiniStep(Icons.minus, "Fewer week ${i + 1} reps", enabled = r > Wave.REPS.first) { set(r - 1) }
+                        MiniStep(Icons.minus, "Fewer week ${i + 1} $unit", enabled = r > Wave.REPS.first) { set(r - 1) }
                         Txt("$r", Type.body.tabular(), Modifier.width(56.dp), align = TextAlign.Center)
-                        MiniStep(Icons.plus, "More week ${i + 1} reps", enabled = r < Wave.REPS.last) { set(r + 1) }
+                        MiniStep(Icons.plus, "More week ${i + 1} $unit", enabled = r < Wave.REPS.last) { set(r + 1) }
                     }
                 }
             }
-            PillButton(if (s.ex == null) "Apply to all exercises" else "Save reps", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
+            PillButton(if (s.ex == null) "Apply to all exercises" else "Save $unit", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
         }
         is SheetState.DeleteSplit -> {
             val split = state.customPrograms[s.split]
