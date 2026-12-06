@@ -19,9 +19,14 @@ import androidx.compose.foundation.background
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.hasAnyChild
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import dev.gzclp.tracker.log.weighIns
+import dev.gzclp.tracker.log.shouldSuggest
+import dev.gzclp.tracker.log.strengthSuggestion
 import dev.gzclp.tracker.log.weighInScale
 import org.junit.Assert.assertFalse
 import androidx.compose.foundation.layout.Box
@@ -309,6 +314,16 @@ class WorkoutAuditTest {
         val name = text(ex.name).fetchSemanticsNode().boundsInRoot.top
         val weight = text(Fmt.lb(ex.weight!!)).fetchSemanticsNode().boundsInRoot.top
         assertEquals("weight beside its name", name, weight, px(2f).toFloat())
+    }
+
+    /** The suggestion's pill ends where the exercise's weight does, not short of it inside the name column (issue 181). */
+    @Test fun suggestionPillMeetsTheValueColumn() {
+        val idle = Demo.state.copy(active = null)
+        rule.setContent { GzTheme(p) { HomeScreen(idle, {}, {}) } }
+        val pill = rule.onNode(hasClickAction() and hasAnyChild(hasText("Use ", substring = true)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.right
+        val ex = idle.exercises(idle.nextDay).first { e -> idle.strengthSuggestion(e)?.let { idle.shouldSuggest(e, it) } == true }
+        val weight = text(Fmt.lb(ex.weight!!)).fetchSemanticsNode().boundsInRoot.right
+        assertEquals("pill's trailing edge at the weight's", weight, pill, px(1f).toFloat())
     }
 
     @Test fun setupSaysWhyStartIsOff() {

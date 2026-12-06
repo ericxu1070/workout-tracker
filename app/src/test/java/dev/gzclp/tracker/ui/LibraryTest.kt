@@ -59,6 +59,16 @@ class LibraryTest {
         assertFalse(matches("abs", "Lat pulldown", "lat_pulldown"))
     }
 
+    @Test fun punctuationAloneFindsNothing() {
+        assertFalse(matches("-", "Squat", "squat"))
+        assertFalse(matches(" _ ", "Pull-up", "pull_up"))
+    }
+
+    @Test fun searchIgnoresAccents() {
+        assertTrue(matches("developpe", "Développé", "x"))
+        assertTrue(matches("Développé", "Developpe couche", "x"))
+    }
+
     private fun library(query: () -> String, onQuery: (String) -> Unit = {}, onOpen: (String) -> Unit = {}, list: LazyListState? = null) = rule.setContent {
         GzTheme(Palettes.light) {
             if (list == null) ExercisesScreen(idle, onOpen, {}, {}, today = Demo.today, query = query(), onQuery = onQuery)

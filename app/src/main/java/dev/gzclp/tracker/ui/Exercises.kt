@@ -310,16 +310,12 @@ fun ExerciseScreen(
             Modifier.graphicsLayer { if (grown != null) alpha = zoomTitleAlpha(grown()) }.semantics { heading(); paneTitle = name; traversalIndex = -1f },
         )
         Spacer(Modifier.height(Space.md))
-        // The figure takes the left half, where its row's thumbnail sat, so it grows in place as the page does; the name sits whole above it.
-        Row(verticalAlignment = Alignment.Top) {
-            // One he made has no figure to turn, so its plain dumbbell opens nothing.
-            if (moving == null) FigureWell(id, Modifier.weight(1f).aspectRatio(1f))
-            else Pressable(
-                { viewing = true }, Modifier.weight(1f).aspectRatio(1f).semantics { contentDescription = "Show $name in 3D" },
-                RoundedCornerShape(Radius.md), label = "Show in 3D", scale = SMALL_PRESS,
-            ) { FigureWell(id, Modifier.fillMaxSize(), playing = animate) }
-            Spacer(Modifier.weight(1f))
-        }
+        // One he made has no figure to turn, so its plain dumbbell opens nothing.
+        if (moving == null) FigureWell(id, Modifier.fillMaxWidth().aspectRatio(16f / 10f))
+        else Pressable(
+            { viewing = true }, Modifier.fillMaxWidth().aspectRatio(16f / 10f).semantics { contentDescription = "Show $name in 3D" },
+            RoundedCornerShape(Radius.md), label = "Show in 3D", scale = SMALL_PRESS,
+        ) { FigureWell(id, Modifier.fillMaxSize(), playing = animate) }
         Descriptions.of(id)?.let {
             GroupHeader("How to do it", inset = 0.dp)
             Txt(it, Type.body)

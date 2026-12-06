@@ -33,6 +33,7 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -225,12 +226,31 @@ private fun Suggestions(items: List<Pair<String, String>>, onPick: (String) -> U
 
 /** Cancel beside a primary [action], for a sheet's confirm step; red when [destructive]. */
 @Composable
-fun CancelOr(action: String, onCancel: () -> Unit, destructive: Boolean = false, onAction: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        PillButton("Cancel", onCancel, Modifier.weight(1f), onSurface = true)
-        PillButton(action, onAction, Modifier.weight(1f), primary = true, destructive = destructive)
+fun CancelOr(action: String, onCancel: () -> Unit, destructive: Boolean = false, onAction: () -> Unit) =
+    PillPair("Cancel", onCancel, action, onAction, destructive = destructive)
+
+/**
+ * A [secondary] pill beside a [primary] one, each half the width, while both labels fit on one line there; otherwise stacked,
+ * each full width, the primary on top. [destructive] makes the primary red, [danger] the secondary's label.
+ */
+@Composable
+fun PillPair(secondary: String, onSecondary: () -> Unit, primary: String, onPrimary: () -> Unit, destructive: Boolean = false, danger: Boolean = false) =
+    androidx.compose.ui.layout.Layout({
+        PillButton(secondary, onSecondary, onSurface = true, danger = danger)
+        PillButton(primary, onPrimary, primary = true, destructive = destructive)
+    }, Modifier.fillMaxWidth()) { (second, first), c ->
+        val gap = Space.md.roundToPx()
+        val half = (c.maxWidth - gap) / 2
+        if (second.maxIntrinsicWidth(Constraints.Infinity) <= half && first.maxIntrinsicWidth(Constraints.Infinity) <= half) {
+            val l = second.measure(Constraints.fixedWidth(half))
+            val r = first.measure(Constraints.fixedWidth(half))
+            layout(c.maxWidth, maxOf(l.height, r.height)) { l.placeRelative(0, 0); r.placeRelative(c.maxWidth - half, 0) }
+        } else {
+            val top = first.measure(Constraints.fixedWidth(c.maxWidth))
+            val under = second.measure(Constraints.fixedWidth(c.maxWidth))
+            layout(c.maxWidth, top.height + gap + under.height) { top.placeRelative(0, 0); under.placeRelative(0, top.height + gap) }
+        }
     }
-}
 
 @Composable
 fun ColumnScope.SheetContent(
@@ -261,10 +281,7 @@ fun ColumnScope.SheetContent(
                 "End workout?",
                 "${s.unlogged} ${if (s.unlogged == 1) "set" else "sets"} not logged",
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                PillButton("Keep going", onDismiss, Modifier.weight(1f), onSurface = true)
-                PillButton("End workout", { onConfirm(s) }, Modifier.weight(1f), primary = true)
-            }
+            PillPair("Resume workout", onDismiss, "End workout", { onConfirm(s) })
         }
         is SheetState.BodyWeight -> {
             val p = LocalPalette.current
@@ -288,10 +305,7 @@ fun ColumnScope.SheetContent(
             }
             val save = "Save ${Fmt.lb(s.lb)}"
             if (s.id == null) PillButton(save, { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
-            else Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                PillButton("Delete weigh-in", { onConfirm(s.copy(delete = true)) }, Modifier.weight(1f), onSurface = true, danger = true)
-                PillButton(save, { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onConfirm(s) }, Modifier.weight(1f), primary = true)
-            }
+            else PillPair("Delete weigh-in", { onConfirm(s.copy(delete = true)) }, save, { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onConfirm(s) }, danger = true)
         }
         is SheetState.Meal -> when {
             s.delete -> {

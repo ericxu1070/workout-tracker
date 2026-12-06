@@ -78,7 +78,7 @@ class DesignReviewTest {
         rule.onAllNodesWithText("Add exercise").assertCountEquals(1)
         rule.onNodeWithText("Finish workout").performClick()
         assertEquals(listOf(false), finished)
-        rule.onAllNodesWithText("Count it").assertCountEquals(0)
+        rule.onAllNodesWithText("Count toward program").assertCountEquals(0)
     }
 
     /** Drawn at 44 dp, a small button still takes a touch 2 dp outside it: Compose widens touch bounds to 48 dp. */

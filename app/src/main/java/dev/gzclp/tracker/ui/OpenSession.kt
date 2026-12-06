@@ -328,10 +328,7 @@ fun OpenSessionCountSheet(
     onNo: () -> Unit,
 ) {
     SheetTitle("Count toward your program?", null)
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        PillButton("Leave out", onNo, Modifier.weight(1f), onSurface = true)
-        PillButton("Count it", onYes, Modifier.weight(1f), primary = true)
-    }
+    PillPair("Leave out of program", onNo, "Count toward program", onYes)
 }
 
 /** Sheet for adding an exercise from recents or searching the catalog. */
