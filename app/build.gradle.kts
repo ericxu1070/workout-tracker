@@ -97,6 +97,9 @@ fun com.android.build.api.dsl.VariantDimension.firebase(projectId: String, appId
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 tasks.withType<Test>().configureEach {
+    val testTmp = layout.buildDirectory.dir("tmp/test-jvm").get().asFile
+    systemProperty("java.io.tmpdir", testTmp.path)
+    doFirst { testTmp.deleteRecursively(); testTmp.mkdirs() }
     systemProperty("gzclp.shots", providers.gradleProperty("gzclpShots").getOrElse(layout.buildDirectory.dir("shots").get().asFile.path))
     // -PgzclpFontScale=1.3 renders every screenshot at that system font size, to catch truncation.
     providers.gradleProperty("gzclpFontScale").orNull?.let { systemProperty("gzclp.fontScale", it) }
