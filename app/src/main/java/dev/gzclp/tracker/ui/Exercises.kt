@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import dev.gzclp.tracker.form.Motions
+import dev.gzclp.tracker.form.Worked
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -298,7 +299,7 @@ fun ExerciseScreen(
     var single by rememberSaveable { mutableStateOf(false) }
     var added by rememberSaveable { mutableStateOf<String?>(null) }
     // A split he makes from here opens this sheet again on its days, so the day he came to pick is one tap away.
-    var making by rememberSaveable { mutableStateOf(false) }
+    var making by remember { mutableStateOf(false) }
     val splits = state.customPrograms.size
     LaunchedEffect(splits) { if (making && splits > 0) { making = false; adding = true } }
     // Quick log is for stats between workouts: the log takes none while one runs.
@@ -362,6 +363,7 @@ fun ExerciseScreen(
         val motion = remember(moving) { Motions.of(moving) }
         FormView(
             motion, Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(Radius.lg)).background(p.fill),
+            focus = Worked.of(id),
             time = if (animate) ({ figureSeconds(id) }) else null,
         )
         Spacer(Modifier.height(Space.md))
