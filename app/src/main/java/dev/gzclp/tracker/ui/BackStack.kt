@@ -123,7 +123,7 @@ fun <T> BackStack(
         swiping = false
     }
     val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    val held = remember { HashMap<String, Int>() }
+    val held = androidx.compose.runtime.saveable.rememberSaveable { HashMap<String, Int>() }
     remember(route) { forgetLeft(saved, held, route.toString(), depth(route)) }
     val resolver = LocalContext.current.contentResolver
     // With Remove animations on, a zoomed page holds still under a swipe and simply goes when it is let go.

@@ -81,4 +81,35 @@ class KeepsPlaceTest {
         tap("Strength")
         keepsPlace({ rule.onAllNodes(hasText("Deadlift") and hasClickAction()).onFirst() }, { rule.onNode(hasText("Compared with the first raw", substring = true)).performScrollTo() })
     }
+
+    /**
+     * A cancelled "New split" on one exercise's page does not open its Add to split sheet on Back, after a split was made
+     * from another exercise's page pushed over it: that page's saved state comes back, but not a wait on a sheet long closed.
+     */
+    @Test fun aCancelledNewSplitDoesNotReopenOnBack() {
+        tap("Exercises")
+        tap("Strength")
+        tap("Squat")
+        showsSheetFor("Squat", false)
+        rule.onNode(hasText("Add to split") and hasClickAction()).performScrollTo().performClick()
+        rule.waitForIdle()
+        tap("New split")
+        tap("Cancel")
+        rule.onNode(hasText("Strength") and hasClickAction()).performScrollTo().performClick()
+        rule.waitForIdle()
+        tap("Bench press")
+        rule.onNode(hasText("Add to split") and hasClickAction()).performScrollTo().performClick()
+        rule.waitForIdle()
+        tap("New split")
+        tap(dev.gzclp.tracker.engine.Programs.all.first { !it.gzclp }.name)
+        showsSheetFor("Bench press", true)
+        systemBack()
+        systemBack()
+        systemBack()
+        rule.onAllNodesWithText("Squat").onFirst().assertExists()
+        showsSheetFor("Squat", false)
+    }
+
+    private fun showsSheetFor(name: String, shown: Boolean) =
+        assertEquals("Add to split sheet for $name", shown, rule.onAllNodesWithText("Pick the day $name goes on.").fetchSemanticsNodes().isNotEmpty())
 }
