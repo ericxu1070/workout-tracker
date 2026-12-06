@@ -32,7 +32,7 @@ double bodyweightFactorFor(const QString &exercise, const QHash<QString, Exercis
         {"scapular_pull_up", 1.0}, {"negative_pull_up", 1.0}, {"l_sit_pull_up", 1.0}, {"archer_pull_up", 1.0},
         {"bench_dip", 0.6}, {"ring_dip", 0.95}, {"bodyweight_squat", 0.88}, {"bulgarian_split_squat", 0.84}, {"shrimp_squat", 0.8},
         {"glute_bridge", 0.4}, {"nordic_curl", 0.88}, {"hanging_knee_raise", 0.32}, {"hanging_leg_raise", 0.32}, {"toes_to_bar", 0.32},
-        {"ab_wheel_rollout", 0.5}
+        {"ab_wheel_rollout", 0.5}, {"plank", 0.65}
     };
     QString clean = exercise.toLower().trimmed();
     clean.replace('-', '_');

@@ -71,6 +71,8 @@ import dev.gzclp.tracker.log.STANDING_DAYS
 import dev.gzclp.tracker.log.epley
 import dev.gzclp.tracker.log.recentBests
 import dev.gzclp.tracker.log.recentBestSet
+import dev.gzclp.tracker.log.holds
+import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.log.overall
 import dev.gzclp.tracker.log.peer
 import dev.gzclp.tracker.engine.Schemes
@@ -236,10 +238,12 @@ fun ExercisesScreen(
                 TitleAbove(list, "Exercises")
                 val e1rm = remember(log) { log.bests.takeIf { it.isNotEmpty() }?.let { recentBests(it).last().e1rm } }
                 val set = remember(log) { log.recentBestSet() }
+                val held = remember(log) { log.holds().maxWithOrNull(compareBy({ it.topReps }, { it.topWeight })) }
                 GroupSlice(i, mine.size) {
                     FigureRow(
                         log.id, state.name(log.id),
-                        set?.let { "Best ${Fmt.lb(it.lb)} × ${it.text}, ${Fmt.shortDate(it.at)}" } ?: Fmt.shortDate(log.last.first.startedAt),
+                        set?.let { "Best ${Fmt.lb(it.lb)} × ${it.text}, ${Fmt.shortDate(it.at)}" }
+                            ?: held?.let { "Best ${Fmt.lb(it.topWeight)} × ${it.reps}, ${Fmt.shortDate(it.at)}" } ?: Fmt.shortDate(log.last.first.startedAt),
                         i == 0, { onOpen(log.id) },
                     ) { if (e1rm != null) Txt(Fmt.lb(e1rm), Type.subhead.tabular(), Modifier.padding(start = Space.sm)) }
                 }
@@ -468,6 +472,7 @@ private fun ColumnScope.Logged(
     var editingFactor by rememberSaveable { mutableStateOf(false) }
     var factorInput by rememberSaveable { mutableStateOf((factor * 100).roundToInt().toString()) }
 
+        if (log.id in Catalog.hold) HoldProgress(log)
         if (bests.isNotEmpty()) {
             GroupHeader("Progress", inset = 0.dp)
             Segmented(listOfNotNull("Weight", "Per body weight", normLift?.let { "Percentile" }), view, { view = it })
@@ -520,7 +525,7 @@ private fun ColumnScope.Logged(
             }
         }
 
-        if (isBodyweight) {
+        if (isBodyweight && log.id !in Catalog.hold) {
             GroupHeader("Bodyweight factor")
             Group {
                 if (editingFactor) {
@@ -568,7 +573,7 @@ private fun ColumnScope.Logged(
 
         val now = buildList {
             addAll(nextTime(state, log.id))
-            if (isBodyweight) {
+            if (isBodyweight && log.id !in Catalog.hold) {
                 val prog = calisthenicsProgression(log.id, log.last.second, state.exerciseMeta[log.id])
                 add("Progression" to prog.suggestion)
             }
@@ -600,6 +605,27 @@ private fun ColumnScope.Logged(
                 Txt("${top.sets}", Type.body.tabular(), color = p.fg2)
             }
         }
+}
+
+/** A hold's progress: its longest hold of each workout in seconds, the weight held in each point's readout. */
+@Composable
+private fun HoldProgress(log: ExerciseLog) {
+    val p = LocalPalette.current
+    val holds = remember(log) { log.holds() }
+    val last = holds.lastOrNull() ?: return
+    GroupHeader("Progress", inset = 0.dp)
+    Spacer(Modifier.height(Space.lg))
+    Row(verticalAlignment = Alignment.Bottom) {
+        Txt("${last.topReps} s", Type.title1)
+        Spacer(Modifier.width(Space.sm))
+        Txt("longest hold, at ${Fmt.lb(last.topWeight)}", Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
+    }
+    Spacer(Modifier.height(Space.md))
+    LineChart(
+        listOf(holds.map { Pt(it.at, it.topReps.toFloat()) } to p.accent), listOf("Held"), unit = "", value = { "${it.roundToInt()} s" }, title = "Longest hold",
+        rings = holds.filter { it.topOnly }.mapTo(HashSet()) { it.at },
+        note = { t -> holds.firstOrNull { it.at == t }?.let { "At ${Fmt.lb(it.topWeight)}" } },
+    )
 }
 
 /** One of the page's two maxes: its weight, what it is, and a line under that. Read aloud as one, named first. */

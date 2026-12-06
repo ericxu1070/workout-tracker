@@ -89,6 +89,7 @@ object Descriptions {
         "hanging_leg_raise" to "Hang from the bar with straight arms and your legs together. Lift your straight legs until they are level with your hips, then lower them under control. Keep your body from swinging.",
         "toes_to_bar" to "Hang from the bar with straight arms. Lift your straight legs all the way up until your toes touch the bar between your hands, then lower them under control. Press the bar down toward your hips to help.",
         "ab_wheel_rollout" to "Kneel and hold the wheel on the floor under your shoulders. Roll it forward as far as you can while keeping your back flat, then pull it back to your knees. Keep your hips from sagging.",
+        "plank" to "Set your hands under your shoulders with your arms straight and your body in one line from heels to head, as at the top of a push-up. Hold it, squeezing your glutes and bracing your stomach. Stop when your hips start to sag or pike. A plate on your back adds weight.",
     )
 
     /** How [id] is done: its base move's text, plus what its weighted or assisted gear changes; null for an exercise with none. */

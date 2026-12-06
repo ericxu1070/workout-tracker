@@ -241,6 +241,7 @@ object HealthRecords {
         "leg_press" -> ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_PRESS
         "leg_curl" -> ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_CURL
         "leg_extension" -> ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_EXTENSION
+        "plank" -> ExerciseSegment.EXERCISE_SEGMENT_TYPE_PLANK
         else -> ExerciseSegment.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING
     }
 }

@@ -19,6 +19,8 @@ data class Wave(val sets: Int, val reps: List<Int>) {
     companion object {
         /** The built-in cycle, 3 x 12·10·8: where a copied preset starts. */
         val DEFAULT = Wave(3, listOf(12, 10, 8))
+        /** A hold's cycle in a split: seconds at one weight, 30·40·50; holding every heavy-week target adds the cycle bump. */
+        val HOLD = Wave(3, listOf(30, 40, 50))
         val SETS = 1..10
         val REPS = 1..50
 

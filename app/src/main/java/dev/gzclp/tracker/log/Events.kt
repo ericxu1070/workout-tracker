@@ -98,6 +98,12 @@ data class SetLogged(
     /** A one-sided move's reps on the left and on the right, at the one [weight]. [actualReps] is the lower of the two, so a reader that knows neither field reads a true set. */
     val left: Int? = null,
     val right: Int? = null,
+    /**
+     * A hold's seconds held, and the seconds it was set to hold; on a one-sided hold [left] and [right] are seconds and this is
+     * the lower. A hold's [actualReps] and [targetReps] are 0, so a reader that knows neither field scores no lift from it.
+     */
+    val seconds: Int? = null,
+    val targetSeconds: Int? = null,
 ) : Event
 
 /** In [sessionId], the slot ([exercise], [tier]) is done as [substitute]; a null [substitute] puts the original back. */
