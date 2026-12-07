@@ -1,6 +1,6 @@
 # Design rules
 
-Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Each one records a choice the owner made during the December 2026 design audit (#142 to #148, #181). The app's own tokens and components (`ui/Theme.kt`, `ui/Components.kt`, `ui/Sheets.kt`) stay the only source of color, type, spacing and controls.
+Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Each one records a choice the owner made during the December 2026 design audit (#142 to #148, #181) or in the feedback after 3.5 (#187). The app's own tokens and components (`ui/Theme.kt`, `ui/Components.kt`, `ui/Sheets.kt`) stay the only source of color, type, spacing and controls.
 
 ## Rules
 
@@ -13,8 +13,8 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 3. **Anything seen many times a day moves for about 210 ms with no overshoot.** Use `spring(dampingRatio = 1f, stiffness = 800f)` for a highlight or a thumb that follows a tap. Performance mode carries no decorative motion.
    Why: the owner accepted the motion pass's values in #147. The current-set highlight and the tab and segmented thumbs follow it (`ui/StepPill.kt`, `ui/Thumb.kt`).
 
-4. **Two controls that swap in one place fade. They never cut.** In over 120 ms, out over 80 ms, as the rest bar and "End workout" do.
-   Why: the owner asked for the fade when it was offered in #147.
+4. **Two controls that swap in one place fade. They never cut.** In over 120 ms, out over 80 ms, as the rest bar and "End workout" do. A page that replaces itself in place is not two controls, and it cuts: tapping a step under "Learn in this order" swaps the figure and the text where they are, and the row that was tapped stays where it was on screen.
+   Why: the owner asked for the fade when it was offered in #147, and for the ladder step said "the ladder step should keep the ladder and animation in the same place" (#187, item 4).
 
 5. **One term per thing.** Use the term in the table and no other for it, in text, labels and notifications.
    Why: the owner chose "workout" over "session" for lifting in #147, and the wording sweep (#146) set the rest.
@@ -29,6 +29,15 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 | The style page | Appearance |
 | An empty value | "Not set" for a setting, "No X yet" for data |
 | Contractions | the full form ("does not", "cannot") |
+
+6. **Loaded moves as Performance does.** A pushed screen slides in from the side, and a sheet or a selector rises from the bottom. Nothing zooms in from the tap and nothing ripples. Haptics stay.
+   Why: the owner's feedback after 3.5 (#187, items 1 to 3; built in #194).
+
+7. **Back returns to the same place.** A screen keeps its scroll position and its state while another screen is pushed over it. `BackStack` saves each screen's state (`ui/BackStack.kt`), so a screen keeps what must survive in `rememberSaveable`, not in plain `remember`.
+   Why: History's Week and All came back at the top after a lift was opened from them, and the owner asked for them to be where they were (#187, items 6 and 7; built in #190).
+
+8. **A filter chip is solid with a small radius. It is never a pill and never glass.** Use `Radius.md` and a solid fill, as the Stretching move chips do (`AreaChip` in `ui/Stretch.kt`). Liquid Glass stays on cards, buttons, controls and the bars.
+   Why: the owner asked for those chips to get a lower corner radius and to lose their frost, then chose to leave the rest of Liquid Glass as it is (#187, items 8, 9 and 11; built in #189).
 
 ## When a label does not fit
 
