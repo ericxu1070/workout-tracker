@@ -25,6 +25,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.gzclp.tracker.InZone
 import dev.gzclp.tracker.log.mondayOf
 import org.junit.Assume.assumeNotNull
 import org.junit.Assume.assumeTrue
@@ -47,12 +48,12 @@ import java.time.YearMonth
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class LabelFitShots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val zone = InZone(ChallengesDemo.zone)
 
     private fun shots(size: String) {
         val out = System.getProperty("gzclp.shots")
         assumeNotNull(out)
         assumeTrue(System.getProperty("roborazzi.test.record") == "true")
-        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(ChallengesDemo.zone))
         val idle = Demo.state.copy(active = null)
         val hold = LabelFit.holds()
         val pages = listOf<Pair<String, @Composable () -> Unit>>(

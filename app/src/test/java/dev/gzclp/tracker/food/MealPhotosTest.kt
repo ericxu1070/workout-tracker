@@ -13,7 +13,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,11 +46,11 @@ class MealPhotosTest {
     /** Runs the main thread until [done], while the model's own thread saves photos. */
     private fun settle(done: () -> Boolean) {
         val until = System.currentTimeMillis() + 10_000
-        while (!done() && System.currentTimeMillis() < until) {
+        while (!done()) {
+            check(System.currentTimeMillis() < until) { "timed out" }
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10)
         }
-        assertTrue("timed out", done())
     }
 
     private fun confirmed(name: String) = model.store.state.value.foodEstimates[name]?.takeIf { it.confirmed }

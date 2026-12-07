@@ -13,6 +13,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Constraints
+import dev.gzclp.tracker.inZone
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -45,7 +46,6 @@ import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
-import java.util.TimeZone
 
 /** Issue #201's labels on a 320 dp phone at 200% text: each shows whole, wraps only between words, and stays on screen. */
 @RunWith(RobolectricTestRunner::class)
@@ -197,9 +197,8 @@ class LabelFitTest {
         assertWeekdaysOnOneLine(7)
     }
 
-    @Test fun challengeDaysFitOnOneLine() {
+    @Test fun challengeDaysFitOnOneLine() = inZone(ChallengesDemo.zone) {
         RuntimeEnvironment.setFontScale(2f)
-        TimeZone.setDefault(TimeZone.getTimeZone(ChallengesDemo.zone))
         rule.setContent { GzTheme(Palettes.dark) { with(ChallengesDemo) { ChallengeScreen(SocialDemo.account, page(DAYS), DAYS, mine, now, zone, {}, {}, {}, {}) } } }
         rule.onNode(hasText("Your days")).performScrollTo()
         assertWeekdaysOnOneLine(7)

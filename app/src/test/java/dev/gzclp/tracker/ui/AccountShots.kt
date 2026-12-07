@@ -2,7 +2,6 @@ package dev.gzclp.tracker.ui
 
 import android.app.Activity
 import android.app.Application
-import android.os.Looper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -21,6 +20,7 @@ import dev.gzclp.tracker.account.FakeSupabase
 import dev.gzclp.tracker.account.GoogleId
 import dev.gzclp.tracker.account.GoogleSignIn
 import dev.gzclp.tracker.account.Http
+import dev.gzclp.tracker.account.settle
 import dev.gzclp.tracker.engine.Increments
 import dev.gzclp.tracker.engine.Plates
 import dev.gzclp.tracker.engine.Programs
@@ -32,7 +32,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -166,11 +165,7 @@ class AccountStepShots {
 
     private fun signIn(model: AppModel) {
         CoroutineScope(Dispatchers.Unconfined).launch { model.account.signIn(Robolectric.buildActivity(Activity::class.java).get()) }
-        val until = System.currentTimeMillis() + 5000
-        while (model.account.ui.busy != null && System.currentTimeMillis() < until) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5)
-        }
+        model.account.settle { model.account.ui.busy == null }
     }
 
     private fun each(name: String) {
