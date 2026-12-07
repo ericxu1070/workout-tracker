@@ -25,7 +25,7 @@ import java.nio.ByteOrder
 import kotlin.math.sqrt
 
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE) // the legacy shadow decodes any path, even a missing file
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35])
 class NutritionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -36,7 +36,6 @@ class NutritionTest {
         val table = Json.parseToJsonElement(context.assets.open("food/calories.json").bufferedReader().readText()).jsonObject
         assertEquals(312, labels.size)
         assertEquals(labels.size, labels.toSet().size)
-        // A label missing its row would quietly get DEFAULT, which is still a valid range.
         labels.forEach { assertTrue("$it has no row in calories.json", it in table) }
         labels.forEach { assertTrue(it, Nutrition.range(it, context).let { r -> r.low in 0 until r.high }) }
         assertEquals(Nutrition.KcalRange(0, 10), Nutrition.range("Water", context))
@@ -58,7 +57,6 @@ class NutritionTest {
 
     @Test
     fun theOldModelsLabelsResolveAsBefore() {
-        // What the model before PE-Core guessed for ribeye and purple yam photos (tools/food-eval), and the range each got then.
         val before = mapOf(
             "London broil" to Nutrition.DEFAULT, "Sauerbraten" to Nutrition.DEFAULT, "Yakiniku" to Nutrition.DEFAULT,
             "Ramen" to Nutrition.KcalRange(450, 750), "Dim sum" to Nutrition.KcalRange(300, 550),
@@ -71,7 +69,6 @@ class NutritionTest {
 
     @Test
     fun anOldMealKeepsItsLabelAndCalories() {
-        // A line the app wrote with the old model: the meal shows from the log, never from the model's tables.
         val line = """{"v":2,"seq":7,"ts":"2026-11-20T12:30:00-08:00","type":"food_estimate","meal":"20261120T123000-0800.jpg","label":"London broil","kcal_low":500,"kcal_high":800,"confirmed":true}"""
         val state = AppState.fold(listOfNotNull(LogCodec.decode(line)))
         assertEquals(FoodEstimate("20261120T123000-0800.jpg", "London broil", 500, 800, confirmed = true), state.foodEstimates["20261120T123000-0800.jpg"])
@@ -79,14 +76,12 @@ class NutritionTest {
 
     @Test
     fun aWidePhotoIsCroppedToItsCentreNotSquashed() {
-        // Thirds of red, green and blue across a 4:3 photo.
         val bmp = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         listOf(Color.RED, Color.GREEN, Color.BLUE).forEachIndexed { i, col -> c.drawRect(i * 400f, 0f, (i + 1) * 400f, 900f, Paint().apply { color = col }) }
         val sq = Classifier.centreSquare(bmp, Classifier.INPUT_SIZE)
         assertEquals(Classifier.INPUT_SIZE, sq.width)
         assertEquals(Classifier.INPUT_SIZE, sq.height)
-        // The crop keeps x 150..1050, so red ends at 106 of 384; a squash would keep it to 128.
         assertEquals(Color.RED, sq.getPixel(95, 192))
         assertEquals(Color.GREEN, sq.getPixel(117, 192))
         assertEquals(Color.BLUE, sq.getPixel(383, 192))

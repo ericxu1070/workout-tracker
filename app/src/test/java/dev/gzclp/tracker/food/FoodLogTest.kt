@@ -47,7 +47,6 @@ class FoodLogTest {
         assertEquals(noon, meal.at)
         assertEquals(1440 to 1080, size(meal.file))
 
-        // A second photo in the same second gets the next second, and meals come back oldest first.
         val second = log.add(photo(800, 600), noon)
         assertEquals(noon.plusSeconds(1), second.at)
         assertEquals(800 to 600, size(second.file))
@@ -142,7 +141,7 @@ class FoodLogTest {
         ExifInterface(f.path).apply {
             setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, "2026:11:10 12:30:05")
             setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL, "-08:00")
-            setAttribute(ExifInterface.TAG_DATETIME, "2026:11:12 08:00:00") // edited later: capture time, not edit time
+            setAttribute(ExifInterface.TAG_DATETIME, "2026:11:12 08:00:00")
             saveAttributes()
         }
         assertEquals(noon, FoodLog.takenAt(f, la))
@@ -154,7 +153,6 @@ class FoodLogTest {
         assertTrue(FoodLog.feasible(noon.minusDays(7), noon))
         assertFalse(FoodLog.feasible(noon.minusDays(7).minusSeconds(1), noon))
         assertFalse(FoodLog.feasible(noon.plusSeconds(1), noon))
-        // Same instant written in another offset is not in the future.
         assertTrue(FoodLog.feasible(OffsetDateTime.parse("2026-11-10T15:30:05-05:00"), noon))
 
         assertNull(photoTimeNote(noon.minusHours(2), noon))

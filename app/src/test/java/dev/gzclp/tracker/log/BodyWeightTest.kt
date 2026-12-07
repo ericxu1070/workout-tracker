@@ -38,7 +38,7 @@ class BodyWeightTest {
         listOf(0L to 180.0, 1L to 182.0, 3L to 184.0, 7L to 186.0, 8L to 190.0).forEach { (d, w) -> s.weigh(day(d), w) }
         val avg = sevenDayAverage(s.state.value.dailyBodyWeight())
         assertEquals(181.0, avg.getValue(LocalDate.of(2026, 11, 2)), 1e-9)
-        assertEquals((182.0 + 184.0 + 186.0) / 3, avg.getValue(LocalDate.of(2026, 11, 8)), 1e-9) // Nov 1 falls outside the 7 days ending Nov 8
+        assertEquals((182.0 + 184.0 + 186.0) / 3, avg.getValue(LocalDate.of(2026, 11, 8)), 1e-9)
         assertEquals((184.0 + 186.0 + 190.0) / 3, avg.getValue(LocalDate.of(2026, 11, 9)), 1e-9)
     }
 

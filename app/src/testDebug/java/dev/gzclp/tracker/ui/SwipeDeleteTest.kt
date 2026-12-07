@@ -47,21 +47,18 @@ class SwipeDeleteTest {
 
     private fun drag(fraction: Float) {
         val y = rowY
-        // From the row's right side, so the whole drag stays on it.
         rule.onRoot().performTouchInput { swipe(Offset(width * 0.9f, y), Offset(width * (0.9f - fraction), y), 300) }
     }
 
     @Test fun aShortSwipeRestsOpenOnTheTrashAndATapAsks() {
         bodyWeight()
         val x0 = left()
-        // Measured closed: once the row slides out of its clip its text has no bounds.
         val y = rowY
         drag(0.15f)
         rule.waitForIdle()
         assertTrue("rests open by the action's width", x0 - left() > 100f)
         assertTrue(asked.isEmpty())
         rule.onNodeWithText("Delete this weigh-in?").assertDoesNotExist()
-        // The red action sits where the row was.
         rule.onRoot().performTouchInput { click(Offset(width - 80f, y)) }
         rule.waitForIdle()
         assertEquals(listOf<Deletion>(Deletion.WeighIn(newest.id)), asked)

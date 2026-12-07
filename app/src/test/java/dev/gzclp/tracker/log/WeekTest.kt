@@ -31,7 +31,7 @@ class WeekTest {
         val s = AppState(sessions = listOf(
             session("2026-11-08T23:30:00-08:00", 3000, squat),
             session("2026-11-09T06:00:00-08:00", 3600, squat),
-            session("2026-11-10T06:00:00-08:00", 900), // no sets: started and ended
+            session("2026-11-10T06:00:00-08:00", 900),
             session("2026-11-15T23:50:00-08:00", 1800, squat),
             session("2026-11-16T00:10:00-08:00", 4000, squat),
         ))
@@ -64,12 +64,12 @@ class WeekTest {
             session("2026-11-03T18:00:00-08:00", 3600, set("squat", Tier.T2, "3x10", 155, 10)),
             session("2026-11-11T18:00:00-08:00", 3600,
                 set("squat", Tier.T1, "6x2+", 225, 2), set("squat", Tier.T1, "6x2+", 225, 5, 6),
-                set("bench", Tier.T2, "3x10", 120, 0)), // no reps: nothing to compare
+                set("bench", Tier.T2, "3x10", 120, 0)),
         ))
         val lift = s.week(monday).lifts.single()
         assertEquals("squat" to Tier.T1, lift.exercise to lift.tier)
         assertEquals("6x2+", lift.stage)
-        assertEquals(SessionBest(t("2026-11-11T18:00:00-08:00"), 225, 5, 263), lift.now) // 225 × (1 + 5/30) = 262.5
+        assertEquals(SessionBest(t("2026-11-11T18:00:00-08:00"), 225, 5, 263), lift.now)
         assertEquals(SessionBest(t("2026-10-28T18:00:00-07:00"), 215, 6, 258), lift.prev)
     }
 
@@ -114,7 +114,7 @@ class WeekTest {
         fun bw(id: String, at: String, lb: Double) = id to BodyWeight(id, t(at), lb)
         val s = AppState(bodyWeights = mapOf(
             bw("b1", "2026-11-09T06:40:00-08:00", 182.0),
-            bw("b2", "2026-11-09T21:00:00-08:00", 185.0), // evening: the day value is the morning one
+            bw("b2", "2026-11-09T21:00:00-08:00", 185.0),
             bw("b3", "2026-11-12T06:40:00-08:00", 181.0),
             bw("b4", "2026-11-04T06:40:00-08:00", 182.4),
             bw("b5", "2026-11-06T06:40:00-08:00", 182.0),

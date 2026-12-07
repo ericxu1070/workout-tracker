@@ -94,7 +94,6 @@ class FigureSheets {
         Tile("62-hand-side", { stand }, 0.0, 90f, 0f, 0.3, { hand(L) }),
         Tile("63-hand-front", { stand }, 0.0, 0f, 0f, 0.3, { hand(L) }),
         Tile("70-feet-quarter", { stand }, 0.0, 35f, 20f, 0.4, { V(0.0, 0.08, 0.05) }),
-        // The shoulders turned furthest and across the chest, and the legs spread widest.
         Tile("80-eagle-quarter", { Motions.of("upper_back_eagle") }, 1.0, 35f, 10f, 0.8, chest),
         Tile("81-eagle-back", { Motions.of("upper_back_eagle") }, 1.0, 160f, 10f, 0.8, chest),
         Tile("82-backbend-quarter", { Motions.of("shoulders_backbend") }, 0.85, 35f, 10f, 1.1, chest),
@@ -117,7 +116,6 @@ class FigureSheets {
         val close = System.getenv("SHEETS_CLOSE")?.ifEmpty { null }?.split(",")?.map { it.split(":") }.orEmpty()
         val views = moves?.flatMap { (id, d) ->
             listOf(
-                // As the app shows it: the move's own camera, looking at its own centre.
                 Tile("$id-$d-app", { Motions.of(id) }, d, Motions.of(id).yaw ?: 35f, 15f, 0.0, { V.ZERO }),
                 Tile("$id-$d-whole", { Motions.of(id) }, d, 35f, 15f, 2.0, { this[Bone.CHEST].o }),
                 Tile("$id-$d-elbow-front", { Motions.of(id) }, d, 35f, 15f, 0.55, elbow),
@@ -142,7 +140,6 @@ class FigureSheets {
     private fun shot(file: File, t: Tile, palette: dev.gzclp.tracker.ui.Palette) {
         val m = t.motion()
         val at = Poser().also { m.pose(it, t.d) }.let(t.at)
-        // The camera as FormView sets it for a canvas w by h, looking at the tile's point.
         val pr = Projector()
         fun focal(w: Float, h: Float) = (m.radius * 3.5f).let { dist -> min(w, h) * 0.46f * sqrt(dist * dist - m.radius * m.radius) / m.radius }
         fun look(w: Float, h: Float) {
@@ -150,7 +147,6 @@ class FigureSheets {
             pr.project(at.x.toFloat(), at.y.toFloat(), at.z.toFloat())
         }
         look(W.toFloat(), H.toFloat())
-        // A span of 0 is the view as it is, neither enlarged nor moved.
         val zoom = if (t.span == 0.0) 1.0 else H / (t.span * focal(W.toFloat(), H.toFloat()) / pr.depth)
         val w = (W * zoom).roundToInt(); val h = (H * zoom).roundToInt()
         look(w.toFloat(), h.toFloat())

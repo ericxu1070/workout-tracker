@@ -18,7 +18,6 @@ class LikelyDaysTest {
     private fun d(s: String) = LocalDate.parse(s)
 
     @Test fun theUsualGapCountsOnFromTheLastLift() {
-        // Gaps 2, 3, 2, 2: the median is 2, so the next lift falls two days after Nov 19.
         val s = lifts("2026-11-10", "2026-11-12", "2026-11-15", "2026-11-17", "2026-11-19")
         assertEquals(listOf(d("2026-11-21"), d("2026-11-23"), d("2026-11-25")), likelyDays(s, d("2026-11-20"), 3))
     }

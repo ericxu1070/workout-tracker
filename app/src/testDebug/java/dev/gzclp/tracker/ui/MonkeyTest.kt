@@ -67,12 +67,10 @@ class MonkeyTest {
                         val (a, b) = if (r.nextBoolean()) 0.75f to 0.3f else 0.3f to 0.75f
                         swipe(Offset(x, height * a), Offset(x, height * b), 150)
                     }
-                    // The tab bar and a header's switch get their share, or the monkey rarely leaves a screen.
                     4 -> root.performTouchInput { click(Offset(width * r.nextFloat(), height * 0.95f)) }
                     5 -> root.performTouchInput { click(Offset(width * r.nextFloat(), height * 0.13f)) }
                     else -> root.performTouchInput { click(Offset(width * r.nextFloat(), height * r.nextFloat())) }
                 }
-                // Short and long gaps, so some events land mid-animation and some after it.
                 rule.mainClock.advanceTimeBy(if (r.nextInt(3) == 0) 600L else 48L)
                 if (shots != null && i % 20 == 0) appRoot().captureRoboImage(File(shots, "monkey-%04d.png".format(i)).path, RoborazziOptions(taskType = RoborazziTaskType.Record))
             } catch (e: Throwable) {

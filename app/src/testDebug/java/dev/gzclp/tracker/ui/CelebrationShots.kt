@@ -50,7 +50,6 @@ class CelebrationShots {
     private val today = Demo.now.toLocalDate().minusDays(1)
     private fun demoStreak(d: LocalDate): Streak = streak(Demo.state.copy(active = null), (0L..60L).flatMap { Demo.meals(today.minusDays(it)) }, d)
 
-    // One setContent per test: each shot swaps what it shows.
     private var shown by mutableStateOf<(@Composable () -> Unit)?>(null)
     private fun show(content: @Composable () -> Unit) {
         if (shown == null) rule.setContent { shown?.invoke() }
@@ -168,7 +167,6 @@ class CelebrationShots {
                 val missing = Commands.missingWeight(store.state.value) ?: break
                 store.dispatch(first) { Commands.startingWeight(it, missing, 95) }
             }
-            // Two days of workouts, so the day due next holds lifts with a best.
             for (k in 0..3) {
                 val t = first.plusHours(2L + 3 * k)
                 while (true) {

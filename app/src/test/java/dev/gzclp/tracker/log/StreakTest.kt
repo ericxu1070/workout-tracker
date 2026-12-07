@@ -48,7 +48,7 @@ class StreakTest {
 
     @Test fun aMissedMealEndsIt() {
         val s = streak(fold(nine), nineMeals - at(4, 12), today)
-        assertEquals(4, s.days) // Nov 6 to Nov 9
+        assertEquals(4, s.days)
     }
 
     @Test fun missedWaterEndsIt() {
@@ -59,19 +59,18 @@ class StreakTest {
     @Test fun aMissedWeighInEndsIt() {
         val s = streak(fold(nine.filterNot { (_, e) -> e is BodyWeightLogged && e.entryId == "b8" }), nineMeals, today)
         assertEquals(0, s.days)
-        assertEquals(8, s.ended) // the row says it ended, the day after
+        assertEquals(8, s.ended)
     }
 
     @Test fun aMissedPlannedWorkoutEndsIt() {
         val s = streak(fold(nine), nineMeals, today, missedWorkouts = setOf(today.minusDays(3)))
         assertEquals(2, s.days)
-        // A planned workout today is not missed until the day is over.
         assertEquals(9, streak(fold(nine), nineMeals, today, missedWorkouts = setOf(today)).days)
     }
 
     @Test fun theRestartCountsFromTheNextFullDay() {
         val s = streak(fold(nine.filterNot { (_, e) -> e is WaterLogged && e.id == "w3" }), nineMeals, today)
-        assertEquals(5, s.days) // Nov 5 to Nov 9
+        assertEquals(5, s.days)
         assertNull(s.ended)
     }
 
@@ -86,7 +85,6 @@ class StreakTest {
     @Test fun deletingOrMovingAPastEntryChangesTheStreak() {
         val cleared = fold(nine + (at(9) to BodyWeightCleared("b5")))
         assertEquals(3, streak(cleared, nineMeals, today).days)
-        // An edit moving Nov 6's weigh-in to Nov 5 leaves Nov 6 without one.
         val moved = fold(nine + (at(9) to BodyWeightLogged("b5", LogCodec.TS.format(at(4, 20)), 181.0)))
         assertEquals(3, streak(moved, nineMeals, today).days)
         val waterGone = fold(nine + (at(9) to WaterCleared("w7")))
@@ -106,7 +104,6 @@ class StreakTest {
     }
 
     @Test fun aTimeZoneChangeKeepsEachDayWhereItWasLogged() {
-        // Flying east after Nov 5: from then on the phone logs at -05:00, just after midnight there, still the evening before back home.
         val east = (5L..8L).flatMap { d ->
             val t = OffsetDateTime.parse("2026-11-01T00:30:00-05:00").plusDays(d)
             listOf(t to WaterLogged("e$d", LogCodec.TS.format(t), 250), t to BodyWeightLogged("f$d", LogCodec.TS.format(t), 180.0))

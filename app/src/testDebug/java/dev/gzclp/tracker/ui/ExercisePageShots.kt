@@ -66,7 +66,6 @@ class ExercisePageShots {
         rule.mainClock.advanceTimeBy(1000)
         rule.onRoot().captureRoboImage(File(out, "$look-page.png").path)
         if (!turn) return
-        // Ten seconds on the page, a frame every two, then Back after the last.
         for (k in 1..5) {
             rule.mainClock.advanceTimeBy(2000)
             rule.onRoot().captureRoboImage(File(out, "$look-turn-$k.png").path)

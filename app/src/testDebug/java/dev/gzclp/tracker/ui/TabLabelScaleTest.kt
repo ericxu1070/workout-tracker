@@ -34,13 +34,10 @@ class TabLabelScaleTest {
         val sizes = mutableListOf<Float>()
         for (t in Tab.entries) {
             val cell = rule.onNode(hasText(t.label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNode().boundsInRoot
-            // The label is drawn twice, under the pill and on it; both must fit.
             for (label in rule.onAllNodes(hasText(t.label) and !SemanticsMatcher.keyIsDefined(SemanticsProperties.Role), useUnmergedTree = true).fetchSemanticsNodes()) {
                 val layout = mutableListOf<TextLayoutResult>().also { label.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
                 sizes += with(layout.layoutInput.density) { layout.layoutInput.style.fontSize.toPx() }
-                // Laid out narrower than its one line needs, the label is clipped at its end ("Upcomin" on main).
                 assertTrue("${t.label} is cut off", layout.size.width >= layout.multiParagraph.maxIntrinsicWidth)
-                // The tab is a pill: a label nearer its sides than the inset loses its corners to the rounded ends.
                 val b = label.boundsInRoot
                 val inset = with(layout.layoutInput.density) { TabLabelInset.toPx() } - 0.5f
                 assertTrue("${t.label} ($b) runs into its tab's rounded ends ($cell)", b.left >= cell.left + inset && b.right <= cell.right - inset)

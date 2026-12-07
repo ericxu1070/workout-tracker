@@ -121,7 +121,6 @@ class GalleryExportTest {
         assertEquals(uri.toString(), uriFile.readText().trim())
         assertEquals(uri, export.uriFor(meal))
 
-        // EXIF was preserved on the file
         assertEquals(noon, FoodLog.takenAt(photo, la))
     }
 
@@ -141,7 +140,6 @@ class GalleryExportTest {
         assertEquals(listOf(uri), fake.deletedUris)
         assertFalse(fake.records.containsKey(uri))
         assertFalse(GalleryExport.uriFileFor(photo).exists())
-        // App's own file is preserved by export.delete (FoodLog deletes its own file)
         assertTrue(photo.exists())
     }
 
@@ -153,13 +151,10 @@ class GalleryExportTest {
         val meal = Meal(photo, noon)
 
         val uri = export.export(meal)!!
-        // Simulate user deleting outside the app in Gallery/Google Photos
         fake.records.remove(uri)
 
-        // Deleting in app should handle missing gallery item gracefully
         val result = export.delete(meal)
         assertFalse("Returns false if gallery item was already gone", result)
-        // Mapping file is still cleaned up
         assertFalse(GalleryExport.uriFileFor(photo).exists())
     }
 
@@ -174,11 +169,9 @@ class GalleryExportTest {
         val meal = log.add(cam, noon)
         assertEquals(1, log.meals().size)
 
-        // User deletes the gallery copy in Google Photos
         val uri = export.uriFor(meal)!!
         fake.delete(uri)
 
-        // App still has the meal intact
         assertEquals(1, log.meals().size)
         assertEquals(meal, log.meals().first())
         assertTrue(meal.file.exists())
@@ -209,7 +202,6 @@ class GalleryExportTest {
         val cam = samplePhoto("int_cam.jpg")
         val meal = log.add(cam, noon)
 
-        // Local file exists and has EXIF
         assertTrue(meal.file.exists())
         assertEquals(noon, FoodLog.takenAt(meal.file, la))
         assertEquals(1, log.meals().size)
@@ -218,7 +210,6 @@ class GalleryExportTest {
         assertNotNull(uri)
         assertTrue(fake.records.containsKey(uri))
 
-        // Deleting meal in FoodLog deletes gallery copy, URI file, and local file
         val deleted = log.delete(meal)
         assertTrue(deleted)
         assertFalse(meal.file.exists())
@@ -230,13 +221,12 @@ class GalleryExportTest {
     @Test
     fun foodLogWithoutExportLeavesNoGalleryMapping() {
         val foodDir = File(dir, "food_no_export")
-        val log = FoodLog(foodDir) // export is null
+        val log = FoodLog(foodDir)
 
         val cam = samplePhoto("no_export_cam.jpg")
         val meal = log.add(cam, noon)
 
         assertTrue(meal.file.exists())
-        // Still preserves EXIF on the local file
         assertEquals(noon, FoodLog.takenAt(meal.file, la))
         assertFalse(GalleryExport.uriFileFor(meal.file).exists())
 

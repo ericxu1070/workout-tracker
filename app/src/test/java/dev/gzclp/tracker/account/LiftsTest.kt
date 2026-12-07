@@ -55,7 +55,6 @@ class LiftsTest {
         val rows = Lifts.rows(state(*week.toTypedArray()), now)
         assertEquals(listOf("s1\tsquat", "s1\tbench", "s2\tdeadlift").sorted(), rows.map { it.key }.sorted())
         val squat = rows.single { it.key == "s1\tsquat" }
-        // The heaviest set, the sets with reps (the missed one is not a set done), and the best Epley estimate of any set.
         assertEquals(LiftRow("s1", "squat", "Squat", OffsetDateTime.parse("2026-11-02T18:42:05-08:00"), 3300, 215, 3, 2, 239), squat)
         assertEquals("2026-11-02T18:42:05-08:00", squat.json()["started_at"]!!.jsonPrimitive.content)
     }
@@ -137,7 +136,6 @@ class LiftsTest {
     }
 
     @Test fun aNewPhoneReadsTheServersKeysOnceAndDeletesWhatItsLogNoLongerHas() {
-        // Another phone on the account sent s0, which this log has since deleted.
         lifts.sync(state(session("s0", "2026-10-01T10:00:00-08:00", 600, set("s0", "squat", 100, 5)), *week.toTypedArray()), now)
         prefs.edit().remove(Lifts.SENT).commit()
         server.requests.clear()

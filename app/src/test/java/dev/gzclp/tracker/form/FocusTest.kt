@@ -13,7 +13,6 @@ class FocusTest {
         val focus = StretchMoves.WALL_CALF_STRETCH.focus
         val w = focus.of(Body.leg, legs)
         val y = Body.leg.mesh.pos
-        // Full on the calf, dimmer ring by ring up past the knee (the leg's rings sit at 0.38, 0.31 and 0.06), and dark at the hip.
         val calf = Build.THIGH + 0.14
         fun ring(at: Double) = (0 until Body.leg.mesh.verts).filter { kotlin.math.abs(y[it * 3 + 1] - at) < 0.015 }.maxOf { w[it] }
         val near = ring(calf); val mid = ring(0.38); val far = ring(0.31); val hip = ring(0.06)
@@ -34,7 +33,6 @@ class FocusTest {
         assertTrue(calf.of(Body.leg, leg(L)).max() > 0.9f)
         assertEquals(0f, calf.of(Body.leg, leg(R)).max(), 0f)
         assertEquals(0f, calf.of(Body.of(Bone.FOOT_R)!!, Bone.FOOT_R).max(), 0f)
-        // The arm reaching across the chest lights, the one drawing it in stays dark.
         val cross = StretchMoves.CROSS_BODY_SHOULDER.focus
         assertTrue(cross.of(Body.fist, arrayOf(Bone.ARM_L, Bone.FOREARM_L, Bone.HAND_L)).max() > 0.9f)
         assertEquals(0f, cross.of(Body.fist, arrayOf(Bone.ARM_R, Bone.FOREARM_R, Bone.HAND_R)).max(), 0f)

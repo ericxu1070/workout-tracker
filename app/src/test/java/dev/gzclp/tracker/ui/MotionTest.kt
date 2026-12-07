@@ -31,7 +31,6 @@ class MotionTest {
         assertEquals(whole, end.frame)
         assertEquals(1f, end.scale)
         assertEquals(0f, end.corner)
-        // Between, the frame holds both ends' edges in proportion, and the page's width is always the frame's.
         val mid = zoomFrame(0.5f, row, whole, 36f)
         assertEquals(Rect(21f, 450f, 1059f, 1714.5f), mid.frame)
         assertEquals(mid.frame.width, whole.width * mid.scale, 1e-3f)

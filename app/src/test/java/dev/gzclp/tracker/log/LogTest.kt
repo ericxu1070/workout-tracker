@@ -104,7 +104,7 @@ class LogTest {
         assertEquals(LiftState(190, 0, 190), st.gz["squat" to Tier.T1])
         assertEquals(LiftState(145, 0, 145), st.gz["squat" to Tier.T2])
         assertEquals(CycleState(145), st.cycle["squat"])
-        assertEquals(CycleState(70), st.cycle["ohp"]) // 68.25
+        assertEquals(CycleState(70), st.cycle["ohp"])
         assertEquals(listOf("Squat", "Bench press", "Lat pulldown"), st.exercises(gzclp.days[0]).map { it.name })
         assertEquals("T3s ask for a starting weight", "lat_pulldown", Commands.missingWeight(st)?.id)
         assertTrue("cannot start with a weight missing", Commands.start(st, t0).isEmpty())
@@ -113,9 +113,7 @@ class LogTest {
     @Test fun gzclpRotationProgressesAndRebuildsIdenticallyFromTheLogAlone() {
         val f = File(tmp.root, "log.jsonl")
         val s = store(f)
-        // A1: everything hit, T3 last set 25 -> all go up.
         s.doWorkout(t0.plusDays(1)) { ex, i -> if (ex.tier == Tier.T3 && i == 3) 25 else ex.scheme.reps }
-        // B1: OHP T1 misses a set -> 6x2+; deadlift T2 skipped entirely -> unchanged.
         s.doWorkout(t0.plusDays(3)) { ex, i -> when { ex.id == "deadlift" -> null; ex.id == "ohp" && i == 4 -> 2; else -> ex.scheme.reps } }
         val st = s.state.value
         assertEquals(LiftState(200, 0, 190), st.gz["squat" to Tier.T1])
@@ -139,12 +137,11 @@ class LogTest {
         assertEquals(listOf("bench", "incline_db_press", "chest_fly", "tricep_pushdown"), s.state.value.exercises(s.state.value.nextDay).map { it.id })
         val bench = { s.state.value.exercise(dev.gzclp.tracker.engine.Slot("bench", Tier.CYCLE)) }
         assertEquals(listOf(3, 12, 105, 0), bench().let { listOf(it.scheme.sets, it.scheme.reps, it.weight, it.week) })
-        repeat(3) { k -> s.doWorkout(t0.plusDays(1L + k * 3)) } // chest, back, legs: week 1 done
+        repeat(3) { k -> s.doWorkout(t0.plusDays(1L + k * 3)) }
         assertEquals(listOf(10, 110, 1), bench().let { listOf(it.scheme.reps, it.weight, it.week) })
         repeat(3) { k -> s.doWorkout(t0.plusDays(10L + k * 3)) }
         assertEquals(listOf(8, 115, 2), bench().let { listOf(it.scheme.reps, it.weight, it.week) })
         assertEquals("squat steps 10 lb", 165, s.state.value.exercise(dev.gzclp.tracker.engine.Slot("squat", Tier.CYCLE)).weight)
-        // Heavy week: bench all 8s -> next cycle at 105 + 5; incline misses one -> repeats at its base.
         s.doWorkout(t0.plusDays(20)) { ex, i -> if (ex.id == "incline_db_press" && i == 3) 7 else ex.scheme.reps }
         val st = s.state.value
         assertEquals(CycleState(110, 0), st.cycle["bench"])
@@ -155,7 +152,7 @@ class LogTest {
 
     @Test fun switchingProgramsKeepsHistoryAndEachExercisesCycle() {
         val s = store(program = "full_body")
-        s.doWorkout(t0.plusDays(1)) // full body A: squat, bench, row, face pull -> week 2
+        s.doWorkout(t0.plusDays(1))
         s.dispatch(t0) { Commands.chooseProgram(it, "upper_lower") }
         val st = s.state.value
         assertEquals("upper_a", st.nextDay.id)
@@ -292,7 +289,6 @@ class LogTest {
         assertEquals(squat.scheme to Tier.T1, hack.scheme to hack.tier)
         assertNull("never logged, so no suggestion", hack.weight)
         assertTrue("a substitute has no prescription to edit", Commands.editWeight(s.state.value, hack, 300).isEmpty())
-        // Every set short: this would stall squat if it counted for squat.
         for (i in 1..hack.scheme.sets) s.dispatch(t0.plusMinutes(i.toLong())) { Commands.logSet(it, hack, i, 1, 200, t0.plusMinutes(i.toLong()), rest) }
         assertTrue("no swapping back once sets are logged", Commands.swap(s.state.value, hack, "Squat").isEmpty())
         assertNull("only the 10x1+ failure asks for a 5RM", Commands.pendingFiveRm(s.state.value))
@@ -307,7 +303,6 @@ class LogTest {
         assertEquals(setOf("hack_squat"), st.sessions.last().sets.filter { it.tier == "t1" }.map { it.exercise }.toSet())
         assertEquals("B1", st.nextDay.id)
 
-        // The next session goes back to the original lift.
         s.fillWeights()
         s.dispatch(end) { Commands.start(it, end) }
         assertEquals(listOf("ohp", "deadlift"), s.state.value.sessionExercises().take(2).map { it.id })
@@ -328,7 +323,7 @@ class LogTest {
 
     @Test fun aSwapCanBeUndoneAndSuggestsTheLastWeight() {
         val s = store()
-        s.doWorkout(t0.plusDays(1)) // logs lat_pulldown at 50
+        s.doWorkout(t0.plusDays(1))
         s.doWorkout(t0.plusDays(2))
         s.fillWeights()
         s.dispatch(t0.plusDays(3)) { Commands.start(it, t0.plusDays(3)) }

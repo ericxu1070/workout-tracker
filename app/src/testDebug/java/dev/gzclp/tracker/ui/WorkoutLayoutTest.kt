@@ -62,7 +62,6 @@ class WorkoutLayoutTest {
             )
         }
         rule.onNodeWithText("End workout").assertExists()
-        // The step pill sits on set 1 and, once it is logged, on set 2: one current row at a time.
         val current = rule.onAllNodes(isSelected())
         current.assertCountEquals(1)
         rule.onNode(isSelected() and hasAnyDescendant(clickLabel("Log ${ex.name} set 1"))).assertExists()

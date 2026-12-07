@@ -45,7 +45,6 @@ class CustomStretchTest {
             assertEquals("Hips", r.name)
             assertTrue(r.custom)
             assertEquals(expected, r.moves.map { it.id to it.holdSec })
-            // A custom move keeps its catalog cue, focus and sides.
             assertTrue(r.moves[1].isUnilateral)
             assertEquals(StretchMoves.PIGEON_POSE.focus, r.moves[1].focus)
         }
@@ -113,7 +112,6 @@ class CustomStretchTest {
         assertEquals(all.size, all.map { it.key }.toSet().size)
         val routine = StretchRoutines.of(id, s)
         assertEquals("Quick", routine.name)
-        // A deleted default falls back to After workout.
         assertEquals(StretchRoutines.ID_AFTER_WORKOUT, StretchRoutines.of("gone", s).id)
 
         val player = StretchPlayerState(routine)
@@ -121,7 +119,6 @@ class CustomStretchTest {
         repeat(ready + StretchMoves.COBRA_POSE.holdSec) { player.tick() }
         assertEquals(1, player.moveIndex)
         assertTrue(player.isGettingReady)
-        // Pigeon is one-sided: its 10 s split 5 and 5 around the switch.
         repeat(ready) { player.tick() }
         assertEquals(5, player.secondsRemaining)
         repeat(5) { player.tick() }

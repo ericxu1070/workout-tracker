@@ -55,7 +55,6 @@ class LibraryTest {
         assertTrue(matches("rdl", "Romanian deadlift", "romanian_deadlift").not())
         assertTrue(matches("row", "Barbell row", "barbell_row"))
         assertFalse(matches("zercher", "Squat", "squat"))
-        // A three-letter query keeps its "s": "abs" is not "ab".
         assertFalse(matches("abs", "Lat pulldown", "lat_pulldown"))
     }
 
@@ -83,7 +82,6 @@ class LibraryTest {
         assertEquals("pull", query)
         rule.onNodeWithText("Pull-up").assertExists()
         rule.onNodeWithText("Bench press").assertDoesNotExist()
-        // The body map steps aside while he searches.
         rule.onNodeWithText("Body weight").assertDoesNotExist()
         rule.onNodeWithContentDescription("Clear search").performClick()
         assertEquals("", query)
@@ -148,7 +146,6 @@ class LibraryTest {
         assertTrue("bench" in logged && "leg_press" !in logged)
         val rest = libraryMoves(idle, logged.toSet()).map { it.name }
         assertEquals(rest.sortedBy { it.lowercase() }, rest)
-        // Where each lands in the list: his lifts, the header, then the rest in that order.
         val keys = listOf("log/" + logged.first(), "log/" + logged.last(), "library", "move/assisted_chin_up", "move/leg_press", "move/weighted_pull_up")
         val names = listOf(idle.name(logged.first()), idle.name(logged.last()), "More exercises", "Assisted chin-up", "Leg press", "Weighted pull-up")
         val at = keys.zip(names).map { (key, name) ->
@@ -253,7 +250,6 @@ class LibraryTest {
         rule.onNodeWithText("Push A").performScrollTo().performClick()
         assertEquals(Triple(program.id, push.id, "Leg press"), got)
         rule.onNodeWithText("Added to Push A in My push pull legs.").assertExists()
-        // The command it sends adds it there.
         val after = split.then { Commands.addSplitExercise(it, program.id, push.id, "Leg press") }
         assertTrue(after.customPrograms.getValue(program.id).days.first { it.id == push.id }.slots.any { it.ex == "leg_press" })
     }
@@ -306,7 +302,6 @@ class LibraryTest {
 
     @Test fun theFigureOpensTheViewer() {
         page(idle, "bench")
-        // The viewer's figure plays on its own frame clock, so step the clock by hand while it is open.
         rule.mainClock.autoAdvance = false
         rule.onNodeWithContentDescription("Show Bench press in 3D").performClick()
         rule.mainClock.advanceTimeBy(1000)
@@ -322,10 +317,8 @@ class LibraryTest {
         restore.setContent { GzTheme(Palettes.light) { ExerciseScreen(idle, "bench", { back++ }, {}, today = Demo.today, initialView = 2) } }
         rule.onNodeWithText("Progress").assertIsDisplayed()
         rule.onNodeWithText("How to do it").assertIsNotDisplayed()
-        // The title is above the screen, so the small bar holds it and Back: one Back, on screen, that goes back.
         rule.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
         assertEquals(1, back)
-        // He scrolls back up, then the page is rebuilt (a rotation): it stays where he put it.
         rule.onNodeWithText("How to do it").performScrollTo()
         restore.emulateSavedInstanceStateRestore()
         rule.onNodeWithText("How to do it").assertIsDisplayed()
@@ -342,8 +335,6 @@ class LibraryTest {
     @Test fun aScreenReaderMeetsThePageInReadingOrder() {
         page(idle, "bench")
         val heard = buildList { walk(rule.onRoot().fetchSemanticsNode()) { add(it) } }
-        // The page's title first, so TalkBack starts there as the page grows in, then its Back; what the exercise is, the two
-        // ways to log it, then his numbers.
         val want = listOf("Bench press", "Back", "Show Bench press in 3D", "How to do it", "Lie on the bench", "Muscles worked", "Add to split", "Quick log", "Progress", "Last workout")
         val at = want.map { w -> heard.indexOfFirst { it.startsWith(w) }.also { assertTrue("$w not heard in $heard", it >= 0) } }
         assertEquals(at.sorted(), at)
@@ -374,7 +365,6 @@ class LibraryTest {
         page(idle, "bench")
         val title = rule.onNode(hasText("Bench press") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Bench press")).fetchSemanticsNode()
-        // A traversal index orders nodes only within their traversal group: the title goes before Back only if they share one.
         fun group(n: SemanticsNode): Int? = generateSequence(n.parent) { it.parent }.firstOrNull { it.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true }?.id
         assertEquals(group(rule.onNodeWithContentDescription("Back").fetchSemanticsNode()), group(title))
     }

@@ -150,7 +150,6 @@ class HealthRecordsTest {
         val segments = ids.mapIndexed { i, id ->
             ExerciseSegment(start.plusSeconds(i * 10L), start.plusSeconds(i * 10L + 5), HealthRecords.segmentType(id), 1)
         }
-        // The constructor rejects a segment type the session type does not allow.
         ExerciseSessionRecord(
             start, t0.offset, start.plusSeconds(ids.size * 10L), t0.offset,
             androidx.health.connect.client.records.metadata.Metadata.manualEntry(),
@@ -211,7 +210,6 @@ class HealthRecordsTest {
         assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT, HealthRecords.cardioType("pickleball"))
         val spike = Activities.typed("Spikeball")!!
         assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT, HealthRecords.cardioType(spike.id))
-        // Every built-in other than these few has a named type.
         val other = Activities.all.filter { HealthRecords.cardioType(it.id) == ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT }.map { it.id }
         assertEquals(setOf("jump_rope", "lacrosse", "pickleball", "other"), other.toSet())
     }

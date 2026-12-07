@@ -74,7 +74,6 @@ class ThumbTest {
             assertEquals("squash at frame $frames", 0f, m.stretch, 1e-4f)
             assertTrue("never settles", ++frames < 300)
         }
-        // A glide, not a snap: short of the segment at 67 ms, all but there by about 230 ms, at rest within half a second.
         assertTrue("settles in ${frames} frames", frames in 14..30)
     }
 
@@ -87,12 +86,10 @@ class ThumbTest {
     }
 
     @Test fun aSlowShortPullLeavesASheetOpenAndAFlickClosesIt() {
-        // The weigh-in sheet's slow 220 px pull, about a fifth of it.
         assertFalse(sheetCloses(0.22f, 0.1f))
         assertFalse(sheetCloses(0.4f, 0f))
         assertTrue(sheetCloses(0.05f, 3f))
         assertTrue(sheetCloses(0.6f, 0f))
-        // A flick back up keeps it open from far down.
         assertFalse(sheetCloses(0.7f, -2f))
     }
 
@@ -106,11 +103,9 @@ class ThumbTest {
     }
 
     @Test fun aLiftedThumbClearsTheBar() {
-        // The thumb is 36 dp in a bar 4 dp taller each side.
         val pill = thumbPill(60f, 18f, 120f, 36f, lift = 1f, stretch = 0f)
         assertTrue("height ${pill.height}", pill.height > 44f + 8f)
         assertTrue("width ${pill.width}", pill.width < 120f * 1.1f)
-        // Grown mostly taller: the selector contrasts with the bar instead of looking like a bigger copy of it.
         assertTrue("taller than wider", pill.height / 36f - 1f > 4 * (pill.width / 120f - 1f))
         assertEquals(18f, (pill.top + pill.bottom) / 2, 1e-4f)
     }

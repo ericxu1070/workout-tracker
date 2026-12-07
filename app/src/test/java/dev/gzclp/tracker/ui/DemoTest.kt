@@ -49,7 +49,6 @@ class DemoTest {
     @Test fun writesEveryKindOfLine() {
         val written = lines.map { Json.parseToJsonElement(it).jsonObject.getValue("type").jsonPrimitive.content }.toSet()
         val all = Event.serializer().descriptor.getElementDescriptor(1).elementNames.toSet()
-        // Switching programs, changing increments, merging exercises and bodyweight metadata would change what every screen shows.
         val left = setOf("program", "exercise_remap", "exercise_meta")
         assertEquals(all - left, written)
     }
@@ -57,7 +56,6 @@ class DemoTest {
     @Test fun fillsSixMonthsWithEveryKind() {
         val mix = dayMix(state.bouts())
         assertTrue(mix.keys.all { it in days })
-        // Rest days, and days of one, two and three kinds.
         assertEquals(setOf(0, 1, 2, 3), days.map { mix[it].orEmpty().size }.toSet())
         for (m in 6..11) assertTrue("month $m", state.sessions.count { YearMonth.from(it.startedAt) == YearMonth.of(2026, m) } >= 6)
         assertNotNull(state.active)

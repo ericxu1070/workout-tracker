@@ -76,7 +76,6 @@ class StretchLibraryTest {
 
     @Test fun aCustomRoutineNeverCollidesWithALibraryId() {
         val store = Store(File(tmp.root, "log.jsonl"))
-        // A routine defined before the library existed, under the id a library name would make.
         store.dispatch(t0) { listOf(StretchRoutineDefine("runner_s_cooldown", "Runner's cooldown", listOf(StretchRoutineMove(StretchMoves.PIGEON_POSE.id, 60)))) }
         val created = (store.dispatch(t0) { Commands.newStretchRoutine(it, "Desk reset") }.single().event as StretchRoutineDefine).routine
         val state = Store(File(tmp.root, "log.jsonl")).state.value

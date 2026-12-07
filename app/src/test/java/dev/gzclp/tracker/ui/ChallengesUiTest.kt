@@ -127,7 +127,6 @@ class ChallengesUiTest {
         assertEquals("Ended Dec 6", plain(status(d.days, d.days.endsAt)))
         val alone = d.challenge("x", "Sam", ChallengeKind.Days, d.today, 1, 1, ChallengeState.Running)
         assertEquals("Called off at midnight unless a friend joins", status(alone, now))
-        // Counted in the starter's zone: 8 PM in LA is already tomorrow in Tokyo.
         val tokyo = d.challenge("y", "Ben", ChallengeKind.Days, d.today.plusDays(1), 1, 2, ChallengeState.Running, z = ZoneId.of("Asia/Tokyo"))
         assertEquals("7 days left", status(tokyo, now))
     }
@@ -173,7 +172,6 @@ class ChallengesUiTest {
         assertEquals(listOf(23, 25, 27, 30).map { LocalDate.of(2026, 11, it) }, lifted.keys.sorted())
         assertEquals(52 * 60L, lifted[d.today])
         val tokyo = d.days.copy(zone = ZoneId.of("Asia/Tokyo"))
-        // 6:40 PM in LA is 11:40 AM the next day in Tokyo; Nov 30's session lands on Dec 1, after today there.
         assertEquals(listOf(24, 26, 28).map { LocalDate.of(2026, 11, it) }, liftedDays(tokyo, d.mine, d.today).keys.sorted())
     }
 
@@ -191,7 +189,6 @@ class ChallengesUiTest {
         assertEquals("From Sam, 1 week, starts Thu, Dec 3", plain(inviteLine(d.soon, now)))
         assertEquals("Squat strength gain", plain(challengeTitle(d.invite)))
         assertEquals("Days lifted", challengeTitle(d.days))
-        // The lift as this phone names it, when it logged the same id under another name.
         assertEquals("Back squat", liftName(d.invite, mapOf("squat" to "Back squat")))
         assertEquals("Squat", liftName(d.invite, emptyMap()))
     }
@@ -413,7 +410,6 @@ class ChallengesUiTest {
         tap("Friend 20")
         assertTrue(chosen("Friend 19"))
         assertFalse(chosen("Friend 20"))
-        // Taking one off frees a place.
         tap("Friend 1")
         tap("Friend 20")
         assertTrue(chosen("Friend 20"))
@@ -478,7 +474,6 @@ class ChallengesUiTest {
         shows("Leave this challenge?")
         rule.onNode(hasText("Leave") and hasClickAction()).performClick()
         assertEquals("leave ${d.DAYS}", asked.last())
-        // The starter, before joining closes (the real clock, so a start in three days).
         ask = ChallengeAsk.Leave(d.challenge(d.SOON, "Sam", ChallengeKind.Days, LocalDate.now(d.zone).plusDays(3), 1, 2, ChallengeState.Upcoming))
         rule.waitForIdle()
         shows("Call off this challenge?")
