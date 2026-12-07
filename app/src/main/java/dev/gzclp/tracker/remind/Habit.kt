@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.remind
 
+import dev.gzclp.tracker.R
 import dev.gzclp.tracker.food.Meal
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.LogCodec
@@ -13,12 +14,15 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Alarm request codes and notification ids are fixed per kind; WEIGH_IN's id 2 matches the old single weigh-in alarm. */
-enum class HabitKind(val requestCode: Int, val channelId: String, val channelName: String) {
-    WEIGH_IN(1, "weigh_in", "Weigh-in reminder"),
-    MEAL(2, "meal", "Meal reminder"),
-    STRETCH(3, "stretch", "Stretch reminder"),
-    WATER(4, "water", "Water reminder");
+/**
+ * Alarm request codes and notification ids are fixed per kind; WEIGH_IN's id 2 matches the old single weigh-in alarm. [icon] is the
+ * kind's mark in the status bar.
+ */
+enum class HabitKind(val requestCode: Int, val channelId: String, val channelName: String, val icon: Int) {
+    WEIGH_IN(1, "weigh_in", "Weigh-in reminder", R.drawable.ic_stat_weight),
+    MEAL(2, "meal", "Meal reminder", R.drawable.ic_stat_meal),
+    STRETCH(3, "stretch", "Stretch reminder", R.drawable.ic_stat_weight),
+    WATER(4, "water", "Water reminder", R.drawable.ic_stat_water);
 
     val notificationId: Int get() = requestCode + 1
 }
