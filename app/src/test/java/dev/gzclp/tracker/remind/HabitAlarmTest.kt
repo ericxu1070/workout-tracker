@@ -31,4 +31,17 @@ class HabitAlarmTest {
         assertEquals(HabitKind.MEAL.notificationId, shown.id)
         assertEquals(R.drawable.ic_stat_meal, shown.notification.smallIcon.resId)
     }
+
+    @Test fun aStretchReminderShowsAFigureWithItsArmsOut() {
+        Prefs(app).stretchReminder = true
+        HabitAlarm.fire(app, HabitKind.STRETCH)
+        val shown = shadowOf(app.getSystemService(NotificationManager::class.java)).activeNotifications.single()
+        assertEquals(HabitKind.STRETCH.notificationId, shown.id)
+        assertEquals(R.drawable.ic_stat_stretch, shown.notification.smallIcon.resId)
+    }
+
+    /** The stretch reminder once borrowed the weigh-in's weight: no two kinds may share a mark. */
+    @Test fun everyKindHasAMarkOfItsOwn() {
+        assertEquals(HabitKind.entries.size, HabitKind.entries.map { it.icon }.toSet().size)
+    }
 }
