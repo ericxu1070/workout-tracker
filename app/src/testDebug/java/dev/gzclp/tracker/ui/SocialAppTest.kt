@@ -72,17 +72,10 @@ class SocialAppTest {
         AccountModel.forget = GoogleSignIn::forget
     }
 
-    /** Until the account's and Social's work is done and the screen has caught up. */
-    private fun settle() {
-        val until = System.currentTimeMillis() + 5000
-        while (true) {
-            rule.waitForIdle()
-            val s = model.account.social.ui
-            if (model.account.ui.busy == null && s.busy == null && !s.loading) break
-            check(System.currentTimeMillis() < until) { "Still busy: ${model.account.ui} $s" }
-            Thread.sleep(5)
-        }
-        rule.waitForIdle()
+    /** The shared settle (`Settle.kt`) on the account's and Social's flags. */
+    private fun settle() = rule.settle(model.account) {
+        val s = model.account.social.ui
+        model.account.ui.busy == null && s.busy == null && !s.loading
     }
 
     private fun tab(name: String) {

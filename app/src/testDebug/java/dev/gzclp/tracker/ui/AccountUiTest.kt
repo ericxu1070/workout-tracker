@@ -79,17 +79,8 @@ class AccountUiTest {
         rule.waitForIdle()
     }
 
-    /** Until the account's own thread is done and the screen has caught up. */
-    private fun settle() {
-        val until = System.currentTimeMillis() + 5000
-        while (true) {
-            rule.waitForIdle()
-            if (model.account.ui.busy == null) break
-            check(System.currentTimeMillis() < until) { "Still busy: ${model.account.ui}" }
-            Thread.sleep(5)
-        }
-        rule.waitForIdle()
-    }
+    /** The shared settle (`Settle.kt`) on the account's flag. */
+    private fun settle() = rule.settle(model.account) { model.account.ui.busy == null }
 
     private fun tap(text: String, last: Boolean = false) {
         val nodes = rule.onAllNodesWithText(text)
