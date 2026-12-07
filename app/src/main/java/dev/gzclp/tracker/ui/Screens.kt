@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -628,7 +629,8 @@ private fun ExerciseBlock(
     val rightTucked = rightTucked(maxWidth, cols, tucked, oneSided && hold)
     val timerTucked = oneSided && hold && timerTucked(maxWidth, cols, tucked)
     val leftTimer = oneSided && hold && !timerTucked
-    val repsHeader = (if (oneSided && !rightTucked) cols.reps * 2 + Space.md else cols.reps) + (if (leftTimer) CHECK + Space.md else 0.dp)
+    val repsHeader = (if (oneSided && !rightTucked) cols.reps * 2 + Space.md else cols.reps) + (if (leftTimer) CHECK + Space.md else 0.dp) +
+        (if (hold && !rightTucked) CHECK + Space.md else 0.dp)
     val toggleOwnRow = tucked && maxWidth - (cols.set + cols.weight + repsHeader + Space.md * 3) < textWidth("Hide RPE", Type.subhead) + Space.sm * 2
     Column {
     if (toggleOwnRow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
@@ -753,10 +755,13 @@ fun textWidth(text: String, style: TextStyle): Dp {
 /** A set row's column widths: each its size at 100% text, grown to hold its widest number and its header at a larger font scale. */
 data class SetCols(val set: Dp, val weight: Dp, val reps: Dp, val rpe: Dp)
 
-/** A [oneSided] move's reps fields hold their L or R mark, and an AMRAP set's "+", beside the number. */
+/**
+ * A [oneSided] move's reps fields hold their L or R mark, and an AMRAP set's "+", beside the number. The set column fits the set
+ * number and its header only: the RPE line's label, under it, grows past it instead of widening every row.
+ */
 @Composable
 fun setCols(oneSided: Boolean = false, hold: Boolean = false): SetCols = SetCols(
-    maxOf(SET_COL, textWidth("0+", Type.headline.tabular()), textWidth("Set", Type.caption), textWidth("RPE", Type.caption)),
+    maxOf(SET_COL, textWidth("0+", Type.headline.tabular()), textWidth("Set", Type.caption)),
     fieldCol(WEIGHT_COL, "000", "lb"),
     if (oneSided) fieldCol(REPS_COL, if (hold) "000" else "00+", "Reps") + markWidth() else fieldCol(REPS_COL, if (hold) "000" else "00", "Reps"),
     fieldCol(RPE_COL, "9.5", "RPE"),
@@ -956,7 +961,7 @@ fun SetRow(
     }
     if (twoTimers && timerTucked) underFields { timer(true) }
     if (rpeTucked && (rpeShown || logged?.rpe != null)) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
-        Txt("RPE", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)
+        Txt("RPE", Type.caption, Modifier.widthIn(min = cols.set), p.fg2, maxLines = 1)
         rpeField(cols.weight, "")
     }
     }
