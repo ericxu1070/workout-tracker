@@ -10,6 +10,11 @@ import dev.gzclp.tracker.form.V
  * upper back, chest, shoulders, lats, and spine. A one-sided move's motion and focus show its first side, mostly the left.
  */
 object StretchMoves {
+    /**
+     * The inner left thigh, where an adductor stretch is felt: on a leg's frame +x faces the other leg ([Spot]). Its reach, under
+     * the other stretches', stays narrower than the thigh is round, so the glow keeps to that side.
+     */
+    private fun adductors() = Spot(Bone.THIGH_L, V(0.07, 0.16, 0.0), 0.16)
 
     val PIGEON_POSE = StretchMove(
         id = "hips_pigeon",
@@ -426,7 +431,7 @@ object StretchMoves {
         targetArea = BodyArea.HIPS,
         holdSec = 30,
         cue = "Face down on your forearms, knee out to the side: roll the inner thigh from groin to knee.",
-        focus = Focus(0.3, Spot(Bone.THIGH_L, V(-0.06, 0.18, 0.0))),
+        focus = Focus(0.16, adductors()),
         isUnilateral = true,
     )
 
@@ -464,7 +469,7 @@ object StretchMoves {
         targetArea = BodyArea.HIPS,
         holdSec = 30,
         cue = "On your hands, knees wide and feet behind them: rock your hips back toward your heels.",
-        focus = Focus.both(0.32, Spot(Bone.THIGH_L, V(-0.06, 0.1, 0.0))),
+        focus = Focus.both(0.16, adductors()),
     )
 
     val FIRE_HYDRANT_CIRCLES = StretchMove(
@@ -492,7 +497,7 @@ object StretchMoves {
         targetArea = BodyArea.HIPS,
         holdSec = 30,
         cue = "Feet wide: sit down over one leg as the other straightens, toes up, then cross over.",
-        focus = Focus.both(0.34, Spot(Bone.THIGH_L, V(-0.06, 0.18, 0.0))),
+        focus = Focus.both(0.16, adductors()),
     )
 
     val SEATED_PIRIFORMIS = StretchMove(

@@ -3,6 +3,7 @@ package dev.gzclp.tracker.form
 import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.log.Muscle
 import dev.gzclp.tracker.log.Muscles
+import dev.gzclp.tracker.stretch.StretchMoves
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -16,8 +17,12 @@ class WorkedTest {
     private val mesh = Figure.mesh
     private val n = mesh.verts
 
-    /** Each muscle lit alone at full strength, per vertex. The nape follows the head, so the traps reach it. */
-    private val alone = Muscle.entries.associateWith { Focus(0.1, *Worked.spots(listOf(it), 1.0).toTypedArray()).figure }
+    /** Each muscle lit alone at full strength, per vertex, on both sides, the left ([L]) or the right ([R]). The nape follows the head, so the traps reach it. */
+    private val sided = listOf(0, L, R).associateWith { side -> Muscle.entries.associateWith { Focus(0.1, *Worked.spots(listOf(it), 1.0, side).toTypedArray()).figure } }
+    private val alone = sided.getValue(0)
+
+    /** The side [id]'s figure works, 0 for both. */
+    private fun side(id: String) = Motions.of(id).side
 
     /** Which way a muscle's fully lit skin faces at rest: its normal's mean toward the front, the back, or out of the body's side. */
     private enum class Face { FRONT, BACK, OUT, IN, ANY }
@@ -78,9 +83,10 @@ class WorkedTest {
             val t = Muscles.of(e.id) ?: continue
             val lit = Worked.of(e.id)!!.figure
             val helps = t.secondary - t.primary.toSet()
+            val one = sided.getValue(side(e.id))
             for (i in 0 until n) {
-                val trains = t.primary.maxOf { alone.getValue(it)[i] }
-                val helped = helps.maxOfOrNull { alone.getValue(it)[i] } ?: 0f
+                val trains = t.primary.maxOf { one.getValue(it)[i] }
+                val helped = helps.maxOfOrNull { one.getValue(it)[i] } ?: 0f
                 assertEquals("${e.id} vertex $i", maxOf(trains, (Worked.HELPS * helped).toFloat()), lit[i], 1e-4f)
             }
         }
@@ -115,5 +121,70 @@ class WorkedTest {
     @Test fun aMoveThatNamesNoMuscleDrawsPlain() {
         assertNull(Muscles.of("zzz_custom_move"))
         assertNull(Worked.of("zzz_custom_move"))
+    }
+
+    /** Which way a move's figure works is a fact of the figure, so each one-sided move's names it, the left or the right. */
+    @Test fun everyOneSidedMoveNamesTheSideItWorks() {
+        for (id in Catalog.oneSided) assertTrue("$id works ${side(id)}", side(id) == L || side(id) == R)
+    }
+
+    private fun limb(b: Bone, side: Int) = b.name.endsWith(if (side == L) "_L" else "_R")
+    private fun key(s: Spot) = listOf(s.bone, s.at.x, s.at.y, s.at.z)
+
+    /**
+     * A one-sided move lights no spot on its idle arm or leg, and on the trunk lights its idle side only where a muscle runs down
+     * the middle (abs, lower back); the side plank, down on its left forearm, lights that side's obliques, shoulder and glute.
+     */
+    @Test fun aOneSidedMoveLightsOnlyTheSideThatWorks() {
+        val middle = Worked.spots(Worked.MIDLINE, 1.0).map(::key).toSet()
+        val moves = Catalog.all.map { it.id }.filter { Muscles.of(it) != null && side(it) != 0 }
+        assertTrue(moves.toSet().containsAll(Catalog.oneSided + "side_plank"))
+        for (id in moves) {
+            val side = side(id)
+            val spots = Worked.of(id)!!.spots
+            for (s in spots) {
+                assertTrue("$id lights its idle ${s.bone}", !limb(s.bone, -side))
+                if (!limb(s.bone, side)) assertTrue("$id lights its idle side's ${s.bone} at ${s.at}", s.at.x * side >= 0 || key(s) in middle)
+            }
+            assertTrue("$id lights its working limb", spots.any { limb(it.bone, side) } || Muscles.of(id)!!.primary.all { it in Worked.MIDLINE })
+        }
+        val plank = Worked.of("side_plank")!!.spots.map { it.bone to (it.at.x * L > 0) }.toSet()
+        assertTrue(plank.containsAll(listOf(Bone.WAIST to true, Bone.ARM_L to true, Bone.PELVIS to true)))
+    }
+
+    /** A move done with both sides lights each spot on both: every one has its mirror. */
+    @Test fun aTwoSidedMoveLightsBothSides() {
+        for (e in Catalog.all) {
+            if (side(e.id) != 0) continue
+            val spots = Worked.of(e.id)?.spots ?: continue
+            val keys = spots.map(::key).toSet()
+            for (s in spots) assertTrue("${e.id} lights ${s.bone} at ${s.at} without its mirror", key(s.mirrored()) in keys)
+        }
+        assertTrue(Worked.of("squat")!!.spots.map { it.bone }.containsAll(listOf(Bone.THIGH_L, Bone.THIGH_R)))
+    }
+
+    /**
+     * Standing at rest, each adductor spot, the exercises' and the three adductor stretches', sits on the side of its thigh facing
+     * the other leg; and a stretch's glow, wider than a muscle's, lights none of the thigh's outside fully.
+     */
+    @Test fun theAdductorsLightTheInnerThigh() {
+        val rest = Poser().apply { pelvis(V(0.0, STAND, 0.0)); finish() }
+        val stretches = listOf("hips_foam_roll_adductors", "hips_cossack_squat", "hips_rocking_frog").map { StretchMoves.of(it)!! }
+        val spots = Worked.spots(listOf(Muscle.ADDUCTORS), 1.0).map { "adductors" to it } + stretches.flatMap { m -> m.focus.spots.map { m.id to it } }
+        for ((what, s) in spots) {
+            val thigh = rest[s.bone]
+            assertTrue("$what on ${s.bone}", s.bone == Bone.THIGH_L || s.bone == Bone.THIGH_R)
+            val at = thigh.at(s.at.x, s.at.y, s.at.z).x
+            val axis = thigh.at(0.0, s.at.y, 0.0).x
+            assertTrue("$what at ${s.at} on ${s.bone} sits at x $at, its thigh's middle at $axis", abs(at) < abs(axis))
+        }
+        for (m in stretches) {
+            val w = m.focus.figure
+            val full = (0 until n).filter { w[it] >= 0.99f && Bone.entries[Figure.lead[it]].name.startsWith("THIGH") }
+            val inward = full.map { -mesh.norm[it * 3] * sign(mesh.pos[it * 3]) }
+            assertTrue("${m.id} lights ${full.size} vertices", full.size >= 20)
+            assertTrue("${m.id} lights ${inward.count { it < -0.3 }} facing out", inward.none { it < -0.3 })
+            assertTrue("${m.id} faces ${inward.average()} in", inward.average() > 0.3)
+        }
     }
 }

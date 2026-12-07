@@ -12,7 +12,7 @@ import kotlin.math.sqrt
 internal val HOLD_TEMPO = Tempo(2.5, 2.0, 2.0, 1.0)
 
 internal fun stretch(balance: Boolean = false, ground: Boolean = false, yaw: Float? = null, build: Poser.(Double) -> Unit) =
-    Motion(HOLD_TEMPO, balance, ground, yaw, build)
+    Motion(HOLD_TEMPO, balance, ground, yaw, build = build)
 
 internal fun sq(x: Double) = x * x
 
