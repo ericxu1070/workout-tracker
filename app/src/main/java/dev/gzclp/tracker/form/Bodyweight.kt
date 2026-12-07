@@ -123,7 +123,7 @@ private fun flexedArmHang() = Motion(HOLDING, balance = true) { d -> pulling(Kin
  * A one-arm pull-up on the left hand, palm toward the face, from a dead hang until the chin passes the bar beside the hand. The
  * body hangs with its weight right under that hand, so the hips swing toward it as the head passes it; the right arm hangs free.
  */
-private fun oneArmPull() = Motion(Tempo(1.4, 0.4, 2.0, 0.6)) { d ->
+private fun oneArmPull() = Motion(Tempo(1.4, 0.4, 2.0, 0.6), side = L) { d ->
     val grip = V(0.05, BAR, 0.0)
     val r = lerp(Build.ARM - 0.003, 0.21, d)
     var at = V.ZERO
@@ -222,7 +222,7 @@ private fun pushUp(kind: Kind, width: Double = 0.24, archer: Boolean = false, kn
  * A one-arm push-up on the left hand, set under the chest a little left of the middle, the feet wide for a base and the right
  * hand on the hip: the body lowers in one piece, the shoulders turning a little toward the working hand.
  */
-private fun oneArmPushUp() = Motion(Tempo(1.8, 0.3, 1.2, 0.6)) { d ->
+private fun oneArmPushUp() = Motion(Tempo(1.8, 0.3, 1.2, 0.6), side = L) { d ->
     val ball = -1.39
     val rise = 75.0
     val wide = 0.36
@@ -403,7 +403,7 @@ private fun invertedRow(kind: Kind) = Motion(Tempo(1.0, 0.4, 1.6, 0.6)) { d ->
 }
 
 /** A pistol squat on the left leg, the right held straight out in front; weighted holds a goblet dumbbell, assisted holds a post. */
-private fun pistol(kind: Kind) = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = true) { d ->
+private fun pistol(kind: Kind) = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = true, side = L) { d ->
     val pitch = lerp(4.0, 38.0, d)
     pelvis(V(0.0, lerp(STAND, 0.32, d), -0.18 * d), pitch = pitch)
     spine(waist = lerp(-6.0, 10.0, d), chest = 4.0)
@@ -453,7 +453,7 @@ private fun airSquat() = Motion(Tempo(1.7, 0.25, 1.2, 1.0), balance = true) { d 
 }
 
 /** A Bulgarian split squat on the left leg, the top of the right foot on a bench behind, dropping the back knee toward the floor. */
-private fun splitSquat() = Motion(Tempo(1.6, 0.3, 1.2, 0.8)) { d ->
+private fun splitSquat() = Motion(Tempo(1.6, 0.3, 1.2, 0.8), side = L) { d ->
     pelvis(V(0.0, lerp(0.84, 0.5, d), -0.02), pitch = lerp(6.0, 20.0, d))
     spine(waist = -4.0, chest = 3.0)
     head(nod = 4.0)
@@ -464,7 +464,7 @@ private fun splitSquat() = Motion(Tempo(1.6, 0.3, 1.2, 0.8)) { d ->
 }
 
 /** A shrimp squat on the left leg, the right knee bent so its foot rises behind, down until that knee meets the floor, both arms reaching forward. */
-private fun shrimpSquat() = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = true) { d ->
+private fun shrimpSquat() = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = true, side = L) { d ->
     val pitch = lerp(6.0, 40.0, d)
     pelvis(V(0.0, lerp(STAND, 0.5, d), -0.1 * d), pitch = pitch)
     spine(waist = lerp(-6.0, 6.0, d), chest = 4.0)
