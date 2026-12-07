@@ -21,7 +21,7 @@ object Worked {
 
     /**
      * Where each muscle sits on the figure's left, each spot fading out over its own reach in metres; every one is mirrored
-     * onto the right. Small reaches, several along a long muscle, so the front of a limb lights without its back.
+     * onto the right but on a one-sided move ([spots]). Small reaches, several along a long muscle, so the front of a limb lights without its back.
      */
     val SPOTS: Map<Muscle, List<Spot>> = Muscle.entries.associateWith { m ->
         fun s(b: Bone, x: Double, y: Double, z: Double, r: Double) = Spot(b, V(x, y, z), r)
@@ -45,19 +45,25 @@ object Worked {
         }
     }
 
-    /** [muscles] lit on both sides at [weight]. */
-    fun spots(muscles: Collection<Muscle>, weight: Double) =
-        muscles.flatMap { m -> SPOTS.getValue(m).flatMap { listOf(it, it.mirrored()) } }.map { Spot(it.bone, it.at, it.reach, weight) }
+    /** The muscles that run down the middle of the trunk, lit on both sides of it even when one side works. */
+    val MIDLINE = setOf(Muscle.ABS, Muscle.LOWER_BACK)
+
+    /** [muscles] lit at [weight]: on both sides, or for a move that works one [side] ([L] or [R]) on that side alone but the [MIDLINE]. */
+    fun spots(muscles: Collection<Muscle>, weight: Double, side: Int = 0) = muscles.flatMap { m ->
+        SPOTS.getValue(m).flatMap { if (side == 0 || m in MIDLINE) listOf(it, it.mirrored()) else listOf(if (side == L) it else it.mirrored()) }
+    }.map { Spot(it.bone, it.at, it.reach, weight) }
 
     private val made = HashMap<String, Focus?>()
 
     /**
      * What exercise [id] works as its figure lights it, per [Muscles.of]; null for a move that names no muscle, which draws plain.
-     * A hold's is [Focus.held]: it does not move, so it lights full from the start.
+     * A hold's is [Focus.held]: it does not move, so it lights full from the start. A move done one side at a time lights the
+     * side its figure works ([Motion.side]).
      */
     fun of(id: String): Focus? = synchronized(made) { made.getOrPut(id) {
         Muscles.of(id)?.takeIf { it.primary.isNotEmpty() }?.let { t ->
-            Focus(0.1, *(spots(t.primary, 1.0) + spots(t.secondary - t.primary.toSet(), HELPS)).toTypedArray(), worked = true, held = id in Catalog.hold)
+            val side = Motions.resolve(id)?.let { Motions.of(it).side } ?: 0
+            Focus(0.1, *(spots(t.primary, 1.0, side) + spots(t.secondary - t.primary.toSet(), HELPS, side)).toTypedArray(), worked = true, held = id in Catalog.hold)
         }
     } }
 }
