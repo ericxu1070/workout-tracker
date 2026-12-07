@@ -625,14 +625,16 @@ private fun ExerciseBlock(
     var showRpe by rememberSaveable(ex.id, ex.tier) { mutableStateOf(false) }
     val oneSided = ex.id in Catalog.oneSided
     val hold = ex.id in Catalog.hold
-    BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided || hold)
+    BoxWithConstraints { val tucked = rpeTucked(constraints.maxWidth, oneSided || hold)
     val cols = setCols(oneSided, hold)
-    val rightTucked = rightTucked(maxWidth, cols, tucked, oneSided && hold)
-    val timerTucked = oneSided && hold && timerTucked(maxWidth, cols, tucked)
+    val rightTucked = rightTucked(constraints.maxWidth, cols, tucked, oneSided && hold)
+    val timerTucked = oneSided && hold && timerTucked(constraints.maxWidth, cols, tucked)
     val leftTimer = oneSided && hold && !timerTucked
-    val repsHeader = (if (oneSided && !rightTucked) cols.reps * 2 + Space.md else cols.reps) + (if (leftTimer) CHECK + Space.md else 0.dp) +
-        (if (hold && !rightTucked) CHECK + Space.md else 0.dp)
-    val toggleOwnRow = tucked && maxWidth - (cols.set + cols.weight + repsHeader + Space.md * 3) < textWidth("Hide RPE", Type.subhead) + Space.sm * 2
+    val header = listOfNotNull(
+        cols.set, cols.weight, cols.reps, CHECK.takeIf { leftTimer }, cols.reps.takeIf { oneSided && !rightTucked }, CHECK.takeIf { hold && !rightTucked },
+        textWidth("Hide RPE", Type.subhead),
+    )
+    val toggleOwnRow = tucked && constraints.maxWidth < rowPx(header) + with(LocalDensity.current) { Space.sm.roundToPx() * 2 }
     Column {
     if (toggleOwnRow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
     Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
@@ -690,22 +692,33 @@ private fun ExerciseBlock(
 }
 
 /**
- * Whether a set row [width] wide keeps its RPE field behind [RpeToggle]: too narrow for every field, a [oneSided] move's second
- * reps field among them, or text above 130%.
+ * How many pixels [parts] take in a set row, [Space.md] apart: each width and each gap rounded to whole pixels as the Row lays it
+ * out, so a tuck decided against the row's `constraints.maxWidth` holds at any density.
  */
 @Composable
-fun rpeTucked(width: Dp, oneSided: Boolean = false): Boolean = width < FULL_ROW + (if (oneSided) REPS_COL + Space.md else 0.dp) || LocalDensity.current.fontScale > 1.3f
+fun rowPx(parts: List<Dp>): Int = with(LocalDensity.current) { parts.sumOf { it.roundToPx() } + Space.md.roundToPx() * (parts.size - 1) }
 
 /**
- * Whether a one-sided set row [width] wide puts its R field on a line of its own: the row cannot hold both reps fields in line, nor a
- * one-sided [hold]'s timer after each.
+ * Whether a set row [maxWidth] pixels wide keeps its RPE field behind [RpeToggle]: too narrow for every field, a [oneSided] move's
+ * second reps field among them, or text above 130%.
  */
-fun rightTucked(width: Dp, cols: SetCols, rpeTucked: Boolean, hold: Boolean = false): Boolean =
-    width < cols.set + cols.weight + cols.reps * 2 + CHECK + Space.md * 4 + (if (rpeTucked) 0.dp else cols.rpe + Space.md) + (if (hold) (CHECK + Space.md) * 2 else 0.dp)
+@Composable
+fun rpeTucked(maxWidth: Int, oneSided: Boolean = false): Boolean =
+    LocalDensity.current.fontScale > 1.3f || maxWidth < rowPx(listOfNotNull(SET_COL, WEIGHT_COL, REPS_COL, REPS_COL.takeIf { oneSided }, RPE_COL, CHECK))
 
-/** Whether a one-sided hold's set row [width] wide puts each side's timer on a line of its own under its field: L's line cannot hold L's timer before the check. */
-fun timerTucked(width: Dp, cols: SetCols, rpeTucked: Boolean): Boolean =
-    width < cols.set + cols.weight + cols.reps + CHECK * 2 + Space.md * 4 + (if (rpeTucked) 0.dp else cols.rpe + Space.md)
+/**
+ * Whether a one-sided set row [maxWidth] pixels wide puts its R field on a line of its own: the row cannot hold both reps fields in
+ * line, nor a one-sided [hold]'s timer after each.
+ */
+@Composable
+fun rightTucked(maxWidth: Int, cols: SetCols, rpeTucked: Boolean, hold: Boolean = false): Boolean = maxWidth < rowPx(
+    listOfNotNull(cols.set, cols.weight, cols.reps, cols.reps, CHECK, cols.rpe.takeIf { !rpeTucked }) + if (hold) listOf(CHECK, CHECK) else emptyList(),
+)
+
+/** Whether a one-sided hold's set row [maxWidth] pixels wide puts each side's timer on a line of its own under its field: L's line cannot hold L's timer before the check. */
+@Composable
+fun timerTucked(maxWidth: Int, cols: SetCols, rpeTucked: Boolean): Boolean =
+    maxWidth < rowPx(listOfNotNull(cols.set, cols.weight, cols.reps, CHECK, CHECK, cols.rpe.takeIf { !rpeTucked }))
 
 /** Add RPE, or Hide RPE while [shown]: puts each set row's RPE field on a line of its own under the row, for [exName]'s sets. */
 @Composable
@@ -735,8 +748,6 @@ private val WEIGHT_COL = 76.dp
 private val REPS_COL = 60.dp
 private val RPE_COL = 56.dp
 val CHECK = 44.dp
-/** A set row with every field in line: set, weight, reps, RPE and the check, 12dp apart. */
-private val FULL_ROW = SET_COL + WEIGHT_COL + REPS_COL + RPE_COL + CHECK + Space.md * 4
 
 /** The room a number field's L or R mark takes before its number. */
 @Composable
@@ -961,8 +972,8 @@ fun SetRow(
         if (hold && !(twoTimers && timerTucked)) timer(twoTimers)
     }
     if (twoTimers && timerTucked) underFields { timer(true) }
-    if (rpeTucked && (rpeShown || logged?.rpe != null)) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
-        Txt("RPE", Type.caption, Modifier.widthIn(min = cols.set), p.fg2, maxLines = 1)
+    if (rpeTucked && (rpeShown || logged?.rpe != null)) Row(verticalAlignment = Alignment.CenterVertically) {
+        Txt("RPE", Type.caption, Modifier.widthIn(min = cols.set + Space.md).padding(end = Space.xs), p.fg2, maxLines = 1)
         rpeField(cols.weight, "")
     }
     }
