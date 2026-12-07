@@ -15,6 +15,7 @@ Most tests run under Robolectric with Compose's test rule and a paused clock; so
 - Local stack: tests skip when the stack is absent, but CI sets `LOCAL_STACK=required` so a broken setup step fails instead of skipping. The JDK's `HttpURLConnection` refuses PATCH, which Android's accepts, so PATCH goes through a helper and the emulator run covers the app's own. A log near the cap is seeded with 99,999 lines directly so the app's own upload crosses 100,000. The fake server's maps are read under its lock, and its refresh answer includes the user although the client must not need it. A phone on a fixed offset sends its `Etc/GMT` zone.
 - The monkey test gives the tab bar and header switch their own share of events and mixes short and long gaps, so some events land mid-animation.
 - The demo log rates RPE on last sets only, rising near failure; a stretch's time is its holds plus the player's get-ready count; it leaves out program switches, increment changes, remaps and bodyweight metadata, which would change what every screen shows.
+- Expected values are worked from the rule a test pins, not copied from a run: an estimated max by Epley with reps in reserve (`load * (1 + (reps + rir) / 30)`, a single counting as lifted), the body weight in effect from the last weigh-in on or before the day, dates in the zone that owns them (the starter's for a challenge, the phone's for a log), and the desktop fixture's sets and minutes from `make_fixture.py`. The tests state the arithmetic in their names and assertions.
 
 ## Consequences
 
