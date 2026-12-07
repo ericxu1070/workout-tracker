@@ -1,10 +1,7 @@
 package dev.gzclp.tracker
 
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import dev.gzclp.tracker.ui.TabFrame
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
@@ -106,7 +103,6 @@ import dev.gzclp.tracker.ui.PaletteWipe
 import dev.gzclp.tracker.ui.Theme
 import dev.gzclp.tracker.ui.LoadedEffects
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.launch
 import dev.gzclp.tracker.ui.touchdown
 import dev.gzclp.tracker.ui.LocalPalette
@@ -148,7 +144,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val cold = Launch.cold()
-        splashScreen.setOnExitAnimationListener { if (cold) it.leave(SplashExit.Fade) else it.remove() }
+        splashScreen.setOnExitAnimationListener { if (cold) it.leave() else it.remove() }
         setContent {
             val palette = model.palette(androidx.compose.foundation.isSystemInDarkTheme())
             LaunchedEffect(palette.dark) {

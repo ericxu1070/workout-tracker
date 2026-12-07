@@ -21,7 +21,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.engine.Activities
 import dev.gzclp.tracker.engine.DistanceUnit
-import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.food.Meal
 import dev.gzclp.tracker.log.ActivityTotal
 import dev.gzclp.tracker.log.Kind

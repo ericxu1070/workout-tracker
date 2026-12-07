@@ -94,7 +94,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontWeight
 import dev.gzclp.tracker.log.shouldSuggest
 import dev.gzclp.tracker.log.strengthSuggestion
 import dev.gzclp.tracker.engine.Catalog
