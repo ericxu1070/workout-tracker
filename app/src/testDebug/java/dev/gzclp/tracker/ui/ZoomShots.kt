@@ -23,8 +23,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
-import org.junit.Assume.assumeNotNull
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,9 +46,8 @@ class ZoomShots {
 
     private fun shots(p: Palette, look: String) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         // A few hundred full-screen frames: rendered only by recordRoborazziDebug, not on every test run.
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
         var route by mutableStateOf<String?>(null)
         val list = LazyListState()
         lateinit var back: OnBackPressedDispatcher

@@ -26,10 +26,10 @@ import dev.gzclp.tracker.account.ChallengeState
 import dev.gzclp.tracker.account.LiftRow
 import dev.gzclp.tracker.account.Person
 import dev.gzclp.tracker.account.Standing
+import dev.gzclp.tracker.InZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +39,6 @@ import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.util.TimeZone
 
 /** Challenges' words and screens on their own: what each state says, and what each control asks for. */
 @RunWith(RobolectricTestRunner::class)
@@ -53,7 +52,7 @@ class ChallengesUiTest {
     private val now = d.now
     private val friends = SocialDemo.circle.friends
 
-    @Before fun zone() = TimeZone.setDefault(TimeZone.getTimeZone(d.zone))
+    @get:Rule(order = 2) val zone = InZone(d.zone)
 
     /** As read: without the isolating marks names carry, and the no-break space in a date as a space. */
     private fun plain(s: String?) = s?.replace("\u2068", "")?.replace("\u2069", "")?.replace('\u00A0', ' ')

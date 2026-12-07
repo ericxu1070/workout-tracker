@@ -22,8 +22,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
-import org.junit.Assume.assumeNotNull
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,8 +45,7 @@ class MotionShots {
 
     private fun out(): File {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
         return File(out)
     }
 
