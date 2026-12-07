@@ -740,10 +740,21 @@ class ReadmeShots {
             if (!squat) TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = today) }
             else ExerciseScreen(maxed, "squat", {}, {}, birthYear = 1992, today = today)
         }
-        each("33-library") { rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(androidx.compose.ui.test.hasText("More exercises")) }
+        each("33-library") { scrollListToKey("mine", "All equipment") }
         squat = true
         each("34-exercise-tested") { rule.onNodeWithText("Record a max").performScrollTo() }
         each("35-exercise-muscles") { rule.onNodeWithText("Trains").performScrollTo() }
+    }
+
+    /** Puts the lazy list's item [key] just under [pinned], from wherever the list was, so each look lands on the same rows. */
+    private fun scrollListToKey(key: Any, pinned: String) {
+        val node = rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).fetchSemanticsNode()
+        val index = node.config[androidx.compose.ui.semantics.SemanticsProperties.IndexForKey](key)
+        rule.runOnUiThread { node.config[androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex].action!!(index) }
+        rule.waitForIdle()
+        val under = rule.onNodeWithText(pinned).fetchSemanticsNode().boundsInRoot.bottom - node.boundsInRoot.top
+        rule.runOnUiThread { node.config[androidx.compose.ui.semantics.SemanticsActions.ScrollBy].action!!(0f, -under) }
+        rule.waitForIdle()
     }
 
     /** Bench press as Strength opens it, on its Percentile view; then the Exercises tab's muscle map over the demo's last full week. */
