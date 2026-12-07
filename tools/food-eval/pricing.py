@@ -9,19 +9,18 @@ from math import ceil
 W, H, PROMPT, ANSWER = 1024, 768, 300, 40
 
 
-def claude_tokens(w, h):  # platform.claude.com/docs/en/build-with-claude/vision
+def claude_tokens(w, h):
     return ceil(w / 28) * ceil(h / 28)
 
 
-def gemini_tokens(w, h):  # 258 tokens if both sides <= 384, else 258 per 768x768 tile
+def gemini_tokens(w, h):
     return 258 if max(w, h) <= 384 else 258 * ceil(w / 768) * ceil(h / 768)
 
 
-def openai_nano_tokens(w, h):  # 32 px patches, times 1.2 for the nano model
+def openai_nano_tokens(w, h):
     return ceil(ceil(w / 32) * ceil(h / 32) * 1.2)
 
 
-# name: (image tokens, $ per M input, $ per M output)
 MODELS = {
     "Claude Haiku 5.5": (claude_tokens(W, H), 0.10, 0.50),
     "Claude Haiku 5.5, batch": (claude_tokens(W, H), 0.05, 0.25),
@@ -31,7 +30,7 @@ MODELS = {
 }
 
 if __name__ == "__main__":
-    assert claude_tokens(1092, 1092) == 1521 and claude_tokens(1000, 1000) == 1296  # docs' own examples
+    assert claude_tokens(1092, 1092) == 1521 and claude_tokens(1000, 1000) == 1296
     for name, (img, pin, pout) in MODELS.items():
         per = ((img + PROMPT) * pin + ANSWER * pout) / 1e6
         print(f"{name}: {img} image tokens, ${per:.6f}/photo, ${per * 90:.4f}/user-month at 3/day, "

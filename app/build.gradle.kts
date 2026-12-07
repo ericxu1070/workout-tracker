@@ -14,17 +14,14 @@ android {
         applicationId = "dev.gzclp.tracker"
         minSdk = 31
         targetSdk = 35
-        // The release workflow sets these from the tag and the commit count; local builds keep the defaults.
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 2
         versionName = System.getenv("VERSION_NAME") ?: "2.0"
         manifestPlaceholders["appLabel"] = "Repsilon"
-        // Accounts: the Supabase project and the Google web client id (Credential Manager's serverClientId). All three are public by design.
         buildConfigField("String", "SUPABASE_URL", "\"https://ievaikqxvgoljfxexldp.supabase.co\"")
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable__19yVLRPbffEWPDPF9vXNQ_LkZ0_Yn_\"")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"969448638487-dgasus69eh9jll7heddc4uamg95u4aoj.apps.googleusercontent.com\"")
         firebase("", "", "", "")
     }
-    // Only when RELEASE_KEYSTORE is set (CI, or a local signed build); otherwise release builds stay unsigned.
     System.getenv("RELEASE_KEYSTORE")?.let { store ->
         signingConfigs.create("release") {
             storeFile = file(store)
@@ -34,11 +31,9 @@ android {
         }
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
-    // Debug builds install beside the release app (which is signed with another key), with their own data and name.
     buildTypes.getByName("debug") {
         applicationIdSuffix = ".debug"
         manifestPlaceholders["appLabel"] = "Repsilon test"
-        // Never the real project: the local stack (`supabase start`) as the emulator reaches the host, with its publishable key.
         buildConfigField("String", "SUPABASE_URL", "\"http://10.0.2.2:54321\"")
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH\"")
         firebase("", "", "", "")
@@ -64,9 +59,7 @@ dependencies {
     implementation("androidx.documentfile:documentfile:1.1.0")
     implementation("androidx.health.connect:connect-client:1.1.0-beta01")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-    // LiteRT, TensorFlow Lite's successor with the same Interpreter API: TFLite 2.14 runs the food model's int8 kernels but returns zeros.
     implementation("com.google.ai.edge.litert:litert:1.4.2")
-    // Sign in with Google: Credential Manager and its Google ID token. The newest that build at compileSdk 35.
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
@@ -141,9 +134,7 @@ tasks.withType<Test>().configureEach {
         override fun afterSuite(suite: TestDescriptor, result: TestResult) { if (suite.parent == null) testTmp.deleteRecursively() }
     })
     systemProperty("gzclp.shots", providers.gradleProperty("gzclpShots").getOrElse(layout.buildDirectory.dir("shots").get().asFile.path))
-    // -PgzclpFontScale=1.3 renders every screenshot at that system font size, to catch truncation.
     providers.gradleProperty("gzclpFontScale").orNull?.let { systemProperty("gzclp.fontScale", it) }
-    // -PgzclpMonkey=2000 lengthens MonkeyTest's run; -PgzclpMonkeyShots=/path saves every 20th screen of it.
     providers.gradleProperty("gzclpMonkey").orNull?.let { systemProperty("gzclp.monkey", it) }
     providers.gradleProperty("gzclpMonkeyShots").orNull?.let { systemProperty("gzclp.monkeyShots", it) }
 }

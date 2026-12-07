@@ -35,39 +35,25 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "app/src/test/resources/dev/gzclp/tracker/form/body.bin"
 CACHE = pathlib.Path.home() / ".cache/plateline-body" / SHA
 
-# MakeHuman's figure is 1.67 m in decimetres; this makes it the 1.75 m of Build.
 SCALE = 0.1 * 1.05
 
 BONES = ["PELVIS", "WAIST", "CHEST", "NECK", "HEAD", "ARM_L", "FOREARM_L", "HAND_L", "ARM_R", "FOREARM_R", "HAND_R",
          "THIGH_L", "SHIN_L", "FOOT_L", "TOES_L", "THIGH_R", "SHIN_R", "FOOT_R", "TOES_R"]
 B = {b: i for i, b in enumerate(BONES)}
 
-# Build's spine, in metres: the waist and chest joints sit this far up from the hips, of the hips-to-neck length.
 WAIST_AT, CHEST_AT, NECK_AT = 0.10, 0.28, 0.56
 SPINE_BLEND = 0.05
-CROTCH_DROP, CROTCH_SPLIT, CROTCH_WIDTH = 0.06, 0.03, 0.06  # how far below the hip joints the crotch lets go of the pelvis, the blend across the middle, and how far out to the sides it reaches
-HIP_BAND, HIP_ROUNDS = 0.12, 20  # how far up and down from the hip joints the weights spread, and how many rings
-SHOULDER_BAND, SHOULDER_ROUNDS = 0.08, 3  # the same around each shoulder joint, less far: spread wider, a shoulder turned far thins
+CROTCH_DROP, CROTCH_SPLIT, CROTCH_WIDTH = 0.06, 0.03, 0.06
+HIP_BAND, HIP_ROUNDS = 0.12, 20
+SHOULDER_BAND, SHOULDER_ROUNDS = 0.08, 3
 
-# Each hand's contact points in Poser: a flat palm rests 0.022 m out from the wrist's axis; a sole 0.075 m below the
-# ankle, the toes' 0.02 m below their joint.
 PALM, ANKLE, TOE = 0.022, 0.075, 0.02
-# Poser's shoulder joint in its chest frame (out, up of Build's chest length, forward), and the way a relaxed arm hangs
-# from it (Poser.finish: raised 4 degrees in the plane 20 degrees forward of the side).
 SHOULDER, SHOULDER_UP, CHEST_LONG, SHOULDER_FWD = 0.18, 0.23, 0.28, 0.02
-# How much of the way from the rig's shoulder joint to Poser's the arm's flesh moves bodily (shoulders a little raised
-# and squared in every pose); round what is left, the flesh swings as the arm turns (right when the arm hangs, and
-# shrugged the higher it lifts: all of it, and the shoulders reach the ears with the arms overhead).
 SHOULDER_MOVED = 0.55
 HANG = np.array([np.sin(np.radians(4)) * np.cos(np.radians(20)), -np.cos(np.radians(4)), np.sin(np.radians(4)) * np.sin(np.radians(20))])
 
 
 SHAPES = OUT.with_name("shapes.bin")
-# Each body as MakeHuman targets (under data/targets) and how much of each the base mesh takes: MakeHuman's young adult (the
-# three ethnic targets at a third each, as its default human) made athletic. Its muscle and weight sliders mix the universal
-# targets as MakeHuman does, the man's at muscle 1 and weight 0.2 of 0 to 1, the woman's at 0.8 and 0.35; then a few
-# measures: the man's back wider and his hips narrower, the woman's waist smaller, her hips and glutes a little fuller and
-# her chest a little fuller and rounder, without the point at its front.
 RACES = ("caucasian", "african", "asian")
 MUSCLE = "macrodetails/universal-{}-young-{}muscle-{}weight"
 BODIES = {
@@ -88,8 +74,6 @@ BODIES = {
                "breast/nipple-point-decr": 1.0, "breast/nipple-size-decr": 1.0, "neck/neck-scale-horiz-decr": 0.25},
 }
 
-# The other builds of each, Athletic above: a bodybuilder (more muscle and size, broader) and a normal build (MakeHuman's
-# average muscle and weight, with only the woman's shape), each a name's targets with some replaced or added.
 def build(base, sex, muscle, more=None, drop=()):
     out = {k: x for k, x in base.items() if not k.startswith(f"macrodetails/universal-{sex}") and not any(d in k for d in drop)}
     out.update({MUSCLE.format(sex, *m): x for m, x in muscle.items()})
@@ -143,9 +127,6 @@ def rotation(axis, deg):
     return np.eye(3) * c + s * k + (1 - c) * np.outer(a, a)
 
 
-# Where a woman's targets lose their fine detail, keeping only their broad change: between her legs, so nothing bulges at
-# the front or shows between the glutes from behind at the bottom of a squat. Out from the middle, and up from the hip
-# joints, the detail is gone to the first and back by the second; CALM_ROUNDS of smoothing take it away.
 CALM_OUT, CALM_UP, CALM_ROUNDS = (0.05, 0.08), (0.03, 0.07), 150
 
 
@@ -168,7 +149,7 @@ def load(targets=None, calmed=False):
             tris += [(f[0], f[1], f[2]), (f[0], f[2], f[3])]
     pos = np.array(pos)
     tris = np.array(tris)
-    n = tris.max() + 1  # the body's vertices come first
+    n = tris.max() + 1
     skel = json.load(open(fetch("default.mhskel")))
     tall = lambda p: np.ptp(p[:n, 1])
     offset = sum(target(k, len(pos)) * x for k, x in (targets or {}).items())
@@ -217,7 +198,7 @@ def group(bone):
         return "FOOT" + side
     if name.startswith("toe"):
         return "TOES" + side
-    return "HEAD"  # the head and every face bone
+    return "HEAD"
 
 
 def smooth(t):
@@ -249,9 +230,6 @@ def fold(pos, head, w):
     out[:, B["PELVIS"]] += trunk * (1 - up1)
     out[:, B["WAIST"]] += trunk * (up1 - up2)
     out[:, B["CHEST"]] += trunk * up2
-    # Below the hip joints the pelvis hands the crotch to the thighs, each side to its own and half and half across the
-    # middle. Left on the pelvis, the crotch hangs out from between the thighs and glutes once they bend (a bump seen
-    # from behind at the bottom of a squat). The glutes out to the sides stay on the pelvis, which sits on them.
     below = smooth((hip - pos[:, 1]) / CROTCH_DROP) * smooth((CROTCH_WIDTH - np.abs(pos[:, 0])) / CROTCH_SPLIT)
     left = smooth((pos[:, 0] + CROTCH_SPLIT) / (2 * CROTCH_SPLIT))
     moved = out[:, B["PELVIS"]] * below
@@ -285,10 +263,7 @@ def soften(weights, pos, tris, head):
     return weights / weights.sum(1, keepdims=True)
 
 
-# The cleft between the glutes: how much of its depth is filled, the height of its middle and how far it reaches up and
-# down from there (from the hip joints), and how far behind the hip joints it starts.
 CLEFT_FILL, CLEFT_AT, CLEFT_REACH, CLEFT_BEHIND = 0.95, -0.03, 0.10, 0.015
-# Bodies whose glutes sit close together get less fill, so the crotch stays tucked between them in a squat.
 CLEFT_FILLS = {"male-normal": 0.0, "female-bodybuilder": 0.85}
 
 
@@ -296,7 +271,6 @@ def glutes(pos, hip):
     """Level by level up the hips, the heights, and where the glutes stand furthest back: how far out and how far back."""
     ys, out, back = [], [], []
     for y in np.arange(hip[1] - 0.16, hip[1] + 0.14, 0.01):
-        # A band twice the mesh's spacing up the hips, so no level comes up empty.
         level = (np.abs(pos[:, 1] - y) < 0.012) & (pos[:, 2] < hip[2]) & (np.abs(pos[:, 0]) > 0.03) & (np.abs(pos[:, 0]) < 0.11)
         if level.any():
             i = np.argmin(np.where(level, pos[:, 2], np.inf))
@@ -304,7 +278,6 @@ def glutes(pos, hip):
             out.append(abs(pos[i, 0]))
             back.append(pos[i, 2])
     out, back = np.array(out), np.array(back)
-    # Each level's furthest point jumps from one level to the next; evened out up the hips, so the fill leaves no steps.
     for _ in range(3):
         for a in (out, back):
             a[1:-1] = (a[:-2] + 2 * a[1:-1] + a[2:]) / 4
@@ -361,7 +334,7 @@ def shoulder(joint, elbow, at, hang):
     in that hanging arm, turned back up with it."""
     d = (at - joint) * (1 - SHOULDER_MOVED)
     b, c = hang @ d, d @ d - (elbow - joint) @ (elbow - joint)
-    down = between(elbow - joint, d + (-b + np.sqrt(b * b - c)) * hang)  # the arm turned about its joint until its elbow hangs under [at]
+    down = between(elbow - joint, d + (-b + np.sqrt(b * b - c)) * hang)
     return joint + down.T @ d
 
 
@@ -389,7 +362,6 @@ def frames(pos, head, tail, waist, chest):
         o, x, y, z = frame(wr, head[f"finger3-1.{s}"] - wr, n)
         rel = pos - wr
         palm = ((rel @ y > 0.03) & (rel @ y < 0.07) & (np.abs(rel @ x) < 0.02) & (np.abs(rel @ z) < 0.05))
-        # Moved out along the palm so the palm's surface lies where Poser lays a flat hand.
         f["HAND" + side] = ((o + z * ((rel[palm] @ z).max() - PALM), x, y, z), 0.0)
         hp, kn, an = head[f"upperleg01.{s}"], head[f"lowerleg01.{s}"], head[f"foot.{s}"]
         f["THIGH" + side] = (frame(hp, kn - hp, fwd), np.linalg.norm(kn - hp))
@@ -397,7 +369,6 @@ def frames(pos, head, tail, waist, chest):
         ball = np.mean([head[f"toe{i}-1.{s}"] for i in range(1, 6)], 0)
         ahead = ball - an
         ahead[1] = 0
-        # Lifted or lowered so the sole lies where Poser stands a foot.
         f["FOOT" + side] = (frame(np.array([an[0], sole + ANKLE, an[2]]), ahead, up), 0.0)
         f["TOES" + side] = (frame(np.array([ball[0], sole + TOE, ball[2]]), ahead, up), 0.0)
     return [f[b] for b in BONES]
@@ -454,13 +425,9 @@ def flat(pos, head, tail, w, parent):
     return pos
 
 
-# How far each joint of a closed hand bends, in degrees: the knuckle, the middle joint and the last, for the four fingers.
 CURL = (80.0, 95.0, 55.0)
-# The thumb's three joints each turn it toward a point in front of the palm, THUMB_OUT from it and THUMB_BACK toward the
-# wrist from the index and middle knuckles, so it closes over the fingers. (Bent across its own bones alone it stood out
-# from the fist like a hitchhiker's.)
 THUMB, THUMB_OUT, THUMB_BACK = (40.0, 25.0, 35.0), 0.035, 0.01
-WRIST = -20.0  # a gripping wrist tips back a little, which lays the bar across the palm
+WRIST = -20.0
 
 
 def fist(pos, head, tail, w, parent):
@@ -505,13 +472,6 @@ def loop(tris, n):
     return scipy.sparse.vstack([old, mid]).tocsr(), fine
 
 
-# Where the decimated mesh spends its vertices. Edge collapse alone spends them on curvature: the fingers and toes, a few
-# pixels each on a phone, took a third, and the limbs and the joints that fold (straight at rest, so flat to it) were
-# left with triangles 3 cm across, the size of the teeth where a bent knee's two sides cross. So each part's vertices
-# count for this much against the limbs' 1 (the trunk's more, for the chest and belly a body's build shows on), and those
-# within JOINT_REACH of a joint that folds for up to that joint's FOLDS times as much. The strip between the legs that
-# the two thighs share counts for up to BETWEEN times as much: as the legs part, each row of triangles across it takes
-# its share of the stretch, and too few rows stretch into long slivers.
 SPEND = {"PELVIS": 2.0, "WAIST": 2.5, "CHEST": 2.5, "HAND": 0.2, "FOOT": 0.3, "TOES": 0.04}
 FOLDS = {"upperarm01": 10.0, "lowerarm01": 10.0, "wrist": 3.0, "upperleg01": 10.0, "lowerleg01": 10.0, "foot": 4.0}
 JOINT_REACH, BETWEEN = 0.10, 10.0
@@ -519,7 +479,7 @@ JOINT_REACH, BETWEEN = 0.10, 10.0
 
 def spend(pos, weights, head):
     """Each vertex's importance to [decimate]."""
-    keep = 1 + 4 * (1 - weights.max(1))  # vertices shared between bones bend, so they count for more
+    keep = 1 + 4 * (1 - weights.max(1))
     keep *= 1 + (BETWEEN - 1) * 4 * weights[:, B["THIGH_L"]] * weights[:, B["THIGH_R"]]
     keep *= 1 + np.max([(x - 1) * smooth(1 - np.linalg.norm(pos - head[f"{b}.{s}"], axis=1) / JOINT_REACH) for b, x in FOLDS.items() for s in "LR"], 0)
     for part, x in SPEND.items():
@@ -542,8 +502,6 @@ def decimate(pos, tris, faces, keep):
     return idx[left], np.searchsorted(left, m.face_matrix())
 
 
-# How far from the front of each breast the chest is smoothed, and how many rounds, for a plain chest without the nipples'
-# detail (the mesh's single vertex there reads as a point).
 CHEST_REACH, CHEST_ROUNDS = 0.05, 100
 
 
@@ -566,13 +524,9 @@ def plain(pos, tris, tail):
     return pos
 
 
-# The abs: the belly smoothed flat of the targets' own uneven detail (ABS_CALM rounds), then cut back as shallow grooves:
-# the line down the middle, the lines across it at ABS_ROWS of the way up from the hip joints to the neck, and a line down
-# each side at ABS_SIDE out from the middle. Each body's depth in metres; the grooves are ABS_SOFT wide (as the sigma of
-# their profile). Deeper than this they break up into blotches: the grooves are narrower than the triangles that carry them.
 ABS = {"male": 0.010, "female": 0.007, "male-bodybuilder": 0.014, "female-bodybuilder": 0.010, "male-normal": 0.004, "female-normal": 0.003}
 ABS_ROWS, ABS_SIDE, ABS_SOFT, ABS_CALM = (0.25, 0.36, 0.47), 0.07, 0.012, 30
-ABS_FROM, ABS_TO = 0.14, 0.57  # where the abs start and end, of the way from the hip joints to the neck
+ABS_FROM, ABS_TO = 0.14, 0.57
 
 
 def belly(pos, head):
@@ -613,15 +567,6 @@ def direction(polar, heading):
     return np.stack([np.sin(polar) * np.sin(heading), np.cos(polar), np.sin(polar) * np.cos(heading)], -1)
 
 
-# The head: a plain solid with no face, the same on every body. MakeHuman's own head, jaw and all, is cut away NECK_CUT
-# below the head joint (on the base mesh, so every body loses the same triangles), and the neck's open rim is closed by
-# a surface of HEAD_SIDES points round and rings up: HEAD_NECK rings that carry the neck up into the head, each line up
-# it leaving the rim the way the neck's skin runs and meeting the head the way the head's does, so neither end shows a
-# crease; then HEAD_RINGS up the head to its crown. A HEADS shape is given in the head's frame (x to its left, y up, z
-# forward, from the head joint at the top of the neck): its middle, its half-width, half-height and half-depth, how
-# far down from its crown (degrees) the neck comes in, and how much narrower its lower end is and how far forward that
-# end leans (an egg's chin). To switch: HEAD=egg in the environment of this script, then rebake. A ball cannot show
-# which way it is turned, and an egg barely.
 HEADS = {
     "ball": dict(at=(0.0, 0.055, 0.001), size=(0.096, 0.096, 0.096), neck=138.0, taper=0.0, chin=0.0),
     "egg": dict(at=(0.0, 0.046, 0.000), size=(0.080, 0.105, 0.092), neck=128.0, taper=0.22, chin=0.014),
@@ -635,7 +580,7 @@ def skull(polar, heading):
     """The head's surface in its frame, [polar] down from its crown and [heading] round from its front."""
     shape = HEADS[HEAD]
     d = direction(polar, heading)
-    low = np.clip(-d[..., 1:2], 0, 1) ** 2  # how far toward the lower end, where an egg narrows and leans
+    low = np.clip(-d[..., 1:2], 0, 1) ** 2
     narrow = 1 - shape["taper"] * low
     return shape["at"] + d * shape["size"] * np.concatenate([narrow, np.ones_like(low), narrow], -1) + shape["chin"] * low * [0, 0, 1]
 
@@ -670,7 +615,7 @@ def crown_faces(ring, u, base):
     of HEAD_SIDES vertices (from [base] on) to the crown, the last vertex."""
     n, rings = HEAD_SIDES, HEAD_NECK + HEAD_RINGS - 1
     tris, i, j = [], 0, 0
-    while i < len(u) or j < n:  # the rim's own spacing to the first ring's: whichever comes next round the loop
+    while i < len(u) or j < n:
         a, b = ring[i % len(u)], base + j % n
         if j == n or (i < len(u) and (np.append(u, 1.0)[i + 1], i) <= ((j + 1) / n, j)):
             tris.append((a, ring[(i + 1) % len(u)], b)); i += 1
@@ -693,7 +638,7 @@ def crown(pos, faces, ring, u, f):
     rim_at = (pos[ring] - o) @ axes.T
     up = unit(o - f[B["NECK"]][0][0]) @ axes.T
     out = normals(pos, faces)[ring] @ axes.T
-    along = up - out * (out @ up)[:, None]  # up the neck's skin: up the neck, in the skin's own plane
+    along = up - out * (out @ up)[:, None]
     along /= np.linalg.norm(along, axis=1, keepdims=True)
     at = np.arange(HEAD_SIDES) / HEAD_SIDES
     heading = 2 * np.pi * at
@@ -704,7 +649,7 @@ def crown(pos, faces, ring, u, f):
     meet /= np.linalg.norm(meet, axis=1, keepdims=True)
     reach = np.linalg.norm(end - start, axis=1, keepdims=True)
     rings = []
-    for k in range(1, HEAD_NECK + 1):  # a cubic from the rim to the head, leaving along the one and arriving along the other
+    for k in range(1, HEAD_NECK + 1):
         t = k / HEAD_NECK
         rings.append((2 * t ** 3 - 3 * t ** 2 + 1) * start + (t ** 3 - 2 * t ** 2 + t) * reach * leave
                      + (3 * t ** 2 - 2 * t ** 3) * end + (t ** 3 - t ** 2) * reach * meet)
@@ -732,7 +677,6 @@ def body(name, tris, w, parent, finer):
     return pos, closed, frames(finer @ pos, head, tail, *spine(head)), head
 
 
-# How many triangles the body keeps below the neck: what it had there with MakeHuman's head on it.
 FACES = 13314
 
 
@@ -743,16 +687,12 @@ def main():
     weights = soften(weights, raw, tris, head)
     finer, fine = loop(tris, len(raw))
     bodies = {name: body(name, tris, w, parent, finer) for name in BODIES}
-    # Decimated on the plain mesh the weights were made on: a body's targets press the thighs together, and decimated
-    # there the steps in weight between the legs collapse into single edges that tear as the legs part.
     plain = finer @ flat(raw, head, tail, w, parent)
     weights = finer @ weights
     below = fine[(plain[fine][:, :, 1] < head["head"][1] - NECK_CUT).any(1)]
     idx, faces = decimate(plain, below, faces, spend(plain, weights, head))
     weights = weights[idx]
     hands = (weights[:, B["HAND_L"]] + weights[:, B["HAND_R"]]) > 0
-    # The head, on each body's neck: its vertices follow the rim's own bones where they leave it and the head alone from
-    # where they meet it.
     ring, u = rim(faces, plain[idx])
     tops = {name: crown((finer @ p)[idx], faces, ring, u, fr) for name, (p, c, fr, _) in bodies.items()}
     count = len(idx)
@@ -765,7 +705,7 @@ def main():
     shaped = {}
     for name, (p, c, fr, _) in bodies.items():
         shaped[name] = (np.vstack([(finer @ p)[idx], tops[name]]), np.vstack([(finer @ c)[idx], tops[name]]), fr)
-    faces = np.vstack([faces, cap if sealed(np.vstack([faces, cap])) else cap[:, ::-1]])  # wound as the body is
+    faces = np.vstack([faces, cap if sealed(np.vstack([faces, cap])) else cap[:, ::-1]])
     assert sealed(faces), "the head leaves the skin open"
     pos, closed, f = shaped["male"]
     top = np.argsort(-weights, 1)[:, :4]
@@ -785,7 +725,6 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(out)
     print(f"{OUT.relative_to(ROOT)}: {len(pos)} vertices, {len(faces)} triangles, {len(hand)} hand vertices, {len(out)} bytes")
-    # shapes.bin: each other body's name, frames, positions and fists.
     out = bytearray(struct.pack("<2i", 1, len(shaped) - 1))
     for name, (p, c, fr) in shaped.items():
         if name == "male":

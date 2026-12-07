@@ -34,7 +34,7 @@ def sample(images):
 def small(file):
     """Write a 768 px copy of build/images/<file> so a photo costs about 600 image tokens."""
     src = BUILD / "images" / file
-    dst = BUILD / "haiku-in" / file.replace("/", "_")  # class in the name: every class has a 001.jpg
+    dst = BUILD / "haiku-in" / file.replace("/", "_")
     if not dst.exists():
         dst.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["magick", str(src), "-resize", "768x768>", "-quality", "85", str(dst)], check=True)

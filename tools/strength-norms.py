@@ -49,7 +49,7 @@ AGE_KNOTS = [14, 16, 18, 20, 22, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75]
 C_AGE = [14, 16, 18, 20, 23, 28, 35, 45, 55, 65, 75]
 PROBS = [0.001, 0.0025, 0.005] + [i / 100 for i in range(1, 100)] + [0.995, 0.9975, 0.999]
 PRIME = (24, 34)
-MIN_ROWS = 300  # a knot's window widens until it holds this many rows
+MIN_ROWS = 300
 
 
 def tested_federations(src: str):
@@ -88,8 +88,8 @@ def best(row, lift):
 def extract(root: str, first_year: int):
     """One row per lifter, their first counted meet: (sex, age, body weight, squat, bench, deadlift, total), all kg."""
     tested = tested_federations(open(os.path.join(root, "crates/opltypes/src/federation.rs"), encoding="utf-8").read())
-    born = {}   # lifter -> birth year, from any of their entries
-    first = {}  # lifter -> (date, sex, age or None, bw, s, b, d, total)
+    born = {}
+    first = {}
     meets = 0
     for fed in sorted(os.listdir(os.path.join(root, "meet-data"))):
         fdir = os.path.join(root, "meet-data", fed)
@@ -133,7 +133,7 @@ def extract(root: str, first_year: int):
     rows = []
     for name, (date, sex, age, bw, s, b, d, total) in first.items():
         if age is None and name in born:
-            age = int(date[:4]) - born[name]  # within a year either way
+            age = int(date[:4]) - born[name]
         if age is not None and 13 <= age <= 90 and int(date[:4]) >= first_year:
             rows.append((sex, age, bw, s, b, d, total, date))
     return rows, meets
@@ -199,17 +199,15 @@ def fit(bw, age, y, bw_knots):
     for _ in range(6):
         m = smooth(at_knots(bw, y - interp_knots(age, AGE_KNOTS, a), bw_knots, np.median))
         a = smooth(at_knots(age, y - interp_knots(bw, bw_knots, m), AGE_KNOTS, np.median))
-        # a is measured from the prime years: their mean offset moves into m.
         shift = float(np.mean(interp_knots(np.arange(PRIME[0], PRIME[1] + 1), AGE_KNOTS, a)))
         a -= shift
     m = smooth(at_knots(bw, y - interp_knots(age, AGE_KNOTS, a), bw_knots, np.median))
     resid = y - interp_knots(bw, bw_knots, m) - interp_knots(age, AGE_KNOTS, a)
     c_bw = bw_knots[1::2]
     c = np.zeros((len(C_AGE), len(c_bw)))
-    for _ in range(3):  # bilinear reading blurs a cell's median, so the grid is refined on what it leaves
+    for _ in range(3):
         c += correction(bw, age, resid - bilinear(age, bw, C_AGE, c_bw, c), c_bw)
     resid = resid - bilinear(age, bw, C_AGE, c_bw, c)
-    # Half the 16th to 84th percentile span: one standard deviation for a bell curve, and steady against outliers.
     s = smooth(at_knots(age, resid, AGE_KNOTS, lambda r: (np.quantile(r, 0.84) - np.quantile(r, 0.16)) / 2))
     z = resid / interp_knots(age, AGE_KNOTS, s)
     return m, a, s, c_bw, c, np.quantile(z, PROBS), z

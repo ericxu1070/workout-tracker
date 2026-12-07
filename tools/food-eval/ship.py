@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent))  # -I drops the script's folder
+sys.path.insert(0, str(Path(__file__).parent))
 import calories_plain  # noqa: E402
 
 HERE = Path(__file__).parent
@@ -26,7 +26,6 @@ BUILD = HERE / "build"
 ASSETS = HERE / "../../app/src/main/assets/food"
 NAME = "pe-t16-384"
 
-# Proper nouns the first-letter rule would lower, cased as today's model cases them where it has the label.
 CASE = {
     "new york strip steak": "New York strip steak", "t-bone steak": "T-bone steak",
     "caesar salad": "Caesar salad", "greek salad": "Greek salad", "greek yogurt": "Greek yogurt",
@@ -41,13 +40,11 @@ def display(plain):
 
 
 def main():
-    plain = (BUILD / "text" / "plain.txt").read_text().splitlines()  # the row order of the .npy
+    plain = (BUILD / "text" / "plain.txt").read_text().splitlines()
     table = np.load(BUILD / "text" / f"{NAME}-plain.npy").astype(np.float32)
     assert table.shape == (len(plain), 512), table.shape
     half = table.astype("<f2")
 
-    # float16 must keep every test photo's top guess and its set of three (embeddings cached by
-    # evaluate.py dq8); near-ties of about 1e-5 may swap second and third
     emb = np.load(BUILD / "results" / f"emb-{NAME}-dq8.npy")
     a, b = (np.argsort(-(emb @ t.T), axis=1, kind="stable")[:, :3] for t in (table, half.astype(np.float32)))
     assert (a[:, 0] == b[:, 0]).all() and (np.sort(a, axis=1) == np.sort(b, axis=1)).all()
@@ -65,7 +62,7 @@ def main():
     shutil.copyfile(BUILD / "models" / f"{NAME}-dq8.tflite", ASSETS / "model.tflite")
     (ASSETS / "labels.txt").write_text("\n".join(shown) + "\n")
     (ASSETS / "text.bin").write_bytes(half.tobytes())
-    rows = ",\n".join(f"{json.dumps(k)}: [{lo}, {hi}]" for k, (lo, hi) in cal.items())  # the file's own layout
+    rows = ",\n".join(f"{json.dumps(k)}: [{lo}, {hi}]" for k, (lo, hi) in cal.items())
     (ASSETS / "calories.json").write_text("{\n" + rows + "\n}\n")
     print(f"float16 keeps the top three in order on {same}/{len(emb)} photos, as a set on all; {len(cal)} calorie keys;",
           f"{len(changed)} old keys take the new range: {', '.join(changed)}")
