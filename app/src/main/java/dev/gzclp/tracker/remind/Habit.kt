@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
 enum class HabitKind(val requestCode: Int, val channelId: String, val channelName: String, val icon: Int) {
     WEIGH_IN(1, "weigh_in", "Weigh-in reminder", R.drawable.ic_stat_weight),
     MEAL(2, "meal", "Meal reminder", R.drawable.ic_stat_meal),
-    STRETCH(3, "stretch", "Stretch reminder", R.drawable.ic_stat_weight),
+    STRETCH(3, "stretch", "Stretch reminder", R.drawable.ic_stat_stretch),
     WATER(4, "water", "Water reminder", R.drawable.ic_stat_water);
 
     val notificationId: Int get() = requestCode + 1
