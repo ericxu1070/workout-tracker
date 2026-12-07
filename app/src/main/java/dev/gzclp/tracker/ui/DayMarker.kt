@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.text.style.TextAlign
@@ -14,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +26,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.log.Kind
@@ -75,16 +80,27 @@ internal fun dotSize(sec: Long): Dp = (DOT_STEPS.lastOrNull { sec >= it.first } 
 fun dayLabel(segments: List<Segment>) =
     segments.joinToString(", ") { it.kind.label + " " + Fmt.minutes(it.sec) }.lowercase().replaceFirstChar { it.uppercase() }
 
+/** Whether a [WeekdayRow]'s headers are short names; outside one, they are. */
+private val LocalShortWeekdays = staticCompositionLocalOf { true }
+
 /**
- * [d]'s column header, Monday first in Week and Month alike: Mon, Tue; or M, T when the widest short name cannot fit a column whole,
- * as at 320 dp with 200% text, and then the full name is spoken.
+ * A row of seven day columns, Monday first in Week and Month alike, whose [Weekday] headers all take one form: short names when
+ * the widest fits the narrowest column whole, else letters, as at 320 dp with 200% text.
  */
 @Composable
-internal fun Weekday(d: DayOfWeek, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
-    val short = DayOfWeek.entries.all { textWidth(it.getDisplayName(TextStyle.SHORT, Locale.US), Type.caption) <= maxWidth }
+internal fun WeekdayRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = BoxWithConstraints(modifier) {
+    val m = rememberTextMeasurer()
+    val widest = remember(m) { DayOfWeek.entries.maxOf { m.measure(it.getDisplayName(TextStyle.SHORT, Locale.US), Type.caption).size.width } }
+    CompositionLocalProvider(LocalShortWeekdays provides (widest <= constraints.maxWidth / 7)) { Row(Modifier.fillMaxWidth(), content = content) }
+}
+
+/** [d]'s column header in a [WeekdayRow]: Mon, Tue; or M, T, and then the full name is spoken. */
+@Composable
+internal fun Weekday(d: DayOfWeek, modifier: Modifier = Modifier) {
+    val short = LocalShortWeekdays.current
     Txt(
         d.getDisplayName(if (short) TextStyle.SHORT else TextStyle.NARROW, Locale.US), Type.caption,
-        if (short) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().semantics { contentDescription = d.getDisplayName(TextStyle.FULL, Locale.US) },
+        if (short) modifier.fillMaxWidth() else modifier.fillMaxWidth().semantics { contentDescription = d.getDisplayName(TextStyle.FULL, Locale.US) },
         LocalPalette.current.fg2, maxLines = 1, align = TextAlign.Center,
     )
 }

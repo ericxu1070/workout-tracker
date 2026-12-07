@@ -353,7 +353,7 @@ fun BesideOrUnder(lead: @Composable () -> Unit, modifier: Modifier = Modifier, t
             }
         } else {
             val lp = l.single().measure(Constraints(maxWidth = w))
-            val under = lp.height + Space.xs.roundToPx()
+            val under = lp.height + if (tp.height == 0) 0 else Space.xs.roundToPx()
             layout(w, maxOf(under + tp.height, c.minHeight)) {
                 lp.place(0, 0)
                 tp.place(w - tp.width, under)

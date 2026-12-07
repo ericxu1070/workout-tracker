@@ -2,6 +2,18 @@ package dev.gzclp.tracker.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -124,6 +136,53 @@ class LabelFitTest {
             assertWhole(text, n)
             assertEquals("\"$text\" on one line", 1, textLayout(n).lineCount)
         }
+    }
+
+    /**
+     * Month's weekday headers in a row whose seven columns differ by 1 px: at a width where the widest short name fits the wider
+     * columns only, all seven are letters; one px wider per column, all seven are short names.
+     */
+    @Test fun weekdaysTakeOneFormAcrossTheRow() {
+        lateinit var tm: TextMeasurer
+        var outer by mutableStateOf(0)
+        rule.setContent {
+            tm = rememberTextMeasurer()
+            val fixed = Modifier.layout { m, _ -> m.measure(Constraints.fixedWidth(outer)).let { p -> layout(p.width, p.height) { p.place(0, 0) } } }
+            GzTheme(Palettes.dark) { Column(if (outer == 0) Modifier else fixed) { MonthGrid(Demo.state, Demo.today, YearMonth.from(Demo.today), {}) } }
+        }
+        fun headers() = nodes().filter { it.first in dayNames }
+        fun row() = headers().let { h -> (h.maxOf { it.second.boundsInRoot.right } - h.minOf { it.second.boundsInRoot.left }).roundToInt() }
+        val padding = rule.onNode(isRoot()).fetchSemanticsNode().boundsInRoot.width.roundToInt() - row()
+        val widest = rule.runOnIdle { DayOfWeek.entries.maxOf { tm.measure(it.getDisplayName(TextStyle.SHORT, Locale.US), Type.caption).size.width } }
+        val short = DayOfWeek.entries.map { it.getDisplayName(TextStyle.SHORT, Locale.US) }
+        val narrow = DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW, Locale.US) }
+        for ((perColumn, want) in listOf(widest - 1 to narrow, widest to short)) {
+            rule.runOnIdle { outer = 7 * perColumn + 3 + padding }
+            rule.waitForIdle()
+            assertEquals("a row ${row()} px wide, the widest short name $widest px", 7 * perColumn + 3, row())
+            assertEquals("headers in a row of ${row()} px", want, headers().sortedBy { it.second.boundsInRoot.left }.map { it.first })
+        }
+    }
+
+    /** A stacked [BesideOrUnder] is as tall as its label with nothing in its trail, and label, [Space.xs] and trail with one. */
+    @Test fun anEmptyTrailAddsNoHeight() {
+        var trail by mutableStateOf(false)
+        rule.setContent {
+            GzTheme(Palettes.dark) {
+                Box(Modifier.width(120.dp)) {
+                    BesideOrUnder({ Txt("A label long enough to wrap", Type.body, Modifier.testTag("lead")) }, Modifier.testTag("row")) {
+                        if (trail) Box(Modifier.size(20.dp).testTag("trail"))
+                    }
+                }
+            }
+        }
+        fun h(tag: String) = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
+        val density = rule.activity.resources.displayMetrics.density
+        assertTrue("the label wraps", h("lead") > 30 * density)
+        assertEquals("empty trail", h("lead"), h("row"), 0.5f)
+        rule.runOnIdle { trail = true }
+        rule.waitForIdle()
+        assertEquals("with a trail", h("lead") + (Space.xs.value + 20) * density, h("row"), 1f)
     }
 
     @Test fun monthWeekdaysFitOnOneLine() {

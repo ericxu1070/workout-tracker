@@ -437,7 +437,7 @@ private fun DayStrip(c: Challenge, lifted: Map<LocalDate, Long>, today: LocalDat
     val p = LocalPalette.current
     Group {
         Column(Modifier.fillMaxWidth().padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Row(Modifier.fillMaxWidth()) {
+            WeekdayRow(Modifier.fillMaxWidth()) {
                 for (d in 0 until 7) Weekday(c.startsOn.plusDays(d.toLong()).dayOfWeek, Modifier.weight(1f))
             }
             for (w in 0 until c.weeks) Row(Modifier.fillMaxWidth()) {
