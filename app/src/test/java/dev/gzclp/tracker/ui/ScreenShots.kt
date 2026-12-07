@@ -697,17 +697,17 @@ class ReadmeShots {
     }
 
     private val food by lazy { demoMeals((7 downTo 0).map { today.minusDays(it.toLong()) }) }
-    private val streak = { day: java.time.LocalDate -> dev.gzclp.tracker.log.streak(idle, food.map { it.at }, day) }
+    private val streakOnDemoDay = { _: java.time.LocalDate -> dev.gzclp.tracker.log.streak(idle, food.map { it.at }, today) }
 
     /** The next workout under its streak line. */
     @Test fun workoutStreak() {
-        show { workoutPage { HomeScreen(idle, {}, {}, streakOf = streak) } }
+        show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streakOnDemoDay) } }
         each("30-workout-streak")
     }
 
     /** The Workout tab in all fourteen palettes, flat and in Liquid Glass; the README's themes row picks five. */
     @Test fun themes() {
-        show { workoutPage { HomeScreen(idle, {}, {}, streakOf = streak) } }
+        show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streakOnDemoDay) } }
         for (p in Palettes.all + Palettes.all.map { it.glassed }) {
             look = p
             rule.waitForIdle()
@@ -718,7 +718,7 @@ class ReadmeShots {
     /** The one button opened into its ways to start or log; a rule takes one content, so one test per look. */
     private fun menu(p: Palette) {
         look = p
-        show { workoutPage { HomeScreen(idle, {}, {}, streakOf = streak) } }
+        show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streakOnDemoDay) } }
         rule.waitForIdle()
         // The button takes a raw touch, not a click action.
         val b = rule.onNodeWithText(START_OR_LOG).fetchSemanticsNode().boundsInRoot
@@ -786,6 +786,58 @@ class ReadmeShots {
         show { TabFrame(Tab.Food, {}) { WaterScreen(idle, today, today, { Demo.now.toLocalTime() }, WaterLog.goalMl(idle, today, null), onBack = {}, pace = false) } }
         each("36-water")
     }
+
+    /** The Cardio page: this week against its goal, the last four weeks, quick starts and the week's sessions. */
+    @Test fun cardio() {
+        show { TabFrame(Tab.Workout, {}) { WorkoutPages(1, {}, {}) { if (it == 1) CardioScreen(idle, today, 180, {}, {}, {}, {}) } } }
+        each("39-cardio")
+    }
+
+    /** Bedtime wind-down in the stretch player, eleven seconds into its first hold; one test per look, since time is stepped by hand. */
+    private fun stretchPlayer(p: Palette) {
+        look = p
+        rule.mainClock.autoAdvance = false
+        show { GuidedStretchPlayerScreen(StretchRoutines.of("bedtime-wind-down", idle, today), {}, {}) }
+        rule.mainClock.advanceTimeBy(dev.gzclp.tracker.stretch.StretchPlayerState.READY_SEC * 1000L + 11_400)
+        rule.onRoot().captureRoboImage(File(out, "${p.id}-40-stretch-player.png").path)
+    }
+
+    @Test fun stretchPlayerTokyo() = stretchPlayer(Palettes.darkBlue)
+    @Test fun stretchPlayerGlass() = stretchPlayer(Palettes.glass)
+
+    /** Monday's first T3 swapped for a side plank, squat and bench done, 32 seconds into the side plank's left timer. */
+    private fun sidePlank(p: Palette) {
+        look = p
+        val a = Demo.state.active!!
+        val t3 = Demo.state.sessionExercises().first { it.tier == Tier.T3 }
+        var s = Demo.state.apply(Entry(Demo.state.lastSeq + 1, Demo.now, ExerciseSwap(a.id, t3.id, Tier.T3.id, "side_plank")))
+        var at = Demo.now
+        val rest = Tier.entries.associateWith { it.defaultRestSec }
+        for (ex in s.sessionExercises().takeWhile { it.tier != Tier.T3 }) for (i in 1..ex.scheme.sets) if (s.active!!.sets.values.none { it.event.exercise == ex.id && it.event.setIndex == i }) {
+            at = at.plusMinutes(2)
+            s = Commands.logSet(s, ex, i, ex.scheme.reps, ex.weight!!, at, rest).fold(s) { st, e -> st.apply(Entry(st.lastSeq + 1, at, e)) }
+        }
+        val now = at.plusMinutes(2)
+        show { workoutPage { WorkoutScreen(s, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, warmups = false) } }
+        rule.waitForIdle()
+        val left = androidx.compose.ui.test.hasContentDescription("Start timer, Side plank set 1 left")
+        for (moves in listOf(30, 18)) {
+            rule.onRoot().performTouchInput {
+                down(center)
+                repeat(moves) { moveBy(androidx.compose.ui.geometry.Offset(0f, -40f)); advanceEventTime(16) }
+                advanceEventTime(500)
+                up()
+            }
+            rule.waitForIdle()
+        }
+        rule.mainClock.autoAdvance = false
+        rule.onNode(left).performClick()
+        rule.mainClock.advanceTimeBy(32_500)
+        rule.onRoot().captureRoboImage(File(out, "${p.id}-41-side-plank.png").path)
+    }
+
+    @Test fun sidePlankTokyo() = sidePlank(Palettes.darkBlue)
+    @Test fun sidePlankGlass() = sidePlank(Palettes.glass)
 
     @Composable
     private fun workoutPage(screen: @Composable () -> Unit) = TabFrame(Tab.Workout, {}) { WorkoutPages(0, {}, {}) { if (it == 0) screen() } }
