@@ -298,11 +298,12 @@ fun FigureRow(id: String, name: String, detail: String?, first: Boolean, onClick
     Box(Modifier.zoomSource(id)) { GroupRow(first = first, onClick = { zoom?.arm(id); onClick() }, inset = Space.lg + THUMB + Space.md) {
         FigureWell(id, Modifier.size(THUMB))
         Spacer(Modifier.width(Space.md))
-        Column(Modifier.weight(1f)) {
-            Txt(name, Type.headline, maxLines = 1)
-            if (detail != null) Txt(detail, Type.footnote, color = p.fg2, maxLines = 1)
-        }
-        trailing()
+        BesideOrUnder({
+            Column {
+                Txt(name, Type.headline)
+                if (detail != null) Txt(detail, Type.footnote, color = p.fg2)
+            }
+        }, Modifier.weight(1f)) { trailing() }
         Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
     } }
 }

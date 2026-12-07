@@ -157,9 +157,9 @@ fun MonthGrid(state: AppState, today: LocalDate, initialMonth: YearMonth, onOpen
                 MiniStep(Icons.chevronRight, "Next month") { month = month.plusMonths(1) }
             }
             Spacer(Modifier.height(Space.md))
-            Row {
+            WeekdayRow {
                 java.time.DayOfWeek.entries.forEach {
-                    Txt(weekday(it), Type.caption, Modifier.weight(1f), p.fg2, align = TextAlign.Center)
+                    Weekday(it, Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.height(Space.xs))
