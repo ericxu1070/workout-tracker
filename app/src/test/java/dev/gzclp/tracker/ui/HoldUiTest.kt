@@ -45,14 +45,14 @@ class HoldUiTest {
         AppState().then { Commands.setup(mapOf(Lift.SQUAT to 225, Lift.BENCH to 165, Lift.DEADLIFT to 275, Lift.OHP to 105), Programs.GZCLP) }
             .then { Commands.logBodyWeight(it, null, now.minusDays(1), 180.0) }
 
-    /** A split whose next day is planks alone, started. */
-    private fun plankDay(): AppState {
+    /** A split whose next day is [exercise] alone, started. */
+    private fun plankDay(exercise: String = "Plank"): AppState {
         var s = setUp().then { Commands.copySplit(it, "full_body", "Core") }
         val split = s.customPrograms.keys.single()
         s = s.then { Commands.chooseProgram(it, split) }
         val day = s.nextDay
         for (slot in day.slots) s = s.then { Commands.removeSplitExercise(it, split, day.id, slot.ex) }
-        s = s.then { Commands.addSplitExercise(it, split, day.id, "Plank") }
+        s = s.then { Commands.addSplitExercise(it, split, day.id, exercise) }
         while (true) {
             val ex = Commands.missingWeight(s) ?: break
             s = s.then { Commands.startingWeight(it, ex, 0) }
@@ -60,8 +60,8 @@ class HoldUiTest {
         return s.then { Commands.start(it, now) }
     }
 
-    private fun workout(): () -> AppState {
-        var state by mutableStateOf(plankDay())
+    private fun workout(exercise: String = "Plank"): () -> AppState {
+        var state by mutableStateOf(plankDay(exercise))
         rule.setContent {
             GzTheme(Palettes.darkBlue) {
                 WorkoutScreen(
@@ -89,6 +89,57 @@ class HoldUiTest {
         assertEquals(listOf(45, 30, 0), listOf(set.seconds, set.targetSeconds, set.actualReps))
     }
 
+    /** Times side plank set 1's [side] for [ms] and stops it. */
+    private fun time(side: String, ms: Long) {
+        rule.onNodeWithContentDescription("Start timer, Side plank set 1 $side").performClick()
+        rule.mainClock.advanceTimeBy(ms)
+    }
+
+    private fun stopAndLog(side: String): SetLogged {
+        rule.onNodeWithContentDescription("Stop timer, Side plank set 1 $side").performClick()
+        rule.mainClock.advanceTimeBy(5_000)
+        rule.onNodeWithContentDescription("Log Side plank set 1").performClick()
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        return state().active!!.sets.values.single().event
+    }
+
+    private lateinit var state: () -> AppState
+
+    /** A one-sided hold has a timer per side: L's fills L, and R, never typed or timed, starts from L as reps do. */
+    @Test fun aSidePlanksLeftTimerFillsTheLeftAndTheRightFollows() {
+        state = workout("Side plank")
+        rule.mainClock.autoAdvance = false
+        time("left", 45_500)
+        rule.onNodeWithContentDescription("Side plank set 1 left seconds").assertTextEquals("45")
+        val set = stopAndLog("left")
+        assertEquals(listOf(45, 45, 45), listOf(set.left, set.right, set.seconds))
+    }
+
+    /** R's timer fills R only; the set's seconds are the lower side. */
+    @Test fun aSidePlanksRightTimerFillsTheRightOnly() {
+        state = workout("Side plank")
+        rule.mainClock.autoAdvance = false
+        time("right", 20_500)
+        rule.onNodeWithContentDescription("Side plank set 1 right seconds").assertTextEquals("20")
+        rule.onNodeWithContentDescription("Side plank set 1 left seconds").assertTextEquals("30")
+        val set = stopAndLog("right")
+        assertEquals(listOf(30, 20, 20), listOf(set.left, set.right, set.seconds))
+    }
+
+    /** One timer runs at a time: starting R while L runs stops L, which keeps the seconds it reached. */
+    @Test fun startingTheRightTimerStopsTheLeftAndKeepsItsSeconds() {
+        state = workout("Side plank")
+        rule.mainClock.autoAdvance = false
+        time("left", 12_500)
+        time("right", 25_500)
+        rule.onNodeWithContentDescription("Start timer, Side plank set 1 left").assertExists()
+        rule.onNodeWithContentDescription("Side plank set 1 left seconds").assertTextEquals("12")
+        rule.onNodeWithContentDescription("Side plank set 1 right seconds").assertTextEquals("25")
+        val set = stopAndLog("right")
+        assertEquals(listOf(12, 25, 12), listOf(set.left, set.right, set.seconds))
+    }
+
     @Test fun typingTheSecondsAlsoWorks() {
         val state = workout()
         rule.onNodeWithContentDescription("Plank set 1 seconds").performTextReplacement("50")
@@ -106,14 +157,14 @@ class HoldUiTest {
         rule.onNode(hasSetTextAction()).performTextInput("plank")
         rule.onNodeWithText("Plank").performClick()
         rule.onNodeWithText("Seconds").assertExists()
-        rule.onNodeWithText("Log 3 × 30 s").performClick()
+        rule.onNodeWithText("Log 3 × 30\u00A0s").performClick()
         assertEquals(listOf(listOf<Any?>("Plank", 3, 30, null, null)), logged)
     }
 
     @Test fun historyPrintsTheSeconds() {
         val state = setUp().then { Commands.quickLog(it, "Plank", 2, 45, 25, now) }
         rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
-        rule.onNodeWithText("2 × 45 s at 25 lb").assertExists()
+        rule.onNodeWithText("2 × 45\u00A0s at 25 lb").assertExists()
     }
 
     /** The caption under the chart names the last workout, so a higher peak on the chart does not contradict it. */
@@ -121,6 +172,12 @@ class HoldUiTest {
         val state = setUp().then { Commands.quickLog(it, "Plank", 2, 45, 25, now) }
         rule.setContent { GzTheme(Palettes.darkBlue) { ExerciseScreen(state, "plank", {}, {}, today = now.toLocalDate()) } }
         rule.onNodeWithText("longest hold last workout, at 25 lb").assertExists()
+    }
+
+    @Test fun historyPrintsASidePlanksSecondsOnEachSide() {
+        val state = setUp().then { Commands.quickLog(it, "Side plank", 2, 45, 0, now, right = 40) }
+        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
+        rule.onNodeWithText("2 × 45\u00A0s\u00A0L, 40\u00A0s\u00A0R", substring = true).assertExists()
     }
 
     @Test fun theRecordToastNamesTheWeightAndTheTime() {

@@ -164,7 +164,7 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
                 } else if (s is SessionRecord) GroupRow(first = i == 0, onClick = { onOpen(s.id) }) {
                     Column(Modifier.weight(1f)) {
                         Txt(s.title, Type.headline, maxLines = 2)
-                        Txt(Fmt.date(s.startedAt) + " · " + s.sets.map { it.exercise }.distinct().joinToString(", ") { state.name(it) } + if (s.quick) " · ${s.sets.size} × ${s.sets[0].reps}" else "", Type.footnote, color = p.fg2, maxLines = 1)
+                        Txt(Fmt.date(s.startedAt) + " · " + s.sets.map { it.exercise }.distinct().joinToString(", ") { state.name(it) } + if (s.quick) " · ${s.sets.size} × ${Fmt.reps(s.sets[0].reps)}" else "", Type.footnote, color = p.fg2, maxLines = 1)
                     }
                     Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2, maxLines = 1)
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
@@ -216,7 +216,7 @@ fun SessionScreen(
                         GroupRow(first = i == 0, onClick = { onExercise(set.exercise) }) {
                             Txt(state.name(set.exercise), Type.body, Modifier.weight(1f), maxLines = 1)
                             Txt(Fmt.lb(set.weight) + " × ", Type.body.tabular(), Modifier.padding(start = Space.sm), p.fg2)
-                            Txt(set.reps, Type.body.tabular(), color = if (set.short) p.red else p.fg)
+                            Txt(Fmt.reps(set.reps), Type.body.tabular(), color = if (set.short) p.red else p.fg)
                             Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                         }
                     } }
@@ -257,7 +257,7 @@ fun SetList(sets: List<SetLogged>, gap: (SetLogged) -> Long? = { null }, wrap: @
         if (same) {
             val s0 = sets[0]
             GroupRow(first = true, onClick = { open = !open }) {
-                Txt("${sets.size} × ${s0.reps}" + (if (sets.any { it.amrap }) "+" else "") + " at ${Fmt.lb(s0.weight)}", Type.body.tabular(), Modifier.weight(1f), maxLines = 1)
+                Txt("${sets.size} × ${Fmt.reps(s0.reps)}" + (if (sets.any { it.amrap }) "+" else "") + " at ${Fmt.lb(s0.weight)}", Type.body.tabular(), Modifier.weight(1f), maxLines = 2)
                 val turn by animateFloatAsState(if (open) 90f else 0f, tween(220, easing = EaseOutQuart), label = "sets")
                 Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.rotate(turn))
             }
@@ -268,7 +268,7 @@ fun SetList(sets: List<SetLogged>, gap: (SetLogged) -> Long? = { null }, wrap: @
                     Txt("Set ${set.setIndex}", Type.body, Modifier.width(SET_LABEL), maxLines = 1)
                     Txt(gap(set)?.let { Fmt.clock(it) + " rest" }.orEmpty(), Type.subhead.tabular(), Modifier.weight(1f), p.fg2, maxLines = 1)
                     Txt(Fmt.lb(set.weight) + " × ", Type.body.tabular(), color = p.fg2)
-                    Txt(set.reps + if (set.amrap) "+" else "", Type.body.tabular(), color = if (set.short) p.red else p.fg)
+                    Txt(Fmt.reps(set.reps) + if (set.amrap) "+" else "", Type.body.tabular(), color = if (set.short) p.red else p.fg)
                     set.rpe?.let { Txt("  RPE ${Fmt.rpe(it)}", Type.body.tabular(), color = p.fg2) }
                 }
             }

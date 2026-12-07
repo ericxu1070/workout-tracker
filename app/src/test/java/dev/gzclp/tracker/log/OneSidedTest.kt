@@ -21,9 +21,9 @@ class OneSidedTest {
     private fun started() = AppState().then { Commands.setup(mapOf(Lift.SQUAT to 225, Lift.BENCH to 165, Lift.DEADLIFT to 275, Lift.OHP to 105), Programs.GZCLP) }
         .then { Commands.logBodyWeight(it, null, now.minusDays(1), 180.0) }
 
-    /** A move named "Single-..." or "One-..." is one-sided, as are the named few whose names do not say so, and nothing else is. */
+    /** A move named "Single-..." or "One-..." is one-sided, as are the named few whose names do not say so (the side plank, a hold, is held one side at a time), and nothing else is. */
     @Test fun theCatalogFlagsTheMovesDoneOneLegAtATime() {
-        val unprefixed = setOf("pistol_squat", "weighted_pistol_squat", "assisted_pistol_squat", "shrimp_squat", "bulgarian_split_squat")
+        val unprefixed = setOf("pistol_squat", "weighted_pistol_squat", "assisted_pistol_squat", "shrimp_squat", "bulgarian_split_squat", "side_plank")
         for (m in Catalog.all) assertEquals(m.id, m.name.startsWith("Single-") || m.name.startsWith("One-") || m.id in unprefixed, m.id in Catalog.oneSided)
         assertTrue(Catalog.oneSided.containsAll(unprefixed + "single_arm_dumbbell_curl" + "one_arm_pull_up"))
     }

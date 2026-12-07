@@ -116,7 +116,7 @@ fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exerci
     Spacer(Modifier.height(Space.sm))
     val ready = name != null && nSets != null && nReps != null && (!oneSided || nRight != null)
     PillButton(
-        if (ready) "Log $nSets × ${repsText(nReps!!, nReps.takeIf { oneSided }, nRight, hold)}" else "Log",
+        if (ready) "Log $nSets × ${Fmt.reps(repsText(nReps!!, nReps.takeIf { oneSided }, nRight, hold))}" else "Log",
         { onLog(name!!, nSets!!, nReps!!, weight.toIntOrNull()?.takeIf { it > 0 }, nRight) },
         Modifier.fillMaxWidth(), primary = true, enabled = ready,
     )

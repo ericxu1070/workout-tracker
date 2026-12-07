@@ -496,7 +496,7 @@ private fun SessionCard(s: FriendSession, name: String?, today: LocalDate, onOpe
             GroupRow(first = false) {
                 val hold = l.exercise in Catalog.hold
                 Beside(wrapping(l.name), Type.body, p.fg, under = if (hold) sets(l.sets) else "${sets(l.sets)}, est. 1RM ${lbs(l.e1rm)}") {
-                    Txt("${lbs(l.topWeight)} × ${num(l.topReps)}" + if (hold) " s" else "", Type.body.tabular())
+                    Txt("${lbs(l.topWeight)} × ${num(l.topReps)}" + if (hold) "\u00A0s" else "", Type.body.tabular())
                 }
             }
         }

@@ -228,7 +228,7 @@ fun SplitDayScreen(
                         Txt(ex.name, Type.body, maxLines = 1)
                         Txt(plates.prescribe(ex).weight?.let(Fmt::lb) ?: "No weight yet", Type.footnote.tabular(), color = p.fg2)
                     }
-                    Txt(wave.display + if (slot.ex in Catalog.hold) " s" else "", Type.body.tabular(), Modifier.padding(start = Space.sm), p.accent, maxLines = 1)
+                    Txt(wave.display + if (slot.ex in Catalog.hold) "\u00A0s" else "", Type.body.tabular(), Modifier.padding(start = Space.sm), p.accent, maxLines = 1)
                     Spacer(Modifier.width(Space.xs))
                     Icon(Icons.chevronRight, p.fg3, 20.dp)
                 }

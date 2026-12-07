@@ -53,6 +53,15 @@ class HoldTest {
         assertEquals("45 s", set.reps)
     }
 
+    /** A side plank is held one side at a time: one weight, the seconds on each side, and the lower side as the set's seconds. */
+    @Test fun aQuickLoggedSidePlankWritesEachSidesSecondsAndTheLower() {
+        val set = Commands.quickLog(started(), "Side plank", 1, 45, 0, now, right = 40).filterIsInstance<SetLogged>().single()
+        assertEquals(listOf(45, 40, 40, 0), listOf(set.left, set.right, set.seconds, set.actualReps))
+        val line = LogCodec.encode(Entry(1, now, set))
+        assertTrue(line, line.contains("\"actual_reps\":0,") && line.contains("\"seconds\":40,") && line.contains("\"left\":45,\"right\":40"))
+        assertEquals("45 s L, 40 s R", set.reps)
+    }
+
     @Test fun aQuickLogHoldsUpToTenMinutes() {
         assertTrue(Commands.quickLog(started(), "Plank", 1, 600, null, now).isNotEmpty())
         assertTrue(Commands.quickLog(started(), "Plank", 1, 601, null, now).isEmpty())

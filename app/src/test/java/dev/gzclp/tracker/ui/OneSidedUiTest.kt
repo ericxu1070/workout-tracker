@@ -82,7 +82,7 @@ class OneSidedUiTest {
 
         state = state.then { Commands.end(it, now.plusMinutes(10), null) }
         history = true
-        rule.onNodeWithText("12 L, 8 R").assertExists()
+        rule.onNodeWithText("12\u00A0L, 8\u00A0R").assertExists()
     }
 
     @Test fun quickLogAsksForEachSideAndTheRightStartsFromTheLeft() {
@@ -93,16 +93,16 @@ class OneSidedUiTest {
         rule.onNodeWithText("Choose").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("bulgarian")
         rule.onNodeWithText("Bulgarian split squat").performClick()
-        rule.onNodeWithText("Log 3 × 10 L, 10 R").assertExists()
+        rule.onNodeWithText("Log 3 × 10\u00A0L, 10\u00A0R").assertExists()
         rule.onNodeWithContentDescription("Right reps").performTextInput("8")
-        rule.onNodeWithText("Log 3 × 10 L, 8 R").performClick()
+        rule.onNodeWithText("Log 3 × 10\u00A0L, 8\u00A0R").performClick()
         assertEquals(listOf(listOf<Any?>("Bulgarian split squat", 3, 10, null, 8)), logged)
     }
 
     @Test fun historyPrintsBothSides() {
         val state = setUp().then { Commands.quickLog(it, "Bulgarian split squat", 2, 10, 25, now, right = 8) }
         rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
-        rule.onNodeWithText("2 × 10 L, 8 R at 25 lb").assertExists()
+        rule.onNodeWithText("2 × 10\u00A0L, 8\u00A0R at 25 lb").assertExists()
     }
 
     /** A set logged before the move was one-sided has no sides, and History shows it as 3.5 did. */

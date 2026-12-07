@@ -123,7 +123,7 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
                     }
                     val d = l.prev?.let { if (l.now.hold) l.now.topReps - it.topReps else l.now.e1rm - it.e1rm }
                     // Done before only at another tier or stage: no delta, since that is not this slot's first time.
-                    (if (d != null) signed(d.toLong()) + (if (l.now.hold) " s" else " lb") else if (l.first) "First time" else null)
+                    (if (d != null) signed(d.toLong()) + (if (l.now.hold) "\u00A0s" else "\u00A0lb") else if (l.first) "First time" else null)
                         ?.let { Txt(it, Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2) }
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                 }
@@ -164,7 +164,7 @@ private fun weekLabel(monday: LocalDate, thisWeek: LocalDate): String {
 
 private fun count(n: Int, noun: String, plural: String = noun + "s") = "$n " + if (n == 1) noun else plural
 
-private fun top(b: SessionBest) = "${b.topWeight} × ${b.reps}"
+private fun top(b: SessionBest) = "${b.topWeight} × ${Fmt.reps(b.reps)}"
 
 /** +5, −3, ±0. */
 private fun signed(n: Long) = when {
