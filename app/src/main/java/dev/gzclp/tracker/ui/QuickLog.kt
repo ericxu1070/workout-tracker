@@ -1,10 +1,5 @@
 package dev.gzclp.tracker.ui
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.engine.Catalog
 import dev.gzclp.tracker.log.AppState
@@ -84,9 +80,10 @@ fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exerci
     SheetTitle("Quick log", "Counts toward your stats, never your program.")
     Group {
         GroupRow(first = true, onClick = { picking = true }) {
-            Txt("Exercise", Type.body, Modifier.weight(1f))
-            Txt(name ?: "Choose", Type.body, Modifier.padding(start = Space.sm), if (name == null) p.accent else p.fg2, maxLines = 1)
-            Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
+            BesideOrUnder({ Txt("Exercise", Type.body) }, Modifier.weight(1f)) {
+                Txt(name ?: "Choose", Type.body, Modifier.weight(1f, fill = false).padding(start = Space.sm), if (name == null) p.accent else p.fg2, align = TextAlign.End)
+                Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
+            }
         }
         QuickField("Sets", sets, "3", last = false) { sets = it.filter(Char::isDigit).take(2) }
         if (!oneSided) QuickField(unit, reps, dflt, last = false) { reps = it.filter(Char::isDigit).take(3) }
@@ -96,16 +93,7 @@ fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exerci
                 Spacer(Modifier.width(Space.sm))
                 NumberField(right, { right = it.filter(Char::isDigit).take(3) }, last = false, placeholder = reps.ifEmpty { dflt }, label = "Right ${unit.lowercase()}", mark = "R")
             }
-            BoxWithConstraints(Modifier.weight(1f)) {
-                val field = fieldCol(88.dp, "000", "") + markWidth()
-                if (maxWidth >= textWidth(unit, Type.body) + Space.sm * 2 + field * 2) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Txt(unit, Type.body, Modifier.weight(1f), maxLines = 1)
-                    fields()
-                } else Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Txt(unit, Type.body)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { fields() }
-                }
-            }
+            BesideOrUnder({ Txt(unit, Type.body) }, Modifier.weight(1f)) { fields() }
         }
         QuickField(if (bodyweight) "Added weight, lb" else "Weight, lb", weight, if (bodyweight) "0" else "None") { weight = it.filter(Char::isDigit).take(4) }
     }
@@ -126,7 +114,6 @@ fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exerci
 @Composable
 private fun QuickField(label: String, value: String, placeholder: String, last: Boolean = true, onChange: (String) -> Unit) {
     GroupRow(first = false) {
-        Column(Modifier.weight(1f)) { Txt(label, Type.body, maxLines = 1) }
-        NumberField(value, onChange, last = last, placeholder = placeholder, label = label)
+        BesideOrUnder({ Txt(label, Type.body) }, Modifier.weight(1f)) { NumberField(value, onChange, last = last, placeholder = placeholder, label = label) }
     }
 }

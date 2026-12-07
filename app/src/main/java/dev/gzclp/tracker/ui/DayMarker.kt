@@ -4,10 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -72,8 +75,19 @@ internal fun dotSize(sec: Long): Dp = (DOT_STEPS.lastOrNull { sec >= it.first } 
 fun dayLabel(segments: List<Segment>) =
     segments.joinToString(", ") { it.kind.label + " " + Fmt.minutes(it.sec) }.lowercase().replaceFirstChar { it.uppercase() }
 
-/** Mon, Tue: the column headers, Monday first in Week and Month alike. */
-internal fun weekday(d: DayOfWeek): String = d.getDisplayName(TextStyle.SHORT, Locale.US)
+/**
+ * [d]'s column header, Monday first in Week and Month alike: Mon, Tue; or M, T when the widest short name cannot fit a column whole,
+ * as at 320 dp with 200% text, and then the full name is spoken.
+ */
+@Composable
+internal fun Weekday(d: DayOfWeek, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
+    val short = DayOfWeek.entries.all { textWidth(it.getDisplayName(TextStyle.SHORT, Locale.US), Type.caption) <= maxWidth }
+    Txt(
+        d.getDisplayName(if (short) TextStyle.SHORT else TextStyle.NARROW, Locale.US), Type.caption,
+        if (short) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().semantics { contentDescription = d.getDisplayName(TextStyle.FULL, Locale.US) },
+        LocalPalette.current.fg2, maxLines = 1, align = TextAlign.Center,
+    )
+}
 
 /**
  * A calendar day, the same in Week and Month: a plain number, today's on a foreground-filled circle (no kind's color, so it

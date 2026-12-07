@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -349,10 +351,9 @@ fun LineChart(
     val tickWidth = tickText.maxOf { tm.measure(it, Type.caption.tabular()).size.width }
     fun Density.leftGap() = maxOf(48.dp.toPx(), tickWidth + 8.dp.toPx())
     fun withUnit(v: Float) = value(v).let { if (unit.isNotBlank() && it.endsWith(unit.trim())) it else it + unit }
-    // The plot stops where the widest end label still fits beside its point, at least 64 dp in and at most a third of the width.
-    val endWidth = series.mapIndexedNotNull { si, (pts, _) -> pts.lastOrNull()?.let { listOf(names[si], value(it.v)).filter { s -> s.isNotEmpty() }.joinToString(" ") } }
-        .maxOfOrNull { tm.measure(it, Type.caption.tabular()).size.width } ?: 0
-    fun Density.rightGap(w: Float) = minOf(maxOf(64.dp.toPx(), 8.dp.toPx() + endWidth), w / 3)
+    val density = LocalDensity.current
+    val endLabels = EndLabels(tm, density, series.mapIndexed { si, (pts, _) -> pts.lastOrNull()?.let { names[si] to value(it.v) } })
+    fun rightGap(w: Float) = endLabels.gap(w)
     /** Each point sits at its date, so a gap of ten days looks ten times as wide as a day. */
     fun Density.xOf(t: Long, w: Float): Float {
         val left = leftGap()
@@ -391,7 +392,7 @@ fun LineChart(
             if (left + wide(first) + 4.dp.toPx() <= right - wide(last)) label(tm, first, Offset(left, bottom + 6.dp.toPx()), p.fg2)
             label(tm, last, Offset(right, bottom + 6.dp.toPx()), p.fg2, alignX = 1f)
         }
-        val ends = mutableListOf<Triple<Offset, Pair<String, String>, Color>>()
+        val ends = mutableListOf<Triple<Offset, Int, Color>>()
         series.forEachIndexed { si, (pts, color) ->
             if (pts.isEmpty()) return@forEachIndexed
             val path = Path()
@@ -413,15 +414,16 @@ fun LineChart(
                 drawCircle(p.bg, 4.dp.toPx(), end)
                 drawCircle(color, 4.dp.toPx(), end, style = Stroke(2.dp.toPx()))
             } else drawCircle(color, 4.dp.toPx(), end)
-            ends += Triple(end, names[si] to value(last.v), color)
+            ends += Triple(end, si, color)
         }
         // End labels sit beside their points, pushed apart vertically so two close series never overlap, and back up off the floor.
-        val gap = maxOf(16.dp.toPx(), tm.measure("0", Type.caption.tabular()).size.height.toFloat())
+        val stacked = endLabels.stacked(size.width)
+        val gap = maxOf(16.dp.toPx(), endLabels.line.toFloat() * if (stacked) 2 else 1)
         val sorted = ends.sortedBy { it.first.y }
         val ys = FloatArray(sorted.size)
         sorted.forEachIndexed { i, (end) -> ys[i] = if (i == 0) end.y else maxOf(end.y, ys[i - 1] + gap) }
         for (i in ys.indices.reversed()) ys[i] = minOf(ys[i], if (i == ys.lastIndex) bottom else ys[i + 1] - gap)
-        sorted.forEachIndexed { i, (end, text, color) -> endLabel(tm, text.first, text.second, Offset(end.x + 8.dp.toPx(), ys[i]), color, size.width - end.x - 8.dp.toPx()) }
+        sorted.forEachIndexed { i, (end, label, color) -> endLabels.draw(this, label, Offset(end.x + 8.dp.toPx(), ys[i]), color, size.width - end.x - 8.dp.toPx(), stacked) }
         pick.value?.takeIf { it < times.size }?.let { i ->
             val px = xAt(i, size.width)
             drawLine(p.fg3, Offset(px, top), Offset(px, bottom), 1.dp.toPx())
@@ -498,16 +500,47 @@ fun DrawScope.dashed(color: Color, halo: Color, y: Float, from: Float, to: Float
 }
 
 /** A line's end label, "Top 185", at [at]: a name too long for [room] is cut with an ellipsis, and the number always shows. */
-private fun DrawScope.endLabel(tm: TextMeasurer, name: String, value: String, at: Offset, color: Color, room: Float) {
-    val style = Type.caption.tabular().copy(color = color)
-    val num = tm.measure(if (name.isEmpty()) value else " $value", style)
-    var x = at.x
-    if (name.isNotEmpty()) {
-        val n = tm.measure(name, style, TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = (room - num.size.width).toInt().coerceAtLeast(0)))
-        drawText(n, topLeft = Offset(x, at.y - n.size.height / 2f))
-        x += n.size.width
+/**
+ * A line chart's end labels, one per series as `name to value` (null for a series with no points): each series' name and newest value
+ * beside its line's end, the name set over the value when a pair does not fit side by side in the third of the width the labels may take.
+ */
+internal class EndLabels(private val tm: TextMeasurer, private val density: Density, val labels: List<Pair<String, String>?>) {
+    private val style = Type.caption.tabular()
+    private fun wide(s: String) = tm.measure(s, style).size.width
+    private val joined = labels.filterNotNull().map { (n, v) -> wide(listOf(n, v).filter { it.isNotEmpty() }.joinToString(" ")) }
+    private val apart = labels.filterNotNull().map { (n, v) -> maxOf(wide(n), wide(v)) }
+
+    /** One line's height, the step between a stacked label's name and value. */
+    val line: Int = tm.measure("0", style).size.height
+
+    /** Whether, in a chart [w] px wide, the names sit over their values: some pair is wider than a third of [w] beside its point. */
+    fun stacked(w: Float): Boolean = with(density) { joined.any { 8.dp.toPx() + it > w / 3 } }
+
+    /** The plot stops where the widest end label still fits beside its point, at least 64 dp in and at most a third of [w]. */
+    fun gap(w: Float): Float = with(density) { minOf(maxOf(64.dp.toPx(), 8.dp.toPx() + ((if (stacked(w)) apart else joined).maxOrNull() ?: 0)), w / 3) }
+
+    /** Label [i] [room] px wide, as rows of pieces from left to right: its name, then its value, on one row or [stacked]; a name wider than [room] is cut. */
+    fun rows(i: Int, room: Float, stacked: Boolean, color: Color = Color.Unspecified): List<List<TextLayoutResult>> {
+        val (name, value) = labels[i]!!
+        val s = style.copy(color = color)
+        if (name.isEmpty()) return listOf(listOf(tm.measure(value, s)))
+        val num = tm.measure(if (stacked) value else " $value", s)
+        val n = tm.measure(name, s, TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = (room - if (stacked) 0 else num.size.width).toInt().coerceAtLeast(0)))
+        return if (stacked) listOf(listOf(n), listOf(num)) else listOf(listOf(n, num))
     }
-    drawText(num, topLeft = Offset(x, at.y - num.size.height / 2f))
+
+    /** Label [i] at [at], its value's row centred on the point's height and a stacked name's row above it. */
+    fun draw(scope: DrawScope, i: Int, at: Offset, color: Color, room: Float, stacked: Boolean) = with(scope) {
+        val rows = rows(i, room, stacked, color)
+        rows.forEachIndexed { r, row ->
+            var x = at.x
+            val y = at.y - (rows.lastIndex - r) * line
+            for (piece in row) {
+                drawText(piece, topLeft = Offset(x, y - piece.size.height / 2f))
+                x += piece.size.width
+            }
+        }
+    }
 }
 
 fun DrawScope.label(tm: TextMeasurer, text: String, at: Offset, color: Color, alignX: Float = 0f, alignY: Float = 0f) {

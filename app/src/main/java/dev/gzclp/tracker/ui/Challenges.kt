@@ -438,7 +438,7 @@ private fun DayStrip(c: Challenge, lifted: Map<LocalDate, Long>, today: LocalDat
     Group {
         Column(Modifier.fillMaxWidth().padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Row(Modifier.fillMaxWidth()) {
-                for (d in 0 until 7) Txt(weekday(c.startsOn.plusDays(d.toLong()).dayOfWeek), Type.caption, Modifier.weight(1f), p.fg2, align = TextAlign.Center)
+                for (d in 0 until 7) Weekday(c.startsOn.plusDays(d.toLong()).dayOfWeek, Modifier.weight(1f))
             }
             for (w in 0 until c.weeks) Row(Modifier.fillMaxWidth()) {
                 for (d in 0 until 7) {

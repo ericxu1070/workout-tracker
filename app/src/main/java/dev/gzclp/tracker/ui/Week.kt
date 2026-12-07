@@ -99,7 +99,7 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
                 val day = monday.plusDays(i)
                 val mix = w.days[day]
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Txt(weekday(day.dayOfWeek), Type.caption, color = p.fg2)
+                    Weekday(day.dayOfWeek)
                     Spacer(Modifier.height(Space.xs))
                     DayCell(day, today, mix, null)
                 }

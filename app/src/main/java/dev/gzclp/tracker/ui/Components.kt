@@ -81,6 +81,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -331,6 +333,33 @@ fun GroupHeader(text: String, modifier: Modifier = Modifier, inset: Dp = Space.l
 @Composable
 fun GroupFooter(text: String, modifier: Modifier = Modifier, color: Color = LocalPalette.current.fg2) =
     Txt(text, Type.footnote, modifier.padding(start = Space.lg, end = Space.lg, top = Space.sm), color)
+
+/**
+ * [lead] with [trail] at the end beside it when [lead] fits whole on that line, else [trail] on a line of its own under [lead], at the
+ * end: a row's label stacks over its value at large text rather than break inside a word or lose its end. [trail] brings its own
+ * leading space. [lead] must answer intrinsic widths, so it holds no BoxWithConstraints or lazy list.
+ */
+@Composable
+fun BesideOrUnder(lead: @Composable () -> Unit, modifier: Modifier = Modifier, trail: @Composable RowScope.() -> Unit) =
+    Layout(listOf({ Box { lead() } }, { Row(verticalAlignment = Alignment.CenterVertically, content = trail) }), modifier) { (l, t), c ->
+        val w = c.maxWidth
+        val tp = t.single().measure(Constraints(maxWidth = w))
+        if (l.single().maxIntrinsicWidth(Constraints.Infinity) + tp.width <= w) {
+            val lp = l.single().measure(Constraints(maxWidth = w - tp.width))
+            val h = maxOf(lp.height, tp.height, c.minHeight)
+            layout(w, h) {
+                lp.place(0, Alignment.CenterVertically.align(lp.height, h))
+                tp.place(w - tp.width, Alignment.CenterVertically.align(tp.height, h))
+            }
+        } else {
+            val lp = l.single().measure(Constraints(maxWidth = w))
+            val under = lp.height + Space.xs.roundToPx()
+            layout(w, maxOf(under + tp.height, c.minHeight)) {
+                lp.place(0, 0)
+                tp.place(w - tp.width, under)
+            }
+        }
+    }
 
 /** A row inside a [Group]; rows below the first get a hairline on the text column. A tappable one is a [role], a button unless said. */
 @Composable
