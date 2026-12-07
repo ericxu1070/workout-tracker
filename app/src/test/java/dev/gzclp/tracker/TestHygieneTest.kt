@@ -36,6 +36,15 @@ class TestHygieneTest {
         )
     }
 
+    /** A skipped test says why in its report: an assumption carries its reason as the first argument, an ignore its message. */
+    @Test fun everySkipSaysWhy() {
+        assertEquals(
+            "give the reason: assumeTrue(\"why\", condition), @Ignore(\"why\"); assumeNotNull takes no reason, so use assumeTrue",
+            emptyList<String>(),
+            found(Regex("""assume(True|False)\((?!\s*(\"|$))|assumeNotNull\(|assumeThat\(|@Ignore(?!\(\")"""), except = setOf("TestHygieneTest.kt")),
+        )
+    }
+
     /** A loop that stops at its deadline carries on as if the wait had ended; a check inside the loop fails the test instead. */
     @Test fun aDeadlineFailsTheTestInsteadOfEndingTheWait() {
         assertEquals(

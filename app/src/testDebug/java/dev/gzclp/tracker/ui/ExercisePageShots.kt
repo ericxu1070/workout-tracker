@@ -21,8 +21,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
-import org.junit.Assume.assumeNotNull
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,8 +42,7 @@ class ExercisePageShots {
 
     private fun shots(p: Palette, look: String, turn: Boolean) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
         var route by mutableStateOf<String?>(null)
         val list = LazyListState()
         rule.setContent {
@@ -84,8 +81,7 @@ class ExercisePageShots {
     /** The whole page, logged (Bench press) and not (Leg press), on a screen tall enough to hold it, to show its order. */
     private fun order(id: String) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
         rule.setContent { GzTheme(Palettes.light) { ExerciseScreen(idle, id, {}, {}, today = Demo.today) } }
         rule.mainClock.autoAdvance = false
         rule.mainClock.advanceTimeBy(1000)
@@ -98,8 +94,7 @@ class ExercisePageShots {
     /** Bench press opened from Strength's link, on Percentile: the page starts at his numbers, Back and its name in the small bar. */
     private fun fromStrength(p: Palette, look: String) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
         rule.setContent { GzTheme(p) { ExerciseScreen(idle, "bench", {}, {}, today = Demo.today, initialView = 2) } }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage(File(out, "$look-from-strength.png").path)

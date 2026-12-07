@@ -27,8 +27,6 @@ import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.InZone
 import dev.gzclp.tracker.log.mondayOf
-import org.junit.Assume.assumeNotNull
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,8 +50,7 @@ class LabelFitShots {
 
     private fun shots(size: String) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
         val idle = Demo.state.copy(active = null)
         val hold = LabelFit.holds()
         val pages = listOf<Pair<String, @Composable () -> Unit>>(

@@ -14,8 +14,6 @@ import dev.gzclp.tracker.engine.Norms
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.BodyWeight
 import dev.gzclp.tracker.log.Cardio
-import org.junit.Assume.assumeNotNull
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,8 +66,7 @@ class CardioKcalShots {
 
     @Test fun shots() {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
         val today = t0.plusDays(3).toLocalDate()
         var shown by mutableStateOf(state)
         var page by mutableStateOf(0)
