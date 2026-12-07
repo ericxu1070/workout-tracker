@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.form.Motions
 import dev.gzclp.tracker.form.Worked
+import dev.gzclp.tracker.stretch.StretchMoves
 import org.junit.Assume.assumeNotNull
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -58,10 +59,10 @@ class FigureGlowShots {
 
     /** [id]'s figure [d] of the way through its rep, playing it, in the exercise page's well, lit when [lit]. */
     @Composable
-    private fun Well(p: Palette, id: String, lit: Boolean, yaw: Float? = null, d: Float = 0.5f) {
+    private fun Well(p: Palette, id: String, lit: Boolean, yaw: Float? = null, d: Float = 0.5f, w: Int = 379, h: Int = 237) {
         val motion = remember(id) { Motions.of(id) }
-        Box(Modifier.size(379.dp, 237.dp).clip(RoundedCornerShape(Radius.md)).background(p.fill)) {
-            FormView(motion, Modifier.fillMaxSize(), focus = if (lit) Worked.of(id) else null, still = d, orbit = remember { Orbit(yaw ?: motion.yaw ?: DEFAULT_YAW) }, moving = true)
+        Box(Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(Radius.md)).background(p.fill)) {
+            FormView(motion, Modifier.fillMaxSize(), focus = if (lit) StretchMoves.of(id)?.focus ?: Worked.of(id) else null, still = d, orbit = remember { Orbit(yaw ?: motion.yaw ?: DEFAULT_YAW) }, moving = true)
         }
     }
 
@@ -130,4 +131,24 @@ class FigureGlowShots {
         }
         save("glow-bench-around.png")
     }
+
+    /** Each one-sided move from its idle side and from the one that works, a two-sided squat, and the three adductor stretches from the front. */
+    private fun sides(p: Palette, name: String) {
+        val moves = listOf("single_arm_dumbbell_curl", "single_leg_deadlift", "one_arm_push_up", "pistol_squat", "side_plank", "squat")
+        val stretches = listOf("hips_foam_roll_adductors", "hips_cossack_squat", "hips_rocking_frog")
+        rule.setContent {
+            Sheet(p) {
+                for ((turn, at) in listOf(-60f to "idle side", 60f to "working side")) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (id in moves) Column { Txt("$id, $at", Type.footnote, color = p.fg2); Well(p, id, true, turn, w = 250, h = 250) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (id in stretches) for (turn in listOf(0f, 180f)) Column { Txt("$id, ${if (turn == 0f) "front" else "back"}", Type.footnote, color = p.fg2); Well(p, id, true, turn, w = 250, h = 250) }
+                }
+            }
+        }
+        save("glow-sides-$name.png")
+    }
+
+    @Test fun sidesPerformance() = sides(Palettes.darkBlue, "performance")
+    @Test fun sidesLiquidGlass() = sides(Palettes.glass, "liquid-glass")
 }

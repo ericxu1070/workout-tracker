@@ -28,7 +28,7 @@ internal fun Poser.handOnHip(s: Int) {
 private fun sidePlank(): Motion {
     val add = 1.5
     var toes: List<V>? = null
-    return Motion(HOLDING, ground = true, yaw = 15f) { d ->
+    return Motion(HOLDING, ground = true, yaw = 15f, side = L) { d ->
         fun pose(t: Double) {
             val legs = Build.THIGH + Build.SHIN - 0.004
             val len = trunkLength()

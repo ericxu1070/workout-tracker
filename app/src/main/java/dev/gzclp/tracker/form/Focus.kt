@@ -4,7 +4,8 @@ import kotlin.concurrent.withLock
 
 /**
  * A point where a stretch is felt or a muscle works: [at] in [bone]'s frame, for the figure standing in [STAR]. [reach], when
- * above 0, is its own in place of its [Focus]'s, and [weight] how strongly it lights, 0..1.
+ * above 0, is its own in place of its [Focus]'s, and [weight] how strongly it lights, 0..1. A hanging limb's +x points to the
+ * figure's right ([Frame.x] is y × z), so on a left arm or leg +x faces the body and the other limb, and -x its outside.
  */
 class Spot(val bone: Bone, val at: V, val reach: Double = 0.0, val weight: Double = 1.0) {
     /** The same point on the other half of the body. */

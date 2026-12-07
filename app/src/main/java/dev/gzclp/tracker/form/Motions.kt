@@ -70,8 +70,9 @@ private const val TURN = 12.0
  * movement) and [tempo] times a rep. [balance] moves the body so the centre of mass, load included, stays over the feet (or
  * under the hands of a hang); [ground] lowers the body until its lowest point rests on the floor. Both are solved once, here.
  * [yaw] is the camera bearing to open on when gear (a wall, a door frame) would hide the body from the usual front-left view.
+ * [side] is the side that works in a move done one side at a time, as drawn ([L] or [R]), so only it lights ([Worked]); 0 for both.
  */
-class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean = false, val yaw: Float? = null, private val build: Poser.(Double) -> Unit) {
+class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean = false, val yaw: Float? = null, val side: Int = 0, private val build: Poser.(Double) -> Unit) {
     /** Per axis, the shift solved at each step. */
     private val fix: Array<DoubleArray>
 

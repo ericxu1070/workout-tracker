@@ -21,7 +21,7 @@ private fun Poser.handle(s: Int) {
 /** One arm or one leg works, the left; the free hand rests where a lifter puts it. */
 internal val ONE_SIDED: Map<String, () -> Motion> = mapOf(
     "single_leg_deadlift" to {
-        Motion(Tempo(2.0, 0.4, 1.4, 0.8), balance = true) { d ->
+        Motion(Tempo(2.0, 0.4, 1.4, 0.8), balance = true, side = L) { d ->
             val pitch = lerp(4.0, 76.0, d)
             pelvis(V(0.0, lerp(STAND, 0.87, d), 0.0), pitch = pitch)
             spine(waist = -4.0, chest = 4.0)
@@ -35,7 +35,7 @@ internal val ONE_SIDED: Map<String, () -> Motion> = mapOf(
         }
     },
     "single_leg_calf_raise" to {
-        Motion(Tempo(1.0, 0.6, 1.6, 0.6), balance = true) { d ->
+        Motion(Tempo(1.0, 0.6, 1.6, 0.6), balance = true, side = L) { d ->
             val rise = lerp(-18.0, 35.0, d)
             pelvis(V(0.0, 0.07 + STAND + ankle(V.ZERO, rise).y - Build.ANKLE, 0.0))
             spine(waist = -6.0, chest = 3.0)
@@ -50,7 +50,7 @@ internal val ONE_SIDED: Map<String, () -> Motion> = mapOf(
         }
     },
     "single_arm_rear_delt_fly" to {
-        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
+        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true, side = L) { d ->
             val hip = V(0.0, 0.86, -0.15)
             trunk(hip, hip + V(0.0, 0.215, 0.462), waist = -3.0, chest = 3.0)
             head(nod = -12.0)
@@ -63,7 +63,7 @@ internal val ONE_SIDED: Map<String, () -> Motion> = mapOf(
         }
     },
     "single_arm_cable_rear_delt_fly" to {
-        Motion(Tempo(1.0, 0.4, 1.6, 0.6), balance = true) { d ->
+        Motion(Tempo(1.0, 0.4, 1.6, 0.6), balance = true, side = L) { d ->
             stand(2.0)
             arm(L, raise = 85.0, plane = lerp(128.0, -4.0, d), elbow = 8.0, pronate = 90.0, fist = true)
             handle(L)
@@ -72,7 +72,7 @@ internal val ONE_SIDED: Map<String, () -> Motion> = mapOf(
         }
     },
     "single_arm_lateral_raise" to {
-        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
+        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true, side = L) { d ->
             stand(4.0)
             arm(L, raise = lerp(12.0, 85.0, d), plane = 25.0, elbow = 15.0, fist = true, clear = hang(0.06))
             dumbbell(hand(L), this[Bone.HAND_L].x, 0.06)
@@ -81,7 +81,7 @@ internal val ONE_SIDED: Map<String, () -> Motion> = mapOf(
         }
     },
     "single_arm_cable_lateral_raise" to {
-        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
+        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true, side = L) { d ->
             pelvis(V(0.0, STAND, 0.0), pitch = 4.0, roll = 5.0)
             spine(waist = -6.0, chest = 3.0, side = 4.0)
             feet(0.3, 0.1, 8.0)
@@ -92,7 +92,7 @@ internal val ONE_SIDED: Map<String, () -> Motion> = mapOf(
         }
     },
     "single_arm_cable_curl" to {
-        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
+        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true, side = L) { d ->
             stand(2.0)
             shoulders(fwd = -0.01)
             arm(L, raise = 8 + 8 * d, plane = 80.0, elbow = lerp(8.0, 140.0, d), pronate = 0.0, fist = true, clear = hang(0.05))
@@ -102,7 +102,7 @@ internal val ONE_SIDED: Map<String, () -> Motion> = mapOf(
         }
     },
     "single_arm_dumbbell_curl" to {
-        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
+        Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true, side = L) { d ->
             stand(2.0)
             arm(L, raise = 5 + 10 * d, plane = 80.0, elbow = lerp(8.0, 135.0, d), pronate = lerp(90.0, 0.0, phase(d, 0.1, 0.5)), fist = true, clear = lerp(hang(0.072), hang(), phase(d, 0.05, 0.45)))
             dumbbell(hand(L), this[Bone.HAND_L].x, 0.06)
