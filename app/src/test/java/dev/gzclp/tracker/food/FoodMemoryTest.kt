@@ -1,14 +1,21 @@
 package dev.gzclp.tracker.food
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import java.nio.file.Files
 import kotlin.math.sqrt
 
 /** The foods the user confirmed come first for a photo like theirs, and only when enough similar photos agree. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class FoodMemoryTest {
     private val file = File(Files.createTempDirectory("memory").toFile(), "food-memory.bin")
     private val memory = FoodMemory(file)
@@ -73,6 +80,16 @@ class FoodMemoryTest {
         memory.remember("a.jpg", "Pho", 400, 600, look(0))
         memory.remember("a.jpg", "Ramen", 500, 700, look(0))
         assertEquals(listOf("Ramen"), memory.entries().map { it.label })
+    }
+
+    @Test fun aMemoryThatCannotBeReadIsSetAsideNotOverwritten() {
+        val unreadable = byteArrayOf(0, 0, 0, 9, 1, 2, 3)
+        file.writeBytes(unreadable)
+        memory.remember("a.jpg", "Pho", 400, 600, look(0))
+        val old = File(file.path + ".old")
+        assertTrue("$old was not kept", old.exists())
+        assertArrayEquals(unreadable, old.readBytes())
+        assertEquals(listOf("a.jpg"), FoodMemory(file).entries().map { it.photo })
     }
 
     @Test fun atTheCapTheOldestPhotoGoes() {

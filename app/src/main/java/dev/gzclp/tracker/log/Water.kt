@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.log
 
+import dev.gzclp.tracker.engine.Norms
 import dev.gzclp.tracker.remind.HabitKind
 import dev.gzclp.tracker.remind.predict
 import java.time.Duration
@@ -24,7 +25,6 @@ object WaterLog {
     const val CARDIO_ML_PER_HOUR = 1000
     const val MAX_ACTIVITY_ML = 2000
     val GOAL_RANGE = 500..8000
-    private const val KG_PER_LB = 0.45359237
 
     /**
      * A day's water goal: 30 ml per kg of body weight, a rule of thumb (2.4 L at 180 lb, near EFSA 2010's adequate intake of
@@ -33,7 +33,7 @@ object WaterLog {
      * Exercise and Fluid Replacement). Rounded to 100 ml so the Settings stepper can land on it.
      */
     fun recommendedMl(weightLb: Double?, liftSec: Long, cardioSec: Long): Int {
-        val base = weightLb?.let { it * KG_PER_LB * ML_PER_KG } ?: DEFAULT_GOAL_ML.toDouble()
+        val base = weightLb?.let { it * Norms.KG_PER_LB * ML_PER_KG } ?: DEFAULT_GOAL_ML.toDouble()
         val activity = (liftSec * LIFT_ML_PER_HOUR + cardioSec * CARDIO_ML_PER_HOUR) / 3600.0
         val ml = base + activity.coerceAtMost(MAX_ACTIVITY_ML.toDouble())
         return (Math.round(ml / 100) * 100).toInt().coerceIn(GOAL_RANGE)

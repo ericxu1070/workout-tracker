@@ -99,9 +99,6 @@ fun atLimit(list: List<Challenge>?) = list.orEmpty().count { it.state == Challen
 /** How far ahead a challenge can start. */
 const val MAX_DAYS_AHEAD = 30L
 
-/** Days lifted, or strength gain on [lift]. */
-fun kindName(kind: ChallengeKind) = if (kind == ChallengeKind.Days) "Days lifted" else "Strength gain"
-
 /** The challenge's title: "Days lifted", or "Squat strength gain" with [lift] the lift's name as the user knows it. */
 fun challengeTitle(c: Challenge, lift: String? = c.name) = if (c.kind == ChallengeKind.Days) "Days lifted" else "${iso(lift.orEmpty())} strength gain"
 

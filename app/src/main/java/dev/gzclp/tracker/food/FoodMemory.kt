@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.food
 
+import android.util.Log
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -56,7 +57,12 @@ class FoodMemory(private val file: File, private val cap: Int = CAP) {
         return Prediction(best.label, score, kcal, why = "Logged $times ${if (times == 1) "time" else "times"}")
     }
 
-    private fun load(): MutableList<Entry> = entries ?: runCatching { read() }.getOrElse { mutableListOf() }.also { entries = it }
+    /** The stored photos; a file that cannot be read is set aside as `<name>.old`, as the log's is, so the next save starts a new one beside it. */
+    private fun load(): MutableList<Entry> = entries ?: runCatching { read() }.getOrElse {
+        Log.w(TAG, "food memory unreadable; set aside as ${file.name}.old", it)
+        file.renameTo(File(file.parentFile, file.name + ".old"))
+        mutableListOf()
+    }.also { entries = it }
 
     private fun read(): MutableList<Entry> {
         if (!file.exists()) return mutableListOf()
@@ -93,6 +99,7 @@ class FoodMemory(private val file: File, private val cap: Int = CAP) {
         const val NEIGHBOURS = 3
         const val AGREE = 3
         private const val VERSION = 1
+        private const val TAG = "FoodMemory"
 
         private fun dot(a: FloatArray, b: FloatArray): Float {
             var s = 0f

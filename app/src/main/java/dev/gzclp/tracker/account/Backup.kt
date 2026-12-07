@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -72,19 +71,19 @@ class Backup(private val api: Supabase, private val account: Account) {
     /** The server's newest line, as its seq and text; null when the backup is empty. */
     fun head(): Pair<Long, String>? = rows(account.call { api.rest("GET", "log_lines?select=seq,line&order=seq.desc&limit=1", it) }.orWait("Backup")).firstOrNull()
 
-    /** The whole backup as a log file's text, read in pages of [PAGE] lines; empty when there is none. */
+    /** The whole backup as a log file's text, read in pages of [Supabase.PAGE] lines; empty when there is none. */
     fun download(): String {
         val out = StringBuilder()
         var last = 0L
         while (true) {
             val after = if (last > 0) "&seq=gt.$last" else ""
-            val page = rows(account.call { api.rest("GET", "log_lines?select=seq,line$after&order=seq&limit=$PAGE", it) }.orWait("Restore"))
+            val page = rows(account.call { api.rest("GET", "log_lines?select=seq,line$after&order=seq&limit=${Supabase.PAGE}", it) }.orWait("Restore"))
             for ((seq, line) in page) {
                 check(seq == last + 1) { "The backup skips from line $last to $seq" }
                 out.append(line).append('\n')
                 last = seq
             }
-            if (page.size < PAGE) return out.toString()
+            if (page.size < Supabase.PAGE) return out.toString()
         }
     }
 
@@ -105,9 +104,8 @@ class Backup(private val api: Supabase, private val account: Account) {
     }
 
     companion object {
-        /** Rows a request sends, and the most the Data API returns (`api.max_rows`). */
+        /** Rows a request sends. */
         const val BATCH = 1000
-        const val PAGE = 1000
         /** The longest line the server keeps, in bytes. */
         const val MAX_LINE = 16_384
         private val json = Json

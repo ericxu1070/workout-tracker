@@ -1,7 +1,6 @@
 package dev.gzclp.tracker.food
 
 import android.content.Context
-import dev.gzclp.tracker.log.FoodEstimate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject

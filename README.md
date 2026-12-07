@@ -129,7 +129,7 @@ Requirements: JDK 21 and an Android SDK with `platforms;android-35` and `build-t
 ```bash
 eval "$(mise env -s bash)"            # sets ANDROID_HOME on this machine
 echo "sdk.dir=$ANDROID_HOME" > local.properties
-./gradlew testDebugUnitTest            # progression engine and log tests
+./gradlew testDebugUnitTest            # every unit, Robolectric, and Compose UI test
 ./gradlew assembleDebug                # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -198,14 +198,16 @@ Version 2 reads only version 2 logs. On first launch it sets an older local log 
 
 ## Layout
 
-- `engine/` holds the program table, the GZCLP progression, the 3-week cycle, the adaptive strength model, and calisthenics catalogs as pure Kotlin.
-- `log/` holds the event log, its JSON codec, the state fold, commands that turn taps into events, calisthenics effective load scoring, per-exercise stats, and weekly volume tracking.
+- `engine/` holds the program table, the GZCLP progression, the 3-week cycle, the adaptive strength model, and the exercise, calisthenics, cardio, and strength norm catalogs as pure Kotlin.
+- `log/` holds the event log, its JSON codec, the state fold, commands that turn taps into events, calisthenics effective load scoring, per-exercise stats, weekly volume tracking, streaks, and water goals.
 - `sync/` mirrors the log into the shared folder.
+- `account/` holds the Supabase account: Google sign-in, the backup, lifts shared with friends, Social, challenges, and push notifications.
 - `rest/` holds the rest alarm and its notifications.
 - `cardio/` holds the notification for the cardio session in progress.
 - `remind/` holds weekday-aware EMA habit reminders for weigh-in, meals, stretching, and water.
-- `food/` keeps meal photos in app-private storage, gallery export via MediaStore, and on-device TFLite food classification and calorie estimation.
-- `stretch/` holds the procedural 2D stick-figure animation engine, 52 keyframed stretching moves, routines, and audio chimes.
+- `food/` keeps meal photos in app-private storage, gallery export via MediaStore, on-device LiteRT food classification and calorie estimation, the foods you confirmed, and barcode lookups.
+- `form/` holds the 3D figure: its rig and skinned mesh, the pose and motion of each exercise and stretch, where each is felt, and the muscles each works.
+- `stretch/` holds 52 stretching moves, routines, the guided player's timing, and its spoken cues, tones, and haptics.
 - `health/` turns finished workouts, cardio sessions, and weigh-ins into Health Connect records, and holds the privacy note Health Connect shows.
-- `ui/` holds the Compose screens (workouts, open sessions, water tracker canvas, guided stretching player, history, food log, settings) and the light and dark palettes, one per color.
+- `ui/` holds the Compose screens (workouts, open sessions, cardio, water tracker canvas, guided stretching player, history, food log, Social, settings), the figure's renderer, and the light and dark palettes, one per color.
 - `desktop/` holds the standalone Qt6/QML desktop app, with Lifting, Cardio, Stretching, and Body tabs.

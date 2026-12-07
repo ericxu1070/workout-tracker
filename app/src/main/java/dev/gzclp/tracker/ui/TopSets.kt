@@ -40,7 +40,6 @@ import dev.gzclp.tracker.log.SetKey
 import dev.gzclp.tracker.log.SetLogged
 import dev.gzclp.tracker.log.count
 import dev.gzclp.tracker.log.short
-import dev.gzclp.tracker.ui.Type.tabular
 
 /** The one line a top-sets session logs for [ex]. */
 fun topKey(ex: Exercise) = SetKey(ex.id, ex.tier, 1)

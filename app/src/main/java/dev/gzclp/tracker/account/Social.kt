@@ -129,10 +129,10 @@ class Social(private val api: Supabase, private val account: Account) {
         val out = mutableListOf<FriendLift>()
         var offset = 0
         while (true) {
-            val page = rows(get("lifts?user_id=eq.${enc(friend)}&select=$LIFT&order=started_at,session_id,exercise&limit=$PAGE&offset=$offset"))
+            val page = rows(get("lifts?user_id=eq.${enc(friend)}&select=$LIFT&order=started_at,session_id,exercise&limit=${Supabase.PAGE}&offset=$offset"))
             out += page.mapNotNull(::lift)
-            if (page.size < PAGE) return out.distinctBy { it.session to it.exercise }
-            offset += PAGE
+            if (page.size < Supabase.PAGE) return out.distinctBy { it.session to it.exercise }
+            offset += Supabase.PAGE
         }
     }
 
@@ -150,7 +150,6 @@ class Social(private val api: Supabase, private val account: Account) {
         private const val FRIENDS_A_REQUEST = 20
         private const val FEED_PAGE = 200
         private const val FEED_MAX = 1000
-        private const val PAGE = 1000
 
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
