@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run -q --with tree-sitter-language-pack python
+#!/usr/bin/env -S uv run -q --with tree-sitter-language-pack<2 python
 """Count, baseline, and ratchet code comments in a git repo.
 
   comments.py count    [PATH...]                 per-file comments and shed-able lines
@@ -12,8 +12,14 @@ Files come from `git ls-files` under PATH, so ignored and untracked files are sk
 Shebangs, tool directives (lint/type suppressions, build tags, pragmas), license
 headers, and doc comments (/** */, ///, //!) are exempt: they are code or published docs.
 """
-import argparse, json, re, subprocess, sys
-import tree_sitter_language_pack as tslp
+import argparse, json, os, re, shutil, subprocess, sys
+try:
+    import tree_sitter_language_pack as tslp
+except ModuleNotFoundError:
+    if shutil.which("uv") and "COMMENTS_PY_UV" not in os.environ:
+        os.execvpe("uv", ["uv", "run", "-q", "--with", "tree-sitter-language-pack<2", "python", __file__, *sys.argv[1:]], {**os.environ, "COMMENTS_PY_UV": "1"})
+    sys.exit("comments.py needs tree-sitter-language-pack: run scripts/comments.py (its shebang uses uv), or install uv")
+detect, get_parser = tslp.detect_language_from_path, tslp.get_parser
 
 EXEMPT = re.compile(
     r"^#!|eslint-|@ts-|noqa|type:\s*ignore|pyright:|mypy:|ruff:|pylint:|nolint|NOLINT|"
@@ -33,11 +39,11 @@ def files(paths):
 def comments(path):
     """Yield (row, text, own_line) for each non-exempt comment, plus shed-able line count."""
     try:
-        lang = tslp.detect_language_from_path(path)
+        lang = detect(path)
         if not lang:
             return [], 0
         src = open(path, "rb").read()
-        tree = tslp.get_parser(lang).parse(src)
+        tree = get_parser(lang).parse(src)
     except Exception:
         return [], 0
     found, mask = [], bytearray(src)
