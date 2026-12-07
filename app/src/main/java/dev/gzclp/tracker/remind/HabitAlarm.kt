@@ -10,7 +10,6 @@ import android.content.Intent
 import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.MainActivity
 import dev.gzclp.tracker.Prefs
-import dev.gzclp.tracker.R
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.food.FoodLog
 import dev.gzclp.tracker.log.AppState
@@ -180,7 +179,7 @@ object HabitAlarm {
         nm.notify(
             kind.notificationId,
             Notification.Builder(context, cid)
-                .setSmallIcon(R.drawable.ic_stat_weight)
+                .setSmallIcon(kind.icon)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setCategory(Notification.CATEGORY_REMINDER)
