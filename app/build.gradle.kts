@@ -110,14 +110,36 @@ val syncRobolectricJars by tasks.registering(Sync::class) {
     doLast { logger.lifecycle("Robolectric jars from Gradle: ${destinationDir.list()?.sorted()}") }
 }
 
+/**
+ * Where the test task [task] keeps its JVM's temp files: emptied before a run and removed after it, passed or failed, since the
+ * tests' temp dirs are never deleted on their own. In RAM when /dev/shm has room, one dir per checkout and task, because the
+ * app's log syncs to disk on every write: a whole suite took 64 minutes on an encrypted disk and 16 in RAM. Under build/
+ * anywhere else.
+ */
+fun testTmp(task: String): File {
+    val shm = File("/dev/shm")
+    val inRam = shm.isDirectory && shm.canWrite() && shm.usableSpace > 2L shl 30
+    return if (inRam) File(shm, "repsilon-test-${Integer.toHexString(projectDir.path.hashCode())}-$task") else layout.buildDirectory.dir("tmp/test-jvm").get().asFile
+}
+
 tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricJars)
     maxHeapSize = "2g"
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
-    val testTmp = layout.buildDirectory.dir("tmp/test-jvm").get().asFile
+    val testTmp = testTmp(name)
     systemProperty("java.io.tmpdir", testTmp.path)
-    doFirst { testTmp.deleteRecursively(); testTmp.mkdirs() }
+    doFirst {
+        testTmp.deleteRecursively()
+        testTmp.mkdirs()
+        logger.lifecycle("Test temp files in $testTmp")
+    }
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) {}
+        override fun beforeTest(test: TestDescriptor) {}
+        override fun afterTest(test: TestDescriptor, result: TestResult) {}
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) { if (suite.parent == null) testTmp.deleteRecursively() }
+    })
     systemProperty("gzclp.shots", providers.gradleProperty("gzclpShots").getOrElse(layout.buildDirectory.dir("shots").get().asFile.path))
     // -PgzclpFontScale=1.3 renders every screenshot at that system font size, to catch truncation.
     providers.gradleProperty("gzclpFontScale").orNull?.let { systemProperty("gzclp.fontScale", it) }
