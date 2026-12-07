@@ -22,6 +22,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -135,6 +136,20 @@ class ChallengesModelTest {
         challenges.load()
         settle()
         assertTrue(challenges.ui.unseen)
+    }
+
+    /** A refresh read before Social showed the list, and applied after, does not light the dot again: the list it brings is the one just seen. */
+    @Test fun aRefreshThatLandsAfterSocialShowedTheListLeavesTheDotOff() {
+        signIn()
+        server.challengeLists[me] = rows(challengeRow(inv, "invited", today))
+        challenges.load()
+        settle()
+        assertTrue(challenges.ui.unseen)
+        challenges.load()
+        account.net.submit {}.get(5, TimeUnit.SECONDS)
+        challenges.markSeen()
+        settle()
+        assertFalse(challenges.ui.unseen)
     }
 
     @Test fun aRowThatDoesNotParseIsLeftOutAndTheRestShow() {
