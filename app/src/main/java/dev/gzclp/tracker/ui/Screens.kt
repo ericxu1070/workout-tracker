@@ -388,7 +388,7 @@ fun HomeScreen(
         Txt(day.title, Type.largeTitle)
         if (streakOf != null) {
             Spacer(Modifier.height(Space.xs))
-            StreakRow(streakOf)
+            StreakRow(streakOf, now)
         }
         Spacer(Modifier.height(Space.xxl))
         Group {

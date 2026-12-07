@@ -55,6 +55,7 @@ import dev.gzclp.tracker.log.Streak
 import dev.gzclp.tracker.log.milestoneStep
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.OffsetDateTime
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -457,15 +458,15 @@ private const val STILL_MILESTONE_MS = 3200
 
 /**
  * The streak on the Workout tab, one line under the day's title: its count and what today still needs, or that today counts.
- * A streak that ended yesterday says so, plainly, for a day. Re-reads [streakOf] at midnight.
+ * A streak that ended yesterday says so, plainly, for a day. Re-reads [streakOf] at midnight. Today and midnight are [now]'s.
  */
 @Composable
-fun StreakRow(streakOf: (LocalDate) -> Streak, modifier: Modifier = Modifier) {
+fun StreakRow(streakOf: (LocalDate) -> Streak, now: () -> OffsetDateTime, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    var today by remember { mutableStateOf(LocalDate.now()) }
+    var today by remember { mutableStateOf(now().toLocalDate()) }
     LaunchedEffect(today) {
-        kotlinx.coroutines.delay(java.time.Duration.between(java.time.LocalDateTime.now(), today.plusDays(1).atTime(LocalTime.MIDNIGHT)).toMillis() + 1000)
-        today = LocalDate.now()
+        kotlinx.coroutines.delay(java.time.Duration.between(now().toLocalDateTime(), today.plusDays(1).atTime(LocalTime.MIDNIGHT)).toMillis() + 1000)
+        today = now().toLocalDate()
     }
     val s = streakOf(today)
     val count = when {
