@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.gzclp.tracker.inZone
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,7 +15,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.util.TimeZone
 
 /**
  * What issue 184 changed: the exercise page's Add to split and Quick log, Social's friend code, friends and feed, and the body
@@ -49,8 +49,7 @@ class Audit8Shots {
     /** Mid-workout, where Quick log is off. */
     @Test fun exerciseButtonsMidWorkout() = shots("exercise-buttons-live", height = 4000) { ExerciseScreen(Demo.state, "bench", {}, {}) }
 
-    @Test fun social() {
-        TimeZone.setDefault(TimeZone.getTimeZone(SocialDemo.zone))
+    @Test fun social() = inZone(SocialDemo.zone) {
         shots("social", height = 6000) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) }
     }
 

@@ -60,16 +60,7 @@ class AccountModelTest {
         model = AppModel.get(app)
     }
 
-    /** Runs the main thread until [done], while the account's own thread works. */
-    private fun settle(done: () -> Boolean = { account.ui.busy == null }) {
-        val until = System.currentTimeMillis() + 5000
-        while (true) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (done()) return
-            check(System.currentTimeMillis() < until) { "Still waiting: ${account.ui}" }
-            Thread.sleep(5)
-        }
-    }
+    private fun settle(done: () -> Boolean = { account.ui.busy == null }) = account.settle(done)
 
     private fun signIn() {
         CoroutineScope(Dispatchers.Unconfined).launch { account.signIn(activity) }
@@ -90,7 +81,7 @@ class AccountModelTest {
         weighIn()
         model.refresh()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(5))
-        Thread.sleep(50)
+        settle()
         assertTrue(server.requests.isEmpty())
         assertFalse(account.ui.signedIn)
     }
@@ -119,7 +110,7 @@ class AccountModelTest {
         weighIn()
         weighIn()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AccountModel.QUIET_MS - 1000))
-        Thread.sleep(50)
+        settle()
         assertEquals(0, posts())
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
         settle { posts() == 1 && backedUp().size == lines().size }
@@ -162,7 +153,7 @@ class AccountModelTest {
         model.refresh()
         weighIn()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
-        Thread.sleep(50)
+        settle()
         // Coming back reads challenges; the backup sends nothing.
         assertEquals(emptyList<String>(), server.requests.filterNot { it.endsWith("rpc/my_challenges") })
         server.serverFull = false
@@ -179,7 +170,7 @@ class AccountModelTest {
         assertEquals(BackupState.Full, account.ui.backup)
         server.requests.clear()
         model.refresh()
-        Thread.sleep(50)
+        settle()
         // Coming back reads challenges; the backup sends nothing.
         assertEquals(emptyList<String>(), server.requests.filterNot { it.endsWith("rpc/my_challenges") })
     }
@@ -253,7 +244,7 @@ class AccountModelTest {
         weighIn()
         model.refresh()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
-        Thread.sleep(50)
+        settle()
         assertTrue(backedUp().isEmpty())
         assertTrue(shared().isEmpty())
         account.backUp()

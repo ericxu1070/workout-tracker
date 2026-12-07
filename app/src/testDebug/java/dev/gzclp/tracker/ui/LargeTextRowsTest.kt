@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
+import dev.gzclp.tracker.inZone
 import dev.gzclp.tracker.log.Deletion
 import dev.gzclp.tracker.log.weighInScale
 import dev.gzclp.tracker.log.weighIns
@@ -24,7 +25,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.TimeZone
 
 /** Two buttons side by side, and a name beside two, on a 320 dp phone at 200% text: every word shows whole (issues 181 and 184). */
 @RunWith(RobolectricTestRunner::class)
@@ -80,9 +80,8 @@ class LargeTextRowsTest {
         }
     }
 
-    @Test fun socialWrapsTheFriendCodeNamesAndLiftsAtWords() {
+    @Test fun socialWrapsTheFriendCodeNamesAndLiftsAtWords() = inZone(SocialDemo.zone) {
         RuntimeEnvironment.setFontScale(2f)
-        TimeZone.setDefault(TimeZone.getTimeZone(SocialDemo.zone))
         rule.setContent { GzTheme(Palettes.dark) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) } }
         val shown = texts()
         fun named(text: String) = shown.filter { it.first.replace("\u200B", "") == text }.also { assertTrue("\"$text\" not shown", it.isNotEmpty()) }
@@ -91,9 +90,8 @@ class LargeTextRowsTest {
         assertEquals(emptyList<String>(), ellipsized())
     }
 
-    @Test fun requestRowsWrapANameAtSpacesAndShowBothButtons() {
+    @Test fun requestRowsWrapANameAtSpacesAndShowBothButtons() = inZone(SocialDemo.zone) {
         RuntimeEnvironment.setFontScale(2f)
-        TimeZone.setDefault(TimeZone.getTimeZone(SocialDemo.zone))
         rule.setContent { GzTheme(Palettes.dark) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) } }
         for (name in listOf("Christopher Alexander Montgomery III", "R4TW-8XQ2", "Sent from another phone")) {
             val l = texts().single { it.first == name }.second

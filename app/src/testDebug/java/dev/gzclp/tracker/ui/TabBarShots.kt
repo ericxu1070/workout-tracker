@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
-import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +33,6 @@ class TabBarShots {
 
     private fun shots(p: Palette, tab: Tab = Tab.Workout, name: String = "40-tabs") {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         rule.setContent {
             GzTheme(p) { TabFrame(tab, {}) { if (tab == Tab.History) HistoryScreen(Demo.state, HistoryView.All, {}, {}, {}, Demo.today) {} else HomeScreen(Demo.state, {}, {}) } }
         }
@@ -53,7 +51,6 @@ class TabBarShots {
     /** Frames 32 ms apart after a tap from Workout to History: the pill springs across, bouncing a little as it lands. */
     @Test fun tapFrames() {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         rule.mainClock.autoAdvance = false
         rule.setContent {
             var tab by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(Tab.Workout) }

@@ -64,6 +64,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 
 /** Process-wide owner of the store, settings and sync; outlives activity recreation. */
@@ -87,7 +88,8 @@ class AppModel private constructor(private val context: Context) {
     /** Runs the model for [foodMemory] in order, apart from [io], so a backfill never holds up saving a meal. */
     private val memoryIo = Executors.newSingleThreadExecutor()
     private var backfilled = false
-    private val io = Executors.newSingleThreadExecutor()
+    /** Writes the log's copies, restores, and saves meals, in order; a test waits on it to know none is still running. */
+    internal val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
     var theme by mutableStateOf(prefs.theme)
@@ -612,9 +614,17 @@ class AppModel private constructor(private val context: Context) {
             instance ?: AppModel(context.applicationContext).also { instance = it }
         }
 
-        /** Drops the model, so the next [get] builds a fresh one: for tests that share one process. */
+        /**
+         * Drops the model, so the next [get] builds a fresh one: for tests that share one process. Its threads finish what they hold
+         * and stop first, so nothing a test started runs on into the next one.
+         */
         internal fun reset() {
-            instance = null
+            val dropped = synchronized(this) { instance.also { instance = null } } ?: return
+            dropped.account.close()
+            for (e in listOf(dropped.io, dropped.memoryIo)) {
+                e.shutdown()
+                check(e.awaitTermination(10, TimeUnit.SECONDS)) { "The model's work was still running 10 s after it was dropped" }
+            }
         }
     }
 }

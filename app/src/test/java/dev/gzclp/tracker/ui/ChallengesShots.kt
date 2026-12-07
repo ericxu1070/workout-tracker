@@ -37,8 +37,8 @@ import dev.gzclp.tracker.account.ChallengeKind
 import dev.gzclp.tracker.account.ChallengeState
 import dev.gzclp.tracker.account.Person
 import dev.gzclp.tracker.account.Standing
+import dev.gzclp.tracker.InZone
 import dev.gzclp.tracker.ui.Type.tabular
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +47,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.ZoneId
-import java.util.TimeZone
 
 /**
  * Challenges on the Social tab, a challenge's page and the challenge sheets in every state, and three ways of drawing the board, in
@@ -65,7 +64,7 @@ class ChallengesShots {
     private var look by mutableStateOf(Palettes.light)
     private val d = ChallengesDemo
 
-    @Before fun zone() = TimeZone.setDefault(TimeZone.getTimeZone(d.zone))
+    @get:Rule(order = 2) val zone = InZone(d.zone)
 
     private fun show(content: @Composable () -> Unit) {
         rule.setContent { GzTheme(look) { Box(Modifier.fillMaxSize().background(LocalPalette.current.bg)) { content() } } }

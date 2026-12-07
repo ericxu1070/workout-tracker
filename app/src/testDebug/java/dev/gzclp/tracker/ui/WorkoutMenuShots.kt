@@ -10,8 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
-import org.junit.Assume.assumeNotNull
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,8 +32,7 @@ class WorkoutMenuShots {
     /** The Workout tab in [p] and its motion mode, and where the menu's button is. Skipped unless recording: these are a hundred full-screen frames. */
     private fun workout(p: Palette): Pair<String, androidx.compose.ui.geometry.Rect> {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
         rule.setContent {
             // Liquid Glass is shown as it ships by default, with Loaded motion; the solid looks with Performance.
             val motion = remember { Motion(if (p.glass) LoadedEffects else emptySet()) }
