@@ -697,17 +697,17 @@ class ReadmeShots {
     }
 
     private val food by lazy { demoMeals((7 downTo 0).map { today.minusDays(it.toLong()) }) }
-    private val streakOnDemoDay = { _: java.time.LocalDate -> dev.gzclp.tracker.log.streak(idle, food.map { it.at }, today) }
+    private val streak = { day: java.time.LocalDate -> dev.gzclp.tracker.log.streak(idle, food.map { it.at }, day) }
 
     /** The next workout under its streak line. */
     @Test fun workoutStreak() {
-        show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streakOnDemoDay) } }
+        show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streak) } }
         each("30-workout-streak")
     }
 
     /** The Workout tab in all fourteen palettes, flat and in Liquid Glass; the README's themes row picks five. */
     @Test fun themes() {
-        show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streakOnDemoDay) } }
+        show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streak) } }
         for (p in Palettes.all + Palettes.all.map { it.glassed }) {
             look = p
             rule.waitForIdle()
@@ -718,7 +718,7 @@ class ReadmeShots {
     /** The one button opened into its ways to start or log; a rule takes one content, so one test per look. */
     private fun menu(p: Palette) {
         look = p
-        show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streakOnDemoDay) } }
+        show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streak) } }
         rule.waitForIdle()
         // The button takes a raw touch, not a click action.
         val b = rule.onNodeWithText(START_OR_LOG).fetchSemanticsNode().boundsInRoot
