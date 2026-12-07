@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import dev.gzclp.tracker.AppModel
+import dev.gzclp.tracker.InZone
 import dev.gzclp.tracker.ui.SocialProblem
 import dev.gzclp.tracker.ui.SocialUi
 import org.junit.After
@@ -13,6 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -21,7 +23,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
-import java.util.TimeZone
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.SECONDS
 import kotlinx.coroutines.CoroutineScope
@@ -38,12 +39,11 @@ class SocialModelTest {
     private val account get() = model.account
     private val social get() = account.social
     private val activity by lazy { Robolectric.buildActivity(Activity::class.java).get() }
-    private val zone = TimeZone.getDefault()
+    @get:Rule val zone = InZone(java.time.ZoneId.of("America/Los_Angeles"))
     private val me get() = account.account.session!!.userId
 
     @Before fun start() {
         AppModel.reset()
-        TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
         AccountModel.transport = server
         AccountModel.google = { GoogleId(server.idToken("sam@example.com", GoogleSignIn.sha256("raw")), "raw") }
         AccountModel.forget = {}
@@ -52,22 +52,12 @@ class SocialModelTest {
 
     @After fun reset() {
         AppModel.reset()
-        TimeZone.setDefault(zone)
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
         AccountModel.forget = GoogleSignIn::forget
     }
 
-    /** Runs the main thread until [done], while the account's own thread works. */
-    private fun settle(done: () -> Boolean = { !social.ui.loading && social.ui.busy == null && account.ui.busy == null }) {
-        val until = System.currentTimeMillis() + 5000
-        while (true) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (done()) return
-            check(System.currentTimeMillis() < until) { "Still waiting: ${social.ui}" }
-            Thread.sleep(5)
-        }
-    }
+    private fun settle(done: () -> Boolean = { !social.ui.loading && social.ui.busy == null && account.ui.busy == null }) = account.settle(done)
 
     private fun signIn(name: String? = "Sam") {
         CoroutineScope(Dispatchers.Unconfined).launch { account.signIn(activity) }

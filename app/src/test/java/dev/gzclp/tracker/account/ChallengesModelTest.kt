@@ -2,9 +2,9 @@ package dev.gzclp.tracker.account
 
 import android.app.Activity
 import android.app.Application
-import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import dev.gzclp.tracker.AppModel
+import dev.gzclp.tracker.InZone
 import dev.gzclp.tracker.ui.ChallengesUi
 import dev.gzclp.tracker.ui.SocialProblem
 import org.junit.After
@@ -13,15 +13,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +36,7 @@ class ChallengesModelTest {
     private val account get() = model.account
     private val challenges get() = account.challenges
     private val activity by lazy { Robolectric.buildActivity(Activity::class.java).get() }
-    private val zone = TimeZone.getDefault()
+    @get:Rule val zone = InZone(ZoneId.of("America/Los_Angeles"))
     private val me get() = account.account.session!!.userId
     private val today get() = LocalDate.now(ZoneId.of("America/Los_Angeles"))
     private var email = "sam@example.com"
@@ -48,7 +47,6 @@ class ChallengesModelTest {
 
     @Before fun start() {
         fresh()
-        TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
         AccountModel.transport = server
         AccountModel.google = { GoogleId(server.idToken(email, GoogleSignIn.sha256("raw")), "raw") }
         AccountModel.forget = {}
@@ -59,21 +57,12 @@ class ChallengesModelTest {
 
     @After fun reset() {
         fresh()
-        TimeZone.setDefault(zone)
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
         AccountModel.forget = GoogleSignIn::forget
     }
 
-    private fun settle(done: () -> Boolean = { !challenges.ui.loading && challenges.ui.busy == null && account.ui.busy == null }) {
-        val until = System.currentTimeMillis() + 5000
-        while (true) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (done()) return
-            check(System.currentTimeMillis() < until) { "Still waiting: ${challenges.ui}" }
-            Thread.sleep(5)
-        }
-    }
+    private fun settle(done: () -> Boolean = { !challenges.ui.loading && challenges.ui.busy == null && account.ui.busy == null }) = account.settle(done)
 
     private fun signIn() {
         CoroutineScope(Dispatchers.Unconfined).launch { account.signIn(activity) }

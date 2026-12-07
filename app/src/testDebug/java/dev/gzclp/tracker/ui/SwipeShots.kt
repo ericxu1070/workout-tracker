@@ -17,7 +17,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.log.mondayOf
-import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +38,6 @@ class SwipeShots {
     /** Holds a finger 40% of the way across, so the thumb sits between two segments. */
     private fun midSwipe(p: Palette, name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         rule.setContent { GzTheme(p) { content() } }
         rule.onRoot().performTouchInput {
             down(center)
@@ -70,7 +68,6 @@ class SwipeShots {
     /** Frames 32 ms apart of a fast swipe from Lifting and its release: the thumb lifts, trails, squashes, and settles. */
     @Test fun thumbFrames() {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         rule.mainClock.autoAdvance = false
         rule.setContent {
             var mode by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -104,7 +101,6 @@ class SwipeShots {
     /** Liquid Glass with the week held part way up: its rows pass under the floating header's switch and the tab bar, bent at their rims. */
     private fun scrolled(p: Palette) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         rule.setContent { GzTheme(p) { history() } }
         rule.onRoot().performTouchInput {
             down(center)
@@ -128,7 +124,6 @@ class SwipeShots {
      */
     private fun swipeDelete(p: Palette, name: String, rowText: String, screen: @androidx.compose.runtime.Composable (Deletion?, (Deletion) -> Unit) -> Unit) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         var deleting by mutableStateOf<Deletion?>(null)
         rule.setContent {
             GzTheme(p) {

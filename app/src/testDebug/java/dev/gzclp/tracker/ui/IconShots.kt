@@ -19,7 +19,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.R
 import org.junit.Assert.assertNotNull
-import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +40,6 @@ class IconShots {
     /** The launcher shows the middle 72 of the 108 dp layers, masked to its shape. */
     private fun shot(name: String, shape: Shape, vararg layers: Drawable) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         rule.setContent {
             Box(Modifier.size(256.dp).clip(shape)) {
                 Canvas(Modifier.size(256.dp)) {

@@ -38,6 +38,7 @@ import dev.gzclp.tracker.sync.MirrorTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -244,8 +245,9 @@ class OnboardingTest {
         prefs.folderUri = "content://nowhere/tree/empty"
         launch()
         tap("Restore from a sync folder")
-        rule.waitUntil(5_000) { AppModel.get(app).notice != null }
+        AppModel.get(app).io.submit {}.get(30, java.util.concurrent.TimeUnit.SECONDS)
         rule.waitForIdle()
+        assertNotNull("no restore ran: folder ${AppModel.get(app).hasFolder()}, ${AppModel.get(app).sync}", AppModel.get(app).notice)
         shows("Have a log already?")
         shows(AppModel.get(app).notice!!)
         rule.onNodeWithText("Skip").assertIsEnabled()
@@ -277,8 +279,9 @@ class OnboardingTest {
             assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE, asked.intent.action)
             shadow.receiveResult(asked.intent, android.app.Activity.RESULT_OK, android.content.Intent().setData(uri))
         }
-        val t = System.currentTimeMillis()
-        while (AppModel.get(app).notice == null && System.currentTimeMillis() - t < 30_000) {
+        val until = System.currentTimeMillis() + 30_000
+        while (AppModel.get(app).notice == null) {
+            check(System.currentTimeMillis() < until) { "The restore did not finish in 30 s" }
             shadowOf(android.os.Looper.getMainLooper()).idle()
             Thread.sleep(20)
         }
@@ -309,8 +312,8 @@ class OnboardingTest {
         pick(uri)
         shows("Have a log already?")
         AppModel.get(app).refresh()
-        // The sync runs on the model's worker thread; give it time to write if it were going to.
-        repeat(30) { if (there.length() == years.size.toLong()) Thread.sleep(100) }
+        // The sync runs on the model's io thread: once what it holds has run, a write would have happened.
+        AppModel.get(app).io.submit {}.get(5, java.util.concurrent.TimeUnit.SECONDS)
         assertTrue("the folder's log is untouched", there.readBytes().contentEquals(years))
     }
 

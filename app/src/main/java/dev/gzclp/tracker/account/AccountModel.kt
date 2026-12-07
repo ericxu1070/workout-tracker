@@ -25,6 +25,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -57,15 +58,28 @@ class AccountModel(private val context: Context, private val store: Store, priva
     var ui by mutableStateOf(show(null, null))
         private set
 
-    init {
-        runCatching {
-            context.getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) {
-                    main.removeCallbacks(retry)
-                    main.postDelayed(retry, RETRY_MS)
-                }
-            })
+    private val online = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            main.removeCallbacks(retry)
+            main.postDelayed(retry, RETRY_MS)
         }
+    }
+
+    init {
+        runCatching { context.getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(online) }
+    }
+
+    /**
+     * Stops every timer and callback that could queue a request, lets [net] finish what it holds, then stops it. For
+     * [dev.gzclp.tracker.AppModel.reset]: a dropped model's request never runs into the next test. Throws when a request is still
+     * running after 10 seconds, so a test that leaves one held fails instead of leaking it.
+     */
+    internal fun close() {
+        main.removeCallbacks(later)
+        main.removeCallbacks(retry)
+        runCatching { context.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(online) }
+        net.shutdown()
+        check(net.awaitTermination(10, TimeUnit.SECONDS)) { "A request was still running 10 s after the model was dropped" }
     }
 
     /** Push is on and the user just sent or accepted a first request, or joined or started a first challenge: MainActivity asks to notify, then clears it. */

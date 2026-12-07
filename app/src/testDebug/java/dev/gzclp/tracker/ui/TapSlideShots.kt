@@ -11,8 +11,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
-import org.junit.Assume.assumeNotNull
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,9 +32,8 @@ class TapSlideShots {
 
     private fun frames(p: Palette, name: String, label: String, content: @Composable () -> Unit) {
         val out = System.getProperty("gzclp.shots")
-        assumeNotNull(out)
         // Full-screen frames: rendered only by recordRoborazziDebug, not on every test run.
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
         rule.setContent {
             CompositionLocalProvider(LocalMotion provides remember { Motion(if (p.glass) LoadedEffects else emptySet()) }) { GzTheme(p) { content() } }
         }

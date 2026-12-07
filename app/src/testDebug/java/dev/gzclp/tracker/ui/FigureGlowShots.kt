@@ -20,8 +20,6 @@ import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.form.Motions
 import dev.gzclp.tracker.form.Worked
 import dev.gzclp.tracker.stretch.StretchMoves
-import org.junit.Assume.assumeNotNull
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -44,8 +42,7 @@ class FigureGlowShots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     @Before fun recording() {
-        assumeNotNull(System.getProperty("gzclp.shots"))
-        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+        assumeRecording()
     }
 
     private fun save(name: String) {

@@ -38,6 +38,8 @@ class UndoAppTest {
             dev.gzclp.tracker.AppModel.reset()
             Demo.build(log)
         }
+
+        override fun after() = dev.gzclp.tracker.AppModel.reset()
     }
     @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 

@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
-import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +32,7 @@ class ExerciseAuditShots {
     @get:Rule(order = 1) val rule = createComposeRule()
     private val idle = Demo.state.copy(active = null)
     private val looks = listOf("performance" to Palettes.darkBlue, "glass" to Palettes.darkBlue.glassed)
-    private fun out(): File = File(System.getProperty("gzclp.shots").also { assumeNotNull(it) }, "exercises")
+    private fun out(): File = File(System.getProperty("gzclp.shots"), "exercises")
 
     @Test @Config(qualifiers = "w411dp-h2400dp-420dpi")
     fun wholePage() {

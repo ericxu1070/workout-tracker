@@ -15,6 +15,7 @@ import dev.gzclp.tracker.food.Product
 import dev.gzclp.tracker.food.ScanResult
 import dev.gzclp.tracker.sync.Mirror
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Scan barcode on the Food tab, from the scanner's answer to the day's list, with the scanner and the lookup faked. */
 @RunWith(RobolectricTestRunner::class)
@@ -44,6 +46,8 @@ class ScanFlowTest {
             model.scanner = { _, done -> scans++; done(next) }
             model.lookup = { answer() }
         }
+
+        override fun after() = AppModel.reset()
     }
     @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
@@ -119,12 +123,16 @@ class ScanFlowTest {
 
     @Test fun aLookupThatEndsAfterItsSheetClosedIsDropped() {
         val release = CountDownLatch(1)
-        answer = { release.await(); Lookup.Found(yogurt) }
+        val asked = CountDownLatch(1)
+        var lookup: Thread? = null
+        answer = { lookup = Thread.currentThread(); asked.countDown(); release.await(); Lookup.Found(yogurt) }
         scan()
         waitFor("Looking up barcode")
         tap("Cancel")
+        assertTrue(asked.await(5, TimeUnit.SECONDS))
         release.countDown()
-        Thread.sleep(200)
+        lookup!!.join(5_000)
+        assertFalse("the lookup is still running", lookup!!.isAlive)
         rule.waitForIdle()
         assertEquals(0, count("Add 150 kcal"))
     }

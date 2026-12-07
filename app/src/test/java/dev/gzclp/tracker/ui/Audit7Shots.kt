@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.gzclp.tracker.inZone
 import dev.gzclp.tracker.log.Deletion
 import dev.gzclp.tracker.log.weighIns
 import dev.gzclp.tracker.log.weighInScale
@@ -17,7 +18,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.util.TimeZone
 
 /**
  * What issue 181 changed: the sheets that put two pills side by side, Social's request rows, the strength suggestion on the
@@ -61,8 +61,7 @@ class Audit7Shots {
         sheet("count-toward-program") { OpenSessionCountSheet({}, {}) }
     }
 
-    @Test fun social() {
-        TimeZone.setDefault(TimeZone.getTimeZone(SocialDemo.zone))
+    @Test fun social() = inZone(SocialDemo.zone) {
         shots("social-requests", height = 5000) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) }
     }
 

@@ -25,7 +25,6 @@ import dev.gzclp.tracker.log.Store
 import dev.gzclp.tracker.log.Streak
 import dev.gzclp.tracker.log.WaterLogged
 import dev.gzclp.tracker.log.streak
-import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +45,7 @@ import java.time.ZoneOffset
 class CelebrationShots {
     @get:Rule val rule = createComposeRule()
 
-    private fun out(): String = System.getProperty("gzclp.shots").also { assumeNotNull(it) }!!
+    private fun out(): String = System.getProperty("gzclp.shots")!!
 
     private val today = Demo.now.toLocalDate().minusDays(1)
     private fun demoStreak(d: LocalDate): Streak = streak(Demo.state.copy(active = null), (0L..60L).flatMap { Demo.meals(today.minusDays(it)) }, d)
@@ -113,7 +112,7 @@ class CelebrationShots {
      * captures, so only with GZCLP_FRAMES=1 in the environment.
      */
     @Test fun frames() {
-        org.junit.Assume.assumeTrue(System.getenv("GZCLP_FRAMES") == "1")
+        org.junit.Assume.assumeTrue("about a thousand captures, so only with GZCLP_FRAMES=1", System.getenv("GZCLP_FRAMES") == "1")
         val home = Demo.state.copy(active = null)
         for (p in listOf(Palettes.light, Palettes.dark)) for (party in listOf(Party.Loaded, Party.Performance)) {
             val loaded = party == Party.Loaded

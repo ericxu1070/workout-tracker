@@ -31,8 +31,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.gzclp.tracker.InZone
 import dev.gzclp.tracker.ui.Type.tabular
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,7 +40,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.util.TimeZone
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -59,7 +58,7 @@ class SocialShots {
     private val looks = listOf(Palettes.light, Palettes.dark, Palettes.light.glassed, Palettes.dark.glassed)
     private var look by mutableStateOf(Palettes.light)
 
-    @Before fun zone() = TimeZone.setDefault(TimeZone.getTimeZone(SocialDemo.zone))
+    @get:Rule(order = 2) val zone = InZone(SocialDemo.zone)
 
     private fun show(content: @Composable () -> Unit) {
         rule.setContent { GzTheme(look) { Box(Modifier.fillMaxSize().background(LocalPalette.current.bg)) { content() } } }

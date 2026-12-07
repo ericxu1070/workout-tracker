@@ -14,8 +14,9 @@ import dev.gzclp.tracker.Prefs
 import dev.gzclp.tracker.engine.Plates
 import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.log.AppState
-import org.junit.Assume.assumeNotNull
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -32,9 +33,13 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class SetupAuditShots {
     private val app = ApplicationProvider.getApplicationContext<Application>()
+    @get:Rule val model = object : ExternalResource() {
+        override fun before() = AppModel.reset()
+        override fun after() = AppModel.reset()
+    }
     private val looks = listOf("performance" to Palettes.darkBlue, "glass" to Palettes.darkBlue.glassed)
     private val sizes = listOf(Triple("411-100", "w411dp-h891dp-420dpi", 1f), Triple("320-200", "w320dp-h1000dp-320dpi", 2f))
-    private fun out(): File = File(System.getProperty("gzclp.shots").also { assumeNotNull(it) }, "setup")
+    private fun out(): File = File(System.getProperty("gzclp.shots"), "setup")
 
     private fun each(name: String, content: @Composable (Palette) -> Unit) {
         for ((size, qualifiers, scale) in sizes) {

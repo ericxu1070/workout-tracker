@@ -19,15 +19,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import dev.gzclp.tracker.account.Person
+import dev.gzclp.tracker.InZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.TimeZone
 
 /** Social's screens on their own: each state shows what it should and each control asks for the right thing. */
 @RunWith(RobolectricTestRunner::class)
@@ -38,7 +37,7 @@ class SocialUiTest {
     private val asked = mutableListOf<String>()
     private var shown by mutableStateOf(true)
 
-    @Before fun zone() = TimeZone.setDefault(TimeZone.getTimeZone(SocialDemo.zone))
+    @get:Rule(order = 2) val zone = InZone(SocialDemo.zone)
 
     private fun tab(account: AccountUi, ui: SocialUi) = rule.setContent {
         GzTheme(Palettes.light) {
