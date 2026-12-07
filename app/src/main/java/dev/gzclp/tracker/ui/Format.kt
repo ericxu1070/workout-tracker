@@ -47,9 +47,6 @@ object Fmt {
         return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
     }
 
-    /** 22:00 or 1:05: hours and minutes, for a stepper that moves by the minute. */
-    fun hm(totalSec: Long): String = (totalSec.coerceAtLeast(0) / 60).let { "%d:%02d".format(it / 60, it % 60) }
-
     /** "", " next day", or " +2 days": how many days after [a] the time [b] falls. */
     fun dayAfter(a: OffsetDateTime, b: OffsetDateTime): String =
         when (val d = java.time.temporal.ChronoUnit.DAYS.between(a.toLocalDate(), b.toLocalDate())) { 0L -> ""; 1L -> " next day"; else -> " +$d days" }

@@ -4,5 +4,5 @@
 top="$(git rev-parse --show-toplevel)"
 [ -x "$top/scripts/comments.py" ] || exit 0
 cd "$top" && scripts/comments.py check . && exit 0
-echo "pre-push: comment ratchet failed. Delete the new comments (a decision worth keeping goes in docs/ or a doc comment), then push again." >&2
+echo "pre-push: comment ratchet failed. Delete the new comments (a decision worth keeping goes in docs/adr/ or a doc comment), then push again." >&2
 exit 1

@@ -1,8 +1,9 @@
 # food-eval
 
-Measures the app's food photo model (Google AIY Vision Food V1) against newer on-device
-candidates on one public test set. Nothing here ships in the app. Models, photos and results
-live under `build/`, which git ignores.
+Measures on-device food photo models on one public test set: the app's first model (Google
+AIY Vision Food V1) and the candidates that replaced it. The app now runs PE-Core (step 9).
+Nothing here ships in the app. Models, photos and results live under `build/`, which git
+ignores.
 
 ## Setup (CPU only)
 
@@ -18,8 +19,8 @@ uv venv -p 3.11 build/rtnew && uv pip install -p build/rtnew/bin/python \
   ai-edge-litert opencv-python-headless
 ```
 
-`build/rt` is the app's runtime (TFLite 2.14). `build/rtnew` is current LiteRT, needed only
-for the `-dq8` files.
+`build/rt` is TFLite 2.14, the app's runtime before LiteRT. `build/rtnew` is current LiteRT,
+the app's runtime now, needed here only for the `-dq8` files.
 
 ## Steps
 

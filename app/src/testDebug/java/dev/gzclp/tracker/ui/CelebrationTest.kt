@@ -191,4 +191,16 @@ class CelebrationTest {
         rule.mainClock.advanceTimeBy(Ladder.milestone(0).durationMs.toLong() + 200)
         assertTrue(c.queue.isEmpty())
     }
+
+    @Test fun theStreakLineAsksAboutTheDayTheWorkoutTabsClockShows() {
+        val pinned = OffsetDateTime.parse("2020-03-14T09:30:00-07:00")
+        val asked = mutableListOf<LocalDate>()
+        rule.setContent {
+            GzTheme(Palettes.light) {
+                HomeScreen(Demo.state.copy(active = null), {}, {}, now = { pinned }, streakOf = { asked += it; streakOf(3, it) })
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(setOf(pinned.toLocalDate()), asked.toSet())
+    }
 }

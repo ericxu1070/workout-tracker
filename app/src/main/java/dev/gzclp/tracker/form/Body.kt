@@ -1,7 +1,6 @@
 package dev.gzclp.tracker.form
 
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
