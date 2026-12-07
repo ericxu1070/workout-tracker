@@ -1,5 +1,3 @@
-// gzclp-desk: Repsilon's desktop dashboard for the phone app's synced log.
-
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -14,10 +12,9 @@
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
-    app.setOrganizationName("Repsilon");  // where the window keeps its tab and Liquid Glass choice
+    app.setOrganizationName("Repsilon");
     app.setApplicationName("gzclp-desk");
     app.setApplicationVersion("0.2.0");
-    // Matches the window to gzclp-desk.desktop for the compositor and the launcher.
     app.setDesktopFileName("gzclp-desk");
     app.setWindowIcon(QIcon::fromTheme("gzclp-desk"));
     QQuickStyle::setStyle("Material");

@@ -7,8 +7,6 @@
 #include "log.h"
 
 Backend::Backend(const QString &path, QObject *parent) : QObject(parent), m_path(path) {
-    // Syncthing writes a temp file and renames it over the log, so a burst of
-    // events settles into one reload.
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(250);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_debounce.start(); });
@@ -23,8 +21,6 @@ QString Backend::displayPath() const {
 }
 
 void Backend::reload() {
-    // A rename drops the file from the watch, so re-arm on the file and the
-    // nearest existing folder (the Syncthing folder may not exist yet).
     const auto watched = m_watcher.files() + m_watcher.directories();
     if (!watched.isEmpty())
         m_watcher.removePaths(watched);

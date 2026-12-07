@@ -83,7 +83,6 @@ ApplicationWindow {
               text: backend.path }
     }
 
-    // Everything the floating glass shows through: the wallpaper and the page scrolling under it.
     Item {
         id: stage
         visible: backend.status === "ready"
@@ -106,7 +105,7 @@ ApplicationWindow {
                         empty: s.lifts.length ? "" : qsTr("No lifts logged yet.")
                         LineChart {
                             width: strength.width
-                            height: 256  // its axis on the volume chart's, below two rows of filters
+                            height: 256
                             unit: qsTr(" lb")
                             rightMargin: 136
                             series: strength.s.lifts.map(l => ({
@@ -201,7 +200,7 @@ ApplicationWindow {
                         title: qsTr("Workout length")
                         empty: sessions.list.length ? "" : qsTr("No finished workouts yet.")
                         LineChart {
-                            width: parent.width; height: 180; rightMargin: 136; unit: qsTr(" min")  // plot edge on the 1RM chart's
+                            width: parent.width; height: 180; rightMargin: 136; unit: qsTr(" min")
                             series: [{ name: qsTr("Workout"), color: pal.tint, points: sessions.list,
                                        end: sessions.list.length ? Math.round(sessions.list[sessions.list.length - 1].v) + qsTr(" min") : "" }]
                         }
@@ -238,7 +237,6 @@ ApplicationWindow {
                     spacing: pal.space.xxl
                     readonly property var c: d.cardio || ({ minutes: [], activities: [] })
                     readonly property bool any: c.minutes.some(m => m > 0)
-                    // Distance in the unit the phone shows for the activity.
                     function distance(a) {
                         if (!a.distanceM) return ""
                         if (a.id === "swimming" || a.id === "open_water_swim") return C.grouped(Math.round(a.distanceM / 0.9144)) + qsTr(" yd")
@@ -345,7 +343,6 @@ ApplicationWindow {
         }
     }
 
-    // The floating header: the tab switch, centered, and when the log last synced.
     Segmented {
         id: switcher
         visible: stage.visible
@@ -373,7 +370,6 @@ ApplicationWindow {
         }
     }
 
-    // Shortcuts overlay, the only floating layer.
     Rectangle {
         visible: win.helpVisible
         anchors.fill: parent

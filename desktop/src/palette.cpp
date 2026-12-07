@@ -9,8 +9,8 @@
 namespace {
 
 const QColor kWhite(255, 255, 255), kBlack(0, 0, 0);
-constexpr int kClearestBar = 30;     // the clearest the floating switch gets, in percent
-constexpr int kClearestChrome = 82;  // the clearest Liquid Glass sheets get, in percent
+constexpr int kClearestBar = 30;
+constexpr int kClearestChrome = 82;
 constexpr double kSheen = 0.10;
 
 double lum(const QColor &c) {
@@ -25,7 +25,6 @@ QColor lerp(const QColor &a, const QColor &b, double t) {
     return QColor(mix(a.red(), b.red()), mix(a.green(), b.green()), mix(a.blue(), b.blue()));
 }
 
-// The least of lo..hi at which ok holds, given it holds at hi and, once it holds, holds above too.
 int least(int lo, int hi, const std::function<bool(int)> &ok) {
     int no = lo - 1, yes = hi;
     while (yes - no > 1) {
@@ -44,7 +43,6 @@ bool reads(const QColor &c, const QVector<QColor> &on) {
     return std::all_of(on.cbegin(), on.cend(), [&](const QColor &s) { return contrast(c, s) >= 4.5; });
 }
 
-// c when it reads at 4.5:1 on every surface; otherwise the nearest blend toward `toward` that does, or with dimmest the farthest.
 QColor readable(const QColor &c, const QVector<QColor> &on, const QColor &toward, bool dimmest = false) {
     if (!dimmest && reads(c, on))
         return c;
@@ -56,7 +54,6 @@ QColor readable(const QColor &c, const QVector<QColor> &on, const QColor &toward
     return c;
 }
 
-// The accent, a warmer and a cooler neighbor on the hue wheel, saturated, at strength of the peaks Liquid Glass was tuned with.
 QVector<QColor> glowsFor(const QColor &accent, double strength) {
     const double r = accent.redF(), g = accent.greenF(), b = accent.blueF();
     const double mx = std::max({r, g, b}), mn = std::min({r, g, b}), d = mx - mn;
@@ -104,7 +101,6 @@ QColor Palette::pill() const {
     return alpha(fg, 0.06);
 }
 
-// The wallpaper at its plainest and brightest (every glow at its peak at once), and cards over it.
 static QVector<QColor> panes(const Palette &p) {
     QVector<QColor> walls{p.bg};
     QColor all = p.bg;
@@ -123,7 +119,6 @@ static QVector<QColor> panes(const Palette &p) {
 QVector<QColor> Palette::surfaces() const {
     if (!glass())
         return flatSurfaces(bg, elevated, fg);
-    // Panes, then sheets over them and over whatever bright content can pass under a sheet, cards on those, and a fill on each.
     const QColor chrome = alpha(bg, chromeAlpha);
     QVector<QColor> under = panes(*this);
     const QVector<QColor> bright{accent, red, kWhite, kBlack};
@@ -174,7 +169,6 @@ Palette Palette::glassed() const {
     if (glass())
         return *this;
     const QColor toward = dark ? kWhite : kBlack, sheen = alpha(kWhite, kSheen), clear = clearGlass(dark);
-    // The least lift toward the extreme at which ok holds, or none when even the extreme fails.
     auto lift = [&](const QColor &c, const std::function<bool(const QColor &)> &ok) -> std::optional<QColor> {
         auto at = [&](int i) { return lerp(c, toward, i / 100.0); };
         if (!ok(at(100)))
@@ -187,8 +181,6 @@ Palette Palette::glassed() const {
         lit.chromeAlpha = a / 100.0;
         lit.thumb = clear;
         const double tertiary = std::max(lit.fg3().alphaF(), 0.75f);
-        // fg tints the fills it sits on, so each candidate is held to the surfaces it makes: as tertiary text, and as a label
-        // under a control's sheen on its own fill and on clear glass.
         const auto f = lift(fg, [&](const QColor &c) {
             Palette q = lit;
             q.fg = c;
@@ -219,7 +211,6 @@ Palette Palette::glassed() const {
         p.thumb = clear;
         return p;
     }
-    // The strongest glow that reads with opaque sheets, then the clearest sheets that read under it.
     const int k = 10 - least(0, 10, [&](int i) { return attempt(10 - i, 100).has_value(); });
     return *attempt(k, least(kClearestChrome, 100, [&](int a) { return attempt(k, a).has_value(); }));
 }
@@ -237,11 +228,9 @@ Palette Palette::parse(const QVariantMap &colors) {
     p.fg = color({"foreground", "fg", "color7"});
     if (!p.bg.isValid() || !p.fg.isValid())
         return Palette{};
-    // The palette sets accent as text too, so take the theme's readable companion when it names one.
     QColor accent = color({"text_accent", "accent", "blue", "color4"});
     if (!accent.isValid())
         accent = p.fg;
-    // Omarchy resolves a missing lighter_background or dark_foreground to background or foreground; treat that as missing.
     p.elevated = color({"lighter_background", "lighter_bg"});
     if (!p.elevated.isValid() || p.elevated == p.bg)
         p.elevated = lerp(p.bg, p.fg, 0.08);
@@ -251,7 +240,6 @@ Palette Palette::parse(const QVariantMap &colors) {
     const QVector<QColor> on = flatSurfaces(p.bg, p.elevated, p.fg);
     const QColor toward = p.dark ? kWhite : kBlack;
     p.accent = readable(accent, on, toward);
-    // The theme's own secondary, lifted toward fg until it reads; without one, the dimmest fg-bg blend that reads.
     p.fg2 = fg2.isValid() && fg2 != p.fg ? readable(fg2, on, p.fg) : readable(p.fg, on, p.bg, true);
     p.onAccent = contrast(kBlack, p.accent) >= contrast(kWhite, p.accent) ? kBlack : kWhite;
     QColor red = color({"red", "color1"});

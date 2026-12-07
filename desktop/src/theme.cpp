@@ -1,4 +1,3 @@
-// Theme watching follows Omacut (MIT, David Heinemeier Hansson).
 #include "theme.h"
 #include "palette.h"
 
@@ -21,8 +20,6 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl)
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { m_debounce.start(); });
     connect(&m_debounce, &QTimer::timeout, this, &Theme::reload);
 
-    // Corners follow Hyprland's effective rounding, which themes and personal
-    // overrides can both set, so ask hyprctl rather than reading its config.
     m_hyprctl = !hyprctl.isEmpty() ? hyprctl
               : directory.isEmpty() && !qEnvironmentVariableIsEmpty("HYPRLAND_INSTANCE_SIGNATURE")
                   ? QStandardPaths::findExecutable("hyprctl") : QString();
@@ -61,7 +58,6 @@ void Theme::refreshRounding() {
     m_roundingTimeout.start();
 }
 
-// Every `key = "#hex"` line, plus `mode` as "light" or "dark".
 QVariantMap Theme::readColors(const QString &path) {
     QVariantMap colors;
     QFile file(path);
@@ -78,7 +74,6 @@ QVariantMap Theme::readColors(const QString &path) {
     return colors;
 }
 
-// Black or white, whichever reads on the accent (WCAG relative luminance).
 QString Theme::accentForeground() const {
     const QColor c(accent());
     auto linear = [](double v) { return v <= .04045 ? v / 12.92 : std::pow((v + .055) / 1.055, 2.4); };
@@ -92,8 +87,6 @@ void Theme::reload() {
     if (!paths.isEmpty())
         m_watcher.removePaths(paths);
 
-    // A theme switch replaces symlinks and files, so watch the parents too and
-    // re-arm after every change.
     QString ancestor = m_directory;
     while (!QFileInfo::exists(ancestor) && ancestor != "/")
         ancestor = QFileInfo(ancestor).absolutePath();
@@ -106,7 +99,7 @@ void Theme::reload() {
 
     QVariantMap colors = readColors(m_directory + "/theme/colors.toml");
     Palette palette = Palette::parse(colors);
-    if (!palette.bg.isValid())  // no theme: Apple's dark system colors
+    if (!palette.bg.isValid())
         palette = Palette::parse({{"background", "#1c1c1e"}, {"lighter_background", "#2c2c2e"}, {"foreground", "#f5f5f7"},
                                   {"dark_foreground", "#a1a1a6"}, {"accent", colors.value("accent", "#FFD60A")}, {"red", "#ff453a"}});
     const bool light = colors.take("mode").toString() == "light";

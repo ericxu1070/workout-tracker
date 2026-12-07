@@ -1,4 +1,3 @@
-// The dashboard's numbers, computed per docs/log-format.md, "Computing the desktop metrics".
 #include "log.h"
 
 #include <QMap>
@@ -47,7 +46,6 @@ double bodyweightFactorFor(const QString &exercise, const QHash<QString, Exercis
     return -1.0;
 }
 
-// The phone's built-in stretch routines (stretch/StretchRoutine.kt); a custom one is named by its stretch_routine_define.
 QString routineName(const Log &log, const QString &id) {
     static const QHash<QString, QString> kBuiltIn{
         {"after_workout", "After workout"}, {"flexibility", "Flexibility"}, {"dance", "Dance mobility"},
@@ -71,7 +69,6 @@ double median(QVector<int> v) {
     return n % 2 ? v[n / 2] : (v[n / 2 - 1] + v[n / 2]) / 2.0;
 }
 
-// Body weight in effect on a day: the latest day value on or before it, or 0 before the first weigh-in.
 double bodyWeightOn(const Log &log, const QDate &day) {
     double weight = 0;
     for (const DayWeight &w : log.bodyWeight)
@@ -85,8 +82,6 @@ QVariantMap strength(const Log &log) {
     for (const Session &s : log.sessions)
         sessionStart.insert(s.id, s.start);
 
-    // Best estimate per (lift, session) over every set with reps, on its load: a bodyweight set's is factor x body weight
-    // plus what was added (help always negative, whatever sign it was stored with), and one with no body weight on record has none.
     QMap<QString, QMap<QDateTime, double>> best;
     bool gzclp = false, cycle = false, custom = false;
     for (const LoggedSet &s : log.sets) {
@@ -148,12 +143,10 @@ QVariantMap strength(const Log &log) {
 
 QVariantMap dashboard(const Log &log) {
     QVector<Session> workouts;
-    // A quick log's sets count below, but it is not a workout: no duration bar, no session in its week.
     for (const Session &s : log.sessions)
         if (s.sets > 0 && !s.quick)
             workouts.append(s);
 
-    // One run of ISO weeks, Monday first, from the first workout or cardio session to the last, shared by every weekly chart.
     QDate first, last;
     auto extend = [&](const QDate &d) {
         if (!first.isValid() || d < first) first = d;
@@ -200,7 +193,6 @@ QVariantMap dashboard(const Log &log) {
     for (int c : counts)
         perWeek.append(c);
 
-    // Stalls: GZCLP failures (stage changes and resets) and cycles that had to repeat.
     QMap<QString, QVariantList> marks;
     for (const QString &lift : kMainLifts)
         marks[lift];
@@ -229,7 +221,6 @@ QVariantMap dashboard(const Log &log) {
     for (const QString &id : order)
         rows.append(QVariantMap{{"id", id}, {"name", log.name(id)}, {"events", marks[id]}});
 
-    // Rest is grouped by the previous set's tier, the tier its timer target came from.
     QHash<QString, QString> previousTier;
     QMap<QString, QPair<QVector<int>, QVector<int>>> rest;
     for (const LoggedSet &s : log.sets) {
@@ -247,7 +238,6 @@ QVariantMap dashboard(const Log &log) {
                                         {"actual", median(rest[tier].first)},
                                         {"target", median(rest[tier].second)}});
 
-    // Cardio minutes per week, and per-activity totals over the last 8 weeks.
     QVariantList cardioMinutes;
     QVector<double> minutes(weeks.size(), 0);
     struct Totals { QString name; int sessions = 0; double minutes = 0; int distanceM = 0; };
@@ -258,7 +248,7 @@ QVariantMap dashboard(const Log &log) {
         if (week < weeks.size() - 8)
             continue;
         Totals &t = totals[c.activity];
-        t.name = c.name;  // the newest name, as cardio is by start
+        t.name = c.name;
         t.sessions++;
         t.minutes += c.durationSec / 60.0;
         t.distanceM += c.distanceM;
@@ -304,7 +294,6 @@ QVariantMap dashboard(const Log &log) {
         water.append(QVariantMap{{"t", msecs(it.key())}, {"v", double(it.value())}, {"avg", sum / n}});
     }
 
-    // Stretching sessions per week, and per-routine totals over the last 8 weeks.
     QVariantList stretchPerWeek;
     QVector<int> stretchCounts(weeks.size(), 0);
     QMap<QString, Totals> routineTotals;

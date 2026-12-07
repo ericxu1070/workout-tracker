@@ -1,20 +1,17 @@
 import QtQuick
 import "chart.js" as C
 
-// One bar per week, the latest in the accent and labeled with its value, the tallest labeled too. A zero week keeps a
-// short mark. Hovering a week reads it and dims the rest, as on the phone; a click pins it, a second click unpins it.
 Item {
     id: chart
     property var values: []
     property var labels: []
     property var fmt: v => C.grouped(v)
     property string unit: ""
-    property var say: v => C.grouped(v) + unit  // the picked week's value in its callout
+    property var say: v => C.grouped(v) + unit
     implicitHeight: 200
 
     readonly property var yAxis: C.ticks(0, Math.max(1, ...values), 3)
     readonly property real yHi: yAxis[yAxis.length - 1]
-    // The top tick carries the unit, as on the phone.
     function tick(v) { return fmt(v) + (v === yHi ? unit : "") }
     TextMetrics { id: unitTick; font.family: pal.family; font.pixelSize: 11; text: chart.tick(chart.yHi) }
     readonly property real x0: unitTick.advanceWidth + pal.space.sm
@@ -44,7 +41,6 @@ Item {
                   width: chart.x0 - pal.space.sm; horizontalAlignment: Text.AlignRight; y: -height / 2 }
         }
     }
-    // The picked week's line, down to its bar's top, as the line charts draw one.
     Rectangle {
         visible: chart.shown >= 0
         x: Math.round(chart.x0 + (chart.shown + 0.5) * chart.slot); y: chart.y0

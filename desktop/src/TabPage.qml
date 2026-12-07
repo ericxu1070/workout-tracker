@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 
-// One tab's scrolling page, its top clear of the floating switch so content scrolls under the glass.
 Flickable {
     id: page
     default property alias content: column.data
