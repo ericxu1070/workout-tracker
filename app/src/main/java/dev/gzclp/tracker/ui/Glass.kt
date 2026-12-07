@@ -77,7 +77,6 @@ fun Modifier.page(): Modifier = background(LocalPalette.current.bg)
 
 /** Records this content into [b], for the glass floating over it to blur; a no-op without [b]. */
 fun Modifier.backdropSource(b: Backdrop?): Modifier = if (b == null) this else onGloballyPositioned { b.origin = it.positionInRoot() }.drawWithContent {
-    // The wallpaper stays out: it is drawn once, behind the page, and each pane paints its own patch of it.
     b.layer.record { this@drawWithContent.drawContent() }
     drawLayer(b.layer)
 }
@@ -98,12 +97,9 @@ fun Modifier.glassPane(shape: Shape, b: Backdrop? = LocalBackdrop.current, bar: 
     val tint = if (bar) p.bar else p.chrome
     return onGloballyPositioned { at = it.positionInRoot() }.clip(shape).drawWithContent {
         if (b != null) {
-            // The page is flat, so it needs no blur; only the content over it does.
             drawRect(p.bg)
-            // Blurred at a quarter of its size and scaled back up: a blur this wide looks the same and costs a sixteenth.
             val s = BlurScale
             val radius = (if (bar) BarBlurRadius else BlurRadius).toPx() * s
-            // A lens records a rim's width more all round, so its edge gathers in what lies just outside the pane.
             val m = if (lens != null) LensRim.toPx() else 0f
             blur.renderEffect = if (lens == null) BlurEffect(radius, radius, TileMode.Clamp) else lens.run {
                 setFloatUniform("box", m * s, m * s, (m + size.width) * s, (m + size.height) * s)
@@ -119,9 +115,6 @@ fun Modifier.glassPane(shape: Shape, b: Backdrop? = LocalBackdrop.current, bar: 
             blur.record(area) {
                 scale(s, Offset.Zero) { translate(b.origin.x - at.x + m, b.origin.y - at.y + m) { drawLayer(b.layer) } }
             }
-            // An effect runs only over the clip it is drawn under, and the lens reads past the pane's edge, where under the pane's own
-            // clip a GPU leaves stale texture (a band of colored noise along the switch's bottom). Drawn first into an offscreen frame of its
-            // whole size, the lens runs over all of it, and only then is clipped to the pane. A blur alone reads only what it asks for.
             val shown = if (lens == null) blur else frame.apply {
                 compositingStrategy = CompositingStrategy.Offscreen
                 record(area) { drawLayer(blur) }
@@ -197,7 +190,6 @@ fun Modifier.halo(): Modifier {
         val r = HaloRadius.toPx()
         layer.renderEffect = BlurEffect(r, r, TileMode.Decal)
         layer.colorFilter = ColorFilter.tint(p.bg.copy(alpha = HALO), BlendMode.SrcIn)
-        // Recorded with room all round, so the glow is not cut off at the label's edges.
         val m = 2 * r
         layer.record(IntSize(ceil(size.width + 2 * m).toInt(), ceil(size.height + 2 * m).toInt())) { translate(m, m) { this@drawWithContent.drawContent() } }
         translate(-m, -m) { drawLayer(layer) }

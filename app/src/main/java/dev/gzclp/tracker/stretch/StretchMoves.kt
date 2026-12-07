@@ -268,7 +268,6 @@ object StretchMoves {
         isUnilateral = true,
     )
 
-    // The moves the famous routines (Limber 11, Simple 6, Starting to Stretch, Sun salutation A) add, after the first 26.
     val LEGS_UP_THE_WALL = StretchMove(
         id = "hamstrings_legs_up_wall",
         name = "Legs up the wall",
@@ -278,7 +277,6 @@ object StretchMoves {
         focus = Focus.both(0.32, Spot(Bone.THIGH_L, V(0.0, 0.24, -0.07))),
     )
 
-    // Starting to Stretch (r/flexibility).
     val SHOULDER_BACKBEND = StretchMove(
         id = "shoulders_backbend",
         name = "Shoulder backbend",
@@ -355,7 +353,6 @@ object StretchMoves {
         focus = Focus(0.4, Spot(Bone.CHEST, V(0.0, 0.1, -0.1))),
     )
 
-    // Simple 6 (Joe DeFranco).
     val FOAM_ROLL_UPPER_BACK = StretchMove(
         id = "upper_back_foam_roll",
         name = "Foam roll upper back",
@@ -414,7 +411,6 @@ object StretchMoves {
         focus = Focus.both(0.26, Spot(Bone.ARM_L, V(0.0, 0.05, 0.0))),
     )
 
-    // Limber 11 (Joe DeFranco).
     val FOAM_ROLL_IT_BAND = StretchMove(
         id = "hips_foam_roll_it_band",
         name = "IT band foam roll",
@@ -518,7 +514,6 @@ object StretchMoves {
         cue = "Back foot on a bench, squeeze that glute and sink the back knee until the front of the hip stretches.",
         focus = Focus(0.3, Spot(Bone.THIGH_L, V(0.0, 0.08, 0.06))),
         isUnilateral = true,
-        // Limber 11 holds each rep 3 s at the bottom.
         pacing = Pacing(2.0, 3.0, 2.0),
     )
 

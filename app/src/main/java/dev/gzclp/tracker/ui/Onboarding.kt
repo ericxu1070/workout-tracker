@@ -95,7 +95,6 @@ class Onboarding(private val prefs: Prefs, hasLog: Boolean) {
         fun resume(prefs: Prefs, hasLog: Boolean): OnboardingStep? {
             val saved = prefs.onboarding ?: (if (hasLog) Prefs.ONBOARDED else OnboardingStep.entries.first().name).also { prefs.onboarding = it }
             if (saved == Prefs.ONBOARDED) return null
-            // A step this version no longer has starts the setup again rather than skipping it.
             return OnboardingStep.entries.firstOrNull { it.name == saved } ?: OnboardingStep.entries.first()
         }
     }
@@ -148,7 +147,6 @@ fun OnboardingScreen(
             transitionSpec = {
                 if (!animate) ContentTransform(EnterTransition.None, ExitTransition.None)
                 else {
-                    // Forward slides the next step in from the right; Back brings the last one in from the left.
                     val sign = if (flow.forward) 1 else -1
                     slideInHorizontally(tween(300, easing = StepEase)) { sign * it } togetherWith slideOutHorizontally(tween(300, easing = StepEase)) { -sign * it / 3 }
                 }
@@ -158,12 +156,8 @@ fun OnboardingScreen(
                 OnboardingStep.Account -> {
                     val ui = model.account.ui
                     var restoring by rememberSaveable { mutableStateOf(false) }
-                    // A notice answers this step, so it does not follow the user into Settings.
                     DisposableEffect(Unit) { onDispose(model.account::clearNotice) }
-                    // A restored backup or folder log answers the rest, so the setup ends.
                     LaunchedEffect(restoring, state.started) { if (restoring && state.started) leave() }
-                    // A folder is chosen and its log is still being read: a long log takes seconds, and starting fresh meanwhile would race it.
-                    // Not saved, so a process killed mid-read comes back with every button free rather than waiting on a read that is gone.
                     var asked by androidx.compose.runtime.remember { mutableStateOf(false) }
                     val reading = asked && model.sync.folder != null && model.notice == null && !state.started
                     val offer = ui.signedIn && !state.started && ui.backup == BackupState.Diverged
@@ -179,7 +173,6 @@ fun OnboardingScreen(
                                     PillButton("Start fresh", ::next, Modifier.weight(1f), enabled = ui.busy == null)
                                     PillButton(ui.busy?.label ?: "Restore backup", { restoring = true; model.account.restore() }, Modifier.weight(1f), primary = true, enabled = ui.busy == null)
                                 }
-                                // Continue waits for the look for a backup, so a new phone cannot walk past the offer to restore it.
                                 else -> PillButton(if (ui.busy == AccountBusy.BackingUp) "Looking for a backup…" else "Continue", ::next, Modifier.weight(1f), primary = true, enabled = ui.busy == null)
                             }
                         },
@@ -253,7 +246,6 @@ fun OnboardingScreen(
                 }
 
                 OnboardingStep.Body -> StepFrame("Your body", "The figure that shows each exercise, and who your lifts are compared with.", bottom = { Continue(::next) }) {
-                    // Solved for the body chosen, so a tap below redraws the figure; it stands still while animations are off.
                     val motion = androidx.compose.runtime.remember(model.bodyFemale, model.bodyBuild) { Motions.of("squat") }
                     FormView(
                         motion,
@@ -262,7 +254,6 @@ fun OnboardingScreen(
                     )
                     GroupHeader("Gender")
                     Segmented(listOf("Male", "Female"), if (model.bodyFemale) 1 else 0, { model.chooseBodyFemale(it == 1) })
-                    // As in Settings, the build shapes only the mesh figure.
                     if (Figure.on) {
                         GroupHeader("Build")
                         val builds = listOf("athletic" to "Athletic", "bodybuilder" to "Bodybuilder", "normal" to "Normal")
@@ -274,8 +265,6 @@ fun OnboardingScreen(
                 }
 
                 OnboardingStep.BodyWeight -> {
-                    // Back to this step edits the weigh-in it saved, around its own weight. Read once as the step opens: the one it
-                    // saves would recenter the scale under the slider while the step slides away.
                     val last = androidx.compose.runtime.remember { state.weighIns().lastOrNull()?.takeIf { it.at.toLocalDate() == today } }
                     val scale = weighInScale(last, today)
                     var stop by rememberSaveable { mutableIntStateOf(scale.start) }

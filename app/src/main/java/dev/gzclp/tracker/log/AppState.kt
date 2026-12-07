@@ -215,7 +215,6 @@ data class AppState(
             is DayExercises -> s.copy(dayLists = dayLists + ((e.program to e.day) to e.exercises))
             is ProgramDefine -> {
                 val p = e.toProgram()
-                // A built-in id or a malformed split is not ours to define.
                 if (Programs.all.any { it.id == p.id } || !p.validSplit) return s
                 s.copy(customPrograms = customPrograms + (p.id to p), next = repoint(customPrograms[p.id], p))
             }
@@ -232,7 +231,6 @@ data class AppState(
                 val a = active?.takeIf { it.id == e.sessionId } ?: return s
                 val tier = Tier.of(e.tier) ?: return s
                 val key = SetKey(e.exercise, tier, e.setIndex)
-                // A correction keeps the set's place in time: when it was first logged.
                 s.copy(active = a.copy(sets = a.sets + (key to LoggedSet(e.asHold(), a.sets[key]?.ts ?: entry.ts))))
             }
             is ExerciseSwap -> {
@@ -243,7 +241,6 @@ data class AppState(
             is SetCleared -> {
                 val tier = Tier.of(e.tier) ?: return s
                 val a = active?.takeIf { it.id == e.sessionId }
-                    // Deleted from a finished workout: [fold] rebuilds without it, this keeps an incremental reader in step.
                     ?: return s.copy(sessions = sessions.map { if (it.id == e.sessionId) it.without(e) else it })
                 s.copy(active = a.copy(sets = a.sets - SetKey(e.exercise, tier, e.setIndex)))
             }
@@ -264,28 +261,23 @@ data class AppState(
             is SessionEnd -> {
                 val a = active?.takeIf { it.id == e.sessionId } ?: return s
                 val logged = a.sets.values.sortedBy { it.ts }
-                // A top-sets session or a quick log has no clock: it started its estimated length before it was finished.
                 val start = if (a.top || a.quick) OffsetDateTime.parse(e.startedAt, LogCodec.TS) else a.startedAt
                 val record = SessionRecord(a.id, a.program, a.day, start, e.durationSec, logged.map { it.event }, logged.map { it.ts }, a.top, a.quick)
                 s.copy(
                     active = null,
                     sessions = sessions + record,
-                    // An open session answered "doesn't count" leaves the rotation where it was; a quick log never moves it.
                     next = if (a.sets.isEmpty() || e.counts == false || a.quick) next else advanced(a),
-                    // A quick log is stats only: it never feeds the model behind adaptive weight suggestions.
                     strength = if (a.quick) strength else strength.observeSets(record.sets, exerciseMeta) { dailyBodyWeight().inEffect(start.toLocalDate()) },
                 )
             }
             is ExerciseMeta -> s.copy(exerciseMeta = exerciseMeta + (e.exercise to e))
             is StretchLogged -> s.copy(stretches = stretches + (e.id to e))
             is StretchCleared -> s.copy(stretches = stretches - e.id)
-            // A built-in routine id is not ours to define.
             is StretchRoutineDefine -> if (e.routine in StretchRoutines.IDS) s else s.copy(customStretches = customStretches + (e.routine to e.toRoutine()))
             is StretchRoutineRemove -> s.copy(customStretches = customStretches - e.routine)
             is WaterLogged -> s.copy(water = water + (e.id to e))
             is WaterCleared -> s.copy(water = water - e.id)
             is FoodEstimate -> s.copy(foodEstimates = foodEstimates + (e.meal to e))
-            // The lines it rewrites came before it; fold applies it to them.
             is ExerciseRemap -> s.copy(remappedFrom = remappedFrom + e.from)
         }
     }
@@ -294,7 +286,6 @@ data class AppState(
     private fun advanced(a: ActiveSession): Map<String, String> {
         val p = customPrograms[a.program.id] ?: a.program
         val i = p.days.indexOfFirst { it.id == a.day.id }
-        // Its day was deleted mid-workout: repoint already moved the rotation on.
         return if (i < 0) next else next + (p.id to p.days[(i + 1) % p.days.size].id)
     }
 

@@ -49,7 +49,6 @@ private fun Poser.fit(low: Double, at: Poser.(Double, Fit) -> Unit): Fit {
 internal val LIFTS: Map<String, () -> Motion> = mapOf(
     "squat" to {
         Motion(Tempo(1.7, 0.25, 1.2, 1.0), balance = true) { d ->
-            // A wide stance stands a little lower than a narrow one on the same soft knees.
             pelvis(V(0.0, lerp(STAND - 0.015, 0.46, d), -0.2 * d), pitch = 6 + 38 * d)
             spine(waist = -10 + 8 * d, chest = 6.0)
             head(nod = 6 + 10 * d)
@@ -69,7 +68,6 @@ internal val LIFTS: Map<String, () -> Motion> = mapOf(
             rest(PAD, listOf(Bone.PELVIS, Bone.CHEST))
             val sh = shoulders()
             val top = V(0.0, sh.y + drop(0.62), sh.z + 0.02)
-            // The bar comes down onto the chest's own skin, however deep the chest is.
             val chest = this[Bone.CHEST].let { c -> c.at(0.0, 0.13, 0.0).let { it + c.z * (proud(listOf(Bone.CHEST), it, c.z, 0.026, V.LEFT) + 0.014) } }.let { V(0.0, it.y, it.z) }
             val bar = V(0.0, lerp(top.y, chest.y, d), lerp(top.z, chest.z, d * d))
             hold(bar, 0.62, V(0.0, 0.3, 1.0), V(0.7, -1.0, 0.45))
@@ -102,7 +100,6 @@ internal val LIFTS: Map<String, () -> Motion> = mapOf(
             spine(waist = -6.0, chest = 2.0)
             shoulders(up = 0.035 * phase(d, 0.6, 1.0), fwd = 0.01)
             val sh = shoulders()
-            // Racked, the forearms stand under the bar just in front of the chest's own skin.
             val rack = V(0.0, sh.y + 0.03, sh.z + maxOf(0.1, proud(listOf(Bone.CHEST), V(0.27, sh.y - 0.12, sh.z), V.FWD, 0.08) + 0.05))
             val top = V(0.0, sh.y + drop(0.54), sh.z + 0.01)
             val bar = V(0.0, lerp(rack.y, top.y, d), lerp(rack.z, top.z, phase(d, 0.3, 0.9)))
@@ -134,7 +131,6 @@ internal val LIFTS: Map<String, () -> Motion> = mapOf(
             pelvis(V(0.0, STAND, 0.0), pitch = 2.0)
             spine(waist = -6.0, chest = 3.0)
             shoulders(fwd = -0.01)
-            // A shoulder-width grip: the elbows stay nearer the ribs than a free arm hangs.
             for (s in SIDES) arm(s, raise = 8 + 8 * d, plane = 80.0, elbow = lerp(8.0, 140.0, d), pronate = 0.0, fist = true, clear = hang().coerceAtMost(9.0))
             val mid = (hand(L) + hand(R)) * 0.5
             carry(0.3, mid)

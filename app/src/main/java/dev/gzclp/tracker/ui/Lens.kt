@@ -28,7 +28,6 @@ fun Modifier.glassLens(pill: () -> RoundRect?, amount: () -> Float): Modifier =
         graphicsLayer {
             val a = amount()
             val r = pill()
-            // Each effect takes the uniforms as they are when it is made, so one shader serves every frame.
             renderEffect = if (a <= 0f || r == null) null else shader.run {
                 setFloatUniform("box", r.left, r.top, r.right, r.bottom)
                 setFloatUniform("radius", r.bottomRightCornerRadius.y)

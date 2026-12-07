@@ -175,7 +175,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
             val id = google(activity)
             withContext(onNet) {
                 account.signIn(id.idToken, id.nonce)
-                // Whatever was saved about a backup belonged to whoever signed in before.
                 prefs.edit().remove(STATE).remove(SEQ).remove(LAST).remove(WAIT_UNTIL).remove(Lifts.SENT).remove(LIFTS_FULL).remove(SocialModel.SENT_TO).remove(PUSH_TOKEN).putBoolean(AUTO, true).apply()
             }
             social.reset()
@@ -323,7 +322,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
         } catch (e: Waits) {
             (if (e.offline) BackupState.Offline else BackupState.Unavailable) to null
         } catch (e: Exception) {
-            // An answer this app cannot read: the server's, so it only waits.
             BackupState.Unavailable to null
         }
         if (account.session == null) return

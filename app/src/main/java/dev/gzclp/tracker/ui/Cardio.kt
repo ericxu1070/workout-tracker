@@ -68,7 +68,6 @@ import kotlin.math.roundToLong
 fun WorkoutPages(mode: Int, onMode: (Int) -> Unit, onSettings: () -> Unit, page: @Composable (Int) -> Unit) {
     val p = LocalPalette.current
     val pager = rememberPages(mode, 3, onMode)
-    // All three stay composed: a thumb dragged from Lifting to Stretching outlives its page sliding off screen.
     Pages(pager, beyond = 2, header = {
         NavRow { IconButton(Icons.settings, "Settings", onSettings, tint = p.fg2) }
         Segmented(listOf("Lifting", "Cardio", "Stretching"), mode, { if (it != mode) onMode(it) }, pager = pager)
@@ -176,7 +175,6 @@ fun CardioScreen(
             Spacer(Modifier.height(Space.lg))
             Txt("Log your first session to see your weeks add up.", Type.subhead, color = p.fg2)
         }
-        // One session runs at a time: during a lift only logging a past session works.
         val recent = if (lifting) emptyList() else Commands.recentActivities(state, 3)
         if (recent.isNotEmpty()) {
             GroupHeader("Quick start")
@@ -293,7 +291,6 @@ fun CardioRunScreen(run: CardioRun, now: OffsetDateTime, onSettings: () -> Unit,
         Spacer(Modifier.height(96.dp))
         Txt(run.name, Type.title2, Modifier.fillMaxWidth(), maxLines = 1, align = TextAlign.Center)
         Spacer(Modifier.height(Space.sm))
-        // Ten hours and up needs seven digits, so the clock steps down a size to stay on one line.
         val size = if (sec >= 36_000) 72.sp else 96.sp
         Txt(Fmt.clock(sec), Type.display.copy(fontSize = size, lineHeight = size * 1.12f), Modifier.fillMaxWidth(), maxLines = 1, align = TextAlign.Center)
         Txt("Started ${Fmt.time(run.startedAt)}", Type.subhead, Modifier.fillMaxWidth(), p.fg2, align = TextAlign.Center)

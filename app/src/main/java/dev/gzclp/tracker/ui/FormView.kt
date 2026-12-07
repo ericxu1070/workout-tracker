@@ -239,7 +239,6 @@ internal class Tones(p: Palette, val look: Look) {
         fun ramp(lo: Color, hi: Color) = IntArray(64) { lerp(lo, hi, it / 63f).toArgb() }
         val bg = p.bg; val fg = p.fg; val g = p.fg2; val a = p.accent
         if (p.dark) {
-            // The ink is the foreground colour, so under it the surfaces that light up to that colour stop short of it.
             val inked = look.ink > 0f
             body = ramp(lerp(fg, bg, 0.66f), if (inked) lerp(fg, bg, 0.33f) else fg)
             accent = ramp(lerp(a, bg, 0.62f), lerp(a, Color.White, 0.2f))
@@ -256,7 +255,6 @@ internal class Tones(p: Palette, val look: Look) {
             pad = ramp(lerp(fg, bg, 0.15f), lerp(fg, bg, 0.5f))
         }
         step = if (look.shade != Shade.CEL) null else {
-            // The body's shaded tone over its lit one, channel by channel; the other materials darken as much.
             val hi = body[63]; val lo = body[(DIM * 63).toInt()]
             fun ch(s: Int) = ((lo shr s and 0xFF) * 255 / (hi shr s and 0xFF).coerceAtLeast(1)).coerceAtMost(255) shl s
             val m = (0xFF shl 24) or ch(16) or ch(8) or ch(0)
@@ -405,8 +403,6 @@ private class Scene {
         paint.shader = tones.step; over.shader = tones.step
         c.drawVertices(NativeCanvas.VertexMode.TRIANGLES, nv * 2, xy, 0, texs, 0, col, 0, out, 0, nt * 3, paint)
         if (!ghosts) return
-        // Every triangle again, far to near, each replacing what is under it: the faded gear leaves its colour, and any of the
-        // body in front of it clears it again. One layer, so where two of its faces overlap it does not get darker.
         c.saveLayerAlpha(null, GHOST)
         c.drawVertices(NativeCanvas.VertexMode.TRIANGLES, nv * 2, xy, 0, texs, 0, shade, 0, out, 0, nt * 3, over)
         c.restore()
@@ -526,7 +522,6 @@ private class Scene {
         val gear = pose.gear
         java.util.Arrays.fill(seam, 0, nv, 0)
         for (k in 1 until gear.size) if (gear[k].piece > 0) {
-            // The two lengths lie along the line through their frames, and the far face of the first is the near face of the next.
             val a = gear[k - 1].frame.o; val b = gear[k].frame.o
             val ux = (b.x - a.x).toFloat(); val uy = (b.y - a.y).toFloat(); val uz = (b.z - a.z).toFloat()
             var far = -Float.MAX_VALUE
@@ -613,7 +608,6 @@ private class Scene {
 
     /** Queues the front faces of [mesh], whose vertices start at [base], cut where they run into another surface, and the outline along its silhouette. */
     private fun faces(mesh: Mesh, base: Int) {
-        // A cut triangle can add two vertices; a mesh nothing cuts (the Figure) needs no room for them.
         var cuts = false
         for (v in base until base + mesh.verts) cuts = cuts || cut[v] < 0f
         val more = !cuts || nv + 2 * mesh.tris <= Short.MAX_VALUE
@@ -628,8 +622,6 @@ private class Scene {
             if (area >= 0f) continue
             val kept = (if (cut[a] >= 0f) 1 else 0) + (if (cut[b] >= 0f) 1 else 0) + (if (cut[c] >= 0f) 1 else 0)
             if (kept == 3 || (kept > 0 && !more)) { add(a, b, c, (dep[a] + dep[b] + dep[c]) / 3); continue }
-            // What the cut hides is drawn too, behind everything: inside the body's outline, it shows only through the pinholes
-            // where the cut's straight edges fall short of the crease.
             add(a, b, c, Float.MAX_VALUE)
             if (kept > 0) clip(a, b, c)
         }
@@ -639,8 +631,6 @@ private class Scene {
             rim[rims++] = k
         }
         if (!more) return
-        // A corner of the outline is one ring of vertices that every edge at it shares, so no wedge opens on the outside of a
-        // turn. A crisp crease splits a corner into a vertex per face; they meet at their weld.
         val weld = weld(mesh)
         java.util.Arrays.fill(turn, base * 2, (base + mesh.verts) * 2, 0f)
         java.util.Arrays.fill(met, base, base + mesh.verts, 0)
@@ -653,7 +643,6 @@ private class Scene {
             n++
             corners += meet(ea, base, weld) + meet(eb, base, weld)
         }
-        // Past each corner, where the fill has faded into the ink, where the ink ends and where it has faded out; with no ink, where the fill has faded out.
         val rings = if (line > 0f) 3 else 1
         if (nv + rings * corners > Short.MAX_VALUE) return
         grow(rings * corners, 2 * rings * n)
@@ -703,7 +692,6 @@ private class Scene {
             x = turn[at * 2] / met[at]; y = turn[at * 2 + 1] / met[at]
             s = min(1 / (x * x + y * y), MITER * MITER)
         }
-        // A vertex with no normal has no way out, and its line starts from nothing there.
         if (x.isNaN() || y.isNaN()) s = 0f.also { x = 0f; y = 0f }
         x *= s; y *= s
         if (line == 0f) put(v, x * FRINGE, y * FRINGE, col[v] and 0xFFFFFF, shade[v] and 0xFFFFFF) else {
@@ -794,11 +782,9 @@ fun FormView(
     val p = LocalPalette.current
     val scene = remember { Scene() }
     val tones = remember(p, look) { Tones(p, look) }
-    // A flow's still is framed on its own pose, not on every pose the flow passes through.
     val view = remember(motion, still) { still?.takeIf { motion.tempo.flows }?.let { motion.still(it.toDouble()) } }
     var clock by remember { mutableLongStateOf(0L) }
     var running by remember { mutableStateOf(false) }
-    // A kept tab out of sight stops the clock, so it runs no frames there.
     if (still == null && LocalTabShown.current.value) LaunchedEffect(motion, orbit) {
         if (motionScale() == 0f) return@LaunchedEffect
         running = true
@@ -810,7 +796,6 @@ fun FormView(
             last = it
         }
     }
-    // Keyed on the orbit: a new motion brings a new orbit, and a gesture bound to the old one would turn nothing on screen.
     val gestures = if (still != null) Modifier else Modifier
         .pointerInput(orbit) {
             detectDragGestures(
@@ -820,7 +805,6 @@ fun FormView(
             ) { change, d -> change.consume(); orbit.drag(d.x, d.y) }
         }
         .pointerInput(orbit) { detectTapGestures(onDoubleTap = { orbit.reset() }) }
-    // The mirror flips the drawn picture, and the drag with it, so the figure still turns under the finger.
     Canvas(modifier.clipToBounds().semantics { contentDescription = "3D exercise form. Drag to look around it, double-tap to reset." }.graphicsLayer(scaleX = if (mirror) -1f else 1f).then(gestures)) {
         val sec = clock / 1e9
         val d = still?.toDouble() ?: motion.tempo.at(time?.invoke() ?: sec)

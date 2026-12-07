@@ -61,7 +61,6 @@ class Profile(mesh: Mesh) {
     private val apothem: Double
 
     init {
-        // A loft adds each ring's corners in order around it from +x, so a level's first two give its ellipse.
         val levels = (0 until mesh.verts).groupBy { mesh.pos[it * 3 + 1] }.toSortedMap().values
         step = 2 * PI / levels.maxOf { it.size }
         apothem = cos(step / 2)
@@ -186,7 +185,6 @@ class Skin(val mesh: Mesh, private val root: V, private vararg val joints: Joint
             if (turn[l] == 0.0) return@Array a.moved(a.at(-o.x, -o.y, -o.z))
             val b = p[bones[k + 1]]
             val j = joints[k].at
-            // The turn from a's axes to b's as an axis and angle; this ring takes its share of it about the joint.
             val v = ((a.x cross b.x) + (a.y cross b.y) + (a.z cross b.z)) * 0.5
             val f = a.turn(v.unit(a.x), turn[l] * atan2(v.len, ((a.x dot b.x) + (a.y dot b.y) + (a.z dot b.z) - 1) / 2) / DEG)
             val pivot = lerp(a.at(j.x - o.x, j.y - o.y, j.z - o.z), b.o, turn[l])

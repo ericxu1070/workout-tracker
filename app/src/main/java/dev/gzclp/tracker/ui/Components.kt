@@ -187,7 +187,6 @@ fun Pressable(
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val click by rememberUpdatedState(onClick)
-    // [repeat]: holding past the long-press timeout clicks again every 70 ms; the long press itself swallows the release click.
     if (repeat) LaunchedEffect(pressed) {
         if (!pressed) return@LaunchedEffect
         delay(400)
@@ -196,7 +195,6 @@ fun Pressable(
             delay(70)
         }
     }
-    // Loaded sinks a control a little deeper and lets it rise back on a spring that never overshoots: crisp, no bounce.
     val sink = loaded(Effect.Sink) && scale < 1f
     val pressScale by animateFloatAsState(
         if (!pressed) 1f else if (sink) scale - SINK else scale,
@@ -211,7 +209,6 @@ fun Pressable(
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .clip(shape)
             .background(if (pressed) pressedFill.compositeOver(fill) else fill, shape)
-            // In Liquid Glass every filled control is a lit pane, but on a glass sheet, where it would be glass on glass.
             .then(if (p.glass && !LocalOnGlass.current && fill.alpha > 0f && shape != RectangleShape) Modifier.glassEdge(shape) else Modifier)
             .then(if (ring != null) Modifier.border(2.dp, ring, shape) else Modifier)
             .alpha(if (enabled) 1f else 0.4f)
@@ -248,8 +245,7 @@ fun PillButton(
     danger: Boolean = false,
 ) {
     val p = LocalPalette.current
-    val primary = primary && enabled // a disabled primary goes neutral so it never reads as live
-    // In Liquid Glass the primary and destructive are stained glass, the rest clear glass; on a glass sheet they are solid, as off glass.
+    val primary = primary && enabled
     val onGlass = LocalOnGlass.current
     val fill = when {
         destructive -> if (onGlass) p.red else p.redStain
@@ -258,7 +254,6 @@ fun PillButton(
         p.glass -> p.thumb
         else -> p.card
     }
-    // [danger]: a neutral pill with a red label, for a Delete that asks before it deletes.
     val fg = if (destructive) p.onRed else if (primary) p.onAccent else if (danger) p.red else p.fg
     Pressable(
         onClick, modifier.heightIn(min = 52.dp), CircleShape, fill,
@@ -372,7 +367,6 @@ fun GroupRow(
                 verticalAlignment = Alignment.CenterVertically, content = content,
             )
         }
-        // A full-width row takes the pressed fill only: shrunk, its highlight would stop short of the card.
         if (onClick != null) Pressable(onClick, Modifier.fillMaxWidth(), RectangleShape, role = role, scale = 1f) { inner() } else inner()
     }
 }
@@ -428,9 +422,6 @@ fun Palette.thumbRing(): Color {
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, pager: PagerState? = null) {
     val p = LocalPalette.current
-    // The thumb is a neutral pill one shade off the track, as UISegmentedControl's; its label's weight marks it too, not color alone.
-    // In Liquid Glass it turns to clear glass while held ([GlassThumb]); over a backdrop (a header floating over its pages)
-    // the track is a glass pane, so what scrolls under it shows through.
     val track = when {
         p.glass && LocalBackdrop.current != null -> Modifier.glassPane(CircleShape, bar = true).background(p.fill)
         p.glass -> Modifier.background(p.fill, CircleShape).glassEdge(CircleShape)
@@ -468,21 +459,16 @@ fun ThumbRow(
     val scope = rememberCoroutineScope()
     val select by rememberUpdatedState(onSelect)
     val own = remember { Animatable(selected.toFloat()) }
-    // The thumb's own spring ([ThumbMotion]) carries it to a new selection: a tap glides it there, a drag or a swipe lands with a small bounce.
     LaunchedEffect(selected) { own.snapTo(selected.toFloat()) }
     var held by remember { androidx.compose.runtime.mutableStateOf(false) }
     val swiped by (pager?.interactionSource ?: remember { MutableInteractionSource() }).collectIsDraggedAsState()
-    // Where the thumb heads: the finger while it drags the thumb; the pages' position while a finger swipes them; else the page
-    // they are headed to, so after a tap or a fling the thumb leads the pages instead of trailing them.
     var drag by remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
-    // A tapped segment, aimed at on the tap itself so the thumb moves on the next frame.
     var aim by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
     val at = { drag ?: aim?.toFloat() ?: pager?.let { if (swiped) it.position else it.targetPage.toFloat() } ?: own.value }
     fun tap(i: Int) {
         aim = i
         scope.launch {
             try {
-                // The page shows on the next frame; only the thumb animates, as a UISegmentedControl's content changes at once.
                 pager?.scrollToPage(i)
             } finally {
                 if (aim == i) aim = null
@@ -490,14 +476,12 @@ fun ThumbRow(
         }
     }
     val motion = remember { ThumbMotion(at()) }
-    // A tap only slides the resting pill there: nothing lifts, swells or clears, so nothing flashes on the way.
     fun pick(i: Int) {
         motion.momentum = false
         if (pager != null) tap(i) else select(i)
     }
     LaunchedEffect(swiped) { if (swiped) motion.momentum = true }
     val lifted = held || swiped
-    // Waits, without frames, for the target to move, then chases it until the thumb rests there again.
     LaunchedEffect(motion) {
         while (true) {
             androidx.compose.runtime.snapshotFlow { at() }.first { it != motion.x }
@@ -512,7 +496,6 @@ fun ThumbRow(
         modifier.graphicsLayer { scaleX = swell; scaleY = swell }
             .semantics { thumbLook = { ThumbLook(motion.x, swell, motion.lift.value, if (p.glass) motion.lift.value.coerceIn(0f, 1f) else 0f) } },
     ) {
-        // The bar is a layer of its own behind the segments, so a bar that clips (a glass pane) leaves the lifted thumb whole.
         Box(Modifier.matchParentSize().then(frame))
         Box(
             Modifier.fillMaxWidth().padding(Space.xs)
@@ -521,26 +504,20 @@ fun ThumbRow(
                     val grab = 8.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        // Only a finger that lands on the thumb holds or drags it; elsewhere on the bar a touch is a tap on that segment.
                         val off = abs(down.position.x - (motion.x.coerceIn(0f, count - 1f) + 0.5f) * segment)
                         if (off > segment / 2 + grab) {
-                            // Chosen as the finger lands, so a tab or page shows a whole tap sooner; the lift's click then picks it again, a no-op.
                             if (onDown) pick((down.position.x / segment).toInt().coerceIn(0, count - 1))
                             return@awaitEachGesture
                         }
-                        // A finger on the pill holds it once it drags or stays down past a long press; in the margin round it, beside the pill,
-                        // only once it drags. A quick tap lifts and swells nothing.
                         val hold = if (off <= segment / 2) scope.launch { kotlinx.coroutines.delay(viewConfiguration.longPressTimeoutMillis); held = true } else null
                         try {
                             val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
                             if (slop == null) {
-                                // Let go without dragging, or something else took the finger: stay held until it lifts.
                                 while (currentEvent.changes.any { it.pressed }) awaitPointerEvent()
                                 return@awaitEachGesture
                             }
                             held = true
                             motion.momentum = true
-                            // The thumb stays under the finger; the pages snap to the segment it is over, so a page held under the finger stays clear.
                             val from = at()
                             var spot = from
                             var shown = pager?.currentPage
@@ -571,14 +548,10 @@ fun ThumbRow(
                     }
                 },
         ) {
-            // Selected is the segment under the thumb.
             val on by remember(pager) { derivedStateOf { motion.x.roundToInt() } }
             var area by remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
-            // The thumb's spring overshoots its target; at an end segment it stops at the bar's end instead of running off it.
             fun pill(s: androidx.compose.ui.geometry.Size) = (s.width / count).let { w -> thumbPill((motion.x.coerceIn(0f, count - 1f) + 0.5f) * w, s.height / 2, w, s.height, motion.lift.value, motion.stretch) }
-            // In Liquid Glass a lifted thumb is clear glass: the labels under it show through it, bent at its rim.
             val clear = { if (p.glass) motion.lift.value.coerceIn(0f, 1f) else 0f }
-            // The bar's own labels give way under the resting pill, which carries its own, and show through it again as it clears.
             Row(
                 Modifier.onSizeChanged { area = it.toSize() }.glassLens({ pill(area) }, clear).drawWithContent {
                     val under = Path().apply { addRoundRect(pill(size)) }
@@ -592,20 +565,16 @@ fun ThumbRow(
                 },
             ) {
                 repeat(count) { i ->
-                    // No press fill or give: the pill sliding over is the whole response to a tap.
                     Pressable({ pick(i) }, Modifier.weight(1f).then(cell).semantics { this.selected = i == on }, CircleShape, pressedFill = Color.Transparent, role = Role.Tab, scale = 1f) {
                         Box(Modifier.halo()) { content(i, false) }
                     }
                 }
             }
-            // The thumb carries its own labels, clipped to its pill, so each label turns as the thumb's edge crosses it.
-            // Lifted, it grows past the bar, so nothing here clips to the bar.
             Row(
                 Modifier.matchParentSize().clearAndSetSemantics {}.drawWithContent {
                     val pill = pill(size)
                     with(p.thumbPainter) { paint(pill, thumb, p.separator, motion.lift.value.coerceIn(0f, 1f)) }
                     if (ring != null) drawPath(Path().apply { addRoundRect(pill) }, ring, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-                    // Its labels fade as it clears, leaving the bar's own labels seen through the glass.
                     val a = 1f - clear()
                     if (a > 0f) clipPath(Path().apply { addRoundRect(pill) }) {
                         drawContext.canvas.saveLayer(pill.let { androidx.compose.ui.geometry.Rect(it.left, it.top, it.right, it.bottom) }, androidx.compose.ui.graphics.Paint().apply { alpha = a })
@@ -670,11 +639,9 @@ internal fun sheetBand(pulled: Float): Float = if (pulled < 0f) pulled / 3 else 
 @Composable
 fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBackdrop.current, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
-    // Back closes the sheet, never the screen or the app beneath it.
     androidx.activity.compose.BackHandler(visible, onDismiss)
     HoldPages(visible)
     val motion = LocalMotion.current
-    // Loaded's haptics: the sheet rises, and one closed by a tap or Back lands; one flung away by a finger does not.
     var flung by remember { androidx.compose.runtime.mutableStateOf(false) }
     var position by remember { androidx.compose.runtime.mutableStateOf({ 0f }) }
     Box(Modifier.fillMaxSize()) {
@@ -682,20 +649,14 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBa
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - position().coerceIn(0f, 1f) }.background(p.scrim).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss))
         }
         AnimatedVisibility(
-            // A sheet as tall as the screen still stops short of the status bar, so its handle and title stay clear of it.
             visible, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = Space.sm),
-            // Coming in, the sheet's own [down] carries it, so a finger can catch it on the way; leaving takes about two thirds as long.
             enter = EnterTransition.None,
             exit = slideOutVertically(tween(200, easing = SheetEase)) { it },
         ) {
-            // How far down the sheet sits, in sheet heights: 1 is out of sight, 0 open. One value the finger, the entrance and the
-            // settle all drive, so each picks up from where and how fast the last left it.
             val down = remember { Animatable(1f) }
             val height = remember { androidx.compose.runtime.mutableIntStateOf(1) }
-            // While a finger holds it, where the finger has pulled it (null otherwise), drawn on the same frame it moves.
             var pulled by remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
             LaunchedEffect(Unit) { position = { pulled?.let(::sheetBand) ?: down.value } }
-            // Apple's sheet curve: fast out of the gate, long settle. Keyed on [visible] so a sheet reopened as it leaves comes back.
             LaunchedEffect(visible) {
                 if (visible) {
                     flung = false
@@ -720,7 +681,6 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBa
                         onDragStopped = { v: Float ->
                             down.snapTo(sheetBand(pulled ?: down.value))
                             pulled = null
-                            // Where the release would carry it, as a flick's momentum projects; past halfway it closes.
                             val speed = v / height.intValue
                             if (sheetCloses(down.value, speed)) {
                                 flung = true
@@ -729,7 +689,6 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBa
                             } else down.animateTo(0f, SheetSpring, speed)
                         },
                     )
-                    // Above open, the sheet's color runs on below its bottom edge, so no gap opens under it.
                     .drawBehind {
                         val gap = -(pulled?.let(::sheetBand) ?: down.value) * size.height
                         if (gap > 0f) drawRect(p.elevated, Offset(0f, size.height - 1f), Size(size.width, gap + 1f))
@@ -762,7 +721,6 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBa
 @Composable
 fun BoxScope.UndoBar(text: String?, onUndo: () -> Unit, modifier: Modifier = Modifier, backdrop: Backdrop? = LocalBackdrop.current) {
     val p = LocalPalette.current
-    // Keeps the last text on screen while the bar slides away.
     val last = remember { arrayOf("") }
     if (text != null) last[0] = text
     AnimatedVisibility(
@@ -773,7 +731,6 @@ fun BoxScope.UndoBar(text: String?, onUndo: () -> Unit, modifier: Modifier = Mod
         Row(
             Modifier.padding(horizontal = Space.lg).fillMaxWidth().shadow(8.dp, CircleShape)
                 .then(if (p.glass) Modifier.glassPane(CircleShape, backdrop) else Modifier.clip(CircleShape).background(p.elevated))
-                // In a dark theme the bar steps above the cards it floats over, or it melts into them.
                 .then(if (p.dark && !p.glass) Modifier.background(p.fillPressed) else Modifier)
                 .pointerInput(Unit) { detectTapGestures() }
                 .padding(start = Space.xl, end = Space.xs).heightIn(min = 52.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -796,7 +753,6 @@ fun BoxScope.UndoBar(text: String?, onUndo: () -> Unit, modifier: Modifier = Mod
 fun BottomBar(content: @Composable RowScope.() -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxWidth().then(if (p.glass) Modifier else Modifier.background(p.bg))) {
-        // In Liquid Glass the frame's scroll edge stands in for the hairline.
         if (!p.glass) Hairline()
         androidx.compose.foundation.layout.FlowRow(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime)).padding(Space.lg),
@@ -859,18 +815,14 @@ private fun Tab.icon(): ImageVector = when (this) {
 fun TabBar(selected: Tab, modifier: Modifier = Modifier, dot: () -> Tab? = { null }, onSelect: (Tab) -> Unit) {
     val p = LocalPalette.current
     val marked = dot()
-    // A tab's width: the window's, less the bar's side margins and the row's own padding, shared five ways. Its label keeps
-    // [TabLabelInset] from each side, since the tab is a pill and its rounded ends would cut a label's corners.
     val window = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
     val room = (window - (if (p.glass) Space.lg else Space.md) * 2 - Space.xs * 2) / Tab.entries.size - TabLabelInset * 2
     val label = tabLabel(room)
     val bar: @Composable (Modifier, Modifier) -> Unit = { m, frame ->
-        // The current tab's label is heavier as well as brighter, so it reads as selected by more than color.
         ThumbRow(Tab.entries.size, selected.ordinal, { onSelect(Tab.entries[it]) }, if (p.glass) p.pill else p.elevated, m, onDown = true, frame = frame, cell = Modifier.fillMaxHeight()) { i, thumb ->
             val t = Tab.entries[i]
             val c = if (!thumb) p.fg2 else if (p.glass) p.fg else p.accent
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                // A dot on the icon's corner for news there; drawn over the icon, so no tab moves when it comes or goes.
                 Box {
                     Icon(t.icon(), c, 24.dp)
                     if (t == marked) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-1).dp).size(8.dp).clip(CircleShape).background(p.red).semantics { contentDescription = "New" })
@@ -884,7 +836,6 @@ fun TabBar(selected: Tab, modifier: Modifier = Modifier, dot: () -> Tab? = { nul
         Modifier.shadow(8.dp, CircleShape).glassPane(CircleShape, bar = true),
     ) else Column(modifier.fillMaxWidth().background(p.bg)) {
         Hairline()
-        // Inset so the end tabs' pills keep the screen's 16 dp gutter.
         bar(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = Space.md).height(TabBarRow), Modifier)
     }
 }
@@ -908,7 +859,6 @@ private fun tabLabel(width: Dp): androidx.compose.ui.text.TextStyle {
         val px = with(density) { width.toPx() }
         val widest = Tab.entries.maxOf { tm.measure(it.label, TabLabel.copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width }
         if (widest <= px) return@remember TabLabel
-        // Text widens in step with its size; the floor is 10 sp as 100% text sets it.
         val scale = maxOf(px / widest * 0.98f, 1f / density.fontScale)
         TabLabel.copy(fontSize = TabLabel.fontSize * scale, lineHeight = TabLabel.lineHeight * scale)
     }
@@ -938,8 +888,6 @@ fun TabFrame(tab: Tab, onSelect: (Tab) -> Unit, dot: () -> Tab? = { null }, cont
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().consumeWindowInsets(WindowInsets.navigationBars).backdropSource(b)) {
             androidx.compose.runtime.CompositionLocalProvider(LocalBottomInset provides if (bar) GlassTabBar + Space.xs + nav else 0.dp, content = content)
-            // The page fades out behind the bar's lower half and is gone below it: rows left readable in the strip between the bar
-            // and the screen's edge, around the gesture handle, pulled the eye.
             if (bar) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(GlassTabBar / 2 + Space.xs + nav).scrollEdge(GlassTabBar / 2, up = true))
         }
         if (bar) androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides b) { TabBar(tab, Modifier.align(Alignment.BottomCenter), dot, onSelect) }
@@ -960,9 +908,7 @@ val LocalTabShown = androidx.compose.runtime.staticCompositionLocalOf<androidx.c
 fun TabScreens(tab: Tab, content: @Composable (Tab) -> Unit) {
     val kept = remember { androidx.compose.runtime.mutableStateListOf(tab) }
     if (tab !in kept) kept += tab
-    // Read only where it matters (placing, and each tab's shown state), so a switch recomposes nothing in the screens.
     val current = androidx.compose.runtime.rememberUpdatedState(tab)
-    // 400 ms clears the first screen's opening frames, as [Pages] waits for its neighbors.
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(400)
         for (t in Tab.entries) if (t !in kept) androidx.compose.runtime.withFrameNanos { kept += t }
@@ -973,7 +919,6 @@ fun TabScreens(tab: Tab, content: @Composable (Tab) -> Unit) {
             KeptTab(t, shown, content)
         }
     }) { all, c ->
-        // Each kept screen is measured, so a switch finds it laid out too; unchanged ones cost nothing to measure again.
         val screens = all.map { it.layoutId to it.measure(c) }
         layout(c.maxWidth, c.maxHeight) { screens.first { it.first == current.value }.second.place(0, 0) }
     }

@@ -59,7 +59,6 @@ class SocialModel internal constructor(
         act(SocialBusy.Sending, null, "the request was not sent", done) {
             when (social.request(code)) {
                 RequestAnswer.Requested, RequestAnswer.Friends -> {
-                    // The server names no one for a code, so the code is kept here to label the request; one new request is this one.
                     val new = social.circle().outgoing - before
                     if (new.size == 1) prefs.edit().putString(SENT_TO, (sentTo() + (new.single() to code)).toText()).apply()
                     null
@@ -130,7 +129,6 @@ class SocialModel internal constructor(
     private fun read(): (SocialUi) -> SocialUi {
         val c = social.circle()
         val feed = social.feed(c.friends.map { it.id }, OffsetDateTime.now().minusDays(FEED_DAYS)).map(::local)
-        // Requests no longer pending lose their label.
         val sent = sentTo().filterKeys { it in c.outgoing }
         prefs.edit().putString(SENT_TO, sent.toText()).apply()
         return { it.copy(circle = c, feed = feed, sentTo = sent, loading = false, problem = null) }

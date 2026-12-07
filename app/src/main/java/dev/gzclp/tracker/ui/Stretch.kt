@@ -116,19 +116,15 @@ fun StretchScreen(
         selectedAreaFilter?.let { StretchMoves.forArea(it) } ?: StretchMoves.ALL
     }
 
-    // Each move's figure solves its balance once per launch: now and off the main thread, not mid-scroll on the first fling
-    // into the library. Only once Stretching is the page shown: as a neighbor page it stays composed, and Lifting needs the cores.
     val shown = settledHere()
     LaunchedEffect(shown) {
         if (shown) withContext(Dispatchers.Default) { for (move in StretchMoves.ALL) { ensureActive(); Motions.of(move) } }
     }
 
-    // Lazy, so the move library below the fold, a 3D figure per row, composes only as it scrolls in.
     LazyScreenFrame(bottom = {
         BottomBar { PillButton("Start routine", { onStartRoutine(currentRoutine) }, Modifier.weight(1f), primary = true, enabled = currentRoutine.moves.isNotEmpty()) }
     }) {
         item { Column {
-            // A row selects its routine, marked by the check alone; its chevron opens the routine's page.
             @Composable
             fun RoutineRow(routine: StretchRoutine, first: Boolean) {
                 val selected = routine.key == currentRoutine.key
@@ -261,7 +257,6 @@ fun StretchRoutineScreen(
             if (moves.isNotEmpty()) {
                 Spacer(Modifier.height(Space.xxl))
                 Group {
-                    // A move can appear twice, so each key counts its earlier copies.
                     val keys = moves.mapIndexed { i, m -> "${m.id}#${moves.take(i).count { it.id == m.id }}" }
                     EditRows(
                         moves.map { it.name }, keys, { "${moves[it].holdSec} sec" }, removable = true,
@@ -317,7 +312,6 @@ fun GuidedStretchPlayerScreen(
     val isPaused = player.isPaused
     val context = LocalContext.current
     val leave by androidx.compose.runtime.rememberUpdatedState(onLeave)
-    // A finished routine logs through Log routine instead; a rotation rebuilds the screen rather than leaving it.
     DisposableEffect(player) {
         onDispose {
             if (!player.isFinished && (context as? android.app.Activity)?.isChangingConfigurations != true) {
@@ -327,7 +321,6 @@ fun GuidedStretchPlayerScreen(
     }
     val coach = remember(sound, haptics) { StretchCoach(context, sound, haptics) }
     DisposableEffect(coach) { onDispose { coach.close() } }
-    // The clock runs on frames, which stop when the screen sleeps: a phone on the mat stays awake while the player is open.
     val view = LocalView.current
     DisposableEffect(view, player.isFinished) {
         view.keepScreenOn = !player.isFinished
@@ -342,7 +335,6 @@ fun GuidedStretchPlayerScreen(
             last = now
             val ms = carry / 1_000_000
             carry -= ms * 1_000_000
-            // A stalled frame (the app in the background) resumes where it left off rather than skipping ahead.
             player.advance(ms.coerceAtMost(250))
             player.drainCues().forEach(coach::play)
         }
@@ -426,7 +418,6 @@ fun GuidedStretchPlayerScreen(
                 .height(4.dp)
                 .clip(CircleShape)
                 .background(p.fill)
-                // Read while drawing, so the bar creeps on every frame without recomposing the screen.
                 .drawBehind { drawRoundRect(p.accent, size = Size(size.width * player.progressFraction, size.height), cornerRadius = CornerRadius(size.height / 2)) },
         )
 
@@ -441,7 +432,6 @@ fun GuidedStretchPlayerScreen(
                 .padding(Space.sm),
             contentAlignment = Alignment.Center,
         ) {
-            // A dynamic move's figure keeps time with its reps; a still hold's loops at its own tempo.
             val reps = remember(player) { { player.motionSec } }
             FormView(Motions.of(currentMove), Modifier.fillMaxSize(), focus = currentMove.focus, mirror = player.isSecondSide, time = reps.takeIf { player.schedule?.pacing != null })
         }
@@ -549,7 +539,6 @@ private fun CountdownRing(player: StretchPlayerState) {
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 RollingNumber(if (ready) player.readyRemaining else player.secondsRemaining, Type.largeTitle.tabular())
-                // The phase is what to do now, so it reads at a glance; the unit under a still hold stays quiet.
                 val phase = repPhase?.second?.label?.takeIf { pacing != null && pacing.phases.size > 1 }
                 when {
                     ready -> Txt(if (player.isSecondSide) "Switch" else "Get ready", Type.caption, color = p.fg2)
@@ -558,7 +547,6 @@ private fun CountdownRing(player: StretchPlayerState) {
                 }
             }
         }
-        // Shown from the start, so the ring does not jump when the reps begin.
         if (pacing != null) {
             Spacer(Modifier.height(Space.sm))
             val reps = player.schedule?.let { s -> s.reps(s.spans.first { it.stage == Stage.HOLD && it.side == player.span?.side }.lengthMs) } ?: 0
@@ -573,7 +561,6 @@ private fun RollingNumber(n: Int, style: TextStyle) {
     val text = n.toString()
     Row(Modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {
         text.forEachIndexed { i, c ->
-            // Keyed from the right, so the units stay the units when 10 becomes 9.
             key(text.length - i) {
                 AnimatedContent(
                     c, label = "digit",
@@ -600,9 +587,7 @@ private fun RoutineCompleteView(
     val held = player.completedMoves.size
     val sec = player.elapsedTotalSec
     val motion = LocalMotion.current
-    // Loaded: the routine lands, a little softer than a workout.
     androidx.compose.runtime.LaunchedEffect(Unit) { if (held > 0) motion.touchdown() }
-    // One line says what was done; nothing held means nothing to log, so the only way on is Close.
     ScreenFrame(bottom = {
         BottomBar {
             if (held == 0) PillButton("Close", onBack, Modifier.weight(1f), onSurface = true)
@@ -640,7 +625,6 @@ fun MovePreviewDialog(
             Modifier
                 .fillMaxWidth(0.92f)
                 .clip(RoundedCornerShape(Radius.lg))
-                // Solid: Liquid Glass's see-through card would show the list under it through the scrim.
                 .background(p.elevated)
                 .clickable(enabled = false) {}
                 .padding(Space.lg),

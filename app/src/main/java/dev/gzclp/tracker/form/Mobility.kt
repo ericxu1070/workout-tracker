@@ -12,7 +12,6 @@ import kotlin.math.sqrt
 /** The moves the famous routines need: Limber 11, Simple 6, Starting to Stretch, Sun salutation A, and legs up the wall. */
 internal val MOBILITY: Map<String, () -> Motion> = mapOf(
     "hamstrings_legs_up_wall" to {
-        // On the back with the hips close to a wall: the feet slide up it from bent knees until the legs rest straight, the arms out and palms up.
         var wall = Double.NaN
         stretch { d ->
             pelvis(V(0.0, 0.3, 0.0), pitch = -90.0)
@@ -20,7 +19,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
             head(nod = 8.0)
             rest(0.0)
             fun legs(t: Double) { for (s in SIDES) leg(s, raise = lerp(115.0, 86.0, t), plane = 91.0, knee = lerp(59.0, 3.0, t), ankle = lerp(-50.0, -5.0, t)) }
-            // The wall stands where the legs' own skin reaches furthest, bent or straight, and stays there.
             if (wall.isNaN()) wall = listOf(0.0, 0.25, 0.5, 0.75, 1.0).maxOf { t ->
                 legs(t)
                 var far = 0.0
@@ -33,7 +31,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "shoulders_backbend" to {
-        // Standing in one straight line, glutes tight: straight arms go overhead, then on back past the ears without the ribs flaring.
         stretch(balance = true) { d ->
             pelvis(V(0.0, STAND, 0.0), pitch = -2 * d)
             spine(waist = 2.0, chest = -4 * d)
@@ -44,7 +41,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "spine_standing_backbend" to {
-        // Fingertips on the shoulder blades and glutes tight, the knees soften and the upper back arches as the body leans back.
         stretch(balance = true) { d ->
             pelvis(V(0.0, STAND - 0.04 * d, 0.0), pitch = -6 * d)
             spine(waist = -8 * d, chest = -26 * d)
@@ -55,7 +51,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "shoulders_rear_hand_clasp" to {
-        // A towel held overhead in the right hand and behind the back in the left: the top hand draws the bottom one up the spine.
         stretch(balance = true) { d ->
             pelvis(V(0.0, STAND, 0.0))
             spine(chest = -2.0)
@@ -70,7 +65,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "shoulders_wall_wrist_biceps" to {
-        // Side on to a wall, the left palm flat on it at shoulder height with the fingers back and the arm straight; the chest turns away.
         stretch(balance = true, yaw = -40f) { d ->
             fun trunk(t: Double) {
                 pelvis(V(0.0, STAND, 0.0), yaw = -12 * t)
@@ -86,7 +80,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "hamstrings_one_leg_pike" to {
-        // The left heel up on a chair with the leg straight, standing on the right: the trunk leans forward with a flat back.
         stretch { d ->
             val pitch = lerp(8.0, 42.0, d)
             pelvis(V(0.0, STAND, 0.0), pitch = pitch)
@@ -103,11 +96,9 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
             block(heel.x, heel.z, 0.4, 0.45, 0.4)
             val hip = hip(L)
             val leg = this[Bone.FOOT_L].o - hip
-            // The right hand slides down the leg, the left on the back of it.
             R.let { s ->
                 val n = V(s * 0.5, 0.87, 0.0).across(leg.unit()).unit()
                 fun on(t: Double) = hip + leg * t + n * lerp(0.085, 0.05, t)
-                // The hands slide as far down the leg as straight arms reach.
                 fun short(t: Double) = (on(t) - leg.unit() * 0.075 - shoulder(s)).len - 0.53
                 var near = 0.1
                 var far = 0.9
@@ -120,10 +111,8 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "hips_kneeling_lunge" to {
-        // Right knee down and the left foot well ahead between the hands: the hips sink forward toward the front heel, the back long.
         stretch { d ->
             val foot = 0.7
-            // The low back rounds over the front thigh, as a hip folded this far makes it.
             bridge(kneeling(0.2, -0.3, -lerp(28.0, 58.0, d)), V(0.0, 0.022, foot - 0.02), 0.53, waist = 20.0, chest = 2.0)
             head(nod = -6.0)
             kneel(R, V(-0.1, KNEE, -0.3))
@@ -133,12 +122,9 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "hamstrings_pancake" to {
-        // Sitting in a wide straddle with the knees up: the hips fold forward with a flat back as the hands walk out along the floor.
         stretch { d ->
             var pitch = lerp(24.0, 46.0, d)
             sit(pitch, waist = 6 * d, chest = 4 * d)
-            // A mesh's fuller seat lifts the hips off the floor further than the pieces' pelvis, so it folds on until the
-            // shoulders are low enough for straight arms to reach the floor.
             if (Figure.on) repeat(4) {
                 val over = shoulders().y - 0.022 - (Build.UPPER_ARM + Build.FOREARM - 0.005)
                 if (over > 0) { pitch += over / ((shoulders().z - this[Bone.PELVIS].o.z) * DEG); sit(pitch, waist = 6 * d, chest = 4 * d) }
@@ -152,7 +138,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
     },
     "spine_sun_salutation_a" to { sunSalutationA() },
     "upper_back_foam_roll" to {
-        // On the back over a roller across the shoulder blades, hands behind the head and hips up: the legs roll the upper back over it.
         Motion(ROLLING) { d ->
             val len = trunkLength(chest = -6.0)
             val sh = V(0.0, 0.25, lerp(-0.24, -0.05, d))
@@ -160,7 +145,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
             rest(2 * ROLLER, listOf(Bone.CHEST, Bone.WAIST))
             head(nod = 22.0)
             val h = this[Bone.HEAD]
-            // The hands clasp behind the head, the right palm over the back of the left.
             palm(L, h.at(0.05, 0.1, -0.1), -h.x + h.y * 0.4, h.x + h.z * 0.6, -h.z)
             palmOnHand(R, -h.x + h.z * 0.6, listOf(Bone.HEAD), crossed = true)
             for (s in SIDES) plant(s, V(s * 0.13, 0.0, 0.78), 6.0)
@@ -168,14 +152,10 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "shoulders_foam_roll_rear" to {
-        // On the left side with the roller in the armpit and the body turned back a little, the bottom arm long overhead:
-        // the top hand and foot push the body in short passes along the back of the shoulder.
         var found: Double? = null
         var turn = 0.0
-        // The top hand's place on the floor: as near the roller as it reaches, found with the roll.
         var spot = V.ZERO
         Motion(ROLLING, yaw = 20f) { d ->
-            // The bottom arm reaches long along the floor from wherever the shoulder is; it goes in with the trunk so a mesh's armpit sits where it will.
             fun reach() { val bottom = shoulder(L); grip(L, bottom + V(sqrt(sq(Build.ARM - 0.01) - sq(bottom.y - 0.05)), 0.05 - bottom.y, 0.0), V.UP, V.FWD) }
             fun trunk(roll: Double, slide: Double) {
                 pelvis(Frame.WORLD.moved(V(slide, 0.3, 0.0)).tilt(roll).twist(-20.0))
@@ -191,13 +171,10 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
                 nudge(V(0.0, lift, 0.0))
                 return pit
             }
-            // Near the roller the top arm stays clear of the chest; further out a straight arm meets the floor.
             val near = V(0.26, 0.0, 0.32)
             val far = V(0.42, 0.0, 0.2)
             val fingers = V(1.0, 0.0, 0.3)
             fun wrist(at: V) = at + V(0.0, 0.022, 0.0) - fingers.unit() * 0.075
-            // The trunk tips up from the floor just enough that the hips stay down while the armpit rides on the roller. That
-            // roll is the same at every d, so it is found once (at rest, breath held), not on every frame.
             val roll = found ?: run {
                 var lo = 60.0
                 var hi = 90.0
@@ -210,8 +187,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
                 (lo + hi) / 2
             }.also { roll ->
                 if (found == null && Figure.on) {
-                    // A mesh's armpit holds the body higher on the roller than the pieces' chest, too high for the top hand to
-                    // reach its spot: the chest turns back onto the roller until the hand reaches it at both ends of the pass.
                     var lo = -60.0
                     var hi = 0.0
                     repeat(16) {
@@ -221,7 +196,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
                     }
                     turn = lo
                 }
-                // Where even that leaves the hand short of the near spot, it goes out toward the far one until it reaches at both ends.
                 fun short(u: Double) = listOf(-0.045, 0.045).any { seat(roll, it); (wrist(lerp(near, far, u)) - shoulder(R)).len > Build.UPPER_ARM + Build.FOREARM - 0.002 }
                 var lo = 0.0
                 var hi = 1.0
@@ -234,16 +208,13 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
             leg(L, raise = 8.0, knee = 8.0)
             palm(R, spot, fingers, V(0.3, 1.0, 0.3))
             plant(R, V(-0.36, 0.0, 0.3), 30.0, knee = V(0.0, 0.6, 1.0))
-            // A short roller, under the armpit and clear of the top arm reaching down in front of it.
             roller(V(pit.x, ROLLER, pit.z - 0.08), V.FWD, 0.2)
         }
     },
     "shoulders_capsule" to {
-        // On the left side, the bottom upper arm 45 degrees from the body with the elbow bent: the top hand presses its hand toward the floor.
         stretch { d -> sleeper(lerp(10.0, 62.0, d), 45.0) }
     },
     "chest_band_pec" to {
-        // A band hung from the top of a rack, held in the left hand with the arm 45 degrees above level: the chest leans forward through it.
         stretch(yaw = 60f) { d ->
             pelvis(V(0.0, STAND - 0.02 - 0.02 * d, 0.14 * d), pitch = 14 * d)
             spine(waist = -2 * d, chest = -8 * d, twist = -16 * d)
@@ -251,7 +222,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
             plant(L, V(0.1, 0.0, -0.02), 8.0, rise = 12 * d)
             plant(R, V(-0.12, 0.0, 0.34), 6.0)
             arm(R, raise = 8.0, elbow = 12.0)
-            // The band pulls the straight arm back toward where it is tied, behind and above.
             val top = V(0.45, 2.1, -0.75)
             val sh = shoulder(L)
             val hand = sh + (top - sh).unit() * (Build.ARM - 0.004)
@@ -261,7 +231,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "lats_rack_lean" to {
-        // The left hand holds a rack upright at chest height, the arm straight: the hips sit back and the trunk leans away and turns down.
         stretch(yaw = -40f) { d ->
             val post = V(0.15, 0.0, 0.57)
             val hand = V(post.x, 1.05 - 0.1 * d, post.z)
@@ -269,7 +238,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
                 pelvis(V(0.0, STAND - 0.12 * d, z), pitch = 40 * d, yaw = -8 * d)
                 spine(waist = 8 * d, chest = 6 * d, side = -18 * d, twist = -14 * d)
             }
-            // The hips sit back just as far as keeps the arm straight on the upright.
             pose(0.0)
             val sh = shoulder(L)
             val across = sq(sh.x - hand.x) + sq(sh.y - hand.y)
@@ -282,7 +250,6 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
         }
     },
     "shoulders_band_dislocates" to {
-        // A band held wide in both hands, the arms straight: it travels from the front of the hips up overhead and down behind the back.
         Motion(Tempo(1.6, 0.3, 1.6, 0.5), balance = true) { d ->
             pelvis(V(0.0, STAND, 0.0))
             spine(chest = -4 * phase(d, 0.3, 0.7))
@@ -301,10 +268,7 @@ internal val MOBILITY: Map<String, () -> Motion> = mapOf(
 /** Limber 11 (Joe DeFranco), in its order. */
 internal val LIMBER: Map<String, () -> Motion> = mapOf(
     "hips_foam_roll_it_band" to {
-        // On the left side propped on the left hand, the outside of the left thigh on the roller and the right foot planted in
-        // front: hand and foot slide the body so the roller travels from the hip toward the knee.
         Motion(ROLLING, yaw = 20f) { d ->
-            // The bottom leg runs from the floor over the roller, so the hip slides up and down that line.
             val top = V(-0.06, 2 * ROLLER + 0.065, 0.0)
             val line = V(cos(10 * DEG), sin(10 * DEG), 0.0)
             fun trunk(along: Double) {
@@ -318,7 +282,6 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
             val foot = hip(R) + V(-0.2, 0.0, 0.34)
             trunk(lerp(0.34, 0.08, d))
             legToward(L, -line, knee = 4.0, ankle = -20.0)
-            // The thigh lies on the roller's round, however full it is: the body rises by what would be inside it.
             val over = sunk(listOf(Bone.THIGH_L), V(top.x, ROLLER, 0.0), V.DOWN, ROLLER, V.FWD)
             if (over > 0) { nudge(V(0.0, over, 0.0)); legToward(L, -line, knee = 4.0, ankle = -20.0) }
             plant(R, V(foot.x, 0.0, foot.z), 20.0, knee = V(0.0, 1.0, 0.4))
@@ -328,8 +291,6 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
         }
     },
     "hips_foam_roll_adductors" to {
-        // Face down on the forearms and the right toes, the left knee bent and out to the side with the inside of the thigh on a
-        // roller: the hips shift sideways so the roller travels from the groin toward the knee.
         Motion(ROLLING, yaw = 150f) { d ->
             val elbow = Build.UPPER_ARM + 0.04
             val reach = sqrt(sq(trunkLength()) - sq(elbow - 0.2))
@@ -341,7 +302,6 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
             head(nod = -6.0)
             fun bent() = legTo(L, V(hip(L).x + 0.45, 0.135, hip(L).z - 0.4), V(1.0, 0.3, 0.0), foot = -60.0)
             bent()
-            // The thigh lies on the roller's round, however full it is: the body rises by what would be inside it.
             val over = sunk(listOf(Bone.THIGH_L), roller, V.DOWN, ROLLER, V.FWD)
             if (over > 0) { lie(lerp(0.12, -0.1, d), over); head(nod = -6.0); bent() }
             plant(R, V(-0.12, 0.0, -0.84), rise = 70.0, knee = V.DOWN)
@@ -350,7 +310,6 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
         }
     },
     "hips_glute_ball" to {
-        // Sitting back on the hands with the left ankle across the right knee and a ball under the left glute: small circles roll it.
         Motion(ROLLING) { d ->
             fun sit(q: Double, r: Double) {
                 pelvis(V(r * cos(q), 0.3, r * sin(q)), pitch = -52.0, roll = -6.0)
@@ -358,11 +317,9 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
                 head(nod = 20.0)
                 rest(0.0, listOf(Bone.PELVIS))
             }
-            // Straight arms prop the body: the hands land under and behind the shoulders of the centred pose.
             sit(0.0, 0.0)
             val hands = SIDES.map { s -> shoulder(s).let { V(it.x + s * 0.06, 0.0, it.z - 0.6 * sqrt(sq(Build.ARM - 0.05) - sq(it.y) - sq(0.06))) } }
             sit(2 * PI * d, 0.03)
-            // The right foot well out, so its knee and the left ankle on it sit low, clear of the chest, the left knee falling open.
             plant(R, V(-0.12, 0.0, 0.56), 6.0, knee = V(0.0, 1.0, 0.3))
             legTo(L, this[Bone.SHIN_R].o + V(0.05, 0.07, -0.03), V(1.0, 0.2, 0.2), foot = 50.0)
             for ((s, at) in SIDES.zip(hands)) palm(s, at, V.BACK, V(s * 0.3, 0.0, -1.0))
@@ -370,34 +327,27 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
         }
     },
     "spine_iron_cross" to {
-        // On the back with the arms wide and the hips and knees at 90 degrees, the knees lower to one side, then to the other.
         Motion(Tempo(6.0, 0.0, 0.0, 0.0, from = 0.25)) { d ->
             val a = cos(2 * PI * d)
             supineTwist(62 * a, a)
         }
     },
     "hamstrings_rollover_v_sit" to {
-        // From a wide-legged seat the body rolls back until the legs pass overhead, then rolls forward into a V-sit and reaches between the legs.
         Motion(Tempo(1.8, 0.6, 1.8, 0.4)) { d ->
             val pitch = lerp(-120.0, 26.0, d)
             val waist = lerp(26.0, 18.0, d)
             val chest = lerp(24.0, 12.0, d)
             fun pose(y: Double, raise: Double) {
-                // The rounded back rolls along the floor: about 0.2 m of travel a radian.
                 pelvis(V(0.0, y, 0.2 * (pitch - 26.0) * DEG), pitch)
                 spine(waist, chest)
                 head(nod = 20.0)
                 for (s in SIDES) leg(s, raise, plane = 50.0, knee = 4.0, ankle = -20.0)
-                // The palms press the floor beside the body through the roll, then lift into the reach between the legs, still
-                // facing down, so the forearms do not roll over as fast as the arms rise.
                 val w = phase(d, 0.35, 1.0)
                 for (s in SIDES) {
                     arm(s, raise = lerp(25.0, 120.0, w), plane = lerp(70.0, 80.0, w), elbow = 8.0, pronate = lerp(0.0, 60.0, w))
                     val free = this[Bone.hand(s)]
                     val sh = shoulder(s)
                     val u = V(s * 0.5, 0.0, 1.0).unit()
-                    // Well inside arm's length (where a straight arm snaps as it bends, even with the hand turned on the floor),
-                    // on the floor until the shoulder rises too high, then lifting off it, never slid in fast near that height.
                     val h = sh.y - 0.022
                     val c = min(h, 0.4)
                     val floor = V(sh.x, h - c, sh.z) + u * sqrt(sq(0.45) - sq(c))
@@ -405,7 +355,6 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
                     palm(s, at, lerp(u, free.y, w), lerp(V(s * 0.6, 1.0, -0.2), V(s * 1.0, 0.2, -0.2), w))
                 }
             }
-            // Seated, the straight legs lie on the floor; rolled back they keep the hips' pike and swing overhead.
             var raise = 90.0 + pitch
             if (d > 0.5) repeat(3) {
                 pose(0.5, raise)
@@ -413,12 +362,10 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
             }
             raise = lerp(115.0, raise, phase(d, 0.5, 0.85))
             pose(0.5, raise)
-            // The body, not the hands set on the floor, rests on it.
             pose(0.5 - lowest(Bone.entries.filter { it !in listOf(Bone.ARM_L, Bone.FOREARM_L, Bone.HAND_L, Bone.ARM_R, Bone.FOREARM_R, Bone.HAND_R) }), raise)
         }
     },
     "hips_rocking_frog" to {
-        // On the hands and wide knees, the feet in line behind the knees: the hips rock back toward the heels, then forward.
         Motion(Tempo(2.0, 0.6, 2.0, 0.4)) { d ->
             bridge(kneeling(0.7, 0.0, lerp(-5.0, 55.0, d)), V(0.0, 0.022, 0.5), 0.54, waist = 6 * d, chest = 4.0)
             head(nod = 10.0)
@@ -429,7 +376,6 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
         }
     },
     "hips_fire_hydrant_circles" to {
-        // On all fours, the left knee lifts out to the side and draws circles, forward and then back.
         Motion(Tempo(2.5, 0.25, 2.5, 0.25)) { d ->
             bridge(kneeling(0.2, 0.0, 0.0), V(0.0, 0.022, 0.5), 0.54)
             head(nod = -5.0)
@@ -440,7 +386,6 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
         }
     },
     "hips_mountain_climber" to {
-        // From the top of a push-up one foot steps up outside its hand and the hips sink, then it steps back and the other foot goes.
         Motion(Tempo(6.0, 0.0, 0.0, 0.0, from = 0.25)) { d ->
             val u = cos(2 * PI * d)
             val w = SIDES.map { s -> jerk(max(0.0, s * u)) }
@@ -451,14 +396,11 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
                 palm(s, V(s * 0.18, 0.0, 0.525), V.FWD, V(s * 0.3, 0.2, -1.0))
                 val back = V(s * 0.1, 0.0, -0.78)
                 val front = V(s * 0.38, 0.0, 0.42)
-                // Long behind, the knee faces the floor; stepping up outside the hand it opens out.
-                // Stepped up, the foot stays on its ball, the heel up, as an ankle bent this far needs.
                 plant(s, lerp(back, front, t) + V.UP * (0.12 * sin(PI * t)), 10 * t, rise = lerp(70.0, 45.0, t), knee = lerp(V.DOWN, V(s * 1.0, 0.4, 0.4), phase(t, 0.0, 0.4)))
             }
         }
     },
     "hips_cossack_squat" to {
-        // Feet wide and turned out: the hips sink over one bent leg while the other straightens with its toes up, then cross over.
         Motion(Tempo(6.0, 0.0, 0.0, 0.0, from = 0.25)) { d ->
             val u = cos(2 * PI * d)
             val side = if (u >= 0) L else R
@@ -469,19 +411,15 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
             for (s in SIDES) {
                 val toes = V.FWD.turn(V.UP, s * 25.0)
                 val ball = V(s * 0.4, 0.0, 0.08)
-                // The straight leg's foot pivots up on its heel.
                 val up = if (s == side) 0.0 else 22 * deep
                 val heel = ball - toes * 0.2
-                // The bent leg's heel lifts a little, as an ankle bent this far needs.
                 plant(s, heel + toes * (0.2 * cos(up * DEG)) + V.UP * (0.2 * sin(up * DEG)), 25.0, rise = if (s == side) 22 * deep else -up)
                 arm(s, raise = 20 + 65 * deep, plane = 90.0, elbow = 15.0)
             }
         }
     },
     "hips_seated_piriformis" to {
-        // Sitting tall, the left foot crosses over the straight right leg and both arms hug the left knee in toward the right shoulder.
         stretch { d ->
-            // The pelvis tips back and the low back rounds as the knee comes in, as a hip folded this far makes them.
             val pitch = lerp(6.0, -6.0, d)
             sit(pitch, waist = 18 * d, chest = -2.0, twist = 10 * d)
             head(turn = 10 * d)
@@ -492,19 +430,14 @@ internal val LIMBER: Map<String, () -> Motion> = mapOf(
         }
     },
     "hips_rfe_hip_flexor" to {
-        // Standing in a split stance with the left foot laces-down on a bench behind: the back knee sinks and the hips press
-        // forward under a tall chest.
         stretch(yaw = 65f) { d ->
-            // The back hip opens only so far: past it the pelvis tips forward and the low back arches.
             pelvis(V(0.0, lerp(0.65, 0.58, d), lerp(0.0, 0.04, d)), pitch = lerp(4.0, 10.0, d))
             spine(waist = lerp(2.0, -10.0, d), chest = 2.0)
             head(nod = 4.0)
             plant(R, V(-0.12, 0.0, 0.5), 5.0)
             legTo(L, V(0.1, 0.5, -0.62), V(0.0, -1.0, 0.4), foot = -60.0)
-            // Both hands rest on the front thigh, the left on the back of the right, as far down it as the left reaches.
             palmOn(R, Bone.THIGH_R, 0.24, V(-0.6, 0.0, -1.0))
             palmOnHand(L, V(0.6, 0.0, -1.0), listOf(Bone.THIGH_R))
-            // The bench's near edge is at the ankle: the foot lies on it and the shin hangs clear in front.
             block(0.1, this[Bone.FOOT_L].o.z - 0.245, 0.4, lowest(listOf(Bone.FOOT_L, Bone.TOES_L)), 0.45)
         }
     },
@@ -515,7 +448,6 @@ internal fun Poser.legTo(s: Int, ankle: V, pole: V, foot: Double = -20.0) {
     val h = hip(s)
     val k = reach(h, ankle, Build.THIGH, Build.SHIN, pole)
     val bend = kotlin.math.acos(((k - h).unit() dot (ankle - k).unit()).coerceIn(-1.0, 1.0)) / DEG
-    // The thigh's turn decides where the bent knee sends the shin: search it for the one that lands the ankle.
     fun miss(t: Double): Double {
         legToward(s, k - h, knee = bend, ankle = foot, twist = t)
         return (this[Bone.foot(s)].o - ankle).len
@@ -559,8 +491,8 @@ private class Key(
  */
 private fun sunSalutationA(): Motion {
     val p = Poser()
-    val hz = 0.15 // the palms' middles, beside the toes
-    val fz = hz - 1.39 // the balls of the feet back in the plank
+    val hz = 0.15
+    val fz = hz - 1.39
     val wrist = V(0.0, 0.022, hz - 0.075)
     fun length(waist: Double, chest: Double) = p.run { trunkLength(waist, chest) }
     fun pitch(hip: V, sh: V, waist: Double, chest: Double): Double {
@@ -569,7 +501,6 @@ private fun sunSalutationA(): Motion {
         val w = sh - hip
         return (atan2(w.z, w.y) - atan2(q.z, q.y)) / DEG
     }
-    // The pitch that sets the shoulders [r] from the wrists, the hips held at [hip]: folding further only brings them closer.
     fun toFloor(hip: V, waist: Double, chest: Double, r: Double): Double {
         var lo = 40.0
         var hi = 175.0
@@ -594,7 +525,6 @@ private fun sunSalutationA(): Motion {
         val hip = reach(ank, sh, 0.855, len - 0.855, V.UP)
         Key(hip, pitch(hip, sh, 0.0, 0.0), 0.0, 0.0, -10.0, fz, 75.0, null, hop = 0.1)
     }
-    // Rolled over the toes, the ball rises so the top of the foot rests on the floor.
     val top = V(0.0, 0.093, fz + 0.06)
     val pancha = run {
         val ank = ankle(top, 180.0)
@@ -626,8 +556,6 @@ private fun sunSalutationA(): Motion {
         spine(lerp(a.waist, b.waist, e), lerp(a.chest, b.chest, e))
         head(nod = lerp(a.nod, b.nod, e))
         for (s in SIDES) {
-            // Standing, the knee tracks over the toes; long behind in the plank it faces the floor. It turns from one to the
-            // other through the jump, so a straight leg's roll never flips at a count.
             val prone = lerp(if (a.ball < -0.5) 1.0 else 0.0, if (b.ball < -0.5) 1.0 else 0.0, e)
             plant(s, V(s * 0.07, lerp(a.lift, b.lift, e) + hop, lerp(a.ball, b.ball, e)), rise = lerp(a.rise, b.rise, e), knee = lerp(V(s * 0.12, 0.0, 1.0), V.DOWN, prone))
             val floor = V(s * 0.2, 0.0, hz)
@@ -638,16 +566,12 @@ private fun sunSalutationA(): Motion {
                 ra == null && rb == null -> palm(s, floor, V.FWD, elbow)
                 ra != null && rb != null -> sweep(s, lerp(ra, rb, e))
                 else -> {
-                    // Between the floor and a free arm: the arm swings along the trunk, the palm settling onto the floor near the end.
                     val f = if (rb == null) e else 1 - e
                     val raise = lerp(ra ?: rb!!, 172.0, f)
                     sweep(s, raise)
                     val h = this[Bone.hand(s)]
                     val w = phase(f, 0.5, 1.0)
-                    // The shoulder that rose under the lifted arm settles again as the palm comes down to the floor.
                     shoulders(up = rise(raise) * (1 - w), side = s)
-                    // The elbow keeps pointing where the swing left it until the palm starts down, so the arm's roll runs on unbroken.
-                    // Until then the hand swings free, so nothing turns it on a surface it is not yet on.
                     if (w > 0) palm(s, lerp(hand(s), floor, w), lerp(h.y, V.FWD, w), lerp(-this[Bone.arm(s)].z, elbow, w), lerp(-h.z, V.UP, w))
                 }
             }

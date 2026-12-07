@@ -12,7 +12,6 @@ fun withoutDeleted(entries: List<Entry>): List<Entry> {
         if (e.seq > (ended[c.sessionId] ?: return@mapNotNullTo null)) SetId(c.sessionId, c.exercise, c.tier, c.setIndex) else null
     }
     if (late.isEmpty()) return entries
-    // The newest set or clear line per set decides whether it survives.
     val alive = HashMap<SetId, Boolean>()
     for (e in entries) when (val ev = e.event) {
         is SetLogged -> alive[SetId(ev.sessionId, ev.exercise, ev.tier, ev.setIndex)] = true
