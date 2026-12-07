@@ -257,7 +257,7 @@ fun SetList(sets: List<SetLogged>, gap: (SetLogged) -> Long? = { null }, wrap: @
         if (same) {
             val s0 = sets[0]
             GroupRow(first = true, onClick = { open = !open }) {
-                Txt("${sets.size} × ${Fmt.reps(s0.reps)}" + (if (sets.any { it.amrap }) "+" else "") + " at ${Fmt.lb(s0.weight)}", Type.body.tabular(), Modifier.weight(1f), maxLines = 1)
+                Txt("${sets.size} × ${Fmt.reps(s0.reps)}" + (if (sets.any { it.amrap }) "+" else "") + " at ${Fmt.lb(s0.weight)}", Type.body.tabular(), Modifier.weight(1f), maxLines = 2)
                 val turn by animateFloatAsState(if (open) 90f else 0f, tween(220, easing = EaseOutQuart), label = "sets")
                 Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.rotate(turn))
             }

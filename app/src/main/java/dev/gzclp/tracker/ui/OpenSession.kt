@@ -632,6 +632,7 @@ fun OpenExerciseCard(
         val held = remember(state.sessions, ex.id) { if (hold) state.sessions.flatMap { s -> s.sets.filter { it.exercise == ex.id } } else emptyList() }
         androidx.compose.foundation.layout.BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided || hold)
         val rightTucked = rightTucked(maxWidth, setCols(oneSided, hold), tucked, oneSided && hold)
+        val timerTucked = oneSided && hold && timerTucked(maxWidth, setCols(oneSided, hold), tucked)
         Column {
         if (tucked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
         // Sets column; each card has its own pill, since the card's surface would hide one drawn under the whole list.
@@ -655,6 +656,7 @@ fun OpenExerciseCard(
                     rpeShown = showRpe,
                     oneSided = oneSided,
                     rightTucked = rightTucked,
+                    timerTucked = timerTucked,
                     holdRecord = if (!hold) null else { w, s -> holdRecord(held + (sets - key).values.map { it.event }.filter { it.exercise == ex.id }, w, s) },
                 )
             }

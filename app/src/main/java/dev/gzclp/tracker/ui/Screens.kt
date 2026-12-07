@@ -626,7 +626,9 @@ private fun ExerciseBlock(
     BoxWithConstraints { val tucked = rpeTucked(maxWidth, oneSided || hold)
     val cols = setCols(oneSided, hold)
     val rightTucked = rightTucked(maxWidth, cols, tucked, oneSided && hold)
-    val repsHeader = if (oneSided && !rightTucked) cols.reps * 2 + Space.md else cols.reps
+    val timerTucked = oneSided && hold && timerTucked(maxWidth, cols, tucked)
+    val leftTimer = oneSided && hold && !timerTucked
+    val repsHeader = (if (oneSided && !rightTucked) cols.reps * 2 + Space.md else cols.reps) + (if (leftTimer) CHECK + Space.md else 0.dp)
     val toggleOwnRow = tucked && maxWidth - (cols.set + cols.weight + repsHeader + Space.md * 3) < textWidth("Hide RPE", Type.subhead) + Space.sm * 2
     Column {
     if (toggleOwnRow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
@@ -635,6 +637,7 @@ private fun ExerciseBlock(
         // Header labels end where the field digits end, inside the fields' horizontal padding.
         Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
         Txt(if (hold) "Sec" else "Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
+        if (leftTimer) Spacer(Modifier.width(CHECK))
         if (oneSided && !rightTucked) Spacer(Modifier.width(cols.reps))
         if (hold && !rightTucked) Spacer(Modifier.width(CHECK))
         if (!tucked) Txt("RPE", Type.caption, Modifier.width(cols.rpe).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
@@ -674,6 +677,7 @@ private fun ExerciseBlock(
                 rpeShown = showRpe,
                 oneSided = oneSided,
                 rightTucked = rightTucked,
+                timerTucked = timerTucked,
                 holdRecord = if (!hold) null else { w, s -> holdRecord(held + (sets - key).values.map { it.event }.filter { it.exercise == ex.id }, w, s) },
             )
         }
@@ -691,10 +695,14 @@ fun rpeTucked(width: Dp, oneSided: Boolean = false): Boolean = width < FULL_ROW 
 
 /**
  * Whether a one-sided set row [width] wide puts its R field on a line of its own: the row cannot hold both reps fields in line, nor a
- * one-sided [hold]'s timer after them.
+ * one-sided [hold]'s timer after each.
  */
 fun rightTucked(width: Dp, cols: SetCols, rpeTucked: Boolean, hold: Boolean = false): Boolean =
-    width < cols.set + cols.weight + cols.reps * 2 + CHECK + Space.md * 4 + (if (rpeTucked) 0.dp else cols.rpe + Space.md) + (if (hold) CHECK + Space.md else 0.dp)
+    width < cols.set + cols.weight + cols.reps * 2 + CHECK + Space.md * 4 + (if (rpeTucked) 0.dp else cols.rpe + Space.md) + (if (hold) (CHECK + Space.md) * 2 else 0.dp)
+
+/** Whether a one-sided hold's set row [width] wide puts each side's timer on a line of its own under its field: L's line cannot hold L's timer before the check. */
+fun timerTucked(width: Dp, cols: SetCols, rpeTucked: Boolean): Boolean =
+    width < cols.set + cols.weight + cols.reps + CHECK * 2 + Space.md * 4 + (if (rpeTucked) 0.dp else cols.rpe + Space.md)
 
 /** Add RPE, or Hide RPE while [shown]: puts each set row's RPE field on a line of its own under the row, for [exName]'s sets. */
 @Composable
@@ -775,7 +783,9 @@ fun PlateLine(plates: Plates, weight: Int, modifier: Modifier = Modifier) {
  * line under it while [rpeShown] or once an RPE is logged. A [oneSided] move's reps are two fields, L and R, the right
  * starting from the left's value; with [rightTucked] the R field takes a line of its own under the L. A hold's [holdRecord]
  * is set: its reps are seconds, [targetReps] the target, and a timer beside them counts up, buzzes at the target and fills
- * them in when stopped. With [rightTucked] the timer takes the line under them.
+ * them in when stopped. With [rightTucked] the timer takes the line under them. A one-sided hold has a timer per side, beside its
+ * field or, with [timerTucked], on a line of its own under it; one runs at a time, so starting one stops the other, which keeps
+ * the seconds it reached.
  */
 @Composable
 fun SetRow(
@@ -797,6 +807,7 @@ fun SetRow(
     rpeShown: Boolean = false,
     oneSided: Boolean = false,
     rightTucked: Boolean = false,
+    timerTucked: Boolean = false,
     holdRecord: ((weight: Int, seconds: Int) -> Boolean)? = null,
 ) {
     val p = LocalPalette.current
@@ -827,12 +838,14 @@ fun SetRow(
     val short = logged != null && logged.count < targetReps
     val name = "$exName set $index"
     var startedAt by remember { mutableStateOf<Long?>(null) }
-    if (hold) LaunchedEffect(startedAt) {
+    var timingRight by remember { mutableStateOf(false) }
+    if (hold) LaunchedEffect(startedAt, timingRight) {
         val from = startedAt ?: return@LaunchedEffect
+        val toRight = timingRight
         var buzzed = false
         while (true) {
             val held = ((withFrameNanos { it } - from) / 1_000_000_000L).toInt()
-            if (r != "$held") r = "$held"
+            if (toRight) { if (rr != "$held") rr = "$held" } else if (r != "$held") r = "$held"
             if (!buzzed && held >= targetReps) {
                 buzzed = true
                 motion.feel?.double() ?: haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -841,11 +854,13 @@ fun SetRow(
     }
     val fieldFill = pillFill(current)
     val cols = setCols(oneSided, hold)
-    val timer = @Composable {
-        val running = startedAt != null
-        val say = if (running) "Stop timer, $name" else "Start timer, $name"
+    val twoTimers = oneSided && hold
+    val timer = @Composable { right: Boolean ->
+        val running = startedAt != null && timingRight == right
+        val side = if (!twoTimers) "" else if (right) " right" else " left"
+        val say = (if (running) "Stop timer, $name" else "Start timer, $name") + side
         Pressable(
-            { if (running) startedAt = null else scope.launch { startedAt = withFrameNanos { it } } },
+            { if (running) startedAt = null else scope.launch { timingRight = right; startedAt = withFrameNanos { it } } },
             Modifier.size(CHECK).semantics { contentDescription = say }, CircleShape,
             fill = if (running) p.accent else fieldFill, pressedFill = p.fillPressed, label = say, scale = SMALL_PRESS,
         ) {
@@ -877,8 +892,9 @@ fun SetRow(
             color = if (short) p.red else p.fg, onCommit = commit, label = if (oneSided) "$name left $unit" else "$name $unit", fill = fieldFill,
             mark = if (oneSided) "L" else null,
         )
+        if (twoTimers && !timerTucked) timer(false)
         if (oneSided && !rightTucked) rightField()
-        if (hold && !rightTucked) timer()
+        if (hold && !rightTucked) timer(twoTimers)
         if (!rpeTucked) rpeField(cols.rpe, "")
         val hit = logged != null && !short
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
@@ -927,11 +943,18 @@ fun SetRow(
         }
         }
     }
-    if ((oneSided || hold) && rightTucked) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
-        Spacer(Modifier.width(cols.set + cols.weight + Space.md))
-        if (oneSided) rightField()
-        if (hold) timer()
+    val underFields: @Composable (@Composable () -> Unit) -> Unit = { content ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(cols.set + cols.weight + Space.md))
+            content()
+        }
     }
+    if (twoTimers && timerTucked) underFields { timer(false) }
+    if ((oneSided || hold) && rightTucked) underFields {
+        if (oneSided) rightField()
+        if (hold && !(twoTimers && timerTucked)) timer(twoTimers)
+    }
+    if (twoTimers && timerTucked) underFields { timer(true) }
     if (rpeTucked && (rpeShown || logged?.rpe != null)) Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
         Txt("RPE", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)
         rpeField(cols.weight, "")

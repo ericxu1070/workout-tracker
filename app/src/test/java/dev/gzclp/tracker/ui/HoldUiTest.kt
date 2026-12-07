@@ -89,20 +89,55 @@ class HoldUiTest {
         assertEquals(listOf(45, 30, 0), listOf(set.seconds, set.targetSeconds, set.actualReps))
     }
 
-    /** A one-sided hold's row has one timer and two fields: the timer fills L, the side held first, and R starts from L as reps do. */
-    @Test fun aSidePlankTimedOnTheRowFillsTheLeftAndTheRightStartsFromIt() {
-        val state = workout("Side plank")
-        rule.mainClock.autoAdvance = false
-        rule.onNodeWithContentDescription("Start timer, Side plank set 1").performClick()
-        rule.mainClock.advanceTimeBy(45_500)
-        rule.onNodeWithContentDescription("Side plank set 1 left seconds").assertTextEquals("45")
-        rule.onNodeWithContentDescription("Stop timer, Side plank set 1").performClick()
+    /** Times side plank set 1's [side] for [ms] and stops it. */
+    private fun time(side: String, ms: Long) {
+        rule.onNodeWithContentDescription("Start timer, Side plank set 1 $side").performClick()
+        rule.mainClock.advanceTimeBy(ms)
+    }
+
+    private fun stopAndLog(side: String): SetLogged {
+        rule.onNodeWithContentDescription("Stop timer, Side plank set 1 $side").performClick()
         rule.mainClock.advanceTimeBy(5_000)
         rule.onNodeWithContentDescription("Log Side plank set 1").performClick()
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        val set = state().active!!.sets.values.single().event
+        return state().active!!.sets.values.single().event
+    }
+
+    private lateinit var state: () -> AppState
+
+    /** A one-sided hold has a timer per side: L's fills L, and R, never typed or timed, starts from L as reps do. */
+    @Test fun aSidePlanksLeftTimerFillsTheLeftAndTheRightFollows() {
+        state = workout("Side plank")
+        rule.mainClock.autoAdvance = false
+        time("left", 45_500)
+        rule.onNodeWithContentDescription("Side plank set 1 left seconds").assertTextEquals("45")
+        val set = stopAndLog("left")
         assertEquals(listOf(45, 45, 45), listOf(set.left, set.right, set.seconds))
+    }
+
+    /** R's timer fills R only; the set's seconds are the lower side. */
+    @Test fun aSidePlanksRightTimerFillsTheRightOnly() {
+        state = workout("Side plank")
+        rule.mainClock.autoAdvance = false
+        time("right", 20_500)
+        rule.onNodeWithContentDescription("Side plank set 1 right seconds").assertTextEquals("20")
+        rule.onNodeWithContentDescription("Side plank set 1 left seconds").assertTextEquals("30")
+        val set = stopAndLog("right")
+        assertEquals(listOf(30, 20, 20), listOf(set.left, set.right, set.seconds))
+    }
+
+    /** One timer runs at a time: starting R while L runs stops L, which keeps the seconds it reached. */
+    @Test fun startingTheRightTimerStopsTheLeftAndKeepsItsSeconds() {
+        state = workout("Side plank")
+        rule.mainClock.autoAdvance = false
+        time("left", 12_500)
+        time("right", 25_500)
+        rule.onNodeWithContentDescription("Start timer, Side plank set 1 left").assertExists()
+        rule.onNodeWithContentDescription("Side plank set 1 left seconds").assertTextEquals("12")
+        rule.onNodeWithContentDescription("Side plank set 1 right seconds").assertTextEquals("25")
+        val set = stopAndLog("right")
+        assertEquals(listOf(12, 25, 12), listOf(set.left, set.right, set.seconds))
     }
 
     @Test fun typingTheSecondsAlsoWorks() {
