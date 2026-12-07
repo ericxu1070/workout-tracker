@@ -38,6 +38,7 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.form.Figure
 import dev.gzclp.tracker.log.AppState
+import dev.gzclp.tracker.log.WaterLog
 import dev.gzclp.tracker.stretch.StretchRoutines
 import dev.gzclp.tracker.sync.Mirror
 import dev.gzclp.tracker.ui.Type.tabular
@@ -413,7 +414,7 @@ fun GoalRows(cardioGoalMin: Int, onCardioGoal: (Int) -> Unit, waterGoalMl: Int, 
     StepRow("Cardio each week", Fmt.minutes(cardioGoalMin * 60L), true, 120.dp, "Smaller weekly cardio goal", "Larger weekly cardio goal",
         { onCardioGoal((cardioGoalMin - 15).coerceAtLeast(15)) }, { onCardioGoal((cardioGoalMin + 15).coerceAtMost(20 * 60)) })
     StepRow("Water each day", "$waterGoalMl ml", false, 120.dp, "Less water", "More water",
-        { onWaterGoal((waterGoalMl - 100).coerceAtLeast(500)) }, { onWaterGoal((waterGoalMl + 100).coerceAtMost(8000)) })
+        { onWaterGoal((waterGoalMl - 100).coerceAtLeast(WaterLog.GOAL_RANGE.first)) }, { onWaterGoal((waterGoalMl + 100).coerceAtMost(WaterLog.GOAL_RANGE.last)) })
 }
 
 /** Which reminders are on, and the times of the two that have one, in minutes after midnight. */

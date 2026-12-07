@@ -63,6 +63,11 @@ class Supabase(val url: String, private val key: String, private val transport: 
         token?.let { put("Authorization", "Bearer $it") }
         prefer?.let { put("Prefer", it) }
     }
+
+    companion object {
+        /** The most rows the Data API returns to one request (`api.max_rows`), so a read that can hold more asks in pages of this many. */
+        const val PAGE = 1000
+    }
 }
 
 /** Why a request did not do its job: the caller waits ([Waits]), or the account needs signing in again ([Expired]). */

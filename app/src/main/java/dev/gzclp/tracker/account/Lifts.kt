@@ -124,7 +124,7 @@ class Lifts(private val api: Supabase, private val account: Account, private val
         var offset = 0
         while (true) {
             val r = account.call {
-                api.rest("GET", "lifts?user_id=eq.${enc(me)}&select=session_id,exercise&order=session_id,exercise&limit=$PAGE&offset=$offset", it)
+                api.rest("GET", "lifts?user_id=eq.${enc(me)}&select=session_id,exercise&order=session_id,exercise&limit=${Supabase.PAGE}&offset=$offset", it)
             }.orWait("Lifts")
             val page = json.parseToJsonElement(r.body) as JsonArray
             for (row in page) {
@@ -133,8 +133,8 @@ class Lifts(private val api: Supabase, private val account: Account, private val
                 val e = o["exercise"]?.jsonPrimitive?.contentOrNull ?: continue
                 out["$s\t$e"] = UNKNOWN
             }
-            if (page.size < PAGE) return out
-            offset += PAGE
+            if (page.size < Supabase.PAGE) return out
+            offset += Supabase.PAGE
         }
     }
 
@@ -143,7 +143,6 @@ class Lifts(private val api: Supabase, private val account: Account, private val
         const val SENT = "liftsSent"
         private const val UPSERT_BATCH = 500
         private const val DELETE_BATCH = 50
-        private const val PAGE = 1000
         /** The hash of a row whose contents this phone does not know, which no row's own hash equals in practice. */
         private const val UNKNOWN = 0
         private val json = kotlinx.serialization.json.Json
