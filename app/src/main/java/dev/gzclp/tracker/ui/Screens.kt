@@ -599,13 +599,14 @@ private fun ExerciseBlock(
     val p = LocalPalette.current
     val sets = state.active?.sets.orEmpty()
     val plates = LocalPlates.current.takeIf { ex.id in Catalog.barbell }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Txt(ex.name, Type.title3, maxLines = 2)
+    BesideOrUnder({
+        Column {
+            Txt(ex.name, Type.title3)
             Txt(ex.detail(), Type.footnote, color = p.fg2)
             ex.swappedFrom?.let { Txt("In place of ${state.name(it)}", Type.footnote, color = p.fg2, maxLines = 1) }
             if (plates != null && ex.weight != null) PlateLine(plates, ex.weight)
         }
+    }) {
         if ((1..ex.scheme.sets).none { SetKey(ex.id, ex.tier, it) in sets }) SmallPill("Swap", { onSwap(ex) }, Modifier.padding(start = Space.sm))
         // A substitute has no prescription to edit: its weight is only a suggestion from last time.
         if (ex.swappedFrom != null) ex.weight?.let { Txt(Fmt.lb(it), Type.title3.tabular(), Modifier.padding(start = Space.lg), p.fg2) }

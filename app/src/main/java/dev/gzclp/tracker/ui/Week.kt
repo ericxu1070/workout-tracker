@@ -94,12 +94,12 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
     GroupFooter("Change from the week before")
     Spacer(Modifier.height(Space.xxl))
     Group {
-        Row(Modifier.padding(Space.md)) {
+        WeekdayRow(Modifier.padding(Space.md)) {
             for (i in 0L until 7L) {
                 val day = monday.plusDays(i)
                 val mix = w.days[day]
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Txt(weekday(day.dayOfWeek), Type.caption, color = p.fg2)
+                    Weekday(day.dayOfWeek)
                     Spacer(Modifier.height(Space.xs))
                     DayCell(day, today, mix, null)
                 }

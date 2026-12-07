@@ -184,17 +184,17 @@ fun ExercisesScreen(
             Spacer(Modifier.height(Space.xxl))
             Group {
                 GroupRow(first = true, onClick = onBodyWeight) {
-                    Column(Modifier.weight(1f)) {
-                        Txt("Body weight", Type.headline, maxLines = 1)
-                        Txt(
-                            sevenDayAverage(daily).lastEntry()?.let { "7-day average ${Fmt.lb(it.value)}" } ?: "No weigh-ins yet",
-                            Type.footnote, color = p.fg2, maxLines = 1,
-                        )
-                    }
-                    daily.lastEntry()?.let { (day, lb) ->
-                        Column(Modifier.padding(start = Space.sm), horizontalAlignment = Alignment.End) {
-                            Txt(Fmt.lb(lb), Type.subhead.tabular())
-                            Txt(Fmt.shortDate(day), Type.caption, color = p.fg2)
+                    BesideOrUnder({
+                        Column {
+                            Txt("Body weight", Type.headline)
+                            Txt(sevenDayAverage(daily).lastEntry()?.let { "7-day average ${Fmt.lb(it.value)}" } ?: "No weigh-ins yet", Type.footnote, color = p.fg2)
+                        }
+                    }, Modifier.weight(1f)) {
+                        daily.lastEntry()?.let { (day, lb) ->
+                            Column(Modifier.padding(start = Space.sm), horizontalAlignment = Alignment.End) {
+                                Txt(Fmt.lb(lb), Type.subhead.tabular())
+                                Txt(Fmt.shortDate(day), Type.caption, color = p.fg2)
+                            }
                         }
                     }
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
@@ -203,14 +203,12 @@ fun ExercisesScreen(
                 val lifts = state.ratedLifts()
                 if (lifts.isNotEmpty()) GroupRow(first = false, onClick = onStrength) {
                     val total = state.peer(female, birthYear, today)?.let { overall(lifts.mapValues { it.value.lb }, it) }
-                    Column(Modifier.weight(1f)) {
-                        Txt("Strength", Type.headline, maxLines = 1)
-                        Txt(
-                            total?.let { "Total ${it.lb} lb among lifters like you" } ?: "Your lifts among lifters like you",
-                            Type.footnote, color = p.fg2, maxLines = 1,
-                        )
-                    }
-                    if (total != null) Txt(ordinal(total.rank), Type.subhead.tabular(), Modifier.padding(start = Space.sm))
+                    BesideOrUnder({
+                        Column {
+                            Txt("Strength", Type.headline)
+                            Txt(total?.let { "Total ${it.lb} lb among lifters like you" } ?: "Your lifts among lifters like you", Type.footnote, color = p.fg2)
+                        }
+                    }, Modifier.weight(1f)) { if (total != null) Txt(ordinal(total.rank), Type.subhead.tabular(), Modifier.padding(start = Space.sm)) }
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                 }
             }
