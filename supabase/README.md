@@ -19,11 +19,13 @@ Needs Docker and the Supabase CLI (CI uses 3.4.0).
 ```sh
 supabase start            # database, auth and the Data API on http://127.0.0.1:54321
 supabase test db          # the pgTAP tests
-supabase/smoke.sh         # the HTTP requests below, against the running stack (needs curl, jq, psql, python3)
+supabase/smoke.sh         # the HTTP requests below, against the running stack (needs curl, jq, psql, python3, openssl, docker)
 supabase db reset         # drop everything and apply the migration again
 supabase status           # the local URL and keys
 supabase stop
 ```
+
+`smoke.sh` works only against the local stack: it makes its users in SQL and signs their tokens with the local stack's JWT secret. It is safe to run again, since it first removes the two users it makes.
 
 From the Android emulator the host is `10.0.2.2`, so the debug build uses `http://10.0.2.2:54321` and the local publishable key from `supabase status`. Debug builds never point at the real project.
 
