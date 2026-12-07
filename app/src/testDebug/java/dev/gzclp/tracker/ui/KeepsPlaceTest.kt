@@ -57,12 +57,21 @@ class KeepsPlaceTest {
         assertEquals("the row is where it was after Back", scrolled.value, row().top().value, 0.5f)
     }
 
+    /**
+     * On an earlier week, so Back must also return to that week. The page opens on today's week and the demo ends on a fixed day,
+     * so this steps back to the newest week that has the row: one week further for each week that passes.
+     */
     @Test fun historyWeekKeepsItsPlace() {
         tap("History")
         tap("Week")
-        rule.onNodeWithContentDescription("Week before").performClick()
-        rule.waitForIdle()
-        keepsPlace({ rule.onAllNodesWithText("Barbell curl · ", substring = true).onFirst() }, { it.performScrollTo() })
+        val rows = { rule.onAllNodesWithText("Barbell curl · ", substring = true) }
+        var weeks = 0
+        do {
+            check(++weeks <= 1000) { "No week with a Barbell curl row in $weeks weeks back" }
+            rule.onNodeWithContentDescription("Week before").performClick()
+            rule.waitForIdle()
+        } while (rows().fetchSemanticsNodes().isEmpty())
+        keepsPlace({ rows().onFirst() }, { it.performScrollTo() })
     }
 
     @Test fun historyAllKeepsItsPlace() {
