@@ -130,12 +130,15 @@ class ChallengesModel internal constructor(
         }
     }
 
-    /** The list, and whether it holds news not yet seen, as a change to [ui]. */
+    /**
+     * The list, and whether it holds news not yet seen, as a change to [ui]. What was seen is read when the change is applied, on the
+     * main thread where [markSeen] writes it: read here, a list Social showed in the meantime would light the dot again.
+     */
     private fun read(): (ChallengesUi) -> ChallengesUi {
         val me = account.session?.userId ?: throw SignedOut()
         val list = challenges.list()
-        val unseen = (news(list, now()) - seen.get(me)).isNotEmpty()
-        return { it.copy(list = list, unseen = unseen, loading = false, problem = null) }
+        val news = news(list, now())
+        return { it.copy(list = list, unseen = (news - seen.get(me)).isNotEmpty(), loading = false, problem = null) }
     }
 
     companion object {
