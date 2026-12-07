@@ -10,6 +10,11 @@ object Fmt {
     private val short = DateTimeFormatter.ofPattern("MMM\u00A0d", Locale.US) // no-break space: a date never splits across lines
 
     fun lb(w: Int) = "$w lb"
+    /**
+     * Reps or seconds as `repsText` prints them, for drawn text only: each number keeps its unit and side mark ("45 s L"), so a line
+     * breaks only after the comma. The log, Health notes and spoken announcements keep plain spaces.
+     */
+    fun reps(text: String) = text.replace(' ', '\u00A0').replace(",\u00A0", ", ")
     /** Body weight, always one decimal: 182.4 lb, 181.0 lb. */
     fun lb(w: Double) = "${tenths(w)} lb"
     fun tenths(w: Double) = "%.1f".format(Locale.US, w)
