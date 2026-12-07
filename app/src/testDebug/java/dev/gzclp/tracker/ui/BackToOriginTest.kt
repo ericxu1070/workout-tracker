@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.MainActivity
 import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Store
@@ -28,8 +29,10 @@ private const val STRENGTH_ROW_MAX = "Estimated 1RM "
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class BackToOriginTest {
+    /** The log this class reads, under a fresh model: a model an earlier class left in this process would show that class's state. */
     @get:Rule(order = 0) val seed = object : ExternalResource() {
         override fun before() {
+            AppModel.reset()
             val log = File(ApplicationProvider.getApplicationContext<Application>().filesDir, Mirror.NAME)
             Demo.build(log)
             // A top-sets workout of A1 after the demo's open one, since only a top-sets workout's rows open their exercise.
@@ -41,6 +44,7 @@ class BackToOriginTest {
                 dispatch(t) { Commands.endTop(it, t, 2400) }
             }
         }
+        override fun after() = AppModel.reset()
     }
     @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 

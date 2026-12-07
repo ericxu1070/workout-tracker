@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.MainActivity
 import dev.gzclp.tracker.sync.Mirror
 import org.junit.Assert.assertEquals
@@ -28,8 +29,13 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class PercentileScrollTest {
+    /** The log this class reads, under a fresh model: a model an earlier class left in this process would show that class's state. */
     @get:Rule(order = 0) val seed = object : ExternalResource() {
-        override fun before() { Demo.build(File(ApplicationProvider.getApplicationContext<Application>().filesDir, Mirror.NAME)) }
+        override fun before() {
+            AppModel.reset()
+            Demo.build(File(ApplicationProvider.getApplicationContext<Application>().filesDir, Mirror.NAME))
+        }
+        override fun after() = AppModel.reset()
     }
     @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
