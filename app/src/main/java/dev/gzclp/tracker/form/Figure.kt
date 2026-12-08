@@ -160,7 +160,6 @@ object Figure {
         private val fistNorm: FloatArray
 
         init {
-            // Already fitted (FigureBake), so all there is to do is copy it out.
             val buf = ByteBuffer.wrap(Figure::class.java.getResourceAsStream(file)!!.use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN)
             check(buf.int == FIGURE_VERSION) { "$file version" }
             val nv = buf.int; val nt = buf.int; val nh = buf.int; val ne = buf.int; val ns = buf.int
@@ -190,7 +189,6 @@ object Figure {
             val (parent, child) = JOINTS[j]
             if (!p.has(child) || !p.has(parent)) return null
             val c = p[parent]; val cb = bind[parent.ordinal]; val f = p[child]; val fb = bind[child.ordinal]
-            // Rest child space, to the child now, into parent space, back to rest.
             fun q(v: V): V { val w = f.dir(v dot fb.x, v dot fb.y, v dot fb.z); return cb.dir(w dot c.x, w dot c.y, w dot c.z) }
             val a = fb.y
             val b = q(a)
@@ -199,7 +197,6 @@ object Figure {
             val u = fb.x
             val tu = q(u).turn(k, -swing)
             val turn = kotlin.math.atan2(a dot (u cross tu), u dot tu) / DEG
-            // A turn and that turn less a whole one bend the joint the same, but not the flesh along the bone: take the one nearest the move's own.
             val twist = turn + 360 * kotlin.math.round((p.twist[j] - turn) / 360)
             return Twist(a, twist, fb.o)
         }
@@ -215,7 +212,6 @@ object Figure {
         }
 
         fun pose(p: Poser, pos: FloatArray, norm: FloatArray?, only: List<Bone>, height: Boolean, verts: IntArray?) {
-            // Per bone, the map from the rest mesh to this pose: its frame now after the inverse of its frame at rest, as a 3×4 matrix.
             val m = p.blend
             val placed = BooleanArray(m.size / 12) { it < Bone.entries.size && p.has(Bone.entries[it]) }
             for (b in Bone.entries) if (placed[b.ordinal]) {
@@ -233,8 +229,6 @@ object Figure {
                     m[o + i * 4 + 3] = t.toFloat()
                 }
             }
-            // Linear blending collapses a joint twisted far. The child's twist runs down it as it does in flesh instead: none at the
-            // joint, where it blends with the parent as only swung, and all at the far end, a step at a time.
             val twists = Array(TWISTING.size) { if (it < JOINTS.size) twist(p, it) else hinge(p, it) }
             val r1 = FloatArray(9); val r = FloatArray(9)
             for (s in stepJoint.indices) {
@@ -268,7 +262,6 @@ object Figure {
                     val b = bones[i * 4 + k].toInt() and 0xFF
                     if (w == 0f || !placed[b]) continue
                     sum += w
-                    // Only the height row of each vertex's blend, when that is all that is asked for.
                     if (height) for (e in 4..7) a[e] += m[b * 12 + e] * w else for (e in 0..11) a[e] += m[b * 12 + e] * w
                 }
                 if (sum < 0.999f) for (e in 0..11) a[e] /= sum
@@ -277,7 +270,6 @@ object Figure {
                 val vs = if (fisted) fist else rest; val ns = if (fisted) fistNorm else restNorm
                 val at = if (fisted) h * 3 else i * 3
                 var x = vs[at]; var y = vs[at + 1]; var z = vs[at + 2]
-                // An open hand curled part way round what it holds: its fingers between flat and the fist's.
                 val c = if (h < 0 || fisted) 0f else if (left[h].toInt() != 0) curlL else curlR
                 if (c > 0f) { x += (fist[h * 3] - x) * c; y += (fist[h * 3 + 1] - y) * c; z += (fist[h * 3 + 2] - z) * c }
                 if (height) { pos[i * 3 + 1] = a[4] * x + a[5] * y + a[6] * z + a[7]; pos[i * 3] = if (sum == 0f) Float.NaN else 0f; continue }

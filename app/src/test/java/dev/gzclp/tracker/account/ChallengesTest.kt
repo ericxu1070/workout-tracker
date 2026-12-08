@@ -99,7 +99,6 @@ class ChallengesTest {
             strength.with("name", " "),
         )
         bad.forEach { assertNull(it.toString(), Challenges.challenge(it)) }
-        // At the limits it still reads.
         assertEquals(20, Challenges.challenge(good.with("members", 20))!!.members)
         assertEquals("B".repeat(64), Challenges.challenge(good.with("starter_name", "B".repeat(64)))!!.starter)
     }
@@ -135,7 +134,6 @@ class ChallengesTest {
         assertEquals("Etc/GMT+5", Challenges.wire(ZoneOffset.ofHours(-5)))
         assertEquals("Etc/GMT-14", Challenges.wire(ZoneOffset.ofHours(14)))
         assertEquals("Etc/GMT+12", Challenges.wire(ZoneOffset.ofHours(-12)))
-        // No Etc/GMT zone has half hours: sent as it is, and the server refuses it with bad_time_zone.
         assertEquals("+05:30", Challenges.wire(ZoneOffset.ofHoursMinutes(5, 30)))
     }
 

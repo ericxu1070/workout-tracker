@@ -123,7 +123,6 @@ object Classifier {
         val table = getText(context, classLabels.size)
         val interp = getInterpreter(context)
 
-        // No model, no guess: a made-up label would read as the photo's estimate.
         if (interp == null || classLabels.isEmpty() || table == null) return null
 
         return try {
@@ -131,7 +130,6 @@ object Classifier {
             val sq = centreSquare(bmp, INPUT_SIZE)
             val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
             sq.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
-            // RGB as float 0..255; the model does its own mean and std normalisation.
             val input = ByteBuffer.allocateDirect(4 * pixels.size * 3).order(ByteOrder.nativeOrder())
             for (p in pixels) {
                 input.putFloat(((p shr 16) and 0xFF).toFloat())
@@ -141,12 +139,10 @@ object Classifier {
             input.rewind()
             val output = Array(1) { FloatArray(DIM) }
 
-            // One shared Interpreter, which is not thread-safe; meals classify concurrently.
             synchronized(interp) { interp.run(input, output) }
             val emb = output[0]
             modelMs = SystemClock.elapsedRealtime() - start
             val norm = kotlin.math.sqrt(emb.sumOf { (it * it).toDouble() }).toFloat()
-            // A runtime without the model's int8 kernels returns zeros, and every label would tie.
             if (norm * norm < 0.5f) {
                 Log.w(TAG, "model returned an empty embedding; no guesses")
                 return null
@@ -164,7 +160,6 @@ object Classifier {
         BitmapFactory.decodeFile(photo.path, bounds)
         val short = min(bounds.outWidth, bounds.outHeight)
         if (short <= 0) return null
-        // JPEG subsampling, then one bilinear step under 2x: close to the area filter the evaluation used.
         val upright = FoodLog.downscale(photo, ceil(size.toDouble() * max(bounds.outWidth, bounds.outHeight) / short).toInt()) ?: return null
         return centreSquare(upright, size)
     }

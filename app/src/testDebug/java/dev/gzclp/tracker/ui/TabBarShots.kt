@@ -64,7 +64,6 @@ class TabBarShots {
         }
     }
 
-    // One render per test: a compose rule takes one setContent.
     @Test fun dark() = shots(Palettes.dark)
     @Test fun light() = shots(Palettes.light)
     @Test fun glass() = shots(Palettes.glass)

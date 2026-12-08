@@ -138,7 +138,6 @@ fun ExercisesScreen(
     val daily = state.dailyBodyWeight()
     var span by rememberSaveable { mutableStateOf(MuscleSpan.Week) }
     val shown = LocalTabShown.current.value
-    // Each figure solves its balance once per launch: now, off the main thread, not mid-scroll on the first fling.
     LaunchedEffect(shown) {
         if (shown) withContext(Dispatchers.Default) { for (m in state.moves.keys) { ensureActive(); Motions.resolve(m)?.let(Motions::of) } }
     }
@@ -166,7 +165,6 @@ fun ExercisesScreen(
         }
         if (!finding) item(key = "map") { TitleAbove(list, "Exercises"); Column {
             Spacer(Modifier.height(Space.lg))
-            // A new span fades in through a short blur in place; the map never slides.
             AnimatedContent(span, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(130)) }, label = "span") { s ->
                 val blur by transition.animateDp({ tween(200) }, label = "blur") { if (it == EnterExitState.Visible) 0.dp else 8.dp }
                 val window = muscleWindow(today, s)
@@ -178,7 +176,6 @@ fun ExercisesScreen(
                     MuscleScale(work, days, Modifier.align(Alignment.CenterHorizontally))
                 }
             }
-            // The span switch sits with the map it changes, under its scale.
             Spacer(Modifier.height(Space.md))
             Segmented(MuscleSpan.entries.map { it.name }, span.ordinal, { span = MuscleSpan.entries[it] })
             Spacer(Modifier.height(Space.xxl))
@@ -199,7 +196,6 @@ fun ExercisesScreen(
                     }
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                 }
-                // Strength shows once a competition lift is logged: before that there is nothing to rank.
                 val lifts = state.ratedLifts()
                 if (lifts.isNotEmpty()) GroupRow(first = false, onClick = onStrength) {
                     val total = state.peer(female, birthYear, today)?.let { overall(lifts.mapValues { it.value.lb }, it) }
@@ -224,7 +220,6 @@ fun ExercisesScreen(
             }
         }
         if (mine.isNotEmpty()) {
-            // "est. 1RM" once, its right edge on the values' right edge (row padding plus the chevron).
             item(key = "mine") {
                 TitleAbove(list, "Exercises")
                 Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg + Space.xs + 20.dp, top = Space.xxl, bottom = Space.sm)) {
@@ -296,14 +291,11 @@ fun ExerciseScreen(
     var adding by rememberSaveable { mutableStateOf(false) }
     var logging by rememberSaveable { mutableStateOf(false) }
     var quickLogs by rememberSaveable { mutableStateOf(0) }
-    // Record a max opens the same quick log on one set of one rep.
     var single by rememberSaveable { mutableStateOf(false) }
     var added by rememberSaveable { mutableStateOf<String?>(null) }
-    // A split he makes from here opens this sheet again on its days, so the day he came to pick is one tap away.
     var making by remember { mutableStateOf(false) }
     val splits = state.customPrograms.size
     LaunchedEffect(splits) { if (making && splits > 0) { making = false; adding = true } }
-    // Quick log is for stats between workouts: the log takes none while one runs.
     val canQuickLog = state.started && state.active == null && state.cardioActive == null
 
     val steps = Ladders.of(id)
@@ -312,8 +304,6 @@ fun ExerciseScreen(
     val title = rememberSaveable(id, saver = titleSaver) { LargeTitle().apply { if (from != null) { text = name; top = from.top; bottom = from.bottom; back = from.back } } }
     ScreenFrame(scroll = scroll, title = title) {
         NavRow(onBack)
-        // TalkBack starts on the name, the page's title, before its Back button, as the page grows in.
-        // Grown out of its row, it hands over to the row's own name as the page closes onto it.
         val grown = LocalZoomGrown.current
         Tallest(steps?.map(state::name), Type.largeTitle) {
             Txt(
@@ -322,7 +312,6 @@ fun ExerciseScreen(
             )
         }
         Spacer(Modifier.height(Space.md))
-        // One he made has no figure to turn, so its plain dumbbell opens nothing.
         if (moving == null) FigureWell(id, Modifier.fillMaxWidth().aspectRatio(16f / 10f))
         else Pressable(
             { viewing = true }, Modifier.fillMaxWidth().aspectRatio(16f / 10f).semantics { contentDescription = "Show $name in 3D" },
@@ -346,14 +335,10 @@ fun ExerciseScreen(
         )
         added?.let { GroupFooter("Added to $it.") }
         if (!canQuickLog && state.started) GroupFooter("Quick log opens again once this workout ends.")
-        // His own numbers, once he has some, after what the exercise is and the two ways to put it in his log.
         if (log != null) {
-            // Opened on one of their views (Strength's link opens Percentile), the page starts at them, just below the small
-            // bar (44 dp) that then covers the top. Asking for all of them from there lines their top up with the bar's bottom.
             val numbers = remember { BringIntoViewRequester() }
             var tall by remember { mutableIntStateOf(0) }
             val bar = with(LocalDensity.current) { 44.dp.toPx() }
-            // Once: a page restored where he had scrolled it (after a rotation) stays there.
             var placed by rememberSaveable { mutableStateOf(initialView == 0) }
             if (!placed) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, tall.toFloat())); placed = true }
             Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.bringIntoViewRequester(numbers)) {
@@ -388,7 +373,6 @@ fun ExerciseScreen(
         )
     }
     Sheet(logging, { logging = false }) {
-        // Keyed on each opening, so a quick log starts from this exercise but keeps its fields while the sheet slides away.
         key(quickLogs) {
             QuickLogSheet(state, now, exercise = id, single = single) { n, sets, reps, w, right ->
                 logging = false
@@ -458,10 +442,8 @@ private fun ColumnScope.Logged(
 ) {
     val p = LocalPalette.current
     val isBodyweight = isCalisthenics(log.id)
-    // Each session's best of the two weeks up to it, so a light day (GZCLP's T2) never reads as lost strength.
     val own = log.bests
     val bests = recentBests(own)
-    // 0 Weight, 1 Per body weight, 2 Percentile, which only the competition lifts have.
     var view by rememberSaveable { mutableStateOf(initialView) }
     val normLift = NormLift.of(log.id)
     val relative = view == 1
@@ -495,7 +477,6 @@ private fun ColumnScope.Logged(
                 Spacer(Modifier.width(Space.sm))
                 Txt("estimated 1RM" + (change?.let { ", $it" } ?: ""), Type.subhead, Modifier.padding(bottom = 4.dp), p.fg2)
             } else Row {
-                // Side by side, each named in full: an estimate from reps is not a weight he has lifted.
                 MaxStat(Fmt.lb(last.e1rm), "Estimated 1RM", change, Modifier.weight(1f))
                 MaxStat(Fmt.lb(tested.lb), "Tested 1RM", "Heaviest single, ${Fmt.shortDate(tested.at)}", Modifier.weight(1f))
             }
@@ -509,7 +490,6 @@ private fun ColumnScope.Logged(
                 listOfNotNull("Est.", "Top", "Tested".takeIf { maxes.isNotEmpty() }),
                 title = "Estimated 1RM",
                 rings = bests.filter { it.topOnly }.mapTo(HashSet()) { it.at },
-                // Each workout's own numbers stay in the readout, where the line shows a better day before it.
                 note = { t ->
                     val (b, o) = bests.zip(own).first { it.first.at == t }
                     if (b.e1rm == o.e1rm && b.topWeight == o.topWeight) null else "That workout: Est. ${Fmt.lb(o.e1rm)}, Top ${Fmt.lb(o.topWeight)}"
@@ -590,7 +570,6 @@ private fun ColumnScope.Logged(
 
         val (session, sets) = log.last
         GroupHeader("Last workout · ${session.title}, ${Fmt.date(session.startedAt)}")
-        // A top-sets line is one set and a count, never that many sets at its weight.
         val top = sets.singleOrNull()?.takeIf { it.sets != null }
         if (top == null) SetList(sets.sortedWith(compareBy({ it.tier }, { it.setIndex })))
         else Group {
@@ -692,7 +671,6 @@ fun nextTime(state: AppState, ex: String): List<Pair<String, String>> = buildLis
         program.gzclp -> listOf(Tier.T1, Tier.T2, Tier.T3).forEach { t ->
             state.gz[ex to t]?.let { add("GZCLP ${t.label}" to "${Schemes.of(t)[it.stage].display} at ${Fmt.lb(it.weight)}") }
         }
-        // A split's cycle per sets × reps, labeled by its wave, e.g. "5 × 8·6·5".
         program.custom -> state.custom.filterKeys { it.first == ex }.forEach { (k, c) ->
             val wave = Wave.of(k.second) ?: return@forEach
             add(wave.display to "Week ${c.week + 1} of ${wave.weeks.size}, ${wave.weeks[c.week].display} at ${Fmt.lb(Cycle.weight(c, state.step(ex)))}")
@@ -775,7 +753,6 @@ fun BodyWeightScreen(
             return@ScreenFrame
         }
         val avg = sevenDayAverage(daily)
-        // The chart plots each day at its counted weigh-in's time.
         val dayAt = entries.groupBy { it.at.toLocalDate() }.mapValues { it.value.first().at }
         val firstAvg = avg.firstEntry()
         val lastAvg = avg.lastEntry()

@@ -60,7 +60,6 @@ class RemapTest {
         assertEquals(setOf("pull_up", "incline_db_press"), s.exerciseLogs().map { it.id }.toSet())
         val sets = s.setsOf("pull_up")
         assertEquals(listOf(8, 6, 4), sets.map { it.actualReps })
-        // The 170 typed as the weight was the body weight: nothing added.
         assertTrue(sets.all { it.weight == 0 && it.addedLb == 0.0 && it.bodyweightLb == 170.0 })
         assertEquals(8.0, sets[0].rpe)
         val best = s.exerciseLogs().first { it.id == "pull_up" }.bests.single()
@@ -70,7 +69,6 @@ class RemapTest {
         val swaps = entries.map { it.event }.filterIsInstance<ExerciseSwap>()
         assertEquals(listOf("incline_db_press", "incline_db_press", "pull_up"), swaps.map { it.substitute })
         assertEquals("lat_pulldown", swaps.last().exercise)
-        // A swap never touches the slot's own progression.
         assertEquals(100, s.gz["lat_pulldown" to Tier.T3]?.weight)
         assertEquals(160, s.gz["deadlift" to Tier.T2]?.weight)
     }

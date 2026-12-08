@@ -56,7 +56,6 @@ class CelebrationTest {
                 store.dispatch(t0) { Commands.startingWeight(it, missing, 50) }
             }
         }
-        // Workouts of one set per exercise until the next day holds a lift done before.
         var t = t0
         repeat(4) {
             weigh()
@@ -100,7 +99,6 @@ class CelebrationTest {
         val celebrations = Celebrations()
         val name = host(Party.Loaded, celebrations, store)
         rule.mainClock.autoAdvance = false
-        // Set 1 heavier than last time: a record.
         rule.onNodeWithContentDescription("$name set 1 weight").performTouchInput { click() }
         rule.onNodeWithContentDescription("$name set 1 weight").performTextInput("5")
         rule.mainClock.advanceTimeBy(100)
@@ -108,7 +106,6 @@ class CelebrationTest {
         rule.mainClock.advanceTimeBy(200)
         assertEquals(1, celebrations.queue.size)
         rule.onNodeWithTag(PARTY_TAG).assertExists()
-        // Mid-party, a real touch on set 2's weight lands on it, and its check logs it.
         rule.onNodeWithContentDescription("$name set 2 weight").performTouchInput { click() }
         rule.mainClock.advanceTimeBy(50)
         rule.onNodeWithContentDescription("$name set 2 weight").assertIsFocused()
@@ -146,29 +143,23 @@ class CelebrationTest {
         a.streak(streakOf(7, day))
         a.streak(streakOf(7, day))
         assertEquals(listOf<Celebration>(Celebration.Milestone(7, 0, "2026-11-29:7")), a.queue.toList())
-        // Killed before it played: the next launch plays it.
         val b = Celebrations(prefs)
         b.streak(streakOf(7, day))
         assertEquals(1, b.queue.size)
         b.started(b.queue.first())
         b.finished(b.queue.first())
-        // Played once: never again, not even after a delete and re-log the same day, nor the next morning.
         val c = Celebrations(prefs)
         c.streak(streakOf(7, day))
         assertTrue(c.queue.isEmpty())
-        // 14 days later, the next milestone.
         c.streak(streakOf(14, day.plusDays(7)))
         assertEquals(1, (c.queue.single() as Celebration.Milestone).step)
         c.started(c.queue.single())
         c.finished(c.queue.single())
-        // A past meal deleted cuts that run to 7 days: no replay of 7.
         val d = Celebrations(prefs)
         d.streak(streakOf(7, day.plusDays(7)))
         assertTrue(d.queue.isEmpty())
-        // That shortened run climbs back to 14: no replay of 14.
         d.streak(streakOf(14, day.plusDays(14)))
         assertTrue(d.queue.isEmpty())
-        // A new run after a break plays 7 again.
         d.streak(streakOf(7, day.plusDays(30)))
         assertEquals(0, (d.queue.single() as Celebration.Milestone).step)
     }
@@ -180,7 +171,6 @@ class CelebrationTest {
         rule.runOnUiThread {
             c.record("New record: Squat 245 lb", androidx.compose.ui.geometry.Offset(300f, 600f))
             c.streak(streakOf(7, LocalDate.of(2026, 11, 29)))
-            // Off the UI's own handlers, the write reaches the paused test clock only when sent.
             androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
         }
         rule.mainClock.advanceTimeBy(300)

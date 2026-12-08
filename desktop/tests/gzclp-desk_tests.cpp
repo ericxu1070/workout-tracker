@@ -17,7 +17,6 @@ QByteArray readFile(const QByteArray &envName) {
     return file.readAll();
 }
 
-// The jsonl example in docs/log-format.md, the contract both apps share.
 QByteArray docExample() {
     const QString doc = QString::fromUtf8(readFile("GZCLP_LOG_DOC"));
     const auto m = QRegularExpression("```jsonl\n(.*?)```", QRegularExpression::DotMatchesEverythingOption).match(doc);
@@ -39,26 +38,24 @@ class Tests : public QObject {
 private slots:
     void docExampleResolves() {
         const Log log = parseLog(docExample());
-        QCOMPARE(log.sets.size(), 6);  // the A1 workout's three, a top-sets line and a quick log's two
-        QCOMPARE(log.sets[0].rpe, 0.0);  // absent
+        QCOMPARE(log.sets.size(), 6);
+        QCOMPARE(log.sets[0].rpe, 0.0);
         QCOMPARE(log.sets[1].rpe, 8.5);
         QCOMPARE(log.name("squat"), QString("Squat"));
         QCOMPARE(log.name("leg_curl"), QString("Leg curl"));
-        QCOMPARE(log.bodyWeight.size(), 1);  // the Nov 20 weigh-in was cleared
+        QCOMPARE(log.bodyWeight.size(), 1);
         QCOMPARE(log.bodyWeight[0].day, QDate(2026, 11, 21));
-        QCOMPARE(log.bodyWeight[0].weight, 181.4);  // the edit wins
+        QCOMPARE(log.bodyWeight[0].weight, 181.4);
 
         const QVariantMap d = dashboard(log);
-        QCOMPARE(d["workouts"].toInt(), 2);  // A1 and the top-sets day; the quick log is not a workout
-        // Every set with reps counts at any tier: A1's squats, the top-sets day's press, and the quick log's handstand presses.
+        QCOMPARE(d["workouts"].toInt(), 2);
         const QVariantList lifts = d["strength"].toMap()["lifts"].toList();
         QCOMPARE(lifts.size(), 3);
         QCOMPARE(find(lifts, "id", "squat")["latest"].toDouble(), 215 * (1 + 3 / 30.0));
         QVERIFY(!find(lifts, "id", "handstand_press").isEmpty());
         const QVariantMap volume = find(d["volume"].toList(), "lift", "squat");
         QCOMPARE(volume["reps"].toInt(), 6);
-        QCOMPARE(volume["tonnage"].toDouble(), 210.0 * 3 + 215 * 3);  // each set's own weight
-        // The exercise_swap line is skipped; the set counts for the substitute actually done, not lat_pulldown.
+        QCOMPARE(volume["tonnage"].toDouble(), 210.0 * 3 + 215 * 3);
         QCOMPARE(log.sets[2].exercise, QString("seated_cable_row"));
         QCOMPARE(find(d["volume"].toList(), "lift", "other")["tonnage"].toDouble(), 100.0 * 15);
         QCOMPARE(d["weeks"].toList().value(0).toMap()["label"].toString(), QString("Nov 2"));
@@ -66,9 +63,8 @@ private slots:
         QCOMPARE(rest["tier"].toString(), QString("t1"));
         QCOMPARE(rest["actual"].toDouble(), 190.0);
         QCOMPARE(rest["target"].toDouble(), 180.0);
-        QCOMPARE(d["sessions"].toList().value(0).toMap()["v"].toDouble(), 3120 / 60.0);  // the session_edit wins
+        QCOMPARE(d["sessions"].toList().value(0).toMap()["v"].toDouble(), 3120 / 60.0);
 
-        // The quick log's sets count, but it is no workout: no duration bar.
         int quickSets = 0;
         for (const LoggedSet &s : log.sets)
             quickSets += s.session == "s1796484600";
@@ -77,30 +73,26 @@ private slots:
         for (const QVariant &v : d["sessions"].toList())
             QVERIFY(qint64(v.toMap()["t"].toDouble()) != quickStart);
 
-        // Cardio: the run, the basketball edit (4500 -> 3900 s), and no discarded ride.
         QCOMPARE(log.cardio.size(), 2);
         QCOMPARE(log.cardio[0].activity, QString("basketball"));
         QCOMPARE(log.cardio[0].durationSec, 3900);
         QCOMPARE(log.cardio[1].distanceM, 8047);
         const QVariantMap cardio = d["cardio"].toMap();
-        QCOMPARE(d["weeks"].toList().size(), 5);  // the December top-sets day and quick log extend it to the week of Nov 30
+        QCOMPARE(d["weeks"].toList().size(), 5);
         QCOMPARE(cardio["minutes"].toList(), (QVariantList{0.0, 0.0, (2490 + 3900) / 60.0, 0.0, 0.0}));
         QCOMPARE(cardio["activities"].toList().value(0).toMap()["name"].toString(), QString("Basketball"));
 
         const QVariantList rows = d["timeline"].toMap()["rows"].toList();
-        QCOMPARE(find(rows, "id", "squat")["events"].toList().size(), 0);  // cycle_up is not a stall
+        QCOMPARE(find(rows, "id", "squat")["events"].toList().size(), 0);
         QCOMPARE(find(rows, "id", "leg_curl")["events"].toList().value(0).toMap()["kind"].toString(),
                  QString("cycle_repeat"));
-        // The Dec 3 workout was deleted from History: no workout, and the stall it caused is taken back.
         QVERIFY(find(rows, "id", "ohp")["events"].toList().isEmpty());
 
-        // Cleared water and one cleared stretch; the custom routine's stretch counts after its routine is deleted.
         QCOMPARE(log.water.size(), 0);
         QCOMPARE(log.stretches.size(), 1);
         QCOMPARE(log.stretches[0].routine, QString("evening"));
         QVERIFY(d["water"].toList().isEmpty());
         QCOMPARE(d["stretches"].toMap()["total"].toInt(), 1);
-        // The custom routine keeps the name its define gave it after it is removed.
         const QVariantMap evening = d["stretches"].toMap()["routines"].toList().value(0).toMap();
         QCOMPARE(evening["name"].toString(), QString("Evening"));
         QCOMPARE(evening["minutes"].toDouble(), 115 / 60.0);
@@ -128,9 +120,9 @@ private slots:
             "{\"v\":2,\"seq\":6,\"ts\":\"2026-11-19T08:00:00-08:00\",\"type\":\"stretch_routine_remove\",\"routine\":\"evening\"}\n";
         const QVariantList routines = dashboard(parseLog(lines))["stretches"].toMap()["routines"].toList();
         QCOMPARE(routines.size(), 2);
-        QCOMPARE(routines[0].toMap()["name"].toString(), QString("Limber 11"));  // most sessions first
+        QCOMPARE(routines[0].toMap()["name"].toString(), QString("Limber 11"));
         QCOMPARE(routines[0].toMap()["sessions"].toInt(), 2);
-        QCOMPARE(routines[1].toMap()["name"].toString(), QString("Night"));  // the newest define wins
+        QCOMPARE(routines[1].toMap()["name"].toString(), QString("Night"));
     }
 
     void onlyWaterIsNotAnEmptyLog() {
@@ -159,13 +151,11 @@ private slots:
     void fixtureMetrics() {
         const Log log = parseLog(readFile("GZCLP_FIXTURE"));
         const QVariantMap d = dashboard(log);
-        // 18 GZCLP, 6 cycle, and 3 custom workouts; the accidental start and the open session do not count.
         QCOMPARE(d["workouts"].toInt(), 27);
         QCOMPARE(d["perWeek"].toList().size(), 8);
         QCOMPARE(d["perWeek"].toList().first().toInt(), 3);
         QCOMPARE(log.sessions.size(), 28);
 
-        // 50 days, 7 skipped, one cleared; the morning weigh-in wins over the evening one.
         const QVariantList body = d["bodyWeight"].toList();
         QCOMPARE(body.size(), 42);
         QCOMPARE(body.first().toMap()["v"].toDouble(), 185.0);
@@ -177,20 +167,17 @@ private slots:
         const QVariantList ohp = find(rows, "id", "ohp")["events"].toList();
         QCOMPARE(ohp.size(), 3);
         QCOMPARE(ohp.last().toMap()["kind"].toString(), QString("reset"));
-        QCOMPARE(find(rows, "id", "squat")["events"].toList().size(), 1);  // the T2 stall
+        QCOMPARE(find(rows, "id", "squat")["events"].toList().size(), 1);
         QCOMPARE(find(rows, "id", "deadlift")["events"].toList().size(), 0);
         QCOMPARE(find(rows, "id", "leg_curl")["events"].toList().size(), 1);
 
-        // Squat has a point for every GZCLP T1 and T2 session and every cycle session; its latest is the last cycle session.
         const QVariantMap strength = d["strength"].toMap();
         QVERIFY(strength["gzclp"].toBool() && strength["cycle"].toBool());
         const QVariantMap squat = find(strength["lifts"].toList(), "id", "squat");
         QCOMPARE(squat["points"].toList().size(), 5 + 4 + 3);
-        QCOMPARE(squat["latest"].toDouble(), 180 * (1 + 8 / 30.0));  // week 3: 160 + 2 x 10 for 8 reps
-        // The last weigh-in (Nov 16) is the body weight in effect on Nov 19.
+        QCOMPARE(squat["latest"].toDouble(), 180 * (1 + 8 / 30.0));
         QCOMPARE(squat["ratio"].toDouble(), squat["latest"].toDouble() / body.last().toMap()["v"].toDouble());
 
-        // The corrected first set of session 4 (reps 3 -> 2) and the cleared last set of session 5.
         qint64 reps = 0;
         for (const QVariant &v : d["volume"].toList())
             reps += v.toMap()["reps"].toInt();
@@ -201,11 +188,10 @@ private slots:
         QVERIFY(std::none_of(log.sets.cbegin(), log.sets.cend(),
                              [](const LoggedSet &s) { return s.ts.date() == QDate(2026, 11, 21); }));
 
-        // Weekly cardio: the Tuesday run (30 + k min) plus basketball, the last game edited to 75 min.
         const QVariantMap cardio = d["cardio"].toMap();
         QCOMPARE(cardio["minutes"].toList(), (QVariantList{30.0, 31.0, 32.0, 33.0, 34.0, 95.0, 96.0, 112.0}));
         const QVariantList activities = cardio["activities"].toList();
-        QCOMPARE(activities.size(), 2);  // the discarded ride is dropped
+        QCOMPARE(activities.size(), 2);
         const QVariantMap running = activities.value(0).toMap();
         QCOMPARE(running["name"].toString(), QString("Running"));
         QCOMPARE(running["sessions"].toInt(), 8);
@@ -218,10 +204,9 @@ private slots:
         QCOMPARE(find(rest, "tier", "t1")["target"].toDouble(), 180.0);
         QVERIFY(find(rest, "tier", "t1")["actual"].toDouble() > 180.0);
 
-        // The custom split: bench at 5x8,6,5, deleted after one repeated cycle. Its sets count like cycle sets.
         QVERIFY(strength["custom"].toBool());
         const QVariantMap bench = find(strength["lifts"].toList(), "id", "bench");
-        QCOMPARE(bench["latest"].toDouble(), 165 * (1 + 5 / 30.0));  // week 3: best set of 5x5 at 165, last one short
+        QCOMPARE(bench["latest"].toDouble(), 165 * (1 + 5 / 30.0));
         qint64 customReps = 0;
         for (const QVariant &v : d["volume"].toList())
             if (v.toMap()["tier"] == "custom")
@@ -238,9 +223,8 @@ private slots:
         const QString path = dir.filePath("sync/gzclp-log.jsonl");
         Backend backend(path);
         QCOMPARE(backend.status(), QString("missing"));
-        QVERIFY(QDir(dir.path()).mkpath("sync"));  // the Syncthing folder appears later
+        QVERIFY(QDir(dir.path()).mkpath("sync"));
         auto deliver = [&](const QByteArray &bytes) {
-            // Syncthing writes a temp file beside the target and renames it over.
             QFile tmp(dir.filePath("sync/.syncthing.gzclp-log.jsonl.tmp"));
             QVERIFY(tmp.open(QIODevice::WriteOnly));
             tmp.write(bytes);
@@ -270,7 +254,6 @@ private slots:
         QCOMPARE(theme.accentForeground(), QString("white"));
     }
 
-    // The phone's Omarchy themes (Palettes.omarchy in Theme.kt): every text token reads on every surface, flat and in glass.
     void paletteTextReadsInEveryTheme_data() {
         QTest::addColumn<QVariantMap>("colors");
         const QList<QStringList> themes{
@@ -320,19 +303,17 @@ private slots:
     }
 
     void paletteMatchesThePhone() {
-        // Tokyo Night as the phone's Laptop theme reads it: its own colors already read, so they pass through.
         const Palette p = Palette::parse({{"background", "#1a1b26"}, {"lighter_background", "#24283b"}, {"foreground", "#c0caf5"},
                                           {"dark_foreground", "#a9b1d6"}, {"accent", "#7aa2f7"}, {"red", "#f7768e"}});
         QCOMPARE(p.accent.name(), QString("#7aa2f7"));
         QCOMPARE(p.fg2.name(), QString("#a9b1d6"));
         QCOMPARE(p.onAccent.name(), QString("#000000"));
-        QCOMPARE(p.separator().alpha(), 26);  // fg at 10%
-        // A dim secondary is lifted toward fg until it reads; a missing lighter background is a step toward fg.
+        QCOMPARE(p.separator().alpha(), 26);
         const Palette e = Palette::parse({{"background", "#2d353b"}, {"foreground", "#d3c6aa"}, {"dark_foreground", "#4f585e"},
                                           {"accent", "#7fbbb3"}});
         QVERIFY(contrast(e.fg2, e.elevated) >= 4.5 && e.fg2 != QColor("#4f585e"));
         QCOMPARE(e.elevated.name(), QString("#3a4144"));
-        QVERIFY(contrast(e.red, e.elevated) >= 4.5 && e.red.red() > e.red.green());  // no red key: the phone's danger red, lifted until it reads
+        QVERIFY(contrast(e.red, e.elevated) >= 4.5 && e.red.red() > e.red.green());
         QCOMPARE(Palette::parse({{"background", "#000000"}}).bg.isValid(), false);
     }
 
@@ -362,15 +343,12 @@ private slots:
         const QVariantList lifts = d["strength"].toMap()["lifts"].toList();
         const QVariantMap pullUp = find(lifts, "id", "pull_up");
         QVERIFY(!pullUp.isEmpty());
-        // Load = 1.0 * 180 + 20 = 200. Epley: 200 * (1 + 10 / 30.0) = 266.666...
         const double expectedPullUp = 200.0 * (1.0 + 10.0 / 30.0);
         QCOMPARE(pullUp["latest"].toDouble(), expectedPullUp);
         QCOMPARE(pullUp["ratio"].toDouble(), expectedPullUp / 180.0);
 
         const QVariantMap dip = find(lifts, "id", "dip");
         QVERIFY(!dip.isEmpty());
-        // Default factor for dip: 0.95. BW from bodyWeightOn = 180.0. Added = 0. Load = 0.95 * 180 = 171.0.
-        // Epley: 171.0 * (1 + 10 / 30.0) = 228.0
         const double expectedDip = 171.0 * (1.0 + 10.0 / 30.0);
         QCOMPARE(dip["latest"].toDouble(), expectedDip);
         QCOMPARE(dip["ratio"].toDouble(), expectedDip / 180.0);
@@ -464,9 +442,8 @@ private slots:
         QCOMPARE(log.sets[0].weight, 0);
         QCOMPARE(log.sets[0].bodyweightLb, 180.0);
         QVERIFY(log.sets[0].hasAddedLb);
-        QCOMPARE(log.name("pull_ups"), QString("Pull ups"));  // defined again after the remap
+        QCOMPARE(log.name("pull_ups"), QString("Pull ups"));
 
-        // Load is the body weight once, not body weight plus the 180 typed as the weight.
         const QVariantMap pullUp = find(dashboard(log)["strength"].toMap()["lifts"].toList(), "id", "pull_up");
         QCOMPARE(pullUp["latest"].toDouble(), 180.0 * (1.0 + 10.0 / 30.0));
     }
@@ -480,12 +457,11 @@ private slots:
             "{\"v\":2,\"seq\":5,\"ts\":\"2026-11-21T09:00:00-08:00\",\"type\":\"water\",\"id\":\"wt4\",\"at\":\"2026-11-21T09:00:00-08:00\",\"ml\":1000}\n";
 
         const Log log = parseLog(lines);
-        QCOMPARE(log.water.size(), 3);  // wt3 was cleared
+        QCOMPARE(log.water.size(), 3);
 
         const QVariantMap d = dashboard(log);
         const QVariantList water = d["water"].toList();
         QCOMPARE(water.size(), 2);
-        // Day 1: 500 + 750 = 1250 ml
         QCOMPARE(water[0].toMap()["v"].toDouble(), 1250.0);
         QCOMPARE(water[1].toMap()["v"].toDouble(), 1000.0);
     }
@@ -498,7 +474,7 @@ private slots:
             "{\"v\":2,\"seq\":4,\"ts\":\"2026-11-19T20:05:00-08:00\",\"type\":\"stretch_clear\",\"id\":\"st3\"}\n";
 
         const Log log = parseLog(lines);
-        QCOMPARE(log.stretches.size(), 2);  // st3 was cleared
+        QCOMPARE(log.stretches.size(), 2);
         QCOMPARE(log.stretches[0].routine, QString("morning"));
 
         const QVariantMap d = dashboard(log);
@@ -506,7 +482,6 @@ private slots:
         QCOMPARE(stretches["total"].toInt(), 2);
         const QVariantList perWeek = stretches["perWeek"].toList();
         QVERIFY(!perWeek.isEmpty());
-        // Week of Nov 16 has 2 stretching sessions
         QCOMPARE(perWeek.last().toInt(), 2);
     }
 };

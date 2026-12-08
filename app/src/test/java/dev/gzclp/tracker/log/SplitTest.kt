@@ -132,7 +132,7 @@ class SplitTest {
         val s = store()
         val id = s.split("full_body")
         s.dispatch(t0) { Commands.setWave(it, id, "a", "bench", five) }
-        s.dispatch(t0) { Commands.addSplitExercise(it, id, "c", "Bench press") } // the same lift at 3 x 12·10·8
+        s.dispatch(t0) { Commands.addSplitExercise(it, id, "c", "Bench press") }
         val bench = { day: Int -> s.st.exercises(s.days(id)[day]).first { it.id == "bench" } }
         assertNull("a new wave asks for a starting weight", bench(0).weight)
 
@@ -150,14 +150,12 @@ class SplitTest {
         s.workout(t0.plusDays(4))
         assertEquals(listOf(5, 60, 2), bench(0).let { listOf(it.scheme.reps, it.weight, it.week) })
 
-        // Heavy week, every set at its 5: the next cycle starts at base + bump.
         s.workout(t0.plusDays(5))
         s.workout(t0.plusDays(6))
         s.workout(t0.plusDays(7))
         assertEquals(CycleState(55, 0), s.st.custom["bench" to five.key])
         assertEquals(listOf(8, 55), bench(0).let { listOf(it.scheme.reps, it.weight) })
-        repeat(8) { s.workout(t0.plusDays(8L + it)) } // b c a b c a b c
-        // Heavy week again, one set short: the cycle repeats at the same base.
+        repeat(8) { s.workout(t0.plusDays(8L + it)) }
         s.workout(t0.plusDays(16)) { ex, i -> if (ex.id == "bench" && i == 5) 4 else ex.scheme.reps }
         assertEquals(CycleState(55, 0), s.st.custom["bench" to five.key])
         val kinds = s.progressions().filter { it.exercise == "bench" && it.scheme == five.key }.map { it.kind }
@@ -249,7 +247,6 @@ class SplitTest {
             session("2026-11-05T18:00:00-08:00", set("bench", 400, 0)),
         ))
         fun ex(id: String, reps: Int) = Exercise(id, id, Tier.CUSTOM, Scheme(5, reps, false), null, 0, wave = Wave(5, listOf(reps, reps, reps)))
-        // 200 x 5 is a 233 lb 1RM; at 8 reps that is 184, and the plates make 185.
         assertEquals(185, Commands.estimate(st, ex("bench", 8), Plates()))
         assertEquals("a lift off the bar rounds to 5 lb", 20, Commands.estimate(st, ex("lateral_raise", 12), Plates()))
         assertNull(Commands.estimate(st, ex("squat", 5), Plates()))

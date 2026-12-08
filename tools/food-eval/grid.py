@@ -32,7 +32,7 @@ def runs():
 def card(item, models, preds, keys, n):
     f, fb = ImageFont.truetype(FONT, 21), ImageFont.truetype(BOLD, 21)
     photo = Image.open(HERE / "build" / "images" / item["file"]).convert("RGB")
-    photo = ImageOps.fit(photo, (W, 400))  # same-size cards: centre crop to 3:2
+    photo = ImageOps.fit(photo, (W, 400))
     ok = {item["class"]} | {l.lower() for l in keys[item["class"]]["plain"] + keys[item["class"]]["aiy"]}
     lines = [(f"{n}. {item['class']}", fb, "#111")]
     for run, caption in models:

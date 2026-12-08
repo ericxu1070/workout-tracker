@@ -52,14 +52,12 @@ object StretchRoutines {
     fun afterWorkout(state: AppState? = null, date: LocalDate = LocalDate.now()): StretchRoutine {
         val targetAreas = detectTargetAreas(state, date)
 
-        // Select 14-16 moves covering detected areas to total 8-10 minutes (480-600s)
         val selectedMoves = mutableListOf<StretchMove>()
         for (area in targetAreas) {
             val movesForArea = StretchMoves.forArea(area)
             movesForArea.firstOrNull { it !in selectedMoves }?.let { selectedMoves.add(it) }
         }
 
-        // Fill remaining duration up to 8-10 minutes (480-600s) with complementary moves
         val candidates = listOf(
             StretchMoves.PIGEON_POSE,
             StretchMoves.STANDING_FORWARD_FOLD,
@@ -289,7 +287,6 @@ object StretchRoutines {
     private fun preset(id: String, name: String, description: String, goal: String, pick: String, vararg moves: StretchMove) =
         StretchRoutine(id, name, description, "", moves.toList(), goal = goal, pick = pick)
 
-    // A one-sided move's hold covers both sides, so 60 is 30 s a side (ACSM: 10–30 s per hold).
     private val desk = preset(
         "desk-reset", "Desk reset", "Standing stretches for chest, shoulders, spine and hips.",
         "Undo the rounded, hip-bent shape of long sitting.", "Between work blocks; no mat or floor needed.",
@@ -317,8 +314,6 @@ object StretchRoutines {
         move(StretchMoves.CAT_COW_STRETCH, 30), move(StretchMoves.CHILDS_POSE_LAT, 60), move(StretchMoves.SEATED_SINGLE_LEG, 60),
         move(StretchMoves.BUTTERFLY_STRETCH, 60), move(StretchMoves.SUPINE_SPINAL_TWIST, 60), move(StretchMoves.LEGS_UP_THE_WALL, 120),
     )
-    // Joe DeFranco's Limber 11: roll 10–15 passes a leg, 30–60 s on the ball, then 5–10 reps a side of each drill, 10 circles each way
-    // for the hydrants, 20–30 s a side on the piriformis and 5–10 reps a side of the hip flexor stretch, each held 3 s.
     private val limber = preset(
         "limber-11", "Limber 11", "Joe DeFranco's lower-body warm-up: three foam-roll drills, then eight mobility moves.",
         "Loosen the hips and legs before squats, deadlifts or sprints.",
@@ -337,7 +332,6 @@ object StretchRoutines {
     /** The rest of the built-in library, behind Show more. */
     val more: List<StretchRoutine> by lazy {
         listOf(
-            // r/flexibility's Starting to Stretch: per stretch 10 bumps, hold 10 s, 10 bumps, hold 20 s, 10 bumps, hold 30 s, so 90 s a side.
             preset(
                 "starting-to-stretch", "Starting to Stretch", "r/flexibility's beginner routine: five upper-body and five lower-body stretches.",
                 "Whole-body flexibility for beginners: 10 bumps, hold 10 s; 10 bumps, hold 20 s; 10 bumps, hold 30 s.",
@@ -347,13 +341,11 @@ object StretchRoutines {
                 move(StretchMoves.KNEELING_LUNGE, 180), move(StretchMoves.PANCAKE, 90), move(StretchMoves.BUTTERFLY_STRETCH, 90),
                 move(StretchMoves.WALL_CALF_STRETCH, 180),
             ),
-            // Ashtanga's Surya Namaskara A: one loop of the move is one round of about a minute, five breaths in down dog.
             preset(
                 "sun-salutation-a", "Sun salutation A", "Ashtanga's Surya Namaskara A, five rounds, one breath a count.",
                 "Warm the whole body and tie each movement to a breath.", "To open a yoga practice, or as a 5-minute morning warm-up.",
                 move(StretchMoves.SUN_SALUTATION_A, 300),
             ),
-            // Joe DeFranco's Simple 6: roll 10 passes a spot, hold 30–45 s a side, two sets of 8–10 dislocations.
             preset(
                 "simple-6", "Simple 6", "Joe DeFranco's upper-body warm-up: two foam-roll drills, then four shoulder stretches.",
                 "Free up the upper back and shoulders before pressing or pulling.",

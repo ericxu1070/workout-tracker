@@ -60,14 +60,10 @@ class TestedMaxTest {
     @Test fun theTestedMaxIsTheHeaviestSingleWithTheDayHeFirstLiftedIt() {
         val log = squats(0L to Triple(1, 1, 300), 5L to Triple(3, 5, 280), 9L to Triple(1, 1, 315), 14L to Triple(1, 1, 315), 20L to Triple(1, 2, 330))
         val max = testedMax(log)!!
-        // The double at 330 is heavier, but not a single; 315 twice counts from its first day.
         assertEquals(315, max.lb)
         assertEquals(log.sessions[2].first.startedAt, max.at)
-        // Over time it holds until beaten: 300, still 300 after the fives, then 315 from day 9 on.
         assertEquals(listOf(300, 300, 315, 315, 315), testedMaxes(log, log.bests.map { it.at }).map { it.lb })
-        // A single with no weight on the bar is no max.
         assertNull(testedMax(squats(0L to Triple(1, 1, 0))))
-        // The demo squat's heaviest single is a programmed 10×1+ day: the log does not tell it from a max attempt.
         assertEquals(280, testedMax(idle.log("squat"))!!.lb)
     }
 
@@ -83,14 +79,12 @@ class TestedMaxTest {
         page(idle, "bench")
         rule.onNodeWithText("estimated 1RM", substring = true).assertExists()
         assertTrue(rule.onAllNodesWithLabel("Tested").isEmpty())
-        // The chart has no Tested line either: its description names only the estimate and the top set.
         assertFalse(rule.onRoot().fetchSemanticsNode().let(::descriptions).any { "Tested" in it })
     }
 
     @Test fun theTwoMaxesCannotBeConfused() {
         page(idle, "squat")
         val said = descriptions(rule.onRoot().fetchSemanticsNode())
-        // Every number a screen reader hears says which max it is, and the chart names its lines Est., Top and Tested.
         assertEquals(1, said.count { it.startsWith("Tested 1RM ") })
         assertEquals(1, said.count { it.startsWith("Estimated 1RM ") })
         val chart = said.single { "Top" in it && ";" in it }
@@ -112,7 +106,6 @@ class TestedMaxTest {
         rule.onNode(hasText("Exercise") and hasText("Squat")).assertExists()
         rule.onNodeWithText("Log 1 × 1").performClick()
         assertEquals(listOf("Squat", 1, 1, quickDefaults(idle, "squat").third), got)
-        // The single he just logged is his tested max now, dated today.
         rule.onNodeWithContentDescription("Tested 1RM 300 lb, Heaviest single, ${Fmt.shortDate(now)}").performScrollTo().assertExists()
     }
 
@@ -124,13 +117,9 @@ class TestedMaxTest {
 
     @Test fun theStandingRanksTheHigherOfTheHeaviestSingleAndTheEstimate() {
         val reps = epley(280, 5)
-        // A single heavier than his reps predict: the single, at the weight lifted, not Epley's thirtieth more.
         assertEquals(Rated(330, true), rated(squats(0L to Triple(3, 5, 280), 7L to Triple(1, 1, 330))))
-        // A light programmed single never pulls him under what his reps show.
         assertEquals(Rated(reps, false), rated(squats(0L to Triple(3, 5, 280), 7L to Triple(10, 1, 290))))
-        // A tie goes to the single: it is the same kind of number the curve is drawn from.
         assertEquals(Rated(reps, true), rated(squats(0L to Triple(3, 5, 280), 7L to Triple(1, 1, reps))))
-        // Only the last 90 days count, as before.
         assertEquals(Rated(reps, false), rated(squats(0L to Triple(1, 1, 400), 100L to Triple(3, 5, 280))))
         assertEquals("Tested 1RM 330 lb", Rated(330, true).what)
         assertEquals("Estimated 1RM 327 lb", Rated(327, false).what)

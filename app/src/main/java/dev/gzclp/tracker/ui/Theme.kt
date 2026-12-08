@@ -54,7 +54,6 @@ data class Palette(
     val glassed: Palette by lazy {
         if (glass) return@lazy this
         val toward = if (dark) Color.White else Color.Black
-        // Opaque text against surfaces whose luminance is worked out once: a luminance costs a few hundred nanoseconds and this runs on the first frame.
         fun reads(c: Color, lums: List<Float>) = c.luminance().let { l -> lums.all { ratio(l, it) >= 4.5f } }
         fun lift(c: Color, ok: (Color) -> Boolean): Color? {
             fun at(i: Int) = Color(lerp(c, toward, i / 100f).toArgb())
@@ -65,8 +64,6 @@ data class Palette(
             val sheen = Color.White.copy(alpha = SHEEN)
             val clear = clearGlass(dark)
             val tertiary = maxOf(fg3.alpha, 0.75f)
-            // fg tints the fills it sits on, so each candidate is held to the surfaces it makes: as tertiary text, and as a label under
-            // a control's sheen on its own fill or on clear glass.
             val f = lift(fg) { c ->
                 val l = c.luminance()
                 lit.copy(fg = c).surfaces.all { s ->
@@ -78,7 +75,6 @@ data class Palette(
             val lums = lit.copy(fg = f).surfaces.map { it.luminance() }
             val f2 = lift(fg2) { reads(it, lums) } ?: return null
             val ac = lift(accent) { reads(it, lums) } ?: return null
-            // A destructive button's label reads on its red at the top of the sheen.
             val r = lift(red) { reads(it, lums) && contrast(lit.onRed, sheen.compositeOver(it)) >= 4.5f } ?: return null
             return lit.copy(
                 fg = f, fg2 = f2, accent = ac, red = r, thumb = clear,
@@ -86,7 +82,6 @@ data class Palette(
             ).takeIf { it.textReads() }
         }
         if (attempt(100) == null) return@lazy copy(id = "$id-glass", glass = true, thumb = clearGlass(dark), thumbPainter = GlassThumb)
-        // The clearest bars that read.
         attempt(least(CLEAREST_CHROME, 100) { attempt(it) != null })!!
     }
     fun withGlass(on: Boolean) = if (on) glassed else this
@@ -131,7 +126,6 @@ data class Palette(
         val sheen = Color.White.copy(alpha = SHEEN)
         fun reads(a: Int) = bg.copy(alpha = a / 100f).let { t ->
             panes.flatMap { u -> t.compositeOver(u).let { listOf(it, sheen.compositeOver(it)) } }.all { s ->
-                // A tab's icon and label, the current one's on its pill; a segment's label on the track, the current one's on its pill.
                 val track = fill.compositeOver(s)
                 contrast(fg2, s) >= 4.5f && contrast(fg, pill.compositeOver(s)) >= 4.5f &&
                     contrast(fg, track) >= 4.5f && contrast(fg, pill.compositeOver(track)) >= 4.5f

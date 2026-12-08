@@ -30,7 +30,6 @@ class FormBench : ComponentActivity() {
         super.onCreate(state)
         Figure.on = intent.getBooleanExtra("mesh", false)
         Figure.shape = intent.getStringExtra("shape") ?: "male"
-        // First open, split into reading the mesh (none for the pieces) and solving the move: adb logcat -s FormBench
         val frames = intent.getIntExtra("frames", 0)
         if (frames > 0) { Thread { time(frames, intent.getStringExtra("ids")?.split(",")) }.start(); return }
         val start = SystemClock.elapsedRealtimeNanos()
@@ -54,7 +53,6 @@ class FormBench : ComponentActivity() {
             val m = Motions.of(id)
             val solve = SystemClock.elapsedRealtimeNanos() - t0
             solving += solve
-            // A first pass warms the JIT, as a move played a while does.
             for (k in 0 until frames) m.pose(p, k / (frames - 1.0))
             for (k in 0 until frames) {
                 val t = SystemClock.elapsedRealtimeNanos()

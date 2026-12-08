@@ -77,7 +77,6 @@ class Lifts(private val api: Supabase, private val account: Account, private val
             save()
         }
 
-        // Saved however the run ends, so rows that went up are not sent again.
         try {
             for (batch in rows.values.filter { sent[it.key] != it.hash }.chunked(UPSERT_BATCH)) {
                 val r = upsert(batch)
@@ -85,8 +84,6 @@ class Lifts(private val api: Supabase, private val account: Account, private val
                     r.ok -> batch.forEach { sent[it.key] = it.hash }
                     r.word == "server_full" -> return LiftsResult.ServerFull
                     r.word == "lifts_full" -> return LiftsResult.Full
-                    // A row the server refuses although it passed [rows]: find it, and keep it from being sent again until it changes,
-                    // since every refused row leaves the server dead space to clear (README, "When the database is full").
                     r.code == 400 -> for (row in batch) {
                         val one = upsert(listOf(row))
                         when {

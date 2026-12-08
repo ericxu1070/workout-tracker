@@ -13,9 +13,9 @@ class ProgressionTest {
     private fun t3(state: LiftState, reps: List<Int?>) = Progression.progress(Tier.T3, state, reps, 5, 0)
 
     @Test fun startingWeightsAreRoundedPercentagesOfFiveRm() {
-        assertEquals(190, Progression.t1FromFiveRm(225)) // 191.25
-        assertEquals(145, Progression.t2FromFiveRm(225)) // 146.25
-        assertEquals(130, Progression.t1FromFiveRm(150)) // 127.5 rounds up
+        assertEquals(190, Progression.t1FromFiveRm(225))
+        assertEquals(145, Progression.t2FromFiveRm(225))
+        assertEquals(130, Progression.t1FromFiveRm(150))
         assertEquals(100, round5(97.5))
         assertEquals(95, round5(97.4))
     }

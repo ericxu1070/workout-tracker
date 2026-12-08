@@ -90,7 +90,6 @@ class FigureBake {
                 val (s, len) = src[b]
                 val d = p - s.o
                 val y = d dot s.y
-                // The stretch runs from the joint to the next one, so what lies past either end keeps its shape.
                 val r = if (len > 0) Figure.length(Bone.entries[b]) / len else 1.0
                 q += bind[b].at(d dot s.x, y + (r - 1) * y.coerceIn(0.0, len), d dot s.z) * w.toDouble()
             }
@@ -101,12 +100,8 @@ class FigureBake {
         for (i in 0 until nv) fit(raw, i, i, pos)
         lead = IntArray(nv) { i -> bones[i * 4 + (0..3).maxBy { weights[i * 4 + it] }].toInt() }
         val fitted = pos.copyOf()
-        // The back only: the chest, belly and glutes keep the body's own shape. And no further than BACK_MOST: the pieces' back
-        // is a straight board, and a body's hollow moved the whole 6 cm out onto it stood like one, its own relief stretched
-        // into ripples on the way.
         wear(pos, Bone.TRUNK.take(3), Bone.PELVIS, Body.torso.mesh.profile, -0.03, 0.53, Onto.BACK, most = BACK_MOST)
         for (s in SIDES) {
-            // Twice for the thigh: the second pass pulls its front back onto the loft's, which a deadlift's bar clears by a hair.
             wear(pos, listOf(Bone.thigh(s)), Bone.thigh(s), Body.leg.mesh.profile, 0.04, 0.5)
             wear(pos, listOf(Bone.thigh(s)), Bone.thigh(s), Body.leg.mesh.profile, 0.04, 0.5, Onto.FRONT)
             wear(pos, listOf(Bone.shin(s)), Bone.shin(s), Body.leg.mesh.profile, 0.04, 0.4, Onto.SIDES, along = Build.THIGH)
@@ -127,9 +122,6 @@ class FigureBake {
         val n = normals(closed, tri)
         val fistNorm = FloatArray(nh * 3) { n[hand[it / 3] * 3 + it % 3] }
 
-        // Each step down a twisting joint's child is a bone of its own, which the vertices at it follow in place of the child
-        // (a vertex at the elbow follows a step of the upper arm and one of the forearm); every step, whether or not a vertex
-        // sits at it, so every body has the same bones.
         val steps = Figure.TWISTING.indices.flatMap { j -> (0..Figure.TWIST_STEPS).map { j to it } }
         val nb = Bone.entries.size
         check(nb + steps.size <= 256) { "more twist steps than a byte holds" }
@@ -142,7 +134,6 @@ class FigureBake {
             skinned[i * 4 + k] = (nb + j * (Figure.TWIST_STEPS + 1) + (along * Figure.TWIST_STEPS).roundToInt()).toByte()
         }
 
-        // In the order Figure reads it.
         val edges = mesh.edges
         check(edges.all { it in -1..Short.MAX_VALUE }) { "an edge's vertex or triangle past a short" }
         val out = ByteBuffer.allocate(4 * 6 + 4 * nv * 3 * 2 + 2 * nt * 3 + 2 * edges.size + nv * 9 + 5 * steps.size + 8 * reach.size + nh * 3 + 4 * nh * 6)
@@ -178,15 +169,12 @@ class FigureBake {
         val sides = onto == Onto.SIDES
         val local = Array(pos.size / 3) { val d = V(pos[it * 3].toDouble(), pos[it * 3 + 1].toDouble(), pos[it * 3 + 2].toDouble()) - f.o; V(d dot f.x, d dot f.y, d dot f.z) }
         fun across(p: V) = if (sides) p.x else p.z
-        // The mesh's own two extremes at each level, from the vertices that follow the group most.
         val n = ((to - from) / STEP).roundToInt() + 1
         val low = DoubleArray(n) { Double.MAX_VALUE }
         val high = DoubleArray(n) { -Double.MAX_VALUE }
         for ((i, p) in local.withIndex()) if (lead[i] in ids) for (k in 0 until n) if (abs(p.y - from - k * STEP) < STEP) {
             low[k] = min(low[k], across(p)); high[k] = max(high[k], across(p))
         }
-        // Each level's extremes come from a few vertices and jump from one level to the next; evened out along the part,
-        // so the flesh moved onto the loft does not come out in ridges.
         repeat(2) { for (e in listOf(low, high)) { val c = e.copyOf(); for (k in 1 until n - 1) if (abs(c[k - 1]) < 1e9 && abs(c[k]) < 1e9 && abs(c[k + 1]) < 1e9) e[k] = (c[k - 1] + 2 * c[k] + c[k + 1]) / 4 } }
         for ((i, p) in local.withIndex()) {
             val share = (0..3).sumOf { if (bones[i * 4 + it].toInt() in ids) weights[i * 4 + it].toDouble() else 0.0 } *
@@ -194,11 +182,9 @@ class FigureBake {
             if (share == 0.0) continue
             val u = (p.y - from) / STEP
             val k = u.toInt().coerceIn(0, n - 2)
-            if (low[k] > high[k] || low[k + 1] > high[k + 1]) continue // a level past the group's own flesh
+            if (low[k] > high[k] || low[k + 1] > high[k + 1]) continue
             val lo = lerp(low[k], low[k + 1], u - k); val hi = lerp(high[k], high[k + 1], u - k)
             val (a, b, cz) = loft.ellipse(p.y + along)
-            // Held to the level's extremes: where few vertices lead the group (its lowest level on the woman) they span less
-            // than the flesh around them, and mapping past them would throw that flesh out beyond the loft.
             val t = ((across(p) - lo) / (hi - lo)).coerceIn(0.0, 1.0)
             val c = when (onto) { Onto.FRONT_AND_BACK -> lerp(cz - b, cz + b, t); Onto.FRONT -> lerp(lo, cz + b, t); Onto.BACK -> lerp(cz - b, hi, t); Onto.SIDES -> lerp(-a, a, t) }
             val by = (share * (c - across(p))).coerceIn(-most, most)

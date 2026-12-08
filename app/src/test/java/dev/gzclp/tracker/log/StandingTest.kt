@@ -21,7 +21,6 @@ class StandingTest {
         val p = weighed.peer(true, 1992, today)!!
         assertTrue(p.female)
         assertEquals(34.0, p.age!!, 0.0)
-        // The latest 7-day average: 180, 181, 182.
         assertEquals(181.0 * Norms.KG_PER_LB, p.bodyKg, 1e-9)
         assertNull(weighed.peer(false, null, today)!!.age)
     }
@@ -32,7 +31,6 @@ class StandingTest {
         assertTrue(mid.rank in 30..70)
         assertEquals(1, standing(NormLift.BENCH, 45, peer).rank)
         assertEquals(99, standing(NormLift.BENCH, 700, peer).rank)
-        // Rounded down: 1 lb under the 10th percentile's weight is the 9th, as the curve's 10th mark shows.
         val tenth = Norms.of(false, NormLift.BENCH).liftAt(0.10, peer) / Norms.KG_PER_LB
         assertEquals(9, standing(NormLift.BENCH, kotlin.math.floor(tenth).toInt() - 1, peer).rank)
     }

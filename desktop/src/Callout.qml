@@ -1,10 +1,8 @@
 import QtQuick
 
-// The picked point's readout at the top of its chart (the phone's ChartPick callout): the day, then each value with its
-// series' dot, beside the mark centered on markX and `half` px wide each side, right of it or left when it would run off.
 Rectangle {
     property string title
-    property var rows: []   // [{text, color}]
+    property var rows: []
     property real markX
     property real half: 0
     visible: title !== ""

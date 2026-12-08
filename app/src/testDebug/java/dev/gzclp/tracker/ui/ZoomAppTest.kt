@@ -57,7 +57,6 @@ class ZoomAppTest {
         rule.waitForIdle()
         val last = rule.onNodeWithContentDescription("Back").getBoundsInRoot()
         assertTrue("$last is not at the top", last.top.value < 80f)
-        // On the first frame the page is the row: its Back sits where the page, scaled to the row's width, puts it on the row.
         val scale = (at.right - at.left).value / 411f
         assertEquals(at.left.value + scale * last.left.value, first.left.value, 1.5f)
         assertEquals(at.top.value + scale * last.top.value, first.top.value, 1.5f)

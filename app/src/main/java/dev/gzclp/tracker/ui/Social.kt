@@ -661,7 +661,6 @@ private fun SplitBar(m: Matchup, them: String, modifier: Modifier) {
 @Composable
 fun ColumnScope.SocialSheet(ask: SocialAsk, account: AccountModel, onClose: () -> Unit, onRemoved: () -> Unit) {
     val s = account.social
-    // Once sent or saved, the sheet keeps its busy look as it slides away, rather than offering its button again.
     var closing by remember(ask) { mutableStateOf<SocialBusy?>(null) }
     fun close(busy: SocialBusy) {
         closing = busy
@@ -736,7 +735,6 @@ private fun CodeField(code: String, onChange: (String) -> Unit) {
         BasicTextField(
             code, { onChange(it.take(16)) }, Modifier.fillMaxWidth().semantics { contentDescription = "Friend code" },
             textStyle = Type.body.tabular().copy(color = p.fg), singleLine = true, cursorBrush = SolidColor(p.accent),
-            // Shown in capitals but kept as typed: a value changed under the keyboard drops keys typed fast.
             visualTransformation = { TransformedText(AnnotatedString(it.text.map { c -> if (c in 'a'..'z') c.uppercaseChar() else c }.joinToString("")), OffsetMapping.Identity) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
         )

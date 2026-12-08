@@ -13,7 +13,6 @@ private const val BAR = 2.25
 /** A dip belt around the hips with a 10 kg plate hanging on its chain in front of the thighs. */
 private fun Poser.belt() {
     val p = this[Bone.PELVIS]
-    // The belt lies on the hips' own skin all the way round: how far out that is in each of ten directions, at the belt's height.
     val out = DoubleArray(10) { 0.08 }
     skin(listOf(Bone.PELVIS, Bone.WAIST, Bone.THIGH_L, Bone.THIGH_R)) { x, y, z ->
         val dx = x - p.o.x; val dy = y - p.o.y; val dz = z - p.o.z
@@ -25,7 +24,6 @@ private fun Poser.belt() {
     }
     val ring = (0 until 10).map { k -> (k * 36 * DEG).let { a -> (maxOf(out[k], (out[(k + 1) % 10] + out[(k + 9) % 10]) / 2) + 0.018).let { p.at(it * sin(a), 0.07, it * cos(a)) } } }
     for (k in 0 until 10) rod(ring[k], ring[(k + 1) % 10], 0.014, Tone.RUBBER)
-    // The plate hangs on its chain in front of the thighs and rests on them when they lift.
     val fwd = p.z.across(V.UP).unit(V.FWD)
     val hung = V(p.o.x, p.o.y - 0.36, p.o.z)
     val plate = hung + fwd * maxOf(0.2, proud(listOf(Bone.THIGH_L, Bone.THIGH_R, Bone.SHIN_L, Bone.SHIN_R), hung, fwd, 0.17) + 0.03)
@@ -40,9 +38,6 @@ private fun Poser.underShin(s: Int, down: Double) =
 /** A resistance band looped over [top] and under both bent knees. */
 private fun Poser.band(top: V) {
     val k = SIDES.map { underShin(it, 0.07) }
-    // It hangs down the front of the body, which holds it out: how far forward the body's front stands near its middle,
-    // in slices 2 cm tall from the bar down. Each point of skin holds the band off by its clearance up and down as well
-    // as forward, so it also clears a surface that slopes, like the top of a thigh near the knee.
     val front = DoubleArray(96) { Double.NEGATIVE_INFINITY }
     val off = 0.016
     skin(Bone.TRUNK + listOf(Bone.THIGH_L, Bone.THIGH_R, Bone.SHIN_L, Bone.SHIN_R)) { x, y, z ->
@@ -52,16 +47,12 @@ private fun Poser.band(top: V) {
     }
     for ((i, s) in SIDES.withIndex()) {
         val from = top + V(s * 0.03, 0.0, 0.0)
-        // It ends under the shin folded back behind the knee, passing over the front of the knee on the way.
         val cap = k[i]
-        // Pulled taut over the body it runs straight between the slices that stand proudest of the line from the bar to
-        // the shin: their hull, found from the top down.
         val drop = from.y - cap.y
         val hull = arrayListOf(from)
         for (j in 1..front.size) {
             val y = top.y - (j + 0.5) * 0.02
             val p = if (j == front.size || y < cap.y + 0.004) cap else if (front[j] == Double.NEGATIVE_INFINITY) continue else V(lerp(from.x, cap.x, (from.y - y) / drop), y, front[j])
-            // The last point lies behind the line from the one before it to this one, so the band lifts off it.
             while (hull.size > 1 && hull[hull.size - 2].let { a -> (hull.last().z - a.z) * (a.y - p.y) <= (p.z - a.z) * (a.y - hull.last().y) }) hull.removeAt(hull.size - 1)
             hull += p
             if (p === cap) break
@@ -74,7 +65,6 @@ private fun Poser.band(top: V) {
 /** Hanging legs: together and a little ahead, toes pointed; bent at the knee to sit in a band. */
 private fun Poser.dangle(kind: Kind, lift: Double) {
     for (s in SIDES) {
-        // In a band the thighs hang near upright behind it, the shins folded back onto it.
         if (kind == Kind.ASSISTED) leg(s, raise = 12 + lift, plane = 91.0, knee = 95.0, ankle = -25.0)
         else leg(s, raise = 6 + lift, plane = 91.0, knee = 5 + lift, ankle = -30.0)
     }
@@ -188,8 +178,6 @@ private fun Poser.pullUpBar() {
 private fun pushUp(kind: Kind, width: Double = 0.24, archer: Boolean = false, knees: Boolean = false) = Motion(Tempo(1.6, 0.3, 1.0, 0.6)) { d ->
     val box = if (kind == Kind.ASSISTED) 0.45 else 0.0
     val rise = 75.0 - box * 45
-    // On a box the body slopes, so the feet stand further back: the chest comes down to the box's near edge, and the arms
-    // start square to the body rather than upright.
     val ball = if (kind == Kind.ASSISTED) -1.3 else -1.39
     val top = if (archer) 0.48 else if (kind == Kind.ASSISTED) 0.5 else 0.56
     val y = lerp(box + top, box + if (knees || width < 0.15) 0.24 else 0.19, d)
@@ -211,7 +199,6 @@ private fun pushUp(kind: Kind, width: Double = 0.24, archer: Boolean = false, kn
     for (s in SIDES) palm(s, V(s * width, box, 0.0), if (inward) V(-s * 0.7, 0.0, 1.0) else V.FWD, if (inward) V(s * 0.6, 0.3, -1.0) else V(s * 0.7, 0.3, -1.0))
     if (!knees) for (s in SIDES) plant(s, V(s * 0.1, 0.0, ball), rise = rise, knee = V.DOWN)
     when (kind) {
-        // The plate lies on the back's own skin.
         Kind.WEIGHTED -> this[Bone.CHEST].let { c -> c.at(0.0, 0.12, 0.0).let { disc(it - c.z * (proud(listOf(Bone.WAIST, Bone.CHEST), it, -c.z, 0.17) + 0.02), c.z, 0.17, 0.04) } }
         Kind.ASSISTED -> block(0.0, 0.1, 0.7, box, 0.4)
         Kind.PLAIN -> {}
@@ -328,7 +315,6 @@ private fun dip(kind: Kind, rings: Boolean = false) = Motion(Tempo(2.0, 0.3, 1.0
     when (kind) {
         Kind.WEIGHTED -> belt()
         Kind.ASSISTED -> {
-            // The band hangs from each bar, down the outside of each shin and across under both.
             val k = SIDES.map { s -> underShin(s, 0.1).let { u -> u + V(s * (proud(listOf(Bone.shin(s)), V(this[Bone.shin(s)].o.x, u.y, u.z), V(s * 1.0, 0.0, 0.0), 0.04) + 0.012), 0.0, 0.0) } }
             rod(V(0.25, DIP, k[0].z), k[0], 0.008, Tone.RUBBER)
             rod(k[0], k[1], 0.008, Tone.RUBBER)
@@ -349,7 +335,6 @@ private fun muscleUp(kind: Kind) = Motion(Tempo(2.2, 0.6, 2.4, 0.8)) { d ->
     trunk(sh - V(0.0, cos(lean), sin(lean)) * 0.51, sh)
     head(nod = spline(d, 0.0, -15.0, 20.0, 5.0))
     behind(V(0.0, BAR, 0.0), 0.016)
-    // The hands stay closed over the bar and turn about it with the forearms, from hanging under it to pressing down on it.
     hold(V(0.0, BAR, 0.0), 0.6, V.FWD, lerp(V(1.0, -0.2, 0.25), V(0.3, 0.0, -1.0), phase(d, 0.4, 0.7)), round = 1)
     dangle(kind, spline(d, 0.0, 25.0, 45.0, 5.0))
     pullUpBar()
@@ -378,7 +363,6 @@ private fun invertedRow(kind: Kind) = Motion(Tempo(1.0, 0.4, 1.6, 0.6)) { d ->
             trunk(knee + (sh - knee).unit() * Build.THIGH, sh)
             for (s in SIDES) plant(s, V(s * 0.12, 0.0, 0.955), knee = V.UP)
         } else {
-            // The heel is close to a 2.5 cm circle 5 cm behind and below the ankle, rolling in place on the floor.
             fun ankle(u: V) = V(0.0, 0.025, 1.2) + (V.UP.across(u).unit() + u) * 0.05
             var ankle = ankle(V.BACK)
             repeat(2) { ankle = ankle((reach(bar, ankle, reach, 1.365, V.DOWN) - ankle).unit()) }
@@ -391,14 +375,12 @@ private fun invertedRow(kind: Kind) = Motion(Tempo(1.0, 0.4, 1.6, 0.6)) { d ->
     }
     val reach = lerp(0.615, 0.17, d)
     lie(reach)
-    // The pull ends with the chest's own skin on the bar: a deeper chest stops that much lower.
     val over = sunk(listOf(Bone.CHEST, Bone.WAIST), bar, this[Bone.CHEST].z, 0.016, V.LEFT)
     if (over > 0) lie(reach + over)
     head(nod = 10.0)
     hold(bar, 0.5, V(0.0, 0.0, 1.0), V(0.5, -1.0, 0.2))
     rod(V(-0.65, LOW, 0.0), V(0.65, LOW, 0.0), 0.016)
     for (s in SIDES) rod(V(s * 0.6, 0.0, 0.0), V(s * 0.6, 1.1, 0.0), 0.03)
-    // The plate lies on the stomach's own skin.
     if (kind == Kind.WEIGHTED) this[Bone.WAIST].let { w -> w.at(0.0, 0.05, 0.0).let { disc(it + w.z * (proud(listOf(Bone.PELVIS, Bone.WAIST, Bone.CHEST), it, w.z, 0.17) + 0.02), w.z, 0.17, 0.04) } }
 }
 
@@ -412,10 +394,7 @@ private fun pistol(kind: Kind) = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = tru
     leg(R, raise = lerp(55.0, 95.0 + pitch, d), knee = lerp(25.0, 0.0, d), ankle = 15.0)
     when (kind) {
         Kind.WEIGHTED -> {
-            // Held upright against the chest's own skin.
-            // Held upright in front of the chest, off its own skin, and out ahead as a counterweight where the thigh comes up under it.
             val c = this[Bone.CHEST].let { f -> f.at(0.0, lerp(0.14, 0.24, d), 0.0).let { it + f.z * (proud(listOf(Bone.CHEST), it, f.z, 0.1) + lerp(0.08, 0.38, d)) } }
-            // And over the leg held out under it: its lower head a hand's breadth above that leg's own skin.
             var leg = 0.0
             skin(listOf(Bone.THIGH_R, Bone.SHIN_R)) { x, y, z -> if (kotlin.math.abs(z - c.z) < 0.1 && kotlin.math.abs(x - c.x) < 0.12 && y > leg) leg = y }
             val held = V(c.x, maxOf(c.y, leg + 0.19), c.z)
@@ -425,7 +404,6 @@ private fun pistol(kind: Kind) = Motion(Tempo(2.0, 0.3, 1.4, 0.8), balance = tru
         }
         Kind.ASSISTED -> {
             rod(V(0.1, 0.0, 0.45), V(0.1, 1.5, 0.45), 0.025)
-            // The hands slide down the post with the body to the height of its chest, below the face and above the leg held out.
             val y = lerp(1.1, this[Bone.CHEST].at(0.0, 0.18, 0.0).y, d)
             for (s in SIDES) grip(s, V(0.1 + s * 0.035, y, 0.45), V(s * 0.5, -0.8, -0.3), V(-s * 1.0, 0.0, 0.0))
         }

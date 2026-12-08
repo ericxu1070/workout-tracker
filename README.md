@@ -143,6 +143,19 @@ Screenshots of every screen in every theme:
 ./gradlew recordRoborazziDebug -PgzclpShots=/path/to/shots
 ```
 
+`-PgzclpFontScale=1.3` renders every screenshot at that system font size, to catch truncation. `-PgzclpMonkey=2000` lengthens `MonkeyTest`'s run, and `-PgzclpMonkeyShots=/path` saves every 20th screen of it.
+
+The debug build's `FormBench` activity plays one move full screen and times it (its class comment has the `adb shell am start` lines). `adb logcat -s FormBench` shows the first open split into reading the mesh (none for the pieces) and solving the move.
+
+For agents working in parallel worktrees: `tools/worktree-setup.sh` prepares a fresh worktree (Orca runs it from `orca.yaml`): it writes `local.properties`, installs the pre-push hook, then runs a test compile. `tools/emu.sh` gives each worktree its own emulator, at most `EMU_SLOTS` (default 2) at once:
+
+```bash
+tools/emu.sh start    # boot this worktree's AVD (waits for a free slot), print its serial
+tools/emu.sh serial   # print the serial of this worktree's running emulator
+tools/emu.sh stop     # shut it down and free the slot
+tools/emu.sh view     # watch every worktree emulator, view-only (scrcpy)
+```
+
 ## Comments
 
 New code comments fail CI. `scripts/comments.py check .` compares each file's comment count with `.comment-baseline.json` and fails when one rises. After deleting comments, run `scripts/comments.py check . --update` and commit the lower baseline. Record a non-obvious decision in `docs/adr/`, and file a known hack as an issue labeled `tech-debt`. Doc comments (`/** */`), lint suppressions and license headers don't count.
@@ -163,7 +176,7 @@ On first launch, enter your 5-rep maxes and pick a program (see First run below)
 
 ## Release
 
-Pushing a tag like `v2.1` runs `.github/workflows/release.yml`: it builds the release APK signed with the release key, sets `versionName` from the tag and `versionCode` from the commit count (so every later tag on `main` is a higher version), and publishes a GitHub Release with the APK attached. Merging to `main` publishes nothing.
+Pushing a tag like `v2.1` runs `.github/workflows/release.yml`: it builds the release APK signed with the release key, sets `versionName` from the tag and `versionCode` from the commit count through the `VERSION_NAME` and `VERSION_CODE` environment variables (so every later tag on `main` is a higher version; local builds keep the defaults, 2.0 and 2), and publishes a GitHub Release with the APK attached. Merging to `main` publishes nothing.
 
 ```bash
 git tag v2.1 origin/main && git push origin v2.1

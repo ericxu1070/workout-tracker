@@ -97,7 +97,6 @@ class ChallengesModel internal constructor(
         if (account.session == null || ui.busy != null) return
         ui = ui.copy(busy = busy, about = about, notice = null)
         onNet({ ui.copy(busy = null, about = null, notice = failed(it, unchanged)).also { done(false) } }) {
-            // A lapsed invite, which the server no longer lists, leaves the list with its notice, so the notice stands alone.
             var gone = false
             val answer = try {
                 work()

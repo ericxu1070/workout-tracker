@@ -50,19 +50,16 @@ object HealthRecords {
         val upserts = mutableListOf<Record>()
         val deletes = mutableListOf<String>()
         val deletedSessions = mutableListOf<String>()
-        // Finished workouts sets were deleted from, by the seq of the last clear.
         val trimmed = linkedMapOf<String, Long>()
         var s = before
         for (entry in entries) {
             val e = entry.event
-            // A discarded session in progress was never written.
             if (e is CardioCleared && e.entryId in s.cardio) deletedSessions += e.entryId
             s = s.apply(entry)
             when (e) {
                 is BodyWeightLogged -> upserts += weight(e, entry.seq)
                 is BodyWeightCleared -> deletes += e.entryId
                 is CardioLogged -> upserts += cardio(e, entry.seq)
-                // Ending or editing a workout writes it whole; an accidental start with no sets is never written.
                 is SessionEnd, is SessionEdit -> {
                     val id = if (e is SessionEnd) e.sessionId else (e as SessionEdit).sessionId
                     s.sessions.lastOrNull { it.id == id }?.takeIf { it.sets.isNotEmpty() }?.let { upserts += session(s, it, entry.seq) }
@@ -71,7 +68,6 @@ object HealthRecords {
                 else -> {}
             }
         }
-        // What is left of the workout is written whole; a workout with nothing left goes.
         for ((id, seq) in trimmed) {
             val r = s.sessions.last { it.id == id }
             if (r.sets.isEmpty()) deletedSessions += id else upserts += session(s, r, seq)

@@ -36,7 +36,6 @@ fun streak(state: AppState, meals: List<OffsetDateTime>, today: LocalDate, misse
     state.active?.takeIf { it.sets.isNotEmpty() }?.let { workoutDays += it.startedAt.toLocalDate() }
     fun needs(d: LocalDate) = DayNeeds(d, d in mealDays, d in waterDays, d in weighDays, d in workoutDays)
     fun counts(d: LocalDate) = needs(d).done && d !in missedWorkouts
-    // Every counted day holds a weigh-in, so the run can reach no further back than the first one.
     val first = weighDays.minOrNull()
     fun runEnding(d: LocalDate): Int {
         var n = 0

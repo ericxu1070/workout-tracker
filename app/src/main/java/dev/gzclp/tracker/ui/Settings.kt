@@ -131,7 +131,6 @@ fun SettingsScreen(
     val prefs = androidx.compose.runtime.remember(context) { dev.gzclp.tracker.Prefs(context) }
     val galleryState = androidx.compose.runtime.remember(prefs) { androidx.compose.runtime.mutableStateOf(prefs.saveToGallery) }
     val galleryEnabled = saveToGallery ?: galleryState.value
-    // The Flexibility days share one id, which picks the day's routine, so they are one choice here.
     val moreRoutines = StretchRoutines.more.distinctBy { it.id }.map { it.id to if (it.id == StretchRoutines.ID_FLEXIBILITY) "Flexibility" else it.name }
     val topRoutines = listOf(StretchRoutines.ID_AFTER_WORKOUT to "After workout") + StretchRoutines.popular.map { it.id to it.name }
     val customRoutines = customStretches.map { it.id to it.name }
@@ -219,7 +218,6 @@ fun SettingsScreen(
             SettingsPage.Program -> {
                 GroupHeader("Your splits")
                 Group {
-                    // Tapping a split chooses it, like a preset; its chevron opens the editor.
                     splits.forEachIndexed { i, s ->
                         GroupRow(first = i == 0, onClick = { onProgram(s.id) }) {
                             Column(Modifier.weight(1f)) {
@@ -272,7 +270,6 @@ fun SettingsScreen(
                 }
                 GroupHeader("Rest timer")
                 Group {
-                    // Custom splits rest by each week's reps, so they get no row.
                     Tier.entries.filter { it != Tier.CUSTOM }.forEachIndexed { i, tier ->
                         val v = restTargets.getValue(tier)
                         StepRow(tier.label, Fmt.clock(v.toLong()), i == 0, 96.dp, "Shorter ${tier.label} rest", "Longer ${tier.label} rest",
@@ -322,7 +319,6 @@ fun SettingsScreen(
 
             SettingsPage.Advanced -> {
                 GroupHeader("Sync folder")
-                // The folder's log has lines this phone lacks, so syncing stopped; both ways on are offered, started or not.
                 val refused = sync.error == Mirror.NOT_HERE
                 Group {
                     GroupRow(first = true, onClick = onChooseFolder) {
@@ -365,7 +361,6 @@ fun SettingsScreen(
                         if (female == bodyFemale) Icon(Icons.check, p.accent, 20.dp)
                     }
                 }
-                // The build shapes only the mesh figure, so it shows once the mesh is on.
                 if (Figure.on) {
                     GroupHeader("Build")
                     Group {
@@ -389,7 +384,6 @@ private fun ToggleRow(label: String, on: Boolean, first: Boolean, a11y: String =
 @Composable
 private fun StepRow(label: String, value: String, first: Boolean, valueWidth: androidx.compose.ui.unit.Dp, less: String, more: String, onLess: () -> Unit, onMore: () -> Unit) =
     GroupRow(first = first) {
-        // Two lines at large text sizes, so the label is never cut off beside its steppers.
         Txt(label, Type.body, Modifier.weight(1f), maxLines = 2)
         MiniStep(Icons.minus, less, onClick = onLess)
         Txt(value, Type.body.tabular(), Modifier.widthIn(min = valueWidth).padding(horizontal = Space.sm), maxLines = 1, align = TextAlign.Center)

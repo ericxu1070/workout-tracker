@@ -1,10 +1,9 @@
 import QtQuick
 
-// A grouped list, as the phone's: rows on a card, hairlines on the text column, values right-aligned in fixed columns.
 Rectangle {
     id: card
-    property var rows: []        // [{name, values: [string]}]
-    property real column: 104    // each value column's width
+    property var rows: []
+    property real column: 104
     readonly property real rowH: 40
     implicitHeight: rows.length * rowH
     radius: pal.radius.lg

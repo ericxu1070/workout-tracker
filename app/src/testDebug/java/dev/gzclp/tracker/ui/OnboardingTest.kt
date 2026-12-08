@@ -114,7 +114,6 @@ class OnboardingTest {
         launch()
         shows("Have a log already?")
         relaunch()
-        // Still part way through it: the first launch decided.
         shows("Have a log already?")
     }
 
@@ -135,7 +134,6 @@ class OnboardingTest {
         listOf("225", "185", "275", "115").forEachIndexed { i, w -> rule.onAllNodes(hasSetTextAction())[i].performTextInput(w) }
         rule.waitForIdle()
         tap("Continue")
-        // The program chosen a step before is the one the log starts with.
         assertEquals("ppl", events().filterIsInstance<ProgramStart>().single().program)
         tap("Female")
         tap("Bodybuilder")
@@ -147,7 +145,6 @@ class OnboardingTest {
         tapLabel("Heavier")
         tap("Save 171.0 lb")
         assertEquals(171.0, events().filterIsInstance<BodyWeightLogged>().single().weight, 0.0)
-        // Back finds the weigh-in it saved, at its own weight.
         tapLabel("Back")
         shows("Save 171.0 lb")
         tap("Skip")
@@ -166,9 +163,7 @@ class OnboardingTest {
         assertEquals(Theme(Mode.Light, Tint.Teal), prefs.theme)
         tap("Finish setup")
         assertEquals(Prefs.ONBOARDED, prefs.onboarding)
-        // Lands on the Workout tab, the program's first day ready.
         shows("Push A")
-        // Settings reads back every answer.
         tapLabel("Settings")
         shows("Push, pull, legs")
         shows("2 on")
@@ -187,7 +182,6 @@ class OnboardingTest {
         tap("Finish setup")
         assertEquals(before, app.getSharedPreferences("gzclp", Context.MODE_PRIVATE).all.filterKeys { it != "onboarding" })
         assertTrue(events().isEmpty())
-        // No log was started, so the app still asks for starting weights before its tabs.
         shows("Starting weights")
         relaunch()
         gone("Have a log already?")
@@ -205,7 +199,6 @@ class OnboardingTest {
         shows("2 hr 45 min")
         tapLabel("Back")
         shows("Body weight")
-        // Back through the started log's weights shows them, with nothing left to type.
         tapLabel("Back")
         tapLabel("Back")
         shows("225 lb")
@@ -229,7 +222,6 @@ class OnboardingTest {
 
     @Test fun aRestoredLogEndsTheSetup() {
         launch()
-        // The folder picker is the system's; restoring is the store reading the folder's log.
         val text = File(app.cacheDir, "demo.jsonl").also { Demo.build(it) }.readText()
         rule.onNodeWithText("Restore from a sync folder").assertIsEnabled()
         tap("Restore from a sync folder")
@@ -241,7 +233,6 @@ class OnboardingTest {
     }
 
     @Test fun aFailedRestoreSaysWhyAndStaysOnTheFirstStep() {
-        // A folder with no log in it: the restore reads it on a worker thread and fails.
         prefs.folderUri = "content://nowhere/tree/empty"
         launch()
         tap("Restore from a sync folder")
@@ -253,7 +244,6 @@ class OnboardingTest {
         rule.onNodeWithText("Skip").assertIsEnabled()
         assertTrue(events().isEmpty())
         assertEquals("a folder that was the sync folder before the tap stays it", "content://nowhere/tree/empty", prefs.folderUri)
-        // Killed after the failure: nothing is being read any more, so neither button stays held.
         newProcess()
         scenario!!.recreate()
         rule.waitForIdle()
@@ -305,14 +295,12 @@ class OnboardingTest {
     @Test fun aRestoreThatFailsOnThePhoneLeavesTheFolderLogWhole() {
         val (uri, there) = pickedFolder(withLog = true)
         val years = there.readBytes()
-        // The phone cannot write its copy (a full disk, say), so the restore fails after the folder was picked.
         File(app.filesDir, Mirror.NAME + ".restore").mkdirs()
         launch()
         tap("Restore from a sync folder")
         pick(uri)
         shows("Have a log already?")
         AppModel.get(app).refresh()
-        // The sync runs on the model's io thread: once what it holds has run, a write would have happened.
         AppModel.get(app).io.submit {}.get(5, java.util.concurrent.TimeUnit.SECONDS)
         assertTrue("the folder's log is untouched", there.readBytes().contentEquals(years))
     }
@@ -368,7 +356,6 @@ class OnboardingTest {
         tap("Continue")
         tap("Save 170.0 lb")
         tap("Continue")
-        // Weigh-in and meal reminders are on by default, yet nothing has asked.
         assertNull(shadowOf(activity()).lastRequestedPermission)
         tapLabel("Stretch reminder")
         assertEquals(listOf("android.permission.POST_NOTIFICATIONS"), shadowOf(activity()).lastRequestedPermission?.requestedPermissions?.toList())
@@ -379,7 +366,6 @@ class OnboardingTest {
         tap("Skip")
         tap("Continue")
         val fields = rule.onAllNodes(hasSetTextAction())
-        // No keyboard opens by itself on arriving.
         (0 until 4).forEach { fields[it].assertIsNotFocused() }
         fields[0].performClick()
         fields[0].assertIsFocused()
@@ -388,7 +374,6 @@ class OnboardingTest {
             rule.waitForIdle()
             fields[i + 1].assertIsFocused()
         }
-        // Done on the last lift lets go, so the bottom bar is back in reach.
         fields[3].performImeAction()
         rule.waitForIdle()
         (0 until 4).forEach { fields[it].assertIsNotFocused() }
@@ -402,13 +387,11 @@ class OnboardingTest {
             val title = rule.onNode(heading, useUnmergedTree = true).fetchSemanticsNode()
             val leave = rule.onNodeWithContentDescription("Leave setup").assertIsDisplayed().fetchSemanticsNode()
             if (n > 1) rule.onNodeWithContentDescription("Back").assertIsDisplayed()
-            // Every control a finger can reach says what it is.
             rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { node ->
                 val name = node.config.getOrNull(SemanticsProperties.ContentDescription) ?: node.config.getOrNull(SemanticsProperties.Text)
                     ?: node.children.flatMap { c -> c.config.getOrNull(SemanticsProperties.Text).orEmpty() }
                 assertTrue("unnamed control on step $n", name.isNotEmpty())
             }
-            // The bar above the question, the question above the actions.
             val action = rule.onAllNodesWithText(
                 when (n) { 1, 5 -> "Skip"; OnboardingStep.entries.size -> "Finish setup"; else -> "Continue" },
             ).onFirst()
@@ -417,7 +400,6 @@ class OnboardingTest {
             when (n) {
                 1 -> tap("Skip")
                 3 -> {
-                    // Continue waits for all four lifts; Skip does not.
                     action.assertIsNotEnabled()
                     tap("Skip")
                 }

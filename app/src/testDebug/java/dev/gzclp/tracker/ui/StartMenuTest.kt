@@ -76,7 +76,6 @@ class StartMenuTest {
         home()
         rule.onNodeWithText(START_OR_LOG).performClick()
         for (o in OPTIONS) rule.onNodeWithText(o).assert(hasClickAction()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-        // The button has become the menu: TalkBack is told a pane opened, and can dismiss it.
         rule.onNodeWithText(START_OR_LOG).assertDoesNotExist()
         rule.onNode(pane).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
     }
@@ -113,7 +112,6 @@ class StartMenuTest {
         assertClosed()
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Open workout").performClick()
-        // Its sheet carries its name, so the menu is known closed by the others.
         for (o in OPTIONS - "Open workout") rule.onNodeWithText(o).assertDoesNotExist()
         rule.onNodeWithText("Start blank").assertExists()
         rule.onNodeWithText("Cancel").performClick()
@@ -133,7 +131,6 @@ class StartMenuTest {
         rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
         assertClosed()
         assertEquals(emptyList<String>(), picked)
-        // Closed, Back is no longer the menu's.
         rule.runOnIdle { assertTrue(!rule.activity.onBackPressedDispatcher.hasEnabledCallbacks()) }
     }
 
@@ -141,7 +138,6 @@ class StartMenuTest {
         home()
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Start workout").assertExists()
-        // On the first exercise's row, which the tap must not reach.
         rule.onRoot().performTouchInput { click(Offset(width / 2f, height * 0.25f)) }
         assertClosed()
         assertEquals(emptyList<String>(), picked)
@@ -167,7 +163,6 @@ class StartMenuTest {
         assertEquals(0, mode)
         assertEquals(0, settings)
         assertEquals(emptyList<String>(), picked)
-        // Lit again, the header is live.
         rule.onNodeWithContentDescription("Settings").performClick()
         assertEquals(1, settings)
     }
@@ -236,7 +231,6 @@ class StartMenuTest {
         rule.onNodeWithText("Start workout").assertExists()
         rule.onNodeWithText("History").performClick()
         rule.runOnIdle { assertEquals(Tab.History, tab) }
-        // Back is the other tab's now, not a menu's left open out of sight.
         rule.runOnIdle { assertTrue(!rule.activity.onBackPressedDispatcher.hasEnabledCallbacks()) }
         rule.onNodeWithText("Workout").performClick()
         assertClosed()
@@ -263,7 +257,6 @@ class StartMenuTest {
         val open = rule.onNode(pane).fetchSemanticsNode().boundsInRoot
         val part = opening.filter { it.height > closed.height && it.height < open.height }
         assertTrue("part grown on the way: ${opening.map { it.height }}", part.size >= 3)
-        // Its bottom edge is the button's, still easing back from the press the button was let go at.
         for (b in part) assertEquals(closed.bottom, b.bottom, 0.03f * closed.height)
         rule.onRoot().performTouchInput { click(Offset(width / 2f, height * 0.25f)) }
         val closing = frames()

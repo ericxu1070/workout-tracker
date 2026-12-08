@@ -12,7 +12,6 @@ internal fun Poser.angles(): Map<String, Double> {
     val out = LinkedHashMap<String, Double>()
     fun deg(r: Double) = r / DEG
     fun between(a: V, b: V) = deg(acos((a dot b).coerceIn(-1.0, 1.0)))
-    // How far [child] has turned about its own length from where the least turn from [parent]'s direction leaves it.
     fun twist(py: V, pz: V, child: Frame): Double {
         val k = (py cross child.y)
         val z = if (k.len < 1e-9) pz else pz.turn(k.unit(), between(py, child.y))
@@ -27,10 +26,8 @@ internal fun Poser.angles(): Map<String, Double> {
         val n = if (s == L) " L" else " R"
         val a = this[Bone.arm(s)]; val f = this[Bone.forearm(s)]; val h = this[Bone.hand(s)]
         out["elbow$n"] = deg(atan2(f.y dot a.z, f.y dot a.y))
-        // 0 with the palm turned forward of a hanging arm (supine), 90 thumb forward, 180 palm back (prone).
         val zc = (a.x cross f.y).unit(a.z)
         out["forearm$n"] = (s * deg(atan2((zc cross f.z) dot f.y, zc dot f.z))).let { if (it <= -90) it + 360 else it }
-        // Positive bends the back of the hand toward the forearm.
         out["wrist$n"] = deg(atan2(-(h.y dot f.z), h.y dot f.y))
         out["wrist side$n"] = deg(asin((h.y dot f.x).coerceIn(-1.0, 1.0)))
         val dir = a.y
@@ -43,7 +40,6 @@ internal fun Poser.angles(): Map<String, Double> {
         out["hip behind$n"] = deg(asin((-(t.y dot pelvis.z)).coerceIn(-1.0, 1.0)))
         out["hip across$n"] = deg(asin((-s * (t.y dot pelvis.x)).coerceIn(-1.0, 1.0)))
         out["hip turn$n"] = s * twist(-pelvis.y, pelvis.z, t)
-        // Positive lifts the toes toward the shin.
         out["ankle$n"] = deg(atan2(-(ft.y dot sh.y), ft.y dot sh.z))
         out["ankle side$n"] = deg(asin((ft.y dot sh.x).coerceIn(-1.0, 1.0)))
         out["toes$n"] = deg(atan2(toes.y dot ft.z, toes.y dot ft.y))

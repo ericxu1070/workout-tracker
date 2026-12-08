@@ -100,7 +100,6 @@ class SocialAppTest {
     }
 
     @Test fun signedInWithTheSocialTabKeptButHiddenNothingIsReadForIt() {
-        // Seen once signed out, the Social tab stays composed behind the others (as every tab is, soon after launch).
         tab("Social")
         shows("Add friends by code to see each other's lifts and compare your best sets.")
         assertTrue(server.requests.isEmpty())
@@ -112,7 +111,6 @@ class SocialAppTest {
         shows("sam.lifter@gmail.com")
         assertTrue(server.requests.any { it.startsWith("POST rest/v1/lifts") })
         assertEquals(emptyList<String>(), socialReads())
-        // Back on the tabs, every tab is composed again soon after, Social behind Workout: still nothing is read for it.
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         settle()
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -140,7 +138,6 @@ class SocialAppTest {
         shows("The person with this code will see when you train")
         rule.onNodeWithContentDescription("Friend code").performClick()
         rule.onNodeWithContentDescription("Friend code").performTextInput("7k3m 9qaz")
-        // Sent, the sheet slides away still saying so: its button is not offered again on the way out.
         val held = CountDownLatch(1)
         hold = held
         rule.onNode(hasText("Send request") and hasClickAction()).performClick()
@@ -161,7 +158,6 @@ class SocialAppTest {
         settle()
         shows("7K3M-9QAZ")
         assertEquals("pending", server.friendships[me to "ben"])
-        // Ben accepts on his phone, then the tab is looked at again.
         server.friendships[me to "ben"] = "accepted"
         tab("Workout")
         tab("Social")
@@ -170,7 +166,6 @@ class SocialAppTest {
         shows("Remove friend")
         tap("Remove friend")
         shows("You stop seeing each other's lifts at once. ⁨Ben⁩ can send you")
-        // The sheet's button, not the page's row behind it.
         val both = rule.onAllNodesWithText("Remove friend")
         assertEquals(2, both.fetchSemanticsNodes().size)
         both[1].performClick()

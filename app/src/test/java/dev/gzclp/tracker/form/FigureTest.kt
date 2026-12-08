@@ -44,7 +44,6 @@ class FigureTest(private val body: String) {
             Figure.pose(p, pos)
             val g = p.hand(s)
             val near = (0 until mesh.verts).filter { Figure.lead[it] == Bone.hand(s).ordinal }.minOf { (at(it) - g).len }
-            // The fist is closed tighter than a 28 mm bar, so the fingers sink into it: they must reach its surface, and not past its axis.
             assertTrue("nearest knuckle ${"%.4f".format(near)} m from the bar's axis", near in 0.005..0.014)
         }
     }
@@ -73,13 +72,10 @@ class FigureTest(private val body: String) {
     @Test fun theCrotchStaysTuckedBetweenTheGlutesThroughASquat() {
         val hip = Figure.REST[Bone.PELVIS].o.y
         fun rest(i: Int, c: Int) = mesh.pos[i * 3 + c].toDouble()
-        // From 5 cm under the hip joints down, where the thighs have taken the crotch over: nearer them the strip is the cleft
-        // between the glutes, whose own inner faces a finer mesh puts points on, further back than any the coarser one had.
         val crotch = (0 until mesh.verts).filter { kotlin.math.abs(rest(it, 0)) < 0.02 && rest(it, 1) in hip - 0.12..hip - 0.05 }
         val glutes = (0 until mesh.verts).filter { kotlin.math.abs(rest(it, 0)) in 0.04..0.12 && rest(it, 2) < -0.06 && rest(it, 1) in hip - 0.08..hip + 0.02 }
         val p = Poser()
         var least = Double.MAX_VALUE
-        // Below standing only: standing, the crotch set takes in the inner faces of round glutes, a cleft and not the bump.
         for (k in 1..20) {
             Motions.of("squat").pose(p, k / 20.0)
             Figure.pose(p, pos)
@@ -97,7 +93,6 @@ class FigureTest(private val body: String) {
         for (s in SIDES) {
             val arm = Bone.arm(s)
             val joint = Figure.REST[arm].o
-            // The flesh around the shoulder, 5 to 10 cm from the joint, held by the chest or the upper arm.
             val ring = (0 until mesh.verts).filter { Figure.lead[it] in listOf(Bone.CHEST.ordinal, arm.ordinal) && V(mesh.pos[it * 3] - joint.x, mesh.pos[it * 3 + 1] - joint.y, mesh.pos[it * 3 + 2] - joint.z).len in 0.05..0.10 }
             for (id in ids) for (k in 0..20) {
                 Motions.of(id).pose(p, k / 20.0)
@@ -110,8 +105,6 @@ class FigureTest(private val body: String) {
             }
         }
         println("FIGURE shoulder flesh keeps at least ${"%.4f".format(least)} of its reach from the joint, at $where")
-        // A twist collapsed through the joint kept a thirtieth. Linear blending still pinches a shoulder swung far overhead
-        // (the triceps stretch keeps a fifth), as it did before the twist was taken out of it.
         assertTrue("the shoulder flesh falls to ${"%.4f".format(least)} of its reach from the joint at $where", least > 0.15)
     }
 
@@ -161,7 +154,6 @@ class FigureTest(private val body: String) {
     @Test fun thePiecesNeverReadTheMesh() {
         val read = mutableListOf<String>()
         val urls = System.getProperty("java.class.path").split(java.io.File.pathSeparator).map { java.io.File(it).toURI().toURL() }
-        // A fresh copy of the app's classes (over the JDK's alone), so what earlier tests loaded does not count.
         val fresh = object : java.net.URLClassLoader(urls.toTypedArray(), null) {
             override fun getResourceAsStream(name: String): java.io.InputStream? = super.getResourceAsStream(name).also { read += name }
         }

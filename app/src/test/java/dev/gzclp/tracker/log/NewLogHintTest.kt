@@ -39,7 +39,6 @@ class NewLogHintTest {
     }
 
     @Test fun theReportedLogShowsNoHintOnOverheadPress() {
-        // The onboarding report: the default 5RMs, Overhead press T2 on GZCLP offered more than its 65 lb starting weight.
         val s = newLog(Programs.GZCLP, mapOf(Lift.SQUAT to 225, Lift.BENCH to 165, Lift.DEADLIFT to 275, Lift.OHP to 100))
         val ohp = s.program.days.flatMap { s.exercises(it) }.filter { it.id == "ohp" }
         assertTrue(ohp.isNotEmpty())
@@ -66,26 +65,19 @@ class NewLogHintTest {
     }
 
     @Test fun beatingT1OffersT2MoreByTheSameMargin() {
-        // GZCLP A1 squat T1 is 190 lb 5x3+, A2 squat T2 145 lb 3x10, a 10 lb step.
         val start = newLog(Programs.GZCLP, reported)
         assertEquals(190, start.ex("A1", "squat", Tier.T1).weight)
         assertEquals(145, start.ex("A2", "squat", Tier.T2).weight)
-        // 5 reps on the 3+ set: 190 x 5 to failure over 190 x 3 to failure is 1.06, and 145 x 1.06 is 155.
         val reps = session(start) { ex, i -> (if (ex.id == "squat" && i == ex.scheme.sets) 5 else ex.scheme.reps) to null }
         assertEquals(155, reps.offered(reps.ex("A2", "squat", Tier.T2)))
-        // 4 reps beat it by 1.03: 150 lb, under one step, so nothing.
         val oneMore = session(start) { ex, i -> (if (ex.id == "squat" && i == ex.scheme.sets) 4 else ex.scheme.reps) to null }
         assertNull(oneMore.offered(oneMore.ex("A2", "squat", Tier.T2)))
-        // RPE 7 entered on every set: the 3+ set had 3 in reserve, not 0, a margin of 1.09, so 160 lb.
         val easy = session(start) { ex, _ -> ex.scheme.reps to (if (ex.id == "squat") 7.0 else null) }
         assertEquals(160, easy.offered(easy.ex("A2", "squat", Tier.T2)))
-        // Bench T2 done as written that day offers nothing.
         assertNull(reps.offered(reps.ex("A1", "bench", Tier.T2)))
     }
 
     @Test fun setsThatSupportMoreStillShowTheHint() {
-        // Bench T2 105 lb 3x10 at RPE 4 beats 3x10 at 2 in reserve by 1.10; it progresses to 110 lb, and 110 x 1.10 rounds to 120,
-        // which the 1RM estimate caps at 115.
         val s = session(newLog(Programs.GZCLP, reported)) { ex, _ -> ex.scheme.reps to (if (ex.id == "bench") 4.0 else null) }
         val bench = s.ex("A1", "bench", Tier.T2)
         assertEquals(110, bench.weight)
@@ -94,7 +86,6 @@ class NewLogHintTest {
     }
 
     @Test fun theHintNeedsTheMarginToReachOneFullStep() {
-        // Bench T2 105 lb with a 5 lb step: 105 x margin has to round to 110, so the margin has to reach 107.5 / 105 = 1.0238.
         val s = newLog(Programs.GZCLP, reported)
         fun offered(margin: Double) = s.copy(strength = s.strength.observeMargin("bench", margin)).let { it.offered(it.ex("A1", "bench", Tier.T2)) }
         assertEquals(110, offered(1.024))
@@ -102,7 +93,6 @@ class NewLogHintTest {
     }
 
     @Test fun takingTheOfferUsesUpTheMargin() {
-        // Bench 5RM 300: T2 is 200 lb by A1's second turn, and 6 reps on A2's bench T1 3+ set offers it 205.
         var s = session(newLog(Programs.GZCLP, mapOf(Lift.SQUAT to 225, Lift.BENCH to 300, Lift.DEADLIFT to 275, Lift.OHP to 100)))
         s = session(session(s)) { ex, i -> (if (ex.id == "bench" && i == ex.scheme.sets) 6 else ex.scheme.reps) to null }
         val offer = s.offered(s.ex("A1", "bench", Tier.T2))

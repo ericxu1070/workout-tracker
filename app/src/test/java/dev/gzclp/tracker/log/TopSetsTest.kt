@@ -52,7 +52,6 @@ class TopSetsTest {
         val day = s.state.value.active!!.day
         val (t1, t2, t3) = s.state.value.sessionExercises()
         s.line(t1, t1.weight!!, 3, 5)
-        // Lighter than prescribed: says nothing about the prescription.
         s.line(t2, t2.weight!! - 10, 10, 3)
         val events = s.dispatch(t0) { Commands.endTop(it, t0, 40 * 60) }.map { it.event }
         val up = events.filterIsInstance<ProgressionEvent>().single()
@@ -94,7 +93,6 @@ class TopSetsTest {
 
     @Test fun theEstimateGrowsWithTheSets() {
         fun line(reps: Int, sets: Int) = SetLogged("s1", "bench", "custom", "4x8", 1, reps, reps, 0, 100, false, sets = sets)
-        // Four exercises, 14 sets: 2510 seconds of sets, rests and changeovers.
         assertEquals(40 * 60L, Commands.topDurationSec(listOf(line(8, 4), line(11, 4), line(10, 3), line(12, 3))))
         assertEquals(15 * 60L, Commands.topDurationSec(listOf(line(8, 4))))
         assertEquals("never under one step", 5 * 60L, Commands.topDurationSec(listOf(line(15, 1))))

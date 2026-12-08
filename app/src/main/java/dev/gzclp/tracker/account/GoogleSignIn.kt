@@ -32,7 +32,6 @@ object GoogleSignIn {
             try {
                 manager.getCredential(activity, GetCredentialRequest(listOf(GetGoogleIdOption.Builder().setFilterByAuthorizedAccounts(false).setServerClientId(BuildConfig.GOOGLE_CLIENT_ID).setNonce(hashed).build())))
             } catch (e: NoCredentialException) {
-                // No Google account on the phone yet: the full Sign in with Google screen lets one be added.
                 manager.getCredential(activity, GetCredentialRequest(listOf(GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_CLIENT_ID).setNonce(hashed).build())))
             }
         } catch (e: GetCredentialCancellationException) {

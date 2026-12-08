@@ -15,7 +15,6 @@ QDateTime parseTime(const QJsonValue &value) {
     return QDateTime::fromString(value.toString(), Qt::ISODate);
 }
 
-// Applies an exercise_remap to one earlier line (docs/log-format.md); false drops the line.
 bool remap(QJsonObject &o, const QJsonObject &r) {
     const QString from = r["from"].toString(), to = r["to"].toString(), type = o["type"].toString();
     if ((type == "exercise_define" || type == "exercise_meta") && o["exercise"].toString() == from)
@@ -25,7 +24,6 @@ bool remap(QJsonObject &o, const QJsonObject &r) {
     if (o["exercise"].toString() != from)
         return true;
     o["exercise"] = to;
-    // The weight typed for a bodyweight move was the body weight: nothing was added.
     if (type == "set" && r["bodyweight"].toBool() && !o.contains("added_lb") && !o.contains("bodyweight_lb")) {
         if (o["weight"].toInt() > 0)
             o["bodyweight_lb"] = o["weight"].toInt();
@@ -35,7 +33,6 @@ bool remap(QJsonObject &o, const QJsonObject &r) {
     return true;
 }
 
-// One exercise at one tier in one session.
 QString slotKey(const QString &session, const QString &exercise, const QString &tier) {
     return session + '\x1f' + exercise + '\x1f' + tier;
 }
@@ -61,15 +58,12 @@ const QSet<QString> kReadTypes{"exercise_define", "session_start", "session_end"
                                "progression", "body_weight", "body_weight_clear", "cardio", "cardio_clear", "exercise_meta",
                                "water", "water_clear", "stretch", "stretch_clear", "stretch_routine_define", "exercise_remap"};
 
-// Program setup and rotation, swaps (sets name the exercise done), a stretch routine's removal (its sessions keep their
-// name), an open cardio session, and meal estimates (no desktop view) change nothing the dashboard shows.
 const QSet<QString> kSkippedTypes{"program_start", "program", "increments", "program_define", "program_remove", "day_exercises",
                                   "exercise_swap", "stretch_routine_remove", "cardio_start", "food_estimate"};
 
 Log parseLog(const QByteArray &bytes) {
 
     QList<QByteArray> lines = bytes.split('\n');
-    // The last piece is either empty (the file ends with \n) or an append in progress.
     lines.removeLast();
 
     QVector<QJsonObject> objects;
@@ -84,7 +78,6 @@ Log parseLog(const QByteArray &bytes) {
     std::stable_sort(objects.begin(), objects.end(),
                      [](const QJsonObject &a, const QJsonObject &b) { return a["seq"].toInteger() < b["seq"].toInteger(); });
 
-    // Each remap rewrites the lines before it, in log order.
     for (qsizetype i = 0; i < objects.size(); ++i) {
         if (objects[i]["type"].toString() != "exercise_remap")
             continue;
@@ -141,7 +134,6 @@ Log parseLog(const QByteArray &bytes) {
                 s.bodyweightLb = o["bodyweight_lb"].toDouble();
                 s.hasBodyweightLb = true;
             }
-            // A correction replaces the values but the set keeps its place in the session.
             const auto previous = sets.constFind(key);
             s.ts = previous != sets.cend() ? previous->ts : parseTime(o["ts"]);
             s.order = previous != sets.cend() ? previous->order : o["seq"].toInteger();
@@ -163,7 +155,6 @@ Log parseLog(const QByteArray &bytes) {
             const auto it = ended.find(o["session_id"].toString());
             if (it != ended.end()) {
                 it->durationSec = o["duration_sec"].toInt();
-                // An edit can move the start too; one without started_at keeps it.
                 if (o.contains("started_at"))
                     it->start = parseTime(o["started_at"]);
             }
@@ -216,7 +207,6 @@ Log parseLog(const QByteArray &bytes) {
     }
     std::sort(log.sets.begin(), log.sets.end(), [](const LoggedSet &a, const LoggedSet &b) { return a.order < b.order; });
 
-    // An exercise deleted from a workout (every set cleared) takes back the progression it earned there.
     QSet<QString> leftSlots;
     for (const LoggedSet &s : std::as_const(log.sets))
         leftSlots.insert(slotKey(s.session, s.exercise, s.tier));
@@ -238,7 +228,6 @@ Log parseLog(const QByteArray &bytes) {
     log.stretches = stretchEntries.values().toVector();
     std::sort(log.stretches.begin(), log.stretches.end(), [](const StretchEntry &a, const StretchEntry &b) { return a.at < b.at; });
 
-    // A day's body weight is its earliest weigh-in, on the clock it was written with.
     QHash<QDate, QDateTime> earliest;
     QHash<QDate, double> dayWeight;
     for (const QJsonObject &o : std::as_const(weighIns)) {

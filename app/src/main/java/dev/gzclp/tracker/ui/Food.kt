@@ -107,7 +107,6 @@ fun FoodScreen(
             goalMl = model.waterGoalMl(storeState, day),
             cupSizeMl = model.waterCupMl,
             onBack = { showWaterTracker = false },
-            // A past day's drink is stamped at this time of day on that date, so it lands on the day being viewed.
             onLogWater = { ml -> model.dispatch { WaterLog.logWater(it, ml, model.now().with(day)) } },
             onClearWater = { id -> model.dispatch { WaterLog.clearWater(id) } },
             onCupSizeChange = model::chooseWaterCup,
@@ -116,7 +115,6 @@ fun FoodScreen(
         return
     }
     val currentEstimates = storeState?.confirmedEstimates().orEmpty()
-    // Only a tapped or edited estimate is logged (confirmed); the classifier's guesses stay in the meal sheet.
     val shown = meals.filter { it.at.toLocalDate() == day }
     LaunchedEffect(model) { model?.backfillFoodMemory() }
 
@@ -208,7 +206,6 @@ fun FoodScreen(
                 GroupRow(first = i == 0, onClick = { onOpen(m) }) {
                     MealPhoto(m, 240, Modifier.align(Alignment.Top).size(72.dp).clip(RoundedCornerShape(Radius.md)))
                     Column(Modifier.weight(1f).padding(start = Space.lg)) {
-                        // Named once estimated, so the list scans by what was eaten; the time drops to the subtitle.
                         val labels = m.photos.mapNotNull { currentEstimates[it.name]?.label }
                         val count = if (m.photos.size > 1) "${m.photos.size} photos" else null
                         if (labels.isEmpty()) {
@@ -408,7 +405,6 @@ private fun PhotoEstimates(
     if (editing) {
         Txt("Edit estimate", Type.headline)
         Spacer(Modifier.height(Space.sm))
-        // As NumberField does: re-asks as the keyboard slides up, so the field ends above it, not under it.
         val bring = remember { BringIntoViewRequester() }
         var labelFocused by remember { mutableStateOf(false) }
         val ime = if (labelFocused) WindowInsets.ime.getBottom(LocalDensity.current) else 0
@@ -430,7 +426,6 @@ private fun PhotoEstimates(
             }
         )
         Spacer(Modifier.height(Space.sm))
-        // One full-width row each: two big steppers side by side do not fit half a sheet, which hid their plus buttons.
         Group {
             KcalRow("Low", editLow, first = true, onSet = { editLow = it }, onMinus = { editLow = (editLow - 25).coerceAtLeast(0) }) {
                 editLow += 25

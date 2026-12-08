@@ -47,15 +47,14 @@ class OpenSessionTest {
 
         val initialSquatGz = state.gz[Lift.SQUAT.id to Tier.T1]
         assertNotNull(initialSquatGz)
-        val initialWeight = initialSquatGz!!.weight // 210 lb
-        val initialStage = initialSquatGz.stage // 0 (5x3+)
+        val initialWeight = initialSquatGz!!.weight
+        val initialStage = initialSquatGz.stage
         val initialFiveRm = state.fiveRm[Lift.SQUAT.id]
         val strengthBefore = state.strengthModel().estimate(Lift.SQUAT.id)
 
         val startEvents = Commands.startOpen(state, now)
         state = startEvents.fold(state) { s, e -> s.apply(Entry(100, now, e)) }
 
-        // 2. Log sets for Squat with 5 reps at 250 lb (above current 1RM estimate)
         val squatEx = state.exercises(state.nextDay).first { it.id == Lift.SQUAT.id }
         val setEvents = Commands.logSet(state, squatEx, setIndex = 1, reps = 5, weight = 250, now = now.plusMinutes(5), restTargets = emptyMap())
         state = setEvents.fold(state) { s, e -> s.apply(Entry(101, now.plusMinutes(5), e)) }
@@ -63,13 +62,11 @@ class OpenSessionTest {
         val endEvents = Commands.end(state, now.plusMinutes(20), null, counts = false)
         state = endEvents.fold(state) { s, e -> s.apply(Entry(102, now.plusMinutes(20), e)) }
 
-        // Assert: program state (weights, stages, 5RM) is completely unchanged
         val afterSquatGz = state.gz[Lift.SQUAT.id to Tier.T1]
         assertEquals("Squat weight should remain unchanged when counts = false", initialWeight, afterSquatGz?.weight)
         assertEquals("Squat stage should remain unchanged when counts = false", initialStage, afterSquatGz?.stage)
         assertEquals("Squat 5RM should remain unchanged when counts = false", initialFiveRm, state.fiveRm[Lift.SQUAT.id])
 
-        // Assert: strength model DID learn from the session's sets
         val strengthAfter = state.strengthModel().estimate(Lift.SQUAT.id)
         assertNotNull("Strength model should have an estimate after sets", strengthAfter)
         assertTrue("Strength estimate should update after open session sets ($strengthAfter > $strengthBefore)", strengthAfter!! > (strengthBefore ?: 0.0))
@@ -78,7 +75,7 @@ class OpenSessionTest {
     @Test
     fun openSessionCountingAdvancesMatchingProgramSlots() {
         var state = setupGzclp()
-        val initialSquatWeight = state.gz[Lift.SQUAT.id to Tier.T1]!!.weight // 210
+        val initialSquatWeight = state.gz[Lift.SQUAT.id to Tier.T1]!!.weight
 
         val startEvents = Commands.startOpen(state, now)
         state = startEvents.fold(state) { s, e -> s.apply(Entry(200, now, e)) }
@@ -103,23 +100,22 @@ class OpenSessionTest {
 
         val s1Time = monday.atTime(10, 0).atOffset(now.offset)
         val s1Start = SessionStart("s1", Programs.GZCLP, "A1")
-        val s1Bench = (1..4).map { SetLogged("s1", "bench", "t2", "3x10", it, 10, 10, 150, 150, false) } // Chest: 4
-        val s1Pull = (1..3).map { SetLogged("s1", "lat_pulldown", "t3", "3x15+", it, 15, 15, 100, 100, false) } // Pull: 3
+        val s1Bench = (1..4).map { SetLogged("s1", "bench", "t2", "3x10", it, 10, 10, 150, 150, false) }
+        val s1Pull = (1..3).map { SetLogged("s1", "lat_pulldown", "t3", "3x15+", it, 15, 15, 100, 100, false) }
         val s1End = SessionEnd("s1", Programs.GZCLP, "A1", LogCodec.TS.format(s1Time), 3600)
         val s1Events = listOf(s1Start) + s1Bench + s1Pull + listOf(s1End)
         state = s1Events.mapIndexed { i, e -> Entry(300L + i, s1Time, e) }.fold(state) { s, e -> s.apply(e) }
 
         val s2Time = today.atTime(11, 0).atOffset(now.offset)
         val s2Start = SessionStart("s2", Programs.GZCLP, "B1")
-        val s2Squat = (1..5).map { SetLogged("s2", "squat", "t1", "5x3+", it, 3, 3, 210, 210, false) } // Legs: 5
-        val s2Deadlift = (1..3).map { SetLogged("s2", "deadlift", "t2", "3x10", it, 10, 10, 200, 200, false) } // Pull: 3
-        val s2Ohp = (1..3).map { SetLogged("s2", "ohp", "t1", "5x3+", it, 3, 3, 100, 100, false) } // Shoulders: 3
-        val s2Arms = (1..2).map { SetLogged("s2", "barbell_curl", "t3", "3x15+", it, 15, 15, 60, 60, false) } // Arms: 2
+        val s2Squat = (1..5).map { SetLogged("s2", "squat", "t1", "5x3+", it, 3, 3, 210, 210, false) }
+        val s2Deadlift = (1..3).map { SetLogged("s2", "deadlift", "t2", "3x10", it, 10, 10, 200, 200, false) }
+        val s2Ohp = (1..3).map { SetLogged("s2", "ohp", "t1", "5x3+", it, 3, 3, 100, 100, false) }
+        val s2Arms = (1..2).map { SetLogged("s2", "barbell_curl", "t3", "3x15+", it, 15, 15, 60, 60, false) }
         val s2End = SessionEnd("s2", Programs.GZCLP, "B1", LogCodec.TS.format(s2Time), 3600)
         val s2Events = listOf(s2Start) + s2Squat + s2Deadlift + s2Ohp + s2Arms + listOf(s2End)
         state = s2Events.mapIndexed { i, e -> Entry(400L + i, s2Time, e) }.fold(state) { s, e -> s.apply(e) }
 
-        // Session 3: Past week (should NOT be counted)
         val pastWeekTime = monday.minusDays(3).atTime(10, 0).atOffset(now.offset)
         val s3Start = SessionStart("s3", Programs.GZCLP, "A1")
         val s3BenchPast = (1..10).map { SetLogged("s3", "bench", "t2", "3x10", it, 10, 10, 150, 150, false) }
@@ -141,7 +137,6 @@ class OpenSessionTest {
     fun targetRepsRecalculatesWeightImmediately() {
         var state = setupGzclp()
 
-        // Give squat a strong baseline in strength model
         val squatObs = dev.gzclp.tracker.engine.e1rm(250.0, 5, 2.0)
         val start = SessionStart("s_heavy", Programs.GZCLP, "A1")
         val set = SetLogged("s_heavy", "squat", "t1", "5x3+", 1, 5, 5, 250, 250, false)
@@ -170,7 +165,6 @@ class OpenSessionTest {
     fun weightPrefillFromParentRatioForExerciseWithNoHistory() {
         var state = setupGzclp()
 
-        // Bench press history in strength model: 200 lb x 5 reps -> e1RM = 200 * (1 + 7/30) = 246.67 lb
         val start = SessionStart("s_bench", Programs.GZCLP, "A1")
         val set = SetLogged("s_bench", "bench", "t1", "5x3+", 1, 5, 5, 200, 200, false)
         val end = SessionEnd("s_bench", Programs.GZCLP, "A1", LogCodec.TS.format(now), 1800)

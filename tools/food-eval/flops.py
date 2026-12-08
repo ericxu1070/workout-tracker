@@ -28,10 +28,10 @@ def mobilenet_v1_macs(size=192, alpha=1.0):
 
 
 if __name__ == "__main__":
-    assert abs(mobilenet_v1_macs(224) / 1e6 - 569) < 5  # the paper's 569M at 224 px
+    assert abs(mobilenet_v1_macs(224) / 1e6 - 569) < 5
     print(f"aiy-food-v1 (MobileNet V1 192, without the 2024-way head): {mobilenet_v1_macs(192) / 1e9:.2f} GMAC")
     for name, (src, size) in MODELS.items():
         half = image_half(src, size).eval()
-        with FlopCounterMode(display=False) as fc:  # not under no_grad: its module tracker needs grad hooks
+        with FlopCounterMode(display=False) as fc:
             half(torch.rand(1, size, size, 3) * 255)
         print(f"{name}: {fc.get_total_flops() / 2e9:.2f} GMAC", flush=True)

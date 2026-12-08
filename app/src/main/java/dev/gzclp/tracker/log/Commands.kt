@@ -204,7 +204,6 @@ object Commands {
         val (exercise, define) = findOrDefine(state, name) ?: return emptyList()
         val counts = if (exercise in Catalog.hold) QUICK_SECONDS else QUICK_REPS
         if (reps !in counts || (right != null && right !in counts)) return emptyList()
-        // Two quick logs can land in one second.
         val id = generateSequence(now.toEpochSecond()) { it + 1 }.map { "s$it" }.first { id -> state.sessions.none { it.id == id } }
         val lines = (1..sets).map { i ->
             val e = SetLogged(
@@ -213,7 +212,6 @@ object Commands {
             )
             bodyweight(state, sided(e, right).let { it.copy(targetReps = it.actualReps) }.asHold(), null, now)
         }
-        // The top-sets estimate for one line counting every set: their work and rest, and getting set up.
         val sec = topDurationSec(listOf(lines[0].copy(sets = sets)))
         val day = state.nextDay.id
         return define + SessionStart(id, state.programId, day, mode = "quick", counts = false) + lines +

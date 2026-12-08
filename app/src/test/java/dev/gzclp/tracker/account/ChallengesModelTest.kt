@@ -97,14 +97,12 @@ class ChallengesModelTest {
         settle()
         assertFalse("nothing new", challenges.ui.unseen)
 
-        // A restart keeps what was seen.
         fresh()
         model = AppModel.get(app)
         challenges.load()
         settle()
         assertFalse(challenges.ui.unseen)
 
-        // Joined and under way is news again; one that has not started yet is not.
         server.challengeLists[me] = rows(challengeRow(inv, "running", today), challengeRow(up, "upcoming", today.plusDays(3), mine = true))
         challenges.load()
         settle()
@@ -116,7 +114,6 @@ class ChallengesModelTest {
         assertTrue("an end is news", challenges.ui.unseen)
         challenges.markSeen()
 
-        // Each user has their own marks.
         account.signOut()
         settle()
         email = "ada@example.com"
@@ -216,7 +213,6 @@ class ChallengesModelTest {
         challenges.join(c)
         settle()
         assertEquals("an invite still open stays", listOf(run), challenges.ui.list!!.map { it.id })
-        // A lapsed invite leaves the list with its notice, and the list is read again; the row goes even if that read still has it.
         for ((word, notice) in listOf(
             "joining_closed" to "Joining closed at midnight at the end of its first day.",
             "not_invited" to "This invite is no longer open: it was called off, or you and its starter are no longer friends.",
@@ -276,7 +272,6 @@ class ChallengesModelTest {
         settle { challenges.ui.board != null }
         assertEquals(listOf(run), challenges.ui.list!!.map { it.id })
         assertEquals(listOf(Standing("Ben", 2.0, 1, false), Standing("Sam", 1.0, 2, true)), challenges.ui.board)
-        // Another page drops the first one's board.
         challenges.open(inv)
         assertNull(challenges.ui.board)
         settle { challenges.ui.board != null }

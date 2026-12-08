@@ -1,4 +1,3 @@
--- The database is nearly full: uploads stop for everyone, and everything else goes on.
 begin;
 \ir fixture.psql
 select no_plan();
@@ -6,7 +5,6 @@ select no_plan();
 select pg_temp.login('ada');
 select lives_ok($$ insert into public.log_lines (seq, line) values (4, pg_temp.line(4)) $$, 'with room left, a line is stored');
 
--- Take the database past 400 MB without touching a table of ours: a temporary table counts toward its size.
 reset role;
 create temp table padding (filler text);
 alter table padding alter column filler set storage external;

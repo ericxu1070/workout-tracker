@@ -66,7 +66,6 @@ class AccountUiTest {
 
     @After fun close() {
         scenario?.close()
-        // The next test class may share this sandbox: leave no model behind for it.
         AppModel.reset()
         AccountModel.transport = Http
         AccountModel.google = GoogleSignIn::request
@@ -253,7 +252,6 @@ class AccountUiTest {
         shows("Everything logged on this phone is replaced by your backup.")
         tap("Restore backup")
         shows("Restored ")
-        // The notice answers that tap: it is gone once the page is left and opened again.
         rule.onNodeWithContentDescription("Back").performClick()
         settle()
         tap("Account")

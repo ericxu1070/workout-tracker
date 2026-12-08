@@ -1,6 +1,5 @@
 .pragma library
 
-// Even axis ticks that start and end on a tick: [lo, ..., hi].
 function ticks(min, max, count) {
     if (!(max > min)) { const pad = Math.max(1, Math.abs(min) * 0.05); min -= pad; max += pad }
     const raw = (max - min) / Math.max(1, count)
@@ -15,7 +14,6 @@ function ticks(min, max, count) {
 
 const DAY = 86400000
 
-// Monday ticks every k weeks, k chosen so at most maxTicks fit between t0 and t1.
 function weekTicks(t0, t1, maxTicks) {
     const first = new Date(t0)
     first.setHours(12, 0, 0, 0)
@@ -28,7 +26,6 @@ function weekTicks(t0, t1, maxTicks) {
     return out
 }
 
-// Pushes label centers apart so neighbors keep `gap` px, inside [lo, hi].
 function spread(ys, gap, lo, hi) {
     const idx = ys.map((y, i) => i).sort((a, b) => ys[a] - ys[b])
     const out = ys.slice()

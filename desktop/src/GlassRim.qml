@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Liquid Glass's specular rim: brightest along the top, dim down the sides, a little back up along the bottom.
 Shape {
     id: rim
     property real strength: 1

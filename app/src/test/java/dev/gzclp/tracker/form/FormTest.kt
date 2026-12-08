@@ -44,7 +44,7 @@ open class FormTest {
         assertEquals(47f, o.yaw, 0.001f)
         o.held = false
         o.spin(30f)
-        assertEquals(47f, o.yaw, 0.001f) // a full turn
+        assertEquals(47f, o.yaw, 0.001f)
     }
 
     @Test fun lookAtTargetProjectsToTheCanvasCenter() {

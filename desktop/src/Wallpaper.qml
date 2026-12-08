@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Liquid Glass's wallpaper (the phone's Glass.kt): three soft glows of the accent and its neighbors over the page color,
-// high on the left, midway on the right, low on the left. The glass panes show it through.
 Item {
     id: wall
     readonly property real s: Math.min(width, height)

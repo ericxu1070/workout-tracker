@@ -300,7 +300,6 @@ fun ChallengeScreen(
     val board = ui.board?.takeIf { ui.boardId == id }
     val problem = if (ui.list == null) ui.problem else ui.boardProblem.takeIf { ui.boardId == id }
     val expired = account.backup == BackupState.Expired || problem == SocialProblem.Expired
-    // Over a board already shown, the line says it may be out of date.
     val retry: @Composable (Boolean) -> Unit = { stale ->
         if (problem != null || expired) Problem(
             if (expired) "Signed out on the server. Sign in again to see challenges." else problemLine(problem, stale),

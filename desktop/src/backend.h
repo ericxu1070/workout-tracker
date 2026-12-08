@@ -6,12 +6,10 @@
 #include <QTimer>
 #include <QVariantMap>
 
-// Reads the synced log and redraws whenever Syncthing replaces it. Read-only:
-// the phone owns the file.
 class Backend : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString path READ displayPath CONSTANT)
-    Q_PROPERTY(QString status READ status NOTIFY changed)  // "missing", "empty", or "ready"
+    Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QVariantMap data READ data NOTIFY changed)
     Q_PROPERTY(QDateTime syncedAt READ syncedAt NOTIFY changed)
 

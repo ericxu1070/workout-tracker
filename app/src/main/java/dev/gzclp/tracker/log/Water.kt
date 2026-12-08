@@ -112,7 +112,6 @@ object WaterLog {
             if (it < 0) it + 24 * 60 else it
         }
         if (minutesFromWake > totalActiveMinutes) {
-            // Before wake time or after active window
             return if (now.isBefore(wakeTime)) 0 else goalMl
         }
         return ((minutesFromWake.toDouble() / totalActiveMinutes) * goalMl).toInt()

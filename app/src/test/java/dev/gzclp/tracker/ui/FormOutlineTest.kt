@@ -34,7 +34,6 @@ class FormOutlineTest {
     @Test fun noSkinTouchesThePageAnywhereAroundTheFigure() {
         assertTrue("the look in use has a line", inked.ink > 0f)
         val p = Palettes.light
-        // Lit all over in the accent, the body is told by its hue from the grey page and the grey ink.
         val all = Focus(100.0, Spot(Bone.CHEST, V.ZERO))
         val yaw = mutableStateOf(0f)
         val worn = mutableStateOf(Look.UNLINED)
@@ -42,7 +41,6 @@ class FormOutlineTest {
         rule.setContent {
             view = LocalView.current
             look = worn.value
-            // An id with no motion of its own stands and raises its arms, with no gear to touch.
             GzTheme(p) { FormView(Motions.of("arms"), Modifier.fillMaxSize().background(p.bg), focus = all, still = 0.5f, orbit = Orbit().apply { this.yaw = yaw.value; pitch = 12f }) }
         }
         /** How many pixels of skin have the page right beside them. */
@@ -61,7 +59,6 @@ class FormOutlineTest {
             }
             n
         }
-        // Without the line the whole edge of the figure is skin beside the page, which shows that the count sees it.
         val edge = bare()
         assertTrue("an unlined figure's edge: $edge pixels", edge > 400)
         worn.value = inked

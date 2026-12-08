@@ -75,7 +75,6 @@ class Account(private val api: Supabase, private val prefs: SharedPreferences, p
         if (expired) throw Expired()
         if (!force && s.expiresAt - 60 > now()) return s.access
         val r = api.auth("token?grant_type=refresh_token", buildJsonObject { put("refresh_token", s.refresh) }.toString())
-        // Refused outright (revoked, used, signed out elsewhere, account deleted); a 429 or a server error only waits.
         if (r.code in REFUSED) {
             synchronized(lock) {
                 if (g != generation) throw SignedOut()

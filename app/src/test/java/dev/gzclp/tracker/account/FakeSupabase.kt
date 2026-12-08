@@ -123,7 +123,6 @@ class FakeSupabase(var now: () -> Long = { System.currentTimeMillis() / 1000 }) 
         duringRefresh()
         val user = refresh.remove(r) ?: return Reply(400, """{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token: Refresh Token Not Found"}""")
         val s = session(user, users.getValue(user))
-        // A refresh answer carries the user too; the client must not need it.
         return answer(s, withUser = false)
     }
 

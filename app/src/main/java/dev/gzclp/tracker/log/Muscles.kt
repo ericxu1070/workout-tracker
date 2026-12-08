@@ -178,7 +178,6 @@ object Muscles {
 fun AppState.muscleWork(from: LocalDate, to: LocalDate): Map<Muscle, MuscleWork> {
     val sets = HashMap<Muscle, Int>()
     val load = HashMap<Muscle, Double>()
-    // A top-sets line counts every set of its exercise.
     fun count(set: SetLogged) {
         if (!set.done) return
         val t = Muscles.of(set.exercise) ?: return

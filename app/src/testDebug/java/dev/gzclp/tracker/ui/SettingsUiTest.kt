@@ -48,7 +48,6 @@ class SettingsUiTest {
                 {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, onPage = { opened = it },
             )
         }
-        // The root holds no setting of its own beyond two switches; rest timers live on Lifting.
         rule.onAllNodesWithText("Rest timer").assertCountEquals(0)
         rule.onNodeWithText("Dark · Blue").assertExists()
         rule.onNodeWithText("Lifting").performClick()
@@ -216,7 +215,6 @@ class SettingsUiTest {
         assertEquals(emptyList<String>(), removed)
         rule.onNodeWithText("Delete").performClick()
         assertEquals(1, removed.size)
-        // Presets keep their order, so edit mode has no grip.
         rule.onAllNodesWithContentDescription("Reorder", substring = true).assertCountEquals(0)
     }
 }

@@ -337,7 +337,6 @@ fun ColumnScope.SheetContent(
         }
         is SheetState.CardioStop -> {
             val n = s.run.name
-            // Lowercase reads naturally ("Save running session") but would mangle an acronym like HIIT.
             SheetTitle(
                 when {
                     s.now == null -> "Save " + (if (n.drop(1).any(Char::isUpperCase)) n else n.lowercase()) + " session"
@@ -375,7 +374,6 @@ fun ColumnScope.SheetContent(
             SheetTitle("How long?", s.unlogged)
             Txt(Fmt.minutes(s.durationSec), Type.title1)
             Column {
-                // Stop 0 is one step, the shortest a session gets; the tick stays on the estimate.
                 StepSlider(
                     (s.durationSec / step).toInt() - 1, (s.maxSec / step).toInt() - 1,
                     onStop = {
@@ -471,7 +469,6 @@ fun ColumnScope.SheetContent(
             val day = s.day?.let { split?.day(it) }
             SheetTitle(
                 "Delete ${day?.title ?: split?.name}?",
-                // Deleting the split in use hands the workout to its preset; say which.
                 if (s.day == null && state.programId == s.split) split?.from?.let { "${Programs.of(it).name} takes over." } else null,
             )
             CancelOr(if (s.day == null) "Delete split" else "Delete day", onDismiss, destructive = true) { onConfirm(s) }
@@ -556,7 +553,6 @@ private fun WeighInNumber(lb: Double, onSet: (Double) -> Unit) {
     val shown = Fmt.tenths(lb)
     var edit by remember(lb) { mutableStateOf<TextFieldValue?>(null) }
     var bad by remember(lb) { mutableStateOf(false) }
-    // The tap that focuses the field also drops a caret; the first selection after focus is widened back to all.
     var selectAll by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         BasicTextField(

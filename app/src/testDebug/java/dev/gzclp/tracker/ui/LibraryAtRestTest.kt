@@ -32,9 +32,7 @@ class LibraryAtRestTest {
         activity.setContent { GzTheme(Palettes.light) { ExercisesScreen(Demo.state.copy(active = null), {}, {}, {}, today = Demo.today) } }
         val main = shadowOf(Looper.getMainLooper())
         val recomposer = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0).findViewTreeCompositionContext() as Recomposer
-        // Its first half second: each row's still is drawn live once and kept.
         main.idleFor(Duration.ofMillis(500))
-        // Then, every 100 ms for a second, nothing waits on a frame. Playing, the rows' clock always did.
         try {
             repeat(10) {
                 main.idleFor(Duration.ofMillis(100))
