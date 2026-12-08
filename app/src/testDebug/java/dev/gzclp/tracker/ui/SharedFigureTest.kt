@@ -88,7 +88,6 @@ class SharedFigureTest {
         rule.runOnIdle { stage.route = "page" }
         stage.firstFrame(rule, "page")
         rule.mainClock.advanceTimeBy(150)
-        // No match on the tab's side: midway the page's figure is already its own size in its own corner (the page itself slides in).
         val b = stage.bounds(rule, "page")
         assertEquals(PAGE.top.value, b.top.value, 2f)
         assertEquals(PAGE.width.value, b.width.value, 2f)

@@ -1,4 +1,3 @@
--- The database is nearly full: no new challenges, and everything else about them goes on.
 begin;
 \ir fixture.psql
 select no_plan();
@@ -12,7 +11,6 @@ select pg_temp.login('ada');
 create temp table kept as select pg_temp.start('ben') as first, pg_temp.start('rae') as second;
 grant select on kept to authenticated;
 
--- Take the database past 400 MB without touching a table of ours: a temporary table counts toward its size.
 reset role;
 create temp table padding (filler text);
 alter table padding alter column filler set storage external;

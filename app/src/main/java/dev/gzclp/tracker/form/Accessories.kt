@@ -52,8 +52,6 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             val front = this[Bone.CHEST].z
             val down = (hip - sh).unit()
             for (s in SIDES) {
-                // The upper arm swings from straight up to out, back and toward the hips; the forearm stays upright under the dumbbell.
-                // The elbow swings toward where it ends, so the arm's roll is set even while it is still straight up.
                 val out = (V(s * 0.75, 0.0, 0.0) + down * 0.55 - front * 0.55).unit()
                 val el = shoulder(s) + lerp(V.UP, out, d).unit() * Build.UPPER_ARM
                 grip(s, el + V.UP * (Build.FOREARM + Build.GRIP), out, V.FWD)
@@ -89,7 +87,6 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
     "hammer_curl" to {
         Motion(Tempo(1.0, 0.3, 1.8, 0.6), balance = true) { d ->
             stand(2.0)
-            // Hung beside the thighs, the dumbbells stand out past them; curled up above them, the elbows come back in to the ribs.
             for (s in SIDES) arm(s, raise = 5 + 10 * d, plane = 80.0, elbow = lerp(8.0, 135.0, d), fist = true, clear = lerp(hang(0.072), hang(), phase(d, 0.05, 0.45)))
             bells()
             carry(0.15, (hand(L) + hand(R)) * 0.5)
@@ -103,12 +100,9 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             shoulders(up = 0.03)
             feet(0.3, 0.1, 8.0)
             val sh = shoulders()
-            // The hands swing about the elbows, which stay up beside the head: over the top of it and down behind, never through it.
-            // At the top the elbows stay soft and a little out, so the upper arms pass beside the head, not through it.
             val turn = lerp(0.0, 125.0, d) * DEG
             val c = V(0.0, sh.y + 0.29 + 0.27 * cos(turn), sh.z + 0.02 - 0.27 * sin(turn))
             for (s in SIDES) grip(s, c + V(s * 0.028, 0.0, 0.0), V(s * 1.0, 0.6, 0.0), V(-s * 1.0, 0.5, 0.0))
-            // Both hands hold the handle under the top head.
             dumbbell(c + V(0.0, -0.012, 0.0), V.UP, 0.07)
             carry(0.15, c)
         }
@@ -144,11 +138,9 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             head(nod = -6.0)
             rest(0.42, listOf(Bone.PELVIS))
             sitOn(0.42, -0.5, 0.25) { for (s in SIDES) plant(s, V(s * 0.12, 0.28, 0.84), 5.0, ground = V(0.0, 0.25, -1.0), ahead = V.UP) }
-            // The handle runs level at the pulley's height, from straight arms in to the stomach.
             val sh = shoulders()
             val y = 0.8
             val far = V(0.0, y, sh.z + sqrt(Build.ARM * Build.ARM - (sh.y - y) * (sh.y - y) - 0.13 * 0.13) - 0.01)
-            // The handle comes in to a fist's depth off the stomach's own skin, the elbows passing outside the ribs.
             val near = V(0.0, y, this[Bone.WAIST].let { w -> w.at(0.0, 0.12, 0.0).z + proud(listOf(Bone.WAIST, Bone.PELVIS, Bone.CHEST), V(0.0, y, w.at(0.0, 0.12, 0.0).z), V.FWD, 0.06) } + 0.09)
             val handle = lerp(far, near, d)
             hold(handle, 0.1, V(-1.0, 0.0, 0.0), V(0.9, -0.3, -1.0), across = false)
@@ -183,7 +175,6 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             val k = mid + (pulley - mid).unit() * sqrt(0.0625 - spread * spread)
             for (s in SIDES) {
                 val h = mid + V(s * spread, 0.0, 0.0)
-                // Thumbs back and palms in throughout: a palm turned to face forward at the end would pass through the forearm's own line on the way.
                 grip(s, h, V(s * 1.0, 0.3, -0.6), V(-s * 1.0, 0.0, 0.4))
                 rod(h, k, 0.012, Tone.RUBBER)
             }
@@ -193,7 +184,6 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
     "tricep_pushdown" to {
         Motion(Tempo(1.0, 0.4, 1.6, 0.6), balance = true) { d ->
             stand(10.0)
-            // The elbows stay pinned to the ribs, nearer than a free arm hangs.
             for (s in SIDES) arm(s, raise = 10.0, plane = 85.0, elbow = lerp(95.0, 5.0, d), pronate = 180.0, fist = true, clear = hang().coerceAtMost(9.0))
             val mid = (hand(L) + hand(R)) * 0.5
             rod(mid + V(-0.36, 0.0, 0.0), mid + V(0.36, 0.0, 0.0), 0.014)
@@ -202,7 +192,6 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
     },
     "leg_press" to {
         Motion(Tempo(2.0, 0.3, 1.2, 0.8)) { d ->
-            // The sled runs up the 45-degree rail; the feet sit 19 cm up the platform from the hip line so the shins stay near upright.
             val n = V(0.0, -0.707, -0.707)
             val up = V(0.0, 0.707, -0.707)
             pelvis(V(0.0, 0.5, 0.0), pitch = -64.0)
@@ -213,7 +202,6 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             for (s in SIDES) plant(s, hip(s) + V(s * 0.04, 0.0, 0.0) + up * (0.19 + Build.BALL) - n * (along + Build.ANKLE), ground = n, ahead = up)
             val hipMid = this[Bone.PELVIS].o
             val c = hipMid + up * (0.19 + Build.BALL) - n * (along + Build.ANKLE)
-            // The sled and the rails it runs on stay in view, not cut off at the edge of a card.
             seen {
                 block(Frame.along(c - n * 0.02 + up * 0.03, up, n), 0.62, 0.62, 0.04, Tone.METAL)
                 block(Frame.along(c - n * 0.1 - up * 0.12, up, n), 0.5, 0.5, 0.12, Tone.METAL)
@@ -221,8 +209,6 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             for (s in SIDES) {
                 val a = hipMid - up * 0.032 - n * 0.6 + V(s * 0.26, 0.0, 0.0)
                 val b = hipMid - up * 0.032 - n * 1.1 + V(s * 0.26, 0.0, 0.0)
-                // Held up from under their low end, so the frame stands no farther out than the sled and the card keeps the
-                // figure large.
                 seen {
                     rod(a, b, 0.03)
                     rod(V(a.x, 0.0, a.z), a, 0.03)
@@ -285,7 +271,6 @@ internal val ACCESSORIES: Map<String, () -> Motion> = mapOf(
             val sh = shoulders()
             val front = this[Bone.CHEST].z
             block(Frame.along(lerp(hipMid, sh, 0.55) - front * (backOf(lerp(hipMid, sh, 0.55), front) + 0.04), (sh - hipMid).unit(), front), 0.4, 0.6, 0.08)
-            // The seat ends behind the knees, clear of the calves hanging from them.
             block(Frame.WORLD.moved(V(0.0, 0.46, 0.02)), 0.4, 0.08, 0.52)
             block(0.0, hipMid.z - 0.05, 0.3, 0.42, 0.4, Tone.METAL)
         }

@@ -32,7 +32,6 @@ class TapSlideShots {
 
     private fun frames(p: Palette, name: String, label: String, content: @Composable () -> Unit) {
         val out = System.getProperty("gzclp.shots")
-        // Full-screen frames: rendered only by recordRoborazziDebug, not on every test run.
         assumeRecording()
         rule.setContent {
             CompositionLocalProvider(LocalMotion provides remember { Motion(if (p.glass) LoadedEffects else emptySet()) }) { GzTheme(p) { content() } }
@@ -56,7 +55,6 @@ class TapSlideShots {
         TabFrame(tab, { tab = it }) { HomeScreen(Demo.state, {}, {}) }
     }
 
-    // A tap on the tab already chosen: the finger lands on the pill itself.
     private fun current(p: Palette) = frames(p, "current", "Workout") {
         var tab by remember { mutableStateOf(Tab.Workout) }
         TabFrame(tab, { tab = it }) { HomeScreen(Demo.state, {}, {}) }

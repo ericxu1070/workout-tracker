@@ -2,15 +2,12 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 
-// A capsule of Liquid Glass over `backdrop`: what lies under it blurred, tinted, lit by a sheen from the top and a rim.
-// Without glass, a solid capsule of the page color with the control fill on it.
 Item {
     id: pane
     property Item backdrop
     property color tint: pal.bar
     property real blur: 12
     readonly property real pad: blur * 2
-    // Where this pane sits over the backdrop; the backdrop never moves, so position and size are the only dependencies.
     readonly property point at: { x; y; width; height; return backdrop ? mapToItem(backdrop, 0, 0) : Qt.point(0, 0) }
 
     ShaderEffectSource {

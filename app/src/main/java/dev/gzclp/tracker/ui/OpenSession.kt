@@ -377,7 +377,6 @@ fun AddExerciseSheet(
                 Spacer(Modifier.height(Space.lg))
             }
 
-            // With [onCreate], a name no exercise has can be added as a new one.
             val typed = query.trim().replace(Regex("\\s+"), " ")
             if (onCreate != null && typed.isNotEmpty() && allMoves.none { it.name.equals(typed, ignoreCase = true) }) {
                 Group {
@@ -420,7 +419,6 @@ fun OpenSessionScreen(
     val p = LocalPalette.current
     val a = state.active
     var showAddExercise by remember { mutableStateOf(false) }
-    // Finish stays quiet until a set is logged; a session with nothing logged ends without asking whether it counts.
     val anyLogged = a?.sets.orEmpty().isNotEmpty()
 
     ScreenFrame(bottom = {
@@ -479,7 +477,6 @@ fun OpenSessionScreen(
     Sheet(showAddExercise, { showAddExercise = false }) {
         AddExerciseSheet(
             state = state,
-            // An exercise already in the session is left out: adding it again would do nothing.
             exclude = OpenSessionManager.exercises.map { it.exercise.id }.toSet(),
             onSelect = { id ->
                 OpenSessionManager.addExercise(state, id)
@@ -625,7 +622,6 @@ fun OpenExerciseCard(
         val timerTucked = oneSided && hold && timerTucked(constraints.maxWidth, setCols(oneSided, hold), tucked)
         Column {
         if (tucked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
-        // Sets column; each card has its own pill, since the card's surface would hide one drawn under the whole list.
         StepPillHost(p.card.compositeOver(p.bg), Modifier.fillMaxWidth()) { Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             for (i in 1..openEx.setsCount) {
                 val key = SetKey(ex.id, ex.tier, i)

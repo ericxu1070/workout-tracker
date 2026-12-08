@@ -72,7 +72,6 @@ class BackupTest {
 
     @Test fun aGapStartsAgainFromTheServersNewHead() {
         backup.run(log(5))
-        // Another phone runs delete_backup between this phone's two steps: lines 6 on would land on nothing.
         var once = true
         server.beforePost = { if (once) server.log("u1").clear().also { once = false } }
         assertEquals(BackupResult.Done(8), backup.run(log(8)))

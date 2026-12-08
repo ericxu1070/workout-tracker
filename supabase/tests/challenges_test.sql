@@ -1,9 +1,7 @@
--- Challenges, from every side: starting, inviting, joining, leaving, the limits, each kind's board, and deleting.
 begin;
 \ir fixture.psql
 select no_plan();
 
--- More of the cast: zoe, a member of the strength board only, and f01 to f19, nineteen more friends of ada.
 insert into auth.users (id, aud, role)
 select pg_temp.uid(who), 'authenticated', 'authenticated' from unnest(array['zoe']) as who
 union all select pg_temp.uid(format('f%s', lpad(i::text, 2, '0'))), 'authenticated', 'authenticated' from generate_series(1, 19) as i;
@@ -13,21 +11,17 @@ union all select pg_temp.uid(format('f%s', lpad(i::text, 2, '0'))), format('F%s'
 insert into public.friendships (requester, addressee, status)
 select pg_temp.uid('ada'), pg_temp.uid(format('f%s', lpad(i::text, 2, '0'))), 'accepted' from generate_series(1, 19) as i;
 
--- Challenges made by the tests are kept here by a short name.
 create temp table kept (k text primary key, id uuid not null);
 create function pg_temp.keep(k text, id uuid) returns uuid language sql security definer as $$ insert into kept values (k, id) returning id $$;
 create function pg_temp.id(name text) returns uuid language sql stable security definer as $$ select id from kept where k = name $$;
 
--- Today in the zone the challenges here use, so a run at any hour of the day sees the same dates.
 create function pg_temp.today() returns date language sql stable as $$ select (now() at time zone 'America/Los_Angeles')::date $$;
 
--- The caller starts a challenge, inviting people by name.
 create function pg_temp.start(kind text, starts_on date, invite text[], weeks int default 1, exercise text default null,
   zone text default 'America/Los_Angeles') returns uuid language sql as $$
   select public.start_challenge(kind, starts_on, weeks, zone, array(select pg_temp.uid(w) from unnest(invite) as w), exercise)
 $$;
 
--- A challenge written straight into the tables, as postgres, so that it can start in the past.
 create function pg_temp.made(starter text, kind text, starts_on date, weeks int, joined text[], invited text[] default '{}',
   exercise text default null, name text default null) returns uuid language plpgsql security definer as $$
 #variable_conflict use_variable
@@ -42,20 +36,17 @@ begin
 end
 $$;
 
--- A session of `who`'s, as their phone would upload it.
 create function pg_temp.trained(who text, at timestamptz, e1rm int default 248, exercise text default 'row') returns void
 language sql security definer as $$
   insert into public.lifts (user_id, session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb)
   values (pg_temp.uid(who), gen_random_uuid()::text, exercise, initcap(exercise), at, 3000, 225, 3, 5, e1rm)
 $$;
 
--- What the caller reads.
 create function pg_temp.state(c uuid) returns text language sql stable as $$ select state from public.my_challenges() where id = c $$;
 create function pg_temp.board(c uuid) returns table (who text, score numeric, place int, me boolean) language sql stable as $$
   select * from public.challenge_board(c)
 $$;
 
--- What is stored, read as postgres.
 create function pg_temp.status(c uuid, who text) returns text language sql stable security definer as $$
   select status from private.challenge_members where challenge_id = c and user_id = pg_temp.uid(who)
 $$;
@@ -67,7 +58,6 @@ create function pg_temp.open(who text) returns int language sql stable security 
 $$;
 
 
--- Signed out: nothing.
 select pg_temp.logout();
 select throws_ok($$ select public.start_challenge('days', current_date, 1, 'UTC', array[md5('ben')::uuid]) $$, '42501', null, 'signed out: cannot start a challenge');
 select throws_ok($$ select public.join_challenge(gen_random_uuid()) $$, '42501', null, 'signed out: cannot join');
@@ -90,7 +80,6 @@ select pg_temp.login('nia');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben']) $$, 'P0001', 'no profile', 'no profile: cannot start a challenge');
 
 
--- What a challenge can be.
 select pg_temp.login('ada');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'Mars/Olympus') $$, 'P0001', 'bad_time_zone', 'a zone no one has is refused');
 select throws_ok($$ select pg_temp.start('days', pg_temp.today(), array['ben'], zone => 'UTC+3') $$, 'P0001', 'bad_time_zone',
@@ -130,7 +119,6 @@ select throws_ok($$ select public.start_challenge('days', pg_temp.today(), 1, 'A
   'P0001', 'too_many_members', '20 invited, 21 members with the starter, is refused');
 select results_eq($$ select count(*)::int from public.my_challenges() $$, array[0], 'nothing refused was kept');
 
--- The start date is today or later in the challenge's own zone, wherever the server's day is.
 select lives_ok($$ select pg_temp.keep('kiritimati', pg_temp.start('days', (now() at time zone 'Pacific/Kiritimati')::date, array['ben'], zone => 'Pacific/Kiritimati')) $$,
   'a challenge can start today at UTC+14');
 select lives_ok($$ select pg_temp.keep('pago', pg_temp.start('days', (now() at time zone 'Pacific/Pago_Pago')::date, array['ben'], zone => 'Pacific/Pago_Pago')) $$,
@@ -148,7 +136,6 @@ select results_eq($$ select user_id, status from private.challenge_members where
   $$ values (md5('ben')::uuid, 'invited'), (md5('ada')::uuid, 'joined') $$, 'ben is invited once');
 
 
--- Inviting, joining, and what each side reads before and after.
 select pg_temp.login('ada');
 select lives_ok($$ select pg_temp.keep('soon', pg_temp.start('days', pg_temp.today() + 3, array['ben', 'rae'])) $$, 'owner starts a challenge with two friends');
 select results_eq($$ select starter_name, started_by_me, kind, exercise, name, starts_on, weeks, time_zone, members, state from public.my_challenges() where id = pg_temp.id('soon') $$,
@@ -180,7 +167,6 @@ select results_eq($$ select who from pg_temp.board(pg_temp.id('soon')) $$, array
 select is_empty($$ select * from public.lifts where user_id = md5('rae')::uuid $$, 'but none of their lifts');
 select is_empty($$ select * from public.profiles where user_id = md5('rae')::uuid $$, 'nor their profile');
 
--- Leaving before joining closes: gone. The starter leaving then cancels it for everyone.
 select pg_temp.login('rae');
 select lives_ok($$ select public.leave_challenge(pg_temp.id('soon')) $$, 'a member leaves before the start');
 select is(pg_temp.status(pg_temp.id('soon'), 'rae'), null, 'their row is gone');
@@ -199,7 +185,6 @@ select pg_temp.login('ben');
 select is(pg_temp.state(pg_temp.id('soon')), null, 'for every member');
 
 
--- Joining closes at midnight ending the start date. Until then the challenge is running and invitees can join.
 select pg_temp.login('ada');
 select lives_ok($$ select pg_temp.keep('today', pg_temp.start('strength', pg_temp.today(), array['ben'], 2, 'squat')) $$,
   'a strength gain challenge starting today');
@@ -215,7 +200,6 @@ select is(pg_temp.state(pg_temp.id('today')), 'invited', 'the invite is open all
 select lives_ok($$ select public.join_challenge(pg_temp.id('today')) $$, 'and joining works on the start date');
 select is(pg_temp.state(pg_temp.id('today')), 'running', 'the member sees it running');
 
--- After joining closes.
 select pg_temp.keep('alone', pg_temp.made('ada', 'days', pg_temp.today() - 3, 1, array['ada'], array['ben']));
 select pg_temp.keep('running', pg_temp.made('ada', 'days', pg_temp.today() - 2, 1, array['ada', 'ben']));
 select pg_temp.keep('ended', pg_temp.made('ada', 'days', pg_temp.today() - 10, 1, array['ada', 'ben']));
@@ -231,7 +215,6 @@ select is(pg_temp.exists(pg_temp.id('old')), true, 'which is still stored until 
 select pg_temp.login('ada');
 select is(pg_temp.state(pg_temp.id('alone')), 'called_off', 'too few: with only the starter in when joining closed, it is called off');
 
--- Leaving after joining closes: off the board and off the list, but still counted as having started.
 select pg_temp.login('ben');
 select lives_ok($$ select public.leave_challenge(pg_temp.id('running')) $$, 'a member leaves a running challenge');
 select is(pg_temp.status(pg_temp.id('running'), 'ben'), 'left', 'they are kept as left');
@@ -251,7 +234,6 @@ select is(pg_temp.status(pg_temp.id('alone'), 'ada'), 'left', 'which keeps them 
 select is(pg_temp.exists(pg_temp.id('alone')), true, 'and keeps the challenge');
 
 
--- Limits: 20 members, and 10 challenges per user that have not ended.
 select lives_ok($$ select pg_temp.keep('full', pg_temp.start('days', pg_temp.today() + 1, array(select format('f%s', lpad(i::text, 2, '0')) from generate_series(1, 19) as i))) $$,
   '19 invited, 20 members with the starter, is allowed');
 select is(pg_temp.exists(pg_temp.id('old')), false, 'starting it deleted the challenge that ended more than 30 days ago');
@@ -267,8 +249,6 @@ select throws_ok($$ select public.join_challenge(pg_temp.id('bens')) $$, 'P0001'
 select lives_ok($$ select public.leave_challenge(pg_temp.id('far')) $$, 'cancelling one makes room');
 select lives_ok($$ select public.join_challenge(pg_temp.id('bens')) $$, 'and then joining works');
 
--- 30 kept per starter, whatever their state. One no one joins is called off at midnight and frees its
--- place among the 10, so without this a starter could hop from zone to zone and keep thousands.
 select pg_temp.made('f05', 'days', pg_temp.today() - 2, 1, array['f05']) from generate_series(1, 29);
 select pg_temp.made('f05', 'days', pg_temp.today() - 60, 1, array['f05']);
 select pg_temp.login('f05');
@@ -280,18 +260,14 @@ select pg_temp.login('ada');
 
 
 
--- Days lifted: the days in the challenge's zone with a lifts row. Fixed dates: the board reads only lifts and dates.
 select pg_temp.keep('days', pg_temp.made('ada', 'days', '2026-10-05', 1, array['ada', 'ben', 'rae'], array['zoe']));
--- Two sessions on one day are one day. A minute before and after midnight are two.
 select pg_temp.trained('ada', '2026-10-05T08:00:00-07:00');
 select pg_temp.trained('ada', '2026-10-05T19:00:00-07:00');
 select pg_temp.trained('ada', '2026-10-06T23:59:00-07:00');
 select pg_temp.trained('ada', '2026-10-07T00:01:00-07:00');
--- Uploaded in UTC, both on 7 October there; in the challenge's zone, the 6th and the 7th.
 select pg_temp.trained('ben', '2026-10-07T06:30:00Z');
 select pg_temp.trained('ben', '2026-10-07T07:01:00Z');
 select pg_temp.trained('ben', '2026-10-08T12:00:00-07:00');
--- The first minute counts; the minute before it and the midnight ending the last day do not.
 select pg_temp.trained('rae', '2026-10-04T23:59:00-07:00');
 select pg_temp.trained('rae', '2026-10-05T00:00:00-07:00');
 select pg_temp.trained('rae', '2026-10-12T00:00:00-07:00');
@@ -302,48 +278,38 @@ select results_eq($$ select * from pg_temp.board(pg_temp.id('days')) $$,
 select pg_temp.login('zoe');
 select is_empty($$ select * from public.challenge_board(pg_temp.id('days')) $$, 'an invite never answered reads no board');
 
--- A week across the end of daylight saving time, on 1 November 2026 in Los Angeles: 7 days and an hour.
 select pg_temp.keep('dst', pg_temp.made('zoe', 'days', '2026-11-01', 1, array['zoe', 'f06']));
 reset role;
 select results_eq($$ select starts_at, ends_at, ends_at - starts_at from private.challenges where id = pg_temp.id('dst') $$,
   $$ values ('2026-11-01T00:00:00-07:00'::timestamptz, '2026-11-08T00:00:00-08:00'::timestamptz, interval '7 days 01:00') $$,
   'a week across the change runs from midnight in summer time to midnight in standard time');
--- The first half hour, still in summer time, and the last, in standard time, count; the midnight ending it does not.
 select pg_temp.trained('zoe', '2026-11-01T00:30:00-07:00');
 select pg_temp.trained('zoe', '2026-11-07T23:30:00-08:00');
 select pg_temp.trained('zoe', '2026-11-08T00:00:00-08:00');
--- In UTC: 23:59 on 31 October in summer time, before it; 23:30 on 7 November in standard time, its last day.
 select pg_temp.trained('f06', '2026-11-01T06:59:00Z');
 select pg_temp.trained('f06', '2026-11-08T07:30:00Z');
 select pg_temp.login('zoe');
 select results_eq($$ select * from pg_temp.board(pg_temp.id('dst')) $$, $$ values ('Zoe', 2::numeric, 1, true), ('F06', 1::numeric, 2, false) $$,
   'days across the change are counted midnight to midnight in the zone');
 
--- Strength gain: the percent rise of the best e1rm_lb on the lift during the challenge over the baseline.
 select pg_temp.keep('strength', pg_temp.made('ada', 'strength', '2026-10-05', 2,
   array['ada', 'ben', 'rae', 'zoe', 'sam', 'pat', 'quinn', 'f01', 'f02'], exercise => 'squat', name => 'Squat'));
--- ada: baseline 220, the best of the 14 days before (not the last, 200, nor the older 300). Best during 231, at the first minute: +5.0%.
 select pg_temp.trained('ada', '2026-08-01T12:00:00-07:00', 300, 'squat');
 select pg_temp.trained('ada', '2026-09-25T12:00:00-07:00', 220, 'squat');
 select pg_temp.trained('ada', '2026-10-01T12:00:00-07:00', 200, 'squat');
 select pg_temp.trained('ada', '2026-10-05T00:00:00-07:00', 231, 'squat');
 select pg_temp.trained('ada', '2026-10-06T12:00:00-07:00', 999, 'bench');
--- ben: nothing in the 14 days, so the last session before: 180, not the older and higher 250. Best during 189, +5.0%.
--- The midnight ending the last day is after the end.
 select pg_temp.trained('ben', '2026-07-01T12:00:00-07:00', 250, 'squat');
 select pg_temp.trained('ben', '2026-08-01T12:00:00-07:00', 180, 'squat');
 select pg_temp.trained('ben', '2026-10-12T10:00:00-07:00', 189, 'squat');
 select pg_temp.trained('ben', '2026-10-19T00:00:00-07:00', 500, 'squat');
--- zoe: the window opens at midnight 14 days before (200 counts; 400 a minute earlier does not). Best during 202, +1.0%.
 select pg_temp.trained('zoe', '2026-09-20T23:59:00-07:00', 400, 'squat');
 select pg_temp.trained('zoe', '2026-09-21T00:00:00-07:00', 200, 'squat');
 select pg_temp.trained('zoe', '2026-09-30T12:00:00-07:00', 190, 'squat');
 select pg_temp.trained('zoe', '2026-10-13T12:00:00-07:00', 202, 'squat');
--- rae: a baseline and no session yet, 0%. sam: weaker than the baseline, -5.0%, below rae.
 select pg_temp.trained('rae', '2026-09-30T12:00:00-07:00', 200, 'squat');
 select pg_temp.trained('sam', '2026-09-30T12:00:00-07:00', 200, 'squat');
 select pg_temp.trained('sam', '2026-10-14T12:00:00-07:00', 190, 'squat');
--- No baseline: pat never did the lift before (bench only), quinn's is 0, f01's negative, f02 never logged anything.
 select pg_temp.trained('pat', '2026-10-01T12:00:00-07:00', 100, 'bench');
 select pg_temp.trained('pat', '2026-10-15T12:00:00-07:00', 150, 'squat');
 select pg_temp.trained('quinn', '2026-10-01T12:00:00-07:00', 0, 'squat');
@@ -362,8 +328,6 @@ select results_eq($$ select who, score from pg_temp.board(pg_temp.id('strength')
 select is_empty($$ select * from public.lifts where user_id = md5('zoe')::uuid $$, 'never their lifts');
 
 
--- Removing a friend does not remove them from a challenge they joined. It stops new invites, and an invite
--- not answered yet is good only while the invitee and the starter are friends.
 select pg_temp.keep('trio', pg_temp.made('ada', 'days', pg_temp.today() + 1, 1, array['ada', 'ben'], array['rae']));
 select pg_temp.login('rae');
 select is(pg_temp.state(pg_temp.id('trio')), 'invited', 'rae is invited to ada''s challenge, which ben has joined');
@@ -391,7 +355,6 @@ select is(pg_temp.state(pg_temp.id('bens2')), null, 'a removed friend sees nothi
 select is_empty($$ select * from public.challenge_board(pg_temp.id('bens2')) $$, 'nor its board');
 
 
--- delete_backup: the member's lifts go, so their score drops to what is left.
 select pg_temp.login('ben');
 select lives_ok($$ select public.delete_backup() $$, 'a member deletes their backup');
 select results_eq($$ select * from pg_temp.board(pg_temp.id('days')) $$,
@@ -402,7 +365,6 @@ select pg_temp.login('ada');
 select lives_ok($$ select public.delete_backup() $$, 'the starter deletes their backup');
 select is(pg_temp.exists(pg_temp.id('days')), true, 'which keeps their challenges');
 
--- delete_account: a member's rows go; a starter's challenges go for everyone.
 select pg_temp.login('rae');
 select lives_ok($$ select public.delete_account() $$, 'a member deletes their account');
 select pg_temp.login('ben');
@@ -423,8 +385,6 @@ select is(pg_temp.state(pg_temp.id('days')), null, 'the challenges they started 
 select results_eq($$ select members, state from public.my_challenges() where id = pg_temp.id('bens') $$, $$ values (1, 'upcoming') $$,
   'one they had joined stays, without them');
 
--- Every zone id start_challenge accepts reads, in AT TIME ZONE, as the zone itself: the same instant as
--- with the zone set for the session, which never takes an abbreviation, in winter and in summer.
 create function pg_temp.misread() returns setof text language plpgsql as $$
 declare
   was text := current_setting('timezone');

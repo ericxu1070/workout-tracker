@@ -88,7 +88,6 @@ class ChallengesLocalStackTest {
         friends(1, 2)
         friends(2, 3)
 
-        // Days lifted, from today, Ada and Ben.
         val days = ada.start(ChallengeKind.Days, null, today, 2, la, listOf(id(2)))
         val invite = ben.list().single()
         assertEquals(listOf(days, "Ada", false, ChallengeKind.Days, ChallengeState.Invited, 1, 2), invite.run { listOf(id, starter, mine, kind, state, members, weeks) })
@@ -106,7 +105,6 @@ class ChallengesLocalStackTest {
         assertEquals(ChallengeState.Running, ada.list().single().state)
         assertEquals(2, ada.list().single().members)
 
-        // Strength gain on the squat, Ben's, with Ada and Cal, who are not each other's friends. Cal declines.
         val squat = ben.start(ChallengeKind.Strength, "squat", today.plusDays(1), 1, la, listOf(id(1), id(3)))
         assertEquals("Squat", cal.list().single().name)
         cal.leave(squat)
@@ -120,28 +118,22 @@ class ChallengesLocalStackTest {
         val board = ada.board(squat)
         assertEquals(listOf(Standing("Ben", 5.0, 1, false), Standing("Ada", null, null, true)), board)
 
-        // Refusals come back as the words the app shows.
         assertEquals(Refusal.NotAFriend, assertThrows(Refused::class.java) { ada.start(ChallengeKind.Days, null, today, 1, la, listOf(id(3))) }.why)
         assertEquals(Refusal.BadStartDate, assertThrows(Refused::class.java) { ada.start(ChallengeKind.Days, null, today.minusDays(2), 1, la, listOf(id(2))) }.why)
         assertEquals(Refusal.NoInvites, assertThrows(Refused::class.java) { ada.start(ChallengeKind.Days, null, today, 1, la, emptyList()) }.why)
-        // The server names the lift from the starter's own rows, so one they never backed up is refused.
         assertEquals(Refusal.UnknownLift, assertThrows(Refused::class.java) { ada.start(ChallengeKind.Strength, "deadlift", today, 1, la, listOf(id(2))) }.why)
-        // A phone set to a fixed offset sends its Etc/GMT zone, which the server takes.
         val fixed = ada.start(ChallengeKind.Days, null, LocalDate.now(ZoneId.of("GMT+03:00")), 1, ZoneId.of("GMT+03:00"), listOf(id(2)))
         assertEquals(ZoneId.of("Etc/GMT-3"), ada.list().first { it.id == fixed }.zone)
 
-        // Joining closes at midnight ending the start date: the invite lapses, and too few in calls it off.
         back(fixed, 1)
         assertEquals(Refusal.JoiningClosed, assertThrows(Refused::class.java) { ben.join(fixed) }.why)
         assertNull(ben.list().firstOrNull { it.id == fixed })
         assertEquals(ChallengeState.CalledOff, ada.list().first { it.id == fixed }.state)
 
-        // Over: the board is final.
         back(days, 14)
         assertEquals(ChallengeState.Ended, ben.list().first { it.id == days }.state)
         assertEquals(1, ben.board(days).first { it.me }.place)
 
-        // The starter cancels before joining closes: gone for everyone.
         val cancelled = ada.start(ChallengeKind.Days, null, today.plusDays(3), 4, la, listOf(id(2)))
         ben.join(cancelled)
         ada.leave(cancelled)

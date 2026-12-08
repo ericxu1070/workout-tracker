@@ -1,8 +1,6 @@
 import QtQuick
 import "chart.js" as C
 
-// One row per lift on a shared time axis: each failure is a mark, resets
-// stand out in red with their word, repeated cycles are rings.
 Item {
     id: tl
     property var rows: []
@@ -21,7 +19,6 @@ Item {
             return qsTr("%1 %2 reset to %3 at %4 lb").arg(row.name).arg(tier).arg(e.toStage).arg(e.toWeight)
         return qsTr("%1 %2 %3 to %4 at %5 lb").arg(row.name).arg(tier).arg(e.fromStage).arg(e.toStage).arg(e.toWeight)
     }
-    // The mark under the pointer: {row, e, x, y}.
     property var tip: null
 
     Repeater {

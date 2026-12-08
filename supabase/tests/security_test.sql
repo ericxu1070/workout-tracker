@@ -1,5 +1,3 @@
--- The rules as a whole: row level security everywhere, and exactly these grants to the API roles.
--- Written as sweeps over the catalog, so a table or function added later without its rules fails here.
 begin;
 select no_plan();
 
@@ -13,7 +11,6 @@ select is_empty($$
   where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('v', 'm', 'S', 'f')
 $$, 'no views, sequences or foreign tables, which row level security would not cover');
 
--- Every privilege on a table or column held by anon, authenticated or PUBLIC.
 create function pg_temp.grants() returns table (obj text, grantee text, privilege text) language sql stable as $$
   select c.oid::regclass::text, coalesce(r.rolname::text, 'PUBLIC'), a.privilege_type
   from pg_class c cross join aclexplode(c.relacl) a left join pg_roles r on r.oid = a.grantee
@@ -60,9 +57,6 @@ select results_eq($$ select * from pg_temp.grants() order by 1, 2, 3 $$, $$ valu
   ('push_tokens.token', 'authenticated', 'SELECT')
 $$, 'the API roles hold exactly these table privileges: nothing for anon, no TRUNCATE, nothing in private');
 
--- A row's system columns say when it was written: xmin is the transaction that wrote it and ctid is
--- where it sits in the table, and anyone can match both against rows of their own. Reading them takes
--- SELECT on the whole table, so SELECT is granted column by column and never on a table.
 select is_empty($$
   select c.oid::regclass::text, r from pg_class c cross join unnest(array['anon', 'authenticated']) as r
   where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('r', 'p')
@@ -118,11 +112,9 @@ select policies_are('public', 'push_tokens', array['push_tokens_select_own', 'pu
 select policies_are('public', 'lifts', array['lifts_select_own', 'lifts_select_friends', 'lifts_insert_own', 'lifts_update_own', 'lifts_delete_own']);
 select results_eq($$ select count(*)::int from pg_policies where schemaname = 'private' $$, array[0], 'private tables have no policies: no one but the owner reads them');
 
--- Nothing here is sent to Realtime subscribers.
 select is_empty($$ select schemaname, tablename from pg_publication_tables where schemaname in ('public', 'private') $$,
   'no table is in a publication');
 
--- What a later migration starts with: a new table or function is closed until its migration grants something.
 create table public.later_table (id int);
 create function public.later_function() returns int language sql as $$ select 1 $$;
 select is_empty($$

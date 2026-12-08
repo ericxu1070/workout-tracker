@@ -31,7 +31,6 @@ class StretchPlayerUiTest {
     private val routine = StretchRoutine("t", "Test", "", "", listOf(first, second))
 
     private fun play() {
-        // The figure draws every frame, so the clock only moves when the test moves it.
         rule.mainClock.autoAdvance = false
         rule.setContent { GuidedStretchPlayerScreen(routine, {}, {}) }
         rule.onNodeWithText(first.name).assertExists()
@@ -51,7 +50,6 @@ class StretchPlayerUiTest {
         val left = mutableListOf<StretchLogged>()
         rule.mainClock.autoAdvance = false
         rule.setContent { if (shown) GuidedStretchPlayerScreen(routine, {}, {}, onLeave = { left += it }) }
-        // Into the second move's hold: the first is done and the second has begun.
         rule.mainClock.advanceTimeBy((2 * StretchPlayerState.READY_SEC + first.holdSec + 1) * 1000L + 500)
         shown = false
         rule.mainClock.advanceTimeByFrame()

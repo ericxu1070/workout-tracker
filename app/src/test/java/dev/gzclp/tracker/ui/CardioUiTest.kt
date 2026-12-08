@@ -27,7 +27,6 @@ class CardioUiTest {
         val now = start.plusSeconds(34)
         assertEquals(now, cardioClock(run, null, now))
         assertEquals(start.plusSeconds(14), cardioClock(run, SheetState.CardioStop(run, 14), now))
-        // Logging a past session or editing another leaves the running clock alone.
         assertEquals(now, cardioClock(run, SheetState.CardioStop(run, 14, now = now), now))
         assertEquals(now, cardioClock(run, SheetState.CardioStop(run.copy(id = "c0"), 14), now))
     }
@@ -39,9 +38,9 @@ class CardioUiTest {
 
     @Test fun distanceSliderReachesTenMilesOrABitPastTheLongest() {
         assertEquals(10.0, distanceMax(DistanceUnit.MI, null, 0.0), 1e-9)
-        assertEquals(10.0, distanceMax(DistanceUnit.MI, 8047, 0.0), 1e-9) // 5 mi stays inside 10
-        assertEquals(15.6, distanceMax(DistanceUnit.MI, 20921, 0.0), 1e-9) // 13.0 mi × 1.2
-        assertEquals(26.2, distanceMax(DistanceUnit.MI, 8047, 26.2), 1e-9) // typing stretches it
+        assertEquals(10.0, distanceMax(DistanceUnit.MI, 8047, 0.0), 1e-9)
+        assertEquals(15.6, distanceMax(DistanceUnit.MI, 20921, 0.0), 1e-9)
+        assertEquals(26.2, distanceMax(DistanceUnit.MI, 8047, 26.2), 1e-9)
         assertEquals(2000.0, distanceMax(DistanceUnit.YD, 1509, 0.0), 1e-9)
         assertEquals(12000.0, distanceMax(DistanceUnit.M, 10000, 0.0), 1e-9)
     }
@@ -55,9 +54,9 @@ class CardioUiTest {
     }
 
     @Test fun endTimePickerSetsTheDurationWithinBounds() {
-        assertEquals(41 * 60L, durationEndingAt(start, 7, 46, 4 * 3600)) // 7:05 to 7:46, the start's 23 s kept
-        assertEquals(3600L, durationEndingAt(start, 9, 30, 3600)) // past the stop tap: clamped
-        assertEquals(5 * 3600 + 55 * 60L, durationEndingAt(start.withHour(19), 1, 0, 86_400)) // crosses midnight
+        assertEquals(41 * 60L, durationEndingAt(start, 7, 46, 4 * 3600))
+        assertEquals(3600L, durationEndingAt(start, 9, 30, 3600))
+        assertEquals(5 * 3600 + 55 * 60L, durationEndingAt(start.withHour(19), 1, 0, 86_400))
         assertEquals(60L, durationEndingAt(start, 7, 6, 3600))
     }
 
@@ -92,7 +91,6 @@ class CardioUiTest {
             emptyList<Any>(),
             dev.gzclp.tracker.log.Commands.logCardio(state, run.id, dev.gzclp.tracker.engine.Activity(run.activity, run.name), run.startedAt, s.durationSec, s.distanceM, s.rpeValue, s.notes, now),
         )
-        // Same unit keeps the distance; a unitless activity drops it.
         assertEquals(4989, s.withActivity(dev.gzclp.tracker.engine.Activities.of("walking")!!).distanceM)
         assertNull(s.withActivity(dev.gzclp.tracker.engine.Activities.of("yoga")!!).distanceM)
         assertNull(cardioEdit(c.copy(rpe = null), now).rpeValue)

@@ -73,7 +73,6 @@ class SwipePagesTest {
         rule.waitForIdle()
         assertEquals(2, mode)
         rule.onNodeWithText("Stretching page").assertIsDisplayed()
-        // Dragging the thumb one segment left, as a UISegmentedControl allows.
         rule.onNodeWithText("Stretching").performTouchInput { swipeLeft() }
         rule.waitForIdle()
         assertEquals(1, mode)

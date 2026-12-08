@@ -60,7 +60,6 @@ class SheetAndWaterUiTest {
     @Test fun aShortSlowDragLeavesTheSheetOpen() {
         var closed = 0
         sheet { closed++ }
-        // Past the touch slop, short of a quarter of the sheet, and slow.
         rule.onNodeWithText("Log weight").performTouchInput { swipeDown(startY = top, endY = top + 60f, durationMillis = 800) }
         rule.waitForIdle()
         assertEquals(0, closed)
@@ -89,7 +88,6 @@ class SheetAndWaterUiTest {
         val before = title.getBoundsInRoot().top
         title.performTouchInput { down(center); moveBy(Offset(0f, -60f), 100); moveBy(Offset(0f, -300f), 100) }
         val moved = (before - title.getBoundsInRoot().top).value * rule.density.density
-        // 360 px of finger, less the touch slop, at a third.
         assertTrue("moved $moved", moved in 90f..125f)
         title.performTouchInput { up() }
         rule.waitForIdle()

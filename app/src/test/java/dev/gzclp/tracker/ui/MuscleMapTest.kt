@@ -66,22 +66,18 @@ class MuscleMapTest {
         rule.setContent { GzTheme(Palettes.darkBlue) { ExercisesScreen(idle, {}, {}, {}, today = sunday) } }
         val map = rule.onNodeWithContentDescription("Muscles worked: ", substring = true)
         map.assertExists()
-        // The front figure's chest, in a 340 dp tall chart on a 411 dp wide screen.
         map.performTouchInput { click(percentOffset(0.244f, 0.255f)) }
         rule.onNodeWithText("Chest").assertExists()
         rule.onNodeWithText("$chest sets").assertExists()
-        // Between the figures is no muscle, so the name goes.
         map.performTouchInput { click(percentOffset(0.5f, 0.5f)) }
         rule.onAllNodesWithText("Chest").assertCountEquals(0)
     }
 
     @Test fun aTapJustOutsideAMusclePicksItAndAFarOneNothing() {
         val v = BodyPaths.views.getValue("mf")
-        // The leftmost muscle on the front figure: nothing but skin lies left of it.
         val (m, path) = v.parts.filter { it.first != null }.minBy { it.second.getBounds().left }
         val b = path.getBounds()
         val y = b.center.y
-        // Walk in from the left to the muscle's edge on that row.
         val edge = generateSequence(b.left - 2f) { it + 1f }.first { v.muscleAt(it, y, 0f) != null }
         assertEquals(m, v.muscleAt(edge, y, 0f))
         assertEquals(null, v.muscleAt(edge - 4f, y, 0f))
@@ -90,7 +86,6 @@ class MuscleMapTest {
     }
 
     @Test fun theSwitchHoldsDayWeekAndMonthAndStartsOnWeek() {
-        // The last day lifted, so Day has sets of its own, fewer than its week's.
         val day = idle.sessions.maxOf { it.startedAt }.toLocalDate()
         rule.setContent { GzTheme(Palettes.darkBlue) { ExercisesScreen(idle, {}, {}, {}, today = day) } }
         rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).assertCountEquals(3)

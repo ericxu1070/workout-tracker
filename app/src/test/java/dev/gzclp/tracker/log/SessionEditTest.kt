@@ -72,7 +72,6 @@ class SessionEditTest {
             val at = t0.plusMinutes(min)
             s.dispatch(at) { Commands.logSet(it, ex, i + 1, 3, ex.weight!!, at, rest) }
         }
-        // Correcting set 1 at minute 12 keeps its place at minute 4.
         s.dispatch(t0.plusMinutes(12)) { Commands.logSet(it, ex, 1, 2, ex.weight!!, t0.plusMinutes(12), rest) }
         val end = t0.plusHours(22)
         s.dispatch(end) { Commands.end(it, end, null) }

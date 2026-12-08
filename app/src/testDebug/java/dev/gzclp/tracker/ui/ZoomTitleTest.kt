@@ -64,9 +64,6 @@ class ZoomTitleTest {
         rule.onAllNodes(hasText("Bench press") and hasClickAction()).onFirst().performClick()
         rule.mainClock.advanceTimeBy(1500)
         rule.onNodeWithContentDescription("Back").performClick()
-        // The row's middle, between the end of its "Top set ..." line (60% across) and its weight (76%): only its plain
-        // background is there. 160 and 200 ms in, the page is a little past the row's size and fading; its title, beside its
-        // figure, drew right here (172 of 255 from the background at 160 ms).
         rule.mainClock.advanceTimeBy(140)
         for (ms in listOf(160, 200)) {
             rule.mainClock.advanceTimeBy(if (ms == 160) 20 else 40)

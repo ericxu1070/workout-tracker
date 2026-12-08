@@ -85,10 +85,7 @@ import androidx.compose.ui.semantics.Role
 fun Modifier.sharedFigure(id: String): Modifier {
     val shared = LocalSharedScope.current ?: return this
     val route = LocalRouteScope.current ?: return this
-    // A kept tab out of sight would otherwise fly its row into a page opened from another tab.
     if (!LocalTabShown.current.value) return this
-    // No overlay clip: the well rounds its own corners, and a clip here hid the figure for most of its flight.
-    // It rides the zoomed page's fraction, so it lands in the page's corner as the page lands, and stays with a swipe's finger as the page does.
     val zoom = LocalZoom.current
     return with(shared) {
         this@sharedFigure.sharedElement(rememberSharedContentState("figure/$id"), route, boundsTransform = { _, _ -> if (zoom?.linear == true) swipeTween() else zoomSpring() })
@@ -193,12 +190,10 @@ fun FigureWell(id: String, modifier: Modifier = Modifier, playing: Boolean? = nu
     val p = LocalPalette.current
     val motion = remember(id) { Motions.resolve(id)?.let(Motions::of) }
     Box(modifier.sharedFigure(id).clip(RoundedCornerShape(Radius.md)).background(p.fill).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-        // 24 dp in a row's well, and as much of a page's bigger one.
         if (motion == null) Icon(Icons.dumbbell, p.fg3, modifier = Modifier.fillMaxSize(24f / 56f))
         else {
             val cam = remember(id) { cams.getOrPut(id) { Cam(motion) } }
             val resting by remember(cam) { derivedStateOf { cam.resting } }
-            // A still render (a preview, a screenshot taken without a test clock) never goes idle with a frame loop running.
             if (playing == true && !LocalInspectionMode.current) Play(cam)
             if (playing == true) LaunchedEffect(id) { withContext(Dispatchers.Default) { Worked.of(id)?.figure } }
             if (playing == null && resting) Still(id, motion, cam.orbit)
@@ -252,14 +247,12 @@ private fun Play(cam: Cam) {
         } else coroutineScope {
             launch { animate(cam.k, 0f, animationSpec = zoomSpring()) { v, _ -> cam.k = v } }
             var last = 0L
-            // An infinite animation: a test's clock skips it, and the figure holds still there.
             while (true) withInfiniteAnimationFrameNanos { n ->
                 if (last != 0L) ((n - last) / 1e9f).let { cam.orbit.spin(it); cam.sec += it }
                 last = n
             }
         }
     }
-    // Gone without its spring (Remove animations), it is back in its row all the same.
     DisposableEffect(cam) { onDispose { cam.rest() } }
 }
 
@@ -281,7 +274,6 @@ private fun Still(id: String, motion: Motion, orbit: Orbit) {
         FormView(motion, Modifier.fillMaxSize().drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }, still = STILL, orbit = orbit)
         LaunchedEffect(key) {
             withFrameNanos {}
-            // Without a picture (none taken), it stays live, as every row was before.
             runCatching { layer.toImageBitmap() }.getOrNull()?.let { stills.put(key, it); shot = it }
         }
     }
@@ -381,7 +373,6 @@ fun ColumnScope.AddToSplitSheet(splits: List<Program>, id: String, name: String,
             Group {
                 split.days.forEachIndexed { i, day ->
                     val has = day.slots.any { it.ex == id }
-                    // A day that has it is still its own item to a screen reader, though it takes no tap.
                     Box(Modifier.semantics(mergeDescendants = true) {}) { GroupRow(first = i == 0, onClick = if (has) null else ({ onPick(split, day.id) })) {
                         Column(Modifier.weight(1f)) {
                             Txt(day.title, Type.body, maxLines = 1)

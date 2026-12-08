@@ -52,7 +52,6 @@ class Social(private val api: Supabase, private val account: Account) {
         val friendIds = pairs.filter { it.third == "accepted" }.map { if (it.first == me) it.second else it.first }
         val incomingIds = pairs.filter { it.third == "pending" && it.second == me }.map { it.first }
         val names = names(friendIds + incomingIds)
-        // Someone whose name cannot be read (their account was deleted a moment ago) is left out until the next look.
         return Circle(
             name, code,
             friendIds.mapNotNull { id -> names[id]?.let { Person(id, it) } }.sortedBy { it.name.lowercase() },

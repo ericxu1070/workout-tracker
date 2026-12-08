@@ -46,7 +46,6 @@ class ClippingTest(private val body: String) {
     }
 
     @Test fun noPartIsInsideAnotherItsGearOrTheFloor() {
-        // The moves are measured side by side, each thread with its own figure to pose.
         val clips = ThreadLocal.withInitial { Clip() to Poser() }
         val found = ids.parallelStream().map { id ->
             val (clip, p) = clips.get()
@@ -98,7 +97,6 @@ class ClippingTest(private val body: String) {
             range.entries.joinToString("") { (name, r) -> "$id\t$name\t${"%.0f".format(r[0])}\t${"%.0f".format(r[1])}\n" } to worst
         }.toList()
         out?.let { File(it, "joints-$body.tsv").writeText(found.joinToString("", "move\tjoint\tmin\tmax\n") { it.first }) }
-        // A twentieth of a degree: a pose set exactly on a limit lands a rounding error either side of it.
         hold(found.fold(HashMap()) { all, (_, worst) -> all.apply { putAll(worst) } }, { 0.05 }, "degrees past")
     }
 
@@ -130,7 +128,6 @@ class ClippingTest(private val body: String) {
             }
             return sqrt(far.toDouble()) * 1000
         }
-        // Each bone's turn from its parent's frame, as a matrix in rows.
         fun turns() = Array(Bone.entries.size) { i ->
             val c = p[Bone.entries[i]]; val q = p[PARENT[i]]
             doubleArrayOf(q.x dot c.x, q.x dot c.y, q.x dot c.z, q.y dot c.x, q.y dot c.y, q.y dot c.z, q.z dot c.x, q.z dot c.y, q.z dot c.z)
@@ -139,7 +136,6 @@ class ClippingTest(private val body: String) {
         val worst = HashMap<Pair<String, String>, Pair<Double, String>>()
         val m = Motions.of(id)
         val t = m.tempo
-        // A rep eases out and back along the same poses, so its quicker way sets the pace; a flow runs straight through.
         fun d(k: Int) = if (t.flows) k / 200.0 else jerk(k / 200.0)
         val sec = (if (t.flows) t.period else minOf(t.out, t.back)) / 200
         fun look(from: Double, to: Double, x0: FloatArray, y0: FloatArray) {
@@ -160,7 +156,6 @@ class ClippingTest(private val body: String) {
         var last = turns()
         for (k in 1..200) {
             at(m, d(k), b)
-            // Read before [look], which poses the moments between to find a jump.
             val now = turns()
             look(d(k - 1), d(k), a, b)
             a = b.also { b = a }
@@ -171,7 +166,6 @@ class ClippingTest(private val body: String) {
             }
             last = now
         }
-        // A flow plays straight through and starts again, so its end must be its start.
         if (t.flows) moved(a, start).let { if (it > JUMP) worst[id to "jump"] = max(it, worst[id to "jump"]?.first ?: 0.0) to "from its end to its start" }
         return rows.toString() to worst
     }

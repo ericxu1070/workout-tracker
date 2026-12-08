@@ -88,7 +88,6 @@ fun <T> BackStack(
     val zoom = remember { Zoom() }
     var swiping by zoom::swiping
     val motion = LocalMotion.current
-    // The page a tapped row armed is this push's; a push that no row armed, to that page's depth or under it, means it has gone.
     remember(route) {
         val armed = zoom.armed
         if (depth(route) > depth(routes.currentState)) {
@@ -96,7 +95,6 @@ fun <T> BackStack(
             else if (zoom.page != null && depth(route) <= @Suppress("UNCHECKED_CAST") depth(zoom.page as T)) zoom.page = null
         }
     }
-    // An arm no push claimed by now never will be.
     if (zoom.armed != null) SideEffect { zoom.armed = null }
     /** Whether [a] to [b] is the zoomed page leaving for the tabs under it, or rising from them. */
     fun zooms(a: T, b: T): Boolean {
@@ -104,7 +102,6 @@ fun <T> BackStack(
         return a == page && depth(b) < depth(page) || b == page && depth(a) < depth(page)
     }
     LaunchedEffect(route) {
-        // Loaded's haptics: a push rises, and a screen popped by a tap or Back lands on the one under it.
         if (!swiping && depth(route) < depth(routes.currentState)) launch {
             delay(DROP_LAND_MS)
             motion.feel?.land(0.4f)
@@ -118,7 +115,6 @@ fun <T> BackStack(
     val held = androidx.compose.runtime.saveable.rememberSaveable { HashMap<String, Int>() }
     remember(route) { forgetLeft(saved, held, route.toString(), depth(route)) }
     val resolver = LocalContext.current.contentResolver
-    // With Remove animations on, a zoomed page holds still under a swipe and simply goes when it is let go.
     PopHandler(canPop, { swiping = true }, { swiping = false }, routes, backTo, onBack) { a, b -> zooms(a, b) && !animatorsEnabled(resolver) }
     SharedTransitionLayout(modifier.onPlaced { zoom.root = it }) {
         val nav = rememberTransition(routes, label = "route")
@@ -128,9 +124,7 @@ fun <T> BackStack(
                 val swap = depth(targetState) == depth(initialState)
                 val ease = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
                 when {
-                    // A screen swapped for another at its depth (an exercise's page for another step of its ladder) cuts to it.
                     swap -> EnterTransition.None togetherWith ExitTransition.None
-                    // The zoomed page does all of its own moving (below); the tabs hold still under it.
                     zooms(initialState, targetState) -> EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
                     swiping -> EnterTransition.None togetherWith slideOutHorizontally(swipeTween()) { it }
                     push -> slideInHorizontally(tween(300, easing = ease)) { it } togetherWith fadeOut(tween(200))
@@ -140,11 +134,9 @@ fun <T> BackStack(
         ) { s ->
             val scope = this
             val zoomed = zoom.page == s
-            // 0 on its row, 1 filling the screen: linear in the swipe's or the zoom's fraction ([Zoom.linear]), else on its own spring.
             val p = transition.animateFloat({ if (zooms(nav.currentState, nav.targetState)) if (zoom.linear) swipeTween() else zoomSpring() else snap() }, "zoom") {
                 if (it == EnterExitState.Visible) 1f else 0f
             }
-            // Once its way back is over the page is still composed for a frame: kept on its row, unseen, not drawn whole again.
             val on = { zooms(nav.currentState, nav.targetState) || nav.currentState == nav.targetState && s != nav.targetState }
             val grown = remember(zoomed, p) { if (zoomed) { { if (on()) p.value else 1f } } else null }
             Box(if (!zoomed) Modifier else Modifier.zoomFrom(zoom, on, { p.value })) {
@@ -216,7 +208,6 @@ val LocalZoomGrown = staticCompositionLocalOf<(() -> Float)?> { null }
 fun Modifier.zoomSource(key: Any): Modifier {
     val zoom = LocalZoom.current ?: return this
     val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    // Scrolled away, a row has no place to shrink into.
     DisposableEffect(zoom, key) { onDispose { at[0]?.let { zoom.sources.remove(key, it) } } }
     return onPlaced { at[0] = it; zoom.sources[key] = it }
 }
@@ -287,8 +278,6 @@ private fun <T> PopHandler(
                 routes.seekTo(it.progress, to)
             }
         } catch (e: CancellationException) {
-            // The system has already eased the swipe's progress back to 0, so this only settles it. Animating to [from] here
-            // would replay the pair as a push. This coroutine is cancelled, so it runs in the screen's own scope.
             scope.launch {
                 routes.snapTo(from)
                 onCancel()

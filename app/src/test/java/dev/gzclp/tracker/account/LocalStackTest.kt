@@ -44,14 +44,12 @@ class LocalStackTest {
         Supabase(env.getValue("API_URL")!!, env.getValue("PUBLISHABLE_KEY")!!) { method, url, headers, body ->
             sent += "$method ${url.removePrefix(env.getValue("API_URL")!! + "/")}"
             if (method == "POST" && url.endsWith("/rest/v1/log_lines")) beforePost().also { beforePost = {} }
-            // The JDK's HttpURLConnection refuses PATCH, which Android's takes; the emulator run taps Accept to prove the app's own.
             if (method == "PATCH") patch(url, headers, body) else Http.send(method, url, headers, body)
         }
     }
 
     @Before fun stack() {
         val missing = env.filterValues { it == null }.keys
-        // CI's database job sets LOCAL_STACK=required, so a broken env step fails there instead of skipping.
         check(missing.isEmpty() || System.getenv("LOCAL_STACK") != "required") { "the local stack's values are not in the environment: $missing" }
         assumeTrue("the local stack's values are not in the environment", missing.isEmpty())
     }
@@ -107,16 +105,12 @@ class LocalStackTest {
         assertEquals(BackupResult.Done(2500), backup.run(log(2500).toByteArray()))
         assertEquals(3, sent.count { it == "POST rest/v1/log_lines" })
         assertEquals(log(2500), backup.download())
-        // Up to date: one look at the head, nothing sent.
         sent.clear()
         assertEquals(BackupResult.Done(2500), backup.run(log(2500).toByteArray()))
         assertEquals(listOf("GET rest/v1/log_lines?select=seq,line&order=seq.desc&limit=1"), sent)
-        // This phone's line 2500 is not the backup's.
         assertEquals(BackupResult.Diverged(2500), backup.run((log(2499) + line(2500, ",\"x\":1") + "\n").toByteArray()))
-        // Another phone sends line 2501 between this phone's look and its upload: the server answers log_conflict.
         beforePost = { psql("insert into public.log_lines (user_id, seq, line) values ('$id', 2501, '${line(2501, ",\"other\":true")}')") }
         assertEquals(BackupResult.Diverged(null), backup.run(log(2501).toByteArray()))
-        // Another phone deletes the backup between the two steps: log_gap, and the run starts again from line 1.
         psql("delete from public.log_lines where user_id = '$id' and seq = 2501")
         beforePost = { account.call { api.rest("POST", "rpc/delete_backup", it, "{}") } }
         assertEquals(BackupResult.Done(2600), backup.run(log(2600).toByteArray()))
@@ -126,7 +120,6 @@ class LocalStackTest {
     @Test fun aFullBackupAndAFullServerBothStopWithNothingLost() {
         val (id, account) = user(2)
         val backup = Backup(api, account)
-        // 99,999 lines put straight in, then the app's upload passes 100,000.
         val csv = File.createTempFile("lines", ".csv").apply {
             bufferedWriter().use { w -> for (i in 1..99_999) w.append(id).append(',').append(i.toString()).append(",\"").append(line(i).replace("\"", "\"\"")).append("\"\n") }
         }
@@ -138,7 +131,6 @@ class LocalStackTest {
         psql("drop table if exists public.zz_padding; create unlogged table public.zz_padding (filler text); alter table public.zz_padding alter column filler set storage external; insert into public.zz_padding select repeat('x', 1000000) from generate_series(1, 420)")
         try {
             assertEquals(BackupResult.ServerFull, Backup(api, other).run(log(3).toByteArray()))
-            // Reading still works, so a restore is never blocked.
             assertEquals(99_999, Backup.lines(backup.download().toByteArray()).size)
         } finally {
             psql("drop table public.zz_padding")
@@ -186,11 +178,9 @@ class LocalStackTest {
         assertTrue(code.matches(Regex("[0-9A-HJKMNP-TV-Z]{8}")))
         assertEquals(RequestAnswer.OwnCode, a.request(a.circle().code!!))
         assertEquals(RequestAnswer.NotFound, a.request("0000-0000"))
-        // As the app shows it, with its dash, in lower case.
         assertEquals(RequestAnswer.Requested, a.request((code.take(4) + "-" + code.drop(4)).lowercase()))
         assertEquals(RequestAnswer.Requested, a.request(code))
         assertEquals(Circle("Ada", a.circle().code, outgoing = listOf(ben)), a.circle())
-        // The requester reads nothing of the addressee; the addressee reads the requester's name.
         assertEquals("[]", adaAccount.call { api.rest("GET", "profiles?select=display_name&user_id=eq.$ben", it) }.body)
         assertEquals(listOf(Person(ada, "Ada")), b.circle().incoming)
         b.accept(ada)
@@ -202,7 +192,6 @@ class LocalStackTest {
         a.remove(ben)
         assertEquals(Circle("Ada", a.circle().code), a.circle())
         assertEquals(Circle("Ben L", code), b.circle())
-        // Declining: the addressee deletes the pending row.
         a.request(code)
         b.remove(ada)
         assertEquals(emptyList<String>(), a.circle().outgoing)
@@ -218,7 +207,6 @@ class LocalStackTest {
         assertEquals(LiftsResult.Done, adaLifts.sync(adaLog, OffsetDateTime.now()))
         assertEquals(LiftsResult.Done, Lifts(api, benAccount, prefs(10)).sync(benLog, OffsetDateTime.now()))
         val month = OffsetDateTime.now().minusDays(30)
-        // Pending is not friends: nothing is shared either way.
         a.request(b.circle().code!!)
         assertEquals(emptyList<FriendLift>(), b.feed(listOf(ada), month))
         assertEquals(emptyList<FriendLift>(), a.history(ben))
@@ -226,26 +214,21 @@ class LocalStackTest {
         val feed = b.feed(listOf(ada), month)
         assertEquals(listOf("s2" to "squat", "s1" to "bench", "s1" to "squat"), feed.map { it.session to it.exercise })
         val top = feed.first()
-        // The same instant comes back in UTC; 315 x 3 is an estimated 347.
         assertTrue(top.startedAt.isEqual(adaLog.sessions[1].startedAt))
         assertEquals(FriendLift(ada, "s2", "squat", "Squat", top.startedAt, 3300, 315, 3, 1, 347), top)
         assertEquals(listOf("s1"), a.history(ben).map { it.session })
-        // A stranger reads no lifts, no names and no codes.
         assertEquals(emptyList<FriendLift>(), c.feed(listOf(ada, ben), month))
         assertEquals(emptyList<FriendLift>(), c.history(ada))
         assertEquals(Circle("Cy", c.circle().code), c.circle())
-        // An edit, a deleted exercise and a deleted session reach the friend.
         val edited = AppState(sessions = listOf(lifted("s1", 3, "squat" to 305), lifted("s3", 0, "deadlift" to 405)))
         adaLifts.sync(edited, OffsetDateTime.now())
         assertEquals(listOf("s3" to "deadlift", "s1" to "squat"), b.feed(listOf(ada), month).map { it.session to it.exercise })
         assertEquals(305, b.feed(listOf(ada), month).last().topWeight)
-        // Delete backup takes the lifts too: friends see nothing until they go up again.
         Backup(api, adaAccount).delete()
         assertEquals(emptyList<FriendLift>(), b.feed(listOf(ada), month))
         adaLifts.cleared()
         adaLifts.sync(edited, OffsetDateTime.now())
         assertEquals(2, b.feed(listOf(ada), month).size)
-        // Removing the friend stops it at once, both ways.
         b.remove(ada)
         assertEquals(emptyList<FriendLift>(), b.feed(listOf(ada), month))
         assertEquals(emptyList<FriendLift>(), a.history(ben))

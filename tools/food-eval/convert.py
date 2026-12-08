@@ -55,7 +55,7 @@ def image_half(source, size):
     model = open_clip.create_model(source).eval()
     trunk = getattr(model.visual, "trunk", None)
     if trunk is not None and size != model.visual.image_size[0]:
-        trunk.set_input_size(img_size=size)  # timm resamples the position embedding
+        trunk.set_input_size(img_size=size)
     cfg = model.visual.preprocess_cfg
     return ImageHalf(model.visual, cfg["mean"], cfg["std"]).eval()
 
@@ -76,7 +76,6 @@ def main():
     (OUT / f"{name}-wo8.tflite").write_bytes(q.quantize().quantized_model)
 
     q = quantizer.Quantizer(str(f32))
-    # Weight matmuls and convs only: a quantised BATCH_MATMUL fails to prepare.
     for op in ("FULLY_CONNECTED", "CONV_2D", "DEPTHWISE_CONV_2D"):
         q.add_dynamic_config(regex=".*", operation_name=op, num_bits=8)
     (OUT / f"{name}-dq8.tflite").write_bytes(q.quantize().quantized_model)

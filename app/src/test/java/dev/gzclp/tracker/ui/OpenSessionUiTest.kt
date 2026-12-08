@@ -43,7 +43,6 @@ class OpenSessionUiTest {
         rule.setContent { GzTheme(Palettes.darkBlue) { OpenSessionScreen(state, now, { _, _, _, _, _, _ -> }, { _, _ -> }, {}) } }
         rule.onNodeWithText("Add exercise").performScrollTo().performClick()
         rule.onNodeWithText("All exercises").assertExists()
-        // Squat and lat pulldown are already cards; deadlift is not, so the sheet lists it.
         rule.onAllNodesWithText("Squat").assertCountEquals(1)
         rule.onAllNodesWithText("Lat pulldown").assertCountEquals(1)
         rule.onAllNodesWithText("Deadlift").assertCountEquals(1)

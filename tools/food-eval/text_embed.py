@@ -35,10 +35,10 @@ def label_lists():
     some_aiy = [aiy[i] for i in sorted(rng.choice(len(aiy), 500, replace=False))]
     aiy_dedup = list(dict.fromkeys(aiy))
     return {
-        "classes": classes,                 # only the 61 test classes: an optimistic bound
-        "plain": plain,                     # 312 plain foods and everyday dishes
-        "plain+500aiy": plain + some_aiy,   # plus a seeded sample of AIY's dish names
-        "plain+aiy": plain + aiy_dedup,     # plus every AIY dish name
+        "classes": classes,
+        "plain": plain,
+        "plain+500aiy": plain + some_aiy,
+        "plain+aiy": plain + aiy_dedup,
     }
 
 
@@ -48,7 +48,6 @@ def encoder(source):
 
         model = CLIPModel.from_pretrained(source[3:]).eval()
         tok = CLIPTokenizer.from_pretrained(source[3:])
-        # transformers 5 returns an output object whose pooler_output is the projected embedding
         return lambda texts: model.get_text_features(**tok(texts, padding=True, return_tensors="pt")).pooler_output
     import open_clip
 

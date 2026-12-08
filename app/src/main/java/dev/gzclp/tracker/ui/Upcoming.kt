@@ -105,7 +105,6 @@ fun UpcomingScreen(
 @Composable
 fun UpcomingRow(state: AppState, today: LocalDate, onOpen: () -> Unit) {
     val p = LocalPalette.current
-    // The first upcoming workout is the one on screen; the row tells what follows it.
     val then = remember(state, today) { Commands.upcoming(state, 2).last().first.title to likelyDays(state, today, 2).last() }
     Group {
         GroupRow(first = true, onClick = onOpen) {
@@ -124,7 +123,6 @@ fun UpcomingRow(state: AppState, today: LocalDate, onOpen: () -> Unit) {
  * one, and never before today. A workout in progress is today's.
  */
 internal fun likelyDays(state: AppState, today: LocalDate, n: Int): List<LocalDate> {
-    // A quick log is off the program, so it says nothing about when the next workout falls.
     val days = state.sessions.filter { it.sets.isNotEmpty() && !it.quick }.map { it.startedAt.toLocalDate() }.distinct().sorted()
     val gaps = days.takeLast(9).zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b) }.sorted()
     val gap = if (gaps.isEmpty()) 2L else gaps[gaps.size / 2]
@@ -145,7 +143,6 @@ fun MonthGrid(state: AppState, today: LocalDate, initialMonth: YearMonth, onOpen
     var month by remember { mutableStateOf(initialMonth) }
     val bouts = remember(state) { state.bouts() }
     val mixes = remember(bouts) { dayMix(bouts) }
-    // A day with a workout opens it, not a quick log done the same day.
     val sessionOn = state.sessions.filter { it.sets.isNotEmpty() }.sortedBy { !it.quick }.associateBy { it.startedAt.toLocalDate() }
     val cardioOn = state.cardio.values.associateBy { it.startedAt.toLocalDate() }
     Group {
@@ -163,7 +160,7 @@ fun MonthGrid(state: AppState, today: LocalDate, initialMonth: YearMonth, onOpen
                 }
             }
             Spacer(Modifier.height(Space.xs))
-            val lead = month.atDay(1).dayOfWeek.value - 1 // Monday first, as the Week view
+            val lead = month.atDay(1).dayOfWeek.value - 1
             val cells = lead + month.lengthOfMonth()
             for (week in 0 until (cells + 6) / 7) {
                 Row {

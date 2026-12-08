@@ -19,7 +19,6 @@ class SocialLogicTest {
         val quoted = readme.readLines().single { it.startsWith("> Ben will see") }.removePrefix("> ")
         assertEquals("⁨Ben⁩" + quoted.removePrefix("Ben"), acceptConsent("Ben"))
         assertEquals("The person with this code" + quoted.removePrefix("Ben"), SEND_CONSENT)
-        // A right-to-left name stays inside its isolate, so the sentence after it keeps its order.
         val rtl = "בן ‮"
         assertTrue(acceptConsent(rtl).startsWith("⁨$rtl⁩ will see"))
     }
@@ -30,7 +29,6 @@ class SocialLogicTest {
         assertEquals("70110000", friendCode("7OIL oooo"))
         assertNull(friendCode("7K3M9QA"))
         assertNull(friendCode("7K3M9QAZ1"))
-        // U is not in the alphabet; nothing reads as it.
         assertNull(friendCode("7K3M9QAU"))
         assertEquals("7K3M-9QAZ", showCode("7K3M9QAZ"))
     }
@@ -40,7 +38,6 @@ class SocialLogicTest {
         assertNull(displayName("   "))
         assertNull(displayName("x".repeat(41)))
         assertEquals("x".repeat(40), displayName("x".repeat(40)))
-        // Forty characters outside the basic plane are forty, not eighty.
         assertEquals("🏋".repeat(40), displayName("🏋".repeat(40)))
         assertEquals("Sam", displayName("Sam\u0007"))
     }
@@ -52,7 +49,6 @@ class SocialLogicTest {
         assertEquals("3–2", score(list))
         assertEquals("You lead ⁨Ben⁩.", leadSentence(list, "Ben"))
         assertEquals("Closest: Overhead press, you lead by 6 lb", closest(list))
-        // Front squat is Ben's alone, so it pairs with nothing.
         assertTrue(list.none { it.exercise == "front_squat" })
     }
 
@@ -60,7 +56,6 @@ class SocialLogicTest {
         val behind = listOf(Matchup("squat", "Squat", 100, 120))
         assertEquals("⁨Ben⁩ leads you.", leadSentence(behind, "Ben"))
         assertEquals("Closest: Squat, you trail by 20 lb", closest(behind))
-        // A tied lift is the closest of all, unless every lift is tied.
         assertEquals("Closest: Bench press, you are even", closest(behind + Matchup("bench", "Bench press", 90, 90)))
         val even = listOf(Matchup("squat", "Squat", 100, 100))
         assertEquals("You and ⁨Ben⁩ are even.", leadSentence(even, "Ben"))
@@ -71,7 +66,6 @@ class SocialLogicTest {
     @Test fun theSplitBarsShareGivesEachSideAMarkAndLessHelpLeads() {
         assertEquals(0.5f, Matchup("x", "X", 100, 100).share, 0f)
         assertEquals(0.6f, Matchup("x", "X", 150, 100).share, 1e-6f)
-        // Assisted: 25 lb of help beats 40, so the user (−25) holds the larger part.
         assertEquals(40f / 65f, Matchup("x", "X", -25, -40).share, 1e-6f)
         assertTrue(Matchup("x", "X", -25, -40).margin > 0)
         assertEquals(0.96f, Matchup("x", "X", 100, -10).share, 0f)
@@ -107,7 +101,6 @@ class SocialLogicTest {
         assertTrue((a + b).all { it.t.dayOfWeek == DayOfWeek.MONDAY && it.t.hour == 0 })
         assertEquals(303f, a.last().v, 0f)
         assertEquals(281f, b.last().v, 0f)
-        // Ten thousand rows, one a day for 27 years, still draw 52 weeks.
         val start = OffsetDateTime.of(2000, 1, 3, 12, 0, 0, 0, ZoneOffset.UTC)
         val many = (0 until 10_000).map { FriendLift("x", "s$it", "squat", "Squat", start.plusDays(it.toLong()), 3600, 100 + it % 50, 3, 5, 110 + it % 50) }
         val mine = listOf(LiftRow("m", "squat", "Squat", start.plusDays(9_999), 3600, 100, 3, 3, 110))

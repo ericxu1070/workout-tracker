@@ -24,13 +24,11 @@ class DayMixTest {
             stretches = mapOf(stretch("x1", "2026-11-10T19:10:00-08:00", 600), stretch("x2", "not a time", 600)),
         )
         val mix = dayMix(s.bouts())
-        // A stretch with a stamp the log never writes is skipped; a workout with no time still marks its day.
         assertEquals(setOf(day, day.plusDays(1)), mix.keys)
         assertEquals(listOf(Segment(Kind.LIFT, 0, 1f, 0f)), mix.getValue(day.plusDays(1)))
         val segs = mix.getValue(day)
         assertEquals(listOf(Kind.LIFT, Kind.CARDIO, Kind.STRETCH), segs.map { it.kind })
         assertEquals(listOf(0.6f, 0.3f, 0.1f), segs.map { it.share })
-        // 60 of 75 lifting minutes, 30 minutes at RPE 7 against an hour, 10 of 30 stretching minutes.
         assertEquals(listOf(0.8f, 0.5f, 1 / 3f), segs.map { it.intensity })
     }
 
@@ -38,7 +36,6 @@ class DayMixTest {
         val s = AppState(cardio = mapOf(run("c1", "2026-11-10T07:00:00-08:00", 3600, 9.0), run("c2", "2026-11-10T17:00:00-08:00", 3600)))
         val segs = dayMix(s.bouts()).getValue(day)
         assertEquals(listOf(Segment(Kind.CARDIO, 7200, 1f, 1f)), segs)
-        // No RPE counts as 6: half an hour is 3/7 of the full mark.
         val easy = AppState(cardio = mapOf(run("c1", "2026-11-10T07:00:00-08:00", 1800)))
         assertEquals(3 / 7f, dayMix(easy.bouts()).getValue(day).single().intensity, 1e-6f)
     }
@@ -52,12 +49,10 @@ class DayMixTest {
         val today = LocalDate.parse("2026-11-14")
         val m = monthStats(now, YearMonth.of(2026, 11), today)
         assertEquals(3, m.sessions)
-        // 3 sessions over the 14 days so far: 1.5 a week.
         assertEquals(1.5, m.perWeek, 1e-9)
         assertEquals(3600L, m.liftSec)
         assertEquals(1800L, m.cardioSec)
         assertNull(m.stretchSec)
-        // A past month counts all its days; a later one has none.
         assertEquals(7.0 / 31, monthStats(now, YearMonth.of(2026, 10), today).perWeek, 1e-9)
         assertEquals(MonthStats(0, 0.0, null, null, null), monthStats(now, YearMonth.of(2026, 12), today))
     }

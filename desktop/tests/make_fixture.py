@@ -69,7 +69,7 @@ def run_session(when, program, day, plan, minutes_per_set=3):
 
 when = datetime(2026, 9, 28, 18, 0, tzinfo=TZ)
 order = ["A1", "B1", "A2", "B2"]
-for n in range(18):  # six weeks, Monday, Wednesday, Friday
+for n in range(18):
     when = datetime(2026, 9, 28, 18, 0, tzinfo=TZ) + timedelta(days=7 * (n // 3) + 2 * (n % 3))
     day = order[n % 4]
     plan = []
@@ -77,7 +77,6 @@ for n in range(18):  # six weeks, Monday, Wednesday, Friday
     for ex, tier in days[day]:
         if tier == "t1":
             sets, reps = SCHEME[stage_t1[ex]]
-            # Bench stalls at its 4th T1 session; overhead press runs out of stages and resets.
             fail = (ex == "bench" and n == 14) or (ex == "ohp" and n in (5, 9, 13))
             amrap = 1 if fail else reps + 2 + n % 3
             plan.append((ex, tier, stage_t1[ex], t1[ex], [reps] * (sets - 1) + [amrap]))
@@ -90,10 +89,10 @@ for n in range(18):  # six weeks, Monday, Wednesday, Friday
             fail = False
         fails[(ex, tier)] = fail
     sid, end = run_session(when, "gzclp", day, plan)
-    if n == 3:  # a corrected set: the newer line wins
+    if n == 3:
         first = next(l for l in lines if l["type"] == "set" and l["session_id"] == sid)
         emit(end, "set", **{**{k: v for k, v in first.items() if k not in ("v", "seq", "ts", "type")}, "actual_reps": 2})
-    if n == 4:  # a cleared set: it no longer counts
+    if n == 4:
         last = [l for l in lines if l["type"] == "set" and l["session_id"] == sid][-1]
         emit(end, "set_clear", session_id=sid, exercise=last["exercise"], tier=last["tier"], set_index=last["set_index"])
     for (ex, tier), fail in fails.items():
@@ -120,7 +119,6 @@ for n in range(18):  # six weeks, Monday, Wednesday, Friday
     emit(end, "session_end", session_id=sid, program="gzclp", day=day,
          started_at=when.isoformat(timespec="seconds"), duration_sec=int((end - when).total_seconds()) + 300)
 
-# An accidental start: no sets, so not a workout.
 oops = datetime(2026, 11, 7, 10, 0, tzinfo=TZ)
 emit(oops, "session_start", session_id=epoch_id("s", oops), program="gzclp", day="A1")
 emit(oops + timedelta(minutes=1), "session_end", session_id=epoch_id("s", oops), program="gzclp", day="A1",
@@ -160,8 +158,6 @@ for n, day in enumerate(["push_a", "legs_a", "push_a", "legs_a", "push_a", "legs
     emit(end, "session_end", session_id=sid, program="ppl", day=day,
          started_at=when.isoformat(timespec="seconds"), duration_sec=int((end - when).total_seconds()) + 300)
 
-# A custom split from Chest and back, arms, legs: one cycle of bench at 5x8,6,5, the last
-# week-3 set short (a repeat), then the split is deleted. All in the last week, before the open session.
 emit(datetime(2026, 11, 19, 21, 0, tzinfo=TZ), "program_define", program="my_split", name="My split",
      days=[{"day": "chest_back", "title": "Chest and back", "exercises": [{"exercise": "bench", "sets": 5, "reps": [8, 6, 5]}]}],
      **{"from": "chest_back_arms_legs"})
@@ -183,14 +179,13 @@ for week, when in enumerate([datetime(2026, 11, 20, 6, 0, tzinfo=TZ), datetime(2
          started_at=when.isoformat(timespec="seconds"), duration_sec=int((end - when).total_seconds()) + 300)
 emit(datetime(2026, 11, 22, 12, 0, tzinfo=TZ), "program_remove", program="my_split")
 
-# Weigh-ins most mornings, drifting down; one later edit and one deletion.
 for d in range(50):
     if d % 7 == 6:
         continue
     at = datetime(2026, 9, 28, 7, 0, tzinfo=TZ) + timedelta(days=d, minutes=d % 5)
     weight = round(186.0 - d * 0.08 + ((d * 37) % 11 - 5) * 0.15, 1)
     emit(at, "body_weight", entry_id=epoch_id("w", at), at=at.isoformat(timespec="seconds"), weight=weight)
-    if d == 10:  # an evening weigh-in the same day does not replace the morning one
+    if d == 10:
         evening = at + timedelta(hours=12)
         emit(evening, "body_weight", entry_id=epoch_id("w", evening), at=evening.isoformat(timespec="seconds"),
              weight=weight + 2)
@@ -200,8 +195,6 @@ emit(edited + timedelta(days=1), "body_weight", entry_id=epoch_id("w", edited), 
 cleared = datetime(2026, 9, 28, 7, 1, tzinfo=TZ) + timedelta(days=1)
 emit(cleared + timedelta(hours=1), "body_weight_clear", entry_id=epoch_id("w", cleared))
 
-# Cardio: a timed 3-mile run every Tuesday, basketball entered by hand on the last three Saturdays
-# (the last one edited from 60 to 75 minutes), and a bike ride started and then discarded.
 for k in range(8):
     at = datetime(2026, 9, 29, 7, 0, tzinfo=TZ) + timedelta(days=7 * k)
     cid, sec = epoch_id("c", at), (30 + k) * 60
@@ -219,7 +212,6 @@ ride = datetime(2026, 10, 4, 9, 0, tzinfo=TZ)
 emit(ride, "cardio_start", entry_id=epoch_id("c", ride), activity="cycling", name="Cycling")
 emit(ride + timedelta(minutes=1), "cardio_clear", entry_id=epoch_id("c", ride))
 
-# Water most days, and stretching three or four times a week: built-in routines and a custom one.
 for d in range(55):
     day = datetime(2026, 9, 28, 8, 0, tzinfo=TZ) + timedelta(days=d)
     for k in range(3 + (d * 5) % 3):
@@ -236,7 +228,6 @@ for d in range(0, 55, 2):
 emit(datetime(2026, 11, 20, 12, 0, tzinfo=TZ), "food_estimate", meal="20261120T120000-0800.jpg", label="Rice bowl",
      kcal_low=600, kcal_high=800, confirmed=True)
 
-# The workout in progress: its sets must not count yet.
 live = datetime(2026, 11, 21, 18, 0, tzinfo=TZ)
 run_session(live, "ppl", "push_a", [("bench", "cycle", "3x12", 120, [12])])
 

@@ -66,7 +66,6 @@ val PagerState.position: Float get() = currentPage + currentPageOffsetFraction
 suspend fun PagerState.springTo(page: Int) = scroll {
     val span = (layoutInfo.pageSize + layoutInfo.pageSpacing).toFloat()
     val scale = motionScale()
-    // Animations removed: the pages cut, as a push does.
     if (scale == 0f) {
         scrollBy((page - position) * span)
         return@scroll
@@ -97,7 +96,6 @@ fun rememberPages(selected: Int, count: Int, onSelect: (Int) -> Unit): PagerStat
     val current by rememberUpdatedState(selected)
     val select by rememberUpdatedState(onSelect)
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { if (it != current) select(it) } }
-    // Never fights a scroll already under way: its settled page is reported when it lands.
     LaunchedEffect(selected) { if (!pager.isScrollInProgress && pager.currentPage != selected) pager.springTo(selected) }
     return pager
 }
@@ -114,17 +112,13 @@ fun Pages(pager: PagerState, beyond: Int = 0, header: @Composable ColumnScope.()
     val headerTap = remember { mutableStateOf<(() -> Unit)?>(null) }
     val fade = loaded(Effect.PageFade)
     var near by remember { mutableIntStateOf(0) }
-    // 400 ms clears the 300 ms screen transition, so the neighbors' first frames don't land on it; a swipe or drag before then can't wait.
     if (beyond > 0) LaunchedEffect(beyond) {
         withTimeoutOrNull(400) { snapshotFlow { pager.isScrollInProgress }.first { it } }
         for (n in 1..beyond) withFrameNanos { near = n }
     }
-    // Drawn over the pages, so a lifted thumb can grow past the header's bottom edge.
     val head: @Composable (Modifier) -> Unit = { m ->
         Box(m.fillMaxWidth().zIndex(1f)) {
             Column(Modifier.padding(horizontal = Space.lg), content = header)
-            // An overlay held open over a page dims and holds the header too, as it did when the header sat in the page.
-            // A tap on it goes to the overlay that asked for one ([HoldPages]), and is swallowed under any other.
             val dim by animateFloatAsState(if (holds.intValue > 0) 1f else 0f, tween(if (holds.intValue > 0) 240 else 160), label = "dim")
             if (dim > 0f) Box(Modifier.matchParentSize().graphicsLayer { alpha = dim }.background(p.scrim).clickable(remember { MutableInteractionSource() }, null) { headerTap.value?.invoke() })
         }
@@ -135,23 +129,18 @@ fun Pages(pager: PagerState, beyond: Int = 0, header: @Composable ColumnScope.()
                 pager, m, verticalAlignment = Alignment.Top, userScrollEnabled = holds.intValue == 0, beyondViewportPageCount = near,
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = SegmentSpring),
             ) { i ->
-                // Pages slide sharp: a blur animated across a whole page each frame hid it for half a swipe and cost frames.
-                // A page wholly out of view, kept composed for a tap, isn't drawn: it would cost every frame and paint over the page in view.
                 Box((if (fade) Modifier.graphicsLayer { alpha = pageAlpha(abs(pager.position - i)) } else Modifier).drawWithContent { if (abs(pager.position - i) < 1f) drawContent() }) {
                     CompositionLocalProvider(LocalPage provides i) { page(i) }
                 }
             }
         }
     }
-    // The header takes the status bar inset, so the pages' frames start right under it.
     val frame = Modifier.fillMaxSize().page().windowInsetsPadding(WindowInsets.statusBars)
     val b = rememberBackdrop()
     if (b == null) Column(frame) {
         head(Modifier)
         pages(Modifier.weight(1f))
     } else SubcomposeLayout(frame) { c ->
-        // In Liquid Glass the pages run on up under the header, which floats over them: what scrolls under its switch shows through the
-        // glass, and above that the wallpaper hides it. Measured first, the header's height pads the pages' start from the first frame.
         val heads = subcompose(0) { CompositionLocalProvider(LocalBackdrop provides b) { head(Modifier.scrollEdge()) } }.map { it.measure(c.copy(minHeight = 0)) }
         val top = heads.maxOfOrNull { it.height } ?: 0
         val body = subcompose(1) { CompositionLocalProvider(LocalTopInset provides top.toDp()) { pages(Modifier.fillMaxSize().backdropSource(b)) } }.map { it.measure(c) }
@@ -188,7 +177,6 @@ fun HoldPages(on: Boolean, onHeaderTap: (() -> Unit)? = null) {
         if (taps) headerTap.value = mine
         onDispose {
             if (on) holds.intValue--
-            // Only its own: the overlay that opens as this one closes may have set the next.
             if (headerTap.value === mine) headerTap.value = null
         }
     }

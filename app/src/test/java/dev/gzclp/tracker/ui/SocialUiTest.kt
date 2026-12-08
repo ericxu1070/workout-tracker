@@ -128,7 +128,6 @@ class SocialUiTest {
             listOf("show", "ask decline Jo", "ask accept Jo", "open ${SocialDemo.ADA}", "ask add", "share 7K3M9QAZ", "ask rename Sam", "cancel ${SocialDemo.PENDING}"),
             asked,
         )
-        // The request sent from this phone shows the code it went to; one from another phone says so.
         shows("R4TW-8XQ2")
         shows("Sent from another phone")
         shows("9 workouts in 30 days")
@@ -142,7 +141,6 @@ class SocialUiTest {
         assertEquals(3, headers())
         tap("Show more")
         assertEquals(minOf(8, sessions.size), headers())
-        // Each card: exact start, duration, and per lift the top set, sets and est. 1RM.
         shows("Sat, Nov 28, 7:10 AM, 48 min")
         shows("255 lb × 3")
         shows("5 sets, est. 1RM 281 lb")
@@ -191,7 +189,6 @@ class SocialUiTest {
         val send = rule.onNode(hasText("Send request") and hasClickAction())
         send.assertIsNotEnabled()
         rule.onNodeWithContentDescription("Friend code").performTextInput("7k3m 9qa")
-        // Shown in capitals, kept as typed.
         rule.onNodeWithContentDescription("Friend code").assert(hasText("7K3M 9QA"))
         send.assertIsNotEnabled()
         rule.onNodeWithContentDescription("Friend code").performTextInput("z")

@@ -34,7 +34,6 @@ class WorkoutMenuShots {
         val out = System.getProperty("gzclp.shots")
         assumeRecording()
         rule.setContent {
-            // Liquid Glass is shown as it ships by default, with Loaded motion; the solid looks with Performance.
             val motion = remember { Motion(if (p.glass) LoadedEffects else emptySet()) }
             CompositionLocalProvider(LocalMotion provides motion) {
                 GzTheme(p) {
@@ -59,7 +58,6 @@ class WorkoutMenuShots {
         }
         rule.mainClock.advanceTimeBy(2000)
         rule.onRoot().captureRoboImage(File(out, "$name-2-open.png").path)
-        // And closing, from a tap on the page above it.
         rule.onRoot().performTouchInput { down(topCenter + androidx.compose.ui.geometry.Offset(0f, height * 0.4f)); up() }
         repeat(8) { k ->
             rule.mainClock.advanceTimeBy(32)
@@ -97,7 +95,6 @@ class WorkoutMenuShots {
     @Test fun pickDark() = pick(Palettes.dark, "dark")
     @Test fun pickGlass() = pick(Palettes.glass, "glass-dark")
 
-    // One render per test: a compose rule takes one setContent.
     @Test fun dark() = shots(Palettes.dark, "dark")
     @Test fun light() = shots(Palettes.light, "light")
     @Test fun glassDark() = shots(Palettes.glass, "glass-dark")

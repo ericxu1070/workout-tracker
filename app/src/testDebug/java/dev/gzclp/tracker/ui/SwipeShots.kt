@@ -157,7 +157,6 @@ class SwipeShots {
 
     private fun exercise(p: Palette) = swipeDelete(p, "31-exercise-delete", "Set 2") { d, on -> SessionScreen(state, workout, {}, {}, d, on) }
 
-    // One render per test: a compose rule takes one setContent.
     @Test fun weighInDeleteLight() = weighIn(Palettes.light)
     @Test fun weighInDeleteGlass() = weighIn(Palettes.glass)
     @Test fun historyDeleteJade() = history(Palettes.darkGreen)

@@ -103,7 +103,6 @@ class FixedHeaderTest {
                 }
             }
         }
-        // The title, not the tab bar's History button.
         val title = { rule.onNode(hasText("History") and !hasClickAction()).getBoundsInRoot().rect() }
         val header = { listOf(title(), bounds("Week"), bounds("All")) }
         val start = header()
@@ -125,7 +124,6 @@ class FixedHeaderTest {
         }
         val switch = bounds("Stretching")
         assertTrue("the page starts under the header", bounds("Page 0").top >= switch.bottom)
-        // Slow, so it stops where the finger does: the title just under the switch, which a page clipped below the header would hide.
         rule.onRoot().performTouchInput { swipe(Offset(centerX, bottom * 0.7f), Offset(centerX, bottom * 0.62f), 1000) }
         rule.waitForIdle()
         assertTrue("the page ran on up under the header", bounds("Page 0").top < switch.bottom)

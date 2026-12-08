@@ -69,7 +69,6 @@ class AccountModelTest {
 
     private fun weighIn() = model.dispatch { listOf(BodyWeightLogged(UUID.randomUUID().toString(), "2026-11-30T07:00:00-08:00", 181.0)) }
     private fun lines() = model.store.bytes().decodeToString().lines().filter { it.isNotBlank() }
-    // The server's maps change on the account's thread, under the server's lock.
     private fun backedUp() = synchronized(server) { server.log("u1").values.toList() }
     private fun posts() = server.requests.count { it == "POST rest/v1/log_lines" }
     /** The lifts friends would see, by key, against what the phone's log makes of them. */
@@ -97,7 +96,6 @@ class AccountModelTest {
         assertEquals(lines(), backedUp())
         assertTrue(fromLog().size > 100)
         assertEquals(fromLog(), shared())
-        // The session lives in its own file, never in the log or the sync folder's copy of it.
         val token = account.account.session!!.access
         assertFalse(model.store.bytes().decodeToString().contains(token))
         assertTrue(app.getSharedPreferences("gzclp", 0).all.values.none { it.toString().contains(token) })
@@ -154,7 +152,6 @@ class AccountModelTest {
         weighIn()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
         settle()
-        // Coming back reads challenges; the backup sends nothing.
         assertEquals(emptyList<String>(), server.requests.filterNot { it.endsWith("rpc/my_challenges") })
         server.serverFull = false
         account.backUp()
@@ -171,7 +168,6 @@ class AccountModelTest {
         server.requests.clear()
         model.refresh()
         settle()
-        // Coming back reads challenges; the backup sends nothing.
         assertEquals(emptyList<String>(), server.requests.filterNot { it.endsWith("rpc/my_challenges") })
     }
 
@@ -179,7 +175,6 @@ class AccountModelTest {
         open()
         signIn()
         server.logs.clear()
-        // Signed out everywhere from another phone: both tokens are gone.
         server.send("POST", "x/auth/v1/logout?scope=global", mapOf("apikey" to "sb_publishable_x", "Authorization" to "Bearer ${account.account.session!!.access}"), "{}")
         account.backUp()
         settle()
@@ -223,7 +218,6 @@ class AccountModelTest {
         server.lifts("u1")["other" to "squat"] = kotlinx.serialization.json.buildJsonObject { put("session_id", kotlinx.serialization.json.JsonPrimitive("other")) }
         signIn()
         assertEquals(BackupState.Diverged, account.ui.backup)
-        // Until the user chooses, friends go on seeing what the other phone sent.
         assertEquals(0, server.requests.count { it.contains("rest/v1/lifts") })
         account.keepPhone()
         settle()

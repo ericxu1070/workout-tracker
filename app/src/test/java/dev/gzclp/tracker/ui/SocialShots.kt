@@ -228,7 +228,6 @@ class SocialShots {
     @Test fun tabWorst() {
         val ui = SocialDemo.ui.copy(
             circle = SocialDemo.circle.copy(friends = SocialDemo.circle.friends + dev.gzclp.tracker.account.Person(SocialDemo.BEN + "x", SocialDemo.WORST_NAME)),
-            // Newest, so the long name and the 9,000 lb squat lead the feed.
             feed = SocialDemo.worst.takeLast(8).map { it.copy(user = SocialDemo.BEN + "x", startedAt = SocialDemo.feed.first().startedAt.plusHours(3)) } + SocialDemo.feed,
         )
         show { Tab(SocialDemo.account, ui) }
@@ -270,7 +269,6 @@ class SocialShots {
     /** A code typed as a friend reads it out, then sent, then not found: the field keeps what was typed throughout. */
     @Test fun sheetCodeTyped() {
         var ui by mutableStateOf(SocialUi())
-        // One ask for the sheet's whole life, as the app keeps it; a new one is a new sheet with an empty field.
         val add = SocialAsk.Add()
         show {
             Tab(SocialDemo.account, SocialDemo.ui)

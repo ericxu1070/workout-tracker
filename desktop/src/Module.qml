@@ -1,10 +1,9 @@
 import QtQuick
 
-// A dashboard module: a title, its key number beside it when it has one, then its content.
 Column {
     property string title
     property string value
-    property string empty  // shown instead of the content when set
+    property string empty
     default property alias content: body.data
     spacing: pal.space.md
 

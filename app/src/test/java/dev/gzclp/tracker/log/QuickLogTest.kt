@@ -48,7 +48,6 @@ class QuickLogTest {
             assertNull(it.restTargetSec)
             assertNull("plain sets, not a top-sets line", it.sets)
             assertFalse(it.amrap)
-            // A bodyweight move snapshots the body weight, so it is the load.
             assertEquals(0.0 to 180.0, it.addedLb to it.bodyweightLb)
         }
         val end = events.last() as SessionEnd
@@ -115,7 +114,6 @@ class QuickLogTest {
         assertEquals(before.strengthSuggestion(planned), after.strengthSuggestion(planned))
         assertEquals(Commands.start(before, t0.plusHours(2)), Commands.start(after, t0.plusHours(2)))
         assertEquals("the file folds to the same", before.program(), Store(file).state.value.program())
-        // Deleting it from History takes back nothing, as it moved nothing.
         s.dispatch(t0.plusHours(3)) { Commands.delete(it, Deletion.Workout((events.first() as SessionStart).sessionId)) }
         assertEquals(before.program(), s.state.value.program())
         assertEquals(before.program(), Store(file).state.value.program())

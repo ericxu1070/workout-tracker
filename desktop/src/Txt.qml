@@ -12,7 +12,7 @@ Text {
     font.pixelSize: spec[role][0]
     font.weight: spec[role][1]
     font.letterSpacing: spec[role][2]
-    property bool tabular: false  // tabular figures for numbers that line up or change
+    property bool tabular: false
     font.features: tabular ? { "tnum": 1 } : {}
     color: pal.label
     textFormat: Text.PlainText

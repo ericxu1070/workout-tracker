@@ -208,7 +208,6 @@ class ChallengesShots {
     }
 
     @Test fun sheets() {
-        // One sheet, so a change of look keeps what was chosen in it.
         val start = ChallengeAsk.Start()
         val states = listOf(
             "start" to (start to ChallengesUi()),
@@ -226,7 +225,6 @@ class ChallengesShots {
         for ((name, s) in states) {
             state = s
             each("sheet-$name")
-            // Refused after Ben was chosen, as it would be.
             if (name == "start") rule.onAllNodesWithText("Ben").let { it[it.fetchSemanticsNodes().size - 1] }.performClickSafely()
         }
     }

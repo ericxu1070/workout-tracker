@@ -97,7 +97,6 @@ class CardioTest {
         s.dispatch(t0) { Commands.start(it, t0) }
         assertNotNull(s.state.value.active)
         assertTrue(s.dispatch(t0) { Commands.startCardio(it, running, t0) }.isEmpty())
-        // A past session can still be entered by hand during a workout.
         assertEquals(1, s.log(running, t0.minusDays(1)).size)
     }
 
@@ -144,7 +143,6 @@ class CardioTest {
         s.log(Activities.of("yoga")!!, t0.minusDays(2))
         s.log(spike, t0.minusDays(4))
         s.log(running, t0.minusDays(1))
-        // Entered later but done earliest: order is by when it was done.
         s.log(Activities.of("rowing")!!, t0.minusDays(5))
         assertEquals(listOf("running", "yoga", "spikeball", "rowing"), Commands.recentActivities(s.state.value, 5).map { it.id })
         assertEquals(listOf("running", "yoga"), Commands.recentActivities(s.state.value, 2).map { it.id })

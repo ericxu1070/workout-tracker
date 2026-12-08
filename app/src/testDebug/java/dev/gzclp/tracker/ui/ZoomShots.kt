@@ -46,7 +46,6 @@ class ZoomShots {
 
     private fun shots(p: Palette, look: String) {
         val out = System.getProperty("gzclp.shots")
-        // A few hundred full-screen frames: rendered only by recordRoborazziDebug, not on every test run.
         assumeRecording()
         var route by mutableStateOf<String?>(null)
         val list = LazyListState()
@@ -65,7 +64,6 @@ class ZoomShots {
                 }
             }
         }
-        // Bench press, a row in the middle of the screen.
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Bench press") and hasClickAction())
         rule.runOnIdle { runBlocking { list.scrollBy(250f) } }
         rule.waitForIdle()
@@ -81,7 +79,6 @@ class ZoomShots {
         rule.onNodeWithContentDescription("Back").performClick()
         frames("back", 30)
         settle()
-        // A Back swipe from the left edge drawn out over half a second, then let go.
         rule.onAllNodes(hasText("Bench press") and hasClickAction()).onFirst().performClick()
         settle()
         rule.runOnIdle { back.dispatchOnBackStarted(BackEventCompat(0f, 900f, 0f, BackEventCompat.EDGE_LEFT)) }

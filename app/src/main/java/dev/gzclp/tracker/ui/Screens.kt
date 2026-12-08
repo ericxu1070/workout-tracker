@@ -139,7 +139,6 @@ internal val titleSaver = androidx.compose.runtime.saveable.listSaver<LargeTitle
 /** A [ScreenFrame] whose items compose only as they scroll into view, for a page with a long list below the fold. */
 @Composable
 fun LazyScreenFrame(bottom: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), content: LazyListScope.() -> Unit) =
-    // A list whose place outlives it (a tab's, hoisted above a pushed page) comes back with the bar as it left it.
     Frame(bottom, remember(state) { bars.getOrPut(state, ::LargeTitle) }) {
     LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3 + LocalBottomInset.current), content = content)
 }
@@ -174,14 +173,11 @@ private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller
     val p = LocalPalette.current
     val barPx = with(androidx.compose.ui.platform.LocalDensity.current) { 44.dp.toPx() }
     val inline = title.inBar()
-    // Liquid Glass floats the bottom bar over the page, which scrolls on under it and under the tab bar below.
     val b = rememberBackdrop()
     val below = LocalBottomInset.current
     var bar by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    // With no bottom bar of its own, the page still clears what floats below it: without this a tab's last rows stopped under the tab bar.
     val inset = if (b == null || bottom == null) below else with(density) { bar.toDp() }
-    // Status bar inset outside the scroll, so content clips below it instead of scrolling under the clock.
     Column(Modifier.fillMaxSize().page().windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { title.top = it.positionInRoot().y + barPx }) {
             Box(Modifier.matchParentSize().backdropSource(b)) {
@@ -191,24 +187,18 @@ private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller
                 )
             }
             androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides b) {
-                // Once the large title scrolls under it, the title shows small in a bar, as iOS collapses it, with the page's Back
-                // where its own was; not in a page of [Pages], whose fixed header above already holds the screen's bar.
                 androidx.compose.animation.AnimatedVisibility(inline, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
                     Column(Modifier.fillMaxWidth().then(if (b != null) Modifier.scrollEdge() else Modifier.background(p.bg))) {
                         val back = title.back
                         Box(Modifier.fillMaxWidth().height(44.dp)) {
-                            // Clear of Back on both sides, so the title stays centred.
                             Box(Modifier.matchParentSize().padding(horizontal = if (back == null) Space.x4 else Space.lg + 44.dp + Space.xs), contentAlignment = Alignment.Center) {
                                 Txt(title.text, Type.headline, maxLines = 1)
                             }
                             if (back != null) IconButton(Icons.chevronLeft, "Back", back, Modifier.align(Alignment.CenterStart).padding(start = Space.lg))
                         }
-                        // In Liquid Glass a scroll edge fades the page out under the bar instead of a hairline.
                         if (b != null) Spacer(Modifier.height(ScrollEdgeFade)) else Box(Modifier.fillMaxWidth().height(1.dp).background(p.separator))
                     }
                 }
-                // One scroll edge from above the bar down to the screen's edge: the page fades out above the bar's glass buttons, and the
-                // floating tab bar sits on the wallpaper, not on a second pane of glass.
                 if (b != null && bottom != null) Column(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { bar = it.height }.scrollEdge(up = true),
                 ) {
@@ -225,8 +215,6 @@ private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller
 @Composable
 fun NavRow(onBack: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     val title = LocalLargeTitle.current
-    // The small bar has this Back too, once the title has scrolled under it; then this one, under the bar or above the screen, is
-    // left out for TalkBack, so Back is one button.
     val inBar = title != null && onBack != null && title.inBar()
     if (title != null && onBack != null) androidx.compose.runtime.DisposableEffect(title, onBack) {
         title.back = onBack
@@ -280,7 +268,6 @@ fun FiveRmRows(values: MutableMap<Lift, String>, program: String) {
     Group {
         Lift.entries.forEachIndexed { i, lift ->
             GroupRow(first = i == 0) {
-                // Two lines tall even before a 5RM is typed, so the row keeps its height and the name stays centered.
                 val twoLines = with(androidx.compose.ui.platform.LocalDensity.current) { Type.headline.lineHeight.toDp() + Type.footnote.lineHeight.toDp() }
                 Column(Modifier.weight(1f).heightIn(min = twoLines), verticalArrangement = Arrangement.Center) {
                     Txt(lift.label, Type.headline)
@@ -333,7 +320,6 @@ fun NumberField(
     val p = LocalPalette.current
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
-    // Re-asks as the keyboard slides up, so the field ends in the shrunken viewport, not behind a bottom bar.
     val bring = remember { BringIntoViewRequester() }
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(focused, ime) { if (focused) bring.bringIntoView() }
@@ -415,7 +401,6 @@ fun HomeScreen(
         Spacer(Modifier.height(Space.xxl))
         UpcomingRow(state, now().toLocalDate(), onUpcoming)
     }
-    // Three ways into the day and a quick log off it: the workout itself last, where the button was and the thumb rests.
     StartMenuOptions(
         menu, "Start workout", onStart,
         listOf(
@@ -439,7 +424,6 @@ fun HomeScreen(
         )
     }
     Sheet(showQuickLog, { showQuickLog = false }) {
-        // Keyed on each opening, so a quick log starts blank but keeps its fields while the sheet slides away.
         androidx.compose.runtime.key(quickLogs) {
             QuickLogSheet(state, now) { name, sets, reps, weight, right ->
                 showQuickLog = false
@@ -490,7 +474,6 @@ fun WorkoutScreen(
         )
         return
     }
-    // The rest timer lives in the fixed bar, never in the list, so logging a set moves no row under the thumb.
     ScreenFrame(bottom = {
         BottomBar {
             RestOr(rest, onSkipRest) { PillButton("End workout", onEnd, it) }
@@ -502,8 +485,6 @@ fun WorkoutScreen(
         Txt(Fmt.minutes(Duration.between(a.startedAt, now).seconds), Type.subhead.tabular(), color = p.fg2)
         val exercises = state.sessionExercises().map(LocalPlates.current::prescribe)
         val next = exercises.firstNotNullOfOrNull { ex -> (1..ex.scheme.sets).map { SetKey(ex.id, ex.tier, it) }.firstOrNull { it !in a.sets } }
-        // Loaded: a workout just started rises into place, the set pill with its rows. Drawn only, so every row takes a tap from
-        // the first frame.
         val motion = LocalMotion.current
         val rise = remember(a.id) { Animatable(if (Effect.Bookends in motion && Duration.between(a.startedAt, now).seconds < 3) 0f else 1f) }
         LaunchedEffect(a.id) {
@@ -512,7 +493,6 @@ fun WorkoutScreen(
                 rise.animateTo(1f, tween(640, easing = EaseOutCubic))
             }
         }
-        // One pill for the whole session, so it springs from the last set of one exercise to the first of the next.
         StepPillHost(
             p.bg,
             bleed = Space.sm,
@@ -607,7 +587,6 @@ private fun ExerciseBlock(
         }
     }) {
         if ((1..ex.scheme.sets).none { SetKey(ex.id, ex.tier, it) in sets }) SmallPill("Swap", { onSwap(ex) }, Modifier.padding(start = Space.sm))
-        // A substitute has no prescription to edit: its weight is only a suggestion from last time.
         if (ex.swappedFrom != null) ex.weight?.let { Txt(Fmt.lb(it), Type.title3.tabular(), Modifier.padding(start = Space.lg), p.fg2) }
         else Pressable({ onEditWeight(ex) }, Modifier.height(44.dp), label = "Change ${ex.name} weight") {
             Txt(Fmt.lb(ex.weight ?: 0), Type.title3.tabular(), Modifier.padding(start = Space.lg), p.accent)
@@ -638,7 +617,6 @@ private fun ExerciseBlock(
     if (toggleOwnRow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { RpeToggle(showRpe, ex.name) { showRpe = !showRpe } }
     Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
         Txt("Set", Type.caption, Modifier.width(cols.set), p.fg2, maxLines = 1)
-        // Header labels end where the field digits end, inside the fields' horizontal padding.
         Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
         Txt(if (hold) "Sec" else "Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
         if (leftTimer) Spacer(Modifier.width(CHECK))
@@ -652,11 +630,9 @@ private fun ExerciseBlock(
     }
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         val allPlates = LocalPlates.current
-        // A substitute never logged before has no weight to warm up to.
         if (warmups && ex.warmsUp() && ex.weight != null) Warmup.sets(ex.weight, allPlates.bar).map { (w, r) -> allPlates.round(w) to r }.distinctBy { it.first }.forEachIndexed { i, (w, r) ->
             WarmupRow(state.active?.id.orEmpty(), "${ex.name} warm-up ${i + 1}", w, r, allPlates)
         }
-        // Every mode celebrates a record. Kept across the session's quarter-second tick, so the log is scanned once per finished workout.
         val past = remember(state.sessions, state.bodyWeights, state.exerciseMeta, ex.id) { state.pastBest(ex.id) }
         val dayBodyWeight = remember(state.bodyWeights, state.active?.startedAt) { state.active?.let { state.snapshotBodyweight(it.startedAt) } }
         val held = remember(state.sessions, ex.id) { if (hold) state.sessions.flatMap { s -> s.sets.filter { it.exercise == ex.id } } else emptyList() }
@@ -742,7 +718,6 @@ fun StrengthSuggestion(suggested: Int, onUse: () -> Unit, modifier: Modifier = M
 }
 
 private val SET_COL = 32.dp
-// Sized so the row fits a 360dp-wide phone with the RPE column.
 private val WEIGHT_COL = 76.dp
 private val REPS_COL = 60.dp
 private val RPE_COL = 56.dp
@@ -898,7 +873,6 @@ fun SetRow(
     Column(Modifier.fillMaxWidth().stepPill(current), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
     Row(Modifier.fillMaxWidth().then(if (motion.effects.isEmpty()) Modifier else Modifier.landingRing(landing, p.accent, 44.dp)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Txt(if (amrap) "$index+" else "$index", Type.headline.tabular(), Modifier.width(cols.set), if (current) p.fg else p.fg2, maxLines = 1)
-        // No weight known (a first-time substitute) leaves the field empty; the check then asks for one instead of logging 0.
         NumberField(
             w, { w = it.filter(Char::isDigit).take(4) }, last = false, Modifier.focusRequester(weightFocus), placeholder = "",
             width = cols.weight, onCommit = commit, label = "$name weight", fill = fieldFill,
@@ -925,7 +899,6 @@ fun SetRow(
                     }
                     wt == null -> weightFocus.requestFocus()
                     else -> {
-                        // Every mode celebrates a record; Loaded's landing also splashes.
                         val right = right()
                         val low = minOf(reps(), right ?: reps())
                         val pr = if (holdRecord != null) holdRecord(wt, low) else isRecord(best, loadOf(wt), low)
@@ -985,7 +958,6 @@ fun SetRow(
 private fun WarmupRow(sessionId: String, name: String, weight: Int, reps: Int, plates: Plates) {
     val p = LocalPalette.current
     var done by rememberSaveable(sessionId) { mutableStateOf(false) }
-    // The plate line sits inside its own row, under the numbers, so it never reads as the next row's.
     val plateLine = if (LocalShowPlates.current) plates.perSideLabel(weight) else null
     val cols = setCols()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1009,7 +981,7 @@ private fun WarmupRow(sessionId: String, name: String, weight: Int, reps: Int, p
 }
 
 fun restLabel(ex: Exercise, setIndex: Int): String =
-    "Rest after ${ex.name.lowercase()} " + // A no-break space keeps "set 3" whole when the label wraps.
+    "Rest after ${ex.name.lowercase()} " +
         if (setIndex == ex.scheme.sets) "last\u00A0set" else "set\u00A0$setIndex"
 
 /** Sets of the running session not yet logged: an open session's are its cards' rows, any other's its day's prescription. */

@@ -39,7 +39,6 @@ class StretchCoach(context: Context, private val sound: Boolean, private val hap
             override fun onStart(id: String?) {}
             override fun onDone(id: String?) = release(id)
             @Deprecated("Deprecated in Java") override fun onError(id: String?) = release(id)
-            // A flushed utterance stops for the next one, which still holds the focus; hush() lets go itself.
             override fun onStop(id: String?, interrupted: Boolean) {}
         })
     }
@@ -60,7 +59,6 @@ class StretchCoach(context: Context, private val sound: Boolean, private val hap
 
     private fun say(words: String) {
         audio?.requestAudioFocus(focus)
-        // Flush, so a late word never talks over the next: the count always says the second that is on the clock.
         tts?.speak(words, TextToSpeech.QUEUE_FLUSH, null, "${++latest}")
     }
 

@@ -1,14 +1,11 @@
--- log_lines: append-only backup of each user's log, from every side.
 begin;
 \ir fixture.psql
 select no_plan();
 
--- A user's stored lines, read as postgres.
 create function pg_temp.lines(who text) returns setof text language sql stable security definer as $$
   select line from public.log_lines where user_id = pg_temp.uid(who) order by seq
 $$;
 
--- Signed out: nothing.
 select pg_temp.logout();
 select throws_ok($$ select * from public.log_lines $$, '42501', null, 'signed out: cannot read log lines');
 select throws_ok($$ insert into public.log_lines (user_id, seq, line) values (md5('ada')::uuid, 4, pg_temp.line(4)) $$, '42501', null, 'signed out: cannot insert');
@@ -19,7 +16,6 @@ select throws_ok($$ select public.delete_backup() $$, '42501', null, 'signed out
 select set_config('role', 'authenticated', true), set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 select throws_ok($$ select public.delete_backup() $$, '42501', 'not signed in', 'no user in the token: delete_backup refuses');
 
--- Reading: only your own lines. Friends never see them.
 select pg_temp.login('ada');
 select results_eq($$ select seq from public.log_lines order by seq $$, array[1, 2, 3]::bigint[], 'owner reads own lines and no one else''s');
 select results_eq($$ select line from public.log_lines order by seq $$, $$ select pg_temp.line(s) from generate_series(1, 3) as s $$,
@@ -43,7 +39,6 @@ select is_empty($$ select * from public.friendships where pg_temp.uid('rae') in 
 select pg_temp.login('rae');
 select is_empty($$ select * from public.log_lines where user_id = md5('ada')::uuid $$, 'removed friend cannot read the owner''s lines');
 
--- Appending the tail.
 select pg_temp.login('ada');
 select lives_ok($$ insert into public.log_lines (seq, line) select s, pg_temp.line(s) from generate_series(4, 6) as s $$,
   'owner appends the next lines in one batch; user_id defaults to the caller');
@@ -57,7 +52,6 @@ select lives_ok($$ insert into public.log_lines (seq, line) select s, pg_temp.li
 select results_eq($$ select pg_temp.lines('ada') $$, $$ select pg_temp.line(s) from generate_series(1, 8) as s $$,
   'and adds only the new lines');
 
--- Another phone's lines: refused, never merged or overwritten.
 select throws_ok($$ insert into public.log_lines (seq, line) values (8, pg_temp.line(8, ',"other":1')) $$,
   'P0001', 'log_conflict', 'a different text for a stored seq is refused');
 select throws_ok($$ insert into public.log_lines (seq, line) values (9, pg_temp.line(9)), (8, pg_temp.line(8, ',"other":1')) $$,
@@ -65,7 +59,6 @@ select throws_ok($$ insert into public.log_lines (seq, line) values (9, pg_temp.
 select results_eq($$ select pg_temp.lines('ada') $$, $$ select pg_temp.line(s) from generate_series(1, 8) as s $$,
   'and stores none of it');
 
--- Gaps.
 select throws_ok($$ insert into public.log_lines (seq, line) values (10, pg_temp.line(10)) $$, 'P0001', 'log_gap', 'skipping a seq is refused');
 select throws_ok($$ insert into public.log_lines (seq, line) values (9, pg_temp.line(9)), (11, pg_temp.line(11)) $$,
   'P0001', 'log_gap', 'a batch with a hole is refused');
@@ -73,7 +66,6 @@ select pg_temp.login('nia');
 select throws_ok($$ insert into public.log_lines (seq, line) values (2, pg_temp.line(2)) $$, 'P0001', 'log_gap', 'a first upload must start at seq 1');
 select lives_ok($$ insert into public.log_lines (seq, line) values (2, pg_temp.line(2)), (1, pg_temp.line(1)) $$, 'a batch may come in any order');
 
--- Shape and size.
 select pg_temp.login('ada');
 select throws_ok($$ insert into public.log_lines (seq, line) values (9, pg_temp.line(10)) $$, '23514', null, 'the line''s own seq must match');
 select throws_ok($$ insert into public.log_lines (seq, line) values (9, 'not json') $$, '23514', null, 'a line must be JSON');
@@ -87,14 +79,12 @@ select throws_ok($$ insert into public.log_lines (seq, line) values (5, pg_temp.
   '23514', null, 'a 16,385-byte line is refused');
 select pg_temp.login('ada');
 
--- Nobody changes or removes a stored line one at a time, not even its owner.
 select throws_ok($$ update public.log_lines set line = pg_temp.line(1, ',"x":1') where seq = 1 $$, '42501', null, 'owner cannot edit a stored line');
 select throws_ok($$ delete from public.log_lines where seq = 1 $$, '42501', null, 'owner cannot delete a stored line');
 select throws_ok($$ truncate public.log_lines $$, '42501', null, 'owner cannot truncate');
 select throws_ok($$ insert into public.log_lines (seq, line) values (1, pg_temp.line(1)) on conflict (user_id, seq) do update set line = excluded.line $$,
   '42501', null, 'owner cannot overwrite through an upsert');
 
--- Writing someone else's log.
 select pg_temp.login('sam');
 select throws_like($$ insert into public.log_lines (user_id, seq, line) values (md5('ada')::uuid, 4, pg_temp.line(4)) $$,
   '%row-level security%', 'stranger cannot append to the owner''s log');
@@ -111,14 +101,12 @@ reset role;
 select results_eq($$ select pg_temp.lines('ada') $$, $$ select pg_temp.line(s) from generate_series(1, 8) as s $$,
   'the owner''s lines are as they were');
 
--- Bounds: 100,000 lines per user.
 select pg_temp.login('nia');
 select lives_ok($$ insert into public.log_lines (seq, line) select s, pg_temp.line(s) from generate_series(3, 100000) as s $$,
   '100,000 lines are stored');
 select throws_ok($$ insert into public.log_lines (seq, line) values (100001, pg_temp.line(100001)) $$, 'P0001', 'log_full',
   'line 100,001 is refused');
 
--- Bounds: 20,000,000 bytes of line text per user.
 create function pg_temp.big(seq bigint) returns text language sql immutable as $$
   select pg_temp.line(seq, format(',"pad":"%s"', repeat('x', 16384 - octet_length(pg_temp.line(seq, ',"pad":""')))))
 $$;
@@ -135,7 +123,6 @@ select results_eq($$ select lines, bytes from private.log_usage where user_id = 
   $$ select count(*), sum(octet_length(line))::bigint from public.log_lines where user_id = md5('max')::uuid $$,
   'the kept count matches what is stored');
 
--- delete_backup: everything at once, only your own.
 select pg_temp.login('sam');
 select lives_ok($$ select public.delete_backup() $$, 'stranger deletes their own backup');
 reset role;

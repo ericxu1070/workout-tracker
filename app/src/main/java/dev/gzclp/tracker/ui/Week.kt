@@ -69,7 +69,6 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
     )
     Group {
         val all = totals.sumOf { it.first.second }
-        // The week's split by time, in the day markers' colors.
         if (all > 0) Row(Modifier.padding(start = Space.lg, end = Space.lg, top = Space.lg, bottom = Space.xs).height(8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             totals.filter { it.first.second > 0 }.forEach { (t, _) ->
                 Box(Modifier.weight(t.second.toFloat()).fillMaxHeight().clip(CircleShape).background(kinds.of(t.first)))
@@ -121,7 +120,6 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
                         Txt(top(l.now) + (l.prev?.let { " vs ${top(it)}, ${Fmt.shortDate(it.at)}" } ?: ""), Type.footnote.tabular(), color = p.fg2)
                     }
                     val d = l.prev?.let { if (l.now.hold) l.now.topReps - it.topReps else l.now.e1rm - it.e1rm }
-                    // Done before only at another tier or stage: no delta, since that is not this slot's first time.
                     (if (d != null) signed(d.toLong()) + (if (l.now.hold) "\u00A0s" else "\u00A0lb") else if (l.first) "First time" else null)
                         ?.let { Txt(it, Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2) }
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))

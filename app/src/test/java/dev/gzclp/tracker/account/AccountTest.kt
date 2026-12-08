@@ -38,9 +38,7 @@ class AccountTest {
         val s = account.signIn(server.idToken("lifter@example.com", GoogleSignIn.sha256(nonce)), nonce)
         assertEquals("lifter@example.com", s.email)
         assertEquals("Sam Lifter", s.name)
-        // Kept across a restart, in the account's own file.
         assertEquals(s, Account(api, prefs) { clock }.session)
-        // A token Google signed for another nonce is refused, and nothing is kept.
         account.signOut()
         assertThrows(AccountException::class.java) { account.signIn(server.idToken("lifter@example.com", GoogleSignIn.sha256("other")), nonce) }
         assertNull(account.session)
@@ -58,13 +56,11 @@ class AccountTest {
         assertEquals(1, server.requests.count { it.startsWith("POST auth/v1/token?grant_type=refresh_token") })
         val second = account.session!!
         assertNotEquals(first.refresh, second.refresh)
-        // The refresh answer named no user; who it is stays.
         assertEquals(first.email, second.email)
         assertEquals(first.userId, second.userId)
     }
 
     @Test fun aTokenTheServerCallsExpiredIsRefreshedAndTheRequestSentAgain() {
-        // The phone's clock runs behind: it thinks the token has an hour left.
         account.adopt(server.session().copy(expiresAt = clock + 7200))
         clock += 3601
         val r = ping()
@@ -81,7 +77,6 @@ class AccountTest {
         server.requests.clear()
         assertThrows(Expired::class.java) { ping() }
         assertTrue(server.requests.isEmpty())
-        // Who it was stays on screen, to sign in again as.
         assertEquals("lifter@example.com", account.session?.email)
     }
 

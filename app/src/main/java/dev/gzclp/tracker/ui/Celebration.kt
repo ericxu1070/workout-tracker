@@ -155,12 +155,10 @@ data class Ladder(
                     add(Burst(0f, 0.42f, 420, -28f, 30f, 1.15f))
                     add(Burst(1f, 0.42f, 420, -152f, 30f, 1.15f))
                 }
-                // Fireworks in the upper half, one more each step from 56 days.
                 for (i in 0 until (k - 2).coerceAtLeast(0)) {
                     val spot = FIREWORKS[i % FIREWORKS.size]
                     add(Burst(spot.x, spot.y, 650 + 330 * i, 0f, 360f, 0.55f))
                 }
-                // Further cannon volleys from 112 days, one more each step.
                 for (j in 0 until (k - 3).coerceAtLeast(0)) {
                     add(Burst(0f, 1.02f, 1250 + 850 * j, -66f, 30f, 1.85f))
                     add(Burst(1f, 1.02f, 1250 + 850 * j, -114f, 30f, 1.85f))
@@ -270,14 +268,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawConfetti(c: Con
         when (c.shape[i]) {
             1 -> drawCircle(col, w, Offset(x, y), alpha)
             3 -> {
-                // A sparkle: a four-point star that twinkles.
                 val tw = 0.5f + 0.5f * sin(s * c.flip[i] * 2f + c.phase[i])
                 val r = w * (0.6f + 0.6f * tw)
                 drawLine(col, Offset(x - r, y), Offset(x + r, y), w * 0.35f, StrokeCap.Round, alpha = alpha)
                 drawLine(col, Offset(x, y - r), Offset(x, y + r), w * 0.35f, StrokeCap.Round, alpha = alpha)
             }
             else -> rotate(c.spin[i] * s + c.phase[i] * 57f, Offset(x, y)) {
-                // Turning over as it falls: the ribbon's height swings through its edge.
                 scale(1f, cos(s * c.flip[i] + c.phase[i]), Offset(x, y)) {
                     drawRect(col, Offset(x - w / 2, y - h / 2), Size(w, h), alpha)
                 }
@@ -338,7 +334,6 @@ private fun Play(c: Celebration, party: Party, motion: Motion, done: () -> Unit)
             clock.longValue = t
             if (party == Party.Loaded) while (next < bursts.size && bursts[next].atMs * 1_000_000L <= t) {
                 next++
-                // A record's thud is the set's own landing; a milestone's bursts land one after another.
                 if (c is Celebration.Milestone) motion.feel?.let { f -> if (next == 1 && c.step >= 2) f.touchdown() else if (next == 1) f.land(0.8f) else f.rings() }
             }
             if (t >= durationMs * 1_000_000L) break
@@ -350,12 +345,10 @@ private fun Play(c: Celebration, party: Party, motion: Motion, done: () -> Unit)
         if (still || window == IntSize.Zero) null
         else Confetti(ladder, window, (c as? Celebration.Record)?.at ?: Offset.Unspecified, colors, density, c.hashCode())
     }
-    // No semantics but a tag for tests, so a screen reader never lands on it; it hears the words from the announcement.
     Box(Modifier.fillMaxSize().onSizeChanged { window = it }.clearAndSetSemantics { testTag = if (still) STILL_TAG else PARTY_TAG }) {
         val secs = { clock.longValue / 1e9f }
         val dur = durationMs / 1000f
         if (c is Celebration.Milestone) {
-            // The dim behind the number, so it reads over any screen (still: held, no fade); none for a record, which plays mid-workout.
             Canvas(Modifier.fillMaxSize()) {
                 val t = secs()
                 val a = if (still) 1f else min(min(t / 0.25f, 1f), ((dur - t) / 0.5f).coerceIn(0f, 1f))
@@ -380,7 +373,6 @@ private fun Play(c: Celebration, party: Party, motion: Motion, done: () -> Unit)
             }
             drawConfetti(confetti, t, durationMs)
         }
-        // Over the confetti, so the number and the words always read.
         if (c is Celebration.Milestone) MilestoneBadge(c, ladder, still, secs, dur)
         if (c is Celebration.Record) RecordPill(c, still, secs, dur)
     }
@@ -398,7 +390,6 @@ private fun MilestoneBadge(c: Celebration.Milestone, ladder: Ladder, still: Bool
                 .graphicsLayer {
                     if (still) return@graphicsLayer
                     val t = secs()
-                    // A spring's landing: up past full size, then settled.
                     val s = (t / 0.55f).coerceIn(0f, 1f)
                     val grow = 1f - exp(-6f * s) * cos(9f * s)
                     scaleX = 0.4f + 0.6f * grow
@@ -479,14 +470,12 @@ fun StreakRow(streakOf: (LocalDate) -> Streak, now: () -> OffsetDateTime, modifi
         s.today.done -> "Today counts"
         else -> "Needs " + s.today.missing.joinToString(", ")
     }
-    // One text, so at a large font size what today needs wraps to a second line instead of being cut off.
     val text = androidx.compose.ui.text.buildAnnotatedString {
         pushStyle(androidx.compose.ui.text.SpanStyle(color = if (s.days > 0) p.fg else p.fg2, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
         append(count)
         pop()
         append(" · $needs")
     }
-    // The flame sits centered on the first line.
     val iconTop = with(LocalDensity.current) { ((Type.subhead.lineHeight.toDp() - 16.dp) / 2).coerceAtLeast(0.dp) }
     Row(modifier.semantics(mergeDescendants = true) { contentDescription = "$count. $needs." }) {
         Icon(Glyphs.flame, if (s.days > 0) p.accent else p.fg3, 16.dp, Modifier.padding(top = iconTop))

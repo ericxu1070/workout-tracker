@@ -18,11 +18,9 @@ class NormsTest {
     }
 
     @Test fun aMedianManAtNinetyKiloLiftsWhatMeetsShow() {
-        // First-meet medians for a 90 kg man of 30: about 185, 120 and 220 kg.
         assertEquals(185.0, Norms.of(false, NormLift.SQUAT).liftAt(0.5, man), 20.0)
         assertEquals(120.0, Norms.of(false, NormLift.BENCH).liftAt(0.5, man), 15.0)
         assertEquals(220.0, Norms.of(false, NormLift.DEADLIFT).liftAt(0.5, man), 20.0)
-        // A total is close to its three lifts' medians summed.
         val sum = NormLift.lifts.sumOf { Norms.of(false, it).liftAt(0.5, man) }
         assertEquals(sum, Norms.of(false, NormLift.TOTAL).liftAt(0.5, man), sum * 0.03)
     }
@@ -75,7 +73,6 @@ class NormsTest {
         val n = 400
         val d = DoubleArray(n + 1) { norm.density(lo + (hi - lo) * it / n, man) }
         assertEquals(1.0, d.sum() * (hi - lo) / n, 0.02)
-        // It climbs to one peak near the median and falls away: no second hump worth 5% of the peak.
         val peak = d.indices.maxBy { d[it] }
         assertEquals(norm.liftAt(0.5, man), lo + (hi - lo) * peak / n, 25.0)
         for (i in 1..peak) assertTrue(d[i] >= d[i - 1] - d[peak] * 0.05)

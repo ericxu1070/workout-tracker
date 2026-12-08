@@ -152,7 +152,6 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(style, style)
             }
             val view = androidx.compose.ui.platform.LocalView.current
-            // A new mode keeps the last tap, which only a new tap would set again.
             val last = remember { arrayOf(Motion.Off) }
             val motion = remember(model.loaded, model.animatorsOn) {
                 val fx = effectsFor(model.loaded, model.animatorsOn)
@@ -244,27 +243,23 @@ private fun App(model: AppModel) {
     val onboarding = remember { Onboarding(model.prefs, state.started) }
     var route by rememberSaveable { mutableStateOf<Route?>(null) }
     var arg by rememberSaveable { mutableStateOf("") }
-    // The screens under [route], each opened the one above it, so Back returns to each in turn.
     var origins by rememberSaveable { mutableStateOf(emptyList<Screen>()) }
     fun here() = screenOf(route, arg, origins)
-    // Apart from [arg], so leaving a split for its settings page never changes what the split screen sliding out shows.
     var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.Program) }
     var sheet by remember { mutableStateOf<SheetState?>(null) }
     var lastSheet by remember { mutableStateOf<SheetState?>(null) }
-    // Settings, Account asks before a restore or a delete; kept apart from [sheet], which holds the log's own questions.
     var ask by remember { mutableStateOf<AccountAsk?>(null) }
     var lastAsk by remember { mutableStateOf<AccountAsk?>(null) }
     var socialAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.SocialAsk?>(null) }
     var challengeAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.ChallengeAsk?>(null) }
     var lastChallengeAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.ChallengeAsk?>(null) }
     var lastSocialAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.SocialAsk?>(null) }
-    // The row a Delete question is about stays swiped open until the sheet closes.
     val deleting = (sheet as? SheetState.Delete)?.target
     var undo by remember { mutableStateOf<Undo?>(null) }
     var restoreAfterPick by remember { mutableStateOf(false) }
-    var foodDay by rememberSaveable { mutableStateOf<LocalDate?>(null) } // null follows today across midnight
+    var foodDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var historyView by rememberSaveable { mutableStateOf(HistoryView.Week) }
-    var historyWeek by rememberSaveable { mutableStateOf<LocalDate?>(null) } // null follows this week across Sunday midnight
+    var historyWeek by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val motion = LocalMotion.current
@@ -551,22 +546,17 @@ private fun App(model: AppModel) {
             else -> pop()
         }
     }
-    // Read in its own scope: a tab switch would otherwise recompose all of this, and every kept tab's screen with it.
-    // A pushed screen's pop is the [BackStack]'s, which shows it under the finger.
     LazyBackHandler({ sheet != null || route != null || tab != homeTab(state) }, ::back)
 
-    // Above the stack, which drops the tabs while a page is pushed: back from an exercise lands on the row it opened from.
     val exercisesList = androidx.compose.foundation.lazy.rememberLazyListState()
     var exercisesQuery by rememberSaveable { mutableStateOf("") }
     var exercisesFilter by rememberSaveable { mutableStateOf(dev.gzclp.tracker.ui.LibraryFilter()) }
-    // Above [motion], which a change of mode replaces, so a wipe started in one mode finishes in the other.
     val wipe = remember { PaletteWipe() }
     val scope = rememberCoroutineScope()
     val signIn: () -> Unit = { scope.launch { model.account.signIn(context as android.app.Activity) } }
     fun wiped(on: Boolean, change: () -> Unit) {
         scope.launch { wipe.run(motion.tap, on, change) }
     }
-    // What Settings and the first-run setup both do for these, so the two never drift apart.
     val chooseTheme: (Theme) -> Unit = { t -> if (t != model.theme) wiped(Effect.PaletteWipe in motion) { model.chooseTheme(t) } }
     val chooseLoaded: (Boolean) -> Unit = { on -> if (on != model.loaded) wiped(model.animatorsOn && Effect.PaletteWipe in LoadedEffects) { model.chooseLoaded(on) } }
     val chooseProgram: (String) -> Unit = { id -> model.dispatch { Commands.chooseProgram(it, id) } }
@@ -578,7 +568,6 @@ private fun App(model: AppModel) {
     val waterReminder = reminder(model::chooseWaterReminder)
     val allowNotifications = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
     Box(with(wipe) { Modifier.fillMaxSize().watchTaps(motion).wipe(LocalPalette.current.fg) }) {
-        // In Liquid Glass the sheet and the undo bar blur the screen under them.
         val backdrop = rememberBackdrop()
         BackStack(
             here(), { it.depth }, { sheet == null && route != null }, { backTo(here(), origins) }, ::back,
@@ -591,7 +580,6 @@ private fun App(model: AppModel) {
             val run = state.cardioActive
             val split = state.customPrograms[arg.substringBefore('/')]?.takeIf { shown == Route.Split || shown == Route.SplitDay }
             val splitDay = split?.day(arg.substringAfter('/', ""))
-            // Held for the whole session, so a log change mid-routine cannot rebuild After workout under the player.
             val stretch = if (shown == Route.Stretch) remember(arg) { StretchRoutines.all(state).firstOrNull { it.key == arg } } else null
             val routine = if (shown == Route.StretchRoutine) remember(state, arg) { StretchRoutines.all(state).firstOrNull { it.key == arg } } else null
             when {
@@ -654,7 +642,6 @@ private fun App(model: AppModel) {
                 shown == Route.Exercise && (log != null || arg in state.moves) -> ExerciseScreen(
                     state, arg, ::pop, { logWeight() }, onSaveMeta = { meta -> model.dispatch { listOf(meta) } },
                     female = model.bodyFemale, birthYear = model.birthYear, onStrength = { push(Route.Strength) },
-                    // A lift opened from Strength opens on where it stands, which is what Strength was showing.
                     initialView = if (screen.from == Route.Strength && NormLift.of(arg) != null) 2 else 0,
                     now = model::now, onQuickLog = { name, sets, reps, w, right -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now(), right) } },
                     onAddToSplit = { split, day, name -> model.dispatch { Commands.addSplitExercise(it, split, day, name) } },
@@ -786,7 +773,6 @@ private fun App(model: AppModel) {
                 undo?.run?.invoke()
                 undo = null
             },
-            // Over the bottom bar's pill, above the tab bar where there is one.
             Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = tabBarHeight(route == null) + Space.lg),
             backdrop,
         )
@@ -821,7 +807,6 @@ private fun App(model: AppModel) {
                         }
                         is SheetState.Delete -> {
                             val t = c.target
-                            // Its last exercise gone, the workout's page has nothing left to show.
                             if (t is Deletion.Exercise && state.sessions.firstOrNull { it.id == t.sessionId }?.sets?.all { it.exercise == t.exercise && it.tier == t.tier } == true) route = null
                             when (t) {
                                 is Deletion.WeighIn -> deleteWeighIn(t.id)
@@ -866,7 +851,6 @@ private fun App(model: AppModel) {
                             var id: String? = null
                             model.dispatch { s -> Commands.copySplit(s, c.from, name).also { e -> id = e.filterIsInstance<ProgramDefine>().firstOrNull()?.program } }
                             close()
-                            // Made from an exercise's page, it stays there: the page offers the new split's days next.
                             id?.takeIf { route != Route.Exercise }?.let { push(Route.Split, it) }
                         }
                         is SheetState.SplitName -> {
@@ -958,7 +942,6 @@ private fun App(model: AppModel) {
             val a = challengeAsk ?: lastChallengeAsk ?: return@Sheet
             ChallengeSheet(a, model.account, state, { challengeAsk = null; model.account.challenges.clearNotice() }) { if (route == Route.Challenge) pop() }
         }
-        // Last, so it draws over the sheets too; it takes no touch.
         CelebrationOverlay(model.celebrations, party(model.loaded, model.animatorsOn))
     }
 }

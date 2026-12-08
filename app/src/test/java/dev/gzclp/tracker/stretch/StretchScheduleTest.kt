@@ -26,7 +26,6 @@ class StretchScheduleTest {
             listOf(Span(Stage.READY, 0, 0, 8000), Span(Stage.HOLD, 0, 8000, 3000), Span(Stage.SWITCH, 1, 11_000, 3000), Span(Stage.HOLD, 1, 14_000, 2000)),
             s.spans,
         )
-        // A count never speaks over "Start": a 3-second side counts "2, 1", a 2-second one just "1".
         assertEquals(
             listOf("0 ${calf.name}", "8000 Start", "9000 2", "10000 1", "11000 Switch", "14000 Start", "15000 1"),
             s.cues.map { it.say() },
@@ -36,7 +35,6 @@ class StretchScheduleTest {
     @Test fun aDynamicHoldIsWholeRepsWithAToneAtEachPhaseUntilTheCount() {
         val s = MoveSchedule(fold.copy(holdSec = 20), pacing)
         assertEquals(4, s.reps(20_000))
-        // Reps of 5 s from 8 s: stretch, hold at +2 s, release at +3 s. The count owns the last 3.5 s.
         assertEquals(
             listOf(
                 "0 ${fold.name}", "8000 Start", "10000 tone", "11000 tone", "13000 tone", "15000 tone", "16000 tone",
@@ -52,7 +50,6 @@ class StretchScheduleTest {
 
     @Test fun repsFitTheHoldByRoundingThenTheTempoStretchesToEndOnTime() {
         val s = MoveSchedule(fold.copy(holdSec = 20), Pacing(2.5, 2.0, 3.0))
-        // 20 s holds 2.67 reps of 7.5 s: three reps of 6.67 s, so the last ends with the hold.
         assertEquals(3, s.reps(20_000))
         assertEquals(1 to Phase.RELEASE, s.repAt(8000 + 13_333)?.let { it.rep to it.phase })
         assertEquals(2 to Phase.STRETCH, s.repAt(8000 + 13_334)?.let { it.rep to it.phase })
@@ -67,15 +64,12 @@ class StretchScheduleTest {
     }
 
     @Test fun pacingComesFromTheMoveMotionSoTheFigureKeepsStep() {
-        // A still stretch's slow tempo plays brisker as reps; a drill keeps its own; the catalog can set a move's outright.
         assertEquals(Pacing.DYNAMIC, Motions.pacing(StretchMoves.CAT_COW_STRETCH))
         assertEquals(Pacing(1.6, 0.3, 2.1), Motions.pacing(StretchMoves.BAND_DISLOCATES))
         assertEquals(Pacing(6.0, 0.0, 0.0), Motions.pacing(StretchMoves.MOUNTAIN_CLIMBERS))
         assertEquals(Pacing(2.0, 3.0, 2.0), Motions.pacing(StretchMoves.RFE_HIP_FLEXOR))
-        // Athletics' 10 s sides fit more than one rep.
         assertTrue(MoveSchedule(StretchMoves.LIZARD_LUNGE.copy(holdSec = 20), Pacing.DYNAMIC).reps(10_000) > 1)
 
-        // Through a whole dynamic move, the figure is at the far end whenever the timer says hold, and at the start as each rep begins.
         val move = StretchMoves.CAT_COW_STRETCH.copy(holdSec = 20, isDynamic = true)
         val player = StretchPlayerState(StretchRoutine("t", "T", "", "", listOf(move, fold)))
         val tempo = Motions.of(move).tempo
@@ -96,7 +90,6 @@ class StretchScheduleTest {
         assertEquals(4, lastRep)
         assertTrue(holds > 0)
 
-        // The figure holds at the far end for the catalog's longer hold too, though its motion pauses there only 2 s.
         val flexor = StretchMoves.RFE_HIP_FLEXOR.copy(holdSec = 40, isDynamic = true)
         val p2 = StretchPlayerState(StretchRoutine("t", "T", "", "", listOf(flexor)))
         val t2 = Motions.of(flexor).tempo

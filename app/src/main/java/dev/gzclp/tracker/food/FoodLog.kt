@@ -65,7 +65,6 @@ class FoodLog(private val dir: File, private val export: GalleryExport? = null) 
         check(tmp.renameTo(out)) { "Could not save the photo" }
         photo.delete()
         GalleryExport.ensureExif(out, at)
-        // A failed gallery copy never loses the meal: the private file is the source of truth.
         runCatching { export?.export(Meal(out, at)) }
         return if (meal == null) Meal(out, at) else Meal(meal.file, meal.at, meal.photos + out)
     }
@@ -136,7 +135,6 @@ class FoodLog(private val dir: File, private val export: GalleryExport? = null) 
             BitmapFactory.decodeFile(file.path, bounds)
             fun fit(w: Int, h: Int) = minOf(1f, shortSide.toFloat() / min(w, h), LONG_LIMIT.toFloat() / max(w, h))
             if (min(bounds.outWidth, bounds.outHeight) <= 0) return null
-            // Decodes at the largest power-of-two reduction that still leaves at least the size wanted, then scales the rest.
             val want = fit(bounds.outWidth, bounds.outHeight)
             var sample = 1
             while (sample * 2 * want <= 1f) sample *= 2

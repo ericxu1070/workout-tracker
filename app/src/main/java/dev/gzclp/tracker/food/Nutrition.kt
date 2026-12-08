@@ -19,7 +19,6 @@ object Nutrition {
 
     data class KcalRange(val low: Int, val high: Int) {
         init {
-            // Water and black coffee are 0 kcal (USDA), so a range may start at 0.
             require(low >= 0) { "kcal low must not be negative: $low" }
             require(low < high) { "kcal range must be a range (low < high), got $low..$high" }
         }

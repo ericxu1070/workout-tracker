@@ -61,12 +61,10 @@ class TabBarPillTest {
             }
         }
         rule.waitForIdle()
-        // 6 dp above the bar: over its hairline, under the top of a lifted pill, which stands 10 dp past the bar.
         assertEquals("the card is plain at rest", 0, marked(p, "Exercises", 6))
         val tab = rule.onNodeWithText("Exercises").fetchSemanticsNode().boundsInRoot
         rule.onRoot().performTouchInput { down(tab.center) }
         rule.mainClock.advanceTimeBy(1000)
-        // Both sides of the pill cross that row.
         assertTrue("the held pill's edge shows above the bar", marked(p, "Exercises", 6) >= 2)
         rule.onRoot().performTouchInput { up() }
     }

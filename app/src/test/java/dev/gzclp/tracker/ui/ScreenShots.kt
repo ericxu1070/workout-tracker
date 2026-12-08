@@ -147,7 +147,6 @@ class ScreenShots {
         if (tall) RuntimeEnvironment.setQualifiers("w411dp-h3000dp-420dpi")
         System.getProperty("gzclp.fontScale")?.let { RuntimeEnvironment.setFontScale(it.toFloat()) }
         captureRoboImage(File(out, "${p.id}-$name.png").path) {
-            // A still render: with no test clock to skip them, the library's looping figures would keep it from ever going idle.
             CompositionLocalProvider(LocalInspectionMode provides true) { GzTheme(p) { Box(Modifier.fillMaxSize()) { content() } } }
         }
         if (tall) RuntimeEnvironment.setQualifiers("w411dp-h891dp-420dpi")
@@ -401,7 +400,6 @@ class ScreenShots {
         val newSub = live.apply(Entry(live.lastSeq + 1, now, ExerciseDefine("band_pull_apart", "Band pull-apart", false)))
             .let { it.apply(Entry(it.lastSeq + 1, now, ExerciseSwap(workout.id, "face_pull", Tier.T3.id, "band_pull_apart"))) }
         val (gzLive, gzNow) = gzclpLive()
-        // Today's meals, and every day of last week, the week the Week shots show.
         val food = meals(listOf(today) + (7 downTo 1).map { today.minusDays(it.toLong()) })
         val lastWeek = mondayOf(today).minusDays(7)
         val mine = split(idle, now.plusDays(1))
@@ -409,7 +407,6 @@ class ScreenShots {
         val mineLive = mine.then(splitNow) { Commands.start(it, splitNow) }
         val ppl = mine.program
         val pushA = ppl.days.first()
-        // An evening routine of the user's own: a one-sided move held longer, and a move added twice.
         val stretchy = idle.then(now) { Commands.newStretchRoutine(it, "Evening wind-down", listOf(StretchMoves.CHILDS_POSE_LAT, StretchMoves.PIGEON_POSE, StretchMoves.SUPINE_SPINAL_TWIST, StretchMoves.BUTTERFLY_STRETCH, StretchMoves.PIGEON_POSE)) }
             .let { s -> s.then(now) { Commands.setStretchHold(it, s.customStretches.keys.last(), 1, 60) } }
         val evening = stretchy.customStretches.values.last()
@@ -472,7 +469,6 @@ class ScreenShots {
                     Sheet(true, {}) { OpenSessionCountSheet({}, {}) }
                 }
             }
-            // Top sets: the next day logged as one line per exercise, two of them in.
             val top = idle.then(now) { Commands.startTop(it, now) }.let { s ->
                 s.sessionExercises().take(2).fold(s) { st, e -> st.then(now) { Commands.logSet(it, e, 1, e.scheme.reps, e.weight ?: 100, now, emptyMap(), sets = e.scheme.sets) } }
             }
@@ -646,7 +642,6 @@ class ScreenShots {
                 }
             }
         }
-        // The sheets above render solid, as the glass does where nothing records a backdrop; the app's own sheets blur the screen under them.
         shot(Palettes.glass, "05-starting-weight-sheet-blur") {
             val b = rememberBackdrop()
             Box(Modifier.fillMaxSize()) {
@@ -720,7 +715,6 @@ class ReadmeShots {
         look = p
         show { workoutPage { HomeScreen(idle, {}, {}, now = { Demo.now }, streakOf = streak) } }
         rule.waitForIdle()
-        // The button takes a raw touch, not a click action.
         val b = rule.onNodeWithText(START_OR_LOG).fetchSemanticsNode().boundsInRoot
         rule.mainClock.autoAdvance = false
         rule.onRoot().performTouchInput { down(b.center); up() }

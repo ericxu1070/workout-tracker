@@ -77,7 +77,6 @@ class ThumbTapTest {
         val frames = tapAndWatch(label)
         assertResting(frames + look())
         for ((a, b) in frames.zipWithNext()) assertTrue("steady toward $to: ${a.x} to ${b.x}", b.x >= a.x - 1e-4f && b.x <= to + 1e-3f)
-        // Landed: within a twentieth of a segment, 4 dp on the tab bar, with only the glide's slow last creep to go.
         val start = frames.indexOfFirst { it.x > 0f }
         val land = frames.indexOfFirst { abs(it.x - to) < landed }
         assertTrue("still gliding 67 ms in: ${frames[start + 4].x}", frames[start + 4].x > 0.2f && frames[start + 4].x < to * 0.9f)
@@ -195,7 +194,6 @@ class ThumbTapTest {
         val frames = first + watch(60)
         settle()
         assertResting(frames)
-        // No frame moves the pill further than a four-tab glide does at its fastest, about 0.7 of a tab: nothing snaps.
         for ((a, b) in frames.zipWithNext()) assertTrue("x jumps: ${a.x} to ${b.x}", abs(b.x - a.x) < 0.8f)
         assertEquals(ThumbLook(1f, 1f, 0f, 0f), look())
         assertEquals(Tab.History, tab)

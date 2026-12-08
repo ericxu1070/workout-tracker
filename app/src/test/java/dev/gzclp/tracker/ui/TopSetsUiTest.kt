@@ -87,7 +87,6 @@ class TopSetsUiTest {
         rule.setContent { GzTheme(Palettes.darkBlue) { WorkoutScreen(state, now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) } }
         rule.onNodeWithText("Add exercise").performClick()
         rule.onNodeWithText("All exercises").assertExists()
-        // Only the day's own row: the sheet no longer lists squat or lat pulldown.
         rule.onAllNodesWithText("Squat").assertCountEquals(1)
         rule.onAllNodesWithText("Lat pulldown").assertCountEquals(1)
         rule.onAllNodesWithText("Deadlift").assertCountEquals(1)
@@ -98,7 +97,6 @@ class TopSetsUiTest {
         val lat = topLines(state, listOf("lat_pulldown", "goblet_squat")).drop(3)
         assertEquals(listOf(Tier.T3, Tier.CUSTOM), lat.map { it.tier })
         assertEquals(state.exercise(Slot("lat_pulldown", Tier.T3)), lat.first())
-        // A line logged as custom before keeps reading back as custom.
         val old = state.then { Commands.logSet(it, Exercise("lat_pulldown", "Lat pulldown", Tier.CUSTOM, Scheme(3, 10, false), null), 1, 10, 100, now, emptyMap(), sets = 3) }
         assertEquals(Tier.CUSTOM, topLines(old, emptyList()).last().tier)
     }

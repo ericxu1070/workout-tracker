@@ -27,6 +27,14 @@ bin/test                           # parser and metrics tests, on the doc exampl
 cd pkgbuild && makepkg -f          # builds the package; install it with pacman -U
 ```
 
+`tests/shots/render OUT.png THEME [WIDTH HEIGHT] [step]...` builds `gzclp-desk-shots`, which renders the dashboard offscreen to a PNG, for review and PR screenshots, from the fixture and never the real log. Run directly:
+
+```sh
+gzclp-desk-shots LOG THEME_DIR OUT.png WIDTH HEIGHT [step]...
+```
+
+`THEME_DIR` holds `theme/colors.toml`, as `~/.local/state/omarchy/current` does. Steps run in order, 300 ms apart: `prop=value`, `hover=x,y`, `click=x,y`, `press=x,y` (held down until a `release` step, or through the grab), `drag=x,y` (a move with the button held, after a `press`), `release=x,y`, `key=K`, and `scroll=y`.
+
 `tests/make_fixture.py OUT.jsonl` writes a deterministic log with eight weeks of lifting (GZCLP, a cycle program, and a custom split) and cardio, and the reader's edge cases.
 
 ## Shortcuts

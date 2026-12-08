@@ -1,12 +1,9 @@
 import QtQuick
 import QtQuick.Shapes
 
-// The phone's segmented control: a neutral pill on a track, every label in fg, the current one semibold. Click a segment,
-// or press the pill and drag it to one; in Liquid Glass the held pill lifts into clear glass and glows. Arrow keys move it
-// when focused. Floating over content, the track is a glass pane over `backdrop`.
 Item {
     id: seg
-    property var options: []   // [{value, label}]
+    property var options: []
     property var value
     property bool floating: false
     property Item backdrop
@@ -15,7 +12,6 @@ Item {
     readonly property int count: options.length
     readonly property int index: Math.max(0, options.findIndex(o => o.value === value))
     readonly property real inset: 2
-    // Floating, every segment is the same width, as the phone's switch; inline, each fits its label.
     readonly property var labelWidths: { rep.count; const w = []; for (let i = 0; i < rep.count; i++) w.push(rep.itemAt(i) ? rep.itemAt(i).labelWidth : 0); return w }
     readonly property real pad: floating ? 40 : 24
     readonly property var widths: floating ? labelWidths.map(() => (width - 2 * inset) / Math.max(1, count)) : labelWidths.map(w => w + pad)
@@ -51,13 +47,11 @@ Item {
 
     Item {
         id: thumb
-        // 0 resting in the bar, 1 held up under the pointer.
         property real lift: seg.held ? 1 : 0
         Behavior on lift { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         readonly property real cx: area.dragging ? seg.clamp(area.mouseX - area.grab, seg.center(0), seg.center(seg.count - 1)) : seg.center(seg.index)
         property real px: cx
         Behavior on px { enabled: !area.dragging; SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.25 } }
-        // Inline segments differ in width: the pill takes the width of the one it is over.
         property real baseW: seg.widths[seg.at(px)] || 0
         Behavior on baseW { enabled: !area.dragging; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         readonly property real grow: pal.glass ? lift : 0
@@ -66,7 +60,6 @@ Item {
         x: px - width / 2
         y: (seg.height - height) / 2
 
-        // The held glass pill's glow: the accent fading out to twice its size.
         Shape {
             visible: thumb.grow > 0
             width: thumb.height * 4; height: width
@@ -132,8 +125,6 @@ Item {
         property real grab: 0
         property real pressX: 0
         property bool moved: false
-        // As on the phone: only a press that lands on the pill holds it; elsewhere it is a tap on that segment, which the
-        // floating switch takes as the button goes down and an inline control on release, unless the pointer moved off.
         onPressed: mouse => {
             pressX = mouse.x
             moved = false

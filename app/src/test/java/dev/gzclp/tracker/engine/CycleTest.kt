@@ -15,8 +15,8 @@ class CycleTest {
     }
 
     @Test fun baseIsSixtyFivePercentOfFiveRmRoundedToFive() {
-        assertEquals(145, Cycle.baseFromFiveRm(225)) // 146.25
-        assertEquals(160, Cycle.baseFromFiveRm(245)) // 159.25
+        assertEquals(145, Cycle.baseFromFiveRm(225))
+        assertEquals(160, Cycle.baseFromFiveRm(245))
     }
 
     @Test fun nothingLoggedKeepsTheWeek() {
@@ -41,7 +41,7 @@ class CycleTest {
     }
 
     @Test fun manualEditMovesTheBaseUnderThisWeek() {
-        assertEquals(CycleState(120, 2), Cycle.manualEdit(CycleState(100, 2), 141, 10)) // 140 this week
+        assertEquals(CycleState(120, 2), Cycle.manualEdit(CycleState(100, 2), 141, 10))
         assertEquals(CycleState(95, 0), Cycle.manualEdit(CycleState(100, 0), 96, 5))
         assertEquals(CycleState(0, 2), Cycle.manualEdit(CycleState(100, 2), 5, 10))
     }

@@ -22,7 +22,6 @@ private fun Entry.remap(r: ExerciseRemap): Entry? {
         is SetCleared -> e.copy(exercise = id(e.exercise))
         is SetLogged -> when {
             e.exercise != r.from -> e
-            // The weight typed for a bodyweight move was the body weight; read it as a calisthenics set with nothing added.
             r.bodyweight && e.addedLb == null && e.bodyweightLb == null ->
                 e.copy(exercise = r.to, weight = 0, addedLb = 0.0, bodyweightLb = e.weight.takeIf { it > 0 }?.toDouble())
             else -> e.copy(exercise = r.to)

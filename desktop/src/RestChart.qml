@@ -1,10 +1,9 @@
 import QtQuick
 import "chart.js" as C
 
-// Median rest taken per tier as a bar, the timer's target as a tick across it.
 Item {
     id: rc
-    property var rows: []   // [{tier, n, actual, target}]
+    property var rows: []
     readonly property real labelW: 72
     readonly property real valueW: 128
     readonly property real barW: width - labelW - valueW - 12

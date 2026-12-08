@@ -80,14 +80,12 @@ fun SwipeToDelete(
         }
     }
     val open by remember { derivedStateOf { x.value < 0f } }
-    // An open row holds the pages still, so closing it never turns the page.
     HoldPages(open || confirming)
     fun ask() {
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         delete()
     }
     fun settle(velocity: Float) = scope.launch {
-        // Where a flick would carry the row, as a scroll decelerates, decides open or closed.
         val projected = x.value + velocity * 0.499f
         when {
             -x.value > width * FULL -> {
@@ -107,7 +105,6 @@ fun SwipeToDelete(
                     val wasOpen = x.value < 0f
                     var over = 0f
                     val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, o ->
-                        // Only an opening drag, or any drag on an open row, is ours; the rest goes to the pager.
                         if (wasOpen || o < 0f) {
                             over = o
                             change.consume()
@@ -120,7 +117,6 @@ fun SwipeToDelete(
                     horizontalDrag(drag.id) { c ->
                         tracker.addPointerInputChange(c)
                         raw = (raw + c.positionChange().x).coerceAtLeast(-width.toFloat())
-                        // Past closed the row resists, giving a third of the finger's travel.
                         val shown = if (raw > 0f) raw / 3f else raw
                         scope.launch { x.snapTo(shown) }
                         val now = -raw > width * FULL
@@ -134,20 +130,17 @@ fun SwipeToDelete(
                 }
             },
     ) {
-        // The row's own height: a row in a scrolling column has no height to fill.
         if (open) Box(
             Modifier.matchParentSize()
                 .drawBehind { drawRect(p.red, Offset(size.width + x.value, 0f), Size(-x.value, size.height)) }
                 .pointerInput(Unit) { detectTapGestures { if (it.x >= size.width + x.value) ask() } },
             contentAlignment = Alignment.CenterEnd,
         ) {
-            // Centered in the resting action, then riding the row's edge as the swipe runs past it.
             val icon = with(LocalDensity.current) { 22.dp.toPx() }
             Icon(Icons.trash, p.onRed, 22.dp, Modifier.offset { val shown = -x.value; IntOffset((icon - shown + (minOf(shown, reveal) - icon) / 2).roundToInt(), 0) })
         }
         Box(Modifier.offset { IntOffset(x.value.roundToInt(), 0) }) {
             content()
-            // Tapping an open row closes it rather than opening what it shows.
             if (open && !confirming) Box(
                 Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { scope.launch { x.animateTo(0f, SwipeSpring) } } },
             )

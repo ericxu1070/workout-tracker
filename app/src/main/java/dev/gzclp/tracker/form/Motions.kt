@@ -17,7 +17,6 @@ class Tempo(val out: Double, val pause: Double, val back: Double, val rest: Doub
 
     /** How far through the movement (0 the start position, 1 the far end) at [t] seconds into the loop. */
     fun at(t: Double): Double {
-        // A flow never retraces itself: it runs straight through 0..1 once a period, starting at [from].
         if (from != null) return ((t / period + from) % 1 + 1) % 1
         var s = ((t % period) + period) % period
         if (s < out) return jerk(s / out)
@@ -104,8 +103,6 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
         val x = d.coerceIn(0.0, 1.0) * steps
         val i = min(x.toInt(), steps - 1)
         p.breath = breath
-        // A smooth curve through the solved steps: a straight run between them would turn a corner at each, and a knee
-        // near straight shows the least corner in its hips' path as a snap.
         p.shift = V(spline(d, *fix[0]), spline(d, *fix[1]), spline(d, *fix[2]))
         for (j in p.twist.indices) p.twist[j] = lerp(twists[i][j], twists[i + 1][j], x - i)
         p.reset()
@@ -127,13 +124,10 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
         for (side in 0..1) {
             val s = if (side == 0) L else R
             at()
-            // A free arm has nothing to turn about; it starts from none when its hand is next placed.
             if (!p.reached[side]) { p.swivel[side] = 0.0; p.spin[side] = 0.0; continue }
             val was = doubleArrayOf(p.swivel[side], p.spin[side])
             val flat = !p.closed(s)
-            // A turn away from the pose's own, or from the step before's, costs a little, so it turns only as far as it helps.
             fun turns() = (0..1).sumOf { j -> val v = if (j == 0) p.swivel[side] else p.spin[side]; 0.05 * abs(v) + 0.1 * abs(v - was[j]) }
-            // A turn that leaves a hand short of its mark costs as much as a centimetre of arm in the body per tenth of a millimetre.
             fun cost() = p.cost(s) + turns() + 1e5 * p.strain
             val clear = p.cost(s) <= 1.0
             var low = cost()
@@ -147,17 +141,14 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
                 val c = cost()
                 if (c < low) low = c else if (j == 0) p.swivel[side] = keep else p.spin[side] = keep
             }
-            // Clear where the step before left it, it only eases back toward no turn, as far as a step allows.
             if (clear && bound > 0) { tryAt(0, 0.0); tryAt(1, 0.0); continue }
             fun search(j: Int, wide: Double) {
                 val from = if (j == 0) p.swivel[side] else p.spin[side]
-                // Within reach of the step before: either end of that, then halfway back, then halfway again.
                 if (bound > 0) {
                     var step = bound
                     repeat(3) { val b = if (j == 0) p.swivel[side] else p.spin[side]; tryAt(j, b - step); tryAt(j, b + step); step /= 2 }
                     return
                 }
-                // Every way round from one not yet turned; from one already turned, only near it, so it never flips.
                 if (from == 0.0 && wide > 0) {
                     for (k in 1..6) { tryAt(j, -k * wide / 6); tryAt(j, k * wide / 6) }
                 } else {
@@ -183,10 +174,6 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
             at(shift)
         }
         if (ground) shift += V(0.0, -p.lowest(), 0.0)
-        // The moves were set on the pieces, and a mesh is fuller: where its skin dips into the floor, the whole pose rises out
-        // of it, the limbs still reaching for what they hold. Hands and feet are left out, as they are set on the floor, and
-        // so is a pose the limbs hold up, which a rise would leave hanging from them. A grounded move already rests its skin
-        // on the floor, and a dip under a millimetre is not worth solving the pose again.
         if (Figure.on && !ground) for (k in 0..1) {
             val near = SETTLES.filter { p.near(it) }
             if (near.isEmpty()) break
@@ -211,9 +198,6 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
             }
         }
         if (Figure.on) {
-            // No elbow or hand turns faster than [TURN] a step, both ways through the move: [elbows] keeps to that, but a
-            // free arm drops its turn at once.
-            // A flow's last step is its first, so it turns on round from one to the other.
             val laps = if (tempo.flows) 2 else 1
             for (a in swivels + spins) {
                 if (tempo.flows) a[steps] = a[0]
@@ -232,7 +216,6 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
             val mid = (twists.minOf { it[j] } + twists.maxOf { it[j] }) / 2
             for (t in twists) t[j] -= 360 * kotlin.math.round(mid / 360)
         }
-        // Poses through the move (a long flow passes through many more than a rep does).
         val views = if (tempo.flows) maxOf(4, (tempo.period / 0.5).toInt()) else 4
         val ds = (0..views).map { it.toDouble() / views }
         radius = frame(p, ds, center)
@@ -245,7 +228,6 @@ class Motion(val tempo: Tempo, val balance: Boolean = false, val ground: Boolean
      * on that pose, at the one size that holds the largest of them, so a still played on follows the body and never zooms.
      */
     fun still(d: Double): Pair<FloatArray, Float> {
-        // Between the poses found once above, as a still played on asks for one every frame.
         val x = d.coerceIn(0.0, 1.0) * (centers.size - 1)
         val i = min(x.toInt(), centers.size - 2)
         return FloatArray(3) { centers[i][it] + (centers[i + 1][it] - centers[i][it]) * (x - i).toFloat() } to reach
@@ -374,14 +356,11 @@ internal fun Poser.behind(bar: V, r: Double) {
  */
 internal fun Poser.palmOn(s: Int, b: Bone, down: Double, elbow: V, out: Double = 0.0) {
     val f = this[b]
-    // A left limb's outside is its frame's -x, a right one's its +x. The tip is as wide as the hand is long, so its heel
-    // and fingers rest on a part that swells under them too.
     val n = f.z.turn(f.y, if (b.name.endsWith("_L")) -out else out)
     fun on(t: Double) = f.at(0.0, t, 0.0).let { it + n * proud(listOf(b), it, n, 0.08).coerceAtLeast(0.03) }
     val back = f.y.across(n).unit() * 0.075 - n * 0.022
     fun short(at: V) = (at - back - shoulder(s)).len > Build.UPPER_ARM + Build.FOREARM
     var at = on(down)
-    // Past a straight arm's reach the palm rests as far down the limb as the arm reaches.
     if (short(at)) {
         var lo = 0.0; var hi = down
         repeat(10) { val t = (lo + hi) / 2; if (short(on(t))) hi = t else lo = t }
@@ -415,7 +394,6 @@ internal fun Poser.under(bones: List<Bone>, back: Double, front: Double): Double
  */
 internal fun Poser.sitOn(y: Double, back: Double, front: Double, legs: Poser.() -> Unit) {
     legs()
-    // Lifting the hips tips the thighs about the knees, so it takes a pass or two to settle.
     repeat(3) {
         val low = under(listOf(Bone.THIGH_L, Bone.THIGH_R), back, front)
         if (low < y - 0.001) { nudge(V(0.0, y - low, 0.0)); legs() }

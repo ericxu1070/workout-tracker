@@ -149,10 +149,8 @@ class ThumbMotion(start: Float) {
     }
 
     companion object {
-        // Stiff and lightly underdamped, as iOS's segmented thumbs: about 35 ms behind a moving finger, a small overshoot on arrival.
         const val FOLLOW_STIFFNESS = 1600f
         const val FOLLOW_DAMPING = 0.7f
-        // A tap's glide: within 2% of the way there at about 200 ms, a whole-segment move or a longer one alike.
         const val TAP_STIFFNESS = 800f
         const val SQUASH_STIFFNESS = Spring.StiffnessMedium
         const val SQUASH_DAMPING = 0.4f

@@ -1,16 +1,13 @@
--- lifts: what friends share, from every side.
 begin;
 \ir fixture.psql
 select no_plan();
 
--- Whose lifts rows the current user can see, by name.
 create function pg_temp.visible() returns setof text language sql stable as $$
   select distinct p.who from public.lifts l
   join (select unnest(array['ada', 'ben', 'pat', 'quinn', 'rae', 'sam', 'nia']) as who) p on l.user_id = pg_temp.uid(p.who)
   order by 1
 $$;
 
--- Signed out: nothing.
 select pg_temp.logout();
 select throws_ok($$ select * from public.lifts $$, '42501', null, 'signed out: cannot read lifts');
 select throws_ok($$ insert into public.lifts (user_id, session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb)
@@ -19,7 +16,6 @@ select throws_ok($$ update public.lifts set e1rm_lb = 999 $$, '42501', null, 'si
 select throws_ok($$ delete from public.lifts $$, '42501', null, 'signed out: cannot delete lifts');
 select throws_ok($$ truncate public.lifts $$, '42501', null, 'signed out: cannot truncate lifts');
 
--- Reading: the owner and accepted friends.
 select pg_temp.login('ada');
 select results_eq($$ select pg_temp.visible() $$, array['ada', 'ben', 'rae'], 'owner sees own lifts and accepted friends'', not pending or strangers''');
 select results_eq($$ select exercise, top_weight_lb, top_reps, e1rm_lb from public.lifts where user_id = md5('ada')::uuid order by exercise $$,
@@ -45,7 +41,6 @@ select results_eq($$ select pg_temp.visible() $$, array['quinn'], 'pending addre
 select pg_temp.login('sam');
 select results_eq($$ select pg_temp.visible() $$, array['sam'], 'stranger sees no lifts but their own');
 
--- Removing a friend ends access at once, both ways.
 select pg_temp.login('rae');
 select results_eq($$ select pg_temp.visible() $$, array['ada', 'rae'], 'friend to be removed sees the owner''s lifts');
 select pg_temp.login('ada');
@@ -54,12 +49,10 @@ select results_eq($$ select pg_temp.visible() $$, array['ada', 'ben'], 'once rem
 select pg_temp.login('rae');
 select results_eq($$ select pg_temp.visible() $$, array['rae'], 'and they no longer see the owner''s');
 
--- Accepting a request shares at once.
 select pg_temp.login('quinn');
 update public.friendships set status = 'accepted' where requester = pg_temp.uid('ada');
 select results_eq($$ select pg_temp.visible() $$, array['ada', 'quinn'], 'accepting shares lifts at once');
 
--- Writing: only your own rows.
 select pg_temp.login('ada');
 select lives_ok($$ select pg_temp.lift('s1794306085', 220, 3, 242) $$, 'owner adds a row; user_id defaults to the caller');
 select lives_ok($$ insert into public.lifts (session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb)
@@ -91,7 +84,6 @@ reset role;
 select results_eq($$ select exercise, e1rm_lb from public.lifts where user_id = md5('ada')::uuid order by exercise $$,
   $$ values ('bench', 181), ('squat', 237) $$, 'the owner''s rows are as they were');
 
--- Shape.
 select pg_temp.login('ada');
 select throws_ok($$ select pg_temp.lift('s2', name => repeat('n', 65)) $$, '23514', null, 'a name over 64 characters is refused');
 select throws_ok($$ select pg_temp.lift('s2', exercise => repeat('e', 65)) $$, '23514', null, 'an exercise id over 64 characters is refused');
@@ -100,7 +92,6 @@ select throws_ok($$ select pg_temp.lift(E's2\n') $$, '23514', null, 'a session i
 select throws_ok($$ select pg_temp.lift('s2', reps => 0, e1rm => 225) $$, '23514', null, 'a set with no reps is refused');
 select throws_ok($$ select pg_temp.lift('s2', sets => 0) $$, '23514', null, 'a set count of 0 is refused');
 
--- A friend's phone parses these rows, so each value is one a real lift can have.
 select throws_ok($$ select pg_temp.lift('s2', started => 'infinity') $$, '23514', null, 'a start time of infinity is refused');
 select throws_ok($$ select pg_temp.lift('s2', started => '1999-12-31T23:59:59Z') $$, '23514', null, 'a start before 2000 is refused');
 select throws_ok($$ select pg_temp.lift('s2', started => '2100-01-01T00:00:00Z') $$, '23514', null, 'a start from 2100 on is refused');
@@ -116,7 +107,6 @@ select throws_ok($$ select pg_temp.lift('s2', name => E'Squat\nBen lifted 900') 
 select throws_ok($$ select pg_temp.lift('s2', exercise => E'squat\t') $$, '23514', null, 'and an exercise id with one');
 select lives_ok($$ select pg_temp.lift('s2', duration => 0, started => '2000-01-01T00:00:00Z') $$, 'the edges are allowed: a start in 2000, a length of 0');
 
--- The feed: a friend reads many friends' recent rows at once, newest first and in pages.
 select has_index('public', 'lifts', 'lifts_by_time', array['user_id', 'started_at'], 'the feed''s rows are found by user and start time');
 reset role;
 insert into public.lifts (user_id, session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb) values
@@ -124,7 +114,6 @@ insert into public.lifts (user_id, session_id, exercise, name, started_at, durat
   (md5('ada')::uuid, 's1794500000', 'bench', 'Bench press', '2026-11-06T18:00:00Z', 3000, 160, 5, 3, 187),
   (md5('quinn')::uuid, 's1794600000', 'squat', 'Squat', '2026-11-07T18:00:00Z', 2800, 185, 5, 5, 216);
 select pg_temp.login('quinn');
--- The query of README.md: friends' rows since a date, ordered with a unique tiebreak, one page at a time.
 create function pg_temp.feed(friends uuid[], page int, size int) returns table (who uuid, session_id text, exercise text)
 language sql stable as $$
   select user_id, session_id, exercise from public.lifts
@@ -143,7 +132,6 @@ select results_eq($$ select who, session_id from pg_temp.feed(array[md5('ben')::
   $$ values (md5('quinn')::uuid, 's1794600000'), (md5('ben')::uuid, 's1794191725'), (md5('quinn')::uuid, 's1794191725') $$,
   'several friends at once, newest first, a tie in start time broken by user; a pending friend''s rows absent');
 
--- Bounds: 10,000 rows per user.
 select pg_temp.login('ada');
 select lives_ok($$ insert into public.lifts (session_id, exercise, name, started_at, duration_sec, top_weight_lb, top_reps, set_count, e1rm_lb)
   select 'b' || i, 'squat', 'Squat', now(), 3000, 225, 3, 5, 248 from generate_series(1, 9995) as i $$, '10,000 rows are stored');

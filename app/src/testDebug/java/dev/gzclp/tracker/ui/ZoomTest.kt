@@ -65,7 +65,6 @@ class ZoomTest {
         near(WHOLE, stage.frame(rule), 2f)
         rule.mainClock.advanceTimeBy(100)
         stage.between(rule)
-        // Nearly home it is still there, on the row, before it goes.
         rule.mainClock.advanceTimeBy(150)
         val late = stage.frame(rule)
         assertTrue("$late is not nearly on the row", late.top.value < ROW_AT.top.value + 8 && late.top.value > ROW_AT.top.value - 60)
@@ -79,7 +78,6 @@ class ZoomTest {
         for (f in listOf(0.25f, 0.5f)) {
             rule.runOnIdle { back.dispatchOnBackProgressed(BackEventCompat(0f, 400f, f, BackEventCompat.EDGE_LEFT)) }
             rule.waitForIdle()
-            // Linear in the finger: a quarter of the way is a quarter of the way to the row.
             near(lerp(WHOLE, ROW_AT, f), stage.frame(rule), 3f)
         }
         rule.runOnIdle { back.dispatchOnBackCancelled() }
@@ -120,7 +118,6 @@ class ZoomTest {
         stage.firstFrame(rule, "page")
         rule.mainClock.advanceTimeBy(100)
         val f = stage.frame(rule)
-        // Cut at the screen's edge as it slides in, but full height and unscaled.
         assertEquals(WHOLE.right.value, f.right.value, 0.5f)
         assertEquals(0f, f.top.value, 0.5f)
         assertEquals(WHOLE.bottom.value, f.bottom.value, 0.5f)
@@ -134,7 +131,6 @@ class ZoomTest {
         stage.firstFrame(rule, "deeper")
         rule.mainClock.advanceTimeBy(100)
         assertTrue(stage.frame(rule, "deeper").left.value > 20f)
-        // The zoomed page under it holds its full frame.
         near(WHOLE, stage.frame(rule), 0.5f)
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
@@ -145,7 +141,6 @@ class ZoomTest {
         near(WHOLE, stage.frame(rule), 0.5f)
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        // And from there, back to the tabs, it still shrinks into its row.
         rule.mainClock.autoAdvance = false
         rule.runOnIdle { stage.route = null }
         stage.firstFrame(rule, "tabs")
@@ -158,7 +153,6 @@ class ZoomTest {
         rule.runOnIdle { stage.route = null }
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        // The same page from somewhere else, History say: no row armed it.
         rule.runOnIdle { stage.route = "page" }
         stage.firstFrame(rule, "page")
         rule.mainClock.advanceTimeBy(100)
@@ -268,7 +262,6 @@ private class ZoomStage {
         repeat(60) {
             rule.mainClock.advanceTimeByFrame()
             if (rule.onAllNodesWithTag("page").fetchSemanticsNodes().isEmpty()) return
-            // Its last frame on screen once drew the whole page again.
             val w = frame(rule).width.value
             assertTrue("grew from $last to $w", w <= last + 0.5f)
             last = w

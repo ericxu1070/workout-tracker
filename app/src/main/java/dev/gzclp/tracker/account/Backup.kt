@@ -37,7 +37,6 @@ class Backup(private val api: Supabase, private val account: Account) {
     /** Sends the lines of [log] (the phone's log file) the server does not have yet. */
     fun run(log: ByteArray): BackupResult {
         val lines = lines(log)
-        // A log_gap means another phone on the account changed the server copy since step 1; start again from there, a few times.
         attempts@ for (attempt in 1..3) {
             val head = head()
             if (head != null && (head.first > lines.size || lines[(head.first - 1).toInt()] != head.second)) return BackupResult.Diverged(head.first)
@@ -56,7 +55,6 @@ class Backup(private val api: Supabase, private val account: Account) {
                 when {
                     r.ok -> next = end
                     r.word == "log_gap" -> continue@attempts
-                    // Another phone wrote these lines first; how many the backup now holds is not known without asking again.
                     r.word == "log_conflict" -> return BackupResult.Diverged(null)
                     r.word == "log_full" -> return BackupResult.Full
                     r.word == "server_full" -> return BackupResult.ServerFull

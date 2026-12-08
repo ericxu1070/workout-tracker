@@ -111,7 +111,6 @@ class SocialModelTest {
         assertEquals(listOf(Person(jo, "Jo")), c.incoming)
         val row = social.ui.feed.single()
         assertEquals("Squat", row.name)
-        // 15:10 UTC is 7:10 in Los Angeles in winter; the instant is unchanged.
         assertEquals(7, row.startedAt.hour)
         assertEquals(10, row.startedAt.minute)
         assertEquals(-8 * 3600, row.startedAt.offset.totalSeconds)
@@ -146,15 +145,12 @@ class SocialModelTest {
         social.request("ZZZZZZZZ") { answers += it }
         settle()
         assertEquals("No one has that code. Check it with your friend.", social.ui.notice)
-        // Typed as a friend reads it out: lower case, a space, an O for a 0.
         social.request("7k3m 9qaz") { answers += it }
         settle()
         assertNull(social.ui.notice)
         assertEquals(listOf(false, false, true), answers)
         assertEquals(listOf(ben), social.ui.circle!!.outgoing)
-        // The server names no one before they accept, so the request is labelled with the code it went to.
         assertEquals(mapOf(ben to "7k3m 9qaz"), social.ui.sentTo)
-        // Ben accepts on his phone: the next look shows him as a friend and the label goes.
         server.friendships[me to ben] = "accepted"
         social.load()
         settle()

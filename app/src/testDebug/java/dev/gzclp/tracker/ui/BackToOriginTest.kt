@@ -35,7 +35,6 @@ class BackToOriginTest {
             AppModel.reset()
             val log = File(ApplicationProvider.getApplicationContext<Application>().filesDir, Mirror.NAME)
             Demo.build(log)
-            // A top-sets workout of A1 after the demo's open one, since only a top-sets workout's rows open their exercise.
             Store(log).run {
                 val t = Demo.now.plusHours(1)
                 dispatch(t) { Commands.end(it, t, null, counts = false) }
@@ -61,7 +60,6 @@ class BackToOriginTest {
         tap("Strength")
         shows("Bench press")
         tap("Bench press")
-        // The Percentile view's link back to Strength.
         shows("three lifts", substring = true)
         systemBack()
         gone("three lifts", substring = true)

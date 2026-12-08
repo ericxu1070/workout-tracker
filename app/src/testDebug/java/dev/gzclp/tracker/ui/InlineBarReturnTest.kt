@@ -74,7 +74,6 @@ class InlineBarReturnTest {
                 }
             }
         }
-        // Bench press mid-screen, the large title long gone above.
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Bench press") and hasClickAction())
         rule.runOnIdle { runBlocking { list.scrollBy(250f) } }
         rule.waitForIdle()
@@ -83,8 +82,6 @@ class InlineBarReturnTest {
         rule.onAllNodes(hasText("Bench press") and hasClickAction()).onFirst().performClick()
         rule.mainClock.advanceTimeBy(1500)
         rule.onNodeWithContentDescription("Back").performClick()
-        // The page covers the bar for its first two frames; from the third (60 ms) the bar shows, dimmed only by the page's
-        // scrim (34 of 255 there, less after). A bar fading in differed by 196 there, and still by 70 at 120 ms.
         rule.mainClock.advanceTimeBy(40)
         for (k in 3..12) {
             rule.mainClock.advanceTimeBy(20)

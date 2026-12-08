@@ -12,11 +12,9 @@ import kotlin.math.sqrt
  * in it, which choosing where an elbow points asks many times ([buried]).
  */
 internal class Hull private constructor() {
-    // Per bone: where along it its first slice starts, and per slice the ellipse's centre and half-width across x, then z.
     private val from = DoubleArray(Bone.entries.size)
     private val slices = arrayOfNulls<DoubleArray>(Bone.entries.size)
 
-    // Per bone: a ball round all its slices, its centre across x, along and across z, then its radius.
     private val ball = DoubleArray(Bone.entries.size * 4)
 
     /** Per side, every other vertex of the arm (upper arm, forearm, hand), and which of the three it follows. */
@@ -36,7 +34,6 @@ internal class Hull private constructor() {
             val n = floor((pts.maxOf { it[1] } - lo) / SLICE).toInt() + 1
             val box = Array(n) { doubleArrayOf(1e9, -1e9, 1e9, -1e9) }
             for (q in pts) box[((q[1] - lo) / SLICE).toInt()].let { it[0] = min(it[0], q[0]); it[1] = max(it[1], q[0]); it[2] = min(it[2], q[2]); it[3] = max(it[3], q[2]) }
-            // A slice no vertex fell in takes its neighbour's.
             for (k in 1 until n) if (box[k][0] > box[k][1]) box[k] = box[k - 1]
             for (k in n - 2 downTo 0) if (box[k][0] > box[k][1]) box[k] = box[k + 1]
             from[b.ordinal] = lo
@@ -113,7 +110,6 @@ internal fun Poser.buried(s: Int): Double {
     val frames = Array(Bone.entries.size) { this[Bone.entries[it]] }
     val verts = h.arm[k]; val part = h.part[k]
     val fist = closed(s)
-    // Only the parts of the body near each of the three are asked about its points.
     val lo = Array(3) { DoubleArray(3) { Double.MAX_VALUE } }
     val hi = Array(3) { DoubleArray(3) { -Double.MAX_VALUE } }
     for (j in verts.indices) for (a in 0..2) { val c = p[verts[j] * 3 + a].toDouble(); lo[part[j]][a] = min(lo[part[j]][a], c); hi[part[j]][a] = max(hi[part[j]][a], c) }

@@ -17,7 +17,6 @@ class SplitUiTest {
     }
 
     @Test fun splitWarmUpsAreForBarbellLiftsAtSixRepsOrFewer() {
-        // Week 1 is 8 reps, weeks 2 and 3 are 6 and 5; a cable fly is never loaded on a bar.
         assertEquals(listOf(false, true, true), (0..2).map { ex("bench", it).warmsUp() })
         assertEquals(false, ex("chest_fly", 2).warmsUp())
         assertEquals(true, ex("squat", 0, Tier.T1).warmsUp())

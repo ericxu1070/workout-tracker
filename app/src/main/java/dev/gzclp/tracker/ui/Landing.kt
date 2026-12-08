@@ -71,7 +71,6 @@ fun Modifier.landingRing(l: Landing, color: Color, check: Dp) = drawWithContent 
         val g = 1400.dp.toPx()
         val v = 330.dp.toPx()
         for (i in 0 until DROPS) {
-            // Fanned up and out over 120 degrees, the outer ones a little slower.
             val a = Math.toRadians(-150.0 + 120.0 * i / (DROPS - 1)).toFloat()
             val speed = v * (if (i == 0 || i == DROPS - 1) 0.8f else 1f)
             val p = c + Offset(cos(a) * speed * secs, sin(a) * speed * secs + g * secs * secs / 2)
@@ -103,7 +102,6 @@ fun LiquidChannel(frac: Float, remainingSec: Long, modifier: Modifier = Modifier
         val secs = clock.longValue / 1e9f
         val energy = maxOf(1f - clock.longValue.toFloat() / SLOSH_NS, if (trembling) 0.3f else 0f).coerceIn(0f, 1f)
         val front = size.width * frac
-        // The front leans as the liquid swings, a little over two swings a second, and wavers along its height.
         val lean = energy * size.height * 1.6f * sin(secs * 14f)
         val path = androidx.compose.ui.graphics.Path().apply {
             moveTo(0f, 0f)

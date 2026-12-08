@@ -76,7 +76,6 @@ class HistoryDeleteTest {
         val now = s.state.value
         assertTrue(now.sessions.single { it.id == id }.sets.isEmpty())
         assertEquals(before.next, now.next)
-        // Starting weights typed for that workout's new exercises are kept.
         assertEquals(before.gz, now.gz.filterKeys { it in before.gz })
         assertEquals(before.strength, now.strength)
         assertEquals(now, Store(file).state.value)
@@ -87,7 +86,7 @@ class HistoryDeleteTest {
         val s = store()
         val first = s.workout(0)
         s.workout(2); s.workout(4); s.workout(6)
-        s.workout(8) // A1 again: squat T1 moved by a later workout
+        s.workout(8)
         val current = s.state.value
         s.delete(9, Deletion.Workout(first))
         val now = s.state.value

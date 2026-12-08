@@ -125,7 +125,6 @@ class ChallengesAppTest {
         tab("Workout")
         assertTrue("nothing to see yet", !dot())
 
-        // Ben invites Sam to days lifted from tomorrow.
         val tomorrow = LocalDate.now(ZoneId.systemDefault()).plusDays(1)
         server.challengeLists[me] = rows(challengeRow(id, "invited", tomorrow, weeks = 1, members = 1, zone = ZoneId.systemDefault().id))
         resume()
@@ -137,7 +136,6 @@ class ChallengesAppTest {
         resume()
         assertTrue("seen stays seen", !dot())
 
-        // Join: the consent sheet, then the list shows it joined.
         tab("Social")
         tap("Join")
         shows("Join Ben's challenge?")
@@ -230,7 +228,6 @@ class ChallengesAppTest {
         assertEquals(1, server.requests.count { it.endsWith("rpc/start_challenge") })
         assertTrue(rule.onAllNodesWithText("A point for each day you lift.", substring = true).fetchSemanticsNodes().isEmpty())
 
-        // A refusal keeps the sheet open and says why.
         server.refuseChallenge = "too_many_challenges"
         tap("Start a challenge")
         sheetBen()

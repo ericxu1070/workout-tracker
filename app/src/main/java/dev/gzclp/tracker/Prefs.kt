@@ -22,7 +22,6 @@ class Prefs(context: Context) {
     }
 
     private val p = context.getSharedPreferences("gzclp", Context.MODE_PRIVATE).also {
-        // Liquid Glass was a theme before it was a switch; Midnight, its colors, then maps to Dark and Blue like any old theme id.
         if (it.getString("theme", null) == "glass") it.edit().putString("theme", "midnight").putBoolean("glass", true).apply()
         val old = it.getString("theme", null) ?: return@also
         val theme = Palettes.migrate(old, it.getString("laptop_theme", null))
@@ -146,7 +145,6 @@ class Prefs(context: Context) {
     /** The water goal set by hand, null to follow the recommended one; 0 is stored for null. */
     var waterGoalOverrideMl: Int?
         get() {
-            // A goal stepped to before goals followed activity carries over, unless it was the old 2500 default.
             if (!p.contains("water_goal_override_ml")) {
                 val old = p.getInt("water_goal_ml", 2500)
                 p.edit().putInt("water_goal_override_ml", if (old == 2500) 0 else old).remove("water_goal_ml").apply()

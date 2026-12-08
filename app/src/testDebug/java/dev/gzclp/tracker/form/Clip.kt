@@ -46,7 +46,6 @@ internal class Clip {
     var floor = Fault(); private set
 
     init {
-        // The same for every figure of one body, and slow to find, so found once.
         val skin = SKINS.computeIfAbsent(Figure.shape) { skin() }
         around = skin.around; joined = skin.joined; own = skin.own
     }
@@ -62,7 +61,6 @@ internal class Clip {
         }
         val rest = mesh.pos
         fun far(a: Int, b: Int) = sqrt(sq((rest[a * 3] - rest[b * 3]).toDouble()) + sq((rest[a * 3 + 1] - rest[b * 3 + 1]).toDouble()) + sq((rest[a * 3 + 2] - rest[b * 3 + 2]).toDouble()))
-        // Along the skin at rest, by its edges: Dijkstra out to JOINED from every vertex.
         val best = DoubleArray(nv) { Double.MAX_VALUE }
         val own = Array(nv) { BitSet(nv) }
         val joined = Array(nv) { from ->
@@ -98,7 +96,6 @@ internal class Clip {
         return SIDES.any { s -> (p == Bone.hand(s) && q == Bone.hand(s)) || ((p == Bone.foot(s) || p == Bone.toes(s)) && (q == Bone.foot(s) || q == Bone.toes(s))) }
     }
 
-    // The triangles by the cell they stand over, seen along the axis the pose is thinnest in ([ray]): rays cast along it cross the fewest.
     private var ray = 1; private var pu = 0; private var pw = 2
     private var u0 = 0.0; private var w0 = 0.0; private var nu = 0; private var nw = 0
     private var cell = IntArray(0); private var inCell = IntArray(0)
@@ -155,7 +152,6 @@ internal class Clip {
         val i0 = ((min(q.c(pu), e.c(pu)) - u0) / PLAN).toInt().coerceIn(0, nu - 1); val i1 = ((max(q.c(pu), e.c(pu)) - u0) / PLAN).toInt().coerceIn(0, nu - 1)
         val k0 = ((min(q.c(pw), e.c(pw)) - w0) / PLAN).toInt().coerceIn(0, nw - 1); val k1 = ((max(q.c(pw), e.c(pw)) - w0) / PLAN).toInt().coerceIn(0, nw - 1)
         for (i in i0..i1) for (k in k0..k1) for (j in cell[i * nw + k] until cell[i * nw + k + 1]) {
-            // Möller and Trumbore's test, for a segment.
             val t = inCell[j]
             val a = at(tri[t * 3]); val ab = at(tri[t * 3 + 1]) - a; val ac = at(tri[t * 3 + 2]) - a
             val h = d cross ac
@@ -176,7 +172,6 @@ internal class Clip {
     /** A ray through an edge miscounts, so a point counts as inside only when one a hair beside it does too. */
     private fun buried(q: V) = inside(q) && inside(q + V(3.7e-4, 2.9e-4, 2.3e-4))
 
-    // The vertices by the cell of space they are in, to find those near a point.
     private val lo = DoubleArray(3); private val dim = IntArray(3)
     private var box = IntArray(0); private val inBox = IntArray(nv)
     private var boxed = false
@@ -239,10 +234,8 @@ internal class Clip {
     private fun depth(v: Int, q: V): Pair<Double, Bone?> {
         val behind = ArrayList<Triple<Double, V, Int>>()
         stamp++
-        // Most buried skin lies a few millimetres inside a crease, so look near first and further only when nothing is there.
         var from = 0
         for (r in RINGS) {
-            // A triangle with a point within r has a corner within r and its longest edge, which few exceed 3 cm.
             near(q, r + 0.03) { u, _ ->
                 for (t in around[u]) if (seen[t] != stamp) {
                     seen[t] = stamp
@@ -250,7 +243,6 @@ internal class Clip {
                     val a = at(tri[t * 3])
                     val n = (at(tri[t * 3 + 1]) - a) cross (at(tri[t * 3 + 2]) - a)
                     val off = ((q - a) dot n) / n.len
-                    // Behind its plane, and no further behind than the search goes.
                     if (off >= 0 || off < -REACH) continue
                     val on = nearest(q, t)
                     behind += Triple((q - on).len, on, t)
@@ -303,7 +295,6 @@ internal class Clip {
                 Body.rod -> Solid('r', g.frame, g.sx, g.sy * n, 0.0, g.tone)
                 Body.ball -> Solid('o', g.frame, g.sx, 0.0, 0.0, g.tone)
                 else -> {
-                    // A box is cut along one axis into equal lengths about its middle.
                     val mid = (g.frame.o + gear[j - 1].frame.o) * 0.5
                     val along = if (n == 1) V.ZERO else (gear[i + 1].frame.o - g.frame.o).unit()
                     fun size(axis: V, s: Double) = if (n > 1 && abs(axis dot along) > 0.9) s * n else s
@@ -346,7 +337,6 @@ internal class Clip {
         }
         val grips = SIDES.filter { p.closed(it) }
         for (g in solids(p)) {
-            // The handle a fist is closed around: a thin rod through the middle of the fist.
             val held = if (g.kind != 'r' || g.a > 0.03) emptyList() else grips.filter { s ->
                 val d = p.hand(s) - g.f.o
                 val t = (d dot g.f.y).coerceIn(0.0, g.b)
@@ -362,7 +352,6 @@ internal class Clip {
                 val q = g.f.at(0.0, t, 0.0)
                 t += 0.01
                 if (grips.any { (p.hand(it) - q).len < 0.07 } || !buried(q)) continue
-                // How far in is capped at 5 cm: past that it is through the middle of a part either way.
                 var d = 0.2; var b = Bone.PELVIS
                 near(q, 0.2) { u, du -> if (du < d) { d = du; b = bone(u) } }
                 if (held.none { b == Bone.hand(it) }) note(g.a + min(d, 0.05), g, b)

@@ -27,7 +27,6 @@ class Store(private val file: File) {
             out.write(entries.joinToString("") { LogCodec.encode(it) + "\n" }.toByteArray())
             out.fd.sync()
         }
-        // A remap rewrites earlier lines, and a set deleted from a finished workout undoes what it led to, so the state is folded again from the file.
         val before = _state.value
         _state.value = if (entries.any { e -> e.event is ExerciseRemap || e.event.let { it is SetCleared && it.sessionId != before.active?.id } }) load() else entries.fold(before) { s, e -> s.apply(e) }
         return entries
@@ -43,13 +42,11 @@ class Store(private val file: File) {
         require(entries.any { it.event is ProgramStart }) { "No program found in that log" }
         val tmp = File(file.parentFile, file.name + ".restore")
         FileOutputStream(tmp).use { out ->
-            // Kept as read, so the folder's log stays a prefix of this one and syncing appends to it rather than stopping.
             out.write(text.toByteArray())
             if (!text.endsWith('\n')) out.write('\n'.code)
             out.fd.sync()
         }
         if (file.length() > 0) {
-            // Named by when it was replaced, so a later restore never overwrites an earlier saved log.
             val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss"))
             file.copyTo(generateSequence(1) { it + 1 }.map { File(file.parentFile, "${file.name}.replaced-$stamp" + if (it > 1) "-$it" else "") }.first { !it.exists() })
         }
@@ -63,7 +60,6 @@ class Store(private val file: File) {
         dropTornTail()
         val lines = file.readLines().filter { it.isNotBlank() }
         val entries = lines.mapNotNull { LogCodec.decode(it) }
-        // A log from an older schema version reads as nothing; set it aside so new seq numbers never collide with it.
         if (lines.isNotEmpty() && entries.isEmpty()) file.renameTo(File(file.parentFile, file.name + ".old"))
         return AppState.fold(entries)
     }

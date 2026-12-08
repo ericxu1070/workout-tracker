@@ -79,7 +79,6 @@ fun HistoryScreen(
     week: @Composable ColumnScope.() -> Unit,
 ) {
     val pager = rememberPages(view.ordinal, HistoryView.entries.size) { onView(HistoryView.entries[it]) }
-    // All three kept composed, as the Workout pages are, so a tapped view shows on the next frame instead of composing first.
     Pages(pager, beyond = 2, header = {
         Spacer(Modifier.height(52.dp))
         Txt("History", Type.largeTitle)
@@ -120,7 +119,6 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
                 Txt("Workouts and cardio show up here once you finish them.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
                 return@Column
             }
-            // A quick log's length is an estimate of a few sets, not a workout's.
             val workouts = done.filter { !it.quick }
             if (workouts.isNotEmpty()) {
                 val recent = workouts.takeLast(16)
@@ -199,7 +197,6 @@ fun SessionScreen(
                 Txt(Fmt.minutes(s.durationSec), Type.body.tabular(), Modifier.padding(start = Space.sm), p.fg2)
                 Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
             }
-            // A top-sets workout or a quick log ran no clock to leave running.
             if (!s.top && !s.quick) s.afterLastSet?.let { after ->
                 GroupRow(first = false) {
                     Txt("Left running", Type.body, Modifier.weight(1f))
@@ -223,11 +220,9 @@ fun SessionScreen(
                 }
             }
         } else {
-            // A quick log's sets share one moment, so they have no rest between them to show.
             val gaps = if (s.quick) emptyMap() else s.setGaps
             s.sets.groupBy { it.exercise to it.tier }.forEach { (key, sets) ->
                 val first = sets.first()
-                // A quick log has no tier or stage of its own; the folded row below says its sets × reps.
                 GroupHeader(if (s.quick) state.name(key.first) else "${state.name(key.first)} · ${Tier.of(key.second)?.label ?: key.second} ${first.stage.replace("x", "×")}")
                 val target = Deletion.Exercise(s.id, key.first, key.second)
                 key(target) {
@@ -361,7 +356,6 @@ fun LineChart(
     }
     fun Density.xAt(i: Int, w: Float) = xOf(times[i], w)
     val dateOf = remember(series, times) { times.associateWith { t -> all.first { it.t.toEpochSecond() == t }.t } }
-    // Each series' value at time i, as "Top 185 lb", for the callout and screen readers.
     fun at(i: Int) = series.mapIndexedNotNull { si, (pts, color) ->
         pts.firstOrNull { it.t.toEpochSecond() == times[i] }?.let { pt -> listOf(names[si], withUnit(pt.v)).filter { it.isNotEmpty() }.joinToString(" ") to color }
     }
@@ -407,14 +401,12 @@ fun LineChart(
             }
             val last = pts.last()
             val end = Offset(x(last.t.toEpochSecond()), y(last.v))
-            // The newest point is a ring too when it is a top-sets day, so the workout just logged reads as one.
             if (last.t in rings) {
                 drawCircle(p.bg, 4.dp.toPx(), end)
                 drawCircle(color, 4.dp.toPx(), end, style = Stroke(2.dp.toPx()))
             } else drawCircle(color, 4.dp.toPx(), end)
             ends += Triple(end, si, color)
         }
-        // End labels sit beside their points, pushed apart vertically so two close series never overlap, and back up off the floor.
         val stacked = endLabels.stacked(size.width)
         val gap = maxOf(16.dp.toPx(), endLabels.line.toFloat() * if (stacked) 2 else 1)
         val sorted = ends.sortedBy { it.first.y }
@@ -464,14 +456,12 @@ fun BarChart(sessions: List<SessionRecord>, averageSec: Long? = null) {
             label(tm, if (g + step > hi + 0.1f) "${g.toInt()} min" else "${g.toInt()}", Offset(0f, y(g)), p.fg2, alignY = 0.5f)
             g += step
         }
-        // The bars share the plot's whole width, so the gridlines never run on over nothing.
         val slot = (size.width - left) / sessions.size
         val barW = minOf(slot * 0.62f, 24.dp.toPx())
         mins.forEachIndexed { i, m ->
             val x = left + slot * i + (slot - barW) / 2
             val h = (bottom - y(m)).coerceAtLeast(2.dp.toPx())
             val dim = pick.value.let { it != null && it != i }
-            // The latest workout is the user's current one; earlier bars are context.
             val c = if (i == mins.lastIndex) p.accent else p.fg2
             drawRoundRect(if (dim) c.copy(alpha = 0.35f) else c, Offset(x, bottom - h), Size(barW, h), CornerRadius(3.dp.toPx()))
         }

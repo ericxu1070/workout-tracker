@@ -82,7 +82,6 @@ class StandingCurveTest {
     @Test fun draggingReadsEachPercentileAndReleasingHidesIt() {
         show { StandingCurve(mine) }
         val chart = rule.onNodeWithContentDescription("Squat among men", substring = true)
-        // The plot spans the 0.5th to 99.5th percentile, so the median's weight sits at its share of that span.
         val lo = norm.liftAt(0.005, peer)
         val hi = norm.liftAt(0.995, peer)
         fun at(percent: Int) = ((norm.liftAt(percent / 100.0, peer) - lo) / (hi - lo)).toFloat()
@@ -191,7 +190,6 @@ class StandingCurveTest {
     }
 
     @Test fun aZeroPoundLiftStillDrawsTheCurve() {
-        // Light and old enough that the plot reaches down to 0 lb, where the density was 0 / 0 and blanked the whole line.
         val light = Peer(female = false, bodyKg = 120 * Norms.KG_PER_LB, age = 75.0)
         var view: android.view.View? = null
         show { view = androidx.compose.ui.platform.LocalView.current; StandingCurve(standing(NormLift.SQUAT, 0, light)) }
@@ -202,7 +200,6 @@ class StandingCurveTest {
         }
         val line = Palettes.darkGreen.fg2
         fun near(c: Int, f: Float) = kotlin.math.abs(c / 255f - f) < 0.06f
-        // Only the plot, above its axis: the labels under it share the line's color.
         val drawn = (0 until img.width).sumOf { x ->
             (0 until (img.height * 0.8f).toInt()).count { y -> img.getPixel(x, y).let { near(it shr 16 and 255, line.red) && near(it shr 8 and 255, line.green) && near(it and 255, line.blue) } }
         }

@@ -93,120 +93,115 @@ data class Point(val x: Float, val y: Float)
 val KEYFRAME_SIZES = listOf(100, 325, 550, 775, 1000)
 
 val KEYFRAMES = listOf(
-    // 0: Espresso cup (100 ml)
     listOf(
-        Point(0.28f, 0.50f), // 0: rim left
-        Point(0.38f, 0.50f), // 1
-        Point(0.50f, 0.50f), // 2: rim center
-        Point(0.62f, 0.50f), // 3
-        Point(0.72f, 0.50f), // 4: rim right
-        Point(0.71f, 0.55f), // 5: handle root top
-        Point(0.85f, 0.58f), // 6: handle outer upper
-        Point(0.92f, 0.67f), // 7: handle apex
-        Point(0.85f, 0.76f), // 8: handle outer lower
-        Point(0.67f, 0.78f), // 9: handle root bottom
-        Point(0.66f, 0.82f), // 10
-        Point(0.64f, 0.86f), // 11
-        Point(0.62f, 0.90f), // 12: base right
-        Point(0.54f, 0.90f), // 13: base center right
-        Point(0.46f, 0.90f), // 14: base center left
-        Point(0.38f, 0.90f), // 15: base left
-        Point(0.36f, 0.86f), // 16
-        Point(0.34f, 0.82f), // 17
-        Point(0.31f, 0.68f), // 18
-        Point(0.28f, 0.55f), // 19
+        Point(0.28f, 0.50f),
+        Point(0.38f, 0.50f),
+        Point(0.50f, 0.50f),
+        Point(0.62f, 0.50f),
+        Point(0.72f, 0.50f),
+        Point(0.71f, 0.55f),
+        Point(0.85f, 0.58f),
+        Point(0.92f, 0.67f),
+        Point(0.85f, 0.76f),
+        Point(0.67f, 0.78f),
+        Point(0.66f, 0.82f),
+        Point(0.64f, 0.86f),
+        Point(0.62f, 0.90f),
+        Point(0.54f, 0.90f),
+        Point(0.46f, 0.90f),
+        Point(0.38f, 0.90f),
+        Point(0.36f, 0.86f),
+        Point(0.34f, 0.82f),
+        Point(0.31f, 0.68f),
+        Point(0.28f, 0.55f),
     ),
-    // 1: Tumbler (325 ml)
     listOf(
-        Point(0.25f, 0.35f), // 0: rim left
-        Point(0.37f, 0.35f), // 1
-        Point(0.50f, 0.35f), // 2: rim center
-        Point(0.63f, 0.35f), // 3
-        Point(0.75f, 0.35f), // 4: rim right
-        Point(0.7389f, 0.44f), // 5: collapsed handle points along right wall
-        Point(0.7279f, 0.53f), // 6
-        Point(0.7168f, 0.62f), // 7
-        Point(0.7058f, 0.71f), // 8
-        Point(0.6947f, 0.80f), // 9
-        Point(0.6886f, 0.85f), // 10
-        Point(0.6849f, 0.88f), // 11
-        Point(0.68f, 0.92f), // 12: base right
-        Point(0.56f, 0.92f), // 13: base center right
-        Point(0.44f, 0.92f), // 14: base center left
-        Point(0.32f, 0.92f), // 15: base left
-        Point(0.3151f, 0.88f), // 16: left wall, on the line from rim to base
-        Point(0.3114f, 0.85f), // 17
-        Point(0.2905f, 0.68f), // 18
-        Point(0.2709f, 0.52f), // 19
+        Point(0.25f, 0.35f),
+        Point(0.37f, 0.35f),
+        Point(0.50f, 0.35f),
+        Point(0.63f, 0.35f),
+        Point(0.75f, 0.35f),
+        Point(0.7389f, 0.44f),
+        Point(0.7279f, 0.53f),
+        Point(0.7168f, 0.62f),
+        Point(0.7058f, 0.71f),
+        Point(0.6947f, 0.80f),
+        Point(0.6886f, 0.85f),
+        Point(0.6849f, 0.88f),
+        Point(0.68f, 0.92f),
+        Point(0.56f, 0.92f),
+        Point(0.44f, 0.92f),
+        Point(0.32f, 0.92f),
+        Point(0.3151f, 0.88f),
+        Point(0.3114f, 0.85f),
+        Point(0.2905f, 0.68f),
+        Point(0.2709f, 0.52f),
     ),
-    // 2: Tall glass (550 ml)
     listOf(
-        Point(0.28f, 0.15f), // 0: rim left
-        Point(0.39f, 0.15f), // 1
-        Point(0.50f, 0.15f), // 2: rim center
-        Point(0.61f, 0.15f), // 3
-        Point(0.72f, 0.15f), // 4: rim right
-        Point(0.71f, 0.28f), // 5: slender right wall
-        Point(0.70f, 0.41f), // 6
-        Point(0.69f, 0.54f), // 7
-        Point(0.68f, 0.67f), // 8
-        Point(0.67f, 0.80f), // 9
-        Point(0.66f, 0.85f), // 10
-        Point(0.655f, 0.90f), // 11
-        Point(0.65f, 0.94f), // 12: base right
-        Point(0.55f, 0.94f), // 13: base center right
-        Point(0.45f, 0.94f), // 14: base center left
-        Point(0.35f, 0.94f), // 15: base left
-        Point(0.345f, 0.90f), // 16
-        Point(0.34f, 0.85f), // 17
-        Point(0.32f, 0.61f), // 18
-        Point(0.30f, 0.38f), // 19
+        Point(0.28f, 0.15f),
+        Point(0.39f, 0.15f),
+        Point(0.50f, 0.15f),
+        Point(0.61f, 0.15f),
+        Point(0.72f, 0.15f),
+        Point(0.71f, 0.28f),
+        Point(0.70f, 0.41f),
+        Point(0.69f, 0.54f),
+        Point(0.68f, 0.67f),
+        Point(0.67f, 0.80f),
+        Point(0.66f, 0.85f),
+        Point(0.655f, 0.90f),
+        Point(0.65f, 0.94f),
+        Point(0.55f, 0.94f),
+        Point(0.45f, 0.94f),
+        Point(0.35f, 0.94f),
+        Point(0.345f, 0.90f),
+        Point(0.34f, 0.85f),
+        Point(0.32f, 0.61f),
+        Point(0.30f, 0.38f),
     ),
-    // 3: Bottle (775 ml)
     listOf(
-        Point(0.44f, 0.08f), // 0: cap left
-        Point(0.47f, 0.08f), // 1
-        Point(0.50f, 0.08f), // 2: cap center
-        Point(0.53f, 0.08f), // 3
-        Point(0.56f, 0.08f), // 4: cap right
-        Point(0.56f, 0.22f), // 5: neck right
-        Point(0.62f, 0.30f), // 6: shoulder right
-        Point(0.70f, 0.38f), // 7: body right upper
-        Point(0.72f, 0.48f), // 8
-        Point(0.72f, 0.62f), // 9: body right mid
-        Point(0.72f, 0.76f), // 10
-        Point(0.71f, 0.88f), // 11
-        Point(0.70f, 0.94f), // 12: base right
-        Point(0.57f, 0.94f), // 13: base center right
-        Point(0.43f, 0.94f), // 14: base center left
-        Point(0.30f, 0.94f), // 15: base left
-        Point(0.29f, 0.88f), // 16
-        Point(0.28f, 0.76f), // 17
-        Point(0.28f, 0.48f), // 18: shoulder left
-        Point(0.44f, 0.22f), // 19: neck left
+        Point(0.44f, 0.08f),
+        Point(0.47f, 0.08f),
+        Point(0.50f, 0.08f),
+        Point(0.53f, 0.08f),
+        Point(0.56f, 0.08f),
+        Point(0.56f, 0.22f),
+        Point(0.62f, 0.30f),
+        Point(0.70f, 0.38f),
+        Point(0.72f, 0.48f),
+        Point(0.72f, 0.62f),
+        Point(0.72f, 0.76f),
+        Point(0.71f, 0.88f),
+        Point(0.70f, 0.94f),
+        Point(0.57f, 0.94f),
+        Point(0.43f, 0.94f),
+        Point(0.30f, 0.94f),
+        Point(0.29f, 0.88f),
+        Point(0.28f, 0.76f),
+        Point(0.28f, 0.48f),
+        Point(0.44f, 0.22f),
     ),
-    // 4: Jug (1000 ml)
     listOf(
-        Point(0.15f, 0.12f), // 0: spout tip left
-        Point(0.28f, 0.16f), // 1
-        Point(0.42f, 0.19f), // 2
-        Point(0.56f, 0.21f), // 3
-        Point(0.68f, 0.22f), // 4: rim right
-        Point(0.70f, 0.28f), // 5: handle root top
-        Point(0.86f, 0.36f), // 6: handle outer top
-        Point(0.95f, 0.50f), // 7: handle apex
-        Point(0.88f, 0.66f), // 8: handle outer bottom
-        Point(0.76f, 0.72f), // 9: handle root bottom
-        Point(0.78f, 0.78f), // 10
-        Point(0.76f, 0.86f), // 11
-        Point(0.74f, 0.92f), // 12: base right
-        Point(0.58f, 0.92f), // 13: base center right
-        Point(0.42f, 0.92f), // 14: base center left
-        Point(0.26f, 0.92f), // 15: base left
-        Point(0.24f, 0.86f), // 16
-        Point(0.22f, 0.74f), // 17
-        Point(0.18f, 0.48f), // 18: belly left
-        Point(0.14f, 0.26f), // 19: under-spout neck
+        Point(0.15f, 0.12f),
+        Point(0.28f, 0.16f),
+        Point(0.42f, 0.19f),
+        Point(0.56f, 0.21f),
+        Point(0.68f, 0.22f),
+        Point(0.70f, 0.28f),
+        Point(0.86f, 0.36f),
+        Point(0.95f, 0.50f),
+        Point(0.88f, 0.66f),
+        Point(0.76f, 0.72f),
+        Point(0.78f, 0.78f),
+        Point(0.76f, 0.86f),
+        Point(0.74f, 0.92f),
+        Point(0.58f, 0.92f),
+        Point(0.42f, 0.92f),
+        Point(0.26f, 0.92f),
+        Point(0.24f, 0.86f),
+        Point(0.22f, 0.74f),
+        Point(0.18f, 0.48f),
+        Point(0.14f, 0.26f),
     ),
 )
 
@@ -337,7 +332,6 @@ fun CupSizeSlider(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // While a pour is dragged out of the cup, its amount takes this row, the one above the cup.
             if (pouring != null) Txt("+ ${WaterLog.formatVolume(pouring)}", Type.headline.tabular(), color = p.accent)
             else {
                 Txt(vesselName(valueMl), Type.headline)
@@ -430,7 +424,6 @@ fun InteractiveCup(
     var lastTickStep by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val shownFill = if (isDragging) fillFraction else settle.value
-    // The wave only runs while the water moves, so a resting cup costs no frames and a still render goes idle.
     val animWavePhase = if (isDragging || settle.isRunning) {
         val infiniteTransition = rememberInfiniteTransition(label = "wave")
         infiniteTransition.animateFloat(
@@ -480,7 +473,6 @@ fun InteractiveCup(
                             }
                         }
 
-                        // A tap logs the whole cup; only a drag past the touch slop pours a partial amount.
                         val slop = awaitVerticalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
                         if (slop == null) {
                             val up = currentEvent.changes.firstOrNull { it.id == down.id }
@@ -550,7 +542,6 @@ fun WaterDailyRing(
     val p = LocalPalette.current
     val target = if (goalMl > 0) (totalMl.toFloat() / goalMl).coerceIn(0f, 1f) else 0f
     val eased by animateFloatAsState(target, tween(200, easing = EaseOutQuart), label = "ring")
-    // Loaded: the arc waits for the poured water to arrive, then surges to its new length just past it; reaching the goal rings out.
     val surge = remember { Animatable(target) }
     if (pour != null) LaunchedEffect(target) {
         if (pour.flow.isRunning) delay(POUR_LAND_MS)
@@ -595,7 +586,6 @@ fun WaterDailyRing(
         Column(Modifier.weight(1f)) {
             Txt(dayLabel, Type.footnote, color = p.fg2)
             Txt(ringAmount(totalMl, goalMl), Type.title2.tabular())
-            // Pace is a status, not a control: fg2, red only when far behind.
             paceText(totalMl, goalMl, deficitMl)?.let { Txt(it, Type.footnote, color = if (totalMl < goalMl && (deficitMl ?: 0) > 500) p.red else p.fg2) }
         }
     }
@@ -632,7 +622,6 @@ fun WaterScreen(
     var currentCupSize by rememberSaveable { mutableIntStateOf(cupSizeMl) }
     val todayEntries = remember(state.water, day) { WaterLog.entriesForDay(state, day) }
     val totalToday = remember(todayEntries) { todayEntries.sumOf { it.ml } }
-    // Pace follows the pace reminder: with it off, or on a past day, there is no pace to keep.
     val deficit = remember(totalToday, goalMl, day, pace) {
         if (!pace || day != today) null
         else WaterLog.intakeDeficitMl(totalToday, now(), goalMl, WaterLog.predictedWakeTime(day))
@@ -661,7 +650,6 @@ fun WaterScreen(
 
         Spacer(Modifier.height(Space.lg))
 
-        // 1. Top slider for cup size (100 to 1000 ml, snap to 50 ml)
         CupSizeSlider(
             pouring = pouring,
             valueMl = currentCupSize,
@@ -673,7 +661,6 @@ fun WaterScreen(
 
         Spacer(Modifier.height(Space.xxl))
 
-        // Loaded: the stream from cup to ring is drawn over both, outside the ring's card, which would clip it.
         Column(if (pour == null) Modifier else Modifier.pourStream(pour, p.accent)) {
         InteractiveCup(
             cupSizeMl = currentCupSize,
@@ -711,7 +698,6 @@ fun WaterScreen(
                         Txt(WaterLog.formatVolume(entry.ml), Type.body.tabular())
                     }
                 }
-                // An action row, as in iOS lists, so every amount keeps one right edge.
                 val newest = todayEntries.last()
                 GroupRow(first = false, onClick = { onClearWater(newest.id) }) { Txt("Undo ${newest.ml} ml", Type.body, color = p.accent) }
             }
@@ -747,7 +733,6 @@ private fun Modifier.pourStream(pour: Pour, color: Color): Modifier {
         if (g < 1f) drawCircle(color.copy(alpha = 0.45f * (1f - g)), 34.dp.toPx() + 72.dp.toPx() * g, c, style = Stroke(2.dp.toPx()))
         val f = pour.flow.value
         if (f >= 1f) return@drawWithContent
-        // Out of the cup's base, falling and bending over to land in the ring from above.
         val a = pour.from - origin
         val ctrl = Offset(a.x, c.y - 48.dp.toPx())
         for (i in 0 until POUR_DROPS) {

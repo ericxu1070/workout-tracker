@@ -106,7 +106,6 @@ fun StartMenuButton(menu: StartMenu, modifier: Modifier = Modifier) {
         { menu.open = true }, LocalPalette.current.stain,
         modifier.onGloballyPositioned { menu.anchor = Rect(it.positionInRoot(), it.size.toSize()) }
             .focusRequester(menu.button).focusProperties { canFocus = !menu.open }
-            // Open, the pane is drawn over it, its first option in this very place.
             .then(if (menu.shown) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier.semantics { stateDescription = "Collapsed" }),
     ) { ClosedLabel() }
 }
@@ -121,7 +120,6 @@ fun StartMenuButton(menu: StartMenu, modifier: Modifier = Modifier) {
 fun StartMenuOptions(menu: StartMenu, primary: String, onPrimary: () -> Unit, options: List<StartOption>) {
     val p = LocalPalette.current
     val motion = LocalMotion.current
-    // A kept tab stays composed: only the shown one owns Back, and leaving the tab closes the menu.
     val tabShown = LocalTabShown.current
     BackHandler(menu.open && tabShown.value, menu::close)
     LaunchedEffect(tabShown.value) { if (!tabShown.value) menu.open = false }
@@ -135,32 +133,24 @@ fun StartMenuOptions(menu: StartMenu, primary: String, onPrimary: () -> Unit, op
             motion.feel?.lift()
             menu.t.animateTo(1f, tween(260, easing = EaseOutQuart))
         } else if (menu.t.value > 0f) {
-            // Focus went into the menu as it opened ([Pane]). Closed with nothing picked, a keyboard gets it back on the button;
-            // under a finger it is let go, or the button is left wearing a focus ring. A tab left behind keeps out of both.
             val here = tabShown.value && !picked
             if (here) if (input.inputMode == InputMode.Keyboard) menu.button.requestFocus() else focus.clearFocus()
             menu.t.animateTo(0f, tween(180, easing = EaseOutQuart))
-            // What was picked brings its own landing: a sheet, or the workout.
             if (here) motion.feel?.land(0.3f)
         }
     }
-    // [Pages] dims its header on this same clock while the pages are held, so the page and the header above it go dark as one.
     val dim = remember { Animatable(0f) }
     LaunchedEffect(menu.open) { dim.animateTo(if (menu.open) 1f else 0f, tween(if (menu.open || picked) 240 else 160)) }
     val dimmed by remember { derivedStateOf { dim.value > 0f } }
     var origin by remember { mutableStateOf(Offset.Zero) }
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
-        // In Liquid Glass the page runs on up under that header, which dims itself: the scrim stops short of it, or it would be dimmed twice.
         if (dimmed) Box(
             Modifier.fillMaxSize().padding(top = LocalTopInset.current).graphicsLayer {
-                // A picked option's sheet brings its own scrim up over this one, on the same 240 ms ([Sheet]): this one goes by as much
-                // as that one has come, so the page under the two stays as dark. Each fading its own way, the page flashed half again as bright.
                 val s = p.scrim.alpha
                 alpha = if (picked) (1f - (1f - s) / (1f - s * (1f - dim.value))) / s else dim.value
             }.background(p.scrim).pointerInput(menu) { detectTapGestures { menu.close() } },
         )
         if (menu.shown) Pane(menu, { origin }, primary, onPrimary, options) { go ->
-            // Still closing, it takes no second pick.
             if (menu.open) {
                 picked = true
                 menu.open = false
@@ -176,20 +166,16 @@ private fun Pane(menu: StartMenu, origin: () -> Offset, primary: String, onPrima
     val t = { menu.t.value.coerceAtLeast(0f) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocus() }
-    // It picks up the press the closed button was let go from, and eases back to full size as that button would have ([Pressable]).
-    // With the system's Remove animations on there is no press to pick up: it is drawn closed, then open, and nothing in between.
     val sink = loaded(Effect.Sink)
     val scope = rememberCoroutineScope()
     val settle = remember { Animatable(if (scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f) 1f else if (sink) 0.945f else 0.97f) }
     LaunchedEffect(Unit) { settle.animateTo(1f, if (sink) spring(dampingRatio = 1f, stiffness = 900f) else tween(200)) }
-    // No taller than the button, the pane is the button's own pill; grown, its corners sit a pad's width outside the pill's.
     val shape = RoundedCornerShape(26.dp + PanePad)
     val top = LocalTopInset.current
     Layout(
         {
             CompositionLocalProvider(LocalOnGlass provides p.glass) {
                 Column {
-                    // On a screen too short for them all (a phone on its side), the options scroll above the pill.
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = Space.sm).graphicsLayer { alpha = ((t() - 0.3f) / 0.5f).coerceIn(0f, 1f) }) {
                         options.forEachIndexed { i, o ->
                             GroupRow(first = i == 0, onClick = { pick(o.go) }) {
@@ -202,16 +188,13 @@ private fun Pane(menu: StartMenu, origin: () -> Offset, primary: String, onPrima
                     }
                     Pill(
                         { pick(onPrimary) },
-                        // On the pane's glass the pill is solid, as on a glass sheet: the closed button's stain deepens into it on the way open.
                         if (p.glass) lerp(p.stain, p.accent, t().coerceAtMost(1f)) else p.accent,
-                        // The pill draws in from the pane's edges as the pane grows around it.
                         Modifier.layout { m, c ->
                             val pad = (PanePad.toPx() * t()).roundToInt()
                             val pl = m.measure(c.offset(-2 * pad, 0))
                             layout(c.maxWidth, pl.height + 2 * pad) { pl.place(pad, pad) }
                         }.fillMaxWidth().focusRequester(first).semantics { traversalIndex = -1f },
                     ) {
-                        // The closed label gives way to the option's name: out over the first half of the way open, in over the second.
                         ClosedLabel(Modifier.graphicsLayer { alpha = (1f - 2f * t()).coerceIn(0f, 1f) }.clearAndSetSemantics {})
                         Txt(primary, Type.headline, Modifier.padding(horizontal = Space.xl).graphicsLayer { alpha = (2f * t() - 1f).coerceIn(0f, 1f) }, p.onAccent, maxLines = 1)
                     }
@@ -219,7 +202,6 @@ private fun Pane(menu: StartMenu, origin: () -> Offset, primary: String, onPrima
             }
         },
         Modifier
-            // On the closed button: its sides and bottom edge, and as much above as the pane has grown, short of the header over the page.
             .layout { m, c ->
                 val a = menu.anchor.translate(-origin())
                 val room = (a.bottom - top.toPx() - Space.lg.toPx()).coerceAtLeast(a.height).roundToInt()
@@ -232,7 +214,6 @@ private fun Pane(menu: StartMenu, origin: () -> Offset, primary: String, onPrima
                 transformOrigin = TransformOrigin(0.5f, 1f - menu.anchor.height / 2f / size.height.coerceAtLeast(1f))
             }
             .then(if (p.glass) Modifier.glassPane(shape, menu.backdrop) else Modifier.clip(shape).background(p.elevated))
-            // A tap between its options stays on it.
             .pointerInput(Unit) { detectTapGestures() }
             .semantics {
                 paneTitle = START_OR_LOG
@@ -260,7 +241,6 @@ private fun ClosedLabel(modifier: Modifier = Modifier) {
     Row(modifier.padding(horizontal = Space.xl), verticalAlignment = Alignment.CenterVertically) {
         Txt(START_OR_LOG, Type.headline, color = p.onAccent, maxLines = 1)
         Spacer(Modifier.width(Space.sm))
-        // Points up, the way the menu opens.
         Icon(Icons.chevronRight, p.onAccent, 18.dp, Modifier.rotate(-90f))
     }
 }

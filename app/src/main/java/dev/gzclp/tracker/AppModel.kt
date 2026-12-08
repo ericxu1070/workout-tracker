@@ -72,7 +72,6 @@ class AppModel private constructor(private val context: Context) {
     val prefs = Prefs(context)
 
     init {
-        // Settles the gallery default before anything else writes a pref, so only a fresh install starts with it on.
         prefs.saveToGallery
     }
     val store = Store(File(context.filesDir, Mirror.NAME))
@@ -192,7 +191,6 @@ class AppModel private constructor(private val context: Context) {
 
     init {
         store.dispatch(now(), Commands::merge)
-        // Pass the state: scheduling through AppModel.get here would build a second AppModel.
         HabitAlarm.scheduleAll(context, store.state.value)
     }
 
@@ -205,7 +203,6 @@ class AppModel private constructor(private val context: Context) {
         val before = store.state.value
         val entries = store.dispatch(at, build)
         if (store.state.value.cardioActive != before.cardioActive) CardioNotice.sync(context, store.state.value.cardioActive)
-        // Habit predictions learn from each new weigh-in, stretch and drink.
         entries.mapNotNullTo(mutableSetOf()) {
             when (it.event) {
                 is BodyWeightLogged -> HabitKind.WEIGH_IN
@@ -277,7 +274,6 @@ class AppModel private constructor(private val context: Context) {
         syncLater()
         account.refresh()
         checkHealth()
-        // Re-posts a cardio notification the user swiped away; Android 14+ allows that for non-service notifications.
         CardioNotice.sync(context, store.state.value.cardioActive)
         celebrateStreak()
     }
@@ -441,7 +437,6 @@ class AppModel private constructor(private val context: Context) {
                 mirror.sync(store.bytes())
                 "Restored $n log entries"
             } catch (e: Exception) {
-                // A folder picked to read from becomes the sync folder only once its log is here, so Restore can ask for another.
                 if (picked != null) prefs.folderUri = before
                 failed = true
                 e.message ?: "Restore failed"

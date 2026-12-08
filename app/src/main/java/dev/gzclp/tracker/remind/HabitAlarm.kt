@@ -53,10 +53,8 @@ object HabitAlarm {
         val prefs = Prefs(context)
         return when (kind) {
             HabitKind.WEIGH_IN -> if (prefs.weighInReminder) learnedOrFixed(now, kind, prefs.weighInMinutes) else null
-            // A meal reminder only helps before eating: 20 minutes after the usual time, if no photo came in.
             HabitKind.MEAL -> if (prefs.mealReminder) nextTime(now, 20) { predict(kind, it) } else null
             HabitKind.STRETCH -> if (prefs.stretchReminder) learnedOrFixed(now, kind, prefs.stretchReminderMinutes) else null
-            // The pace check runs every [WATER_CHECK_MIN] through the waking window; [WaterLog.shouldRemind] decides whether to post.
             HabitKind.WATER -> {
                 if (!prefs.waterReminder) return null
                 val wake = now.with(WaterLog.predictedWakeTime(now.toLocalDate()))

@@ -51,7 +51,6 @@ class StepPillTest {
     private fun pillCenter(img: Bitmap = frame()): Float? {
         val x = (12 * rule.density.density).toInt()
         val bg = p.bg.toArgb()
-        // Runs of tinted pixels; the pill is the one between 16 and 64dp tall (a row and its inflation), not a bar at the screen's edge.
         val runs = mutableListOf<IntRange>()
         var start = -1
         for (y in 0..img.height) {
@@ -105,7 +104,6 @@ class StepPillTest {
         rule.waitForIdle()
         assertPillOn("Log ${first.name} set 1")
 
-        // Mid-flight, the pill is drawn between set 1 and set 2: it travels rather than fading out and back in.
         rule.mainClock.autoAdvance = false
         check("Log ${first.name} set 1").performClick()
         rule.mainClock.advanceTimeBy(64)
@@ -114,7 +112,6 @@ class StepPillTest {
         val mid = pillCenter()
         assertNotNull("pill vanished mid-flight", mid)
         assertTrue("pill at $mid, not between $from and $to", mid!! > from + 2 && mid < to - 2)
-        // A critically damped move: it lands on set 2 without passing it.
         val shots = System.getProperty("gzclp.shots")
         val path = (1..40).mapNotNull { n ->
             rule.mainClock.advanceTimeByFrame()
@@ -132,7 +129,6 @@ class StepPillTest {
         rule.waitForIdle()
         assertPillOn("Log ${first.name} set 1")
 
-        // Across an exercise: once the first exercise is done, the pill lands on the second's set 1.
         for (i in 1..first.scheme.sets) { check("Log ${first.name} set $i").performScrollTo().performClick(); rule.waitForIdle() }
         check("Log ${second.name} set 1").performScrollTo()
         rule.waitForIdle()

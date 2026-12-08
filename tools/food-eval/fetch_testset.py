@@ -20,7 +20,6 @@ BUILD = HERE / "build"
 UA = {"User-Agent": "food-eval-research/0.1 (offline model evaluation script)"}
 LICENSES = "by,by-sa,cc0,pdm"
 
-# class key -> Openverse queries. The two failure foods get more queries and more photos.
 CLASSES = {
     "steak": ["ribeye steak", "rib eye steak", "entrecote steak", "grilled steak plate",
               "sirloin steak dinner", "t-bone steak", "new york strip steak", "steak dinner"],
@@ -90,7 +89,6 @@ PER_QUERY = {"steak": 20, "purple yam": 20}
 
 
 def get(url, tries=6):
-    # curl, not urllib: Wikimedia's robot policy answers urllib with 429 for the same UA.
     r = subprocess.run(["curl", "-sSfL", "--max-time", "60", "--retry", str(tries - 1), "--retry-delay", "4",
                         "--retry-all-errors", "-A", UA["User-Agent"], url], capture_output=True)
     if r.returncode:
@@ -108,7 +106,6 @@ def image_url(r):
     return url
 
 
-# Openverse finds few purple yam photos, so also take whole Commons categories for it.
 COMMONS = {"purple yam": ["Dioscorea alata", "Ube in the Philippines", "Ube as food", "Ube halaya",
                           "Purple sweet potatoes"]}
 FREE = ("cc by", "cc-by", "cc0", "public domain", "pd")
@@ -123,7 +120,7 @@ def commons(key):
              "gcmtype": "file", "gcmlimit": 50, "prop": "imageinfo", "iiprop": "url|extmetadata",
              "iiurlwidth": 1280, "iilimit": 50}
         for page in json.loads(get(api + urllib.parse.urlencode(q)))["query"]["pages"].values():
-            if "imageinfo" not in page:  # past the imageinfo batch limit; rare in these small categories
+            if "imageinfo" not in page:
                 continue
             info = page["imageinfo"][0]
             info["thumburl"] = info.get("thumburl", "").split("?")[0]
@@ -191,7 +188,7 @@ def fetch():
         if not f.exists():
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(get(item["url"]))
-            time.sleep(1)  # Wikimedia throttles bursts
+            time.sleep(1)
     print(len(test["images"]), "images in", BUILD / "images")
 
 

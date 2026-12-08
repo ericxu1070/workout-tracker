@@ -35,10 +35,8 @@ class PaletteWipe {
 
     /** Makes [change], spreading it from [from] when [on]; without a still of the screen it just changes. */
     suspend fun run(from: Offset, on: Boolean, change: () -> Unit) {
-        // The still is the content alone, taken under the other wipes.
         val still = if (on) runCatching { layer?.toImageBitmap() }.getOrNull() else null
         if (still == null) return change()
-        // A still is a screen of pixels: past [MAX_RUNS] the oldest wipe, nearly spread, ends early.
         if (runs.size >= MAX_RUNS) runs.removeAt(0)
         val run = Run(still, from).also { runs += it }
         change()
@@ -56,7 +54,6 @@ class PaletteWipe {
         return drawWithContent {
             content.record { this@drawWithContent.drawContent() }
             drawLayer(content)
-            // Newest first: where an older wipe has not reached yet, its still, older again, covers the newer one's.
             for (w in runs.reversed()) {
                 val t = w.spread.value
                 val at = w.at

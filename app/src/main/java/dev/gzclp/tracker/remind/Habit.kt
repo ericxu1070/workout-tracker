@@ -189,7 +189,6 @@ data class HabitModel(
         HabitKind.WEIGH_IN -> weighIn.predictTime(date.dayOfWeek)?.let { listOf(it) }.orEmpty()
         HabitKind.MEAL -> meals.predict(date)
         HabitKind.STRETCH -> stretch.predictTime(date.dayOfWeek)?.let { listOf(it) }.orEmpty()
-        // Water reminders follow intake pace from the wake time, not a learned drinking time.
         HabitKind.WATER -> emptyList()
     }
 

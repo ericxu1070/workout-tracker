@@ -19,21 +19,19 @@ class PlatesTest {
     }
 
     @Test fun targetsRoundToTheNearestLoadableWeight() {
-        assertEquals(45, gym.round(35)) // below the bar
-        assertEquals(580, gym.round(700)) // past the plates on hand
+        assertEquals(45, gym.round(35))
+        assertEquals(580, gym.round(700))
         assertNull(gym.perSide(137))
         assertEquals(135, gym.round(137))
         val noSmalls = Plates(pairs = mapOf(45.0 to 2, 10.0 to 1))
-        assertEquals(135, noSmalls.round(140)) // nearest: 135, not 155
-        assertEquals(135, noSmalls.round(145)) // tie between 135 and 155 goes lighter
+        assertEquals(135, noSmalls.round(140))
+        assertEquals(135, noSmalls.round(145))
         assertEquals(155, noSmalls.round(150 + 3))
     }
 
     @Test fun findsALoadGreedyWouldMiss() {
-        // 50 a side: greedy takes a 45 and is stuck; two 25s work.
         val p = Plates(pairs = mapOf(45.0 to 1, 25.0 to 2))
         assertEquals(listOf(25.0, 25.0), p.perSide(145))
-        // With a 5 on hand too, the conventional 45 + 5 wins the tie on plate count.
         assertEquals(listOf(45.0, 5.0), Plates(pairs = mapOf(45.0 to 1, 25.0 to 2, 5.0 to 1)).perSide(145))
     }
 

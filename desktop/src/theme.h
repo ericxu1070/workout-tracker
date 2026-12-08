@@ -6,8 +6,6 @@
 #include <QTimer>
 #include <QVariantMap>
 
-// Follows the live Omarchy theme: every color in colors.toml, its mode, and
-// Hyprland's window rounding.
 class Theme : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString accent READ accent NOTIFY changed)
@@ -15,7 +13,6 @@ class Theme : public QObject {
     Q_PROPERTY(QVariantMap colors READ colors NOTIFY changed)
     Q_PROPERTY(bool light READ light NOTIFY changed)
     Q_PROPERTY(int radius READ radius NOTIFY changed)
-    // The phone's palette for this theme, flat and in Liquid Glass (see palette.h).
     Q_PROPERTY(QVariantMap flat READ flat NOTIFY changed)
     Q_PROPERTY(QVariantMap glass READ glass NOTIFY changed)
 

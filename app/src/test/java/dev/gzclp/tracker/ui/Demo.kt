@@ -180,7 +180,6 @@ object Demo {
     fun build(file: File): AppState {
         val store = Store(file)
         store.dispatch(at(first, 6, 0)) { Commands.setup(mapOf(Lift.SQUAT to 215, Lift.BENCH to 165, Lift.DEADLIFT to 255, Lift.OHP to 105), Programs.GZCLP) }
-        // A pulling T3 on the A days and curls on the B days, added from Days.
         val gz = store.state.value.program
         for ((i, day) in gz.days.withIndex()) store.dispatch(at(first, 6, 0)) { Commands.addExercise(it, gz, day, if (i % 2 == 0) "Face pull" else "Barbell curl") }
 
@@ -190,7 +189,6 @@ object Demo {
         var d = first
         while (d <= today) {
             val day = d
-            // Every day's lines in the order they happened, as the phone would append them.
             val lines = mutableListOf<Pair<OffsetDateTime, () -> Unit>>()
             val busy = mutableListOf<ClosedRange<OffsetDateTime>>()
             if (weighs(day)) {
@@ -213,7 +211,6 @@ object Demo {
                 val t = at(day, 18, if (day == today) 42 else 5 + n * 3 % 20)
                 busy += t..t.plusMinutes(if (day == date(7, 22)) 300 else 140)
                 lines += t to {
-                    // Back from the flu: every T1 and T2 down a tenth before the first workout.
                     if (day > flu.endInclusive && !deloaded) {
                         deloaded = true
                         val s = store.state.value
@@ -244,15 +241,12 @@ object Demo {
                     lines += t to { store.stretch(t, id) }
                 }
             }
-            // Water through the waking day: more on training days, less on rest days.
             val cups = listOf(350, 250, 500, 250, 350, 500, 250, 350)
             val n = if (day in sick) 0 else 6 + (day.dayOfMonth * 5 % 4) + if (lifts(day) || cardio(day).isNotEmpty()) 2 else 0
             for (i in 0 until n) {
                 val t = at(day, 7 + i * 14 / n, (day.dayOfMonth * 11 + i * 23) % 60)
-                // Mid-workout drinks are left out so each day's lines stay in time order.
                 if (t <= now && busy.none { t in it }) lines += t to { store.dispatch(t) { WaterLog.logWater(it, cups[(day.dayOfMonth + i) % cups.size], t) } }
             }
-            // The last week's meals, named the way the camera names them.
             if (ChronoUnit.DAYS.between(day, today) in 0..7) for ((i, t) in meals(day).withIndex()) if (t <= now && busy.none { t in it }) {
                 val (label, low, high) = dishes[i]
                 lines += t to { store.dispatch(t) { listOf(FoodEstimate(FoodLog.name(t), label, low, high, confirmed = true)) } }
@@ -266,15 +260,12 @@ object Demo {
 
     /** Things done once and taken back: so every kind of line the app writes appears in the log. */
     private fun oneOffs(store: Store, day: LocalDate): List<Pair<OffsetDateTime, () -> Unit>> = when (day) {
-        // A routine tried and dropped, and a stretch logged by mistake.
         date(6, 20) -> listOf(at(day, 20, 30) to {
             store.dispatch(at(day, 20, 30)) { Commands.newStretchRoutine(it, "Morning", listOf(StretchMoves.PIGEON_POSE)) }
         })
         date(6, 24) -> at(day, 21, 5).let { t -> listOf(t to { store.stretch(t, "bedtime-wind-down"); store.dispatch(t.plusMinutes(9)) { s -> listOf(StretchCleared(s.stretches.keys.last())) } }) }
         date(7, 1) -> listOf(at(day, 21, 40) to { store.dispatch(at(day, 21, 40)) { s -> Commands.deleteStretchRoutine(s, s.customStretches.keys.first()) } })
-        // A cup logged twice.
         date(6, 10) -> at(day, 13, 2).let { t -> listOf(t to { store.dispatch(t) { WaterLog.logWater(it, 500, t) }; store.dispatch(t.plusMinutes(1)) { s -> WaterLog.clearWater(s.water.keys.last()) } }) }
-        // A weigh-in typed wrong and fixed, and an evening one deleted.
         date(7, 14) -> at(day, 6, 35).let { t -> listOf(t to { store.dispatch(t) { Commands.logBodyWeight(it, null, t, 197.4) }; store.dispatch(t.plusMinutes(1)) { s -> Commands.logBodyWeight(s, "w${t.toEpochSecond()}", t, 179.4) } }) }
         date(8, 3) -> at(day, 21, 0).let { t -> listOf(t to { store.dispatch(t) { Commands.logBodyWeight(it, null, t, 182.6) }; store.dispatch(t.plusMinutes(1)) { s -> Commands.clearBodyWeight(s, "w${t.toEpochSecond()}") } }) }
         date(11, 21) -> at(day, 6, 40).let { t ->
@@ -283,9 +274,7 @@ object Demo {
                 t.plusMinutes(20) to { check(store.dispatch(t.plusMinutes(20)) { Commands.quickLog(it, "Plank", 3, 45, null, t.plusMinutes(20)) }.isNotEmpty()) },
             )
         }
-        // A run started by accident and discarded.
         date(9, 2) -> at(day, 12, 15).let { t -> listOf(t to { store.dispatch(t) { Commands.startCardio(it, Activities.of("running")!!, t) }; store.dispatch(t.plusMinutes(1)) { s -> Commands.clearCardio(s, s.cardioActive!!.id) } }) }
-        // A push/pull/legs split copied to look at, then deleted.
         date(7, 30) -> at(day, 21, 20).let { t -> listOf(t to { store.dispatch(t) { Commands.copySplit(it, "ppl", "Push pull legs") }; store.dispatch(t.plusMinutes(3)) { s -> Commands.deleteSplit(s, s.customPrograms.keys.last()) } }) }
         else -> emptyList()
     }
@@ -319,7 +308,6 @@ object Demo {
                     t = t.plusSeconds(20)
                     dispatch(t) { Commands.clearSet(it, ex, 3) }
                 }
-                // RPE on last sets only, like a lifter who rates just the hard ones: closer to failure is higher.
                 val rpe = if (i == ex.scheme.sets) (10 - (can - reps)).coerceIn(6.5, 10.0) else null
                 dispatch(t) { Commands.logSet(it, ex, i, reps, w, t, rest, rpe) }
             }
@@ -347,7 +335,6 @@ object Demo {
     private fun Store.stretch(start: OffsetDateTime, id: String) {
         val s = state.value
         val routine = s.customStretches.values.firstOrNull { it.name == id } ?: StretchRoutines.all(s, start.toLocalDate()).first { it.id == id }
-        // Each move's hold plus the player's get-ready count.
         val sec = routine.totalDurationSec + routine.moves.size * 8L
         val done = start.plusSeconds(sec)
         dispatch(done) { listOf(StretchLogged("st${done.toEpochSecond()}", LogCodec.TS.format(done), routine.id, sec, routine.moves.map { it.id }.distinct())) }

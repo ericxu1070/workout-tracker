@@ -99,22 +99,22 @@ enum class Bone(val mass: Double, val comY: Double) {
 
 /** Proportions of a 1.75 m adult from Drillis and Contini's segment ratios, in metres. */
 object Build {
-    const val PELVIS = 0.10 // hip joints up to the base of the spine
+    const val PELVIS = 0.10
     const val WAIST = 0.18
-    const val CHEST = 0.28 // up to the base of the neck
+    const val CHEST = 0.28
     const val NECK = 0.10
-    const val HIP = 0.09 // each hip joint out from the middle
+    const val HIP = 0.09
     const val SHOULDER = 0.18
-    const val SHOULDER_DROP = 0.05 // shoulder joints below the base of the neck
+    const val SHOULDER_DROP = 0.05
     const val UPPER_ARM = 0.30
     const val FOREARM = 0.25
-    const val GRIP = 0.075 // wrist to the middle of a closed fist
+    const val GRIP = 0.075
     const val THIGH = 0.43
     const val SHIN = 0.43
-    const val ANKLE = 0.075 // ankle joint above the sole
-    const val BALL = 0.14 // ankle to the ball of the foot
-    const val TOE = 0.02 // toe joint above the sole, where the foot hinges as the heel lifts
-    const val ARM = UPPER_ARM + FOREARM + GRIP // shoulder to the middle of the fist
+    const val ANKLE = 0.075
+    const val BALL = 0.14
+    const val TOE = 0.02
+    const val ARM = UPPER_ARM + FOREARM + GRIP
 }
 
 /**
@@ -170,7 +170,6 @@ private object Hang {
         p.leg(L)
         val sh = p.shoulder(L)
         fun slab(y: Double) = ((sh.y - y) / 0.03).toInt()
-        // Each slab's outermost skin of the trunk under the arm, and of the hip and thigh.
         val trunk = DoubleArray(40) { -1.0 }
         p.skin(listOf(Bone.CHEST, Bone.WAIST, Bone.PELVIS, Bone.THIGH_L)) { x, y, z -> val k = slab(y); if (y < sh.y && k < 40 && kotlin.math.abs(z - sh.z) < 0.1) trunk[k] = max(trunk[k], x) }
         var ribs = 0.0
@@ -178,7 +177,6 @@ private object Hang {
             p.arm(L, raise = a.toDouble(), plane = 0.0, clear = 0.0)
             val arm = DoubleArray(40) { 1.0 }
             p.skin(listOf(Bone.ARM_L)) { x, y, _ -> val k = slab(y); if (y < sh.y && k < 40) arm[k] = min(arm[k], x) }
-            // From 15 cm under the joint down: above that the two are one armpit.
             ribs = a.toDouble()
             if ((5 until 12).all { trunk[it] - arm[it] <= PRESS }) break
         }
@@ -335,8 +333,6 @@ class Poser {
         val el = reach(sh, wrist, Build.UPPER_ARM, Build.FOREARM, bend)
         strain(wrist, el + (wrist - el).unit() * Build.FOREARM)
         put(Bone.arm(s), Frame.along(sh, el - sh, wrist - sh, -bend))
-        // A wrist hinges about the hand's own width, so the forearm's front is square to that: turned any other way (toward
-        // the surface, say), an upright forearm over a flat hand would be twisted half a turn at the wrist.
         val hand = Frame(wrist, y cross -n, y, -n)
         put(Bone.forearm(s), Frame.along(el, wrist - el, hand.x cross (wrist - el), -n))
         put(Bone.hand(s), hand)
@@ -351,8 +347,6 @@ class Poser {
      * arm set to hang straight down rests on the body rather than in it.
      */
     fun arm(s: Int, raise: Double = 0.0, plane: Double = 90.0, twist: Double = 0.0, elbow: Double = 0.0, pronate: Double = 90.0, wrist: Double = 0.0, fist: Boolean = false, clear: Double = hang()) {
-        // An arm hung beside the body stands at least [clear] degrees out from it, however far forward it also swings.
-        // Lifted toward level it has left the body's side, so the hold eases off and is gone before it gets there.
         var lift = raise
         var around = plane
         val side = sin(raise * DEG) * cos(plane * DEG)
@@ -363,7 +357,6 @@ class Poser {
             lift = kotlin.math.asin(sqrt(least * least + ahead * ahead).coerceAtMost(1.0)) / DEG
             around = kotlin.math.atan2(ahead, least) / DEG
         }
-        // The shoulder blade turns up under an arm lifted past level, carrying the joint up with it.
         if (!shrugged[i(s)]) up[i(s)] = rise(lift)
         val upper = swing(this[Bone.CHEST], shoulder(s), s, lift, around, twist)
         put(Bone.arm(s), upper)
@@ -384,7 +377,6 @@ class Poser {
         val flat = Frame(V.ZERO, toes cross n, toes, n)
         val ankle = ankle(at, rise, toes, n)
         put(Bone.foot(s), flat.bend(-rise).moved(ankle))
-        // Past upright the foot has rolled over its toes, which turn over with it to lie on their tops.
         put(Bone.toes(s), flat.bend(-2 * (rise - 90).coerceAtLeast(0.0)).moved(at + n * Build.TOE))
         val hip = hip(s)
         val pole = knee ?: (toes + flat.x * (-s * 0.12))
@@ -447,7 +439,6 @@ class Poser {
     /** Relaxed arms and straight legs for any the pose left out. */
     internal fun finish() {
         for (s in SIDES) if (!has(Bone.thigh(s))) leg(s)
-        // A hanging arm rests against the body's side, as far out as its breadth holds it, the elbow soft and the hand a little ahead.
         for (s in SIDES) if (!has(Bone.arm(s))) arm(s, raise = 3.0, plane = 90.0, elbow = 16.0, pronate = 100.0, wrist = 6.0)
     }
 

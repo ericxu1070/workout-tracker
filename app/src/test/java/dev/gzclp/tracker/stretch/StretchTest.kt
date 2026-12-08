@@ -24,8 +24,6 @@ class StretchTest {
 
     @Test
     fun namesUseSentenceCase() {
-        // A capital only opens the name or the part after a colon, as in "Flexibility: Legs & splits"; famous routines and moves keep
-        // their published titles, and names keep their proper nouns and abbreviations.
         val published = setOf("Starting to Stretch", "Sun salutation A", "IT band foam roll", "Roll-over into V-sit", "Cossack squats")
         val names = (StretchMoves.ALL.map { it.name } + StretchRoutines.all().map { it.name }).filter { it !in published }
         names.forEach { n -> n.split(": ").forEach { assertEquals(n, it.take(1) + it.drop(1).lowercase(), it) } }
@@ -98,7 +96,6 @@ class StretchTest {
         val squatState = AppState(sessions = listOf(squatSession))
         val squatRoutine = StretchRoutines.afterWorkout(squatState)
         val squatAreas = squatRoutine.moves.map { it.targetArea }.toSet()
-        // Every program day folds in too, so only the order shows the session: its lift's areas come first.
         assertEquals(BodyArea.HIPS, squatRoutine.moves.first().targetArea)
         assertTrue("Squat session must include HIPS", squatAreas.contains(BodyArea.HIPS))
         assertTrue("Squat session must include QUADS", squatAreas.contains(BodyArea.QUADS))
@@ -153,7 +150,7 @@ class StretchTest {
 
     @Test
     fun testFlexibilityRoutineAlternatesDays() {
-        val d0 = LocalDate.of(2026, 11, 23) // arbitrary anchor
+        val d0 = LocalDate.of(2026, 11, 23)
         val r0 = StretchRoutines.flexibility(d0)
         val r1 = StretchRoutines.flexibility(d0.plusDays(1))
         val r2 = StretchRoutines.flexibility(d0.plusDays(2))
@@ -201,7 +198,6 @@ class StretchTest {
         val names = StretchRoutines.all().map { it.name }
         assertEquals(24, names.size)
         assertEquals(names.size, names.toSet().size)
-        // The default routine resolves to a listed one on every day of the Flexibility rotation.
         val d0 = LocalDate.of(2026, 11, 24)
         for (d in 0L..2L) assertTrue(StretchRoutines.of(StretchRoutines.ID_FLEXIBILITY, date = d0.plusDays(d)).name in names)
     }
@@ -227,7 +223,6 @@ class StretchTest {
         assertEquals(StretchMoves.STANDING_FORWARD_FOLD.id, player.nextMove?.id)
         assertFalse(player.isFinished)
 
-        // The first move opens with the get-ready countdown; the hold waits for it.
         assertTrue(player.isGettingReady)
         assertEquals(ready, player.readyRemaining)
         repeat(ready) { player.tick() }
@@ -239,7 +234,6 @@ class StretchTest {
         assertEquals(0, player.moveIndex)
         assertEquals(ready + 1L, player.elapsedTotalSec)
 
-        // Tick 2s -> Move 1 completes, advances to Move 2, which gets ready again
         player.tick()
         assertEquals(1, player.moveIndex)
         assertEquals(3, player.secondsRemaining)
@@ -254,7 +248,6 @@ class StretchTest {
         player.resume()
         assertFalse(player.isPaused)
 
-        // Skip to end: a move skipped while getting ready was never held, so it does not count.
         player.skipNext()
         assertTrue(player.isFinished)
         assertEquals(listOf(StretchMoves.BUTTERFLY_STRETCH.id), player.completedMoves)
@@ -282,7 +275,6 @@ class StretchTest {
         assertEquals(3, player.secondsRemaining)
         assertEquals(3, player.countdownSec)
         repeat(3) { player.tick() }
-        // The first side is done: the switch counts down like getting ready, already on the second side.
         assertTrue(player.isSecondSide)
         assertTrue(player.isGettingReady)
         assertEquals(switch, player.readyRemaining)
@@ -297,11 +289,9 @@ class StretchTest {
         assertEquals(1, player.moveIndex)
         assertFalse(player.isSecondSide)
         assertEquals(ready, player.readyRemaining)
-        // Both sides together hold for the move's whole time; the switch is extra, like getting ready.
         assertEquals((ready + 5 + switch).toLong(), player.elapsedTotalSec)
         assertEquals(listOf(calf.id), player.completedMoves)
 
-        // Going back starts the move over on its first side.
         player.skipPrev()
         assertEquals(0, player.moveIndex)
         assertFalse(player.isSecondSide)
@@ -313,7 +303,6 @@ class StretchTest {
         val fold = StretchMoves.STANDING_FORWARD_FOLD.copy(holdSec = 4)
         assertEquals(4, fold.firstSideSec)
         assertEquals(0, fold.secondSideSec)
-        // A one-second one-sided hold has no time left for a second side.
         assertEquals(0, StretchMoves.WALL_CALF_STRETCH.copy(holdSec = 1).secondSideSec)
         val player = StretchPlayerState(StretchRoutine("t", "T", "", "", listOf(fold)))
         repeat(StretchPlayerState.READY_SEC + 4) { player.tick() }

@@ -38,7 +38,6 @@ class ThumbPressTest {
         rule.waitForIdle()
         val b = rule.onNodeWithText(label).fetchSemanticsNode().boundsInRoot
         val px = rule.density.density
-        // The label and a margin round it, inside its segment: where the press pill drew.
         val area = Rect(b.left - 8 * px, b.top - 4 * px, b.right + 8 * px, b.bottom + 4 * px)
         fun shot(): IntArray {
             val v = rule.activity.window.decorView

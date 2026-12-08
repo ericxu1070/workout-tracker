@@ -58,10 +58,8 @@ fun AppState.topUnlogged(added: List<String> = emptyList()): String? {
 fun topLines(state: AppState, added: List<String>): List<Exercise> {
     val a = state.active ?: return emptyList()
     val day = state.exercises(a.program, a.day)
-    // In the order added, so logging one never moves a row; a logged one is also read back from the log.
     val extra = (added + a.sets.keys.filter { k -> day.none { it.key == k.exercise to k.tier } }.map { it.exercise }).distinct().filter { id -> day.none { it.id == id } }
     return day + extra.map { id ->
-        // A line already logged keeps the tier it was logged under.
         val logged = a.sets.keys.firstOrNull { it.exercise == id }?.tier
         state.programExercise(a.program, id)?.takeIf { logged == null || it.tier == logged } ?: run {
             val last = Commands.lastTop(state, id)
@@ -90,7 +88,6 @@ fun TopSetsScreen(
     val sided = lines.any { it.id in Catalog.oneSided }
     val held = lines.any { it.id in Catalog.hold }
     val next = lines.firstOrNull { topKey(it) !in a.sets }
-    // Finish stays quiet until a line is logged, as an open session's does.
     val any = a.sets.isNotEmpty()
     ScreenFrame(bottom = {
         BottomBar { PillButton(if (any) "Finish" else "Cancel", { onFinish(added) }, Modifier.weight(1f), primary = any) }
@@ -102,7 +99,6 @@ fun TopSetsScreen(
         Spacer(Modifier.height(Space.x3))
         Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Spacer(Modifier.weight(1f))
-            // Header labels end where the field digits end, inside the fields' horizontal padding.
             val cols = topCols(sided, held)
             Txt("lb", Type.caption, Modifier.width(cols.weight).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
             Txt("Reps", Type.caption, Modifier.width(cols.reps).padding(end = Space.md), p.fg2, maxLines = 1, align = TextAlign.End)
@@ -115,7 +111,6 @@ fun TopSetsScreen(
                     val logged = a.sets[topKey(ex)]?.event
                     TopRow(
                         ex, logged, ex.weight ?: Commands.lastTop(state, ex.id)?.weight ?: Commands.suggestWeight(state, ex.id, ex.scheme.reps), ex == next, sided, held,
-                        // A line with no prescription aims at what it logs, so its reps never read as short.
                         onLog = { w, r, n, right -> onLog(if (ex.tier == Tier.CUSTOM && ex.wave == null) ex.copy(scheme = Scheme(n, minOf(r, right ?: r), false)) else ex, w, r, n, right) },
                         onClear = { onClear(ex) },
                     )
@@ -128,7 +123,6 @@ fun TopSetsScreen(
     Sheet(adding, { adding = false }) {
         AddExerciseSheet(
             state = state,
-            // A row already on the day is left out: picking it would add nothing.
             exclude = lines.map { it.id }.toSet(),
             onSelect = { id ->
                 added = added + id
@@ -139,7 +133,6 @@ fun TopSetsScreen(
     }
 }
 
-// Sized so the row leaves the name room on a 360dp-wide phone.
 private val TOP_WEIGHT_COL = 64.dp
 private val TOP_REPS_COL = 52.dp
 private val TOP_SETS_COL = 48.dp
@@ -238,7 +231,6 @@ private fun TopRow(
                                 haptic.performHapticFeedback(HapticFeedbackType.Reject)
                                 onClear()
                             }
-                            // An emptied weight field asks for one instead of logging 0.
                             wt == null -> weightFocus.requestFocus()
                             else -> {
                                 if (feel == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm) else feel.land(0.3f)

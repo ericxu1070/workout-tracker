@@ -38,7 +38,6 @@ class PrefsTest {
         val prefs = Prefs(context)
         assertEquals(Theme(Mode.Dark, Tint.Blue), prefs.theme)
         assertEquals(true, prefs.loaded)
-        // Loaded stays on after choosing another theme, and off once Performance is chosen.
         prefs.theme = Theme(Mode.Light, Tint.Graphite)
         assertEquals(true, Prefs(context).loaded)
         prefs.loaded = false

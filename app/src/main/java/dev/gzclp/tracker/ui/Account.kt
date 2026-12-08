@@ -65,7 +65,6 @@ fun AccountRows(
     onClose: () -> Unit = {},
 ) {
     val p = LocalPalette.current
-    // A notice answers what was just done here, so it goes when the page does.
     DisposableEffect(Unit) { onDispose(onClose) }
     val idle = ui.busy == null
     fun dim(c: Color) = if (idle) c else c.copy(alpha = 0.4f)
@@ -110,10 +109,8 @@ fun AccountRows(
         }
         if (diverged) {
             ActionRow("Use the backup", "Replaces everything logged on this phone.", idle) { onAsk(AccountAsk.Restore) }
-            // With nothing logged here, keeping this phone's log would only delete the backup.
             if (started) ActionRow("Keep this phone's log", "Deletes the backup and backs up this phone's log.", idle) { onAsk(AccountAsk.UsePhone) }
         } else if (ui.backup != BackupState.Off) {
-            // Off means the backup was deleted here: there is nothing to restore.
             if (ui.busy == AccountBusy.Restoring) ActionRow(ui.busy.label, "Replaces everything logged on this phone.", false, p.fg2) {}
             else ActionRow("Restore from backup", "Replaces everything logged on this phone.", idle) { onAsk(AccountAsk.Restore) }
         }

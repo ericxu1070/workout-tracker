@@ -25,8 +25,6 @@ HERE = Path(__file__).parent
 BUILD = HERE / "build"
 ASSETS = HERE / "../../app/src/main/assets/food"
 
-# name -> (file under build/models, input size). Every text-scored model is scored
-# against every label list in build/text.
 TEXT_MODELS = {
     "pe-t16-384": 384,
     "pe-t16-224": 224,
@@ -38,7 +36,6 @@ TEXT_MODELS = {
 
 
 def load_rgb(path):
-    # BitmapFactory.decodeFile ignores EXIF orientation, and so does cv2 with this flag.
     bgr = cv2.imread(str(path), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
@@ -113,7 +110,7 @@ def run(images, variant):
             print("missing", path)
             continue
         cache = BUILD / "results" / f"emb-{name}-{variant}.npy"
-        if cache.exists() and len(np.load(cache)) == len(images):  # rerun after a crash: reuse
+        if cache.exists() and len(np.load(cache)) == len(images):
             emb = dict(zip(sorted(images), np.load(cache)))
         else:
             model = Model(path)

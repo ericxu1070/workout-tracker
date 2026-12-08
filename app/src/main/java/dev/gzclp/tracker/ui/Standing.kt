@@ -65,11 +65,8 @@ fun StandingCurve(standing: Standing) {
     val peer = standing.peer
     val norm = remember(peer.female, standing.lift) { Norms.of(peer.female, standing.lift) }
     val bodyLb = peer.bodyKg / Norms.KG_PER_LB
-    // Percentiles 1 to 99, in lb: the stops a finger reads.
     val stops = remember(norm, peer) { FloatArray(99) { (norm.liftAt((it + 1) / 100.0, peer) / Norms.KG_PER_LB).toFloat() } }
     val you = standing.lb.toFloat()
-    // The plot runs from the 0.5th to the 99.5th percentile, and up to a quarter further for a lifter outside that; one
-    // further out still is drawn at the edge, so the curve never shrinks to a sliver.
     val p0 = (norm.liftAt(0.005, peer) / Norms.KG_PER_LB).toFloat()
     val p100 = (norm.liftAt(0.995, peer) / Norms.KG_PER_LB).toFloat()
     val lo = minOf(p0, maxOf(you * 0.96f, p0 - (p100 - p0) / 4))
@@ -77,7 +74,6 @@ fun StandingCurve(standing: Standing) {
     val samples = 96
     val curve = remember(norm, peer, lo, hi) {
         var d = FloatArray(samples + 1) { i -> norm.density((lo + (hi - lo) * i / samples) * Norms.KG_PER_LB, peer).toFloat() }
-        // Two 1-2-1 passes take out the small kinks a table of quantiles leaves, without moving the hump.
         repeat(2) { d = FloatArray(d.size) { i -> (d[maxOf(i - 1, 0)] + 2 * d[i] + d[minOf(i + 1, samples)]) / 4 } }
         d
     }
@@ -107,12 +103,9 @@ fun StandingCurve(standing: Standing) {
         }
         area.lineTo(size.width, bottom)
         area.close()
-        // Everyone the lifter is ahead of.
         clipRect(right = x(you).coerceIn(0f, size.width)) { drawPath(area, p.accent.copy(alpha = 0.28f)) }
         drawLine(p.separator, Offset(0f, bottom), Offset(size.width, bottom), 1.dp.toPx())
         drawPath(line, p.fg2, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        // The median, the 10th and the 90th, ticked under the curve and named on the axis.
-        // The median is always named; the 10th and 90th only where their names clear it.
         val names = listOf(49 to "Median ${stops[49].roundToInt()} lb", 9 to "10th ${stops[9].roundToInt()} lb", 89 to "90th ${stops[89].roundToInt()} lb")
         val medianHalf = tm.measure(names[0].second, Type.caption.tabular()).size.width / 2f
         val yx = x(you).coerceIn(1.dp.toPx(), size.width - 1.dp.toPx())
@@ -125,7 +118,6 @@ fun StandingCurve(standing: Standing) {
         drawLine(p.accent, Offset(yx, bottom), Offset(yx, top - 6.dp.toPx()), 2.dp.toPx(), cap = StrokeCap.Round)
         drawCircle(p.bg, 6.dp.toPx(), Offset(yx, y(density(you))))
         drawCircle(p.accent, 4.dp.toPx(), Offset(yx, y(density(you))))
-        // "You" sits beside its line, on the side with room.
         val right = yx < size.width * 0.7f
         if (pick.value == null) label(tm, "You ${standing.lb} lb", Offset(yx + if (right) 8.dp.toPx() else -8.dp.toPx(), top - 28.dp.toPx()), p.accent, alignX = if (right) 0f else 1f)
         pick.value?.takeIf { it < stops.size }?.let { i ->
@@ -240,12 +232,10 @@ fun StrengthScreen(
 /** The birth year between steppers, 13 to 90 years before [today], and a row that clears it once set. */
 @Composable
 fun BirthYearRows(birthYear: Int?, today: LocalDate, first: Boolean, onBirthYear: (Int?) -> Unit) {
-    // With no year yet, the first step lands on 30 years old.
     val year = birthYear ?: (today.year - 30)
     GroupRow(first = first) {
         Txt("Birth year", Type.body, Modifier.weight(1f), maxLines = 2)
         MiniStep(Icons.minus, "Earlier birth year", enabled = year > today.year - 90) { onBirthYear(if (birthYear == null) year else year - 1) }
-        // Wide enough for "Not set", so the steppers stay put when the first tap sets a year.
         Txt(birthYear?.toString() ?: "Not set", Type.body.tabular(), Modifier.widthIn(min = 80.dp).padding(horizontal = Space.sm), maxLines = 1, align = TextAlign.Center)
         MiniStep(Icons.plus, "Later birth year", enabled = year < today.year - 13) { onBirthYear(if (birthYear == null) year else year + 1) }
     }

@@ -84,7 +84,6 @@ class MealSheetTest {
 
     /** A button's bounds once scrolled into view, or with [own] the text's own (not the control it is merged into). */
     private fun bounds(text: String, own: Boolean = false): Rect {
-        // The button, not its label, or only the label is brought into view and the button's lower edge stays cut off.
         shown(if (own) hasText(text) else hasClickAction() and hasAnyChild(hasText(text)))
         return rule.onNodeWithText(text, useUnmergedTree = own).fetchSemanticsNode().boundsInRoot
     }

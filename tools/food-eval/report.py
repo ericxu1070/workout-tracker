@@ -40,7 +40,7 @@ def accepted(keys, cls, run, lenient):
         return set(aiy)
     ok = {cls} | {l.lower() for l in k["plain"]}
     if run.endswith("@plain+aiy") or run.endswith("@plain+500aiy"):
-        ok |= set(aiy)  # the long lists also hold AIY's dish names
+        ok |= set(aiy)
     return ok
 
 
@@ -106,7 +106,6 @@ def main():
             rows.append(f"| {run} (steak dishes allowed) | | | | {ci(sl[1], sl[2])} | | |")
     out += rows + [""]
 
-    # Fairer views: only the photos today's model has a label for, and only Haiku's 100-photo sample.
     haiku = set(runs.get("haiku-cli@plain", {}))
     for title, subset in (("Photos today's model has a label for", covered),
                           ("Haiku's 100-photo sample", [i for i in images if i["file"] in haiku])):
@@ -117,7 +116,6 @@ def main():
                 out.append(f"| {run} | {ci(a[0], a[2])} | {ci(a[1], a[2])} |")
         out.append("")
 
-    # quantisation: does the top-1 label change between float, weight-only int8 and dynamic int8?
     out += ["## Quantisation agreement (top-1 label, plain list)", ""]
     for name in sorted({r.split("-wo8@")[0] for r in runs if "-wo8@" in r}):
         a = runs.get(f"{name}-wo8@plain", {})
@@ -128,7 +126,6 @@ def main():
                 out.append(f"- {name}: wo8 vs {other} agree on {same}/{len(a)}")
     out.append("")
 
-    # Is ribeye steak ranked above London broil once AIY's dish names are in the list?
     out += ["## Steak photos, long list: rank of 'ribeye steak' vs 'London broil'", ""]
     steak = [i["file"] for i in images if i["class"] == "steak"]
     order = sorted(i["file"] for i in images)
@@ -151,6 +148,5 @@ def main():
 
 
 if __name__ == "__main__":
-    # self-check: Wilson interval of 0/10 and 10/10 stays inside [0, 1]
     assert abs(wilson(0, 10)[0]) < 1e-12 and abs(wilson(10, 10)[1] - 1) < 1e-9
     main()

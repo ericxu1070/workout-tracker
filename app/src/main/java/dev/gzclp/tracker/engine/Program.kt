@@ -45,7 +45,6 @@ object Schemes {
         Tier.T1 -> t1
         Tier.T2 -> t2
         Tier.T3 -> t3
-        // A custom slot carries its own weeks (Slot.wave); these are its default.
         Tier.CYCLE, Tier.CUSTOM -> Cycle.weeks
     }
 

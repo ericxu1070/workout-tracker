@@ -63,7 +63,6 @@ fun StepPillHost(surface: Color, modifier: Modifier = Modifier, bleed: Dp = Spac
     LaunchedEffect(state) {
         snapshotFlow { state.target }.collect { t ->
             if (t == null) { launch { shown.animateTo(0f) }; return@collect }
-            // From hidden, the pill appears on its row; only a pill already showing travels.
             if (shown.value == 0f) rect.snapTo(t) else launch { rect.animateTo(t, PillSpring) }
             launch { shown.animateTo(1f) }
         }

@@ -59,7 +59,6 @@ object Cycle {
         if (reps.all { it == null }) return null
         if (s.week < weeks.lastIndex) return ChangeKind.WEEK_ADVANCE to s.copy(week = s.week + 1)
         val heavy = weeks.last()
-        // The rule: every heavy-week set at its target reps (8 in the built-in cycle) earns the next cycle at base + bump; anything less repeats the cycle.
         val earned = reps.size >= heavy.sets && reps.take(heavy.sets).all { it != null && it >= heavy.reps }
         return if (earned) ChangeKind.CYCLE_UP to CycleState((s.base + bump).coerceAtLeast(0)) else ChangeKind.CYCLE_REPEAT to CycleState(s.base)
     }

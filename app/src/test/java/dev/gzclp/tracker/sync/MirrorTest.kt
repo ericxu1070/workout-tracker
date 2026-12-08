@@ -70,10 +70,8 @@ class MirrorTest {
     }
 
     @Test fun aFailedRestoreLeavesAnEmptyPhoneAndTheNextSyncKeepsTheFolderLog() {
-        // The folder holds years of training; restoring it failed, so the phone's own log is still empty.
         val years = log("folder.jsonl", 40).bytes().also { there.writeBytes(it) }
         refused(years, ByteArray(0))
-        // Restoring from it is the way out: syncing works again and the error clears.
         val phone = Store(File(tmp.root, "restored.jsonl"))
         phone.restore(mirror.read(Uri.parse(prefs.folderUri))!!)
         phone.weigh(60)
@@ -84,12 +82,10 @@ class MirrorTest {
     }
 
     @Test fun choosingAFolderThatHoldsAnotherLogKeepsIt() {
-        // Settings, Sync folder, on a phone that already started its own program.
         val years = log("folder.jsonl", 40).bytes().also { there.writeBytes(it) }
         val phone = log("phone.jsonl", 1)
         val own = phone.bytes()
         refused(years, own)
-        // Restore from this folder, offered under the refusal: the phone takes the folder's log, keeps a copy of its own, and syncs again.
         phone.restore(mirror.read(Uri.parse(prefs.folderUri))!!)
         assertEquals(setOf(own.decodeToString()), replaced("phone.jsonl"))
         phone.weigh(60)
@@ -103,7 +99,6 @@ class MirrorTest {
     private fun replaced(name: String) = tmp.root.listFiles { f -> f.name.startsWith("$name.replaced-") }!!.map { it.readText() }.toSet()
 
     @Test fun twoRestoresKeepBothReplacedLogs() {
-        // Phone log A, restored from folder B, then from folder C: A and B are both kept, even when both land in the same second.
         val phone = log("phone.jsonl", 1)
         val a = phone.bytes().decodeToString()
         val b = log("b.jsonl", 2).bytes().decodeToString()
@@ -117,7 +112,6 @@ class MirrorTest {
     @Test fun linesAddedToTheFolderLogElsewhereAreKept() {
         val phone = log("phone.jsonl")
         assertTrue(mirror.sync(phone.bytes()))
-        // Another device appends to the folder log, so its length no longer matches what this phone wrote.
         there.appendText(log("laptop.jsonl", 4).bytes().decodeToString().lines().last { it.isNotBlank() } + "\n")
         val grown = there.readBytes()
         phone.weigh(9)
@@ -125,7 +119,6 @@ class MirrorTest {
     }
 
     @Test fun aLogSetAsideAsAnOlderVersionDoesNotEmptyTheFolder() {
-        // The phone mirrored its log, then a newer app set that log aside as unreadable, which leaves the phone empty.
         val phone = log("phone.jsonl")
         assertTrue(mirror.sync(phone.bytes()))
         val mirrored = there.readBytes()
@@ -135,7 +128,6 @@ class MirrorTest {
     @Test fun aFailedSyncDoesNotTurnTheNextOneIntoARewrite() {
         val phone = log("phone.jsonl")
         assertTrue(mirror.sync(phone.bytes()))
-        // The folder is briefly unreachable, then comes back holding lines this phone never wrote.
         val uri = prefs.folderUri
         prefs.folderUri = "content://${Folder.AUTHORITY}/tree/missing"
         assertFalse(mirror.sync(phone.bytes()))
@@ -158,7 +150,6 @@ class MirrorTest {
     }
 
     @Test fun aGoodRestoreSyncsBackOnTopOfTheFolderLog() {
-        // Awkward endings a hand-edited or half-synced log can have: no final newline, blank lines, a line from nowhere.
         val body = log("folder.jsonl", 5).bytes().decodeToString()
         for (text in listOf(body.trimEnd('\n'), body + "\n\n", body.replaceFirst("\n", "\nnot json\n"))) {
             there.writeText(text)
@@ -213,7 +204,6 @@ class MirrorTest {
             ParcelFileDescriptor.open(file(DocumentsContract.getDocumentId(uri)), ParcelFileDescriptor.parseMode(mode))
 
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-            // DocumentsContract.createDocument sends the parent as "uri" and reads the new document back from it.
             if (method != "android:createDocument") return null
             val parent = extras!!.getParcelable("uri", Uri::class.java)!!
             val name = extras.getString(Document.COLUMN_DISPLAY_NAME)!!

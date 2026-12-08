@@ -2,12 +2,8 @@ import QtQuick
 import QtQuick.Shapes
 import "chart.js" as C
 
-// Measured points joined by straight segments, a dot on each, the last one
-// filled and labeled at the line's end. Hovering picks the nearest day with a line
-// through it and every value on it; a click pins that day, a second click unpins it.
 Item {
     id: chart
-    // [{name, color, points: [{t, v}], end: "label at the last point", width, dots, line}]
     property var series: []
     readonly property var drawn: series.filter(s => s.points.length > 0)
     property var fmt: v => C.grouped(v)
@@ -17,7 +13,6 @@ Item {
     implicitHeight: 220
 
     readonly property var all: drawn.reduce((acc, s) => acc.concat(s.points), [])
-    // A single day gets a week of axis around it, so its tick dates stay true.
     readonly property real tLo: all.length ? Math.min(...all.map(p => p.t)) : 0
     readonly property real tHi: all.length ? Math.max(...all.map(p => p.t)) : 1
     readonly property real tMin: tHi > tLo ? tLo : tLo - 3.5 * 86400000
@@ -28,7 +23,6 @@ Item {
 
     readonly property real x0: unitTick.advanceWidth + pal.space.sm
     TextMetrics { id: unitTick; font.family: pal.family; font.pixelSize: 11; text: chart.tick(chart.yHi) }
-    // The top tick carries the unit, as on the phone.
     function tick(v) { return fmt(v) + (v === yHi ? unit : "") }
     readonly property real y0: 8
     readonly property real plotW: width - x0 - rightMargin
@@ -36,7 +30,6 @@ Item {
     function px(t) { return x0 + 10 + (t - tMin) / (tMax - tMin) * (plotW - 20) }
     function py(v) { return y0 + (1 - (v - yLo) / (yHi - yLo)) * plotH }
 
-    // End labels pushed apart so they never touch.
     readonly property var endY: {
         const labeled = drawn.map((s, i) => i).filter(i => drawn[i].end)
         const ys = C.spread(labeled.map(i => py(drawn[i].points[drawn[i].points.length - 1].v)), 18, y0, y0 + plotH)
@@ -110,7 +103,6 @@ Item {
         }
     }
 
-    // Every measured day, and the day shown: hovered, else pinned.
     readonly property var times: [...new Set(all.map(p => p.t))].sort((a, b) => a - b)
     property real pinned: -1
     readonly property real hovered: hover.hovered ? nearest(hover.point.position.x) : -1
