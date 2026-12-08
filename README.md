@@ -9,6 +9,17 @@ Repsilon is an Android app for lifting, cardio, stretching, body weight, food an
 <img src="docs/images/loaded/exercise.webp" width="200" alt="Squat's page in Liquid Glass: estimated and tested 1RM and their chart">
 </p>
 
+## New in 3.6
+
+- **Holds.** Ten holds, from the plank to the L-sit, log a weight and the seconds held, with a timer on the set.
+- **One-sided moves.** Thirteen moves done one side at a time log the reps on the left and on the right, and the side plank gets a timer for each side.
+- **Figures that light the muscles a move works,** brightening as the rep reaches its far end.
+- **Back returns to where you were.** History, Workout, Social, Settings and a lift's page keep their scroll and search.
+- **Reminders** each have their own mark in the status bar: meals, water and stretching no longer show the weigh-in's weight.
+- **Small phones and large text.** Labels at 320 dp and 200% text stack or wrap at a word, and every set row's check keeps its 44 dp.
+
+The full list is in `docs/release-notes/v3.6.md`.
+
 ## New in 3.5
 
 - **Barcode scanner.** Scan a packaged food's barcode on the Food tab and log it with its calories per serving, looked up on Open Food Facts.
