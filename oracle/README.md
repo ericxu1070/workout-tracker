@@ -31,3 +31,17 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 
 | Cases | Function | Tolerance |
 |---|---|---|
+| `plates.json` (3,000) | `Plates.round`, `Plates.perSide`, `Plates.label` | exact: whole lb and plate sizes in steps of 2.5 |
+| `warmup.json` (1,000) | `Warmup.sets` | exact: integers |
+| `norms.json` (1,200) | `Norm.percentile`, `Norm.liftAt`, `Norm.density` | 1e-12 relative: `ln` and `exp` come from different math libraries; the largest difference seen is 1 ulp (2.3e-16) |
+| `norms_meta.json` (1) | `Norms.fromYear`, `Norms.toYear`, `Norms.lifters` | exact: integers |
+| `standing.json` (1,000) | `standing` | percentile 1e-12 relative, as `norms.json`; rank exact |
+| `overall.json` (1,000) | `overall` | percentile 1e-12 relative, as `norms.json`; rank and lb exact |
+| `mets.json` (1,500) | `Mets.of` | exact: the speed is `+ - * /` in Kotlin's order, so IEEE gives the same bits |
+| `mets_kcal.json` (1,000) | `Mets.kcal` | exact: `*` and `/` in Kotlin's order |
+| `cardio_kcal.json` (1,000) | `Cardio.kcal` | exact: as `mets_kcal.json` |
+| `kcal_text.json` (1,000) | `kcalText` | exact: a string |
+| `activities_all.json` (1) | `Activities.all` | exact: strings |
+| `activities_of.json` (63) | `Activities.of` | exact: strings |
+| `activities_search.json` (1,128) | `Activities.search` | exact: ids in order |
+| `activities_typed.json` (1,319) | `Activities.typed` | exact: strings |
