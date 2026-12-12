@@ -455,20 +455,6 @@ class ScreenShots {
                 SetupScreen({ _, _ -> }, {}, null, mapOf(Lift.SQUAT to "245", Lift.BENCH to "175", Lift.DEADLIFT to "295"), initialProgram = "ppl")
             }
             shot(p, "02-next-workout") { workoutTab(0) { HomeScreen(idle, {}, {}) } }
-            shot(p, "02-open-workout-sheet") {
-                Box(Modifier.fillMaxSize()) {
-                    workoutTab(0) { HomeScreen(idle, {}, {}) }
-                    Sheet(true, {}) { OpenSessionStartSheet(idle, {}, {}, {}) }
-                }
-            }
-            OpenSessionManager.reset()
-            shot(p, "02-open-workout-empty") { workoutTab(0) { OpenSessionScreen(idle, now, { _, _, _, _, _, _ -> }, { _, _ -> }, {}) } }
-            shot(p, "02-open-workout-count-sheet") {
-                Box(Modifier.fillMaxSize()) {
-                    workoutTab(0) { OpenSessionScreen(idle, now, { _, _, _, _, _, _ -> }, { _, _ -> }, {}) }
-                    Sheet(true, {}) { OpenSessionCountSheet({}, {}) }
-                }
-            }
             val top = idle.then(now) { Commands.startTop(it, now) }.let { s ->
                 s.sessionExercises().take(2).fold(s) { st, e -> st.then(now) { Commands.logSet(it, e, 1, e.scheme.reps, e.weight ?: 100, now, emptyMap(), sets = e.scheme.sets) } }
             }
@@ -725,6 +711,24 @@ class ReadmeShots {
 
     @Test fun menuTokyo() = menu(Palettes.darkBlue)
     @Test fun menuGlass() = menu(Palettes.glass)
+
+    /** Quick log picked from the menu, as it first opens. */
+    @Test fun quickLogTokyo() {
+        menu(Palettes.darkBlue)
+        rule.onNodeWithText("Quick log").performClick()
+        rule.mainClock.advanceTimeBy(2000)
+        rule.onRoot().captureRoboImage(File(out, "${Palettes.darkBlue.id}-31-quick-log.png").path)
+    }
+
+    /** History's list with this morning's 20 push-ups quick-logged at the top. */
+    @Test fun historyQuickLogTokyo() {
+        look = Palettes.darkBlue
+        val t = Demo.now.minusHours(10)
+        val logged = dev.gzclp.tracker.log.Commands.quickLog(idle, "Push-up", 1, 20, null, t).fold(idle) { st, e -> st.apply(Entry(st.lastSeq + 1, t, e)) }
+        show { TabFrame(Tab.History, {}) { HistoryScreen(logged, HistoryView.All, {}, {}, {}, Demo.today) {} } }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage(File(out, "${Palettes.darkBlue.id}-32-history-quick-log.png").path)
+    }
 
     /** The Exercises tab scrolled to its library, and a lift's page with its tested 1RM beside the estimate and its muscle map. */
     @Test fun libraryAndExercisePage() {

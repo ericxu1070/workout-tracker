@@ -21,7 +21,7 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 
 | Thing | Term |
 |---|---|
-| A lifting entry | workout ("Open workout", "Finish workout") |
+| A lifting entry | workout ("Start workout", "Finish workout") |
 | A cardio entry, and the sign-in session | session |
 | Estimated max | Estimated 1RM ("est. 1RM" only in a compact row that cannot hold it) |
 | Five-rep max | 5RM (spoken labels say "5-rep max") |

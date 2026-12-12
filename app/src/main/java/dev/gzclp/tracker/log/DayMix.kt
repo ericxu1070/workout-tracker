@@ -22,9 +22,9 @@ private val FULL = mapOf(Kind.LIFT to 75 * 60.0, Kind.CARDIO to 60 * 60.0 * 7, K
 /** Cardio with no RPE counts as moderate. */
 private const val DEFAULT_RPE = 6.0
 
-/** Every lifting session with sets, cardio session and stretch; a stretch stamped in a form the log never writes is left out. */
+/** Every lifting session, one-off sets, cardio session and stretch; a stretch stamped in a form the log never writes is left out. */
 fun AppState.bouts(): List<Bout> =
-    sessions.filter { it.sets.isNotEmpty() }.map { Bout(Kind.LIFT, it.startedAt.toLocalDate(), it.durationSec, it.durationSec.toDouble()) } +
+    records.map { Bout(Kind.LIFT, it.startedAt.toLocalDate(), it.durationSec, it.durationSec.toDouble()) } +
         cardio.values.map { Bout(Kind.CARDIO, it.startedAt.toLocalDate(), it.durationSec, it.durationSec * (it.rpe ?: DEFAULT_RPE)) } +
         stretches.values.mapNotNull { s ->
             runCatching { OffsetDateTime.parse(s.at, LogCodec.TS).toLocalDate() }.getOrNull()?.let { Bout(Kind.STRETCH, it, s.durationSec, s.durationSec.toDouble()) }

@@ -61,6 +61,14 @@ class GoldenLogTest {
             p("week $m workouts=${w.workouts} gym=${w.gymSec} cardio=${w.cardioSessions}/${w.cardioSec} stretches=${w.stretches}/${w.stretchSec} days=${w.days.keys.sorted()} lifts=${w.lifts.size}")
             m = m.plusDays(7)
         }
+        p("oneOffs=${s.oneOffs.size}")
+        s.oneOffs.values.sortedBy { it.id }.forEach { r ->
+            p("  ${r.id} ${r.startedAt} ${r.program.id}/${r.day.id} ${r.title} dur=${r.durationSec} top=${r.top} quick=${r.quick}")
+            r.sets.forEach { x -> p("    ${x.exercise}/${x.tier}#${x.setIndex} ${x.stage} ${x.actualReps}x${x.weight} added=${x.addedLb} bw=${x.bodyweightLb} sec=${x.seconds} left=${x.left} right=${x.right}") }
+        }
+        p("records=" + s.records.map { it.id })
+        p("muscles " + today + "=" + s.muscleWork(today, today).entries.map { "${it.key}=${it.value.sets}" }.sorted())
+        p("days=" + dayMix(s.bouts()).keys.sorted())
         return b.toString()
     }
 }

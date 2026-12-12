@@ -10,6 +10,8 @@ import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.FoodEstimate
 import dev.gzclp.tracker.log.LogCodec
+import dev.gzclp.tracker.log.SessionEnd
+import dev.gzclp.tracker.log.SessionStart
 import dev.gzclp.tracker.log.Store
 import dev.gzclp.tracker.log.StretchCleared
 import dev.gzclp.tracker.log.StretchLogged
@@ -18,6 +20,7 @@ import dev.gzclp.tracker.stretch.StretchMoves
 import dev.gzclp.tracker.stretch.StretchRoutines
 import java.io.File
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -320,15 +323,17 @@ object Demo {
         return e
     }
 
-    /** Three lifts at seven tenths on the beach week, done as an open session that does not count. */
+    /** Three lifts at seven tenths on the beach week, done as an open session that does not count, as Open workout logged it. */
     private fun Store.hotelGym(start: OffsetDateTime) {
-        dispatch(start) { Commands.startOpen(it, start) }
+        dispatch(start) { listOf(SessionStart("s" + start.toEpochSecond(), it.programId, it.nextDay.id, mode = "open")) }
         var t = start
         for (ex in state.value.sessionExercises().take(3)) for (i in 1..3) {
             t = t.plusMinutes(3)
             dispatch(t) { Commands.logSet(it, ex, i, 8, round5((ex.weight ?: 45) * 0.7), t, rest) }
         }
-        t.plusMinutes(2).let { e -> dispatch(e) { Commands.end(it, e, null, counts = false) } }
+        t.plusMinutes(2).let { e ->
+            dispatch(e) { s -> s.active!!.let { a -> listOf(SessionEnd(a.id, a.program.id, a.day.id, LogCodec.TS.format(a.startedAt), Duration.between(a.startedAt, e).seconds, counts = false)) } }
+        }
     }
 
     /** A routine played through to the end at [start], logged the way the stretch player logs it. */

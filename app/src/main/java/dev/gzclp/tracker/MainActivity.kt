@@ -442,25 +442,19 @@ private fun App(model: AppModel) {
             adapt + Commands.start(adapt.fold(s) { st, e -> st.apply(Entry(0, model.now(), e)) }, model.now())
         }
     }
-    /** Open sessions pick their own weights, so nothing is missing. */
-    fun startOpenFlow() {
-        close()
-        requestNotifications()
-        model.dispatch { Commands.startOpen(it, model.now()) }
-    }
     /** A top-sets session prefills what it can, so nothing is missing, and it runs no rest timer to notify about. */
     fun startTopFlow() {
         close()
         model.dispatch { Commands.startTop(it, model.now()) }
     }
-    /** Asks how long a top-sets session took, starting from its sets' estimate; one with no line just ends. [added] are its added rows. */
+    /** Asks how long a top-sets session took, starting from its sets' estimate; one with no line is discarded. [added] are its added rows. */
     fun finishTopFlow(added: List<String>) {
         val lines = state.active?.sets?.values?.map { it.event }.orEmpty()
         if (lines.isEmpty()) model.dispatch { Commands.endTop(it, model.now(), Commands.SESSION_DURATION_SEC.first) }
         else open(SheetState.TopFinish(Commands.topDurationSec(lines), unlogged = state.topUnlogged(added)))
     }
-    fun finishWorkout(fiveRm: Int?, counts: Boolean? = null) {
-        model.dispatch { Commands.end(it, model.now(), fiveRm, counts) }
+    fun finishWorkout(fiveRm: Int?) {
+        model.dispatch { Commands.end(it, model.now(), fiveRm) }
         model.cancelRest()
         close()
     }
@@ -511,7 +505,7 @@ private fun App(model: AppModel) {
         ) { screen ->
             val shown = screen.route
             val arg = screen.arg
-            val session = state.sessions.firstOrNull { it.id == arg }
+            val session = state.sessions.firstOrNull { it.id == arg } ?: state.oneOffs[arg]
             val log = if (shown == Route.Exercise) state.exerciseLogs().firstOrNull { it.id == arg } else null
             val run = state.cardioActive
             val split = state.customPrograms[arg.substringBefore('/')]?.takeIf { shown == Route.Split || shown == Route.SplitDay }
@@ -628,7 +622,6 @@ private fun App(model: AppModel) {
                                         state, onStart = ::startFlow,
                                         onEditWeight = { open(weightSheet(it)) },
                                                                                 onUseSuggestion = { ex, w -> model.dispatch { Commands.editWeight(it, ex, w) } },
-                                        onStartOpen = ::startOpenFlow,
                                         onStartTop = ::startTopFlow,
                                         onQuickLog = { name, sets, reps, w, right -> model.dispatch { Commands.quickLog(it, name, sets, reps, w, model.now(), right) } },
                                         now = model::now,
@@ -645,7 +638,7 @@ private fun App(model: AppModel) {
                                             val saved = state.active?.sets?.get(SetKey(ex.id, ex.tier, i))
                                             model.dispatch { Commands.clearSet(it, ex, i) }
                                             model.cancelRestFor(ex, i)
-                                            if (saved != null) undo = Undo(if (state.active?.top == true) "Cleared ${ex.name}" else "Cleared ${ex.name} set $i") {
+                                            if (saved != null) undo = Undo(if (state.active?.clock == false) "Cleared ${ex.name}" else "Cleared ${ex.name} set $i") {
                                                 model.dispatchAt(saved.ts) { Commands.restoreSet(it, saved.event) }
                                             }
                                         },
@@ -658,7 +651,6 @@ private fun App(model: AppModel) {
                                         },
                                         warmups = model.warmups,
                                         onUseSuggestion = { ex, w -> model.dispatch { Commands.editWeight(it, ex, w) } },
-                                        onFinishOpen = { counts -> if (counts) endFlow() else finishWorkout(null, counts = false) },
                                         onLogTop = { ex, w, r, n, right -> model.dispatch { Commands.logSet(it, ex, 1, r, w, model.now(), model.restTargets, sets = n, right = right) } },
                                         onFinishTop = ::finishTopFlow,
                                     )
@@ -738,7 +730,7 @@ private fun App(model: AppModel) {
                         }
                         is SheetState.Delete -> {
                             val t = c.target
-                            if (t is Deletion.Exercise && state.sessions.firstOrNull { it.id == t.sessionId }?.sets?.all { it.exercise == t.exercise && it.tier == t.tier } == true) route = null
+                            if (t is Deletion.Exercise && (state.sessions.firstOrNull { it.id == t.sessionId } ?: state.oneOffs[t.sessionId])?.sets?.all { it.exercise == t.exercise && it.tier == t.tier } == true) route = null
                             when (t) {
                                 is Deletion.WeighIn -> deleteWeighIn(t.id)
                                 is Deletion.Cardio -> state.cardio[t.id]?.let { run ->

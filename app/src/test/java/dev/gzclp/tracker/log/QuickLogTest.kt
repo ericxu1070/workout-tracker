@@ -33,12 +33,17 @@ class QuickLogTest {
     private fun Store.quick(name: String, sets: Int, reps: Int, weight: Int?, at: OffsetDateTime = t0) =
         dispatch(at) { Commands.quickLog(it, name, sets, reps, weight, at) }.map { it.event }
 
-    @Test fun aQuickLogIsAWholeSessionOfPlainSetsThatCountsForNothing() {
+    @Test fun aQuickLogIsOneOffSetsWithNoSession() {
         val s = ready()
         val events = s.quick("Handstand press", 3, 5, null)
-        val start = events.first() as SessionStart
-        assertEquals("quick" to false, start.mode to start.counts)
-        val sets = events.filterIsInstance<SetLogged>()
+        assertTrue(events.all { it is OneOff })
+        val id = (events.first() as OneOff).id
+        assertTrue(events.all { (it as OneOff).id == id })
+        val st = s.state.value
+        assertNull(st.active)
+        assertTrue("no session started or ended", st.sessions.isEmpty())
+        val record = st.oneOffs.getValue(id)
+        val sets = record.sets
         assertEquals(listOf(1, 2, 3), sets.map { it.setIndex })
         sets.forEach {
             assertEquals("handstand_press", it.exercise)
@@ -50,18 +55,10 @@ class QuickLogTest {
             assertFalse(it.amrap)
             assertEquals(0.0 to 180.0, it.addedLb to it.bodyweightLb)
         }
-        val end = events.last() as SessionEnd
-        assertEquals(false, end.counts)
-        assertTrue(events.none { it is ProgressionEvent })
-
-        val st = s.state.value
-        assertNull(st.active)
-        val record = st.sessions.last()
         assertTrue(record.quick)
         assertEquals("Quick log", record.title)
-        assertEquals("it ends now, its estimated length ago", t0.minusSeconds(end.durationSec), record.startedAt)
+        assertEquals("it is done when logged and takes no time", t0 to 0L, record.startedAt to record.durationSec)
         assertEquals(st, Store(file).state.value)
-        assertTrue(Store(file).state.value.sessions.last().quick)
     }
 
     @Test fun itCountsForStatsAtItsWeight() {
@@ -78,20 +75,29 @@ class QuickLogTest {
         val events = s.quick("Wrist roller", 2, 12, null)
         val define = events.first() as ExerciseDefine
         assertEquals("wrist_roller" to "Wrist roller", define.exercise to define.name)
-        assertEquals("it logs at no weight", 0, events.filterIsInstance<SetLogged>().first().weight)
+        assertEquals("it logs at no weight", 0, events.filterIsInstance<OneOff>().first().weight)
         assertTrue(s.quick("Push-up", 0, 10, null).isEmpty())
         assertTrue(s.quick("Push-up", 11, 10, null).isEmpty())
         assertTrue(s.quick("Push-up", 3, 0, null).isEmpty())
         assertTrue(s.quick("  ", 3, 10, null).isEmpty())
-        s.dispatch(t0) { Commands.start(it, t0) }
-        assertTrue("a workout in progress would be replaced", s.quick("Push-up", 3, 10, null).isEmpty())
     }
 
-    @Test fun twoInOneSecondGetTheirOwnSessions() {
+    @Test fun aWorkoutInProgressKeepsGoingAroundAQuickLog() {
+        val s = ready()
+        s.dispatch(t0) { Commands.start(it, t0) }
+        val ex = s.state.value.sessionExercises().first()
+        s.dispatch(t0) { Commands.logSet(it, ex, 1, ex.scheme.reps, ex.weight!!, t0, emptyMap()) }
+        val active = s.state.value.active
+        assertTrue(s.quick("Push-up", 1, 20, null, t0.plusMinutes(1)).isNotEmpty())
+        assertEquals(active, s.state.value.active)
+        assertEquals(1, s.state.value.oneOffs.size)
+    }
+
+    @Test fun twoInOneSecondGetTheirOwnEntries() {
         val s = ready()
         s.quick("Push-up", 3, 10, null)
         s.quick("Pull-up", 3, 5, null)
-        val (a, b) = s.state.value.sessions.takeLast(2)
+        val (a, b) = s.state.value.oneOffs.values.toList()
         assertNotEquals(a.id, b.id)
         assertEquals(listOf("push_up", "pull_up"), listOf(a, b).map { it.sets.first().exercise })
     }
@@ -114,7 +120,9 @@ class QuickLogTest {
         assertEquals(before.strengthSuggestion(planned), after.strengthSuggestion(planned))
         assertEquals(Commands.start(before, t0.plusHours(2)), Commands.start(after, t0.plusHours(2)))
         assertEquals("the file folds to the same", before.program(), Store(file).state.value.program())
-        s.dispatch(t0.plusHours(3)) { Commands.delete(it, Deletion.Workout((events.first() as SessionStart).sessionId)) }
+        val id = (events.last() as OneOff).id
+        assertEquals(listOf(OneOffCleared(id)), s.dispatch(t0.plusHours(3)) { Commands.delete(it, Deletion.Workout(id)) }.map { it.event })
+        assertTrue(id !in s.state.value.oneOffs)
         assertEquals(before.program(), s.state.value.program())
         assertEquals(before.program(), Store(file).state.value.program())
     }

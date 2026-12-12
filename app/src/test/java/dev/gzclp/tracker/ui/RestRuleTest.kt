@@ -7,7 +7,6 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.Event
 import dev.gzclp.tracker.log.SetKey
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,8 +27,6 @@ class RestRuleTest {
         }
     }
 
-    @After fun reset() = OpenSessionManager.reset()
-
     /** Every set but the workout's last starts a rest; the last starts none, so End workout shows at once rather than Skip rest. */
     @Test fun theLastSetOfAWorkoutStartsNoRest() {
         var s = started().then { Commands.start(it, now) }
@@ -40,20 +37,6 @@ class RestRuleTest {
         }
         val (ex, i) = rows.last()
         assertFalse("the last set", startsRest(s, SetKey(ex.id, ex.tier, i)))
-    }
-
-    /** An open session counts its cards' rows, not the day's prescription: its last row starts no rest either. */
-    @Test fun theLastRowOfAnOpenSessionStartsNoRest() {
-        val idle = started()
-        var s = idle.then { Commands.startOpen(it, now) }
-        OpenSessionManager.start(fromToday = true, idle) {}
-        val rows = OpenSessionManager.exercises.flatMap { o -> (1..o.setsCount).map { o.exercise to it } }
-        rows.dropLast(1).forEach { (ex, i) ->
-            assertTrue("${ex.name} set $i", startsRest(s, SetKey(ex.id, ex.tier, i)))
-            s = s.then { Commands.logSet(it, ex, i, ex.scheme.reps, ex.weight ?: 100, now, emptyMap()) }
-        }
-        val (ex, i) = rows.last()
-        assertFalse("the last row", startsRest(s, SetKey(ex.id, ex.tier, i)))
     }
 
     /** Pull at 25 of 10 draws a bar two and a half times Chest's 10 of 10, each with its tick at 10. */

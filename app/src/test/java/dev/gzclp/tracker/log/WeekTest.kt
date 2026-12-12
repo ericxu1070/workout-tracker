@@ -31,7 +31,6 @@ class WeekTest {
         val s = AppState(sessions = listOf(
             session("2026-11-08T23:30:00-08:00", 3000, squat),
             session("2026-11-09T06:00:00-08:00", 3600, squat),
-            session("2026-11-10T06:00:00-08:00", 900),
             session("2026-11-15T23:50:00-08:00", 1800, squat),
             session("2026-11-16T00:10:00-08:00", 4000, squat),
         ))

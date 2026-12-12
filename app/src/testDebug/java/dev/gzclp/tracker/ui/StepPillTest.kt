@@ -14,7 +14,6 @@ import android.graphics.Canvas
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.assertCountEquals
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.gzclp.tracker.engine.Lift
 import dev.gzclp.tracker.engine.Programs
@@ -134,41 +133,5 @@ class StepPillTest {
         rule.waitForIdle()
         assertPillOn("Log ${second.name} set 1")
         System.getProperty("gzclp.shots")?.let { rule.onRoot().captureRoboImage(File(it, "${p.id}-pill-next-exercise.png").path) }
-    }
-
-    /** In an open session the pill sits in the card holding the session's first unlogged set, and only there. */
-    @Test fun openSessionPillMarksTheFirstUnloggedSet() {
-        val store = Store(File.createTempFile("gzclp", ".jsonl").apply { delete(); deleteOnExit() })
-        store.dispatch(t0) { Commands.setup(mapOf(Lift.SQUAT to 245, Lift.BENCH to 175, Lift.DEADLIFT to 295, Lift.OHP to 115), Programs.GZCLP) }
-        store.dispatch(t0) { Commands.startOpen(it, t0) }
-        OpenSessionManager.reset()
-        OpenSessionManager.start(fromToday = true, store.state.value) {}
-        var state by mutableStateOf(store.state.value)
-        val first = OpenSessionManager.exercises.first().exercise
-        var palette by mutableStateOf(p)
-        rule.setContent {
-            GzTheme(palette) {
-                OpenSessionScreen(
-                    state, t0.plusMinutes(5),
-                    onLog = { e, i, w, r, rpe, _ ->
-                        store.dispatch(t0) { Commands.logSet(it, e, i, r, w, t0, Tier.entries.associateWith { t -> t.defaultRestSec }, rpe) }
-                        state = store.state.value
-                    },
-                    onClear = { _, _ -> }, onFinish = {},
-                )
-            }
-        }
-        check("Log ${first.name} set 1").performScrollTo().performClick()
-        rule.waitForIdle()
-        rule.onAllNodes(androidx.compose.ui.test.isSelected()).assertCountEquals(1)
-        rule.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasAnyDescendant(clickLabel("Log ${first.name} set 2"))).assertExists()
-        System.getProperty("gzclp.shots")?.let { out ->
-            for (t in listOf(Palettes.darkBlue, Palettes.light, Palettes.glass)) {
-                palette = t
-                rule.waitForIdle()
-                rule.onRoot().captureRoboImage(File(out, "${t.id}-02-open-workout-pill.png").path)
-            }
-        }
-        OpenSessionManager.reset()
     }
 }

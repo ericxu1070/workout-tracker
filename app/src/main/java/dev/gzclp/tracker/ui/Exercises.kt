@@ -296,7 +296,6 @@ fun ExerciseScreen(
     var making by remember { mutableStateOf(false) }
     val splits = state.customPrograms.size
     LaunchedEffect(splits) { if (making && splits > 0) { making = false; adding = true } }
-    val canQuickLog = state.started && state.active == null && state.cardioActive == null
 
     val steps = Ladders.of(id)
     val from = remember(id) { ladderTap?.takeIf { it.step == id }.also { ladderTap = null } }
@@ -331,10 +330,9 @@ fun ExerciseScreen(
         Spacer(Modifier.height(Space.xl))
         PillPair(
             "Add to split", { adding = true }, "Quick log", { single = false; quickLogs++; logging = true },
-            icon = Icons.plus, enabled = canQuickLog, onSurface = false, gap = Space.sm,
+            icon = Icons.plus, enabled = state.started, onSurface = false, gap = Space.sm,
         )
         added?.let { GroupFooter("Added to $it.") }
-        if (!canQuickLog && state.started) GroupFooter("Quick log opens again once this workout ends.")
         if (log != null) {
             val numbers = remember { BringIntoViewRequester() }
             var tall by remember { mutableIntStateOf(0) }
@@ -342,7 +340,7 @@ fun ExerciseScreen(
             var placed by rememberSaveable { mutableStateOf(initialView == 0) }
             if (!placed) LaunchedEffect(Unit) { withFrameNanos {}; numbers.bringIntoView(Rect(0f, -bar, 1f, tall.toFloat())); placed = true }
             Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.bringIntoViewRequester(numbers)) {
-                Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView, canQuickLog) {
+                Logged(state, log, onLogWeight, onSaveMeta, female, birthYear, today, onStrength, initialView) {
                     single = true; quickLogs++; logging = true
                 }
             }
@@ -432,13 +430,13 @@ private fun Ladder(steps: List<String>, id: String, name: (String) -> String, on
 
 /**
  * The page's half from his log: his estimated and tested 1RM over time, or against body weight or other lifters, then what
- * comes next and his last workout. [onRecordMax] opens a quick log of one single, while [canQuickLog].
+ * comes next and his last workout. [onRecordMax] opens a quick log of one single.
  */
 @Composable
 private fun ColumnScope.Logged(
     state: AppState, log: ExerciseLog, onLogWeight: () -> Unit, onSaveMeta: ((ExerciseMeta) -> Unit)?,
     female: Boolean, birthYear: Int?, today: LocalDate, onStrength: () -> Unit, initialView: Int,
-    canQuickLog: Boolean, onRecordMax: () -> Unit,
+    onRecordMax: () -> Unit,
 ) {
     val p = LocalPalette.current
     val isBodyweight = isCalisthenics(log.id)
@@ -498,8 +496,8 @@ private fun ColumnScope.Logged(
             if (bests.size > 1) GroupFooter("Each point is your best of the two weeks up to it, so a light day does not pull it down.")
             if (!isBodyweight) {
                 Spacer(Modifier.height(Space.lg))
-                PillButton("Record a max", onRecordMax, Modifier.fillMaxWidth(), icon = Icons.plus, enabled = canQuickLog)
-                GroupFooter(if (canQuickLog) "Log a single: your heaviest is your tested 1RM." else "Opens again once this workout ends.")
+                PillButton("Record a max", onRecordMax, Modifier.fillMaxWidth(), icon = Icons.plus)
+                GroupFooter("Log a single: your heaviest is your tested 1RM.")
             }
         }
 

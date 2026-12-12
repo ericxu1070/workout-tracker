@@ -1,7 +1,9 @@
 package dev.gzclp.tracker.ui
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -43,7 +45,6 @@ class QuickLogUiTest {
         home(setUp(), logged)
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Quick log").performClick()
-        rule.onNodeWithText("Choose").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("handstand")
         rule.onNodeWithText("Handstand press").performClick()
         rule.onNodeWithText("Added weight, lb").assertExists()
@@ -57,7 +58,6 @@ class QuickLogUiTest {
         home(setUp(), logged)
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Quick log").performClick()
-        rule.onNodeWithText("Choose").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Wrist roller")
         rule.onNodeWithText("Add “Wrist roller”").performClick()
         rule.onNodeWithText("Weight, lb").assertExists()
@@ -65,13 +65,37 @@ class QuickLogUiTest {
         assertEquals(listOf(listOf<Any?>("Wrist roller", 3, 10, null)), logged)
     }
 
+    /** A move done before is four taps from the Workout tab to saved: the menu, Quick log, the move, Log. */
+    @Test fun aOneOffOfAMoveDoneBeforeIsFourTaps() {
+        val logged = mutableListOf<List<Any?>>()
+        home(setUp().then { Commands.quickLog(it, "Push-up", 1, 20, null, now.minusDays(1)) }, logged)
+        var taps = 0
+        fun tap(node: SemanticsNodeInteraction) { node.performClick(); taps++ }
+        tap(rule.onNodeWithText(START_OR_LOG))
+        tap(rule.onNodeWithText("Quick log"))
+        tap(rule.onAllNodesWithText("Push-up")[0])
+        tap(rule.onNodeWithText("Log 1 × 20"))
+        assertEquals(listOf(listOf<Any?>("Push-up", 1, 20, null)), logged)
+        assertEquals(4, taps)
+    }
+
+    @Test fun closingTheListBeforeAPickClosesTheSheet() {
+        home(setUp(), mutableListOf())
+        rule.onNodeWithText(START_OR_LOG).performClick()
+        rule.onNodeWithText("Quick log").performClick()
+        rule.onNodeWithText("Close").performClick()
+        rule.onNodeWithText("All exercises").assertDoesNotExist()
+        rule.onNodeWithText("Choose").assertDoesNotExist()
+    }
+
     @Test fun historyShowsItAsAQuickLogWithNoClock() {
         val state = setUp().then { Commands.quickLog(it, "Push-up", 3, 15, null, now) }
-        val s = state.sessions.single()
+        val s = state.oneOffs.values.single()
         rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, s, {}, {}) } }
         rule.onNodeWithText("Quick log").assertExists()
         rule.onNodeWithText("Push-up").assertExists()
         rule.onNodeWithText("3 × 15 at 0 lb").assertExists()
+        rule.onNodeWithText("Duration").assertDoesNotExist()
         rule.onNodeWithText("Left running").assertDoesNotExist()
     }
 }

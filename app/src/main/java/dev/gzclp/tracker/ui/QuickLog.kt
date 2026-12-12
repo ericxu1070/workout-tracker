@@ -32,23 +32,23 @@ import kotlin.math.abs
  */
 internal fun quickDefaults(state: AppState, exercise: String): Triple<Int, Int, Int?> {
     val hold = exercise in Catalog.hold
-    val last = state.sessions.asReversed().firstNotNullOfOrNull { s -> s.sets.filter { it.exercise == exercise && it.done }.ifEmpty { null } }
+    val last = state.records.asReversed().firstNotNullOfOrNull { s -> s.sets.filter { it.exercise == exercise && it.done }.ifEmpty { null } }
         ?: return Triple(3, if (hold) 30 else 10, null)
     val w = last[0].addedLb?.let { abs(it).toInt() } ?: last[0].weight
     return Triple(last.size.coerceIn(Commands.QUICK_SETS), (last[0].left ?: last[0].count).coerceIn(if (hold) Commands.QUICK_SECONDS else Commands.QUICK_REPS), w.takeIf { it != 0 })
 }
 
 /**
- * A quick log: an exercise from the catalog (or a new one), sets × reps and an optional weight, logged as done just now and
- * counted for stats only. Picking the exercise swaps the sheet to the exercise list and back; [exercise] opens it on one,
- * and [single] on one set of one rep: a max attempt.
+ * A quick log: an exercise from the catalog (or a new one), sets × reps and an optional weight, logged as one-off sets done
+ * just now and counted for stats only. It opens on the exercise list, and picking one swaps the sheet to its sets; [exercise]
+ * opens it on one, and [single] on one set of one rep: a max attempt. Closing the list before any pick calls [onClose].
  */
 @Composable
-fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exercise: String? = null, single: Boolean = false, onLog: (name: String, sets: Int, reps: Int, weight: Int?, right: Int?) -> Unit) {
+fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exercise: String? = null, single: Boolean = false, onClose: () -> Unit = {}, onLog: (name: String, sets: Int, reps: Int, weight: Int?, right: Int?) -> Unit) {
     val p = LocalPalette.current
     val start = remember { exercise?.let { quickDefaults(state, it) }?.let { if (single) Triple(1, 1, it.third) else it } }
     var name by rememberSaveable { mutableStateOf(exercise?.let(state::name)) }
-    var picking by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(exercise == null) }
     var sets by rememberSaveable { mutableStateOf(start?.first?.toString().orEmpty()) }
     var reps by rememberSaveable { mutableStateOf(start?.second?.toString().orEmpty()) }
     var weight by rememberSaveable { mutableStateOf(start?.third?.toString().orEmpty()) }
@@ -61,7 +61,7 @@ fun ColumnScope.QuickLogSheet(state: AppState, now: () -> OffsetDateTime, exerci
                 name = state.name(id); sets = "$n"; reps = "$r"; weight = w?.toString().orEmpty(); right = ""
                 picking = false
             },
-            onDismiss = { picking = false },
+            onDismiss = { if (name == null) onClose() else picking = false },
             onCreate = { typed -> name = typed; sets = "3"; reps = "10"; weight = ""; right = ""; picking = false },
         )
         return

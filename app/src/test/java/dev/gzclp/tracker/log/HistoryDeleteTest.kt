@@ -72,7 +72,7 @@ class HistoryDeleteTest {
 
         s.delete(3, Deletion.Workout(id))
         val now = s.state.value
-        assertTrue(now.sessions.single { it.id == id }.sets.isEmpty())
+        assertTrue("a workout with no set left is no workout", now.sessions.none { it.id == id })
         assertEquals(before.next, now.next)
         assertEquals(before.gz, now.gz.filterKeys { it in before.gz })
         assertEquals(before.strength, now.strength)

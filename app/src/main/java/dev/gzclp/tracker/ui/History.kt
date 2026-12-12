@@ -96,16 +96,17 @@ fun HistoryScreen(
 }
 
 /**
- * Every finished lift and cardio session, newest first, under the average workout and the last 16 lifts' bars; a row swipes away.
+ * Every finished lift and cardio session and every quick log, newest first, under the average workout and the last 16 lifts' bars; a row swipes away.
  * A search matches a workout's title or any exercise in it and cardio's name or activity. Rows compose as they scroll into view.
  */
 @Composable
 private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Cardio) -> Unit, deleting: Deletion?, onDelete: (Deletion) -> Unit) {
     val p = LocalPalette.current
-    val done = remember(state.sessions) { state.sessions.filter { it.sets.isNotEmpty() } }
     val cardio = state.cardio.values
     val daily = remember(state.bodyWeights) { state.dailyBodyWeight() }
-    val all = remember(done, state.cardio) { (done.map { it.startedAt to it } + cardio.map { it.startedAt to it }).sortedByDescending { it.first }.map { it.second } }
+    val all = remember(state.sessions, state.oneOffs, state.cardio) {
+        ((state.sessions + state.oneOffs.values).map { it.startedAt to it } + cardio.map { it.startedAt to it }).sortedByDescending { it.first }.map { it.second }
+    }
     var query by rememberSaveable { mutableStateOf("") }
     val rows = if (query.isBlank()) all else all.filter { s ->
         if (s is Cardio) matches(query, s.name, s.activity) else (s as SessionRecord).let { w -> matches(query, w.title, "") || w.sets.any { matches(query, state.name(it.exercise), it.exercise) } }
@@ -118,7 +119,7 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
                 Txt("Workouts and cardio show up here once you finish them.", Type.subhead, Modifier.padding(top = Space.xs), p.fg2)
                 return@Column
             }
-            val workouts = done.filter { !it.quick }
+            val workouts = state.sessions.filter { !it.quick }
             if (workouts.isNotEmpty()) {
                 val recent = workouts.takeLast(16)
                 val avg = recent.sumOf { it.durationSec } / recent.size
@@ -163,7 +164,7 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
                         Txt(s.title, Type.headline, maxLines = 2)
                         Txt(Fmt.date(s.startedAt) + " · " + s.sets.map { it.exercise }.distinct().joinToString(", ") { state.name(it) } + if (s.quick) " · ${s.sets.size} × ${Fmt.reps(s.sets[0].reps)}" else "", Type.footnote, color = p.fg2, maxLines = 1)
                     }
-                    Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2, maxLines = 1)
+                    if (s.id !in state.oneOffs) Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2, maxLines = 1)
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))
                 }
             } }
@@ -187,7 +188,7 @@ fun SessionScreen(
         Spacer(Modifier.height(Space.xs))
         Txt(Fmt.date(s.startedAt), Type.subhead, color = p.fg2)
         Spacer(Modifier.height(Space.lg))
-        Group {
+        if (s.id !in state.oneOffs) Group {
             GroupRow(first = true, onClick = onEditTime) {
                 Column(Modifier.weight(1f)) {
                     Txt("Duration", Type.body)

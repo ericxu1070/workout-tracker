@@ -153,7 +153,6 @@ class HoldUiTest {
         rule.setContent { GzTheme(Palettes.darkBlue) { HomeScreen(setUp(), {}, {}, onQuickLog = { n, s, r, w, right -> logged += listOf(n, s, r, w, right) }, now = { now }) } }
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Quick log").performClick()
-        rule.onNodeWithText("Choose").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("plank")
         rule.onNodeWithText("Plank").performClick()
         rule.onNodeWithText("Seconds").assertExists()
@@ -163,7 +162,7 @@ class HoldUiTest {
 
     @Test fun historyPrintsTheSeconds() {
         val state = setUp().then { Commands.quickLog(it, "Plank", 2, 45, 25, now) }
-        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.oneOffs.values.single(), {}, {}) } }
         rule.onNodeWithText("2 × 45\u00A0s at 25 lb").assertExists()
     }
 
@@ -176,7 +175,7 @@ class HoldUiTest {
 
     @Test fun historyPrintsASidePlanksSecondsOnEachSide() {
         val state = setUp().then { Commands.quickLog(it, "Side plank", 2, 45, 0, now, right = 40) }
-        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.oneOffs.values.single(), {}, {}) } }
         rule.onNodeWithText("2 × 45\u00A0s\u00A0L, 40\u00A0s\u00A0R", substring = true).assertExists()
     }
 
