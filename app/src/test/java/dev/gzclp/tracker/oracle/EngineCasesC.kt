@@ -207,7 +207,7 @@ class EngineCasesC(private val context: Context) {
     )
 
     private fun Random.startIn(zone: ZoneId): LocalDate {
-        val instant = Instant.parse("2029-01-01T00:00:00Z").plusSeconds(nextInt(3 * 365 * 86_400).toLong())
+        val instant = Instant.parse("2019-01-01T00:00:00Z").plusSeconds(nextInt(3 * 365 * 86_400).toLong())
         val near = if (nextInt(3) != 0) zone.rules.nextTransition(instant)?.instant else null
         return (near ?: instant).atZone(zone).toLocalDate().minusDays(nextInt(9).toLong())
     }
