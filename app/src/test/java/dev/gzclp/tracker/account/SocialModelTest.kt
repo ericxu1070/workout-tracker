@@ -94,7 +94,7 @@ class SocialModelTest {
         assertEquals(SocialUi(), social.ui)
     }
 
-    @Test fun loadingReadsTheCircleAndFriendsLastThirtyDaysInThePhonesZone() {
+    @Test fun loadingReadsTheCircleAndAFriendsRowsInThePhonesZone() {
         signIn()
         server.profile(ben, "Ben", "7K3M9QAZ")
         server.profile(jo, "Jo", "J0J0J0J0")
@@ -109,12 +109,14 @@ class SocialModelTest {
         assertEquals("SAM00000", c.code)
         assertEquals(listOf(Person(ben, "Ben")), c.friends)
         assertEquals(listOf(Person(jo, "Jo")), c.incoming)
-        val row = social.ui.feed.single()
+        assertNull(social.ui.problem)
+        social.openFriend(ben)
+        settle { social.ui.friendLifts != null }
+        val row = social.ui.friendLifts!!.single()
         assertEquals("Squat", row.name)
         assertEquals(7, row.startedAt.hour)
         assertEquals(10, row.startedAt.minute)
         assertEquals(-8 * 3600, row.startedAt.offset.totalSeconds)
-        assertNull(social.ui.problem)
     }
 
     @Test fun noProfileYetShowsTheNameStepAndSavingItMakesACode() {
@@ -285,7 +287,6 @@ class SocialModelTest {
         server.lifts(ben)["b6" to "squat"] = kotlinx.serialization.json.JsonObject(good - "name")
         social.load()
         settle()
-        assertEquals(listOf("b1"), social.ui.feed.map { it.session })
         social.openFriend(ben)
         settle { social.ui.friendLifts != null }
         assertEquals(listOf("b1"), social.ui.friendLifts!!.map { it.session })
@@ -299,7 +300,7 @@ class SocialModelTest {
         val answer = CountDownLatch(1)
         val out = CountDownLatch(1)
         server.arrived = {
-            if (it.startsWith("GET rest/v1/lifts?user_id=in.")) {
+            if (it.startsWith("GET rest/v1/profiles?select=user_id,display_name")) {
                 asked.countDown()
                 answer.await(5, SECONDS)
             }

@@ -13,7 +13,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Constraints
-import dev.gzclp.tracker.inZone
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -194,13 +193,6 @@ class LabelFitTest {
     @Test fun weekStripDaysFitOnOneLine() {
         RuntimeEnvironment.setFontScale(2f)
         rule.setContent { GzTheme(Palettes.dark) { Column { WeekView(Demo.state, emptyList(), mondayOf(Demo.today), Demo.today, {}, {}) } } }
-        assertWeekdaysOnOneLine(7)
-    }
-
-    @Test fun challengeDaysFitOnOneLine() = inZone(ChallengesDemo.zone) {
-        RuntimeEnvironment.setFontScale(2f)
-        rule.setContent { GzTheme(Palettes.dark) { with(ChallengesDemo) { ChallengeScreen(SocialDemo.account, page(DAYS), DAYS, mine, now, zone, {}, {}, {}, {}) } } }
-        rule.onNode(hasText("Your days")).performScrollTo()
         assertWeekdaysOnOneLine(7)
     }
 

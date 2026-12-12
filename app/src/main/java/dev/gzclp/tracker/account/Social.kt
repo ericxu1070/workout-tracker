@@ -10,8 +10,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.net.URLEncoder
 import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /** Someone on the server: their user id and the name they chose, which is their text, not proof of who they are. */
 data class Person(val id: String, val name: String)
@@ -102,27 +100,6 @@ class Social(private val api: Supabase, private val account: Account) {
         }
     }
 
-    /** [friends]' rows from [since] on, newest first, a few friends a request; a row that does not parse is left out. */
-    fun feed(friends: List<String>, since: OffsetDateTime): List<FriendLift> {
-        val from = since.withOffsetSameInstant(ZoneOffset.UTC).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-        return friends.chunked(FRIENDS_A_REQUEST).flatMap { ids ->
-            val out = mutableListOf<FriendLift>()
-            var offset = 0
-            while (offset < FEED_MAX) {
-                val page = rows(
-                    get(
-                        "lifts?user_id=in.(${enc(ids.joinToString(","))})&started_at=gte.${enc(from)}&select=$LIFT" +
-                            "&order=started_at.desc,user_id,session_id,exercise&limit=$FEED_PAGE&offset=$offset",
-                    ),
-                )
-                out += page.mapNotNull(::lift)
-                if (page.size < FEED_PAGE) break
-                offset += FEED_PAGE
-            }
-            out
-        }.distinctBy { Triple(it.user, it.session, it.exercise) }.sortedByDescending { it.startedAt }
-    }
-
     /** All of [friend]'s rows, oldest first, for the chart. */
     fun history(friend: String): List<FriendLift> {
         val out = mutableListOf<FriendLift>()
@@ -147,8 +124,6 @@ class Social(private val api: Supabase, private val account: Account) {
     companion object {
         private const val LIFT = "user_id,session_id,exercise,name,started_at,duration_sec,top_weight_lb,top_reps,set_count,e1rm_lb"
         private const val FRIENDS_A_REQUEST = 20
-        private const val FEED_PAGE = 200
-        private const val FEED_MAX = 1000
 
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 

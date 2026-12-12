@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import dev.gzclp.tracker.ui.SocialBusy
 import dev.gzclp.tracker.ui.SocialProblem
 import dev.gzclp.tracker.ui.SocialUi
-import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.concurrent.Executor
 
@@ -28,7 +27,7 @@ class SocialModel internal constructor(
     /** Counts [reset]s, so work that began before one keeps nothing when it ends. */
     private var generation = 0
 
-    /** Reads who the user is on Social, their friends and requests, and friends' last 30 days. */
+    /** Reads who the user is on Social, their friends and requests. */
     fun load() {
         if (account.session == null || ui.loading) return
         ui = ui.copy(loading = true)
@@ -120,13 +119,12 @@ class SocialModel internal constructor(
         }
     }
 
-    /** The circle and the feed, as a change to [ui]. */
+    /** The circle, as a change to [ui]. */
     private fun read(): (SocialUi) -> SocialUi {
         val c = social.circle()
-        val feed = social.feed(c.friends.map { it.id }, OffsetDateTime.now().minusDays(FEED_DAYS)).map(::local)
         val sent = sentTo().filterKeys { it in c.outgoing }
         prefs.edit().putString(SENT_TO, sent.toText()).apply()
-        return { it.copy(circle = c, feed = feed, sentTo = sent, loading = false, problem = null) }
+        return { it.copy(circle = c, sentTo = sent, loading = false, problem = null) }
     }
 
     private fun local(l: FriendLift) = l.copy(startedAt = l.startedAt.atZoneSameInstant(zone()).toOffsetDateTime())
@@ -139,7 +137,6 @@ class SocialModel internal constructor(
     companion object {
         /** The [prefs] key of the codes requests went to; signing in as someone else removes it. */
         const val SENT_TO = "socialSentTo"
-        const val FEED_DAYS = 30L
 
         private const val TAG = "Social"
 

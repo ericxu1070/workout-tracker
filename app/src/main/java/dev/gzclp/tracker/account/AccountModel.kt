@@ -45,7 +45,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
     private val onNet = net.asCoroutineDispatcher()
     private val main = Handler(Looper.getMainLooper())
     val social = SocialModel(Social(api, account), account, prefs, net, main)
-    val challenges = ChallengesModel(Challenges(api, account), account, dev.gzclp.tracker.Prefs(context).challengesSeen, net, main)
     private val later = Runnable { backUp(byUser = false) }
     /** A wait on the connection or the server ends by itself once a connection returns, while the app runs, with no tap needed. */
     private val retry = Runnable { if (saved() in WAITS) backUp(byUser = false) }
@@ -88,7 +87,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
     fun refresh() {
         ui = show(ui.busy, ui.notice, ui.noticeFrom)
         backUp(byUser = false)
-        challenges.load()
     }
 
     /**
@@ -124,8 +122,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
                 prefs.edit().remove(STATE).remove(SEQ).remove(LAST).remove(WAIT_UNTIL).remove(Lifts.SENT).remove(LIFTS_FULL).remove(SocialModel.SENT_TO).putBoolean(AUTO, true).apply()
             }
             social.reset()
-            challenges.reset()
-            challenges.load()
             ui = show(AccountBusy.BackingUp, null)
             withContext(onNet) { attempt() }
             null
@@ -154,7 +150,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
         val s = account.signOut()
         prefs.edit().clear().apply()
         social.reset()
-        challenges.reset()
         ui = show(null, null)
         net.execute {
             s?.let(account::logout)
@@ -196,7 +191,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
     fun deleteAccount() = act(AccountBusy.Deleting, "nothing was deleted") {
         backup.deleteAccount()
         prefs.edit().clear().apply()
-        main.post { social.reset(); challenges.reset() }
+        main.post { social.reset() }
         runBlocking { forget(context) }
         "Your account was deleted. Your log stays on this phone."
     }
