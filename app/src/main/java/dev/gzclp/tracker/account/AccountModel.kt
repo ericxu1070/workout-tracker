@@ -50,7 +50,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
     private val onNet = net.asCoroutineDispatcher()
     private val main = Handler(Looper.getMainLooper())
     val social = SocialModel(Social(api, account), account, prefs, net, main, engaged = ::engaged)
-    val challenges = ChallengesModel(Challenges(api, account), account, dev.gzclp.tracker.Prefs(context).challengesSeen, net, main, engaged = ::engaged)
     private val later = Runnable { backUp(byUser = false) }
     /** A wait on the connection or the server ends by itself once a connection returns, while the app runs, with no tap needed. */
     private val retry = Runnable { if (saved() in WAITS) backUp(byUser = false) }
@@ -82,10 +81,10 @@ class AccountModel(private val context: Context, private val store: Store, priva
         check(net.awaitTermination(10, TimeUnit.SECONDS)) { "A request was still running 10 s after the model was dropped" }
     }
 
-    /** Push is on and the user just sent or accepted a first request, or joined or started a first challenge: MainActivity asks to notify, then clears it. */
+    /** Push is on and the user just sent or accepted a first request: MainActivity asks to notify, then clears it. */
     var askNotifications by mutableStateOf(false)
 
-    /** The target ([Push.SOCIAL], [Push.friend], [Push.challenge]) of a notification the user tapped: MainActivity opens it, then clears it. */
+    /** The target ([Push.SOCIAL], [Push.friend]) of a notification the user tapped: MainActivity opens it, then clears it. */
     var opening by mutableStateOf<String?>(null)
 
     /** A new log line: backs up once logging pauses for [QUIET_MS], so a workout's sets go up together. */
@@ -99,7 +98,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
     fun refresh() {
         ui = show(ui.busy, ui.notice, ui.noticeFrom)
         backUp(byUser = false)
-        challenges.load()
         registerPush()
     }
 
@@ -107,9 +105,8 @@ class AccountModel(private val context: Context, private val store: Store, priva
     fun reload() {
         val s = Push.screen ?: return
         when {
-            s == Push.SOCIAL -> { social.load(); challenges.load() }
+            s == Push.SOCIAL -> social.load()
             s.startsWith("friend/") -> social.openFriend(s.substringAfter('/'))
-            s.startsWith("challenge/") -> { challenges.load(); challenges.open(s.substringAfter('/')) }
         }
     }
 
@@ -178,8 +175,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
                 prefs.edit().remove(STATE).remove(SEQ).remove(LAST).remove(WAIT_UNTIL).remove(Lifts.SENT).remove(LIFTS_FULL).remove(SocialModel.SENT_TO).remove(PUSH_TOKEN).putBoolean(AUTO, true).apply()
             }
             social.reset()
-            challenges.reset()
-            challenges.load()
             registerPush()
             ui = show(AccountBusy.BackingUp, null)
             withContext(onNet) { attempt() }
@@ -210,7 +205,6 @@ class AccountModel(private val context: Context, private val store: Store, priva
         val s = account.signOut()
         prefs.edit().clear().apply()
         social.reset()
-        challenges.reset()
         ui = show(null, null)
         net.execute {
             if (s != null && pushToken != null) runCatching { api.rest("DELETE", "push_tokens?token=eq.${enc(pushToken)}", s.access) }
@@ -255,7 +249,7 @@ class AccountModel(private val context: Context, private val store: Store, priva
         backup.deleteAccount()
         prefs.edit().clear().apply()
         dropPush()
-        main.post { social.reset(); challenges.reset() }
+        main.post { social.reset() }
         runBlocking { forget(context) }
         "Your account was deleted. Your log stays on this phone."
     }

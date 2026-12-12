@@ -28,12 +28,6 @@ class Prefs(context: Context) {
         it.edit().putString("mode", theme.mode.name).putString("tint", theme.tint.name).remove("theme").remove("laptop_theme").apply()
     }
 
-    /** The challenge news each user has seen on Social (an invite, a start, an end), so the tab's dot marks only what is new. */
-    val challengesSeen = object : dev.gzclp.tracker.account.ChallengesModel.Seen {
-        override fun get(user: String): Set<String> = p.getStringSet("challenges_seen_$user", null).orEmpty().toSet()
-        override fun set(user: String, marks: Set<String>) = p.edit().putStringSet("challenges_seen_$user", marks).apply()
-    }
-
     /** Before a theme was a mode and a tint it was one id, which the first launch maps ([Palettes.migrate]). */
     var theme: Theme
         get() = Theme(

@@ -10,7 +10,6 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [6. Strength standings come from fitted meet norms](0006-strength-norms.md)
 - [7. The account is optional and never costs the user their session or log](0007-account-and-backup.md)
 - [8. Friends share only what both accepted, through friend codes](0008-friends.md)
-- [9. Challenges are counted in the challenge's own time zone](0009-challenges.md)
 - [10. The backend is closed by default and bounded per user](0010-backend-security-and-limits.md)
 - [11. Meal photos are classified on the phone and confirmed by the user](0011-food-classifier.md)
 - [12. The food model is chosen by an offline evaluation that sees what the phone sees](0012-food-eval.md)

@@ -42,7 +42,6 @@ import dev.gzclp.tracker.health.HealthRecords
 import dev.gzclp.tracker.ui.AccountAsk
 import dev.gzclp.tracker.ui.AccountSheet
 import dev.gzclp.tracker.ui.SocialSheet
-import dev.gzclp.tracker.ui.ChallengeSheet
 import dev.gzclp.tracker.ui.ActivitiesScreen
 import dev.gzclp.tracker.ui.CardioRunScreen
 import dev.gzclp.tracker.ui.cardioClock
@@ -192,7 +191,7 @@ class MainActivity : ComponentActivity() {
  * and nothing for [SettingsPage], which shows the app's settingsPage. [depth] orders them, so going back slides the way it came.
  */
 internal enum class Route(val depth: Int) {
-    Settings(1), SettingsPage(2), Days(3), Session(1), Exercise(1), BodyWeight(1), Strength(1), Activities(1), Split(3), SplitDay(4), Stretch(2), StretchRoutine(1), Upcoming(1), Friend(1), Challenge(1),
+    Settings(1), SettingsPage(2), Days(3), Session(1), Exercise(1), BodyWeight(1), Strength(1), Activities(1), Split(3), SplitDay(4), Stretch(2), StretchRoutine(1), Upcoming(1), Friend(1),
 }
 
 /** What the undo bar offers for 8 s after a save, a delete, a cleared set or a cup logged from Food: [label], and [run] to take it back. */
@@ -251,8 +250,6 @@ private fun App(model: AppModel) {
     var ask by remember { mutableStateOf<AccountAsk?>(null) }
     var lastAsk by remember { mutableStateOf<AccountAsk?>(null) }
     var socialAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.SocialAsk?>(null) }
-    var challengeAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.ChallengeAsk?>(null) }
-    var lastChallengeAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.ChallengeAsk?>(null) }
     var lastSocialAsk by remember { mutableStateOf<dev.gzclp.tracker.ui.SocialAsk?>(null) }
     val deleting = (sheet as? SheetState.Delete)?.target
     var undo by remember { mutableStateOf<Undo?>(null) }
@@ -463,11 +460,9 @@ private fun App(model: AppModel) {
         route = null
         tab = Tab.Social
         if (target.startsWith("friend/")) push(Route.Friend, target.substringAfter('/'))
-        if (target.startsWith("challenge/")) push(Route.Challenge, target.substringAfter('/'))
     }
     val pushScreen = when {
         route == Route.Friend -> Push.friend(arg)
-        route == Route.Challenge -> Push.challenge(arg)
         route == null && tab == Tab.Social -> Push.SOCIAL
         else -> null
     }
@@ -667,7 +662,6 @@ private fun App(model: AppModel) {
                     open = ::open, edit = model::dispatch,
                 )
                 shown == Route.Friend -> dev.gzclp.tracker.ui.FriendPage(model.account, state, arg, ::pop, { socialAsk = it; lastSocialAsk = it }, signIn)
-                shown == Route.Challenge -> dev.gzclp.tracker.ui.ChallengePage(model.account, state, arg, ::pop, { challengeAsk = it; lastChallengeAsk = it }, signIn)
                 shown == Route.Upcoming -> UpcomingScreen(
                     state, LocalDate.now(), ::pop, onUseSuggestion = { ex, w -> model.dispatch { Commands.editWeight(it, ex, w) } },
                 )
@@ -675,7 +669,7 @@ private fun App(model: AppModel) {
                     state, { closeActivities() }, ::closeActivities,
                     title = when (arg) { "log" -> "Log past session"; "change" -> "Activity"; else -> "Start cardio" },
                 )
-                else -> TabHost({ tab }, { tab = it }, { Tab.Social.takeIf { model.account.challenges.ui.unseen } }) { t ->
+                else -> TabHost({ tab }, { tab = it }) { t ->
                         when (t) {
                             Tab.Workout -> if (run != null) CardioRunScreen(
                                 run, cardioClock(run, sheet, java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime()),
@@ -749,7 +743,7 @@ private fun App(model: AppModel) {
                                     onWeek = { historyWeek = it.takeIf { m -> m < thisWeek } }, onExercise = { push(Route.Exercise, it) },
                                 )
                             }
-                            Tab.Social -> dev.gzclp.tracker.ui.SocialTab(model.account, signIn, { push(Route.Friend, it) }, { push(Route.Challenge, it) }, { challengeAsk = it; lastChallengeAsk = it }) { socialAsk = it; lastSocialAsk = it }
+                            Tab.Social -> dev.gzclp.tracker.ui.SocialTab(model.account, signIn, { push(Route.Friend, it) }) { socialAsk = it; lastSocialAsk = it }
                             Tab.Food -> {
                                 val today = LocalDate.now()
                                 FoodScreen(
@@ -937,10 +931,6 @@ private fun App(model: AppModel) {
         Sheet(socialAsk != null, { socialAsk = null; model.account.social.clearNotice() }, backdrop) {
             val a = socialAsk ?: lastSocialAsk ?: return@Sheet
             SocialSheet(a, model.account, { socialAsk = null; model.account.social.clearNotice() }) { if (route == Route.Friend) pop() }
-        }
-        Sheet(challengeAsk != null, { challengeAsk = null; model.account.challenges.clearNotice() }, backdrop) {
-            val a = challengeAsk ?: lastChallengeAsk ?: return@Sheet
-            ChallengeSheet(a, model.account, state, { challengeAsk = null; model.account.challenges.clearNotice() }) { if (route == Route.Challenge) pop() }
         }
         CelebrationOverlay(model.celebrations, party(model.loaded, model.animatorsOn))
     }
