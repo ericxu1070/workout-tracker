@@ -1,0 +1,4 @@
+R3CR70939NL SM-G991U1 Android 15 real phone
+List of devices attached
+R3CR70939NL            device usb:3-1.1 product:o1quew model:SM_G991U1 device:o1q transport_id:3
+
