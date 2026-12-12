@@ -35,15 +35,7 @@ void main(List<String> args) {
     final lines = logLines(f.readAsBytesSync());
     File(
       '${out.path}/${name.substring(0, name.length - '.jsonl'.length)}.digest',
-    ).writeAsStringSync(_safeDigest(lines, today));
+    ).writeAsStringSync(digest(lines, today));
   }
   stdout.writeln(inputs.length);
-}
-
-String _safeDigest(List<String> lines, Day today) {
-  try {
-    return digest(lines, today);
-  } on FormatException {
-    return 'threw\n';
-  }
 }

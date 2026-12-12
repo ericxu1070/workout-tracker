@@ -23,14 +23,7 @@ void main() {
     test(name.replaceAll('_', ' '), () {
       final lines = logLines(log.readAsBytesSync());
       final expected = File('$_traps/$name.kotlin-digest').readAsStringSync();
-      if (expected.startsWith('threw DateTimeParseException')) {
-        expect(
-          () => digest(lines, Day(2030, 3, 15)),
-          throwsA(isA<FormatException>()),
-        );
-      } else {
-        expect(digest(lines, Day(2030, 3, 15)), expected);
-      }
+      expect(digest(lines, Day(2030, 3, 15)), expected);
     });
   }
 }

@@ -9,13 +9,20 @@ import 'week.dart';
 
 String digest(List<String> lines, Day today) {
   final entries = [for (final l in lines) ?LogCodec.decode(l)];
+  final head =
+      'lines=${lines.length} decoded=${entries.length} '
+      'undecodable=${lines.length - entries.length}\n';
+  try {
+    return head + _body(entries, today);
+  } on Object {
+    return '${head}threw\n';
+  }
+}
+
+String _body(List<Entry> entries, Day today) {
   final s = AppState.fold(entries);
   final b = StringBuffer();
   void p(Object? x) => b.write('$x\n');
-  p(
-    'lines=${lines.length} decoded=${entries.length} '
-    'undecodable=${lines.length - entries.length}',
-  );
   final counts = <String, int>{};
   for (final e in entries) {
     counts[e.event.kind] = (counts[e.event.kind] ?? 0) + 1;
