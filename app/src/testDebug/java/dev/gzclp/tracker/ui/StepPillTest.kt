@@ -125,9 +125,11 @@ class StepPillTest {
         rule.waitForIdle()
         assertPillOn("Log ${first.name} set 2")
 
+        rule.passTime(ONCE_MS)
         check("Clear ${first.name} set 1").performClick()
         rule.waitForIdle()
         assertPillOn("Log ${first.name} set 1")
+        rule.passTime(ONCE_MS)
 
         for (i in 1..first.scheme.sets) { check("Log ${first.name} set $i").performScrollTo().performClick(); rule.waitForIdle() }
         check("Log ${second.name} set 1").performScrollTo()

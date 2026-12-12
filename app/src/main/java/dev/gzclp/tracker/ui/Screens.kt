@@ -889,7 +889,7 @@ fun SetRow(
         val hit = logged != null && !short
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
         Pressable(
-            {
+            once {
                 focus.clearFocus()
                 val wt = weight()
                 when {

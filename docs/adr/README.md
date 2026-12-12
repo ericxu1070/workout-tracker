@@ -35,3 +35,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [31. Builds, CI and releases](0031-build-ci-and-release.md)
 - [32. Test conventions for Robolectric, Compose and the local stack](0032-test-conventions.md)
 - [33. Muscle volume and the day's training mix are measured against fixed targets](0033-muscle-volume-and-day-mix.md)
+- [34. A tap on a logging button writes one line](0034-one-tap-one-line.md)

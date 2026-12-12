@@ -210,7 +210,7 @@ class SheetAndWaterUiTest {
             GzTheme(p) { Box(Modifier.background(p.bg)) { InteractiveCup(250, { logged += it }, pour = remember { Pour() }) } }
         }
         rule.onNodeWithContentDescription("Log one cup").performClick()
-        rule.mainClock.advanceTimeBy(300)
+        rule.passTime(ONCE_MS + 10)
         assertTrue(!waterLow(view!!, p))
         rule.onNodeWithContentDescription("Log one cup").performClick()
         rule.mainClock.advanceTimeBy(32)

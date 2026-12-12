@@ -155,7 +155,7 @@ fun FoodScreen(
                     val pill: (@Composable () -> Unit)? = if (model == null || storeState == null) null else {
                         {
                             val ml = model.waterCupMl
-                            SmallPill("+$ml ml", {
+                            SmallPill("+$ml ml", once {
                                 model.dispatch { s ->
                                     WaterLog.logWater(s, ml, model.now().with(day)).onEach { e ->
                                         if (e is WaterLogged) onUndo("Logged $ml ml") { model.dispatch { WaterLog.clearWater(e.id) } }
@@ -531,7 +531,7 @@ fun ScanSheet(s: SheetState.Scan, update: (SheetState) -> Unit, onDismiss: () ->
                 { update(s.copy(stage = st.copy(servings = (st.servings + 0.5).coerceAtMost(20.0)))) },
                 unit = if (st.servings == 1.0) "serving" else "servings", label = "servings",
             )
-            PillButton("Add ${(pr.kcal * st.servings).roundToInt()} kcal", { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
+            PillButton("Add ${(pr.kcal * st.servings).roundToInt()} kcal", once { onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
         }
         is ScanStage.Problem -> {
             SheetTitle(st.title, st.message)

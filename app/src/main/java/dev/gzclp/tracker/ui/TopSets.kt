@@ -223,7 +223,7 @@ private fun TopRow(
                 )
                 val hit = logged != null && !short
                 Pressable(
-                    {
+                    once {
                         focus.clearFocus()
                         val wt = weight()
                         when {

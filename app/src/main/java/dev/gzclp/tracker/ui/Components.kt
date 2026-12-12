@@ -222,6 +222,32 @@ fun Pressable(
     )
 }
 
+/**
+ * [onClick] for a control that writes to the log, so a double tap writes one line: a call within [ONCE_MS] of the last one that
+ * ran is dropped. The time is kept outside the snapshot, so a second tap that arrives before the screen redraws, with the first
+ * tap's stale state, is dropped as well.
+ */
+@Composable
+fun once(onClick: () -> Unit): () -> Unit {
+    val click by rememberUpdatedState(onClick)
+    val last = remember { longArrayOf(-ONCE_MS) }
+    return remember {
+        {
+            val t = android.os.SystemClock.uptimeMillis()
+            if (t - last[0] >= ONCE_MS) {
+                last[0] = t
+                click()
+            }
+        }
+    }
+}
+
+/**
+ * Longer than Android's 300 ms double-tap window and than the 200 ms a sheet takes to leave, whose button still takes taps; shorter
+ * than the cup's 420 ms drain, so a second cup poured while the first drains still counts.
+ */
+const val ONCE_MS = 400L
+
 /** How much deeper Loaded's [Effect.Sink] presses a control. */
 private const val SINK = 0.025f
 
