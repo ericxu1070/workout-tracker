@@ -85,22 +85,14 @@ import dev.gzclp.tracker.ui.UpcomingScreen
 import dev.gzclp.tracker.ui.BackStack
 import dev.gzclp.tracker.ui.GzTheme
 import dev.gzclp.tracker.ui.tabBarHeight
-import dev.gzclp.tracker.ui.Effect
-import dev.gzclp.tracker.ui.Feel
 import dev.gzclp.tracker.ui.LocalMotion
 import dev.gzclp.tracker.ui.Motion
 import dev.gzclp.tracker.ui.CelebrationOverlay
 import dev.gzclp.tracker.ui.LocalCelebrations
-import dev.gzclp.tracker.ui.party
-import dev.gzclp.tracker.ui.effectsFor
 import dev.gzclp.tracker.ui.watchTaps
-import dev.gzclp.tracker.ui.PaletteWipe
 import dev.gzclp.tracker.ui.Theme
-import dev.gzclp.tracker.ui.LoadedEffects
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import dev.gzclp.tracker.ui.touchdown
-import dev.gzclp.tracker.ui.LocalPalette
 import dev.gzclp.tracker.ui.backdropSource
 import dev.gzclp.tracker.ui.rememberBackdrop
 import dev.gzclp.tracker.ui.HistoryScreen
@@ -146,15 +138,7 @@ class MainActivity : ComponentActivity() {
                 val style = if (palette.dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(style, style)
             }
-            val view = androidx.compose.ui.platform.LocalView.current
-            val last = remember { arrayOf(Motion.Off) }
-            val motion = remember(model.loaded, model.animatorsOn) {
-                val fx = effectsFor(model.loaded, model.animatorsOn)
-                Motion(fx, Feel(this, view).takeIf { Effect.Feel in fx }).apply {
-                    tap = last[0].tap
-                    last[0] = this
-                }
-            }
+            val motion = remember { Motion() }
             GzTheme(palette) {
                 CompositionLocalProvider(LocalPlates provides model.plates, LocalShowPlates provides model.showPlates, LocalMotion provides motion, LocalCelebrations provides model.celebrations) { App(model) }
             }
@@ -476,7 +460,6 @@ private fun App(model: AppModel) {
         else open(SheetState.TopFinish(Commands.topDurationSec(lines), unlogged = state.topUnlogged(added)))
     }
     fun finishWorkout(fiveRm: Int?, counts: Boolean? = null) {
-        motion.touchdown()
         model.dispatch { Commands.end(it, model.now(), fiveRm, counts) }
         model.cancelRest()
         close()
@@ -509,14 +492,9 @@ private fun App(model: AppModel) {
     val exercisesList = androidx.compose.foundation.lazy.rememberLazyListState()
     var exercisesQuery by rememberSaveable { mutableStateOf("") }
     var exercisesFilter by rememberSaveable { mutableStateOf(dev.gzclp.tracker.ui.LibraryFilter()) }
-    val wipe = remember { PaletteWipe() }
     val scope = rememberCoroutineScope()
     val signIn: () -> Unit = { scope.launch { model.account.signIn(context as android.app.Activity) } }
-    fun wiped(on: Boolean, change: () -> Unit) {
-        scope.launch { wipe.run(motion.tap, on, change) }
-    }
-    val chooseTheme: (Theme) -> Unit = { t -> if (t != model.theme) wiped(Effect.PaletteWipe in motion) { model.chooseTheme(t) } }
-    val chooseLoaded: (Boolean) -> Unit = { on -> if (on != model.loaded) wiped(model.animatorsOn && Effect.PaletteWipe in LoadedEffects) { model.chooseLoaded(on) } }
+    val chooseTheme: (Theme) -> Unit = { t -> if (t != model.theme) model.chooseTheme(t) }
     val chooseProgram: (String) -> Unit = { id -> model.dispatch { Commands.chooseProgram(it, id) } }
     val setup: (Map<dev.gzclp.tracker.engine.Lift, Int>, String) -> Unit = { rm, program -> model.dispatch { if (it.started) emptyList() else Commands.setup(rm, program) } }
     fun reminder(choose: (Boolean) -> Unit): (Boolean) -> Unit = { on -> choose(on); if (on) requestNotifications() }
@@ -525,7 +503,7 @@ private fun App(model: AppModel) {
     val stretchReminder = reminder(model::chooseStretchReminder)
     val waterReminder = reminder(model::chooseWaterReminder)
     val allowNotifications = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
-    Box(with(wipe) { Modifier.fillMaxSize().watchTaps(motion).wipe(LocalPalette.current.fg) }) {
+    Box(Modifier.fillMaxSize().watchTaps(motion)) {
         val backdrop = rememberBackdrop()
         BackStack(
             here(), { it.depth }, { sheet == null && route != null }, { backTo(here(), origins) }, ::back,
@@ -543,14 +521,14 @@ private fun App(model: AppModel) {
             when {
                 onboarding.step != null -> OnboardingScreen(
                     onboarding, model, state, ::restore, chooseProgram, setup, weighInReminder, mealReminder, stretchReminder, waterReminder, allowNotifications,
-                    chooseTheme, chooseLoaded, onDone = { route = null; tab = Tab.Workout }, onSignIn = signIn,
+                    chooseTheme, onDone = { route = null; tab = Tab.Workout }, onSignIn = signIn,
                 )
                 !state.started && shown != Route.Settings && shown != Route.SettingsPage -> SetupScreen(
                     onStart = setup, onRestore = ::restore, message = model.notice, initialProgram = state.programId,
                 )
                 shown == Route.Settings || shown == Route.SettingsPage -> SettingsScreen(
                     started = state.started, programId = state.programId, increments = state.increments,
-                    theme = model.theme, restTargets = model.restTargets, loaded = model.loaded, onLoaded = chooseLoaded,
+                    theme = model.theme, restTargets = model.restTargets,
                     sync = model.sync.copy(notice = model.notice), notificationsAllowed = model.notificationsAllowed,
                     weighInReminder = model.weighInReminder, weighInMinutes = model.weighInMinutes, plates = model.plates,
                     onBack = { route = if (shown == Route.SettingsPage) Route.Settings else null }, onTheme = chooseTheme, onRest = model::setRest,
@@ -863,7 +841,6 @@ private fun App(model: AppModel) {
                             close()
                         }
                         is SheetState.TopFinish -> {
-                            motion.touchdown()
                             model.dispatch { Commands.endTop(it, model.now(), c.durationSec) }
                             close()
                         }
@@ -891,6 +868,6 @@ private fun App(model: AppModel) {
             val a = socialAsk ?: lastSocialAsk ?: return@Sheet
             SocialSheet(a, model.account, { socialAsk = null; model.account.social.clearNotice() }) { if (route == Route.Friend) pop() }
         }
-        CelebrationOverlay(model.celebrations, party(model.loaded, model.animatorsOn))
+        CelebrationOverlay(model.celebrations, still = !model.animatorsOn)
     }
 }

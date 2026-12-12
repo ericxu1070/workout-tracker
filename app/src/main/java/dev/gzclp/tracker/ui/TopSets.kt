@@ -168,7 +168,6 @@ private fun TopRow(
     val p = LocalPalette.current
     val focus = LocalFocusManager.current
     val haptic = LocalHapticFeedback.current
-    val feel = LocalMotion.current.feel
     var w by remember(logged?.weight, defaultWeight) { mutableStateOf((logged?.weight ?: defaultWeight).toString()) }
     val oneSided = ex.id in Catalog.oneSided
     val hold = ex.id in Catalog.hold
@@ -233,7 +232,7 @@ private fun TopRow(
                             }
                             wt == null -> weightFocus.requestFocus()
                             else -> {
-                                if (feel == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm) else feel.land(0.3f)
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 onLog(wt, reps(), sets(), right())
                             }
                         }

@@ -86,13 +86,10 @@ class AppModel private constructor(private val context: Context) {
 
     var theme by mutableStateOf(prefs.theme)
         private set
-    /** Loaded or Performance; Loaded wears Liquid Glass. */
-    var loaded by mutableStateOf(prefs.loaded)
-        private set
-    /** False while the system's Remove animations is on, which turns every Loaded effect off; read again on each resume. */
+    /** False while the system's Remove animations is on; read again on each resume. */
     var animatorsOn by mutableStateOf(animatorsEnabled(context.contentResolver))
         private set
-    fun palette(systemDark: Boolean): Palette = Palettes.resolve(theme, systemDark).withGlass(loaded)
+    fun palette(systemDark: Boolean): Palette = Palettes.resolve(theme, systemDark)
     var restTargets by mutableStateOf(prefs.restTargets())
         private set
     var plates by mutableStateOf(prefs.plates)
@@ -233,11 +230,6 @@ class AppModel private constructor(private val context: Context) {
     fun chooseTheme(t: Theme) {
         prefs.theme = t
         theme = t
-    }
-
-    fun chooseLoaded(on: Boolean) {
-        prefs.loaded = on
-        loaded = on
     }
 
     fun setRest(tier: Tier, sec: Int) {

@@ -54,7 +54,7 @@ class FindShots {
         var filter by mutableStateOf(LibraryFilter())
         val list = LazyListState()
         rule.setContent {
-            val motion = androidx.compose.runtime.remember(look) { Motion(if (look.glass) LoadedEffects else emptySet()) }
+            val motion = androidx.compose.runtime.remember(look) { Motion() }
             CompositionLocalProvider(LocalMotion provides motion) { GzTheme(look) { Box(Modifier.fillMaxSize()) {
                 TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today, list = list, query = query, onQuery = { query = it }, filter = filter, onFilter = { filter = it }) }
             } } }
@@ -76,7 +76,7 @@ class FindShots {
         var page by mutableStateOf(false)
         var id by mutableStateOf("knee_push_up")
         rule.setContent {
-            val motion = androidx.compose.runtime.remember(look) { Motion(if (look.glass) LoadedEffects else emptySet()) }
+            val motion = androidx.compose.runtime.remember(look) { Motion() }
             CompositionLocalProvider(LocalMotion provides motion) { GzTheme(look) { Box(Modifier.fillMaxSize()) {
                 if (page) ExerciseScreen(idle, id, {}, {}, today = Demo.today)
                 else TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today, list = LazyListState(), query = "", onQuery = {}, filter = filter, onFilter = { filter = it }) }

@@ -80,8 +80,6 @@ fun SettingsScreen(
     onShowPlates: (Boolean) -> Unit = {},
     bodyFemale: Boolean = false,
     onBodyFemale: (Boolean) -> Unit = {},
-    loaded: Boolean = false,
-    onLoaded: (Boolean) -> Unit = {},
     bodyBuild: String = "athletic",
     onBodyBuild: (String) -> Unit = {},
     warmups: Boolean = true,
@@ -340,8 +338,6 @@ fun SettingsScreen(
             SettingsPage.Appearance -> {
                 GroupHeader("Theme")
                 ThemeControls(theme, onTheme)
-                GroupHeader("Motion")
-                MotionRows(loaded, onLoaded)
                 GroupHeader("Gender")
                 Group {
                     for ((female, name) in listOf(false to "Male", true to "Female")) GroupRow(first = !female, onClick = { onBodyFemale(female) }) {
@@ -424,15 +420,6 @@ fun ReminderRows(
         Group {
             GroupRow(first = true, onClick = onAllowNotifications) { Txt("Allow notifications", Type.body, color = LocalPalette.current.accent) }
         }
-    }
-}
-
-/** Settings, Appearance, Motion: Loaded or Performance. */
-@Composable
-fun MotionRows(loaded: Boolean, onLoaded: (Boolean) -> Unit) = Group {
-    for ((on, name) in listOf(true to "Loaded", false to "Performance")) GroupRow(first = on, onClick = { onLoaded(on) }) {
-        Txt(name, Type.body, Modifier.weight(1f), maxLines = 1)
-        if (on == loaded) Icon(Icons.check, LocalPalette.current.accent, 20.dp)
     }
 }
 

@@ -46,7 +46,7 @@ class ExercisePageShots {
         var route by mutableStateOf<String?>(null)
         val list = LazyListState()
         rule.setContent {
-            val motion = remember { Motion(if (p.glass) LoadedEffects else emptySet()) }
+            val motion = remember { Motion() }
             CompositionLocalProvider(LocalMotion provides motion) {
                 GzTheme(p) {
                     Box(Modifier.fillMaxSize().watchTaps(motion)) {

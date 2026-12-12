@@ -383,7 +383,7 @@ class ScreenShots {
             SettingsScreen(
                 true, idle.programId, idle.increments, themeOf(p), rest,
                 SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, Plates(),
-                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, loaded = p.glass, page = SettingsPage.Appearance,
+                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance,
             )
         }
     }
@@ -678,7 +678,7 @@ class ReadmeShots {
     private var look by androidx.compose.runtime.mutableStateOf(Palettes.darkBlue)
 
     private fun show(content: @Composable () -> Unit) = rule.setContent {
-        val motion = androidx.compose.runtime.remember(look) { dev.gzclp.tracker.ui.Motion(if (look.glass) LoadedEffects else emptySet()) }
+        val motion = androidx.compose.runtime.remember(look) { dev.gzclp.tracker.ui.Motion() }
         CompositionLocalProvider(LocalMotion provides motion) { GzTheme(look) { Box(Modifier.fillMaxSize().watchTaps(motion)) { content() } } }
     }
 
@@ -767,7 +767,7 @@ class ReadmeShots {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         val flow = Onboarding(dev.gzclp.tracker.Prefs(app), hasLog = false)
         val model = dev.gzclp.tracker.AppModel.get(app)
-        show { OnboardingScreen(flow, model, dev.gzclp.tracker.log.AppState(), {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, today) }
+        show { OnboardingScreen(flow, model, dev.gzclp.tracker.log.AppState(), {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, today) }
         each("31-onboarding")
     }
 

@@ -3,23 +3,9 @@ package dev.gzclp.tracker.ui
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MotionTest {
-    @Test fun loadedTurnsEveryEffectOnAndPerformanceOrRemoveAnimationsNone() {
-        assertEquals(LoadedEffects, effectsFor(loaded = true, animatorsOn = true))
-        assertEquals(emptySet<Effect>(), effectsFor(loaded = false, animatorsOn = true))
-        assertEquals(emptySet<Effect>(), effectsFor(loaded = true, animatorsOn = false))
-    }
-
-    @Test fun aPageFadesOnlyOnceItIsWellOnItsWay() {
-        assertEquals(1f, pageAlpha(0f))
-        assertTrue(pageAlpha(0.5f) >= 0.75f)
-        assertEquals(0f, pageAlpha(1f))
-        assertEquals(0f, pageAlpha(2f))
-    }
-
     @Test fun aZoomedPageIsItsRowAtTheStartTheScreenAtTheEndAndAlwaysTheFramesShape() {
         val whole = Rect(0f, 0f, 1080f, 2340f)
         val row = Rect(42f, 900f, 1038f, 1089f)

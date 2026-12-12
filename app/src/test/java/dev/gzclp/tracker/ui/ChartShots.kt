@@ -58,7 +58,7 @@ class ChartShots {
         out.mkdirs()
         if (tall) RuntimeEnvironment.setQualifiers("w411dp-h3000dp-420dpi")
         captureRoboImage(File(out, "${p.id}-$name.png").path) {
-            val motion = Motion(if (p.glass) LoadedEffects else emptySet())
+            val motion = Motion()
             CompositionLocalProvider(LocalInspectionMode provides true, LocalMotion provides motion) { GzTheme(p) { Box(Modifier.fillMaxSize().background(p.bg)) { content() } } }
         }
         if (tall) RuntimeEnvironment.setQualifiers("w411dp-h891dp-420dpi")

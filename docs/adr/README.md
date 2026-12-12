@@ -25,7 +25,7 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [23. Sheets, the start menu and swipe rows follow the finger and never lose input](0023-sheets-menus-and-swipe.md)
 - [24. Tabs and pages stay composed; nothing out of sight spends frames](0024-kept-tabs-and-frame-budget.md)
 - [25. Workout and log screens keep rows still under the thumb](0025-workout-and-log-screens.md)
-- [26. Celebrations, haptics and palette wipes are part of the Loaded motion mode](0026-celebrations-haptics-and-wipes.md)
+- [26. Celebrations and haptics](0026-celebrations-haptics-and-wipes.md)
 - [27. The water tracker morphs one 20-point outline between vessels](0027-water-cup.md)
 - [28. Screen readers hear one of everything, and large text never cuts a label](0028-accessibility-and-text-size.md)
 - [29. Onboarding resumes safely and never walks past a restore](0029-onboarding.md)

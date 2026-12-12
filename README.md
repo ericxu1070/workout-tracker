@@ -44,7 +44,7 @@ Plateline is now Repsilon, with a new icon, a new name, and a launch animation. 
 - **Swipe left to delete** workouts, cardio, exercises and weigh-ins. Weigh-ins get a Saved · Undo bar.
 - **Water goal** follows your body weight and the day's lifting and cardio.
 - **Settings** is a short list with sub-pages. Exercises per workout gets an edit mode, and Show plates hides the per-side plate lines.
-- **Appearance.** Light, Dark or System, in one of seven colors that tint every page and set the accent: Graphite (plain), Blue, Purple, Pink, Orange, Green and Teal. Motion is Performance (flat and fast, the default) or Loaded: Liquid Glass bars and sheets, plus haptics, a sloshing rest bar, and a pour into the water ring.
+- **Appearance.** Light, Dark or System, in one of seven colors that tint every page and set the accent: Graphite (plain), Blue, Purple, Pink, Orange, Green and Teal. The tab bar floats as a Liquid Glass capsule.
 - **Feel.** A tab bar pill you can hold and drag, swipeable pages, sheets that follow your finger and settle by momentum, and Back that swipes a screen out under your finger. Remove animations in Android turns the motion off.
 - **Readability.** Text at 4.5:1 and controls at 3:1 contrast in every theme, and screen reader names on every icon button.
 
