@@ -179,6 +179,30 @@ class HoldUiTest {
         rule.onNodeWithText("2 × 45\u00A0s\u00A0L, 40\u00A0s\u00A0R", substring = true).assertExists()
     }
 
+    /** A hold quick logged while the workout runs is a hold to beat: a longer one on the row is a new record. */
+    @Test fun aOneOffHoldLoggedMidWorkoutIsAHoldToBeat() {
+        val cs = Celebrations()
+        var state by mutableStateOf(plankDay())
+        rule.setContent {
+            GzTheme(Palettes.darkBlue) {
+                CompositionLocalProvider(LocalCelebrations provides cs) {
+                    WorkoutScreen(
+                        state, now.plusMinutes(5), null,
+                        onLog = { e, i, w, r, rpe, right -> state = state.then { Commands.logSet(it, e, i, r, w, now, rest, rpe, right = right) } },
+                        onClear = { _, _ -> }, onEditWeight = {}, onSwap = {}, onSkipRest = {}, onEnd = {}, warmups = false,
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        state = state.then { Commands.quickLog(it, "Plank", 1, 30, null, now.plusMinutes(1)) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Plank set 1 seconds").performTextReplacement("45")
+        rule.onNodeWithContentDescription("Log Plank set 1").performClick()
+        rule.waitForIdle()
+        assertEquals(1, cs.queue.count { it.words.startsWith("New record: Plank") })
+    }
+
     @Test fun theRecordToastNamesTheWeightAndTheTime() {
         val cs = Celebrations()
         val earlier = listOf(SetLogged("s0", "plank", "custom", "1x40", 1, 0, 0, 0, 25, false, seconds = 40, targetSeconds = 40))

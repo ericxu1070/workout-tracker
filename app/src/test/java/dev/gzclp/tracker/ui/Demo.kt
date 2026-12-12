@@ -283,7 +283,7 @@ object Demo {
             listOf(
                 t to {
                     check(store.dispatch(t) { Commands.start(it, t) }.isNotEmpty())
-                    check(store.dispatch(t.plusMinutes(1)) { Commands.end(it, t.plusMinutes(1), null) }.single() is SessionDiscard)
+                    check(store.dispatch(t.plusMinutes(1)) { Commands.end(it, t.plusMinutes(1), null) }.single().event is SessionDiscard)
                     check(store.dispatch(t.plusMinutes(2)) { Commands.quickLog(it, "Plank", 1, 45, null, t.plusMinutes(2)) }.isNotEmpty())
                     store.dispatch(t.plusMinutes(3)) { s -> Commands.delete(s, Deletion.Workout(s.oneOffs.keys.last())) }
                 },

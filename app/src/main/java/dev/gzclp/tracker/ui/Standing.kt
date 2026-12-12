@@ -177,7 +177,7 @@ fun StrengthScreen(
 ) {
     val p = LocalPalette.current
     val peer = state.peer(female, birthYear, today)
-    val rated = remember(state.sessions) { state.ratedLifts() }
+    val rated = remember(state.sessions, state.oneOffs) { state.ratedLifts() }
     val lifts = rated.mapValues { it.value.lb }
     ScreenFrame {
         NavRow(onBack)

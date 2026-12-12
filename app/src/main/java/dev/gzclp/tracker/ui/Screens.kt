@@ -585,9 +585,9 @@ private fun ExerciseBlock(
         if (warmups && ex.warmsUp() && ex.weight != null) Warmup.sets(ex.weight, allPlates.bar).map { (w, r) -> allPlates.round(w) to r }.distinctBy { it.first }.forEachIndexed { i, (w, r) ->
             WarmupRow(state.active?.id.orEmpty(), "${ex.name} warm-up ${i + 1}", w, r, allPlates)
         }
-        val past = remember(state.sessions, state.bodyWeights, state.exerciseMeta, ex.id) { state.pastBest(ex.id) }
+        val past = remember(state.sessions, state.oneOffs, state.bodyWeights, state.exerciseMeta, ex.id) { state.pastBest(ex.id) }
         val dayBodyWeight = remember(state.bodyWeights, state.active?.startedAt) { state.active?.let { state.snapshotBodyweight(it.startedAt) } }
-        val held = remember(state.sessions, ex.id) { if (hold) state.sessions.flatMap { s -> s.sets.filter { it.exercise == ex.id } } else emptyList() }
+        val held = remember(state.sessions, state.oneOffs, ex.id) { if (hold) state.records.flatMap { s -> s.sets.filter { it.exercise == ex.id } } else emptyList() }
         for (i in 1..ex.scheme.sets) {
             val key = SetKey(ex.id, ex.tier, i)
             SetRow(
