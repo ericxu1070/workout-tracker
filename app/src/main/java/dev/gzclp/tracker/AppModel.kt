@@ -8,9 +8,6 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.records.ExerciseSessionRecord
-import androidx.health.connect.client.records.WeightRecord
 import dev.gzclp.tracker.account.AccountModel
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.engine.Plates
@@ -26,10 +23,8 @@ import dev.gzclp.tracker.food.Scanner
 import dev.gzclp.tracker.form.Figure
 import dev.gzclp.tracker.food.GalleryExport
 import dev.gzclp.tracker.food.Meal
-import dev.gzclp.tracker.health.HealthRecords
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Commands
-import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.Event
 import dev.gzclp.tracker.log.Exercise
 import dev.gzclp.tracker.log.FoodEstimate
@@ -47,7 +42,6 @@ import dev.gzclp.tracker.sync.Mirror
 import dev.gzclp.tracker.ui.Celebrations
 import dev.gzclp.tracker.ui.animatorsEnabled
 import dev.gzclp.tracker.ui.Fmt
-import dev.gzclp.tracker.ui.HealthUi
 import dev.gzclp.tracker.ui.Theme
 import dev.gzclp.tracker.ui.Palette
 import dev.gzclp.tracker.ui.Palettes
@@ -65,7 +59,6 @@ import java.time.ZoneId
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.runBlocking
 
 /** Process-wide owner of the store, settings and sync; outlives activity recreation. */
 class AppModel private constructor(private val context: Context) {
@@ -129,8 +122,6 @@ class AppModel private constructor(private val context: Context) {
     var weighInReminder by mutableStateOf(prefs.weighInReminder)
         private set
     var weighInMinutes by mutableStateOf(prefs.weighInMinutes)
-        private set
-    var health by mutableStateOf(HealthUi(prefs.healthConnect, null))
         private set
     var meals by mutableStateOf(food.meals())
         private set
@@ -213,7 +204,6 @@ class AppModel private constructor(private val context: Context) {
         }.forEach { HabitAlarm.schedule(context, it, store.state.value) }
         syncLater()
         if (entries.isNotEmpty()) account.backupLater()
-        if (prefs.healthConnect && entries.isNotEmpty()) writeHealth(before, entries)
         if (entries.isNotEmpty()) celebrateStreak()
     }
 
@@ -222,43 +212,6 @@ class AppModel private constructor(private val context: Context) {
 
     /** Queues the streak's milestone if it just reached one; called wherever a log line or a meal is added, and on each open. */
     private fun celebrateStreak() = celebrations.streak(streak())
-
-    /** Best effort: a failed write is shown in Settings and never blocks logging. Not retried. */
-    private fun writeHealth(before: AppState, entries: List<Entry>) = io.execute {
-        val error = runCatching {
-            val w = HealthRecords.of(before, entries)
-            if (!w.isEmpty) runBlocking {
-                val client = HealthConnectClient.getOrCreate(context)
-                if (w.upserts.isNotEmpty()) client.insertRecords(w.upserts)
-                if (w.deletedWeights.isNotEmpty()) client.deleteRecords(WeightRecord::class, emptyList(), w.deletedWeights)
-                if (w.deletedSessions.isNotEmpty()) client.deleteRecords(ExerciseSessionRecord::class, emptyList(), w.deletedSessions)
-            }
-        }.exceptionOrNull()
-        main.post { if (health.on) health = health.copy(message = error?.let { "Last write failed: ${it.message ?: it.javaClass.simpleName}" }) }
-    }
-
-    /** Null when Health Connect can be used, otherwise why not. */
-    fun healthUnavailable(): String? = when (HealthConnectClient.getSdkStatus(context)) {
-        HealthConnectClient.SDK_AVAILABLE -> null
-        HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> "Update Health Connect from the Play Store, then turn this on again."
-        else -> "Health Connect is not available on this phone."
-    }
-
-    fun setHealth(on: Boolean, message: String? = null) {
-        prefs.healthConnect = on
-        health = HealthUi(on, message)
-    }
-
-    /** Turns writing off if Health Connect went away or its access was removed since the last check. */
-    private fun checkHealth() {
-        if (!prefs.healthConnect) return
-        io.execute {
-            val reason = healthUnavailable() ?: runCatching {
-                runBlocking { HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions() }
-            }.getOrNull()?.takeUnless { it.containsAll(HealthRecords.PERMISSIONS) }?.let { "Health Connect access was removed, so writing stopped." }
-            if (reason != null) main.post { setHealth(false, reason) }
-        }
-    }
 
     fun syncLater() {
         io.execute {
@@ -273,7 +226,6 @@ class AppModel private constructor(private val context: Context) {
         sync = syncUi()
         syncLater()
         account.refresh()
-        checkHealth()
         CardioNotice.sync(context, store.state.value.cardioActive)
         celebrateStreak()
     }

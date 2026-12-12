@@ -46,9 +46,6 @@ import dev.gzclp.tracker.ui.Type.tabular
 /** [notice] is a one-off result such as a restore count, shown apart from sync status. */
 data class SyncUi(val folder: String?, val lastSync: String?, val error: String?, val notice: String? = null)
 
-/** [message] explains a failed write or why writing turned off. */
-data class HealthUi(val on: Boolean, val message: String?)
-
 /** A page under Settings' short root list, as in iOS Settings. Program needs a started log. */
 enum class SettingsPage(val title: String) {
     Account("Account"), Program("Program"), Lifting("Lifting"), Goals("Goals"), Stretching("Stretching"), Reminders("Reminders"),
@@ -66,7 +63,6 @@ fun SettingsScreen(
     notificationsAllowed: Boolean,
     weighInReminder: Boolean,
     weighInMinutes: Int,
-    health: HealthUi,
     plates: Plates,
     onBack: () -> Unit,
     onTheme: (Theme) -> Unit,
@@ -79,7 +75,6 @@ fun SettingsScreen(
     onAllowNotifications: () -> Unit,
     onWeighInReminder: (Boolean) -> Unit,
     onWeighInTime: (Int) -> Unit,
-    onHealthConnect: (Boolean) -> Unit,
     onPlates: (Plates) -> Unit,
     showPlates: Boolean = true,
     onShowPlates: (Boolean) -> Unit = {},
@@ -181,13 +176,6 @@ fun SettingsScreen(
                 Spacer(Modifier.height(Space.xxl))
                 Group {
                     GroupRow(first = true) {
-                        Column(Modifier.weight(1f)) {
-                            Txt("Health Connect", Type.body)
-                            health.message?.let { Txt(it, Type.footnote, color = p.fg2, maxLines = 2) }
-                        }
-                        Toggle(health.on, "Write workouts and weight to Health Connect", onHealthConnect)
-                    }
-                    GroupRow(first = false) {
                         Column(Modifier.weight(1f)) {
                             Txt("Save meal photos", Type.body)
                             Txt("Pictures/Food", Type.footnote, color = p.fg2)

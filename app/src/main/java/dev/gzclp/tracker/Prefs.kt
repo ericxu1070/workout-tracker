@@ -125,11 +125,6 @@ class Prefs(context: Context) {
         get() = p.getInt("cardio_goal_min", 150)
         set(v) = p.edit().putInt("cardio_goal_min", v).apply()
 
-    /** Opted in to writing workouts and weigh-ins to Health Connect. */
-    var healthConnect: Boolean
-        get() = p.getBoolean("health_connect", false)
-        set(v) = p.edit().putBoolean("health_connect", v).apply()
-
     var autoAdaptWeights: Boolean
         get() = p.getBoolean("auto_adapt_weights", false)
         set(v) = p.edit().putBoolean("auto_adapt_weights", v).apply()
