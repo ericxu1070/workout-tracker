@@ -62,7 +62,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
@@ -76,8 +75,6 @@ enum class SocialProblem { Offline, Unavailable, Expired }
 data class SocialUi(
     /** Null until the first read finishes, so a slow read never shows as "no friends". */
     val circle: Circle? = null,
-    /** Friends' rows from the last 30 days, newest first. */
-    val feed: List<FriendLift> = emptyList(),
     val loading: Boolean = false,
     val problem: SocialProblem? = null,
     val busy: SocialBusy? = null,
@@ -179,14 +176,6 @@ fun closest(list: List<Matchup>): String? = list.takeIf { l -> l.any { it.margin
     }
 }
 
-/** One of a friend's sessions as their rows tell it. */
-data class FriendSession(val user: String, val id: String, val startedAt: OffsetDateTime, val durationSec: Long, val lifts: List<FriendLift>)
-
-/** [rows] grouped into sessions, newest first. */
-fun sessions(rows: List<FriendLift>): List<FriendSession> = rows.groupBy { it.user to it.session }.map { (k, v) ->
-    FriendSession(k.first, k.second, v.first().startedAt, v.first().durationSec, v.sortedWith(compareBy<FriendLift>({ order(it.exercise) }, { it.name.lowercase() })))
-}.sortedWith(compareByDescending<FriendSession> { it.startedAt.toInstant() }.thenBy { it.user }.thenBy { it.id })
-
 /** How many weeks the over-time chart shows at most: the chart draws every point, and a friend can send 10,000 rows. */
 const val TREND_WEEKS = 52
 
@@ -209,13 +198,6 @@ private val counts = NumberFormat.getIntegerInstance(Locale.US)
 fun num(v: Int) = (if (v < 0) "−" else "") + counts.format(abs(v.toLong()))
 private fun lbs(v: Int) = num(v) + " lb"
 private fun signed(v: Int) = if (v > 0) "+" + num(v) else num(v)
-private fun sets(n: Int) = if (n == 1) "1 set" else "${num(n)} sets"
-
-private val dayTime = DateTimeFormatter.ofPattern("EEE, MMM d, h:mm a", Locale.US)
-private val yearTime = DateTimeFormatter.ofPattern("MMM d, yyyy, h:mm a", Locale.US)
-
-/** When a session started, to the minute, with the year once it is not this one. */
-fun started(t: OffsetDateTime, today: LocalDate): String = (if (t.year == today.year) dayTime else yearTime).format(t)
 
 /** [name] cut to fit beside a chart's last point. */
 private fun short(name: String): String {
@@ -241,17 +223,14 @@ private fun problemLine(problem: SocialProblem?, expired: Boolean, stale: Boolea
 
 /** The Social tab on the app's model. */
 @Composable
-fun SocialTab(
-    account: AccountModel, onSignIn: () -> Unit, onOpen: (String) -> Unit, onOpenChallenge: (String) -> Unit = {}, onChallengeAsk: (ChallengeAsk) -> Unit = {},
-    onAsk: (SocialAsk) -> Unit,
-) {
+fun SocialTab(account: AccountModel, onSignIn: () -> Unit, onOpen: (String) -> Unit, onAsk: (SocialAsk) -> Unit) {
     val context = LocalContext.current
     val s = account.social
     SocialScreen(
-        account.ui, s.ui, LocalDate.now(), onShow = s::load, onSignIn = onSignIn, onSetName = { s.setName(it) },
+        account.ui, s.ui, onShow = s::load, onSignIn = onSignIn, onSetName = { s.setName(it) },
         onAsk = { s.clearNotice(); onAsk(it) }, onCancel = s::remove, onOpen = onOpen,
         onShare = { share(context, it) },
-    ) { ChallengesOnSocial(account, it, onOpenChallenge, onChallengeAsk) }
+    )
 }
 
 private fun share(context: Context, code: String) {
@@ -260,15 +239,14 @@ private fun share(context: Context, code: String) {
 }
 
 /**
- * The Social tab: signed out, one line and Sign in; then a name to choose; then requests, friends' last 30 days, friends, requests
- * sent, and the user's code and name. It reads only while on screen ([LocalTabShown]).
+ * The Social tab: signed out, one line and Sign in; then a name to choose; then requests, friends, requests sent, and the user's
+ * code and name. It reads only while on screen ([LocalTabShown]).
  */
 @Composable
 fun SocialScreen(
-    account: AccountUi, ui: SocialUi, today: LocalDate,
+    account: AccountUi, ui: SocialUi,
     onShow: () -> Unit, onSignIn: () -> Unit, onSetName: (String) -> Unit, onAsk: (SocialAsk) -> Unit,
     onCancel: (String) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit,
-    challenges: @Composable ColumnScope.(Circle) -> Unit = {},
 ) {
     val p = LocalPalette.current
     val shown = LocalTabShown.current.value
@@ -295,14 +273,14 @@ fun SocialScreen(
                     Txt("Loading friends…", Type.body, color = p.fg2)
                 }
                 c.name == null -> NameStep(displayName(account.name.orEmpty()).orEmpty(), ui.busy == SocialBusy.Saving, ui.notice, onSetName)
-                else -> Circle(account, ui, c, today, onAsk, onCancel, onOpen, onShare, challenges)
+                else -> Circle(account, ui, c, onAsk, onCancel, onOpen, onShare)
             }
         }
     }
 }
 
 @Composable
-internal fun Problem(line: String, expired: Boolean, signingIn: Boolean, onSignIn: () -> Unit, onRetry: () -> Unit) {
+private fun Problem(line: String, expired: Boolean, signingIn: Boolean, onSignIn: () -> Unit, onRetry: () -> Unit) {
     val p = LocalPalette.current
     Spacer(Modifier.height(Space.xxl))
     Group {
@@ -329,22 +307,18 @@ private fun ColumnScope.NameStep(initial: String, busy: Boolean, notice: String?
     PillButton(if (busy) SocialBusy.Saving.label else "Save name", { clean?.let(onSave) }, Modifier.fillMaxWidth(), primary = true, enabled = clean != null && !busy)
 }
 
-/** How many feed cards, and how many of a friend's sessions, show before Show more: a session is six rows or so. */
-private const val FEED_PAGE = 3
-private const val PAGE = 5
-
 /** How many friends show before Show more: the server keeps no limit on friends, and the app reads up to 1,000. */
 const val FRIENDS_PAGE = 50
 
 /**
  * [text] beside [trailing] while its widest word between spaces fits there; otherwise [trailing] goes on a line of its own under
  * it, at the row's trailing edge. The words are measured here because the line breaker also breaks at a hyphen, and inside a
- * friend code it breaks mid-word. [over] and [under] are footnotes above and below [text]; [gap] is the least room beside it.
+ * friend code it breaks mid-word. [over] is a footnote above [text]; [gap] is the least room beside it.
  */
 @Composable
 private fun RowScope.Beside(
     text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color,
-    over: String? = null, under: String? = null, gap: androidx.compose.ui.unit.Dp = Space.md, trailing: @Composable () -> Unit,
+    over: String? = null, gap: androidx.compose.ui.unit.Dp = Space.md, trailing: @Composable () -> Unit,
 ) {
     val p = LocalPalette.current
     val widest = text.split(' ', WRAP).maxOf { textWidth(it, style) }
@@ -352,7 +326,6 @@ private fun RowScope.Beside(
         Column {
             over?.let { Txt(it, Type.footnote, color = p.fg2) }
             Txt(text, style, color = color)
-            under?.let { Txt(it, Type.footnote, color = p.fg2) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) { trailing() }
     }, Modifier.weight(1f)) { (t, end), c ->
@@ -379,8 +352,8 @@ private fun wrapping(name: String) = name.replace("-", "-$WRAP")
 
 @Composable
 private fun ColumnScope.Circle(
-    account: AccountUi, ui: SocialUi, c: Circle, today: LocalDate, onAsk: (SocialAsk) -> Unit,
-    onCancel: (String) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit, challenges: @Composable ColumnScope.(Circle) -> Unit,
+    account: AccountUi, ui: SocialUi, c: Circle, onAsk: (SocialAsk) -> Unit,
+    onCancel: (String) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit,
 ) {
     val p = LocalPalette.current
     fun busyFor(id: String) = ui.busy?.takeIf { ui.about == id }
@@ -406,19 +379,14 @@ private fun ColumnScope.Circle(
         }
         GroupFooter("A name is what its sender typed, not proof of who they are.")
     }
-    challenges(c)
-    val names = c.friends.associate { it.id to it.name }
-    val all = remember(ui.feed, names) { sessions(ui.feed.filter { it.user in names }) }
     GroupHeader("Friends")
     Group {
-        val trained = all.groupingBy { it.user }.eachCount()
         var shownFriends by rememberSaveable { mutableIntStateOf(FRIENDS_PAGE) }
         c.friends.take(shownFriends).forEachIndexed { i, f ->
             GroupRow(first = i == 0, onClick = { onOpen(f.id) }) {
                 Column(Modifier.weight(1f)) {
                     Txt(wrapping(f.name), Type.body)
-                    val n = trained[f.id] ?: 0
-                    Txt(busyFor(f.id)?.label ?: if (n == 0) "No workouts in 30 days" else "${num(n)} ${if (n == 1) "workout" else "workouts"} in 30 days", Type.footnote, color = p.fg2)
+                    busyFor(f.id)?.let { Txt(it.label, Type.footnote, color = p.fg2) }
                 }
                 Icon(Icons.chevronRight, p.fg3, 20.dp)
             }
@@ -432,19 +400,6 @@ private fun ColumnScope.Circle(
     }
     if (c.friends.isEmpty()) {
         GroupFooter("Friends see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated 1RM. Never your food, water or body weight.")
-    }
-    if (c.friends.isNotEmpty()) {
-        GroupHeader("Last 30 days")
-        if (all.isEmpty()) GroupFooter("No workouts from friends in the last 30 days.", Modifier.padding(bottom = Space.sm))
-        var more by rememberSaveable { mutableIntStateOf(FEED_PAGE) }
-        all.take(more).forEachIndexed { i, s ->
-            if (i > 0) Spacer(Modifier.height(Space.md))
-            SessionCard(s, names[s.user], today) { onOpen(s.user) }
-        }
-        if (all.size > more) {
-            Spacer(Modifier.height(Space.md))
-            Group { GroupRow(first = true, onClick = { more += PAGE }) { Txt("Show more", Type.body, color = p.accent) } }
-        }
     }
     if (c.outgoing.isNotEmpty()) {
         GroupHeader("Sent requests")
@@ -480,41 +435,18 @@ private fun ColumnScope.Circle(
     sharingLine(account)?.let { GroupFooter(it) }
 }
 
-/** A friend's session: who and when (or only when, on their own page), then each exercise's top set, sets and e1RM. */
-@Composable
-private fun SessionCard(s: FriendSession, name: String?, today: LocalDate, onOpen: (() -> Unit)?) {
-    val p = LocalPalette.current
-    Group {
-        GroupRow(first = true, onClick = onOpen) {
-            Column(Modifier.weight(1f)) {
-                Txt(wrapping(name ?: started(s.startedAt, today)), Type.headline)
-                Txt(if (name != null) "${started(s.startedAt, today)}, ${Fmt.minutes(s.durationSec)}" else Fmt.minutes(s.durationSec), Type.footnote, color = p.fg2)
-            }
-            if (onOpen != null) Icon(Icons.chevronRight, p.fg3, 20.dp)
-        }
-        s.lifts.forEach { l ->
-            GroupRow(first = false) {
-                val hold = l.exercise in Catalog.hold
-                Beside(wrapping(l.name), Type.body, p.fg, under = if (hold) sets(l.sets) else "${sets(l.sets)}, est. 1RM ${lbs(l.e1rm)}") {
-                    Txt("${lbs(l.topWeight)} × ${num(l.topReps)}" + if (hold) "\u00A0s" else "", Type.body.tabular())
-                }
-            }
-        }
-    }
-}
-
 /** A friend's page on the app's model; it reads the friend's rows itself, so it also works when it is the first screen shown. */
 @Composable
 fun FriendPage(account: AccountModel, state: AppState, id: String, onBack: () -> Unit, onAsk: (SocialAsk) -> Unit, onSignIn: () -> Unit) {
     val mine = remember(state) { Lifts.rows(state, OffsetDateTime.now()) }
     val s = account.social
-    FriendScreen(account.ui, s.ui, id, mine, LocalDate.now(), ZoneId.systemDefault(), onBack, { s.openFriend(id) }, { s.clearNotice(); onAsk(it) }, onSignIn)
+    FriendScreen(account.ui, s.ui, id, mine, ZoneId.systemDefault(), onBack, { s.openFriend(id) }, { s.clearNotice(); onAsk(it) }, onSignIn)
 }
 
-/** One friend: who leads and by how much, the lifts side by side, their sessions, and Remove friend. */
+/** One friend: who leads and by how much, the lifts side by side, and Remove friend. */
 @Composable
 fun FriendScreen(
-    account: AccountUi, ui: SocialUi, id: String, mine: List<LiftRow>, today: LocalDate, zone: ZoneId,
+    account: AccountUi, ui: SocialUi, id: String, mine: List<LiftRow>, zone: ZoneId,
     onBack: () -> Unit, onLoad: () -> Unit, onAsk: (SocialAsk) -> Unit, onSignIn: () -> Unit,
 ) {
     val p = LocalPalette.current
@@ -541,13 +473,13 @@ fun FriendScreen(
                     Txt("Loading lifts…", Type.body, color = p.fg2)
                 }
             }
-            else -> Friend(friend, lifts, mine, today, zone, onAsk)
+            else -> Friend(friend, lifts, mine, zone, onAsk)
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Friend(friend: Person, lifts: List<FriendLift>, mine: List<LiftRow>, today: LocalDate, zone: ZoneId, onAsk: (SocialAsk) -> Unit) {
+private fun ColumnScope.Friend(friend: Person, lifts: List<FriendLift>, mine: List<LiftRow>, zone: ZoneId, onAsk: (SocialAsk) -> Unit) {
     val p = LocalPalette.current
     Txt(friend.name, Type.largeTitle)
     val list = remember(mine, lifts) { matchups(mine, lifts) }
@@ -572,18 +504,6 @@ private fun ColumnScope.Friend(friend: Person, lifts: List<FriendLift>, mine: Li
                 Txt("Each point is the best of a week, over the last $TREND_WEEKS weeks at most.", Type.footnote, color = p.fg2)
             }
         }
-    }
-    val all = remember(lifts) { sessions(lifts) }
-    GroupHeader("Recent workouts")
-    if (all.isEmpty()) GroupFooter("${iso(friend.name)} has shared no workouts yet.")
-    var more by rememberSaveable { mutableIntStateOf(PAGE) }
-    all.take(more).forEachIndexed { i, s ->
-        if (i > 0) Spacer(Modifier.height(Space.md))
-        SessionCard(s, null, today, null)
-    }
-    if (all.size > more) {
-        Spacer(Modifier.height(Space.md))
-        Group { GroupRow(first = true, onClick = { more += PAGE }) { Txt("Show more", Type.body, color = p.accent) } }
     }
     Spacer(Modifier.height(Space.xxl))
     Group { GroupRow(first = true, onClick = { onAsk(SocialAsk.Remove(friend)) }) { Txt("Remove friend", Type.body, color = p.red) } }

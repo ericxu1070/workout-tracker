@@ -44,7 +44,7 @@ class ThumbTapTest {
 
     /** [content] in [p], in Loaded when [p] is Liquid Glass, as the owner runs it. */
     private fun show(p: Palette, content: @Composable () -> Unit) = rule.setContent {
-        CompositionLocalProvider(LocalMotion provides remember { Motion(if (p.glass) LoadedEffects else emptySet()) }) { GzTheme(p) { content() } }
+        CompositionLocalProvider(LocalMotion provides remember { Motion() }) { GzTheme(p) { content() } }
     }
 
     /** Taps at [at], the finger down for [hold] frames as a real tap is, with the clock held; how the thumb looks on each frame of the second after. */

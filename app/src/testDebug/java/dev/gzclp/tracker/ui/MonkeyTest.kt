@@ -1,7 +1,6 @@
 package dev.gzclp.tracker.ui
 
 import android.app.Application
-import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -27,7 +26,7 @@ import java.io.File
 import kotlin.random.Random
 
 /**
- * A monkey on the real app in Loaded, over the demo log: random taps, swipes and Backs from a fixed seed, so a crash it finds
+ * A monkey on the real app, over the demo log: random taps, swipes and Backs from a fixed seed, so a crash it finds
  * comes back on the next run. It builds its own [AppModel], which is one per process, so a test class run before it cannot leave
  * it on another screen. -PgzclpMonkey=N runs N events (default 150); -PgzclpMonkeyShots=/path saves every 20th screen.
  */
@@ -39,14 +38,13 @@ class MonkeyTest {
         override fun before() {
             AppModel.reset()
             val app = ApplicationProvider.getApplicationContext<Application>()
-            app.getSharedPreferences("gzclp", Context.MODE_PRIVATE).edit().putBoolean("loaded", true).commit()
             Demo.build(File(app.filesDir, Mirror.NAME))
         }
         override fun after() = AppModel.reset()
     }
     @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
-    @Test fun randomTapsSwipesAndBacksNeverCrashLoaded() {
+    @Test fun randomTapsSwipesAndBacksNeverCrash() {
         val n = System.getProperty("gzclp.monkey")?.toIntOrNull() ?: 150
         val shots = System.getProperty("gzclp.monkeyShots")?.let(::File)?.apply { mkdirs() }
         val r = Random(7)

@@ -45,7 +45,7 @@ class LargeTitleAtRestTest {
         var inset by mutableStateOf(0)
         rule.setContent {
             val d = LocalDensity.current
-            val motion = remember(look) { Motion(if (look.glass) LoadedEffects else emptySet()) }
+            val motion = remember(look) { Motion() }
             CompositionLocalProvider(LocalDensity provides Density(d.density, scale), LocalMotion provides motion) {
                 GzTheme(look) {
                     Box(Modifier.fillMaxSize().padding(top = with(d) { inset.toDp() })) {

@@ -34,7 +34,7 @@ class ThumbPressTest {
 
     /** Pixels under [label]'s segment (its label's box, widened to the segment's height) before and while a finger rests on it: they must match. */
     private fun assertPressDrawsNothing(p: Palette, label: String, content: @Composable () -> Unit) {
-        rule.setContent { CompositionLocalProvider(LocalMotion provides remember { Motion(if (p.glass) LoadedEffects else emptySet()) }) { GzTheme(p) { content() } } }
+        rule.setContent { CompositionLocalProvider(LocalMotion provides remember { Motion() }) { GzTheme(p) { content() } } }
         rule.waitForIdle()
         val b = rule.onNodeWithText(label).fetchSemanticsNode().boundsInRoot
         val px = rule.density.density

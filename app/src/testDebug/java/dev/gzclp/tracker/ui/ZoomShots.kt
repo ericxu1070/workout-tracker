@@ -51,7 +51,7 @@ class ZoomShots {
         val list = LazyListState()
         lateinit var back: OnBackPressedDispatcher
         rule.setContent {
-            val motion = remember { Motion(if (p.glass) LoadedEffects else emptySet()) }
+            val motion = remember { Motion() }
             back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
             CompositionLocalProvider(LocalMotion provides motion) {
                 GzTheme(p) {

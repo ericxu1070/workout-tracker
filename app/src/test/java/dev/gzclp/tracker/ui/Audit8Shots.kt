@@ -50,7 +50,7 @@ class Audit8Shots {
     @Test fun exerciseButtonsMidWorkout() = shots("exercise-buttons-live", height = 4000) { ExerciseScreen(Demo.state, "bench", {}, {}) }
 
     @Test fun social() = inZone(SocialDemo.zone) {
-        shots("social", height = 6000) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) }
+        shots("social", height = 6000) { SocialScreen(SocialDemo.account, SocialDemo.ui, {}, {}, {}, {}, {}, {}, {}) }
     }
 
     @Test fun bodyWeight() = shots("body-weight") { BodyWeightScreen(idle, Demo.today, {}, {}, {}) }

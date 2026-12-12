@@ -10,8 +10,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.net.URLEncoder
 import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /** Someone on the server: their user id and the name they chose, which is their text, not proof of who they are. */
 data class Person(val id: String, val name: String)
@@ -21,8 +19,7 @@ data class Person(val id: String, val name: String)
  * exercise of the same [exercise] id on the chart; never written into this phone's log.
  */
 data class FriendLift(
-    val user: String, val session: String, val exercise: String, val name: String, val startedAt: OffsetDateTime, val durationSec: Long,
-    val topWeight: Int, val topReps: Int, val sets: Int, val e1rm: Int,
+    val user: String, val session: String, val exercise: String, val name: String, val startedAt: OffsetDateTime, val e1rm: Int,
 )
 
 /** The signed-in person's side of Social. [name] is null until they choose one, and they have no [code] or friends until then. */
@@ -102,27 +99,6 @@ class Social(private val api: Supabase, private val account: Account) {
         }
     }
 
-    /** [friends]' rows from [since] on, newest first, a few friends a request; a row that does not parse is left out. */
-    fun feed(friends: List<String>, since: OffsetDateTime): List<FriendLift> {
-        val from = since.withOffsetSameInstant(ZoneOffset.UTC).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-        return friends.chunked(FRIENDS_A_REQUEST).flatMap { ids ->
-            val out = mutableListOf<FriendLift>()
-            var offset = 0
-            while (offset < FEED_MAX) {
-                val page = rows(
-                    get(
-                        "lifts?user_id=in.(${enc(ids.joinToString(","))})&started_at=gte.${enc(from)}&select=$LIFT" +
-                            "&order=started_at.desc,user_id,session_id,exercise&limit=$FEED_PAGE&offset=$offset",
-                    ),
-                )
-                out += page.mapNotNull(::lift)
-                if (page.size < FEED_PAGE) break
-                offset += FEED_PAGE
-            }
-            out
-        }.distinctBy { Triple(it.user, it.session, it.exercise) }.sortedByDescending { it.startedAt }
-    }
-
     /** All of [friend]'s rows, oldest first, for the chart. */
     fun history(friend: String): List<FriendLift> {
         val out = mutableListOf<FriendLift>()
@@ -145,10 +121,8 @@ class Social(private val api: Supabase, private val account: Account) {
     }.toMap()
 
     companion object {
-        private const val LIFT = "user_id,session_id,exercise,name,started_at,duration_sec,top_weight_lb,top_reps,set_count,e1rm_lb"
+        private const val LIFT = "user_id,session_id,exercise,name,started_at,e1rm_lb"
         private const val FRIENDS_A_REQUEST = 20
-        private const val FEED_PAGE = 200
-        private const val FEED_MAX = 1000
 
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
@@ -162,11 +136,8 @@ class Social(private val api: Supabase, private val account: Account) {
         internal fun lift(o: JsonObject): FriendLift? = runCatching {
             FriendLift(
                 o.str("user_id")!!, o.str("session_id")!!, o.str("exercise")!!, o.str("name")!!, OffsetDateTime.parse(o.str("started_at")!!),
-                o.int("duration_sec")!!.toLong(), o.int("top_weight_lb")!!, o.int("top_reps")!!, o.int("set_count")!!, o.int("e1rm_lb")!!,
-            ).takeIf {
-                it.durationSec in 0..604_800 && it.topWeight in -10_000..10_000 && it.e1rm in -10_000..10_000 && it.topReps in 1..10_000 &&
-                    it.sets in 1..10_000 && it.name.isNotBlank() && it.name.length <= 128
-            }
+                o.int("e1rm_lb")!!,
+            ).takeIf { it.e1rm in -10_000..10_000 && it.name.isNotBlank() && it.name.length <= 128 }
         }.getOrNull()
     }
 }

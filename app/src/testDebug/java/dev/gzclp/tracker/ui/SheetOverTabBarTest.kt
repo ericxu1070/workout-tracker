@@ -1,0 +1,77 @@
+package dev.gzclp.tracker.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import com.github.takahirom.roborazzi.captureRoboImage
+import dev.gzclp.tracker.engine.Equipment
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
+class SheetOverTabBarTest {
+    @get:Rule(order = 0) val activity = ComposeActivity()
+    @get:Rule(order = 1) val rule = createComposeRule()
+    private val out = File(System.getProperty("gzclp.shots") ?: "build/shots").apply { mkdirs() }
+
+    private fun equipmentSheet(scale: Float, size: String) {
+        RuntimeEnvironment.setFontScale(scale)
+        var picked: Tab? = null
+        var filter by mutableStateOf(LibraryFilter())
+        rule.setContent {
+            GzTheme(Palettes.darkBlue) {
+                Box(Modifier.fillMaxSize()) {
+                    TabFrame(Tab.Exercises, { picked = it }) {
+                        ExercisesScreen(
+                            Demo.state.copy(active = null), {}, {}, {}, today = Demo.today, list = LazyListState(),
+                            query = "", onQuery = {}, filter = filter, onFilter = { filter = it },
+                        )
+                    }
+                }
+            }
+        }
+        val history = rule.onNode(hasText("History") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNode().boundsInRoot
+        rule.onNodeWithContentDescription("Equipment: All equipment").performClick()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage(File(out, "dark-blue-equipment-sheet-$size.png").path)
+        rule.onRoot().performTouchInput { click(history.center) }
+        rule.waitForIdle()
+        assertEquals("a tap where the History tab sits reached the tab bar through the open sheet", null, picked)
+        val last = rule.onNodeWithText("Bodyweight").performScrollTo().fetchSemanticsNode().boundsInRoot
+        assertTrue("the sheet's last row ($last) is not on screen", last.bottom <= rule.onRoot().fetchSemanticsNode().boundsInRoot.bottom)
+        rule.onNodeWithText("Bodyweight").performClick()
+        rule.waitForIdle()
+        assertEquals(Equipment.Bodyweight, filter.equipment)
+        assertEquals(null, picked)
+    }
+
+    @Test fun atNormalText() = equipmentSheet(1f, "411-100")
+
+    @Test @Config(qualifiers = "w320dp-h1000dp-320dpi") fun at320dpLargeText() = equipmentSheet(2f, "320-200")
+}

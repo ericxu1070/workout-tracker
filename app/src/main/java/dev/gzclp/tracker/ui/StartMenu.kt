@@ -3,7 +3,6 @@ package dev.gzclp.tracker.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutQuart
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -78,7 +77,7 @@ class StartOption(val title: String, val hint: String, val go: () -> Unit)
 class StartMenu {
     var open by mutableStateOf(false)
 
-    /** How far open: 0 closed, 1 open, just past 1 at the height of a Loaded rise. */
+    /** How far open: 0 closed, 1 open. */
     internal val t = Animatable(0f)
 
     /** On screen: open, or still closing. */
@@ -119,7 +118,6 @@ fun StartMenuButton(menu: StartMenu, modifier: Modifier = Modifier) {
 @Composable
 fun StartMenuOptions(menu: StartMenu, primary: String, onPrimary: () -> Unit, options: List<StartOption>) {
     val p = LocalPalette.current
-    val motion = LocalMotion.current
     val tabShown = LocalTabShown.current
     BackHandler(menu.open && tabShown.value, menu::close)
     LaunchedEffect(tabShown.value) { if (!tabShown.value) menu.open = false }
@@ -130,13 +128,11 @@ fun StartMenuOptions(menu: StartMenu, primary: String, onPrimary: () -> Unit, op
     LaunchedEffect(menu.open) {
         if (menu.open) {
             picked = false
-            motion.feel?.lift()
             menu.t.animateTo(1f, tween(260, easing = EaseOutQuart))
         } else if (menu.t.value > 0f) {
             val here = tabShown.value && !picked
             if (here) if (input.inputMode == InputMode.Keyboard) menu.button.requestFocus() else focus.clearFocus()
             menu.t.animateTo(0f, tween(180, easing = EaseOutQuart))
-            if (here) motion.feel?.land(0.3f)
         }
     }
     val dim = remember { Animatable(0f) }
@@ -166,10 +162,9 @@ private fun Pane(menu: StartMenu, origin: () -> Offset, primary: String, onPrima
     val t = { menu.t.value.coerceAtLeast(0f) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocus() }
-    val sink = loaded(Effect.Sink)
     val scope = rememberCoroutineScope()
-    val settle = remember { Animatable(if (scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f) 1f else if (sink) 0.945f else 0.97f) }
-    LaunchedEffect(Unit) { settle.animateTo(1f, if (sink) spring(dampingRatio = 1f, stiffness = 900f) else tween(200)) }
+    val settle = remember { Animatable(if (scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f) 1f else 0.97f) }
+    LaunchedEffect(Unit) { settle.animateTo(1f, tween(200)) }
     val shape = RoundedCornerShape(26.dp + PanePad)
     val top = LocalTopInset.current
     Layout(

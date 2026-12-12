@@ -69,8 +69,8 @@ class AccountShots {
     @Composable
     private fun Settings(ui: AccountUi, page: SettingsPage? = SettingsPage.Account, started: Boolean = true) = SettingsScreen(
         started, Programs.GZCLP, Increments(), Theme.DEFAULT, Tier.entries.associateWith { it.defaultRestSec },
-        SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
-        {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = page, account = ui,
+        SyncUi(null, null, null), true, true, 7 * 60, Plates(),
+        {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = page, account = ui,
     )
 
     @Test fun page() {
@@ -156,7 +156,7 @@ class AccountStepShots {
         rule.setContent {
             GzTheme(look) {
                 Box(Modifier.fillMaxSize()) {
-                    OnboardingScreen(flow, model, model.store.state.value, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, onSignIn = {})
+                    OnboardingScreen(flow, model, model.store.state.value, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, onSignIn = {})
                 }
             }
         }

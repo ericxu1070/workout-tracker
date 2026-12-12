@@ -110,7 +110,6 @@ fun Pages(pager: PagerState, beyond: Int = 0, header: @Composable ColumnScope.()
     val p = LocalPalette.current
     val holds = remember { mutableIntStateOf(0) }
     val headerTap = remember { mutableStateOf<(() -> Unit)?>(null) }
-    val fade = loaded(Effect.PageFade)
     var near by remember { mutableIntStateOf(0) }
     if (beyond > 0) LaunchedEffect(beyond) {
         withTimeoutOrNull(400) { snapshotFlow { pager.isScrollInProgress }.first { it } }
@@ -129,7 +128,7 @@ fun Pages(pager: PagerState, beyond: Int = 0, header: @Composable ColumnScope.()
                 pager, m, verticalAlignment = Alignment.Top, userScrollEnabled = holds.intValue == 0, beyondViewportPageCount = near,
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = SegmentSpring),
             ) { i ->
-                Box((if (fade) Modifier.graphicsLayer { alpha = pageAlpha(abs(pager.position - i)) } else Modifier).drawWithContent { if (abs(pager.position - i) < 1f) drawContent() }) {
+                Box(Modifier.drawWithContent { if (abs(pager.position - i) < 1f) drawContent() }) {
                     CompositionLocalProvider(LocalPage provides i) { page(i) }
                 }
             }
@@ -151,8 +150,6 @@ fun Pages(pager: PagerState, beyond: Int = 0, header: @Composable ColumnScope.()
     }
 }
 
-/** Loaded's page fade [away] pages from resting: full until a swipe is under way, half gone at about 70% across, so the page in the middle of the screen stays readable. */
-internal fun pageAlpha(away: Float) = 1f - away.coerceIn(0f, 1f).let { it * it }
 
 /** How many overlays are open over the [Pages] around them; while any is, the pages don't swipe. */
 val LocalPageHolds = compositionLocalOf { mutableIntStateOf(0) }

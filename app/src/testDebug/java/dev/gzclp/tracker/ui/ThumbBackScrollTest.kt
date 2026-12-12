@@ -59,7 +59,7 @@ class ThumbBackScrollTest {
         val list = LazyListState()
         val idle = Demo.state.copy(active = null)
         rule.setContent {
-            CompositionLocalProvider(LocalMotion provides remember { Motion(if (loaded) LoadedEffects else emptySet()) }) {
+            CompositionLocalProvider(LocalMotion provides remember { Motion() }) {
                 GzTheme(Palettes.light) {
                     BackStack(route, { if (it == null) 0 else 1 }, { route != null }, { null }, { route = null }) { r ->
                         if (r == null) TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, { route = it }, {}, {}, today = Demo.today, list = list) }

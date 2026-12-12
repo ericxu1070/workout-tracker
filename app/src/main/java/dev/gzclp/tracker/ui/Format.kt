@@ -12,7 +12,7 @@ object Fmt {
     fun lb(w: Int) = "$w lb"
     /**
      * Reps or seconds as `repsText` prints them, for drawn text only: each number keeps its unit and side mark ("45 s L"), so a line
-     * breaks only after the comma. The log, Health notes and spoken announcements keep plain spaces.
+     * breaks only after the comma. The log and spoken announcements keep plain spaces.
      */
     fun reps(text: String) = text.replace(' ', '\u00A0').replace(",\u00A0", ", ")
     /** Body weight, always one decimal: 182.4 lb, 181.0 lb. */

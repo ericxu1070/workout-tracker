@@ -152,7 +152,7 @@ class AccountModelTest {
         weighIn()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
         settle()
-        assertEquals(emptyList<String>(), server.requests.filterNot { it.endsWith("rpc/my_challenges") })
+        assertEquals(emptyList<String>(), server.requests)
         server.serverFull = false
         account.backUp()
         settle()
@@ -168,7 +168,7 @@ class AccountModelTest {
         server.requests.clear()
         model.refresh()
         settle()
-        assertEquals(emptyList<String>(), server.requests.filterNot { it.endsWith("rpc/my_challenges") })
+        assertEquals(emptyList<String>(), server.requests)
     }
 
     @Test fun anExpiredSessionAsksToSignInAgain() {

@@ -44,7 +44,7 @@ Plateline is now Repsilon, with a new icon, a new name, and a launch animation. 
 - **Swipe left to delete** workouts, cardio, exercises and weigh-ins. Weigh-ins get a Saved · Undo bar.
 - **Water goal** follows your body weight and the day's lifting and cardio.
 - **Settings** is a short list with sub-pages. Exercises per workout gets an edit mode, and Show plates hides the per-side plate lines.
-- **Appearance.** Light, Dark or System, in one of seven colors that tint every page and set the accent: Graphite (plain), Blue, Purple, Pink, Orange, Green and Teal. Motion is Performance (flat and fast, the default) or Loaded: Liquid Glass bars and sheets, plus haptics, a sloshing rest bar, and a pour into the water ring.
+- **Appearance.** Light, Dark or System, in one of seven colors that tint every page and set the accent: Graphite (plain), Blue, Purple, Pink, Orange, Green and Teal. The tab bar floats as a Liquid Glass capsule.
 - **Feel.** A tab bar pill you can hold and drag, swipeable pages, sheets that follow your finger and settle by momentum, and Back that swipes a screen out under your finger. Remove animations in Android turns the motion off.
 - **Readability.** Text at 4.5:1 and controls at 3:1 contrast in every theme, and screen reader names on every icon button.
 
@@ -97,7 +97,7 @@ History opens on a Monday to Sunday week you can page back through: lifting, car
 Weekday-aware reminders learn your habits with an EMA anchored to minutes since 4:00 AM (so midnight never wraps) and Bayesian shrinkage toward the all-days mean. They nudge you to weigh in, stretch, and log meals (up to 4 meal slots per weekday, 20 minutes after your usual time if no photo is logged). They use fixed times until at least 3 events are recorded.
 
 ### Your data
-All data stays on the phone, except what you choose to back up to your account or write to Android Health Connect, and the barcodes you scan: each scan sends the barcode's digits, and nothing else, to Open Food Facts to look the product up. Optionally, the app also mirrors its log to a folder you share with Syncthing (Settings › Advanced › Sync folder). `docs/log-format.md` describes that log (version 2) for the desktop analysis app.
+All data stays on the phone, except what you choose to back up to your account, and the barcodes you scan: each scan sends the barcode's digits, and nothing else, to Open Food Facts to look the product up. Optionally, the app also mirrors its log to a folder you share with Syncthing (Settings › Advanced › Sync folder). `docs/log-format.md` describes that log (version 2) for the desktop analysis app.
 
 ## Screenshots
 
@@ -183,7 +183,7 @@ The app was called GZCLP before v2.2, then Plateline. If you installed it under 
 
 Without Obtainium, download the APK from [Releases](https://github.com/ericxu1070/workout-tracker/releases) and open it; you then install updates by hand the same way.
 
-On first launch, enter your 5-rep maxes and pick a program (see First run below). The sync folder (Settings › Advanced) and Health Connect are optional: without them everything stays on your phone and works the same. A sync folder only matters if you want a copy of your log on a computer through Syncthing.
+On first launch, enter your 5-rep maxes and pick a program (see First run below). The sync folder (Settings › Advanced) is optional: without it everything stays on your phone and works the same. A sync folder only matters if you want a copy of your log on a computer through Syncthing.
 
 ## Release
 
@@ -214,8 +214,6 @@ adb shell am start -n dev.gzclp.tracker/.MainActivity
 
 After a reinstall, sign in on the first screen and restore your backup. With only a Syncthing copy, tap Restore from a sync folder on that screen and pick the same folder.
 
-To send workouts, cardio, and weigh-ins to Health Connect, turn on Health Connect in Settings and allow access. From then on, each finished workout becomes a strength-training session (one segment per set with its reps, every set's weight in the notes), each finished cardio session becomes an exercise session of its activity's type (distance, pace or speed, and RPE in the notes), and each weigh-in becomes a weight record; editing or deleting a cardio session or weigh-in updates Health Connect too. The app only writes and never reads. Workouts, cardio, and weigh-ins from before you turned it on are not sent. Without Health Connect, or with access denied, everything else works the same.
-
 In Settings you can switch programs (history and each exercise's progress carry over), add or remove exercises per workout, and change the cycle steps (5 lb upper body, 10 lb lower body, 5 lb per new cycle by default), and set your bar and plates (a 45 lb bar; pairs of 45, 35, 25, 10, 5, and 2.5 lb plates by default). Barbell lifts round each target to the nearest weight those plates make, and every set shows the plates for one side. Progression still counts from the program's own weight.
 
 Version 2 reads only version 2 logs. On first launch it sets an older local log aside as `gzclp-log.jsonl.old`; uninstall first for a clean start.
@@ -225,13 +223,12 @@ Version 2 reads only version 2 logs. On first launch it sets an older local log 
 - `engine/` holds the program table, the GZCLP progression, the 3-week cycle, the adaptive strength model, and the exercise, calisthenics, cardio, and strength norm catalogs as pure Kotlin.
 - `log/` holds the event log, its JSON codec, the state fold, commands that turn taps into events, calisthenics effective load scoring, per-exercise stats, weekly volume tracking, streaks, and water goals.
 - `sync/` mirrors the log into the shared folder.
-- `account/` holds the Supabase account: Google sign-in, the backup, lifts shared with friends, Social, challenges, and push notifications.
+- `account/` holds the Supabase account: Google sign-in, the backup, lifts shared with friends, and Social.
 - `rest/` holds the rest alarm and its notifications.
 - `cardio/` holds the notification for the cardio session in progress.
 - `remind/` holds weekday-aware EMA habit reminders for weigh-in, meals, stretching, and water.
 - `food/` keeps meal photos in app-private storage, gallery export via MediaStore, on-device LiteRT food classification and calorie estimation, the foods you confirmed, and barcode lookups.
 - `form/` holds the 3D figure: its rig and skinned mesh, the pose and motion of each exercise and stretch, where each is felt, and the muscles each works.
 - `stretch/` holds 52 stretching moves, routines, the guided player's timing, and its spoken cues, tones, and haptics.
-- `health/` turns finished workouts, cardio sessions, and weigh-ins into Health Connect records, and holds the privacy note Health Connect shows.
 - `ui/` holds the Compose screens (workouts, open sessions, cardio, water tracker canvas, guided stretching player, history, food log, Social, settings), the figure's renderer, and the light and dark palettes, one per color.
 - `desktop/` holds the standalone Qt6/QML desktop app, with Lifting, Cardio, Stretching, and Body tabs.

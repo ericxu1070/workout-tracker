@@ -79,21 +79,6 @@ class SocialLogicTest {
         assertEquals("0", num(0))
     }
 
-    @Test fun sessionsGroupByPersonAndSessionNewestFirst() {
-        val s = sessions(SocialDemo.feed)
-        assertEquals(SocialDemo.feed.map { it.user to it.session }.toSet().size, s.size)
-        assertTrue(s.zipWithNext().all { (a, b) -> !a.startedAt.isBefore(b.startedAt) })
-        val ben = s.first { it.user == SocialDemo.BEN }.lifts
-        assertEquals(listOf("squat", "bench", "deadlift"), ben.take(3).map { it.exercise })
-        assertEquals(ben.drop(3).map { it.name }.sortedBy { it.lowercase() }, ben.drop(3).map { it.name })
-    }
-
-    @Test fun aStartTimeNamesTheYearOnlyWhenItIsNotThisOne() {
-        val t = OffsetDateTime.of(2026, 11, 24, 7, 10, 0, 0, ZoneOffset.ofHours(-8))
-        assertEquals("Tue, Nov 24, 7:10 AM", started(t, SocialDemo.today))
-        assertEquals("Nov 24, 2025, 7:10 AM", started(t.minusYears(1), SocialDemo.today))
-    }
-
     @Test fun theTrendIsEachWeeksBestOnItsMondayAndAtMostFiftyTwoWeeks() {
         val (a, b) = trend("squat", SocialDemo.mine, SocialDemo.ben, SocialDemo.zone)
         assertEquals(16, a.size)
@@ -102,7 +87,7 @@ class SocialLogicTest {
         assertEquals(303f, a.last().v, 0f)
         assertEquals(281f, b.last().v, 0f)
         val start = OffsetDateTime.of(2000, 1, 3, 12, 0, 0, 0, ZoneOffset.UTC)
-        val many = (0 until 10_000).map { FriendLift("x", "s$it", "squat", "Squat", start.plusDays(it.toLong()), 3600, 100 + it % 50, 3, 5, 110 + it % 50) }
+        val many = (0 until 10_000).map { FriendLift("x", "s$it", "squat", "Squat", start.plusDays(it.toLong()), 110 + it % 50) }
         val mine = listOf(LiftRow("m", "squat", "Squat", start.plusDays(9_999), 3600, 100, 3, 3, 110))
         val t0 = System.nanoTime()
         val (c, d) = trend("squat", mine, many, SocialDemo.zone)

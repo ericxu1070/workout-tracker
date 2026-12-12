@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.engine.Activities
 import dev.gzclp.tracker.engine.DistanceUnit
-import dev.gzclp.tracker.health.HealthRecords
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.reps
 import dev.gzclp.tracker.log.short
@@ -151,7 +150,7 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
                     Column(Modifier.weight(1f)) {
                         Txt(s.name, Type.headline, maxLines = 2)
                         Txt(
-                            listOfNotNull(Fmt.date(s.startedAt), Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { HealthRecords.pace(s.activity, unit, it, s.durationSec) })
+                            listOfNotNull(Fmt.date(s.startedAt), Fmt.time(s.startedAt), s.distanceM?.let { distanceText(it, unit) }, s.distanceM?.let { cardioPace(s.activity, unit, it, s.durationSec) })
                                 .joinToString(" · "),
                             Type.footnote, color = p.fg2, maxLines = 1,
                         )

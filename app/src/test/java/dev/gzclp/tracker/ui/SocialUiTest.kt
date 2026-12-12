@@ -43,7 +43,7 @@ class SocialUiTest {
         GzTheme(Palettes.light) {
             CompositionLocalProvider(LocalTabShown provides androidx.compose.runtime.rememberUpdatedState(shown)) {
                 SocialScreen(
-                    account, ui, SocialDemo.today,
+                    account, ui,
                     onShow = { asked += "show" }, onSignIn = { asked += "sign in" }, onSetName = { asked += "name $it" },
                     onAsk = { asked += "ask ${ask(it)}" }, onCancel = { asked += "cancel $it" },
                     onOpen = { asked += "open $it" }, onShare = { asked += "share $it" },
@@ -130,20 +130,6 @@ class SocialUiTest {
         )
         shows("R4TW-8XQ2")
         shows("Sent from another phone")
-        shows("9 workouts in 30 days")
-    }
-
-    @Test fun theFeedShowsThreeSessionsThenMoreOnRequest() {
-        tab(SocialDemo.account, SocialDemo.ui)
-        val sessions = sessions(SocialDemo.feed)
-        fun headers() = rule.onAllNodesWithText(", 7:10 AM, ", substring = true).fetchSemanticsNodes().size +
-            rule.onAllNodesWithText(", 12:05 PM, ", substring = true).fetchSemanticsNodes().size
-        assertEquals(3, headers())
-        tap("Show more")
-        assertEquals(minOf(8, sessions.size), headers())
-        shows("Sat, Nov 28, 7:10 AM, 48 min")
-        shows("255 lb × 3")
-        shows("5 sets, est. 1RM 281 lb")
     }
 
     @Test fun aBusyRowSaysWhatItIsDoing() {
@@ -222,7 +208,7 @@ class SocialUiTest {
 
     private fun friend(ui: SocialUi, account: AccountUi = SocialDemo.account) = rule.setContent {
         GzTheme(Palettes.light) {
-            FriendScreen(account, ui, SocialDemo.BEN, SocialDemo.mine, SocialDemo.today, SocialDemo.zone, { asked += "back" }, { asked += "load" }, { asked += "ask ${ask(it)}" }, { asked += "sign in" })
+            FriendScreen(account, ui, SocialDemo.BEN, SocialDemo.mine, SocialDemo.zone, { asked += "back" }, { asked += "load" }, { asked += "ask ${ask(it)}" }, { asked += "sign in" })
         }
     }
 
@@ -243,7 +229,7 @@ class SocialUiTest {
     @Test fun aFriendsPageWaitsThenSaysWhenTheyAreNoLongerAFriend() {
         var ui by mutableStateOf(SocialDemo.ui.copy(friendId = SocialDemo.BEN))
         rule.setContent {
-            GzTheme(Palettes.light) { FriendScreen(SocialDemo.account, ui, SocialDemo.BEN, SocialDemo.mine, SocialDemo.today, SocialDemo.zone, { asked += "back" }, {}, {}, {}) }
+            GzTheme(Palettes.light) { FriendScreen(SocialDemo.account, ui, SocialDemo.BEN, SocialDemo.mine, SocialDemo.zone, { asked += "back" }, {}, {}, {}) }
         }
         shows("Loading lifts…")
         ui = ui.copy(circle = SocialDemo.circle.copy(friends = SocialDemo.circle.friends.filter { it.id != SocialDemo.BEN }))

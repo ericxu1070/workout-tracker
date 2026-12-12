@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -196,26 +195,6 @@ class SheetAndWaterUiTest {
         rule.onNodeWithContentDescription("Log one cup").performClick()
         rule.mainClock.advanceTimeBy(200)
         assertTrue(waterLow(view!!, p))
-    }
-
-    /** Loaded: a second tap while the cup drains carries on from where it is, never jumping back to full first. */
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    @Test fun aSecondTapMidPourDoesNotJumpTheCup() {
-        val p = Palettes.dark
-        var view: android.view.View? = null
-        var logged = 0
-        rule.mainClock.autoAdvance = false
-        rule.setContent {
-            view = androidx.compose.ui.platform.LocalView.current
-            GzTheme(p) { Box(Modifier.background(p.bg)) { InteractiveCup(250, { logged += it }, pour = remember { Pour() }) } }
-        }
-        rule.onNodeWithContentDescription("Log one cup").performClick()
-        rule.mainClock.advanceTimeBy(300)
-        assertTrue(!waterLow(view!!, p))
-        rule.onNodeWithContentDescription("Log one cup").performClick()
-        rule.mainClock.advanceTimeBy(32)
-        assertTrue(!waterLow(view!!, p))
-        assertEquals(500, logged)
     }
 
     /** The water page's Log button sits in the bottom bar, under the thumb, and logs the cup. */

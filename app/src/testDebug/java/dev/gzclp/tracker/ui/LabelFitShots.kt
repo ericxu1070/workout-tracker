@@ -46,7 +46,7 @@ import java.time.YearMonth
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class LabelFitShots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
-    @get:Rule val zone = InZone(ChallengesDemo.zone)
+    @get:Rule val zone = InZone(SocialDemo.zone)
 
     private fun shots(size: String) {
         val out = System.getProperty("gzclp.shots")
@@ -66,7 +66,6 @@ class LabelFitShots {
             "workout" to { WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}) },
             "month" to { Page { MonthGrid(idle, Demo.today, YearMonth.from(Demo.today), {}) } },
             "week" to { Page { WeekView(idle, emptyList(), mondayOf(Demo.today), Demo.today, {}, {}) } },
-            "challenge-days" to { with(ChallengesDemo) { ChallengeScreen(SocialDemo.account, page(DAYS), DAYS, mine, now, zone, {}, {}, {}, {}) } },
             "exercises" to { TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today) } },
             "exercises-lifts" to { TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, {}, {}, {}, today = Demo.today) } },
         )
@@ -79,7 +78,6 @@ class LabelFitShots {
                 to(hasText("Bench press"))
                 rule.onAllNodes(hasScrollAction())[0].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1200f) }
             },
-            "challenge-days" to { to(hasText("Your days")); rule.onAllNodes(hasScrollAction())[0].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 600f) } },
             "exercises-lifts" to { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lifts")) },
         )
         val looks = listOf("perf" to Palettes.dark, "glass" to Palettes.glass)

@@ -53,6 +53,13 @@ class CardioUiTest {
         assertEquals("1,650 yd", distanceText(1509, DistanceUnit.YD))
     }
 
+    @Test fun paceOrSpeedFollowsTheActivity() {
+        assertEquals("2:00 /100 yd", cardioPace("swimming", DistanceUnit.YD, 1372, 1800))
+        assertEquals("2:00 /500 m", cardioPace("rowing_machine", DistanceUnit.M, 2000, 480))
+        assertEquals("15.0 mph", cardioPace("cycling", DistanceUnit.MI, 24140, 3600))
+        assertEquals("1:00:00 /mi", cardioPace("hiking", DistanceUnit.MI, 3219, 7200))
+    }
+
     @Test fun endTimePickerSetsTheDurationWithinBounds() {
         assertEquals(41 * 60L, durationEndingAt(start, 7, 46, 4 * 3600))
         assertEquals(3600L, durationEndingAt(start, 9, 30, 3600))

@@ -1,10 +1,8 @@
 package dev.gzclp.tracker.log
 
-import androidx.health.connect.client.records.ExerciseSessionRecord
 import dev.gzclp.tracker.engine.Lift
 import dev.gzclp.tracker.engine.Programs
 import dev.gzclp.tracker.engine.Tier
-import dev.gzclp.tracker.health.HealthRecords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -93,22 +91,6 @@ class HistoryDeleteTest {
         assertEquals(current.gz[squatT1], now.gz[squatT1])
         assertEquals(current.next, now.next)
         assertEquals(now, Store(file).state.value)
-    }
-
-    @Test fun healthConnectRewritesATrimmedWorkoutAndDropsAnEmptiedOne() {
-        val s = store()
-        val id = s.workout(0)
-        fun write(target: Deletion) = s.state.value.let { before -> HealthRecords.of(before, s.delete(1, target)) }
-
-        val trimmed = write(Deletion.Exercise(id, "squat", "t1"))
-        val record = trimmed.upserts.single() as ExerciseSessionRecord
-        assertEquals(id, record.metadata.clientRecordId)
-        assertEquals(s.state.value.sessions.single().sets.size, record.segments.size)
-        assertTrue(trimmed.deletedSessions.isEmpty())
-
-        val emptied = write(Deletion.Workout(id))
-        assertTrue(emptied.upserts.isEmpty())
-        assertEquals(listOf(id), emptied.deletedSessions)
     }
 
     @Test fun cardioAndWeighInsDeleteThroughTheSameCommand() {

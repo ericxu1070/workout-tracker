@@ -118,7 +118,6 @@ fun OnboardingScreen(
     onWaterReminder: (Boolean) -> Unit,
     onAllowNotifications: () -> Unit,
     onTheme: (Theme) -> Unit,
-    onLoaded: (Boolean) -> Unit,
     onDone: () -> Unit,
     today: LocalDate = LocalDate.now(),
     onSignIn: () -> Unit = {},
@@ -308,9 +307,6 @@ fun OnboardingScreen(
                 OnboardingStep.Look -> StepFrame("Appearance", "Each choice shows here as you make it.", bottom = { Continue(::next, "Finish setup") }) {
                     GroupHeader("Theme")
                     ThemeControls(model.theme, onTheme)
-                    GroupHeader("Motion")
-                    MotionRows(model.loaded, onLoaded)
-                    GroupFooter("Loaded wears Liquid Glass and moves more. Performance is quicker.")
                 }
             }
         }

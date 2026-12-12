@@ -44,8 +44,8 @@ class SettingsUiTest {
         rule.setContent {
             SettingsScreen(
                 true, Programs.GZCLP, Increments(), Theme.DEFAULT, Tier.entries.associateWith { it.defaultRestSec },
-                SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
-                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, onPage = { opened = it },
+                SyncUi(null, null, null), true, true, 7 * 60, Plates(),
+                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, onPage = { opened = it },
             )
         }
         rule.onAllNodesWithText("Rest timer").assertCountEquals(0)
@@ -59,8 +59,8 @@ class SettingsUiTest {
         rule.setContent {
             SettingsScreen(
                 true, Programs.GZCLP, Increments(), Theme.DEFAULT, Tier.entries.associateWith { it.defaultRestSec },
-                SyncUi("Sync", null, "Folder not found"), true, true, 7 * 60, HealthUi(false, null), Plates(),
-                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, onPage = { opened = it },
+                SyncUi("Sync", null, "Folder not found"), true, true, 7 * 60, Plates(),
+                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, onPage = { opened = it },
             )
         }
         rule.onAllNodesWithText("Sync folder").assertCountEquals(0)
@@ -85,8 +85,8 @@ class SettingsUiTest {
     private fun syncPage(sync: SyncUi, started: Boolean, onChoose: () -> Unit = {}, onRestore: () -> Unit = {}) = rule.setContent {
         SettingsScreen(
             started, Programs.GZCLP, Increments(), Theme.DEFAULT, Tier.entries.associateWith { it.defaultRestSec },
-            sync, true, true, 7 * 60, HealthUi(false, null), Plates(),
-            {}, {}, { _, _ -> }, {}, {}, {}, onChoose, onRestore, {}, {}, {}, {}, {}, page = SettingsPage.Advanced,
+            sync, true, true, 7 * 60, Plates(),
+            {}, {}, { _, _ -> }, {}, {}, {}, onChoose, onRestore, {}, {}, {}, {}, page = SettingsPage.Advanced,
         )
     }
 
@@ -112,8 +112,8 @@ class SettingsUiTest {
     private fun appearance(theme: Theme, onBuild: (String) -> Unit = {}, onTheme: (Theme) -> Unit = {}) = rule.setContent {
         SettingsScreen(
             true, Programs.GZCLP, Increments(), theme, Tier.entries.associateWith { it.defaultRestSec },
-            SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
-            {}, onTheme, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance, onBodyBuild = onBuild,
+            SyncUi(null, null, null), true, true, 7 * 60, Plates(),
+            {}, onTheme, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance, onBodyBuild = onBuild,
         )
     }
 
@@ -123,8 +123,8 @@ class SettingsUiTest {
             var theme by androidx.compose.runtime.remember { mutableStateOf(chosen) }
             SettingsScreen(
                 true, Programs.GZCLP, Increments(), theme, Tier.entries.associateWith { it.defaultRestSec },
-                SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
-                {}, { theme = it; chosen = it }, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance,
+                SyncUi(null, null, null), true, true, 7 * 60, Plates(),
+                {}, { theme = it; chosen = it }, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance,
             )
         }
         for (mode in listOf("Light", "Dark", "System")) rule.onAllNodesWithText(mode).onFirst().assertExists()
@@ -147,26 +147,11 @@ class SettingsUiTest {
         rule.setContent {
             SettingsScreen(
                 true, Programs.GZCLP, Increments(), Theme(Mode.System, Tint.Teal), Tier.entries.associateWith { it.defaultRestSec },
-                SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
-                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                SyncUi(null, null, null), true, true, 7 * 60, Plates(),
+                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {},
             )
         }
         rule.onNodeWithText("System · Teal").performScrollTo().assertExists()
-    }
-
-    @Test fun appearanceChoosesLoadedOrPerformance() {
-        var loaded: Boolean? = null
-        rule.setContent {
-            SettingsScreen(
-                true, Programs.GZCLP, Increments(), Theme(Mode.Light, Tint.Graphite), Tier.entries.associateWith { it.defaultRestSec },
-                SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
-                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance, loaded = true, onLoaded = { loaded = it },
-            )
-        }
-        rule.onNodeWithText("Motion").assertExists()
-        rule.onAllNodesWithText("Liquid Glass").assertCountEquals(0)
-        rule.onNodeWithText("Performance").performClick()
-        assertEquals(false, loaded)
     }
 
     @Test fun appearanceAsksForGender() {

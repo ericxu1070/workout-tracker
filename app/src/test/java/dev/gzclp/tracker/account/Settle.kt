@@ -18,7 +18,7 @@ fun AccountModel.settle(done: () -> Boolean = { true }) {
         net.submit {}.get(5, TimeUnit.SECONDS)
         shadowOf(Looper.getMainLooper()).idle()
         clear = if (done()) clear + 1 else 0
-        check(System.currentTimeMillis() < until) { "Still waiting: $ui ${social.ui} ${challenges.ui}" }
+        check(System.currentTimeMillis() < until) { "Still waiting: $ui ${social.ui}" }
         if (clear == 0) Thread.sleep(5)
     }
 }

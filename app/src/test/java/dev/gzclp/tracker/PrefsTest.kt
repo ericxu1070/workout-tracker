@@ -32,27 +32,19 @@ class PrefsTest {
         }
     }
 
-    @Test fun theOldLiquidGlassThemeLoadsAsDarkBlueInLoaded() {
+    @Test fun theOldLiquidGlassThemeLoadsAsDarkBlue() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         context.getSharedPreferences("gzclp", android.content.Context.MODE_PRIVATE).edit().putString("theme", "glass").commit()
         val prefs = Prefs(context)
         assertEquals(Theme(Mode.Dark, Tint.Blue), prefs.theme)
-        assertEquals(true, prefs.loaded)
         prefs.theme = Theme(Mode.Light, Tint.Graphite)
-        assertEquals(true, Prefs(context).loaded)
-        prefs.loaded = false
-        assertEquals(false, Prefs(context).loaded)
         assertEquals(Theme(Mode.Light, Tint.Graphite), Prefs(context).theme)
     }
 
-    @Test fun theLiquidGlassSwitchCarriesOverToMotionAndAnUntouchedOneTakesTheDefault() {
+    @Test fun anOldMotionOrGlassSettingIsIgnored() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val raw = context.getSharedPreferences("gzclp", android.content.Context.MODE_PRIVATE)
-        assertEquals(Prefs.LOADED_BY_DEFAULT, Prefs(context).loaded)
-        raw.edit().putBoolean("glass", false).commit()
-        assertEquals(false, Prefs(context).loaded)
-        raw.edit().putBoolean("glass", true).commit()
-        assertEquals(true, Prefs(context).loaded)
+        context.getSharedPreferences("gzclp", android.content.Context.MODE_PRIVATE).edit().putBoolean("loaded", true).putBoolean("glass", true).commit()
+        assertEquals(Theme.DEFAULT, Prefs(context).theme)
     }
 
     @Test fun theBuildDefaultsToAthleticAndKeepsAChosenOne() {

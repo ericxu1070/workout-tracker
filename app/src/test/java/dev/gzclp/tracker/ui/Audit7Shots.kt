@@ -62,7 +62,7 @@ class Audit7Shots {
     }
 
     @Test fun social() = inZone(SocialDemo.zone) {
-        shots("social-requests", height = 5000) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) }
+        shots("social-requests", height = 5000) { SocialScreen(SocialDemo.account, SocialDemo.ui, {}, {}, {}, {}, {}, {}, {}) }
     }
 
     @Test fun suggestion() {

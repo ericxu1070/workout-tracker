@@ -16,6 +16,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.MainActivity
@@ -77,7 +82,7 @@ class KeepsPlaceTest {
             rule.onNodeWithContentDescription("Week before").performClick()
             rule.waitForIdle()
         } while (rows().fetchSemanticsNodes().isEmpty())
-        keepsPlace({ rows().onFirst() }, { it.performScrollTo() })
+        keepsPlace({ rows().onFirst() }, { it.performScrollTo(); rule.onRoot().performTouchInput { swipe(Offset(centerX, height * 0.6f), Offset(centerX, height * 0.6f - 160.dp.toPx()), 1000) } })
     }
 
     @Test fun historyAllKeepsItsPlace() {

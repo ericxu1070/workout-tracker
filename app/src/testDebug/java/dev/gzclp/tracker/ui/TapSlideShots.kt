@@ -34,7 +34,7 @@ class TapSlideShots {
         val out = System.getProperty("gzclp.shots")
         assumeRecording()
         rule.setContent {
-            CompositionLocalProvider(LocalMotion provides remember { Motion(if (p.glass) LoadedEffects else emptySet()) }) { GzTheme(p) { content() } }
+            CompositionLocalProvider(LocalMotion provides remember { Motion() }) { GzTheme(p) { content() } }
         }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1000)

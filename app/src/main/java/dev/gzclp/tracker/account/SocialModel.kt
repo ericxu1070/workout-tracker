@@ -9,18 +9,17 @@ import androidx.compose.runtime.setValue
 import dev.gzclp.tracker.ui.SocialBusy
 import dev.gzclp.tracker.ui.SocialProblem
 import dev.gzclp.tracker.ui.SocialUi
-import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.concurrent.Executor
 
 /**
- * Social as the app uses it. [engaged] hears of each request sent or accepted, when asking to notify makes sense. Nothing is read until the Social tab or a friend's page asks ([load], [openFriend]), and every request
+ * Social as the app uses it. Nothing is read until the Social tab or a friend's page asks ([load], [openFriend]), and every request
  * runs on the account's [net] thread. A result that arrives after a sign-out or a sign-in as someone else is dropped ([reset]).
  * Only main-thread code touches [ui].
  */
 class SocialModel internal constructor(
     private val social: Social, private val account: Account, private val prefs: SharedPreferences, private val net: Executor, private val main: Handler,
-    private val zone: () -> ZoneId = ZoneId::systemDefault, private val engaged: () -> Unit = {},
+    private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
     var ui by mutableStateOf(SocialUi())
         private set
@@ -28,7 +27,7 @@ class SocialModel internal constructor(
     /** Counts [reset]s, so work that began before one keeps nothing when it ends. */
     private var generation = 0
 
-    /** Reads who the user is on Social, their friends and requests, and friends' last 30 days. */
+    /** Reads who the user is on Social, their friends and requests. */
     fun load() {
         if (account.session == null || ui.loading) return
         ui = ui.copy(loading = true)
@@ -102,12 +101,7 @@ class SocialModel internal constructor(
         onNet({ ui.copy(busy = null, about = null, notice = failed(it, unchanged)).also { done(false) } }) {
             val answer = work()
             val read = runCatching { read() }.getOrNull()
-            val next: (SocialUi) -> SocialUi = { u ->
-                (read?.invoke(u) ?: u).copy(busy = null, about = null, notice = answer).also {
-                    done(answer == null)
-                    if (answer == null && (busy == SocialBusy.Sending || busy == SocialBusy.Accepting)) engaged()
-                }
-            }
+            val next: (SocialUi) -> SocialUi = { u -> (read?.invoke(u) ?: u).copy(busy = null, about = null, notice = answer).also { done(answer == null) } }
             next
         }
     }
@@ -125,13 +119,12 @@ class SocialModel internal constructor(
         }
     }
 
-    /** The circle and the feed, as a change to [ui]. */
+    /** The circle, as a change to [ui]. */
     private fun read(): (SocialUi) -> SocialUi {
         val c = social.circle()
-        val feed = social.feed(c.friends.map { it.id }, OffsetDateTime.now().minusDays(FEED_DAYS)).map(::local)
         val sent = sentTo().filterKeys { it in c.outgoing }
         prefs.edit().putString(SENT_TO, sent.toText()).apply()
-        return { it.copy(circle = c, feed = feed, sentTo = sent, loading = false, problem = null) }
+        return { it.copy(circle = c, sentTo = sent, loading = false, problem = null) }
     }
 
     private fun local(l: FriendLift) = l.copy(startedAt = l.startedAt.atZoneSameInstant(zone()).toOffsetDateTime())
@@ -144,7 +137,6 @@ class SocialModel internal constructor(
     companion object {
         /** The [prefs] key of the codes requests went to; signing in as someone else removes it. */
         const val SENT_TO = "socialSentTo"
-        const val FEED_DAYS = 30L
 
         private const val TAG = "Social"
 

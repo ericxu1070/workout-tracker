@@ -3,10 +3,8 @@ package dev.gzclp.tracker.ui
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -39,7 +37,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Another step of an exercise's ladder, tapped under "Learn in this order", cuts to its page, in both motion modes: on the
+ * Another step of an exercise's ladder, tapped under "Learn in this order", cuts to its page: on the
  * first frame it shows, the tapped row is where it was on the page before, at the same scroll, and the new name, figure and
  * How to do it are where they rest and drawn in full. The screen is short, so the page is scrolled to reach the ladder.
  */
@@ -50,19 +48,13 @@ class LadderCutTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     @get:Rule val dir = TemporaryFolder()
 
-    @Test fun performanceCutsToTheNextStep() = cuts(emptySet())
-
-    @Test fun loadedCutsToTheNextStep() = cuts(LoadedEffects)
-
-    private fun cuts(fx: Set<Effect>) {
+    @Test fun cutsToTheNextStep() {
         var route by mutableStateOf<String?>(FROM)
         val idle = Demo.state.copy(active = null)
         rule.setContent {
-            CompositionLocalProvider(LocalMotion provides remember { Motion(fx) }) {
-                GzTheme(Palettes.light) {
-                    BackStack(route, { if (it == null) 0 else 1 }, { route != null }, { null }, { route = null }) { r ->
-                        if (r != null) ExerciseScreen(idle, r, { route = null }, {}, today = Demo.today, onOpen = { route = it })
-                    }
+            GzTheme(Palettes.light) {
+                BackStack(route, { if (it == null) 0 else 1 }, { route != null }, { null }, { route = null }) { r ->
+                    if (r != null) ExerciseScreen(idle, r, { route = null }, {}, today = Demo.today, onOpen = { route = it })
                 }
             }
         }
