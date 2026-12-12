@@ -8,8 +8,10 @@ import dev.gzclp.tracker.engine.round5
 import dev.gzclp.tracker.food.FoodLog
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Commands
+import dev.gzclp.tracker.log.Deletion
 import dev.gzclp.tracker.log.FoodEstimate
 import dev.gzclp.tracker.log.LogCodec
+import dev.gzclp.tracker.log.SessionDiscard
 import dev.gzclp.tracker.log.SessionEnd
 import dev.gzclp.tracker.log.SessionStart
 import dev.gzclp.tracker.log.Store
@@ -275,6 +277,16 @@ object Demo {
             listOf(
                 t to { check(store.dispatch(t) { Commands.quickLog(it, "Bulgarian split squat", 3, 10, 25, t, right = 8) }.isNotEmpty()) },
                 t.plusMinutes(20) to { check(store.dispatch(t.plusMinutes(20)) { Commands.quickLog(it, "Plank", 3, 45, null, t.plusMinutes(20)) }.isNotEmpty()) },
+            )
+        }
+        date(8, 20) -> at(day, 23, 10).let { t ->
+            listOf(
+                t to {
+                    check(store.dispatch(t) { Commands.start(it, t) }.isNotEmpty())
+                    check(store.dispatch(t.plusMinutes(1)) { Commands.end(it, t.plusMinutes(1), null) }.single() is SessionDiscard)
+                    check(store.dispatch(t.plusMinutes(2)) { Commands.quickLog(it, "Plank", 1, 45, null, t.plusMinutes(2)) }.isNotEmpty())
+                    store.dispatch(t.plusMinutes(3)) { s -> Commands.delete(s, Deletion.Workout(s.oneOffs.keys.last())) }
+                },
             )
         }
         date(9, 2) -> at(day, 12, 15).let { t -> listOf(t to { store.dispatch(t) { Commands.startCardio(it, Activities.of("running")!!, t) }; store.dispatch(t.plusMinutes(1)) { s -> Commands.clearCardio(s, s.cardioActive!!.id) } }) }

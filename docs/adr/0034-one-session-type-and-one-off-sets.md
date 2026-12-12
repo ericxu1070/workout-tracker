@@ -20,11 +20,14 @@ A session had a mode string and three flags (`open`, `top`, `quick`). Open worko
 
 `AppState.sessions` is workouts only and `AppState.records` is every set group in time order: a lift stat reads `records`, a workout count reads `sessions`. Rules for old quick logs (ADR 2) still hold for the lines that have them.
 
+A one-off takes no time, where an old quick log carried an estimate from its sets. Its day still gets a lift marker, at the smallest size, and the month counts it as a session, at zero minutes in the average session.
+
 ## Code paths
 
 - `app/src/main/java/dev/gzclp/tracker/MainActivity.kt`
 - `app/src/main/java/dev/gzclp/tracker/log/AppState.kt`
 - `app/src/main/java/dev/gzclp/tracker/log/Commands.kt`
+- `app/src/main/java/dev/gzclp/tracker/log/DayMix.kt`
 - `app/src/main/java/dev/gzclp/tracker/log/Events.kt`
 - `app/src/main/java/dev/gzclp/tracker/log/Remap.kt`
 - `app/src/main/java/dev/gzclp/tracker/log/Streak.kt`
