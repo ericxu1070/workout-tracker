@@ -7,7 +7,7 @@ class Repsilon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const MaterialApp(
-        title: 'Repsilon',
-        home: Scaffold(body: Center(child: Text('Repsilon'))),
-      );
+    title: 'Repsilon',
+    home: Scaffold(body: Center(child: Text('Repsilon'))),
+  );
 }
