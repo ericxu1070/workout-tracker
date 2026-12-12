@@ -67,17 +67,6 @@ object SocialDemo {
         }
     }.map { it.copy(startedAt = it.startedAt.atZoneSameInstant(zone).toOffsetDateTime()) }
 
-    /** Ada's two sessions this month. */
-    val ada: List<FriendLift> = listOf(3L, 10L).flatMap { daysAgo ->
-        val at = today.minusDays(daysAgo).atTime(LocalTime.of(12, 5)).atZone(zone).toOffsetDateTime()
-        listOf(
-            FriendLift(ADA, "a$daysAgo", "squat", "Squat", at, 41 * 60L, 135, 5, 3, epley(135, 5)),
-            FriendLift(ADA, "a$daysAgo", "pullup", "Pull-up", at, 41 * 60L, 0, 8, 3, epley(0, 8)),
-        )
-    }
-
-    val feed: List<FriendLift> = (ben + ada).filter { !it.startedAt.toLocalDate().isBefore(today.minusDays(30)) }.sortedByDescending { it.startedAt }
-
     val circle = Circle(
         "Sam", "7K3M9QAZ",
         listOf(Person(ADA, "Ada"), Person(BEN, "Ben"), Person(OLA, "Aleksandra Wiśniewska-Kowalczyk")),
@@ -85,7 +74,7 @@ object SocialDemo {
         listOf(PENDING, PENDING_ELSEWHERE),
     )
 
-    val ui = SocialUi(circle = circle, feed = feed, sentTo = mapOf(PENDING to "R4TW8XQ2"))
+    val ui = SocialUi(circle = circle, sentTo = mapOf(PENDING to "R4TW8XQ2"))
 
     val account = AccountUi(signedIn = true, email = "sam.lifter@gmail.com", name = "Sam Lifter", lastBackup = "Mon, Nov 30, 6:56 PM")
 
