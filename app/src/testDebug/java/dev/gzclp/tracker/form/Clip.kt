@@ -221,7 +221,12 @@ internal class Clip {
         val b = IntArray(3) { (((c[it] + r - lo[it]) / BOX).toInt()).coerceAtMost(dim[it] - 1) }
         for (i in a[0]..b[0]) for (j in a[1]..b[1]) for (k in a[2]..b[2]) {
             val n = (i * dim[1] + j) * dim[2] + k
-            for (m in box[n] until box[n + 1]) { val v = inBox[m]; val d = (at(v) - q).len; if (d < r) f(v, d) }
+            for (m in box[n] until box[n + 1]) {
+                val v = inBox[m]
+                val dx = x(v) - q.x; val dy = y(v) - q.y; val dz = z(v) - q.z
+                val d = sqrt(dx * dx + dy * dy + dz * dz)
+                if (d < r) f(v, d)
+            }
         }
     }
 
@@ -260,6 +265,8 @@ internal class Clip {
         val mine = own[v]
         for (r in RINGS) {
             near(q, r + 0.03) { u, _ ->
+                if (expanded[u] == stamp) return@near
+                expanded[u] = stamp
                 for (t in around[u]) if (seen[t] != stamp) {
                     seen[t] = stamp
                     if (mine.get(tri[t * 3]) || mine.get(tri[t * 3 + 1]) || mine.get(tri[t * 3 + 2])) continue
@@ -309,6 +316,7 @@ internal class Clip {
 
     /** Which [depth] search last looked at each triangle. */
     private val seen = IntArray(nt)
+    private val expanded = IntArray(nv)
     private var stamp = 0
 
     /** One piece of gear whole, its cut lengths rejoined: a rod (radius [a], length [b]) from its frame's origin along y, a box ([a], [b], [c] along x, y, z) or a ball (radius [a]) centred on it. */
