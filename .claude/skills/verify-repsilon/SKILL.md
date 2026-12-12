@@ -21,7 +21,8 @@ $R --help
 - Wipe the debug app only with `$R reset`. It copies the existing debug log into the run folder first (`pre-reset-log.jsonl`), then runs `pm clear`. Never run `pm clear` by hand, because the debug log can hold a copy of Eric's real history (README: "To try one with your log").
 - Every command but `start` and `doctor` refuses to run when several devices are attached and `ANDROID_SERIAL` names none, and `reset` refuses until `ANDROID_SERIAL` is set. `./gradlew installDebug` installs to every attached device, so export `ANDROID_SERIAL` before it too.
 - Never run `./gradlew --stop`. Other agents share the Gradle daemon.
-- The repo is public. Before committing evidence, open `pre-reset-log.jsonl` and every screenshot. A non-empty pre-reset log or a notification banner with personal text stays out of the commit unless Eric says otherwise.
+- `reset` refuses to run twice in one RUN, so a rerun never overwrites the only copy of the old log. A rerun after a failure starts with `eval "$($R start)"` for a fresh RUN.
+- The repo is public. `pre-reset-log.jsonl` never goes in a commit: `start` writes a `.gitignore` into each run folder that keeps it (and `.mark`) out, and `chain.txt` records how many lines it held. Before committing evidence, open every screenshot. A notification banner with personal text stays out of the commit unless Eric says otherwise.
 
 ## Launch
 
@@ -62,6 +63,8 @@ export ANDROID_SERIAL=<serial>
 eval "$($R start)"
 PHONE=1 .claude/skills/verify-repsilon/scripts/chain.sh
 ```
+
+`chain.sh` stops at the first failure. Fix the cause, then rerun from `eval "$($R start)"`: a fresh RUN, because `reset` refuses a RUN it already reset.
 
 When a feature file changes, change `chain.sh` with it. To check one feature, run its file's commands by hand from the state the chain leaves before it.
 

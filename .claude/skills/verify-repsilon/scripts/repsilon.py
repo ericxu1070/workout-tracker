@@ -20,6 +20,7 @@ ACTIVITY = f"{PKG}/dev.gzclp.tracker.MainActivity"
 LOG = "files/gzclp-log.jsonl"
 REMOTE_XML = "/sdcard/verify-repsilon.xml"
 ABSENT = "__no_log__"
+PRE_RESET = "pre-reset-log"
 
 
 def adb(*args, text=True, check=True):
@@ -103,9 +104,10 @@ def screen_size():
 
 def cmd_start(a):
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    root = Path(a.root or Path.home() / ".cache/verify-repsilon").expanduser()
+    root = Path(a.root or Path.home() / ".cache/verify-repsilon").expanduser().resolve()
     d = root / stamp
     d.mkdir(parents=True, exist_ok=True)
+    (d / ".gitignore").write_text(f"{PRE_RESET}.jsonl\n.mark\n")
     print(f"export RUN={d}")
 
 
@@ -168,9 +170,11 @@ def real_phone():
 
 def cmd_reset(a):
     real_phone()
+    if (run_dir() / f"{PRE_RESET}.jsonl").exists():
+        sys.exit(f"{run_dir()}/{PRE_RESET}.jsonl exists: this RUN already reset once, and a second reset would replace that copy. Run `eval \"$(repsilon.py start)\"` for a fresh RUN.")
     pkg = adb("shell", "pm", "list", "packages", PKG)
     if f"package:{PKG}\n" in pkg + "\n":
-        save_log("pre-reset-log")
+        save_log(PRE_RESET)
         out = adb("shell", "pm", "clear", PKG).strip()
         if out != "Success":
             sys.exit(f"pm clear {PKG}: {out}")
@@ -195,6 +199,8 @@ def cmd_dump(a):
 
 def cmd_shot(a):
     r = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True)
+    if r.returncode != 0 or not r.stdout.startswith(b"\x89PNG"):
+        sys.exit(f"screencap failed (exit {r.returncode}, {len(r.stdout)} bytes): {r.stderr.decode().strip()}")
     p = step_path(a.step, "png")
     p.write_bytes(r.stdout)
     print(f"saved {p}")
