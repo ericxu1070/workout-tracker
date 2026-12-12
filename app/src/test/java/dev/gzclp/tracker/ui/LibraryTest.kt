@@ -12,7 +12,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -293,11 +292,10 @@ class LibraryTest {
         assertEquals(listOf("Bench press", sets, reps, weight), got)
     }
 
-    @Test fun quickLogWaitsWhileAWorkoutRuns() {
+    @Test fun quickLogStaysOpenWhileAWorkoutRuns() {
         assertTrue(Demo.state.active != null)
         page(Demo.state, "bench")
-        rule.onNodeWithText("Quick log").assertIsNotEnabled()
-        rule.onNodeWithText("Quick log opens again once this workout ends.").assertExists()
+        rule.onNodeWithText("Quick log").assertIsEnabled()
     }
 
     @Test fun theFigureOpensTheViewer() {

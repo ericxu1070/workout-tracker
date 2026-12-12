@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.ui
 
+import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.engine.Activities
 import dev.gzclp.tracker.engine.Lift
 import dev.gzclp.tracker.engine.Programs
@@ -8,8 +9,12 @@ import dev.gzclp.tracker.engine.round5
 import dev.gzclp.tracker.food.FoodLog
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Commands
+import dev.gzclp.tracker.log.Deletion
 import dev.gzclp.tracker.log.FoodEstimate
 import dev.gzclp.tracker.log.LogCodec
+import dev.gzclp.tracker.log.SessionDiscard
+import dev.gzclp.tracker.log.SessionEnd
+import dev.gzclp.tracker.log.SessionStart
 import dev.gzclp.tracker.log.Store
 import dev.gzclp.tracker.log.StretchCleared
 import dev.gzclp.tracker.log.StretchLogged
@@ -18,6 +23,7 @@ import dev.gzclp.tracker.stretch.StretchMoves
 import dev.gzclp.tracker.stretch.StretchRoutines
 import java.io.File
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -174,10 +180,18 @@ object Demo {
     private val dishes = listOf(Triple("Oatmeal and berries", 380, 460), Triple("Chicken rice bowl", 620, 760), Triple("Greek yogurt", 180, 240), Triple("Salmon and potatoes", 650, 820))
 
     /** The demo log, built once: every dispatch syncs to disk. */
-    val state: AppState by lazy { build(File.createTempFile("demo", ".jsonl").apply { delete(); deleteOnExit() }) }
+    val state: AppState by lazy {
+        val clock = AppModel.clock
+        build(File.createTempFile("demo", ".jsonl").apply { delete(); deleteOnExit() }).also { AppModel.clock = clock }
+    }
 
-    /** Writes the demo half-year to [file] and returns its fold. */
+    /**
+     * Writes the demo half-year to [file] and returns its fold. The app's clock then runs on from [now], so the open workout is
+     * minutes old, as it would be on the phone; [AppModel.reset] gives the phone's clock back.
+     */
     fun build(file: File): AppState {
+        val from = System.nanoTime()
+        AppModel.clock = { now.plusNanos(System.nanoTime() - from) }
         val store = Store(file)
         store.dispatch(at(first, 6, 0)) { Commands.setup(mapOf(Lift.SQUAT to 215, Lift.BENCH to 165, Lift.DEADLIFT to 255, Lift.OHP to 105), Programs.GZCLP) }
         val gz = store.state.value.program
@@ -274,6 +288,16 @@ object Demo {
                 t.plusMinutes(20) to { check(store.dispatch(t.plusMinutes(20)) { Commands.quickLog(it, "Plank", 3, 45, null, t.plusMinutes(20)) }.isNotEmpty()) },
             )
         }
+        date(8, 20) -> at(day, 23, 10).let { t ->
+            listOf(
+                t to {
+                    check(store.dispatch(t) { Commands.start(it, t) }.isNotEmpty())
+                    check(store.dispatch(t.plusMinutes(1)) { Commands.end(it, t.plusMinutes(1), null) }.single().event is SessionDiscard)
+                    check(store.dispatch(t.plusMinutes(2)) { Commands.quickLog(it, "Plank", 1, 45, null, t.plusMinutes(2)) }.isNotEmpty())
+                    store.dispatch(t.plusMinutes(3)) { s -> Commands.delete(s, Deletion.Workout(s.oneOffs.keys.last())) }
+                },
+            )
+        }
         date(9, 2) -> at(day, 12, 15).let { t -> listOf(t to { store.dispatch(t) { Commands.startCardio(it, Activities.of("running")!!, t) }; store.dispatch(t.plusMinutes(1)) { s -> Commands.clearCardio(s, s.cardioActive!!.id) } }) }
         date(7, 30) -> at(day, 21, 20).let { t -> listOf(t to { store.dispatch(t) { Commands.copySplit(it, "ppl", "Push pull legs") }; store.dispatch(t.plusMinutes(3)) { s -> Commands.deleteSplit(s, s.customPrograms.keys.last()) } }) }
         else -> emptyList()
@@ -320,15 +344,17 @@ object Demo {
         return e
     }
 
-    /** Three lifts at seven tenths on the beach week, done as an open session that does not count. */
+    /** Three lifts at seven tenths on the beach week, done as an open session that does not count, as Open workout logged it. */
     private fun Store.hotelGym(start: OffsetDateTime) {
-        dispatch(start) { Commands.startOpen(it, start) }
+        dispatch(start) { listOf(SessionStart("s" + start.toEpochSecond(), it.programId, it.nextDay.id, mode = "open")) }
         var t = start
         for (ex in state.value.sessionExercises().take(3)) for (i in 1..3) {
             t = t.plusMinutes(3)
             dispatch(t) { Commands.logSet(it, ex, i, 8, round5((ex.weight ?: 45) * 0.7), t, rest) }
         }
-        t.plusMinutes(2).let { e -> dispatch(e) { Commands.end(it, e, null, counts = false) } }
+        t.plusMinutes(2).let { e ->
+            dispatch(e) { s -> s.active!!.let { a -> listOf(SessionEnd(a.id, a.program.id, a.day.id, LogCodec.TS.format(a.startedAt), Duration.between(a.startedAt, e).seconds, counts = false)) } }
+        }
     }
 
     /** A routine played through to the end at [start], logged the way the stretch player logs it. */

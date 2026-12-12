@@ -443,7 +443,7 @@ object StretchRoutines {
         val areas = mutableSetOf<BodyArea>()
 
         val activeEx = state.active?.sets?.keys?.map { it.exercise } ?: emptyList()
-        val todaySessions = state.sessions.filter {
+        val todaySessions = state.records.filter {
             it.startedAt.toLocalDate() == date
         }
         val pastEx = todaySessions.flatMap { sess ->

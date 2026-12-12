@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.github.takahirom.roborazzi.captureRoboImage
-import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Entry
@@ -74,19 +73,6 @@ class WorkoutAuditShots {
             s.sessionExercises().take(2).fold(s) { st, e -> st.then(now) { Commands.logSet(it, e, 1, e.scheme.reps, e.weight ?: 100, now, emptyMap(), sets = e.scheme.sets) } }
         }
         shots("top-sets") { workoutTab { TopSetsScreen(top, { _, _, _, _, _ -> }, {}, {}) } }
-    }
-
-    @Test fun openSession() {
-        val idle = Demo.state.copy(active = null)
-        val now = Demo.now
-        var open = idle.then(now) { Commands.startOpen(it, now) }
-        OpenSessionManager.reset()
-        OpenSessionManager.start(fromToday = true, idle) {}
-        val first = OpenSessionManager.exercises.first().exercise
-        open = open.then(now) { Commands.logSet(it, first, 1, first.scheme.reps, first.weight ?: 100, now, Tier.entries.associateWith { t -> t.defaultRestSec }) }
-        shots("open-workout") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _, _ -> }, { _, _ -> }, {}) } }
-        shots("open-workout-rest") { workoutTab { OpenSessionScreen(open, now.plusMinutes(3), { _, _, _, _, _, _ -> }, { _, _ -> }, {}, RestUi(67, 90, restLabel(first, 1))) } }
-        OpenSessionManager.reset()
     }
 
     @Test fun weighIn() {

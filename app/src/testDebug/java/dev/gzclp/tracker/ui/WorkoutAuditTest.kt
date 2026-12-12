@@ -100,19 +100,7 @@ class WorkoutAuditTest {
     private fun px(dp: Float) = (dp * rule.density.density).toInt()
 
     @After fun reset() {
-        OpenSessionManager.reset()
         RuntimeEnvironment.setFontScale(1f)
-    }
-
-    @Test fun anOpenSessionShowsTheRestTimerAndSkipsIt() {
-        val state = started().then { Commands.startOpen(it, now) }
-        OpenSessionManager.start(fromToday = true, state) {}
-        var rest by mutableStateOf<RestUi?>(RestUi(60, 90, "Rest after squat set 1"))
-        rule.setContent { GzTheme(p) { WorkoutScreen(state, now, rest, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, onSkipRest = { rest = null }, onEnd = {}) } }
-        rule.onNodeWithText("Rest after squat set 1").assertExists()
-        rule.onAllNodesWithText("Finish workout").assertCountEquals(0)
-        rule.onNodeWithText("Skip rest").performClick()
-        rule.onNodeWithText("Finish workout").assertExists()
     }
 
     private fun workout() {
@@ -340,24 +328,6 @@ class WorkoutAuditTest {
         rule.setContent { GzTheme(p) { Box(Modifier.fillMaxSize()) { Sheet(true, {}) { SheetContent(SheetState.Weight(ex, 225), state, {}, {}, {}) } } } }
         rule.onNodeWithContentDescription("Decrease ${ex.name.lowercase()} weight").assertExists()
         rule.onNodeWithContentDescription("Increase ${ex.name.lowercase()} weight").assertExists()
-    }
-
-    /** Remove and Remove set leave a card once it has a logged set, so nothing logged drops off the screen while staying in the log. */
-    @Test fun anOpenSessionOffersNoRemoveForLoggedSets() {
-        val idle = started()
-        val open = idle.then { Commands.startOpen(it, now) }
-        OpenSessionManager.start(fromToday = true, idle) {}
-        val card = OpenSessionManager.exercises.first()
-        assertTrue("a card with more than one set", card.setsCount > 1)
-        var state by mutableStateOf(open)
-        rule.setContent { GzTheme(p) { OpenSessionScreen(state, now, { _, _, _, _, _, _ -> }, { _, _ -> }, {}) } }
-        val removes = rule.onAllNodesWithText("Remove").fetchSemanticsNodes().size
-        val removeSets = rule.onAllNodesWithText("- Remove set").fetchSemanticsNodes().size
-        val ex = card.exercise
-        state = open.then { Commands.logSet(it, ex, card.setsCount, ex.scheme.reps, ex.weight ?: 100, now, emptyMap()) }
-        rule.waitForIdle()
-        rule.onAllNodesWithText("Remove").assertCountEquals(removes - 1)
-        rule.onAllNodesWithText("- Remove set").assertCountEquals(removeSets - 1)
     }
 
     @Test fun theSwapSheetOffersTheMatchAndNamesTheCreate() {

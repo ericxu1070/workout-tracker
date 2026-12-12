@@ -7,6 +7,7 @@ import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Entry
+import dev.gzclp.tracker.log.Event
 import dev.gzclp.tracker.log.ExerciseMeta
 import dev.gzclp.tracker.log.LogCodec
 import dev.gzclp.tracker.log.ProgressionEvent
@@ -19,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
@@ -41,6 +43,16 @@ class OpenSessionTest {
             .fold(AppState()) { s, e -> s.apply(e) }
     }
 
+    /** The start Open workout wrote before it was removed. */
+    private fun openStart(state: AppState) = listOf(SessionStart("s" + now.toEpochSecond(), state.programId, state.nextDay.id, mode = "open"))
+
+    /** The end Open workout wrote: one that counts as a workout does, one that does not with no progression line. */
+    private fun openEnd(state: AppState, at: OffsetDateTime, counts: Boolean): List<Event> {
+        val a = state.active!!
+        return if (counts) Commands.end(state, at, null).map { if (it is SessionEnd) it.copy(counts = true) else it }
+        else listOf(SessionEnd(a.id, a.program.id, a.day.id, LogCodec.TS.format(a.startedAt), Duration.between(a.startedAt, at).seconds, counts = false))
+    }
+
     @Test
     fun openSessionNonCountingLeavesProgramUnchangedButUpdatesStrength() {
         var state = setupGzclp()
@@ -52,15 +64,13 @@ class OpenSessionTest {
         val initialFiveRm = state.fiveRm[Lift.SQUAT.id]
         val strengthBefore = state.strengthModel().estimate(Lift.SQUAT.id)
 
-        val startEvents = Commands.startOpen(state, now)
-        state = startEvents.fold(state) { s, e -> s.apply(Entry(100, now, e)) }
+        state = openStart(state).fold(state) { s, e -> s.apply(Entry(100, now, e)) }
 
         val squatEx = state.exercises(state.nextDay).first { it.id == Lift.SQUAT.id }
         val setEvents = Commands.logSet(state, squatEx, setIndex = 1, reps = 5, weight = 250, now = now.plusMinutes(5), restTargets = emptyMap())
         state = setEvents.fold(state) { s, e -> s.apply(Entry(101, now.plusMinutes(5), e)) }
 
-        val endEvents = Commands.end(state, now.plusMinutes(20), null, counts = false)
-        state = endEvents.fold(state) { s, e -> s.apply(Entry(102, now.plusMinutes(20), e)) }
+        state = openEnd(state, now.plusMinutes(20), counts = false).fold(state) { s, e -> s.apply(Entry(102, now.plusMinutes(20), e)) }
 
         val afterSquatGz = state.gz[Lift.SQUAT.id to Tier.T1]
         assertEquals("Squat weight should remain unchanged when counts = false", initialWeight, afterSquatGz?.weight)
@@ -77,8 +87,7 @@ class OpenSessionTest {
         var state = setupGzclp()
         val initialSquatWeight = state.gz[Lift.SQUAT.id to Tier.T1]!!.weight
 
-        val startEvents = Commands.startOpen(state, now)
-        state = startEvents.fold(state) { s, e -> s.apply(Entry(200, now, e)) }
+        state = openStart(state).fold(state) { s, e -> s.apply(Entry(200, now, e)) }
 
         val squatEx = state.exercises(state.nextDay).first { it.id == Lift.SQUAT.id }
         for (i in 1..5) {
@@ -86,8 +95,7 @@ class OpenSessionTest {
             state = setEvents.fold(state) { s, e -> s.apply(Entry(200L + i, now.plusMinutes(i.toLong() * 3), e)) }
         }
 
-        val endEvents = Commands.end(state, now.plusMinutes(30), null, counts = true)
-        state = endEvents.fold(state) { s, e -> s.apply(Entry(210, now.plusMinutes(30), e)) }
+        state = openEnd(state, now.plusMinutes(30), counts = true).fold(state) { s, e -> s.apply(Entry(210, now.plusMinutes(30), e)) }
 
         val afterSquatWeight = state.gz[Lift.SQUAT.id to Tier.T1]!!.weight
         assertEquals("Squat weight should advance when counts = true", initialSquatWeight + 10, afterSquatWeight)
@@ -131,34 +139,6 @@ class OpenSessionTest {
         assertEquals("Shoulders sets count for this week", 3, weeklyCounts[MuscleGroup.Shoulders])
         assertEquals("Arms sets count for this week", 2, weeklyCounts[MuscleGroup.Arms])
         assertEquals("Core sets count for this week", 0, weeklyCounts[MuscleGroup.Core])
-    }
-
-    @Test
-    fun targetRepsRecalculatesWeightImmediately() {
-        var state = setupGzclp()
-
-        val squatObs = dev.gzclp.tracker.engine.e1rm(250.0, 5, 2.0)
-        val start = SessionStart("s_heavy", Programs.GZCLP, "A1")
-        val set = SetLogged("s_heavy", "squat", "t1", "5x3+", 1, 5, 5, 250, 250, false)
-        val end = SessionEnd("s_heavy", Programs.GZCLP, "A1", LogCodec.TS.format(now), 1800)
-        state = listOf(start, set, end).mapIndexed { i, e -> Entry(600L + i, now, e) }.fold(state) { s, e -> s.apply(e) }
-
-        OpenSessionManager.start(fromToday = false, state, onStartWorkout = {})
-        OpenSessionManager.addExercise(state, "squat")
-
-        val initialEx = OpenSessionManager.exercises.first { it.exercise.id == "squat" }
-        val initialReps = initialEx.targetReps
-        val initialWeight = initialEx.targetWeight
-
-        OpenSessionManager.updateReps(state, "squat", 3)
-        val heavyWeight = OpenSessionManager.exercises.first().targetWeight
-        assertTrue("Lower reps should yield higher suggested weight ($heavyWeight > $initialWeight)", heavyWeight > initialWeight)
-
-        OpenSessionManager.updateReps(state, "squat", 12)
-        val lightWeight = OpenSessionManager.exercises.first().targetWeight
-        assertTrue("Higher reps should yield lower suggested weight ($lightWeight < $heavyWeight)", lightWeight < heavyWeight)
-
-        OpenSessionManager.reset()
     }
 
     @Test
@@ -218,12 +198,12 @@ class OpenSessionTest {
     fun nonCountingOpenSessionKeepsRotationAndCountingOneAdvances() {
         fun run(counts: Boolean): AppState {
             var state = setupGzclp()
-            state = Commands.startOpen(state, now).fold(state) { s, e -> s.apply(Entry(100, now, e)) }
-            assertTrue("the log marks the session open", state.active!!.open)
+            state = openStart(state).fold(state) { s, e -> s.apply(Entry(100, now, e)) }
+            assertTrue("an open session runs a clock", state.active!!.clock)
             val squat = state.exercises(state.nextDay).first { it.id == Lift.SQUAT.id }
             state = Commands.logSet(state, squat, setIndex = 1, reps = 5, weight = 250, now = now.plusMinutes(5), restTargets = emptyMap())
                 .fold(state) { s, e -> s.apply(Entry(101, now.plusMinutes(5), e)) }
-            return Commands.end(state, now.plusMinutes(20), null, counts = counts).fold(state) { s, e -> s.apply(Entry(102, now.plusMinutes(20), e)) }
+            return openEnd(state, now.plusMinutes(20), counts).fold(state) { s, e -> s.apply(Entry(102, now.plusMinutes(20), e)) }
         }
         val first = setupGzclp().nextDay.id
         assertEquals("counts = false keeps the rotation", first, run(counts = false).nextDay.id)

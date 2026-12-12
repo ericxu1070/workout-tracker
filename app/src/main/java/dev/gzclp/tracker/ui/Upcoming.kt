@@ -123,7 +123,7 @@ fun UpcomingRow(state: AppState, today: LocalDate, onOpen: () -> Unit) {
  * one, and never before today. A workout in progress is today's.
  */
 internal fun likelyDays(state: AppState, today: LocalDate, n: Int): List<LocalDate> {
-    val days = state.sessions.filter { it.sets.isNotEmpty() && !it.quick }.map { it.startedAt.toLocalDate() }.distinct().sorted()
+    val days = state.sessions.filter { !it.quick }.map { it.startedAt.toLocalDate() }.distinct().sorted()
     val gaps = days.takeLast(9).zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b) }.sorted()
     val gap = if (gaps.isEmpty()) 2L else gaps[gaps.size / 2]
     val first = if (state.active != null || days.isEmpty()) today else maxOf(today, days.last().plusDays(gap))
@@ -143,7 +143,8 @@ fun MonthGrid(state: AppState, today: LocalDate, initialMonth: YearMonth, onOpen
     var month by remember { mutableStateOf(initialMonth) }
     val bouts = remember(state) { state.bouts() }
     val mixes = remember(bouts) { dayMix(bouts) }
-    val sessionOn = state.sessions.filter { it.sets.isNotEmpty() }.sortedBy { !it.quick }.associateBy { it.startedAt.toLocalDate() }
+    val oneOffsOn = remember(state) { state.oneOffLines() }
+    val sessionOn = state.records.sortedBy { !it.quick }.associateBy { it.startedAt.toLocalDate() }
     val cardioOn = state.cardio.values.associateBy { it.startedAt.toLocalDate() }
     Group {
         Column(Modifier.padding(Space.lg)) {
@@ -171,7 +172,7 @@ fun MonthGrid(state: AppState, today: LocalDate, initialMonth: YearMonth, onOpen
                                 val date = month.atDay(d)
                                 val mix = mixes[date]
                                 val open = if (mix == null) null else sessionOn[date]?.let { s -> { onOpenSession(s.id) } } ?: cardioOn[date]?.let { c -> { onCardio(c) } }
-                                DayCell(date, today, mix, open, Modifier.fillMaxWidth(), sized = true)
+                                DayCell(date, today, mix, open, Modifier.fillMaxWidth(), sized = true, oneOffs = oneOffsOn[date])
                             }
                         }
                     }

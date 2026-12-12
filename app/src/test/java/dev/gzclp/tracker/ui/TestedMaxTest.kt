@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -109,10 +108,10 @@ class TestedMaxTest {
         rule.onNodeWithContentDescription("Tested 1RM 300 lb, Heaviest single, ${Fmt.shortDate(now)}").performScrollTo().assertExists()
     }
 
-    @Test fun recordAMaxWaitsWhileAWorkoutRuns() {
+    @Test fun recordAMaxStaysOpenWhileAWorkoutRuns() {
         page(Demo.state, "squat")
-        rule.onNodeWithText("Record a max").performScrollTo().assertIsNotEnabled()
-        rule.onNodeWithText("Opens again once this workout ends.").assertExists()
+        rule.onNodeWithText("Record a max").performScrollTo().assertIsEnabled()
+        rule.onNodeWithText("Log a single: your heaviest is your tested 1RM.").assertExists()
     }
 
     @Test fun theStandingRanksTheHigherOfTheHeaviestSingleAndTheEstimate() {

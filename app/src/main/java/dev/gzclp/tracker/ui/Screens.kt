@@ -358,7 +358,6 @@ fun HomeScreen(
     onStart: () -> Unit,
     onEditWeight: (Exercise) -> Unit,
     onUseSuggestion: (Exercise, Int) -> Unit = { e, _ -> onEditWeight(e) },
-    onStartOpen: () -> Unit = {},
     onStartTop: () -> Unit = {},
     onQuickLog: (name: String, sets: Int, reps: Int, weight: Int?, right: Int?) -> Unit = { _, _, _, _, _ -> },
     now: () -> java.time.OffsetDateTime = java.time.OffsetDateTime::now,
@@ -369,7 +368,6 @@ fun HomeScreen(
     val p = LocalPalette.current
     val day = state.nextDay
     val exercises = state.exercises(day).map(LocalPlates.current::prescribe)
-    var showOpenSessionSheet by remember { mutableStateOf(false) }
     var showQuickLog by remember { mutableStateOf(false) }
     var quickLogs by remember { mutableStateOf(0) }
     val menu = remember { StartMenu() }
@@ -410,26 +408,11 @@ fun HomeScreen(
         listOf(
             StartOption("Quick log", "Counts toward your stats, never your program.") { quickLogs++; showQuickLog = true },
             StartOption("Log top sets", "Your best set of each exercise, no clock.", onStartTop),
-            StartOption("Open workout", "Train freely, then choose if it counts.") { showOpenSessionSheet = true },
         ),
     )
-    Sheet(showOpenSessionSheet, { showOpenSessionSheet = false }) {
-        OpenSessionStartSheet(
-            state = state,
-            onStartFromToday = {
-                showOpenSessionSheet = false
-                OpenSessionManager.start(fromToday = true, state, onStartOpen)
-            },
-            onStartBlank = {
-                showOpenSessionSheet = false
-                OpenSessionManager.start(fromToday = false, state, onStartOpen)
-            },
-            onDismiss = { showOpenSessionSheet = false },
-        )
-    }
     Sheet(showQuickLog, { showQuickLog = false }) {
         androidx.compose.runtime.key(quickLogs) {
-            QuickLogSheet(state, now) { name, sets, reps, weight, right ->
+            QuickLogSheet(state, now, onClose = { showQuickLog = false }) { name, sets, reps, weight, right ->
                 showQuickLog = false
                 onQuickLog(name, sets, reps, weight, right)
             }
@@ -452,30 +435,13 @@ fun WorkoutScreen(
     onEnd: () -> Unit,
     warmups: Boolean = true,
     onUseSuggestion: (Exercise, Int) -> Unit = { e, _ -> onEditWeight(e) },
-    onFinishOpen: (counts: Boolean) -> Unit = { onEnd() },
     onLogTop: (Exercise, weight: Int, reps: Int, sets: Int, right: Int?) -> Unit = { _, _, _, _, _ -> },
     onFinishTop: (added: List<String>) -> Unit = { onEnd() },
 ) {
     val p = LocalPalette.current
     val a = state.active ?: return
-    if (a.top) {
+    if (!a.clock) {
         TopSetsScreen(state, onLogTop, { onClear(it, 1) }, onFinishTop)
-        return
-    }
-    if (a.open) {
-        LaunchedEffect(a.id, OpenSessionManager.isActive) { OpenSessionManager.attach(state) }
-        OpenSessionScreen(
-            state = state,
-            now = now,
-            onLog = onLog,
-            onClear = onClear,
-            rest = rest,
-            onSkipRest = onSkipRest,
-            onFinish = { counts ->
-                OpenSessionManager.reset()
-                onFinishOpen(counts)
-            },
-        )
         return
     }
     ScreenFrame(bottom = {
@@ -619,9 +585,9 @@ private fun ExerciseBlock(
         if (warmups && ex.warmsUp() && ex.weight != null) Warmup.sets(ex.weight, allPlates.bar).map { (w, r) -> allPlates.round(w) to r }.distinctBy { it.first }.forEachIndexed { i, (w, r) ->
             WarmupRow(state.active?.id.orEmpty(), "${ex.name} warm-up ${i + 1}", w, r, allPlates)
         }
-        val past = remember(state.sessions, state.bodyWeights, state.exerciseMeta, ex.id) { state.pastBest(ex.id) }
+        val past = remember(state.sessions, state.oneOffs, state.bodyWeights, state.exerciseMeta, ex.id) { state.pastBest(ex.id) }
         val dayBodyWeight = remember(state.bodyWeights, state.active?.startedAt) { state.active?.let { state.snapshotBodyweight(it.startedAt) } }
-        val held = remember(state.sessions, ex.id) { if (hold) state.sessions.flatMap { s -> s.sets.filter { it.exercise == ex.id } } else emptyList() }
+        val held = remember(state.sessions, state.oneOffs, ex.id) { if (hold) state.records.flatMap { s -> s.sets.filter { it.exercise == ex.id } } else emptyList() }
         for (i in 1..ex.scheme.sets) {
             val key = SetKey(ex.id, ex.tier, i)
             SetRow(
@@ -872,7 +838,7 @@ fun SetRow(
         val hit = logged != null && !short
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
         Pressable(
-            {
+            once {
                 focus.clearFocus()
                 val wt = weight()
                 when {
@@ -960,10 +926,9 @@ fun restLabel(ex: Exercise, setIndex: Int): String =
     "Rest after ${ex.name.lowercase()} " +
         if (setIndex == ex.scheme.sets) "last\u00A0set" else "set\u00A0$setIndex"
 
-/** Sets of the running session not yet logged: an open session's are its cards' rows, any other's its day's prescription. */
+/** Sets of the running session's day's prescription not yet logged. */
 fun unloggedSets(state: AppState): Int {
-    val a = state.active ?: return 0
-    if (a.open) return OpenSessionManager.exercises.sumOf { o -> (1..o.setsCount).count { SetKey(o.exercise.id, o.exercise.tier, it) !in a.sets } }
+    if (state.active == null) return 0
     return state.sessionExercises().sumOf { ex -> Commands.reps(state, ex).count { it == null } }
 }
 

@@ -42,8 +42,8 @@ fun AppState.firstDay(): LocalDate? =
 fun AppState.week(monday: LocalDate): WeekSummary {
     fun LocalDate.inWeek(m: LocalDate) = this >= m && this < m.plusDays(7)
     val prevMonday = monday.minusDays(7)
-    val lifted = sessions.filter { it.sets.isNotEmpty() }
-    fun gym(m: LocalDate) = lifted.filter { it.startedAt.toLocalDate().inWeek(m) }
+    val lifted = records
+    fun gym(m: LocalDate) = sessions.filter { it.startedAt.toLocalDate().inWeek(m) }
     fun runs(m: LocalDate) = cardio.values.filter { it.startedAt.toLocalDate().inWeek(m) }.sortedBy { it.startedAt }
     val gym = gym(monday)
     val runs = runs(monday)
@@ -54,7 +54,7 @@ fun AppState.week(monday: LocalDate): WeekSummary {
     fun mean(m: LocalDate) = daily.subMap(m, true, m.plusDays(6), true).values.takeIf { it.isNotEmpty() }?.average()
 
     fun slot(s: SetLogged) = Triple(s.exercise, s.tier, if (Tier.of(s.tier)?.cyclic == true) s.stage else "")
-    val lifts = gym.flatMap { s -> s.sets.map(::slot) }.distinct().mapNotNull { key ->
+    val lifts = lifted.filter { it.startedAt.toLocalDate().inWeek(monday) }.flatMap { s -> s.sets.map(::slot) }.distinct().mapNotNull { key ->
         val history = lifted.mapNotNull { s ->
             val sets = s.sets.filter { slot(it) == key }
             (if (key.first in Catalog.hold) holdBest(s.startedAt, sets) else best(s.startedAt, sets, exerciseMeta, daily.inEffect(s.startedAt.toLocalDate())))?.let { s to it }

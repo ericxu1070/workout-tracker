@@ -20,13 +20,15 @@ private fun Entry.remap(r: ExerciseRemap): Entry? {
         is ProgressionEvent -> e.copy(exercise = id(e.exercise))
         is ExerciseSwap -> e.copy(exercise = id(e.exercise), substitute = e.substitute?.let(::id)?.takeIf { it != id(e.exercise) })
         is SetCleared -> e.copy(exercise = id(e.exercise))
-        is SetLogged -> when {
-            e.exercise != r.from -> e
-            r.bodyweight && e.addedLb == null && e.bodyweightLb == null ->
-                e.copy(exercise = r.to, weight = 0, addedLb = 0.0, bodyweightLb = e.weight.takeIf { it > 0 }?.toDouble())
-            else -> e.copy(exercise = r.to)
-        }
+        is SetLogged -> e.remap(r)
+        is OneOff -> if (e.exercise == r.from) e.asSet().remap(r).asOneOff() else e
         else -> e
     }
     return if (ev == event) this else copy(event = ev)
+}
+
+private fun SetLogged.remap(r: ExerciseRemap): SetLogged = when {
+    exercise != r.from -> this
+    r.bodyweight && addedLb == null && bodyweightLb == null -> copy(exercise = r.to, weight = 0, addedLb = 0.0, bodyweightLb = weight.takeIf { it > 0 }?.toDouble())
+    else -> copy(exercise = r.to)
 }

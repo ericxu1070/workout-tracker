@@ -32,7 +32,7 @@ fun streak(state: AppState, meals: List<OffsetDateTime>, today: LocalDate, misse
     FoodLog.scans(state.foodEstimates.values).mapTo(mealDays) { it.first.toLocalDate() }
     val waterDays = state.water.values.mapNotNullTo(HashSet()) { runCatching { OffsetDateTime.parse(it.at, LogCodec.TS).toLocalDate() }.getOrNull() }
     val weighDays = state.bodyWeights.values.mapTo(HashSet()) { it.at.toLocalDate() }
-    val workoutDays = state.sessions.filter { it.sets.isNotEmpty() && !it.quick }.mapTo(HashSet()) { it.startedAt.toLocalDate() }
+    val workoutDays = (state.sessions.filter { !it.quick } + state.oneOffs.values).mapTo(HashSet()) { it.startedAt.toLocalDate() }
     state.active?.takeIf { it.sets.isNotEmpty() }?.let { workoutDays += it.startedAt.toLocalDate() }
     fun needs(d: LocalDate) = DayNeeds(d, d in mealDays, d in waterDays, d in weighDays, d in workoutDays)
     fun counts(d: LocalDate) = needs(d).done && d !in missedWorkouts

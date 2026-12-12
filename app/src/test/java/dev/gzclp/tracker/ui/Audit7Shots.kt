@@ -58,7 +58,6 @@ class Audit7Shots {
         sheet("end-workout") { SheetContent(SheetState.EndConfirm(3), live, {}, {}, {}) }
         sheet("edit-weigh-in") { SheetContent(SheetState.BodyWeight(last.id, weighInScale(last, last.at.toLocalDate()), last.at, Demo.today), idle, {}, {}, {}) }
         sheet("delete-workout") { SheetContent(SheetState.Delete(Deletion.Workout("x")), idle, {}, {}, {}) }
-        sheet("count-toward-program") { OpenSessionCountSheet({}, {}) }
     }
 
     @Test fun social() = inZone(SocialDemo.zone) {

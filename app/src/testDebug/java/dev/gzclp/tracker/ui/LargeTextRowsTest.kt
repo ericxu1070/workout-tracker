@@ -51,7 +51,6 @@ class LargeTextRowsTest {
             { SheetContent(SheetState.EndConfirm(3), Demo.state, {}, {}, {}) },
             { SheetContent(SheetState.BodyWeight(last.id, weighInScale(last, last.at.toLocalDate()), last.at, Demo.today), idle, {}, {}, {}) },
             { SheetContent(SheetState.Delete(Deletion.Workout("x")), idle, {}, {}, {}) },
-            { OpenSessionCountSheet({}, {}) },
         )
         var shown by mutableStateOf(0)
         rule.setContent { GzTheme(Palettes.dark) { Sheet(true, {}) { sheets[shown]() } } }
