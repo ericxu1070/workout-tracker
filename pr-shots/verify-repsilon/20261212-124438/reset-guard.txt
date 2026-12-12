@@ -1,0 +1,9 @@
+$ wc -l pre-reset-log.jsonl; debug log lines before
+0
+debug log: 140 lines
+$ repsilon.py reset   (second reset in the same RUN)
+pr-shots/verify-repsilon/20261212-124438/pre-reset-log.jsonl exists: this RUN already reset once, and a second reset would replace that copy. Run `eval "$(repsilon.py start)"` for a fresh RUN.
+exit=1
+$ after
+0
+debug log: 140 lines

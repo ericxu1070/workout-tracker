@@ -1,0 +1,72 @@
+== reset
+devices: ['R3CR70939NL device usb:3-1.1 product:o1quew model:SM_G991U1 device:o1q transport_id:3']
+device: R3CR70939NL SM-G991U1 Android 15 real phone
+debug app: dev.gzclp.tracker.debug 2.0, installed 2026-12-12 12:38:39
+screen: awake, unlocked
+focused window: dev.gzclp.tracker.debug/dev.gzclp.tracker.MainActivity
+debug log: absent
+saved pr-shots/verify-repsilon/20261212-124438/pre-reset-log.jsonl (no log on device)
+cleared dev.gzclp.tracker.debug
+Complete
+seen text='Have a log already?' desc='' at 415,290
+== onboarding
+mark at line 0
+tapped text='Skip' desc='' at 283,2251
+tapped text='Continue' desc='' at 540,2251
+tapped text='' desc='Squat 5-rep max' at 828,629
+tapped text='' desc='Bench press 5-rep max' at 828,790
+tapped text='' desc='Deadlift 5-rep max' at 828,951
+tapped text='' desc='Overhead press 5-rep max' at 828,1112
+tapped text='Continue' desc='' at 797,2251
+tapped text='Continue' desc='' at 540,2251
+tapped text='Skip' desc='' at 283,2251
+tapped text='Continue' desc='' at 540,2251
+tapped text='Continue' desc='' at 540,2251
+tapped text='Finish setup' desc='' at 540,2251
+seen text='Start or log' desc='' at 506,2083
+saved pr-shots/verify-repsilon/20261212-124438/onboarding/13-workout-tab.png
+saved pr-shots/verify-repsilon/20261212-124438/onboarding/log.jsonl: 131 new lines, types {'program_start': 1, 'increments': 1, 'exercise_define': 117, 'progression': 12}
+== workout
+mark at line 131
+tapped text='Start or log' desc='' at 506,2083
+tapped text='Start workout' desc='' at 540,2062
+tapped text='Save and continue' desc='' at 540,2240
+tapped text='Don’t allow' desc='' at 540,2218
+tapped text='' desc='Log Squat set 1' at 980,1482
+saved pr-shots/verify-repsilon/20261212-124438/workout/06-set-logged.png
+saved pr-shots/verify-repsilon/20261212-124438/workout/log-set.jsonl: 3 new lines, types {'progression': 1, 'session_start': 1, 'set': 1}
+tapped text='Skip rest' desc='' at 888,2083
+tapped text='End workout' desc='' at 540,2083
+tapped text='End workout' desc='' at 540,2071
+seen text='Workout B1' desc='' at 268,449
+saved pr-shots/verify-repsilon/20261212-124438/workout/10-ended.png
+saved pr-shots/verify-repsilon/20261212-124438/workout/log.jsonl: 2 new lines, types {'progression': 1, 'session_end': 1}
+== quick-log
+mark at line 136
+tapped text='Start or log' desc='' at 506,2083
+tapped text='Quick log' desc='' at 187,1725
+tapped text='' desc='Search exercises' at 574,1201
+tapped text='Push-up' desc='' at 186,897
+saved pr-shots/verify-repsilon/20261212-124438/quick-log/05-sheet.png
+tapped text='Log 3 × 10' desc='' at 540,2240
+saved pr-shots/verify-repsilon/20261212-124438/quick-log/06-logged.png
+saved pr-shots/verify-repsilon/20261212-124438/quick-log/log.jsonl: 3 new lines, types {'one_off': 3}
+== water
+mark at line 139
+tapped text='Food' desc='' at 930,2305
+tapped text='' desc='Log 250 ml of water' at 797,722
+seen text='250 / 2500 ml' desc='' at 300,751
+saved pr-shots/verify-repsilon/20261212-124438/water/03-total.png
+saved pr-shots/verify-repsilon/20261212-124438/water/log.jsonl: 1 new lines, types {'water': 1}
+== history
+mark at line 140
+tapped text='History' desc='' at 344,2305
+tapped text='All' desc='' at 864,422
+seen text='Sat, Dec 12 · Push-up · 3 × 10' desc='' at 337,1607
+saved pr-shots/verify-repsilon/20261212-124438/history/03-list.png
+tapped text='Workout A1' desc='' at 213,1705
+seen text='Set 1' desc='' at 178,915
+saved pr-shots/verify-repsilon/20261212-124438/history/05-workout.png
+saved pr-shots/verify-repsilon/20261212-124438/history/log.jsonl: 0 new lines, types {}
+== done
+PASS: every feature in features/README.md, evidence in pr-shots/verify-repsilon/20261212-124438

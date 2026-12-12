@@ -1,0 +1,131 @@
+{"v":2,"seq":1,"ts":"2026-12-12T12:45:13-08:00","type":"program_start","five_rm":{"squat":225,"bench":185,"deadlift":275,"ohp":115},"program":"gzclp"}
+{"v":2,"seq":2,"ts":"2026-12-12T12:45:13-08:00","type":"increments","upper_step":5,"lower_step":10,"cycle_bump":5}
+{"v":2,"seq":3,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"squat","name":"Squat","lower":true}
+{"v":2,"seq":4,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"bench","name":"Bench press","lower":false}
+{"v":2,"seq":5,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"deadlift","name":"Deadlift","lower":true}
+{"v":2,"seq":6,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"ohp","name":"Overhead press","lower":false}
+{"v":2,"seq":7,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"barbell_row","name":"Barbell row","lower":false}
+{"v":2,"seq":8,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"lat_pulldown","name":"Lat pulldown","lower":false}
+{"v":2,"seq":9,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"dumbbell_row","name":"Dumbbell row","lower":false}
+{"v":2,"seq":10,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"seated_cable_row","name":"Seated cable row","lower":false}
+{"v":2,"seq":11,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"incline_db_press","name":"Incline dumbbell press","lower":false}
+{"v":2,"seq":12,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"chest_fly","name":"Cable fly","lower":false}
+{"v":2,"seq":13,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"lateral_raise","name":"Lateral raise","lower":false}
+{"v":2,"seq":14,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"rear_delt_fly","name":"Rear delt fly","lower":false}
+{"v":2,"seq":15,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"face_pull","name":"Face pull","lower":false}
+{"v":2,"seq":16,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"barbell_curl","name":"Barbell curl","lower":false}
+{"v":2,"seq":17,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"hammer_curl","name":"Hammer curl","lower":false}
+{"v":2,"seq":18,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"tricep_pushdown","name":"Tricep pushdown","lower":false}
+{"v":2,"seq":19,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"overhead_tricep_extension","name":"Overhead tricep extension","lower":false}
+{"v":2,"seq":20,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"romanian_deadlift","name":"Romanian deadlift","lower":true}
+{"v":2,"seq":21,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"leg_press","name":"Leg press","lower":true}
+{"v":2,"seq":22,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"leg_curl","name":"Leg curl","lower":false}
+{"v":2,"seq":23,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"leg_extension","name":"Leg extension","lower":false}
+{"v":2,"seq":24,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"calf_raise","name":"Calf raise","lower":false}
+{"v":2,"seq":25,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"dumbbell_bench_press","name":"Dumbbell bench press","lower":false}
+{"v":2,"seq":26,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"incline_bench_press","name":"Incline bench press","lower":false}
+{"v":2,"seq":27,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"close_grip_bench_press","name":"Close-grip bench press","lower":false}
+{"v":2,"seq":28,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"machine_chest_press","name":"Machine chest press","lower":false}
+{"v":2,"seq":29,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"pec_deck","name":"Pec deck","lower":false}
+{"v":2,"seq":30,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"reverse_pec_deck","name":"Reverse pec deck","lower":false}
+{"v":2,"seq":31,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"cable_rear_delt_fly","name":"Cable rear delt fly","lower":false}
+{"v":2,"seq":32,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"dumbbell_shoulder_press","name":"Dumbbell shoulder press","lower":false}
+{"v":2,"seq":33,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"machine_shoulder_press","name":"Machine shoulder press","lower":false}
+{"v":2,"seq":34,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"cable_lateral_raise","name":"Cable lateral raise","lower":false}
+{"v":2,"seq":35,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"shrug","name":"Shrug","lower":false}
+{"v":2,"seq":36,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"t_bar_row","name":"T-bar row","lower":false}
+{"v":2,"seq":37,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"chest_supported_row","name":"Chest-supported row","lower":false}
+{"v":2,"seq":38,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"straight_arm_pulldown","name":"Straight-arm pulldown","lower":false}
+{"v":2,"seq":39,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"dumbbell_curl","name":"Dumbbell curl","lower":false}
+{"v":2,"seq":40,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"preacher_curl","name":"Preacher curl","lower":false}
+{"v":2,"seq":41,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"incline_dumbbell_curl","name":"Incline dumbbell curl","lower":false}
+{"v":2,"seq":42,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"cable_curl","name":"Cable curl","lower":false}
+{"v":2,"seq":43,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"skullcrusher","name":"Skullcrusher","lower":false}
+{"v":2,"seq":44,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"front_squat","name":"Front squat","lower":true}
+{"v":2,"seq":45,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"hack_squat","name":"Hack squat","lower":true}
+{"v":2,"seq":46,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"lunge","name":"Lunge","lower":true}
+{"v":2,"seq":47,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"hip_thrust","name":"Hip thrust","lower":true}
+{"v":2,"seq":48,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"seated_calf_raise","name":"Seated calf raise","lower":false}
+{"v":2,"seq":49,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"hip_abduction","name":"Hip abduction","lower":false}
+{"v":2,"seq":50,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"hip_adduction","name":"Hip adduction","lower":false}
+{"v":2,"seq":51,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"back_extension","name":"Back extension","lower":false}
+{"v":2,"seq":52,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"cable_crunch","name":"Cable crunch","lower":false}
+{"v":2,"seq":53,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"goblet_squat","name":"Goblet squat","lower":true}
+{"v":2,"seq":54,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"dumbbell_fly","name":"Dumbbell fly","lower":false}
+{"v":2,"seq":55,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"seated_leg_curl","name":"Seated leg curl","lower":false}
+{"v":2,"seq":56,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"single_leg_deadlift","name":"Single-leg deadlift","lower":true}
+{"v":2,"seq":57,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"single_leg_calf_raise","name":"Single-leg calf raise","lower":false}
+{"v":2,"seq":58,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"single_arm_rear_delt_fly","name":"Single-arm rear delt fly","lower":false}
+{"v":2,"seq":59,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"single_arm_cable_rear_delt_fly","name":"Single-arm cable rear delt fly","lower":false}
+{"v":2,"seq":60,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"single_arm_lateral_raise","name":"Single-arm lateral raise","lower":false}
+{"v":2,"seq":61,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"single_arm_cable_lateral_raise","name":"Single-arm cable lateral raise","lower":false}
+{"v":2,"seq":62,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"single_arm_cable_curl","name":"Single-arm cable curl","lower":false}
+{"v":2,"seq":63,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"single_arm_dumbbell_curl","name":"Single-arm dumbbell curl","lower":false}
+{"v":2,"seq":64,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"push_up","name":"Push-up","lower":false}
+{"v":2,"seq":65,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"weighted_push_up","name":"Weighted push-up","lower":false}
+{"v":2,"seq":66,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"assisted_push_up","name":"Assisted push-up","lower":false}
+{"v":2,"seq":67,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"pull_up","name":"Pull-up","lower":false}
+{"v":2,"seq":68,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"weighted_pull_up","name":"Weighted pull-up","lower":false}
+{"v":2,"seq":69,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"assisted_pull_up","name":"Assisted pull-up","lower":false}
+{"v":2,"seq":70,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"chin_up","name":"Chin-up","lower":false}
+{"v":2,"seq":71,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"weighted_chin_up","name":"Weighted chin-up","lower":false}
+{"v":2,"seq":72,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"assisted_chin_up","name":"Assisted chin-up","lower":false}
+{"v":2,"seq":73,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"dip","name":"Dip","lower":false}
+{"v":2,"seq":74,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"weighted_dip","name":"Weighted dip","lower":false}
+{"v":2,"seq":75,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"assisted_dip","name":"Assisted dip","lower":false}
+{"v":2,"seq":76,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"muscle_up","name":"Muscle-up","lower":false}
+{"v":2,"seq":77,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"weighted_muscle_up","name":"Weighted muscle-up","lower":false}
+{"v":2,"seq":78,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"assisted_muscle_up","name":"Assisted muscle-up","lower":false}
+{"v":2,"seq":79,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"inverted_row","name":"Inverted row","lower":false}
+{"v":2,"seq":80,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"weighted_inverted_row","name":"Weighted inverted row","lower":false}
+{"v":2,"seq":81,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"assisted_inverted_row","name":"Assisted inverted row","lower":false}
+{"v":2,"seq":82,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"pistol_squat","name":"Pistol squat","lower":true}
+{"v":2,"seq":83,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"weighted_pistol_squat","name":"Weighted pistol squat","lower":true}
+{"v":2,"seq":84,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"assisted_pistol_squat","name":"Assisted pistol squat","lower":true}
+{"v":2,"seq":85,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"handstand_press","name":"Handstand press","lower":false}
+{"v":2,"seq":86,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"incline_push_up","name":"Incline push-up","lower":false}
+{"v":2,"seq":87,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"knee_push_up","name":"Knee push-up","lower":false}
+{"v":2,"seq":88,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"diamond_push_up","name":"Diamond push-up","lower":false}
+{"v":2,"seq":89,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"archer_push_up","name":"Archer push-up","lower":false}
+{"v":2,"seq":90,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"pike_push_up","name":"Pike push-up","lower":false}
+{"v":2,"seq":91,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"elevated_pike_push_up","name":"Elevated pike push-up","lower":false}
+{"v":2,"seq":92,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"wall_handstand_push_up","name":"Wall handstand push-up","lower":false}
+{"v":2,"seq":93,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"scapular_pull_up","name":"Scapular pull-up","lower":false}
+{"v":2,"seq":94,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"negative_pull_up","name":"Negative pull-up","lower":false}
+{"v":2,"seq":95,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"l_sit_pull_up","name":"L-sit pull-up","lower":false}
+{"v":2,"seq":96,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"archer_pull_up","name":"Archer pull-up","lower":false}
+{"v":2,"seq":97,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"bench_dip","name":"Bench dip","lower":false}
+{"v":2,"seq":98,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"ring_dip","name":"Ring dip","lower":false}
+{"v":2,"seq":99,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"bodyweight_squat","name":"Bodyweight squat","lower":true}
+{"v":2,"seq":100,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"bulgarian_split_squat","name":"Bulgarian split squat","lower":true}
+{"v":2,"seq":101,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"shrimp_squat","name":"Shrimp squat","lower":true}
+{"v":2,"seq":102,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"glute_bridge","name":"Glute bridge","lower":true}
+{"v":2,"seq":103,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"nordic_curl","name":"Nordic curl","lower":true}
+{"v":2,"seq":104,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"hanging_knee_raise","name":"Hanging knee raise","lower":false}
+{"v":2,"seq":105,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"hanging_leg_raise","name":"Hanging leg raise","lower":false}
+{"v":2,"seq":106,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"toes_to_bar","name":"Toes to bar","lower":false}
+{"v":2,"seq":107,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"ab_wheel_rollout","name":"Ab wheel rollout","lower":false}
+{"v":2,"seq":108,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"one_arm_push_up","name":"One-arm push-up","lower":false}
+{"v":2,"seq":109,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"one_arm_pull_up","name":"One-arm pull-up","lower":false}
+{"v":2,"seq":110,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"side_plank","name":"Side plank","lower":false}
+{"v":2,"seq":111,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"wall_sit","name":"Wall sit","lower":true}
+{"v":2,"seq":112,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"dead_hang","name":"Dead hang","lower":false}
+{"v":2,"seq":113,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"flexed_arm_hang","name":"Flexed-arm hang","lower":false}
+{"v":2,"seq":114,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"l_sit","name":"L-sit","lower":false}
+{"v":2,"seq":115,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"hollow_hold","name":"Hollow hold","lower":false}
+{"v":2,"seq":116,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"superman_hold","name":"Superman hold","lower":false}
+{"v":2,"seq":117,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"wall_handstand_hold","name":"Wall handstand hold","lower":false}
+{"v":2,"seq":118,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"glute_bridge_hold","name":"Glute bridge hold","lower":true}
+{"v":2,"seq":119,"ts":"2026-12-12T12:45:13-08:00","type":"exercise_define","exercise":"plank","name":"Plank","lower":false}
+{"v":2,"seq":120,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"squat","tier":"t1","kind":"initial","to_weight":190,"to_stage":"5x3+","five_rm":225}
+{"v":2,"seq":121,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"squat","tier":"t2","kind":"initial","to_weight":145,"to_stage":"3x10"}
+{"v":2,"seq":122,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"squat","tier":"cycle","kind":"initial","to_weight":145,"to_stage":"3x12","cycle_week":1,"cycle_base":145}
+{"v":2,"seq":123,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"bench","tier":"t1","kind":"initial","to_weight":155,"to_stage":"5x3+","five_rm":185}
+{"v":2,"seq":124,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"bench","tier":"t2","kind":"initial","to_weight":120,"to_stage":"3x10"}
+{"v":2,"seq":125,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"bench","tier":"cycle","kind":"initial","to_weight":120,"to_stage":"3x12","cycle_week":1,"cycle_base":120}
+{"v":2,"seq":126,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"deadlift","tier":"t1","kind":"initial","to_weight":235,"to_stage":"5x3+","five_rm":275}
+{"v":2,"seq":127,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"deadlift","tier":"t2","kind":"initial","to_weight":180,"to_stage":"3x10"}
+{"v":2,"seq":128,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"deadlift","tier":"cycle","kind":"initial","to_weight":180,"to_stage":"3x12","cycle_week":1,"cycle_base":180}
+{"v":2,"seq":129,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"ohp","tier":"t1","kind":"initial","to_weight":100,"to_stage":"5x3+","five_rm":115}
+{"v":2,"seq":130,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"ohp","tier":"t2","kind":"initial","to_weight":75,"to_stage":"3x10"}
+{"v":2,"seq":131,"ts":"2026-12-12T12:45:13-08:00","type":"progression","exercise":"ohp","tier":"cycle","kind":"initial","to_weight":75,"to_stage":"3x12","cycle_week":1,"cycle_base":75}
