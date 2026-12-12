@@ -20,7 +20,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 3. Workout tab and its three parts | 54 | 34 | 15 | 5 | 0 |
 | 4. Workout in progress | 23 | 17 | 5 | 0 | 1 |
 | 5. History | 26 | 15 | 11 | 0 | 0 |
-| 6. Exercises, a lift's page, body weight and Strength | 32 | 22 | 10 | 0 | 0 |
+| 6. Exercises, a lift's page, body weight and Strength | 33 | 22 | 11 | 0 | 0 |
 | 7. Food and water | 29 | 18 | 5 | 5 | 1 |
 | 8. Social | 29 | 22 | 3 | 1 | 3 |
 | 9. Settings and every sub-page | 52 | 42 | 6 | 4 | 0 |
@@ -30,11 +30,11 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 0 | 1 | 2 | 0 |
 | 14. Widgets | 1 | 0 | 0 | 0 | 1 |
 | 15. Background behavior | 16 | 1 | 0 | 4 | 11 |
-| **All** | **394** | **252** | **80** | **41** | **21** |
+| **All** | **395** | **252** | **81** | **41** | **21** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Rows | 45 | 143 | 44 | 11 | 10 | 12 | 28 | 19 | 19 | 7 | 21 | 35 |
+| Rows | 45 | 143 | 44 | 11 | 10 | 12 | 28 | 19 | 19 | 7 | 21 | 36 |
 
 ### Dead weight, for Eric to decide
 
@@ -176,7 +176,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | workout.lifting.suggestion | Under a row whose recent sets beat the plan: "Recent sets were easy." and a "Use N lb" pill that sets that weight; stacks under the sentence above 130% text. | control | `ui/Screens.kt` `StrengthSuggestion` | widget |
 | workout.lifting.upcoming-row | "Upcoming" row under the list: "Then DAY · WHEN" with a chevron; pushes Upcoming. Shown only while no workout runs. | control | `ui/Upcoming.kt` `UpcomingRow` | widget |
 | workout.start-menu | Bottom bar "Start or log" pill with an up chevron (state "Collapsed"); opens a pane that grows out of the button (260 ms ease-out-quart open, 180 ms close, settles from 0.97 scale over 200 ms), the page dims (240 ms in, 160 ms out) and holds still. | control | `ui/StartMenu.kt` `StartMenuButton`, `StartMenuOptions`, `Pane`, `Pill`, `ClosedLabel` | widget |
-| workout.start-menu.options | Pane rows top to bottom: "Quick log" ("Counts toward your stats, never your program."), "Log top sets" ("Your best set of each exercise, no clock."), then the "Start workout" pill where the button was. | control | `ui/Screens.kt` `HomeScreen` (`StartOption`); `ui/StartMenu.kt` `Pane` | golden |
+| workout.start-menu.options | Pane rows top to bottom: "Quick log" ("Counts toward your stats, never your program."), "Log top sets" ("Your best set of each exercise, no clock."), then the "Start workout" pill where the button was. Picking a row closes the pane into its button as the sheet rises, the page dark throughout. | control | `ui/Screens.kt` `HomeScreen` (`StartOption`); `ui/StartMenu.kt` `Pane` | golden |
 | workout.start-menu.dismiss | A tap on the dimmed page, the header, Back, or leaving the tab closes the pane; focus returns to the button for keyboard users; pane title "Start or log" for TalkBack with a dismiss action. | gesture | `ui/StartMenu.kt` `StartMenuOptions`, `Pane` | widget |
 | workout.start-flow | Start workout first asks each missing starting weight in turn (weight sheet), applies weight suggestions when Auto-adapt weights is on, asks for notifications, then opens the workout. | background | `MainActivity.kt` `startFlow` | widget |
 | workout.quick-log | Quick log sheet: opens on the exercise list ("Quick log"), then "Quick log" title with "Counts toward your stats, never your program.", rows Exercise (Choose), Sets (placeholder 3), Reps or Seconds (10 or 30; L and R fields for a one-sided move), "Weight, lb" (None) or "Added weight, lb" (0) for a bodyweight move; button "Log N × R" enabled when valid. Defaults come from the last logged sets. | sheet | `ui/QuickLog.kt` `QuickLogSheet`, `QuickField`, `quickDefaults` | widget |
@@ -185,7 +185,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | workout.quick-log.new-exercise | Typing a name not in the list offers to create it; it starts at 3 × 10 with no weight. | control | `ui/QuickLog.kt` `QuickLogSheet` (`onCreate`); `ui/AddExercise.kt` `AddExerciseSheet` | widget |
 | upcoming.screen | Upcoming: Back, large title, the next workout's title, "In progress" or its likely day, every exercise with its scheme, weight ("No weight yet") and a suggestion; then "After that" with up to 7 more days, each with its lead lift and weight and likely day. | screen | `ui/Upcoming.kt` `UpcomingScreen`, `likelyDays` | golden |
 | upcoming.likely-days | Likely days come from the median gap of the last nine lifting days (2 days with fewer than two), never before today. | background | `ui/Upcoming.kt` `likelyDays` | widget |
-| cardio.screen | Cardio part: this week's cardio minutes "of GOAL" over an 8 dp progress bar, and the week's estimated calories ("about N kcal") when a weigh-in allows. | screen | `ui/Cardio.kt` `CardioScreen`; `log/CardioKcal.kt` `kcalText` | golden |
+| cardio.screen | Cardio part: this week's cardio minutes "of GOAL" over an 8 dp progress bar (full, not past full, once over the goal), and the week's estimated calories ("about N kcal") when a weigh-in allows. | screen | `ui/Cardio.kt` `CardioScreen`; `log/CardioKcal.kt` `kcalText` | golden |
 | cardio.week-bars | Last four weeks as bars ("This week" in the accent, older dated), a dashed goal line labeled "Goal", gridlines a multiple of 15 min (hours past two hours); touch and drag reads a week's minutes; TalkBack reads one summary sentence. | control | `ui/Cardio.kt` `WeekBars`; `ui/ChartPick.kt` `chartPick`, `readoutBand` | golden |
 | cardio.empty | No cardio ever: "Log your first session to see your weeks add up." | empty state | `ui/Cardio.kt` `CardioScreen` | widget |
 | cardio.quick-start | "Quick start": up to three recent activities with a play glyph; a tap starts that activity. Hidden while a lifting workout is open. | control | `ui/Cardio.kt` `CardioScreen` | widget |
@@ -296,7 +296,7 @@ A lifting workout once started, in either mode: sets and reps, or top sets. Card
 | exercises.strength-row | "Strength" row (once squat, bench or deadlift is logged): "Total N lb among lifters like you" with its percentile ("72nd"), or "Your lifts among lifters like you"; pushes Strength. | control | `ui/Exercises.kt` `ExercisesScreen`; `ui/Standing.kt` `ordinal` | widget |
 | exercises.row | Exercise row: a 56 dp still figure, name, "Best W lb × R, DATE" (or primary muscles for an unlogged one), est. 1RM, chevron. | control | `ui/Library.kt` `FigureRow`, `FigureWell`, `Still`, `primaryMuscles` | golden |
 | exercises.row-zoom | Opening a lift from its row grows the page out of the row (spring damping 1, stiffness 300, page fades in over the first 30%, tabs dim 20%) and Back shrinks it into the row, following the finger in a back swipe; the figure rides along as a shared element. Pages opened from elsewhere slide. | animation | `ui/BackStack.kt` `Zoom`, `zoomSource`, `zoomFrom`, `zoomFrame`; `ui/Library.kt` `FigureRow`, `Modifier.sharedFigure`; `ui/Motion.kt` `zoomSpring` | widget |
-| lift.screen | A lift's page: Back, name as a heading, its figure in a 16:10 well playing and slowly circling ("Show NAME in 3D"; a dumbbell for a custom exercise), "How to do it", the muscles it works, and "Add to split" and "Quick log" (disabled before the program starts). | screen | `ui/Exercises.kt` `ExerciseScreen`; `ui/Library.kt` `FigureWell`, `Play` | golden |
+| lift.screen | A lift's page: Back, name as a heading, its figure in a 16:10 well playing and slowly circling ("Show NAME in 3D"; a dumbbell for a custom exercise), "How to do it", the muscles it works, and "Add to split" and "Quick log" (disabled before the program starts). The parts from the log (Progress, Next time, Last workout) follow only once it is logged. | screen | `ui/Exercises.kt` `ExerciseScreen`; `ui/Library.kt` `FigureWell`, `Play` | golden |
 | lift.3d-sheet | The 3D sheet: name, "Drag to turn it, double-tap to reset.", the figure 380 dp tall in step with the page, "Close". | sheet | `ui/Exercises.kt` `ExerciseScreen` (`viewing`) | widget |
 | lift.figure-gestures | On a live figure: drag turns it around, double-tap resets the angle; reads "3D exercise form. Drag to look around it, double-tap to reset."; the worked muscles glow brighter at the rep's far end. | gesture | `ui/FormView.kt` `FormView`, `Orbit` | widget |
 | lift.ladder | "Learn in this order": the ladder's steps numbered, the current one bold with "This one" (or "Without weight" / "Without help"), "Master first" before it and "Next" after; another step opens its page in place, keeping the ladder and figure where they were on screen. | control | `ui/Exercises.kt` `Ladder`, `LadderTap`, `Tallest` | widget |
@@ -309,6 +309,7 @@ A lifting workout once started, in either mode: sets and reps, or top sets. Card
 | lift.relative-view | Per body weight: "1.45×" "body weight, up 0.12 since DATE", its chart, "Estimated 1RM N lb at N lb body weight", "N earlier workouts before your first weigh-in"; without a weigh-in "No body weight yet" with "All before your first weigh-in on DATE" or "Log your body weight to see this lift per body weight." and "Log weight". | control | `ui/Exercises.kt` `RelativeStrength` | widget |
 | lift.percentile-view | Percentile view: "72nd percentile", "Estimated 1RM N lb, more than 72% of PEERS", the peers' curve (tap or drag reads any percentile's weight and body-weight multiple; 10th, median, 90th marked; "You N lb"), a Strength row ("Set your birth year, and see all three lifts" / "All three lifts and your total") and the OpenPowerlifting source footer; without body weight "Log your body weight to see percentiles." | control | `ui/Standing.kt` `LiftStanding`, `StandingBlock`, `StandingCurve`, `normsSource` | golden |
 | lift.hold-progress | A hold: "45 s" "longest hold last workout, at N lb" and a chart of the longest hold per workout ("Held"). | control | `ui/Exercises.kt` `HoldProgress` | golden |
+| lift.hold-legacy | A hold logged before the move was a hold (reps and no seconds, such as an old plank) shows its reps as seconds in History, the lift's page and the Exercises list; only sets with seconds count toward the longest hold. | background | `log/Stats.kt` `SetLogged.count`, `longestHold` | golden |
 | lift.bodyweight-factor | A bodyweight move (not a hold): "Bodyweight factor N%" row; tapping edits "Factor (%)" ("Default N%") with "Save factor". | setting | `ui/Exercises.kt` `Logged` (`editingFactor`) | widget |
 | lift.next-time | "Next time": GZCLP T1, T2, T3 "5×3+ at N lb", a split's wave or the cycle's "Week N of 3, 3×10 at N lb", and for a bodyweight move "Progression". | control | `ui/Exercises.kt` `nextTime` | widget |
 | lift.last-workout | "Last workout · TITLE, DATE" with its sets (folded when alike), or "Top set" and "Sets" for a top-sets day. | control | `ui/Exercises.kt` `Logged`; `ui/History.kt` `SetList` | widget |
@@ -377,7 +378,7 @@ A lifting workout once started, in either mode: sets and reps, or top sets. Card
 | friend.not-friends | Signed out, or no longer friends: "Not friends", "You no longer share lifts with this person.", "Back to Social". | empty state | `ui/Social.kt` `FriendScreen` | widget |
 | friend.no-common | No shared lifts: "You and NAME have no lifts in common yet. Lifts pair up when you both log the same exercise." | empty state | `ui/Social.kt` `Friend` | widget |
 | friend.matchups | Matchups pair exercises both logged by id (holds excluded), each side's best estimated 1RM of all time; squat, bench press, deadlift first, then by name. | control | `ui/Social.kt` `matchups` | oracle |
-| friend.lead-bars | Lead bars: header "You", friend's name, "Lead"; per lift its name, the user's value, a split bar (leader strong, trailer pale, a tick at even), the friend's value and the signed lead; assisted lifts use a minus sign and invert the share. | control | `ui/Social.kt` `LeadBars`, `SplitBar`, `Matchup.share`, `num` | golden |
+| friend.lead-bars | Lead bars: header "You", friend's name, "Lead"; per lift its name, the user's value, a split bar (leader strong, trailer pale, a tick at even; each side keeps at least 4% so a 1 lb lead still shows both), the friend's value and the signed lead; assisted lifts use a minus sign and invert the share. | control | `ui/Social.kt` `LeadBars`, `SplitBar`, `Matchup.share`, `num` | golden |
 | friend.lead-bars.a11y | Each split bar reads "You lead by N lb", "NAME leads by N lb" or "Even". | accessibility | `ui/Social.kt` `SplitBar` | widget |
 | friend.trend | Tapping a lift row opens under it (chevron turns 90 degrees) a two-line chart "You" vs the friend's name (cut to 12 characters) of each side's weekly best over at most 52 weeks, with "Each point is the best of a week, over the last 52 weeks at most." | control | `ui/Social.kt` `LeadBars`, `trend`, `short`; `ui/Components.kt` `Disclosed` | widget |
 | social.sheet.add | "Add a friend": the consent sentence "The person with this code will see when you train ...", a "Friend code, e.g. 7K3M-9QAZ" field (capitals, no autocorrect, up to 16 characters), the failure in red, Cancel and "Send request" ("Sending…") enabled once the code parses; it stays open on failure. | sheet | `ui/Social.kt` `SocialSheet`, `SocialSheetContent`, `CodeField`, `Confirm` | widget |
@@ -421,7 +422,7 @@ Defaults are a fresh install's, from `Prefs.kt` unless the row says otherwise.
 | lifting.rest | "Rest timer": T1 3:00, T2 2:00, T3 1:00, Cycle 1:30 (defaults), 15 s steps from 0:15 to 10:00 ("Shorter T1 rest" / "Longer T1 rest"). | setting | `ui/Settings.kt` `SettingsScreen`; `engine/Program.kt` `Tier.defaultRestSec`; `Prefs` (`rest_<tier>`) | widget |
 | lifting.warmups | "Warm-up sets" switch, default on. | setting | `ui/Settings.kt` `ToggleRow`; `Prefs.warmups` | widget |
 | lifting.auto-adapt | "Auto-adapt weights" switch, default off. | setting | `ui/Settings.kt` `ToggleRow`; `Prefs.autoAdaptWeights` | widget |
-| goals.rows | Goals page (also the setup's Goals step): "Cardio each week" 150 min default (15 min steps, 15 min to 20 h) and "Water each day" in 100 ml steps from 500 to 8,000 ml, starting at the recommended goal until changed. | setting | `ui/Settings.kt` `GoalRows`; `log/Water.kt` `GOAL_RANGE`; `Prefs.cardioGoalMin`, `waterGoalOverrideMl` | widget |
+| goals.rows | Goals page (also the setup's Goals step): "Cardio each week" 150 min default (15 min steps, 15 min to 20 h) and "Water each day" in 100 ml steps from 500 to 8,000 ml, starting at the recommended goal until changed. | setting | `ui/Settings.kt` `GoalRows`; `log/Water.kt` `GOAL_RANGE`; `Prefs.cardioGoalMin`, `Prefs.waterGoalOverrideMl` | widget |
 | stretching.guidance | Stretching page, "Guidance": "Sound" (default off, "Stretch sound") and "Haptics" (default on, "Stretch haptics"). | setting | `ui/Settings.kt` `SettingsScreen` (`Stretching`); `Prefs.stretchSound`, `stretchHaptics` | widget |
 | stretching.default-routine | "Default routine": "After workout" (default) and the popular routines, "Show more" disclosing the rest ("Flexibility" among them), then the user's own routines; a check on the current; "Show more" starts open when the current one is in it. | setting | `ui/Settings.kt` `SettingsScreen`, `RoutineRow`; `ui/Components.kt` `ShowMoreRow`, `Disclosed`; `stretch/StretchRoutine.kt` `StretchRoutines` | widget |
 | reminders.rows | Reminders page (also the setup's Reminders step): "Weigh-in" (default on) with "Weigh-in time" 7:00 AM under it while on, "Meals" (default on), "Stretching" (default off) with "Stretch time" 8:00 PM while on, "Water pace" (default off); switches read "Weigh-in reminder", "Meal reminder", "Stretch reminder", "Water pace reminder". | setting | `ui/Settings.kt` `ReminderRows`, `Reminders` | widget |
@@ -511,7 +512,7 @@ Every notification posts only while the app's notifications are on (`areNotifica
 | notif.stretch | Stretch reminder: "No stretch today" "Start a stretch routine." (channel "Stretch reminder"), skipped when today has a stretch; a tap opens the app. | notification | `remind/HabitAlarm.kt` `fire` (`STRETCH`) | phone |
 | notif.water | Water pace reminder: "Over 500 ml behind on water" "Drink a cup and log it." (channel "Water reminder"), checked every 30 minutes over 14 hours from the predicted wake time, at most once per 90 minutes; a tap opens the app. | notification | `remind/HabitAlarm.kt` `fire` (`WATER`), `nextAlarmTime`; `log/Water.kt` `shouldRemind` | phone |
 | notif.reminder-time | Weigh-in and stretch reminders fire at the set time until that habit has 3 logged events, then at the learned time; meals only at learned times. A time before 4 AM belongs to the day before. Each fires within a 10 minute window. | background | `remind/HabitAlarm.kt` `nextTime`, `learnedOrFixed`; `remind/Habit.kt` `predict` | oracle |
-| notif.icons | Status bar icons: rest (also cardio), weight, meal, stretch, water. | notification | `res/drawable/ic_stat_*.xml`; `remind/Habit.kt` `HabitKind` | phone |
+| notif.icons | Status bar icons: rest (also cardio), weight, meal, stretch, water. | notification | `res/drawable` (`ic_stat_rest`, `ic_stat_weight`, `ic_stat_meal`, `ic_stat_stretch`, `ic_stat_water`); `remind/Habit.kt` `HabitKind` | phone |
 
 ## 13. Launch animation
 
@@ -632,6 +633,7 @@ Every still the `*Shots.kt` files render, by file and still (or test) name, and 
 | `CardioKcalShots.kt` | theCardioTabAndHistoryShowTheEstimate | cardio.screen, history.week.cardio |
 | `CelebrationShots.kt` | streakRow, streakRowStates | workout.lifting.streak |
 | `CelebrationShots.kt` | stillMilestone, stillRecord, frames | workout.milestone, workout.milestone.still, in-progress.record |
+| `CelebrationShots.kt` | emulatorLogs (writes demo logs, renders no still) | workout.milestone |
 | `ChartShots.kt` | charts, line, bars, lineLargeText, finish, screens | charts.line, charts.readout, history.week.volume |
 | `ChartShots.kt` | cups, pours | water.cup-morph, water.cup-pour |
 | `ChartShots.kt` | foodLargeText | food.water-row |
@@ -639,11 +641,13 @@ Every still the `*Shots.kt` files render, by file and still (or test) name, and 
 | `ChartShots.kt` | standing | lift.percentile-view |
 | `ExerciseAuditShots.kt` | wholePage, viewer, lifts, filter, emptyRelative, emptyPercentile | lift.screen, lift.3d-sheet, exercises.filters, lift.relative-view, lift.percentile-view |
 | `ExerciseAuditShots.kt` | tabBarAt320 | tabs.label-fit |
-| `ExercisePageShots.kt` | orderLogged, orderNotLogged, fromStrength, light, dark, glass | lift.screen |
+| `ExercisePageShots.kt` | orderLogged, orderNotLogged, light, dark, glass | lift.screen |
+| `ExercisePageShots.kt` | fromStrengthLight, fromStrengthGlassDark | lift.progress, lift.percentile-view |
 | `FigureGlowShots.kt` | all | lift.muscles, in-progress.form-toggle |
 | `FindShots.kt` | tab, ladder | exercises.pinned-find, exercises.search, lift.ladder |
 | `FormLookShots.kt` | variants, chosen | lift.screen |
 | `HoldShots.kt` | workout, topSets, quickLog, history, exercisePage, exerciseList, week | in-progress.hold-timer, top-sets.screen, workout.quick-log, session.sets, lift.hold-progress, exercises.row, history.week.lifts |
+| `HoldShots.kt` | oldHistory, oldExercisePage, oldExerciseList | lift.hold-legacy |
 | `IconShots.kt` | circle, squircle, themed | launch.icon |
 | `LabelFitShots.kt` | wide, narrowDoubleText | design.label-fit |
 | `LibraryShots.kt` | list, opening, pages, unloggedPage, sheets, quickLog | exercises.row, exercises.row-zoom, lift.screen, lift.add-to-split, lift.quick-log |
