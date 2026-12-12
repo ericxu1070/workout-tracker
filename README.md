@@ -225,7 +225,7 @@ Version 2 reads only version 2 logs. On first launch it sets an older local log 
 - `engine/` holds the program table, the GZCLP progression, the 3-week cycle, the adaptive strength model, and the exercise, calisthenics, cardio, and strength norm catalogs as pure Kotlin.
 - `log/` holds the event log, its JSON codec, the state fold, commands that turn taps into events, calisthenics effective load scoring, per-exercise stats, weekly volume tracking, streaks, and water goals.
 - `sync/` mirrors the log into the shared folder.
-- `account/` holds the Supabase account: Google sign-in, the backup, lifts shared with friends, Social, challenges, and push notifications.
+- `account/` holds the Supabase account: Google sign-in, the backup, lifts shared with friends, Social, and challenges.
 - `rest/` holds the rest alarm and its notifications.
 - `cardio/` holds the notification for the cardio session in progress.
 - `remind/` holds weekday-aware EMA habit reminders for weigh-in, meals, stretching, and water.

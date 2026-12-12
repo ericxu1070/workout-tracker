@@ -20,7 +20,6 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"https://ievaikqxvgoljfxexldp.supabase.co\"")
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable__19yVLRPbffEWPDPF9vXNQ_LkZ0_Yn_\"")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"969448638487-dgasus69eh9jll7heddc4uamg95u4aoj.apps.googleusercontent.com\"")
-        firebase("", "", "", "")
     }
     System.getenv("RELEASE_KEYSTORE")?.let { store ->
         signingConfigs.create("release") {
@@ -36,7 +35,6 @@ android {
         manifestPlaceholders["appLabel"] = "Repsilon test"
         buildConfigField("String", "SUPABASE_URL", "\"http://10.0.2.2:54321\"")
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH\"")
-        firebase("", "", "", "")
     }
     buildFeatures {
         compose = true
@@ -63,7 +61,6 @@ dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
-    implementation("com.google.firebase:firebase-messaging:26.0.2")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     testImplementation("junit:junit:4.13.2")
@@ -73,18 +70,6 @@ dependencies {
     testImplementation(platform("androidx.compose:compose-bom:2025.05.01"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
-}
-
-/**
- * Push (Firebase Cloud Messaging), from the Firebase console's Android app for this build's application id: project id, mobilesdk_app_id,
- * API key and project number. Public identifiers, like the Supabase publishable key. Any one empty turns push off. See "Turn push on" in
- * supabase/README.md.
- */
-fun com.android.build.api.dsl.VariantDimension.firebase(projectId: String, appId: String, apiKey: String, senderId: String) {
-    buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$projectId\"")
-    buildConfigField("String", "FIREBASE_APP_ID", "\"$appId\"")
-    buildConfigField("String", "FIREBASE_API_KEY", "\"$apiKey\"")
-    buildConfigField("String", "FIREBASE_SENDER_ID", "\"$senderId\"")
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

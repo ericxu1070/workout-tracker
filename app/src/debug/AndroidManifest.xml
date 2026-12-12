@@ -8,6 +8,5 @@
         <activity android:name=".CelebrationBench" android:exported="true" />
         <!-- Debug builds only: signs in with a session minted for a local test user, see AccountBench. -->
         <activity android:name=".AccountBench" android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
-        <activity android:name=".PushBench" android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>
