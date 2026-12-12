@@ -91,9 +91,27 @@ internal class Clip {
     private fun bone(v: Int) = Bone.entries[lead[v]]
 
     /** The fingers of one hand, or one foot and its toes: parts that lie against each other by nature. */
-    private fun kin(a: Int, b: Int): Boolean {
-        val p = bone(a); val q = bone(b)
-        return SIDES.any { s -> (p == Bone.hand(s) && q == Bone.hand(s)) || ((p == Bone.foot(s) || p == Bone.toes(s)) && (q == Bone.foot(s) || q == Bone.toes(s))) }
+    private fun kin(a: Int, b: Int) = KIN[lead[a] * Bone.entries.size + lead[b]]
+
+    private val corner = DoubleArray(nt * 3)
+    private val toB = DoubleArray(nt * 3)
+    private val toC = DoubleArray(nt * 3)
+    private val normal = DoubleArray(nt * 3)
+    private val normalLen = DoubleArray(nt)
+
+    private fun faces() {
+        for (t in 0 until nt) {
+            val a = tri[t * 3]; val b = tri[t * 3 + 1]; val c = tri[t * 3 + 2]
+            val ax = x(a); val ay = y(a); val az = z(a)
+            val bx = x(b) - ax; val by = y(b) - ay; val bz = z(b) - az
+            val cx = x(c) - ax; val cy = y(c) - ay; val cz = z(c) - az
+            val nx = by * cz - bz * cy; val ny = bz * cx - bx * cz; val nz = bx * cy - by * cx
+            corner[t * 3] = ax; corner[t * 3 + 1] = ay; corner[t * 3 + 2] = az
+            toB[t * 3] = bx; toB[t * 3 + 1] = by; toB[t * 3 + 2] = bz
+            toC[t * 3] = cx; toC[t * 3 + 1] = cy; toC[t * 3 + 2] = cz
+            normal[t * 3] = nx; normal[t * 3 + 1] = ny; normal[t * 3 + 2] = nz
+            normalLen[t] = sqrt(nx * nx + ny * ny + nz * nz)
+        }
     }
 
     private var ray = 1; private var pu = 0; private var pw = 2
@@ -151,19 +169,21 @@ internal class Clip {
         val e = q + d
         val i0 = ((min(q.c(pu), e.c(pu)) - u0) / PLAN).toInt().coerceIn(0, nu - 1); val i1 = ((max(q.c(pu), e.c(pu)) - u0) / PLAN).toInt().coerceIn(0, nu - 1)
         val k0 = ((min(q.c(pw), e.c(pw)) - w0) / PLAN).toInt().coerceIn(0, nw - 1); val k1 = ((max(q.c(pw), e.c(pw)) - w0) / PLAN).toInt().coerceIn(0, nw - 1)
+        val dx = d.x; val dy = d.y; val dz = d.z
         for (i in i0..i1) for (k in k0..k1) for (j in cell[i * nw + k] until cell[i * nw + k + 1]) {
-            val t = inCell[j]
-            val a = at(tri[t * 3]); val ab = at(tri[t * 3 + 1]) - a; val ac = at(tri[t * 3 + 2]) - a
-            val h = d cross ac
-            val det = ab dot h
+            val t = inCell[j] * 3
+            val bx = toB[t]; val by = toB[t + 1]; val bz = toB[t + 2]
+            val cx = toC[t]; val cy = toC[t + 1]; val cz = toC[t + 2]
+            val hx = dy * cz - dz * cy; val hy = dz * cx - dx * cz; val hz = dx * cy - dy * cx
+            val det = bx * hx + by * hy + bz * hz
             if (abs(det) < 1e-14) continue
-            val s = q - a
-            val bu = (s dot h) / det
+            val sx = q.x - corner[t]; val sy = q.y - corner[t + 1]; val sz = q.z - corner[t + 2]
+            val bu = (sx * hx + sy * hy + sz * hz) / det
             if (bu < 0 || bu > 1) continue
-            val g = s cross ab
-            val bv = (d dot g) / det
+            val gx = sy * bz - sz * by; val gy = sz * bx - sx * bz; val gz = sx * by - sy * bx
+            val bv = (dx * gx + dy * gy + dz * gz) / det
             if (bv < 0 || bu + bv > 1) continue
-            val along = (ac dot g) / det
+            val along = (cx * gx + cy * gy + cz * gz) / det
             if (along > 0 && along < 1) return true
         }
         return false
@@ -232,31 +252,59 @@ internal class Clip {
      * closed fist and no fault, so that is 0, as it is when there is none within [REACH].
      */
     private fun depth(v: Int, q: V): Pair<Double, Bone?> {
-        val behind = ArrayList<Triple<Double, V, Int>>()
         stamp++
+        placing++
+        var count = 0
+        var ranked = 0
         var from = 0
+        val mine = own[v]
         for (r in RINGS) {
             near(q, r + 0.03) { u, _ ->
                 for (t in around[u]) if (seen[t] != stamp) {
                     seen[t] = stamp
-                    if ((0..2).any { own[v].get(tri[t * 3 + it]) }) continue
-                    val a = at(tri[t * 3])
-                    val n = (at(tri[t * 3 + 1]) - a) cross (at(tri[t * 3 + 2]) - a)
-                    val off = ((q - a) dot n) / n.len
+                    if (mine.get(tri[t * 3]) || mine.get(tri[t * 3 + 1]) || mine.get(tri[t * 3 + 2])) continue
+                    val off = ((q.x - corner[t * 3]) * normal[t * 3] + (q.y - corner[t * 3 + 1]) * normal[t * 3 + 1] + (q.z - corner[t * 3 + 2]) * normal[t * 3 + 2]) / normalLen[t]
                     if (off >= 0 || off < -REACH) continue
                     val on = nearest(q, t)
-                    behind += Triple((q - on).len, on, t)
+                    if (count == dist.size) grow()
+                    dist[count] = (q - on).len; onX[count] = on.x; onY[count] = on.y; onZ[count] = on.z; hit[count] = t
+                    count++
                 }
             }
-            behind.sortBy { it.first }
-            while (from < behind.size && behind[from].first <= r) {
-                val (d, on, t) = behind[from++]
+            for (i in 0 until count) if (!(dist[i] <= r) || placed[i] == placing) continue else rank(i, ranked++)
+            while (from < ranked) {
+                val i = order[from++]
+                val on = V(onX[i], onY[i], onZ[i])
                 if (blocked(q, on)) continue
-                val of = (0..2).map { tri[t * 3 + it] }
-                return if (of.any { joined[v].get(it) || kin(v, it) }) 0.0 to null else d to bone(of.minBy { (at(it) - on).len })
+                val t = hit[i]
+                val of = intArrayOf(tri[t * 3], tri[t * 3 + 1], tri[t * 3 + 2])
+                return if (of.any { joined[v].get(it) || kin(v, it) }) 0.0 to null else dist[i] to bone(of.minBy { (at(it) - on).len })
             }
         }
         return 0.0 to null
+    }
+
+    private var dist = DoubleArray(256)
+    private var onX = DoubleArray(256)
+    private var onY = DoubleArray(256)
+    private var onZ = DoubleArray(256)
+    private var hit = IntArray(256)
+    private var order = IntArray(256)
+    private var placed = IntArray(256)
+    private var placing = 0
+
+    private fun grow() {
+        val n = dist.size * 2
+        dist = dist.copyOf(n); onX = onX.copyOf(n); onY = onY.copyOf(n); onZ = onZ.copyOf(n); hit = hit.copyOf(n)
+        order = order.copyOf(n); placed = placed.copyOf(n)
+    }
+
+    private fun rank(i: Int, ranked: Int) {
+        placed[i] = placing
+        var k = ranked
+        while (k > 0 && dist[order[k - 1]] > dist[i]) k--
+        System.arraycopy(order, k, order, k + 1, ranked - k)
+        order[k] = i
     }
 
     /** Which [depth] search last looked at each triangle. */
@@ -309,7 +357,7 @@ internal class Clip {
     /** Poses the mesh as [p] and measures it into [self], [hard], [soft] and [floor]. */
     fun measure(p: Poser) {
         Figure.pose(p, pos, norm)
-        plan(); boxed = false
+        plan(); faces(); boxed = false
         var deepest = 0.0; var where = ""
         var folded = 0.0; var whereFolded = ""
         folds.clear()
@@ -390,8 +438,13 @@ internal class Clip {
         /** A rod no thicker than this can pass between two vertices, so its axis is sampled. */
         const val THIN = 0.02
 
+        private val KIN = BooleanArray(Bone.entries.size * Bone.entries.size) { i ->
+            val p = Bone.entries[i / Bone.entries.size]; val q = Bone.entries[i % Bone.entries.size]
+            SIDES.any { s -> (p == Bone.hand(s) && q == Bone.hand(s)) || ((p == Bone.foot(s) || p == Bone.toes(s)) && (q == Bone.foot(s) || q == Bone.toes(s))) }
+        }
+
         private val SKINS = java.util.concurrent.ConcurrentHashMap<String, Skin>()
-        private const val PLAN = 0.03
+        private const val PLAN = 0.015
         private const val BOX = 0.05
 
         fun mm(m: Double) = "%.0f".format(m * 1000)
