@@ -80,19 +80,19 @@ class LargeTextRowsTest {
         }
     }
 
-    @Test fun socialWrapsTheFriendCodeNamesAndLiftsAtWords() = inZone(SocialDemo.zone) {
+    @Test fun socialWrapsTheFriendCodeAndNamesAtWords() = inZone(SocialDemo.zone) {
         RuntimeEnvironment.setFontScale(2f)
-        rule.setContent { GzTheme(Palettes.dark) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.dark) { SocialScreen(SocialDemo.account, SocialDemo.ui, {}, {}, {}, {}, {}, {}, {}) } }
         val shown = texts()
         fun named(text: String) = shown.filter { it.first.replace("\u200B", "") == text }.also { assertTrue("\"$text\" not shown", it.isNotEmpty()) }
         assertEquals("the friend code on one line", listOf(1), named("7K3M-9QAZ").map { it.second.lineCount })
-        for (text in listOf("Aleksandra Wiśniewska-Kowalczyk", "Overhead press")) for ((t, l) in named(text)) assertWrapsAtWords(t, l)
+        for ((t, l) in named("Aleksandra Wiśniewska-Kowalczyk")) assertWrapsAtWords(t, l)
         assertEquals(emptyList<String>(), ellipsized())
     }
 
     @Test fun requestRowsWrapANameAtSpacesAndShowBothButtons() = inZone(SocialDemo.zone) {
         RuntimeEnvironment.setFontScale(2f)
-        rule.setContent { GzTheme(Palettes.dark) { SocialScreen(SocialDemo.account, SocialDemo.ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {}) } }
+        rule.setContent { GzTheme(Palettes.dark) { SocialScreen(SocialDemo.account, SocialDemo.ui, {}, {}, {}, {}, {}, {}, {}) } }
         for (name in listOf("Christopher Alexander Montgomery III", "R4TW-8XQ2", "Sent from another phone")) {
             val l = texts().single { it.first == name }.second
             for (i in 0 until l.lineCount - 1) {

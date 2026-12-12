@@ -62,21 +62,10 @@ object SocialDemo {
             val utc = date.atTime(LocalTime.of(7, 10)).atZone(zone).withZoneSameInstant(ZoneOffset.UTC).toOffsetDateTime()
             plans.filter { it.theirs != null }.map { pl ->
                 val w = top(pl.theirs!!, back)
-                FriendLift(BEN, "b$date", pl.id, pl.name, utc, 48 * 60L + (back % 4) * 7 * 60, w, pl.reps, 5, epley(w, pl.reps))
+                FriendLift(BEN, "b$date", pl.id, pl.name, utc, epley(w, pl.reps))
             }
         }
     }.map { it.copy(startedAt = it.startedAt.atZoneSameInstant(zone).toOffsetDateTime()) }
-
-    /** Ada's two sessions this month. */
-    val ada: List<FriendLift> = listOf(3L, 10L).flatMap { daysAgo ->
-        val at = today.minusDays(daysAgo).atTime(LocalTime.of(12, 5)).atZone(zone).toOffsetDateTime()
-        listOf(
-            FriendLift(ADA, "a$daysAgo", "squat", "Squat", at, 41 * 60L, 135, 5, 3, epley(135, 5)),
-            FriendLift(ADA, "a$daysAgo", "pullup", "Pull-up", at, 41 * 60L, 0, 8, 3, epley(0, 8)),
-        )
-    }
-
-    val feed: List<FriendLift> = (ben + ada).filter { !it.startedAt.toLocalDate().isBefore(today.minusDays(30)) }.sortedByDescending { it.startedAt }
 
     val circle = Circle(
         "Sam", "7K3M9QAZ",
@@ -85,7 +74,7 @@ object SocialDemo {
         listOf(PENDING, PENDING_ELSEWHERE),
     )
 
-    val ui = SocialUi(circle = circle, feed = feed, sentTo = mapOf(PENDING to "R4TW8XQ2"))
+    val ui = SocialUi(circle = circle, sentTo = mapOf(PENDING to "R4TW8XQ2"))
 
     val account = AccountUi(signedIn = true, email = "sam.lifter@gmail.com", name = "Sam Lifter", lastBackup = "Mon, Nov 30, 6:56 PM")
 
@@ -95,8 +84,8 @@ object SocialDemo {
         LiftRow("w1", "assisted_pullup", "Assisted pull-up", OffsetDateTime.of(2026, 11, 27, 18, 40, 0, 0, ZoneOffset.ofHours(-8)), 3300, -40, 8, 3, epley(-40, 8)),
         LiftRow("w1", "my_lift", "Single-arm landmine press from a half-kneeling stance, slow eccentric".take(64), OffsetDateTime.of(2026, 11, 27, 18, 40, 0, 0, ZoneOffset.ofHours(-8)), 3300, 65, 8, 3, epley(65, 8)),
     )
-    val worst: List<FriendLift> = ben.map { if (it.exercise == "squat" && it.session == ben.last().session) it.copy(topWeight = 9000, topReps = 1, e1rm = 9000) else it } + listOf(
-        FriendLift(BEN, ben.last().session, "assisted_pullup", "Assisted pull-up", ben.last().startedAt, 3300, -25, 10, 3, epley(-25, 10)),
-        FriendLift(BEN, ben.last().session, "my_lift", "Z".repeat(64), ben.last().startedAt, 3300, 70, 8, 3, epley(70, 8)),
+    val worst: List<FriendLift> = ben.map { if (it.exercise == "squat" && it.session == ben.last().session) it.copy(e1rm = 9000) else it } + listOf(
+        FriendLift(BEN, ben.last().session, "assisted_pullup", "Assisted pull-up", ben.last().startedAt, epley(-25, 10)),
+        FriendLift(BEN, ben.last().session, "my_lift", "Z".repeat(64), ben.last().startedAt, epley(70, 8)),
     )
 }

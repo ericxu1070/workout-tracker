@@ -35,7 +35,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.toSize
-import kotlinx.coroutines.delay
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
@@ -87,7 +86,6 @@ fun <T> BackStack(
     val routes = remember { SeekableTransitionState(route) }
     val zoom = remember { Zoom() }
     var swiping by zoom::swiping
-    val motion = LocalMotion.current
     remember(route) {
         val armed = zoom.armed
         if (depth(route) > depth(routes.currentState)) {
@@ -102,10 +100,6 @@ fun <T> BackStack(
         return a == page && depth(b) < depth(page) || b == page && depth(a) < depth(page)
     }
     LaunchedEffect(route) {
-        if (!swiping && depth(route) < depth(routes.currentState)) launch {
-            delay(DROP_LAND_MS)
-            motion.feel?.land(0.4f)
-        } else if (depth(route) > depth(routes.currentState)) motion.feel?.lift()
         zoom.zooming = !swiping && zooms(routes.currentState, route)
         routes.animateTo(route, if (zoom.zooming) zoomSpring() else null)
         zoom.zooming = false

@@ -52,7 +52,7 @@ class Backdrop(val layer: GraphicsLayer) {
 val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /** Space at the bottom of a page that floating glass covers; a page's scroller pads its end by it so its last row clears the glass. */
-val LocalBottomInset = staticCompositionLocalOf { 0.dp }
+val LocalBottomInset = staticCompositionLocalOf<androidx.compose.foundation.layout.PaddingValues> { androidx.compose.foundation.layout.PaddingValues(0.dp) }
 
 /** Space at the top of a page that a floating header covers; a page's scroller pads its start by it. */
 val LocalTopInset = staticCompositionLocalOf { 0.dp }
@@ -184,7 +184,7 @@ private val BarBlurRadius = 20.dp
 @Composable
 fun Modifier.halo(): Modifier {
     val p = LocalPalette.current
-    if (!p.glass || LocalBackdrop.current == null) return this
+    if (LocalBackdrop.current == null) return this
     val layer = rememberGraphicsLayer()
     return drawWithContent {
         val r = HaloRadius.toPx()

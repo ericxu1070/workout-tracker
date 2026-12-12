@@ -382,8 +382,8 @@ class ScreenShots {
         for (p in listOf(Palettes.light, Palettes.darkBlue, Palettes.glass, Palettes.light.glassed)) shot(p, "27-appearance") {
             SettingsScreen(
                 true, idle.programId, idle.increments, themeOf(p), rest,
-                SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
-                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, loaded = p.glass, page = SettingsPage.Appearance,
+                SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, Plates(),
+                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance,
             )
         }
     }
@@ -412,8 +412,8 @@ class ScreenShots {
         val evening = stretchy.customStretches.values.last()
         fun settings(p: Palette) = @Composable {
             SettingsScreen(
-                true, mine.programId, mine.increments, themeOf(p), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
-                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, splits = mine.customPrograms.values.toList(), page = SettingsPage.Program,
+                true, mine.programId, mine.increments, themeOf(p), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, Plates(),
+                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, splits = mine.customPrograms.values.toList(), page = SettingsPage.Program,
             )
         }
         for (p in flatThemes + glassThemes) {
@@ -580,14 +580,14 @@ class ScreenShots {
             shot(p, "11-session-left-running") { SessionScreen(idle, idle.sessions.last().let { it.copy(durationSec = 22 * 3600L) }, {}, {}) }
             shot(p, "12-settings") {
                 SettingsScreen(
-                    true, idle.programId, idle.increments, themeOf(p), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
-                    {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                    true, idle.programId, idle.increments, themeOf(p), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, Plates(),
+                    {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {},
                 )
             }
             for (page in SettingsPage.entries) shot(p, "12-settings-${page.name.lowercase()}", tall = page == SettingsPage.Lifting) {
                 SettingsScreen(
-                    true, idle.programId, idle.increments, themeOf(p), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
-                    {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, stretchReminder = true, page = page,
+                    true, idle.programId, idle.increments, themeOf(p), rest, SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, Plates(),
+                    {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, stretchReminder = true, page = page,
                 )
             }
             shot(p, "13-days") { DaysScreen(idle, {}, {}, { _, _ -> }) }
@@ -678,7 +678,7 @@ class ReadmeShots {
     private var look by androidx.compose.runtime.mutableStateOf(Palettes.darkBlue)
 
     private fun show(content: @Composable () -> Unit) = rule.setContent {
-        val motion = androidx.compose.runtime.remember(look) { dev.gzclp.tracker.ui.Motion(if (look.glass) LoadedEffects else emptySet()) }
+        val motion = androidx.compose.runtime.remember(look) { dev.gzclp.tracker.ui.Motion() }
         CompositionLocalProvider(LocalMotion provides motion) { GzTheme(look) { Box(Modifier.fillMaxSize().watchTaps(motion)) { content() } } }
     }
 
@@ -767,7 +767,7 @@ class ReadmeShots {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         val flow = Onboarding(dev.gzclp.tracker.Prefs(app), hasLog = false)
         val model = dev.gzclp.tracker.AppModel.get(app)
-        show { OnboardingScreen(flow, model, dev.gzclp.tracker.log.AppState(), {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, today) }
+        show { OnboardingScreen(flow, model, dev.gzclp.tracker.log.AppState(), {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, today) }
         each("31-onboarding")
     }
 

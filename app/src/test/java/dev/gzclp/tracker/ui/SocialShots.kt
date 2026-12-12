@@ -124,7 +124,7 @@ class SocialShots {
     }
 
     @Composable
-    private fun Tab(account: AccountUi, ui: SocialUi) = SocialScreen(account, ui, SocialDemo.today, {}, {}, {}, {}, {}, {}, {})
+    private fun Tab(account: AccountUi, ui: SocialUi) = SocialScreen(account, ui, {}, {}, {}, {}, {}, {}, {})
 
     @Test fun tab() {
         val a = SocialDemo.account
@@ -141,7 +141,6 @@ class SocialShots {
             "name-saving" to (a to SocialUi(circle = dev.gzclp.tracker.account.Circle(), busy = SocialBusy.Saving)),
             "no-friends" to (a to SocialUi(circle = dev.gzclp.tracker.account.Circle("Sam", "7K3M9QAZ"))),
             "friends" to (a to ui),
-            "no-sessions" to (a to ui.copy(feed = emptyList(), circle = ui.circle!!.copy(incoming = emptyList(), outgoing = emptyList()))),
             "offline-stale" to (a to ui.copy(problem = SocialProblem.Offline)),
             "accepting" to (a to ui.copy(busy = SocialBusy.Accepting, about = SocialDemo.JO)),
             "notice" to (a to ui.copy(notice = "No connection, so nothing changed.")),
@@ -156,7 +155,7 @@ class SocialShots {
 
     /** Why friends may not see new sessions: the line under You, scrolled into view. */
     @Test fun tabSharingLine() {
-        val ui = SocialDemo.ui.copy(feed = emptyList(), circle = SocialDemo.circle.copy(incoming = emptyList(), outgoing = emptyList()))
+        val ui = SocialDemo.ui.copy(circle = SocialDemo.circle.copy(incoming = emptyList(), outgoing = emptyList()))
         val states = listOf("sharing-off" to SocialDemo.account.copy(backup = BackupState.Off), "lifts-full" to SocialDemo.account.copy(liftsFull = true))
         var account by mutableStateOf(states.first().second)
         show { Tab(account, ui) }
@@ -167,7 +166,7 @@ class SocialShots {
         }
     }
 
-    /** The whole page with friends, requests both ways and the feed, top to bottom. */
+    /** The whole page with friends and requests both ways, top to bottom. */
     @Config(qualifiers = "w411dp-h3000dp-420dpi")
     @Test fun tabWhole() {
         show { Tab(SocialDemo.account, SocialDemo.ui) }
@@ -176,7 +175,7 @@ class SocialShots {
 
     @Composable
     private fun Friend(ui: SocialUi, mine: List<dev.gzclp.tracker.account.LiftRow> = SocialDemo.mine, account: AccountUi = SocialDemo.account) =
-        FriendScreen(account, ui, SocialDemo.BEN, mine, SocialDemo.today, SocialDemo.zone, {}, {}, {}, {})
+        FriendScreen(account, ui, SocialDemo.BEN, mine, SocialDemo.zone, {}, {}, {}, {})
 
     private val withBen get() = SocialDemo.ui.copy(friendId = SocialDemo.BEN, friendLifts = SocialDemo.ben)
 
@@ -228,7 +227,6 @@ class SocialShots {
     @Test fun tabWorst() {
         val ui = SocialDemo.ui.copy(
             circle = SocialDemo.circle.copy(friends = SocialDemo.circle.friends + dev.gzclp.tracker.account.Person(SocialDemo.BEN + "x", SocialDemo.WORST_NAME)),
-            feed = SocialDemo.worst.takeLast(8).map { it.copy(user = SocialDemo.BEN + "x", startedAt = SocialDemo.feed.first().startedAt.plusHours(3)) } + SocialDemo.feed,
         )
         show { Tab(SocialDemo.account, ui) }
         each("tab-worst")

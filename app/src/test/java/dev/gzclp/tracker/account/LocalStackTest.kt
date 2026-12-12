@@ -18,6 +18,7 @@ import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.SessionRecord
 import dev.gzclp.tracker.log.SetLogged
+import dev.gzclp.tracker.log.epley
 import java.io.File
 import java.time.OffsetDateTime
 import java.util.Base64
@@ -206,31 +207,30 @@ class LocalStackTest {
         val adaLifts = Lifts(api, adaAccount, prefs(9))
         assertEquals(LiftsResult.Done, adaLifts.sync(adaLog, OffsetDateTime.now()))
         assertEquals(LiftsResult.Done, Lifts(api, benAccount, prefs(10)).sync(benLog, OffsetDateTime.now()))
-        val month = OffsetDateTime.now().minusDays(30)
         a.request(b.circle().code!!)
-        assertEquals(emptyList<FriendLift>(), b.feed(listOf(ada), month))
+        assertEquals(emptyList<FriendLift>(), b.history(ada))
         assertEquals(emptyList<FriendLift>(), a.history(ben))
         b.accept(ada)
-        val feed = b.feed(listOf(ada), month)
-        assertEquals(listOf("s2" to "squat", "s1" to "bench", "s1" to "squat"), feed.map { it.session to it.exercise })
-        val top = feed.first()
+        val rows = b.history(ada)
+        assertEquals(listOf("s1" to "bench", "s1" to "squat", "s2" to "squat"), rows.map { it.session to it.exercise })
+        val top = rows.last()
         assertTrue(top.startedAt.isEqual(adaLog.sessions[1].startedAt))
-        assertEquals(FriendLift(ada, "s2", "squat", "Squat", top.startedAt, 3300, 315, 3, 1, 347), top)
+        assertEquals(FriendLift(ada, "s2", "squat", "Squat", top.startedAt, 347), top)
         assertEquals(listOf("s1"), a.history(ben).map { it.session })
-        assertEquals(emptyList<FriendLift>(), c.feed(listOf(ada, ben), month))
+        assertEquals(emptyList<FriendLift>(), c.history(ben))
         assertEquals(emptyList<FriendLift>(), c.history(ada))
         assertEquals(Circle("Cy", c.circle().code), c.circle())
         val edited = AppState(sessions = listOf(lifted("s1", 3, "squat" to 305), lifted("s3", 0, "deadlift" to 405)))
         adaLifts.sync(edited, OffsetDateTime.now())
-        assertEquals(listOf("s3" to "deadlift", "s1" to "squat"), b.feed(listOf(ada), month).map { it.session to it.exercise })
-        assertEquals(305, b.feed(listOf(ada), month).last().topWeight)
+        assertEquals(listOf("s1" to "squat", "s3" to "deadlift"), b.history(ada).map { it.session to it.exercise })
+        assertEquals(epley(305, 3), b.history(ada).first().e1rm)
         Backup(api, adaAccount).delete()
-        assertEquals(emptyList<FriendLift>(), b.feed(listOf(ada), month))
+        assertEquals(emptyList<FriendLift>(), b.history(ada))
         adaLifts.cleared()
         adaLifts.sync(edited, OffsetDateTime.now())
-        assertEquals(2, b.feed(listOf(ada), month).size)
+        assertEquals(2, b.history(ada).size)
         b.remove(ada)
-        assertEquals(emptyList<FriendLift>(), b.feed(listOf(ada), month))
+        assertEquals(emptyList<FriendLift>(), b.history(ada))
         assertEquals(emptyList<FriendLift>(), a.history(ben))
     }
 }

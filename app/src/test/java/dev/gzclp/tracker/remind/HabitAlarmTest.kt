@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.remind
 
+import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
@@ -38,6 +39,18 @@ class HabitAlarmTest {
         val shown = shadowOf(app.getSystemService(NotificationManager::class.java)).activeNotifications.single()
         assertEquals(HabitKind.STRETCH.notificationId, shown.id)
         assertEquals(R.drawable.ic_stat_stretch, shown.notification.smallIcon.resId)
+    }
+
+    @Test fun aScheduledWeighInReminderPostsWhenItsAlarmGoesOff() {
+        Prefs(app).weighInReminder = true
+        WeighIn.schedule(app)
+        val alarm = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
+            .map { shadowOf(it.operation).savedIntent }.single { it.getStringExtra("kind") == HabitKind.WEIGH_IN.name }
+        WeighInReceiver().onReceive(app, alarm)
+        val shown = shadowOf(app.getSystemService(NotificationManager::class.java)).activeNotifications.single()
+        assertEquals(HabitKind.WEIGH_IN.notificationId, shown.id)
+        assertEquals(HabitKind.WEIGH_IN.channelId, shown.notification.channelId)
+        assertEquals(R.drawable.ic_stat_weight, shown.notification.smallIcon.resId)
     }
 
     /** The stretch reminder once borrowed the weigh-in's weight: no two kinds may share a mark. */

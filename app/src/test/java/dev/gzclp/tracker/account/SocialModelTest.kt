@@ -94,7 +94,7 @@ class SocialModelTest {
         assertEquals(SocialUi(), social.ui)
     }
 
-    @Test fun loadingReadsTheCircleAndFriendsLastThirtyDaysInThePhonesZone() {
+    @Test fun loadingReadsTheCircleAndAFriendsRowsInThePhonesZone() {
         signIn()
         server.profile(ben, "Ben", "7K3M9QAZ")
         server.profile(jo, "Jo", "J0J0J0J0")
@@ -109,12 +109,14 @@ class SocialModelTest {
         assertEquals("SAM00000", c.code)
         assertEquals(listOf(Person(ben, "Ben")), c.friends)
         assertEquals(listOf(Person(jo, "Jo")), c.incoming)
-        val row = social.ui.feed.single()
+        assertNull(social.ui.problem)
+        social.openFriend(ben)
+        settle { social.ui.friendLifts != null }
+        val row = social.ui.friendLifts!!.single()
         assertEquals("Squat", row.name)
         assertEquals(7, row.startedAt.hour)
         assertEquals(10, row.startedAt.minute)
         assertEquals(-8 * 3600, row.startedAt.offset.totalSeconds)
-        assertNull(social.ui.problem)
     }
 
     @Test fun noProfileYetShowsTheNameStepAndSavingItMakesACode() {
@@ -157,27 +159,6 @@ class SocialModelTest {
         assertEquals(listOf(Person(ben, "Ben")), social.ui.circle!!.friends)
         assertEquals(emptyMap<String, String>(), social.ui.sentTo)
         assertFalse(app.getSharedPreferences(Account.FILE, 0).getString(SocialModel.SENT_TO, "").orEmpty().contains(ben))
-    }
-
-    @Test fun aRequestSentIsWhenToAskToNotifyAndWithPushOffTheAppNeverAsksNorSendsAToken() {
-        signIn()
-        server.profile(ben, "Ben", "7K3M9QAZ")
-        var engaged = 0
-        val other = SocialModel(
-            Social(Supabase(dev.gzclp.tracker.BuildConfig.SUPABASE_URL, dev.gzclp.tracker.BuildConfig.SUPABASE_KEY, server), account.account), account.account,
-            app.getSharedPreferences("push-test", 0), { it.run() }, android.os.Handler(Looper.getMainLooper()), engaged = { engaged++ },
-        )
-        other.request("ZZZZZZZZ") {}
-        settle { other.ui.busy == null }
-        assertEquals("a refused request", 0, engaged)
-        other.request("7K3M9QAZ") {}
-        settle { other.ui.busy == null }
-        assertEquals(1, engaged)
-
-        social.request("7K3M9QAZ") {}
-        settle()
-        assertFalse(account.askNotifications)
-        assertTrue(server.requests.none { "push_tokens" in it })
     }
 
     @Test fun twentyUnansweredRequestsStopTheNext() {
@@ -300,13 +281,11 @@ class SocialModelTest {
         benTrained()
         val good = server.lifts(ben).values.single()
         fun bad(k: String, v: kotlinx.serialization.json.JsonElement) = kotlinx.serialization.json.JsonObject(good + (k to v))
-        server.lifts(ben)["b2" to "squat"] = bad("top_weight_lb", kotlinx.serialization.json.JsonPrimitive("255"))
-        server.lifts(ben)["b3" to "squat"] = bad("top_reps", kotlinx.serialization.json.JsonPrimitive(0))
+        server.lifts(ben)["b2" to "squat"] = bad("e1rm_lb", kotlinx.serialization.json.JsonPrimitive("255"))
         server.lifts(ben)["b5" to "squat"] = bad("e1rm_lb", kotlinx.serialization.json.JsonPrimitive(99_999))
         server.lifts(ben)["b6" to "squat"] = kotlinx.serialization.json.JsonObject(good - "name")
         social.load()
         settle()
-        assertEquals(listOf("b1"), social.ui.feed.map { it.session })
         social.openFriend(ben)
         settle { social.ui.friendLifts != null }
         assertEquals(listOf("b1"), social.ui.friendLifts!!.map { it.session })
@@ -320,7 +299,7 @@ class SocialModelTest {
         val answer = CountDownLatch(1)
         val out = CountDownLatch(1)
         server.arrived = {
-            if (it.startsWith("GET rest/v1/lifts?user_id=in.")) {
+            if (it.startsWith("GET rest/v1/profiles?select=user_id,display_name")) {
                 asked.countDown()
                 answer.await(5, SECONDS)
             }

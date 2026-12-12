@@ -3,7 +3,6 @@ package dev.gzclp.tracker.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import dev.gzclp.tracker.log.milestoneStep
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,7 +84,7 @@ class CelebrationShots {
             GzTheme(p) {
                 Box(Modifier.fillMaxSize()) {
                     TabFrame(Tab.Workout, {}) { HomeScreen(Demo.state.copy(active = null), {}, {}, streakOf = { demoStreak(it) }) }
-                    CelebrationOverlay(cs, Party.Still)
+                    CelebrationOverlay(cs, still = true)
                 }
             }
         }
@@ -107,27 +106,23 @@ class CelebrationShots {
 
     /**
      * Frames of each celebration at 12 a second, for the PR's GIFs: milestones 7 to 112 over the Workout tab and a record over a
-     * workout, in Loaded and Performance, light and dark, under <shots>/frames/<theme>-<mode>-<name>/NNN.png. About a thousand
+     * workout, light and dark, under <shots>/frames/<theme>-<name>/NNN.png. About a thousand
      * captures, so only with GZCLP_FRAMES=1 in the environment.
      */
     @Test fun frames() {
         org.junit.Assume.assumeTrue("about a thousand captures, so only with GZCLP_FRAMES=1", System.getenv("GZCLP_FRAMES") == "1")
         val home = Demo.state.copy(active = null)
-        for (p in listOf(Palettes.light, Palettes.dark)) for (party in listOf(Party.Loaded, Party.Performance)) {
-            val loaded = party == Party.Loaded
+        for (p in listOf(Palettes.light, Palettes.dark)) {
             val names = listOf(7, 14, 28, 56, 112).map { it.toString() } + "record"
             for (name in names) {
                 val cs = Celebrations()
-                val motion = Motion(effectsFor(loaded, true))
                 rule.mainClock.autoAdvance = false
                 show {
-                    GzTheme(if (loaded) p.withGlass(true) else p) {
-                        CompositionLocalProvider(LocalMotion provides motion) {
-                            Box(Modifier.fillMaxSize()) {
-                                if (name == "record") WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, warmups = false)
-                                else TabFrame(Tab.Workout, {}) { HomeScreen(home, {}, {}, streakOf = { demoStreak(it) }) }
-                                CelebrationOverlay(cs, party, motion)
-                            }
+                    GzTheme(p) {
+                        Box(Modifier.fillMaxSize()) {
+                            if (name == "record") WorkoutScreen(Demo.state, Demo.now, null, { _, _, _, _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, warmups = false)
+                            else TabFrame(Tab.Workout, {}) { HomeScreen(home, {}, {}, streakOf = { demoStreak(it) }) }
+                            CelebrationOverlay(cs, still = false)
                         }
                     }
                 }
@@ -141,7 +136,7 @@ class CelebrationShots {
                     Ladder.milestone(milestoneStep(days)!!).durationMs
                 }
                 androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
-                val dir = File(out(), "frames/${p.id}-${party.name.lowercase()}-$name").apply { deleteRecursively(); mkdirs() }
+                val dir = File(out(), "frames/${p.id}-$name").apply { deleteRecursively(); mkdirs() }
                 for (k in 0..(ms + 400) / 83) {
                     rule.mainClock.advanceTimeBy(83)
                     rule.onRoot().captureRoboImage(File(dir, "%03d.png".format(k)).path)

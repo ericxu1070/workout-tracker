@@ -195,11 +195,7 @@ fun Pressable(
             delay(70)
         }
     }
-    val sink = loaded(Effect.Sink) && scale < 1f
-    val pressScale by animateFloatAsState(
-        if (!pressed) 1f else if (sink) scale - SINK else scale,
-        if (pressed) tween(80) else if (sink) androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 900f) else tween(200), label = "press",
-    )
+    val pressScale by animateFloatAsState(if (!pressed) 1f else scale, if (pressed) tween(80) else tween(200), label = "press")
     val ring = when {
         focused -> p.accent
         else -> border
@@ -221,9 +217,6 @@ fun Pressable(
         content = content,
     )
 }
-
-/** How much deeper Loaded's [Effect.Sink] presses a control. */
-private const val SINK = 0.025f
 
 private fun Color.compositeOver(under: Color): Color {
     if (under.alpha == 0f) return this
@@ -638,11 +631,21 @@ internal fun sheetBand(pulled: Float): Float = if (pulled < 0f) pulled / 3 else 
 /** Bottom sheet over a scrim; tapping the scrim dismisses, and the scrim lightens as a finger pulls the sheet away. */
 @Composable
 fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBackdrop.current, content: @Composable ColumnScope.() -> Unit) {
-    val p = LocalPalette.current
     androidx.activity.compose.BackHandler(visible, onDismiss)
     HoldPages(visible)
-    val motion = LocalMotion.current
-    var flung by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val layer = LocalSheetLayer.current ?: return SheetPane(visible, onDismiss, backdrop, content)
+    val shown = LocalTabShown.current.value
+    val pane = rememberUpdatedState<@Composable () -> Unit> { SheetPane(visible, onDismiss, backdrop, content) }
+    val key = remember { Any() }
+    androidx.compose.runtime.DisposableEffect(layer, shown, key) {
+        if (shown) layer[key] = pane
+        onDispose { layer.remove(key) }
+    }
+}
+
+@Composable
+private fun SheetPane(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop?, content: @Composable ColumnScope.() -> Unit) {
+    val p = LocalPalette.current
     var position by remember { androidx.compose.runtime.mutableStateOf({ 0f }) }
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(visible, enter = fadeIn(tween(240)), exit = fadeOut(tween(160))) {
@@ -659,12 +662,7 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBa
             LaunchedEffect(Unit) { position = { pulled?.let(::sheetBand) ?: down.value } }
             LaunchedEffect(visible) {
                 if (visible) {
-                    flung = false
-                    motion.feel?.lift()
                     down.animateTo(0f, tween(300, easing = SheetEase))
-                } else if (!flung) {
-                    delay(DROP_LAND_MS)
-                    motion.feel?.land(0.5f)
                 }
             }
             Box(
@@ -683,7 +681,6 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBa
                             pulled = null
                             val speed = v / height.intValue
                             if (sheetCloses(down.value, speed)) {
-                                flung = true
                                 down.animateTo(1f, SheetSpring, speed)
                                 onDismiss()
                             } else down.animateTo(0f, SheetSpring, speed)
@@ -808,35 +805,25 @@ private fun Tab.icon(): ImageVector = when (this) {
 
 /**
  * The app's bottom tab bar: one destination per [Tab] on a [ThumbRow], the current one on a neutral pill one shade off the bar, its icon and label
- * in the accent (in Liquid Glass in fg, since glass keeps color off its labels); tap a tab, or drag the pill along the bar and let go over one.
- * In Liquid Glass it floats as a see-through capsule, and the held pill turns to clear glass.
+ * in fg, since glass keeps color off its labels; tap a tab, or drag the pill along the bar and let go over one. It floats as a see-through capsule.
  */
 @Composable
-fun TabBar(selected: Tab, modifier: Modifier = Modifier, dot: () -> Tab? = { null }, onSelect: (Tab) -> Unit) {
+fun TabBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit) {
     val p = LocalPalette.current
-    val marked = dot()
     val window = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
-    val room = (window - (if (p.glass) Space.lg else Space.md) * 2 - Space.xs * 2) / Tab.entries.size - TabLabelInset * 2
+    val room = (window - Space.lg * 2 - Space.xs * 2) / Tab.entries.size - TabLabelInset * 2
     val label = tabLabel(room)
-    val bar: @Composable (Modifier, Modifier) -> Unit = { m, frame ->
-        ThumbRow(Tab.entries.size, selected.ordinal, { onSelect(Tab.entries[it]) }, if (p.glass) p.pill else p.elevated, m, onDown = true, frame = frame, cell = Modifier.fillMaxHeight()) { i, thumb ->
-            val t = Tab.entries[i]
-            val c = if (!thumb) p.fg2 else if (p.glass) p.fg else p.accent
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Box {
-                    Icon(t.icon(), c, 24.dp)
-                    if (t == marked) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-1).dp).size(8.dp).clip(CircleShape).background(p.red).semantics { contentDescription = "New" })
-                }
-                Txt(t.label, if (thumb) label.copy(fontWeight = FontWeight.SemiBold) else label, Modifier.widthIn(max = room), c, maxLines = 1)
-            }
-        }
-    }
-    if (p.glass) bar(
+    ThumbRow(
+        Tab.entries.size, selected.ordinal, { onSelect(Tab.entries[it]) }, p.pill,
         modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = Space.lg, end = Space.lg, bottom = Space.xs).fillMaxWidth().height(GlassTabBar),
-        Modifier.shadow(8.dp, CircleShape).glassPane(CircleShape, bar = true),
-    ) else Column(modifier.fillMaxWidth().background(p.bg)) {
-        Hairline()
-        bar(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = Space.md).height(TabBarRow), Modifier)
+        onDown = true, frame = Modifier.shadow(8.dp, CircleShape).glassPane(CircleShape, bar = true), cell = Modifier.fillMaxHeight(),
+    ) { i, thumb ->
+        val t = Tab.entries[i]
+        val c = if (thumb) p.fg else p.fg2
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(t.icon(), c, 24.dp)
+            Txt(t.label, if (thumb) label.copy(fontWeight = FontWeight.SemiBold) else label, Modifier.widthIn(max = room), c, maxLines = 1)
+        }
     }
 }
 
@@ -867,32 +854,40 @@ private fun tabLabel(width: Dp): androidx.compose.ui.text.TextStyle {
 /** The floating glass tab bar's height, above its [Space.xs] margin and the navigation bar. */
 val GlassTabBar = 60.dp
 
-/** The flat tab bar's row, under its hairline. */
-private val TabBarRow = 56.dp
-
 /** The tab bar's height above the navigation bar, as the screens above it see it; 0 when there is none. */
 @Composable
-fun tabBarHeight(shown: Boolean): Dp = if (!shown) 0.dp else if (LocalPalette.current.glass) GlassTabBar + Space.xs else TabBarRow + 1.dp
+fun tabBarHeight(shown: Boolean): Dp = if (shown) GlassTabBar + Space.xs else 0.dp
 
-/** A tab's screen above the tab bar; the bar steps aside while the keyboard is up. In Liquid Glass the screen runs under the floating bar. */
+/** A tab's screen, running under the floating tab bar; the bar steps aside while the keyboard is up. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TabFrame(tab: Tab, onSelect: (Tab) -> Unit, dot: () -> Tab? = { null }, content: @Composable () -> Unit) {
+fun TabFrame(tab: Tab, onSelect: (Tab) -> Unit, content: @Composable () -> Unit) {
     val bar = !WindowInsets.isImeVisible
-    if (!LocalPalette.current.glass) return Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { content() }
-        if (bar) TabBar(tab, dot = dot, onSelect = onSelect)
-    }
-    val b = rememberBackdrop()
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val b = remember(layer) { Backdrop(layer) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val ime = WindowInsets.ime
+    val navBar = WindowInsets.navigationBars
+    val space = remember(density, ime, navBar) { TabBarSpace(density, ime, navBar) }
+    val sheets = remember { androidx.compose.runtime.mutableStateMapOf<Any, androidx.compose.runtime.State<@Composable () -> Unit>>() }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().consumeWindowInsets(WindowInsets.navigationBars).backdropSource(b)) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalBottomInset provides if (bar) GlassTabBar + Space.xs + nav else 0.dp, content = content)
+            androidx.compose.runtime.CompositionLocalProvider(LocalBottomInset provides space, LocalSheetLayer provides sheets, content = content)
             if (bar) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(GlassTabBar / 2 + Space.xs + nav).scrollEdge(GlassTabBar / 2, up = true))
         }
-        if (bar) androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides b) { TabBar(tab, Modifier.align(Alignment.BottomCenter), dot, onSelect) }
+        if (bar) androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides b) { TabBar(tab, Modifier.align(Alignment.BottomCenter), onSelect) }
+        for ((k, pane) in sheets) androidx.compose.runtime.key(k) { pane.value() }
     }
 }
+
+internal class TabBarSpace(private val density: androidx.compose.ui.unit.Density, private val ime: WindowInsets, private val nav: WindowInsets) :
+    androidx.compose.foundation.layout.PaddingValues by androidx.compose.foundation.layout.PaddingValues(0.dp) {
+    override fun calculateBottomPadding(): Dp = if (ime.getBottom(density) > 0) 0.dp else GlassTabBar + Space.xs + with(density) { nav.getBottom(this).toDp() }
+}
+
+internal val LocalSheetLayer =
+    androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.snapshots.SnapshotStateMap<Any, androidx.compose.runtime.State<@Composable () -> Unit>>?> { null }
 
 /**
  * Whether the caller's tab is the one showing; always true outside [TabScreens]. Kept tabs stay composed, so a handler only the shown tab
@@ -929,9 +924,9 @@ fun TabScreens(tab: Tab, content: @Composable (Tab) -> Unit) {
  * the caller, and the [content] it built, are left as they were, and no kept screen runs again.
  */
 @Composable
-fun TabHost(tab: () -> Tab, onSelect: (Tab) -> Unit, dot: () -> Tab? = { null }, content: @Composable (Tab) -> Unit) {
+fun TabHost(tab: () -> Tab, onSelect: (Tab) -> Unit, content: @Composable (Tab) -> Unit) {
     val t = tab()
-    TabFrame(t, onSelect, dot) { TabScreens(t, content) }
+    TabFrame(t, onSelect) { TabScreens(t, content) }
 }
 
 /** One kept tab: skipped when [TabScreens] recomposes, as its arguments stay the same. Out of sight, it is out of the accessibility tree too. */

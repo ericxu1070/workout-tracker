@@ -13,6 +13,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.platform.LocalView
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -67,6 +72,36 @@ class TabSpeedTest {
             tab = t
             rule.waitForIdle()
         }
+        assertEquals(before, runs.toMap())
+    }
+
+    @Test fun theKeyboardDropsTheTabBarSpaceWithoutRecomposingTheScreen() {
+        val runs = mutableMapOf<Tab, Int>()
+        val list = LazyListState()
+        lateinit var view: android.view.View
+        rule.setContent {
+            view = LocalView.current
+            GzTheme(Palettes.light) {
+                TabHost({ Tab.Workout }, {}) { t ->
+                    SideEffect { runs.merge(t, 1, Int::plus) }
+                    if (t == Tab.Workout) LazyScreenFrame(state = list) { items(40) { Txt("Row $it", Type.body, Modifier.height(48.dp)) } }
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        val before = runs.toMap()
+        val keyboard = 900
+        rule.runOnUiThread {
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard)).setVisible(WindowInsetsCompat.Type.ime(), true).build()
+            ViewCompat.dispatchApplyWindowInsets(view, insets)
+        }
+        rule.runOnIdle { list.requestScrollToItem(39) }
+        rule.waitForIdle()
+        val root = rule.onRoot().fetchSemanticsNode()
+        val gap = root.boundsInRoot.bottom - keyboard - rule.onNodeWithText("Row 39").fetchSemanticsNode().boundsInRoot.bottom
+        assertEquals(with(root.layoutInfo.density) { Space.x3.toPx() }, gap, 1f)
         assertEquals(before, runs.toMap())
     }
 

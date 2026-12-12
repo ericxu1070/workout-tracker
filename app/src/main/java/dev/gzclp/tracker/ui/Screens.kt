@@ -1,6 +1,5 @@
 package dev.gzclp.tracker.ui
 
-import androidx.compose.ui.graphics.graphicsLayer
 
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedContent
@@ -9,9 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.RowScope
 
-import androidx.compose.animation.core.EaseOutCubic
 
-import androidx.compose.animation.core.Animatable
 
 import dev.gzclp.tracker.log.bestSoFar
 import dev.gzclp.tracker.log.effectiveLoad
@@ -125,7 +122,7 @@ fun ScreenFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) = Frame(bottom, title) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3 + LocalBottomInset.current),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3).padding(LocalBottomInset.current),
         content = content,
     )
 }
@@ -140,7 +137,7 @@ internal val titleSaver = androidx.compose.runtime.saveable.listSaver<LargeTitle
 @Composable
 fun LazyScreenFrame(bottom: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), content: LazyListScope.() -> Unit) =
     Frame(bottom, remember(state) { bars.getOrPut(state, ::LargeTitle) }) {
-    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3 + LocalBottomInset.current), content = content)
+    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PlusBottom(PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3), LocalBottomInset.current), content = content)
 }
 
 /**
@@ -168,6 +165,10 @@ private fun LargeTitle.inBar(): Boolean {
     return under && LocalPages.current == null
 }
 
+private class PlusBottom(private val base: PaddingValues, private val below: PaddingValues) : PaddingValues by base {
+    override fun calculateBottomPadding(): Dp = base.calculateBottomPadding() + below.calculateBottomPadding()
+}
+
 @Composable
 private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller: @Composable () -> Unit) {
     val p = LocalPalette.current
@@ -177,7 +178,7 @@ private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller
     val below = LocalBottomInset.current
     var bar by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val inset = if (b == null || bottom == null) below else with(density) { bar.toDp() }
+    val inset = if (bottom == null) below else if (b == null) PaddingValues(0.dp) else with(density) { PaddingValues(bottom = bar.toDp()) }
     Column(Modifier.fillMaxSize().page().windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { title.top = it.positionInRoot().y + barPx }) {
             Box(Modifier.matchParentSize().backdropSource(b)) {
@@ -204,11 +205,14 @@ private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller
                 ) {
                     Spacer(Modifier.height(ScrollEdgeFade))
                     bottom()
-                    Spacer(Modifier.height(below))
+                    Spacer(Modifier.padding(below))
                 }
             }
         }
-        if (b == null) bottom?.invoke()
+        if (b == null && bottom != null) {
+            bottom()
+            Spacer(Modifier.padding(below))
+        }
     }
 }
 
@@ -485,24 +489,7 @@ fun WorkoutScreen(
         Txt(Fmt.minutes(Duration.between(a.startedAt, now).seconds), Type.subhead.tabular(), color = p.fg2)
         val exercises = state.sessionExercises().map(LocalPlates.current::prescribe)
         val next = exercises.firstNotNullOfOrNull { ex -> (1..ex.scheme.sets).map { SetKey(ex.id, ex.tier, it) }.firstOrNull { it !in a.sets } }
-        val motion = LocalMotion.current
-        val rise = remember(a.id) { Animatable(if (Effect.Bookends in motion && Duration.between(a.startedAt, now).seconds < 3) 0f else 1f) }
-        LaunchedEffect(a.id) {
-            if (rise.value < 1f) {
-                motion.feel?.lift()
-                rise.animateTo(1f, tween(640, easing = EaseOutCubic))
-            }
-        }
-        StepPillHost(
-            p.bg,
-            bleed = Space.sm,
-            modifier = Modifier.fillMaxWidth().then(
-                if (Effect.Bookends !in motion) Modifier else Modifier.graphicsLayer {
-                    translationY = (1f - rise.value) * 56.dp.toPx()
-                    alpha = rise.value
-                },
-            ),
-        ) {
+        StepPillHost(p.bg, bleed = Space.sm, modifier = Modifier.fillMaxWidth()) {
             Column {
                 exercises.forEach { ex ->
                     Spacer(Modifier.height(Space.x3))
@@ -538,8 +525,7 @@ fun RestBar(rest: RestUi, onSkip: () -> Unit, modifier: Modifier = Modifier) {
     val bar = @Composable {
         Spacer(Modifier.height(Space.sm))
         val frac = (rest.remainingSec.toFloat() / rest.totalSec.coerceAtLeast(1)).coerceIn(0f, 1f)
-        if (loaded(Effect.RestLiquid)) LiquidChannel(frac, rest.remainingSec, Modifier.fillMaxWidth().height(8.dp))
-        else Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(p.fillPressed)) {
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(p.fillPressed)) {
             Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(p.accent))
         }
     }
@@ -650,7 +636,6 @@ private fun ExerciseBlock(
                 plateWeight = ex.weight,
                 onLog = { w, r, rpe, right -> onLog(ex, i, w, r, rpe, right) },
                 onClear = { onClear(ex, i) },
-                last = i == ex.scheme.sets,
                 best = past?.let { bestSoFar(it, sets, ex.id, key, state.exerciseMeta, dayBodyWeight) },
                 loadOf = { w -> effectiveLoad(ex.id, w.toDouble(), null, dayBodyWeight, state.exerciseMeta[ex.id]) },
                 rpeTucked = tucked,
@@ -791,7 +776,6 @@ fun SetRow(
     plateWeight: Int?,
     onLog: (weight: Int, reps: Int, rpe: Double?, right: Int?) -> Unit,
     onClear: () -> Unit,
-    last: Boolean = false,
     best: Int? = null,
     loadOf: (weight: Int) -> Double? = { it.toDouble() },
     rpeTucked: Boolean = false,
@@ -807,7 +791,6 @@ fun SetRow(
     val motion = LocalMotion.current
     val celebrations = LocalCelebrations.current
     val scope = rememberCoroutineScope()
-    val landing = remember { Landing() }
     var w by remember(logged?.weight, defaultWeight) { mutableStateOf((logged?.weight ?: defaultWeight)?.toString() ?: "") }
     val weightFocus = remember { FocusRequester() }
     val hold = holdRecord != null
@@ -839,7 +822,7 @@ fun SetRow(
             if (toRight) { if (rr != "$held") rr = "$held" } else if (r != "$held") r = "$held"
             if (!buzzed && held >= targetReps) {
                 buzzed = true
-                motion.feel?.double() ?: haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             }
         }
     }
@@ -871,7 +854,7 @@ fun SetRow(
         )
     }
     Column(Modifier.fillMaxWidth().stepPill(current), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-    Row(Modifier.fillMaxWidth().then(if (motion.effects.isEmpty()) Modifier else Modifier.landingRing(landing, p.accent, 44.dp)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Txt(if (amrap) "$index+" else "$index", Type.headline.tabular(), Modifier.width(cols.set), if (current) p.fg else p.fg2, maxLines = 1)
         NumberField(
             w, { w = it.filter(Char::isDigit).take(4) }, last = false, Modifier.focusRequester(weightFocus), placeholder = "",
@@ -905,19 +888,12 @@ fun SetRow(
                         val count = "× ${repsText(reps(), reps().takeIf { right != null }, right, hold)}"
                         if (pr) celebrations.record("New record: $exName " + if (hold) (if (wt > 0) "${Fmt.lb(wt)} " else "") + count else if (wt > 0) Fmt.lb(wt) else count, motion.tap)
                         startedAt = null
-                        val record = Effect.PrSplash in motion && pr
-                        if (record || Effect.PlateDrop in motion) scope.launch { landing.play(record, last) }
-                        val feel = motion.feel
-                        when {
-                            feel == null -> haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            record -> feel.double()
-                            else -> feel.land(if (last) 0.45f else 0.3f)
-                        }
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         onLog(wt, reps(), e.toDoubleOrNull(), right)
                     }
                 }
             },
-            Modifier.landingSquash(landing).size(CHECK).semantics { contentDescription = if (logged != null) "Clear $name" else "Log $name" }, CircleShape,
+            Modifier.size(CHECK).semantics { contentDescription = if (logged != null) "Clear $name" else "Log $name" }, CircleShape,
             fill = when {
                 hit -> p.accent
                 short -> p.red.copy(alpha = 0.18f)

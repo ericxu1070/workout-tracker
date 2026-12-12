@@ -48,7 +48,6 @@ import dev.gzclp.tracker.log.dailyBodyWeight
 import dev.gzclp.tracker.log.kcalText
 import dev.gzclp.tracker.log.mondayOf
 import dev.gzclp.tracker.log.week
-import dev.gzclp.tracker.health.HealthRecords
 import dev.gzclp.tracker.ui.Type.tabular
 import java.time.Duration
 import java.time.LocalDate
@@ -105,6 +104,21 @@ fun distanceValue(v: Double, unit: DistanceUnit): String = when {
 /** 3.10 mi, 1,650 yd from meters, in the activity's unit. */
 fun distanceText(meters: Int, unit: DistanceUnit): String =
     if (unit == DistanceUnit.MI) "%.2f mi".format(Locale.US, meters / unit.meters) else "%,d ${unit.label}".format(Locale.US, Math.round(meters / unit.meters))
+
+private val PACED = setOf("running", "treadmill", "walking", "hiking", "snowshoeing")
+
+/** 8:18 /mi on foot, 2:05 /100 yd swimming, 2:01 /500 m rowing, else 14.2 mph. */
+fun cardioPace(activity: String, unit: DistanceUnit, meters: Int, durationSec: Long): String {
+    val per = when (unit) {
+        DistanceUnit.YD -> 100 to "/100 yd"
+        DistanceUnit.M -> 500 to "/500 m"
+        DistanceUnit.MI -> if (activity in PACED) 1 to "/mi" else
+            return "%.1f mph".format(Locale.US, meters / unit.meters / (durationSec / 3600.0))
+    }
+    val sec = Math.round(durationSec * per.first * unit.meters / meters)
+    val clock = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec % 3600 / 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
+    return "$clock ${per.second}"
+}
 
 /** The sheet for logging a past [a] session: 30 minutes that ended [now]. */
 fun cardioPast(a: Activity, now: OffsetDateTime) =
@@ -203,7 +217,7 @@ fun CardioScreen(
                             listOfNotNull(
                                 "${Fmt.date(c.startedAt)}, ${Fmt.time(c.startedAt)}",
                                 c.distanceM?.let { distanceText(it, unit) },
-                                c.distanceM?.let { HealthRecords.pace(c.activity, unit, it, c.durationSec) },
+                                c.distanceM?.let { cardioPace(c.activity, unit, it, c.durationSec) },
                             ).joinToString(" · "),
                             Type.footnote, color = p.fg2, maxLines = 1,
                         )

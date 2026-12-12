@@ -49,7 +49,7 @@ data class SessionRecord(
     val top: Boolean = false,
     val quick: Boolean = false,
 ) {
-    /** What History and Health Connect call it: its day's title, or "Quick log" for a quick log, whose day means nothing. */
+    /** What History calls it: its day's title, or "Quick log" for a quick log, whose day means nothing. */
     val title: String get() = if (quick) "Quick log" else day.title
 
     /** Seconds from the set before each set (the start, for the first) to that set, by (exercise, tier, set index). */

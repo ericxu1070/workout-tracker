@@ -95,8 +95,7 @@ class SocialAppTest {
     /** What only Social reads; the backup's own `lifts` calls (its keys, its uploads) are expected. */
     private fun socialReads() = server.requests.filter {
         it.contains("rest/v1/profiles") || it.contains("rest/v1/friend_codes") || it.contains("rest/v1/friendships") ||
-            it.contains("rpc/request_friend") || it.startsWith("GET rest/v1/lifts?user_id=in.") ||
-            (it.startsWith("GET rest/v1/lifts?user_id=eq.") && !it.contains("select=session_id,exercise"))
+            it.contains("rpc/request_friend") || (it.startsWith("GET rest/v1/lifts?user_id=eq.") && !it.contains("select=session_id,exercise"))
     }
 
     @Test fun signedInWithTheSocialTabKeptButHiddenNothingIsReadForIt() {

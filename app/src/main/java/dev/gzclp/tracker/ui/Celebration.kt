@@ -282,37 +282,21 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawConfetti(c: Con
     }
 }
 
-/** What each motion mode shows. */
-enum class Party {
-    /** Loaded: the confetti, the rings and flashes, and haptics. */
-    Loaded,
-    /** Performance: the same confetti and rings, without the haptics. */
-    Performance,
-    /** Remove animations: a still mark and the words, for a moment, then gone. */
-    Still,
-}
-
-/** Loaded, Performance, or Still while the system's Remove animations is on, whichever mode is chosen. */
-fun party(loaded: Boolean, animatorsOn: Boolean) = when {
-    !animatorsOn -> Party.Still
-    loaded -> Party.Loaded
-    else -> Party.Performance
-}
-
 /**
  * Plays [celebrations] one at a time over the whole window, above everything. It takes no touch and no focus: every tap
  * lands on the screen under it, so the next set's fields work while a record plays. A screen reader hears its words once.
- * One canvas draws every piece, reading the clock while drawing, so nothing recomposes per frame.
+ * One canvas draws every piece, reading the clock while drawing, so nothing recomposes per frame. [still] while the system's
+ * Remove animations is on: a still mark and the words, for a moment, then gone.
  */
 @Composable
-fun CelebrationOverlay(celebrations: Celebrations, party: Party, motion: Motion = LocalMotion.current) {
+fun CelebrationOverlay(celebrations: Celebrations, still: Boolean) {
     val c = celebrations.queue.firstOrNull() ?: return
-    androidx.compose.runtime.key(c) { Play(c, party, motion) { celebrations.finished(c) } }
+    androidx.compose.runtime.key(c) { Play(c, still) { celebrations.finished(c) } }
     LaunchedEffect(c) { celebrations.started(c) }
 }
 
 @Composable
-private fun Play(c: Celebration, party: Party, motion: Motion, done: () -> Unit) {
+private fun Play(c: Celebration, still: Boolean, done: () -> Unit) {
     val p = LocalPalette.current
     val view = LocalView.current
     val density = LocalDensity.current.density
@@ -320,22 +304,15 @@ private fun Play(c: Celebration, party: Party, motion: Motion, done: () -> Unit)
         is Celebration.Record -> Ladder.record
         is Celebration.Milestone -> Ladder.milestone(c.step)
     }
-    val still = party == Party.Still
     val durationMs = if (still) (if (c is Celebration.Record) STILL_RECORD_MS else STILL_MILESTONE_MS) else ladder.durationMs
     var window by remember { mutableStateOf(IntSize.Zero) }
     val clock = remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         @Suppress("DEPRECATION") view.announceForAccessibility(c.words)
-        val bursts = ladder.bursts.sortedBy { it.atMs }
-        var next = 0
         val start = withFrameNanos { it }
         while (true) {
             val t = withFrameNanos { it } - start
             clock.longValue = t
-            if (party == Party.Loaded) while (next < bursts.size && bursts[next].atMs * 1_000_000L <= t) {
-                next++
-                if (c is Celebration.Milestone) motion.feel?.let { f -> if (next == 1 && c.step >= 2) f.touchdown() else if (next == 1) f.land(0.8f) else f.rings() }
-            }
             if (t >= durationMs * 1_000_000L) break
         }
         done()

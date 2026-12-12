@@ -586,8 +586,6 @@ private fun RoutineCompleteView(
     val p = LocalPalette.current
     val held = player.completedMoves.size
     val sec = player.elapsedTotalSec
-    val motion = LocalMotion.current
-    androidx.compose.runtime.LaunchedEffect(Unit) { if (held > 0) motion.touchdown() }
     ScreenFrame(bottom = {
         BottomBar {
             if (held == 0) PillButton("Close", onBack, Modifier.weight(1f), onSurface = true)

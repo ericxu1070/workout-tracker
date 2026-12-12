@@ -55,14 +55,14 @@ class SetupAuditShots {
         val idle = Demo.state.copy(active = null)
         SettingsScreen(
             true, idle.programId, idle.increments, Theme(Mode.Dark, Tint.Blue), Tier.entries.associateWith { it.defaultRestSec },
-            SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, HealthUi(true, null), Plates(),
-            {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, loaded = p.glass, page = SettingsPage.Appearance,
+            SyncUi("GZCLP", "Mon, Nov 30, 7:42 AM", null), false, true, 7 * 60, Plates(),
+            {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance,
         )
     }
 
     private fun step(name: String, step: OnboardingStep) = each("onboarding-$name") {
         Prefs(app).onboarding = step.name
-        OnboardingScreen(Onboarding(Prefs(app), hasLog = false), AppModel.get(app), AppState(), {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, Demo.today)
+        OnboardingScreen(Onboarding(Prefs(app), hasLog = false), AppModel.get(app), AppState(), {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, Demo.today)
     }
 
     @Test fun firstStep() = step("first", OnboardingStep.entries.first())
