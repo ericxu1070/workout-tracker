@@ -117,6 +117,13 @@ val testForks: Int = run {
     (budget / ((testForkHeapGb + 1) * gb)).toInt().coerceIn(1, runtime.availableProcessors())
 }
 
+/** Recording keeps one test JVM: `ScreenShots` peaks near its 2 GB heap, and in a fork beside other classes it ran out. */
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.name.startsWith("recordRoborazzi") } || providers.gradleProperty("roborazzi.test.record").orNull == "true") {
+        tasks.withType<Test>().configureEach { maxParallelForks = 1 }
+    }
+}
+
 tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricJars)
     maxHeapSize = "${testForkHeapGb}g"
