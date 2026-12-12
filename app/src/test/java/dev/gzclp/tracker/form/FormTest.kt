@@ -69,15 +69,14 @@ open class FormTest {
 
     /** Runs [check] on every motion at 21 points through its range and fails listing what it returned. */
     private fun everyPose(ids: List<String> = all, check: (id: String, m: Motion, p: Poser, d: Double) -> String?) {
-        val p = Poser()
-        val bad = mutableListOf<String>()
-        for (id in ids) {
+        val bad = ids.parallelStream().map { id ->
+            val p = Poser()
             val m = Motions.of(id)
-            for (k in 0..20) {
+            (0..20).mapNotNull { k ->
                 m.pose(p, k / 20.0)
-                check(id, m, p, k / 20.0)?.let { bad += "$id d=${k / 20.0}: $it" }
+                check(id, m, p, k / 20.0)?.let { "$id d=${k / 20.0}: $it" }
             }
-        }
+        }.toList().flatten()
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
@@ -114,17 +113,18 @@ open class FormTest {
     private val ROLLING = setOf("shoulders_foam_roll_rear", "hips_foam_roll_it_band", "hips_foam_roll_adductors")
 
     @Test fun feetOnTheFloorNeverSlide() {
-        val p = Poser()
-        val bad = mutableListOf<String>()
-        for (id in all - ROLLING) {
+        val toes = listOf(Bone.TOES_L, Bone.TOES_R)
+        val bad = (all - ROLLING).parallelStream().map { id ->
+            val p = Poser()
             val m = Motions.of(id)
-            for (b in listOf(Bone.TOES_L, Bone.TOES_R)) {
-                val at = (0..20).map { m.pose(p, it / 20.0); p[b].o }
+            val posed = (0..20).map { m.pose(p, it / 20.0); toes.map { b -> p[b].o } }
+            toes.indices.mapNotNull { j ->
+                val at = posed.map { it[j] }
                 val still = at.all { kotlin.math.abs(it.y - at[0].y) < 0.005 }
                 val slide = at.maxOf { V(it.x - at[0].x, 0.0, it.z - at[0].z).len }
-                if (still && slide > 0.01) bad += "$id $b slides ${"%.3f".format(slide)} m"
+                "$id ${toes[j]} slides ${"%.3f".format(slide)} m".takeIf { still && slide > 0.01 }
             }
-        }
+        }.toList().flatten()
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 

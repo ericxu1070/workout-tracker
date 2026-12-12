@@ -18,12 +18,12 @@ import kotlin.math.sqrt
  * of the move. Each kind has one limit for every move. A move that cannot meet it is named in clip-allow.tsv with how far
  * it goes and why, so it cannot go further unseen.
  *
- * SWEEP=\$PWD/build/review/sweep ./gradlew testDebugUnitTest --tests 'dev.gzclp.tracker.form.ClippingTest' also writes
+ * SWEEP=\$PWD/build/review/sweep ./gradlew testDebugUnitTest --tests 'dev.gzclp.tracker.form.Clipping*' also writes
  * every measurement there: clip-<body>.tsv (each pose), joints-<body>.tsv (each move's range of every angle),
  * jumps-<body>.tsv, and over-<body>.tsv (what is past a limit, in clip-allow.tsv's own columns).
  */
 @RunWith(Parameterized::class)
-class ClippingTest(private val body: String) {
+abstract class ClippingTest(private val body: String) {
     @Before fun on() { Figure.on = true; Figure.shape = body }
     @After fun off() { Figure.on = true; Figure.shape = "male" }
 
@@ -171,7 +171,8 @@ class ClippingTest(private val body: String) {
     }
 
     companion object {
-        @JvmStatic @Parameterized.Parameters(name = "{0}") fun bodies() = Figure.bodies.filter { System.getenv("SWEEP_BODIES")?.ifEmpty { null }?.split(",")?.contains(it) ?: true }
+        fun bodies(build: String) = Figure.bodies.filter { it == Figure.body(false, build) || it == Figure.body(true, build) }
+            .filter { System.getenv("SWEEP_BODIES")?.ifEmpty { null }?.split(",")?.contains(it) ?: true }
 
         /**
          * How deep, in mm, skin may run into each kind of thing. The viewer's ink line is 1.5 dp in a 240 dp card that shows
@@ -217,4 +218,16 @@ class ClippingTest(private val body: String) {
             }
         }
     }
+}
+
+class ClippingAthleticTest(body: String) : ClippingTest(body) {
+    companion object { @JvmStatic @Parameterized.Parameters(name = "{0}") fun bodies() = ClippingTest.bodies("athletic") }
+}
+
+class ClippingBodybuilderTest(body: String) : ClippingTest(body) {
+    companion object { @JvmStatic @Parameterized.Parameters(name = "{0}") fun bodies() = ClippingTest.bodies("bodybuilder") }
+}
+
+class ClippingNormalTest(body: String) : ClippingTest(body) {
+    companion object { @JvmStatic @Parameterized.Parameters(name = "{0}") fun bodies() = ClippingTest.bodies("normal") }
 }

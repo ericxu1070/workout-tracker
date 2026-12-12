@@ -21,7 +21,10 @@ class FigureTest(private val body: String) {
     @Before fun on() { Figure.on = true; Figure.shape = body }
     @After fun off() { Figure.on = true; Figure.shape = "male" }
 
-    private fun at(i: Int) = V(pos[i * 3].toDouble(), pos[i * 3 + 1].toDouble(), pos[i * 3 + 2].toDouble())
+    private val ids = Catalog.all.map { it.id } + StretchMoves.ALL.map { it.id }
+
+    private fun at(i: Int) = at(pos, i)
+    private fun at(pos: FloatArray, i: Int) = V(pos[i * 3].toDouble(), pos[i * 3 + 1].toDouble(), pos[i * 3 + 2].toDouble())
     private fun rest(i: Int) = "(%.3f, %.3f, %.3f)".format(mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2])
 
     @Test fun theRestPoseIsTheMeshAsFitted() {
@@ -50,20 +53,24 @@ class FigureTest(private val body: String) {
 
     /** Linear blend skinning thins and stretches a joint bent far, into long flat facets; none grows much past the longest edge at rest. */
     @Test fun noEdgeStretchesIntoATear() {
-        val ids = Catalog.all.map { it.id } + StretchMoves.ALL.map { it.id }
-        val p = Poser()
         val e = mesh.edges
         Figure.pose(Figure.REST, pos)
         val rest = (e.indices step 6).maxOf { (at(e[it]) - at(e[it + 1])).len }
-        var worst = 0.0; var where = ""
-        for (id in ids) for (k in 0..20) {
-            Motions.of(id).pose(p, k / 20.0)
-            Figure.pose(p, pos)
-            for (j in e.indices step 6) {
-                val d = (at(e[j]) - at(e[j + 1])).len
-                if (d > worst) { worst = d; where = "$id d=${k / 20.0} ${Bone.entries[Figure.lead[e[j]]]} to ${Bone.entries[Figure.lead[e[j + 1]]]}, from ${rest(e[j])} to ${rest(e[j + 1])} at rest" }
+        val found = ids.parallelStream().map { id ->
+            val p = Poser(); val pos = FloatArray(mesh.verts * 3)
+            var worst = 0.0; var where = ""
+            for (k in 0..20) {
+                Motions.of(id).pose(p, k / 20.0)
+                Figure.pose(p, pos)
+                for (j in e.indices step 6) {
+                    val d = (at(pos, e[j]) - at(pos, e[j + 1])).len
+                    if (d > worst) { worst = d; where = "$id d=${k / 20.0} ${Bone.entries[Figure.lead[e[j]]]} to ${Bone.entries[Figure.lead[e[j + 1]]]}, from ${rest(e[j])} to ${rest(e[j + 1])} at rest" }
+                }
             }
-        }
+            worst to where
+        }.toList()
+        var worst = 0.0; var where = ""
+        for ((d, at) in found) if (d > worst) { worst = d; where = at }
         println("FIGURE longest edge ${"%.4f".format(worst)} m at $where, ${"%.4f".format(rest)} m at rest")
         assertTrue("an edge ${"%.3f".format(worst)} m long at $where", worst < STRETCH * rest)
     }
@@ -87,23 +94,29 @@ class FigureTest(private val body: String) {
 
     /** Linear blending collapses a joint twisted far: the upper arm turns about half a turn over the top of a band pass. */
     @Test fun theShouldersKeepTheirGirthHoweverTheArmsTurn() {
-        val ids = Catalog.all.map { it.id } + StretchMoves.ALL.map { it.id }
-        val p = Poser()
-        var least = Double.MAX_VALUE; var where = ""
-        for (s in SIDES) {
+        val rings = SIDES.map { s ->
             val arm = Bone.arm(s)
             val joint = Figure.REST[arm].o
-            val ring = (0 until mesh.verts).filter { Figure.lead[it] in listOf(Bone.CHEST.ordinal, arm.ordinal) && V(mesh.pos[it * 3] - joint.x, mesh.pos[it * 3 + 1] - joint.y, mesh.pos[it * 3 + 2] - joint.z).len in 0.05..0.10 }
-            for (id in ids) for (k in 0..20) {
+            Triple(arm, joint, (0 until mesh.verts).filter { Figure.lead[it] in listOf(Bone.CHEST.ordinal, arm.ordinal) && V(mesh.pos[it * 3] - joint.x, mesh.pos[it * 3 + 1] - joint.y, mesh.pos[it * 3 + 2] - joint.z).len in 0.05..0.10 })
+        }
+        val found = ids.parallelStream().map { id ->
+            val p = Poser(); val pos = FloatArray(mesh.verts * 3)
+            var least = Double.MAX_VALUE; var where = ""
+            for (k in 0..20) {
                 Motions.of(id).pose(p, k / 20.0)
                 Figure.pose(p, pos)
-                val now = p[arm].o
-                for (i in ring) {
-                    val r = (at(i) - now).len / V(mesh.pos[i * 3] - joint.x, mesh.pos[i * 3 + 1] - joint.y, mesh.pos[i * 3 + 2] - joint.z).len
-                    if (r < least) { least = r; where = "$id d=${k / 20.0} $arm" }
+                for ((arm, joint, ring) in rings) {
+                    val now = p[arm].o
+                    for (i in ring) {
+                        val r = (at(pos, i) - now).len / V(mesh.pos[i * 3] - joint.x, mesh.pos[i * 3 + 1] - joint.y, mesh.pos[i * 3 + 2] - joint.z).len
+                        if (r < least) { least = r; where = "$id d=${k / 20.0} $arm" }
+                    }
                 }
             }
-        }
+            least to where
+        }.toList()
+        var least = Double.MAX_VALUE; var where = ""
+        for ((r, at) in found) if (r < least) { least = r; where = at }
         println("FIGURE shoulder flesh keeps at least ${"%.4f".format(least)} of its reach from the joint, at $where")
         assertTrue("the shoulder flesh falls to ${"%.4f".format(least)} of its reach from the joint at $where", least > 0.15)
     }
@@ -135,18 +148,24 @@ class FigureTest(private val body: String) {
      * for the moves in [FLIPS], whose own arm frames jump there.
      */
     @Test fun aForearmsTwistRunsSmoothlyThroughEveryMove() {
-        val p = Poser()
-        val worst = sortedMapOf<String, Double>()
-        for (id in Catalog.all.map { it.id } + StretchMoves.ALL.map { it.id }) for (j in Figure.JOINTS.size until Figure.TWISTING.size) {
-            var last = Double.NaN
+        val found = ids.parallelStream().map { id ->
+            val p = Poser()
+            val last = DoubleArray(Figure.TWISTING.size) { Double.NaN }
+            val steps = StringBuilder()
+            var most = 0.0
             for (k in 0..200) {
                 Motions.of(id).pose(p, k / 200.0)
-                val t = Figure.hinge(p, j)!!.twist
-                val step = kotlin.math.abs(t - last)
-                if (step > SMOOTH) { println("FIGURE forearm twist steps ${"%.0f".format(step)} degrees at $id d=${k / 200.0} ${Figure.TWISTING[j].second}, to ${"%.0f".format(t)}"); worst[id] = maxOf(worst[id] ?: 0.0, step) }
-                last = t
+                for (j in Figure.JOINTS.size until Figure.TWISTING.size) {
+                    val t = Figure.hinge(p, j)!!.twist
+                    val step = kotlin.math.abs(t - last[j])
+                    if (step > SMOOTH) { steps.append("FIGURE forearm twist steps ${"%.0f".format(step)} degrees at $id d=${k / 200.0} ${Figure.TWISTING[j].second}, to ${"%.0f".format(t)}\n"); most = maxOf(most, step) }
+                    last[j] = t
+                }
             }
-        }
+            Triple(id, most, steps)
+        }.toList()
+        val worst = sortedMapOf<String, Double>()
+        for ((id, most, steps) in found) if (steps.isNotEmpty()) { print(steps); worst[id] = most }
         assertTrue("forearm twists that jump: $worst", worst.all { (id, step) -> step <= (FLIPS[id] ?: SMOOTH) })
     }
 

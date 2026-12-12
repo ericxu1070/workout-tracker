@@ -159,6 +159,9 @@ object Figure {
         private val fist: FloatArray
         private val fistNorm: FloatArray
 
+        private val byBone: Array<IntArray>
+        private val stepsOf: Array<IntArray>
+
         init {
             val buf = ByteBuffer.wrap(Figure::class.java.getResourceAsStream(file)!!.use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN)
             check(buf.int == FIGURE_VERSION) { "$file version" }
@@ -183,6 +186,14 @@ object Figure {
             left = bytes(nh)
             fist = floats(nh * 3)
             fistNorm = floats(nh * 3)
+            byBone = Array(Bone.entries.size) { b -> (0 until nv).filter { lead[it] == b }.toIntArray() }
+            stepsOf = Array(Bone.entries.size) { b ->
+                byBone[b].flatMap { i -> (0..3).filter { weights[i * 4 + it] != 0f }.map { (bones[i * 4 + it].toInt() and 0xFF) - Bone.entries.size } }.filter { it >= 0 }.distinct().sorted().toIntArray()
+            }
+        }
+
+        private inline fun each(verts: IntArray?, wanted: BooleanArray, f: (Int) -> Unit) {
+            if (verts != null) { for (i in verts) if (wanted[lead[i]]) f(i) } else for (b in wanted.indices) if (wanted[b]) for (i in byBone[b]) f(i)
         }
 
         internal fun twist(p: Poser, j: Int): Twist? {
@@ -230,11 +241,14 @@ object Figure {
                 }
             }
             val twists = Array(TWISTING.size) { if (it < JOINTS.size) twist(p, it) else hinge(p, it) }
+            val wanted = BooleanArray(Bone.entries.size) { Bone.entries[it] in only }
+            val needed = BooleanArray(stepJoint.size)
+            for (b in wanted.indices) if (wanted[b]) for (s in stepsOf[b]) needed[s] = true
             val r1 = FloatArray(9); val r = FloatArray(9)
             for (s in stepJoint.indices) {
                 val j = stepJoint[s].toInt(); val c = TWISTING[j].second.ordinal * 12; val o = (Bone.entries.size + s) * 12
                 placed[Bone.entries.size + s] = placed[c / 12]
-                if (!placed[c / 12]) continue
+                if (!placed[c / 12] || !needed[s]) continue
                 val tw = twists[j]
                 if (tw == null) { m.copyInto(m, o, c, c + 12); continue }
                 turn(tw.a, -tw.twist * (1 - stepAlong[s]), r1)
@@ -251,11 +265,8 @@ object Figure {
             val curlL = p.curled(L).toFloat(); val curlR = p.curled(R).toFloat()
             val rest = mesh.pos; val restNorm = mesh.norm
             val a = FloatArray(12)
-            val wanted = BooleanArray(Bone.entries.size) { Bone.entries[it] in only }
-            for (q in 0 until (verts?.size ?: mesh.verts)) {
-                val i = verts?.get(q) ?: q
-                if (!wanted[lead[i]]) continue
-                a.fill(0f)
+            each(verts, wanted) { i ->
+                if (height) { a[4] = 0f; a[5] = 0f; a[6] = 0f; a[7] = 0f } else a.fill(0f)
                 var sum = 0f
                 for (k in 0..3) {
                     val w = weights[i * 4 + k]
@@ -264,7 +275,7 @@ object Figure {
                     sum += w
                     if (height) for (e in 4..7) a[e] += m[b * 12 + e] * w else for (e in 0..11) a[e] += m[b * 12 + e] * w
                 }
-                if (sum < 0.999f) for (e in 0..11) a[e] /= sum
+                if (sum < 0.999f) if (height) for (e in 4..7) a[e] /= sum else for (e in 0..11) a[e] /= sum
                 val h = slot[i]
                 val fisted = h >= 0 && (if (left[h].toInt() != 0) closedL else closedR)
                 val vs = if (fisted) fist else rest; val ns = if (fisted) fistNorm else restNorm
@@ -272,11 +283,11 @@ object Figure {
                 var x = vs[at]; var y = vs[at + 1]; var z = vs[at + 2]
                 val c = if (h < 0 || fisted) 0f else if (left[h].toInt() != 0) curlL else curlR
                 if (c > 0f) { x += (fist[h * 3] - x) * c; y += (fist[h * 3 + 1] - y) * c; z += (fist[h * 3 + 2] - z) * c }
-                if (height) { pos[i * 3 + 1] = a[4] * x + a[5] * y + a[6] * z + a[7]; pos[i * 3] = if (sum == 0f) Float.NaN else 0f; continue }
+                if (height) { pos[i * 3 + 1] = a[4] * x + a[5] * y + a[6] * z + a[7]; pos[i * 3] = if (sum == 0f) Float.NaN else 0f; return@each }
                 pos[i * 3] = a[0] * x + a[1] * y + a[2] * z + a[3]
                 pos[i * 3 + 1] = a[4] * x + a[5] * y + a[6] * z + a[7]
                 pos[i * 3 + 2] = a[8] * x + a[9] * y + a[10] * z + a[11]
-                if (norm == null) continue
+                if (norm == null) return@each
                 var nx = ns[at]; var ny = ns[at + 1]; var nz = ns[at + 2]
                 if (c > 0f) { nx += (fistNorm[h * 3] - nx) * c; ny += (fistNorm[h * 3 + 1] - ny) * c; nz += (fistNorm[h * 3 + 2] - nz) * c }
                 norm[i * 3] = a[0] * nx + a[1] * ny + a[2] * nz
