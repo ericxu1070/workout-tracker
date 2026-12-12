@@ -1,3 +1,5 @@
+import java.lang.management.ManagementFactory
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -99,9 +101,26 @@ fun testTmp(task: String): File {
     return if (inRam) File(shm, "repsilon-test-${Integer.toHexString(projectDir.path.hashCode())}-$task") else layout.buildDirectory.dir("tmp/test-jvm").get().asFile
 }
 
+/**
+ * Test JVMs to run at once: one per core, as many as fit in the memory free now (`MemAvailable`, which counts reclaimable cache)
+ * after this daemon grows to its full heap. Each takes [testForkHeapGb] of heap plus about a gigabyte of metaspace, Robolectric's
+ * Android jar and native graphics.
+ */
+val testForkHeapGb = 2
+val testForks: Int = run {
+    val gb = 1L shl 30
+    val available = File("/proc/meminfo").takeIf { it.canRead() }?.useLines { lines -> lines.firstOrNull { it.startsWith("MemAvailable:") } }
+        ?.split(Regex("\\s+"))?.get(1)?.toLong()?.times(1024)
+        ?: (ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean).freeMemorySize
+    val runtime = Runtime.getRuntime()
+    val budget = available - (runtime.maxMemory() - runtime.totalMemory())
+    (budget / ((testForkHeapGb + 1) * gb)).toInt().coerceIn(1, runtime.availableProcessors())
+}
+
 tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricJars)
-    maxHeapSize = "2g"
+    maxHeapSize = "${testForkHeapGb}g"
+    maxParallelForks = testForks
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
     val testTmp = testTmp(name)
@@ -109,7 +128,7 @@ tasks.withType<Test>().configureEach {
     doFirst {
         testTmp.deleteRecursively()
         testTmp.mkdirs()
-        logger.lifecycle("Test temp files in $testTmp")
+        logger.lifecycle("Test temp files in $testTmp; up to $maxParallelForks test JVMs")
     }
     addTestListener(object : TestListener {
         override fun beforeSuite(suite: TestDescriptor) {}
