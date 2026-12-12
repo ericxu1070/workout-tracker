@@ -18,6 +18,7 @@ import dev.gzclp.tracker.engine.Tier
 import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.SessionRecord
 import dev.gzclp.tracker.log.SetLogged
+import dev.gzclp.tracker.log.epley
 import java.io.File
 import java.time.OffsetDateTime
 import java.util.Base64
@@ -214,7 +215,7 @@ class LocalStackTest {
         assertEquals(listOf("s1" to "bench", "s1" to "squat", "s2" to "squat"), rows.map { it.session to it.exercise })
         val top = rows.last()
         assertTrue(top.startedAt.isEqual(adaLog.sessions[1].startedAt))
-        assertEquals(FriendLift(ada, "s2", "squat", "Squat", top.startedAt, 3300, 315, 3, 1, 347), top)
+        assertEquals(FriendLift(ada, "s2", "squat", "Squat", top.startedAt, 347), top)
         assertEquals(listOf("s1"), a.history(ben).map { it.session })
         assertEquals(emptyList<FriendLift>(), c.history(ben))
         assertEquals(emptyList<FriendLift>(), c.history(ada))
@@ -222,7 +223,7 @@ class LocalStackTest {
         val edited = AppState(sessions = listOf(lifted("s1", 3, "squat" to 305), lifted("s3", 0, "deadlift" to 405)))
         adaLifts.sync(edited, OffsetDateTime.now())
         assertEquals(listOf("s1" to "squat", "s3" to "deadlift"), b.history(ada).map { it.session to it.exercise })
-        assertEquals(305, b.history(ada).first().topWeight)
+        assertEquals(epley(305, 3), b.history(ada).first().e1rm)
         Backup(api, adaAccount).delete()
         assertEquals(emptyList<FriendLift>(), b.history(ada))
         adaLifts.cleared()

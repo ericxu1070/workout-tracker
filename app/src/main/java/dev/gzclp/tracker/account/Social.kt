@@ -19,8 +19,7 @@ data class Person(val id: String, val name: String)
  * exercise of the same [exercise] id on the chart; never written into this phone's log.
  */
 data class FriendLift(
-    val user: String, val session: String, val exercise: String, val name: String, val startedAt: OffsetDateTime, val durationSec: Long,
-    val topWeight: Int, val topReps: Int, val sets: Int, val e1rm: Int,
+    val user: String, val session: String, val exercise: String, val name: String, val startedAt: OffsetDateTime, val e1rm: Int,
 )
 
 /** The signed-in person's side of Social. [name] is null until they choose one, and they have no [code] or friends until then. */
@@ -122,7 +121,7 @@ class Social(private val api: Supabase, private val account: Account) {
     }.toMap()
 
     companion object {
-        private const val LIFT = "user_id,session_id,exercise,name,started_at,duration_sec,top_weight_lb,top_reps,set_count,e1rm_lb"
+        private const val LIFT = "user_id,session_id,exercise,name,started_at,e1rm_lb"
         private const val FRIENDS_A_REQUEST = 20
 
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
@@ -137,11 +136,8 @@ class Social(private val api: Supabase, private val account: Account) {
         internal fun lift(o: JsonObject): FriendLift? = runCatching {
             FriendLift(
                 o.str("user_id")!!, o.str("session_id")!!, o.str("exercise")!!, o.str("name")!!, OffsetDateTime.parse(o.str("started_at")!!),
-                o.int("duration_sec")!!.toLong(), o.int("top_weight_lb")!!, o.int("top_reps")!!, o.int("set_count")!!, o.int("e1rm_lb")!!,
-            ).takeIf {
-                it.durationSec in 0..604_800 && it.topWeight in -10_000..10_000 && it.e1rm in -10_000..10_000 && it.topReps in 1..10_000 &&
-                    it.sets in 1..10_000 && it.name.isNotBlank() && it.name.length <= 128
-            }
+                o.int("e1rm_lb")!!,
+            ).takeIf { it.e1rm in -10_000..10_000 && it.name.isNotBlank() && it.name.length <= 128 }
         }.getOrNull()
     }
 }

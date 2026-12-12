@@ -227,12 +227,9 @@ class FakeSupabase(var now: () -> Long = { System.currentTimeMillis() / 1000 }) 
                 Reply(200, "\"$word\"")
             }
             "GET lifts" -> {
-                val ids = inList("user_id") ?: listOfNotNull(eq("user_id"))
-                val since = q["started_at"]?.removePrefix("gte.")?.let(java.time.OffsetDateTime::parse)
-                var rows = ids.filter { it == user || friends(it, user) }.flatMap { id -> lifts(id).values.map { r -> buildJsonObject { put("user_id", id); r.forEach { (k, v) -> put(k, v) } } } }
-                    .filter { since == null || !time(it).isBefore(since) }
-                rows = if (q["order"]?.startsWith("started_at.desc") == true) rows.sortedWith(compareByDescending<JsonObject> { time(it) }.thenBy { it.s("user_id") }.thenBy { it.s("session_id") }.thenBy { it.s("exercise") })
-                else rows.sortedWith(compareBy<JsonObject> { time(it) }.thenBy { it.s("session_id") }.thenBy { it.s("exercise") })
+                val rows = listOfNotNull(eq("user_id")).filter { it == user || friends(it, user) }
+                    .flatMap { id -> lifts(id).values.map { r -> buildJsonObject { put("user_id", id); r.forEach { (k, v) -> put(k, v) } } } }
+                    .sortedWith(compareBy<JsonObject> { time(it) }.thenBy { it.s("session_id") }.thenBy { it.s("exercise") })
                 val offset = q["offset"]?.toInt() ?: 0
                 val limit = minOf(q["limit"]?.toInt() ?: 1000, 1000)
                 val select = q["select"]?.split(',')

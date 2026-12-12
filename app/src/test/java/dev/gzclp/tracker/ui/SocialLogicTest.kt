@@ -87,7 +87,7 @@ class SocialLogicTest {
         assertEquals(303f, a.last().v, 0f)
         assertEquals(281f, b.last().v, 0f)
         val start = OffsetDateTime.of(2000, 1, 3, 12, 0, 0, 0, ZoneOffset.UTC)
-        val many = (0 until 10_000).map { FriendLift("x", "s$it", "squat", "Squat", start.plusDays(it.toLong()), 3600, 100 + it % 50, 3, 5, 110 + it % 50) }
+        val many = (0 until 10_000).map { FriendLift("x", "s$it", "squat", "Squat", start.plusDays(it.toLong()), 110 + it % 50) }
         val mine = listOf(LiftRow("m", "squat", "Squat", start.plusDays(9_999), 3600, 100, 3, 3, 110))
         val t0 = System.nanoTime()
         val (c, d) = trend("squat", mine, many, SocialDemo.zone)
