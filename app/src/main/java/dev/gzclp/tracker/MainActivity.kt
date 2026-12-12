@@ -32,6 +32,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import dev.gzclp.tracker.ui.stillLifting
+import dev.gzclp.tracker.ui.StillLiftingSheet
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
 import androidx.health.connect.client.PermissionController
@@ -261,6 +264,9 @@ private fun App(model: AppModel) {
     var historyView by rememberSaveable { mutableStateOf(HistoryView.Week) }
     var historyWeek by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    var endAt by remember { mutableStateOf<OffsetDateTime?>(null) }
+    var keptOpen by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastIdle by remember { mutableStateOf<OffsetDateTime?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val motion = LocalMotion.current
 
@@ -322,6 +328,7 @@ private fun App(model: AppModel) {
     }
     fun close() {
         sheet = null
+        endAt = null
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         if (uris.isNotEmpty()) model.importPhotos(uris) { picked ->
@@ -519,13 +526,27 @@ private fun App(model: AppModel) {
     }
     fun finishWorkout(fiveRm: Int?, counts: Boolean? = null) {
         motion.touchdown()
-        model.dispatch { Commands.end(it, model.now(), fiveRm, counts) }
+        val at = endAt ?: model.now()
+        model.dispatchAt(at) { Commands.end(it, at, fiveRm, counts) }
         model.cancelRest()
         close()
     }
     fun endFlow() {
         val pending = Commands.pendingFiveRm(state)
         if (pending != null) open(SheetState.FiveRm(pending, pending.weight ?: 0)) else finishWorkout(null)
+    }
+    /** Ends the open workout at [at], its last set, as End workout would; an open session does not count toward the program. */
+    fun finishAt(at: OffsetDateTime) {
+        val a = state.active ?: return
+        endAt = at
+        when {
+            a.top -> {
+                model.dispatchAt(at) { Commands.endTop(it, at, Commands.topDurationSec(a.sets.values.map { s -> s.event })) }
+                endAt = null
+            }
+            a.open -> finishWorkout(null, counts = false)
+            else -> endFlow()
+        }
     }
 
     /** Leaves the pushed screen for the one under it. */
@@ -921,6 +942,12 @@ private fun App(model: AppModel) {
                     }
                 },
             )
+        }
+        val idle = state.active?.takeIf { it.id != keptOpen }?.let { stillLifting(it, model.now()) }
+        SideEffect { if (idle != null) lastIdle = idle }
+        Sheet(idle != null && sheet == null, { keptOpen = state.active?.id }, backdrop) {
+            val last = idle ?: lastIdle ?: return@Sheet
+            StillLiftingSheet(last, state.active?.sets?.isNotEmpty() ?: true, model.now(), { keptOpen = state.active?.id }) { finishAt(last) }
         }
         Sheet(ask != null, { ask = null }, backdrop) {
             val a = ask ?: lastAsk ?: return@Sheet
