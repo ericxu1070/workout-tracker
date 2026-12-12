@@ -45,3 +45,11 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 | `activities_of.json` | `Activities.of` | exact: strings |
 | `activities_search.json` | `Activities.search` | exact: ids in order |
 | `activities_typed.json` | `Activities.typed` | exact: strings |
+| `nutrition_range.json` | `Nutrition.range` over `assets/food/calories.json` | exact: integers and a string |
+| `kcal_range.json` | `Nutrition.KcalRange`, `formatted` | exact: a string, or `throws` |
+| `minutes_from_4am.json` | `timeToMinutesFrom4am` | exact: integers |
+| `minutes_to_time.json` | `minutesFrom4amToTime` | exact: `HH:mm`, or `throws` for NaN; ties round up and the sum wraps at 32 bits, as Kotlin's `roundToInt` and `Int` do |
+| `logical_date.json` | `logicalDateOf` | exact: a date |
+| `weekday_ema.json` | `WeekdayEma.update`, `predictMinutes`, `predictTime` | exact: `+ - * /` in Kotlin's order |
+| `meal_tracker.json` | `MealTracker.addMeal`, `MealTracker.predict` | exact: as `weekday_ema.json`; an instant carries the offset its zone had then |
+| `habit_model.json` | `rebuildHabits` from weigh-in, stretch and meal times, `HabitModel.predict`, `HabitModel.count` | exact: as `meal_tracker.json` |
