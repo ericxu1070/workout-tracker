@@ -132,3 +132,20 @@
 {"v":2,"seq":132,"ts":"2030-03-15T12:30:00-08:00","type":"food_estimate","meal":"20300315T123000-0800.jpg","label":"rice","kcal_low":400,"kcal_high":600}
 {"v":2,"seq":133,"ts":"2030-03-15T10:00:00-08:00","type":"future_type","x":1}
 {"v":1,"seq":134,"ts":"2030-03-15T10:00:00-08:00","type":"set","lift":"squat"}
+{"v":2,"seq":135,"ts":"2030-03-15T13:00:00-08:00","type":"one_off","id":"o1","exercise":"push_up","set_index":1,"actual_reps":20,"weight":0,"added_lb":0.0,"bodyweight_lb":170.0}
+{"v":2,"seq":136,"ts":"2030-03-15T13:01:00-08:00","type":"one_off","id":"o2","exercise":"pull_up","set_index":1,"actual_reps":8,"weight":0,"added_lb":0.0,"bodyweight_lb":170.0}
+{"v":2,"seq":137,"ts":"2030-03-15T13:01:00-08:00","type":"one_off","id":"o2","exercise":"pull_up","set_index":2,"actual_reps":8,"weight":0,"added_lb":0.0,"bodyweight_lb":170.0}
+{"v":2,"seq":138,"ts":"2030-03-15T13:02:00-08:00","type":"one_off","id":"o3","exercise":"plank","set_index":1,"actual_reps":0,"weight":0,"seconds":45}
+{"v":2,"seq":139,"ts":"2030-03-15T13:03:00-08:00","type":"one_off","id":"o4","exercise":"bulgarian_split_squat","set_index":1,"actual_reps":9,"weight":30,"left":9,"right":10}
+{"v":2,"seq":140,"ts":"2030-03-15T13:04:00-08:00","type":"one_off","id":"o5","exercise":"dip","set_index":1,"actual_reps":10,"weight":0,"added_lb":0.0,"bodyweight_lb":170.0}
+{"v":2,"seq":141,"ts":"2030-03-15T13:04:00-08:00","type":"one_off","id":"o5","exercise":"dip","set_index":2,"actual_reps":10,"weight":0,"added_lb":0.0,"bodyweight_lb":170.0}
+{"v":2,"seq":142,"ts":"2030-03-15T13:05:00-08:00","type":"one_off_clear","id":"o5"}
+{"v":2,"seq":143,"ts":"2030-03-15T13:06:00-08:00","type":"exercise_define","exercise":"towel_row","name":"Towel row","lower":false}
+{"v":2,"seq":144,"ts":"2030-03-15T13:06:00-08:00","type":"one_off","id":"o6","exercise":"towel_row","set_index":1,"actual_reps":12,"weight":0}
+{"v":2,"seq":145,"ts":"2030-03-15T13:07:00-08:00","type":"exercise_remap","from":"towel_row","to":"inverted_row","bodyweight":true}
+{"v":2,"seq":146,"ts":"2030-03-15T14:00:00-08:00","type":"session_start","session_id":"s8","program":"gzclp","day":"A2","mode":"program","counts":true}
+{"v":2,"seq":147,"ts":"2030-03-15T14:05:00-08:00","type":"set","session_id":"s8","exercise":"squat","tier":"t1","stage":"5x3+","set_index":0,"target_reps":3,"actual_reps":3,"target_weight":180,"weight":180,"amrap":false,"rest_sec":0,"rest_target_sec":180}
+{"v":2,"seq":148,"ts":"2030-03-15T14:06:00-08:00","type":"set_clear","session_id":"s8","exercise":"squat","tier":"t1","set_index":0}
+{"v":2,"seq":149,"ts":"2030-03-15T14:10:00-08:00","type":"session_discard","session_id":"s8"}
+{"v":2,"seq":150,"ts":"2030-03-15T15:00:00-08:00","type":"session_start","session_id":"s9","program":"gzclp","day":"A2","mode":"top","counts":true}
+{"v":2,"seq":151,"ts":"2030-03-15T15:01:00-08:00","type":"session_discard","session_id":"s9"}

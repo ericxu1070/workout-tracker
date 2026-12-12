@@ -36,21 +36,4 @@ class DeclutterTest {
         rule.onAllNodesWithText("first workout", substring = true).assertCountEquals(0)
         rule.onAllNodesWithText("starting weight", substring = true).assertCountEquals(0)
     }
-
-    @Test fun openSessionOptionsNameTheDayWithoutCaptions() {
-        val s = state()
-        rule.setContent { OpenSessionStartSheet(s, {}, {}, {}) }
-        rule.onNodeWithText("Start ${s.nextDay.title}").assertExists()
-        rule.onNodeWithText("Start blank").assertExists()
-        for (gone in listOf("Choose how", "Prefills", "add exercises as you go")) {
-            rule.onAllNodesWithText(gone, substring = true).assertCountEquals(0)
-        }
-    }
-
-    @Test fun countSheetIsJustTheQuestionAndItsAnswers() {
-        rule.setContent { OpenSessionCountSheet({}, {}) }
-        rule.onNodeWithText("Count toward program").assertExists()
-        rule.onNodeWithText("Leave out of program").assertExists()
-        rule.onAllNodesWithText("strength model", substring = true).assertCountEquals(0)
-    }
 }

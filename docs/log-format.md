@@ -37,6 +37,8 @@ The `food_estimate` type was added within version 2. Meal photos never enter the
 
 Deleting from History was added within version 2: a `set_clear` can come after its session's `session_end`, and then a `progression` line can stop counting (see "Deleted exercises"). A reader that predates it and drops every cleared set already hides the deleted sets and workouts, but still counts the deleted exercise's `progression` lines.
 
+One-off sets were added within version 2: the `one_off`, `one_off_clear` and `session_discard` types. Since then the app writes no `"open"` or `"quick"` session, and it ends a session that has no set with `session_discard` in place of `session_end`. A reader that predates them skips the new types: it misses one-off sets, and it reads a discarded session as one never ended, whose sets (there are none) it already drops.
+
 ## File
 
 - Name: `gzclp-log.jsonl`, in the folder picked in the app's Settings (shared with Syncthing).
@@ -211,12 +213,12 @@ A line whose exercise was later deleted from its session no longer counts (see "
 | `session_id` | string | Unique id, such as `s1794306085`. |
 | `program` | string | The program. |
 | `day` | string | The day being done. |
-| `mode` | string, optional | `"program"` (default), `"open"`, `"top"` (a top-sets session: see `set`), or `"quick"` (a quick log: see below). |
+| `mode` | string, optional | `"program"` (default) or `"top"` (a top-sets session: see `set`). Logs written before one-off sets also hold `"open"` and `"quick"` (a quick log: see below). |
 | `counts` | bool, optional | True (default) if the session counts toward program progress. |
 
 The line's `ts` is the start time, except in a top-sets session or a quick log, which run no clock: the start is `session_end.started_at`.
 
-**Quick logs.** A session with `mode` `"quick"` is exercise done off the program, such as push-ups at home. Its `session_start`, `set` lines and `session_end` are written together, with one `ts`. It holds one exercise: one `set` line per set, `set_index` 1 to 10, each with the same `weight` and `actual_reps`, tier `custom`, `target_weight` `0`, and `stage` and `target_reps` repeating what was logged. Its sets have no `rest_sec`, and `amrap` is false. A bodyweight move carries `added_lb` and `bodyweight_lb` as in any session. Its `program` and `day` are only those due when it was logged, and `counts` is false on both lines. It counts toward stats (exercise history, estimated 1RM, the muscle map, weekly volume) and never toward the program: it gets no `progression` line, does not move the rotation, and is not read as a workout's length or as a workout day. Its `duration_sec` is an estimate from its sets, and `session_edit` can correct it like any workout's.
+**Quick logs.** Logs written before one-off sets (see `one_off`, which the app writes in their place) hold quick logs. A session with `mode` `"quick"` is exercise done off the program, such as push-ups at home. Its `session_start`, `set` lines and `session_end` are written together, with one `ts`. It holds one exercise: one `set` line per set, `set_index` 1 to 10, each with the same `weight` and `actual_reps`, tier `custom`, `target_weight` `0`, and `stage` and `target_reps` repeating what was logged. Its sets have no `rest_sec`, and `amrap` is false. A bodyweight move carries `added_lb` and `bodyweight_lb` as in any session. Its `program` and `day` are only those due when it was logged, and `counts` is false on both lines. It counts toward stats (exercise history, estimated 1RM, the muscle map, weekly volume) and never toward the program: it gets no `progression` line, does not move the rotation, and is not read as a workout's length or as a workout day. Its `duration_sec` is an estimate from its sets, and `session_edit` can correct it like any workout's.
 
 ### `set`
 
@@ -312,12 +314,47 @@ A `set_clear` is written during the workout, or after its `session_end` when the
 | `day` | string | The day. |
 | `started_at` | string | Copy of the `session_start` time. For a top-sets session, this line's `ts` less `duration_sec`. |
 | `duration_sec` | int | Seconds from start to end. For a top-sets session, the user's estimate. |
-| `counts` | bool, optional | The end-of-session answer for whether an open session counts toward program progress. |
+| `counts` | bool, optional | In logs written before one-off sets: the end-of-session answer for whether an open session counts toward program progress. |
 
-A session with no sets still gets a `session_end` (an accidental start). It does not advance the rotation and should not count as a workout.
-At most one session is open at a time. A `session_start` without a `session_end` is the workout in progress.
+A session that ends with no set gets a `session_discard` instead. Logs written before it end such a session (an accidental start) with a `session_end`; it does not advance the rotation and is not a workout.
+At most one session is open at a time. A `session_start` without a `session_end` or `session_discard` is the workout in progress.
 
 A top-sets session counts toward the program. Each exercise's top set stands in for every set of its stage when the `progression` lines are worked out, unless it was lighter than prescribed, and then that exercise gets no line.
+
+### `session_discard`
+
+Ends the session in progress with no set logged: the user finished or left it before logging a set, or cleared every set logged. It is not a workout. It gets no `progression` line, does not move the rotation, and counts nowhere.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `session_id` | string | The session. |
+
+A `session_discard` for a session that is not in progress changes nothing.
+
+### `one_off`
+
+One set done outside any workout, such as push-ups at home. No session starts or ends. One entry's lines are written together, with one `ts`: one line per set, all with the same `id`, `exercise`, `weight` and counts.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | The entry, such as `o1796484600`. Unique among one-offs; it never names a session. |
+| `exercise` | string | Exercise id. |
+| `set_index` | int | 1-based position in the entry (1 to 10). A later line with the same `id` and `set_index` replaces the earlier one. |
+| `actual_reps` | int | Reps done. On a one-sided set, the lower of `left` and `right`. On a hold, 0. |
+| `weight` | int | The weight used, lb. For a bodyweight move, what was added, as in `set`. |
+| `added_lb`, `bodyweight_lb` | number, optional | As in `set`. |
+| `left`, `right` | int, optional | As in `set`: only on a one-sided set. |
+| `seconds` | int, optional | As in `set`: only on a hold. |
+
+Read each line as a `set` of tier `custom` with `target_reps` equal to `actual_reps` (on a hold, `target_seconds` equal to `seconds`), `target_weight` `0`, `amrap` false, no rest and no RPE, in a session of its own that starts at the line's `ts` and lasts 0 seconds. Its stage is the entry's set count and reps (on a one-sided set `left`, on a hold `seconds`), such as `2x8`. It counts toward stats (exercise history, estimated 1RM, the muscle map, weekly volume) and as a day of training, and never toward the program or as a workout: it gets no `progression` line, does not move the rotation, and adds to no workout count or length. An `exercise_remap` reads its `exercise` as a `set`'s.
+
+### `one_off_clear`
+
+The user deleted a one-off entry. None of its sets count.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | The `one_off` entry. |
 
 ### `exercise_meta`
 
@@ -478,7 +515,7 @@ The user deleted a finished cardio session, or discarded the one in progress. It
 
 ## Computing the desktop metrics
 
-First resolve sets: newest `set` per identity wins, drop cleared sets (a clear can come after `session_end`), drop sets from sessions with no `session_end`. Then drop the `progression` lines of deleted exercises: those whose (`session_id`, `exercise`, `tier`) had `set` lines and has no resolved set left.
+First resolve sets: newest `set` per identity wins, drop cleared sets (a clear can come after `session_end`), drop sets from sessions with no `session_end`. Then add each `one_off` entry not cleared by `one_off_clear` as its sets (see `one_off`). Then drop the `progression` lines of deleted exercises: those whose (`session_id`, `exercise`, `tier`) had `set` lines and has no resolved set left.
 
 | Metric | How |
 |---|---|
@@ -559,8 +596,13 @@ First resolve sets: newest `set` per identity wins, drop cleared sets (a clear c
 {"v":2,"seq":128,"ts":"2026-12-05T15:30:00-08:00","type":"food_estimate","meal":"20261205T153000-0800.scan","label":"Greek yogurt","kcal_low":225,"kcal_high":225,"confirmed":true,"barcode":"0012345678905","brand":"Plain Dairy","servings":1.5}
 {"v":2,"seq":129,"ts":"2026-12-06T09:30:00-08:00","type":"set","session_id":"s1796578200","exercise":"bulgarian_split_squat","tier":"custom","stage":"1x10","set_index":1,"target_reps":8,"actual_reps":8,"target_weight":0,"weight":25,"amrap":false,"added_lb":25.0,"bodyweight_lb":180.0,"left":10,"right":8}
 {"v":2,"seq":130,"ts":"2026-12-06T09:45:00-08:00","type":"set","session_id":"s1796579100","exercise":"plank","tier":"custom","stage":"1x40","set_index":1,"target_reps":0,"actual_reps":0,"target_weight":0,"weight":25,"amrap":false,"added_lb":25.0,"bodyweight_lb":180.0,"seconds":45,"target_seconds":40}
+{"v":2,"seq":131,"ts":"2026-12-07T07:30:00-08:00","type":"one_off","id":"o1796657400","exercise":"push_up","set_index":1,"actual_reps":20,"weight":0,"added_lb":0.0,"bodyweight_lb":181.4}
+{"v":2,"seq":132,"ts":"2026-12-07T07:32:00-08:00","type":"one_off","id":"o1796657520","exercise":"pull_up","set_index":1,"actual_reps":8,"weight":0,"added_lb":0.0,"bodyweight_lb":181.4}
+{"v":2,"seq":133,"ts":"2026-12-07T07:40:00-08:00","type":"one_off_clear","id":"o1796657520"}
+{"v":2,"seq":134,"ts":"2026-12-07T18:00:00-08:00","type":"session_start","session_id":"s1796695200","program":"gzclp","day":"A2","mode":"program","counts":true}
+{"v":2,"seq":135,"ts":"2026-12-07T18:03:00-08:00","type":"session_discard","session_id":"s1796695200"}
 ```
 
 ## Golden log
 
-`app/src/test/resources/fixtures/golden-log.jsonl` is a synthetic log with every type above and every session mode, plus one unknown type and one version 1 line that readers skip. `GoldenLogTest` folds it and compares the result with `golden-log.digest.txt` next to it, so a change that alters how any old line reads fails. A new type fails the test until the fixture has a line of it. After an intended change, regenerate the digest with `./gradlew :app:testDebugUnitTest --tests '*log.GoldenLogTest' -PgzclpUpdateGolden=1` and review its diff.
+`app/src/test/resources/fixtures/golden-log.jsonl` is a synthetic log with every type above and every session mode, one-off sets, sessions that end with no set (an old `session_end` and a `session_discard`), plus one unknown type and one version 1 line that readers skip. `GoldenLogTest` folds it and compares the result with `golden-log.digest.txt` next to it, so a change that alters how any old line reads fails. A new type fails the test until the fixture has a line of it. After an intended change, regenerate the digest with `./gradlew :app:testDebugUnitTest --tests '*log.GoldenLogTest' -PgzclpUpdateGolden=1` and review its diff.

@@ -185,7 +185,7 @@ fun AppState.muscleWork(from: LocalDate, to: LocalDate): Map<Muscle, MuscleWork>
         for (m in t.primary) { sets.merge(m, n, Int::plus); load.merge(m, n.toDouble(), Double::plus) }
         for (m in t.secondary - t.primary.toSet()) { sets.merge(m, n, Int::plus); load.merge(m, n * 0.5, Double::plus) }
     }
-    for (s in sessions) if (s.startedAt.toLocalDate() in from..to) s.sets.forEach(::count)
+    for (s in records) if (s.startedAt.toLocalDate() in from..to) s.sets.forEach(::count)
     active?.let { a -> if (a.startedAt.toLocalDate() in from..to) a.sets.values.forEach { count(it.event) } }
     return sets.mapValues { (m, n) -> MuscleWork(n, load.getValue(m)) }
 }

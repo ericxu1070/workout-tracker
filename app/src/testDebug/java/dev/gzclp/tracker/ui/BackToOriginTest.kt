@@ -37,7 +37,7 @@ class BackToOriginTest {
             Demo.build(log)
             Store(log).run {
                 val t = Demo.now.plusHours(1)
-                dispatch(t) { Commands.end(it, t, null, counts = false) }
+                dispatch(t) { Commands.end(it, t, null) }
                 dispatch(t) { Commands.startTop(it, t, it.program.days.first()) }
                 for (ex in state.value.sessionExercises().take(2)) dispatch(t) { Commands.logSet(it, ex, 1, 3, ex.weight ?: 45, t, emptyMap(), sets = 5) }
                 dispatch(t) { Commands.endTop(it, t, 2400) }

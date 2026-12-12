@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,6 +92,7 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
     }
     GroupFooter("Change from the week before")
     Spacer(Modifier.height(Space.xxl))
+    val oneOffsOn = remember(state) { state.oneOffLines() }
     Group {
         WeekdayRow(Modifier.padding(Space.md)) {
             for (i in 0L until 7L) {
@@ -99,7 +101,7 @@ fun ColumnScope.WeekView(state: AppState, meals: List<Meal>, monday: LocalDate, 
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Weekday(day.dayOfWeek)
                     Spacer(Modifier.height(Space.xs))
-                    DayCell(day, today, mix, null)
+                    DayCell(day, today, mix, null, oneOffs = oneOffsOn[day])
                 }
             }
         }

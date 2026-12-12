@@ -167,7 +167,7 @@ class StrengthTest {
         val fiveRm = mapOf(Lift.SQUAT to 245, Lift.BENCH to 175, Lift.DEADLIFT to 295, Lift.OHP to 115)
         var state = AppState.fold(Commands.setup(fiveRm, Programs.GZCLP).mapIndexed { i, e -> Entry(i.toLong(), now, e) })
         val day = state.nextDay
-        state = Commands.startOpen(state, now).fold(state) { s, e -> s.apply(Entry(50, now, e)) }
+        state = state.apply(Entry(50, now, SessionStart("s1", state.programId, day.id)))
         val squat = state.exercises(day).first { it.id == "squat" && it.tier == Tier.T1 }
         state = Commands.logSet(state, squat, 1, 5, 300, now, emptyMap()).fold(state) { s, e -> s.apply(Entry(51, now, e)) }
         state = Commands.end(state, now.plusMinutes(30), null).fold(state) { s, e -> s.apply(Entry(52, now, e)) }

@@ -8,7 +8,7 @@ The workout screen is used mid-set with one thumb. Rows must not move as sets ar
 
 ## Decision
 
-- The rest timer lives in the fixed bottom bar, never in the list, so logging a set moves no row. One step pill hosts the whole session, so it springs from the last set of one exercise to the first of the next; it is critically damped so it lands without passing, and it travels rather than fading. In an open session each card has its own pill because the card's surface would hide one drawn under the list. A workout just started rises into place drawn only, so every row takes taps from the first frame.
+- The rest timer lives in the fixed bottom bar, never in the list, so logging a set moves no row. One step pill hosts the whole session, so it springs from the last set of one exercise to the first of the next; it is critically damped so it lands without passing, and it travels rather than fading. A workout just started rises into place drawn only, so every row takes taps from the first frame.
 - Layout: the weight column (76 dp) fits a 360 dp phone with the RPE column, and top-sets columns leave the name room. Header labels end where the field digits end. The plate line sits inside its own row so it never reads as the next row's. A full-width row uses the pressed fill without shrinking, so the highlight reaches the card's edges. The "est. 1RM" label lines up with the values' right edge.
 - Values: a substitute shows last time's weight as a read-only suggestion, since it has no prescription. An unknown weight leaves the field empty so the check asks for one instead of logging 0. Finish stays quiet until a set is logged, and a session with nothing logged ends without asking whether it counts. A lift done before only at another tier or stage shows no delta and no "First time".
 - Navigation inside the log: a page closes when its last exercise is deleted. A split made from an exercise's page stays there and offers the new split's days; made from the exercise sheet, the sheet reopens on its days. Tapping a split row chooses it while its chevron opens the editor. Exercise page views are 0 Weight, 1 Per body weight, 2 Percentile (competition lifts only).
@@ -28,7 +28,6 @@ Anything added to the workout list must not change row positions while a set is 
 - `app/src/main/java/dev/gzclp/tracker/ui/Components.kt`
 - `app/src/main/java/dev/gzclp/tracker/ui/Exercises.kt`
 - `app/src/main/java/dev/gzclp/tracker/ui/Food.kt`
-- `app/src/main/java/dev/gzclp/tracker/ui/OpenSession.kt`
 - `app/src/main/java/dev/gzclp/tracker/ui/Screens.kt`
 - `app/src/main/java/dev/gzclp/tracker/ui/Settings.kt`
 - `app/src/main/java/dev/gzclp/tracker/ui/TopSets.kt`

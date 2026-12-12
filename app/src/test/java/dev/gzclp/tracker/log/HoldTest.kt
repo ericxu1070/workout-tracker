@@ -45,20 +45,22 @@ class HoldTest {
     }
 
     @Test fun aQuickLoggedHoldWritesItsSecondsAndNoReps() {
-        val set = Commands.quickLog(started(), "Plank", 1, 45, 25, now).filterIsInstance<SetLogged>().single()
+        val oneOff = Commands.quickLog(started(), "Plank", 1, 45, 25, now).filterIsInstance<OneOff>().single()
+        val set = oneOff.asSet()
         assertEquals(listOf(45, 45, 0, 0, 25), listOf(set.seconds, set.targetSeconds, set.actualReps, set.targetReps, set.weight))
         assertEquals(25.0, set.addedLb)
-        val line = LogCodec.encode(Entry(1, now, set))
-        assertTrue(line, line.contains("\"actual_reps\":0,") && line.endsWith("\"seconds\":45,\"target_seconds\":45}"))
+        val line = LogCodec.encode(Entry(1, now, oneOff))
+        assertTrue(line, line.contains("\"actual_reps\":0,") && line.endsWith("\"seconds\":45}"))
         assertEquals("45 s", set.reps)
     }
 
     /** A side plank is held one side at a time: one weight, the seconds on each side, and the lower side as the set's seconds. */
     @Test fun aQuickLoggedSidePlankWritesEachSidesSecondsAndTheLower() {
-        val set = Commands.quickLog(started(), "Side plank", 1, 45, 0, now, right = 40).filterIsInstance<SetLogged>().single()
+        val oneOff = Commands.quickLog(started(), "Side plank", 1, 45, 0, now, right = 40).filterIsInstance<OneOff>().single()
+        val set = oneOff.asSet()
         assertEquals(listOf(45, 40, 40, 0), listOf(set.left, set.right, set.seconds, set.actualReps))
-        val line = LogCodec.encode(Entry(1, now, set))
-        assertTrue(line, line.contains("\"actual_reps\":0,") && line.contains("\"seconds\":40,") && line.contains("\"left\":45,\"right\":40"))
+        val line = LogCodec.encode(Entry(1, now, oneOff))
+        assertTrue(line, line.contains("\"actual_reps\":0,") && line.endsWith("\"left\":45,\"right\":40,\"seconds\":40}"))
         assertEquals("45 s L, 40 s R", set.reps)
     }
 
@@ -70,7 +72,7 @@ class HoldTest {
 
     /** 3.5 ignores keys it does not know: it reads a hold as 0 reps of 0, which is never short and scores nothing. */
     @Test fun aReaderThatIgnoresTheSecondsScoresNothing() {
-        val set = Commands.quickLog(started(), "Plank", 1, 45, 25, now).filterIsInstance<SetLogged>().single()
+        val set = Commands.quickLog(started(), "Plank", 1, 45, 25, now).filterIsInstance<OneOff>().single().asSet()
         val asOld = LogCodec.decode(LogCodec.encode(Entry(1, now, set)).replace(",\"seconds\":45,\"target_seconds\":45", ""))!!.event as SetLogged
         assertEquals(listOf(0, 0), listOf(asOld.actualReps, asOld.targetReps))
         assertFalse(asOld.short)

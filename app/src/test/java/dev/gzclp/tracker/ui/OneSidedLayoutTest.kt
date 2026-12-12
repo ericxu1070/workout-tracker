@@ -162,7 +162,7 @@ class OneSidedLayoutTest {
     @Config(qualifiers = "w320dp-h891dp-420dpi")
     @Test fun aSidePlanksHistoryLineWrapsWholeAt320AndDoubleText() {
         val state = pistolSplit().then { Commands.quickLog(it, "Side plank", 3, 45, 25, now, right = 40) }
-        show(2f) { SessionScreen(state, state.sessions.last(), {}, {}) }
+        show(2f) { SessionScreen(state, state.oneOffs.values.last(), {}, {}) }
         val node = rule.onNodeWithText("3 × 45", substring = true, useUnmergedTree = true).fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)

@@ -13,8 +13,8 @@ enum class Kind(val label: String) { LIFT("Lifting"), CARDIO("Cardio"), STRETCH(
  */
 data class Segment(val kind: Kind, val sec: Long, val share: Float, val intensity: Float)
 
-/** One logged session of any kind, on its own local date. */
-data class Bout(val kind: Kind, val day: LocalDate, val sec: Long, val load: Double)
+/** One logged session of any kind, on its own local date; a [oneOff] is sets logged with no session, and no time. */
+data class Bout(val kind: Kind, val day: LocalDate, val sec: Long, val load: Double, val oneOff: Boolean = false)
 
 /** A full mark: 75 min of lifting, 30 of stretching, or an hour of cardio at RPE 7. */
 private val FULL = mapOf(Kind.LIFT to 75 * 60.0, Kind.CARDIO to 60 * 60.0 * 7, Kind.STRETCH to 30 * 60.0)
@@ -22,9 +22,10 @@ private val FULL = mapOf(Kind.LIFT to 75 * 60.0, Kind.CARDIO to 60 * 60.0 * 7, K
 /** Cardio with no RPE counts as moderate. */
 private const val DEFAULT_RPE = 6.0
 
-/** Every lifting session with sets, cardio session and stretch; a stretch stamped in a form the log never writes is left out. */
+/** Every lifting session, one-off sets, cardio session and stretch; a stretch stamped in a form the log never writes is left out. */
 fun AppState.bouts(): List<Bout> =
-    sessions.filter { it.sets.isNotEmpty() }.map { Bout(Kind.LIFT, it.startedAt.toLocalDate(), it.durationSec, it.durationSec.toDouble()) } +
+    sessions.map { Bout(Kind.LIFT, it.startedAt.toLocalDate(), it.durationSec, it.durationSec.toDouble()) } +
+        oneOffs.values.map { Bout(Kind.LIFT, it.startedAt.toLocalDate(), 0, 0.0, oneOff = true) } +
         cardio.values.map { Bout(Kind.CARDIO, it.startedAt.toLocalDate(), it.durationSec, it.durationSec * (it.rpe ?: DEFAULT_RPE)) } +
         stretches.values.mapNotNull { s ->
             runCatching { OffsetDateTime.parse(s.at, LogCodec.TS).toLocalDate() }.getOrNull()?.let { Bout(Kind.STRETCH, it, s.durationSec, s.durationSec.toDouble()) }
@@ -49,10 +50,10 @@ data class MonthStats(
 
 /**
  * [month]'s sessions of every kind and their weekly rate over the month's days so far: all of a past month,
- * up to [today] in this one, none in a later one.
+ * up to [today] in this one, none in a later one. One-off sets are no session, so they count in neither.
  */
 fun monthStats(bouts: List<Bout>, month: YearMonth, today: LocalDate): MonthStats {
-    val inMonth = bouts.filter { YearMonth.from(it.day) == month }
+    val inMonth = bouts.filter { !it.oneOff && YearMonth.from(it.day) == month }
     val days = when {
         month < YearMonth.from(today) -> month.lengthOfMonth()
         month == YearMonth.from(today) -> today.dayOfMonth

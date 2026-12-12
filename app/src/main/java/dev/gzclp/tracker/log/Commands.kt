@@ -194,28 +194,20 @@ object Commands {
         )
 
     /**
-     * A quick log: [sets] × [reps] of the exercise named [name] (a new one is defined), at [weight] lb or none, done just now
-     * off the program. It is a whole session in one go, mode = "quick", that counts for stats only: no progression line, no
-     * rotation, no strength model. Its length is an estimate, editable later like any workout's. A bodyweight move's weight is
-     * what was added. Nothing while a workout or cardio runs, since a session start would replace it.
+     * A quick log: [sets] × [reps] of the exercise named [name] (a new one is defined), at [weight] lb or none, done just now,
+     * as one-off sets outside any session. They count for stats only: no progression line, no rotation, no strength model.
+     * A bodyweight move's weight is what was added.
      */
     fun quickLog(state: AppState, name: String, sets: Int, reps: Int, weight: Int?, now: OffsetDateTime, right: Int? = null): List<Event> {
-        if (state.active != null || state.cardioActive != null || !state.started || sets !in QUICK_SETS) return emptyList()
+        if (!state.started || sets !in QUICK_SETS) return emptyList()
         val (exercise, define) = findOrDefine(state, name) ?: return emptyList()
         val counts = if (exercise in Catalog.hold) QUICK_SECONDS else QUICK_REPS
         if (reps !in counts || (right != null && right !in counts)) return emptyList()
-        val id = generateSequence(now.toEpochSecond()) { it + 1 }.map { "s$it" }.first { id -> state.sessions.none { it.id == id } }
-        val lines = (1..sets).map { i ->
-            val e = SetLogged(
-                sessionId = id, exercise = exercise, tier = Tier.CUSTOM.id, stage = "${sets}x$reps", setIndex = i,
-                targetReps = reps, actualReps = reps, targetWeight = 0, weight = (weight ?: 0).coerceAtLeast(0), amrap = false,
-            )
-            bodyweight(state, sided(e, right).let { it.copy(targetReps = it.actualReps) }.asHold(), null, now)
+        val id = generateSequence(now.toEpochSecond()) { it + 1 }.map { "o$it" }.first { it !in state.oneOffs }
+        return define + (1..sets).map { i ->
+            val e = SetLogged(id, exercise, Tier.CUSTOM.id, "", i, reps, reps, 0, (weight ?: 0).coerceAtLeast(0), false)
+            bodyweight(state, sided(e, right).asHold(), null, now).asOneOff()
         }
-        val sec = topDurationSec(listOf(lines[0].copy(sets = sets)))
-        val day = state.nextDay.id
-        return define + SessionStart(id, state.programId, day, mode = "quick", counts = false) + lines +
-            SessionEnd(id, state.programId, day, LogCodec.TS.format(now.minusSeconds(sec)), sec, counts = false)
     }
 
     /** The rest after a set at [tier] with [reps] target reps: a split sets it by reps, every other tier by its Settings row. */
@@ -234,10 +226,10 @@ object Commands {
         return if (SetKey(e.exercise, tier, e.setIndex) in a.sets) emptyList() else listOf(e)
     }
 
-    /** Clears every set of [target] (a whole finished workout, or one exercise of it), a cardio session or a weigh-in. */
+    /** Clears every set of [target] (a whole finished workout or quick log, or one exercise of it), a cardio session or a weigh-in. */
     fun delete(state: AppState, target: Deletion): List<Event> = when (target) {
-        is Deletion.Workout -> clearSets(state, target.id) { true }
-        is Deletion.Exercise -> clearSets(state, target.sessionId) { it.exercise == target.exercise && it.tier == target.tier }
+        is Deletion.Workout -> if (target.id in state.oneOffs) listOf(OneOffCleared(target.id)) else clearSets(state, target.id) { true }
+        is Deletion.Exercise -> if (target.sessionId in state.oneOffs) listOf(OneOffCleared(target.sessionId)) else clearSets(state, target.sessionId) { it.exercise == target.exercise && it.tier == target.tier }
         is Deletion.Cardio -> if (target.id in state.cardio) clearCardio(state, target.id) else emptyList()
         is Deletion.WeighIn -> clearBodyWeight(state, target.id)
     }
@@ -303,20 +295,14 @@ object Commands {
             }
         }
 
-    fun end(state: AppState, now: OffsetDateTime, newFiveRm: Int?, counts: Boolean? = null): List<Event> {
+    /** Ends the session in progress; one with no set logged is discarded, since it was not a workout. */
+    fun end(state: AppState, now: OffsetDateTime, newFiveRm: Int?): List<Event> {
         val a = state.active ?: return emptyList()
+        if (a.sets.isEmpty()) return listOf(SessionDiscard(a.id))
         val duration = Duration.between(a.startedAt, now).seconds.coerceAtLeast(0)
-        if (counts == false) {
-            return listOf(SessionEnd(a.id, a.program.id, a.day.id, LogCodec.TS.format(a.startedAt), duration, counts = false))
-        }
         val changes = progressions(state, a.program, a.day, a.id, newFiveRm) { reps(state, it) }
-        return changes + SessionEnd(a.id, a.program.id, a.day.id, LogCodec.TS.format(a.startedAt), duration, counts = counts)
+        return changes + SessionEnd(a.id, a.program.id, a.day.id, LogCodec.TS.format(a.startedAt), duration)
     }
-
-    /** Starts an open session with mode = "open". */
-    fun startOpen(state: AppState, now: OffsetDateTime, day: ProgramDay = state.nextDay): List<Event> =
-        if (state.active != null || state.cardioActive != null || !state.started) emptyList()
-        else listOf(SessionStart("s" + now.toEpochSecond(), state.programId, day.id, mode = "open"))
 
     /** Starts a top-sets session with mode = "top". It prefills what it can and asks for no starting weights. */
     fun startTop(state: AppState, now: OffsetDateTime, day: ProgramDay = state.nextDay): List<Event> =
@@ -345,9 +331,13 @@ object Commands {
         return List(ex.scheme.sets) { top?.count }
     }
 
-    /** Ends a top-sets session as [durationSec] long and ending now. A T1 lift that misses 10×1+ restarts with no 5RM asked, its weight taken as the 5RM (so 85% of it). */
+    /**
+     * Ends a top-sets session as [durationSec] long and ending now, or discards one with no line. A T1 lift that misses 10×1+
+     * restarts with no 5RM asked, its weight taken as the 5RM (so 85% of it).
+     */
     fun endTop(state: AppState, now: OffsetDateTime, durationSec: Long): List<Event> {
-        val a = state.active?.takeIf { it.top } ?: return emptyList()
+        val a = state.active?.takeIf { !it.clock } ?: return emptyList()
+        if (a.sets.isEmpty()) return listOf(SessionDiscard(a.id))
         val sec = durationSec.coerceIn(SESSION_DURATION_SEC)
         val changes = progressions(state, a.program, a.day, a.id, null) { topReps(a, it) }
         return changes + SessionEnd(a.id, a.program.id, a.day.id, LogCodec.TS.format(now.minusSeconds(sec)), sec)
@@ -359,7 +349,7 @@ object Commands {
      */
     fun suggestWeight(state: AppState, exerciseId: String, reps: Int): Int {
         if (bodyweightFactor(exerciseId, state.exerciseMeta[exerciseId]) != null) {
-            return state.sessions.asReversed().firstNotNullOfOrNull { s -> s.sets.lastOrNull { it.exercise == exerciseId }?.weight } ?: 0
+            return state.records.asReversed().firstNotNullOfOrNull { s -> s.sets.lastOrNull { it.exercise == exerciseId }?.weight } ?: 0
         }
         val model = state.strengthModel()
         val direct = model.suggest(exerciseId, reps, targetRir = 2.0)
@@ -371,7 +361,7 @@ object Commands {
                 return round5(parentWeight * meta.parentRatio).coerceAtLeast(0)
             }
         }
-        val last = state.sessions.asReversed().firstNotNullOfOrNull { s ->
+        val last = state.records.asReversed().firstNotNullOfOrNull { s ->
             s.sets.lastOrNull { it.exercise == exerciseId && it.weight > 0 }?.weight
         }
         if (last != null) return last
@@ -520,7 +510,7 @@ object Commands {
      */
     fun estimate(state: AppState, ex: Exercise, plates: Plates): Int? {
         val daily = state.dailyBodyWeight()
-        val (bw, best) = state.sessions.asReversed().firstNotNullOfOrNull { s ->
+        val (bw, best) = state.records.asReversed().firstNotNullOfOrNull { s ->
             val bw = daily.inEffect(s.startedAt.toLocalDate())
             best(s.startedAt, s.sets.filter { it.exercise == ex.id }, state.exerciseMeta, bw)?.let { bw to it.e1rm }
         } ?: return null

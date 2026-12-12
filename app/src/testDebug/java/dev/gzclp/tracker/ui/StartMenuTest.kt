@@ -36,10 +36,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private val OPTIONS = listOf("Start workout", "Open workout", "Log top sets", "Quick log")
+private val OPTIONS = listOf("Start workout", "Log top sets", "Quick log")
 private val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, START_OR_LOG)
 
-/** The Workout tab's one button: closed it is a single pill, and a tap opens it into the four ways to start or log. */
+/** The Workout tab's one button: closed it is a single pill, and a tap opens it into the three ways to start or log. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
 class StartMenuTest {
@@ -72,7 +72,7 @@ class StartMenuTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
     }
 
-    @Test fun aTapOpensItIntoFourNamedButtons() {
+    @Test fun aTapOpensItIntoThreeNamedButtons() {
         home()
         rule.onNodeWithText(START_OR_LOG).performClick()
         for (o in OPTIONS) rule.onNodeWithText(o).assert(hasClickAction()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
@@ -111,16 +111,9 @@ class StartMenuTest {
         assertEquals(listOf("start", "top"), picked)
         assertClosed()
         rule.onNodeWithText(START_OR_LOG).performClick()
-        rule.onNodeWithText("Open workout").performClick()
-        for (o in OPTIONS - "Open workout") rule.onNodeWithText(o).assertDoesNotExist()
-        rule.onNodeWithText("Start blank").assertExists()
-        rule.onNodeWithText("Cancel").performClick()
-        rule.onNodeWithText("Start blank").assertDoesNotExist()
-        rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Quick log").performClick()
         for (o in OPTIONS - "Quick log") rule.onNodeWithText(o).assertDoesNotExist()
-        rule.onNodeWithText("Counts toward your stats, never your program.").assertExists()
-        rule.onNodeWithText("Choose").assertExists()
+        rule.onNodeWithText("All exercises").assertExists()
         assertEquals(listOf("start", "top"), picked)
     }
 
@@ -177,10 +170,10 @@ class StartMenuTest {
         underTheHeader(Palettes.darkBlue, { mode }, { mode = it }, { settings++ })
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Quick log").performClick()
-        rule.onNodeWithText("Choose").assertExists()
+        rule.onNodeWithText("All exercises").assertExists()
         rule.onNodeWithText("Cardio").performClick()
         rule.onNodeWithContentDescription("Settings").performClick()
-        rule.onNodeWithText("Choose").assertExists()
+        rule.onNodeWithText("All exercises").assertExists()
         assertEquals(0, mode)
         assertEquals(0, settings)
     }
@@ -197,7 +190,7 @@ class StartMenuTest {
     }
 
     /** A phone on its side has no room for the whole menu: it stops short of the screen's top, Start workout stays in place, and the rest scroll. */
-    @Config(sdk = [35], qualifiers = "w891dp-h250dp-420dpi")
+    @Config(sdk = [35], qualifiers = "w891dp-h200dp-420dpi")
     @Test fun onAShortScreenItStaysOnScreenAndItsOptionsScroll() {
         home()
         val closed = rule.onNodeWithText(START_OR_LOG).fetchSemanticsNode().boundsInRoot
@@ -208,7 +201,7 @@ class StartMenuTest {
         assertEquals(closed.bottom, open.bottom, 1f)
         rule.onNodeWithText("Start workout").assertIsDisplayed()
         rule.onNodeWithText("Quick log").performScrollTo().assertIsDisplayed().performClick()
-        rule.onNodeWithText("Choose").assertExists()
+        rule.onNodeWithText("All exercises").assertExists()
     }
 
     /**

@@ -153,7 +153,6 @@ class HoldUiTest {
         rule.setContent { GzTheme(Palettes.darkBlue) { HomeScreen(setUp(), {}, {}, onQuickLog = { n, s, r, w, right -> logged += listOf(n, s, r, w, right) }, now = { now }) } }
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Quick log").performClick()
-        rule.onNodeWithText("Choose").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("plank")
         rule.onNodeWithText("Plank").performClick()
         rule.onNodeWithText("Seconds").assertExists()
@@ -163,7 +162,7 @@ class HoldUiTest {
 
     @Test fun historyPrintsTheSeconds() {
         val state = setUp().then { Commands.quickLog(it, "Plank", 2, 45, 25, now) }
-        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.oneOffs.values.single(), {}, {}) } }
         rule.onNodeWithText("2 × 45\u00A0s at 25 lb").assertExists()
     }
 
@@ -176,8 +175,32 @@ class HoldUiTest {
 
     @Test fun historyPrintsASidePlanksSecondsOnEachSide() {
         val state = setUp().then { Commands.quickLog(it, "Side plank", 2, 45, 0, now, right = 40) }
-        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.oneOffs.values.single(), {}, {}) } }
         rule.onNodeWithText("2 × 45\u00A0s\u00A0L, 40\u00A0s\u00A0R", substring = true).assertExists()
+    }
+
+    /** A hold quick logged while the workout runs is a hold to beat: a longer one on the row is a new record. */
+    @Test fun aOneOffHoldLoggedMidWorkoutIsAHoldToBeat() {
+        val cs = Celebrations()
+        var state by mutableStateOf(plankDay())
+        rule.setContent {
+            GzTheme(Palettes.darkBlue) {
+                CompositionLocalProvider(LocalCelebrations provides cs) {
+                    WorkoutScreen(
+                        state, now.plusMinutes(5), null,
+                        onLog = { e, i, w, r, rpe, right -> state = state.then { Commands.logSet(it, e, i, r, w, now, rest, rpe, right = right) } },
+                        onClear = { _, _ -> }, onEditWeight = {}, onSwap = {}, onSkipRest = {}, onEnd = {}, warmups = false,
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        state = state.then { Commands.quickLog(it, "Plank", 1, 30, null, now.plusMinutes(1)) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Plank set 1 seconds").performTextReplacement("45")
+        rule.onNodeWithContentDescription("Log Plank set 1").performClick()
+        rule.waitForIdle()
+        assertEquals(1, cs.queue.count { it.words.startsWith("New record: Plank") })
     }
 
     @Test fun theRecordToastNamesTheWeightAndTheTime() {

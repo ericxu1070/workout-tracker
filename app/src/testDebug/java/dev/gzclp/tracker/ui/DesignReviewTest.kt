@@ -22,11 +22,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
-import dev.gzclp.tracker.engine.Lift
-import dev.gzclp.tracker.engine.Programs
 import dev.gzclp.tracker.log.AppState
-import dev.gzclp.tracker.log.Commands
-import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.weighInScale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -68,17 +64,6 @@ class DesignReviewTest {
         rule.onNodeWithContentDescription("Log one cup").performClick()
         rule.waitForIdle()
         assertEquals(listOf(350), logged)
-    }
-
-    @Test fun anEmptyOpenSessionFinishesWithoutAskingAndHasOneAddExercise() {
-        val setup = Commands.setup(Lift.entries.associateWith { 100 }, Programs.GZCLP).fold(AppState()) { s, e -> s.apply(Entry(0, now, e)) }
-        val state = Commands.startOpen(setup, now).fold(setup) { s, e -> s.apply(Entry(1, now, e)) }
-        val finished = mutableListOf<Boolean>()
-        rule.setContent { OpenSessionScreen(state, now, { _, _, _, _, _, _ -> }, { _, _ -> }, { finished += it }) }
-        rule.onAllNodesWithText("Add exercise").assertCountEquals(1)
-        rule.onNodeWithText("Finish workout").performClick()
-        assertEquals(listOf(false), finished)
-        rule.onAllNodesWithText("Count toward program").assertCountEquals(0)
     }
 
     /** Drawn at 44 dp, a small button still takes a touch 2 dp outside it: Compose widens touch bounds to 48 dp. */

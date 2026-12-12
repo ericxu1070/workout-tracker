@@ -1,5 +1,5 @@
-lines=134 decoded=132 undecodable=2
-events={BodyWeightCleared=1, BodyWeightLogged=7, CardioCleared=2, CardioLogged=3, CardioStart=2, DayExercises=1, ExerciseDefine=7, ExerciseMeta=2, ExerciseRemap=1, ExerciseSwap=1, FoodEstimate=6, IncrementsSet=1, ProgramChosen=2, ProgramDefine=1, ProgramRemove=1, ProgramStart=1, ProgressionEvent=20, SessionEdit=1, SessionEnd=7, SessionStart=7, SetCleared=2, SetLogged=36, StretchCleared=1, StretchLogged=3, StretchRoutineDefine=2, StretchRoutineRemove=1, WaterCleared=1, WaterLogged=12}
+lines=151 decoded=149 undecodable=2
+events={BodyWeightCleared=1, BodyWeightLogged=7, CardioCleared=2, CardioLogged=3, CardioStart=2, DayExercises=1, ExerciseDefine=8, ExerciseMeta=2, ExerciseRemap=2, ExerciseSwap=1, FoodEstimate=6, IncrementsSet=1, OneOff=8, OneOffCleared=1, ProgramChosen=2, ProgramDefine=1, ProgramRemove=1, ProgramStart=1, ProgressionEvent=20, SessionDiscard=2, SessionEdit=1, SessionEnd=7, SessionStart=9, SetCleared=3, SetLogged=37, StretchCleared=1, StretchLogged=3, StretchRoutineDefine=2, StretchRoutineRemove=1, WaterCleared=1, WaterLogged=12}
 started=true program=gzclp nextDay=A2:Workout A2
 fiveRm={bench=150, deadlift=250, ohp=100, squat=200}
 gz=[bench/T1=LiftState(weight=130, stage=0, cycleStart=130), bench/T2=LiftState(weight=105, stage=0, cycleStart=100), deadlift/T1=LiftState(weight=215, stage=0, cycleStart=215), deadlift/T2=LiftState(weight=165, stage=0, cycleStart=165), dumbbell_row/T3=LiftState(weight=40, stage=0, cycleStart=40), lat_pulldown/T3=LiftState(weight=85, stage=0, cycleStart=80), ohp/T1=LiftState(weight=90, stage=0, cycleStart=85), ohp/T2=LiftState(weight=65, stage=0, cycleStart=65), squat/T1=LiftState(weight=180, stage=0, cycleStart=170), squat/T2=LiftState(weight=130, stage=0, cycleStart=130)]
@@ -9,7 +9,7 @@ customPrograms=[]
 dayLists=[(gzclp, A2)=[lat_pulldown, face_pull]]
 next={gzclp=A2, my_split=pull}
 active=null cardioActive=false
-sessions=7 empty=1 top=1 quick=1
+sessions=6 empty=0 top=1 quick=1
   s1 2030-03-04T18:00-08:00 gzclp/A1 Workout A1 dur=3000 top=false quick=false
     squat/t1#0 3x170
     squat/t1#1 3x170
@@ -44,7 +44,6 @@ sessions=7 empty=1 top=1 quick=1
     pull_up/t3#0 8x0
     handstand_press/t3#0 3x0
     bulgarian_split_squat/t3#0 9x30
-  s6 2030-03-13T18:00-08:00 gzclp/A2 Workout A2 dur=120 top=false quick=false
   s7 2030-03-14T18:00-08:00 my_split/push Push dur=1800 top=false quick=false
     bench/custom#0 8x110
     bench/custom#1 8x110
@@ -56,7 +55,22 @@ cardio=[c1:running:1750]
 stretches=[st1, st2] customStretches=[my_hips]
 water=[w10, w11, w12, w13, w14, w15, w4, w5, w6, w7, w8]
 foodEstimates=[20300304T123000-0800.jpg, 20300305T123000-0800.jpg, 20300306T083000-0800.scan, 20300313T123000-0800.jpg, 20300314T123000-0800.jpg, 20300315T123000-0800.jpg]
-exerciseMeta=[knee_push_up, push_up] remappedFrom=[cable_kickback]
+exerciseMeta=[knee_push_up, push_up] remappedFrom=[cable_kickback, towel_row]
 streak=3 ended=null
 week 2030-03-04 workouts=3 gym=7200 cardio=1/1750 stretches=2/570 days=[2030-03-04, 2030-03-05, 2030-03-06, 2030-03-08] lifts=9
-week 2030-03-11 workouts=3 gym=5400 cardio=0/0 stretches=0/0 days=[2030-03-11, 2030-03-12, 2030-03-14] lifts=6
+week 2030-03-11 workouts=3 gym=5400 cardio=0/0 stretches=0/0 days=[2030-03-11, 2030-03-12, 2030-03-14, 2030-03-15] lifts=11
+oneOffs=5
+  o1 2030-03-15T13:00-08:00 gzclp/A2 Quick log dur=0 top=false quick=true
+    push_up/custom#1 1x20 20x0 added=0.0 bw=170.0 sec=null left=null right=null
+  o2 2030-03-15T13:01-08:00 gzclp/A2 Quick log dur=0 top=false quick=true
+    pull_up/custom#1 2x8 8x0 added=0.0 bw=170.0 sec=null left=null right=null
+    pull_up/custom#2 2x8 8x0 added=0.0 bw=170.0 sec=null left=null right=null
+  o3 2030-03-15T13:02-08:00 gzclp/A2 Quick log dur=0 top=false quick=true
+    plank/custom#1 1x45 0x0 added=null bw=null sec=45 left=null right=null
+  o4 2030-03-15T13:03-08:00 gzclp/A2 Quick log dur=0 top=false quick=true
+    bulgarian_split_squat/custom#1 1x9 9x30 added=null bw=null sec=null left=9 right=10
+  o6 2030-03-15T13:06-08:00 gzclp/A2 Quick log dur=0 top=false quick=true
+    inverted_row/custom#1 1x12 12x0 added=0.0 bw=null sec=null left=null right=null
+records=[s1, s2, s3, s4, s5, s7, o1, o2, o3, o4, o6]
+muscles 2030-03-15=[ABS=2, ADDUCTORS=1, BICEPS=3, CHEST=1, FOREARMS=2, GLUTES=1, HAMSTRINGS=1, OBLIQUES=1, QUADS=1, REAR_DELTS=1, SHOULDERS=2, TRICEPS=1, UPPER_BACK=3]
+days=[2030-03-04, 2030-03-05, 2030-03-06, 2030-03-08, 2030-03-11, 2030-03-12, 2030-03-14, 2030-03-15]

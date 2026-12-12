@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onNodeWithContentDescription
+import dev.gzclp.tracker.log.Entry
+import dev.gzclp.tracker.log.OneOff
 import dev.gzclp.tracker.log.mondayOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -87,8 +89,19 @@ class HistoryAllTest {
         rule.onNodeWithText("${Fmt.date(c.startedAt)} · ${Fmt.time(c.startedAt)}", substring = true, useUnmergedTree = true).assertExists()
     }
 
+    /** A one-off is a row of its own: its sets and no length, and a tap opens it by its own id. */
+    @Test fun aOneOffIsARowWithItsSetsAndNoLength() {
+        val at = (Demo.state.records.map { it.startedAt } + Demo.state.cardio.values.map { it.startedAt }).max().plusMinutes(1)
+        val state = Demo.state.apply(Entry(Demo.state.lastSeq + 1, at, OneOff("o1", "push_up", 1, 20, 0)))
+        val opened = mutableListOf<String>()
+        rule.setContent { GzTheme(Palettes.dark) { TabFrame(Tab.History, {}) { HistoryScreen(state, HistoryView.All, {}, { opened += it }, {}, Demo.today) {} } } }
+        rule.onNodeWithText("${Fmt.date(at)} · Push-up · 1 × 20", useUnmergedTree = true).assertExists().performClick()
+        assertEquals(listOf("o1"), opened)
+        rule.onAllNodesWithText(Fmt.minutes(0), useUnmergedTree = true).assertCountEquals(0)
+    }
+
     @Test fun anEmptyHistorySaysWhatWillShowUp() {
-        val empty = Demo.state.copy(sessions = emptyList(), cardio = emptyMap())
+        val empty = Demo.state.copy(sessions = emptyList(), oneOffs = emptyMap(), cardio = emptyMap())
         rule.setContent { GzTheme(Palettes.dark) { HistoryScreen(empty, HistoryView.All, {}, {}, {}, Demo.today) {} } }
         rule.onNodeWithText("Workouts and cardio show up here once you finish them.").assertExists()
     }

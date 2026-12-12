@@ -35,7 +35,7 @@ class TopSetsTest {
 
     @Test fun aLineIsOneSetWithItsExercisesCountAndNoRestOrAmrap() {
         val s = started()
-        assertTrue(s.state.value.active!!.top)
+        assertTrue(!s.state.value.active!!.clock)
         val (t1, t2) = s.state.value.sessionExercises()
         s.line(t1, t1.weight!!, 3, 5)
         val e = s.line(t2, t2.weight!!, 10, 3).single().event as SetLogged

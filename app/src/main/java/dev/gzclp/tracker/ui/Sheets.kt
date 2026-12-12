@@ -311,8 +311,8 @@ fun ColumnScope.SheetContent(
                 MiniStep(Icons.chevronRight, "Day after", enabled = s.at.toLocalDate() < s.today) { update(s.copy(at = s.at.plusDays(1))) }
             }
             val save = "Save ${Fmt.lb(s.lb)}"
-            if (s.id == null) PillButton(save, { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
-            else PillPair("Delete weigh-in", { onConfirm(s.copy(delete = true)) }, save, { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onConfirm(s) }, danger = true)
+            if (s.id == null) PillButton(save, once { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onConfirm(s) }, Modifier.fillMaxWidth(), primary = true)
+            else PillPair("Delete weigh-in", { onConfirm(s.copy(delete = true)) }, save, once { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onConfirm(s) }, danger = true)
         }
         is SheetState.Meal -> when {
             s.delete -> {

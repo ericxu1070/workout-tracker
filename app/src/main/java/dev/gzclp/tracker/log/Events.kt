@@ -65,7 +65,7 @@ data class ProgressionEvent(
     val scheme: String? = null,
 ) : Event
 
-/** [mode] is "program", "open" (a freeform open session), "top" (one top-set line per exercise) or "quick" (a quick log, stats only). */
+/** [mode] "top" starts a session with no clock, one top-set line per exercise. Logs before one-off sets also hold "open" and "quick". */
 @Serializable @SerialName("session_start")
 data class SessionStart(
     val sessionId: String,
@@ -126,6 +126,31 @@ data class SessionEnd(
     val durationSec: Long,
     val counts: Boolean? = null,
 ) : Event
+
+/** Ends the session in progress with no set logged: it is not a workout. */
+@Serializable @SerialName("session_discard")
+data class SessionDiscard(val sessionId: String) : Event
+
+/**
+ * One set done outside any session, such as push-ups at home. Its fields mean what they mean on [SetLogged]; the lines
+ * written together share [id], one per set, and [OneOffCleared] deletes them.
+ */
+@Serializable @SerialName("one_off")
+data class OneOff(
+    val id: String,
+    val exercise: String,
+    val setIndex: Int,
+    val actualReps: Int,
+    val weight: Int,
+    val addedLb: Double? = null,
+    val bodyweightLb: Double? = null,
+    val left: Int? = null,
+    val right: Int? = null,
+    val seconds: Int? = null,
+) : Event
+
+@Serializable @SerialName("one_off_clear")
+data class OneOffCleared(val id: String) : Event
 
 @Serializable @SerialName("exercise_meta")
 data class ExerciseMeta(

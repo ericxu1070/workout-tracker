@@ -59,7 +59,8 @@ const QSet<QString> kReadTypes{"exercise_define", "session_start", "session_end"
                                "water", "water_clear", "stretch", "stretch_clear", "stretch_routine_define", "exercise_remap"};
 
 const QSet<QString> kSkippedTypes{"program_start", "program", "increments", "program_define", "program_remove", "day_exercises",
-                                  "exercise_swap", "stretch_routine_remove", "cardio_start", "food_estimate"};
+                                  "exercise_swap", "stretch_routine_remove", "cardio_start", "food_estimate",
+                                  "one_off", "one_off_clear", "session_discard"};
 
 Log parseLog(const QByteArray &bytes) {
 

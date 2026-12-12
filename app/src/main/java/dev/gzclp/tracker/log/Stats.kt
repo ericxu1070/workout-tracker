@@ -140,15 +140,16 @@ fun ExerciseLog.holds(): List<SessionBest> = sessions.mapNotNull { (s, sets) -> 
 
 fun AppState.exerciseLogs(): List<ExerciseLog> {
     val daily = dailyBodyWeight()
-    return sessions.flatMap { s -> s.sets.map { it.exercise } }.distinct()
-        .map { id -> ExerciseLog(id, sessions.mapNotNull { s -> s.sets.filter { it.exercise == id }.takeIf { it.isNotEmpty() }?.let { s to it } }, exerciseMeta, daily) }
+    val all = records
+    return all.flatMap { s -> s.sets.map { it.exercise } }.distinct()
+        .map { id -> ExerciseLog(id, all.mapNotNull { s -> s.sets.filter { it.exercise == id }.takeIf { it.isNotEmpty() }?.let { s to it } }, exerciseMeta, daily) }
         .sortedByDescending { it.last.first.startedAt }
 }
 
 /** The best estimated 1RM of [exercise] over finished sessions; null if it was never done with a load. */
 fun AppState.pastBest(exercise: String): Int? {
     val daily = dailyBodyWeight()
-    return sessions.flatMap { s -> s.sets.filter { it.exercise == exercise && it.actualReps > 0 }.mapNotNull { it.estimate(exerciseMeta, daily.inEffect(s.startedAt.toLocalDate())) } }.maxOrNull()
+    return records.flatMap { s -> s.sets.filter { it.exercise == exercise && it.actualReps > 0 }.mapNotNull { it.estimate(exerciseMeta, daily.inEffect(s.startedAt.toLocalDate())) } }.maxOrNull()
 }
 
 /** [past] raised by this workout's logged [sets] of [exercise] but [except], the set being logged, on a day of [dayBodyWeight]. */

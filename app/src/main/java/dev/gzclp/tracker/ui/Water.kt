@@ -429,7 +429,7 @@ fun InteractiveCup(
             label = "phase",
         ).value
     } else 0f
-    fun logFull() {
+    val logFull = once {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onLogWater(cupSizeMl)
         scope.launch { settle.snapTo(1f) }
@@ -444,7 +444,7 @@ fun InteractiveCup(
                 .size(CUP, CUP * (points.maxOf { it.y } - top) + pad * 2)
                 .semantics {
                     contentDescription = "Log one cup"
-                    customActions = listOf(CustomAccessibilityAction("Log $cupSizeMl ml") { onLogWater(cupSizeMl); true })
+                    customActions = listOf(CustomAccessibilityAction("Log $cupSizeMl ml") { logFull(); true })
                 }
                 .pointerInput(cupSizeMl) {
                     awaitEachGesture {
@@ -606,7 +606,7 @@ fun WaterScreen(
     var pouring by remember { mutableStateOf<Int?>(null) }
     ScreenFrame(bottom = {
         BottomBar {
-            PillButton("Log ${WaterLog.formatVolume(currentCupSize)}", {
+            PillButton("Log ${WaterLog.formatVolume(currentCupSize)}", once {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onLogWater(currentCupSize)
                 scope.launch { settle.snapTo(1f) }

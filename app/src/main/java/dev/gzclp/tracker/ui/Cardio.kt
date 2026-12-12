@@ -432,11 +432,12 @@ fun CardioStopSheet(
             }
         }
         NameField(s.notes, "Notes (optional)", Commands.CARDIO_NOTES_MAX) { update(s.copy(notes = it)) }
+        val save = once(onSave)
         val ok = s.durationSec in Commands.CARDIO_DURATION_SEC && (now == null || !s.run.startedAt.isAfter(now))
-        if (now == null || s.run.id.isEmpty()) PillButton("Save cardio", onSave, Modifier.fillMaxWidth(), primary = true, enabled = ok)
+        if (now == null || s.run.id.isEmpty()) PillButton("Save cardio", save, Modifier.fillMaxWidth(), primary = true, enabled = ok)
         else Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             PillButton("Delete cardio", { update(SheetState.CardioDiscard(s.run)) }, Modifier.weight(1f), onSurface = true, danger = true)
-            PillButton("Save cardio", onSave, Modifier.weight(1f), primary = true, enabled = ok)
+            PillButton("Save cardio", save, Modifier.weight(1f), primary = true, enabled = ok)
         }
     }
 }

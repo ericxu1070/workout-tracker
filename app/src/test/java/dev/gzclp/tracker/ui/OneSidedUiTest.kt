@@ -19,7 +19,7 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.Event
 import dev.gzclp.tracker.log.LogCodec
-import dev.gzclp.tracker.log.SetLogged
+import dev.gzclp.tracker.log.OneOff
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -90,7 +90,6 @@ class OneSidedUiTest {
         rule.setContent { GzTheme(Palettes.darkBlue) { HomeScreen(setUp(), {}, {}, onQuickLog = { n, s, r, w, right -> logged += listOf(n, s, r, w, right) }, now = { now }) } }
         rule.onNodeWithText(START_OR_LOG).performClick()
         rule.onNodeWithText("Quick log").performClick()
-        rule.onNodeWithText("Choose").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("bulgarian")
         rule.onNodeWithText("Bulgarian split squat").performClick()
         rule.onNodeWithText("Log 3 × 10\u00A0L, 10\u00A0R").assertExists()
@@ -101,14 +100,14 @@ class OneSidedUiTest {
 
     @Test fun historyPrintsBothSides() {
         val state = setUp().then { Commands.quickLog(it, "Bulgarian split squat", 2, 10, 25, now, right = 8) }
-        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.oneOffs.values.single(), {}, {}) } }
         rule.onNodeWithText("2 × 10\u00A0L, 8\u00A0R at 25 lb").assertExists()
     }
 
     /** A set logged before the move was one-sided has no sides, and History shows it as 3.5 did. */
     @Test fun anOldLineLooksAsItDid() {
-        val state = setUp().then { s -> Commands.quickLog(s, "Bulgarian split squat", 2, 10, 25, now).map { if (it is SetLogged) it.copy(left = null, right = null) else it } }
-        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.sessions.single(), {}, {}) } }
+        val state = setUp().then { s -> Commands.quickLog(s, "Bulgarian split squat", 2, 10, 25, now).map { if (it is OneOff) it.copy(left = null, right = null) else it } }
+        rule.setContent { GzTheme(Palettes.darkBlue) { SessionScreen(state, state.oneOffs.values.single(), {}, {}) } }
         rule.onNodeWithText("2 × 10 at 25 lb").assertExists()
     }
 

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.gzclp.tracker.log.AppState
 import dev.gzclp.tracker.log.Kind
 import dev.gzclp.tracker.log.Segment
 import dev.gzclp.tracker.ui.Type.tabular
@@ -76,9 +77,14 @@ internal val DOT_STEPS = listOf(0L to 4.dp, 30 * 60L to 7.dp, 60 * 60L to 9.dp)
 /** The dot for [sec] of one kind on one day, from [DOT_STEPS]. */
 internal fun dotSize(sec: Long): Dp = (DOT_STEPS.lastOrNull { sec >= it.first } ?: DOT_STEPS.first()).second
 
-/** "Lifting 52 min, cardio 30 min" for screen readers. */
-fun dayLabel(segments: List<Segment>) =
-    segments.joinToString(", ") { it.kind.label + " " + Fmt.minutes(it.sec) }.lowercase().replaceFirstChar { it.uppercase() }
+/** "Lifting 52 min, cardio 30 min" for screen readers; lifting with no time is the day's [oneOffs] sets. */
+fun dayLabel(segments: List<Segment>, oneOffs: String? = null) =
+    segments.joinToString(", ") { if (it.kind == Kind.LIFT && it.sec == 0L && oneOffs != null) oneOffs else (it.kind.label + " " + Fmt.minutes(it.sec)).lowercase() }
+        .replaceFirstChar { it.uppercase() }
+
+/** Each day's one-off sets as their History rows say them, for its day marker to read out. */
+fun AppState.oneOffLines(): Map<LocalDate, String> =
+    oneOffs.values.sortedBy { it.startedAt }.groupBy { it.startedAt.toLocalDate() }.mapValues { (_, rs) -> rs.joinToString(", ") { setsLine(this, it) } }
 
 /** Whether a [WeekdayRow]'s headers are short names; outside one, they are. */
 private val LocalShortWeekdays = staticCompositionLocalOf { true }
@@ -112,10 +118,10 @@ internal fun Weekday(d: DayOfWeek, modifier: Modifier = Modifier) {
  * Opens the day when [onClick] is given.
  */
 @Composable
-fun DayCell(date: LocalDate, today: LocalDate, mix: List<Segment>?, onClick: (() -> Unit)?, modifier: Modifier = Modifier, sized: Boolean = false) {
+fun DayCell(date: LocalDate, today: LocalDate, mix: List<Segment>?, onClick: (() -> Unit)?, modifier: Modifier = Modifier, sized: Boolean = false, oneOffs: String? = null) {
     val p = LocalPalette.current
     val isToday = date == today
-    val desc = listOfNotNull("Today".takeIf { isToday }, mix?.let { "${dayLabel(it)} on ${Fmt.shortDate(date)}" }).joinToString(", ")
+    val desc = listOfNotNull("Today".takeIf { isToday }, mix?.let { "${dayLabel(it, oneOffs)} on ${Fmt.shortDate(date)}" }).joinToString(", ")
     val body: @Composable BoxScope.() -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(36.dp).clip(CircleShape).then(if (isToday) Modifier.background(p.fg) else Modifier), contentAlignment = Alignment.Center) {

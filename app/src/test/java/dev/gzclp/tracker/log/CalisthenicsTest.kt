@@ -258,7 +258,7 @@ class CalisthenicsTest {
         val t = OffsetDateTime.parse("2026-11-24T10:00:00-08:00")
         var state = (Commands.setup(mapOf(Lift.SQUAT to 245), Programs.GZCLP) + BodyWeightLogged("bw1", LogCodec.TS.format(t), 180.0))
             .mapIndexed { i, e -> Entry(i.toLong(), t, e) }.fold(AppState()) { s, e -> s.apply(e) }
-        state = Commands.startOpen(state, t).fold(state) { s, e -> s.apply(Entry(50, t, e)) }
+        state = state.apply(Entry(50, t, SessionStart("s1", state.programId, state.nextDay.id)))
         val assisted = Exercise("assisted_pull_up", "Assisted pull-up", Tier.CUSTOM, Scheme(3, 8, false), 40)
         val set = Commands.logSet(state, assisted, 1, 8, 40, t, emptyMap()).single() as SetLogged
         assertEquals(180.0, set.bodyweightLb!!, 0.0)

@@ -13,6 +13,9 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import dev.gzclp.tracker.log.AppState
+import dev.gzclp.tracker.log.Entry
+import dev.gzclp.tracker.log.OneOff
 import dev.gzclp.tracker.log.bouts
 import dev.gzclp.tracker.log.dayMix
 import dev.gzclp.tracker.log.mondayOf
@@ -22,6 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.YearMonth
 
 /** History's calendars: one week start, and today marked whatever it held. */
@@ -50,6 +55,22 @@ class CalendarTest {
         val day = dayMix(Demo.state.bouts()).keys.max()
         rule.setContent { Column { MonthGrid(Demo.state, day, YearMonth.from(day), {}) } }
         rule.onNodeWithContentDescription("Today, ", substring = true).assertExists()
+    }
+
+    private val oneOffDay = AppState.fold(listOf(Entry(1, OffsetDateTime.parse("2026-11-10T07:30:00-08:00"), OneOff("o1", "push_up", 1, 20, 0, addedLb = 0.0, bodyweightLb = 180.0))))
+    private val nov10 = LocalDate.of(2026, 11, 10)
+
+    /** A day with only one-off sets keeps its mark, and reads as its sets as History's row has them, not as minutes of lifting. */
+    @Test fun aOneOffDayInTheMonthReadsAsItsSets() {
+        rule.setContent { Column { MonthGrid(oneOffDay, nov10.plusDays(5), YearMonth.from(nov10), {}) } }
+        rule.onNodeWithContentDescription("Push-up · 1 × 20 on ", substring = true).assertExists()
+        rule.onNodeWithContentDescription("0 min", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun aOneOffDayInTheWeekReadsAsItsSets() {
+        rule.setContent { Column { WeekView(oneOffDay, emptyList(), mondayOf(nov10), nov10.plusDays(5), {}, {}) } }
+        rule.onNodeWithContentDescription("Push-up · 1 × 20 on ", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Lifting 0 min", substring = true).assertDoesNotExist()
     }
 
     /** Today's circle is the text color, no kind's: beside the blue lifting dots it never reads as a workout. */

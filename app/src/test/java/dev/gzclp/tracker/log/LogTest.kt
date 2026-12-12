@@ -340,9 +340,10 @@ class LogTest {
         val s = store()
         s.fillWeights()
         s.dispatch(t0) { Commands.start(it, t0) }
-        s.dispatch(t0) { Commands.end(it, t0.plusMinutes(1), null) }
+        assertEquals(listOf(SessionDiscard(s.state.value.active!!.id)), s.dispatch(t0) { Commands.end(it, t0.plusMinutes(1), null) }.map { it.event })
         assertEquals("A1", s.state.value.nextDay.id)
-        assertEquals(1, s.state.value.sessions.size)
+        assertNull(s.state.value.active)
+        assertEquals(0, s.state.value.sessions.size)
     }
 
     @Test fun manualEditsAndCustomExercisesSharedByName() {

@@ -29,35 +29,36 @@ class OneSidedTest {
     }
 
     @Test fun aQuickLogOfASingleArmDumbbellCurlWritesTheLeftAndTheRight() {
-        val set = Commands.quickLog(started(), "Single-arm dumbbell curl", 1, 12, 30, now, right = 10).filterIsInstance<SetLogged>().single()
+        val oneOff = Commands.quickLog(started(), "Single-arm dumbbell curl", 1, 12, 30, now, right = 10).filterIsInstance<OneOff>().single()
+        val set = oneOff.asSet()
         assertEquals("single_arm_dumbbell_curl", set.exercise)
         assertEquals(listOf(12, 10, 10, 30), listOf(set.left, set.right, set.actualReps, set.weight))
-        assertTrue(LogCodec.encode(Entry(1, now, set)).endsWith("\"left\":12,\"right\":10}"))
+        assertTrue(LogCodec.encode(Entry(1, now, oneOff)).endsWith("\"left\":12,\"right\":10}"))
     }
 
     @Test fun aQuickLogOfAOneSidedMoveWritesBothSidesOnOneLineReadAsTheLower() {
-        val events = Commands.quickLog(started(), "Bulgarian split squat", 1, 10, 25, now, right = 8)
-        val set = events.filterIsInstance<SetLogged>().single()
+        val oneOff = Commands.quickLog(started(), "Bulgarian split squat", 1, 10, 25, now, right = 8).filterIsInstance<OneOff>().single()
+        val set = oneOff.asSet()
         assertEquals(listOf(10, 8, 8), listOf(set.left, set.right, set.actualReps))
-        val line = LogCodec.encode(Entry(1, now, set))
+        val line = LogCodec.encode(Entry(1, now, oneOff))
         assertTrue(line, line.contains("\"actual_reps\":8,") && line.endsWith("\"left\":10,\"right\":8}"))
         assertEquals("10 L, 8 R", set.reps)
     }
 
     @Test fun theRightSideStartsFromTheLeftWhenNotGiven() {
-        val set = Commands.quickLog(started(), "Shrimp squat", 1, 6, null, now).filterIsInstance<SetLogged>().single()
+        val set = Commands.quickLog(started(), "Shrimp squat", 1, 6, null, now).filterIsInstance<OneOff>().single().asSet()
         assertEquals(listOf(6, 6, 6), listOf(set.left, set.right, set.actualReps))
     }
 
-    /** An ordinary set and a custom move stay as they were: no side fields, the same bytes as 3.5 wrote. */
+    /** An ordinary set and a custom move write no side fields. */
     @Test fun anOrdinarySetAndACustomMoveEncodeAsBefore() {
         val s = started()
-        val curl = Commands.quickLog(s, "Barbell curl", 1, 10, 60, now, right = 4).filterIsInstance<SetLogged>().single()
+        val curl = Commands.quickLog(s, "Barbell curl", 1, 10, 60, now, right = 4).filterIsInstance<OneOff>().single()
         assertEquals(
-            """{"v":2,"seq":1,"ts":"2026-12-06T09:30:00-08:00","type":"set","session_id":"s1796578200","exercise":"barbell_curl","tier":"custom","stage":"1x10","set_index":1,"target_reps":10,"actual_reps":10,"target_weight":0,"weight":60,"amrap":false}""",
+            """{"v":2,"seq":1,"ts":"2026-12-06T09:30:00-08:00","type":"one_off","id":"o1796578200","exercise":"barbell_curl","set_index":1,"actual_reps":10,"weight":60}""",
             LogCodec.encode(Entry(1, now, curl)),
         )
-        val custom = Commands.quickLog(s, "Single-leg wall sit", 1, 10, null, now, right = 4).filterIsInstance<SetLogged>().single()
+        val custom = Commands.quickLog(s, "Single-leg wall sit", 1, 10, null, now, right = 4).filterIsInstance<OneOff>().single()
         assertNull(custom.left)
         assertEquals(10, custom.actualReps)
     }
@@ -73,7 +74,7 @@ class OneSidedTest {
 
     /** 3.5 ignores keys it does not know, so it reads the line with no sides: its reps are the lower side, and so is its estimate. */
     @Test fun aReaderThatIgnoresTheSidesGetsTheLowerSide() {
-        val set = Commands.quickLog(started(), "Bulgarian split squat", 1, 10, 25, now, right = 8).filterIsInstance<SetLogged>().single()
+        val set = Commands.quickLog(started(), "Bulgarian split squat", 1, 10, 25, now, right = 8).filterIsInstance<OneOff>().single().asSet()
         val asOld = (LogCodec.decode(LogCodec.encode(Entry(1, now, set)).replace(",\"left\":10,\"right\":8", ""))!!.event as SetLogged)
         assertEquals(8, asOld.actualReps)
         assertEquals(set.estimate(emptyMap(), 180.0), asOld.estimate(emptyMap(), 180.0))
@@ -90,6 +91,6 @@ class OneSidedTest {
         assertEquals("10 L, 8 R", log.recentBestSet()!!.text)
         val row = Lifts.rows(s, now.plusDays(1)).single { it.exercise == "bulgarian_split_squat" }
         assertEquals(listOf(25, 8, 1), listOf(row.topWeight, row.topReps, row.sets))
-        assertEquals(1, s.sessions.single().sets.size)
+        assertEquals(1, s.oneOffs.values.single().sets.size)
     }
 }

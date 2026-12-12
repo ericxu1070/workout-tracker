@@ -40,8 +40,8 @@ class ScanFlowTest {
     @get:Rule(order = 0) val seed = object : ExternalResource() {
         override fun before() {
             val app = ApplicationProvider.getApplicationContext<Application>()
-            Demo.build(File(app.filesDir, Mirror.NAME))
             AppModel.reset()
+            Demo.build(File(app.filesDir, Mirror.NAME))
             model = AppModel.get(app)
             model.scanner = { _, done -> scans++; done(next) }
             model.lookup = { answer() }

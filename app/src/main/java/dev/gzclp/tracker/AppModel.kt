@@ -182,7 +182,7 @@ class AppModel private constructor(private val context: Context) {
         HabitAlarm.scheduleAll(context, store.state.value)
     }
 
-    fun now(): OffsetDateTime = OffsetDateTime.now().withNano(0)
+    fun now(): OffsetDateTime = clock().withNano(0)
 
     fun dispatch(build: (AppState) -> List<Event>) = dispatchAt(now(), build)
 
@@ -549,6 +549,9 @@ class AppModel private constructor(private val context: Context) {
 
     companion object {
         @Volatile private var instance: AppModel? = null
+
+        /** What [now] reads: the phone's clock, or in a test the seeded log's own time, until [reset]. */
+        @Volatile internal var clock: () -> OffsetDateTime = { OffsetDateTime.now() }
         fun get(context: Context): AppModel = instance ?: synchronized(this) {
             instance ?: AppModel(context.applicationContext).also { instance = it }
         }
@@ -558,6 +561,7 @@ class AppModel private constructor(private val context: Context) {
          * and stop first, so nothing a test started runs on into the next one.
          */
         internal fun reset() {
+            clock = { OffsetDateTime.now() }
             val dropped = synchronized(this) { instance.also { instance = null } } ?: return
             dropped.account.close()
             for (e in listOf(dropped.io, dropped.memoryIo)) {

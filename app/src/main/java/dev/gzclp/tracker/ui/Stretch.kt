@@ -589,7 +589,7 @@ private fun RoutineCompleteView(
     ScreenFrame(bottom = {
         BottomBar {
             if (held == 0) PillButton("Close", onBack, Modifier.weight(1f), onSurface = true)
-            else PillButton("Log routine", onFinish, Modifier.weight(1f), primary = true)
+            else PillButton("Log routine", once(onFinish), Modifier.weight(1f), primary = true)
         }
     }) {
         NavRow(onBack)
