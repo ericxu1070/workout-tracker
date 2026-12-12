@@ -560,3 +560,7 @@ First resolve sets: newest `set` per identity wins, drop cleared sets (a clear c
 {"v":2,"seq":129,"ts":"2026-12-06T09:30:00-08:00","type":"set","session_id":"s1796578200","exercise":"bulgarian_split_squat","tier":"custom","stage":"1x10","set_index":1,"target_reps":8,"actual_reps":8,"target_weight":0,"weight":25,"amrap":false,"added_lb":25.0,"bodyweight_lb":180.0,"left":10,"right":8}
 {"v":2,"seq":130,"ts":"2026-12-06T09:45:00-08:00","type":"set","session_id":"s1796579100","exercise":"plank","tier":"custom","stage":"1x40","set_index":1,"target_reps":0,"actual_reps":0,"target_weight":0,"weight":25,"amrap":false,"added_lb":25.0,"bodyweight_lb":180.0,"seconds":45,"target_seconds":40}
 ```
+
+## Golden log
+
+`app/src/test/resources/fixtures/golden-log.jsonl` is a synthetic log with every type above and every session mode, plus one unknown type and one version 1 line that readers skip. `GoldenLogTest` folds it and compares the result with `golden-log.digest.txt` next to it, so a change that alters how any old line reads fails. A new type fails the test until the fixture has a line of it. After an intended change, regenerate the digest with `./gradlew :app:testDebugUnitTest --tests '*log.GoldenLogTest' -PgzclpUpdateGolden=1` and review its diff.
