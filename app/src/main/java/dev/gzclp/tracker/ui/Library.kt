@@ -169,7 +169,6 @@ fun <T> ColumnScope.FilterSheet(title: String, all: String, choices: List<Pair<T
             }
         }
     }
-    LocalBottomInset.current.takeIf { it > 0.dp }?.let { Spacer(Modifier.height(it - Space.lg)) }
 }
 
 /** The muscles [id] trains most, for its row: "Quads, glutes". */

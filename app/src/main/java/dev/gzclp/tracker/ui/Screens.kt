@@ -122,7 +122,7 @@ fun ScreenFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) = Frame(bottom, title) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3 + LocalBottomInset.current),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.lg).padding(top = LocalTopInset.current, bottom = Space.x3).padding(LocalBottomInset.current),
         content = content,
     )
 }
@@ -137,7 +137,7 @@ internal val titleSaver = androidx.compose.runtime.saveable.listSaver<LargeTitle
 @Composable
 fun LazyScreenFrame(bottom: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), content: LazyListScope.() -> Unit) =
     Frame(bottom, remember(state) { bars.getOrPut(state, ::LargeTitle) }) {
-    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3 + LocalBottomInset.current), content = content)
+    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PlusBottom(PaddingValues(start = Space.lg, top = LocalTopInset.current, end = Space.lg, bottom = Space.x3), LocalBottomInset.current), content = content)
 }
 
 /**
@@ -165,6 +165,10 @@ private fun LargeTitle.inBar(): Boolean {
     return under && LocalPages.current == null
 }
 
+private class PlusBottom(private val base: PaddingValues, private val below: PaddingValues) : PaddingValues by base {
+    override fun calculateBottomPadding(): Dp = base.calculateBottomPadding() + below.calculateBottomPadding()
+}
+
 @Composable
 private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller: @Composable () -> Unit) {
     val p = LocalPalette.current
@@ -174,7 +178,7 @@ private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller
     val below = LocalBottomInset.current
     var bar by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val inset = if (bottom == null) below else if (b == null) 0.dp else with(density) { bar.toDp() }
+    val inset = if (bottom == null) below else if (b == null) PaddingValues(0.dp) else with(density) { PaddingValues(bottom = bar.toDp()) }
     Column(Modifier.fillMaxSize().page().windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { title.top = it.positionInRoot().y + barPx }) {
             Box(Modifier.matchParentSize().backdropSource(b)) {
@@ -201,13 +205,13 @@ private fun Frame(bottom: (@Composable () -> Unit)?, title: LargeTitle, scroller
                 ) {
                     Spacer(Modifier.height(ScrollEdgeFade))
                     bottom()
-                    Spacer(Modifier.height(below))
+                    Spacer(Modifier.padding(below))
                 }
             }
         }
         if (b == null && bottom != null) {
             bottom()
-            Spacer(Modifier.height(below))
+            Spacer(Modifier.padding(below))
         }
     }
 }

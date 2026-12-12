@@ -144,16 +144,4 @@ class ExerciseAuditTest {
         val figure = rule.onNodeWithContentDescription("Show Bench press in 3D").fetchSemanticsNode().boundsInRoot
         assertTrue("the name is above the figure", title.fetchSemanticsNode().boundsInRoot.bottom <= figure.top)
     }
-
-    /** In Liquid Glass the floating tab bar covers the filter sheet's foot, so its last choice scrolls to rest above the bar. */
-    @Test fun theFilterSheetsLastChoiceClearsTheTabBar() {
-        rule.setContent { GzTheme(Palettes.glass) { TabFrame(Tab.Exercises, {}) { ExercisesScreen(Demo.state.copy(active = null), {}, {}, {}, today = Demo.today) } } }
-        rule.onNodeWithContentDescription("Muscle: All muscles").performClick()
-        val tab = androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)
-        val row = androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected) and !tab
-        val rows = rule.onAllNodes(row)
-        val last = rows[rows.fetchSemanticsNodes().size - 1].performScrollTo().fetchSemanticsNode().boundsInRoot
-        val bar = rule.onAllNodes(tab).fetchSemanticsNodes().minOf { it.boundsInRoot.top }
-        assertTrue("the last choice ($last) ends under the tab bar's top ($bar)", last.bottom <= bar)
-    }
 }

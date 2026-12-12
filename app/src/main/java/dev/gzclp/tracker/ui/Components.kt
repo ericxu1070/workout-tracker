@@ -631,9 +631,21 @@ internal fun sheetBand(pulled: Float): Float = if (pulled < 0f) pulled / 3 else 
 /** Bottom sheet over a scrim; tapping the scrim dismisses, and the scrim lightens as a finger pulls the sheet away. */
 @Composable
 fun Sheet(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop? = LocalBackdrop.current, content: @Composable ColumnScope.() -> Unit) {
-    val p = LocalPalette.current
     androidx.activity.compose.BackHandler(visible, onDismiss)
     HoldPages(visible)
+    val layer = LocalSheetLayer.current ?: return SheetPane(visible, onDismiss, backdrop, content)
+    val shown = LocalTabShown.current.value
+    val pane = rememberUpdatedState<@Composable () -> Unit> { SheetPane(visible, onDismiss, backdrop, content) }
+    val key = remember { Any() }
+    androidx.compose.runtime.DisposableEffect(layer, shown, key) {
+        if (shown) layer[key] = pane
+        onDispose { layer.remove(key) }
+    }
+}
+
+@Composable
+private fun SheetPane(visible: Boolean, onDismiss: () -> Unit, backdrop: Backdrop?, content: @Composable ColumnScope.() -> Unit) {
+    val p = LocalPalette.current
     var position by remember { androidx.compose.runtime.mutableStateOf({ 0f }) }
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(visible, enter = fadeIn(tween(240)), exit = fadeOut(tween(160))) {
@@ -854,14 +866,28 @@ fun TabFrame(tab: Tab, onSelect: (Tab) -> Unit, content: @Composable () -> Unit)
     val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val b = remember(layer) { Backdrop(layer) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val ime = WindowInsets.ime
+    val navBar = WindowInsets.navigationBars
+    val space = remember(density, ime, navBar) { TabBarSpace(density, ime, navBar) }
+    val sheets = remember { androidx.compose.runtime.mutableStateMapOf<Any, androidx.compose.runtime.State<@Composable () -> Unit>>() }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().consumeWindowInsets(WindowInsets.navigationBars).backdropSource(b)) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalBottomInset provides GlassTabBar + Space.xs + nav, content = content)
+            androidx.compose.runtime.CompositionLocalProvider(LocalBottomInset provides space, LocalSheetLayer provides sheets, content = content)
             if (bar) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(GlassTabBar / 2 + Space.xs + nav).scrollEdge(GlassTabBar / 2, up = true))
         }
         if (bar) androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides b) { TabBar(tab, Modifier.align(Alignment.BottomCenter), onSelect) }
+        for ((k, pane) in sheets) androidx.compose.runtime.key(k) { pane.value() }
     }
 }
+
+internal class TabBarSpace(private val density: androidx.compose.ui.unit.Density, private val ime: WindowInsets, private val nav: WindowInsets) :
+    androidx.compose.foundation.layout.PaddingValues by androidx.compose.foundation.layout.PaddingValues(0.dp) {
+    override fun calculateBottomPadding(): Dp = if (ime.getBottom(density) > 0) 0.dp else GlassTabBar + Space.xs + with(density) { nav.getBottom(this).toDp() }
+}
+
+internal val LocalSheetLayer =
+    androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.snapshots.SnapshotStateMap<Any, androidx.compose.runtime.State<@Composable () -> Unit>>?> { null }
 
 /**
  * Whether the caller's tab is the one showing; always true outside [TabScreens]. Kept tabs stay composed, so a handler only the shown tab
