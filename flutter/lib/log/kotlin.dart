@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 int i32(int x) => x.toSigned(32);
@@ -159,6 +160,21 @@ String trim(String s) {
 }
 
 String lowercase(String s) => s.replaceAll('\u0130', 'i\u0307').toLowerCase();
+
+String readLogText(List<int> bytes) {
+  final bom =
+      bytes.length >= 3 &&
+      bytes[0] == 0xef &&
+      bytes[1] == 0xbb &&
+      bytes[2] == 0xbf;
+  final text = utf8.decode(bytes, allowMalformed: true);
+  return bom ? '\ufeff$text' : text;
+}
+
+List<String> logLines(List<int> bytes) => [
+  for (final l in kotlinLines(readLogText(bytes)))
+    if (!isBlank(l)) l,
+];
 
 List<String> kotlinLines(String text) => text.split(RegExp('\r\n|\n|\r'));
 

@@ -2,6 +2,9 @@ final class Day implements Comparable<Day> {
   const Day(this.year, this.month, this.day);
 
   factory Day.ofEpochDay(int epochDay) {
+    if (epochDay < -365243219162 || epochDay > 365241780471) {
+      throw RangeError.range(epochDay, -365243219162, 365241780471, 'epochDay');
+    }
     final z = epochDay + 719468;
     final era = (z >= 0 ? z : z - 146096) ~/ 146097;
     final doe = z - era * 146097;
