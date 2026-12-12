@@ -5,12 +5,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.ParameterizedRobolectricTestRunner
+import org.junit.runners.Parameterized
 
 /**
  * Every check in [FormTest] again with the figure drawn and solved as the one [Figure] mesh in each body, to the same limits.
  */
-@RunWith(ParameterizedRobolectricTestRunner::class)
+@RunWith(Parameterized::class)
 class FigureFormTest(private val body: String) : FormTest() {
     @Before fun mesh() { Figure.on = true; Figure.shape = body }
     @After fun pieces() { Figure.on = true; Figure.shape = "male" }
@@ -31,6 +31,6 @@ class FigureFormTest(private val body: String) : FormTest() {
     }
 
     companion object {
-        @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}") fun bodies() = Figure.bodies.map { arrayOf<Any>(it) }
+        @JvmStatic @Parameterized.Parameters(name = "{0}") fun bodies() = Figure.bodies
     }
 }
