@@ -62,7 +62,8 @@ class FindShots {
         each("find-top")
         each("find-scrolled") { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("More exercises")) }
         rule.runOnIdle { list.requestScrollToItem(0) }
-        each("find-sheet") { rule.onNodeWithContentDescription("Equipment: All equipment").performClick() }
+        rule.onNodeWithContentDescription("Equipment: All equipment").performClick()
+        each("find-sheet")
         rule.onNodeWithText("Cable").performClick()
         each("find-cable")
         filter = LibraryFilter(equipment = dev.gzclp.tracker.engine.Equipment.Machine)
