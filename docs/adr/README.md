@@ -14,7 +14,6 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [10. The backend is closed by default and bounded per user](0010-backend-security-and-limits.md)
 - [11. Meal photos are classified on the phone and confirmed by the user](0011-food-classifier.md)
 - [12. The food model is chosen by an offline evaluation that sees what the phone sees](0012-food-eval.md)
-- [13. Health Connect records are written whole, never as fragments](0013-health-connect.md)
 - [14. Reminders learn the user's habits; water follows pace](0014-habit-reminders-and-water.md)
 - [15. Stretch routines follow their published sources and a frame-driven clock](0015-stretching.md)
 - [16. The 3D figure is posed so that nothing passes through the body](0016-figure-posing.md)

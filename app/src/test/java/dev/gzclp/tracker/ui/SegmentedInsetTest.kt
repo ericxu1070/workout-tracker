@@ -32,8 +32,8 @@ class SegmentedInsetTest {
             GzTheme(p) {
                 SettingsScreen(
                     true, idle.programId, idle.increments, Theme(Mode.Dark, Tint.Blue), Tier.entries.associateWith { it.defaultRestSec },
-                    SyncUi("GZCLP", null, null), false, true, 7 * 60, HealthUi(true, null), Plates(),
-                    {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, loaded = p.glass, page = SettingsPage.Appearance,
+                    SyncUi("GZCLP", null, null), false, true, 7 * 60, Plates(),
+                    {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, loaded = p.glass, page = SettingsPage.Appearance,
                 )
             }
         }

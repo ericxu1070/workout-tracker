@@ -34,11 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
-import androidx.health.connect.client.PermissionController
 import dev.gzclp.tracker.account.Push
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.engine.Activity
-import dev.gzclp.tracker.health.HealthRecords
 import dev.gzclp.tracker.ui.AccountAsk
 import dev.gzclp.tracker.ui.AccountSheet
 import dev.gzclp.tracker.ui.SocialSheet
@@ -272,9 +270,6 @@ private fun App(model: AppModel) {
     }
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.refresh() }
-    val healthPermissions = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
-        if (granted.containsAll(HealthRecords.PERMISSIONS)) model.setHealth(true) else model.setHealth(false, "Health Connect access was not allowed, so nothing is written.")
-    }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
@@ -594,7 +589,7 @@ private fun App(model: AppModel) {
                     started = state.started, programId = state.programId, increments = state.increments,
                     theme = model.theme, restTargets = model.restTargets, loaded = model.loaded, onLoaded = chooseLoaded,
                     sync = model.sync.copy(notice = model.notice), notificationsAllowed = model.notificationsAllowed,
-                    weighInReminder = model.weighInReminder, weighInMinutes = model.weighInMinutes, health = model.health, plates = model.plates,
+                    weighInReminder = model.weighInReminder, weighInMinutes = model.weighInMinutes, plates = model.plates,
                     onBack = { route = if (shown == Route.SettingsPage) Route.Settings else null }, onTheme = chooseTheme, onRest = model::setRest,
                     onProgram = chooseProgram,
                     onIncrements = { inc -> model.dispatch { Commands.setIncrements(it, inc) } },
@@ -619,10 +614,6 @@ private fun App(model: AppModel) {
                     page = settingsPage.takeIf { shown == Route.SettingsPage }, onPage = ::openSettings,
                     account = model.account.ui, onSignIn = signIn, onSignOut = model.account::signOut, onBackUp = { model.account.backUp() },
                     onAccountAsk = { ask = it; lastAsk = it }, onAccountClosed = model.account::clearNotice,
-                    onHealthConnect = { on ->
-                        val unavailable = if (on) model.healthUnavailable() else null
-                        if (on && unavailable == null) healthPermissions.launch(HealthRecords.PERMISSIONS) else model.setHealth(false, unavailable)
-                    },
                 )
                 shown == Route.Days -> DaysScreen(
                     state, { openSettings(SettingsPage.Program) },
