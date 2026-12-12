@@ -71,7 +71,7 @@ class CelebrationTest {
     }
 
     /** The app's host: the workout screen with the overlay over it, as MainActivity stacks them. */
-    private fun host(party: Party, celebrations: Celebrations, store: Store): String {
+    private fun host(still: Boolean, celebrations: Celebrations, store: Store): String {
         var state by mutableStateOf(store.state.value)
         val ex = state.sessionExercises().first { store.state.value.pastBest(it.id) != null }
         rule.setContent {
@@ -86,7 +86,7 @@ class CelebrationTest {
                             },
                             onClear = { _, _ -> }, onEditWeight = {}, onSwap = {}, onSkipRest = {}, onEnd = {}, warmups = false,
                         )
-                        CelebrationOverlay(celebrations, party)
+                        CelebrationOverlay(celebrations, still)
                     }
                 }
             }
@@ -97,7 +97,7 @@ class CelebrationTest {
     @Test fun aRecordPlaysWhileTheNextSetTakesTaps() {
         val store = store()
         val celebrations = Celebrations()
-        val name = host(Party.Loaded, celebrations, store)
+        val name = host(false, celebrations, store)
         rule.mainClock.autoAdvance = false
         rule.onNodeWithContentDescription("$name set 1 weight").performTouchInput { click() }
         rule.onNodeWithContentDescription("$name set 1 weight").performTextInput("5")
@@ -120,7 +120,7 @@ class CelebrationTest {
 
     @Test fun removeAnimationsShowsTheStillVersion() {
         val celebrations = Celebrations()
-        val name = host(Party.Still, celebrations, store())
+        val name = host(true, celebrations, store())
         rule.mainClock.autoAdvance = false
         rule.onNodeWithContentDescription("$name set 1 weight").performTouchInput { click() }
         rule.onNodeWithContentDescription("$name set 1 weight").performTextInput("5")
@@ -166,7 +166,7 @@ class CelebrationTest {
 
     @Test fun aRecordOnAMilestoneDayPlaysFirstThenTheMilestone() {
         val c = Celebrations()
-        rule.setContent { GzTheme(Palettes.light) { CelebrationOverlay(c, Party.Performance) } }
+        rule.setContent { GzTheme(Palettes.light) { CelebrationOverlay(c, still = false) } }
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread {
             c.record("New record: Squat 245 lb", androidx.compose.ui.geometry.Offset(300f, 600f))

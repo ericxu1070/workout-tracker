@@ -1,7 +1,6 @@
 package dev.gzclp.tracker.ui
 
 import android.app.Application
-import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -27,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * In Loaded, Back while an exercise's page is still growing out of its row, then another row opened before it has shrunk
+ * Back while an exercise's page is still growing out of its row, then another row opened before it has shrunk
  * back: the app settles with the clock held, on the second exercise's page. The page left over from the interrupted close
  * used to lay its figure out again on every pass, against the row's figure of the same key, until the new page had landed.
  * The rows are opened by their click actions, not touches, so where the list puts them does not matter.
@@ -40,7 +39,6 @@ class ZoomBackIdleTest {
         override fun before() {
             AppModel.reset()
             val app = ApplicationProvider.getApplicationContext<Application>()
-            app.getSharedPreferences("gzclp", Context.MODE_PRIVATE).edit().putBoolean("loaded", true).commit()
             Demo.build(File(app.filesDir, Mirror.NAME))
         }
         override fun after() = AppModel.reset()

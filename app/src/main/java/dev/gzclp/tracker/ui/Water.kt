@@ -1,14 +1,9 @@
 package dev.gzclp.tracker.ui
 
-import androidx.compose.runtime.LaunchedEffect
 
-import kotlinx.coroutines.delay
 
-import androidx.compose.ui.draw.drawWithContent
 
-import androidx.compose.ui.layout.positionInRoot
 
-import androidx.compose.ui.layout.onGloballyPositioned
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -60,7 +55,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -414,7 +408,6 @@ fun InteractiveCup(
     cupSizeMl: Int,
     onLogWater: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    pour: Pour? = null,
     settle: Animatable<Float, AnimationVector1D> = remember { Animatable(1f) },
     onPouring: (Int?) -> Unit = {},
 ) {
@@ -439,7 +432,7 @@ fun InteractiveCup(
     fun logFull() {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onLogWater(cupSizeMl)
-        scope.launch { settle.pourOut(pour) }
+        scope.launch { settle.snapTo(1f) }
     }
 
     val points = remember(cupSizeMl) { interpolatePoints(cupSizeMl) }
@@ -449,7 +442,6 @@ fun InteractiveCup(
         Box(
             modifier = Modifier
                 .size(CUP, CUP * (points.maxOf { it.y } - top) + pad * 2)
-                .then(if (pour == null) Modifier else Modifier.onGloballyPositioned { pour.from = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height.toFloat()) })
                 .semantics {
                     contentDescription = "Log one cup"
                     customActions = listOf(CustomAccessibilityAction("Log $cupSizeMl ml") { onLogWater(cupSizeMl); true })
@@ -498,9 +490,9 @@ fun InteractiveCup(
                         fillFraction = 0f
                         lastTickStep = 0
                         scope.launch {
-                            if (pour == null && logged) return@launch settle.snapTo(1f)
+                            if (logged) return@launch settle.snapTo(1f)
                             settle.snapTo(from)
-                            if (logged) settle.pourOut(pour) else settle.animateTo(1f, if (pour != null) riseSpring() else tween(320, easing = EaseOutQuart))
+                            settle.animateTo(1f, tween(320, easing = EaseOutQuart))
                         }
                     }
                 },
@@ -520,16 +512,6 @@ fun InteractiveCup(
 /** The cup's drawing square. The cup's box keeps its width and only the height the cup fills, a stroke's width either side, so the cup sits a set gap under the slider at every size. */
 private val CUP = 240.dp
 
-/**
- * At rest the cup is full: what one tap logs. In Loaded a log drains it into the ring from wherever it stands and it fills again on
- * the spring things rise on, so a second tap mid-pour never jumps it; in Performance it stays full.
- */
-suspend fun Animatable<Float, AnimationVector1D>.pourOut(pour: Pour?) {
-    if (pour == null) return snapTo(1f)
-    animateTo(0f, tween(420, easing = EaseOutQuart))
-    animateTo(1f, riseSpring())
-}
-
 @Composable
 fun WaterDailyRing(
     totalMl: Int,
@@ -537,19 +519,10 @@ fun WaterDailyRing(
     deficitMl: Int? = 0,
     dayLabel: String = "Today",
     modifier: Modifier = Modifier,
-    pour: Pour? = null,
 ) {
     val p = LocalPalette.current
     val target = if (goalMl > 0) (totalMl.toFloat() / goalMl).coerceIn(0f, 1f) else 0f
-    val eased by animateFloatAsState(target, tween(200, easing = EaseOutQuart), label = "ring")
-    val surge = remember { Animatable(target) }
-    if (pour != null) LaunchedEffect(target) {
-        if (pour.flow.isRunning) delay(POUR_LAND_MS)
-        val reached = target >= 1f && surge.value < 1f
-        if (reached) launch { pour.goal.snapTo(0f); pour.goal.animateTo(1f, tween(700, easing = EaseOutQuart)) }
-        surge.animateTo(target, landSpring())
-    }
-    val frac = if (pour != null) surge.value else eased
+    val frac by animateFloatAsState(target, tween(200, easing = EaseOutQuart), label = "ring")
     val pct = if (goalMl > 0) (totalMl * 100 / goalMl) else 0
 
     Row(
@@ -567,7 +540,7 @@ fun WaterDailyRing(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(68.dp).then(if (pour == null) Modifier else Modifier.onGloballyPositioned { pour.to = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f) }),
+            modifier = Modifier.size(68.dp),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.fillMaxSize()) {
@@ -627,21 +600,16 @@ fun WaterScreen(
         else WaterLog.intakeDeficitMl(totalToday, now(), goalMl, WaterLog.predictedWakeTime(day))
     }
 
-    val pour = if (loaded(Effect.WaterPour)) remember { Pour() } else null
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val settle = remember { Animatable(1f) }
     var pouring by remember { mutableStateOf<Int?>(null) }
-    val log: (Int) -> Unit = { ml ->
-        pour?.let { scope.launch { it.play() } }
-        onLogWater(ml)
-    }
     ScreenFrame(bottom = {
         BottomBar {
             PillButton("Log ${WaterLog.formatVolume(currentCupSize)}", {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                log(currentCupSize)
-                scope.launch { settle.pourOut(pour) }
+                onLogWater(currentCupSize)
+                scope.launch { settle.snapTo(1f) }
             }, Modifier.weight(1f), primary = true)
         }
     }) {
@@ -661,11 +629,9 @@ fun WaterScreen(
 
         Spacer(Modifier.height(Space.xxl))
 
-        Column(if (pour == null) Modifier else Modifier.pourStream(pour, p.accent)) {
         InteractiveCup(
             cupSizeMl = currentCupSize,
-            onLogWater = log,
-            pour = pour,
+            onLogWater = onLogWater,
             settle = settle,
             onPouring = { pouring = it },
             modifier = Modifier.fillMaxWidth(),
@@ -678,9 +644,7 @@ fun WaterScreen(
             goalMl = goalMl,
             deficitMl = deficit,
             dayLabel = Fmt.day(day, today),
-            pour = pour,
         )
-        }
 
         Spacer(Modifier.height(Space.lg))
 
@@ -701,46 +665,6 @@ fun WaterScreen(
                 val newest = todayEntries.last()
                 GroupRow(first = false, onClick = { onClearWater(newest.id) }) { Txt("Undo ${newest.ml} ml", Type.body, color = p.accent) }
             }
-        }
-    }
-}
-
-/** Loaded's pour: water logged at the cup's base ([from]) arcs down into the day's ring ([to]), both in the root. */
-class Pour {
-    var from = Offset.Zero
-    var to = Offset.Zero
-    internal val flow = Animatable(1f)
-    internal val goal = Animatable(1f)
-
-    suspend fun play() {
-        flow.snapTo(0f)
-        flow.animateTo(1f, tween(POUR_MS, easing = LinearEasing))
-    }
-}
-
-private const val POUR_MS = 620
-/** When the head of the stream reaches the ring. */
-private const val POUR_LAND_MS = 330L
-private const val POUR_DROPS = 10
-
-/** Over the cup and ring: the stream from the cup's base into the ring while [pour] runs, and the ring a reached goal sends out. */
-private fun Modifier.pourStream(pour: Pour, color: Color): Modifier {
-    var origin = Offset.Zero
-    return onGloballyPositioned { origin = it.positionInRoot() }.drawWithContent {
-        drawContent()
-        val c = pour.to - origin
-        val g = pour.goal.value
-        if (g < 1f) drawCircle(color.copy(alpha = 0.45f * (1f - g)), 34.dp.toPx() + 72.dp.toPx() * g, c, style = Stroke(2.dp.toPx()))
-        val f = pour.flow.value
-        if (f >= 1f) return@drawWithContent
-        val a = pour.from - origin
-        val ctrl = Offset(a.x, c.y - 48.dp.toPx())
-        for (i in 0 until POUR_DROPS) {
-            val t = (f * 1.8f - i * 0.08f).coerceIn(0f, 1f)
-            if (t <= 0f || t >= 1f) continue
-            val u = t * t
-            val pt = a * ((1 - u) * (1 - u)) + ctrl * (2 * u * (1 - u)) + c * (u * u)
-            drawCircle(color.copy(alpha = 0.9f), (6f - i * 0.35f).dp.toPx(), pt)
         }
     }
 }

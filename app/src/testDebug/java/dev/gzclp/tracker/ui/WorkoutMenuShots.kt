@@ -34,7 +34,7 @@ class WorkoutMenuShots {
         val out = System.getProperty("gzclp.shots")
         assumeRecording()
         rule.setContent {
-            val motion = remember { Motion(if (p.glass) LoadedEffects else emptySet()) }
+            val motion = remember { Motion() }
             CompositionLocalProvider(LocalMotion provides motion) {
                 GzTheme(p) {
                     Box(Modifier.fillMaxSize().watchTaps(motion)) {

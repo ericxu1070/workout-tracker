@@ -11,18 +11,12 @@ import dev.gzclp.tracker.ui.Tint
 /** Device-local settings. Program data never lives here; it lives in the log. */
 class Prefs(context: Context) {
     companion object {
-        /**
-         * What a fresh install starts in. Performance: on a Galaxy S21, Loaded's glass added about 160 ms to a cold launch and 2 ms
-         * to the median frame, so it is opt-in.
-         */
-        const val LOADED_BY_DEFAULT = false
-
         /** [onboarding] once the first-run setup is over. */
         const val ONBOARDED = "done"
     }
 
     private val p = context.getSharedPreferences("gzclp", Context.MODE_PRIVATE).also {
-        if (it.getString("theme", null) == "glass") it.edit().putString("theme", "midnight").putBoolean("glass", true).apply()
+        if (it.getString("theme", null) == "glass") it.edit().putString("theme", "midnight").apply()
         val old = it.getString("theme", null) ?: return@also
         val theme = Palettes.migrate(old, it.getString("laptop_theme", null))
         it.edit().putString("mode", theme.mode.name).putString("tint", theme.tint.name).remove("theme").remove("laptop_theme").apply()
@@ -41,14 +35,6 @@ class Prefs(context: Context) {
             Tint.entries.firstOrNull { it.name == p.getString("tint", null) } ?: Theme.DEFAULT.tint,
         )
         set(v) = p.edit().putString("mode", v.mode.name).putString("tint", v.tint.name).apply()
-
-    /**
-     * Loaded (Liquid Glass and every Loaded effect) or Performance. Before Motion was a choice, the Liquid Glass switch stood for it:
-     * a glass setting someone chose carries over, and only an untouched one takes the default.
-     */
-    var loaded: Boolean
-        get() = p.getBoolean("loaded", if (p.contains("glass")) p.getBoolean("glass", false) else LOADED_BY_DEFAULT)
-        set(v) = p.edit().putBoolean("loaded", v).apply()
 
     fun rest(tier: Tier): Int = p.getInt("rest_${tier.id}", tier.defaultRestSec)
     fun setRest(tier: Tier, sec: Int) = p.edit().putInt("rest_${tier.id}", sec).apply()

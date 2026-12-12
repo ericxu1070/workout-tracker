@@ -10,7 +10,7 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 2. **A rare or advanced feature moves behind Advanced. It is not deleted.** The main lists hold what most people use each week.
    Why: asked whether to remove the sync folder once accounts existed, the owner chose "keep it, hide it" (#153).
 
-3. **Anything seen many times a day moves for about 210 ms with no overshoot.** Use `spring(dampingRatio = 1f, stiffness = 800f)` for a highlight or a thumb that follows a tap. Performance mode carries no decorative motion.
+3. **Anything seen many times a day moves for about 210 ms with no overshoot.** Use `spring(dampingRatio = 1f, stiffness = 800f)` for a highlight or a thumb that follows a tap. The app carries no decorative motion.
    Why: the owner accepted the motion pass's values in #147. The current-set highlight and the tab and segmented thumbs follow it (`ui/StepPill.kt`, `ui/Thumb.kt`).
 
 4. **Two controls that swap in one place fade. They never cut.** In over 120 ms, out over 80 ms, as the rest bar and "End workout" do. A page that replaces itself in place is not two controls, and it cuts: tapping a step under "Learn in this order" swaps the figure and the text where they are, and the row that was tapped stays where it was on screen.
@@ -30,7 +30,7 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 | An empty value | "Not set" for a setting, "No X yet" for data |
 | Contractions | the full form ("does not", "cannot") |
 
-6. **Loaded moves as Performance does.** A pushed screen slides in from the side, and a sheet or a selector rises from the bottom. Nothing zooms in from the tap and nothing ripples. Haptics stay.
+6. **Screens slide; nothing zooms from the tap.** A pushed screen slides in from the side, and a sheet or a selector rises from the bottom. Nothing zooms in from the tap and nothing ripples.
    Why: the owner's feedback after 3.5 (#187, items 1 to 3; built in #194).
 
 7. **Back returns to the same place.** A screen keeps its scroll position and its state while another screen is pushed over it. `BackStack` saves each screen's state (`ui/BackStack.kt`), so a screen keeps what must survive in `rememberSaveable`, not in plain `remember`.

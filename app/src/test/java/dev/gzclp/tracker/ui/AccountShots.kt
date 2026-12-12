@@ -156,7 +156,7 @@ class AccountStepShots {
         rule.setContent {
             GzTheme(look) {
                 Box(Modifier.fillMaxSize()) {
-                    OnboardingScreen(flow, model, model.store.state.value, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, onSignIn = {})
+                    OnboardingScreen(flow, model, model.store.state.value, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, onSignIn = {})
                 }
             }
         }

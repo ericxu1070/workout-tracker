@@ -184,7 +184,7 @@ private val BarBlurRadius = 20.dp
 @Composable
 fun Modifier.halo(): Modifier {
     val p = LocalPalette.current
-    if (!p.glass || LocalBackdrop.current == null) return this
+    if (LocalBackdrop.current == null) return this
     val layer = rememberGraphicsLayer()
     return drawWithContent {
         val r = HaloRadius.toPx()

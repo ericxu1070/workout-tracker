@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Loaded's motion as frames, for the PR: a push, the Muscle filter's sheet opening, and a step tapped under Learn in this
+ * Motion as frames, for the PR: a push, the Muscle filter's sheet opening, and a step tapped under Learn in this
  * order (`./gradlew recordRoborazziDebug --tests '*MotionShots' -PgzclpShots=dir`).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -49,12 +49,12 @@ class MotionShots {
         return File(out)
     }
 
-    private fun show(start: String? = null, loaded: Boolean = true) {
+    private fun show(start: String? = null) {
         route = start
         rule.setContent {
-            val motion = remember { Motion(if (loaded) LoadedEffects else emptySet()) }
+            val motion = remember { Motion() }
             CompositionLocalProvider(LocalMotion provides motion) {
-                GzTheme(if (loaded) Palettes.light.glassed else Palettes.light) {
+                GzTheme(Palettes.light) {
                     Box(Modifier.fillMaxSize().watchTaps(motion)) {
                         BackStack(route, { if (it == null) 0 else 1 }, { route != null }, { null }, { route = null }) { r ->
                             if (r == null) TabFrame(Tab.Exercises, {}) { ExercisesScreen(idle, { route = it }, {}, {}, today = Demo.today, list = list) }
@@ -77,7 +77,7 @@ class MotionShots {
         }
     }
 
-    /** Squat's page pushed with no row armed: in Loaded it once rose from the middle of the screen; now it slides in. */
+    /** Squat's page pushed with no row armed: it slides in. */
     @Test fun push() {
         out()
         show()
@@ -93,10 +93,9 @@ class MotionShots {
     }
 
     /** Bench press opened from its row, then Back, and the list scrolled 600 px over the next 300 ms, starting 60 ms in. */
-    private fun backThenScroll(loaded: Boolean) {
-        val look = if (loaded) "loaded" else "performance"
+    @Test fun backThenScroll() {
         out()
-        show(loaded = loaded)
+        show()
         rule.mainClock.autoAdvance = true
         rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("Bench press") and hasClickAction())
         rule.runOnIdle { kotlinx.coroutines.runBlocking { list.scrollBy(250f) } }
@@ -109,14 +108,11 @@ class MotionShots {
         for (k in 0 until 50) {
             if (k in 4 until 23) rule.runOnIdle { list.dispatchRawDelta(-600f / 19) }
             rule.mainClock.advanceTimeBy(16)
-            if (k % 3 == 0 || k == 49) rule.onRoot().captureRoboImage(File(out(), "$look-back-%02d.png".format(k)).path)
+            if (k % 3 == 0 || k == 49) rule.onRoot().captureRoboImage(File(out(), "back-%02d.png".format(k)).path)
         }
         rule.mainClock.advanceTimeBy(2000)
-        rule.onRoot().captureRoboImage(File(out(), "$look-back-rest.png").path)
+        rule.onRoot().captureRoboImage(File(out(), "back-rest.png").path)
     }
-
-    @Test fun backThenScrollLoaded() = backThenScroll(true)
-    @Test fun backThenScrollPerformance() = backThenScroll(false)
 
     /** Ladder pages with the most room kept for a longer step: Muscle-up's How to do it, and Pike push-up's name. */
     private fun roomKept(id: String) {

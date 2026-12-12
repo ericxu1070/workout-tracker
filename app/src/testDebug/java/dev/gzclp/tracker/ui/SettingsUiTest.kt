@@ -154,21 +154,6 @@ class SettingsUiTest {
         rule.onNodeWithText("System · Teal").performScrollTo().assertExists()
     }
 
-    @Test fun appearanceChoosesLoadedOrPerformance() {
-        var loaded: Boolean? = null
-        rule.setContent {
-            SettingsScreen(
-                true, Programs.GZCLP, Increments(), Theme(Mode.Light, Tint.Graphite), Tier.entries.associateWith { it.defaultRestSec },
-                SyncUi(null, null, null), true, true, 7 * 60, HealthUi(false, null), Plates(),
-                {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, page = SettingsPage.Appearance, loaded = true, onLoaded = { loaded = it },
-            )
-        }
-        rule.onNodeWithText("Motion").assertExists()
-        rule.onAllNodesWithText("Liquid Glass").assertCountEquals(0)
-        rule.onNodeWithText("Performance").performClick()
-        assertEquals(false, loaded)
-    }
-
     @Test fun appearanceAsksForGender() {
         appearance(Theme(Mode.Light, Tint.Graphite))
         rule.onNodeWithText("Gender").performScrollTo().assertExists()
