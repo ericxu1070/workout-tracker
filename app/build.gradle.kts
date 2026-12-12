@@ -135,6 +135,7 @@ tasks.withType<Test>().configureEach {
     })
     systemProperty("gzclp.shots", providers.gradleProperty("gzclpShots").getOrElse(layout.buildDirectory.dir("shots").get().asFile.path))
     providers.gradleProperty("gzclpFontScale").orNull?.let { systemProperty("gzclp.fontScale", it) }
+    providers.gradleProperty("gzclpUpdateGolden").orNull?.let { systemProperty("gzclp.updateGolden", it) }
     providers.gradleProperty("gzclpMonkey").orNull?.let { systemProperty("gzclp.monkey", it) }
     providers.gradleProperty("gzclpMonkeyShots").orNull?.let { systemProperty("gzclp.monkeyShots", it) }
 }
