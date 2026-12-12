@@ -1,0 +1,761 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/widgets.dart';
+
+/// Every color, type style, space, radius, elevation and motion value a
+/// widget may use. Colors are computed as the Kotlin app's `ui/Theme.kt`
+/// computes them, with Compose's arithmetic: 8-bit sRGB channels, float32
+/// math, and Oklab blends stored at half precision, so each token has the
+/// same ARGB as Kotlin's (`oracle/cases/palettes.json`).
+final class Palette {
+  Palette._(
+    this.id,
+    this.name,
+    this.dark,
+    this.bg,
+    this.elevated,
+    this.fg,
+    this.fg2,
+    this.accent,
+    this.onAccent,
+    this.red,
+  );
+
+  final String id;
+  final String name;
+  final bool dark;
+  final Color bg;
+  final Color elevated;
+  final Color fg;
+  final Color fg2;
+  final Color accent;
+  final Color onAccent;
+  final Color red;
+
+  late final List<Color> surfaces = surfacesOf(bg, elevated, fg);
+  late final List<double> _surfaceLums = [for (final s in surfaces) lum(s)];
+
+  late final Color fg3 = () {
+    bool reads(int a) {
+      final c = withAlpha(fg, a / 100);
+      return surfaces.every((s) => contrast(over(c, s), s) >= 4.5);
+    }
+
+    return reads(100) ? withAlpha(fg, least(42, 100, reads) / 100) : fg;
+  }();
+
+  late final Color muscle = !dark
+      ? oklabLerp(bg, fg, 0.12)
+      : oklabLerp(
+          bg,
+          fg,
+          least(16, 100, (i) => contrast(oklabLerp(bg, fg, i / 100), bg) >= 3) /
+              100,
+        );
+
+  late final KindColors kinds = kindColors(bg, elevated, fg);
+
+  late final Color stepPill = () {
+    for (var a = 18; a >= 6; a--) {
+      final tint = withAlpha(accent, a / 100);
+      if (surfaces.every((s) {
+        final on = over(tint, s);
+        return contrast(fg, on) >= 4.5 && contrast(accent, on) >= 3;
+      })) {
+        return tint;
+      }
+    }
+    return fill;
+  }();
+
+  Color get onRed => dark ? bg : elevated;
+  Color get separator => withAlpha(fg, 0.10);
+  Color get fill => withAlpha(fg, 0.07);
+  Color get fillPressed => withAlpha(fg, 0.14);
+
+  late final Color pill = () {
+    for (var a = 12; a >= 6; a--) {
+      final t = withAlpha(fg, a / 100);
+      if (surfaces.every((s) => contrast(fg, over(t, s)) >= 4.5)) return t;
+    }
+    return withAlpha(fg, 0.06);
+  }();
+
+  Color get scrim => withAlpha(const Color(0xFF000000), dark ? 0.55 : 0.30);
+
+  /// The floating tab bar's tint over its blur: [bg] at the clearest alpha
+  /// from [clearestBar] up at which its labels read at 4.5:1 under the sheen
+  /// over the page and cards.
+  late final Color bar = () {
+    final sheen = withAlpha(const Color(0xFFFFFFFF), sheenAlpha);
+    bool reads(int a) {
+      final t = withAlpha(bg, a / 100);
+      return [
+        bg,
+        over(elevated, bg),
+      ].expand((u) => [over(t, u), over(sheen, over(t, u))]).every((s) {
+        final track = over(fill, s);
+        return contrast(fg2, s) >= 4.5 &&
+            contrast(fg, over(pill, s)) >= 4.5 &&
+            contrast(fg, track) >= 4.5 &&
+            contrast(fg, over(pill, track)) >= 4.5;
+      });
+    }
+
+    return withAlpha(bg, reads(100) ? least(clearestBar, 100, reads) / 100 : 1);
+  }();
+
+  /// A segmented thumb's ring: the faintest [fg] that reads at 3:1 against
+  /// the [fill] track over the page.
+  late final Color thumbRing = () {
+    final track = over(fill, bg);
+    for (var a = 20; a <= 100; a += 5) {
+      final c = withAlpha(fg, a / 100);
+      if (contrast(over(c, track), track) >= 3) return c;
+    }
+    return fg;
+  }();
+
+  /// Whether the white slider knob needs an [fg3] ring to reach 3:1.
+  bool get thumbRinged =>
+      contrast(const Color(0xFFFFFFFF), elevated) < 3 ||
+      contrast(const Color(0xFFFFFFFF), bg) < 3;
+
+  bool readsOnEverySurface(Color c) =>
+      _surfaceLums.every((s) => ratio(lum(c), s) >= 4.5);
+}
+
+/// Day marks for lifting, cardio and stretching, and the day number on them.
+typedef KindColors = ({Color lift, Color cardio, Color stretch, Color on});
+
+/// Light, Dark, or following the phone.
+enum Mode {
+  light('Light'),
+  dark('Dark'),
+  system('System');
+
+  const Mode(this.label);
+  final String label;
+}
+
+/// A theme's color: pages tinted toward [hue] (Oklch degrees), the accent
+/// drawn from it. Graphite has none.
+enum Tint {
+  graphite('Graphite', null),
+  blue('Blue', 260),
+  purple('Purple', 305),
+  pink('Pink', 355),
+  orange('Orange', 60),
+  green('Green', 155),
+  teal('Teal', 205);
+
+  const Tint(this.label, this.hue);
+  final String label;
+  final double? hue;
+}
+
+/// Settings, Appearance's theme: a mode and a tint.
+final class Appearance {
+  const Appearance(this.mode, this.tint);
+  final Mode mode;
+  final Tint tint;
+
+  String get label => '${mode.label} · ${tint.label}';
+
+  static const fallback = Appearance(Mode.dark, Tint.blue);
+
+  @override
+  bool operator ==(Object other) =>
+      other is Appearance && other.mode == mode && other.tint == tint;
+
+  @override
+  int get hashCode => Object.hash(mode, tint);
+}
+
+abstract final class Palettes {
+  static final _darkGraphite = Palette._(
+    'dark-graphite',
+    'Dark · Graphite',
+    true,
+    const Color(0xFF000000),
+    const Color(0xFF1C1C1E),
+    const Color(0xFFF5F5F7),
+    const Color(0xFFA1A1A6),
+    const Color(0xFF2A94FF),
+    const Color(0xFF000000),
+    const Color(0xFFFF584E),
+  );
+  static final _lightGraphite = Palette._(
+    'light-graphite',
+    'Light · Graphite',
+    false,
+    const Color(0xFFF2F2F7),
+    const Color(0xFFFFFFFF),
+    const Color(0xFF1C1C1E),
+    const Color(0xFF65656A),
+    const Color(0xFF0062CC),
+    const Color(0xFFFFFFFF),
+    const Color(0xFFCE0014),
+  );
+
+  static const _darkRule = [
+    (0.21, 0.028),
+    (0.275, 0.036),
+    (0.9, 0.03),
+    (0.76, 0.035),
+    (0.74, 0.15),
+  ];
+  static const _lightRule = [
+    (0.955, 0.012),
+    (0.995, 0.003),
+    (0.24, 0.03),
+    (0.47, 0.03),
+    (0.53, 0.16),
+  ];
+
+  static final Map<(bool, Tint), Palette> _made = {};
+
+  static Palette of(bool dark, Tint tint) =>
+      _made.putIfAbsent((dark, tint), () => _tinted(dark, tint));
+
+  /// All fourteen: dark and light for each tint.
+  static List<Palette> get all => [
+    for (final t in Tint.values) ...[of(true, t), of(false, t)],
+  ];
+
+  static Palette get darkBlue => of(true, Tint.blue);
+
+  static Palette resolve(Appearance a, {required bool systemDark}) =>
+      of(switch (a.mode) {
+        Mode.light => false,
+        Mode.dark => true,
+        Mode.system => systemDark,
+      }, a.tint);
+
+  static Palette _tinted(bool dark, Tint tint) {
+    final base = dark ? _darkGraphite : _lightGraphite;
+    final h = tint.hue;
+    if (h == null) return base;
+    final [bg, elevated, fg, fg2, accent] = [
+      for (final (l, c) in dark ? _darkRule : _lightRule)
+        oklch(f32(l), f32(c), h),
+    ];
+    final on = surfacesOf(bg, elevated, fg);
+    const white = Color(0xFFFFFFFF);
+    const black = Color(0xFF000000);
+    final toward = dark ? white : black;
+    final ac = _readable(accent, on, toward);
+    final mode = dark ? 'Dark' : 'Light';
+    return Palette._(
+      '${mode.toLowerCase()}-${tint.label.toLowerCase()}',
+      '$mode · ${tint.label}',
+      dark,
+      bg,
+      elevated,
+      fg,
+      _readable(fg2, on, fg),
+      ac,
+      contrast(black, ac) >= contrast(white, ac) ? black : white,
+      _readable(base.red, on, toward),
+    );
+  }
+
+  static Color _readable(Color c, List<Color> on, Color toward) {
+    for (var i = 0; i <= 100; i++) {
+      final s = oklabLerp(c, toward, i / 100);
+      if (on.every((o) => contrast(s, o) >= 4.5)) return s;
+    }
+    return toward;
+  }
+}
+
+const clearestBar = 60;
+const sheenAlpha = 0.10;
+
+List<Color> surfacesOf(Color bg, Color elevated, Color fg) => [
+  bg,
+  elevated,
+  over(withAlpha(fg, 0.07), bg),
+  over(withAlpha(fg, 0.07), elevated),
+];
+
+/// The least of [lo]..[hi] at which [ok] holds, given it holds at [hi] and,
+/// once it holds, holds above too.
+int least(int lo, int hi, bool Function(int) ok) {
+  var no = lo - 1;
+  var yes = hi;
+  while (yes - no > 1) {
+    final mid = (no + yes) ~/ 2;
+    if (ok(mid)) {
+      yes = mid;
+    } else {
+      no = mid;
+    }
+  }
+  return yes;
+}
+
+final _f = Float32List(1);
+
+/// [x] rounded to a float32, as Kotlin's `Float` holds it.
+double f32(double x) {
+  _f[0] = x;
+  return _f[0];
+}
+
+int _q(double v) => f32(f32(f32(v.clamp(0.0, 1.0)) * 255) + 0.5).toInt();
+
+double _channel(Color c, int shift) =>
+    f32(((c.toARGB32() >> shift) & 0xff) / 255);
+
+double alphaOf(Color c) => _channel(c, 24);
+
+Color _rgb(double r, double g, double b, [double a = 1]) =>
+    Color.fromARGB(_q(a), _q(r), _q(g), _q(b));
+
+/// [c] with alpha [a], snapped to 8 bits as Compose's `copy(alpha)` is.
+Color withAlpha(Color c, double a) =>
+    Color((_q(f32(a)) << 24) | (c.toARGB32() & 0xffffff));
+
+/// [top] composited over [under], as Compose's `compositeOver`.
+Color over(Color top, Color under) {
+  final ta = alphaOf(top);
+  final ua = alphaOf(under);
+  final a = f32(ta + f32(ua * f32(1 - ta)));
+  double ch(int shift) {
+    if (a == 0) return 0;
+    final t = _channel(top, shift);
+    final u = _channel(under, shift);
+    return f32(f32(f32(t * ta) + f32(f32(u * ua) * f32(1 - ta))) / a);
+  }
+
+  return _rgb(ch(16), ch(8), ch(0), a);
+}
+
+double _eotf(double x) => x >= 0.04045
+    ? math.pow(x / 1.055 + 0.055 / 1.055, 2.4) as double
+    : x / 12.92;
+
+double _oetf(double x) =>
+    x >= 0.0031308 ? 1.055 * math.pow(x, 1 / 2.4) - 0.055 : x * 12.92;
+
+/// Relative luminance, as Compose's `Color.luminance()`.
+double lum(Color c) => f32(
+  (0.2126 * _eotf(_channel(c, 16)) +
+          0.7152 * _eotf(_channel(c, 8)) +
+          0.0722 * _eotf(_channel(c, 0)))
+      .clamp(0.0, 1.0),
+);
+
+double ratio(double a, double b) =>
+    f32(f32(math.max(a, b) + f32(0.05)) / f32(math.min(a, b) + f32(0.05)));
+
+/// WCAG contrast ratio, 1 to 21.
+double contrast(Color a, Color b) => ratio(lum(a), lum(b));
+
+/// An sRGB color from Oklch lightness, chroma and hue in degrees, clipped to
+/// the gamut and snapped to 8 bits.
+Color oklch(double l, double c, double h) {
+  final a = c * math.cos(h * (math.pi / 180));
+  final b = c * math.sin(h * (math.pi / 180));
+  final x = math.pow(l + 0.3963377774 * a + 0.2158037573 * b, 3);
+  final m = math.pow(l - 0.1055613458 * a - 0.0638541728 * b, 3);
+  final s = math.pow(l - 0.0894841775 * a - 1.2914855480 * b, 3);
+  double g(double v) => f32(
+    (v <= 0.0031308 ? 12.92 * v : 1.055 * math.pow(v, 1 / 2.4) - 0.055).clamp(
+      0.0,
+      1.0,
+    ),
+  );
+  return _rgb(
+    g(4.0767416621 * x - 3.3077115913 * m + 0.2309699292 * s),
+    g(-1.2684380046 * x + 2.6097574011 * m - 0.3413193965 * s),
+    g(-0.0041960863 * x - 0.7034186147 * m + 1.7076147010 * s),
+  );
+}
+
+typedef _M3 = List<double>;
+
+List<double> _mul(_M3 m, List<double> v) => [
+  m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+  m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+  m[6] * v[0] + m[7] * v[1] + m[8] * v[2],
+];
+
+_M3 _inverse(_M3 m) {
+  final [a, b, c, d, e, f, g, h, i] = m;
+  final A = e * i - f * h;
+  final B = f * g - d * i;
+  final C = d * h - e * g;
+  final det = a * A + b * B + c * C;
+  return [
+    A / det,
+    (c * h - b * i) / det,
+    (b * f - c * e) / det,
+    B / det,
+    (a * i - c * g) / det,
+    (c * d - a * f) / det,
+    C / det,
+    (b * g - a * h) / det,
+    (a * e - b * d) / det,
+  ];
+}
+
+final _M3 _srgbToXyz = () {
+  final xy = [0.640, 0.330, 0.300, 0.600, 0.150, 0.060].map(f32).toList();
+  final wx = f32(0.31271), wy = f32(0.32902);
+  List<double> xyz(double x, double y) => [x / y, 1, (1 - x - y) / y];
+  final r = xyz(xy[0], xy[1]), g = xyz(xy[2], xy[3]), b = xyz(xy[4], xy[5]);
+  final p = <double>[r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
+  final s = _mul(_inverse(p), xyz(wx, wy));
+  return [for (var i = 0; i < 9; i++) p[i] * s[i % 3]];
+}();
+final _M3 _xyzToSrgb = _inverse(_srgbToXyz);
+const _M3 _m1 = [
+  0.8189330101,
+  0.3618667424,
+  -0.1288597137,
+  0.0329845436,
+  0.9293118715,
+  0.0361456387,
+  0.0482003018,
+  0.2643662691,
+  0.6338517070,
+];
+const _M3 _m2 = [
+  0.2104542553,
+  0.7936177850,
+  -0.0040720468,
+  1.9779984951,
+  -2.4285922050,
+  0.4505937099,
+  0.0259040371,
+  0.7827717662,
+  -0.8086757660,
+];
+final _M3 _m1i = _inverse(_m1);
+final _M3 _m2i = _inverse(_m2);
+
+double _half(double v) {
+  if (v == 0) return 0;
+  final s = v.abs();
+  var e = (math.log(s) / math.ln2).floor();
+  if (math.pow(2.0, e) > s) e--;
+  if (math.pow(2.0, e + 1) <= s) e++;
+  final step = math.pow(2.0, math.max(e, -14) - 10).toDouble();
+  final x = s / step;
+  final r = x - x.floorToDouble() == 0.5
+      ? (x / 2).roundToDouble() * 2
+      : x.roundToDouble();
+  return v.sign * r * step;
+}
+
+List<double> _toOklab(Color c) {
+  final lin = [
+    for (final shift in [16, 8, 0]) f32(_eotf(_channel(c, shift))),
+  ];
+  final lms = _mul(
+    _m1,
+    _mul(_srgbToXyz, lin),
+  ).map((v) => math.pow(v, 1 / 3).toDouble());
+  return [for (final v in _mul(_m2, lms.toList())) _half(f32(v))];
+}
+
+Color _fromOklab(List<double> lab, double alpha) {
+  final v = [
+    lab[0].clamp(0.0, 1.0),
+    lab[1].clamp(-0.5, 0.5),
+    lab[2].clamp(-0.5, 0.5),
+  ];
+  final lms = [for (final x in _mul(_m2i, v)) x * x * x];
+  final rgb = _mul(_xyzToSrgb, _mul(_m1i, lms));
+  return _rgb(
+    f32(_oetf(rgb[0])),
+    f32(_oetf(rgb[1])),
+    f32(_oetf(rgb[2])),
+    alpha,
+  );
+}
+
+/// [a] blended [t] of the way to [b] in Oklab, as Compose's `lerp`.
+Color oklabLerp(Color a, Color b, double t) {
+  final fa = _toOklab(a), fb = _toOklab(b);
+  final ft = f32(t);
+  double mix(double x, double y) =>
+      _half(f32(f32(f32(1 - ft) * x) + f32(ft * y)));
+  final aa = alphaOf(a), ab = alphaOf(b);
+  final alpha =
+      ((f32(f32(f32(1 - ft) * aa) + f32(ft * ab)) * 1023 + 0.5).toInt()) / 1023;
+  return _fromOklab([
+    for (var i = 0; i < 3; i++) mix(fa[i], fb[i]),
+  ], f32(alpha));
+}
+
+Color _hsl(double hue, double s, double l) {
+  double ch(int n) {
+    final k = f32(f32(n + f32(hue / 30)) % 12);
+    final a = f32(s * math.min(l, f32(1 - l)));
+    final m = math.max(-1.0, math.min(math.min(f32(k - 3), f32(9 - k)), 1.0));
+    return f32(l - f32(a * m));
+  }
+
+  return _rgb(ch(0), ch(8), ch(4));
+}
+
+const _kindHues = [215.0, 28.0, 330.0];
+
+/// The three kinds at fixed blue, orange and pink hues, each at the lightness
+/// nearest 0.6 where the day number reads at 4.5:1 and the mark clears 3:1
+/// on the page and on a card; the foreground for all three if none fits.
+KindColors kindColors(Color bg, Color elevated, Color fg) {
+  final ons = [bg, fg]..sort((a, b) => lum(a).compareTo(lum(b)));
+  for (final on in ons) {
+    final fits = [
+      for (final hue in _kindHues)
+        () {
+          Color? best;
+          double? gap;
+          for (var i = 0; i <= 100; i++) {
+            final l = f32(i / 100);
+            final c = _hsl(hue, f32(0.8), l);
+            if (contrast(c, on) >= f32(4.6) &&
+                contrast(c, bg) >= 3 &&
+                contrast(c, elevated) >= 3) {
+              final d = f32(l - f32(0.6)).abs();
+              if (gap == null || d < gap) {
+                gap = d;
+                best = c;
+              }
+            }
+          }
+          return best;
+        }(),
+    ];
+    if (fits.every((c) => c != null)) {
+      return (lift: fits[0]!, cardio: fits[1]!, stretch: fits[2]!, on: on);
+    }
+  }
+  return (lift: fg, cardio: fg, stretch: fg, on: bg);
+}
+
+/// The iOS phone type ladder in Roboto, the font the Kotlin app renders in;
+/// weights 400, 600 and 700 only.
+abstract final class TextStyles {
+  static const family = 'Roboto';
+
+  /// Compose's default line height style: the extra height is shared above
+  /// and below each line in proportion, then cut above the first and below
+  /// the last.
+  static const trim = TextHeightBehavior(
+    applyHeightToFirstAscent: false,
+    applyHeightToLastDescent: false,
+  );
+
+  static TextStyle _style(
+    double size,
+    int weight,
+    double line, {
+    double em = 0,
+    bool tabular = false,
+  }) => TextStyle(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: FontWeight.values[weight ~/ 100 - 1],
+    height: line / size,
+    leadingDistribution: TextLeadingDistribution.even,
+    letterSpacing: em * size,
+    fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
+  );
+
+  static final largeTitle = _style(34, 700, 40, em: -0.022);
+  static final title1 = _style(28, 700, 34, em: -0.019, tabular: true);
+  static final title2 = _style(22, 700, 28, em: -0.015);
+  static final title3 = _style(20, 600, 25, em: -0.01);
+  static final headline = _style(17, 600, 22, em: -0.005);
+  static final body = _style(17, 400, 22);
+  static final subhead = _style(15, 400, 20);
+  static final footnote = _style(13, 400, 18);
+  static final caption = _style(12, 400, 16, em: 0.01);
+  static final display = _style(64, 600, 72, em: -0.02, tabular: true);
+  static final tabLabel = _style(10, 400, 12, em: 0.01);
+
+  static TextStyle tabularOf(TextStyle s) =>
+      s.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+  static TextStyle weighted(TextStyle s, int weight) =>
+      s.copyWith(fontWeight: FontWeight.values[weight ~/ 100 - 1]);
+}
+
+abstract final class Space {
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
+  static const xl = 20.0;
+  static const xxl = 24.0;
+  static const x3 = 32.0;
+  static const x4 = 48.0;
+}
+
+abstract final class Radii {
+  static const sm = 6.0;
+  static const md = 10.0;
+  static const lg = 14.0;
+  static const xl = 20.0;
+}
+
+/// Fixed sizes the shared controls are built to.
+abstract final class Sizes {
+  static const tapTarget = 44.0;
+  static const row = 52.0;
+  static const pill = 52.0;
+  static const smallPill = 44.0;
+  static const iconButton = 44.0;
+  static const stepperButton = 64.0;
+  static const segment = 36.0;
+  static const tabBar = 60.0;
+  static const toggle = Size(51, 31);
+  static const knob = 27.0;
+  static const sliderKnob = 28.0;
+  static const grabber = Size(36, 5);
+  static const hairline = 1.0;
+  static const focusRing = 2.0;
+  static const icon = 20.0;
+  static const tabIcon = 24.0;
+  static const chevron = 16.0;
+  static const smallGlyph = 18.0;
+  static const buttonGlyph = 22.0;
+  static const stepperGlyph = 24.0;
+  static const glyphStroke = 2.0;
+  static const knobInset = 2.0;
+  static const tabGap = 2.0;
+  static const chipPadding = 6.0;
+  static const thumbGrab = 8.0;
+}
+
+abstract final class Shades {
+  static const white = Color(0xFFFFFFFF);
+  static const black = Color(0xFF000000);
+  static const clear = Color(0x00000000);
+  static final pressedTint = withAlpha(black, 0.14);
+}
+
+abstract final class Elevation {
+  static const bar = 8.0;
+  static const knob = 3.0;
+}
+
+/// Liquid Glass's look on the floating tab bar, with a plain blur.
+abstract final class Glass {
+  static const barBlurSigma = 20 * 0.57735 + 0.5;
+  static const haloSigma = 4 * 0.57735 + 0.5;
+  static const haloAlpha = 0.8;
+  static const rimWidth = 2.0;
+  static const rimAlphas = [0.42, 0.06, 0.16];
+  static const scrollEdge = 36.0;
+}
+
+/// Every duration, curve and spring the app moves by. Read durations through
+/// [Motion.of] so Android's Remove animations cuts them.
+abstract final class Motion {
+  /// DESIGN rule 3: about 210 ms with no overshoot.
+  static final highlight = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 800,
+    ratio: 1,
+  );
+  static final follow = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 1600,
+    ratio: 0.7,
+  );
+  static const squashStiffness = 1500.0;
+  static const squashDamping = 0.4;
+  static const swellScale = 1.04;
+  static final lift = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 400,
+    ratio: 1,
+  );
+  static final swell = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 200,
+    ratio: 1,
+  );
+  static final appear = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 1500,
+    ratio: 1,
+  );
+  static final sheetSettle = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 400,
+    ratio: 1,
+  );
+
+  /// DESIGN rule 4: two controls swapping in one place.
+  static const fadeIn = Duration(milliseconds: 120);
+  static const fadeOut = Duration(milliseconds: 80);
+
+  static const pressIn = Duration(milliseconds: 80);
+  static const pressOut = Duration(milliseconds: 200);
+  static const pressScale = 0.97;
+  static const smallPressScale = 0.92;
+  static const disabledOpacity = 0.4;
+
+  static const sheetIn = Duration(milliseconds: 300);
+  static const sheetOut = Duration(milliseconds: 200);
+  static const scrimIn = Duration(milliseconds: 240);
+  static const scrimOut = Duration(milliseconds: 160);
+  static const sheetEase = Cubic(0.32, 0.72, 0, 1);
+
+  static const undoFadeIn = Duration(milliseconds: 200);
+  static const undoFadeOut = Duration(milliseconds: 160);
+
+  static const toggle = Duration(milliseconds: 200);
+  static const discloseIn = Duration(milliseconds: 260);
+  static const discloseOut = Duration(milliseconds: 180);
+  static const discloseFadeOut = Duration(milliseconds: 120);
+  static const chevron = Duration(milliseconds: 220);
+  static const easeOutQuart = Cubic(0.25, 1, 0.5, 1);
+  static const standard = Curves.fastOutSlowIn;
+
+  static const longPress = Duration(milliseconds: 400);
+  static const repeatAfter = Duration(milliseconds: 400);
+  static const repeatEvery = Duration(milliseconds: 70);
+  static const once = Duration(milliseconds: 400);
+  static const touchSlop = 8.0;
+
+  static bool on(BuildContext context) =>
+      !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+
+  static Duration of(BuildContext context, Duration d) =>
+      on(context) ? d : Duration.zero;
+}
+
+/// The palette and surface every widget below reads, through
+/// [RepsilonTheme.of] and [RepsilonTheme.onSheetOf].
+class RepsilonTheme extends InheritedWidget {
+  const RepsilonTheme({
+    super.key,
+    required this.palette,
+    this.onSheet = false,
+    required super.child,
+  });
+
+  final Palette palette;
+  final bool onSheet;
+
+  static Palette of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RepsilonTheme>()?.palette ??
+      Palettes.darkBlue;
+
+  static bool onSheetOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RepsilonTheme>()?.onSheet ??
+      false;
+
+  @override
+  bool updateShouldNotify(RepsilonTheme old) =>
+      old.palette != palette || old.onSheet != onSheet;
+}

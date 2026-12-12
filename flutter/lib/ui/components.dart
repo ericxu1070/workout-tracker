@@ -1,0 +1,1559 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, SemanticsRole;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+
+import 'icons.dart';
+import 'theme.dart';
+import 'thumb.dart';
+
+/// Text in a [TextStyles] style, in [color] or the palette's fg; [fixed]
+/// keeps it at its 100% size whatever the text scale, for big display digits.
+class Txt extends StatelessWidget {
+  const Txt(
+    this.text,
+    this.style, {
+    super.key,
+    this.color,
+    this.maxLines,
+    this.align,
+    this.fixed = false,
+  });
+
+  final String text;
+  final TextStyle style;
+  final Color? color;
+  final int? maxLines;
+  final TextAlign? align;
+  final bool fixed;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: style.copyWith(color: color ?? RepsilonTheme.of(context).fg),
+    maxLines: maxLines,
+    overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    textAlign: align,
+    textScaler: fixed ? TextScaler.noScaling : null,
+    textHeightBehavior: TextStyles.trim,
+  );
+}
+
+const _stadium = StadiumBorder();
+const _circle = CircleBorder();
+const _rounded = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
+);
+
+/// What a [Pressable] is to a screen reader.
+enum PressRole { button, toggle, tab, plain }
+
+/// The one press surface (DESIGN rule 6, no ripple): gives to [scale] within
+/// 80 ms and steps its fill, eases back over 200 ms, shows a 2 dp accent ring
+/// on keyboard focus, and fades to 40% when disabled. Its hit and
+/// screen-reader area is at least [hit] square, centered on what it paints.
+/// [writes] drops a second tap within [Motion.once], for controls that write
+/// to the log; [repeat] fires again every [Motion.repeatEvery] once held.
+class Pressable extends StatefulWidget {
+  const Pressable({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.shape = _rounded,
+    this.fill = Shades.clear,
+    this.pressedFill,
+    this.border,
+    this.enabled = true,
+    this.onLongPress,
+    this.label,
+    this.repeat = false,
+    this.writes = false,
+    this.role = PressRole.button,
+    this.toggled,
+    this.selected,
+    this.scale = Motion.pressScale,
+    this.hit = Sizes.tapTarget,
+  });
+
+  final VoidCallback onTap;
+  final Widget child;
+  final OutlinedBorder shape;
+  final Color fill;
+  final Color? pressedFill;
+  final Color? border;
+  final bool enabled;
+  final VoidCallback? onLongPress;
+  final String? label;
+  final bool repeat;
+  final bool writes;
+  final PressRole role;
+  final bool? toggled;
+  final bool? selected;
+  final double scale;
+  final double hit;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable>
+    with SingleTickerProviderStateMixin {
+  late final _press = AnimationController(vsync: this, value: 0);
+  bool _down = false;
+  bool _focused = false;
+  Timer? _repeat;
+  final _since = Stopwatch();
+
+  void _setDown(bool down) {
+    if (_down == down || !mounted) return;
+    setState(() => _down = down);
+    final d = Motion.of(context, down ? Motion.pressIn : Motion.pressOut);
+    _press.animateTo(down ? 1 : 0, duration: d, curve: Motion.standard);
+  }
+
+  void _tap() {
+    if (!widget.enabled) return;
+    if (widget.writes) {
+      if (_since.isRunning && _since.elapsed < Motion.once) return;
+      _since
+        ..reset()
+        ..start();
+    }
+    widget.onTap();
+  }
+
+  void _tapDown(Object _) => _setDown(true);
+  void _tapUp(Object _) => _setDown(false);
+  void _tapCancel() {
+    if (!(_repeat?.isActive ?? false)) _setDown(false);
+  }
+
+  void _longStart(Object _) {
+    if (widget.repeat) {
+      _tap();
+      _repeat = Timer.periodic(Motion.repeatEvery, (_) => _tap());
+    } else {
+      widget.onLongPress?.call();
+    }
+  }
+
+  void _longEnd(Object _) {
+    _repeat?.cancel();
+    _setDown(false);
+  }
+
+  @override
+  void dispose() {
+    _repeat?.cancel();
+    _press.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final fill = _down
+        ? over(widget.pressedFill ?? p.fillPressed, widget.fill)
+        : widget.fill;
+    final ring = _focused ? p.accent : widget.border;
+    final shape = ring == null
+        ? widget.shape
+        : widget.shape.copyWith(
+            side: BorderSide(color: ring, width: Sizes.focusRing),
+          );
+    final long = widget.repeat || widget.onLongPress != null;
+    final painted = AnimatedBuilder(
+      animation: _press,
+      builder: (context, child) => Transform.scale(
+        scale: 1 - (1 - widget.scale) * _press.value,
+        child: child,
+      ),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(color: fill, shape: shape),
+        child: ClipPath(
+          clipper: ShapeBorderClipper(shape: widget.shape),
+          child: widget.child,
+        ),
+      ),
+    );
+    return MergeSemantics(
+      child: Semantics(
+        button: widget.role == PressRole.button,
+        role: widget.role == PressRole.tab ? SemanticsRole.tab : null,
+        toggled: widget.toggled,
+        selected: widget.selected,
+        enabled: widget.enabled,
+        label: widget.label,
+        onTap: widget.enabled ? _tap : null,
+        child: FocusableActionDetector(
+          enabled: widget.enabled,
+          onShowFocusHighlight: (v) => setState(() => _focused = v),
+          actions: {
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                _tap();
+                return null;
+              },
+            ),
+          },
+          child: Opacity(
+            opacity: widget.enabled ? 1 : Motion.disabledOpacity,
+            child: RawGestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              gestures: {
+                if (widget.enabled)
+                  TapGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        TapGestureRecognizer
+                      >(TapGestureRecognizer.new, (r) {
+                        r
+                          ..onTapDown = _tapDown
+                          ..onTapUp = _tapUp
+                          ..onTapCancel = _tapCancel
+                          ..onTap = _tap;
+                      }),
+                if (widget.enabled && long)
+                  LongPressGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        LongPressGestureRecognizer
+                      >(
+                        () => LongPressGestureRecognizer(
+                          duration: Motion.longPress,
+                        ),
+                        (r) {
+                          r
+                            ..onLongPressDown = _tapDown
+                            ..onLongPressStart = _longStart
+                            ..onLongPressEnd = _longEnd
+                            ..onLongPressCancel = _tapCancel;
+                        },
+                      ),
+              },
+              child: _MinHit(widget.hit, child: painted),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lays [child] out as its parent asks, then grows itself to at least
+/// [hit] square with [child] centered, so a small control keeps its look and
+/// still takes a whole finger.
+class _MinHit extends SingleChildRenderObjectWidget {
+  const _MinHit(this.hit, {required super.child});
+  final double hit;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderMinHit(hit);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderMinHit).hit = hit;
+}
+
+class _RenderMinHit extends RenderShiftedBox {
+  _RenderMinHit(this._hit) : super(null);
+  double _hit;
+  set hit(double v) {
+    if (v == _hit) return;
+    _hit = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final c = child!..layout(constraints, parentUsesSize: true);
+    size = constraints.constrain(
+      Size(math.max(c.size.width, _hit), math.max(c.size.height, _hit)),
+    );
+    (c.parentData! as BoxParentData).offset = Alignment.center.alongOffset(
+      size - c.size as Offset,
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(child!.getMinIntrinsicWidth(height), _hit);
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(child!.getMaxIntrinsicWidth(height), _hit);
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      math.max(child!.getMinIntrinsicHeight(width), _hit);
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      math.max(child!.getMaxIntrinsicHeight(width), _hit);
+}
+
+/// A 52 dp pill: [primary] on the accent, [destructive] on red, [danger] a
+/// red label on a neutral pill, otherwise the card's fill ([onSurface] for
+/// one on a sheet or card). Its label takes up to two lines.
+class PillButton extends StatelessWidget {
+  const PillButton(
+    this.text,
+    this.onTap, {
+    super.key,
+    this.primary = false,
+    this.enabled = true,
+    this.glyph,
+    this.onSurface = false,
+    this.destructive = false,
+    this.danger = false,
+    this.writes = false,
+  });
+
+  final String text;
+  final VoidCallback onTap;
+  final bool primary;
+  final bool enabled;
+  final Glyph? glyph;
+  final bool onSurface;
+  final bool destructive;
+  final bool danger;
+  final bool writes;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final primary = this.primary && enabled;
+    final onSheet = RepsilonTheme.onSheetOf(context);
+    final fill = destructive
+        ? p.red
+        : primary
+        ? p.accent
+        : onSurface || (!enabled && onSheet)
+        ? p.fill
+        : p.elevated;
+    final fg = destructive
+        ? p.onRed
+        : primary
+        ? p.onAccent
+        : danger
+        ? p.red
+        : p.fg;
+    return Pressable(
+      onTap: onTap,
+      shape: _stadium,
+      fill: fill,
+      pressedFill: primary || destructive ? Shades.pressedTint : p.fillPressed,
+      enabled: enabled,
+      writes: writes,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Sizes.pill),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (glyph case final g?) ...[
+                GlyphIcon(g, color: fg, size: Sizes.smallGlyph),
+                const SizedBox(width: Space.sm),
+              ],
+              Flexible(
+                child: Txt(
+                  text,
+                  TextStyles.headline,
+                  color: fg,
+                  maxLines: 2,
+                  align: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A 44 dp pill for in-place actions (Skip rest, Swap); [primary] fills it.
+class SmallPill extends StatelessWidget {
+  const SmallPill(this.text, this.onTap, {super.key, this.primary = false});
+
+  final String text;
+  final VoidCallback onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Pressable(
+      onTap: onTap,
+      shape: _stadium,
+      fill: primary ? p.accent : p.fill,
+      pressedFill: primary ? Shades.pressedTint : p.fillPressed,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Sizes.smallPill),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+          child: Center(
+            widthFactor: 1,
+            child: Txt(
+              text,
+              TextStyles.weighted(TextStyles.subhead, 600),
+              color: primary ? p.onAccent : p.fg,
+              maxLines: 1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round 44 dp icon button, always with a spoken [label].
+class IconButton extends StatelessWidget {
+  const IconButton(this.glyph, this.label, this.onTap, {super.key, this.tint});
+
+  final Glyph glyph;
+  final String label;
+  final VoidCallback onTap;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    shape: _circle,
+    label: label,
+    scale: Motion.smallPressScale,
+    child: SizedBox.square(
+      dimension: Sizes.iconButton,
+      child: Center(
+        child: GlyphIcon(
+          glyph,
+          color: tint ?? RepsilonTheme.of(context).fg,
+          size: Sizes.buttonGlyph,
+        ),
+      ),
+    ),
+  );
+}
+
+/// A small round step button, for the minus and plus beside a value.
+class MiniStep extends StatelessWidget {
+  const MiniStep(
+    this.glyph,
+    this.label,
+    this.onTap, {
+    super.key,
+    this.enabled = true,
+  });
+
+  final Glyph glyph;
+  final String label;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Pressable(
+      onTap: onTap,
+      shape: _circle,
+      fill: p.fill,
+      enabled: enabled,
+      label: label,
+      scale: Motion.smallPressScale,
+      child: SizedBox.square(
+        dimension: Sizes.tapTarget,
+        child: Center(
+          child: GlyphIcon(glyph, color: p.fg, size: Sizes.smallGlyph),
+        ),
+      ),
+    );
+  }
+}
+
+/// A big value between 64 dp minus and plus buttons; [label] names what they
+/// change ("Decrease squat weight"). The digits keep one size at any text
+/// scale.
+class Stepper extends StatelessWidget {
+  const Stepper(
+    this.value,
+    this.onMinus,
+    this.onPlus, {
+    super.key,
+    this.unit,
+    this.repeat = false,
+    this.label,
+  });
+
+  final String value;
+  final VoidCallback onMinus;
+  final VoidCallback onPlus;
+  final String? unit;
+  final bool repeat;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    Widget step(Glyph g, String verb, VoidCallback f) {
+      final spoken = [verb, ?label].join(' ');
+      return Pressable(
+        onTap: f,
+        shape: _circle,
+        fill: p.fill,
+        label: spoken,
+        repeat: repeat,
+        child: SizedBox.square(
+          dimension: Sizes.stepperButton,
+          child: Center(
+            child: GlyphIcon(g, color: p.fg, size: Sizes.stepperGlyph),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        step(Glyph.minus, 'Decrease', onMinus),
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Txt(value, TextStyles.display, fixed: true, maxLines: 1),
+              if (unit case final u?)
+                Txt(' $u', TextStyles.title3, color: p.fg2, maxLines: 1),
+            ],
+          ),
+        ),
+        step(Glyph.plus, 'Increase', onPlus),
+      ],
+    );
+  }
+}
+
+/// An on/off switch, 51 by 31 dp: the accent track when on, the white knob
+/// sliding across in 200 ms.
+class Toggle extends StatelessWidget {
+  const Toggle(this.on, this.label, this.onChange, {super.key});
+
+  final bool on;
+  final String label;
+  final ValueChanged<bool> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Pressable(
+      onTap: () => onChange(!on),
+      shape: _stadium,
+      fill: on ? p.accent : p.fillPressed,
+      label: label,
+      role: PressRole.toggle,
+      toggled: on,
+      child: SizedBox.fromSize(
+        size: Sizes.toggle,
+        child: Stack(
+          children: [
+            AnimatedPositioned(
+              duration: Motion.of(context, Motion.toggle),
+              curve: Motion.standard,
+              left: on
+                  ? Sizes.toggle.width - Sizes.knob - Sizes.knobInset
+                  : Sizes.knobInset,
+              top: Sizes.knobInset,
+              width: Sizes.knob,
+              height: Sizes.knob,
+              child: const DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: Shades.white,
+                  shape: _circle,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The 28 dp white slider knob; where white cannot clear 3:1, an fg3 ring.
+class SliderThumb extends StatelessWidget {
+  const SliderThumb({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return PhysicalShape(
+      clipper: const ShapeBorderClipper(shape: _circle),
+      elevation: Elevation.knob,
+      color: Shades.white,
+      shadowColor: Shades.black,
+      child: SizedBox.square(
+        dimension: Sizes.sliderKnob,
+        child: p.thumbRinged
+            ? DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: CircleBorder(side: BorderSide(color: p.fg3)),
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// DESIGN rule 8: a filter chip is solid with a small radius, the accent when
+/// [selected]; never a pill, never glass.
+class FilterChip extends StatelessWidget {
+  const FilterChip(this.text, this.selected, this.onTap, {super.key});
+
+  final String text;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Pressable(
+      onTap: onTap,
+      fill: selected ? p.accent : p.fill,
+      selected: selected,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.sm,
+          vertical: Sizes.chipPadding,
+        ),
+        child: Txt(
+          text,
+          TextStyles.subhead,
+          color: selected ? p.onAccent : p.fg,
+        ),
+      ),
+    );
+  }
+}
+
+class Hairline extends StatelessWidget {
+  const Hairline({super.key, this.start = 0, this.end = 0});
+
+  final double start;
+  final double end;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsetsDirectional.only(start: start, end: end),
+    child: SizedBox(
+      height: Sizes.hairline,
+      width: double.infinity,
+      child: ColoredBox(color: RepsilonTheme.of(context).separator),
+    ),
+  );
+}
+
+Color _groupFill(BuildContext context) {
+  final p = RepsilonTheme.of(context);
+  return RepsilonTheme.onSheetOf(context)
+      ? over(p.fill, p.elevated)
+      : p.elevated;
+}
+
+/// Grouped rows on a rounded card; on a sheet, one step above the sheet.
+class Group extends StatelessWidget {
+  const Group({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(Radii.lg),
+    child: ColoredBox(
+      color: _groupFill(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
+}
+
+/// Row [index] of [count] in a [Group] split across lazy-list items: the
+/// first and last keep its rounded corners.
+class GroupSlice extends StatelessWidget {
+  const GroupSlice(this.index, this.count, {super.key, required this.child});
+
+  final int index;
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = Radius.circular(index == 0 ? Radii.lg : 0);
+    final bottom = Radius.circular(index == count - 1 ? Radii.lg : 0);
+    return ClipRRect(
+      borderRadius: BorderRadius.vertical(top: top, bottom: bottom),
+      child: ColoredBox(color: _groupFill(context), child: child),
+    );
+  }
+}
+
+class GroupHeader extends StatelessWidget {
+  const GroupHeader(this.text, {super.key, this.inset = Space.lg});
+
+  final String text;
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsetsDirectional.only(
+      start: inset,
+      top: Space.xxl,
+      bottom: Space.sm,
+    ),
+    child: Txt(text, TextStyles.footnote, color: RepsilonTheme.of(context).fg2),
+  );
+}
+
+class GroupFooter extends StatelessWidget {
+  const GroupFooter(this.text, {super.key, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 0),
+    child: Txt(
+      text,
+      TextStyles.footnote,
+      color: color ?? RepsilonTheme.of(context).fg2,
+    ),
+  );
+}
+
+/// A row inside a [Group], at least 52 dp tall; rows below the first get a
+/// hairline under the text column. With [onTap] it is a button.
+class GroupRow extends StatelessWidget {
+  const GroupRow({
+    super.key,
+    required this.first,
+    required this.children,
+    this.onTap,
+    this.inset = Space.lg,
+  });
+
+  final bool first;
+  final List<Widget> children;
+  final VoidCallback? onTap;
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: Sizes.row),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.lg,
+          vertical: Space.sm,
+        ),
+        child: Row(children: children),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!first) Hairline(start: inset, end: Space.lg),
+        if (onTap case final tap?)
+          Pressable(
+            onTap: tap,
+            shape: const RoundedRectangleBorder(),
+            scale: 1,
+            child: row,
+          )
+        else
+          row,
+      ],
+    );
+  }
+}
+
+/// [lead] with [trail] at the end beside it when [lead] fits whole on that
+/// line, else [trail] on a line of its own under [lead], at the end.
+class BesideOrUnder extends StatelessWidget {
+  const BesideOrUnder({super.key, required this.lead, required this.trail});
+
+  final Widget lead;
+  final Widget trail;
+
+  @override
+  Widget build(BuildContext context) => TwoUp(
+    fit: TwoUpFit.besideOrUnder,
+    gap: Space.xs,
+    children: [lead, trail],
+  );
+}
+
+/// How a [TwoUp] lays out its two children.
+enum TwoUpFit { besideOrUnder, halvesOrStacked }
+
+/// Two children side by side while they fit, else stacked: [TwoUpFit.besideOrUnder]
+/// for a label and its value, [TwoUpFit.halvesOrStacked] for two equal pills
+/// (the second, the primary, goes on top when stacked).
+class TwoUp extends MultiChildRenderObjectWidget {
+  const TwoUp({
+    super.key,
+    required this.fit,
+    required this.gap,
+    required super.children,
+  });
+
+  final TwoUpFit fit;
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTwoUp(fit, gap);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderTwoUp)
+        ..fit = fit
+        ..gap = gap;
+}
+
+class _TwoUpData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderTwoUp extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _TwoUpData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _TwoUpData> {
+  _RenderTwoUp(this._fit, this._gap);
+
+  TwoUpFit _fit;
+  set fit(TwoUpFit v) {
+    if (v == _fit) return;
+    _fit = v;
+    markNeedsLayout();
+  }
+
+  double _gap;
+  set gap(double v) {
+    if (v == _gap) return;
+    _gap = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _TwoUpData) child.parentData = _TwoUpData();
+  }
+
+  void _at(RenderBox c, double x, double y) =>
+      (c.parentData! as _TwoUpData).offset = Offset(x, y);
+
+  @override
+  void performLayout() {
+    final w = constraints.maxWidth;
+    final a = firstChild!;
+    final b = childAfter(a)!;
+    if (_fit == TwoUpFit.halvesOrStacked) {
+      final half = (w - _gap) / 2;
+      if (a.getMaxIntrinsicWidth(double.infinity) <= half &&
+          b.getMaxIntrinsicWidth(double.infinity) <= half) {
+        a.layout(BoxConstraints.tightFor(width: half), parentUsesSize: true);
+        b.layout(
+          BoxConstraints.tightFor(width: w - _gap - half),
+          parentUsesSize: true,
+        );
+        _at(a, 0, 0);
+        _at(b, half + _gap, 0);
+        size = constraints.constrain(
+          Size(w, math.max(a.size.height, b.size.height)),
+        );
+      } else {
+        b.layout(BoxConstraints.tightFor(width: w), parentUsesSize: true);
+        a.layout(BoxConstraints.tightFor(width: w), parentUsesSize: true);
+        _at(b, 0, 0);
+        _at(a, 0, b.size.height + _gap);
+        size = constraints.constrain(
+          Size(w, b.size.height + _gap + a.size.height),
+        );
+      }
+      return;
+    }
+    b.layout(BoxConstraints(maxWidth: w), parentUsesSize: true);
+    if (a.getMaxIntrinsicWidth(double.infinity) + b.size.width <= w) {
+      a.layout(
+        BoxConstraints(maxWidth: w - b.size.width),
+        parentUsesSize: true,
+      );
+      final h = [
+        a.size.height,
+        b.size.height,
+        constraints.minHeight,
+      ].reduce(math.max);
+      _at(a, 0, (h - a.size.height) / 2);
+      _at(b, w - b.size.width, (h - b.size.height) / 2);
+      size = constraints.constrain(Size(w, h));
+    } else {
+      a.layout(BoxConstraints(maxWidth: w), parentUsesSize: true);
+      final under = a.size.height + (b.size.height == 0 ? 0 : _gap);
+      _at(a, 0, 0);
+      _at(b, w - b.size.width, under);
+      size = constraints.constrain(
+        Size(w, math.max(under + b.size.height, constraints.minHeight)),
+      );
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+}
+
+/// [child] opening and closing in place, the rows below moving with it:
+/// 260 ms to open, 180 ms to close with its fade done in 120 ms.
+class Disclosed extends StatefulWidget {
+  const Disclosed({super.key, required this.open, required this.child});
+
+  final bool open;
+  final Widget child;
+
+  @override
+  State<Disclosed> createState() => _DisclosedState();
+}
+
+class _DisclosedState extends State<Disclosed>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: Motion.discloseIn,
+    reverseDuration: Motion.discloseOut,
+    value: widget.open ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(Disclosed old) {
+    super.didUpdateWidget(old);
+    if (old.open == widget.open) return;
+    if (!Motion.on(context)) {
+      _c.value = widget.open ? 1 : 0;
+    } else if (widget.open) {
+      _c.forward();
+    } else {
+      _c.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizeTransition(
+    sizeFactor: CurvedAnimation(
+      parent: _c,
+      curve: Motion.easeOutQuart,
+      reverseCurve: Motion.easeOutQuart.flipped,
+    ),
+    alignment: Alignment.topCenter,
+    child: FadeTransition(
+      opacity: CurvedAnimation(
+        parent: _c,
+        curve: Motion.standard,
+        reverseCurve: Interval(
+          1 -
+              Motion.discloseFadeOut.inMicroseconds /
+                  Motion.discloseOut.inMicroseconds,
+          1,
+          curve: Motion.standard.flipped,
+        ),
+      ),
+      child: widget.child,
+    ),
+  );
+}
+
+/// A Show more row in a [Group], its chevron turning down while [open].
+class ShowMoreRow extends StatelessWidget {
+  const ShowMoreRow(this.open, this.onTap, {super.key, this.lead = 0});
+
+  final bool open;
+  final VoidCallback onTap;
+  final double lead;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return GroupRow(
+      first: false,
+      onTap: onTap,
+      inset: Space.lg + lead,
+      children: [
+        SizedBox(width: lead),
+        Expanded(
+          child: Txt(
+            open ? 'Show less' : 'Show more',
+            TextStyles.body,
+            color: p.accent,
+          ),
+        ),
+        AnimatedRotation(
+          turns: open ? 0.25 : 0,
+          duration: Motion.of(context, Motion.chevron),
+          curve: Motion.easeOutQuart,
+          child: GlyphIcon(Glyph.chevronRight, color: p.accent),
+        ),
+      ],
+    );
+  }
+}
+
+/// DESIGN rule 4: two controls swapping in one place fade, the new one in
+/// over 120 ms and the old one out over 80 ms. Give each its own key.
+class SwapFade extends StatelessWidget {
+  const SwapFade({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: Motion.of(context, Motion.fadeIn),
+    reverseDuration: Motion.of(context, Motion.fadeOut),
+    switchInCurve: Motion.standard,
+    switchOutCurve: Motion.standard.flipped,
+    child: child,
+  );
+}
+
+/// An empty list's message: "No X yet" in headline, what fills it in fg2,
+/// and an optional [action] under them.
+class EmptyState extends StatelessWidget {
+  const EmptyState(this.title, this.body, {super.key, this.action});
+
+  final String title;
+  final String body;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Txt(title, TextStyles.headline),
+      Padding(
+        padding: const EdgeInsets.only(top: Space.xs),
+        child: Txt(
+          body,
+          TextStyles.subhead,
+          color: RepsilonTheme.of(context).fg2,
+        ),
+      ),
+      if (action case final a?) ...[const SizedBox(height: Space.lg), a],
+    ],
+  );
+}
+
+/// [base] at the largest size at which every one of [labels], set in 600 as a
+/// selected one is, fits [width]; never below its size at 100% text.
+TextStyle fitLabels(
+  BuildContext context,
+  List<String> labels,
+  TextStyle base,
+  double width,
+) {
+  final scaler = MediaQuery.textScalerOf(context);
+  final bold = TextStyles.weighted(base, 600);
+  final widest = labels
+      .map(
+        (l) => (TextPainter(
+          text: TextSpan(text: l, style: bold),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout()).width,
+      )
+      .reduce(math.max);
+  if (widest <= width) return base;
+  final size = base.fontSize!;
+  final floor = size / scaler.scale(size);
+  return base.copyWith(fontSize: size * math.max(width / widest * 0.98, floor));
+}
+
+/// A segmented control: one neutral thumb with a 3:1 ring slides under the
+/// labels, which shrink together to fit.
+class Segmented extends StatelessWidget {
+  const Segmented(this.options, this.selected, this.onSelect, {super.key});
+
+  final List<String> options;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final label = fitLabels(
+          context,
+          options,
+          TextStyles.subhead,
+          (box.maxWidth - Space.xs * 2) / options.length - Space.md * 2,
+        );
+        return ThumbRow(
+          count: options.length,
+          selected: selected,
+          onSelect: onSelect,
+          thumb: p.pill,
+          ring: p.thumbRing,
+          frame: DecoratedBox(
+            decoration: ShapeDecoration(color: p.fill, shape: _stadium),
+          ),
+          cellHeight: Sizes.segment,
+          labels: options,
+          segment: (i, thumb) => Txt(
+            options[i],
+            thumb ? TextStyles.weighted(label, 600) : label,
+            maxLines: 1,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The tabs in bar order.
+enum Tab {
+  workout('Workout', Glyph.dumbbell),
+  history('History', Glyph.history),
+  exercises('Exercises', Glyph.chartLine),
+  social('Social', Glyph.users),
+  food('Food', Glyph.utensils);
+
+  const Tab(this.label, this.glyph);
+  final String label;
+  final Glyph glyph;
+}
+
+/// A soft glow of the page's color under [child], so a label on the
+/// see-through tab bar holds over brighter content passing under it.
+class Halo extends StatelessWidget {
+  const Halo({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Stack(
+      children: [
+        ExcludeSemantics(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(
+              sigmaX: Glass.haloSigma,
+              sigmaY: Glass.haloSigma,
+              tileMode: TileMode.decal,
+            ),
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(
+                withAlpha(p.bg, Glass.haloAlpha),
+                BlendMode.srcIn,
+              ),
+              child: child,
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+/// The floating tab bar's pane: a shadowed capsule of blurred page under
+/// [Palette.bar], lit by Liquid Glass's sheen and rim.
+class GlassBar extends StatelessWidget {
+  const GlassBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return PhysicalShape(
+      clipper: const ShapeBorderClipper(shape: _stadium),
+      clipBehavior: Clip.antiAlias,
+      elevation: Elevation.bar,
+      color: Shades.clear,
+      shadowColor: Shades.black,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: Glass.barBlurSigma,
+          sigmaY: Glass.barBlurSigma,
+          tileMode: TileMode.clamp,
+        ),
+        child: CustomPaint(
+          painter: _GlassEdge(p.bar),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassEdge extends CustomPainter {
+  _GlassEdge(this.tint);
+  final Color tint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = RRect.fromRectAndRadius(
+      rect,
+      Radius.circular(size.height / 2),
+    );
+    canvas.drawRect(rect, Paint()..color = tint);
+    canvas.drawRRect(
+      shape,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            withAlpha(Shades.white, sheenAlpha),
+            withAlpha(Shades.white, 0),
+          ],
+          stops: const [0, 0.5],
+        ).createShader(rect),
+    );
+    canvas.drawRRect(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = Glass.rimWidth
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [for (final a in Glass.rimAlphas) withAlpha(Shades.white, a)],
+          stops: const [0, 0.45, 1],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlassEdge old) => old.tint != tint;
+}
+
+/// The app's floating tab bar: one destination per [Tab], the current one on
+/// a neutral pill in fg, the rest in fg2. Labels shrink together to fit,
+/// never below 10 sp at 100% text.
+class TabBar extends StatelessWidget {
+  const TabBar(this.selected, this.onSelect, {super.key});
+
+  final Tab selected;
+  final ValueChanged<Tab> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final window = MediaQuery.sizeOf(context).width;
+    final room =
+        (window - Space.lg * 2 - Space.xs * 2) / Tab.values.length -
+        Space.xs * 2;
+    final label = fitLabels(
+      context,
+      [for (final t in Tab.values) t.label],
+      TextStyles.tabLabel,
+      room,
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        Space.lg,
+        0,
+        Space.lg,
+        Space.xs + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: SizedBox(
+        height: Sizes.tabBar,
+        child: ThumbRow(
+          count: Tab.values.length,
+          selected: selected.index,
+          onSelect: (i) => onSelect(Tab.values[i]),
+          onDown: true,
+          thumb: p.pill,
+          frame: const GlassBar(),
+          cellHeight: Sizes.tabBar - Space.xs * 2,
+          labels: [for (final t in Tab.values) t.label],
+          segment: (i, thumb) {
+            final t = Tab.values[i];
+            final c = thumb ? p.fg : p.fg2;
+            return Halo(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: Sizes.tabGap,
+                children: [
+                  GlyphIcon(t.glyph, color: c, size: Sizes.tabIcon),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: room),
+                    child: Txt(
+                      t.label,
+                      thumb ? TextStyles.weighted(label, 600) : label,
+                      color: c,
+                      maxLines: 1,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// A tab's screen running under the floating [TabBar], with a scroll edge
+/// fading what passes under the bar; the bar steps aside while the keyboard
+/// is up. Screens pad their bottom by [TabFrame.space].
+class TabFrame extends StatelessWidget {
+  const TabFrame({
+    super.key,
+    required this.tab,
+    required this.onSelect,
+    required this.child,
+  });
+
+  final Tab tab;
+  final ValueChanged<Tab> onSelect;
+  final Widget child;
+
+  static double space(BuildContext context) =>
+      MediaQuery.viewInsetsOf(context).bottom > 0
+      ? 0
+      : Sizes.tabBar + Space.xs + MediaQuery.paddingOf(context).bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final bar = MediaQuery.viewInsetsOf(context).bottom == 0;
+    final nav = MediaQuery.paddingOf(context).bottom;
+    return Stack(
+      children: [
+        Positioned.fill(child: child),
+        if (bar) ...[
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: Sizes.tabBar / 2 + Space.xs + nav,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [withAlpha(p.bg, 0), p.bg],
+                    stops: [
+                      0,
+                      (Sizes.tabBar / 2) / (Sizes.tabBar / 2 + Space.xs + nav),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: TabBar(tab, onSelect),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Two equal pills pinned to a screen's bottom over a hairline; above 130%
+/// text they stack, one a row, so each keeps its whole label.
+class BottomBar extends StatelessWidget {
+  const BottomBar({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final stack = MediaQuery.textScalerOf(context).scale(10) > 13;
+    return ColoredBox(
+      color: p.bg,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Hairline(),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Space.lg,
+              Space.lg,
+              Space.lg,
+              Space.lg + MediaQuery.paddingOf(context).bottom,
+            ),
+            child: stack
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: Space.sm,
+                    children: children,
+                  )
+                : Row(
+                    spacing: Space.md,
+                    children: [for (final c in children) Expanded(child: c)],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A floating "[text] · Undo" bar that rises while [text] is set and keeps its
+/// last text while it leaves. A tap anywhere on it stays on it.
+class UndoBar extends StatefulWidget {
+  const UndoBar(this.text, this.onUndo, {super.key});
+
+  final String? text;
+  final VoidCallback onUndo;
+
+  @override
+  State<UndoBar> createState() => _UndoBarState();
+}
+
+class _UndoBarState extends State<UndoBar> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: Motion.sheetIn,
+    reverseDuration: Motion.sheetOut,
+    value: widget.text == null ? 0 : 1,
+  );
+  late String _last = widget.text ?? '';
+
+  @override
+  void didUpdateWidget(UndoBar old) {
+    super.didUpdateWidget(old);
+    if (widget.text case final t?) _last = t;
+    if ((old.text == null) == (widget.text == null)) return;
+    if (!Motion.on(context)) {
+      _c.value = widget.text == null ? 0 : 1;
+    } else if (widget.text == null) {
+      _c.reverse();
+    } else {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final inMs = Motion.sheetIn.inMicroseconds;
+    final outMs = Motion.sheetOut.inMicroseconds;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) =>
+          _c.isDismissed ? const SizedBox.shrink() : child!,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _c,
+            curve: Motion.sheetEase,
+            reverseCurve: Motion.sheetEase.flipped,
+          ),
+        ),
+        child: FadeTransition(
+          opacity: CurvedAnimation(
+            parent: _c,
+            curve: Interval(
+              0,
+              Motion.undoFadeIn.inMicroseconds / inMs,
+              curve: Motion.standard,
+            ),
+            reverseCurve: Interval(
+              1 - Motion.undoFadeOut.inMicroseconds / outMs,
+              1,
+              curve: Motion.standard.flipped,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+            child: Semantics(
+              liveRegion: true,
+              child: PhysicalShape(
+                clipper: const ShapeBorderClipper(shape: _stadium),
+                elevation: Elevation.bar,
+                color: p.dark ? over(p.fillPressed, p.elevated) : p.elevated,
+                shadowColor: Shades.black,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {},
+                  excludeFromSemantics: true,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: Sizes.row),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: Space.xl,
+                        end: Space.xs,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Space.xs,
+                              ),
+                              child: Txt(
+                                _last,
+                                TextStyles.tabularOf(TextStyles.body),
+                                maxLines: 2,
+                              ),
+                            ),
+                          ),
+                          Pressable(
+                            onTap: widget.onUndo,
+                            shape: _stadium,
+                            label: 'Undo',
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.lg,
+                              ),
+                              child: ExcludeSemantics(
+                                child: Txt(
+                                  'Undo',
+                                  TextStyles.headline,
+                                  color: p.accent,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
