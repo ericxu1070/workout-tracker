@@ -1,6 +1,6 @@
 # 2. Quick logs and top-sets workouts are stats without a clock
 
-Status: Accepted. Quick log now writes one-off sets with no session (ADR 34); the rules below still read the quick-log sessions old logs hold.
+Status: Accepted. Quick log now writes one-off sets with no session (ADR 36); the rules below still read the quick-log sessions old logs hold.
 
 ## Context
 

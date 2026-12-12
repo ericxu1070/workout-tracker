@@ -1,5 +1,6 @@
 package dev.gzclp.tracker.ui
 
+import dev.gzclp.tracker.AppModel
 import dev.gzclp.tracker.engine.Activities
 import dev.gzclp.tracker.engine.Lift
 import dev.gzclp.tracker.engine.Programs
@@ -179,10 +180,18 @@ object Demo {
     private val dishes = listOf(Triple("Oatmeal and berries", 380, 460), Triple("Chicken rice bowl", 620, 760), Triple("Greek yogurt", 180, 240), Triple("Salmon and potatoes", 650, 820))
 
     /** The demo log, built once: every dispatch syncs to disk. */
-    val state: AppState by lazy { build(File.createTempFile("demo", ".jsonl").apply { delete(); deleteOnExit() }) }
+    val state: AppState by lazy {
+        val clock = AppModel.clock
+        build(File.createTempFile("demo", ".jsonl").apply { delete(); deleteOnExit() }).also { AppModel.clock = clock }
+    }
 
-    /** Writes the demo half-year to [file] and returns its fold. */
+    /**
+     * Writes the demo half-year to [file] and returns its fold. The app's clock then runs on from [now], so the open workout is
+     * minutes old, as it would be on the phone; [AppModel.reset] gives the phone's clock back.
+     */
     fun build(file: File): AppState {
+        val from = System.nanoTime()
+        AppModel.clock = { now.plusNanos(System.nanoTime() - from) }
         val store = Store(file)
         store.dispatch(at(first, 6, 0)) { Commands.setup(mapOf(Lift.SQUAT to 215, Lift.BENCH to 165, Lift.DEADLIFT to 255, Lift.OHP to 105), Programs.GZCLP) }
         val gz = store.state.value.program

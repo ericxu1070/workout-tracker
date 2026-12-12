@@ -1,4 +1,4 @@
-# 34. One session type, and one-off sets outside it
+# 36. One session type, and one-off sets outside it
 
 Status: Accepted
 
