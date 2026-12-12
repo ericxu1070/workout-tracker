@@ -143,6 +143,7 @@ fun MonthGrid(state: AppState, today: LocalDate, initialMonth: YearMonth, onOpen
     var month by remember { mutableStateOf(initialMonth) }
     val bouts = remember(state) { state.bouts() }
     val mixes = remember(bouts) { dayMix(bouts) }
+    val oneOffsOn = remember(state) { state.oneOffLines() }
     val sessionOn = state.records.sortedBy { !it.quick }.associateBy { it.startedAt.toLocalDate() }
     val cardioOn = state.cardio.values.associateBy { it.startedAt.toLocalDate() }
     Group {
@@ -171,7 +172,7 @@ fun MonthGrid(state: AppState, today: LocalDate, initialMonth: YearMonth, onOpen
                                 val date = month.atDay(d)
                                 val mix = mixes[date]
                                 val open = if (mix == null) null else sessionOn[date]?.let { s -> { onOpenSession(s.id) } } ?: cardioOn[date]?.let { c -> { onCardio(c) } }
-                                DayCell(date, today, mix, open, Modifier.fillMaxWidth(), sized = true)
+                                DayCell(date, today, mix, open, Modifier.fillMaxWidth(), sized = true, oneOffs = oneOffsOn[date])
                             }
                         }
                     }

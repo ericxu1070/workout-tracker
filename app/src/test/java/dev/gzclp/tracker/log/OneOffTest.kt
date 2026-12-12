@@ -2,6 +2,7 @@ package dev.gzclp.tracker.log
 
 import dev.gzclp.tracker.engine.Lift
 import dev.gzclp.tracker.engine.Programs
+import dev.gzclp.tracker.engine.Tier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,6 +12,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.OffsetDateTime
+import java.time.YearMonth
 
 /** One session type: sets done off any workout are one-offs with no session, and no session is kept with no set. */
 class OneOffTest {
@@ -91,6 +93,34 @@ class OneOffTest {
         assertEquals(2, s.muscleWork(day, day).getValue(Muscle.CHEST).sets)
         assertEquals(day, s.firstDay())
         assertEquals(20, s.exerciseLogs().single().bests.single().topReps)
+    }
+
+    @Test fun monthLeavesOneOffsOutOfItsSessionsAndAverageButMarksTheirDay() {
+        val lines = (0..2).flatMap { i ->
+            val at = t0.plusDays(i * 2L)
+            listOf(
+                at to SessionStart("s$i", Programs.GZCLP, "A1"),
+                at.plusMinutes(5) to SetLogged("s$i", "squat", Tier.T1.id, "5x3+", 1, 3, 3, 200, 200, false),
+                at.plusHours(1) to SessionEnd("s$i", Programs.GZCLP, "A1", ts(at), 3600),
+                at.plusDays(1) to pushUps("o$i", 1, 20),
+            )
+        }
+        val s = fold(*lines.toTypedArray())
+        val m = monthStats(s.bouts(), YearMonth.from(day), day.plusDays(20))
+        assertEquals(3 to 3600L, m.sessions to m.liftSec)
+        assertEquals(listOf(Kind.LIFT), dayMix(s.bouts()).getValue(day.plusDays(1)).map { it.kind })
+    }
+
+    @Test fun clearingAFinishedWorkoutsLastSetDropsItStepByStepAsTheFoldDoes() {
+        val entries = listOf(
+            t0 to SessionStart("s1", Programs.GZCLP, "A1"),
+            t0.plusMinutes(5) to SetLogged("s1", "squat", Tier.T1.id, "5x3+", 1, 3, 3, 200, 200, false),
+            t0.plusHours(1) to SessionEnd("s1", Programs.GZCLP, "A1", ts(t0), 3600),
+            t0.plusHours(2) to SetCleared("s1", "squat", Tier.T1.id, 1),
+        ).mapIndexed { i, (t, e) -> Entry(i + 1L, t, e) }
+        val stepped = entries.fold(AppState()) { s, e -> s.apply(e) }
+        assertTrue(stepped.sessions.isEmpty())
+        assertEquals(AppState.fold(entries).sessions, stepped.sessions)
     }
 
     @Test fun finishingWithNoSetDiscardsTheWorkout() {

@@ -255,7 +255,7 @@ data class AppState(
             is SetCleared -> {
                 val tier = Tier.of(e.tier) ?: return s
                 val a = active?.takeIf { it.id == e.sessionId }
-                    ?: return s.copy(sessions = sessions.map { if (it.id == e.sessionId) it.without(e) else it })
+                    ?: return s.copy(sessions = sessions.mapNotNull { if (it.id == e.sessionId) it.without(e).takeIf { r -> r.sets.isNotEmpty() } else it })
                 s.copy(active = a.copy(sets = a.sets - SetKey(e.exercise, tier, e.setIndex)))
             }
             is BodyWeightLogged -> s.copy(bodyWeights = bodyWeights + (e.entryId to BodyWeight(e.entryId, OffsetDateTime.parse(e.at, LogCodec.TS), e.weight)))

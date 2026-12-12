@@ -99,6 +99,10 @@ fun HistoryScreen(
  * Every finished lift and cardio session and every quick log, newest first, under the average workout and the last 16 lifts' bars; a row swipes away.
  * A search matches a workout's title or any exercise in it and cardio's name or activity. Rows compose as they scroll into view.
  */
+/** [s]'s exercises, and a quick log's or one-off's sets: "Push-up · 2 × 20", as its History row and its day's marker say them. */
+fun setsLine(state: AppState, s: SessionRecord): String =
+    s.sets.map { it.exercise }.distinct().joinToString(", ") { state.name(it) } + if (s.quick) " · ${s.sets.size} × ${Fmt.reps(s.sets[0].reps)}" else ""
+
 @Composable
 private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Cardio) -> Unit, deleting: Deletion?, onDelete: (Deletion) -> Unit) {
     val p = LocalPalette.current
@@ -162,7 +166,7 @@ private fun AllHistory(state: AppState, onOpen: (String) -> Unit, onCardio: (Car
                 } else if (s is SessionRecord) GroupRow(first = i == 0, onClick = { onOpen(s.id) }) {
                     Column(Modifier.weight(1f)) {
                         Txt(s.title, Type.headline, maxLines = 2)
-                        Txt(Fmt.date(s.startedAt) + " · " + s.sets.map { it.exercise }.distinct().joinToString(", ") { state.name(it) } + if (s.quick) " · ${s.sets.size} × ${Fmt.reps(s.sets[0].reps)}" else "", Type.footnote, color = p.fg2, maxLines = 1)
+                        Txt(Fmt.date(s.startedAt) + " · " + setsLine(state, s), Type.footnote, color = p.fg2, maxLines = 1)
                     }
                     if (s.id !in state.oneOffs) Txt(Fmt.minutes(s.durationSec), Type.subhead.tabular(), Modifier.padding(start = Space.sm), p.fg2, maxLines = 1)
                     Icon(Icons.chevronRight, p.fg3, 20.dp, Modifier.padding(start = Space.xs))

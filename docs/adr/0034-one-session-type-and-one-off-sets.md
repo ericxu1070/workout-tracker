@@ -20,7 +20,7 @@ A session had a mode string and three flags (`open`, `top`, `quick`). Open worko
 
 `AppState.sessions` is workouts only and `AppState.records` is every set group in time order: a lift stat reads `records`, a workout count reads `sessions`. Rules for old quick logs (ADR 2) still hold for the lines that have them.
 
-A one-off takes no time, where an old quick log carried an estimate from its sets. Its day still gets a lift marker, at the smallest size, and the month counts it as a session, at zero minutes in the average session.
+A one-off takes no time, where an old quick log carried an estimate from its sets. Its day still gets a lift marker, at the smallest size, and a screen reader hears its sets as its History row prints them (`setsLine`), not "Lifting 0 min". Month's session count and average session leave it out, since it is no session. A finished workout whose last set is cleared drops out step by step as it does in a fold, so no path keeps a session with no set.
 
 ## Code paths
 
@@ -32,6 +32,7 @@ A one-off takes no time, where an old quick log carried an estimate from its set
 - `app/src/main/java/dev/gzclp/tracker/log/Remap.kt`
 - `app/src/main/java/dev/gzclp/tracker/log/Streak.kt`
 - `app/src/main/java/dev/gzclp/tracker/log/Week.kt`
+- `app/src/main/java/dev/gzclp/tracker/ui/DayMarker.kt`
 - `app/src/main/java/dev/gzclp/tracker/ui/History.kt`
 - `app/src/main/java/dev/gzclp/tracker/ui/QuickLog.kt`
 - `app/src/test/java/dev/gzclp/tracker/log/GoldenLogTest.kt`
