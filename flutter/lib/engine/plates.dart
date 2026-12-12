@@ -1,5 +1,4 @@
-/// A barbell and the plates on hand, in lb. [pairs] maps each plate size in
-/// [Plates.sizes] to how many pairs you have.
+/// A barbell and the plates on hand, in lb: [pairs] of each of [sizes].
 final class Plates {
   Plates({this.bar = 45, Map<double, int>? pairs}) : pairs = pairs ?? defaults;
 
@@ -45,7 +44,6 @@ final class Plates {
     return da < db || da == db && a <= b ? a : b;
   });
 
-  /// Plates for one side, heaviest first, or null when [total] can't be loaded.
   List<double>? perSide(int total) => _loads[total];
 
   static String label(double size) =>

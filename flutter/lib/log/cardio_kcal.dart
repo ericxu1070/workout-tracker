@@ -1,7 +1,6 @@
 import '../engine/mets.dart';
 
-/// A cardio session as the kcal estimate reads it: [bodyLb] is the body weight
-/// in effect on its day, null before the first weigh-in.
+/// [bodyLb] is the body weight in effect on the session's day.
 typedef CardioKcalInput = ({
   String activity,
   int? distanceM,
@@ -9,8 +8,6 @@ typedef CardioKcalInput = ({
   double? bodyLb,
 });
 
-/// Estimated kcal for [session]; null with no MET for it or no weigh-in by
-/// then.
 double? cardioKcal(CardioKcalInput session) {
   final met = Mets.of(session.activity, session.distanceM, session.durationSec);
   final lb = session.bodyLb;
@@ -19,9 +16,8 @@ double? cardioKcal(CardioKcalInput session) {
       : Mets.kcal(met.value, lb, session.durationSec);
 }
 
-/// The estimate [sessions] show, never stored and never set against food: each
-/// one's kcal rounded to 10, then summed ("about 390 kcal"), a note when none
-/// can be estimated yet for want of a weigh-in, or null when none has a MET.
+/// Each session's kcal rounded to 10, then summed, so a week's total is the
+/// sum of the rows it lists.
 String? kcalText(List<CardioKcalInput> sessions) {
   final rated = sessions.where(
     (s) => Mets.of(s.activity, s.distanceM, s.durationSec) != null,

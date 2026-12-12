@@ -1,3 +1,3 @@
 [
-{"in":{},"out":{"fromYear":2015,"toYear":2026,"lifters":243801}}
+{"in":{},"out":{"fromYear":2015,"toYear":2026,"lifters":243801,"standingDays":90,"lifts":[{"id":"squat","label":"Squat"},{"id":"bench","label":"Bench press"},{"id":"deadlift","label":"Deadlift"},{"id":"total","label":"Total"}],"competition":["squat","bench","deadlift"],"of":{"squat":"squat","bench":"bench","deadlift":"deadlift","total":null,"":null,"Squat":null}}}
 ]

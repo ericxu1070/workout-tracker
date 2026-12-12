@@ -1,8 +1,6 @@
 import 'activities.dart';
 import 'norms.dart';
 
-/// A Compendium [code] and its MET [value]. In a speed ladder, [fromMph] is
-/// the lowest speed the row applies at.
 typedef Met = ({String code, double value, double fromMph});
 
 Met _m(String code, double value, [double fromMph = 0]) =>
@@ -115,9 +113,6 @@ final _general = {
 /// (pacompendium.com). Wheelchair, roller hockey and pickleball have no row
 /// there, so they get no value, like a custom activity and Other.
 abstract final class Mets {
-  /// The row for a session of [activity]: walking, running and cycling with a
-  /// distance and a time take the speed band their average speed (to 0.01
-  /// mph) falls in; everything else takes the activity's general row.
   static Met? of(String activity, int? distanceM, int durationSec) {
     final ladder = _ladders[activity];
     if (ladder != null &&
@@ -133,7 +128,6 @@ abstract final class Mets {
     return _general[activity];
   }
 
-  /// kcal = MET x body weight in kg x hours.
   static double kcal(double met, double bodyLb, int durationSec) =>
       met * bodyLb * Norms.kgPerLb * durationSec / 3600.0;
 }

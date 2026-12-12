@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'strength_norms.dart';
 
-/// The lifts the norms cover: the three competition lifts and their sum.
-/// [id] is the exercise id for the first three.
 enum NormLift {
   squat('squat', 'Squat'),
   bench('bench', 'Bench press'),
@@ -21,8 +19,7 @@ enum NormLift {
       lifts.where((l) => l.id == exercise).firstOrNull;
 }
 
-/// Who a lift is compared with: lifters of this sex, body weight and age.
-/// With no age it is the prime years, 24 to 34.
+/// With no age, the peers are the prime years, 24 to 34.
 typedef Peer = ({bool female, double bodyKg, double? age});
 
 /// One sex and lift from strength-norms.txt: ln(lift kg) = m(body weight) +
@@ -60,17 +57,13 @@ final class Norm {
 
   double _scale(Peer peer) => at(peer.age ?? primeAge, _ages, _s);
 
-  /// The share of [peer]s who lift less than [liftKg], from 0.001 to 0.999.
   double percentile(double liftKg, Peer peer) => liftKg <= 0
       ? _probs.first
       : at((log(liftKg) - _center(peer)) / _scale(peer), _q, _probs);
 
-  /// The lift, in kg, that the share [p] of [peer]s stay under.
   double liftAt(double p, Peer peer) =>
       exp(_center(peer) + _scale(peer) * at(p, _probs, _q));
 
-  /// How thick the peers are around [liftKg]: the share per kg, averaged over
-  /// 0.3 of their spread each side.
   double density(double liftKg, Peer peer) {
     if (liftKg <= 0) return 0;
     final h = 0.3 * _scale(peer);
@@ -89,12 +82,9 @@ final class Norm {
   }
 }
 
-/// The norms the app ships, read once from strength-norms.txt.
 abstract final class Norms {
   static const kgPerLb = 0.45359237;
 
-  /// The meets counted run from [fromYear] to [toYear], one per lifter:
-  /// [lifters] in all.
   static int get fromYear => _table.fromYear;
   static int get toYear => _table.toYear;
   static int get lifters => _table.lifters;

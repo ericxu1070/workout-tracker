@@ -61,6 +61,15 @@ void main() {
       'fromYear': Norms.fromYear,
       'toYear': Norms.toYear,
       'lifters': Norms.lifters,
+      'standingDays': standingDays,
+      'lifts': [
+        for (final l in NormLift.values) {'id': l.id, 'label': l.label},
+      ],
+      'competition': [for (final l in NormLift.lifts) l.id],
+      'of': {
+        for (final id in ['squat', 'bench', 'deadlift', 'total', '', 'Squat'])
+          id: NormLift.of(id)?.id,
+      },
     },
   );
 

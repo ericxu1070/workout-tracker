@@ -4,7 +4,15 @@ import 'cases.dart';
 
 Map<String, Object?>? _json(Activity? a) => a == null
     ? null
-    : {'id': a.id, 'name': a.name, 'unit': a.unit?.label, 'aliases': a.aliases};
+    : {
+        'id': a.id,
+        'name': a.name,
+        'unit': switch (a.unit) {
+          null => null,
+          final u => {'label': u.label, 'meters': u.meters},
+        },
+        'aliases': a.aliases,
+      };
 
 void main() {
   replay('activities_all', 0, (_) => Activities.all.map(_json).toList());

@@ -10,6 +10,7 @@ import dev.gzclp.tracker.engine.Peer
 import dev.gzclp.tracker.engine.Plates
 import dev.gzclp.tracker.engine.Warmup
 import dev.gzclp.tracker.log.Cardio
+import dev.gzclp.tracker.log.STANDING_DAYS
 import dev.gzclp.tracker.log.Standing
 import dev.gzclp.tracker.log.inEffect
 import dev.gzclp.tracker.log.kcal
@@ -136,7 +137,7 @@ object EngineCasesB {
                 ),
             )
         }
-        val bodies = listOf(0.0, -10.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 51.99, 52.0, 56.0, 154.9, 155.0, 300.0)
+        val bodies = listOf(0.0, -10.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 41.9, 42.0, 45.0, 51.99, 52.0, 56.0, 135.0, 135.1, 154.9, 155.0, 300.0)
         val ages = listOf(null, 0.0, -1.0, Double.NaN, 13.9, 14.0, 23.0, 29.0, 75.0, 75.1, 120.0)
         val lifts = listOf(0.0, -5.0, Double.NaN, Double.POSITIVE_INFINITY, 1e-9, 20.0, 100.0, 250.0, 1e6)
         val ps = listOf(0.0, 1.0, -0.5, 1.5, 0.001, 0.999, 0.5, Double.NaN)
@@ -153,8 +154,16 @@ object EngineCasesB {
         return out
     }
 
-    private fun normsMeta(): List<JsonElement> =
-        listOf(case(emptyMap(), mapOf("fromYear" to Norms.fromYear, "toYear" to Norms.toYear, "lifters" to Norms.lifters)))
+    private fun normsMeta(): List<JsonElement> = listOf(
+        case(
+            emptyMap(),
+            mapOf(
+                "fromYear" to Norms.fromYear, "toYear" to Norms.toYear, "lifters" to Norms.lifters, "standingDays" to STANDING_DAYS,
+                "lifts" to NormLift.entries.map { mapOf("id" to it.id, "label" to it.label) }, "competition" to NormLift.lifts.map { it.id },
+                "of" to listOf("squat", "bench", "deadlift", "total", "", "Squat").associateWith { NormLift.of(it)?.id },
+            ),
+        ),
+    )
 
     private fun peerOf(r: Random): Peer = Peer(r.nextBoolean(), r.between(40.0, 180.0), if (r.nextInt(3) == 0) null else r.nextInt(80).toDouble() + 12)
     private fun peerJson(p: Peer) = mapOf("female" to p.female, "bodyKg" to p.bodyKg, "age" to p.age)
@@ -278,7 +287,9 @@ object EngineCasesB {
         return out
     }
 
-    private fun activityJson(a: Activity?) = a?.let { mapOf("id" to it.id, "name" to it.name, "unit" to it.unit?.label, "aliases" to it.aliases) }
+    private fun activityJson(a: Activity?) = a?.let {
+        mapOf("id" to it.id, "name" to it.name, "unit" to it.unit?.let { u -> mapOf("label" to u.label, "meters" to u.meters) }, "aliases" to it.aliases)
+    }
 
     private fun activitiesAll(): List<JsonElement> = listOf(case(emptyMap(), Activities.all.map(::activityJson)))
 
@@ -288,7 +299,7 @@ object EngineCasesB {
         "", " ", "\t", " run", "run ", "\u0085run", "run\u0085", "﻿run", "\u001Crun", "run\u001F", " run　",
         "İ", "PİLATES", "pİlates", "ı", "PILATES", "pılates", "ſki", "ſkiing", "Kickboxing", "K", "ICE K",
         "é", "ÉLLIPTICAL", "日本", "🏃", "🏃 run", "ß", "Σ", "run\nning", "a\tb", "the", "z", "-", "(", ")", "pool)",
-    ) + ((0..0xFFFF).map(Int::toChar).filter { it.isWhitespace() } + listOf('\u0085', '\uFEFF', '\u180E', '\u200B')).map { "${it}run in$it" }
+    ) + ((0..0xFFFF).map(Int::toChar).filter { it.isWhitespace() } + listOf('\u0085', '\uFEFF', '\u180E', '\u200B')).map { "${it}run$it" }
 
     private fun randomText(r: Random): String {
         val source = Activities.all.flatMap { it.aliases + it.name }

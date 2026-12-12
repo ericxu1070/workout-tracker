@@ -1,5 +1,3 @@
-/// The unit distance is entered in for an activity; the log always stores
-/// meters.
 enum DistanceUnit {
   mi(1609.344, 'mi'),
   yd(0.9144, 'yd'),
@@ -11,8 +9,6 @@ enum DistanceUnit {
   final String label;
 }
 
-/// A cardio activity. [unit] is null when distance does not apply. [aliases]
-/// only widen search.
 final class Activity {
   const Activity(this.id, this.name, [this.unit, this.aliases = const []]);
 
@@ -125,8 +121,6 @@ abstract final class Activities {
 
   static const nameMax = 40;
 
-  /// Case-insensitive substring match over names and aliases; names starting
-  /// with [q] first, then alphabetical. Blank lists all.
   static List<Activity> search(String q) {
     final t = _lower(_trim(q));
     bool starts(Activity a) => _lower(a.name).startsWith(t);
@@ -143,9 +137,6 @@ abstract final class Activities {
       );
   }
 
-  /// The activity the user typed: the built-in with that name, else a custom
-  /// one whose id is the name slugged like a custom exercise, suffixed when it
-  /// collides with a built-in id. Null for a blank name.
   static Activity? typed(String name) {
     final spaced = _trim(name).replaceAll(RegExp(r'[ \t\n\x0B\f\r]+'), ' ');
     final clean = _trim(
@@ -167,6 +158,7 @@ abstract final class Activities {
   }
 }
 
+/// Kotlin's `Char.isWhitespace`, which [String.trim] does not match.
 const _ktSpaces = {
   0x09,
   0x0A,
@@ -211,6 +203,7 @@ String _trim(String s) {
 
 String _lower(String s) => s.replaceAll('İ', 'i̇').toLowerCase();
 
+/// The non-ASCII chars Java's `equalsIgnoreCase` folds onto ASCII letters.
 const _ascii = {0x130: 0x69, 0x131: 0x69, 0x17F: 0x73, 0x212A: 0x6B};
 
 int _fold(int c) => _ascii[c] ?? (c >= 0x41 && c <= 0x5A ? c + 0x20 : c);
