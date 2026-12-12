@@ -8,16 +8,17 @@ Everything a user can see, touch or get from the Kotlin app (`app/`), so the Flu
 - **Where in Kotlin**: the file under `app/src/main/java/dev/gzclp/tracker/` and the composable or function.
 - **Check**: how the Flutter side proves it. **widget**: a Flutter widget test. **golden**: a golden compared with the Roborazzi still of the same screen. **phone**: only a run on a real phone shows it (system UI, alarms, sensors, the camera). **oracle**: the Kotlin code's output is the expected value (the log digest, or the same pure function on the same inputs).
 
-Groups follow the order a user meets them. Group 3b holds what every screen shares. A screen's sheets are listed with the screen; group 10 holds the rest.
+Groups follow the order a user meets them. Group 2b holds what every screen shares. A screen's sheets are listed with the screen; group 10 holds the rest.
 
-## 1. Summary
+## Summary
 
 | Group | Rows | widget | golden | phone | oracle |
 |---|---|---|---|---|---|
-| 2. Onboarding (first-run setup) | 27 | 15 | 11 | 1 | 0 |
-| 3. The tab bar | 10 | 6 | 4 | 0 | 0 |
-| 3b. Shared controls and screen shell (every screen) | 45 | 28 | 9 | 7 | 1 |
-| 4. Workout tab and its three parts | 77 | 51 | 20 | 5 | 1 |
+| 1. Onboarding (first-run setup) | 27 | 16 | 10 | 1 | 0 |
+| 2. The tab bar | 10 | 6 | 4 | 0 | 0 |
+| 2b. Shared controls and screen shell (every screen) | 45 | 28 | 9 | 7 | 1 |
+| 3. Workout tab and its three parts | 54 | 34 | 15 | 5 | 0 |
+| 4. Workout in progress | 23 | 17 | 5 | 0 | 1 |
 | 5. History | 26 | 15 | 11 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 32 | 22 | 10 | 0 | 0 |
 | 7. Food and water | 29 | 18 | 5 | 5 | 1 |
@@ -25,21 +26,21 @@ Groups follow the order a user meets them. Group 3b holds what every screen shar
 | 9. Settings and every sub-page | 52 | 42 | 6 | 4 | 0 |
 | 10. Sheets | 33 | 30 | 1 | 2 | 0 |
 | 11. Menus | 2 | 1 | 0 | 0 | 1 |
-| 12. Notifications | 12 | 0 | 1 | 9 | 2 |
-| 13. Launch animation | 2 | 0 | 0 | 2 | 0 |
+| 12. Notifications | 12 | 0 | 0 | 10 | 2 |
+| 13. Launch animation | 3 | 0 | 1 | 2 | 0 |
 | 14. Widgets | 1 | 0 | 0 | 0 | 1 |
 | 15. Background behavior | 16 | 1 | 0 | 4 | 11 |
-| **All** | **393** | **251** | **81** | **40** | **21** |
+| **All** | **394** | **252** | **80** | **41** | **21** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Rows | 44 | 143 | 44 | 11 | 10 | 12 | 28 | 19 | 19 | 7 | 21 | 35 |
+| Rows | 45 | 143 | 44 | 11 | 10 | 12 | 28 | 19 | 19 | 7 | 21 | 35 |
 
 ### Dead weight, for Eric to decide
 
 Nothing here was removed. Each item is code a user never reaches, a second path to the same thing, or a leftover of a removed feature.
 
-1. **Liquid Glass palette and every `p.glass` branch.** Since Loaded motion was cut (#227), `Palettes.resolve` never applies `Palette.glassed`, so the glass sheets, glass bottom bars and scroll edges, the glass Start or log pane, glass segmented tracks, `glassEdge` on pills, `Palette.withGlass` and `Palettes.glass` run only in screenshot tests. The tab bar is the one glass surface left: it draws `glassPane`, `glassLens` and `halo` on its own backdrop. (`ui/Theme.kt`, `ui/Glass.kt`, `ui/Components.kt`, `ui/StartMenu.kt`)
+1. **Liquid Glass palette and every `p.glass` branch.** Since Loaded motion was cut (#227), `Palettes.resolve` never applies `Palette.glassed`, so the glass sheets, glass bottom bars and scroll edges, the glass Start or log pane, glass segmented tracks, `glassEdge` on pills, `Palette.withGlass` and `Palettes.glass` run only in screenshot tests. `rememberBackdrop` returns null for every theme a user can pick, so `MainActivity.kt`, `Pages.kt` and `ScreenFrame` record nothing. The tab bar is the one glass surface left: `TabFrame` records its own backdrop and the bar draws `glassPane`, `glassLens` and `halo` on it. (`ui/Theme.kt`, `ui/Glass.kt`, `ui/Components.kt`, `ui/StartMenu.kt`)
 2. **README screenshots "in Liquid Glass with Loaded motion".** They describe the mode #227 cut. (`README.md`)
 3. **`Figure.on` false paths.** `Figure.on` is always true in the app; only the debug `FormBench` and tests set it false. The `if (Figure.on)` guards around Build (`ui/Onboarding.kt`, `ui/Settings.kt`), the "pieces" figure renderer (`ui/FormView.kt` `!Figure.on` branches) and the `Figure.on` branches in `form/` never run for a user.
 4. **Save meal photos' second path.** `SettingsScreen` reads and writes `Prefs.saveToGallery` itself when `saveToGallery` or `onSaveToGallery` is null; `MainActivity.kt` always passes both, so the fallback runs only in previews and tests. (`ui/Settings.kt`)
@@ -53,17 +54,17 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 
 ### Believed Kotlin bugs
 
-1. **"Allow notifications" can do nothing.** The row only launches the `POST_NOTIFICATIONS` request. Below Android 13, or once the user refused it for good, nothing happens and the row stays; there is no fallback to the app's notification settings. (`MainActivity.kt` `allowNotifications`) Row `settings.allow-notifications`.
-2. **A rest running across a reboot is lost.** The rest alarm is an elapsed-time alarm and the boot receiver re-arms only reminders, so a phone restarted mid-rest never gets "Rest over", and the saved end is never cleared, so the bottom bar keeps a finished rest until Skip rest. (`rest/RestAlarm.kt`, `remind/HabitAlarm.kt` `onReceive`) Row `bg.reboot`.
+1. **"Allow notifications" can do nothing.** The row only launches the `POST_NOTIFICATIONS` request. On Android 12 (the app's minSdk is 31), or once the user refused it for good on 13 and later, nothing happens and the row stays; there is no fallback to the app's notification settings. (`MainActivity.kt` `allowNotifications`) Row `settings.allow-notifications`.
+2. **A rest running across a reboot is lost.** The rest alarm is an elapsed-time alarm and the boot receiver re-arms only reminders, so a phone restarted mid-rest never gets "Rest over" or its vibration; the bottom bar's rest still ends on time, since it reads the saved end. Minor. (`rest/RestAlarm.kt`, `remind/HabitAlarm.kt` `onReceive`) Row `bg.reboot`.
 
 ### Coverage
 
-- **Composables.** Every one of the 226 `@Composable` functions in `ui/*.kt` and `MainActivity.kt` is named in at least one row's "Where in Kotlin" cell. None is left out. The only ones a user cannot reach are the glass and `Figure.on` false branches inside them (dead weight 1 and 3), not whole composables.
-- **Screenshot tests.** The 31 `*Shots.kt` files under `app/src/test` and `app/src/testDebug` render 66 of those composables; every one has a row.
+- **Composables.** Every one of the 226 `@Composable` functions in `ui/*.kt` and `MainActivity.kt` is named, with its own file, in at least one row's "Where in Kotlin" cell. None is left out. The only ones a user cannot reach are the glass and `Figure.on` false branches inside them (dead weight 1 and 3), not whole composables.
+- **Screenshot tests.** The 31 `*Shots.kt` files under `app/src/test` and `app/src/testDebug` render 66 of those composables and 118 named stills. Every still and every test maps to rows ("Screenshot stills", near the end), and every row marked golden has a still behind it.
 - **Settings.** Every settings row has its values and its default (group 9), with the keys and defaults from `Prefs.kt`.
 - **Rules.** The 320 dp / 200% text rule (`design.label-fit`), the motion rules in DESIGN.md (`design.*`, `shell.push`, `shell.sheet`, `shell.reduce-motion`), every "No X yet" empty state, every confirmation sheet and undo bar, every notification with its action, every permission prompt, every gesture, and the TalkBack labels of icon buttons have rows.
 
-## 2. Onboarding (first-run setup)
+## 1. Onboarding (first-run setup)
 
 | ID | Item | Kind | Where in Kotlin | Check |
 |---|---|---|---|---|
@@ -76,7 +77,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | onboarding.slide | Steps slide 300 ms with ease (0.32, 0.72, 0, 1): forward from the right, back from the left (outgoing moves a third); no motion when animations are off. | animation | `ui/Onboarding.kt` `AnimatedContent` `StepEase` | widget |
 | onboarding.step-frame | Each step: large title as a heading, one grey "why" line, controls, and its actions in the bottom bar. | screen | `ui/Onboarding.kt` `StepFrame`, `Continue` | golden |
 | onboarding.account | Account step "Have a log already?": signed out shows Skip and Sign in, with "Uses your Google account. You can skip this and sign in later in Settings." | screen | `ui/Onboarding.kt` `OnboardingStep.Account` | golden |
-| onboarding.account.signed-in | Signed in: a row with the name (or email) and the email under it, a check mark, and the footer "Your log is backed up as you train."; bottom shows Continue ("Looking for a backup…" while it checks). | screen | `ui/Onboarding.kt` `OnboardingStep.Account` | golden |
+| onboarding.account.signed-in | Signed in: a row with the name (or email) and the email under it, a check mark, and the footer "Your log is backed up as you train."; bottom shows Continue ("Looking for a backup…" while it checks). | screen | `ui/Onboarding.kt` `OnboardingStep.Account` | widget |
 | onboarding.account.offer-restore | Signed in with a backup that differs from the empty phone: Start fresh and Restore backup, with the backup line as footer; a finished restore ends the setup. | control | `ui/Onboarding.kt` `OnboardingStep.Account` (`offer`) | widget |
 | onboarding.account.notice | An account error shows in red under the rows. | error | `ui/Onboarding.kt` `OnboardingStep.Account` (`ui.notice`) | widget |
 | onboarding.account.restore-folder | "Restore from a sync folder" link opens the folder picker (or reads the saved folder), shows "Restoring from FOLDER." while reading, then the result (red when it failed); a restored log ends the setup. | control | `ui/Onboarding.kt` `OnboardingStep.Account`; `MainActivity.kt` `restore` | phone |
@@ -94,11 +95,27 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | setup.footer | Footer "Enter all four 5RMs to start." until all parse; a restore message replaces it in red. | error | `ui/Screens.kt` `SetupScreen` | widget |
 | setup.buttons | Bottom bar: "Restore log" (sync folder restore) and "Start program" (enabled when all four parse). | control | `ui/Screens.kt` `SetupScreen` | widget |
 | setup.program-picker | Program list: each program's name, "N days · T1, T2, T3 progression" or "N days · 3-week cycle", a check on the chosen one. | control | `ui/Screens.kt` `ProgramPicker` | golden |
-## 3b. Shared controls and screen shell (every screen)
+
+## 2. The tab bar
 
 | ID | Item | Kind | Where in Kotlin | Check |
 |---|---|---|---|---|
-| shell.screen-frame | Every screen scrolls under the status bar with 16 dp sides, an optional bottom bar, and the keyboard pushing content up. | screen | `ui/Screens.kt` `ScreenFrame`, `LazyScreenFrame`, `Frame` | golden |
+| tabs.order | Five tabs in order: Workout (dumbbell), History (clock), Exercises (line chart), Social (people), Food (utensils). | screen | `ui/Components.kt` `Tab`, `Tab.icon` | golden |
+| tabs.home | The app opens on Exercises, or on Workout while a workout or cardio session runs; Back from another tab returns there before leaving the app. | background | `ui/Components.kt` `homeTab`; `MainActivity.kt` `back` | widget |
+| tabs.bar | A floating Liquid Glass capsule 60 dp high, 16 dp from the sides above the navigation bar, with a shadow; the current tab sits on a neutral pill, icon and label in fg (others fg2, 24 dp icons, 10 sp labels, 600 weight on the current). | control | `ui/Components.kt` `TabBar`, `GlassTabBar`, `tabBarHeight`, `TabFrame` (its own `Backdrop`); `ui/Glass.kt` `glassPane`, `halo`; `ui/Lens.kt` `glassLens` | golden |
+| tabs.select | A tab is chosen as the finger lands; each tab is a Tab role, selected for TalkBack. | control | `ui/Components.kt` `ThumbRow` (`onDown`) | widget |
+| tabs.drag-pill | Hold the pill and the bar swells to 1.04 (long press); drag it along the bar, it lifts and squashes with its speed and springs after the finger; let go over a tab to choose it. Only a finger landing on the pill drags it. | gesture | `ui/Components.kt` `ThumbRow`; `ui/Thumb.kt` `ThumbMotion`, `thumbPill` | widget |
+| tabs.label-fit | Labels shrink together (never below their 100% size) until the widest fits; a label that still does not fit ends in an ellipsis and TalkBack reads it whole; "Exercises" fits whole at 320 dp and 100% text. | accessibility | `ui/Components.kt` `tabLabel`, `TabLabelInset` | golden |
+| tabs.keyboard-hides | The tab bar steps aside while the keyboard is up, and screens lose its inset. | background | `ui/Components.kt` `TabFrame`, `TabBarSpace` | widget |
+| tabs.kept | Every tab stays composed once opened (the rest compose one a frame 400 ms after launch), so switching finds each tab as it was left; hidden tabs leave the accessibility tree. | background | `ui/Components.kt` `TabScreens`, `KeptTab`, `LocalTabShown` | widget |
+| tabs.scroll-edge | A soft scroll edge fades the content under the floating bar. | animation | `ui/Components.kt` `TabFrame`; `ui/Glass.kt` `Modifier.scrollEdge` | golden |
+| tabs.pushed-hide | Pushed screens (Settings, a lift's page, a workout's page, and the rest) cover the tab bar. | screen | `MainActivity.kt` `App`; `ui/BackStack.kt` `BackStack`; `ui/Components.kt` `TabHost` | widget |
+
+## 2b. Shared controls and screen shell (every screen)
+
+| ID | Item | Kind | Where in Kotlin | Check |
+|---|---|---|---|---|
+| shell.screen-frame | Every screen scrolls under the status bar with 16 dp sides, an optional bottom bar, and the keyboard pushing content up. | screen | `ui/Screens.kt` `ScreenFrame`, `LazyScreenFrame`, `Frame`; `ui/Glass.kt` `Modifier.page`, `rememberBackdrop` (null outside Liquid Glass) | golden |
 | shell.inline-title | Once the large title scrolls under the top, a 44 dp bar fades in with the title small and centered (and Back when the page has one); a hairline under it. A page returned to keeps its bar state from the first frame. | animation | `ui/Screens.kt` `Frame`, `LargeTitle.inBar`, `TitleAbove`, `titleSaver`; `ui/Components.kt` `LargeTitle`, `Txt` | widget |
 | shell.nav-row | Top row of a pushed page: a 44 dp chevron "Back" and trailing actions; while the inline bar shows Back, the row's Back leaves the accessibility tree. | control | `ui/Screens.kt` `NavRow` | widget |
 | shell.bottom-bar | Bottom bar: two equal pills over a hairline; above 130% text the pills stack one a row. | control | `ui/Components.kt` `BottomBar` | golden |
@@ -141,23 +158,10 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | design.slide | DESIGN rule 6: screens slide in from the side and sheets and selectors rise from the bottom; nothing ripples. The exercise list's zoom into a lift's page breaks "nothing zooms" (see the summary's conflicts). | animation | `ui/BackStack.kt` `BackStack`, `zoomSource`; `DESIGN.md` rule 6 | golden |
 | design.back | DESIGN rule 7: Back returns to the same place, scroll and state kept (rows `shell.back-keeps-place`, `shell.back-routes`). | gesture | `MainActivity.kt` `back`, `parentOf`; `DESIGN.md` rule 7 | widget |
 | design.chips | DESIGN rule 8: a filter chip is solid with `Radius.md`, never a pill and never glass (the Stretching area chips). | control | `ui/Stretch.kt` `AreaChip`; `DESIGN.md` rule 8 | golden |
-| design.label-fit | Every label fits at 320 dp wide and 200% text: layouts stack or wrap at a word before a shorter word is chosen; checked by `LabelFitShots` and `SetRowCheckTest` (320 to 440 dp, six text sizes, two densities). | accessibility | `ui/Components.kt` `fitLabels`, `PillPair` (`ui/Sheets.kt`); `ui/Screens.kt` `rpeTucked`, `rightTucked`; `DESIGN.md` | golden |
+| design.label-fit | Every label fits at 320 dp wide and 200% text: layouts stack or wrap at a word before a shorter word is chosen; checked by `LabelFitShots` and `SetRowCheckTest` (320 to 440 dp, six text sizes, two densities). | accessibility | `ui/Components.kt` `fitLabels`; `ui/Sheets.kt` `PillPair`; `ui/Screens.kt` `rpeTucked`, `rightTucked`; `DESIGN.md` | golden |
 | design.terms | One term per thing: workout (lifting), session (cardio and sign-in), "Estimated 1RM" ("est. 1RM" only in compact rows), 5RM (spoken "5-rep max"), program, Appearance, "Not set" and "No X yet", full forms with no contractions. | accessibility | `DESIGN.md` term table; every `Txt` call | oracle |
-## 3. The tab bar
 
-| ID | Item | Kind | Where in Kotlin | Check |
-|---|---|---|---|---|
-| tabs.order | Five tabs in order: Workout (dumbbell), History (clock), Exercises (line chart), Social (people), Food (utensils). | screen | `ui/Components.kt` `Tab`, `Tab.icon` | golden |
-| tabs.home | The app opens on Exercises, or on Workout while a workout or cardio session runs; Back from another tab returns there before leaving the app. | background | `ui/Components.kt` `homeTab`; `MainActivity.kt` `back` | widget |
-| tabs.bar | A floating Liquid Glass capsule 60 dp high, 16 dp from the sides above the navigation bar, with a shadow; the current tab sits on a neutral pill, icon and label in fg (others fg2, 24 dp icons, 10 sp labels, 600 weight on the current). | control | `ui/Components.kt` `TabBar`, `GlassTabBar`, `tabBarHeight`; `ui/Glass.kt` `rememberBackdrop`, `glassPane`, `halo`; `ui/Lens.kt` `glassLens` | golden |
-| tabs.select | A tab is chosen as the finger lands; each tab is a Tab role, selected for TalkBack. | control | `ui/Components.kt` `ThumbRow` (`onDown`) | widget |
-| tabs.drag-pill | Hold the pill and the bar swells to 1.04 (long press); drag it along the bar, it lifts and squashes with its speed and springs after the finger; let go over a tab to choose it. Only a finger landing on the pill drags it. | gesture | `ui/Components.kt` `ThumbRow`; `ui/Thumb.kt` `ThumbMotion`, `thumbPill` | widget |
-| tabs.label-fit | Labels shrink together (never below their 100% size) until the widest fits; a label that still does not fit ends in an ellipsis and TalkBack reads it whole; "Exercises" fits whole at 320 dp and 100% text. | accessibility | `ui/Components.kt` `tabLabel`, `TabLabelInset` | golden |
-| tabs.keyboard-hides | The tab bar steps aside while the keyboard is up, and screens lose its inset. | background | `ui/Components.kt` `TabFrame`, `TabBarSpace` | widget |
-| tabs.kept | Every tab stays composed once opened (the rest compose one a frame 400 ms after launch), so switching finds each tab as it was left; hidden tabs leave the accessibility tree. | background | `ui/Components.kt` `TabScreens`, `KeptTab`, `LocalTabShown` | widget |
-| tabs.scroll-edge | A soft scroll edge fades the content under the floating bar. | animation | `ui/Components.kt` `TabFrame`; `ui/Glass.kt` `Modifier.scrollEdge` | golden |
-| tabs.pushed-hide | Pushed screens (Settings, a lift's page, a workout's page, and the rest) cover the tab bar. | screen | `MainActivity.kt` `App` (`BackStack`, `TabHost`) | widget |
-## 4. Workout tab and its three parts
+## 3. Workout tab and its three parts
 
 | ID | Item | Kind | Where in Kotlin | Check |
 |---|---|---|---|---|
@@ -181,35 +185,12 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | workout.quick-log.new-exercise | Typing a name not in the list offers to create it; it starts at 3 × 10 with no weight. | control | `ui/QuickLog.kt` `QuickLogSheet` (`onCreate`); `ui/AddExercise.kt` `AddExerciseSheet` | widget |
 | upcoming.screen | Upcoming: Back, large title, the next workout's title, "In progress" or its likely day, every exercise with its scheme, weight ("No weight yet") and a suggestion; then "After that" with up to 7 more days, each with its lead lift and weight and likely day. | screen | `ui/Upcoming.kt` `UpcomingScreen`, `likelyDays` | golden |
 | upcoming.likely-days | Likely days come from the median gap of the last nine lifting days (2 days with fewer than two), never before today. | background | `ui/Upcoming.kt` `likelyDays` | widget |
-| top-sets.screen | Log top sets: day title, "Top sets", header lb, Reps, Sets, and one row per exercise (best set weight, reps, set count, check); the current row carries the step pill. A hold's name gets "Seconds" under it. | screen | `ui/TopSets.kt` `TopSetsScreen`, `TopRow`, `topCols` | golden |
-| top-sets.row-stack | A name with a word too wide for the room beside the fields, or longer than two lines there, takes its own line above them; a one-sided move's R field sits on the line under L. | accessibility | `ui/TopSets.kt` `TopRow` | golden |
-| top-sets.add-exercise | "Add exercise" pill (plus icon) opens the exercise picker without the lines already shown; an added exercise starts from its last top set or a suggested weight. | control | `ui/TopSets.kt` `TopSetsScreen`, `topLines` | widget |
-| top-sets.finish | Bottom "Cancel" (no line logged, discards the workout) or "Finish" (opens the duration sheet, with "NAME is not logged" or "N exercises are not logged" when lines are unchecked). | control | `ui/TopSets.kt` `TopSetsScreen`, `AppState.topUnlogged`; `MainActivity.kt` `finishTopFlow` | widget |
-| top-sets.check | The check logs the line (Confirm haptic) or clears it (Reject haptic); an empty weight focuses the weight field; labels "Log NAME top set" and "Clear NAME top set"; red when short of the target reps. | control | `ui/TopSets.kt` `TopRow` | widget |
-| in-progress.screen | A workout in progress: day title (2 lines max), elapsed minutes, and one block per exercise under a step pill host. | screen | `ui/Screens.kt` `WorkoutScreen` | golden |
-| in-progress.exercise-header | Exercise block header: name, "T1 · 5×3+" detail, "In place of NAME" after a swap, plate line for a barbell lift; on the right a "Swap" pill (until a set is logged) and the weight in the accent ("Change NAME weight", opens the weight sheet; grey and not tappable after a swap). Beside or under depending on width. | control | `ui/Screens.kt` `ExerciseBlock`; `ui/Exercises.kt` `BesideOrUnder` | golden |
-| in-progress.form-toggle | Per exercise toggle that shows or hides its form figure. | control | `ui/FormView.kt` `FormToggle` | widget |
-| in-progress.columns | Column headers "Set", "lb", "Reps" (or "Sec" for a hold) and "RPE"; columns grow to hold their widest number and header at large text. | control | `ui/Screens.kt` `ExerciseBlock`, `setCols`, `fieldCol` | golden |
-| in-progress.rpe-toggle | When the row is too narrow (or text above 130%) the RPE column leaves the row and an "Add RPE" / "Hide RPE" toggle ("LABEL for NAME") shows the RPE line under each set; it takes its own row if the header cannot hold it. | control | `ui/Screens.kt` `RpeToggle`, `rpeTucked`, `rowPx` | widget |
-| in-progress.warmups | Warm-up rows "W", weight, reps and plate line before a T1 lift (and a split's barbell lift at 6 reps or fewer) when Warm-up sets is on; their check ("Done NAME warm-up N" / "Undo ...") is never logged. | control | `ui/Screens.kt` `WarmupRow`, `Exercise.warmsUp` | widget |
-| in-progress.set-row | Set row: number ("3+" for AMRAP), weight field, reps field (placeholder target, "5+" for AMRAP), optional RPE (1 to 9 in halves, or 10), and a 44 dp check; prefilled from the prescription. Labels "NAME set N weight", "NAME set N reps", "NAME set N RPE". | control | `ui/Screens.kt` `SetRow` | widget |
-| in-progress.set-check | The check logs the set (Confirm haptic), clears a logged one (Reject haptic), or focuses an empty weight; fill accent when hit, red tint when short; current row's check has an accent ring; "Log NAME set N" / "Clear NAME set N". Editing a logged set's fields re-logs it on focus loss (Confirm haptic on change). | control | `ui/Screens.kt` `SetRow` | widget |
-| in-progress.one-sided | A one-sided move: L and R reps fields (R starts from L), the R field on its own line when the row is too narrow. | control | `ui/Screens.kt` `SetRow`, `rightTucked` | widget |
-| in-progress.hold-timer | A hold: the reps are seconds with a play/pause timer beside them ("Start timer, NAME set N" / "Stop timer, ..."); it counts up, gives a LongPress haptic at the target, and fills the seconds when stopped. A side plank has one timer per side, one running at a time, tucked under the field when narrow. | control | `ui/Screens.kt` `SetRow`, `timerTucked` | widget |
-| in-progress.plate-line | Plates per side under a barbell exercise and under a set whose weight differs, or "Not loadable with your plates"; hidden when Show plates is off. | control | `ui/Screens.kt` `PlateLine` | widget |
-| in-progress.step-pill | An accent-tinted pill sits behind the next unlogged set and springs to the next one (damping 1, stiffness 800, about 200 ms, no overshoot); it fades out when none is current; the current row is marked selected for TalkBack. | animation | `ui/StepPill.kt` `StepPillHost`, `Modifier.stepPill`, `pillFill` | widget |
-| in-progress.record | A set that beats the lift's best (or a hold no earlier one matched) plays the record celebration from the check, "New record: NAME N lb". | animation | `ui/Screens.kt` `SetRow`; `ui/Celebration.kt` `RecordPill` | widget |
-| in-progress.rest-bar | While resting the bottom bar shows the time left, the rest label ("Rest after squat set 2" / "last set"), a draining 4 dp bar and "Skip rest"; above 130% text the label moves under the time. It cross-fades with "End workout" (in 120 ms, out 80 ms; a cut when animations are off). | control | `ui/Screens.kt` `RestOr`, `RestBar`, `restLabel` | widget |
-| in-progress.rest-start | Logging a set that is not the last unlogged one starts the rest for its tier (rest times from Settings); clearing it cancels that rest. | background | `MainActivity.kt` `onLog`/`onClear`; `ui/Screens.kt` `startsRest` | oracle |
-| in-progress.clear-undo | Clearing a logged set shows the undo bar "Cleared NAME set N" ("Cleared NAME" in top sets) for 8 s; Undo restores it at its original time. | control | `MainActivity.kt` `onClear`, `Undo` | widget |
-| in-progress.end | "End workout": with unlogged sets asks the End confirm sheet; then asks for a new 5RM when a GZCLP reset is pending; then finishes and cancels any rest. | control | `MainActivity.kt` `endFlow`, `finishWorkout`; `ui/Screens.kt` `unloggedSets` | widget |
-| in-progress.still-lifting | A workout with no set for 3 hours raises "Still lifting?": "Last set: WHEN." or "Started, no sets logged: WHEN.", "Finish the workout there, or keep going."; Keep going leaves it open for this workout, Finish workout ends it at that time. | sheet | `ui/StillLifting.kt` `StillLiftingSheet`, `stillLifting`; `MainActivity.kt` | widget |
-| cardio.screen | Cardio part: this week's cardio minutes "of GOAL" over an 8 dp progress bar, and the week's estimated calories ("about N kcal") when a weigh-in allows. | screen | `ui/Cardio.kt` `CardioScreen`; `ui/Exercises.kt` `kcalText` | golden |
+| cardio.screen | Cardio part: this week's cardio minutes "of GOAL" over an 8 dp progress bar, and the week's estimated calories ("about N kcal") when a weigh-in allows. | screen | `ui/Cardio.kt` `CardioScreen`; `log/CardioKcal.kt` `kcalText` | golden |
 | cardio.week-bars | Last four weeks as bars ("This week" in the accent, older dated), a dashed goal line labeled "Goal", gridlines a multiple of 15 min (hours past two hours); touch and drag reads a week's minutes; TalkBack reads one summary sentence. | control | `ui/Cardio.kt` `WeekBars`; `ui/ChartPick.kt` `chartPick`, `readoutBand` | golden |
 | cardio.empty | No cardio ever: "Log your first session to see your weeks add up." | empty state | `ui/Cardio.kt` `CardioScreen` | widget |
 | cardio.quick-start | "Quick start": up to three recent activities with a play glyph; a tap starts that activity. Hidden while a lifting workout is open. | control | `ui/Cardio.kt` `CardioScreen` | widget |
 | cardio.sessions | "Sessions": this week's sessions, each with name, "DATE, TIME · distance · pace or speed" and kcal, and its minutes; a tap opens the edit sheet; ends with "Log past session". With no session this week only "Log past session" shows. | control | `ui/Cardio.kt` `CardioScreen`, `cardioPace`, `distanceText` | widget |
-| cardio.start | Bottom "Start cardio" pushes the activity picker; while a lifting workout is open it reads "Back to workout" and switches to Lifting. | control | `ui/Cardio.kt` `CardioScreen` | widget |
+| cardio.start | Bottom "Start cardio" pushes the activity picker; while a lifting workout is open it reads "Back to workout" and switches to Lifting, and the quick starts are hidden. | control | `ui/Cardio.kt` `CardioScreen` | widget |
 | cardio.activities | Activity picker ("Start cardio", "Log past session" or "Activity"): Back, search field ("Search"), "Recent" (5) and "All" lists; a search lists matches including past custom ones and "Add “TEXT”" for a new one. | screen | `ui/Cardio.kt` `ActivitiesScreen`, `ActivityList` | widget |
 | cardio.run | Cardio in progress replaces the Lifting page: settings gear, activity name, a big clock counting up from the logged start (96 sp, 72 sp past 10 hours), "Started TIME", and "Discard cardio" (danger) and "Stop cardio". The clock freezes at the Stop tap while the stop sheet is open. | screen | `ui/Cardio.kt` `CardioRunScreen`, `cardioClock` | golden |
 | cardio.start-notifications | Starting cardio asks for notification permission (Android 13+) and switches to the Workout tab. | background | `MainActivity.kt` `startCardio`, `requestNotifications` | phone |
@@ -238,6 +219,37 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | stretch.player.cues | At each cue the phone taps (30 ms for a tone cue, 50 ms for words) when Haptics is on, and when Sound is on speaks the words with the on-device voice, or beeps, at media volume, ducking music. | haptic | `stretch/StretchCoach.kt` `StretchCoach.play` | phone |
 | stretch.player.leave | Leaving mid-routine (Back, the back button or a swipe) logs the moves already held, if any. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`onLeave`) | widget |
 | stretch.complete | "Routine done": "NAME · TIME · N of M moves held", and "Log routine" (or "Close" when none was held). | screen | `ui/Stretch.kt` `RoutineCompleteView` | widget |
+
+## 4. Workout in progress
+
+A lifting workout once started, in either mode: sets and reps, or top sets. Cardio in progress is with the Cardio part (`cardio.run`).
+
+| ID | Item | Kind | Where in Kotlin | Check |
+|---|---|---|---|---|
+| top-sets.screen | Log top sets: day title, "Top sets", header lb, Reps, Sets, and one row per exercise (best set weight, reps, set count, check); the current row carries the step pill. A hold's name gets "Seconds" under it. | screen | `ui/TopSets.kt` `TopSetsScreen`, `TopRow`, `topCols` | golden |
+| top-sets.row-stack | A name with a word too wide for the room beside the fields, or longer than two lines there, takes its own line above them; a one-sided move's R field sits on the line under L. | accessibility | `ui/TopSets.kt` `TopRow` | golden |
+| top-sets.add-exercise | "Add exercise" pill (plus icon) opens the exercise picker without the lines already shown; an added exercise starts from its last top set or a suggested weight. | control | `ui/TopSets.kt` `TopSetsScreen`, `topLines` | widget |
+| top-sets.finish | Bottom "Cancel" (no line logged, discards the workout) or "Finish" (opens the duration sheet, with "NAME is not logged" or "N exercises are not logged" when lines are unchecked). | control | `ui/TopSets.kt` `TopSetsScreen`, `AppState.topUnlogged`; `MainActivity.kt` `finishTopFlow` | widget |
+| top-sets.check | The check logs the line (Confirm haptic) or clears it (Reject haptic); an empty weight focuses the weight field; labels "Log NAME top set" and "Clear NAME top set"; red when short of the target reps. | control | `ui/TopSets.kt` `TopRow` | widget |
+| in-progress.screen | A workout in progress: day title (2 lines max), elapsed minutes, and one block per exercise under a step pill host. | screen | `ui/Screens.kt` `WorkoutScreen` | golden |
+| in-progress.exercise-header | Exercise block header: name, "T1 · 5×3+" detail, "In place of NAME" after a swap, plate line for a barbell lift; on the right a "Swap" pill (until a set is logged) and the weight in the accent ("Change NAME weight", opens the weight sheet; grey and not tappable after a swap). Beside or under depending on width. | control | `ui/Screens.kt` `ExerciseBlock`; `ui/Exercises.kt` `BesideOrUnder` | golden |
+| in-progress.form-toggle | Per exercise toggle that shows or hides its form figure. | control | `ui/FormView.kt` `FormToggle` | widget |
+| in-progress.columns | Column headers "Set", "lb", "Reps" (or "Sec" for a hold) and "RPE"; columns grow to hold their widest number and header at large text. | control | `ui/Screens.kt` `ExerciseBlock`, `setCols`, `fieldCol` | golden |
+| in-progress.rpe-toggle | When the row is too narrow (or text above 130%) the RPE column leaves the row and an "Add RPE" / "Hide RPE" toggle ("LABEL for NAME") shows the RPE line under each set; it takes its own row if the header cannot hold it. | control | `ui/Screens.kt` `RpeToggle`, `rpeTucked`, `rowPx` | widget |
+| in-progress.warmups | Warm-up rows "W", weight, reps and plate line before a T1 lift (and a split's barbell lift at 6 reps or fewer) when Warm-up sets is on; their check ("Done NAME warm-up N" / "Undo ...") is never logged. | control | `ui/Screens.kt` `WarmupRow`, `Exercise.warmsUp` | widget |
+| in-progress.set-row | Set row: number ("3+" for AMRAP), weight field, reps field (placeholder target, "5+" for AMRAP), optional RPE (1 to 9 in halves, or 10), and a 44 dp check; prefilled from the prescription. Labels "NAME set N weight", "NAME set N reps", "NAME set N RPE". | control | `ui/Screens.kt` `SetRow` | widget |
+| in-progress.set-check | The check logs the set (Confirm haptic), clears a logged one (Reject haptic), or focuses an empty weight; fill accent when hit, red tint when short; current row's check has an accent ring; "Log NAME set N" / "Clear NAME set N". Editing a logged set's fields re-logs it on focus loss (Confirm haptic on change). | control | `ui/Screens.kt` `SetRow` | widget |
+| in-progress.one-sided | A one-sided move: L and R reps fields (R starts from L), the R field on its own line when the row is too narrow. | control | `ui/Screens.kt` `SetRow`, `rightTucked` | widget |
+| in-progress.hold-timer | A hold: the reps are seconds with a play/pause timer beside them ("Start timer, NAME set N" / "Stop timer, ..."); it counts up, gives a LongPress haptic at the target, and fills the seconds when stopped. A side plank has one timer per side, one running at a time, tucked under the field when narrow. | control | `ui/Screens.kt` `SetRow`, `timerTucked` | widget |
+| in-progress.plate-line | Plates per side under a barbell exercise and under a set whose weight differs, or "Not loadable with your plates"; hidden when Show plates is off. | control | `ui/Screens.kt` `PlateLine` | widget |
+| in-progress.step-pill | An accent-tinted pill sits behind the next unlogged set and springs to the next one (damping 1, stiffness 800, about 200 ms, no overshoot); it fades out when none is current; the current row is marked selected for TalkBack. | animation | `ui/StepPill.kt` `StepPillHost`, `Modifier.stepPill`, `pillFill` | widget |
+| in-progress.record | A set that beats the lift's best (or a hold no earlier one matched) plays the record celebration from the check, "New record: NAME N lb". | animation | `ui/Screens.kt` `SetRow`; `ui/Celebration.kt` `RecordPill` | widget |
+| in-progress.rest-bar | While resting the bottom bar shows the time left, the rest label ("Rest after squat set 2" / "last set"), a draining 4 dp bar and "Skip rest"; above 130% text the label moves under the time. It cross-fades with "End workout" (in 120 ms, out 80 ms; a cut when animations are off). | control | `ui/Screens.kt` `RestOr`, `RestBar`, `restLabel` | widget |
+| in-progress.rest-start | Logging a set that is not the last unlogged one starts the rest for its tier (rest times from Settings); clearing it cancels that rest. | background | `MainActivity.kt` `onLog`/`onClear`; `ui/Screens.kt` `startsRest` | oracle |
+| in-progress.clear-undo | Clearing a logged set shows the undo bar "Cleared NAME set N" ("Cleared NAME" in top sets) for 8 s; Undo restores it at its original time. | control | `MainActivity.kt` `onClear`, `Undo` | widget |
+| in-progress.end | "End workout": with unlogged sets asks the End confirm sheet; then asks for a new 5RM when a GZCLP reset is pending; then finishes and cancels any rest. | control | `MainActivity.kt` `endFlow`, `finishWorkout`; `ui/Screens.kt` `unloggedSets` | widget |
+| in-progress.still-lifting | A workout with no set for 3 hours raises "Still lifting?": "Last set: WHEN." or "Started, no sets logged: WHEN.", "Finish the workout there, or keep going."; Keep going leaves it open for this workout, Finish workout ends it at that time. | sheet | `ui/StillLifting.kt` `StillLiftingSheet`, `stillLifting`; `MainActivity.kt` | widget |
+
 ## 5. History
 
 | ID | Item | Kind | Where in Kotlin | Check |
@@ -268,6 +280,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | charts.readout | The picked point's readout sits in a band above the plot (never over the data), centered on the point and kept inside: date and note, then each value after a dot in its series' color. | control | `ui/ChartPick.kt` `readoutBand`, `callout`, `ReadoutText` | golden |
 | charts.a11y | A chart reads as one sentence ("Body weight, 140 points, Jun 1 to Nov 30. ..."), its picked point as its state, with "Next point" and "Previous point" actions. | accessibility | `ui/ChartPick.kt` `chartPick`, `stepPick`; `ui/History.kt` `lineSummary`, `barSummary` | widget |
 | charts.line | Line chart: points at their dates, axis as wide as its widest label (48 dp minimum) on a 1, 2, 2.5 or 5 step, dots when 20 points or fewer, rings for top-sets days, end labels with name and value (stacked when tight), first and last dates under the ends. | control | `ui/History.kt` `LineChart`, `EndLabels`, `niceStep`, `decimals` | golden |
+
 ## 6. Exercises, a lift's page, body weight and Strength
 
 | ID | Item | Kind | Where in Kotlin | Check |
@@ -304,6 +317,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | body-weight.edit-delete | Tap a weigh-in to edit it in the weigh-in sheet; swipe left to delete ("Delete"), then "Deleted weigh-in" with Undo. | gesture | `ui/Exercises.kt` `BodyWeightScreen`; `MainActivity.kt` `deleteWeighIn` | widget |
 | strength.screen | Strength page: the total's percentile and curve ("Total N lb"), or "No total yet" "Log X and Y to rank your total"; "Lifts" with each lift's rated number ("Tested 1RM 315 lb" / "Not logged yet") and percentile, opening its Percentile view; "Compared as" Gender, Body weight ("None"), Birth year rows; footer "Gender is under Settings, Appearance. Body weight is your latest 7-day average. Height is not used: no meet records it."; without body weight "No body weight yet" and "Log weight". | screen | `ui/Standing.kt` `StrengthScreen` | golden |
 | strength.birth-year | Birth year row: "Earlier birth year" / "Later birth year" (90 to 13 years back) around the year or "Not set" (first tap sets the default), and "Clear birth year" once set. | setting | `ui/Standing.kt` `BirthYearRows` | widget |
+
 ## 7. Food and water
 
 | ID | Item | Kind | Where in Kotlin | Check |
@@ -386,7 +400,7 @@ Defaults are a fresh install's, from `Prefs.kt` unless the row says otherwise.
 | settings.root.reminders-value | Reminders row value: "Off" or "N on" over weigh-in, meals, stretching and water pace (default "2 on": weigh-in and meals). | setting | `ui/Settings.kt` `SettingsScreen` | widget |
 | settings.save-photos | "Save meal photos", "Pictures/Food", a switch ("Save meal photos to Pictures/Food"); default on for a fresh install, off for an install from before the setting. | setting | `ui/Settings.kt` `SettingsScreen`; `Prefs.saveToGallery` | widget |
 | settings.root.appearance-value | Appearance row value: the theme as "Dark · Blue" (default). | setting | `ui/Settings.kt` `SettingsScreen`; `ui/Theme.kt` `Theme.label` | widget |
-| settings.allow-notifications | "Allow notifications" (accent) shows while notifications are off and asks for them with the Android 13+ permission prompt (the only path: below Android 13, or after the prompt is refused for good, the row does nothing). | control | `ui/Settings.kt` `SettingsScreen`; `MainActivity.kt` `allowNotifications` (`POST_NOTIFICATIONS`); `AppModel.kt` `notificationsAllowed` (`areNotificationsEnabled`) | phone |
+| settings.allow-notifications | "Allow notifications" (accent) shows while notifications are off and asks for them with the Android 13+ permission prompt (the only path: on Android 12, or after the prompt is refused for good, the row does nothing). | control | `ui/Settings.kt` `SettingsScreen`; `MainActivity.kt` `allowNotifications` (`POST_NOTIFICATIONS`); `AppModel.kt` `notificationsAllowed` (`areNotificationsEnabled`) | phone |
 | settings.root.advanced-value | Advanced row value: empty, or "Sync failed" in red when a folder is set and its last sync failed. | setting | `ui/Settings.kt` `SettingsScreen` | widget |
 | settings.page-back | Every page has a nav row and its title as the large title; Back from a page returns to the Settings root, from the root to the Workout tab. | gesture | `ui/Settings.kt` `SettingsScreen`; `MainActivity.kt` `parentOf` (`Route.SettingsPage`) | widget |
 | account.signed-out | Account signed out: "Sign in with Google" ("Signing in…"), footer "Optional: signing in backs up your log and lets you add friends. Everything else works the same without it.", and the sign-in notice. | setting | `ui/Account.kt` `AccountRows` | golden |
@@ -409,7 +423,7 @@ Defaults are a fresh install's, from `Prefs.kt` unless the row says otherwise.
 | lifting.auto-adapt | "Auto-adapt weights" switch, default off. | setting | `ui/Settings.kt` `ToggleRow`; `Prefs.autoAdaptWeights` | widget |
 | goals.rows | Goals page (also the setup's Goals step): "Cardio each week" 150 min default (15 min steps, 15 min to 20 h) and "Water each day" in 100 ml steps from 500 to 8,000 ml, starting at the recommended goal until changed. | setting | `ui/Settings.kt` `GoalRows`; `log/Water.kt` `GOAL_RANGE`; `Prefs.cardioGoalMin`, `waterGoalOverrideMl` | widget |
 | stretching.guidance | Stretching page, "Guidance": "Sound" (default off, "Stretch sound") and "Haptics" (default on, "Stretch haptics"). | setting | `ui/Settings.kt` `SettingsScreen` (`Stretching`); `Prefs.stretchSound`, `stretchHaptics` | widget |
-| stretching.default-routine | "Default routine": "After workout" (default) and the popular routines, "Show more" disclosing the rest ("Flexibility" among them), then the user's own routines; a check on the current; "Show more" starts open when the current one is in it. | setting | `ui/Settings.kt` `SettingsScreen`; `ui/Components.kt` `ShowMoreRow`, `Disclosed`; `stretch/StretchRoutines` | widget |
+| stretching.default-routine | "Default routine": "After workout" (default) and the popular routines, "Show more" disclosing the rest ("Flexibility" among them), then the user's own routines; a check on the current; "Show more" starts open when the current one is in it. | setting | `ui/Settings.kt` `SettingsScreen`, `RoutineRow`; `ui/Components.kt` `ShowMoreRow`, `Disclosed`; `stretch/StretchRoutine.kt` `StretchRoutines` | widget |
 | reminders.rows | Reminders page (also the setup's Reminders step): "Weigh-in" (default on) with "Weigh-in time" 7:00 AM under it while on, "Meals" (default on), "Stretching" (default off) with "Stretch time" 8:00 PM while on, "Water pace" (default off); switches read "Weigh-in reminder", "Meal reminder", "Stretch reminder", "Water pace reminder". | setting | `ui/Settings.kt` `ReminderRows`, `Reminders` | widget |
 | reminders.time | A time row opens the system time picker (12 or 24 hour as the phone is set). | control | `ui/Settings.kt` `TimeRow` | phone |
 | reminders.permission | Turning a reminder on asks for notifications; "Allow notifications" shows under the rows while any reminder is on and notifications are off. | control | `ui/Settings.kt` `ReminderRows`; `MainActivity.kt` (`POST_NOTIFICATIONS`) | phone |
@@ -460,7 +474,7 @@ Sheets already listed with their screens: Quick log, Still lifting, Stop cardio,
 | sheets.delete-split | "Delete NAME?" for a split (with "PRESET takes over." when it is current) or a day, "Delete split" / "Delete day" (destructive); then Program or the split. | sheet | `ui/Sheets.kt` `SheetContent` (`DeleteSplit`) | widget |
 | sheets.stretch-name | "New routine" / "Rename routine": name field ("Name, e.g. Morning"), "Create routine" or "Save name". | sheet | `ui/Sheets.kt` `SheetContent` (`StretchName`) | widget |
 | sheets.stretch-hold | Hold time: the move's name, the move posed still in a 180 dp well, a repeating stepper of 5 s from 5 to 300 ("hold time", "sec"), "Save hold". | sheet | `ui/Sheets.kt` `SheetContent` (`StretchHold`) | widget |
-| sheets.add-move | "Add move": every move with its thumbnail, name, area and "N sec" in a list up to 440 dp tall that scrolls, then Cancel. | sheet | `ui/Sheets.kt` `SheetContent` (`AddStretchMove`); `ui/Thumb.kt` `MoveThumb` | widget |
+| sheets.add-move | "Add move": every move with its thumbnail, name, area and "N sec" in a list up to 440 dp tall that scrolls, then Cancel. | sheet | `ui/Sheets.kt` `SheetContent` (`AddStretchMove`); `ui/Stretch.kt` `MoveThumb` | widget |
 | sheets.delete-routine | "Delete NAME?" with "Delete routine" (destructive); goes back to Workout. | sheet | `ui/Sheets.kt` `SheetContent` (`DeleteStretchRoutine`) | widget |
 | sheets.swap | "Swap NAME" "For this workout only": a search field (40 characters), "Back to ORIGINAL" when already swapped, up to four matches, then "Swap exercise" (disabled), "Swap for NAME", or "Create "NAME"". | sheet | `ui/Sheets.kt` `SheetContent` (`Swap`) | widget |
 | sheets.swap-create | Creating a new exercise asks "Create "NAME"?" "Adds it as a new exercise and swaps it in for this workout." with Cancel (back to the search) and "Create". | sheet | `ui/Sheets.kt` `SheetContent` (`Swap.create`) | widget |
@@ -497,7 +511,7 @@ Every notification posts only while the app's notifications are on (`areNotifica
 | notif.stretch | Stretch reminder: "No stretch today" "Start a stretch routine." (channel "Stretch reminder"), skipped when today has a stretch; a tap opens the app. | notification | `remind/HabitAlarm.kt` `fire` (`STRETCH`) | phone |
 | notif.water | Water pace reminder: "Over 500 ml behind on water" "Drink a cup and log it." (channel "Water reminder"), checked every 30 minutes over 14 hours from the predicted wake time, at most once per 90 minutes; a tap opens the app. | notification | `remind/HabitAlarm.kt` `fire` (`WATER`), `nextAlarmTime`; `log/Water.kt` `shouldRemind` | phone |
 | notif.reminder-time | Weigh-in and stretch reminders fire at the set time until that habit has 3 logged events, then at the learned time; meals only at learned times. A time before 4 AM belongs to the day before. Each fires within a 10 minute window. | background | `remind/HabitAlarm.kt` `nextTime`, `learnedOrFixed`; `remind/Habit.kt` `predict` | oracle |
-| notif.icons | Status bar icons: rest (also cardio), weight, meal, stretch, water. | notification | `res/drawable/ic_stat_*.xml`; `remind/Habit.kt` `HabitKind` | golden |
+| notif.icons | Status bar icons: rest (also cardio), weight, meal, stretch, water. | notification | `res/drawable/ic_stat_*.xml`; `remind/Habit.kt` `HabitKind` | phone |
 
 ## 13. Launch animation
 
@@ -505,6 +519,7 @@ Every notification posts only while the app's notifications are on (`areNotifica
 |---|---|---|---|---|
 | launch.splash | Launch: the app mark draws in as a stroke over 700 ms (fast out, slow in) on #1A1B26, through the system splash screen. | animation | `Splash.kt`; `res/drawable/splash_draw.xml`; `res/values/values.xml` | phone |
 | launch.exit | On a cold start the mark scales to 1.08 while the splash fades over 250 ms (ease 0.32, 0.72, 0, 1); with animations off the splash is removed at once. | animation | `Splash.kt` | phone |
+| launch.icon | The launcher icon is adaptive (background and foreground layers, shown in the middle 72 of 108 dp under the launcher's mask) with a monochrome layer for Android 13 themed icons. | screen | `res/mipmap-anydpi/ic_launcher.xml`; `AndroidManifest.xml` | golden |
 
 ## 14. Widgets
 
@@ -531,30 +546,149 @@ Every notification posts only while the app's notifications are on (`areNotifica
 | bg.gallery | Saving a meal copies its photos to Pictures/Food (keeping the capture time in EXIF) when Save meal photos is on; deleting the meal or photo deletes the copy it made. | background | `food/GalleryExport.kt`; `AppModel.kt` `saveMeals`, `deleteMeal`, `removePhoto` | phone |
 | bg.pending-photos | Camera shots for a new meal collect in a pending folder (numbered in order) until the meal is saved; starting a new meal drops any left by an add sheet closed unsaved. | background | `AppModel.kt` `pending`, `nextPending`, `keepShot`, `clearPending` | phone |
 | bg.no-android-backup | Android's own backup is off (`allowBackup=false`), so account and log never move to a new phone except through the app's backup or folder. | background | `AndroidManifest.xml`; `res/xml/data_extraction_rules.xml` | oracle |
-| bg.prefs-migrate | Old settings keys migrate on first read: `theme` to mode and tint ("glass" to Midnight), `cardio_mode` to `workout_mode`, `water_goal_ml` to the override (2500 to none). | background | `Prefs.kt` `init` | oracle |
+| bg.prefs-migrate | Old settings keys migrate on first read: the one-id `theme` (and `laptop_theme`) to mode and tint by a fixed table ("glass" first becomes "midnight", which is Dark · Blue; an unknown id is Dark · Blue), `cardio_mode` to `workout_mode`, `water_goal_ml` to the override (2500 to none). | background | `Prefs.kt` (the `p` initializer), `Palettes.migrate` in `ui/Theme.kt` | oracle |
+
+## Screenshot stills
+
+Every still the `*Shots.kt` files render, by file and still (or test) name, and the rows it shows. A row marked golden compares against these stills.
+
+| File | Stills | Rows |
+|---|---|---|
+| `ScreenShots.kt` | 00-palette | appearance.theme |
+| `ScreenShots.kt` | 01-setup | setup.screen, setup.five-rm-rows, setup.footer, setup.program-picker |
+| `ScreenShots.kt` | 02-next-workout, 04-gzclp-next | workout.lifting.title, workout.lifting.exercises, workout.lifting.streak, shell.bottom-bar, shell.pill-button |
+| `ScreenShots.kt` | 02-stretching, 02-stretching-full, 02-stretching-library | stretch.screen, stretch.routine-row, stretch.show-more, stretch.area-chips, stretch.move-row, design.chips |
+| `ScreenShots.kt` | 03-top-sets | top-sets.screen, top-sets.row-stack |
+| `ScreenShots.kt` | 03-top-sets-finish-sheet | sheets.top-finish |
+| `ScreenShots.kt` | 03-workout-rest | in-progress.rest-bar, design.swap-fade |
+| `ScreenShots.kt` | 03-workout-switch, 17-swap-sheet, 17-swap-back-sheet | sheets.swap |
+| `ScreenShots.kt` | 17-swap-create-sheet | sheets.swap-create |
+| `ScreenShots.kt` | 17-workout-swapped, 17-workout-new-substitute | in-progress.exercise-header |
+| `ScreenShots.kt` | 04-gzclp-warmups, 04-gzclp-warmups-full, 14-workout-full | in-progress.screen, in-progress.columns, in-progress.warmups, in-progress.set-row, in-progress.plate-line, in-progress.step-pill, shell.small-pill |
+| `ScreenShots.kt` | 05-starting-weight-sheet, 05-starting-weight-sheet-blur | sheets.starting-weight, shell.sheet |
+| `ScreenShots.kt` | 06-upcoming-full | upcoming.screen, upcoming.likely-days |
+| `ScreenShots.kt` | 08-exercises, 08-exercises-full, 33-library | exercises.screen, exercises.row, exercises.muscle-map, exercises.body-weight-row, exercises.strength-row |
+| `ScreenShots.kt` | 09-exercise-detail, 27-split-exercise-detail, 34-exercise-tested | lift.screen, lift.progress, lift.weight-view, lift.record-max, lift.next-time, lift.last-workout |
+| `ScreenShots.kt` | 09-exercise-top-sets | lift.last-workout |
+| `ScreenShots.kt` | 09-exercise-percentile, 09-exercise-percentile-empty, 37-percentile | lift.percentile-view |
+| `ScreenShots.kt` | 09-exercise-relative, 09-exercise-relative-empty | lift.relative-view |
+| `ScreenShots.kt` | 10-history, 10-history-full, 10-history-empty | history.screen, history.all.list, history.all.empty, history.all.average |
+| `ScreenShots.kt` | 10-history-week, 10-history-week-full, 10-history-week-empty | history.week.totals, history.week.calendar, history.week.volume, history.week.lifts, history.week.body-meals, history.week.empty |
+| `ScreenShots.kt` | 10-history-month, 10-history-month-full | history.month.grid, history.month.stats |
+| `ScreenShots.kt` | 10-history-cardio, 10-history-cardio-full | history.week.cardio |
+| `ScreenShots.kt` | 10-strength, 10-strength-full | strength.screen, strength.birth-year |
+| `ScreenShots.kt` | 11-session, 11-session-top-sets | session.screen, session.sets, session.top-sets |
+| `ScreenShots.kt` | 11-session-left-running | session.left-running |
+| `ScreenShots.kt` | 11-session-time-sheet | sheets.session-time |
+| `ScreenShots.kt` | 12-settings | settings.root, shell.screen-frame, shell.group |
+| `ScreenShots.kt` | 13-days, 13-days-edit | days.screen, days.edit |
+| `ScreenShots.kt` | 15-body-weight, 15-body-weight-full, 15-body-weight-empty | body-weight.screen, body-weight.empty |
+| `ScreenShots.kt` | 16-log-weight-sheet, 16-log-weight-sheet-first, 16-edit-weight-sheet | sheets.weigh-in |
+| `ScreenShots.kt` | 16-weigh-in-undo, 16-weigh-in-undo-blur | sheets.weigh-in.undo, shell.undo-bar |
+| `ScreenShots.kt` | 18-food, 22-food, 18-food-empty, 22-food-large-text | food.screen, food.water-row, food.packaged, food.meal-rows, food.meals-empty |
+| `ScreenShots.kt` | 18-add-meal-sheet | food.add-meal |
+| `ScreenShots.kt` | 18-meal-sheet, 32-meal-guesses | food.meal-sheet, food.estimates |
+| `ScreenShots.kt` | 18-meal-delete-sheet | sheets.meal-delete |
+| `ScreenShots.kt` | 19-cardio, 19-cardio-full, 19-cardio-over-goal, 39-cardio | cardio.screen, cardio.week-bars, cardio.quick-start, cardio.sessions |
+| `ScreenShots.kt` | 19-cardio-empty | cardio.empty |
+| `ScreenShots.kt` | 19-cardio-mid-lift | cardio.start |
+| `ScreenShots.kt` | 20-cardio-running | cardio.run |
+| `ScreenShots.kt` | 20-cardio-stop-sheet, 22-cardio-log-sheet, 22-cardio-edit-sheet | cardio.stop-sheet, cardio.stop-sheet.past, sheets.cardio-title |
+| `ScreenShots.kt` | 20-cardio-discard-sheet, 22-cardio-delete-sheet | sheets.cardio-discard, sheets.delete |
+| `ScreenShots.kt` | 21-activities, 21-activities-search | cardio.activities |
+| `ScreenShots.kt` | 23-settings-splits | program.splits, program.presets, program.cycle-steps |
+| `ScreenShots.kt` | 23-start-from-sheet | sheets.new-split |
+| `ScreenShots.kt` | 24-split, 24-split-edit | split.screen, split.edit |
+| `ScreenShots.kt` | 24-split-delete-sheet | sheets.delete-split |
+| `ScreenShots.kt` | 25-split-day, 25-split-day-edit | split-day.screen, split-day.edit |
+| `ScreenShots.kt` | 26-split-name-sheet | sheets.split-name |
+| `ScreenShots.kt` | 26-split-wave-sheet | sheets.split-wave |
+| `ScreenShots.kt` | 27-split-next-workout, 27-split-workout-full | workout.lifting.exercises, in-progress.screen |
+| `ScreenShots.kt` | 27-appearance | appearance.theme, appearance.gender, appearance.build |
+| `ScreenShots.kt` | 28-stretch-routine, 28-stretch-routine-builtin | stretch.routine-page |
+| `ScreenShots.kt` | 28-stretch-routine-edit | stretch.routine-page.custom |
+| `ScreenShots.kt` | 28-stretch-new-sheet | sheets.stretch-name |
+| `ScreenShots.kt` | 28-stretch-hold-sheet | sheets.stretch-hold |
+| `ScreenShots.kt` | 28-stretch-add-move-sheet | sheets.add-move |
+| `ScreenShots.kt` | 29-water, 29-water-rest-day, 36-water | water.screen, water.cup-morph, water.ring, water.log, shell.slider-thumb |
+| `ScreenShots.kt` | 30-workout-mid-swipe, 30-history-mid-swipe | shell.swipe-delete |
+| `ScreenShots.kt` | 30-workout-streak | workout.lifting.streak |
+| `ScreenShots.kt` | 31-history-delete, 31-exercise-delete, 31-weigh-in-delete | sheets.delete |
+| `ScreenShots.kt` | 31-onboarding | onboarding.step-frame, onboarding.account, onboarding.program, onboarding.body, onboarding.goals, onboarding.reminders, onboarding.look |
+| `ScreenShots.kt` | 35-exercise-muscles, 38-muscle-map | lift.muscles, exercises.muscle-map |
+| `ScreenShots.kt` | 40-tabs, 42-tabs-over-cards | tabs.order, tabs.bar, tabs.scroll-edge |
+| `ScreenShots.kt` | 60-stretch-player-hold, 61-stretch-player-dynamic | stretch.player, stretch.player.ring |
+| `ScreenShots.kt` | 62-stretch-done | stretch.complete |
+| `ScreenShots.kt` | formViewer, formGallery, formBodies, formBodyPoses, formFigure, stretchFocus | lift.screen, lift.3d-sheet, lift.figure-gestures, stretch.move-preview |
+| `ScreenShots.kt` | themes, allScreensAllThemes, paletteSheets, appearance | appearance.theme |
+| `ScreenShots.kt` | menuTokyo, menuGlass | workout.start-menu, workout.start-menu.options |
+| `ScreenShots.kt` | quickLogTokyo, historyQuickLogTokyo | workout.quick-log |
+| `ScreenShots.kt` | sidePlankTokyo, sidePlankGlass, stretchPlayerTokyo, stretchPlayerGlass | stretch.player |
+| `AccountShots.kt` | page, settingsRow, signedOut, signedIn, failed | account.signed-out, account.who, account.backup, account.notice, settings.root.account-value |
+| `AccountShots.kt` | questions | sheets.account |
+| `AccountShots.kt` | backupFound | account.diverged, onboarding.account.offer-restore |
+| `Audit7Shots.kt` | sheets, suggestion, exercisePage, social | sheets.title, workout.lifting.suggestion, lift.screen, social.signed-out |
+| `Audit8Shots.kt` | exerciseButtons, exerciseButtonsMidWorkout, social, bodyWeight | lift.add-to-split, lift.quick-log, social.friends, body-weight.screen |
+| `CardioKcalShots.kt` | theCardioTabAndHistoryShowTheEstimate | cardio.screen, history.week.cardio |
+| `CelebrationShots.kt` | streakRow, streakRowStates | workout.lifting.streak |
+| `CelebrationShots.kt` | stillMilestone, stillRecord, frames | workout.milestone, workout.milestone.still, in-progress.record |
+| `ChartShots.kt` | charts, line, bars, lineLargeText, finish, screens | charts.line, charts.readout, history.week.volume |
+| `ChartShots.kt` | cups, pours | water.cup-morph, water.cup-pour |
+| `ChartShots.kt` | foodLargeText | food.water-row |
+| `ChartShots.kt` | cardio, cardioOverGoal | cardio.screen |
+| `ChartShots.kt` | standing | lift.percentile-view |
+| `ExerciseAuditShots.kt` | wholePage, viewer, lifts, filter, emptyRelative, emptyPercentile | lift.screen, lift.3d-sheet, exercises.filters, lift.relative-view, lift.percentile-view |
+| `ExerciseAuditShots.kt` | tabBarAt320 | tabs.label-fit |
+| `ExercisePageShots.kt` | orderLogged, orderNotLogged, fromStrength, light, dark, glass | lift.screen |
+| `FigureGlowShots.kt` | all | lift.muscles, in-progress.form-toggle |
+| `FindShots.kt` | tab, ladder | exercises.pinned-find, exercises.search, lift.ladder |
+| `FormLookShots.kt` | variants, chosen | lift.screen |
+| `HoldShots.kt` | workout, topSets, quickLog, history, exercisePage, exerciseList, week | in-progress.hold-timer, top-sets.screen, workout.quick-log, session.sets, lift.hold-progress, exercises.row, history.week.lifts |
+| `IconShots.kt` | circle, squircle, themed | launch.icon |
+| `LabelFitShots.kt` | wide, narrowDoubleText | design.label-fit |
+| `LibraryShots.kt` | list, opening, pages, unloggedPage, sheets, quickLog | exercises.row, exercises.row-zoom, lift.screen, lift.add-to-split, lift.quick-log |
+| `MotionShots.kt` | push, sheet, backThenScroll | shell.push, shell.sheet, shell.back-keeps-place, design.slide |
+| `MotionShots.kt` | roomKeptMuscleUp, roomKeptPikePushUp, ladder | lift.ladder |
+| `MuscleMapShots.kt` | styles, spans | exercises.muscle-map |
+| `SetLoadShots.kt` | shots | in-progress.set-row, in-progress.plate-line |
+| `SetupAuditShots.kt` | appearance, firstStep, lastStep | onboarding.look, onboarding.step-meter, onboarding.account |
+| `SidesShots.kt` | workout, topSets, quickLog, history, exercisePage, exerciseList, week | in-progress.one-sided, top-sets.screen, workout.quick-log.sides, session.sets, lift.progress, exercises.row, history.week.lifts |
+| `SocialShots.kt` | tab, tabWhole, tabWorst, tabManyFriends, tabSharingLine | social.requests, social.friends, social.sent, social.you, social.sharing-line |
+| `SocialShots.kt` | friend, friendWhole, friendWorst, friendNothingInCommon, friendTrend, charts, smallLeads | friend.screen, friend.lead-bars, friend.no-common, friend.trend |
+| `SocialShots.kt` | sheets, sheetCodeTyped | social.sheet.add, social.sheet.rename, social.sheet.accept, social.sheet.remove, social.sheet.decline |
+| `SocialShots.kt` | rtlNames, narrowLargeText | social.bidi, social.beside-wrap |
+| `StillLiftingShots.kt` | at411, at320AndDoubleText | in-progress.still-lifting |
+| `StretchPlayerShots.kt` | done, doneSkipped, stillHold, dynamicReps | stretch.complete, stretch.player, stretch.player.ring |
+| `SwipeShots.kt` | all | shell.swipe-delete, history.all.swipe-delete, body-weight.edit-delete, tabs.drag-pill, tabs.scroll-edge |
+| `TabBarShots.kt` | all | tabs.bar, tabs.select |
+| `TapSlideShots.kt` | all | design.highlight-spring, workout.header.switch, shell.segmented, tabs.select |
+| `TestedMaxShots.kt` | maxes, recordAMax, standing, strength | lift.record-max, lift.percentile-view, strength.screen |
+| `WorkoutAuditShots.kt` | workout, topSets, weighIn, setupAndSheets, homeAndVolume, lowItems, undoAndSetRow | in-progress.screen, top-sets.screen, sheets.weigh-in, setup.screen, history.week.volume, shell.undo-bar, in-progress.set-row |
+| `WorkoutMenuShots.kt` | all | workout.start-menu, workout.start-menu.options, workout.start-menu.dismiss |
+| `ZoomShots.kt` | light, dark, glass | exercises.row-zoom |
 
 ## G5 platform list
 
-One row per platform behavior: the Android API the Kotlin app uses, and the Flutter plugin or channel expected for it. "unknown" means no plugin is known to match the behavior exactly; a "(verify)" plugin is a guess to check before G5 starts.
+One row per platform behavior: the Android API the Kotlin app uses (read from the code), and the Flutter plugin or channel expected for it. F0 chose no plugin yet (`flutter/pubspec.yaml` lists only `flutter` and `material_ui`), so every plugin named here is a candidate from memory, not checked against its current docs: each carries "(verify)". "unknown" means no candidate is known to match the behavior; a Kotlin method channel to the existing code is the fallback for any row.
 
 | Behavior | Android API used (Kotlin) | Flutter plugin or channel expected |
 |---|---|---|
-| Exact rest alarm with the screen off | `AlarmManager.setExactAndAllowWhileIdle(ELAPSED_REALTIME_WAKEUP)` (falls back to `setAndAllowWhileIdle` without `canScheduleExactAlarms`), `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` (maxSdk 32), a manifest `BroadcastReceiver` (`RestAlarmReceiver`) that vibrates through `VibratorManager` with `USAGE_ALARM` and posts the "Rest over" notification; countdown via `Notification.Builder.setUsesChronometer` + `setChronometerCountDown` (`rest/RestAlarm.kt`) | `flutter_local_notifications` `zonedSchedule` with `AndroidScheduleMode.exactAllowWhileIdle` for "Rest over" and an ongoing countdown notification with `usesChronometer` / `chronometerCountDown` (verify); the alarm-usage vibration pattern needs a Kotlin method channel (unknown in plugins) |
-| Weigh-in, meal, water and stretch reminders after a reboot | `RECEIVE_BOOT_COMPLETED`; `WeighInReceiver` on `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED` calls `HabitAlarm.scheduleAll`; alarms are `AlarmManager.setWindow(RTC_WAKEUP, 10 min)` and the receiver decides at fire time whether to post (skips when today's weigh-in, meal or stretch is in, water pace check) (`remind/HabitAlarm.kt`) | unknown: the fire-time decision needs code to run in the background, so `android_alarm_manager_plus` (`rescheduleOnReboot`) or a kept Kotlin receiver behind a method channel; `flutter_local_notifications` alone reschedules fixed notifications on boot but cannot skip one at fire time |
-| Notification permission | `ActivityResultContracts.RequestPermission(POST_NOTIFICATIONS)` on Android 13+, `NotificationManager.areNotificationsEnabled()` (`MainActivity.kt`, `AppModel.kt`) | `flutter_local_notifications` `requestNotificationsPermission` / `areNotificationsEnabled`, or `permission_handler` |
-| Barcode scan | Google code scanner `GmsBarcodeScanning.getClient(...).startScan()` (`play-services-code-scanner`; Google's own UI, no `CAMERA` permission) (`food/Scanner.kt`) | unknown: `mobile_scanner` and `google_mlkit_barcode_scanning` need the camera permission and an in-app preview; keeping the no-permission scanner means a Kotlin method channel to `GmsBarcodeScanning` |
-| LiteRT food classifier | `org.tensorflow.lite.Interpreter` from `com.google.ai.edge.litert:litert:1.4.2`, model `assets/food/model.tflite` (uncompressed) and `food/labels.txt`, embeddings compared to 312 label rows (`food/Classifier.kt`) | `tflite_flutter` (verify it loads the same model and gives the same top three), or a Kotlin method channel to the existing classifier |
-| Google sign-in | Credential Manager: `CredentialManager` with `GetSignInWithGoogleOption` / `GetGoogleIdOption` and a nonce, the ID token exchanged with Supabase auth (`account/GoogleSignIn.kt`, `account/Account.kt`) | `google_sign_in` 7.x (Credential Manager on Android) with a nonce (verify), or `credential_manager` (verify) |
-| Supabase backup and friends | Plain `HttpURLConnection` to Supabase REST and RPC behind a `Transport` seam (PATCH needed to accept a friend); `ConnectivityManager.registerDefaultNetworkCallback` for the retry (`account/Supabase.kt`, `Backup.kt`, `Social.kt`, `Lifts.kt`, `AccountModel.kt`) | `http` (or `supabase_flutter`, verify it adds nothing the server does not expect) and `connectivity_plus` |
-| Syncthing mirror through the document tree | `ActivityResultContracts.OpenDocumentTree` + `takePersistableUriPermission` (read and write), `DocumentFile.fromTreeUri`, `ContentResolver.openOutputStream(uri, "wa")` to append the tail (`sync/Mirror.kt`, `MainActivity.kt`) | unknown: no plugin known to append through a SAF tree URI; expect a Kotlin method channel (`shared_storage` is a candidate, verify append mode) |
-| Cardio ongoing notification | `Notification.Builder` ongoing, `setUsesChronometer`, `CATEGORY_WORKOUT`, a "Stop" action whose `PendingIntent` opens `MainActivity` with `ACTION_STOP` (`cardio/CardioNotice.kt`) | `flutter_local_notifications` with `ongoing`, `usesChronometer`, an `AndroidNotificationAction` that shows the app, and the launch payload read on start |
-| Gallery export | `MediaStore.Images` insert with `RELATIVE_PATH = Pictures/Food` (API 29+), EXIF capture time kept with `ExifInterface`, owned-media delete by stored content URI (`food/GalleryExport.kt`) | unknown: `gal` saves but does not return a URI to delete later; expect a Kotlin method channel |
-| Haptics | Compose `HapticFeedbackType` LongPress, TextHandleMove, Confirm, Reject, GestureThresholdActivate, SegmentTick, SegmentFrequentTick; `VibratorManager` waveform; `Vibrator` 30 / 50 ms pulses | `HapticFeedback` from `flutter/services` covers LongPress-like and selection ticks only; Confirm, Reject, GestureThresholdActivate and the Segment ticks need `HapticFeedbackConstants` through a method channel (unknown in plugins); `vibration` for patterns |
-| Spoken stretch cues | `TextToSpeech` with `AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`, transient ducking audio focus, `ToneGenerator(TONE_PROP_BEEP)`; `queries` for `TTS_SERVICE` in the manifest (`stretch/StretchCoach.kt`) | `flutter_tts` (Android audio attributes, verify) with `audio_session` for ducking focus; the beep from a bundled sound or a method channel |
-| Camera and photo picker | `ActivityResultContracts.TakePicture` through `FileProvider` (`${applicationId}.files`), `PickMultipleVisualMedia(ImageOnly)` (`MainActivity.kt`) | `image_picker` (`pickImage(source: camera)`, `pickMultiImage` uses the system photo picker) |
-| Photo capture time | `ExifInterface` `TAG_DATETIME_ORIGINAL` / `TAG_OFFSET_TIME_ORIGINAL` (`food/FoodLog.kt` `takenAt`, `food/GalleryExport.kt`) | `exif` (verify offset tag) |
-| System time picker | `android.app.TimePickerDialog` with the phone's 12 / 24 hour setting (five sites in `MainActivity.kt`, `ui/Settings.kt` `TimeRow`) | Material `showTimePicker` (looks different from the system dialog; a golden will show it) |
-| Share friend code | `Intent.ACTION_SEND` text through `Intent.createChooser` (`ui/Social.kt` `share`) | `share_plus` |
-| Animated launch | Android 12 `SplashScreen` with an animated vector icon and `SplashScreenView` exit (`Splash.kt`) | keep it native in the Flutter Android host; `flutter_native_splash` draws a still only |
+| Exact rest alarm with the screen off | `AlarmManager.setExactAndAllowWhileIdle(ELAPSED_REALTIME_WAKEUP)` (falls back to `setAndAllowWhileIdle` without `canScheduleExactAlarms`), `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` (maxSdk 32), a manifest `BroadcastReceiver` (`RestAlarmReceiver`) that vibrates through `VibratorManager` with `USAGE_ALARM` and posts the "Rest over" notification; countdown via `Notification.Builder.setUsesChronometer` + `setChronometerCountDown` (`rest/RestAlarm.kt`) | `flutter_local_notifications` `zonedSchedule` with an exact, idle-allowed schedule mode for "Rest over", and its chronometer options for the countdown (verify both); the alarm-usage vibration pattern: unknown, likely a method channel |
+| Weigh-in, meal, water and stretch reminders after a reboot | `RECEIVE_BOOT_COMPLETED`; `WeighInReceiver` on `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED` calls `HabitAlarm.scheduleAll`; alarms are `AlarmManager.setWindow(RTC_WAKEUP, 10 min)` and the receiver decides at fire time whether to post (skips when today's weigh-in, meal or stretch is in, water pace check) (`remind/HabitAlarm.kt`) | unknown: the fire-time decision needs code to run in the background; candidates are `android_alarm_manager_plus` with reschedule on reboot (verify) or the Kotlin receiver kept behind a method channel |
+| Notification permission | `ActivityResultContracts.RequestPermission(POST_NOTIFICATIONS)` on Android 13+, `NotificationManager.areNotificationsEnabled()` (`MainActivity.kt`, `AppModel.kt`) | `permission_handler` or `flutter_local_notifications`' own permission request and enabled check (verify) |
+| Barcode scan | Google code scanner `GmsBarcodeScanning.getClient(...).startScan()` (`play-services-code-scanner`; Google's own UI, no `CAMERA` permission) (`food/Scanner.kt`) | unknown: the camera-preview scanners (`mobile_scanner`, `google_mlkit_barcode_scanning`, verify) need the `CAMERA` permission the app does not ask for today; keeping Google's scanner UI means a method channel to `GmsBarcodeScanning` |
+| LiteRT food classifier | `org.tensorflow.lite.Interpreter` from `com.google.ai.edge.litert:litert:1.4.2`, model `assets/food/model.tflite` (uncompressed) and `food/labels.txt`, embeddings compared to 312 label rows (`food/Classifier.kt`) | `tflite_flutter` (verify that it loads the same model and gives the same top three), or a method channel to the existing classifier |
+| Google sign-in | Credential Manager: `CredentialManager` with `GetSignInWithGoogleOption` / `GetGoogleIdOption` and a nonce, the ID token exchanged with Supabase auth (`account/GoogleSignIn.kt`, `account/Account.kt`) | `google_sign_in` with a nonce for Supabase (verify that it goes through Credential Manager), or a method channel to `account/GoogleSignIn.kt` |
+| Supabase backup and friends | Plain `HttpURLConnection` to Supabase REST and RPC behind a `Transport` seam (PATCH needed to accept a friend); `ConnectivityManager.registerDefaultNetworkCallback` for the retry (`account/Supabase.kt`, `Backup.kt`, `Social.kt`, `Lifts.kt`, `AccountModel.kt`) | `http` for the same REST and RPC calls, or `supabase_flutter` (verify it sends nothing the server does not expect); `connectivity_plus` for the retry (verify) |
+| Syncthing mirror through the document tree | `ActivityResultContracts.OpenDocumentTree` + `takePersistableUriPermission` (read and write), `DocumentFile.fromTreeUri`, `ContentResolver.openOutputStream(uri, "wa")` to append the tail (`sync/Mirror.kt`, `MainActivity.kt`) | unknown: no candidate is known to append through a SAF tree URI; `shared_storage` (verify append mode) or a method channel |
+| Cardio ongoing notification | `Notification.Builder` ongoing, `setUsesChronometer`, `CATEGORY_WORKOUT`, a "Stop" action whose `PendingIntent` opens `MainActivity` with `ACTION_STOP` (`cardio/CardioNotice.kt`) | `flutter_local_notifications` with an ongoing notification, a chronometer, and an action that opens the app with a payload (verify each) |
+| Gallery export | `MediaStore.Images` insert with `RELATIVE_PATH = Pictures/Food` (API 29+), EXIF capture time kept with `ExifInterface`, owned-media delete by stored content URI (`food/GalleryExport.kt`) | unknown: a saver plugin such as `gal` (verify whether it returns a URI to delete later); otherwise a method channel |
+| Haptics | Compose `HapticFeedbackType` LongPress, TextHandleMove, Confirm, Reject, GestureThresholdActivate, SegmentTick, SegmentFrequentTick; `VibratorManager` waveform; `Vibrator` 30 / 50 ms pulses | `HapticFeedback` in `flutter/services` for the basic kinds (verify which map to LongPress and the ticks); Confirm, Reject, GestureThresholdActivate and the Segment ticks: unknown, likely a method channel to `HapticFeedbackConstants`; `vibration` for patterns (verify) |
+| Spoken stretch cues | `TextToSpeech` with `AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`, transient ducking audio focus, `ToneGenerator(TONE_PROP_BEEP)`; `queries` for `TTS_SERVICE` in the manifest (`stretch/StretchCoach.kt`) | `flutter_tts` (verify navigation-guidance audio attributes) with `audio_session` for ducking focus (verify); the beep: unknown (a bundled sound or a method channel) |
+| Camera and photo picker | `ActivityResultContracts.TakePicture` through `FileProvider` (`${applicationId}.files`), `PickMultipleVisualMedia(ImageOnly)` (`MainActivity.kt`) | `image_picker` for the camera and several images (verify it uses the system photo picker) |
+| Photo capture time | `ExifInterface` `TAG_DATETIME_ORIGINAL` / `TAG_OFFSET_TIME_ORIGINAL` (`food/FoodLog.kt` `takenAt`, `food/GalleryExport.kt`) | `exif` or another EXIF reader (verify the offset tag) |
+| System time picker | `android.app.TimePickerDialog` with the phone's 12 / 24 hour setting (five sites in `MainActivity.kt`, `ui/Settings.kt` `TimeRow`) | Material `showTimePicker`, which looks different from the system dialog (a golden will show it); or a method channel to `TimePickerDialog` |
+| Share friend code | `Intent.ACTION_SEND` text through `Intent.createChooser` (`ui/Social.kt` `share`) | `share_plus` (verify) |
+| Animated launch | Android 12 `SplashScreen` with an animated vector icon and `SplashScreenView` exit (`Splash.kt`) | keep it native in the Flutter Android host (verify); `flutter_native_splash` (verify) draws a still image |
 | Open Food Facts lookup | `HttpURLConnection` GET `world.openfoodfacts.org/api/v2/product/BARCODE.json` (`food/OpenFoodFacts.kt`) | `http` |
-| Animations off | `Settings.Global.ANIMATOR_DURATION_SCALE` read on resume (`AppModel.kt` `animatorsOn`) | `MediaQuery.disableAnimations` (verify it follows the same system setting) |
+| Animations off | `Settings.Global.ANIMATOR_DURATION_SCALE` read on resume (`AppModel.kt` `animatorsOn`) | `MediaQuery.disableAnimations` (verify that it follows the animator duration scale) |
