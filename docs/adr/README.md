@@ -36,3 +36,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [34. A tap on a logging button writes one line](0034-one-tap-one-line.md)
 - [35. A workout left open asks before it ends](0035-still-lifting.md)
 - [36. One session type, and one-off sets outside it](0036-one-session-type-and-one-off-sets.md)
+- [37. The Flutter port is checked against the Kotlin app as its oracle](0037-flutter-port-with-kotlin-oracle.md)

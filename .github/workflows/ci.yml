@@ -22,8 +22,46 @@ jobs:
       - name: No new comments
         run: scripts/comments.py check .
 
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      kotlin: ${{ steps.c.outputs.kotlin }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Changes that need the Kotlin app built
+        id: c
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          kotlin=true
+          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qvE '^flutter/|^docs/|\.md$'; then kotlin=false; fi
+          echo "kotlin=$kotlin" | tee -a "$GITHUB_OUTPUT"
+
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+      - run: flutter pub get
+      - name: Formatted
+        run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+
   test:
     name: test (${{ matrix.variant }})
+    needs: changes
+    if: needs.changes.outputs.kotlin == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -100,6 +138,8 @@ jobs:
           retention-days: 7
 
   database:
+    needs: changes
+    if: needs.changes.outputs.kotlin == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
