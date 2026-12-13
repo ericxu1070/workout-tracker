@@ -3,6 +3,10 @@
 /// nothing here reads the machine's zone.
 library;
 
+import '../log/app_state.dart';
+import '../log/time.dart';
+import '../log/water.dart';
+
 enum HabitKind { weighIn, meal, stretch, water }
 
 const dayStartHour = 4;
@@ -234,4 +238,49 @@ final class HabitModel {
     HabitKind.stretch => stretch.allN,
     HabitKind.water => 0,
   };
+}
+
+/// The user's zone offset, in seconds, at an epoch second.
+typedef OffsetOf = int Function(int epochSecond);
+
+Zoned _zoned(Stamp at, OffsetOf offsetOf) => (
+  at: DateTime.fromMillisecondsSinceEpoch(at.epochSecond * 1000, isUtc: true),
+  offset: Duration(seconds: offsetOf(at.epochSecond)),
+);
+
+/// The model [state]'s weigh-ins and stretches and the [meals] photo times
+/// teach; a stretch whose time does not parse is left out.
+HabitModel rebuildHabits(
+  AppState state,
+  Iterable<Stamp> meals,
+  OffsetOf offsetOf,
+) => HabitModel.of(
+  weighIns: [for (final w in state.bodyWeights.values) _zoned(w.at, offsetOf)],
+  stretches: [
+    for (final s in state.stretches.values)
+      if (Stamp.tryParse(s.at) case final at?) _zoned(at, offsetOf),
+  ],
+  meals: [for (final m in meals) _zoned(m, offsetOf)],
+);
+
+extension Stretched on AppState {
+  bool hasStretch(Day day, OffsetOf offsetOf) => stretches.values.any((s) {
+    final at = Stamp.tryParse(s.at);
+    return at != null &&
+        Stamp.ofEpochSecond(at.epochSecond, offsetOf(at.epochSecond)).date ==
+            day;
+  });
+}
+
+extension WakeTime on HabitModel {
+  /// The predicted weigh-in time on [day], else 7:00.
+  LocalTime predictedWakeTime(Day day) =>
+      predict(
+        HabitKind.weighIn,
+        DateTime.utc(day.year, day.month, day.day),
+      ).firstOrNull ??
+      (
+        hour: WaterLog.defaultWakeSec ~/ 3600,
+        minute: WaterLog.defaultWakeSec ~/ 60 % 60,
+      );
 }

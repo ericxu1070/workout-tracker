@@ -10,6 +10,20 @@ int roundToInt(double x) {
   return _roundHalfUp(x);
 }
 
+int mathRound(double x) {
+  if (x.isNaN) return 0;
+  if (x >= 9223372036854775807.0) return 0x7fffffffffffffff;
+  if (x <= -9223372036854775808.0) return -0x8000000000000000;
+  return _roundHalfUp(x);
+}
+
+int doubleToInt(double x) {
+  if (x.isNaN) return 0;
+  if (x >= 2147483647) return 2147483647;
+  if (x <= -2147483648) return -2147483648;
+  return x.toInt();
+}
+
 int _roundHalfUp(double x) {
   final f = x.floorToDouble();
   return (x - f >= 0.5 ? f + 1 : f).toInt();

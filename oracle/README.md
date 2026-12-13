@@ -152,3 +152,11 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 | `habit_model.json` | `rebuildHabits` from weigh-in, stretch and meal times, `HabitModel.predict`, `HabitModel.count` | exact: as `meal_tracker.json` |
 | `palettes.json` | every `Palette` token of the fourteen palettes (`Palettes.all`), `thumbRing`, `thumbRinged`, `kinds`, `surfaces` (`EngineCasesUi`) | exact: ARGB |
 | `prefs.json` | `Prefs` getters and setters on raw `gzclp` files (`Palettes.migrate` included), the `account` and `celebrations` keys, and the settings rows' ranges. Key names come from the Kotlin constants; the ranges and the account keys' types and defaults are copied from the literals in `ui/Settings.kt`, `ui/Water.kt` and `AccountModel.kt` | exact: strings, booleans and integers. The laptop theme's tint is exact too, though its Oklch math (`pow`, a cube root) may differ from Kotlin's in the last bits: an accent that close to a tint boundary would flip, and none of the 300 seeded accents does |
+| `progression.json` | `Progression.progress`, `manualEdit`, `t1FromFiveRm`, `t2FromFiveRm`, `t1Reset`, `Cycle.baseFromFiveRm` | exact: integers, or `throws` |
+| `cycle.json` | `step` and `bump` from an `AppState`'s increments and exercise meta, `Cycle.weight`, `Cycle.advance`, `Cycle.manualEdit` | exact: integers |
+| `schemes.json` | `Schemes.of`, `Schemes.stageIndex`, `Wave.of`, `Wave.restSec`, `targetRir` | exact: integers and strings |
+| `round5.json` | `round5` | exact: an integer, or `throws` for NaN, as Kotlin's `roundToInt` |
+| `strength.json` | `e1rm`, `epley`, `epleyInt`, `epleyLoad`, `suggestLoad`, `updateEma`, `rirForSet`, `parsePrescribedReps` | exact: `+ - * /` in Kotlin's order, or `throws` |
+| `load.json` | `Ladders`, `Muscles.of`, `equipmentOf`, `effectiveLoad`, `weightFieldFor`, `bodyweightFactor`, `signedAdded`, `isAssisted`, `calisthenicsProgression` | exact: as `strength.json` |
+| `water.json` | `WaterLog.recommendedMl`, `expectedIntakeMl`, `intakeDeficitMl`, `shouldRemind` | exact: integers and booleans |
+| `state.json` | a seeded synthetic log folded in Kotlin: `rebuildHabits`, `hasStretch`, `predictedWakeTime`, the `WaterLog` day functions, `logWater`, `shouldRemind`, `peer`, `Cardio.kcal`, `kcalText` | exact: as `habit_model.json` and `cardio_kcal.json` |
