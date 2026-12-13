@@ -27,7 +27,7 @@ import kotlin.math.ceil
  * model never runs here. `classifier` cases name a synthetic JPEG in `oracle/cases/classifier/` and give the
  * FNV-1a digest of the float tensor Kotlin feeds the model for it. `classifier_scores` cases give an embedding and the labels `Classifier` ranks for it.
  */
-class ClassifierCases(private val context: Context) {
+class ClassifierCases(private val context: Context, private val paint: Boolean) {
     val files: Map<String, (File) -> List<JsonElement>> = linkedMapOf("classifier" to ::photos, "classifier_scores" to { _ -> scores() })
 
     private class Shot(val w: Int, val h: Int, val orientation: Int, val draw: Canvas.(Int, Int, Random) -> Unit)
@@ -136,14 +136,14 @@ class ClassifierCases(private val context: Context) {
         return "%016x".format(h)
     }
 
-    /** Writes each shot to [dir] as `NN.jpg` and gives its case; the raw tensors go to `build/classifier-tensors` to compare by hand. */
+    /** Gives each shot's case from `NN.jpg` in [dir], painting it there first when [paint]; the raw tensors go to `build/classifier-tensors` to compare by hand. */
     private fun photos(dir: File): List<JsonElement> {
         dir.mkdirs()
         val dump = File("build/classifier-tensors").apply { mkdirs() }
         return shots.mapIndexed { i, shot ->
             val name = "%02d.jpg".format(i)
             val file = File(dir, name)
-            jpeg(shot, i, file)
+            if (paint) jpeg(shot, i, file)
             val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(file.path, it) }
             val long = ceil(Classifier.INPUT_SIZE.toDouble() * maxOf(b.outWidth, b.outHeight) / minOf(b.outWidth, b.outHeight)).toInt()
             val upright = FoodLog.downscale(file, long)?.let { listOf(it.width, it.height) }

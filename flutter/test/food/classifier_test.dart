@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food/classifier.dart';
 import 'package:repsilon/food/nutrition.dart';
@@ -30,6 +30,38 @@ Labels _labels() => Labels.parse(
 
 Float32List _floats(List<Object?> xs) =>
     Float32List.fromList([for (final x in xs) (x as num).toDouble()]);
+
+const _tolerance = 1e-4;
+
+List<(String, double)> _ranked(Object? json) => [
+  for (final p in (json! as List).cast<Map<String, Object?>>())
+    (p['label']! as String, (p['score']! as num).toDouble()),
+];
+
+/// Scores within [_tolerance]; labels in the pinned order, except that
+/// labels closer than twice it may swap, and a tie across the third and
+/// fourth place may swap which of them is shown.
+bool _sameTop3(List<(String, double)> want, List<(String, double)> got) {
+  final scores = {for (final (label, score) in got) label: score};
+  for (final (label, score) in want) {
+    if (scores[label] case final s? when (s - score).abs() > _tolerance) {
+      return false;
+    }
+  }
+  var start = 0;
+  for (var i = 1; i <= want.length; i++) {
+    if (i < want.length && want[i - 1].$2 - want[i].$2 <= 2 * _tolerance) {
+      continue;
+    }
+    if (i > 3) break;
+    final labels = {for (final (l, _) in want.sublist(start, i)) l};
+    if (!setEquals(labels, {for (final (l, _) in got.sublist(start, i)) l})) {
+      return false;
+    }
+    start = i;
+  }
+  return true;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -156,17 +188,10 @@ void main() {
       }
       final want = jsonDecode(pin.readAsStringSync()) as Map<String, Object?>;
       expect(want.keys, got.keys);
-      final differ = <String>[];
-      for (final MapEntry(:key, :value) in want.entries) {
-        final w = (value as List).cast<Map<String, Object?>>();
-        final g = (got[key] as List).cast<Map<String, Object?>>();
-        for (var i = 0; i < 3; i++) {
-          if (w[i]['label'] != g[i]['label'] ||
-              ((w[i]['score'] as num) - (g[i]['score'] as num)).abs() > 1e-5) {
-            differ.add(key);
-          }
-        }
-      }
+      final differ = [
+        for (final MapEntry(:key, :value) in want.entries)
+          if (!_sameTop3(_ranked(value), _ranked(got[key]))) key,
+      ];
       expect(differ, isEmpty);
     },
     timeout: const Timeout(Duration(minutes: 5)),

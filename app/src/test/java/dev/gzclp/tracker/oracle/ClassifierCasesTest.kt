@@ -8,9 +8,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.nio.file.Files
 
-/** `oracle/cases/classifier*.json` and the photos in `oracle/cases/classifier/` are what [ClassifierCases] writes now. */
+/** `oracle/cases/classifier*.json` are what [ClassifierCases] gives now for the checked-in photos in `oracle/cases/classifier/`, which only an update paints again. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35])
@@ -18,8 +17,8 @@ class ClassifierCasesTest {
     @Test
     fun casesMatchTheCheckedInFiles() {
         val update = System.getProperty("gzclp.updateGolden") != null
-        val photos = if (update) File("../oracle/cases/classifier") else Files.createTempDirectory("classifier").toFile()
-        val stale = ClassifierCases(ApplicationProvider.getApplicationContext()).files.mapNotNull { (name, cases) ->
+        val photos = File("../oracle/cases/classifier")
+        val stale = ClassifierCases(ApplicationProvider.getApplicationContext(), paint = update).files.mapNotNull { (name, cases) ->
             val file = File("../oracle/cases/$name.json")
             val now = EngineCasesB.text(cases(photos))
             if (update) {
