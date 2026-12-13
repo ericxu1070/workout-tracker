@@ -99,33 +99,40 @@ void main() {
     expect(c.queue, hasLength(1));
   });
 
-  testWidgets('a record plays while the next set takes taps', (tester) async {
-    final h = lifted();
-    await open(tester, h);
-    final ex = h.state.sessionExercises().firstWhere(
-      (e) => h.state.pastBest(e.id) != null,
-    );
-    final w = Commands.setWeight(h.state, ex, 1)!;
-    final want = logSet(h, ex, 1);
-    await tapWrite(tester, 'Log ${ex.name} set 1');
-    expect(h.batches.last, want);
-    expect(
-      h.celebrations.queue.single.words,
-      'New record: ${ex.name} ${lb(w)}',
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byKey(partyKey), findsOneWidget);
-    h.wait(60);
-    final next = logSet(h, ex, 2);
-    await tapWrite(tester, 'Log ${ex.name} set 2');
-    expect(h.batches.last, next);
-    expect(find.bySemanticsLabel('Clear ${ex.name} set 2'), findsOneWidget);
-    expect(h.celebrations.queue, isNotEmpty);
-    await tester.pump(Duration(milliseconds: Ladder.record.durationMs + 200));
-    expect(h.celebrations.queue, isEmpty);
-    expect(find.byKey(partyKey), findsNothing);
-    await close(tester);
-  });
+  testWidgets(
+    'a record plays from the tapped check while the next set takes taps',
+    (tester) async {
+      final h = lifted();
+      await open(tester, h);
+      final ex = h.state.sessionExercises().firstWhere(
+        (e) => h.state.pastBest(e.id) != null,
+      );
+      final w = Commands.setWeight(h.state, ex, 1)!;
+      final want = logSet(h, ex, 1);
+      await tapWrite(tester, 'Log ${ex.name} set 1');
+      expect(h.batches.last, want);
+      expect(
+        h.celebrations.queue.single.words,
+        'New record: ${ex.name} ${lb(w)}',
+      );
+      expect(
+        (h.celebrations.queue.single as RecordCelebration).at,
+        tester.getCenter(find.bySemanticsLabel('Clear ${ex.name} set 1')),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byKey(partyKey), findsOneWidget);
+      h.wait(60);
+      final next = logSet(h, ex, 2);
+      await tapWrite(tester, 'Log ${ex.name} set 2');
+      expect(h.batches.last, next);
+      expect(find.bySemanticsLabel('Clear ${ex.name} set 2'), findsOneWidget);
+      expect(h.celebrations.queue, isNotEmpty);
+      await tester.pump(Duration(milliseconds: Ladder.record.durationMs + 200));
+      expect(h.celebrations.queue, isEmpty);
+      expect(find.byKey(partyKey), findsNothing);
+      await close(tester);
+    },
+  );
 
   testWidgets('Remove animations shows the still version', (tester) async {
     final h = lifted();

@@ -12,6 +12,7 @@ import 'package:repsilon/exercises/weigh_in.dart';
 import 'package:repsilon/history/history_screen.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/main.dart';
+import 'package:repsilon/platform/share.dart';
 import 'package:repsilon/social/friend_screen.dart';
 import 'package:repsilon/social/social_screen.dart';
 import 'package:repsilon/ui/theme.dart';
@@ -149,6 +150,34 @@ void main() {
     expect(find.byType(LiftScreen), findsOneWidget);
   });
 
+  testWidgets('social.share-code: Share sends the invite to the share sheet', (
+    tester,
+  ) async {
+    final shared = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      shareChannel,
+      (call) async => shared.add('${call.method} ${call.arguments}'),
+    );
+    final rig = Rig(
+      log: started(),
+      signedIn: true,
+      server: Server(
+        rows: {
+          'profiles': '[{"display_name":"Sam"}]',
+          'friend_codes': '[{"code":"7K3M9QAZ"}]',
+        },
+      ),
+    );
+    await launch(tester, rig);
+    await tapLabel(tester, 'Settings');
+    await tapText(tester, 'Account');
+    await tapText(tester, 'Social');
+    await tapText(tester, 'Share');
+    expect(shared, [
+      'text Add me as a friend in Repsilon with my friend code 7K3M-9QAZ.',
+    ]);
+  });
+
   testWidgets('settings.account: a sign-in notice clears as the page goes', (
     tester,
   ) async {
@@ -202,5 +231,42 @@ void main() {
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.byType(FriendScreen), findsNothing);
+  });
+
+  testWidgets('bg.resume: coming back re-reads notification permission, '
+      'resets reminders and backs up what waits', (tester) async {
+    final rig = Rig(log: started(), signedIn: true, allowed: false);
+    await launch(tester, rig);
+    await tapLabel(tester, 'Settings');
+    expect(find.text('Allow notifications'), findsOneWidget);
+    await rig.model.apply(cup(1));
+    rig.server.sent.clear();
+    rig.alarms.reminders.clear();
+    rig.alarms.allowed = true;
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(rig.server.sent, contains(post));
+    expect(rig.alarms.reminders, isNotEmpty);
+    expect(find.text('Allow notifications'), findsNothing);
+    await tester.pump(const Duration(seconds: 20));
+  });
+
+  testWidgets('shell.push: the window color lies under every page, as '
+      'the Kotlin window background does', (tester) async {
+    await launch(tester, Rig(log: started()));
+    final under = find.byWidgetPredicate(
+      (w) => w is ColoredBox && w.color == Shades.window,
+    );
+    expect(under, findsOneWidget);
+    expect(tester.getSize(under), tester.view.physicalSize / 2);
   });
 }

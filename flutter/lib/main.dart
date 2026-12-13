@@ -109,6 +109,7 @@ class _RepsilonState extends State<Repsilon> {
       onResume: () {
         model.resumed();
         account.refresh();
+        pages.settings.refreshAllowed();
         _milestone();
       },
     );
@@ -162,6 +163,7 @@ class _RepsilonState extends State<Repsilon> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
+                      const ColoredBox(color: Shades.window),
                       child!,
                       Positioned.fill(
                         child: CelebrationOverlay(

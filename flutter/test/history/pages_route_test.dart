@@ -109,4 +109,39 @@ void main() {
       expect(find.byType(ExercisesScreen), findsOneWidget);
     },
   );
+
+  testWidgets('shell.back-keeps-place: a page keeps its scroll under a pushed '
+      'one, and starts fresh once popped', (tester) async {
+    await launch(tester, (pages, context) => pages.exercises(context));
+    surface(tester, 360, 640);
+    await tester.pumpAndSettle();
+    final list = find.descendant(
+      of: find.byType(ExercisesScreen),
+      matching: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+    );
+    double offset() =>
+        tester.state<ScrollableState>(list.first).position.pixels;
+    await tester.drag(list.first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    final row = find
+        .descendant(
+          of: find.byType(ExercisesScreen),
+          matching: find.text('Squat'),
+        )
+        .hitTestable();
+    final at = offset();
+    expect(at, greaterThan(0));
+    await tester.tap(row.first);
+    await tester.pumpAndSettle();
+    expect(find.byType(LiftScreen), findsOneWidget);
+    await back(tester);
+    expect(offset(), at);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(offset(), 0);
+  });
 }

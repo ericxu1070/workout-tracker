@@ -257,7 +257,6 @@ class _ChartPickState extends State<ChartPick> {
             onHorizontalDragStart: (d) => _scrub(d.localPosition.dx),
             onHorizontalDragUpdate: (d) => _scrub(d.localPosition.dx),
             onHorizontalDragEnd: (_) => setState(() => _pick = null),
-            onHorizontalDragCancel: () => setState(() => _pick = null),
             child: ExcludeSemantics(child: widget.builder(context, pick)),
           ),
         );
