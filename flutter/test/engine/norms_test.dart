@@ -5,6 +5,7 @@ import 'package:repsilon/engine/strength_norms.dart';
 import 'package:repsilon/log/standing.dart';
 import 'package:test/test.dart';
 
+import '../kotlin_app.dart';
 import 'cases.dart';
 
 const _tolerance = 1e-12;
@@ -31,10 +32,10 @@ void main() {
     expect(
       strengthNorms,
       File(
-        '../app/src/main/resources/dev/gzclp/tracker/engine/strength-norms.txt',
+        '$kotlinApp/src/main/resources/dev/gzclp/tracker/engine/strength-norms.txt',
       ).readAsStringSync(),
     );
-  });
+  }, skip: withoutKotlin);
 
   replay('norms', _tolerance, (i) {
     final norm = Norms.of(i['female'] as bool, _lift(i['lift']));
