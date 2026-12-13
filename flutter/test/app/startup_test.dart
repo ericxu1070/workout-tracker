@@ -12,6 +12,7 @@ import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/store.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/main.dart';
+import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
 import 'package:repsilon/remind/habit.dart';
 import 'package:repsilon/settings/store.dart';
@@ -129,8 +130,9 @@ void main() {
     ]);
   });
 
-  testWidgets('Home shows over an empty log', (tester) async {
-    await tester.pumpWidget(Repsilon(model: AppModel.memory(now, [])));
+  testWidgets('Home shows over an empty log once the setup is over', (tester) async {
+    final model = AppModel.memory(now, [])..prefs.onboarding = Onboarding.done;
+    await tester.pumpWidget(Repsilon(model: model));
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('March 11'), findsOneWidget);
   });

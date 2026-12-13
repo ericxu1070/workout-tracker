@@ -7,7 +7,10 @@ import '../app/app_model.dart';
 import '../engine/programs.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
+import '../log/water.dart';
+import '../settings/prefs.dart';
 import 'program_screens.dart';
+import 'rows.dart';
 import 'settings_screen.dart';
 
 /// Pushes [page] over the current screen, in place of it when [replace].
@@ -29,11 +32,12 @@ Future<int?> pickClockTime(BuildContext context, int minutes) async {
 }
 
 /// What the account worker fills in: the Account row's value, red when
-/// [problem], and the Account page's rows.
+/// [problem], and the Account page's rows, which open their sheets through
+/// [ShowSheet].
 typedef AccountSlot = ({
   String Function() value,
   bool Function() problem,
-  List<Widget> Function(BuildContext context) rows,
+  List<Widget> Function(BuildContext context, ShowSheet show) rows,
 });
 
 /// Settings and the pages under it, each pushed over the last; every one
@@ -59,6 +63,35 @@ final class SettingsNav {
 
   Future<void> allowNotifications() async =>
       allowed.value = await model.alarms.requestNotifications();
+
+  /// Turns a reminder on or off, asking for notifications when it goes on.
+  void reminder(void Function(Prefs, bool) set, bool on) {
+    model.changeSettings((p) => set(p, on));
+    if (on) allowNotifications();
+  }
+
+  Future<void> time(
+    BuildContext context,
+    void Function(Prefs, int) set,
+    int minutes,
+  ) async {
+    final picked = await pickTime(context, minutes);
+    if (picked != null) model.changeSettings((p) => set(p, picked));
+  }
+
+  int get waterGoalMl => WaterLog.goalMl(
+    model.state,
+    model.now().date,
+    model.prefs.waterGoalOverrideMl,
+  );
+
+  /// Stepping onto the recommended goal follows it again.
+  void setWaterGoal(int ml) {
+    final recommended = WaterLog.recommendedMlOn(model.state, model.now().date);
+    model.changeSettings(
+      (p) => p.waterGoalOverrideMl = ml == recommended ? null : ml,
+    );
+  }
 
   Future<void> open(BuildContext context) {
     unawaited(refreshAllowed());

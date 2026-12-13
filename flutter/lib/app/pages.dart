@@ -1,10 +1,20 @@
 import 'package:flutter/widgets.dart';
 
+import '../account/account_model.dart';
+import '../account/account_rows.dart';
+import '../account/account_ui.dart';
+import '../account/lifts.dart';
+import '../account/social_model.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../settings/prefs.dart';
+import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
 import '../settings_ui/setup_screen.dart';
+import '../social/friend_screen.dart';
+import '../social/social_screen.dart';
+import '../social/social_sheets.dart';
+import '../strength_ui/strength_screen.dart';
 import '../stretch/stretch_coach.dart';
 import '../stretch/stretch_routine.dart';
 import '../stretch/stretch_writes.dart';
@@ -12,6 +22,7 @@ import '../stretch_ui/device_coach.dart';
 import '../stretch_ui/player_screen.dart';
 import '../stretch_ui/routine_screen.dart';
 import '../stretch_ui/stretch_screen.dart';
+import '../ui/components.dart';
 import '../ui/theme.dart';
 import '../workout/flow.dart';
 import 'app_model.dart';
@@ -23,17 +34,186 @@ StretchCoach deviceCoach(Prefs prefs) =>
     DeviceCoach(sound: prefs.stretchSound, haptics: prefs.stretchHaptics);
 
 /// The screens pushed over the tabs (`BackStack.kt`): each slides in from
-/// the trailing edge and back out, is rebuilt whenever [model] changes, and
-/// writes through `AppModel.apply`.
+/// the trailing edge and back out, is rebuilt whenever [model] or the
+/// [account] changes, and writes through `AppModel.apply`.
 final class Pages {
   Pages(this.model, this.coachOf, {this.account});
 
   final AppModel model;
   final CoachOf coachOf;
-  final AccountSlot? account;
+  final AccountModel? account;
 
   /// Settings and every page under it.
-  late final settings = SettingsNav(model, _push, account: account);
+  late final settings = SettingsNav(
+    model,
+    _push,
+    account: account == null ? null : _slot(account!),
+  );
+
+  late final Listenable _changes = Listenable.merge([
+    model,
+    ?account,
+    ?account?.social,
+  ]);
+
+  /// Settings' Account row and page, as `ui/Account.kt` fills them; until
+  /// the tab bar settles, the page also leads to Social and Strength.
+  AccountSlot _slot(AccountModel a) => (
+    value: () => switch (a.ui) {
+      AccountUi(signedIn: false) => 'Signed out',
+      AccountUi(backup: BackupState.expired) => 'Sign in again',
+      AccountUi(backup: BackupState(problem: true)) => 'Check backup',
+      final ui => ui.email ?? ui.name ?? '',
+    },
+    problem: () => a.ui.signedIn && a.ui.backup.problem,
+    rows: (context, show) => [
+      AccountRows(
+        ui: a.ui,
+        started: model.state.started,
+        onSignIn: a.signIn,
+        onSignOut: a.signOut,
+        onBackUp: a.backUp,
+        onAsk: (ask) => show(
+          (_) => AccountSheet(
+            ask,
+            onCancel: () => show(null),
+            onConfirm: () {
+              show(null);
+              switch (ask) {
+                case AccountAsk.restore:
+                  a.restore();
+                case AccountAsk.usePhone:
+                  a.keepPhone();
+                case AccountAsk.deleteBackup:
+                  a.deleteBackup();
+                case AccountAsk.deleteAccount:
+                  a.deleteAccount();
+              }
+            },
+          ),
+        ),
+        onClose: a.clearNotice,
+      ),
+      const SizedBox(height: Space.xxl),
+      Group(
+        children: [
+          PageRow('Social', () => social(context), first: true),
+          PageRow('Strength', () => strength(context), first: false),
+        ],
+      ),
+    ],
+  );
+
+  /// The Social tab's screen, pushed with a Back over its title row.
+  Future<void> social(BuildContext context) => _push(context, (context) {
+    final a = account!;
+    final s = a.social;
+    return SheetHost(
+      builder: (context, show) => Stack(
+        children: [
+          SocialScreen(
+            account: a.ui,
+            ui: s.ui,
+            shown: true,
+            onShow: s.load,
+            onSignIn: a.signIn,
+            onSetName: s.setName,
+            onAsk: (ask) {
+              s.clearNotice();
+              show((_) => _socialSheet(s, ask, show));
+            },
+            onCancel: s.remove,
+            onOpen: (id) => friend(context, id),
+            onShare: (_) {},
+          ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top,
+            left: Space.lg,
+            right: Space.lg,
+            child: NavRow(onBack: () => Navigator.of(context).maybePop()),
+          ),
+        ],
+      ),
+    );
+  });
+
+  /// A friend's page, from a row on Social.
+  Future<void> friend(BuildContext context, String id) =>
+      _push(context, (context) {
+        final a = account!;
+        final s = a.social;
+        void back() => Navigator.of(context).maybePop();
+        return SheetHost(
+          builder: (context, show) => FriendScreen(
+            account: a.ui,
+            ui: s.ui,
+            id: id,
+            mine: Lifts.rows(model.state, model.now()),
+            offsetOf: model.offsetOf,
+            onBack: back,
+            onLoad: () => s.openFriend(id),
+            onAsk: (ask) {
+              s.clearNotice();
+              show((_) => _socialSheet(s, ask, show, onRemoved: back));
+            },
+            onSignIn: a.signIn,
+          ),
+        );
+      });
+
+  /// Social's sheets on the account's model: Add and Rename stay open on a
+  /// failure, showing why, and close once they succeed.
+  Widget _socialSheet(
+    SocialModel s,
+    SocialAsk ask,
+    ShowSheet show, {
+    VoidCallback? onRemoved,
+  }) {
+    void close() {
+      show(null);
+      s.clearNotice();
+    }
+
+    return SocialSheetContent(
+      ask: ask,
+      ui: s.ui,
+      onClose: close,
+      onSend: (code) async {
+        if (await s.request(code)) close();
+      },
+      onRename: (name) async {
+        if (await s.setName(name)) close();
+      },
+      onAccept: (x) {
+        close();
+        s.accept(x);
+      },
+      onRemove: (x) {
+        close();
+        onRemoved?.call();
+        s.remove(x.id);
+      },
+      onDecline: (x) {
+        close();
+        s.remove(x.id);
+      },
+    );
+  }
+
+  /// The Strength page: the total's standing and each lift's.
+  Future<void> strength(BuildContext context) => _push(
+    context,
+    (context) => StrengthScreen(
+      state: model.state,
+      female: model.prefs.bodyFemale,
+      birthYear: model.prefs.birthYear,
+      today: model.now().date,
+      onBack: () => Navigator.of(context).maybePop(),
+      onBirthYear: (y) => model.changeSettings((p) => p.birthYear = y),
+      onOpen: (_) {},
+      onLogWeight: () {},
+    ),
+  );
 
   Future<void> _push(
     BuildContext context,
@@ -46,7 +226,7 @@ final class Pages {
       pageBuilder: (context, _, _) => ColoredBox(
         color: RepsilonTheme.of(context).bg,
         child: ListenableBuilder(
-          listenable: model,
+          listenable: _changes,
           builder: (context, _) => page(context),
         ),
       ),

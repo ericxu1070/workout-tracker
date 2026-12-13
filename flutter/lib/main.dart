@@ -1,7 +1,10 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Tab, TabBar;
 
+import 'account/account_model.dart';
+import 'account/supabase.dart';
 import 'app/app_model.dart';
 import 'app/mirror.dart';
 import 'app/pages.dart';
@@ -10,6 +13,8 @@ import 'home/home_screen.dart';
 import 'log/streak.dart';
 import 'log/time.dart';
 import 'log/water.dart';
+import 'onboarding/onboarding.dart';
+import 'onboarding/onboarding_screen.dart';
 import 'platform/alarms.dart';
 import 'platform/fake_alarms.dart';
 import 'settings/prefs.dart';
@@ -32,19 +37,38 @@ Future<void> main() async {
   runApp(
     Repsilon(
       model: model,
+      account: accountOf(model, stores.account, httpTransport),
       celebrations: Celebrations(CelebrationPrefs(stores.celebrations)),
     ),
   );
 }
 
+/// The account over [model]'s log, as `AppModel.kt` makes it: its backup
+/// reads the log, and a restore replaces it.
+AccountModel accountOf(AppModel model, PrefStore prefs, Transport send) =>
+    AccountModel(
+      prefs: prefs,
+      api: Supabase(Project.url, Project.key, send),
+      bytes: model.bytes,
+      state: () => model.state,
+      restoreLog: model.restoreText,
+      now: model.now,
+      offsetOf: model.offsetOf,
+    );
+
+/// `Network.kt`'s channel: `available` each time a default network does.
+const networkChannel = MethodChannel('dev.gzclp.tracker/network');
+
 /// The app, Home in the tab bar's first tab; the other tabs are empty for
-/// now. Without a [model] it runs over [lines], or the demo log, at [now].
-/// Celebrations play over every screen, and [coachOf] voices the stretch
-/// player.
+/// now. The first-run setup shows instead while it runs. Without a [model]
+/// it runs over [lines], or the demo log, at [now]; without an [account],
+/// signed out over settings held in memory. Celebrations play over every
+/// screen, and [coachOf] voices the stretch player.
 class Repsilon extends StatefulWidget {
   const Repsilon({
     super.key,
     this.model,
+    this.account,
     this.now,
     this.lines,
     this.celebrations,
@@ -52,6 +76,7 @@ class Repsilon extends StatefulWidget {
   });
 
   final AppModel? model;
+  final AccountModel? account;
   final Stamp? now;
   final List<String>? lines;
   final Celebrations? celebrations;
@@ -63,8 +88,16 @@ class Repsilon extends StatefulWidget {
 
 class _RepsilonState extends State<Repsilon> {
   late final model = widget.model ?? AppModel.memory(widget.now!, widget.lines);
+  late final account =
+      widget.account ??
+      accountOf(
+        model,
+        MemoryStore(),
+        (_, _, _, _) async => const Reply(503, ''),
+      );
   late final celebrations = widget.celebrations ?? Celebrations();
-  late final pages = Pages(model, widget.coachOf);
+  late final pages = Pages(model, widget.coachOf, account: account);
+  late final onboarding = Onboarding(model.prefs, hasLog: model.state.started);
   late final AppLifecycleListener _lifecycle;
   var _tab = Tab.home;
 
@@ -74,10 +107,15 @@ class _RepsilonState extends State<Repsilon> {
     _lifecycle = AppLifecycleListener(
       onResume: () {
         model.resumed();
+        account.refresh();
         _milestone();
       },
     );
     model.addListener(_milestone);
+    model.appended = account.backupLater;
+    networkChannel.setMethodCallHandler((call) async {
+      if (call.method == 'available') account.networkReturned();
+    });
     _milestone();
   }
 
@@ -88,8 +126,11 @@ class _RepsilonState extends State<Repsilon> {
 
   @override
   void dispose() {
+    networkChannel.setMethodCallHandler(null);
+    model.appended = null;
     model.removeListener(_milestone);
     _lifecycle.dispose();
+    if (widget.account == null) account.dispose();
     super.dispose();
   }
 
@@ -135,33 +176,40 @@ class _RepsilonState extends State<Repsilon> {
           home: Builder(
             builder: (context) => ColoredBox(
               color: RepsilonTheme.of(context).bg,
-              child: TabFrame(
-                tab: _tab,
-                onSelect: (t) => setState(() => _tab = t),
-                onTrack: later,
-                child: switch (_tab) {
-                  Tab.home => HomeScreen(
-                    state: model.state,
-                    now: now,
-                    meals: model.meals,
-                    daysPerWeek: 3,
-                    waterGoalMl: WaterLog.goalMl(
-                      model.state,
-                      now.date,
-                      model.prefs.waterGoalOverrideMl,
+              child: onboarding.step != null
+                  ? OnboardingScreen(
+                      flow: onboarding,
+                      nav: pages.settings,
+                      account: account,
+                      onDone: () => setState(() => _tab = Tab.home),
+                    )
+                  : TabFrame(
+                      tab: _tab,
+                      onSelect: (t) => setState(() => _tab = t),
+                      onTrack: later,
+                      child: switch (_tab) {
+                        Tab.home => HomeScreen(
+                          state: model.state,
+                          now: now,
+                          meals: model.meals,
+                          daysPerWeek: 3,
+                          waterGoalMl: WaterLog.goalMl(
+                            model.state,
+                            now.date,
+                            model.prefs.waterGoalOverrideMl,
+                          ),
+                          female: model.prefs.bodyFemale,
+                          onStart: () => pages.workout(context),
+                          onWeighIn: later,
+                          onWater: later,
+                          onMeals: later,
+                          onStretching: () => pages.stretching(context),
+                          onCardio: later,
+                          onSettings: () => pages.settings.open(context),
+                        ),
+                        _ => const SizedBox.expand(),
+                      },
                     ),
-                    female: model.prefs.bodyFemale,
-                    onStart: () => pages.workout(context),
-                    onWeighIn: later,
-                    onWater: later,
-                    onMeals: later,
-                    onStretching: () => pages.stretching(context),
-                    onCardio: later,
-                    onSettings: () => pages.settings.open(context),
-                  ),
-                  _ => const SizedBox.expand(),
-                },
-              ),
             ),
           ),
         );
