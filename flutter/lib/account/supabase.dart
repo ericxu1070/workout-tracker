@@ -16,6 +16,9 @@ abstract final class Project {
   static const debugKey = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
   static const googleClientId =
       '969448638487-dgasus69eh9jll7heddc4uamg95u4aoj.apps.googleusercontent.com';
+  static const googleIosClientId = String.fromEnvironment(
+    'GOOGLE_IOS_CLIENT_ID',
+  );
 
   static const _release = bool.fromEnvironment('dart.vm.product');
   static const url = _release ? releaseUrl : debugUrl;

@@ -12,6 +12,7 @@ import '../log/events.dart';
 import '../log/streak.dart';
 import '../log/time.dart';
 import '../log/water.dart';
+import '../platform/features.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
@@ -690,41 +691,46 @@ class FoodPage extends StatelessWidget {
             ),
           ],
         ),
-        const GroupHeader('Packaged food'),
-        Group(
-          children: [
-            for (final (i, (t, e)) in scanned.indexed)
-              GroupRow(
-                first: i == 0,
-                onTap: () => onOpenScan(e),
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt(e.label, TextStyles.body),
-                        Txt(
-                          [
-                            Fmt.time(t),
-                            ?e.brand,
-                            '${e.kcalLow} kcal',
-                          ].join(' · '),
-                          footnote,
-                          color: p.fg2,
-                        ),
-                      ],
+        if (hasBarcodeScanner || scanned.isNotEmpty) ...[
+          const GroupHeader('Packaged food'),
+          Group(
+            children: [
+              for (final (i, (t, e)) in scanned.indexed)
+                GroupRow(
+                  first: i == 0,
+                  onTap: () => onOpenScan(e),
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Txt(e.label, TextStyles.body),
+                          Txt(
+                            [
+                              Fmt.time(t),
+                              ?e.brand,
+                              '${e.kcalLow} kcal',
+                            ].join(' · '),
+                            footnote,
+                            color: p.fg2,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  GlyphIcon(Glyph.chevronRight, color: p.fg3, size: 20),
-                ],
-              ),
-            GroupRow(
-              first: scanned.isEmpty,
-              onTap: onScan,
-              children: [Txt('Scan barcode', TextStyles.body, color: p.accent)],
-            ),
-          ],
-        ),
+                    GlyphIcon(Glyph.chevronRight, color: p.fg3, size: 20),
+                  ],
+                ),
+              if (hasBarcodeScanner)
+                GroupRow(
+                  first: scanned.isEmpty,
+                  onTap: onScan,
+                  children: [
+                    Txt('Scan barcode', TextStyles.body, color: p.accent),
+                  ],
+                ),
+            ],
+          ),
+        ],
         if (shown.isEmpty) ...[
           const SizedBox(height: Space.xxl),
           Txt(

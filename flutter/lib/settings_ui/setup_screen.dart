@@ -5,6 +5,7 @@ import '../engine/cycle.dart';
 import '../engine/program.dart';
 import '../engine/programs.dart';
 import '../log/commands.dart';
+import '../platform/features.dart';
 import '../ui/components.dart';
 import '../ui/theme.dart';
 import '../workout/format.dart';
@@ -22,7 +23,7 @@ Map<Lift, int?> parseFiveRms(Map<Lift, String> values) => {
 
 /// Starting weights: a recent 5RM for each lift and the program, shown while
 /// the log has no program start. Start program writes `Commands.setup`, then
-/// calls [onDone]; Restore log reads the sync folder.
+/// calls [onDone]; Restore log reads the sync folder, where there is one.
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key, required this.model, this.onBack, this.onDone});
 
@@ -56,7 +57,7 @@ class _SetupScreenState extends State<SetupScreen> {
     return PageFrame(
       bottom: BottomBar(
         children: [
-          PillButton('Restore log', widget.model.restore),
+          if (hasSyncFolder) PillButton('Restore log', widget.model.restore),
           PillButton(
             'Start program',
             () => _start({

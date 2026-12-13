@@ -30,17 +30,16 @@ int zoneOffset(int epochSecond) =>
 /// Where the log lives. On Android it is the folder the Kotlin app kept it
 /// in, `Context.getFilesDir`, so the update finds it; a failed lookup is an
 /// error, never another folder, where an empty log would look like a fresh
-/// install. Elsewhere it is the app's support folder.
+/// install. On iOS it is the app's Application Support folder, which the
+/// channel creates. Elsewhere it is the app's support folder.
 Future<Directory> filesDir() async {
-  if (Platform.isAndroid) {
+  if (Platform.isAndroid || Platform.isIOS) {
     return Directory((await filesChannel.invokeMethod<String>('filesDir'))!);
   }
   final home = Platform.environment['HOME'] ?? '';
   final data = Platform.environment['XDG_DATA_HOME'] ?? '';
   return Directory(
-    Platform.isIOS
-        ? '$home/Library/Application Support'
-        : '${data.isEmpty ? '$home/.local/share' : data}/dev.gzclp.repsilon',
+    '${data.isEmpty ? '$home/.local/share' : data}/dev.gzclp.repsilon',
   ).create(recursive: true);
 }
 

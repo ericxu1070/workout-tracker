@@ -9,6 +9,7 @@ import '../engine/program.dart';
 import '../form_ui/form_view.dart' show FormView;
 import '../log/body_weight.dart';
 import '../log/commands.dart';
+import '../platform/features.dart';
 import '../settings_ui/appearance.dart';
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
@@ -78,7 +79,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: _step(context, step),
       );
       return PopScope(
-        canPop: step.index == 0,
+        canPop: step == Onboarding.steps.first,
         onPopInvokedWithResult: (popped, _) {
           if (!popped) flow.back();
         },
@@ -99,7 +100,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     SizedBox.square(
                       dimension: Sizes.iconButton,
-                      child: step.index > 0
+                      child: step != Onboarding.steps.first
                           ? IconButton(Glyph.chevronLeft, 'Back', flow.back)
                           : null,
                     ),
@@ -393,20 +394,21 @@ class StepMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final n = OnboardingStep.values.length;
+    final steps = Onboarding.steps;
+    final at = steps.indexOf(step);
     return Semantics(
       container: true,
-      label: 'Step ${step.index + 1} of $n',
+      label: 'Step ${at + 1} of ${steps.length}',
       child: ExcludeSemantics(
         child: Row(
           spacing: Space.xs,
           children: [
-            for (final s in OnboardingStep.values)
+            for (final (i, _) in steps.indexed)
               Expanded(
                 child: Container(
                   height: 4,
                   decoration: BoxDecoration(
-                    color: s.index <= step.index ? p.accent : p.fill,
+                    color: i <= at ? p.accent : p.fill,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -485,7 +487,7 @@ class _AccountStepState extends State<_AccountStep> {
       ),
       children: [
         AccountStepRows(ui: ui, started: started),
-        if (!started) ...[
+        if (!started && hasSyncFolder) ...[
           const SizedBox(height: Space.xxl),
           Align(
             alignment: AlignmentDirectional.centerStart,
