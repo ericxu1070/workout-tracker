@@ -6,6 +6,7 @@ import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../log/commands.dart';
 import '../log/time.dart';
+import '../platform/features.dart';
 import '../settings/prefs.dart' hide Mode, Tint, Theme;
 import '../stretch/stretch_routine.dart';
 import '../ui/components.dart';
@@ -251,18 +252,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
       ),
-      const SizedBox(height: Space.xxl),
-      Group(
-        children: [
-          PageRow(
-            'Advanced',
-            () => open(SettingsPage.advanced),
-            first: true,
-            value: failed ? 'Sync failed' : null,
-            valueColor: failed ? p.red : null,
-          ),
-        ],
-      ),
+      if (hasSyncFolder) ...[
+        const SizedBox(height: Space.xxl),
+        Group(
+          children: [
+            PageRow(
+              'Advanced',
+              () => open(SettingsPage.advanced),
+              first: true,
+              value: failed ? 'Sync failed' : null,
+              valueColor: failed ? p.red : null,
+            ),
+          ],
+        ),
+      ],
     ];
   }
 

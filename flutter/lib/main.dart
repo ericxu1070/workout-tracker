@@ -37,7 +37,7 @@ Future<void> main() async {
   final model = await startApp(
     stores: stores,
     dir: await filesDir(),
-    alarms: android ? const ChannelAlarms() : FakeAlarms(),
+    alarms: android || Platform.isIOS ? const ChannelAlarms() : FakeAlarms(),
     folder: android ? const ChannelSyncFolder() : null,
   );
   runApp(

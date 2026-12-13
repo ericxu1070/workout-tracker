@@ -17,6 +17,7 @@ import '../history/history_screen.dart';
 import '../log/commands.dart';
 import '../platform/share.dart';
 import '../log/events.dart';
+import '../platform/features.dart';
 import '../settings/prefs.dart';
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
@@ -107,8 +108,9 @@ final class Pages {
       const SizedBox(height: Space.xxl),
       Group(
         children: [
-          PageRow('Social', () => social(context), first: true),
-          PageRow('Strength', () => strength(context), first: false),
+          if (hasGoogleSignIn)
+            PageRow('Social', () => social(context), first: true),
+          PageRow('Strength', () => strength(context), first: !hasGoogleSignIn),
         ],
       ),
     ],

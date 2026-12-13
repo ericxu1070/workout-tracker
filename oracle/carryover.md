@@ -169,3 +169,54 @@ Restore from the real project (release, test account):
 1. On a second phone, or after clearing the app's data, install the Flutter release and sign in to the test account at the first-run "Have a log already?" step.
 2. It offers Start fresh and Restore backup. Restore backup: "Restored N log entries from your backup." with N the backup's entry count, and the setup ends.
 3. History, the lift pages and Strength match the first phone's. Settings, Account shows "Last backed up" and no notice.
+
+## iOS (F4-B)
+
+The iOS app builds and runs, and is not shipped until Eric decides (plan, open questions 2 and 3). No Apple developer account is bought, so CI builds with `--no-codesign` and nothing is signed. An iPhone keeps its own log in the app's Application Support folder. It has no Syncthing folder, and it syncs only through the Supabase backup.
+
+### The channels on iOS
+
+The Swift side is `flutter/ios/Runner/Channels.swift` and `Notices.swift`, registered in `AppDelegate.swift`.
+
+| Channel | iOS |
+|---|---|
+| `files` | `filesDir` answers Application Support, created on first use. `startup.dart` asks it on iOS as on Android. The sync folder calls are not answered. |
+| `alarms` | Local notifications through `UNUserNotificationCenter`; see below. |
+| `share` | `UIActivityViewController` over the top view controller, anchored mid-screen on iPad. |
+| `network` | `NWPathMonitor`: `available` on each update whose path is satisfied. |
+| `legacy_prefs` | `read` answers nil, so the carry-over counts every file as missing and writes its marker once. No Kotlin app ever ran on an iPhone. |
+| `google_sign_in` | Not answered. Sign-in is hidden; see below. |
+| `barcode` | Not answered. Scan barcode is hidden. |
+
+`image_picker` (camera and photo library) is a plugin with its own iOS side. `Info.plist` gives it `NSCameraUsageDescription` and `NSPhotoLibraryUsageDescription`, without which iOS ends the app when the camera opens.
+
+### Hidden on iOS
+
+`flutter/lib/platform/features.dart` decides, from `defaultTargetPlatform`, so tests move it with `debugDefaultTargetPlatformOverride` (`flutter/test/platform/ios_test.dart`).
+
+- **Sync folder** (`hasSyncFolder`): Settings' Advanced row, whose page holds only the folder, the setup's "Restore from a sync folder", and Restore log on Starting weights. iOS has no shared document tree for Syncthing to write, and the plan keeps an iPhone's log on the phone.
+- **Barcode scanner** (`hasBarcodeScanner`): the Scan barcode row, and Packaged food while no scanned food is logged. The scanner is Google's Play services screen, which iOS does not have. A log restored from an Android backup still lists its scanned food.
+- **Google sign-in** (`hasGoogleSignIn`), while `GOOGLE_IOS_CLIENT_ID` is empty: the signed-out Account rows, Social (which needs an account), and the setup's Account step, which then offers nothing and is left out. The meter shows 7 steps.
+
+### Notifications
+
+- **Rest timer.** "Rest over" posts at the rest's end with the default sound, also in the foreground. iOS shows no countdown while resting (that needs a Live Activity), and the vibration pattern is the system's. `cancelRest(label)` removes the pending alert only when its label matches.
+- **Reminders.** Every time Dart sends is a pending calendar notification at that local clock time, with no time zone, so a zone change fires it at the same clock time. iOS keeps 64 pending notifications per app, and `reminderTimes` sends 14 days, so each kind keeps its earliest 15 (4 times 15, plus the rest, is 61). Dart re-sends on every write and on resume, so the window moves with use. If the app stays closed for long, the later reminders do not fire until it opens again.
+- **Checks made at fire time on Android are made when scheduling.** No app code runs when an iOS notification fires. The meal title uses the scheduled hour (4 to 10 breakfast, 11 to 15 lunch, else dinner). Water keeps a time only 90 minutes or more after the previous one kept on that day.
+- **Cardio.** iOS has no ongoing notification, so `syncCardio` does nothing.
+- **Taps.** A tapped weigh-in reminder makes `takeAction` answer `logWeight` once, as on Android.
+- **Permission.** `requestNotifications` shows iOS's prompt (alert and sound). `openNotificationSettings` opens the app's notification page on iOS 16 and later, and the app's Settings page on iOS 15.
+
+### Open items
+
+- **Eric: create the iOS OAuth client.** In the Google Cloud project that holds the web client, create an OAuth client of type iOS for the bundle id `dev.gzclp.repsilon`. Add its client id to the Supabase project's Google provider under Authorized Client IDs, next to the web client, or Supabase rejects its ID tokens.
+- **Then build the native flow** (not built, as nothing can exercise it before the client exists). Pass the iOS client id on the `google_sign_in` channel on iOS, and answer `request` in Swift as Android does, with `{idToken, nonce}` or the error `cancelled` or `failed`:
+  1. Make a random nonce, and a PKCE verifier with its S256 challenge.
+  2. Open `https://accounts.google.com/o/oauth2/v2/auth` in an `ASWebAuthenticationSession`, with `client_id`, `redirect_uri` set to the client's reversed id plus `:/oauthredirect`, `response_type=code`, `scope=openid email profile`, the challenge, `nonce` set to the nonce's SHA-256 in hex, and `prompt=select_account`. The callback scheme is that reversed id, so `Info.plist` needs no URL type. A user cancel answers `cancelled`.
+  3. Exchange the code at `https://oauth2.googleapis.com/token` (`grant_type=authorization_code`, the verifier, no secret), and answer its `id_token` with the raw nonce.
+  4. Dart's `Account.signIn(idToken, nonce)` is unchanged: Supabase hashes the raw nonce and compares it with the token's claim, as for Android.
+  5. `forget` has nothing to clear: pass `prefersEphemeralWebBrowserSession = true` so the next sign-in asks which account.
+  6. Build with `--dart-define=GOOGLE_IOS_CLIENT_ID=<id>`. That turns sign-in on, so set it only once the flow is built.
+- **Debug project URL.** `Project.debugUrl` is `10.0.2.2`, the Android emulator's name for the host. The iOS Simulator reaches the host at `127.0.0.1`, so a debug build on the Simulator does not reach the local stack.
+- **Device backup.** Application Support is included in iCloud and computer backups of the iPhone. The Android app opts out of cloud backup. Decide before release whether to set `isExcludedFromBackup` on the log.
+- **On an iPhone** (none is available): the rest alert with the screen locked, a reminder after a reboot without opening the app, the weigh-in tap, the share sheet on an iPad, and a backup that retries when the network returns.

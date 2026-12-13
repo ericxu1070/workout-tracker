@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../platform/features.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
@@ -51,6 +52,7 @@ class _AccountRowsState extends State<AccountRows> {
       enabled: enabled,
       child: Txt(s, TextStyles.body, color: c),
     );
+    if (!ui.signedIn && !hasGoogleSignIn) return const SizedBox.shrink();
     if (!ui.signedIn) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
