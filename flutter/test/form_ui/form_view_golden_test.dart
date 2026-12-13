@@ -7,6 +7,7 @@ import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/ui/theme.dart' hide f32;
 
 import '../form/cases.dart' show loadBodies;
+import '../workout/harness.dart' show AndroidTextScaler;
 
 /// The four moves the PR shows beside the Kotlin app's own render of the
 /// same pose: a squat, a press, a hold and a stretch, each at two points of
@@ -81,7 +82,7 @@ void main() {
             builder: (context, _) => MediaQuery(
               data: MediaQuery.of(context).copyWith(
                 disableAnimations: true,
-                textScaler: TextScaler.linear(scale),
+                textScaler: AndroidTextScaler(scale),
               ),
               child: RepsilonTheme(
                 palette: palette,

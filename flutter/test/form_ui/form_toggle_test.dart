@@ -15,7 +15,9 @@ Widget host(Widget child) => WidgetsApp(
   ),
 );
 
-Widget toggle(String id) => host(FormToggle(id));
+Widget following(AppModel model, String id) => host(
+  ListenableBuilder(listenable: model, builder: (_, _) => FormToggle(id)),
+);
 
 void main() {
   testWidgets('Show form reads the body from the bundle and draws it; Hide '
@@ -48,7 +50,7 @@ void main() {
   ) async {
     final model = AppModel.memory(Stamp.parse('2030-03-11T06:00:00-08:00'));
     expect(Figure.shape, 'male');
-    await tester.pumpWidget(toggle('squat'));
+    await tester.pumpWidget(following(model, 'squat'));
     await tester.tap(find.text('Show form'));
     await tester.runAsync(loadFigure);
     await tester.pump();
@@ -58,7 +60,7 @@ void main() {
       p.bodyBuild = 'normal';
     });
     expect(Figure.shape, 'female-normal');
-    await tester.pumpWidget(toggle('squat'));
+    await tester.pump();
     await tester.runAsync(loadFigure);
     await tester.pump();
     expect(Figure.loaded('female-normal'), isTrue);
