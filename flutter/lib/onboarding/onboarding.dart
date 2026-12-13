@@ -6,6 +6,7 @@ import '../log/body_weight.dart';
 import '../log/commands.dart';
 import '../log/kotlin.dart';
 import '../log/time.dart';
+import '../platform/features.dart';
 import '../settings/prefs.dart';
 
 /// The first-run setup's steps in the order they are asked, as
@@ -34,6 +35,13 @@ final class Onboarding extends ChangeNotifier {
   /// [Prefs.onboarding] once the setup is over.
   static const done = 'done';
 
+  /// The steps this phone asks. Account is left out where it would offer
+  /// nothing: an iPhone without Google sign-in, which has no sync folder.
+  static List<OnboardingStep> get steps => [
+    for (final s in OnboardingStep.values)
+      if (s != OnboardingStep.account || hasGoogleSignIn || hasSyncFolder) s,
+  ];
+
   final Prefs prefs;
   OnboardingStep? _step;
 
@@ -54,17 +62,14 @@ final class Onboarding extends ChangeNotifier {
 
   void next() {
     if (_step case final s?) {
-      _go(
-        s.index + 1 < OnboardingStep.values.length
-            ? OnboardingStep.values[s.index + 1]
-            : null,
-      );
+      final i = steps.indexOf(s) + 1;
+      _go(i < steps.length ? steps[i] : null);
     }
   }
 
   void back() {
-    if (_step case final s? when s.index > 0) {
-      _go(OnboardingStep.values[s.index - 1]);
+    if (_step case final s? when steps.indexOf(s) > 0) {
+      _go(steps[steps.indexOf(s) - 1]);
     }
   }
 
@@ -77,10 +82,9 @@ final class Onboarding extends ChangeNotifier {
   static OnboardingStep? resume(Prefs prefs, {required bool hasLog}) {
     final saved =
         prefs.onboarding ??
-        (prefs.onboarding = hasLog ? done : OnboardingStep.values.first.saved);
+        (prefs.onboarding = hasLog ? done : steps.first.saved);
     if (saved == done) return null;
-    return OnboardingStep.values.where((s) => s.saved == saved).firstOrNull ??
-        OnboardingStep.values.first;
+    return steps.where((s) => s.saved == saved).firstOrNull ?? steps.first;
   }
 }
 
