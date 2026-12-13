@@ -7,6 +7,7 @@ import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
+import 'package:repsilon/log/strength_state.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/format.dart';
@@ -102,6 +103,30 @@ Host mixed() {
     h.seed(Commands.startingWeight(h.state, ex, ex.id == 'bench' ? 100 : 0));
   }
   return h;
+}
+
+/// Writes a whole workout of the next day, every set at RPE 6, a day ago.
+void easyWorkout(Host h) {
+  h.seed(Commands.start(h.state, h.clock));
+  for (final ex in prescribed(h)) {
+    for (var i = 1; i <= ex.scheme.sets; i++) {
+      h.wait(60);
+      h.seed(
+        Commands.logSet(
+          h.state,
+          ex,
+          i,
+          ex.scheme.reps,
+          Commands.setWeight(h.state, ex, i)!,
+          h.clock,
+          h.restTargets,
+          rpe: 6,
+        ),
+      );
+    }
+  }
+  h.seed(Commands.end(h.state, h.clock, null));
+  h.wait(86400);
 }
 
 void main() {
@@ -481,6 +506,25 @@ void main() {
     expect(h.batches.last, begun);
     expect(h.state.active, isNotNull);
     expect(h.batches, hasLength(2));
+    await close(tester);
+  });
+
+  testWidgets('Use takes the suggested weight', (tester) async {
+    final h = gzclp();
+    easyWorkout(h);
+    easyWorkout(h);
+    final squat = h.state
+        .exercisesOf(h.state.nextDay)
+        .firstWhere((e) => e.name == 'Squat');
+    final w = h.state.strengthSuggestion(squat)!;
+    expect(h.state.shouldSuggest(squat, w), isTrue);
+    final want = lines(Commands.editWeight(h.state, squat, w));
+    await open(tester, h);
+    await guard(tester);
+    await tapText(tester, 'Use ${lb(w)}');
+    expect(h.batches.last, want);
+    expect(find.textContaining('Use ', findRichText: true), findsNothing);
+    expect(find.text(lb(w), findRichText: true), findsOneWidget);
     await close(tester);
   });
 
