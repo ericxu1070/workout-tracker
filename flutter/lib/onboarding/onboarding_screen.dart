@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../account/account_model.dart';
@@ -445,7 +447,7 @@ class _AccountStepState extends State<_AccountStep> {
   @override
   void dispose() {
     widget.model.removeListener(_restored);
-    widget.account.clearNotice();
+    scheduleMicrotask(widget.account.clearNotice);
     super.dispose();
   }
 

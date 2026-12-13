@@ -116,6 +116,7 @@ class _RepsilonState extends State<Repsilon> {
     networkChannel.setMethodCallHandler((call) async {
       if (call.method == 'available') account.networkReturned();
     });
+    account.refresh();
     _milestone();
   }
 

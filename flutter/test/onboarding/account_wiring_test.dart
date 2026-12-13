@@ -12,6 +12,7 @@ import 'package:repsilon/strength_ui/strength_screen.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import '../stretch_ui/harness.dart' show FakeCoach;
+import '../account/account_model_test.dart' show Server;
 import 'harness.dart';
 
 const post = 'POST rest/v1/log_lines';
@@ -32,7 +33,8 @@ void main() {
       'returned network flushes a backup that waits on it', (tester) async {
     final rig = Rig(log: started(), signedIn: true);
     await launch(tester, rig);
-    expect(rig.server.sent, isEmpty);
+    expect(rig.server.sent, contains(post));
+    rig.server.sent.clear();
 
     await rig.model.apply(cup(1));
     await tester.pump(const Duration(seconds: 19));
@@ -64,6 +66,7 @@ void main() {
   ) async {
     final rig = Rig(log: started(), signedIn: true);
     await launch(tester, rig);
+    rig.server.sent.clear();
     await networkReturns(tester);
     await tester.pump(const Duration(seconds: 3));
     expect(rig.server.sent, isEmpty);
@@ -87,6 +90,21 @@ void main() {
 
     await tapText(tester, 'Strength');
     expect(find.byType(StrengthScreen), findsOneWidget);
+  });
+
+  testWidgets('settings.account: a sign-in notice clears as the page goes', (
+    tester,
+  ) async {
+    final rig = Rig(log: started(), server: Server()..offline = true);
+    await launch(tester, rig);
+    await tapLabel(tester, 'Settings');
+    await tapText(tester, 'Account');
+    await tapText(tester, 'Sign in with Google');
+    expect(rig.account.ui.notice, isNotNull);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(rig.account.ui.notice, isNull);
   });
 
   testWidgets('settings.account: Delete backup asks first, then deletes', (

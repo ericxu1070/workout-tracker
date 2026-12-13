@@ -130,7 +130,9 @@ void main() {
     ]);
   });
 
-  testWidgets('Home shows over an empty log once the setup is over', (tester) async {
+  testWidgets('Home shows over an empty log once the setup is over', (
+    tester,
+  ) async {
     final model = AppModel.memory(now, [])..prefs.onboarding = Onboarding.done;
     await tester.pumpWidget(Repsilon(model: model));
     expect(find.byType(HomeScreen), findsOneWidget);

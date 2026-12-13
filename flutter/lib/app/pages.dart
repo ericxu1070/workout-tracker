@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../account/account_model.dart';
@@ -92,7 +94,7 @@ final class Pages {
             },
           ),
         ),
-        onClose: a.clearNotice,
+        onClose: () => scheduleMicrotask(a.clearNotice),
       ),
       const SizedBox(height: Space.xxl),
       Group(

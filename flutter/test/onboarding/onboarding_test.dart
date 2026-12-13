@@ -268,7 +268,7 @@ void main() {
     testWidgets('onboarding.account.notice: an error shows in red', (
       tester,
     ) async {
-      await at(
+      final rig = await at(
         tester,
         OnboardingStep.account,
         server: Server()..offline = true,
@@ -277,6 +277,10 @@ void main() {
       const said = 'No connection, so you are not signed in.';
       expect(find.text(said), findsOneWidget);
       expect(colorOf(tester, said), Palettes.darkBlue.red);
+      await tapText(tester, 'Skip');
+      expect(tester.takeException(), isNull);
+      expect(title('Program'), findsOneWidget);
+      expect(rig.account.ui.notice, isNull);
     });
 
     testWidgets('onboarding.account.offer-restore: a backup unlike the empty '
