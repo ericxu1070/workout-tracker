@@ -1,10 +1,18 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/engine/program.dart';
+import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
+import 'package:repsilon/log/stats.dart';
+import 'package:repsilon/log/streak.dart';
+import 'package:repsilon/log/time.dart';
+import 'package:repsilon/ui/celebration.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
 
+import 'celebration_test.dart' show lifted;
 import 'harness.dart';
 
 final looks = [
@@ -19,11 +27,85 @@ Future<void> shot(WidgetTester tester, String name) => expectLater(
   matchesGoldenFile('goldens/$name.png'),
 );
 
+/// The whole surface, celebrations included.
+Future<void> screen(WidgetTester tester, String name) => expectLater(
+  find.byType(CelebrationScope),
+  matchesGoldenFile('goldens/$name.png'),
+);
+
+/// The demo log a week long, on the day its streak reaches 7.
+Host week() {
+  final at = Stamp(Day(2030, 3, 10), 12 * 3600, -8 * 3600);
+  return Host(
+    AppState.fold([for (final l in demoLog(at, weeks: 1)) LogCodec.decode(l)!]),
+    at,
+  );
+}
+
 void main() {
   for (final (look, palette, width, scale) in looks) {
     Future<void> show(WidgetTester tester, Host h) async {
       shadows();
       await open(tester, h, width: width, scale: scale, palette: palette);
+    }
+
+    testWidgets('lifting $look', (tester) async {
+      await show(tester, week());
+      await screen(tester, 'lifting-$look');
+      await close(tester);
+    });
+
+    for (final still in [false, true]) {
+      final kind = still ? 'still-' : '';
+
+      testWidgets('record $kind$look', (tester) async {
+        final h = lifted();
+        shadows();
+        await open(
+          tester,
+          h,
+          width: width,
+          scale: scale,
+          palette: palette,
+          still: still,
+        );
+        final ex = h.state.sessionExercises().firstWhere(
+          (e) => h.state.pastBest(e.id) != null,
+        );
+        final check = find.bySemanticsLabel('Log ${ex.name} set 1').first;
+        await Scrollable.ensureVisible(
+          tester.element(check),
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+        await tester.pump();
+        await guard(tester);
+        await tester.tap(check);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+        await screen(tester, 'record-$kind$look');
+        await tester.pump(const Duration(seconds: 2));
+        await close(tester);
+      });
+
+      testWidgets('milestone $kind$look', (tester) async {
+        final h = week();
+        shadows();
+        await open(
+          tester,
+          h,
+          width: width,
+          scale: scale,
+          palette: palette,
+          still: still,
+        );
+        h.celebrations.streak(streak(h.state, h.meals, h.clock.date));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 1000));
+        await screen(tester, 'milestone-$kind$look');
+        await tester.pump(const Duration(seconds: 4));
+        await close(tester);
+      });
     }
 
     testWidgets('start menu $look', (tester) async {

@@ -6,8 +6,10 @@ import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
 import '../log/app_state.dart';
+import '../log/streak.dart';
 import '../log/strength_state.dart';
 import '../log/time.dart';
+import '../ui/celebration.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
@@ -34,6 +36,8 @@ class LiftingScreen extends StatelessWidget {
     required this.onStartTop,
     required this.onQuickLog,
     required this.onUpcoming,
+    required this.streakOf,
+    required this.now,
   });
 
   final AppState state;
@@ -45,6 +49,8 @@ class LiftingScreen extends StatelessWidget {
   final VoidCallback onStartTop;
   final VoidCallback onQuickLog;
   final VoidCallback onUpcoming;
+  final Streak Function(Day) streakOf;
+  final Stamp Function() now;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +80,8 @@ class LiftingScreen extends StatelessWidget {
         children: [
           const SizedBox(height: Space.xxl),
           Semantics(header: true, child: Txt(day.title, TextStyles.largeTitle)),
+          const SizedBox(height: Space.xs),
+          StreakRow(streakOf: streakOf, now: now),
           const SizedBox(height: Space.xxl),
           Group(
             children: [

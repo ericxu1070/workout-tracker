@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
@@ -8,6 +9,7 @@ import 'package:repsilon/log/time.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
 import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/ui/celebration.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
 
@@ -33,7 +35,27 @@ final class Host extends ChangeNotifier {
   final alarms = FakeAlarms(allowed: true);
   final prefs = Prefs(MemoryStore());
   final batches = <List<String>>[];
+  final celebrations = Celebrations();
+  List<Stamp> meals = const [];
+  String? _keptOpen;
   int _seq = 0;
+
+  /// `AppModel.stillLifting` over this log and clock.
+  Stamp? stillLifting() {
+    final a = state.active;
+    if (a == null || a.id == _keptOpen) return null;
+    final last = a.sets.isEmpty
+        ? a.startedAt
+        : a.sets.values.map((s) => s.ts).reduce((x, y) => x.isAfter(y) ? x : y);
+    return Stamp.secondsBetween(last, clock) > stillLiftingAfterSec
+        ? last
+        : null;
+  }
+
+  void keepGoing() {
+    _keptOpen = state.active?.id;
+    notifyListeners();
+  }
 
   Future<List<Entry>> write(List<Event> events, {Stamp? at}) async {
     final entries = [for (final e in events) Entry(++_seq, at ?? clock, e)];
@@ -77,12 +99,15 @@ Host gzclp() {
   return h;
 }
 
-/// The flow over [host] in [palette], [width] wide at [scale] text.
-Widget flow(
-  Host host, {
+/// [child] over [host]'s celebrations in [palette], [width] wide at [scale]
+/// text, rebuilt whenever [host] changes.
+Widget page(
+  Host host,
+  WidgetBuilder child, {
   Palette? palette,
   double width = 360,
   double scale = 1,
+  bool still = false,
 }) {
   final p = palette ?? Palettes.darkBlue;
   return WidgetsApp(
@@ -97,7 +122,21 @@ Widget flow(
         palette: p,
         child: DefaultTextStyle(
           style: TextStyles.body.copyWith(color: p.fg),
-          child: child!,
+          child: CelebrationScope(
+            celebrations: host.celebrations,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                child!,
+                Positioned.fill(
+                  child: CelebrationOverlay(
+                    celebrations: host.celebrations,
+                    still: still,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     ),
@@ -106,20 +145,36 @@ Widget flow(
       child: SizedBox(
         width: width,
         height: double.infinity,
-        child: ListenableBuilder(
-          listenable: host,
-          builder: (context, _) => WorkoutFlow(
-            state: host.state,
-            prefs: host.prefs,
-            alarms: host.alarms,
-            now: () => host.clock,
-            onEvents: host.write,
-          ),
-        ),
+        child: ListenableBuilder(listenable: host, builder: (c, _) => child(c)),
       ),
     ),
   );
 }
+
+/// The flow over [host] in [palette], [width] wide at [scale] text.
+Widget flow(
+  Host host, {
+  Palette? palette,
+  double width = 360,
+  double scale = 1,
+  bool still = false,
+}) => page(
+  host,
+  (context) => WorkoutFlow(
+    state: host.state,
+    prefs: host.prefs,
+    alarms: host.alarms,
+    now: () => host.clock,
+    onEvents: host.write,
+    stillLifting: host.stillLifting,
+    onKeepGoing: host.keepGoing,
+    meals: host.meals,
+  ),
+  palette: palette,
+  width: width,
+  scale: scale,
+  still: still,
+);
 
 /// Pumps the flow over [host] on a phone-sized surface.
 Future<void> open(
@@ -129,13 +184,14 @@ Future<void> open(
   double height = 780,
   double scale = 1,
   Palette? palette,
+  bool still = false,
 }) async {
   tester.view
     ..devicePixelRatio = 2
     ..physicalSize = Size(width * 2, height * 2);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    flow(host, width: width, scale: scale, palette: palette),
+    flow(host, width: width, scale: scale, palette: palette, still: still),
   );
   await tester.pump();
 }

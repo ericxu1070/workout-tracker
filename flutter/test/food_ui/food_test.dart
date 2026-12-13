@@ -218,7 +218,11 @@ void main() {
       tester,
     ) async {
       await open(tester, Kit());
-      await tapText(tester, 'Water intake');
+      final row = find.bySemanticsLabel(RegExp('^Water intake'));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
       expect(find.byType(WaterScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();
