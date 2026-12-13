@@ -529,15 +529,18 @@ class Stepper extends StatelessWidget {
       children: [
         step(Glyph.minus, 'Decrease', onMinus),
         Flexible(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Txt(value, TextStyles.display, fixed: true, maxLines: 1),
-              if (unit case final u?)
-                Txt(' $u', TextStyles.title3, color: p.fg2, maxLines: 1),
-            ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Txt(value, TextStyles.display, fixed: true, maxLines: 1),
+                if (unit case final u?)
+                  Txt(' $u', TextStyles.title3, color: p.fg2, maxLines: 1),
+              ],
+            ),
           ),
         ),
         step(Glyph.plus, 'Increase', onPlus),

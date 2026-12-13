@@ -6,9 +6,13 @@ import 'package:repsilon/log/time.dart';
 /// A log in memory behind the screens' `apply`: every call appends, so a
 /// second tap the screen let through shows up as a second line.
 final class Recorder {
-  Recorder(this.now, [List<Event> seed = const []]) {
-    for (final e in seed) {
-      _entries.add(Entry(_entries.length + 1, now(), e));
+  Recorder(Stamp Function() now, [List<Event> seed = const []])
+    : this.timed(now, [for (final e in seed) (now(), e)]);
+
+  /// A log seeded with each event at its own time.
+  Recorder.timed(this.now, List<(Stamp, Event)> seed) {
+    for (final (at, e) in seed) {
+      _entries.add(Entry(_entries.length + 1, at, e));
     }
     state = AppState.fold(_entries);
   }
