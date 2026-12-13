@@ -1,0 +1,223 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'figure.dart';
+import 'motion.dart';
+import 'rig.dart';
+
+/// A point where a stretch is felt or a muscle works: [at] in [bone]'s frame,
+/// for the figure standing in the star. [reach], when above 0, is its own in
+/// place of its [Focus]'s, and [weight] how strongly it lights, 0..1.
+final class Spot {
+  const Spot(this.bone, this.at, [this.reach = 0.0, this.weight = 1.0]);
+
+  final Bone bone;
+  final V at;
+  final double reach;
+  final double weight;
+
+  /// The same point on the other half of the body.
+  Spot mirrored() => Spot(bone.mirrored, V(-at.x, at.y, at.z), reach, weight);
+}
+
+/// The figure with its arms straight out and its legs apart: distances in it
+/// run along the body, so a hand resting on a shin sits far from it.
+final Poser _star = () {
+  final p = Poser()..pelvis(const V(0.0, stand, 0.0));
+  for (final s in sides) {
+    p
+      ..arm(s, raise: 90.0, plane: 0.0)
+      ..leg(s, raise: 35.0, plane: 0.0);
+  }
+  return p;
+}();
+
+/// Where a stretch is felt or a move works: each of its [spots] at its weight
+/// within half of its reach, fading smoothly to nothing a reach away. Each
+/// body's shares are worked out once, on the star, so they follow the body
+/// through any pose. A [worked] one lights the muscles a move works.
+final class Focus {
+  Focus(this.reach, this.spots, {this.worked = false, this.held = false});
+
+  /// The same spot on both sides of the body.
+  factory Focus.both(double reach, Spot spot) =>
+      Focus(reach, [spot, spot.mirrored()]);
+
+  final double reach;
+  final List<Spot> spots;
+  final bool worked;
+  final bool held;
+
+  late final _points = [
+    for (final s in spots) _star[s.bone].at(s.at.x, s.at.y, s.at.z),
+  ];
+  late final _reaches = [for (final s in spots) s.reach > 0 ? s.reach : reach];
+  final _figures = <String, Float32List>{};
+
+  /// How strongly the point [p] of the star feels the stretch, 0..1.
+  double at(V p) {
+    var most = 0.0;
+    for (var i = 0; i < spots.length; i++) {
+      final v =
+          spots[i].weight * jerk(2 * (1 - (p - _points[i]).len / _reaches[i]));
+      most = i == 0 ? v : math.max(most, v);
+    }
+    return most;
+  }
+
+  /// Each vertex's share, 0..1, of the [Figure] mesh in the body it wears.
+  Float32List get figure => _figures.putIfAbsent(Figure.shape, () {
+    final n = Figure.mesh.verts;
+    final pos = Float32List(n * 3);
+    Figure.pose(_star, pos);
+    return Float32List.fromList([
+      for (var i = 0; i < n; i++)
+        at(V(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])),
+    ]);
+  });
+}
+
+const _adductors = Spot(Bone.thighL, V(0.07, 0.16, 0.0), 0.16);
+
+/// Where each stretch is felt, by stretch id; a one-sided stretch shows its
+/// first side, mostly the left.
+final Map<String, Focus> stretchFocus = {
+  'hips_pigeon': Focus(0.34, const [Spot(Bone.pelvis, V(0.08, -0.03, -0.11))]),
+  'hips_butterfly': Focus.both(0.3, const Spot(Bone.thighL, V(0.05, 0.1, 0.0))),
+  'hips_lizard': Focus(0.3, const [Spot(Bone.thighR, V(0.0, 0.04, 0.07))]),
+  'hamstrings_standing_fold': Focus.both(
+    0.36,
+    const Spot(Bone.thighL, V(0.0, 0.22, -0.07)),
+  ),
+  'hamstrings_seated_single': Focus(0.36, const [
+    Spot(Bone.thighL, V(0.0, 0.22, -0.07)),
+  ]),
+  'hamstrings_downward_dog': Focus.both(
+    0.42,
+    const Spot(Bone.thighL, V(0.0, 0.36, -0.06)),
+  ),
+  'quads_standing': Focus(0.36, const [Spot(Bone.thighL, V(0.0, 0.22, 0.08))]),
+  'quads_couch': Focus(0.38, const [Spot(Bone.thighL, V(0.0, 0.12, 0.08))]),
+  'quads_kneeling_lean': Focus.both(
+    0.36,
+    const Spot(Bone.thighL, V(0.0, 0.22, 0.08)),
+  ),
+  'calves_wall_drive': Focus(0.3, const [
+    Spot(Bone.shinL, V(0.0, 0.14, -0.05)),
+  ]),
+  'calves_heel_drop': Focus(0.3, const [Spot(Bone.shinL, V(0.0, 0.16, -0.05))]),
+  'ankles_kneeling_dorsi': Focus(0.26, const [
+    Spot(Bone.shinL, V(0.0, 0.36, -0.04)),
+  ]),
+  'ankles_plantar_sit': Focus.both(
+    0.24,
+    const Spot(Bone.footL, V(0.0, 0.04, 0.0)),
+  ),
+  'upper_back_thread_needle': Focus(0.24, const [
+    Spot(Bone.chest, V(0.1, 0.18, -0.1)),
+  ]),
+  'upper_back_cat': Focus(0.36, const [Spot(Bone.chest, V(0.0, 0.15, -0.11))]),
+  'upper_back_eagle': Focus(0.34, const [
+    Spot(Bone.chest, V(0.0, 0.18, -0.11)),
+  ]),
+  'chest_doorway': Focus(0.22, const [Spot(Bone.chest, V(0.12, 0.17, 0.09))]),
+  'chest_behind_back_clasp': Focus.both(
+    0.3,
+    const Spot(Bone.chest, V(0.09, 0.17, 0.1)),
+  ),
+  'shoulders_cross_body': Focus(0.26, const [
+    Spot(Bone.armL, V(0.0, 0.04, -0.04)),
+  ]),
+  'shoulders_overhead_triceps': Focus(0.26, const [
+    Spot(Bone.armL, V(0.0, 0.16, -0.04)),
+  ]),
+  'shoulders_sleeper': Focus(0.24, const [
+    Spot(Bone.armL, V(0.0, 0.03, -0.04)),
+  ]),
+  'lats_childs_pose': Focus(0.28, const [
+    Spot(Bone.chest, V(0.13, 0.08, -0.05)),
+  ]),
+  'lats_side_bend': Focus(0.28, const [Spot(Bone.chest, V(0.13, 0.08, -0.05))]),
+  'spine_supine_twist': Focus(0.36, const [
+    Spot(Bone.waist, V(0.05, 0.08, -0.1)),
+  ]),
+  'spine_cobra': Focus(0.36, const [Spot(Bone.waist, V(0.0, 0.12, 0.0))]),
+  'spine_seated_twist': Focus(0.36, const [
+    Spot(Bone.waist, V(0.0, 0.16, -0.08)),
+  ]),
+  'hamstrings_legs_up_wall': Focus.both(
+    0.32,
+    const Spot(Bone.thighL, V(0.0, 0.24, -0.07)),
+  ),
+  'shoulders_backbend': Focus.both(
+    0.26,
+    const Spot(Bone.armL, V(0.0, 0.06, -0.04)),
+  ),
+  'spine_standing_backbend': Focus(0.34, const [
+    Spot(Bone.chest, V(0.0, 0.1, 0.11)),
+  ]),
+  'shoulders_rear_hand_clasp': Focus(0.26, const [
+    Spot(Bone.armL, V(0.0, 0.05, 0.05)),
+  ]),
+  'shoulders_wall_wrist_biceps': Focus(0.28, const [
+    Spot(Bone.armL, V(0.0, 0.2, 0.05)),
+  ]),
+  'hamstrings_one_leg_pike': Focus(0.36, const [
+    Spot(Bone.thighL, V(0.0, 0.22, -0.07)),
+  ]),
+  'hips_kneeling_lunge': Focus(0.3, const [
+    Spot(Bone.thighR, V(0.0, 0.04, 0.07)),
+  ]),
+  'hamstrings_pancake': Focus.both(
+    0.34,
+    const Spot(Bone.thighL, V(0.0, 0.2, -0.07)),
+  ),
+  'spine_sun_salutation_a': Focus(0.4, const [
+    Spot(Bone.chest, V(0.0, 0.1, -0.1)),
+  ]),
+  'upper_back_foam_roll': Focus(0.3, const [
+    Spot(Bone.chest, V(0.0, 0.12, -0.1)),
+  ]),
+  'shoulders_foam_roll_rear': Focus(0.26, const [
+    Spot(Bone.armL, V(0.0, 0.05, -0.04)),
+  ]),
+  'shoulders_capsule': Focus(0.26, const [
+    Spot(Bone.armL, V(0.0, 0.04, -0.04)),
+  ]),
+  'chest_band_pec': Focus(0.3, const [Spot(Bone.chest, V(0.1, 0.18, 0.1))]),
+  'lats_rack_lean': Focus(0.32, const [Spot(Bone.chest, V(0.11, 0.08, -0.05))]),
+  'shoulders_band_dislocates': Focus.both(
+    0.26,
+    const Spot(Bone.armL, V(0.0, 0.05, 0.0)),
+  ),
+  'hips_foam_roll_it_band': Focus(0.3, const [
+    Spot(Bone.thighL, V(0.07, 0.2, 0.0)),
+  ]),
+  'hips_foam_roll_adductors': Focus(0.16, const [_adductors]),
+  'hips_glute_ball': Focus(0.3, const [
+    Spot(Bone.pelvis, V(0.08, -0.03, -0.11)),
+  ]),
+  'spine_iron_cross': Focus.both(
+    0.34,
+    const Spot(Bone.waist, V(0.1, 0.05, 0.0)),
+  ),
+  'hamstrings_rollover_v_sit': Focus.both(
+    0.4,
+    const Spot(Bone.thighL, V(0.0, 0.22, -0.07)),
+  ),
+  'hips_rocking_frog': Focus.both(0.16, _adductors),
+  'hips_fire_hydrant_circles': Focus(0.3, const [
+    Spot(Bone.pelvis, V(0.1, 0.0, -0.05)),
+  ]),
+  'hips_mountain_climber': Focus.both(
+    0.34,
+    const Spot(Bone.thighL, V(0.0, 0.1, 0.06)),
+  ),
+  'hips_cossack_squat': Focus.both(0.16, _adductors),
+  'hips_seated_piriformis': Focus(0.3, const [
+    Spot(Bone.pelvis, V(0.08, -0.03, -0.11)),
+  ]),
+  'hips_rfe_hip_flexor': Focus(0.3, const [
+    Spot(Bone.thighL, V(0.0, 0.08, 0.06)),
+  ]),
+};
