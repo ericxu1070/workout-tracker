@@ -716,6 +716,7 @@ abstract final class Motion {
     stiffness: 300,
     ratio: 1,
   );
+
   /// Swipeable pages settle on this, in about 200 ms.
   static final pages = SpringDescription.withDampingRatio(
     mass: 1,
