@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form/figure.dart';
@@ -102,5 +104,28 @@ void main() {
       ),
       [1, 1, 1, 1, 0, 0],
     );
+  });
+
+  test('a view shows its last still until a new one is drawn', () {
+    ui.Image image() {
+      final rec = ui.PictureRecorder();
+      ui.Canvas(rec).drawPaint(ui.Paint());
+      final picture = rec.endRecording();
+      final made = picture.toImageSync(4, 4);
+      picture.dispose();
+      return made;
+    }
+
+    final shown = Shown();
+    final (a, b) = (image(), image());
+    expect(shown.show(null), isNull);
+    expect(shown.show(a)!.isCloneOf(a), isTrue);
+    a.dispose();
+    expect(shown.show(null)!.isCloneOf(b), isFalse);
+    expect(shown.show(null)!.width, 4);
+    expect(shown.show(b)!.isCloneOf(b), isTrue);
+    shown.dispose();
+    expect(shown.show(null), isNull);
+    b.dispose();
   });
 }

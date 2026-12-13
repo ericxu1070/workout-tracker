@@ -12,7 +12,8 @@ import 'scene.dart';
 /// the frame that asks for it: once that frame is on its way to the screen,
 /// the first still it asked for is drawn, and [turn] has the views paint
 /// again, so a list that fills draws one still a frame, top first, and only
-/// those still on screen. All of them draw on the one [scene]. Where
+/// those still on screen. Meanwhile a view shows the still it showed last
+/// ([Shown]), or nothing. All of them draw on the one [scene]. Where
 /// figures are solved in their first frame ([Motions.apart] false) a still
 /// draws in the frame that asks for it.
 abstract final class Stills {
@@ -62,5 +63,25 @@ abstract final class Stills {
     _asked.clear();
     _keep(key, w, h, draw);
     turn.value++;
+  }
+}
+
+/// The still a view showed last, which it keeps showing while the still
+/// under its new key (a new palette, body or glow) waits its turn.
+final class Shown {
+  ui.Image? _image;
+
+  /// [image] if there is one, else the still shown last.
+  ui.Image? show(ui.Image? image) {
+    if (image != null && !(_image?.isCloneOf(image) ?? false)) {
+      _image?.dispose();
+      _image = image.clone();
+    }
+    return _image;
+  }
+
+  void dispose() {
+    _image?.dispose();
+    _image = null;
   }
 }

@@ -135,6 +135,7 @@ class _FormViewState extends State<FormView>
   Focus? _focus;
   Orbit? _own;
   (Palette, Tones)? _tones;
+  final _shown = Shown();
 
   Orbit get _orbit =>
       widget.orbit ?? (_own ??= Orbit(Motions.of(widget.id).yaw ?? defaultYaw));
@@ -214,6 +215,7 @@ class _FormViewState extends State<FormView>
       _focus = null;
       _own?.dispose();
       _own = null;
+      _shown.dispose();
     }
     _sync();
   }
@@ -223,6 +225,7 @@ class _FormViewState extends State<FormView>
     _ticker?.dispose();
     _clock.dispose();
     _own?.dispose();
+    _shown.dispose();
     super.dispose();
   }
 
@@ -263,6 +266,7 @@ class _FormViewState extends State<FormView>
     final orbit = _orbit;
     final painter = _FormPainter(
       kept: widget.keep && widget.still != null ? (widget.id, p) : null,
+      shown: _shown,
       body: body,
       scene: _scene,
       tones: tones,
@@ -335,6 +339,7 @@ class _FirstPan extends PanGestureRecognizer {
 class _FormPainter extends CustomPainter {
   _FormPainter({
     required this.kept,
+    required this.shown,
     required this.body,
     required this.scene,
     required this.tones,
@@ -357,6 +362,7 @@ class _FormPainter extends CustomPainter {
        );
 
   final (String, Palette)? kept;
+  final Shown shown;
   final String body;
   final Scene scene;
   final Tones tones;
@@ -388,17 +394,21 @@ class _FormPainter extends CustomPainter {
       focus,
       glow,
     );
-    final image = Stills.of(
-      key,
-      (size.width * dpr).ceil(),
-      (size.height * dpr).ceil(),
-      (c) => _draw(c..scale(dpr), size, Stills.scene),
+    final w = (size.width * dpr).ceil();
+    final h = (size.height * dpr).ceil();
+    final image = shown.show(
+      Stills.of(key, w, h, (c) => _draw(c..scale(dpr), size, Stills.scene)),
     );
     if (image == null) return;
     canvas
       ..save()
       ..scale(1 / dpr)
-      ..drawImage(image, Offset.zero, Paint())
+      ..drawImageRect(
+        image,
+        Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+        Offset.zero & Size(w.toDouble(), h.toDouble()),
+        Paint(),
+      )
       ..restore();
   }
 
