@@ -2,6 +2,7 @@ package dev.gzclp.tracker
 
 import android.Manifest
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -11,11 +12,13 @@ import io.flutter.plugin.common.StandardMethodCodec
 class MainActivity : FlutterActivity() {
     private val permissionReplies = mutableListOf<MethodChannel.Result>()
     private val folderReplies = mutableListOf<MethodChannel.Result>()
+    private var network: ConnectivityManager.NetworkCallback? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         BarcodeScanner.register(this, flutterEngine.dartExecutor.binaryMessenger)
         GoogleSignIn.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        network = Network.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LegacyPrefs.CHANNEL).setMethodCallHandler { call, result ->
             val file = call.arguments as? String
             when {
@@ -39,6 +42,12 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, Files.CHANNEL, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
             if (call.method == "pickFolder") runOnUiThread { pickFolder(result) } else Files.handle(applicationContext, call, result)
         }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        network?.let { Network.unregister(applicationContext, it) }
+        network = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun pickFolder(result: MethodChannel.Result) {

@@ -6,13 +6,11 @@ import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../log/commands.dart';
 import '../log/time.dart';
-import '../log/water.dart';
 import '../settings/prefs.dart' hide Mode, Tint, Theme;
 import '../stretch/stretch_routine.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
-import '../ui/pick_time.dart';
 import '../ui/theme.dart';
 import 'appearance.dart';
 import 'program_screens.dart';
@@ -79,20 +77,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   List<(String, String)> get _routines => [..._top, ..._more, ..._custom];
 
-  /// Turns a reminder on or off, asking for notifications when it goes on.
-  void _reminder(void Function(Prefs, bool) set, bool on) {
-    _set((p) => set(p, on));
-    if (on) nav.allowNotifications();
-  }
-
-  Future<void> _time(void Function(Prefs, int) set, int minutes) async {
-    final picked = await (nav.pickTime ?? (t) => pickTime(context, t))((
-      hour: minutes ~/ 60,
-      minute: minutes % 60,
-    ));
-    if (picked != null) _set((p) => set(p, picked.hour * 60 + picked.minute));
-  }
-
   ShowSheet _show = (_) {};
 
   @override
@@ -116,7 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           null => _root(context),
           SettingsPage.account => [
             const SizedBox(height: Space.xxl),
-            ...?nav.account?.rows(context),
+            ...?nav.account?.rows(context, _show),
           ],
           SettingsPage.program => _program(context),
           SettingsPage.lifting => _lifting(),
@@ -125,8 +109,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             GoalRows(
               cardioGoalMin: prefs.cardioGoalMin,
               onCardioGoal: (v) => _set((p) => p.cardioGoalMin = v),
-              waterGoalMl: _waterGoal,
-              onWaterGoal: _setWaterGoal,
+              waterGoalMl: nav.waterGoalMl,
+              onWaterGoal: nav.setWaterGoal,
             ),
           ],
           SettingsPage.stretching => _stretching(),
@@ -137,8 +121,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               builder: (context, allowed, _) => ReminderRows(
                 prefs: prefs,
                 allowed: allowed,
-                onReminder: _reminder,
-                onTime: _time,
+                onReminder: nav.reminder,
+                onTime: (set, minutes) => nav.time(context, set, minutes),
                 onAllow: nav.allowNotifications,
               ),
             ),
@@ -148,21 +132,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         },
       ],
     );
-  }
-
-  int get _waterGoal => WaterLog.goalMl(
-    nav.model.state,
-    nav.model.now().date,
-    prefs.waterGoalOverrideMl,
-  );
-
-  /// Stepping onto the recommended goal follows it again.
-  void _setWaterGoal(int ml) {
-    final recommended = WaterLog.recommendedMlOn(
-      nav.model.state,
-      nav.model.now().date,
-    );
-    _set((p) => p.waterGoalOverrideMl = ml == recommended ? null : ml);
   }
 
   List<Widget> _root(BuildContext context) {

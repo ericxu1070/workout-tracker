@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/home/home_screen.dart';
+import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/main.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
@@ -156,7 +157,8 @@ void main() {
 
     testWidgets("before the start, Home's Start opens Starting weights, "
         'which starts the workout page', (tester) async {
-      await launch(tester, Host(build: []));
+      final host = Host(build: [])..model.prefs.onboarding = Onboarding.done;
+      await launch(tester, host);
       await tapText(tester, 'Start workout');
       expect(find.byType(SetupScreen), findsOneWidget);
       for (final MapEntry(:key, :value) in fiveRms.entries) {
