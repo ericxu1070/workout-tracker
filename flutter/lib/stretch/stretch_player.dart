@@ -86,6 +86,13 @@ final class StretchPlayerState {
 
   RepPosition? get rep => _schedule?.repAt(_msIntoMove);
 
+  /// Seconds into the move's motion where its reps are, for its figure to
+  /// keep in step with them; 0 outside a rep.
+  double get motionSec => switch ((rep, currentMove)) {
+    (final r?, final m?) => Motions.motionSec(m, r),
+    _ => 0,
+  };
+
   (int, Phase)? get repPhase => _repPhase;
 
   int get elapsedTotalSec => _playedMs ~/ 1000;

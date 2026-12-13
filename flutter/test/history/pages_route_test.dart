@@ -13,12 +13,16 @@ import 'package:repsilon/ui/theme.dart';
 import '../stretch_ui/harness.dart' show FakeCoach;
 import 'fixtures.dart';
 
-/// [go] pushed from a button, in the app's own MaterialApp frame.
+/// [go] pushed from a button, in the app's own MaterialApp frame, with
+/// Remove animations on so a lift's figure stands still and a settle ends.
 Future<AppModel> launch(
   WidgetTester tester,
   void Function(Pages pages, BuildContext context) go,
 ) async {
   surface(tester, 360, 2400);
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   final model = AppModel.memory(now, demoLog(now));
   final pages = Pages(model, (_) => FakeCoach());
   await tester.pumpWidget(

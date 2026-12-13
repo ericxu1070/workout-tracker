@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 import '../engine/ladders.dart';
 import '../engine/norms.dart';
 import '../engine/programs.dart';
+import '../form/motions.dart';
+import '../form/worked.dart';
+import '../form_ui/form_view.dart' show FormView;
 import '../history/charts.dart';
 import '../history/deletes.dart';
 import '../history/history_math.dart';
@@ -71,6 +74,7 @@ class LiftScreen extends StatefulWidget {
 class _LiftScreenState extends State<LiftScreen>
     with Deletes<LiftScreen>, WeighIns<LiftScreen> {
   var _adding = false;
+  var _viewing = false;
   var _logging = false;
   var _quickLogs = 0;
   var _single = false;
@@ -100,6 +104,7 @@ class _LiftScreenState extends State<LiftScreen>
     final log = state.exerciseLogs().where((l) => l.id == id).firstOrNull;
     final steps = Ladders.of(id);
     final how = Descriptions.of(id);
+    final moving = Motions.resolve(id);
     return Stack(
       children: [
         Positioned.fill(
@@ -115,7 +120,19 @@ class _LiftScreenState extends State<LiftScreen>
                 ),
               ),
               const SizedBox(height: Space.md),
-              AspectRatio(aspectRatio: 16 / 10, child: FigureWell(id)),
+              AspectRatio(
+                aspectRatio: 16 / 10,
+                child: switch (moving) {
+                  null => FigureWell(id),
+                  _ => Pressable(
+                    onTap: () => setState(() => _viewing = true),
+                    label: 'Show $name in 3D',
+                    shape: _well,
+                    scale: Motion.smallPressScale,
+                    child: FigureWell(id, playing: Motion.on(context)),
+                  ),
+                },
+              ),
               if (how != null) ...[
                 const GroupHeader('How to do it', inset: 0),
                 _Tallest(
@@ -164,6 +181,38 @@ class _LiftScreenState extends State<LiftScreen>
             ],
           ),
         ),
+        if (moving case final moving?)
+          Positioned.fill(
+            child: Sheet(
+              visible: _viewing,
+              onDismiss: () => setState(() => _viewing = false),
+              children: [
+                SheetTitle(name, body: 'Drag to turn it, double-tap to reset.'),
+                const SizedBox(height: Space.md),
+                Container(
+                  height: 380,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: ShapeDecoration(
+                    color: RepsilonTheme.of(context).fill,
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(Radii.lg),
+                    ),
+                  ),
+                  child: FormView(
+                    moving,
+                    focus: () => Worked.of(id),
+                    time: Motion.on(context) ? () => figureSeconds(id) : null,
+                  ),
+                ),
+                const SizedBox(height: Space.md),
+                PillButton(
+                  'Close',
+                  () => setState(() => _viewing = false),
+                  onSurface: true,
+                ),
+              ],
+            ),
+          ),
         Positioned.fill(
           child: Sheet(
             visible: _adding,
@@ -227,6 +276,10 @@ class _LiftScreenState extends State<LiftScreen>
     );
   }
 }
+
+final _well = RoundedSuperellipseBorder(
+  borderRadius: BorderRadius.circular(Radii.md),
+);
 
 /// [child], given the room the tallest of [texts] would take in [style];
 /// with no [texts], just [child], so each step of a ladder keeps its figure

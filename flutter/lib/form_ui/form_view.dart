@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -64,6 +65,9 @@ final class Orbit extends ChangeNotifier {
 
 final _loading = <String, Future<void>>{};
 
+final _kept = <Object, ui.Image>{};
+const _keptMost = 256;
+
 /// Reads the body the figure wears from the bundle, once, in the root zone:
 /// every caller shares the one read, whatever zone asked first.
 Future<void> loadFigure([String? name]) {
@@ -86,7 +90,9 @@ Future<void> loadFigure([String? name]) {
 /// the rep while the figure is [moving]; [mirror] shows the other side.
 /// It draws nothing until the body is read from the bundle and the move is
 /// solved on it in the background; when the body changes it keeps drawing
-/// the one it has until the new one is ready.
+/// the one it has until the new one is ready. A [still] view that [keep]s
+/// draws once: its frame is kept as an image by move, size, palette, body,
+/// pose and angle, so a list of them costs nothing a frame.
 class FormView extends StatefulWidget {
   const FormView(
     this.id, {
@@ -98,6 +104,7 @@ class FormView extends StatefulWidget {
     this.orbit,
     this.glow = 1,
     this.moving,
+    this.keep = false,
   });
 
   final String id;
@@ -108,6 +115,7 @@ class FormView extends StatefulWidget {
   final Orbit? orbit;
   final double glow;
   final bool? moving;
+  final bool keep;
 
   @override
   State<FormView> createState() => _FormViewState();
@@ -211,6 +219,7 @@ class _FormViewState extends State<FormView>
     _clockFor(widget.still == null && Motion.on(context));
     final orbit = _orbit;
     final painter = _FormPainter(
+      kept: widget.keep && widget.still != null ? (widget.id, p) : null,
       body: body,
       scene: _scene,
       tones: tones,
@@ -282,6 +291,7 @@ class _FirstPan extends PanGestureRecognizer {
 
 class _FormPainter extends CustomPainter {
   _FormPainter({
+    required this.kept,
     required this.body,
     required this.scene,
     required this.tones,
@@ -297,6 +307,7 @@ class _FormPainter extends CustomPainter {
     required this.dpr,
   }) : super(repaint: Listenable.merge([orbit, clock]));
 
+  final (String, Palette)? kept;
   final String body;
   final Scene scene;
   final Tones tones;
@@ -313,6 +324,42 @@ class _FormPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final kept = this.kept;
+    if (kept == null) return _draw(canvas, size);
+    final (id, palette) = kept;
+    final key = (
+      id,
+      body,
+      size.width * dpr,
+      size.height * dpr,
+      palette,
+      still,
+      orbit.yaw,
+      orbit.pitch,
+    );
+    final image =
+        _kept.remove(key) ??
+        () {
+          final rec = ui.PictureRecorder();
+          _draw(Canvas(rec)..scale(dpr), size);
+          final picture = rec.endRecording();
+          final image = picture.toImageSync(
+            (size.width * dpr).ceil(),
+            (size.height * dpr).ceil(),
+          );
+          picture.dispose();
+          return image;
+        }();
+    _kept[key] = image;
+    if (_kept.length > _keptMost) _kept.remove(_kept.keys.first)?.dispose();
+    canvas
+      ..save()
+      ..scale(1 / dpr)
+      ..drawImage(image, Offset.zero, Paint())
+      ..restore();
+  }
+
+  void _draw(Canvas canvas, Size size) {
     final sec = clock.value.inMicroseconds / 1e6;
     final d = still ?? motion.tempo.at(time?.call() ?? sec);
     final breath = still != null

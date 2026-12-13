@@ -248,7 +248,10 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
           height: 240,
           fill: p.elevated,
           radius: Radii.lg,
-          named: true,
+          padding: Space.sm,
+          playing: true,
+          mirror: player.isSecondSide,
+          time: player.schedule?.pacing == null ? null : () => player.motionSec,
         ),
         const SizedBox(height: Space.md),
         Wrap(

@@ -691,6 +691,14 @@ abstract final class Motion {
     stiffness: 1500,
     ratio: 1,
   );
+
+  /// A library figure easing between its row's still pose and its page's
+  /// play.
+  static final zoom = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 300,
+    ratio: 1,
+  );
   static final sheetSettle = SpringDescription.withDampingRatio(
     mass: 1,
     stiffness: 400,

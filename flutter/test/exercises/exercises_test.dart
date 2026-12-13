@@ -32,16 +32,23 @@ Widget exercisesOf(Recorder r) => Live(
   ),
 );
 
-Widget liftOf(Recorder r, String id) => Live(
-  r,
-  (s) => LiftScreen(
-    state: s,
-    id: id,
-    now: () => now,
-    apply: r.apply,
-    onBack: () => backs++,
-    onOpen: opened.add,
-    onStrength: () {},
+/// [id]'s page with Remove animations on, so its figure stands still and a
+/// settle ends.
+Widget liftOf(Recorder r, String id) => Builder(
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: true),
+    child: Live(
+      r,
+      (s) => LiftScreen(
+        state: s,
+        id: id,
+        now: () => now,
+        apply: r.apply,
+        onBack: () => backs++,
+        onOpen: opened.add,
+        onStrength: () {},
+      ),
+    ),
   ),
 );
 
