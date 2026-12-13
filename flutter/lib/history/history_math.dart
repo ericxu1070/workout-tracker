@@ -100,7 +100,9 @@ Map<Day, String> oneOffLines(AppState state) {
   )) {
     (byDay[o.startedAt.toLocalDate()] ??= []).add(setsLine(state, o));
   }
-  return {for (final MapEntry(:key, :value) in byDay.entries) key: value.join(', ')};
+  return {
+    for (final MapEntry(:key, :value) in byDay.entries) key: value.join(', '),
+  };
 }
 
 /// "Lifting 52 min, cardio 30 min" for screen readers; lifting with no time
@@ -127,9 +129,13 @@ double dotSize(int sec) =>
 /// 32-bit floats.
 double niceStep(double range) {
   final raw = toFloat(range / 3);
-  final mag = toFloat(math.pow(10, (math.log(raw) / math.ln10).floorToDouble()).toDouble());
+  final mag = toFloat(
+    math.pow(10, (math.log(raw) / math.ln10).floorToDouble()).toDouble(),
+  );
   for (final k in const [1.0, 2.0, 2.5, 5.0, 10.0]) {
-    if (toFloat(k * mag) >= toFloat(raw * toFloat(0.999))) return toFloat(k * mag);
+    if (toFloat(k * mag) >= toFloat(raw * toFloat(0.999))) {
+      return toFloat(k * mag);
+    }
   }
   return toFloat(10 * mag);
 }
@@ -160,7 +166,9 @@ String lineSummary(
 ) {
   final all = [for (final (_, pts) in series) ...pts];
   final n = {for (final p in all) p.t.epochSecond}.length;
-  final first = all.map((p) => p.t).reduce((a, b) => b.compareTo(a) < 0 ? b : a);
+  final first = all
+      .map((p) => p.t)
+      .reduce((a, b) => b.compareTo(a) < 0 ? b : a);
   final last = all.map((p) => p.t).reduce((a, b) => b.compareTo(a) > 0 ? b : a);
   final span = n == 1
       ? Fmt.shortDate(first.date)
@@ -169,7 +177,10 @@ String lineSummary(
     for (final (name, pts) in series)
       if (pts.isNotEmpty) _said(name, pts, value),
   ].join('; ');
-  final head = [title, counted(n, 'point')].where((s) => s.isNotEmpty).join(', ');
+  final head = [
+    title,
+    counted(n, 'point'),
+  ].where((s) => s.isNotEmpty).join(', ');
   return '$head, $span. $lines';
 }
 
