@@ -4,48 +4,12 @@ import 'package:flutter/widgets.dart';
 import '../stretch/stretch_move.dart';
 import '../stretch/stretch_moves.dart';
 import '../stretch/stretch_routine.dart';
+import '../stretch/stretch_writes.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'parts.dart';
-
-/// One change to a custom routine, for the caller to write with the log's
-/// stretch commands.
-sealed class StretchEdit {
-  const StretchEdit();
-}
-
-final class RenameRoutine extends StretchEdit {
-  const RenameRoutine(this.name);
-  final String name;
-}
-
-final class SetHold extends StretchEdit {
-  const SetHold(this.index, this.sec);
-  final int index;
-  final int sec;
-}
-
-final class AddMove extends StretchEdit {
-  const AddMove(this.move);
-  final String move;
-}
-
-final class MoveMove extends StretchEdit {
-  const MoveMove(this.from, this.to);
-  final int from;
-  final int to;
-}
-
-final class RemoveMove extends StretchEdit {
-  const RemoveMove(this.index);
-  final int index;
-}
-
-final class DeleteRoutine extends StretchEdit {
-  const DeleteRoutine();
-}
 
 sealed class _Open {
   const _Open();
@@ -191,7 +155,9 @@ class _StretchRoutineScreenState extends State<StretchRoutineScreen> {
                 first: true,
                 onTap: () => _show(const _Delete()),
                 children: [
-                  Txt('Delete routine', TextStyles.body, color: p.red),
+                  Expanded(
+                    child: Txt('Delete routine', TextStyles.body, color: p.red),
+                  ),
                 ],
               ),
             ],
@@ -226,7 +192,13 @@ class _StretchRoutineScreenState extends State<StretchRoutineScreen> {
                   first: true,
                   onTap: widget.onDuplicate,
                   children: [
-                    Txt('Duplicate routine', TextStyles.body, color: p.accent),
+                    Expanded(
+                      child: Txt(
+                        'Duplicate routine',
+                        TextStyles.body,
+                        color: p.accent,
+                      ),
+                    ),
                   ],
                 ),
               ],

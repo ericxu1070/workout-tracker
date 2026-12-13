@@ -8,6 +8,7 @@ import dev.gzclp.tracker.log.Commands
 import dev.gzclp.tracker.log.Entry
 import dev.gzclp.tracker.log.Event
 import dev.gzclp.tracker.log.LogCodec
+import dev.gzclp.tracker.log.StretchLogged
 import dev.gzclp.tracker.oracle.EngineCasesB.j
 import dev.gzclp.tracker.stretch.MoveSchedule
 import dev.gzclp.tracker.stretch.Pacing
@@ -31,6 +32,7 @@ import java.util.Random
 object StretchCases {
     val files: Map<String, () -> List<JsonElement>> = linkedMapOf(
         "stretch_pacing" to ::pacing, "stretch_schedule" to ::schedules, "stretch_player" to ::players, "stretch_routines" to ::routines,
+        "stretch_edits" to ::edits,
     )
 
     private fun case(input: Map<String, Any?>, out: Any?): JsonElement = j(mapOf("in" to input, "out" to out))
@@ -197,5 +199,69 @@ object StretchCases {
                 val d = LocalDate.of(2030, 1, 1).plusDays(r.nextInt(90).toLong())
                 case(d, log(r, d), few)
             }
+    }
+
+    private val NAMES = listOf(
+        "Morning", "Morning", "  Hips  first ", "Desk\treset", "", "   ", "!!!", "After workout", "desk-reset", "Évening flow", "İstanbul",
+        "A name well past the forty character limit here", "Sun salutation A", "Routine", "routine_2", "x".repeat(39) + " y",
+    )
+
+    private val EDIT_HOLDS = listOf(-5, 0, 1, 4, 5, 6, 30, 45, 299, 300, 301, 600)
+
+    /**
+     * A log of custom routines made, edited, logged and deleted, then each stretch command on it in turn. An op's lines are the
+     * lines the command writes, each applied before the next op.
+     */
+    private fun edits(): List<JsonElement> {
+        val r = Random(304)
+        val at = OffsetDateTime.of(2030, 3, 14, 7, 0, 0, 0, ZoneOffset.ofHours(-8))
+        return List(220) {
+            var state = AppState()
+            val lines = mutableListOf<String>()
+            fun emit(events: List<Event>): List<String> = events.map { e ->
+                val entry = Entry(state.lastSeq + 1, at, e)
+                state = state.apply(entry)
+                LogCodec.encode(entry)
+            }
+            repeat(r.nextInt(4)) {
+                lines += emit(Commands.newStretchRoutine(state, r.pick(NAMES), StretchMoves.ALL.shuffled(r).take(r.nextInt(5))))
+            }
+            if (r.nextInt(3) == 0) {
+                lines += emit(listOf(StretchLogged("st$it", at.toString(), r.pick(listOf("morning", "hips_first", "routine", "x")), 60L, emptyList())))
+            }
+            val before = lines.toList()
+            val ops = mutableListOf<Any?>()
+            val out = mutableListOf<Any?>()
+            repeat(r.nextInt(1, 12)) {
+                val custom = state.customStretches.keys.toList()
+                val id = if (custom.isNotEmpty() && r.nextInt(5) != 0) r.pick(custom) else r.pick(custom + listOf("nope", StretchRoutines.ID_AFTER_WORKOUT))
+                val size = state.customStretches[id]?.moves?.size ?: 2
+                fun index() = r.nextInt(size + 2) - 1
+                val op: List<Any?> = when (r.nextInt(8)) {
+                    0 -> listOf("new", r.pick(NAMES), List(r.nextInt(4)) { listOf(r.pick(StretchMoves.ALL).id, r.pick(EDIT_HOLDS.filter { h -> h in 1..300 })) })
+                    1 -> listOf("rename", id, r.pick(NAMES))
+                    2 -> listOf("add", id, if (r.nextInt(6) == 0) "nope" else r.pick(StretchMoves.ALL).id)
+                    3 -> listOf("remove", id, index())
+                    4 -> listOf("move", id, index(), index())
+                    5, 6 -> listOf("hold", id, index(), r.pick(EDIT_HOLDS))
+                    else -> listOf("delete", id)
+                }
+                val events = when (op[0]) {
+                    "new" -> Commands.newStretchRoutine(
+                        state, op[1] as String,
+                        (op[2] as List<*>).map { m -> (m as List<*>).let { StretchMoves.of(it[0] as String)!!.copy(holdSec = it[1] as Int) } },
+                    )
+                    "rename" -> Commands.renameStretchRoutine(state, id, op[2] as String)
+                    "add" -> Commands.addStretchMove(state, id, op[2] as String)
+                    "remove" -> Commands.removeStretchMove(state, id, op[2] as Int)
+                    "move" -> Commands.moveStretchMove(state, id, op[2] as Int, op[3] as Int)
+                    "hold" -> Commands.setStretchHold(state, id, op[2] as Int, op[3] as Int)
+                    else -> Commands.deleteStretchRoutine(state, id)
+                }
+                ops.add(op)
+                out.add(emit(events))
+            }
+            case(mapOf("lines" to before, "ops" to ops), out)
+        }
     }
 }

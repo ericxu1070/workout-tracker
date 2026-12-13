@@ -6,6 +6,7 @@ import 'package:repsilon/stretch/stretch_moves.dart';
 import 'package:repsilon/stretch/stretch_player.dart';
 import 'package:repsilon/stretch/stretch_routine.dart';
 import 'package:repsilon/stretch/stretch_schedule.dart';
+import 'package:repsilon/stretch/stretch_writes.dart';
 
 import '../engine/cases.dart';
 
@@ -126,6 +127,53 @@ Map<String, Object?> _routineOut(StretchRoutine x) => {
   ],
 };
 
+Object? _edits(Input i) {
+  final at = Stamp(_day, 7 * 3600, -8 * 3600);
+  var state = AppState.fold([
+    for (final l in (i['lines'] as List<Object?>).cast<String>())
+      ?LogCodec.decode(l),
+  ]);
+  List<String> emit(List<Event> events) {
+    final out = <String>[];
+    for (final e in events) {
+      final entry = Entry(state.lastSeq + 1, at, e);
+      state = state.apply(entry);
+      out.add(LogCodec.encode(entry));
+    }
+    return out;
+  }
+
+  return [
+    for (final op in (i['ops'] as List<Object?>).cast<List<Object?>>())
+      emit(switch (op) {
+        ['new', final String name, final List<Object?> moves] =>
+          newStretchRoutine(state, name, [
+            for (final m in moves.cast<List<Object?>>())
+              StretchMoves.of(m[0] as String)!.copyWith(holdSec: m[1] as int),
+          ]),
+        ['rename', final String id, final String name] => RenameRoutine(
+          name,
+        ).events(state, id),
+        ['add', final String id, final String move] => AddMove(
+          move,
+        ).events(state, id),
+        ['remove', final String id, final int index] => RemoveMove(
+          index,
+        ).events(state, id),
+        ['move', final String id, final int from, final int to] => MoveMove(
+          from,
+          to,
+        ).events(state, id),
+        ['hold', final String id, final int index, final int sec] => SetHold(
+          index,
+          sec,
+        ).events(state, id),
+        ['delete', final String id] => const DeleteRoutine().events(state, id),
+        _ => throw ArgumentError(op),
+      }),
+  ];
+}
+
 void main() {
   replay('stretch_pacing', 0, (i) {
     final p = motionPacing(StretchMoves.of(i['move'] as String)!);
@@ -180,4 +228,6 @@ void main() {
       },
     };
   });
+
+  replay('stretch_edits', 0, _edits);
 }

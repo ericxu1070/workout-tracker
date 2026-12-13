@@ -164,6 +164,7 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 | `stretch_schedule.json` | `MoveSchedule` spans, cues, `reps`, `spanAt` and `repAt` for seeded moves, holds and pacings | exact: `roundToInt` and `+ - * /` in Kotlin's order; `phaseFraction` and `repFraction` are Kotlin `Float`s, rounded to float32 in Dart |
 | `stretch_player.json` | `StretchPlayerState` stepped through seeded advance, tick, pause, resume, toggle and skip sequences on built-in and custom routines, its state after each step, then the encoded `stretch` line from `createLoggedEvent` | exact: integers and strings; `progressFraction` is a Kotlin `Float`, each operation rounded to float32 in Dart |
 | `stretch_routines.json` | `StretchRoutines.all` and `of` over seeded logs (a program begun, a workout under way, custom routines built and edited) and dates, After workout and the Flexibility day included | exact: strings, integers and booleans |
+| `stretch_edits.json` | `newStretchRoutine`, `renameStretchRoutine`, `addStretchMove`, `removeStretchMove`, `moveStretchMove`, `setStretchHold` and `deleteStretchRoutine` in seeded sequences on seeded logs (names that clean, clip or collide with built-in, custom and logged ids; out-of-range indexes and holds), each command's encoded lines; Dart runs them as `stretch/stretch_writes.dart` until G3's `log/commands.dart` has them | exact: the lines Kotlin writes |
 
 ## Stretch player on the device
 
