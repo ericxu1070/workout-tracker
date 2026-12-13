@@ -2,6 +2,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/focus.dart';
 import 'package:repsilon/form/lifts.dart';
 import 'package:repsilon/form/motion.dart';
 import 'package:repsilon/form/motions.dart';
@@ -10,6 +12,8 @@ import 'package:repsilon/form_ui/scene.dart';
 import 'package:repsilon/ui/theme.dart' show Palettes;
 
 import '../form/cases.dart';
+
+Motion broken(String id) => throw StateError('$id breaks');
 
 Future<Uint8List> drawn(Motion motion) async {
   final rec = ui.PictureRecorder();
@@ -61,12 +65,36 @@ void main() {
     expect(await drawn(apart), await drawn(here));
   });
 
-  test('the latest motion asked is solved first', () async {
+  test('moves asked in one frame are solved in the order asked, and those '
+      'asked in a later frame first', () async {
     final done = <String>[];
-    await Future.wait([
-      for (final id in ['squat', 'deadlift', 'ohp'])
-        Motions.solved(id).then((_) => done.add(id)),
-    ]);
-    expect(done, ['squat', 'ohp', 'deadlift']);
+    Future<void> ask(String id) => Motions.solved(id).then((_) => done.add(id));
+    final first = [
+      for (final id in ['squat', 'deadlift', 'ohp']) ask(id),
+    ];
+    await Future<void>.delayed(Duration.zero);
+    final later = [
+      for (final id in ['push_up', 'lat_pulldown']) ask(id),
+    ];
+    await Future.wait([...first, ...later]);
+    expect(done, ['squat', 'push_up', 'lat_pulldown', 'deadlift', 'ohp']);
+  });
+
+  test('a move that throws in its isolate fails its future, and is solved '
+      'when asked again', () async {
+    final was = Motions.solving;
+    Motions.solving = broken;
+    addTearDown(() => Motions.solving = was);
+    await expectLater(Motions.solved('dips'), throwsA(isA<StateError>()));
+    Motions.solving = was;
+    expect((await Motions.solved('dips')).solved, isTrue);
+  });
+
+  test('a focus weighed in the background matches one weighed here', () async {
+    final f = stretchFocus['hips_pigeon']!;
+    await f.weigh(Figure.shape);
+    expect(f.weighed(Figure.shape), isTrue);
+    final here = Focus(f.reach, f.spots, worked: f.worked, held: f.held);
+    expect(f.figure, here.figure);
   });
 }

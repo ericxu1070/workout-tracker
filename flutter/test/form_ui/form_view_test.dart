@@ -3,9 +3,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart' hide Focus;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/focus.dart';
+import 'package:repsilon/form/motions.dart';
 import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/form_ui/scene.dart';
 import 'package:repsilon/ui/theme.dart';
+
+import 'figure_ready.dart';
 
 Widget host(Widget child, {bool still = false}) => WidgetsApp(
   color: const Color(0xFF000000),
@@ -16,21 +21,50 @@ Widget host(Widget child, {bool still = false}) => WidgetsApp(
   ),
 );
 
-Future<Uint8List> pixels(WidgetTester tester, bool keep) async {
+Future<Uint8List> pixels(
+  WidgetTester tester,
+  bool keep, {
+  String id = 'squat',
+  Focus? Function()? focus,
+}) async {
   await tester.pumpWidget(
     host(
       ColoredBox(
         color: Palettes.darkBlue.bg,
-        child: FormView('squat', still: 1, keep: keep),
+        child: FormView(
+          id,
+          key: UniqueKey(),
+          still: 1,
+          keep: keep,
+          focus: focus,
+        ),
       ),
     ),
   );
-  return (await tester.runAsync(() async {
+  if (Motions.apart) await figureReady(tester, id);
+  return shot(tester);
+}
+
+Future<Uint8List> shot(WidgetTester tester) async => (await tester.runAsync(
+  () async {
     final image = await captureImage(find.byType(WidgetsApp).evaluate().single);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     image.dispose();
     return bytes!.buffer.asUint8List();
-  }))!;
+  },
+))!;
+
+/// The share of [a]'s pixels that differ from [b]'s by more than 8 in 255.
+double off(Uint8List a, Uint8List b) {
+  expect(a.length, b.length);
+  var off = 0;
+  for (var i = 0; i < a.length; i += 4) {
+    if ([for (var c = 0; c < 4; c++) (a[i + c] - b[i + c]).abs()]
+        .any((d) => d > 8)) {
+      off++;
+    }
+  }
+  return off / (a.length / 4);
 }
 
 void main() {
@@ -41,15 +75,32 @@ void main() {
     addTearDown(tester.view.reset);
     final live = await pixels(tester, false);
     final kept = await pixels(tester, true);
-    expect(kept.length, live.length);
-    var off = 0;
-    for (var i = 0; i < live.length; i += 4) {
-      if ([for (var c = 0; c < 4; c++) (live[i + c] - kept[i + c]).abs()]
-          .any((d) => d > 8)) {
-        off++;
-      }
-    }
-    expect(off / (live.length / 4), lessThan(0.001));
+    expect(off(kept, live), lessThan(0.001));
+  });
+
+  testWidgets('a kept still lights once its focus is weighed in the '
+      'background, as one weighed here does', (tester) async {
+    tester.view
+      ..devicePixelRatio = 2
+      ..physicalSize = const Size(224, 224);
+    addTearDown(tester.view.reset);
+    final pigeon = stretchFocus['hips_pigeon']!;
+    Focus fresh() => Focus(pigeon.reach, pigeon.spots);
+    final here = await pixels(tester, false, id: 'hips_pigeon', focus: fresh);
+    Motions.apart = true;
+    addTearDown(() => Motions.apart = false);
+    final focus = fresh();
+    final plain = await pixels(
+      tester,
+      true,
+      id: 'hips_pigeon',
+      focus: () => focus,
+    );
+    await tester.runAsync(() => focus.weigh(Figure.shape));
+    await tester.pump();
+    final lit = await shot(tester);
+    expect(off(plain, here), greaterThan(0.002));
+    expect(off(lit, here), lessThan(0.001));
   });
 
   testWidgets('a vertical drag on the figure tilts it and leaves the list '
