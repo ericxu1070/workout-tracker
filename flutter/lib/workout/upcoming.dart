@@ -68,7 +68,7 @@ class UpcomingRow extends StatelessWidget {
                     'Then $then · ${dayText(when, today)}',
                     TextStyles.footnote,
                     color: p.fg2,
-                    maxLines: 1,
+                    maxLines: 2,
                   ),
                 ],
               ),

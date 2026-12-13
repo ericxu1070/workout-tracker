@@ -92,7 +92,7 @@ Widget flow(
         PageRouteBuilder<T>(settings: s, pageBuilder: (c, _, _) => b(c)),
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(scale)),
+          .copyWith(textScaler: AndroidTextScaler(scale)),
       child: RepsilonTheme(
         palette: p,
         child: DefaultTextStyle(
@@ -192,4 +192,71 @@ Future<void> type(WidgetTester tester, String label, String text) async {
   await tester.pump();
   await tester.enterText(f.first, text);
   await tester.pump();
+}
+
+/// Grows the surface to the page's whole scroll height, so every row of a
+/// workout screen shows above its pinned bar.
+Future<void> whole(WidgetTester tester, double width) async {
+  final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+  final tall = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+  tester.view.physicalSize = Size(
+    width * tester.view.devicePixelRatio,
+    (tall + scroll.position.maxScrollExtent) * tester.view.devicePixelRatio,
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+/// Draws shadows, as the device does, for this test only.
+void shadows() {
+  debugDisableShadows = false;
+  addTearDown(() => debugDisableShadows = true);
+}
+
+/// Android 14's nonlinear font scaling, from AOSP's FontScaleConverterFactory
+/// tables: what Flutter's SystemTextScaler applies on the phone, and what
+/// Compose applied in Kotlin's SetRowCheckTest.
+final class AndroidTextScaler extends TextScaler {
+  const AndroidTextScaler(this.textScaleFactor);
+
+  @override
+  final double textScaleFactor;
+
+  static const _sp = [8.0, 10.0, 12.0, 14.0, 18.0, 20.0, 24.0, 30.0, 100.0];
+  static final _dp = {
+    1.15: [9.2, 11.5, 13.8, 16.4, 19.8, 21.8, 25.2, 30.0, 100.0],
+    1.3: [10.4, 13.0, 15.6, 18.8, 21.6, 23.6, 26.4, 30.0, 100.0],
+    1.5: [12.0, 15.0, 18.0, 22.0, 24.0, 26.0, 28.0, 30.0, 100.0],
+    1.8: [14.4, 18.0, 21.6, 24.4, 27.6, 30.8, 32.8, 34.8, 100.0],
+    2.0: [16.0, 20.0, 24.0, 26.0, 30.0, 34.0, 36.0, 38.0, 100.0],
+  };
+
+  @override
+  double scale(double fontSize) {
+    final dp = _dp[textScaleFactor];
+    if (dp == null) {
+      assert(textScaleFactor == 1, 'no Android table for $textScaleFactor');
+      return fontSize * textScaleFactor;
+    }
+    if (fontSize >= _sp.last) return fontSize;
+    var i = 0;
+    while (fontSize > _sp[i]) {
+      i++;
+    }
+    final (s0, d0) = i == 0 ? (0.0, 0.0) : (_sp[i - 1], dp[i - 1]);
+    return d0 + (dp[i] - d0) * (fontSize - s0) / (_sp[i] - s0);
+  }
+
+  @override
+  TextScaler clamp({
+    double minScaleFactor = 0,
+    double maxScaleFactor = double.infinity,
+  }) => this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AndroidTextScaler && other.textScaleFactor == textScaleFactor;
+
+  @override
+  int get hashCode => textScaleFactor.hashCode;
 }

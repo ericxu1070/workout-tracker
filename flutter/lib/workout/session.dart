@@ -42,7 +42,12 @@ double fieldCol(BuildContext c, double min, String sample, String header) => [
   textWidth(c, header, TextStyles.caption) + Space.md,
 ].reduce(math.max);
 
-Cols setCols(BuildContext c, {bool oneSided = false, bool hold = false}) => (
+Cols setCols(
+  BuildContext c, {
+  bool oneSided = false,
+  bool hold = false,
+  bool amrap = false,
+}) => (
   set: [
     _setCol,
     textWidth(c, '0+', TextStyles.tabularOf(TextStyles.headline)),
@@ -51,7 +56,7 @@ Cols setCols(BuildContext c, {bool oneSided = false, bool hold = false}) => (
   weight: fieldCol(c, _weightCol, '000', 'lb'),
   reps: oneSided
       ? fieldCol(c, _repsCol, hold ? '000' : '00+', 'Reps') + markWidth(c)
-      : fieldCol(c, _repsCol, hold ? '000' : '00', 'Reps'),
+      : fieldCol(c, _repsCol, hold ? '000' : (amrap ? '00+' : '00'), 'Reps'),
   rpe: fieldCol(c, _rpeCol, '9.5', 'RPE'),
 );
 
@@ -60,8 +65,9 @@ double rowWidth(List<double> parts) =>
     parts.fold(0.0, (a, b) => a + b) + Space.md * (parts.length - 1);
 
 /// Whether a set row [maxWidth] wide keeps its RPE field behind the Add RPE
-/// toggle: too narrow for every field, or text above 130%.
-bool rpeTucked(BuildContext c, double maxWidth, bool oneSided) =>
+/// toggle: too narrow for every field at 100% text or for its [cols] as
+/// drawn, or text above 130%.
+bool rpeTucked(BuildContext c, double maxWidth, bool oneSided, Cols cols) =>
     largeText(c) ||
     maxWidth <
         rowWidth([
@@ -71,7 +77,9 @@ bool rpeTucked(BuildContext c, double maxWidth, bool oneSided) =>
           if (oneSided) _repsCol,
           _rpeCol,
           checkSize,
-        ]);
+        ]) ||
+    maxWidth <
+        rowWidth([cols.set, cols.weight, cols.reps, cols.rpe, checkSize]);
 
 /// Whether a one-sided row [maxWidth] wide puts its R field on a line of its
 /// own: it cannot hold both reps fields in line, nor a one-sided [hold]'s
@@ -494,8 +502,13 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
     final ExerciseBlock(:state, :ex, :plates, :showPlates) = widget;
     final oneSided = Catalog.oneSided.contains(ex.id);
     final hold = Catalog.hold.contains(ex.id);
-    final tucked = rpeTucked(context, maxWidth, oneSided || hold);
-    final cols = setCols(context, oneSided: oneSided, hold: hold);
+    final cols = setCols(
+      context,
+      oneSided: oneSided,
+      hold: hold,
+      amrap: ex.scheme.amrap,
+    );
+    final tucked = rpeTucked(context, maxWidth, oneSided || hold, cols);
     final right = rightTucked(maxWidth, cols, tucked, oneSided && hold);
     final timers = oneSided && hold && timerTucked(maxWidth, cols, tucked);
     final leftTimer = oneSided && hold && !timers;
@@ -530,12 +543,12 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
     final plateSet = Catalog.barbell.contains(ex.id) && showPlates
         ? plates
         : null;
-    final warm = widget.warmups && warmsUp(ex) && ex.weight != null
-        ? <int, int>{
-            for (final (w, r) in warmupSets(ex.weight!, bar: plates.bar))
-              plates.round(w): r,
-          }
-        : const <int, int>{};
+    final warm = <int, int>{};
+    if (widget.warmups && warmsUp(ex) && ex.weight != null) {
+      for (final (w, r) in warmupSets(ex.weight!, bar: plates.bar)) {
+        warm.putIfAbsent(plates.round(w), () => r);
+      }
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -554,10 +567,13 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
               if (hold && !right) const SizedBox(width: checkSize),
               if (!tucked)
                 head('RPE', cols.rpe)
-              else if (!ownRow) ...[
-                const Spacer(),
-                toggle,
-              ],
+              else if (!ownRow)
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: toggle,
+                  ),
+                ),
             ],
           ),
         ),
