@@ -405,7 +405,7 @@ class CardioPage extends StatelessWidget {
                         padding: const EdgeInsetsDirectional.only(
                           start: Space.md,
                         ),
-                        child: Txt(a.name, TextStyles.body, maxLines: 1),
+                        child: Txt(a.name, TextStyles.body),
                       ),
                     ),
                   ],
@@ -468,10 +468,9 @@ class _SessionText extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Txt(c.name, TextStyles.body, maxLines: 1),
-        Txt(meta, TextStyles.footnote, color: p.fg2, maxLines: 1),
-        if (kcal != null)
-          Txt(kcal, TextStyles.footnote, color: p.fg2, maxLines: 1),
+        Txt(c.name, TextStyles.body),
+        Txt(meta, TextStyles.footnote, color: p.fg2),
+        if (kcal != null) Txt(kcal, TextStyles.footnote, color: p.fg2),
       ],
     );
   }
@@ -536,12 +535,7 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
           ),
         ),
         const SizedBox(height: 96),
-        Txt(
-          widget.run.name,
-          TextStyles.title2,
-          maxLines: 1,
-          align: TextAlign.center,
-        ),
+        Txt(widget.run.name, TextStyles.title2, align: TextAlign.center),
         const SizedBox(height: Space.sm),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -592,9 +586,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         GroupRow(
           first: i == 0,
           onTap: () => widget.onPick(a),
-          children: [
-            Expanded(child: Txt(a.name, TextStyles.body, maxLines: 1)),
-          ],
+          children: [Expanded(child: Txt(a.name, TextStyles.body))],
         ),
       if (add != null)
         AddRow(

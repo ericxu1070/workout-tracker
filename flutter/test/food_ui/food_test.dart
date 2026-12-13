@@ -1,0 +1,858 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/food/food_log.dart';
+import 'package:repsilon/food/open_food_facts.dart';
+import 'package:repsilon/food/scanner.dart';
+import 'package:repsilon/food_ui/meal_sheet.dart';
+import 'package:repsilon/food_ui/scan_sheet.dart';
+import 'package:repsilon/log/events.dart';
+import 'package:repsilon/log/time.dart';
+import 'package:repsilon/log/water.dart';
+import 'package:repsilon/remind/habit.dart';
+import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/water/water_screen.dart';
+
+import '../stretch_ui/harness.dart' show app, surface;
+import 'fixtures.dart';
+
+Future<Recorder> open(
+  WidgetTester tester,
+  Kit kit, {
+  List<Event>? seed,
+  Recorder? log,
+  double scale = 1,
+  bool noticeSeen = true,
+  Future<LocalTime?> Function(LocalTime)? pickTime,
+}) async {
+  surface(tester, 360, 1600);
+  final r = log ?? Recorder(() => now, seed ?? foodSeed);
+  await tester.pumpWidget(
+    app(
+      food(kit, r, noticeSeen: noticeSeen, pickTime: pickTime),
+      scale: scale,
+    ),
+  );
+  await tester.pumpAndSettle();
+  return r;
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text).last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(text).last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> wait410(WidgetTester tester) => tester.runAsync(
+  () => Future<void>.delayed(const Duration(milliseconds: 410)),
+);
+
+Stamp onDay(Day d) => Stamp(d, now.secondOfDay, now.offset);
+
+List<String> mealFiles(Kit kit) => [
+  for (final m in kit.food.meals())
+    for (final f in m.photos) f.uri.pathSegments.last,
+];
+
+void main() {
+  testWidgets('food.screen: the day, water, packaged food and meals', (
+    tester,
+  ) async {
+    await open(tester, Kit().seeded());
+    for (final t in [
+      'Food',
+      'Today',
+      'Water',
+      'Packaged food',
+      '2 meals',
+      'Take photo',
+      'Choose photo',
+    ]) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    final after = tester.widget<MiniStep>(
+      find.byWidgetPredicate((w) => w is MiniStep && w.label == 'Day after'),
+    );
+    expect(after.enabled, isFalse);
+  });
+
+  testWidgets('food.meal-rows: confirmed foods, time, photos and calories', (
+    tester,
+  ) async {
+    await open(tester, Kit().seeded());
+    expect(find.text('Oatmeal'), findsOneWidget);
+    expect(find.text('8:12 AM · 300–420 kcal'), findsOneWidget);
+    expect(find.text('Chicken salad'), findsOneWidget);
+    expect(find.text('12:40 PM · 2 photos · 450–620 kcal'), findsOneWidget);
+  });
+
+  testWidgets('food.meal-rows: no food confirmed shows the time', (
+    tester,
+  ) async {
+    final kit = Kit()
+      ..meal(lunch, 0x6aa84f)
+      ..meal(lunch, 0x6aa84f, 2);
+    await open(tester, kit, seed: const []);
+    expect(find.text('12:40 PM'), findsOneWidget);
+    expect(find.text('2 photos'), findsOneWidget);
+    expect(find.text('1 meal'), findsOneWidget);
+  });
+
+  testWidgets('food.meals-empty and the day stepper', (tester) async {
+    await open(tester, Kit(), seed: const []);
+    expect(find.text('No meals yet today'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Day before'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('No meals logged'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Day after'));
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsOneWidget);
+  });
+
+  testWidgets('a past day shows its own meals, water and scans', (
+    tester,
+  ) async {
+    await open(tester, Kit().seeded());
+    await tester.tap(find.bySemanticsLabel('Day before'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 meal'), findsOneWidget);
+    expect(find.text('7:05 PM'), findsOneWidget);
+    expect(find.text('400 / 2500 ml'), findsOneWidget);
+    expect(find.text('Greek yogurt'), findsNothing);
+  });
+
+  group('food.water-row', () {
+    testWidgets('the pill logs one cup on the day, with Undo', (tester) async {
+      final kit = Kit();
+      final log = await open(tester, kit);
+      expect(find.text('1080 / 2500 ml'), findsOneWidget);
+      final before = log.state;
+      await tester.tap(find.text('+250 ml'));
+      await tester.tap(find.text('+250 ml'));
+      await tester.pumpAndSettle();
+      expect(log.calls, hasLength(1));
+      expect(
+        log.lines(),
+        asLines(WaterLog.logWater(before, 250, onDay(today)), now),
+      );
+      expect(find.text('1330 / 2500 ml'), findsOneWidget);
+      expect(find.text('Logged 250 ml'), findsOneWidget);
+      expect(find.byType(WaterScreen), findsNothing);
+      final id = (log.calls.single.single as WaterLogged).id;
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(log.lines().last, asLines(WaterLog.clearWater(id), now).single);
+      expect(find.text('1080 / 2500 ml'), findsOneWidget);
+    });
+
+    testWidgets('the pill is its own button, named for what it logs', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final log = await open(tester, Kit());
+      final pill = find.bySemanticsLabel(RegExp('^Log 250 ml of water'));
+      expect(pill, findsOneWidget);
+      expect(
+        tester.getSemantics(pill),
+        matchesSemantics(
+          label: 'Log 250 ml of water\n+250 ml',
+          isButton: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          isEnabled: true,
+        ),
+      );
+      await tester.tap(pill);
+      await tester.pumpAndSettle();
+      expect(log.calls, hasLength(1));
+      semantics.dispose();
+    });
+
+    testWidgets('the Undo bar leaves after 8 s', (tester) async {
+      await open(tester, Kit());
+      await tester.tap(find.text('+250 ml'));
+      await tester.pumpAndSettle();
+      expect(find.text('Logged 250 ml'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      expect(find.text('Logged 250 ml'), findsNothing);
+    });
+
+    testWidgets('a dropped write shows no Undo', (tester) async {
+      final log = Recorder(() => now, foodSeed)..dropping = true;
+      await open(tester, Kit(), log: log);
+      await tester.tap(find.text('+250 ml'));
+      await tester.pumpAndSettle();
+      expect(find.text('Logged 250 ml'), findsNothing);
+    });
+
+    testWidgets('a past day logs on that day', (tester) async {
+      final log = await open(tester, Kit());
+      final before = log.state;
+      await tester.tap(find.bySemanticsLabel('Day before'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+250 ml'));
+      await tester.pumpAndSettle();
+      expect(
+        log.lines(),
+        asLines(WaterLog.logWater(before, 250, onDay(today.minusDays(1))), now),
+      );
+    });
+
+    testWidgets('above 130% text the pill goes under the labels', (
+      tester,
+    ) async {
+      await open(tester, Kit(), scale: 1.4);
+      final pill = tester.getTopLeft(find.text('+250 ml'));
+      final label = tester.getTopLeft(find.text('Water intake'));
+      expect(pill.dy, greaterThan(label.dy));
+    });
+
+    testWidgets('water.screen: the row opens the tracker; Back returns', (
+      tester,
+    ) async {
+      await open(tester, Kit());
+      await tapText(tester, 'Water intake');
+      expect(find.byType(WaterScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WaterScreen), findsNothing);
+      expect(find.text('Food'), findsOneWidget);
+    });
+  });
+
+  group('food.packaged and food.scanned-sheet', () {
+    testWidgets('a scanned food shows and opens its sheet', (tester) async {
+      await open(tester, Kit());
+      expect(find.text('10:15 AM · Hillside Dairy · 150 kcal'), findsOneWidget);
+      await tapText(tester, 'Greek yogurt');
+      for (final t in [
+        'Hillside Dairy · Open Food Facts',
+        'Calories',
+        '150 kcal',
+        'Servings',
+        '1',
+        'Time',
+        '10:15 AM',
+        'Barcode',
+        '0001234567890',
+        'Remove food',
+        'Done',
+      ]) {
+        expect(find.text(t), findsWidgets, reason: t);
+      }
+      await tapText(tester, 'Done');
+      expect(find.text('Calories'), findsNothing);
+    });
+
+    testWidgets('Remove food asks, then unconfirms it once', (tester) async {
+      final log = await open(tester, Kit());
+      await tapText(tester, 'Greek yogurt');
+      await tapText(tester, 'Remove food');
+      expect(find.text('Remove this food?'), findsOneWidget);
+      expect(
+        find.text(
+          "It comes off this day's food. Scan it again to add it back.",
+        ),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Cancel');
+      expect(find.text('Calories'), findsOneWidget);
+      expect(log.calls, isEmpty);
+      await tapText(tester, 'Remove food');
+      final remove = find.text('Remove food').last;
+      await tester.tap(remove);
+      await tester.tap(remove, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      final yogurtEst = foodSeed.whereType<FoodEstimate>().last;
+      expect(log.lines(), asLines([unconfirmed(yogurtEst)], now));
+      expect(find.text('Greek yogurt'), findsNothing);
+    });
+  });
+
+  group('food.scan', () {
+    testWidgets('notice: asked once, then the scanner opens', (tester) async {
+      final kit = Kit();
+      await open(tester, kit, noticeSeen: false);
+      await tapText(tester, 'Scan barcode');
+      expect(find.text('Before you scan'), findsOneWidget);
+      expect(
+        find.text(
+          'To find the product, the app sends its barcode, and nothing else, '
+          'to Open Food Facts.',
+        ),
+        findsOneWidget,
+      );
+      expect(kit.scanned, 0);
+      await tapText(tester, 'Cancel');
+      expect(kit.noticeSeen, 0);
+      await tapText(tester, 'Scan barcode');
+      await tapText(tester, 'Scan barcode');
+      expect(kit.noticeSeen, 1);
+      expect(kit.scanned, 1);
+      await tapText(tester, 'Scan barcode');
+      expect(kit.scanned, 2);
+      expect(find.text('Before you scan'), findsNothing);
+    });
+
+    testWidgets('looking, found, servings and Add N kcal once', (tester) async {
+      final kit = Kit();
+      final answer = Completer<Lookup>();
+      kit
+        ..scans.add(const ScanCode('0001234567890'))
+        ..pending['0001234567890'] = answer.future;
+      final log = await open(tester, kit);
+      final before = log.state;
+      await tapText(tester, 'Scan barcode');
+      expect(find.text('Looking up barcode'), findsOneWidget);
+      expect(
+        find.text('Asking Open Food Facts about 0001234567890.'),
+        findsOneWidget,
+      );
+      answer.complete(const Found(yogurt));
+      await tester.pumpAndSettle();
+      expect(find.text('Hillside Dairy · Open Food Facts'), findsOneWidget);
+      expect(find.text('150 kcal per 1 cup (170 g)'), findsOneWidget);
+      expect(find.text(' serving'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Increase servings')));
+      await tester.pumpAndSettle();
+      expect(find.text('1.5'), findsOneWidget);
+      expect(find.text(' servings'), findsOneWidget);
+      await tester.tap(find.text('Add 225 kcal'));
+      await tester.tap(find.text('Add 225 kcal'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(log.calls, hasLength(1));
+      expect(
+        log.lines(),
+        asLines([
+          FoodEstimate(
+            meal: FoodLog.scanName(now),
+            label: 'Greek yogurt',
+            kcalLow: 225,
+            kcalHigh: 225,
+            confirmed: true,
+            barcode: '0001234567890',
+            brand: 'Hillside Dairy',
+            servings: 1.5,
+          ),
+        ], now),
+      );
+      expect(
+        log.calls.single.single,
+        isA<FoodEstimate>().having(
+          (e) => e.meal,
+          'meal',
+          scannedEstimate(before, yogurt, 1.5, now).meal,
+        ),
+      );
+      expect(find.text('Add 225 kcal'), findsNothing);
+    });
+
+    testWidgets('a scan on a past day logs on that day', (tester) async {
+      final kit = Kit()
+        ..scans.add(const ScanCode('42'))
+        ..answer = (_) =>
+            const Found(Product('42', 'Bar', null, 200, '1 serving'));
+      final log = await open(tester, kit);
+      await tester.tap(find.bySemanticsLabel('Day before'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Scan barcode');
+      expect(find.text('200 kcal per serving'), findsOneWidget);
+      expect(find.text('Open Food Facts'), findsOneWidget);
+      await tapText(tester, 'Add 200 kcal');
+      expect(
+        (log.calls.single.single as FoodEstimate).meal,
+        FoodLog.scanName(onDay(today.minusDays(1))),
+      );
+    });
+
+    testWidgets('a lookup after its sheet closed is dropped', (tester) async {
+      final kit = Kit();
+      final answer = Completer<Lookup>();
+      kit
+        ..scans.add(const ScanCode('77'))
+        ..pending['77'] = answer.future;
+      final log = await open(tester, kit);
+      await tapText(tester, 'Scan barcode');
+      await tapText(tester, 'Cancel');
+      answer.complete(const Found(yogurt));
+      await tester.pumpAndSettle();
+      expect(find.text('Add 150 kcal'), findsNothing);
+      expect(log.calls, isEmpty);
+    });
+
+    testWidgets('a cancelled scan opens nothing', (tester) async {
+      final kit = Kit();
+      await open(tester, kit);
+      await tapText(tester, 'Scan barcode');
+      expect(kit.scanned, 1);
+      expect(find.text('Looking up barcode'), findsNothing);
+    });
+
+    testWidgets('food.scan.problems: each says why, with two ways on', (
+      tester,
+    ) async {
+      final kit = Kit();
+      await open(tester, kit);
+      final cases = <(ScanResult, Lookup?, String, String)>[
+        (
+          const ScanCannotStart(),
+          null,
+          'Scanner unavailable',
+          'The scanner could not start on this phone, so take a photo of the '
+              'food instead.',
+        ),
+        (
+          const ScanCode('1'),
+          const NotFound(),
+          'Product not found',
+          'Open Food Facts does not know this barcode, so take a photo of the '
+              'food instead.',
+        ),
+        (
+          const ScanCode('2'),
+          const NoCalories(),
+          'No calories listed',
+          'Open Food Facts has this product but not its calories, so take a '
+              'photo of the food instead.',
+        ),
+        (
+          const ScanCode('3'),
+          const Offline(),
+          'No connection',
+          'The barcode could not be looked up offline, so scan it again once '
+              'you are online.',
+        ),
+        (
+          const ScanCode('4'),
+          const Failed(),
+          'Lookup failed',
+          'Open Food Facts did not answer, so scan it again in a moment.',
+        ),
+      ];
+      for (final (result, lookup, title, message) in cases) {
+        kit
+          ..scans.add(result)
+          ..answer = (_) => lookup ?? const Failed();
+        await tapText(tester, 'Scan barcode');
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(message), findsOneWidget);
+        expect(find.text('Scan again'), findsOneWidget);
+        await tester.tapAt(const Offset(180, 20));
+        await tester.pumpAndSettle();
+      }
+      kit.scans
+        ..add(const ScanCannotStart())
+        ..add(const ScanCannotStart());
+      await tapText(tester, 'Scan barcode');
+      await tapText(tester, 'Scan again');
+      expect(kit.scanned, 7);
+      await tapText(tester, 'Take photo');
+      expect(kit.photos.opened, 1);
+    });
+
+    testWidgets('a lookup that throws reads as Lookup failed', (tester) async {
+      final kit = Kit()
+        ..scans.add(const ScanCode('9'))
+        ..answer = (_) => throw const SocketException('down');
+      await open(tester, kit);
+      await tapText(tester, 'Scan barcode');
+      expect(find.text('Lookup failed'), findsOneWidget);
+    });
+  });
+
+  group('food.add-meal', () {
+    testWidgets('picked photos take their earliest time and save as one meal', (
+      tester,
+    ) async {
+      final kit = Kit();
+      final a = kit.photo(0x6aa84f, at(today, 13, 20));
+      final b = kit.photo(0xe69138, at(today, 13, 5));
+      kit.photos.picks.add([a, b]);
+      await open(tester, kit, seed: const []);
+      await tapText(tester, 'Choose photo');
+      expect(find.text('Add meal'), findsOneWidget);
+      expect(find.text('1:05 PM'), findsOneWidget);
+      expect(find.byType(MealPhoto), findsNWidgets(2));
+      await tapText(tester, 'Save meal');
+      expect(mealFiles(kit), [
+        FoodLog.name(at(today, 13, 5)),
+        FoodLog.name(at(today, 13, 5), 2),
+      ]);
+      expect(a.existsSync() || b.existsSync(), isFalse);
+      expect(kit.meals.single, hasLength(1));
+      expect(find.text('1 meal'), findsOneWidget);
+    });
+
+    testWidgets('a photo without a time says so and starts at now', (
+      tester,
+    ) async {
+      final kit = Kit();
+      kit.photos.picks.add([kit.photo(0x6aa84f)]);
+      await open(tester, kit, seed: const []);
+      await tapText(tester, 'Choose photo');
+      expect(
+        find.text(
+          'This photo does not say when it was taken. Set when you ate it.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('3:07 PM'), findsOneWidget);
+    });
+
+    testWidgets('day, time picker, Add another photo and a future time', (
+      tester,
+    ) async {
+      final kit = Kit();
+      final shot = kit.photo(0x6aa84f);
+      final more = kit.photo(0xe69138);
+      kit.photos.shots.addAll([shot, more]);
+      LocalTime? asked;
+      await open(
+        tester,
+        kit,
+        seed: const [],
+        pickTime: (t) async {
+          asked = t;
+          return (hour: 18, minute: 30);
+        },
+      );
+      await tapText(tester, 'Take photo');
+      expect(find.text('Add meal'), findsOneWidget);
+      expect(find.text('Today'), findsWidgets);
+      await tapText(tester, 'Add another photo');
+      expect(find.byType(MealPhoto), findsNWidgets(2));
+      await tapText(tester, '3:07 PM');
+      expect(asked, (hour: 15, minute: 7));
+      expect(find.text('6:30 PM'), findsOneWidget);
+      expect(find.text('Choose an earlier time'), findsOneWidget);
+      await tapText(tester, 'Choose an earlier time');
+      expect(mealFiles(kit), isEmpty);
+      await tester.tap(find.bySemanticsLabel('Day before').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Yesterday'), findsWidgets);
+      await tapText(tester, 'Save meal');
+      expect(mealFiles(kit), [
+        FoodLog.name(at(today.minusDays(1), 18, 30)),
+        FoodLog.name(at(today.minusDays(1), 18, 30), 2),
+      ]);
+      expect(find.text('Yesterday'), findsOneWidget);
+      expect(find.text('1 meal'), findsOneWidget);
+    });
+
+    testWidgets('a meal saved for today brings the tab back to today', (
+      tester,
+    ) async {
+      final kit = Kit();
+      kit.photos.picks.add([kit.photo(0x6aa84f, at(today, 9, 0))]);
+      await open(tester, kit, seed: const []);
+      await tester.tap(find.bySemanticsLabel('Day before'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Choose photo');
+      await tapText(tester, 'Save meal');
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('1 meal'), findsOneWidget);
+    });
+
+    testWidgets('closing the sheet drops its photos; a second Save is one', (
+      tester,
+    ) async {
+      final kit = Kit();
+      final dropped = kit.photo(0x6aa84f, at(today, 9, 0));
+      kit.photos.picks
+        ..add([dropped])
+        ..add([kit.photo(0x6aa84f, at(today, 9, 0))]);
+      await open(tester, kit, seed: const []);
+      await tapText(tester, 'Choose photo');
+      await tester.tapAt(const Offset(180, 20));
+      await tester.pumpAndSettle();
+      expect(dropped.existsSync(), isFalse);
+      await tapText(tester, 'Choose photo');
+      await tester.ensureVisible(find.text('Save meal'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save meal'));
+      await tester.tap(find.text('Save meal'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(mealFiles(kit), [FoodLog.name(at(today, 9, 0))]);
+    });
+  });
+
+  group('food.error', () {
+    testWidgets('no camera app', (tester) async {
+      final kit = Kit();
+      kit.photos.fail = StateError('none');
+      await open(tester, kit);
+      await tapText(tester, 'Take photo');
+      expect(find.text('No camera app found.'), findsOneWidget);
+    });
+
+    testWidgets('a picked photo that cannot be read', (tester) async {
+      final kit = Kit();
+      kit.photos.fail = const FileSystemException('Could not open the photo');
+      await open(tester, kit);
+      await tapText(tester, 'Choose photo');
+      expect(
+        find.text('Photo not added: Could not open the photo'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a meal that cannot be saved', (tester) async {
+      final kit = Kit(failWrites: true);
+      kit.photos.picks.add([kit.photo(0x6aa84f, at(today, 9, 0))]);
+      await open(tester, kit, seed: const []);
+      await tapText(tester, 'Choose photo');
+      await tapText(tester, 'Save meal');
+      expect(find.text('Meal not saved: Disk full'), findsOneWidget);
+      expect(mealFiles(kit), isEmpty);
+    });
+  });
+
+  group('food.meal-sheet and food.estimates', () {
+    testWidgets('one photo: Top estimates, a tap confirms and teaches', (
+      tester,
+    ) async {
+      final kit = Kit()..meal(at(today, 7, 30), 0xc9b79c);
+      final log = await open(tester, kit, seed: const []);
+      await tapText(tester, '7:30 AM');
+      expect(find.text('Today, 7:30 AM'), findsOneWidget);
+      expect(find.text('Top estimates'), findsOneWidget);
+      expect(find.text('Logged 3 times · 300–420 kcal'), findsOneWidget);
+      expect(find.text('350–520 kcal'), findsOneWidget);
+      expect(find.text('Custom estimate'), findsOneWidget);
+      expect(find.text('Remove photo'), findsNothing);
+      expect(find.text('Photo 1 of 1'), findsNothing);
+      await tapText(tester, 'Granola');
+      final name = FoodLog.name(at(today, 7, 30));
+      expect(
+        log.lines(),
+        asLines([
+          FoodEstimate(
+            meal: name,
+            label: 'Granola',
+            kcalLow: 350,
+            kcalHigh: 520,
+            confirmed: true,
+          ),
+        ], now),
+      );
+      expect(kit.learned, [(name, 'Granola')]);
+      expect(find.text('Confirmed estimate'), findsOneWidget);
+      expect(find.text('Other suggestions'), findsOneWidget);
+      expect(find.text('Custom estimate'), findsNothing);
+      await tapText(tester, 'Save meal');
+      expect(find.text('Granola'), findsOneWidget);
+      expect(find.text('7:30 AM · 350–520 kcal'), findsOneWidget);
+    });
+
+    testWidgets('several photos page, each with its own estimates', (
+      tester,
+    ) async {
+      await open(tester, Kit().seeded());
+      await tapText(tester, 'Chicken salad');
+      expect(find.text('2 photos · 450–620 kcal'), findsOneWidget);
+      expect(find.text('Photo 1 of 2'), findsOneWidget);
+      expect(find.text('Confirmed estimate'), findsOneWidget);
+      expect(find.text('Remove photo'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Next photo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Photo 2 of 2'), findsOneWidget);
+      expect(find.text('Top estimates'), findsOneWidget);
+      expect(find.text('Confirmed estimate'), findsNothing);
+      await tester.fling(
+        find.descendant(
+          of: find.byType(PhotoEstimates),
+          matching: find.byType(MealPhoto),
+        ),
+        const Offset(300, 0),
+        800,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Photo 1 of 2'), findsOneWidget);
+    });
+
+    testWidgets('Take photo in the sheet adds to that meal', (tester) async {
+      final kit = Kit().seeded();
+      kit.photos.shots.add(kit.photo(0x93c47d));
+      await open(tester, kit);
+      await tapText(tester, 'Oatmeal');
+      await tapText(tester, 'Take photo');
+      expect(mealFiles(kit), contains(FoodLog.name(oatmeal, 2)));
+      expect(find.text('2 photos · 300–420 kcal'), findsOneWidget);
+    });
+  });
+
+  group('food.estimate-edit', () {
+    testWidgets('Custom estimate starts from the first guess and saves', (
+      tester,
+    ) async {
+      final kit = Kit()..meal(at(today, 7, 30), 0xc9b79c);
+      final log = await open(tester, kit, seed: const []);
+      await tapText(tester, '7:30 AM');
+      await tapText(tester, 'Custom estimate');
+      expect(find.text('Edit estimate'), findsOneWidget);
+      expect(find.text('Delete meal'), findsNothing);
+      expect(find.text('300'), findsOneWidget);
+      expect(find.text('420'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Increase Low'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).last, '9x99');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).first, '  ');
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Save');
+      expect(
+        log.lines(),
+        asLines([
+          FoodEstimate(
+            meal: FoodLog.name(at(today, 7, 30)),
+            label: 'Meal',
+            kcalLow: 325,
+            kcalHigh: 999,
+            confirmed: true,
+          ),
+        ], now),
+      );
+      expect(find.text('Delete meal'), findsOneWidget);
+    });
+
+    testWidgets('High stays above Low; Cancel writes nothing', (tester) async {
+      final kit = Kit()..meal(at(today, 7, 30), 0xc9b79c);
+      final log = await open(tester, kit, seed: const []);
+      await tapText(tester, '7:30 AM');
+      await tapText(tester, 'Custom estimate');
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(find.bySemanticsLabel('Decrease High'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('320'), findsOneWidget);
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.bySemanticsLabel('Increase Low'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('350'), findsOneWidget);
+      expect(find.text('351'), findsOneWidget);
+      await tapText(tester, 'Cancel');
+      expect(log.calls, isEmpty);
+      expect(find.text('Custom estimate'), findsOneWidget);
+    });
+
+    testWidgets('Edit on a confirmed estimate; closing keeps a change', (
+      tester,
+    ) async {
+      final kit = Kit().seeded();
+      final log = await open(tester, kit);
+      await tapText(tester, 'Oatmeal');
+      await tapText(tester, 'Edit');
+      expect(find.text('Oatmeal'), findsWidgets);
+      await tester.tap(find.bySemanticsLabel('Increase High'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(180, 20));
+      await tester.pumpAndSettle();
+      expect(
+        log.lines(),
+        asLines([
+          FoodEstimate(
+            meal: FoodLog.name(oatmeal),
+            label: 'Oatmeal',
+            kcalLow: 300,
+            kcalHigh: 445,
+            confirmed: true,
+          ),
+        ], now),
+      );
+    });
+
+    testWidgets('closing with an unchanged edit writes nothing', (
+      tester,
+    ) async {
+      final kit = Kit().seeded();
+      final log = await open(tester, kit);
+      await tapText(tester, 'Oatmeal');
+      await tapText(tester, 'Edit');
+      await tester.tapAt(const Offset(180, 20));
+      await tester.pumpAndSettle();
+      expect(log.calls, isEmpty);
+    });
+  });
+
+  group('food.delete-meal', () {
+    testWidgets('Delete meal asks, then deletes photos and estimates once', (
+      tester,
+    ) async {
+      final kit = Kit().seeded();
+      final log = await open(tester, kit);
+      await tapText(tester, 'Chicken salad');
+      await tapText(tester, 'Delete meal');
+      expect(find.text('Delete this meal?'), findsOneWidget);
+      expect(
+        find.text(
+          'Its 2 photos are deleted from this phone and cannot be recovered.',
+        ),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Cancel');
+      expect(find.text('Photo 1 of 2'), findsOneWidget);
+      await tapText(tester, 'Delete meal');
+      final delete = find.text('Delete meal').last;
+      await tester.tap(delete);
+      await tester.tap(delete, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      final lunchEst = foodSeed.whereType<FoodEstimate>().toList()[1];
+      expect(log.lines(), asLines([unconfirmed(lunchEst)], now));
+      expect(kit.forgotten, [FoodLog.name(lunch), FoodLog.name(lunch, 2)]);
+      expect(mealFiles(kit), [FoodLog.name(dinner), FoodLog.name(oatmeal)]);
+      expect(find.text('1 meal'), findsOneWidget);
+      expect(kit.meals.single, hasLength(2));
+    });
+
+    testWidgets('one photo: "Its photo is deleted"', (tester) async {
+      await open(tester, Kit().seeded());
+      await tapText(tester, 'Oatmeal');
+      await tapText(tester, 'Delete meal');
+      expect(
+        find.text(
+          'Its photo is deleted from this phone and cannot be recovered.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Remove photo asks, then removes that photo only', (
+      tester,
+    ) async {
+      final kit = Kit().seeded();
+      final log = await open(tester, kit);
+      await tapText(tester, 'Chicken salad');
+      await tapText(tester, 'Remove photo');
+      expect(find.text('Remove this photo?'), findsOneWidget);
+      expect(
+        find.text(
+          'It is deleted from this phone and cannot be recovered. The meal '
+          'keeps its other photos.',
+        ),
+        findsOneWidget,
+      );
+      final remove = find.text('Remove photo').last;
+      await tester.tap(remove);
+      await tester.tap(remove, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      final lunchEst = foodSeed.whereType<FoodEstimate>().toList()[1];
+      expect(log.lines(), asLines([unconfirmed(lunchEst)], now));
+      expect(mealFiles(kit), [
+        FoodLog.name(dinner),
+        FoodLog.name(oatmeal),
+        FoodLog.name(lunch, 2),
+      ]);
+      expect(find.text('Today, 12:40 PM'), findsOneWidget);
+      expect(find.text('Photo 1 of 2'), findsNothing);
+      expect(find.text('Top estimates'), findsOneWidget);
+    });
+  });
+}

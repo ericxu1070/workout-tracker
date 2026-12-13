@@ -194,6 +194,15 @@ class _Chart extends CustomPainter {
     textHeightBehavior: TextStyles.trim,
   )..layout(maxWidth: max);
 
+  List<TextPainter> _fitted(double width) {
+    final plain = [for (final s in labels) _text(s, palette.fg2)];
+    final widest = plain.fold(0.0, (w, t) => math.max(w, t.width));
+    if (widest <= width || width <= 0) return plain;
+    final style = TextStyles.tabularOf(TextStyles.caption);
+    final small = style.copyWith(fontSize: style.fontSize! * width / widest);
+    return [for (final s in labels) _text(s, palette.fg2, style: small)];
+  }
+
   ({TextPainter head, TextPainter value, double height, double width}) _readout(
     int i,
   ) {
@@ -239,6 +248,7 @@ class _Chart extends CustomPainter {
     }
     final slot = (size.width - left) / mins.length;
     final barW = slot * 0.42;
+    final names = _fitted(slot - 2);
     for (final (i, m) in mins.indexed) {
       final x = left + slot * i + (slot - barW) / 2;
       final h = math.max(bottom - y(m), 2.0);
@@ -251,12 +261,7 @@ class _Chart extends CustomPainter {
         ),
         Paint()..color = dim ? withAlpha(color, color.a * 0.35) : color,
       );
-      _label(
-        canvas,
-        _text(labels[i], p.fg2),
-        Offset(x + barW / 2, bottom + 6),
-        ax: 0.5,
-      );
+      _label(canvas, names[i], Offset(x + barW / 2, bottom + 6), ax: 0.5);
     }
     _dashed(canvas, p.bg, 3, gy, size.width);
     _dashed(canvas, p.fg, 1, gy, size.width);
