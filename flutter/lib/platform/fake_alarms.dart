@@ -1,0 +1,64 @@
+import '../log/app_state.dart';
+import '../remind/habit.dart';
+import 'alarms.dart';
+
+/// [Alarms] held in memory for tests: what the phone would show and arm.
+final class FakeAlarms implements Alarms {
+  FakeAlarms({this.allowed = false, this.grant = true});
+
+  ({DateTime end, String label})? rest;
+  final reminders = <HabitKind, List<DateTime>>{};
+  final dismissed = <HabitKind>[];
+  CardioRun? cardio;
+  bool allowed;
+
+  /// Whether the user allows notifications when asked.
+  bool grant;
+  int prompts = 0;
+  int settingsOpened = 0;
+  NoticeAction? action;
+
+  @override
+  Future<void> startRest(DateTime end, String label) async =>
+      rest = (end: end, label: label);
+
+  @override
+  Future<void> cancelRest([String? label]) async {
+    if (label == null || rest?.label == label) rest = null;
+  }
+
+  @override
+  Future<void> scheduleReminder(HabitKind kind, List<DateTime> times) async {
+    if (times.isEmpty) {
+      reminders.remove(kind);
+    } else {
+      reminders[kind] = List.unmodifiable(times);
+    }
+  }
+
+  @override
+  Future<void> dismissReminder(HabitKind kind) async => dismissed.add(kind);
+
+  @override
+  Future<void> syncCardio(CardioRun? run) async => cardio = run;
+
+  @override
+  Future<bool> notificationsAllowed() async => allowed;
+
+  @override
+  Future<bool> requestNotifications() async {
+    if (allowed) return true;
+    prompts++;
+    return allowed = grant;
+  }
+
+  @override
+  Future<void> openNotificationSettings() async => settingsOpened++;
+
+  @override
+  Future<NoticeAction?> takeAction() async {
+    final taken = action;
+    action = null;
+    return taken;
+  }
+}

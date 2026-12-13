@@ -72,3 +72,33 @@ Use synthetic settings only, on a phone without the real log, or with the releas
 8. Rollback check: `adb install -r -d` the Kotlin debug APK from step 1. It opens with the step 2 settings and the same log.
 
 The carry-over runs only when the app calls it. Wiring `carryOver(await openStores())` into `main()` comes before step 5.
+
+## Phone checks (G5)
+
+Robolectric proves the alarms, notifications and the boot receiver on the JVM (`flutter/android/app/src/test/kotlin/dev/gzclp/tracker/RestAlarmTest.kt`, `RemindersTest.kt`, `CardioNoticeTest.kt`). These checks need a phone, because only a phone dozes, reboots and shows the permission prompt. They run once the workout, cardio and Settings screens call `Alarms` (`flutter/lib/platform/alarms.dart`). Use the Flutter debug app with synthetic data only.
+
+The update itself:
+
+1. With the Kotlin debug app's weigh-in reminder on, install the Flutter debug app over it (step 4 above). `adb shell dumpsys alarm | grep -A3 dev.gzclp.tracker.debug` shows no `WeighInReceiver` alarm left from the Kotlin app until the Flutter app schedules its own.
+
+Screen-off rest alarm:
+
+1. Start a workout and log a set whose rest is 1:00 or more. The shade shows "Resting" with the set's label and a countdown.
+2. Turn the screen off and leave the phone face down, unplugged, until the rest ends. To force Doze, run `adb shell dumpsys deviceidle force-idle` after the screen goes off.
+3. At the rest's end the phone vibrates 450-200-450-200-450 ms with no sound, and the lock screen shows "Rest over" "Start the next set." in place of the countdown. A tap opens the app and clears it.
+4. Start another rest, then clear the set that started it. The countdown leaves the shade and nothing fires at its end.
+
+Reboot, then a reminder:
+
+1. Turn the stretch reminder on with its time 5 minutes ahead.
+2. Reboot the phone and do not open the app.
+3. Within 10 minutes of the set time, "No stretch today" "Start a stretch routine." posts with the stretch mark in the status bar.
+4. Repeat with a cardio session running: after the reboot, the cardio notification is back with its clock still counting from the logged start, before the app is opened.
+5. Change the phone's time zone with a reminder pending. The reminder fires at the same clock time in the new zone.
+
+Notification permission:
+
+1. Android 13 or later, fresh install: turning a reminder on shows the system prompt. Allow it, and the reminder's notifications post. Deny it, and nothing else changes.
+2. Android 13 or later, denied twice: the prompt no longer shows. `openNotificationSettings` opens the app's notification page in system Settings.
+3. Android 12: no prompt exists and notifications start on. With them turned off in Settings, `requestNotifications` returns false without a prompt, and `openNotificationSettings` opens the same page.
+4. Android 12: the rest alarm fires on time with exact alarms granted (`SCHEDULE_EXACT_ALARM`). With "Alarms & reminders" turned off for the app, it still fires, within a few minutes.
