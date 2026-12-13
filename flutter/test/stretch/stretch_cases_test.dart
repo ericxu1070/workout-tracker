@@ -1,3 +1,4 @@
+import 'package:repsilon/form/motions.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
@@ -177,7 +178,7 @@ Object? _edits(Input i) {
 
 void main() {
   replay('stretch_pacing', 0, (i) {
-    final p = motionPacing(StretchMoves.of(i['move'] as String)!);
+    final p = Motions.pacing(StretchMoves.of(i['move'] as String)!);
     return [p.stretch, p.hold, p.release];
   });
 
