@@ -6,6 +6,7 @@ import '../account/account_model.dart';
 import '../account/account_rows.dart';
 import '../app/app_model.dart';
 import '../engine/program.dart';
+import '../form_ui/form_view.dart' show FormView;
 import '../log/body_weight.dart';
 import '../log/commands.dart';
 import '../settings_ui/appearance.dart';
@@ -194,10 +195,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         children: [
           Container(
             height: 280,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: p.elevated,
               borderRadius: BorderRadius.circular(Radii.lg),
             ),
+            child: FormView('squat', still: Motion.on(context) ? null : 0),
           ),
           const GroupHeader('Gender'),
           Segmented(
