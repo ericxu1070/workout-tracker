@@ -29,7 +29,7 @@ The form figure (ADR 16 to 18) poses a skinned mesh with a solver and draws it, 
 - The renderer has no oracle; its goldens are checked against the Kotlin app's Roborazzi stills of the same poses by eye and by RMSE.
 - The benchmark (`flutter/test/form_ui/bench_test.dart`) records a frame of three moves and fails at a median of 8 ms on CI. A local run skips it unless `CI` is set.
 - The worked muscles' weights on the body (`Focus.figure`) are worked out on the UI thread in the first frame that lights them, 3 to 10 ms a move in a debug build; Kotlin works them out off the main thread as the page opens.
-- Web has no isolates: `Motions.solved` would fail there. The app ships only to Android and iOS.
+- Web has no isolates, so `Motions.solved` would fail there; the app has no web build (Android, iOS and Linux run isolates).
 
 ## Code paths
 
