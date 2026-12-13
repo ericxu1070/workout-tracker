@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';
-import 'history_test.dart' show historyOf, sessionOf;
+import 'history_test.dart' show historyOf, row, sessionOf;
 import 'shots.dart';
 
 Future<void> Function(WidgetTester) view(String label) =>
@@ -18,6 +18,17 @@ void main() {
     'history-all',
     () => historyOf(recorder(), FakePick(null)),
     prepare: view('All'),
+  );
+  final held = recorder();
+  golden(
+    'history-all-held',
+    () => historyOf(held, FakePick(null)),
+    prepare: (tester) async {
+      await view('All')(tester);
+      await tester.pumpAndSettle();
+      await whole(tester);
+      await swipe(tester, row(held.state.oneOffs.values.single.title));
+    },
   );
   golden(
     'history-all-empty',

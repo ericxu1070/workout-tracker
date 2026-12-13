@@ -83,7 +83,8 @@ class _HistoryScreenState extends State<HistoryScreen>
   @override
   void dispose() {
     _pages.dispose();
-    _holds.dispose();
+    final holds = _holds;
+    WidgetsBinding.instance.addPostFrameCallback((_) => holds.dispose());
     super.dispose();
   }
 
