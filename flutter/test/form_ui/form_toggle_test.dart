@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart' hide Focus;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/focus.dart';
+import 'package:repsilon/form/motion.dart' as form;
 import 'package:repsilon/form/motions.dart';
 import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/log/time.dart';
@@ -26,6 +28,8 @@ final drawn = find.descendant(
   of: find.byType(FormView),
   matching: find.byType(CustomPaint),
 );
+
+form.Motion broken(String id) => throw StateError('$id breaks');
 
 void main() {
   solvedApart();
@@ -106,6 +110,64 @@ void main() {
     await tester.pump();
     await figureReady(tester, 'deadlift');
     await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a move that fails to solve is reported, draws nothing, and is '
+      'asked again on another body', (tester) async {
+    final was = Motions.solving;
+    Motions.solving = broken;
+    addTearDown(() => Motions.solving = was);
+    Widget dips() => host(SizedBox(height: 200, child: FormView('dips')));
+    await tester.pumpWidget(dips());
+    await tester.runAsync(
+      () => Motions.solved('dips').then<void>((_) {}, onError: (Object _) {}),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isA<StateError>());
+    expect(drawn, findsNothing);
+    Motions.solving = was;
+    await tester.pumpWidget(dips());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() => Motions.solved('ohp'));
+    expect(Motions.ready('dips'), isNull);
+    expect(drawn, findsNothing);
+    await tester.runAsync(() => loadFigure('female'));
+    Figure.shape = 'female';
+    await tester.pumpWidget(dips());
+    await figureReady(tester, 'dips');
+    expect(drawn, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a body that cannot be read is reported and draws nothing', (
+    tester,
+  ) async {
+    Figure.shape = 'nobody';
+    await tester.pumpWidget(
+      host(const SizedBox(height: 200, child: FormView('squat'))),
+    );
+    await tester.runAsync(
+      () => loadFigure('nobody').then<void>((_) {}, onError: (Object _) {}),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isA<FlutterError>());
+    expect(drawn, findsNothing);
+  });
+
+  testWidgets('a figure draws plain until its focus is weighed in the '
+      'background, never on this thread', (tester) async {
+    final pigeon = stretchFocus['hips_pigeon']!;
+    final focus = Focus(pigeon.reach, pigeon.spots);
+    await tester.pumpWidget(
+      host(SizedBox(height: 200, child: FormView('squat', focus: () => focus))),
+    );
+    await figureReady(tester, 'squat');
+    expect(drawn, findsOneWidget);
+    expect(focus.weighed(Figure.shape), isFalse);
+    await tester.runAsync(() => focus.weigh(Figure.shape));
+    await tester.pump();
+    expect(focus.weighed(Figure.shape), isTrue);
     expect(tester.takeException(), isNull);
   });
 
