@@ -22,7 +22,8 @@ shapes.bin)
   no face, is made by the script and is not MakeHuman's. MakeHuman's source
   code (AGPL) is not used or included.
 
-Muscle map paths (app/src/main/resources/dev/gzclp/tracker/ui/muscles.txt)
+Muscle map paths (app/src/main/resources/dev/gzclp/tracker/ui/muscles.txt, and its
+copy in flutter/lib/ui/muscle_paths.dart)
 
   Extracted by tools/muscle-paths.py from react-native-body-highlighter 3.2.0
   (dist/assets/body*.js and dist/components/Svg*Wrapper.js),
@@ -53,7 +54,8 @@ Muscle map paths (app/src/main/resources/dev/gzclp/tracker/ui/muscles.txt)
   Only the path data is used: the SVG paths are re-spaced (arc flags split) and
   each body region is mapped to the app's muscles. No library code is included.
 
-Strength norms (app/src/main/resources/dev/gzclp/tracker/engine/strength-norms.txt)
+Strength norms (app/src/main/resources/dev/gzclp/tracker/engine/strength-norms.txt,
+and its copy in flutter/lib/engine/strength_norms.dart)
 
   Fitted by tools/strength-norms.py from the meet results of the
   OpenPowerlifting project, https://www.openpowerlifting.org, at the commit
@@ -92,3 +94,31 @@ Product names, brands and calories shown for a scanned barcode
   Its contents are under the Database Contents License (DbCL) 1.0:
   https://opendatacommons.org/licenses/dbcl/1-0/
   Product images are not used.
+
+Icons (app/src/main/java/dev/gzclp/tracker/ui/Icons.kt, ui/Celebration.kt,
+ui/Library.kt, and flutter/lib/ui/icons.dart)
+
+  Path data from Lucide, https://lucide.dev
+
+  ISC License
+
+  Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as
+  part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide
+  Contributors 2022.
+
+  Permission to use, copy, modify, and/or distribute this software for any
+  purpose with or without fee is hereby granted, provided that the above
+  copyright notice and this permission notice appear in all copies.
+
+  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+  SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+  OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+  CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+Roboto font (flutter/assets/fonts/Roboto.ttf)
+
+  Copyright 2011 The Roboto Project Authors, under the SIL Open Font License
+  1.1; the license text is in flutter/assets/fonts/OFL.txt.
