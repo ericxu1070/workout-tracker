@@ -6,7 +6,6 @@ import 'package:repsilon/stretch/stretch_moves.dart';
 import 'package:repsilon/stretch/stretch_player.dart';
 import 'package:repsilon/stretch/stretch_routine.dart';
 import 'package:repsilon/stretch/stretch_schedule.dart';
-import 'package:test/test.dart';
 
 import '../engine/cases.dart';
 
