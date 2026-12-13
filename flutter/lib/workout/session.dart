@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../engine/plates.dart';
 import '../engine/programs.dart';
 import '../engine/warmup.dart';
+import '../form_ui/form_view.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
@@ -502,6 +503,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
             ],
           ),
         ),
+        FormToggle(ex.id),
         if (widget.suggested case final w?)
           Padding(
             padding: const EdgeInsetsDirectional.only(

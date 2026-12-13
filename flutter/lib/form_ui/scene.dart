@@ -1,0 +1,937 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'dart:ui' show Color;
+
+import '../form/body.dart';
+import '../form/figure.dart';
+import '../form/focus.dart';
+import '../form/motion.dart';
+import '../form/rig.dart';
+import '../ui/theme.dart' show Palette, oklabLerp, withAlpha;
+
+const defaultYaw = 35.0;
+const defaultPitch = 15.0;
+const maxPitch = 89.0;
+
+/// How far each silhouette fades out past its edge, in pixels: the figure's
+/// anti-aliasing.
+const _fringe = 1.2;
+
+/// The longest an outline's corner reaches past its vertex, in line widths.
+const _miter = 2.0;
+
+/// How much of a smooth surface's normal must lie across the screen for its
+/// outline to be full width there.
+const _edgeOn = 0.7;
+
+/// How much farther the outline sorts than the edge it runs along, in metres.
+const _inkSink = 0.03;
+
+/// Where on its ramp a surface's shaded tone sits, and where on the accent's
+/// ramp a lit muscle's tone does.
+const _dim = 0.45;
+const _hot = 0.7;
+
+/// The light level where a surface turns from shaded to lit, and how wide
+/// the step is.
+const _celAt = 0.45;
+const _celStep = 0.04;
+
+/// The opacity, of 255, left to fixed gear that stands between the camera
+/// and the body.
+const _ghost = 77;
+
+/// How many of the body's points a piece of gear must stand in front of
+/// before it fades.
+const _hidden = 8;
+
+/// Contact shadows fade out by this height above the floor, in metres.
+const _lift = 0.35;
+
+const _maxVerts = 32767;
+
+double clampPitch(double p) => clampD(p, 0.0, maxPitch);
+
+/// A perspective camera on a sphere around a target: [project] gives the
+/// screen point and depth, the target landing on the canvas center.
+final class Projector {
+  double sx = 0;
+  double sy = 0;
+  double depth = 0;
+
+  /// Toward the key light, which rides with the camera, and toward the eye.
+  final light = Float64List(3);
+  final view = Float64List(3);
+  final _eye = Float64List(3);
+  final _f = Float64List(3);
+  final _r = Float64List(3);
+  final _u = Float64List(3);
+  double _focal = 1;
+  double _cx = 0;
+  double _cy = 0;
+
+  void set(
+    double yawDeg,
+    double pitchDeg,
+    List<double> target,
+    double dist,
+    double focal,
+    double cx,
+    double cy,
+  ) {
+    final yaw = yawDeg * deg;
+    final pitch = clampPitch(pitchDeg) * deg;
+    final cp = math.cos(pitch);
+    _f[0] = -cp * math.sin(yaw);
+    _f[1] = -math.sin(pitch);
+    _f[2] = -cp * math.cos(yaw);
+    for (var i = 0; i < 3; i++) {
+      _eye[i] = target[i] - _f[i] * dist;
+    }
+    final n = math.sqrt(_f[0] * _f[0] + _f[2] * _f[2]);
+    _r[0] = -_f[2] / n;
+    _r[1] = 0;
+    _r[2] = _f[0] / n;
+    _u[0] = _r[1] * _f[2] - _r[2] * _f[1];
+    _u[1] = _r[2] * _f[0] - _r[0] * _f[2];
+    _u[2] = _r[0] * _f[1] - _r[1] * _f[0];
+    _focal = focal;
+    _cx = cx;
+    _cy = cy;
+    for (var i = 0; i < 3; i++) {
+      view[i] = -_f[i];
+      light[i] = -0.5 * _r[i] + 0.8 * _u[i] - 0.45 * _f[i];
+    }
+    final l = math.sqrt(
+      light[0] * light[0] + light[1] * light[1] + light[2] * light[2],
+    );
+    for (var i = 0; i < 3; i++) {
+      light[i] /= l;
+    }
+  }
+
+  /// Sets [sx], [sy] to how far a direction runs right and down the screen.
+  void across(double x, double y, double z) {
+    sx = x * _r[0] + y * _r[1] + z * _r[2];
+    sy = -(x * _u[0] + y * _u[1] + z * _u[2]);
+  }
+
+  void project(double x, double y, double z) {
+    final dx = x - _eye[0];
+    final dy = y - _eye[1];
+    final dz = z - _eye[2];
+    depth = dx * _f[0] + dy * _f[1] + dz * _f[2];
+    final s = _focal / depth;
+    sx = _cx + (dx * _r[0] + dy * _r[1] + dz * _r[2]) * s;
+    sy = _cy - (dx * _u[0] + dy * _u[1] + dz * _u[2]) * s;
+  }
+}
+
+/// The lit tone and the lit-muscle tone of a ramp from [lo] to [hi].
+typedef Ramp = ({int top, int hot});
+
+Ramp _ramp(Color lo, Color hi) => (
+  top: oklabLerp(lo, hi, 1.0).toARGB32(),
+  hot: oklabLerp(lo, hi, (_hot * 63).toInt() / 63).toARGB32(),
+);
+
+/// The figure's colours for one palette: each surface lit in its own tone,
+/// the cel step that darkens what faces away, the ink, the floor and the
+/// shadows.
+final class Tones {
+  Tones(Palette p) {
+    final bg = p.bg, fg = p.fg, g = p.fg2, a = p.accent;
+    Color mix(Color x, Color y, double t) => oklabLerp(x, y, t);
+    final Color bodyLo;
+    final Color bodyHi;
+    if (p.dark) {
+      bodyLo = mix(fg, bg, 0.66);
+      bodyHi = mix(fg, bg, 0.33);
+      accent = _ramp(mix(a, bg, 0.62), mix(a, const Color(0xFFFFFFFF), 0.2));
+      worked = _ramp(mix(a, bg, 0.3), a);
+      _metal = _ramp(mix(g, bg, 0.72), mix(g, bg, 0.3));
+      _rubber = _ramp(mix(g, bg, 0.9), mix(g, bg, 0.55));
+      _pad = _ramp(mix(g, bg, 0.86), mix(g, bg, 0.45));
+    } else {
+      bodyLo = mix(fg, bg, 0.3);
+      bodyHi = mix(fg, bg, 0.8);
+      accent = _ramp(mix(a, fg, 0.4), mix(a, bg, 0.45));
+      worked = _ramp(mix(a, fg, 0.2), mix(a, bg, 0.2));
+      _metal = _ramp(mix(g, fg, 0.3), mix(g, bg, 0.7));
+      _rubber = _ramp(mix(fg, bg, 0.08), mix(fg, bg, 0.42));
+      _pad = _ramp(mix(fg, bg, 0.15), mix(fg, bg, 0.5));
+    }
+    body = _ramp(bodyLo, bodyHi);
+    final hi = body.top;
+    final lo = oklabLerp(bodyLo, bodyHi, (_dim * 63).toInt() / 63).toARGB32();
+    int ch(int s) =>
+        math.min(
+          ((lo >> s) & 0xFF) * 255 ~/ math.max((hi >> s) & 0xFF, 1),
+          255,
+        ) <<
+        s;
+    final m = Color(0xFF000000 | ch(16) | ch(8) | ch(0));
+    step = _strip(m);
+    ink = withAlpha(fg, 1).toARGB32();
+    final f = withAlpha(fg, p.dark ? 0.07 : 0.05);
+    floor = ui.Paint()
+      ..shader = ui.Gradient.radial(
+        ui.Offset.zero,
+        1,
+        [f, f, withAlpha(f, 0)],
+        const [0, 0.7, 1],
+      );
+    final s = p.dark ? 0x70 : 0x48;
+    shadow = ui.Paint()
+      ..shader = ui.Gradient.radial(
+        ui.Offset.zero,
+        1,
+        [Color(s << 24), Color((s ~/ 2) << 24), const Color(0x00000000)],
+        const [0, 0.45, 1],
+      );
+  }
+
+  late final int ink;
+  late final Ramp body;
+  late final Ramp accent;
+
+  /// The accent a move's worked muscles take: purer than [accent].
+  late final Ramp worked;
+  late final Ramp _metal;
+  late final Ramp _rubber;
+  late final Ramp _pad;
+
+  /// What a surface's lit colour is multiplied by at each light level along
+  /// x from 0 to 1, as a strip image both renderers sample per pixel.
+  late final ui.ImageShader step;
+  late final ui.Paint floor;
+  late final ui.Paint shadow;
+
+  Ramp of(Tone t) => switch (t) {
+    Tone.metal => _metal,
+    Tone.rubber => _rubber,
+    Tone.pad => _pad,
+  };
+
+  static ui.ImageShader _strip(Color m) {
+    const w = 256;
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec).drawRect(
+      const ui.Rect.fromLTWH(0, 0, w + 0.0, 1),
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          ui.Offset.zero,
+          const ui.Offset(w + 0.0, 0),
+          [m, m, const Color(0xFFFFFFFF), const Color(0xFFFFFFFF)],
+          const [0, _celAt - _celStep / 2, _celAt + _celStep / 2, 1],
+        ),
+    );
+    final image = rec.endRecording().toImageSync(w, 1);
+    return ui.ImageShader(
+      image,
+      ui.TileMode.clamp,
+      ui.TileMode.clamp,
+      Float64List.fromList([
+        1 / w,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+      ]),
+      filterQuality: ui.FilterQuality.low,
+    );
+  }
+}
+
+/// Each bone's print on the floor for its contact shadow: from [0] to [1]
+/// along it, [2] toward its front, [3] wide.
+const _print = <Bone, List<double>>{
+  Bone.pelvis: [-0.04, 0.08, -0.02, 0.15],
+  Bone.waist: [0.0, 0.18, 0.0, 0.14],
+  Bone.chest: [0.0, 0.26, 0.01, 0.16],
+  Bone.neck: [0.0, 0.1, 0.0, 0.05],
+  Bone.head: [0.0, 0.17, 0.02, 0.09],
+  Bone.armL: [0.0, 0.3, 0.0, 0.05],
+  Bone.armR: [0.0, 0.3, 0.0, 0.05],
+  Bone.forearmL: [0.0, 0.25, 0.0, 0.04],
+  Bone.forearmR: [0.0, 0.25, 0.0, 0.04],
+  Bone.handL: [0.0, 0.1, 0.0, 0.04],
+  Bone.handR: [0.0, 0.1, 0.0, 0.04],
+  Bone.thighL: [0.0, 0.43, 0.0, 0.07],
+  Bone.thighR: [0.0, 0.43, 0.0, 0.07],
+  Bone.shinL: [0.0, 0.43, 0.0, 0.05],
+  Bone.shinR: [0.0, 0.43, 0.0, 0.05],
+  Bone.footL: [-0.05, 0.14, -0.06, 0.045],
+  Bone.footR: [-0.05, 0.14, -0.06, 0.045],
+  Bone.toesL: [0.0, 0.05, 0.0, 0.04],
+  Bone.toesR: [0.0, 0.05, 0.0, 0.04],
+};
+
+/// Everything one figure needs per frame, allocated once and grown only when
+/// a heavier scene needs it. Each frame the posed meshes are lit per vertex,
+/// back faces dropped, each silhouette edge given an ink line and a fringe
+/// that fades to clear, and every triangle sorted far to near into one
+/// drawVertices call (ADR 18).
+final class Scene {
+  final pose = Poser();
+  final pr = Projector();
+  final _paint = ui.Paint();
+  final _over = ui.Paint()..blendMode = ui.BlendMode.src;
+  final _ghostLayer = ui.Paint()..color = const Color.fromARGB(_ghost, 0, 0, 0);
+  var _xy = Float32List(4096);
+  var _uv = Float32List(4096);
+  var _dep = Float32List(2048);
+  var _col = Int32List(2048);
+  var _shade = Int32List(2048);
+  var _wp = Float32List(2048 * 3);
+  var _tri = Uint16List(4096 * 3);
+  var _keys = Uint32List(4096);
+  var _keyTri = Int32List(4096);
+  var _keys2 = Uint32List(4096);
+  var _keyTri2 = Int32List(4096);
+  final _counts = Int32List(256);
+  var _span = Uint8List(4096);
+  int _nk = 0;
+  int _head = 0;
+  var _out = Uint16List(4096 * 3);
+  var _front = <bool>[];
+  var _rim = Int32List(512);
+  var _ends = Int32List(1024);
+  var _lean = Float32List(4096);
+  var _turn = Float32List(4096);
+  var _met = Int32List(2048);
+  var _ring = Int32List(2048);
+  var _seam = Int32List(2048);
+  int _ea = 0;
+  int _eb = 0;
+  double _ex = 0;
+  double _ey = 0;
+  double _line = 0;
+  int _inked = 0;
+  int _nv = 0;
+  int _nt = 0;
+  Ramp _hotRamp = (top: 0, hot: 0);
+  double _strength = 1;
+  final _placed = <Mesh>[];
+  var _starts = Int32List(32);
+  var _gearAt = Int32List(64);
+  final _bits = Float32List(1);
+  late final _bitsInt = Int32List.view(_bits.buffer);
+  Float32List? _fig;
+  Float32List? _figNormal;
+
+  /// Draws [motion] at [d] on a [w] by [h] canvas in pixels: [ink] is the
+  /// outline's width in pixels, [glow] scales [focus]'s light.
+  void draw(
+    ui.Canvas c,
+    double w,
+    double h,
+    Motion motion,
+    double d,
+    double breath,
+    double yaw,
+    double pitch,
+    Tones tones,
+    Focus? focus,
+    double ink, {
+    (Float32List, double)? view,
+    double glow = 1,
+  }) {
+    final r = view?.$2 ?? motion.radius;
+    final List<double> center = view?.$1 ?? motion.center;
+    final dist = r * 3.5;
+    pr.set(
+      yaw,
+      pitch,
+      center,
+      dist,
+      math.min(w, h) * 0.46 * math.sqrt(dist * dist - r * r) / r,
+      w / 2,
+      h / 2,
+    );
+    motion.pose(pose, d, breath);
+
+    final ring = math.max(r, 1.0);
+    _ellipse(c, center[0], center[2], ring, 0, 0, ring, tones.floor);
+    for (final b in Bone.values) {
+      if (!pose.has(b)) continue;
+      final p = _print[b]!;
+      final f = pose[b];
+      _shadow(c, f.at(0.0, p[0], p[2]), f.at(0.0, p[1], p[2]), p[3], tones);
+    }
+    for (final g in pose.gear) {
+      if (identical(g.mesh, Body.rod)) {
+        _shadow(c, g.frame.o, g.frame.at(0.0, g.sy, 0.0), g.sx, tones);
+      } else {
+        _shadow(c, g.frame.o, g.frame.o, math.max(g.sx, g.sz) / 2, tones);
+      }
+    }
+
+    _nv = 0;
+    _nt = 0;
+    _nk = 0;
+    _placed.clear();
+    _hotRamp = focus?.worked == true ? tones.worked : tones.accent;
+    _strength = glow;
+    _line = ink;
+    _inked = tones.ink;
+    _figure(tones, glow > 0 ? focus?.figure : null);
+    final body = _nv;
+    final gear = pose.gear;
+    if (_gearAt.length <= gear.length) _gearAt = Int32List(gear.length * 2 + 1);
+    for (var k = 0; k < gear.length; k++) {
+      final g = gear[k];
+      _gearAt[k] = _nv;
+      _part(g.mesh, g.frame, g.sx, g.sy, g.sz, tones.of(g.tone));
+    }
+    _gearAt[gear.length] = _nv;
+    _seams();
+    final ghosts = _ghosts(body);
+    for (var k = 0; k < _placed.length; k++) {
+      _faces(_placed[k], _starts[k]);
+    }
+    _sort();
+    var o = 0;
+    for (var j = 0; j < _nk; j++) {
+      var i = _keyTri[j];
+      final end = (i + _span[i]) * 3;
+      i *= 3;
+      while (i < end) {
+        _out[o] = _tri[i];
+        _out[o + 1] = _tri[i + 1];
+        _out[o + 2] = _tri[i + 2];
+        i += 3;
+        o += 3;
+      }
+    }
+    _paint.shader = tones.step;
+    _over.shader = tones.step;
+    final solid = _vertices(_col);
+    c.drawVertices(solid, ui.BlendMode.modulate, _paint);
+    solid.dispose();
+    if (!ghosts) return;
+    c.saveLayer(null, _ghostLayer);
+    final seen = _vertices(_shade);
+    c.drawVertices(seen, ui.BlendMode.modulate, _over);
+    seen.dispose();
+    c.restore();
+  }
+
+  ui.Vertices _vertices(Int32List colors) => ui.Vertices.raw(
+    ui.VertexMode.triangles,
+    Float32List.sublistView(_xy, 0, _nv * 2),
+    textureCoordinates: Float32List.sublistView(_uv, 0, _nv * 2),
+    colors: Int32List.sublistView(colors, 0, _nv),
+    indices: Uint16List.sublistView(_out, 0, _nt * 3),
+  );
+
+  /// Fills [paint]'s unit circle over the ellipse on the floor centred at
+  /// ([x], [z]) with half-axes ([ux], [uz]) and ([vx], [vz]).
+  void _ellipse(
+    ui.Canvas c,
+    double x,
+    double z,
+    double ux,
+    double uz,
+    double vx,
+    double vz,
+    ui.Paint paint,
+  ) {
+    pr.project(x, 0, z);
+    final cx = pr.sx, cy = pr.sy;
+    pr.project(x + ux, 0, z + uz);
+    final ax = pr.sx - cx, ay = pr.sy - cy;
+    pr.project(x + vx, 0, z + vz);
+    final bx = pr.sx - cx, by = pr.sy - cy;
+    c
+      ..save()
+      ..transform(
+        Float64List.fromList([
+          ax,
+          ay,
+          0,
+          0,
+          bx,
+          by,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          cx,
+          cy,
+          0,
+          1,
+        ]),
+      )
+      ..drawCircle(ui.Offset.zero, 1, paint)
+      ..restore();
+  }
+
+  /// A soft shadow under a capsule from [a] to [b] [w] thick, darker the
+  /// nearer it is to the floor.
+  void _shadow(ui.Canvas c, V a, V b, double w, Tones tones) {
+    final h = math.min(a.y, b.y) - w;
+    if (h >= _lift) return;
+    final k = 1 - math.max(h, 0.0) / _lift;
+    final paint = tones.shadow
+      ..color = Color.fromARGB((255 * k * k).toInt(), 0, 0, 0);
+    final dx = b.x - a.x, dz = b.z - a.z;
+    final len = math.sqrt(dx * dx + dz * dz);
+    final ux = len > 1e-4 ? dx / len : 1.0;
+    final uz = len > 1e-4 ? dz / len : 0.0;
+    final half = len / 2 + w;
+    final wide = w * 1.25;
+    _ellipse(
+      c,
+      (a.x + b.x) / 2,
+      (a.z + b.z) / 2,
+      ux * half,
+      uz * half,
+      -uz * wide,
+      ux * wide,
+      paint,
+    );
+  }
+
+  void _grow(int verts, int tris) {
+    if (_nv + verts > _col.length) {
+      final n = math.max(_col.length * 2, _nv + verts);
+      Float32List f(Float32List a, int size) =>
+          Float32List(size)..setRange(0, a.length, a);
+      Int32List i(Int32List a, int size) =>
+          Int32List(size)..setRange(0, a.length, a);
+      _xy = f(_xy, n * 2);
+      _uv = f(_uv, n * 2);
+      _dep = f(_dep, n);
+      _col = i(_col, n);
+      _shade = i(_shade, n);
+      _wp = f(_wp, n * 3);
+      _lean = f(_lean, n * 2);
+      _turn = f(_turn, n * 2);
+      _met = i(_met, n);
+      _ring = i(_ring, n);
+      _seam = i(_seam, n);
+    }
+    if (_nt + tris > _keys.length) {
+      final n = math.max(_keys.length * 2, _nt + tris);
+      _tri = Uint16List(n * 3)..setRange(0, _tri.length, _tri);
+      _keys = Uint32List(n)..setRange(0, _keys.length, _keys);
+      _keyTri = Int32List(n)..setRange(0, _keyTri.length, _keyTri);
+      _keys2 = Uint32List(n);
+      _keyTri2 = Int32List(n);
+      _span = Uint8List(n)..setRange(0, _span.length, _span);
+      _out = Uint16List(n * 3);
+    }
+  }
+
+  bool _place(Mesh mesh) {
+    if (_nv + mesh.verts > _maxVerts) return false;
+    _grow(mesh.verts, 0);
+    if (_placed.length == _starts.length) {
+      _starts = Int32List(_starts.length * 2)
+        ..setRange(0, _starts.length, _starts);
+    }
+    _starts[_placed.length] = _nv;
+    _placed.add(mesh);
+    return true;
+  }
+
+  /// Queues a triangle; the key sorts far ones first and keeps the order of
+  /// equal depths.
+  void _add(int a, int b, int c, double depth) {
+    _bits[0] = depth;
+    _keys[_nk] = ~_bitsInt[0] & 0xFFFFFFFF;
+    _keyTri[_nk++] = _nt;
+    _head = _nt;
+    _span[_nt] = 0;
+    _also(a, b, c);
+  }
+
+  /// Sorts the keys far to near, keeping the order of equal depths: a stable
+  /// radix sort, byte by byte.
+  void _sort() {
+    var keys = _keys, tris = _keyTri, to = _keys2, toTri = _keyTri2;
+    for (var shift = 0; shift < 32; shift += 8) {
+      _counts.fillRange(0, 256, 0);
+      for (var j = 0; j < _nk; j++) {
+        _counts[(keys[j] >> shift) & 0xFF]++;
+      }
+      var sum = 0;
+      for (var b = 0; b < 256; b++) {
+        final c = _counts[b];
+        _counts[b] = sum;
+        sum += c;
+      }
+      for (var j = 0; j < _nk; j++) {
+        final b = (keys[j] >> shift) & 0xFF;
+        final at = _counts[b]++;
+        to[at] = keys[j];
+        toTri[at] = tris[j];
+      }
+      (keys, to) = (to, keys);
+      (tris, toTri) = (toTri, tris);
+    }
+  }
+
+  /// Queues a triangle to sort and draw with the last one [_add]ed.
+  void _also(int a, int b, int c) {
+    _tri[_nt * 3] = a;
+    _tri[_nt * 3 + 1] = b;
+    _tri[_nt * 3 + 2] = c;
+    _span[_head]++;
+    _nt++;
+  }
+
+  void _part(Mesh mesh, Frame f, double sx, double sy, double sz, Ramp ramp) {
+    if (!_place(mesh)) return;
+    final p = mesh.pos;
+    final n = mesh.norm;
+    final o = f.o, fx = f.x, fy = f.y, fz = f.z;
+    for (var i = 0; i < mesh.verts; i++) {
+      final lx = p[i * 3] * sx, ly = p[i * 3 + 1] * sy, lz = p[i * 3 + 2] * sz;
+      final ax = n[i * 3] / sx, ay = n[i * 3 + 1] / sy, az = n[i * 3 + 2] / sz;
+      _vertex(
+        _nv + i,
+        o.x + fx.x * lx + fy.x * ly + fz.x * lz,
+        o.y + fx.y * lx + fy.y * ly + fz.y * lz,
+        o.z + fx.z * lx + fy.z * ly + fz.z * lz,
+        fx.x * ax + fy.x * ay + fz.x * az,
+        fx.y * ax + fy.y * ay + fz.y * az,
+        fx.z * ax + fy.z * ay + fz.z * az,
+        ramp,
+        0,
+      );
+    }
+    _nv += mesh.verts;
+  }
+
+  /// The [Figure] mesh bent to the pose; each vertex takes its [glow] share
+  /// of the accent.
+  void _figure(Tones tones, Float32List? glow) {
+    final mesh = Figure.mesh;
+    if (!_place(mesh)) return;
+    final n = mesh.verts * 3;
+    final fig = _fig?.length == n ? _fig! : (_fig = Float32List(n));
+    final norm = _figNormal?.length == n
+        ? _figNormal!
+        : (_figNormal = Float32List(n));
+    Figure.pose(pose, fig, norm: norm);
+    for (var i = 0; i < mesh.verts; i++) {
+      _vertex(
+        _nv + i,
+        fig[i * 3],
+        fig[i * 3 + 1],
+        fig[i * 3 + 2],
+        norm[i * 3],
+        norm[i * 3 + 1],
+        norm[i * 3 + 2],
+        tones.body,
+        glow?[i] ?? 0,
+      );
+    }
+    _nv += mesh.verts;
+  }
+
+  /// Marks where two lengths of one long item of gear meet end to end: it is
+  /// drawn as one thing, with no line across it there.
+  void _seams() {
+    final gear = pose.gear;
+    _seam.fillRange(0, _nv, 0);
+    for (var k = 1; k < gear.length; k++) {
+      if (gear[k].piece <= 0) continue;
+      final a = gear[k - 1].frame.o, b = gear[k].frame.o;
+      final ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z;
+      var far = -double.maxFinite;
+      for (var v = _gearAt[k - 1]; v < _gearAt[k]; v++) {
+        far = math.max(
+          far,
+          _wp[v * 3] * ux + _wp[v * 3 + 1] * uy + _wp[v * 3 + 2] * uz,
+        );
+      }
+      final near = 1e-3 * (ux * ux + uy * uy + uz * uz);
+      for (var v = _gearAt[k - 1]; v < _gearAt[k + 1]; v++) {
+        if ((_wp[v * 3] * ux + _wp[v * 3 + 1] * uy + _wp[v * 3 + 2] * uz - far)
+                .abs() <
+            near) {
+          _seam[v] = k;
+        }
+      }
+    }
+  }
+
+  /// Moves each item of fixed gear that hides some of the body out of the
+  /// solid pass into the see-through one; false if none does.
+  bool _ghosts(int body) {
+    final gear = pose.gear;
+    _shade.fillRange(0, _nv, 0);
+    var any = false;
+    var i = 0;
+    while (i < gear.length) {
+      var j = i + 1;
+      while (j < gear.length && gear[j].piece > 0) {
+        j++;
+      }
+      var front = false;
+      if (!gear[i].held) {
+        for (var k = i; k < j; k++) {
+          front = front || _hides(_gearAt[k], _gearAt[k + 1], body);
+        }
+      }
+      if (front) {
+        for (var v = _gearAt[i]; v < _gearAt[j]; v++) {
+          _shade[v] = _col[v];
+          _col[v] = _col[v] & 0xFFFFFF;
+        }
+      }
+      any = any || front;
+      i = j;
+    }
+    return any;
+  }
+
+  bool _hides(int from, int to, int body) {
+    var x0 = double.maxFinite, x1 = -double.maxFinite;
+    var y0 = double.maxFinite, y1 = -double.maxFinite;
+    var far = -double.maxFinite;
+    for (var v = from; v < to; v++) {
+      x0 = math.min(x0, _xy[v * 2]);
+      x1 = math.max(x1, _xy[v * 2]);
+      y0 = math.min(y0, _xy[v * 2 + 1]);
+      y1 = math.max(y1, _xy[v * 2 + 1]);
+      far = math.max(far, _dep[v]);
+    }
+    var n = 0;
+    for (var v = 0; v < body; v++) {
+      final x = _xy[v * 2], y = _xy[v * 2 + 1];
+      if (_dep[v] > far && x >= x0 && x <= x1 && y >= y0 && y <= y1) {
+        if (++n == _hidden) return true;
+      }
+    }
+    return false;
+  }
+
+  void _vertex(
+    int v,
+    double x,
+    double y,
+    double z,
+    double nx,
+    double ny,
+    double nz,
+    Ramp ramp,
+    double glow,
+  ) {
+    pr.project(x, y, z);
+    _xy[v * 2] = pr.sx;
+    _xy[v * 2 + 1] = pr.sy;
+    _dep[v] = pr.depth;
+    _wp[v * 3] = x;
+    _wp[v * 3 + 1] = y;
+    _wp[v * 3 + 2] = z;
+    final nl = math.sqrt(nx * nx + ny * ny + nz * nz);
+    final ux = nx / nl, uy = ny / nl, uz = nz / nl;
+    final lit = pr.light, eye = pr.view;
+    final wrap = clampD(
+      (ux * lit[0] + uy * lit[1] + uz * lit[2] + 0.3) / 1.3,
+      0,
+      1,
+    );
+    final facing = clampD(ux * eye[0] + uy * eye[1] + uz * eye[2], 0, 1);
+    _uv[v * 2] = 0.04 + 0.6 * wrap + 0.18 * (0.5 + 0.5 * uy) + 0.18 * facing;
+    _uv[v * 2 + 1] = 0;
+    pr.across(ux, uy, uz);
+    _lean[v * 2] = pr.sx;
+    _lean[v * 2 + 1] = pr.sy;
+    var c = ramp.top;
+    if (glow > 0 && _strength > 0) c = _mix(c, _hotRamp.hot, glow * _strength);
+    _col[v] = c;
+  }
+
+  /// Queues the front faces of [mesh], whose vertices start at [base], and
+  /// the outline along its silhouette.
+  void _faces(Mesh mesh, int base) {
+    _grow(0, 3 * mesh.tris);
+    if (_front.length < mesh.tris) _front = List.filled(mesh.tris, false);
+    final edges = mesh.edges;
+    final t = mesh.tri;
+    for (var k = 0; k < mesh.tris; k++) {
+      final a = base + t[k * 3],
+          b = base + t[k * 3 + 1],
+          c = base + t[k * 3 + 2];
+      final area =
+          (_xy[b * 2] - _xy[a * 2]) * (_xy[c * 2 + 1] - _xy[a * 2 + 1]) -
+          (_xy[c * 2] - _xy[a * 2]) * (_xy[b * 2 + 1] - _xy[a * 2 + 1]);
+      _front[k] = area < 0;
+      if (area >= 0) continue;
+      _add(a, b, c, (_dep[a] + _dep[b] + _dep[c]) / 3);
+    }
+    var rims = 0;
+    for (var k = 0; k < edges.length; k += 6) {
+      if (_front[edges[k + 2]] != (edges[k + 5] >= 0 && _front[edges[k + 5]])) {
+        if (rims == _rim.length) {
+          _rim = Int32List(rims * 2)..setRange(0, rims, _rim);
+        }
+        _rim[rims++] = k;
+      }
+    }
+    final weld = _weld(mesh);
+    _turn.fillRange(base * 2, (base + mesh.verts) * 2, 0);
+    _met.fillRange(base, base + mesh.verts, 0);
+    _ring.fillRange(base, base + mesh.verts, -1);
+    if (_ends.length < rims * 2) _ends = Int32List(rims * 2);
+    var n = 0;
+    var corners = 0;
+    for (var i = 0; i < rims; i++) {
+      if (!_edge(mesh, base, _rim[i])) continue;
+      _ends[n * 2] = _ea;
+      _ends[n * 2 + 1] = _eb;
+      n++;
+      corners += _meet(_ea, base, weld) + _meet(_eb, base, weld);
+    }
+    final rings = _line > 0 ? 3 : 1;
+    if (_nv + rings * corners > _maxVerts) return;
+    _grow(rings * corners, 2 * rings * n);
+    for (var i = 0; i < n; i++) {
+      final a = _ends[i * 2], b = _ends[i * 2 + 1];
+      final a2 = _ringOf(a, base, weld), b2 = _ringOf(b, base, weld);
+      _add(a, b, b2, (_dep[a] + _dep[b]) / 2 + _inkSink);
+      _also(a, b2, a2);
+      for (var r = 1; r < rings; r++) {
+        _also(a2 + r - 1, b2 + r - 1, b2 + r);
+        _also(a2 + r - 1, b2 + r, a2 + r);
+      }
+    }
+  }
+
+  int _meet(int v, int base, Int32List weld) {
+    final w = weld[v - base];
+    final at = base + (w < 0 ? v - base : w);
+    _turn[at * 2] += _ex;
+    _turn[at * 2 + 1] += _ey;
+    return _met[at]++ == 0 ? 1 : 0;
+  }
+
+  /// Reads the silhouette edge at [k] of [mesh]'s edges; false for one that
+  /// lies along a seam or has no length on screen.
+  bool _edge(Mesh mesh, int base, int k) {
+    final edges = mesh.edges;
+    final one = _front[edges[k + 2]];
+    _ea = base + (one ? edges[k] : edges[k + 4]);
+    _eb = base + (one ? edges[k + 1] : edges[k + 3]);
+    if (_seam[_ea] != 0 && _seam[_ea] == _seam[_eb]) return false;
+    final dx = _xy[_eb * 2] - _xy[_ea * 2],
+        dy = _xy[_eb * 2 + 1] - _xy[_ea * 2 + 1];
+    final len = math.sqrt(dx * dx + dy * dy);
+    if (len < 1e-3) return false;
+    _ex = -dy / len;
+    _ey = dx / len;
+    return true;
+  }
+
+  /// The outline's ring of vertices out from [v], the first of them: along
+  /// the surface's normal on a smooth surface, along the mean of the meeting
+  /// edges' normals at a crisp corner, mitred up to [_miter].
+  int _ringOf(int v, int base, Int32List weld) {
+    final w = weld[v - base];
+    final at = w < 0 ? v : base + w;
+    if (_ring[at] >= 0) return _ring[at];
+    _ring[at] = _nv;
+    var x = _lean[v * 2];
+    var y = _lean[v * 2 + 1];
+    var s = math.min(1 / math.sqrt(x * x + y * y), 1 / _edgeOn);
+    if (w >= 0) {
+      x = _turn[at * 2] / _met[at];
+      y = _turn[at * 2 + 1] / _met[at];
+      s = math.min(1 / (x * x + y * y), _miter * _miter);
+    }
+    if (x.isNaN || y.isNaN) {
+      s = 0;
+      x = 0;
+      y = 0;
+    }
+    x *= s;
+    y *= s;
+    final c = (_col[v] >>> 24) != 0 ? _inked : 0;
+    final g = (_shade[v] >>> 24) != 0 ? _inked : 0;
+    final out = math.max(_line, _fringe);
+    _put(v, x * _fringe, y * _fringe, c, g);
+    _put(v, x * out, y * out, c, g);
+    _put(
+      v,
+      x * (out + _fringe),
+      y * (out + _fringe),
+      c & 0xFFFFFF,
+      g & 0xFFFFFF,
+    );
+    return _ring[at];
+  }
+
+  void _put(int v, double dx, double dy, int c, int s) {
+    _xy[_nv * 2] = _xy[v * 2] + dx;
+    _xy[_nv * 2 + 1] = _xy[v * 2 + 1] + dy;
+    _col[_nv] = c;
+    _shade[_nv] = s;
+    _uv[_nv * 2] = 1;
+    _uv[_nv * 2 + 1] = 0;
+    _nv++;
+  }
+}
+
+final _welds = Expando<Int32List>();
+
+/// Per mesh, each vertex's first twin at the same point, or -1 when it has
+/// none: a crisp crease gives a corner a vertex per face.
+Int32List _weld(Mesh mesh) => _welds[mesh] ??= () {
+  final w = Int32List.fromList([for (var i = 0; i < mesh.verts; i++) i]);
+  int root(int v) {
+    var r = v;
+    while (w[r] != r) {
+      r = w[r];
+    }
+    return r;
+  }
+
+  void join(int a, int b) {
+    final x = root(a), y = root(b);
+    w[math.max(x, y)] = math.min(x, y);
+  }
+
+  final e = mesh.edges;
+  for (var k = 0; k < e.length; k += 6) {
+    if (e[k + 5] >= 0) {
+      join(e[k], e[k + 3]);
+      join(e[k + 1], e[k + 4]);
+    }
+  }
+  final twins = Int32List(mesh.verts);
+  for (var v = 0; v < w.length; v++) {
+    twins[root(v)]++;
+  }
+  return Int32List.fromList([
+    for (var v = 0; v < mesh.verts; v++) twins[root(v)] == 1 ? -1 : root(v),
+  ]);
+}();
+
+/// [a] moved [t] of the way to [b], channel by channel.
+int _mix(int a, int b, double t) {
+  int ch(int s) {
+    final x = (a >> s) & 0xFF;
+    return (x + (((b >> s) & 0xFF) - x) * t).toInt() << s;
+  }
+
+  return (a & 0xFF000000) | ch(16) | ch(8) | ch(0);
+}
