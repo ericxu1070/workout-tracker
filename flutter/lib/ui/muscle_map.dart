@@ -228,9 +228,14 @@ class _MuscleMapState extends State<MuscleMap> {
                 ),
                 if (picked != null)
                   Positioned.fill(
-                    child: CustomSingleChildLayout(
-                      delegate: _CalloutAt(picked),
-                      child: _Callout(picked.muscle.label, say(picked.muscle)),
+                    child: IgnorePointer(
+                      child: CustomSingleChildLayout(
+                        delegate: _CalloutAt(picked),
+                        child: _Callout(
+                          picked.muscle.label,
+                          say(picked.muscle),
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -342,17 +347,11 @@ class _Callout extends StatelessWidget {
           horizontal: Space.md,
           vertical: Space.sm,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        child: Wrap(
           spacing: Space.sm,
           children: [
-            Flexible(child: Txt(name, TextStyles.headline, maxLines: 1)),
-            Txt(
-              said,
-              TextStyles.tabularOf(TextStyles.headline),
-              color: p.fg2,
-              maxLines: 1,
-            ),
+            Txt(name, TextStyles.headline),
+            Txt(said, TextStyles.tabularOf(TextStyles.headline), color: p.fg2),
           ],
         ),
       ),

@@ -61,6 +61,7 @@ class _ExercisesScreenState extends State<ExercisesScreen>
   var _filter = const LibraryFilter();
   var _picking = false;
   var _byMuscle = true;
+  var _span = MuscleSpan.week;
 
   @override
   AppState get deleteState => widget.state;
@@ -154,7 +155,13 @@ class _ExercisesScreenState extends State<ExercisesScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: Space.lg),
-              _SpanMap(state, today, widget.female),
+              _SpanMap(
+                state,
+                today,
+                widget.female,
+                _span,
+                (s) => setState(() => _span = s),
+              ),
               const SizedBox(height: Space.xxl),
               _BodyAndStrength(
                 state: state,
@@ -487,39 +494,34 @@ class _LoggedRow extends StatelessWidget {
 
 String _sets(int n) => n == 0 ? 'No sets' : plural(n, 'set');
 
-/// The muscle map shaded by the day's, week's or month's sets, its key, and
-/// the switch between them.
-class _SpanMap extends StatefulWidget {
-  const _SpanMap(this.state, this.today, this.female);
+/// The muscle map shaded by the [span]'s sets, its key, and the switch
+/// between spans.
+class _SpanMap extends StatelessWidget {
+  const _SpanMap(this.state, this.today, this.female, this.span, this.onSpan);
 
   final AppState state;
   final Day today;
   final bool female;
-
-  @override
-  State<_SpanMap> createState() => _SpanMapState();
-}
-
-class _SpanMapState extends State<_SpanMap> {
-  var _span = MuscleSpan.week;
+  final MuscleSpan span;
+  final ValueChanged<MuscleSpan> onSpan;
 
   @override
   Widget build(BuildContext context) {
-    final window = muscleWindow(widget.today, _span);
-    final work = widget.state.muscleWork(window.$1, window.$2);
-    final days = baselineDays(_span, window);
+    final window = muscleWindow(today, span);
+    final work = state.muscleWork(window.$1, window.$2);
+    final days = baselineDays(span, window);
     final none = work.values.every((w) => w.sets <= 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         BlurSwap(
           child: Column(
-            key: ValueKey(_span),
+            key: ValueKey(span),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               MuscleMap(
                 levels: Muscles.levels(work, days),
-                female: widget.female,
+                female: female,
                 label: musclesWorked(work, _sets),
                 height: Sizes.spanMap,
                 say: (m) => _sets(work[m]?.sets ?? 0),
@@ -539,8 +541,8 @@ class _SpanMapState extends State<_SpanMap> {
         const SizedBox(height: Space.md),
         Segmented(
           const ['Day', 'Week', 'Month'],
-          _span.index,
-          (i) => setState(() => _span = MuscleSpan.values[i]),
+          span.index,
+          (i) => onSpan(MuscleSpan.values[i]),
         ),
       ],
     );

@@ -289,7 +289,10 @@ class _RepsilonState extends State<Repsilon>
                           ),
                         ),
                         weighInLayer(context),
-                        ...deleteLayers(context),
+                        ...deleteLayers(
+                          context,
+                          floor: TabFrame.space(context),
+                        ),
                       ],
                     ),
             ),

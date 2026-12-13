@@ -9,6 +9,7 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/platform/alarms.dart';
+import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/workout/flow.dart';
 
 import 'harness.dart';
@@ -62,6 +63,12 @@ void main() {
     await settle(tester);
     expect(rig.model.state.bodyWeights, hasLength(1));
     expect(logWeight, findsNothing);
+    final saved = find.textContaining(RegExp(r'^Saved \d'));
+    expect(saved, findsOneWidget);
+    expect(
+      tester.getRect(saved).bottom,
+      lessThan(tester.getRect(find.byType(TabBar)).top),
+    );
     await tester.pump(const Duration(seconds: 9));
   });
 

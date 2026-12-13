@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/log/muscles.dart';
@@ -16,7 +17,7 @@ Finder on(Finder map, String text) =>
     find.descendant(of: map, matching: find.text(text));
 
 Rect calloutOf(WidgetTester tester, Finder map, String name) => tester.getRect(
-  find.ancestor(of: on(map, name), matching: find.byType(Row)).first,
+  find.ancestor(of: on(map, name), matching: find.byType(PhysicalShape)).first,
 );
 
 /// A point on screen inside [m] on the map [map] finds, from the front view
@@ -99,6 +100,22 @@ void main() {
     };
     expect(weeks.values.toSet(), hasLength(3));
     expect(tester.getSize(mapOf('Muscles worked')).height, Sizes.spanMap);
+  });
+
+  testWidgets('exercises.muscle-map: the span holds through a search', (
+    tester,
+  ) async {
+    await show(tester, exercisesOf(recorder()));
+    final week = tester.widget<MuscleMap>(mapOf('Muscles worked')).label;
+    await tapSegment(tester, 'Day');
+    final picked = tester.widget<MuscleMap>(mapOf('Muscles worked')).label;
+    expect(picked, isNot(week));
+    await tester.enterText(find.byType(EditableText), 'press');
+    await tester.pumpAndSettle();
+    expect(mapOf('Muscles worked'), findsNothing);
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.pumpAndSettle();
+    expect(tester.widget<MuscleMap>(mapOf('Muscles worked')).label, picked);
   });
 
   testWidgets('exercises.muscle-map: with no sets the key says only that', (
@@ -230,12 +247,65 @@ void main() {
       expect(on(map, m.label), findsOneWidget, reason: '$m');
       expect(
         find.descendant(
-          of: find.ancestor(of: on(map, m.label), matching: find.byType(Row)),
+          of: find.ancestor(
+            of: on(map, m.label),
+            matching: find.byType(PhysicalShape),
+          ),
           matching: find.text(said),
         ),
         findsOneWidget,
         reason: '$m',
       );
+    }
+  });
+
+  testWidgets('exercises.muscle-tap and lift.muscles: every muscle\'s '
+      'callout fits whole inside the map at 320 to 440 dp and every text '
+      'size', (tester) async {
+    addTearDown(tester.view.reset);
+    for (final screen in [
+      () => exercisesOf(recorder()),
+      () => liftOf(recorder(), 'squat'),
+    ]) {
+      for (final width in [320.0, 360.0, 400.0, 440.0]) {
+        for (final scale in [1.0, 1.4, 2.0]) {
+          surface(tester, width, 3200);
+          await tester.pumpWidget(app(screen(), width: width, scale: scale));
+          await tester.pumpAndSettle();
+          final map = mapOf('Muscles worked');
+          final edges = tester.getRect(map);
+          for (final m in Muscle.values) {
+            final front = bodyViews['mf']!.parts.any((p) => p.$1 == m);
+            await tester.tapAt(spot(tester, map, m, rear: !front));
+            await tester.pump();
+            final at = '$m at $width dp, ${scale}x';
+            expect(on(map, m.label), findsOneWidget, reason: at);
+            final callout = calloutOf(tester, map, m.label);
+            expect(
+              edges.inflate(0.5).contains(callout.topLeft),
+              isTrue,
+              reason: at,
+            );
+            expect(
+              edges.inflate(0.5).contains(callout.bottomRight),
+              isTrue,
+              reason: at,
+            );
+            for (final e
+                in find
+                    .descendant(of: map, matching: find.byType(RichText))
+                    .evaluate()) {
+              final p = e.renderObject! as RenderParagraph;
+              expect(p.didExceedMaxLines, isFalse, reason: at);
+              expect(
+                p.getMinIntrinsicWidth(double.infinity),
+                lessThanOrEqualTo(p.size.width + 0.5),
+                reason: '"${p.text.toPlainText()}" $at',
+              );
+            }
+          }
+        }
+      }
     }
   });
 }
