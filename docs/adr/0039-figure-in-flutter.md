@@ -14,7 +14,7 @@ The form figure (ADR 16 to 18) poses a skinned mesh with a solver and draws it, 
 - The scene draws in physical pixels, as Kotlin's native canvas does: the fringe, the ink width and the drag rate are in pixels.
 - Triangles sort far to near with a stable radix sort on their depth's float bits, so equal depths keep the order they were queued in, as Kotlin's `(depth, index)` keys do. `List.sort` on 64-bit keys took half of a frame.
 - A drag on the figure claims the pointer at touch slop, before a list around it can take a vertical drag for a scroll, as the figure's own pointer input does in Compose.
-- A move solves on first use (its pose, still view, centre or reach), on the body it was made for; its tempo, yaw and side cost nothing. A `FormView` asks `Motions.solved`, which solves on a background isolate with a copy of the body (`Figure.apart`), one move at a time, the newest request first, so the move on screen is not queued behind a list's worth. The first open of a squat took about 250 ms on the UI thread before.
+- A move solves on first use (its pose, still view, centre or reach), on the body it was made for; its tempo, yaw and side cost nothing. A `FormView` asks `Motions.solved`, which solves on a background isolate with a copy of the body (`Figure.apart`), one move at a time, the newest request first, so a figure opened from a list (a page, a sheet) is not queued behind the list's. The first open of a squat took about 250 ms on the UI thread before.
 - A `FormView` holds the last body and move it drew and paints wearing that body, so when Settings change the body it keeps the old figure until the new body is read and its move solved, and never reads a body that is not loaded.
 - Futures that every caller shares (a body's read, a move's solve) are made in the root zone, so a widget test's fake clock does not own them.
 - `Motions.apart` is a test switch, like `debugDisableShadows`: the test configs set it false and load the default body, so a figure solves on its own thread and draws in its first frame, and no isolate finishes in the middle of a test. Tests of the background path turn it back on (`solvedApart`).
@@ -29,6 +29,7 @@ The form figure (ADR 16 to 18) poses a skinned mesh with a solver and draws it, 
 - The renderer has no oracle; its goldens are checked against the Kotlin app's Roborazzi stills of the same poses by eye and by RMSE.
 - The benchmark (`flutter/test/form_ui/bench_test.dart`) records a frame of three moves and fails at a median of 8 ms on CI. A local run skips it unless `CI` is set.
 - The worked muscles' weights on the body (`Focus.figure`) are worked out on the UI thread in the first frame that lights them, 3 to 10 ms a move in a debug build; Kotlin works them out off the main thread as the page opens.
+- A list that mounts many figures in one frame solves its first, then the rest from the bottom up, so its visible rows fill last: in a debug build, 1.3 s for the five rows of the Exercises screen and 3.9 s for the 13 thumbs the Stretching moves list mounts.
 - Web has no isolates, so `Motions.solved` would fail there; the app has no web build (Android, iOS and Linux run isolates).
 
 ## Code paths
