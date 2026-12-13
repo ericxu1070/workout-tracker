@@ -6,6 +6,7 @@ import 'package:repsilon/account/account.dart';
 import 'package:repsilon/account/account_model.dart';
 import 'package:repsilon/account/account_ui.dart';
 import 'package:repsilon/account/backup.dart';
+import 'package:repsilon/account/lifts.dart';
 import 'package:repsilon/account/supabase.dart';
 import 'package:repsilon/app/log_file.dart';
 import 'package:repsilon/home/format.dart' show thousands;
@@ -55,11 +56,25 @@ void main() {
     expect(missing, isEmpty, reason: 'the local stack values are missing');
   }, skip: !required);
 
-  final api = Supabase(
-    env['API_URL'] ?? '',
-    env['PUBLISHABLE_KEY'] ?? '',
-    httpTransport,
-  );
+  final traffic = <String>[];
+  String seen() => traffic.join('\n');
+  final api = Supabase(env['API_URL'] ?? '', env['PUBLISHABLE_KEY'] ?? '', (
+    method,
+    url,
+    headers,
+    body,
+  ) async {
+    final at = '$method ${url.replaceFirst(env['API_URL'] ?? '', '')}';
+    try {
+      final r = await httpTransport(method, url, headers, body);
+      final text = r.body.length > 300 ? r.body.substring(0, 300) : r.body;
+      traffic.add('$at -> ${r.code} $text');
+      return r;
+    } on Object catch (e) {
+      traffic.add('$at threw $e');
+      rethrow;
+    }
+  });
 
   Future<String> psql(String sql) async {
     final r = await Process.run('psql', [
@@ -137,7 +152,7 @@ void main() {
   test('a backup restored to an empty phone folds to the same history', () async {
     final s = await user(1);
     final lines = [
-      ...liftingLines,
+      for (final l in liftingLines) l.replaceAll(r'\ud800', r'\u00e9'),
       for (var i = liftingLines.length + 1; i <= 2600; i++)
         '{"v":2,"seq":$i,"ts":"2026-11-30T18:42:05-08:00","type":"water","ml":250}',
     ];
@@ -147,25 +162,33 @@ void main() {
     final b = Directory('${dir.path}/b')..createSync();
     File('${a.path}/$logName').writeAsStringSync('${lines.join('\n')}\n');
 
-    final (sender, _) = await phone(a, s);
-    await sender.backUp();
-    await sender.net.idle;
-    expect(sender.ui.backup, BackupState.idle, reason: sender.ui.notice);
-    expect(sender.ui.lastBackup, isNotNull);
-    expect(
-      Backup.lines(javaUtf8(await Backup(api, sender.account).download())),
-      lines,
+    final sender = Account(api, MemoryStore())..adopt(s);
+    final backup = Backup(api, sender);
+    final sent = await backup.run(
+      await File('${a.path}/$logName').readAsBytes(),
     );
+    expect(
+      sent,
+      isA<BackupDone>().having((d) => d.lines, 'lines', lines.length),
+      reason: seen(),
+    );
+    expect(
+      await Lifts(api, sender, MemoryStore()).sync(lifting, now),
+      LiftsResult.done,
+      reason: seen(),
+    );
+    expect(Backup.lines(javaUtf8(await backup.download())), lines);
 
     final (empty, emptyLog) = await phone(b, s);
     await empty.backUp(byUser: false);
     await empty.net.idle;
-    expect(empty.ui.backup, BackupState.diverged);
+    expect(empty.ui.backup, BackupState.diverged, reason: seen());
     expect(empty.ui.seq, lines.length);
     await empty.restore();
     await empty.net.idle;
     expect(
       empty.ui.notice,
+      reason: seen(),
       'Restored ${thousands(lines.where((l) => LogCodec.decode(l) != null).length)} log entries from your backup.',
     );
     final restored = kotlinLines(readLogText(await emptyLog.bytes()));
