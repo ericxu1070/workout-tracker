@@ -16,7 +16,7 @@ android {
     defaultConfig {
         applicationId = "dev.gzclp.tracker"
 
-        minSdk = flutter.minSdkVersion
+        minSdk = 31
         targetSdk = flutter.targetSdkVersion
 
         versionCode = 100_000 + (System.getenv("VERSION_CODE")?.toInt() ?: 2)

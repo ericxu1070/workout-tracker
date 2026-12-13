@@ -1,0 +1,65 @@
+package dev.gzclp.tracker
+
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import dev.gzclp.tracker.cardio.CardioNotice
+import dev.gzclp.tracker.remind.HabitKind
+import dev.gzclp.tracker.remind.Reminders
+import dev.gzclp.tracker.rest.RestAlarm
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import org.json.JSONObject
+import java.io.File
+
+/** The alarms channel's calls that need no activity (`flutter/lib/platform/alarms.dart`). */
+object Alarms {
+    const val CHANNEL = "dev.gzclp.tracker/alarms"
+    val ACTIONS = setOf(Reminders.ACTION_LOG, CardioNotice.ACTION_STOP)
+
+    fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "startRest" -> RestAlarm.start(context, call.argument<Number>("end")!!.toLong(), call.argument<String>("label")!!)
+            "cancelRest" -> RestAlarm.cancel(context, call.argument<String>("label"))
+            "scheduleReminder" -> Reminders.schedule(context, HabitKind.valueOf(call.argument<String>("kind")!!), call.argument<List<String>>("times")!!)
+            "dismissReminder" -> Reminders.dismiss(context, HabitKind.valueOf(call.argument<String>("kind")!!))
+            "syncCardio" -> CardioNotice.sync(
+                context,
+                call.argument<String>("name")?.let {
+                    CardioNotice.Run(it, call.argument<Number>("start")!!.toLong(), call.argument<Number>("offset")!!.toInt())
+                },
+            )
+            "notificationsAllowed" -> return result.success(allowed(context))
+            else -> return result.notImplemented()
+        }
+        result.success(null)
+    }
+
+    /** The notification action [intent] carries, taken from it so it is handed over once. */
+    fun take(intent: Intent?): String? = intent?.action?.takeIf { it in ACTIONS }?.also { intent.action = null }
+
+    fun allowed(context: Context) = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+
+    fun settings(context: Context) = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
+    fun openApp(context: Context, code: Int, action: String? = null): PendingIntent = PendingIntent.getActivity(
+        context, code, Intent(context, MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+}
+
+/** What Dart last asked for, kept in `files/alarms.json` so the receivers can act without the Flutter engine. */
+object AlarmStore {
+    private fun file(context: Context) = File(context.filesDir, "alarms.json")
+
+    fun read(context: Context): JSONObject = runCatching { JSONObject(file(context).readText()) }.getOrDefault(JSONObject())
+
+    fun edit(context: Context, change: (JSONObject) -> Unit) {
+        val json = read(context).also(change)
+        val tmp = File(context.filesDir, "alarms.json.tmp")
+        tmp.writeText(json.toString())
+        tmp.renameTo(file(context))
+    }
+}
