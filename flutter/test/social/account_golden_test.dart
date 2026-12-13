@@ -7,7 +7,7 @@ import 'package:repsilon/social/friend_screen.dart';
 import 'package:repsilon/social/social_screen.dart';
 import 'package:repsilon/social/social_text.dart';
 import 'package:repsilon/strength_ui/strength_screen.dart';
-import 'package:repsilon/stretch_ui/parts.dart' show PageFrame;
+import 'package:repsilon/ui/components.dart' show PageFrame;
 import 'package:repsilon/ui/theme.dart';
 
 import '../stretch_ui/harness.dart';

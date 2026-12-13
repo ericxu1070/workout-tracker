@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import '../account/account_ui.dart';
 import '../account/social.dart';
 import '../account/social_model.dart';
-import '../stretch_ui/parts.dart' show PageFrame;
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';

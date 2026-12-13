@@ -7,7 +7,6 @@ import '../account/lifts.dart';
 import '../account/social.dart';
 import '../account/social_model.dart';
 import '../remind/habit.dart' show OffsetOf;
-import '../stretch_ui/parts.dart' show NavRow, PageFrame;
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';

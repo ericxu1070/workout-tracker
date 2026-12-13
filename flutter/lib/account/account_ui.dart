@@ -1,4 +1,4 @@
-import '../home/format.dart';
+import '../ui/format.dart';
 import '../log/time.dart';
 
 /// What the account is doing right now; its button waits meanwhile.

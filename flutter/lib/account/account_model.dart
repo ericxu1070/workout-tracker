@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../app/log_file.dart' show Refused;
-import '../home/format.dart';
+import '../ui/format.dart';
 import '../log/app_state.dart';
 import '../log/time.dart';
 import '../remind/habit.dart' show OffsetOf;

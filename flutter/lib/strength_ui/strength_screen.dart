@@ -4,7 +4,6 @@ import '../engine/norms.dart';
 import '../log/app_state.dart';
 import '../log/standing.dart';
 import '../log/time.dart';
-import '../stretch_ui/parts.dart' show NavRow, PageFrame;
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';

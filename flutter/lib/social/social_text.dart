@@ -2,7 +2,7 @@ import '../account/lifts.dart';
 import '../account/social.dart';
 import '../account/social_model.dart';
 import '../engine/programs.dart';
-import '../home/format.dart';
+import '../ui/format.dart';
 import '../log/kotlin.dart';
 import '../log/time.dart';
 import '../remind/habit.dart' show OffsetOf;

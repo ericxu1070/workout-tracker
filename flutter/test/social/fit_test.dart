@@ -4,7 +4,7 @@ import 'package:repsilon/account/account_ui.dart';
 import 'package:repsilon/account/social.dart';
 import 'package:repsilon/account/social_model.dart';
 
-import 'package:repsilon/stretch_ui/parts.dart' show PageFrame;
+import 'package:repsilon/ui/components.dart' show PageFrame;
 
 import '../stretch_ui/sweep.dart';
 import 'account_golden_test.dart';

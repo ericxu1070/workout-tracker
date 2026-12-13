@@ -9,7 +9,7 @@ import 'package:repsilon/account/backup.dart';
 import 'package:repsilon/account/lifts.dart';
 import 'package:repsilon/account/supabase.dart';
 import 'package:repsilon/app/log_file.dart';
-import 'package:repsilon/home/format.dart' show thousands;
+import 'package:repsilon/ui/format.dart' show thousands;
 import 'package:repsilon/log/digest.dart';
 import 'package:repsilon/log/events.dart' show LogCodec;
 import 'package:repsilon/log/kotlin.dart';
