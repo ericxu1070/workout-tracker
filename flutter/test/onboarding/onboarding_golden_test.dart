@@ -1,0 +1,42 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/onboarding/onboarding.dart';
+import 'package:repsilon/settings_ui/appearance.dart';
+import 'package:repsilon/ui/theme.dart';
+
+import '../settings_ui/golden_test.dart' show looks;
+import '../settings_ui/harness.dart';
+import 'steps.dart';
+
+String kebab(String camel) =>
+    camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '-${m[0]!.toLowerCase()}');
+
+void main() {
+  for (final step in OnboardingStep.values) {
+    for (final (look, appearance, width, scale) in looks) {
+      testWidgets('${step.name} $look', (tester) async {
+        final host = Host(build: [])
+          ..model.changeSettings((p) => saveAppearance(p, appearance));
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = Size(width, 800);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          app(
+            host,
+            width: width,
+            scale: scale,
+            palette: Palettes.of(appearance.mode == Mode.dark, appearance.tint),
+            page: stepPage(host, step),
+          ),
+        );
+        await settle(tester);
+        await whole(tester, width);
+        await expectLater(
+          find.byType(WidgetsApp),
+          matchesGoldenFile('goldens/${kebab(step.name)}-$look.png'),
+        );
+      });
+    }
+  }
+}

@@ -71,7 +71,7 @@ void main() {
         account: (
           value: () => 'me@example.com',
           problem: () => problem,
-          rows: (_) => [const Text('Account rows')],
+          rows: (_, _) => [const Text('Account rows')],
         ),
       );
       await root(tester, host);

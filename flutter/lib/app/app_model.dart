@@ -87,9 +87,30 @@ final class AppModel extends ChangeNotifier {
   /// A call while another write is in flight writes nothing (ADR 34): its
   /// events were built from the state that write is about to replace, so a
   /// second tap that lands before the first one's line is never a line.
-  Future<List<Entry>> apply(List<Event> events, {Stamp? at}) => _writing > 0
-      ? Future.value(const [])
-      : _dispatch(at ?? now(), (_) => events);
+  Future<List<Entry>> apply(List<Event> events, {Stamp? at}) async {
+    if (_writing > 0) return const [];
+    final written = await _dispatch(at ?? now(), (_) => events);
+    if (written.isNotEmpty) appended?.call();
+    return written;
+  }
+
+  /// Runs after [apply] writes a line: the account backs up once logging
+  /// pauses, as `AppModel.dispatchAt` calls `backupLater`.
+  VoidCallback? appended;
+
+  /// The log as it stands once every write queued so far is on disk.
+  Future<List<int>> bytes() =>
+      _files.run(() async => await _log?.bytes() ?? _store.bytes);
+
+  /// Replaces the log with a backup's [text] as a folder restore does
+  /// (ADR 4), then merges and syncs, and returns the entries read. A log
+  /// with no program is refused with [Refused] and changes nothing.
+  Future<int> restoreText(String text) => _syncs.run(() async {
+    final n = await _replace(javaUtf8(text));
+    await _dispatch(now(), Commands.merge, sync: false);
+    if (_mirror != null) await _syncNow();
+    return n;
+  });
 
   /// Changes settings, then sets the reminders from them.
   void changeSettings(void Function(Prefs) change) {
@@ -166,7 +187,7 @@ final class AppModel extends ChangeNotifier {
         final text =
             await folder.read(uri, create: false) ??
             (throw const Refused('No $logName in that folder'));
-        final n = await _replace(log, text);
+        final n = await _replace(text);
         if (picked != null) {
           prefs.folderUri = picked;
           folderName = await folder.name(picked);
@@ -243,13 +264,20 @@ final class AppModel extends ChangeNotifier {
     }
   }
 
-  Future<int> _replace(LogFile log, List<int> folder) async {
+  Future<int> _replace(List<int> text) async {
     _writing++;
     try {
       return await _files.run(() async {
         final before = _state;
-        final n = await log.restore(folder, now());
-        _store = await log.open();
+        final int n;
+        if (_log case final log?) {
+          n = await log.restore(text, now());
+          _store = await log.open();
+        } else {
+          final r = restored(text);
+          n = r.entries;
+          _store = Store(r.bytes);
+        }
         _published(before, const []);
         return n;
       });
