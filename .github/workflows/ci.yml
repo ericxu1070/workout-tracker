@@ -87,6 +87,7 @@ jobs:
       - name: Android unit tests
         if: matrix.shard == 0
         run: |
+          mkdir -p ~/.gradle/init.d && cp ../tools/gradle-mirror.init.gradle ~/.gradle/init.d/
           flutter build apk --config-only
           cd android && ./gradlew --console=plain :app:testDebugUnitTest
 
