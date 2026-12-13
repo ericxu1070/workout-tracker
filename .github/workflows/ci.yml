@@ -108,9 +108,14 @@ jobs:
     timeout-minutes: 25
     defaults:
       run:
-        working-directory: flutter
+        working-directory: ../cutover/flutter
     steps:
       - uses: actions/checkout@v4
+      - name: The tree after cutover, in a scratch worktree
+        working-directory: .
+        run: |
+          git worktree add --detach ../cutover HEAD
+          tools/cutover.sh ../cutover
       - uses: subosito/flutter-action@v2
         with:
           flutter-version-file: flutter/pubspec.yaml

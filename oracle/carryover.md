@@ -126,7 +126,7 @@ This needs the Flutter app to confirm a meal's guess, which this task does not b
 
 ## Cutover
 
-Cutover is the merge of `kotlintodart` into `main`, and only the owner approves it (ADR 37). After it, `flutter/` needs nothing outside itself except `oracle/`, which stays: the golden log (`oracle/fixtures/`), the cases and the scripts. CI checks this on every run. Each `flutter` shard runs `tools/cutover.sh` in a scratch worktree, then its share of `flutter test` there, and only there. Shard 0 also runs `flutter analyze` there. The tests that compare against the Kotlin app's sources skip in that tree, with the reason `withoutKotlin` gives (`flutter/test/kotlin_app.dart`), so shard 0 runs the files that use it once more in the checkout itself. The `ios` job builds and runs its tests only in such a tree, and a Linux build job belongs there too.
+Cutover is the merge of `kotlintodart` into `main`, and only the owner approves it (ADR 37). After it, `flutter/` needs nothing outside itself except `oracle/`, which stays: the golden log (`oracle/fixtures/`), the cases and the scripts. CI checks this on every run. Each `flutter` shard runs `tools/cutover.sh` in a scratch worktree, then its share of `flutter test` there, and only there. Shard 0 also runs `flutter analyze` there. The tests that compare against the Kotlin app's sources skip in that tree, with the reason `withoutKotlin` gives (`flutter/test/kotlin_app.dart`), so shard 0 runs the files that use it once more in the checkout itself. The `ios` and `linux` jobs build and run their checks only in such a tree.
 
 Do the steps in this order, on a branch from `kotlintodart`:
 
