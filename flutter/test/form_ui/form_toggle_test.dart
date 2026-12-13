@@ -28,6 +28,7 @@ final drawn = find.descendant(
 );
 
 void main() {
+  solvedApart();
   tearDown(() => Figure.shape = 'male');
 
   testWidgets('Show form reads the body from the bundle, solves the move in '

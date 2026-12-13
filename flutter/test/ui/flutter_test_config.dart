@@ -4,13 +4,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../form_ui/figure_ready.dart';
+
 /// Loads the bundled Roboto, the font every golden renders in, and accepts a
 /// golden within [_tolerance] of its pixels: the blur under the tab bar's
 /// labels differs by a few dozen pixels between Linux distributions. A tap
-/// that misses the widget it names fails the test.
+/// that misses the widget it names fails the test. Figures draw in their
+/// first frame ([figuresHere]).
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
   WidgetController.hitTestWarningShouldBeFatal = true;
+  figuresHere();
   final roboto = FontLoader('Roboto')
     ..addFont(rootBundle.load('assets/fonts/Roboto.ttf'));
   await roboto.load();

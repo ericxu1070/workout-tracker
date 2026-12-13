@@ -4,7 +4,6 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/settings_ui/appearance.dart';
 import 'package:repsilon/ui/theme.dart';
 
-import '../form_ui/figure_ready.dart';
 import '../settings_ui/golden_test.dart' show looks;
 import '../settings_ui/harness.dart';
 import 'steps.dart';
@@ -13,8 +12,6 @@ String kebab(String camel) =>
     camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '-${m[0]!.toLowerCase()}');
 
 void main() {
-  setUpAll(() => solvedHere(['squat']));
-
   for (final step in OnboardingStep.values) {
     for (final (look, appearance, width, scale) in looks) {
       testWidgets('${step.name} $look', (tester) async {

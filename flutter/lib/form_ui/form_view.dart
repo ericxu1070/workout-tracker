@@ -136,6 +136,8 @@ class _FormViewState extends State<FormView>
       loadFigure(body).then(_again);
     } else if (Motions.ready(widget.id) case final motion?) {
       _held = (body, motion);
+    } else if (!Motions.apart) {
+      _held = (body, Motions.of(widget.id)..solve());
     } else {
       _asked = body;
       Motions.solved(widget.id).then(_again);

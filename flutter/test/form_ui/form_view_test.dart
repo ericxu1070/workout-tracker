@@ -4,8 +4,6 @@ import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/form_ui/scene.dart';
 import 'package:repsilon/ui/theme.dart';
 
-import 'figure_ready.dart';
-
 Widget host(Widget child, {bool still = false}) => WidgetsApp(
   color: const Color(0xFF000000),
   debugShowCheckedModeBanner: false,
@@ -16,8 +14,6 @@ Widget host(Widget child, {bool still = false}) => WidgetsApp(
 );
 
 void main() {
-  setUpAll(() => solvedHere(['squat']));
-
   testWidgets('a vertical drag on the figure tilts it and leaves the list '
       'where it was', (tester) async {
     final orbit = Orbit();

@@ -64,6 +64,10 @@ abstract final class Motions {
     _ => null,
   };
 
+  /// Whether a figure waits for [solved]; false has it solve its move on
+  /// its own thread in its first frame, for tests that draw it there.
+  static var apart = true;
+
   static final _asked = <(String, String), Completer<Motion>>{};
   static final _queue = <(String, String)>[];
   static var _busy = false;
