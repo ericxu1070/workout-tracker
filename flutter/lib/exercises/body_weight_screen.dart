@@ -178,7 +178,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
           ),
         ),
         weighInLayer(context),
-        ...deleteLayers(context, bottom: 72),
+        ...deleteLayers(context),
       ],
     );
   }

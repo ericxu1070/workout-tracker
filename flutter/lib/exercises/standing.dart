@@ -331,37 +331,39 @@ class LiftStanding extends StatelessWidget {
       children: [
         const SizedBox(height: Space.lg),
         StandingBlock(standing(lift, rated.lb, peer), rated.what),
-        const SizedBox(height: Space.lg),
-        Group(
-          children: [
-            GroupRow(
-              first: true,
-              onTap: onStrength,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Txt('Strength', TextStyles.headline, maxLines: 1),
-                      Txt(
-                        peer.age == null
-                            ? 'Set your birth year, and see all three lifts'
-                            : 'All three lifts and your total',
-                        TextStyles.footnote,
-                        color: p.fg2,
-                        maxLines: 1,
-                      ),
-                    ],
+        if (onStrength != null) ...[
+          const SizedBox(height: Space.lg),
+          Group(
+            children: [
+              GroupRow(
+                first: true,
+                onTap: onStrength,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Txt('Strength', TextStyles.headline, maxLines: 1),
+                        Txt(
+                          peer.age == null
+                              ? 'Set your birth year, and see all three lifts'
+                              : 'All three lifts and your total',
+                          TextStyles.footnote,
+                          color: p.fg2,
+                          maxLines: 1,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: Space.xs),
-                  child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
-                ),
-              ],
-            ),
-          ],
-        ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: Space.xs),
+                    child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
         GroupFooter(normsSource()),
       ],
     );

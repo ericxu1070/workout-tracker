@@ -38,6 +38,7 @@ class ExercisesScreen extends StatefulWidget {
     this.female = false,
     this.birthYear,
     this.bodyMap,
+    this.onBack,
   });
 
   final AppState state;
@@ -49,6 +50,7 @@ class ExercisesScreen extends StatefulWidget {
   final bool female;
   final int? birthYear;
   final Widget? bodyMap;
+  final VoidCallback? onBack;
 
   @override
   State<ExercisesScreen> createState() => _ExercisesScreenState();
@@ -112,7 +114,10 @@ class _ExercisesScreenState extends State<ExercisesScreen>
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(height: 52 + MediaQuery.paddingOf(context).top),
+            if (widget.onBack case final back?)
+              NavRow(onBack: back)
+            else
+              const SizedBox(height: 52),
             Semantics(
               header: true,
               child: Txt('Exercises', TextStyles.largeTitle),
@@ -269,6 +274,7 @@ class _ExercisesScreenState extends State<ExercisesScreen>
             color: p.bg,
             child: Column(
               children: [
+                SizedBox(height: MediaQuery.paddingOf(context).top),
                 Expanded(child: CustomScrollView(slivers: slivers)),
                 BottomBar(
                   children: [
@@ -310,7 +316,7 @@ class _ExercisesScreenState extends State<ExercisesScreen>
           ),
         ),
         weighInLayer(context),
-        ...deleteLayers(context, bottom: 72),
+        ...deleteLayers(context),
       ],
     );
   }
@@ -427,7 +433,7 @@ class _BodyAndStrength extends StatelessWidget {
                         ),
                 ),
               ),
-              chevron,
+              if (onStrength != null) chevron,
             ],
           ),
       ],

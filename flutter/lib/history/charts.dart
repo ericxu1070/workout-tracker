@@ -236,6 +236,7 @@ class _ChartPickState extends State<ChartPick> {
       builder: (context, box) {
         _width = box.maxWidth;
         return Semantics(
+          container: true,
           label: widget.describe,
           value: pick == null ? null : widget.read(pick),
           customSemanticsActions: widget.count == 0

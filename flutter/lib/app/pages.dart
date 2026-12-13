@@ -134,6 +134,7 @@ final class Pages {
       apply: model.apply,
       female: model.prefs.bodyFemale,
       birthYear: model.prefs.birthYear,
+      onBack: () => Navigator.of(context).maybePop(),
       onOpen: (id) => lift(context, id),
       onBodyWeight: () => bodyWeight(context),
     ),
