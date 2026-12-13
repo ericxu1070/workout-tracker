@@ -140,11 +140,11 @@ List<(String, String)> nextTime(AppState state, String ex) {
 /// 1st, 2nd, 3rd, 11th, 62nd.
 String ordinal(int n) =>
     '$n${n % 100 >= 11 && n % 100 <= 13 ? 'th' : switch (n % 10) {
-      1 => 'st',
-      2 => 'nd',
-      3 => 'rd',
-      _ => 'th',
-    }}';
+            1 => 'st',
+            2 => 'nd',
+            3 => 'rd',
+            _ => 'th',
+          }}';
 
 /// "men at 181 lb, age 34", or "ages 24 to 34" with no birth year; [space]
 /// keeps the age from breaking across lines.
@@ -165,13 +165,10 @@ String normsSource() =>
 
 /// Every exercise [state] knows and has not logged, A to Z, less any merged
 /// into another.
-List<Move> libraryMoves(AppState state, Set<String> logged) => sortedWith(
-  [
-    for (final m in state.moves.values)
-      if (!logged.contains(m.id) && !state.remappedFrom.contains(m.id)) m,
-  ],
-  (a, b) => lowercase(a.name).compareTo(lowercase(b.name)),
-);
+List<Move> libraryMoves(AppState state, Set<String> logged) => sortedWith([
+  for (final m in state.moves.values)
+    if (!logged.contains(m.id) && !state.remappedFrom.contains(m.id)) m,
+], (a, b) => lowercase(a.name).compareTo(lowercase(b.name)));
 
 /// The library's two filters; null lets every exercise through.
 final class LibraryFilter {
@@ -209,8 +206,14 @@ final class LibraryFilter {
   final muscles = {for (final id in ids) ...?Muscles.of(id)?.primary};
   final gear = {for (final id in ids) equipmentOf(id)};
   return (
-    [for (final m in Muscle.values) if (muscles.contains(m)) m],
-    [for (final e in Equipment.values) if (gear.contains(e)) e],
+    [
+      for (final m in Muscle.values)
+        if (muscles.contains(m)) m,
+    ],
+    [
+      for (final e in Equipment.values)
+        if (gear.contains(e)) e,
+    ],
   );
 }
 

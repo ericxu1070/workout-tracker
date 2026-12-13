@@ -68,9 +68,11 @@ Object? _history(Input i) {
       }(),
   ];
   final weeks = <Object?>[];
-  for (var m = (state.firstDay() ?? _today).monday;
-      !m.isAfter(_today);
-      m = m.plusDays(7)) {
+  for (
+    var m = (state.firstDay() ?? _today).monday;
+    !m.isAfter(_today);
+    m = m.plusDays(7)
+  ) {
     final counts = weeklyMuscleGroupSets(state, m);
     final shown = [
       for (final g in MuscleGroup.values)
@@ -81,8 +83,7 @@ Object? _history(Input i) {
       '$m',
       [for (final g in MuscleGroup.values) counts[g]],
       [
-        for (final g in shown)
-          [_constant(g), bars[g]!.$1, bars[g]!.$2],
+        for (final g in shown) [_constant(g), bars[g]!.$1, bars[g]!.$2],
       ],
     ]);
   }
@@ -94,9 +95,9 @@ Object? _history(Input i) {
   return {
     'logs': logs,
     'ratedLifts': [
-      for (final MapEntry(key: l, value: r)
-          in ratedLifts(state).entries.toList()
-            ..sort((a, b) => a.key.id.compareTo(b.key.id)))
+      for (final MapEntry(key: l, value: r) in ratedLifts(
+        state,
+      ).entries.toList()..sort((a, b) => a.key.id.compareTo(b.key.id)))
         [l.id, r.lb, r.tested],
     ],
     'weeks': weeks,
@@ -142,12 +143,7 @@ Object? _fn(Input i) => switch (i['fn']) {
   'ordinal' => ordinal(i['n'] as int),
   'dayLabel' => dayLabel([
     for (final s in i['segments'] as List<Object?>)
-      Segment(
-        _kind((s as List<Object?>)[0] as String),
-        s[1] as int,
-        0,
-        0,
-      ),
+      Segment(_kind((s as List<Object?>)[0] as String), s[1] as int, 0, 0),
   ], i['oneOffs'] as String?),
   'matches' => matches(
     i['query'] as String,
@@ -182,10 +178,7 @@ Object? _fn(Input i) => switch (i['fn']) {
           (s as List<Object?>)[0] as String,
           [
             for (final p in s[1] as List<Object?>)
-              Pt(
-                Stamp.parse((p as List<Object?>)[0] as String),
-                num_(p[1]),
-              ),
+              Pt(Stamp.parse((p as List<Object?>)[0] as String), num_(p[1])),
           ],
         ),
     ],

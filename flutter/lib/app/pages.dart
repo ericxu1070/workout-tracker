@@ -1,5 +1,9 @@
 import 'package:flutter/widgets.dart';
 
+import '../exercises/body_weight_screen.dart';
+import '../exercises/exercises_screen.dart';
+import '../exercises/lift_screen.dart';
+import '../history/history_screen.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../settings/prefs.dart';
@@ -10,6 +14,7 @@ import '../stretch_ui/device_coach.dart';
 import '../stretch_ui/player_screen.dart';
 import '../stretch_ui/routine_screen.dart';
 import '../stretch_ui/stretch_screen.dart';
+import '../ui/pick_time.dart';
 import '../ui/theme.dart';
 import '../workout/flow.dart';
 import 'app_model.dart';
@@ -86,6 +91,89 @@ final class Pages {
       ),
     ),
   );
+
+  /// Home's History: Week, Month and All; a workout opens its page and a
+  /// lift its own. [pickTime] asks for a clock time.
+  Future<void> history(BuildContext context, PickTime pickTime) => _push(
+    context,
+    (context) => HistoryScreen(
+      state: model.state,
+      now: model.now,
+      apply: model.apply,
+      pickTime: pickTime,
+      meals: model.meals,
+      onBack: () => Navigator.of(context).maybePop(),
+      onOpen: (id) => session(context, id, pickTime),
+      onExercise: (id) => lift(context, id),
+    ),
+  );
+
+  /// One finished workout, until it is gone.
+  Future<void> session(BuildContext context, String id, PickTime pickTime) =>
+      _push(context, (context) {
+        final s =
+            model.state.sessions.where((s) => s.id == id).firstOrNull ??
+            model.state.oneOffs[id];
+        if (s == null) return _gone(context);
+        return SessionScreen(
+          state: model.state,
+          session: s,
+          apply: model.apply,
+          pickTime: pickTime,
+          onBack: () => Navigator.of(context).maybePop(),
+          onExercise: (ex) => lift(context, ex),
+        );
+      });
+
+  /// Home's Exercises: the library, body weight and each lift's page.
+  Future<void> exercises(BuildContext context) => _push(
+    context,
+    (context) => ExercisesScreen(
+      state: model.state,
+      now: model.now,
+      apply: model.apply,
+      female: model.prefs.bodyFemale,
+      birthYear: model.prefs.birthYear,
+      onOpen: (id) => lift(context, id),
+      onBodyWeight: () => bodyWeight(context),
+    ),
+  );
+
+  /// One exercise's page.
+  Future<void> lift(BuildContext context, String id) => _push(
+    context,
+    (context) => LiftScreen(
+      state: model.state,
+      id: id,
+      now: model.now,
+      apply: model.apply,
+      female: model.prefs.bodyFemale,
+      birthYear: model.prefs.birthYear,
+      onBack: () => Navigator.of(context).maybePop(),
+      onOpen: (step) => lift(context, step),
+    ),
+  );
+
+  /// Every weigh-in, with the 7-day average.
+  Future<void> bodyWeight(BuildContext context) => _push(
+    context,
+    (context) => BodyWeightScreen(
+      state: model.state,
+      now: model.now,
+      apply: model.apply,
+      onBack: () => Navigator.of(context).maybePop(),
+    ),
+  );
+
+  Widget _gone(BuildContext context) {
+    final route = ModalRoute.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted && (route?.isCurrent ?? false)) {
+        Navigator.of(context).maybePop();
+      }
+    });
+    return const SizedBox.expand();
+  }
 
   /// Writes [events], which define one routine, and opens its page, in
   /// place of the page it was copied from when [replace].

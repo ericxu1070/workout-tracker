@@ -149,9 +149,9 @@ int decimals(double step) {
   return 2;
 }
 
-/// A chart point: a value at a time.
+/// A chart point: a value at a time, held as a 32-bit float.
 final class Pt {
-  const Pt(this.t, this.v);
+  Pt(this.t, double v) : v = toFloat(v);
 
   final Stamp t;
   final double v;
