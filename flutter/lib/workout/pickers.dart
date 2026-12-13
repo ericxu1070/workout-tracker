@@ -1,0 +1,587 @@
+import 'package:flutter/widgets.dart';
+
+import '../engine/programs.dart';
+import '../log/app_state.dart';
+import '../log/commands.dart';
+import '../log/events.dart';
+import '../log/load.dart';
+import '../log/muscles.dart';
+import '../log/stats.dart';
+import '../log/time.dart';
+import '../ui/components.dart';
+import '../ui/icons.dart';
+import '../ui/sheets.dart';
+import '../ui/theme.dart';
+import 'format.dart';
+
+const _plain = {
+  'àáâãäåā': 'a',
+  'çćč': 'c',
+  'èéêëēęě': 'e',
+  'ìíîïī': 'i',
+  'ñńň': 'n',
+  'òóôõöøō': 'o',
+  'ùúûüūů': 'u',
+  'ýÿ': 'y',
+  'śš': 's',
+  'źżž': 'z',
+};
+final _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// [s] lowercased, accents dropped, and only its letters and digits kept.
+String fold(String s) {
+  final b = StringBuffer();
+  for (final r in s.toLowerCase().runes) {
+    final c = String.fromCharCode(r);
+    final base = _plain.entries.where((e) => e.key.contains(c)).firstOrNull;
+    if (base != null) {
+      b.write(base.value);
+    } else if (_letterOrDigit.hasMatch(c)) {
+      b.write(c);
+    }
+  }
+  return b.toString();
+}
+
+/// Whether [query] finds the exercise [name] (or its [id]), forgiving case,
+/// accents, spacing, hyphens and a plural "s"; punctuation alone finds
+/// nothing.
+bool matches(String query, String name, String id) {
+  var q = fold(query);
+  if (q.length > 3 && q.endsWith('s')) q = q.substring(0, q.length - 1);
+  if (q.isEmpty && query.trim().isNotEmpty) return false;
+  return fold(name).contains(q) || fold(id).contains(q);
+}
+
+/// The weekly-volume group an exercise counts toward, by the muscle it
+/// trains first.
+String muscleGroup(String id) => switch (Muscles.of(id)?.primary.firstOrNull) {
+  Muscle.chest => 'Chest',
+  Muscle.shoulders => 'Shoulders',
+  Muscle.biceps || Muscle.triceps || Muscle.forearms => 'Arms',
+  Muscle.abs || Muscle.obliques => 'Core',
+  Muscle.quads ||
+  Muscle.glutes ||
+  Muscle.hamstrings ||
+  Muscle.adductors ||
+  Muscle.calves => 'Legs',
+  _ => 'Pull',
+};
+
+/// Exercises logged before, newest first.
+List<String> recentExercises(AppState state, [int limit = 8]) => {
+  for (final s in state.records.reversed)
+    for (final x in s.sets) x.exercise,
+}.take(limit).toList();
+
+int _within(int n, Range r) => n < r.first
+    ? r.first
+    : n > r.last
+    ? r.last
+    : n;
+
+/// What a quick log of [exercise] starts from: its last logged sets, reps and
+/// weight (added weight or help for a bodyweight move, as typed), or 3 × 10
+/// and none. A hold's reps are seconds, 30 when none is logged.
+(int, int, int?) quickDefaults(AppState state, String exercise) {
+  final hold = Catalog.hold.contains(exercise);
+  for (final s in state.records.reversed) {
+    final last = [
+      for (final x in s.sets)
+        if (x.exercise == exercise && x.done) x,
+    ];
+    if (last.isEmpty) continue;
+    final w = last.first.addedLb?.abs().toInt() ?? last.first.weight;
+    return (
+      _within(last.length, Commands.quickSets),
+      _within(
+        last.first.left ?? last.first.count,
+        hold ? Commands.quickSeconds : Commands.quickReps,
+      ),
+      w == 0 ? null : w,
+    );
+  }
+  return (3, hold ? 30 : 10, null);
+}
+
+/// The Swap sheet: a search for what replaces [ex] in this workout, or, with
+/// [create], whether to make the typed name a new exercise.
+List<Widget> swapSheet(
+  AppState state,
+  Exercise ex,
+  String name,
+  bool create,
+  void Function(String name, bool create) update,
+  ValueChanged<String> confirm,
+) {
+  final q = name.trim();
+  if (create) {
+    return [
+      SheetTitle(
+        'Create “$q”?',
+        body: 'Adds it as a new exercise and swaps it in for this workout.',
+      ),
+      CancelOr('Create', () => update(name, false), () => confirm(q)),
+    ];
+  }
+  final original = state.name(ex.swappedFrom ?? ex.id);
+  final lower = q.toLowerCase();
+  final found = [
+    for (final m in state.moves.values)
+      if (q.isNotEmpty &&
+          m.name.toLowerCase().contains(lower) &&
+          m.name.toLowerCase() != lower &&
+          Commands.swap(state, ex, m.name).isNotEmpty)
+        m.name,
+  ];
+  final picks = [
+    if (ex.swappedFrom != null && q.isEmpty) ('Back to $original', original),
+    for (final m in found.take(4)) (m, m),
+  ];
+  final events = Commands.swap(state, ex, q);
+  final creates = events.any((e) => e is ExerciseDefine);
+  return [
+    SheetTitle('Swap ${ex.name.toLowerCase()}', body: 'For this workout only'),
+    SearchField(
+      name,
+      (v) => update(v.length > 40 ? v.substring(0, 40) : v, false),
+    ),
+    Suggestions(picks, confirm),
+    PillButton(
+      q.isEmpty
+          ? 'Swap exercise'
+          : creates
+          ? 'Create “$q”'
+          : 'Swap for $q',
+      () => creates ? update(name, true) : confirm(q),
+      primary: !creates || picks.isEmpty,
+      enabled: events.isNotEmpty,
+      onSurface: true,
+      writes: !creates,
+    ),
+  ];
+}
+
+/// Recent exercises and a search of every exercise; a pick calls
+/// [onSelect]. With [onCreate], a typed name no exercise has can be added.
+class AddExerciseSheet extends StatefulWidget {
+  const AddExerciseSheet({
+    super.key,
+    required this.state,
+    required this.onSelect,
+    required this.onDismiss,
+    this.title = 'Add exercise',
+    this.onCreate,
+    this.exclude = const {},
+  });
+
+  final AppState state;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onDismiss;
+  final String title;
+  final ValueChanged<String>? onCreate;
+  final Set<String> exclude;
+
+  @override
+  State<AddExerciseSheet> createState() => _AddExerciseSheetState();
+}
+
+class _AddExerciseSheetState extends State<AddExerciseSheet> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final AddExerciseSheet(:state, :exclude, :onSelect, :onCreate) = widget;
+    final recents = [
+      for (final id in recentExercises(state))
+        if (!exclude.contains(id)) id,
+    ];
+    final all = [
+      for (final m in state.moves.values)
+        if (!exclude.contains(m.id)) m,
+    ];
+    final blank = _query.trim().isEmpty;
+    final shown = blank
+        ? all
+        : [
+            for (final m in all)
+              if (matches(_query, m.name, m.id)) m,
+          ];
+    final typed = _query.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final offer =
+        onCreate != null &&
+        typed.isNotEmpty &&
+        !all.any((m) => m.name.toLowerCase() == typed.toLowerCase());
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 500),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Txt(widget.title, TextStyles.title2),
+                ),
+              ),
+              SmallPill('Close', widget.onDismiss),
+            ],
+          ),
+          const SizedBox(height: Space.md),
+          SearchField(_query, (v) => setState(() => _query = v)),
+          const SizedBox(height: Space.md),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (recents.isNotEmpty && blank) ...[
+                    Txt('Recent exercises', TextStyles.footnote, color: p.fg2),
+                    const SizedBox(height: Space.sm),
+                    Wrap(
+                      spacing: Space.sm,
+                      runSpacing: Space.sm,
+                      children: [
+                        for (final id in recents)
+                          Pressable(
+                            onTap: () => onSelect(id),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(Radii.md),
+                            ),
+                            fill: p.fill,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.md,
+                                vertical: Space.sm,
+                              ),
+                              child: Txt(
+                                state.name(id),
+                                TextStyles.subhead,
+                                color: p.accent,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.lg),
+                  ],
+                  if (offer) ...[
+                    Group(
+                      children: [
+                        GroupRow(
+                          first: true,
+                          onTap: () => onCreate(typed),
+                          children: [
+                            GlyphIcon(Glyph.plus, color: p.accent),
+                            const SizedBox(width: Space.md),
+                            Expanded(
+                              child: Txt(
+                                'Add “$typed”',
+                                TextStyles.headline,
+                                color: p.accent,
+                                maxLines: 1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.lg),
+                  ],
+                  Txt('All exercises', TextStyles.footnote, color: p.fg2),
+                  const SizedBox(height: Space.sm),
+                  Group(
+                    children: [
+                      for (final (i, m) in shown.indexed)
+                        GroupRow(
+                          first: i == 0,
+                          onTap: () => onSelect(m.id),
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Txt(m.name, TextStyles.headline),
+                                  Txt(
+                                    muscleGroup(m.id),
+                                    TextStyles.footnote,
+                                    color: p.fg2,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            GlyphIcon(
+                              Glyph.chevronRight,
+                              color: p.fg3,
+                              size: Sizes.chevron,
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+typedef OnQuickLog = void Function(
+  String name,
+  int sets,
+  int reps,
+  int? weight,
+  int? right,
+);
+
+/// A quick log: an exercise from the catalog (or a new one), sets × reps and
+/// an optional weight, logged as one-off sets done just now. It opens on the
+/// exercise list; closing that before any pick calls [onClose].
+class QuickLogSheet extends StatefulWidget {
+  const QuickLogSheet({
+    super.key,
+    required this.state,
+    required this.now,
+    required this.onClose,
+    required this.onLog,
+  });
+
+  final AppState state;
+  final Stamp now;
+  final VoidCallback onClose;
+  final OnQuickLog onLog;
+
+  @override
+  State<QuickLogSheet> createState() => _QuickLogSheetState();
+}
+
+class _QuickLogSheetState extends State<QuickLogSheet> {
+  String? _name;
+  bool _picking = true;
+  String _sets = '';
+  String _reps = '';
+  String _weight = '';
+  String _right = '';
+
+  static String _digits(String s, int n) {
+    final d = s.replaceAll(RegExp(r'\D'), '');
+    return d.length > n ? d.substring(0, n) : d;
+  }
+
+  static int? _in(String s, Range r) => switch (int.tryParse(s)) {
+    final n? when n >= r.first && n <= r.last => n,
+    _ => null,
+  };
+
+  void _start(String name, (int, int, int?) d) => setState(() {
+    _name = name;
+    _sets = '${d.$1}';
+    _reps = '${d.$2}';
+    _weight = d.$3?.toString() ?? '';
+    _right = '';
+    _picking = false;
+  });
+
+  Widget _field(
+    String label,
+    String value,
+    String placeholder,
+    ValueChanged<String> onChanged, {
+    bool last = true,
+  }) => GroupRow(
+    first: false,
+    children: [
+      Expanded(
+        child: BesideOrUnder(
+          lead: Txt(label, TextStyles.body),
+          trail: NumberField(
+            value,
+            onChanged,
+            label: label,
+            placeholder: placeholder,
+            last: last,
+          ),
+        ),
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    if (_picking) {
+      return AddExerciseSheet(
+        state: state,
+        title: 'Quick log',
+        onSelect: (id) => _start(state.name(id), quickDefaults(state, id)),
+        onDismiss: () =>
+            _name == null ? widget.onClose() : setState(() => _picking = false),
+        onCreate: (typed) => _start(typed, (3, 10, null)),
+      );
+    }
+    final p = RepsilonTheme.of(context);
+    final name = _name;
+    final id = name == null
+        ? null
+        : state.moves.values
+              .where((m) => m.name.toLowerCase() == name.toLowerCase())
+              .firstOrNull
+              ?.id;
+    final bodyweight = id != null && isCalisthenics(id);
+    final hold = id != null && Catalog.hold.contains(id);
+    final oneSided = id != null && Catalog.oneSided.contains(id);
+    final counts = hold ? Commands.quickSeconds : Commands.quickReps;
+    final unit = hold ? 'Seconds' : 'Reps';
+    final dflt = hold ? '30' : '10';
+    final nSets = _in(_sets, Commands.quickSets);
+    final nReps = _in(_reps, counts);
+    final nRight = !oneSided
+        ? null
+        : _right.isEmpty
+        ? nReps
+        : _in(_right, counts);
+    final ready =
+        name != null &&
+        nSets != null &&
+        nReps != null &&
+        (!oneSided || nRight != null);
+    final bw = state.snapshotBodyweight(widget.now);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SheetTitle(
+          'Quick log',
+          body: 'Counts toward your stats, never your program.',
+        ),
+        const SizedBox(height: Space.lg),
+        Group(
+          children: [
+            GroupRow(
+              first: true,
+              onTap: () => setState(() => _picking = true),
+              children: [
+                Expanded(
+                  child: BesideOrUnder(
+                    lead: Txt('Exercise', TextStyles.body),
+                    trail: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              start: Space.sm,
+                            ),
+                            child: Txt(
+                              name ?? 'Choose',
+                              TextStyles.body,
+                              color: name == null ? p.accent : p.fg2,
+                              align: TextAlign.end,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            start: Space.xs,
+                          ),
+                          child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            _field(
+              'Sets',
+              _sets,
+              '3',
+              (v) => setState(() => _sets = _digits(v, 2)),
+              last: false,
+            ),
+            if (!oneSided)
+              _field(
+                unit,
+                _reps,
+                dflt,
+                (v) => setState(() => _reps = _digits(v, 3)),
+                last: false,
+              )
+            else
+              GroupRow(
+                first: false,
+                children: [
+                  Expanded(
+                    child: BesideOrUnder(
+                      lead: Txt(unit, TextStyles.body),
+                      trail: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: Space.sm,
+                        children: [
+                          NumberField(
+                            _reps,
+                            (v) => setState(() => _reps = _digits(v, 3)),
+                            label: 'Left ${unit.toLowerCase()}',
+                            placeholder: dflt,
+                            mark: 'L',
+                            last: false,
+                          ),
+                          NumberField(
+                            _right,
+                            (v) => setState(() => _right = _digits(v, 3)),
+                            label: 'Right ${unit.toLowerCase()}',
+                            placeholder: _reps.isEmpty ? dflt : _reps,
+                            mark: 'R',
+                            last: false,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            _field(
+              bodyweight ? 'Added weight, lb' : 'Weight, lb',
+              _weight,
+              bodyweight ? '0' : 'None',
+              (v) => setState(() => _weight = _digits(v, 4)),
+            ),
+          ],
+        ),
+        if (bodyweight && !hold)
+          GroupFooter(
+            bw != null
+                ? 'Your body weight, ${bw.toStringAsFixed(1)} lb, counts as the load, '
+                      'plus anything added.'
+                : 'Log a weigh-in and your body weight counts as the load.',
+          ),
+        const SizedBox(height: Space.lg),
+        PillButton(
+          ready
+              ? 'Log $nSets × ${repsDrawn(repsText(nReps, oneSided ? nReps : null, nRight, hold))}'
+              : 'Log',
+          () {
+            if (!ready) return;
+            final w = int.tryParse(_weight);
+            widget.onLog(
+              name,
+              nSets,
+              nReps,
+              w != null && w > 0 ? w : null,
+              nRight,
+            );
+          },
+          primary: true,
+          enabled: ready,
+          writes: true,
+        ),
+      ],
+    );
+  }
+}
