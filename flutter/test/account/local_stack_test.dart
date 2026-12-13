@@ -10,6 +10,7 @@ import 'package:repsilon/account/supabase.dart';
 import 'package:repsilon/app/log_file.dart';
 import 'package:repsilon/home/format.dart' show thousands;
 import 'package:repsilon/log/digest.dart';
+import 'package:repsilon/log/events.dart' show LogCodec;
 import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/store.dart';
 import 'package:repsilon/log/time.dart';
@@ -30,6 +31,25 @@ void main() {
       if (value == null || value.isEmpty) key,
   ];
   final required = Platform.environment['LOCAL_STACK'] == 'required';
+
+  setUpAll(() => HttpOverrides.global = null);
+
+  test('requests reach a real server, not the test binding', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen(
+      (r) => r.response
+        ..statusCode = 201
+        ..close(),
+    );
+    final reply = await httpTransport(
+      'GET',
+      'http://127.0.0.1:${server.port}/rest/v1/x',
+      const {},
+      null,
+    );
+    expect(reply.code, 201);
+  });
 
   test('the stack is there when CI says it is', () {
     expect(missing, isEmpty, reason: 'the local stack values are missing');
@@ -146,7 +166,7 @@ void main() {
     await empty.net.idle;
     expect(
       empty.ui.notice,
-      'Restored ${thousands(lines.length)} log entries from your backup.',
+      'Restored ${thousands(lines.where((l) => LogCodec.decode(l) != null).length)} log entries from your backup.',
     );
     final restored = kotlinLines(readLogText(await emptyLog.bytes()));
     const today = Day(2026, 11, 30);
