@@ -22,11 +22,13 @@ import 'library.dart';
 import 'lift_math.dart';
 import 'weigh_in.dart';
 
-/// The Exercises tab: a search field and two filters (muscle and equipment)
-/// that stay in reach as the page scrolls, the muscle map of the day, week
-/// or month, body weight and Strength, then every exercise the app knows: the ones logged
-/// first, most recent first with their estimated 1RM, then the rest A to Z.
-/// Typing or filtering narrows both and hides the rest of the tab.
+/// The Exercises tab: a search field and three filters (muscle, equipment,
+/// and isometric or dynamic) that stay in reach as the page scrolls, the
+/// muscle map of the day, week or month, body weight and Strength, then every
+/// exercise the app knows: the ones logged first, most recent first with
+/// their estimated 1RM, then the rest A to Z. Typing or filtering narrows
+/// both and hides the rest of the tab; what was typed and filtered stays
+/// for the next time the tab opens ([ExercisesFind]).
 class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({
     super.key,
@@ -55,12 +57,17 @@ class ExercisesScreen extends StatefulWidget {
   State<ExercisesScreen> createState() => _ExercisesScreenState();
 }
 
+/// What the Exercises tab searches for and filters by, kept while the app
+/// runs, as `MainActivity.kt` keeps `exercisesQuery` and `exercisesFilter`.
+abstract final class ExercisesFind {
+  static var query = '';
+  static var filter = const LibraryFilter();
+}
+
 class _ExercisesScreenState extends State<ExercisesScreen>
     with Deletes<ExercisesScreen>, WeighIns<ExercisesScreen> {
-  var _query = '';
-  var _filter = const LibraryFilter();
   var _picking = false;
-  var _byMuscle = true;
+  var _facet = FilterFacet.muscle;
   var _span = MuscleSpan.week;
 
   @override
@@ -73,17 +80,21 @@ class _ExercisesScreenState extends State<ExercisesScreen>
   Stamp Function() get weighInNow => widget.now;
 
   void _setFilter(LibraryFilter f) => setState(() {
-    _filter = f;
+    ExercisesFind.filter = f;
     _picking = false;
   });
+
+  String get _query => ExercisesFind.query;
+  LibraryFilter get _filter => ExercisesFind.filter;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final state = widget.state;
     final today = widget.now().date;
-    final logs = state.exerciseLogs();
-    final library = libraryMoves(state, {for (final l in logs) l.id});
+    final seen = _Seen.of(state);
+    final logs = seen.logs;
+    final library = seen.library;
     final searching = _query.trim().isNotEmpty;
     final finding = searching || _filter.any;
     final mine = [
@@ -100,10 +111,7 @@ class _ExercisesScreenState extends State<ExercisesScreen>
                 (!searching || matches(_query, m.name, m.id))))
           m,
     ];
-    final choices = filterChoices([
-      for (final id in state.moves.keys)
-        if (!state.remappedFrom.contains(id)) id,
-    ]);
+    final choices = seen.choices;
     final pad = EdgeInsets.symmetric(horizontal: Space.lg);
     Widget box(Widget child) => SliverPadding(
       padding: pad,
@@ -134,12 +142,15 @@ class _ExercisesScreenState extends State<ExercisesScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SearchField(_query, (q) => setState(() => _query = q)),
+                SearchField(
+                  _query,
+                  (q) => setState(() => ExercisesFind.query = q),
+                ),
                 const SizedBox(height: Space.sm),
                 FilterPills(
                   filter: _filter,
-                  onPick: (muscle) => setState(() {
-                    _byMuscle = muscle;
+                  onPick: (facet) => setState(() {
+                    _facet = facet;
                     _picking = true;
                   }),
                   onClear: () => _setFilter(const LibraryFilter()),
@@ -280,6 +291,7 @@ class _ExercisesScreenState extends State<ExercisesScreen>
               children: [
                 SizedBox(height: MediaQuery.paddingOf(context).top),
                 Expanded(child: CustomScrollView(slivers: slivers)),
+                undoBar(),
                 BottomBar(
                   children: [
                     PillButton(
@@ -298,30 +310,99 @@ class _ExercisesScreenState extends State<ExercisesScreen>
           child: Sheet(
             visible: _picking,
             onDismiss: () => setState(() => _picking = false),
-            children: _byMuscle
-                ? filterSheet<Muscle>(
-                    context,
-                    title: 'Muscle',
-                    all: 'All muscles',
-                    choices: [for (final m in choices.$1) (m, m.label)],
-                    set: _filter.muscle,
-                    onPick: (m) => _setFilter(_filter.withMuscle(m)),
-                  )
-                : filterSheet<Equipment>(
-                    context,
-                    title: 'Equipment',
-                    all: 'All equipment',
-                    choices: [for (final e in choices.$2) (e, e.label)],
-                    set: _filter.equipment,
-                    onPick: (e) => _setFilter(_filter.withEquipment(e)),
-                  ),
+            children: switch (_facet) {
+              FilterFacet.muscle => filterSheet<Muscle>(
+                context,
+                title: 'Muscle',
+                all: 'All muscles',
+                choices: [for (final m in choices.$1) (m, m.label)],
+                set: _filter.muscle,
+                onPick: (m) => _setFilter(_filter.withMuscle(m)),
+              ),
+              FilterFacet.equipment => filterSheet<Equipment>(
+                context,
+                title: 'Equipment',
+                all: 'All equipment',
+                choices: [for (final e in choices.$2) (e, e.label)],
+                set: _filter.equipment,
+                onPick: (e) => _setFilter(_filter.withEquipment(e)),
+              ),
+              FilterFacet.type => filterSheet<MoveType>(
+                context,
+                title: 'Type',
+                body:
+                    'Isometric exercises are holds you time, like a plank. '
+                    'Dynamic ones are reps.',
+                all: 'All types',
+                choices: [for (final t in MoveType.values) (t, t.label)],
+                set: _filter.type,
+                onPick: (t) => _setFilter(_filter.withType(t)),
+              ),
+            },
           ),
         ),
         weighInLayer(context),
-        ...deleteLayers(context),
+        ...deleteLayers(context, undo: false),
       ],
     );
   }
+}
+
+/// What the tab shows of a state that takes its whole history to work out,
+/// worked out once per state: a write makes a new state.
+final class _Seen {
+  _Seen(this.state);
+
+  static final _all = Expando<_Seen>();
+
+  static _Seen of(AppState state) => _all[state] ??= _Seen(state);
+
+  final AppState state;
+  late final logs = state.exerciseLogs();
+  late final library = libraryMoves(state, {for (final l in logs) l.id});
+  late final choices = filterChoices([
+    for (final id in state.moves.keys)
+      if (!state.remappedFrom.contains(id)) id,
+  ]);
+  late final daily = state.dailyBodyWeight();
+  late final average = sevenDayAverage(daily);
+  late final lifts = ratedLifts(state);
+  final _totals = <(bool, int?, Day), Standing?>{};
+  final _rows = <String, (String, int?)>{};
+
+  Standing? total(bool female, int? birthYear, Day today) =>
+      _totals.putIfAbsent((female, birthYear, today), () {
+        final peer = state.peer(female, birthYear, today);
+        return peer == null
+            ? null
+            : overall({for (final e in lifts.entries) e.key: e.value.lb}, peer);
+      });
+
+  /// A logged row's line under its name and its estimated 1RM.
+  (String, int?) row(ExerciseLog log) => _rows.putIfAbsent(log.id, () {
+    final e1rm = log.bests.isEmpty ? null : recentBests(log.bests).last.e1rm;
+    final set = log.recentBestSet();
+    final holds = log.holds();
+    final held = holds.isEmpty
+        ? null
+        : holds.reduce(
+            (a, b) =>
+                b.topReps > a.topReps ||
+                    (b.topReps == a.topReps && b.topWeight > a.topWeight)
+                ? b
+                : a,
+          );
+    return (
+      set != null
+          ? 'Best ${lb(set.lb)} × ${repsDrawn(set.text)}, '
+                '${Fmt.shortDate(set.at.date)}'
+          : held != null
+          ? 'Best ${lb(held.topWeight)} × ${repsDrawn(held.reps)}, '
+                '${Fmt.shortDate(held.at.date)}'
+          : Fmt.shortDate(log.last.$1.startedAt.date),
+      e1rm,
+    );
+  });
 }
 
 class _BodyAndStrength extends StatelessWidget {
@@ -344,13 +425,11 @@ class _BodyAndStrength extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final daily = state.dailyBodyWeight();
-    final avg = sevenDayAverage(daily);
-    final lifts = ratedLifts(state);
-    final peer = state.peer(female, birthYear, today);
-    final total = peer == null
-        ? null
-        : overall({for (final e in lifts.entries) e.key: e.value.lb}, peer);
+    final seen = _Seen.of(state);
+    final daily = seen.daily;
+    final avg = seen.average;
+    final lifts = seen.lifts;
+    final total = seen.total(female, birthYear, today);
     final chevron = Padding(
       padding: const EdgeInsetsDirectional.only(start: Space.xs),
       child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
@@ -458,28 +537,11 @@ class _LoggedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final e1rm = log.bests.isEmpty ? null : recentBests(log.bests).last.e1rm;
-    final set = log.recentBestSet();
-    final holds = log.holds();
-    final held = holds.isEmpty
-        ? null
-        : holds.reduce(
-            (a, b) =>
-                b.topReps > a.topReps ||
-                    (b.topReps == a.topReps && b.topWeight > a.topWeight)
-                ? b
-                : a,
-          );
+    final (detail, e1rm) = _Seen.of(state).row(log);
     return FigureRow(
       id: log.id,
       name: state.name(log.id),
-      detail: set != null
-          ? 'Best ${lb(set.lb)} × ${repsDrawn(set.text)}, '
-                '${Fmt.shortDate(set.at.date)}'
-          : held != null
-          ? 'Best ${lb(held.topWeight)} × ${repsDrawn(held.reps)}, '
-                '${Fmt.shortDate(held.at.date)}'
-          : Fmt.shortDate(log.last.$1.startedAt.date),
+      detail: detail,
       first: first,
       onTap: onTap,
       trailing: e1rm == null

@@ -55,7 +55,7 @@ void main() {
     await tapText(tester, 'Exercises');
     expect(find.byType(ExercisesScreen), findsOneWidget);
     await tapped(tester, rig, NoticeAction.logWeight);
-    expect(find.byType(ExercisesScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(ExercisesScreen).hitTestable(), findsNothing);
     expect(logWeight, findsOneWidget);
     expect(find.text('This week'), findsOneWidget);
     final save = find.textContaining(RegExp(r'^Save \d'));
@@ -137,7 +137,7 @@ void main() {
     await tapText(tester, 'Exercises');
     await tapped(tester, rig, NoticeAction.openWorkout);
     expect(workouts, findsOneWidget);
-    expect(find.byType(ExercisesScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(ExercisesScreen).hitTestable(), findsNothing);
 
     await tapped(tester, rig, NoticeAction.openWorkout);
     expect(workouts, findsOneWidget);

@@ -1,5 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/exercises/exercises_screen.dart';
+import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/history/charts.dart';
 import 'package:repsilon/log/muscles.dart';
 
@@ -15,7 +17,28 @@ Future<void> tapMuscle(WidgetTester tester, Muscle m, {bool rear = false}) {
 }
 
 void main() {
+  setUp(() {
+    ExercisesFind.query = '';
+    ExercisesFind.filter = const LibraryFilter();
+  });
+
   golden('exercises', () => exercisesOf(recorder()), grow: false);
+  golden(
+    'exercises-type-sheet',
+    () => exercisesOf(recorder()),
+    grow: false,
+    prepare: (tester) => tester.tap(find.text('All types')),
+  );
+  golden(
+    'exercises-isometric',
+    () => exercisesOf(recorder()),
+    grow: false,
+    prepare: (tester) async {
+      await tester.tap(find.text('All types'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Isometric').last);
+    },
+  );
   golden('exercises-empty', () => exercisesOf(empty()), grow: false);
   golden(
     'exercises-muscle-tap',

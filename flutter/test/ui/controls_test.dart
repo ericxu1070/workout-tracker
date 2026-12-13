@@ -246,7 +246,9 @@ void main() {
                       ),
                       SizedBox(
                         height: 100,
-                        child: Stack(children: [UndoBar(undo, () {})]),
+                        child: Stack(
+                          children: [UndoBar(undo, () {}, onDismiss: () {})],
+                        ),
                       ),
                     ],
                   ),

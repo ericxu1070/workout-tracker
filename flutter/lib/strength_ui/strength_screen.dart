@@ -133,74 +133,18 @@ class StrengthScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final peer = state.peer(female, birthYear, today);
-    final rated = ratedLifts(state);
-    final lifts = {for (final e in rated.entries) e.key: e.value.lb};
-    final total = peer == null ? null : overall(lifts, peer);
     return PageFrame(
       children: [
         NavRow(onBack: onBack),
         Semantics(header: true, child: Txt('Strength', TextStyles.largeTitle)),
         const SizedBox(height: Space.lg),
-        if (peer == null)
-          _NoBodyWeight(onLogWeight)
-        else ...[
-          if (total != null)
-            StandingBlock(total, 'Total ${total.lb} lb')
-          else ...[
-            Txt('No total yet', TextStyles.headline),
-            Padding(
-              padding: const EdgeInsets.only(top: Space.xs),
-              child: Txt(
-                'Log ${[for (final l in NormLift.lifts)
-                  if (!lifts.containsKey(l)) l.label.toLowerCase()].join(' and ')} to rank your total',
-                TextStyles.subhead,
-                color: p.fg2,
-              ),
-            ),
-          ],
-          const GroupHeader('Lifts'),
-          Group(
-            children: [
-              for (final (i, lift) in NormLift.lifts.indexed)
-                GroupRow(
-                  first: i == 0,
-                  onTap: lifts.containsKey(lift) ? () => onOpen(lift.id) : null,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Txt(lift.label, TextStyles.headline),
-                          Txt(
-                            rated[lift]?.what ?? 'Not logged yet',
-                            TextStyles.footnote,
-                            color: p.fg2,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (lifts[lift] case final lb?) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(left: Space.sm),
-                        child: Txt(
-                          ordinal(standing(lift, lb, peer).rank),
-                          TextStyles.tabularOf(TextStyles.subhead),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: Space.xs),
-                        child: GlyphIcon(
-                          Glyph.chevronRight,
-                          color: p.fg3,
-                          size: Sizes.icon,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-            ],
-          ),
-        ],
+        ...standingRows(
+          context,
+          state: state,
+          peer: peer,
+          onOpen: onOpen,
+          onLogWeight: onLogWeight,
+        ),
         const GroupHeader('Compared as'),
         Group(
           children: [
@@ -240,6 +184,83 @@ class StrengthScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The total's standing over each rated lift's, or Log weight while there is
+/// no body weight, as Strength and the Account tab show them.
+List<Widget> standingRows(
+  BuildContext context, {
+  required AppState state,
+  required Peer? peer,
+  required ValueChanged<String> onOpen,
+  required VoidCallback onLogWeight,
+}) {
+  final p = RepsilonTheme.of(context);
+  final rated = ratedLifts(state);
+  final lifts = {for (final e in rated.entries) e.key: e.value.lb};
+  final total = peer == null ? null : overall(lifts, peer);
+  return [
+    if (peer == null)
+      _NoBodyWeight(onLogWeight)
+    else ...[
+      if (total != null)
+        StandingBlock(total, 'Total ${total.lb} lb')
+      else ...[
+        Txt('No total yet', TextStyles.headline),
+        Padding(
+          padding: const EdgeInsets.only(top: Space.xs),
+          child: Txt(
+            'Log ${[for (final l in NormLift.lifts)
+              if (!lifts.containsKey(l)) l.label.toLowerCase()].join(' and ')} to rank your total',
+            TextStyles.subhead,
+            color: p.fg2,
+          ),
+        ),
+      ],
+      const GroupHeader('Lifts'),
+      Group(
+        children: [
+          for (final (i, lift) in NormLift.lifts.indexed)
+            GroupRow(
+              first: i == 0,
+              onTap: lifts.containsKey(lift) ? () => onOpen(lift.id) : null,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt(lift.label, TextStyles.headline),
+                      Txt(
+                        rated[lift]?.what ?? 'Not logged yet',
+                        TextStyles.footnote,
+                        color: p.fg2,
+                      ),
+                    ],
+                  ),
+                ),
+                if (lifts[lift] case final lb?) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(left: Space.sm),
+                    child: Txt(
+                      ordinal(standing(lift, lb, peer).rank),
+                      TextStyles.tabularOf(TextStyles.subhead),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: Space.xs),
+                    child: GlyphIcon(
+                      Glyph.chevronRight,
+                      color: p.fg3,
+                      size: Sizes.icon,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+        ],
+      ),
+    ],
+  ];
 }
 
 /// The birth year between steppers, 13 to 90 years before [today], and a

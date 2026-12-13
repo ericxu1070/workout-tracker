@@ -10,8 +10,14 @@ import 'app/app_model.dart';
 import 'app/mirror.dart';
 import 'app/pages.dart';
 import 'app/startup.dart';
+import 'app/track_menu.dart';
 import 'desktop/desk_main.dart';
 import 'exercises/weigh_in.dart';
+import 'food/classifier.dart';
+import 'food/food_log.dart';
+import 'food/food_memory.dart';
+import 'food/open_food_facts.dart';
+import 'food_ui/photos.dart';
 import 'history/deletes.dart';
 import 'home/home_screen.dart';
 import 'log/streak.dart';
@@ -36,9 +42,10 @@ Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final android = Platform.isAndroid;
   final stores = await openStores();
+  final dir = await filesDir();
   final model = await startApp(
     stores: stores,
-    dir: await filesDir(),
+    dir: dir,
     alarms: android || Platform.isIOS ? const ChannelAlarms() : FakeAlarms(),
     folder: android ? const ChannelSyncFolder() : null,
   );
@@ -47,7 +54,40 @@ Future<void> main(List<String> args) async {
       model: model,
       account: accountOf(model, stores.account, httpTransport),
       celebrations: Celebrations(CelebrationPrefs(stores.celebrations)),
+      foods: deviceFoods(dir),
     ),
+  );
+}
+
+/// The app's version, as the Kotlin build's `VERSION_NAME`.
+const appVersion = String.fromEnvironment('VERSION_NAME', defaultValue: '2.0');
+
+/// The food page on the phone (`AppModel.kt`): meal photos in [dir]'s `food`
+/// folder, the camera and picker, the model's guesses after the food
+/// memory's, which a confirmed photo teaches, and Open Food Facts. The model
+/// loads the first time a photo needs it.
+FoodKit deviceFoods(Directory dir) {
+  final memory = FoodMemory(File('${dir.path}/food-memory.bin'));
+  Future<Classifier?>? model;
+  Future<Classifier?> loaded() => model ??= Classifier.load();
+  return (
+    food: FoodLog(Directory('${dir.path}/food'), const CopyPhotoWriter()),
+    photos: PickerPhotos(),
+    guesses: (photo) async =>
+        await (await loaded())?.guesses(photo, memory) ?? const [],
+    lookup: (barcode) => OpenFoodFacts.lookup(barcode, appVersion),
+    learn: (photo, est) async {
+      final look = await (await loaded())?.embed(photo);
+      if (look == null) return;
+      memory.remember(
+        photo.uri.pathSegments.last,
+        est.label,
+        est.kcalLow,
+        est.kcalHigh,
+        look,
+      );
+    },
+    forget: memory.forget,
   );
 }
 
@@ -67,14 +107,17 @@ AccountModel accountOf(AppModel model, PrefStore prefs, Transport send) =>
 /// `Network.kt`'s channel: `available` each time a default network does.
 const networkChannel = MethodChannel('dev.gzclp.tracker/network');
 
-/// The app, Home in the tab bar's first tab; the other tabs are empty for
-/// now. The first-run setup shows instead while it runs. A tapped
-/// notification opens what it names: the Log weight sheet over Home once
-/// the log has started, the stop sheet over a running cardio session, or
-/// the workout in progress. Without a [model]
-/// it runs over [lines], or the demo log, at [now]; without an [account],
-/// signed out over settings held in memory. Celebrations play over every
-/// screen, and [coachOf] voices the stretch player.
+/// The app: Home, Progress, Exercises and Account under the tab bar, each
+/// kept as it was left once opened, and the Track button's menu between
+/// them. Back on the shell closes the Track menu, then returns to Home from
+/// another tab, then leaves. The first-run setup shows instead while it
+/// runs. A tapped notification opens what it names: the Log weight sheet
+/// over Home once the log has started, the stop sheet over a running cardio
+/// session, or the workout in progress. Without a [model] it runs over
+/// [lines], or the demo log, at [now]; without an [account], signed out
+/// over settings held in memory; without [foods], over [tempFoods].
+/// Celebrations play over every screen, and [coachOf] voices the stretch
+/// player.
 class Repsilon extends StatefulWidget {
   const Repsilon({
     super.key,
@@ -84,6 +127,7 @@ class Repsilon extends StatefulWidget {
     this.lines,
     this.celebrations,
     this.coachOf = deviceCoach,
+    this.foods,
   });
 
   final AppModel? model;
@@ -92,6 +136,7 @@ class Repsilon extends StatefulWidget {
   final List<String>? lines;
   final Celebrations? celebrations;
   final CoachOf coachOf;
+  final FoodKit? foods;
 
   @override
   State<Repsilon> createState() => _RepsilonState();
@@ -108,12 +153,53 @@ class _RepsilonState extends State<Repsilon>
         (_, _, _, _) async => const Reply(503, ''),
       );
   late final celebrations = widget.celebrations ?? Celebrations();
-  late final pages = Pages(model, widget.coachOf, account: account);
+  late final pages = Pages(
+    model,
+    widget.coachOf,
+    account: account,
+    foods: widget.foods,
+  );
   late final onboarding = Onboarding(model.prefs, hasLog: model.state.started);
   late final AppLifecycleListener _lifecycle;
   var _tab = Tab.home;
+  final _opened = {Tab.home};
+  final _track = ValueNotifier(false);
+  final _undoBar = GlobalKey();
+  var _undoRoom = 0.0;
   final _nav = GlobalKey<NavigatorState>();
   NoticeAction? _action;
+
+  void _select(Tab t) {
+    _track.value = false;
+    if (t == _tab) return;
+    if (_tab == Tab.account) account.clearNotice();
+    setState(() {
+      _tab = t;
+      _opened.add(t);
+    });
+  }
+
+  void _measureUndo() {
+    final h = _undoBar.currentContext?.size?.height ?? 0;
+    final room = h > 0 ? h + Space.sm : 0.0;
+    if (mounted && room != _undoRoom) setState(() => _undoRoom = room);
+  }
+
+  void _back() {
+    if (_track.value) {
+      _track.value = false;
+    } else {
+      _select(Tab.home);
+    }
+  }
+
+  /// The Track button's options, nearest the button first: a swap is one
+  /// line here.
+  List<TrackOption> _trackOptions(BuildContext context) => [
+    (label: 'Start workout', open: () => pages.workout(context)),
+    (label: 'Log weight', open: openWeighIn),
+    (label: 'Log food', open: () => pages.food(context)),
+  ];
 
   @override
   AppState get deleteState => model.state;
@@ -146,7 +232,7 @@ class _RepsilonState extends State<Repsilon>
     });
     switch (action) {
       case NoticeAction.logWeight:
-        setState(() => _tab = Tab.home);
+        _select(Tab.home);
         openWeighIn();
       case NoticeAction.stopCardio when model.state.cardioActive != null:
         unawaited(pages.cardio(nav.context, stopping: true));
@@ -194,13 +280,130 @@ class _RepsilonState extends State<Repsilon>
       ..removeListener(_milestone)
       ..removeListener(_act);
     _lifecycle.dispose();
+    _track.dispose();
     if (widget.account == null) account.dispose();
     super.dispose();
   }
 
+  /// [screen] with the undo bar's room added under it while the bar shows.
+  Widget _aboveUndo(BuildContext context, Widget screen) {
+    final m = MediaQuery.of(context);
+    return MediaQuery(
+      data: m.copyWith(
+        padding: m.padding.copyWith(bottom: m.padding.bottom + _undoRoom),
+      ),
+      child: screen,
+    );
+  }
+
+  /// [screen] made for a pushed page, padded to clear the floating tab bar.
+  Widget _underBar(BuildContext context, Widget screen) {
+    final m = MediaQuery.of(context);
+    return MediaQuery(
+      data: m.copyWith(
+        padding: m.padding.copyWith(bottom: TabFrame.space(context)),
+      ),
+      child: screen,
+    );
+  }
+
+  Widget _screen(BuildContext context, Tab t, Stamp now) => switch (t) {
+    Tab.home => HomeScreen(
+      state: model.state,
+      now: now,
+      meals: model.meals,
+      daysPerWeek: 3,
+      waterGoalMl: WaterLog.goalMl(
+        model.state,
+        now.date,
+        model.prefs.waterGoalOverrideMl,
+      ),
+      female: model.prefs.bodyFemale,
+      onStart: () => pages.workout(context),
+      onWeighIn: openWeighIn,
+      onWater: () => pages.water(context),
+      onMeals: () => pages.food(context),
+      onStretching: () => pages.stretching(context),
+      onCardio: () => pages.cardio(context),
+      onSettings: () => pages.settings.open(context),
+    ),
+    Tab.progress => _underBar(
+      context,
+      pages.history(context, (at) => pickTime(context, at)),
+    ),
+    Tab.exercises => _underBar(context, pages.exercises(context)),
+    Tab.account => pages.accountTab(openWeighIn),
+  };
+
+  Widget _shell(BuildContext context, Stamp now) => ValueListenableBuilder(
+    valueListenable: _track,
+    builder: (context, open, child) => _ShellBack(
+      claim: _tab != Tab.home || open,
+      onBack: _back,
+      child: child!,
+    ),
+    child: Stack(
+      children: [
+        Positioned.fill(
+          child: TrackMenu(
+            open: _track,
+            lift: _undoRoom,
+            options: _trackOptions(context),
+            builder: (context, hold) => TabFrame(
+              tab: _tab,
+              onSelect: _select,
+              onTrack: () => _track.value = !_track.value,
+              hold: hold,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (final t in Tab.values)
+                    if (_opened.contains(t))
+                      Offstage(
+                        key: ValueKey(t),
+                        offstage: t != _tab,
+                        child: TickerMode(
+                          enabled: t == _tab,
+                          child: ExcludeFocus(
+                            excluding: t != _tab,
+                            child: _aboveUndo(
+                              context,
+                              Builder(
+                                builder: (context) => _screen(context, t, now),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: Space.sm + TabFrame.space(context),
+                    child: NotificationListener<SizeChangedLayoutNotification>(
+                      onNotification: (_) {
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => _measureUndo(),
+                        );
+                        return true;
+                      },
+                      child: SizeChangedLayoutNotifier(
+                        child: KeyedSubtree(key: _undoBar, child: undoBar()),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        weighInLayer(context),
+        ...deleteLayers(context, undo: false),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    void later() {}
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
@@ -252,55 +455,78 @@ class _RepsilonState extends State<Repsilon>
                         _act();
                       },
                     )
-                  : Stack(
-                      children: [
-                        Positioned.fill(
-                          child: TabFrame(
-                            tab: _tab,
-                            onSelect: (t) => switch (t) {
-                              Tab.progress => pages.history(
-                                context,
-                                (at) => pickTime(context, at),
-                              ),
-                              Tab.exercises => pages.exercises(context),
-                              _ => setState(() => _tab = t),
-                            },
-                            onTrack: later,
-                            child: switch (_tab) {
-                              Tab.home => HomeScreen(
-                                state: model.state,
-                                now: now,
-                                meals: model.meals,
-                                daysPerWeek: 3,
-                                waterGoalMl: WaterLog.goalMl(
-                                  model.state,
-                                  now.date,
-                                  model.prefs.waterGoalOverrideMl,
-                                ),
-                                female: model.prefs.bodyFemale,
-                                onStart: () => pages.workout(context),
-                                onWeighIn: later,
-                                onWater: later,
-                                onMeals: later,
-                                onStretching: () => pages.stretching(context),
-                                onCardio: later,
-                                onSettings: () => pages.settings.open(context),
-                              ),
-                              _ => const SizedBox.expand(),
-                            },
-                          ),
-                        ),
-                        weighInLayer(context),
-                        ...deleteLayers(
-                          context,
-                          floor: TabFrame.space(context),
-                        ),
-                      ],
-                    ),
+                  : _shell(context, now),
             ),
           ),
         );
       },
     );
+  }
+}
+
+/// Back on the shell's own route (`MainActivity.kt` `back`): while [claim],
+/// it runs [onBack], unless a sheet or another hold on the route takes this
+/// Back, as each closes itself.
+class _ShellBack extends StatefulWidget {
+  const _ShellBack({
+    required this.claim,
+    required this.onBack,
+    required this.child,
+  });
+
+  final bool claim;
+  final VoidCallback onBack;
+  final Widget child;
+
+  @override
+  State<_ShellBack> createState() => _ShellBackState();
+}
+
+class _ShellBackState extends State<_ShellBack> {
+  late final _entry = _Back(this);
+  ModalRoute<Object?>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route == _route) return;
+    _route?.unregisterPopEntry(_entry);
+    _route = route?..registerPopEntry(_entry);
+  }
+
+  @override
+  void didUpdateWidget(_ShellBack old) {
+    super.didUpdateWidget(old);
+    _entry.canPopNotifier.value = !widget.claim;
+  }
+
+  @override
+  void dispose() {
+    _route?.unregisterPopEntry(_entry);
+    _entry.canPopNotifier.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+final class _Back extends PopEntry<Object?> {
+  _Back(this._state) : canPopNotifier = ValueNotifier(!_state.widget.claim);
+
+  final _ShellBackState _state;
+
+  @override
+  final ValueNotifier<bool> canPopNotifier;
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) {
+    final route = _state._route;
+    if (didPop || canPopNotifier.value || route == null) return;
+    canPopNotifier.value = true;
+    final taken = route.popDisposition == RoutePopDisposition.doNotPop;
+    canPopNotifier.value = false;
+    if (!taken) _state.widget.onBack();
   }
 }

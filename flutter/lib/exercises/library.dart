@@ -195,8 +195,11 @@ final _cams = <String, _Cam>{};
 /// step with the page.
 double figureSeconds(String id) => _cams[id]?.seconds ?? 0;
 
-/// The two filter pills under the search field, each saying what it is set
-/// to and opening its list, and Clear once either is set.
+/// What a filter pill filters by.
+enum FilterFacet { muscle, equipment, type }
+
+/// The three filter pills under the search field, each saying what it is
+/// set to and opening its list, and Clear once any is set.
 class FilterPills extends StatelessWidget {
   const FilterPills({
     super.key,
@@ -206,7 +209,7 @@ class FilterPills extends StatelessWidget {
   });
 
   final LibraryFilter filter;
-  final ValueChanged<bool> onPick;
+  final ValueChanged<FilterFacet> onPick;
   final VoidCallback onClear;
 
   @override
@@ -219,13 +222,19 @@ class FilterPills extends StatelessWidget {
         'Muscle',
         filter.muscle?.label,
         'All muscles',
-        () => onPick(true),
+        () => onPick(FilterFacet.muscle),
       ),
       _FilterPill(
         'Equipment',
         filter.equipment?.label,
         'All equipment',
-        () => onPick(false),
+        () => onPick(FilterFacet.equipment),
+      ),
+      _FilterPill(
+        'Type',
+        filter.type?.label,
+        'All types',
+        () => onPick(FilterFacet.type),
       ),
       if (filter.any)
         Semantics(
@@ -290,11 +299,12 @@ class _FilterPill extends StatelessWidget {
   }
 }
 
-/// A filter's list: [all] first, then each choice, the one set checked; a
-/// tap picks it.
+/// A filter's list under its [title] and [body]: [all] first, then each
+/// choice, the one set checked; a tap picks it.
 List<Widget> filterSheet<T>(
   BuildContext context, {
   required String title,
+  String? body,
   required String all,
   required List<(T, String)> choices,
   required T? set,
@@ -303,7 +313,7 @@ List<Widget> filterSheet<T>(
   final p = RepsilonTheme.of(context);
   final rows = <(T?, String)>[(null, all), ...choices];
   return [
-    SheetTitle(title),
+    SheetTitle(title, body: body),
     ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 460),
       child: SingleChildScrollView(
