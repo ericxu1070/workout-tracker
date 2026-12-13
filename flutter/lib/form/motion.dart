@@ -82,7 +82,24 @@ final class Motion {
     this.ground = false,
     this.yaw,
     this.side = 0,
-  }) : steps = tempo.flows ? math.max(_steps, tempo.period ~/ 0.75) : _steps {
+  }) : steps = tempo.flows ? math.max(_steps, tempo.period ~/ 0.75) : _steps;
+
+  final String _body = Figure.shape;
+  bool _solved = false;
+
+  /// Whether [solve] has run.
+  bool get solved => _solved;
+
+  /// Solves the move, once, on the body [Figure.shape] named when it was
+  /// made: the poses and the view read what this works out, and call it on
+  /// first use.
+  void solve() {
+    if (_solved) return;
+    _solved = true;
+    Figure.wearing(_body, _solveSteps);
+  }
+
+  void _solveSteps() {
     _twists = [
       for (var k = 0; k <= steps; k++) Float64List(Figure.joints.length),
     ];
@@ -151,10 +168,10 @@ final class Motion {
     }
     final views = tempo.flows ? math.max(4, tempo.period ~/ 0.5) : 4;
     final ds = [for (var k = 0; k <= views; k++) k / views];
-    radius = _frame(p, ds, center);
+    _radius = _frame(p, ds, _center);
     _centers = tempo.flows
         ? [for (final _ in ds) Float32List(3)]
-        : [center, center];
+        : [_center, _center];
     if (tempo.flows) {
       var most = 0.0;
       for (var k = 0; k < ds.length; k++) {
@@ -163,7 +180,7 @@ final class Motion {
       }
       _reach = most;
     } else {
-      _reach = radius;
+      _reach = _radius;
     }
   }
 
@@ -184,14 +201,27 @@ final class Motion {
   late final List<Float64List> _swivels;
   late final List<Float64List> _spins;
 
-  /// Where the camera looks and how far out it sits to see every pose.
-  final center = Float32List(3);
-  late final double radius;
+  final _center = Float32List(3);
+  late final double _radius;
+
+  /// Where the camera looks.
+  Float32List get center {
+    solve();
+    return _center;
+  }
+
+  /// How far out the camera sits to see every pose.
+  double get radius {
+    solve();
+    return _radius;
+  }
+
   late final double _reach;
   late final List<Float32List> _centers;
 
   /// Poses [p] at progress [d]; [breath] (0..1) lifts the chest a little.
   void pose(Poser p, double d, [double breath = 0.0]) {
+    solve();
     final x = clampD(d, 0.0, 1.0) * steps;
     final i = math.min(x.toInt(), steps - 1);
     p.breath = breath;
@@ -340,6 +370,7 @@ final class Motion {
   /// The view of a still at [d] of a flow: centred on that pose, at the one
   /// size that holds the largest of them.
   (Float32List, double) still(double d) {
+    solve();
     final x = clampD(d, 0.0, 1.0) * (_centers.length - 1);
     final i = math.min(x.toInt(), _centers.length - 2);
     final t = toFloat(x - i);

@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -49,6 +50,29 @@ abstract final class Figure {
       _data[name] ??= FigureData._(name, bytes);
 
   static bool loaded(String name) => _data.containsKey(name);
+
+  /// Runs [work] in a background isolate wearing the [shape] the figure
+  /// wears now, whose body must be loaded, and returns what it made.
+  static Future<T> apart<T>(T Function() work) {
+    final body = shape;
+    final data = current;
+    return Isolate.run(() {
+      _data[body] = data;
+      shape = body;
+      return work();
+    });
+  }
+
+  /// Runs [work] with [body] as the [shape], then puts the shape back.
+  static T wearing<T>(String body, T Function() work) {
+    final was = shape;
+    shape = body;
+    try {
+      return work();
+    } finally {
+      shape = was;
+    }
+  }
 
   static FigureData get current =>
       _data[shape] ??

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -63,13 +64,16 @@ final class Orbit extends ChangeNotifier {
 
 final _loading = <String, Future<void>>{};
 
-/// Reads the body the figure wears from the bundle, once.
+/// Reads the body the figure wears from the bundle, once, in the root zone:
+/// every caller shares the one read, whatever zone asked first.
 Future<void> loadFigure([String? name]) {
   final n = name ?? Figure.shape;
   if (Figure.loaded(n)) return Future.value();
-  return _loading[n] ??= rootBundle
-      .load('assets/form/figure-$n.bin')
-      .then((bytes) => Figure.load(n, bytes));
+  return _loading[n] ??= Zone.root.run(
+    () => rootBundle
+        .load('assets/form/figure-$n.bin')
+        .then((bytes) => Figure.load(n, bytes)),
+  );
 }
 
 /// The exercise or stretch [id] as a 3D figure you can orbit: drag to turn
@@ -80,7 +84,9 @@ Future<void> loadFigure([String? name]) {
 /// [focus], asked once the figure is ready, lights where a stretch is felt
 /// or the muscles an exercise works, at [glow] of its strength, rising with
 /// the rep while the figure is [moving]; [mirror] shows the other side.
-/// Until the body is read from the bundle it draws nothing.
+/// It draws nothing until the body is read from the bundle and the move is
+/// solved on it in the background; when the body changes it keeps drawing
+/// the one it has until the new one is ready.
 class FormView extends StatefulWidget {
   const FormView(
     this.id, {
@@ -113,39 +119,51 @@ class _FormViewState extends State<FormView>
   final _clock = ValueNotifier(Duration.zero);
   Ticker? _ticker;
   Duration _last = Duration.zero;
-  form.Motion? _motion;
+  (String, form.Motion)? _held;
+  String? _asked;
   Focus? _focus;
   Orbit? _own;
   (Palette, Tones)? _tones;
 
   Orbit get _orbit =>
-      widget.orbit ?? (_own ??= Orbit(_motion?.yaw ?? defaultYaw));
+      widget.orbit ?? (_own ??= Orbit(Motions.of(widget.id).yaw ?? defaultYaw));
 
-  bool get _ready => Figure.loaded(Figure.shape);
-
-  void _load() {
-    if (!_ready) {
-      loadFigure().then((_) {
-        if (mounted) setState(() {});
-      });
+  void _sync() {
+    final body = Figure.shape;
+    if (_held?.$1 == body || _asked == body) return;
+    if (!Figure.loaded(body)) {
+      _asked = body;
+      loadFigure(body).then(_again);
+    } else if (Motions.ready(widget.id) case final motion?) {
+      _held = (body, motion);
+    } else {
+      _asked = body;
+      Motions.solved(widget.id).then(_again);
     }
+  }
+
+  void _again(Object? _) {
+    _asked = null;
+    if (mounted) setState(_sync);
   }
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _sync();
   }
 
   @override
   void didUpdateWidget(FormView old) {
     super.didUpdateWidget(old);
-    _load();
     if (old.id != widget.id) {
+      _held = null;
+      _asked = null;
       _focus = null;
       _own?.dispose();
       _own = null;
     }
+    _sync();
   }
 
   @override
@@ -157,6 +175,7 @@ class _FormViewState extends State<FormView>
   }
 
   void _tick(Duration at) {
+    if (_held?.$1 != Figure.shape && _asked != Figure.shape) setState(_sync);
     _orbit.spin((at - _last).inMicroseconds / 1e6);
     _last = at;
     _clock.value = at;
@@ -176,11 +195,12 @@ class _FormViewState extends State<FormView>
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    if (!_ready) {
+    final held = _held;
+    if (held == null) {
       _clockFor(false);
       return const SizedBox.expand();
     }
-    final motion = _motion = Motions.of(widget.id);
+    final (body, motion) = held;
     _focus ??= widget.focus?.call();
     final tones = switch (_tones) {
       (final q, final t) when identical(q, p) => t,
@@ -189,6 +209,7 @@ class _FormViewState extends State<FormView>
     _clockFor(widget.still == null && Motion.on(context));
     final orbit = _orbit;
     final painter = _FormPainter(
+      body: body,
       scene: _scene,
       tones: tones,
       motion: motion,
@@ -259,6 +280,7 @@ class _FirstPan extends PanGestureRecognizer {
 
 class _FormPainter extends CustomPainter {
   _FormPainter({
+    required this.body,
     required this.scene,
     required this.tones,
     required this.motion,
@@ -273,6 +295,7 @@ class _FormPainter extends CustomPainter {
     required this.dpr,
   }) : super(repaint: Listenable.merge([orbit, clock]));
 
+  final String body;
   final Scene scene;
   final Tones tones;
   final form.Motion motion;
@@ -306,20 +329,23 @@ class _FormPainter extends CustomPainter {
     canvas
       ..save()
       ..scale(1 / dpr);
-    scene.draw(
-      canvas,
-      size.width * dpr,
-      size.height * dpr,
-      motion,
-      d,
-      breath,
-      orbit.yaw,
-      orbit.pitch,
-      tones,
-      f,
-      ink,
-      view: view,
-      glow: lit,
+    Figure.wearing(
+      body,
+      () => scene.draw(
+        canvas,
+        size.width * dpr,
+        size.height * dpr,
+        motion,
+        d,
+        breath,
+        orbit.yaw,
+        orbit.pitch,
+        tones,
+        f,
+        ink,
+        view: view,
+        glow: lit,
+      ),
     );
     canvas.restore();
   }

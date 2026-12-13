@@ -6,7 +6,7 @@ import 'package:repsilon/form/worked.dart';
 import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/ui/theme.dart';
 
-import '../form/cases.dart' show loadBodies;
+import 'figure_ready.dart';
 import '../workout/harness.dart' show AndroidTextScaler;
 
 /// The four moves the PR shows beside the Kotlin app's own render of the
@@ -45,7 +45,9 @@ Widget figure(Palette p, String id, Focus? Function() focus, double d) =>
     );
 
 void main() {
-  setUpAll(loadBodies);
+  setUpAll(
+    () => solvedHere(['squat', 'bench', 'plank', 'hamstrings_standing_fold']),
+  );
 
   for (final (look, palette) in looks) {
     for (final (id, focus, times) in moves) {
