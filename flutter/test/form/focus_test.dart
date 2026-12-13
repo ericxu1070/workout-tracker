@@ -49,8 +49,46 @@ List<List<double>> _strength(Map<String, Object?> input) {
 void main() {
   setUpAll(loadBodies);
 
+  final changed = changedCases(
+    'figure_focus_changed',
+    (input) => withBody(
+      input['body']! as String,
+      () => _focus(Worked.of(input['id']! as String)),
+    ),
+  );
+  final mine = {for (final c in changed) caseKey(c)};
+
+  test('every focus changed on purpose replaces a Kotlin one', () {
+    expect(
+      mine.difference({
+        for (final c in cases('figure_focus'))
+          if ((c['in']! as Map<String, Object?>).containsKey('id')) caseKey(c),
+      }),
+      isEmpty,
+    );
+  });
+
+  for (final c in changed) {
+    test('${caseKey(c).replaceFirst(' ', ' worked on ')} matches its changed '
+        'case', () {
+      expect(
+        differences(
+          withBody(
+            (c['in']! as Map<String, Object?>)['body']! as String,
+            () => _focus(
+              Worked.of((c['in']! as Map<String, Object?>)['id']! as String),
+            ),
+          ),
+          c['out'],
+        ).take(8),
+        isEmpty,
+      );
+    });
+  }
+
   for (final c in cases('figure_focus')) {
     final input = c['in']! as Map<String, Object?>;
+    if (input.containsKey('id') && mine.contains(caseKey(c))) continue;
     final name = input.containsKey('id')
         ? '${input['id']} worked on ${input['body']}'
         : input.containsKey('stretch')

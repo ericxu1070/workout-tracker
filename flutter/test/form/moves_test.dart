@@ -40,20 +40,47 @@ void main() {
     expect(against(18.5), isNotEmpty);
   });
 
-  for (final file in [
-    'figure_lifts',
-    'figure_bodyweight',
-    'figure_stretches',
-    'figure_bodies',
-  ]) {
-    for (final c in cases(file)) {
-      final input = c['in']! as Map<String, Object?>;
-      final id = input['id']! as String;
-      final body = input['body']! as String;
-      test('$id on $body matches Kotlin', () {
-        final got = withBody(body, () => motion(Motions.of(id)));
-        expect(differences(got, c['out']).take(8), isEmpty);
-      });
-    }
+  Object? solved(Map<String, Object?> input) => withBody(
+    input['body']! as String,
+    () => motion(Motions.of(input['id']! as String)),
+  );
+  final changed = changedCases('figure_changed', solved);
+  final mine = {for (final c in changed) caseKey(c)};
+  final kotlin = [
+    for (final file in [
+      'figure_lifts',
+      'figure_bodyweight',
+      'figure_stretches',
+      'figure_bodies',
+    ])
+      ...cases(file),
+  ];
+
+  test('every case changed on purpose replaces a Kotlin one', () {
+    expect(mine.difference({for (final c in kotlin) caseKey(c)}), isEmpty);
+  });
+
+  for (final c in kotlin) {
+    if (mine.contains(caseKey(c))) continue;
+    test('${caseKey(c).replaceFirst(' ', ' on ')} matches Kotlin', () {
+      expect(
+        differences(solved(c['in']! as Map<String, Object?>), c['out']).take(8),
+        isEmpty,
+      );
+    });
+  }
+  for (final c in changed) {
+    test(
+      '${caseKey(c).replaceFirst(' ', ' on ')} matches its changed case',
+      () {
+        expect(
+          differences(
+            solved(c['in']! as Map<String, Object?>),
+            c['out'],
+          ).take(8),
+          isEmpty,
+        );
+      },
+    );
   }
 }

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../form/rig.dart' show l, r;
+import '../form/worked.dart';
 import '../log/muscles.dart';
 import 'components.dart';
 import 'icons.dart';
@@ -12,11 +14,19 @@ import 'theme.dart';
 /// One drawn side of the body: its view box, each region's muscle (null for
 /// skin the map never shades) and path, and the silhouette.
 final class BodyView {
-  const BodyView(this.box, this.parts, this.outline);
+  BodyView(this.box, this.parts, this.outline, {required this.front});
 
   final Rect box;
   final List<(Muscle?, Path)> parts;
   final Path outline;
+  final bool front;
+
+  /// The side of the body each of [parts] is on: the front view shows the
+  /// body's left on the right.
+  late final List<int> sides = [
+    for (final (_, path) in parts)
+      (path.getBounds().center.dx > box.center.dx) == front ? l : r,
+  ];
 }
 
 /// The front and rear views of each body, by id: `mf`, `mb`, `ff`, `fb`.
@@ -41,7 +51,7 @@ final Map<String, BodyView> bodyViews = () {
   }
   return {
     for (final MapEntry(key: id, value: box) in boxes.entries)
-      id: BodyView(box, parts[id]!, outlines[id]!),
+      id: BodyView(box, parts[id]!, outlines[id]!, front: id[1] == 'f'),
   };
 }();
 
@@ -127,7 +137,8 @@ typedef _Picked = ({Muscle muscle, double y, double left, double right});
 /// [outlined] ones drawn unshaded inside an accent outline. [label] is what a
 /// screen reader hears. With [say], tapping a muscle outlines it and shows
 /// its name and what [say] gives beside it, and a tap anywhere else hides
-/// them. Without a [height] the chart is as tall as its width allows.
+/// them. Without a [height] the chart is as tall as its width allows. A
+/// [side] shades only that side of the body, but the [Worked.midline].
 class MuscleMap extends StatefulWidget {
   const MuscleMap({
     super.key,
@@ -137,6 +148,7 @@ class MuscleMap extends StatefulWidget {
     this.height,
     this.outlined = const {},
     this.say,
+    this.side = 0,
   });
 
   final Map<Muscle, double> levels;
@@ -145,6 +157,7 @@ class MuscleMap extends StatefulWidget {
   final double? height;
   final Set<Muscle> outlined;
   final String Function(Muscle)? say;
+  final int side;
 
   @override
   State<MuscleMap> createState() => _MuscleMapState();
@@ -213,6 +226,7 @@ class _MuscleMapState extends State<MuscleMap> {
               widget.outlined,
               say == null ? null : picked?.muscle,
               p,
+              widget.side,
             ),
           );
           if (say == null) return map;
@@ -248,13 +262,24 @@ class _MuscleMapState extends State<MuscleMap> {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.views, this.fills, this.outlined, this.picked, this.p);
+  _MapPainter(
+    this.views,
+    this.fills,
+    this.outlined,
+    this.picked,
+    this.p,
+    this.side,
+  );
 
   final List<BodyView> views;
   final Map<Muscle, Color> fills;
   final Set<Muscle> outlined;
   final Muscle? picked;
   final Palette p;
+  final int side;
+
+  bool _shades(Muscle? m, int at) =>
+      m != null && (side == 0 || at == side || Worked.midline.contains(m));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -269,15 +294,15 @@ class _MapPainter extends CustomPainter {
         ..translate(f.at.dx, f.at.dy)
         ..scale(f.s)
         ..translate(-v.box.left, -v.box.top);
-      for (final (m, path) in v.parts) {
+      for (final (i, (m, path)) in v.parts.indexed) {
         canvas.drawPath(
           path,
-          Paint()..color = m == null ? p.muscle : fills[m]!,
+          Paint()..color = _shades(m, v.sides[i]) ? fills[m]! : p.muscle,
         );
       }
       canvas.drawPath(v.outline, stroke(withAlpha(p.fg, 0.22), Sizes.hairline));
-      for (final (m, path) in v.parts) {
-        if (outlined.contains(m)) {
+      for (final (i, (m, path)) in v.parts.indexed) {
+        if (outlined.contains(m) && _shades(m, v.sides[i])) {
           canvas.drawPath(path, stroke(p.accent, Sizes.helpsStroke));
         }
       }
@@ -294,6 +319,7 @@ class _MapPainter extends CustomPainter {
   bool shouldRepaint(_MapPainter old) =>
       old.p != p ||
       old.picked != picked ||
+      old.side != side ||
       !listEquals(old.views, views) ||
       !setEquals(old.outlined, outlined) ||
       !mapEquals(old.fills, fills);

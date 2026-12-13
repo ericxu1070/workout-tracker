@@ -160,6 +160,7 @@ class _LiftScreenState extends State<LiftScreen>
                       if (value.sets == 1) key,
                   },
                   say: (m) => targetSay(work[m]?.sets ?? 0),
+                  side: Worked.sideOf(id),
                 ),
                 const SizedBox(height: Space.sm),
                 const Center(child: TargetKey()),

@@ -175,3 +175,44 @@ Map<String, Object?> motion(Motion m) {
     ],
   };
 }
+
+Object? _rounded(Object? x) => switch (x) {
+  final double d when !d.isFinite => '$d',
+  final double d => double.parse(d.toStringAsFixed(9)),
+  final List<Object?> l => [for (final e in l) _rounded(e)],
+  final Map<String, Object?> m => {
+    for (final e in m.entries) e.key: _rounded(e.value),
+  },
+  _ => x,
+};
+
+/// The cases in [name] that override Kotlin's where Eric changed the figure
+/// on purpose (2026-12-13). With CHANGED_CASES=write in the environment each
+/// one's output is first written again from Dart.
+List<Map<String, Object?>> changedCases(
+  String name,
+  Object? Function(Map<String, Object?> input) out,
+) {
+  if (Platform.environment['CHANGED_CASES'] == 'write') {
+    loadBodies();
+    final lines = [
+      for (final c in cases(name))
+        jsonEncode({
+          'in': c['in'],
+          'out': _rounded(out(c['in']! as Map<String, Object?>)),
+        }),
+    ];
+    File('../oracle/cases/$name.json')
+        .writeAsStringSync('[\n${lines.join(',\n')}\n]\n');
+  }
+  return cases(name);
+}
+
+/// Which Kotlin case [c] is: its input without anything but these [keys].
+String caseKey(
+  Map<String, Object?> c, [
+  List<String> keys = const ['id', 'body'],
+]) {
+  final input = c['in']! as Map<String, Object?>;
+  return [for (final k in keys) input[k]].join(' ');
+}

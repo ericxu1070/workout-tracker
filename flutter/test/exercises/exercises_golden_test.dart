@@ -42,6 +42,7 @@ void main() {
     grow: false,
   );
   golden('lift-push-up', () => liftOf(recorder(), 'push_up'));
+  golden('lift-dumbbell-row', () => liftOf(recorder(), 'dumbbell_row'));
   golden('lift-unlogged', () => liftOf(recorder(), 'face_pull'));
   golden('body-weight', () => bodyWeightOf(recorder()));
   golden(
