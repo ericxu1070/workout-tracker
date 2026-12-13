@@ -121,3 +121,7 @@ This needs the Flutter app to confirm a meal's guess, which this task does not b
 3. Pull that file now, before the Flutter app replaces it: `adb shell run-as dev.gzclp.tracker.debug cat files/food-memory.bin > kotlin-memory.bin`. Then delete it on the phone: `adb shell run-as dev.gzclp.tracker.debug rm files/food-memory.bin`.
 4. Install the Flutter debug app over it, repeat step 2 there, and pull its file as `flutter-memory.bin`.
 5. Read both with `FoodMemory` in a Dart test. Each photo's two embeddings must have a cosine of 0.95 or more. Look hardest at photos 44 to 48, the EXIF-turned ones: on ARM, Skia turns and scales them through a different bilinear path than on the x86 host, so their tensors may differ by a few levels.
+
+## Food assets at cutover
+
+`flutter/assets/food` is a symlink to `app/src/main/assets/food`, so both apps ship the same model, labels, text table and calories. When `app/` is deleted at cutover, replace the symlink with a real copy of that folder first, or the Flutter build loses the classifier's assets.
