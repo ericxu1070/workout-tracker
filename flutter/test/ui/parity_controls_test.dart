@@ -126,8 +126,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('edit-rows.drag: a grip dragged two rows down moves its row '
-      'there, and every icon keeps a 44 dp target', (tester) async {
+  testWidgets('edit-rows.drag and edit-rows.snug: a grip dragged two rows '
+      'down moves its row there; each icon keeps a 44 dp target inside a '
+      '52 dp row', (tester) async {
     await size(tester, 400, 600);
     final moves = <(int, int)>[];
     await tester.pumpWidget(
@@ -161,6 +162,36 @@ void main() {
     expect(moves, [(0, 2)]);
 
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    expect(row, Sizes.row);
+    expect(tester.getTopLeft(find.text('Squat')).dx, 50);
+    expect(tester.getCenter(grips.first).dx, 360 - Space.lg - 11);
+    final top = tester.getTopLeft(find.byKey(const ValueKey('a'))).dy;
+    await tester.tapAt(Offset(Space.lg - 10, top + 5));
+    await tester.pump();
+    expect(find.text('Delete'), findsOneWidget);
+    expect(
+      tester.getTopRight(find.bySemanticsLabel('Delete Squat')).dx,
+      360 - Space.lg,
+    );
+
+    await tester.pumpWidget(
+      host(
+        SizedBox(
+          width: 360,
+          child: EditRows(
+            names: const ['Squat'],
+            keys: const ['z'],
+            onRemove: (_) {},
+            onMove: (_, _) {},
+          ),
+        ),
+        scale: 2,
+      ),
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('z'))).height,
+      tester.getSize(find.text('Squat')).height + 2 * Space.sm,
+    );
   });
 
   testWidgets('stretch.player.rolling-number: a new digit rolls in over '
@@ -235,6 +266,14 @@ void main() {
 
     unawaited(Navigator.of(home).push(route('a')));
     await tester.pumpAndSettle();
+    unawaited(Navigator.of(home).push(route('over')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(shown('a'), inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    Navigator.of(home).pop();
+    await tester.pumpAndSettle();
+    expect(shown('a'), 1);
     unawaited(Navigator.of(home).pushReplacement(route('b', cut: true)));
     await tester.pump();
     await tester.pump();

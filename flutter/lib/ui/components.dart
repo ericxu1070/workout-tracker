@@ -759,22 +759,24 @@ class GroupRow extends StatelessWidget {
     required this.children,
     this.onTap,
     this.inset = Space.lg,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: Space.lg,
+      vertical: Space.sm,
+    ),
   });
 
   final bool first;
   final List<Widget> children;
   final VoidCallback? onTap;
   final double inset;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: Sizes.row),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.lg,
-          vertical: Space.sm,
-        ),
+        padding: padding,
         child: Row(children: children),
       ),
     );
@@ -2081,6 +2083,9 @@ class EditRows extends StatefulWidget {
   State<EditRows> createState() => _EditRowsState();
 }
 
+const _snug = (Sizes.tapTarget - Sizes.buttonGlyph) / 2;
+const _rise = (Sizes.row - Sizes.tapTarget) / 2;
+
 class _EditRowsState extends State<EditRows> {
   var _from = -1;
   var _dy = 0.0;
@@ -2121,6 +2126,10 @@ class _EditRowsState extends State<EditRows> {
                   color: i == _from ? p.elevated : Shades.clear,
                   child: GroupRow(
                     first: i == 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.lg - _snug,
+                      vertical: _rise,
+                    ),
                     children: [
                       Pressable(
                         onTap: () =>
@@ -2145,21 +2154,26 @@ class _EditRowsState extends State<EditRows> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: Space.md),
+                      const SizedBox(width: Space.md - _snug),
                       Expanded(
-                        child: trail == null
-                            ? Txt(name, TextStyles.body)
-                            : BesideOrUnder(
-                                lead: Txt(name, TextStyles.body),
-                                trail: Txt(
-                                  trail,
-                                  TextStyles.tabularOf(TextStyles.body),
-                                  color: p.fg2,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: Space.sm - _rise,
+                          ),
+                          child: trail == null
+                              ? Txt(name, TextStyles.body)
+                              : BesideOrUnder(
+                                  lead: Txt(name, TextStyles.body),
+                                  trail: Txt(
+                                    trail,
+                                    TextStyles.tabularOf(TextStyles.body),
+                                    color: p.fg2,
+                                  ),
                                 ),
-                              ),
+                        ),
                       ),
-                      const SizedBox(width: Space.sm),
-                      if (armed)
+                      if (armed) ...[
+                        const SizedBox(width: Space.sm),
                         Pressable(
                           onTap: () {
                             setState(() => _armed = null);
@@ -2182,8 +2196,10 @@ class _EditRowsState extends State<EditRows> {
                               ),
                             ),
                           ),
-                        )
-                      else if (onMove != null)
+                        ),
+                        const SizedBox(width: _snug),
+                      ] else if (onMove != null) ...[
+                        const SizedBox(width: Space.lg - _snug),
                         Semantics(
                           label: 'Reorder $name',
                           customSemanticsActions: {
@@ -2233,6 +2249,8 @@ class _EditRowsState extends State<EditRows> {
                             ),
                           ),
                         ),
+                      ] else
+                        const SizedBox(width: _snug),
                     ],
                   ),
                 ),
@@ -2282,9 +2300,15 @@ class PushRoute<T> extends PageRouteBuilder<T> {
        );
 
   @override
-  DelegatedTransitionBuilder? get delegatedTransition =>
-      (context, animation, secondary, snapshot, child) =>
-          _under(secondary, child ?? const SizedBox.shrink());
+  DelegatedTransitionBuilder? get delegatedTransition => _delegate;
+
+  static Widget? _delegate(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondary,
+    bool snapshot,
+    Widget? child,
+  ) => _under(secondary, child ?? const SizedBox.shrink());
 
   static Widget _under(Animation<double> secondary, Widget child) =>
       FadeTransition(
