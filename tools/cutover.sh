@@ -16,6 +16,6 @@ done
 
 rm -rf app desktop
 
-dangling="$(find flutter -xtype l)"
+dangling="$(find flutter -type l ! -exec test -e {} \; -print)"
 [ -z "$dangling" ] || { echo "Symlinks left dangling: $dangling" >&2; exit 1; }
 echo "Cut over $root: flutter/assets/food and flutter/assets/form are copies; app/ and desktop/ are gone."
