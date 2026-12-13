@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart' hide Focus;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form/focus.dart';
-import 'package:repsilon/form/rig.dart' show f32;
+import 'package:repsilon/log/kotlin.dart' show toFloat;
 import 'package:repsilon/form/worked.dart';
 import 'package:repsilon/form_ui/form_view.dart';
-import 'package:repsilon/ui/theme.dart' hide f32;
+import 'package:repsilon/ui/theme.dart';
 
 import '../form/cases.dart' show loadBodies;
 import '../workout/harness.dart' show AndroidTextScaler;
@@ -55,7 +55,7 @@ void main() {
             ..devicePixelRatio = 2
             ..physicalSize = const Size(480, 480);
           addTearDown(tester.view.reset);
-          await tester.pumpWidget(figure(palette, id, focus, f32(d)));
+          await tester.pumpWidget(figure(palette, id, focus, toFloat(d)));
           await expectLater(
             find.byType(FormView),
             matchesGoldenFile('goldens/$id-$d-$look.png'),

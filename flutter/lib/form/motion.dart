@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../log/kotlin.dart' show toFloat;
+
 import 'elbows.dart';
 import 'figure.dart';
 import 'rig.dart';
@@ -340,12 +342,13 @@ final class Motion {
   (Float32List, double) still(double d) {
     final x = clampD(d, 0.0, 1.0) * (_centers.length - 1);
     final i = math.min(x.toInt(), _centers.length - 2);
-    final t = f32(x - i);
+    final t = toFloat(x - i);
     return (
       Float32List.fromList([
         for (var k = 0; k < 3; k++)
-          f32(
-            _centers[i][k] + f32(f32(_centers[i + 1][k] - _centers[i][k]) * t),
+          toFloat(
+            _centers[i][k] +
+                toFloat(toFloat(_centers[i + 1][k] - _centers[i][k]) * t),
           ),
       ]),
       _reach,
@@ -379,7 +382,7 @@ final class Motion {
         );
       });
     }
-    return f32(far + 0.04);
+    return toFloat(far + 0.04);
   }
 }
 

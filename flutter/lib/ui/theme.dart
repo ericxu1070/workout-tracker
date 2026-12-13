@@ -1,7 +1,8 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
+
+import '../log/kotlin.dart' show toFloat;
 
 /// Every color, type style, space, radius, elevation and motion value a
 /// widget may use. Colors are computed as the Kotlin app's `ui/Theme.kt`
@@ -239,7 +240,7 @@ abstract final class Palettes {
     if (h == null) return base;
     final [bg, elevated, fg, fg2, accent] = [
       for (final (l, c) in dark ? _darkRule : _lightRule)
-        oklch(f32(l), f32(c), h),
+        oklch(toFloat(l), toFloat(c), h),
     ];
     final on = surfacesOf(bg, elevated, fg);
     const white = Color(0xFFFFFFFF);
@@ -296,18 +297,11 @@ int least(int lo, int hi, bool Function(int) ok) {
   return yes;
 }
 
-final _f = Float32List(1);
-
-/// [x] rounded to a float32, as Kotlin's `Float` holds it.
-double f32(double x) {
-  _f[0] = x;
-  return _f[0];
-}
-
-int _q(double v) => f32(f32(f32(v.clamp(0.0, 1.0)) * 255) + 0.5).toInt();
+int _q(double v) =>
+    toFloat(toFloat(toFloat(v.clamp(0.0, 1.0)) * 255) + 0.5).toInt();
 
 double _channel(Color c, int shift) =>
-    f32(((c.toARGB32() >> shift) & 0xff) / 255);
+    toFloat(((c.toARGB32() >> shift) & 0xff) / 255);
 
 double alphaOf(Color c) => _channel(c, 24);
 
@@ -316,18 +310,20 @@ Color _rgb(double r, double g, double b, [double a = 1]) =>
 
 /// [c] with alpha [a], snapped to 8 bits as Compose's `copy(alpha)` is.
 Color withAlpha(Color c, double a) =>
-    Color((_q(f32(a)) << 24) | (c.toARGB32() & 0xffffff));
+    Color((_q(toFloat(a)) << 24) | (c.toARGB32() & 0xffffff));
 
 /// [top] composited over [under], as Compose's `compositeOver`.
 Color over(Color top, Color under) {
   final ta = alphaOf(top);
   final ua = alphaOf(under);
-  final a = f32(ta + f32(ua * f32(1 - ta)));
+  final a = toFloat(ta + toFloat(ua * toFloat(1 - ta)));
   double ch(int shift) {
     if (a == 0) return 0;
     final t = _channel(top, shift);
     final u = _channel(under, shift);
-    return f32(f32(f32(t * ta) + f32(f32(u * ua) * f32(1 - ta))) / a);
+    return toFloat(
+      toFloat(toFloat(t * ta) + toFloat(toFloat(u * ua) * toFloat(1 - ta))) / a,
+    );
   }
 
   return _rgb(ch(16), ch(8), ch(0), a);
@@ -341,15 +337,17 @@ double _oetf(double x) =>
     x >= 0.0031308 ? 1.055 * math.pow(x, 1 / 2.4) - 0.055 : x * 12.92;
 
 /// Relative luminance, as Compose's `Color.luminance()`.
-double lum(Color c) => f32(
+double lum(Color c) => toFloat(
   (0.2126 * _eotf(_channel(c, 16)) +
           0.7152 * _eotf(_channel(c, 8)) +
           0.0722 * _eotf(_channel(c, 0)))
       .clamp(0.0, 1.0),
 );
 
-double ratio(double a, double b) =>
-    f32(f32(math.max(a, b) + f32(0.05)) / f32(math.min(a, b) + f32(0.05)));
+double ratio(double a, double b) => toFloat(
+  toFloat(math.max(a, b) + toFloat(0.05)) /
+      toFloat(math.min(a, b) + toFloat(0.05)),
+);
 
 /// WCAG contrast ratio, 1 to 21.
 double contrast(Color a, Color b) => ratio(lum(a), lum(b));
@@ -362,7 +360,7 @@ Color oklch(double l, double c, double h) {
   final x = math.pow(l + 0.3963377774 * a + 0.2158037573 * b, 3);
   final m = math.pow(l - 0.1055613458 * a - 0.0638541728 * b, 3);
   final s = math.pow(l - 0.0894841775 * a - 1.2914855480 * b, 3);
-  double g(double v) => f32(
+  double g(double v) => toFloat(
     (v <= 0.0031308 ? 12.92 * v : 1.055 * math.pow(v, 1 / 2.4) - 0.055).clamp(
       0.0,
       1.0,
@@ -403,8 +401,8 @@ _M3 _inverse(_M3 m) {
 }
 
 final _M3 _srgbToXyz = () {
-  final xy = [0.640, 0.330, 0.300, 0.600, 0.150, 0.060].map(f32).toList();
-  final wx = f32(0.31271), wy = f32(0.32902);
+  final xy = [0.640, 0.330, 0.300, 0.600, 0.150, 0.060].map(toFloat).toList();
+  final wx = toFloat(0.31271), wy = toFloat(0.32902);
   List<double> xyz(double x, double y) => [x / y, 1, (1 - x - y) / y];
   final r = xyz(xy[0], xy[1]), g = xyz(xy[2], xy[3]), b = xyz(xy[4], xy[5]);
   final p = <double>[r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
@@ -453,13 +451,13 @@ double _half(double v) {
 
 List<double> _toOklab(Color c) {
   final lin = [
-    for (final shift in [16, 8, 0]) f32(_eotf(_channel(c, shift))),
+    for (final shift in [16, 8, 0]) toFloat(_eotf(_channel(c, shift))),
   ];
   final lms = _mul(
     _m1,
     _mul(_srgbToXyz, lin),
   ).map((v) => math.pow(v, 1 / 3).toDouble());
-  return [for (final v in _mul(_m2, lms.toList())) _half(f32(v))];
+  return [for (final v in _mul(_m2, lms.toList())) _half(toFloat(v))];
 }
 
 Color _fromOklab(List<double> lab, double alpha) {
@@ -471,9 +469,9 @@ Color _fromOklab(List<double> lab, double alpha) {
   final lms = [for (final x in _mul(_m2i, v)) x * x * x];
   final rgb = _mul(_xyzToSrgb, _mul(_m1i, lms));
   return _rgb(
-    f32(_oetf(rgb[0])),
-    f32(_oetf(rgb[1])),
-    f32(_oetf(rgb[2])),
+    toFloat(_oetf(rgb[0])),
+    toFloat(_oetf(rgb[1])),
+    toFloat(_oetf(rgb[2])),
     alpha,
   );
 }
@@ -481,23 +479,28 @@ Color _fromOklab(List<double> lab, double alpha) {
 /// [a] blended [t] of the way to [b] in Oklab, as Compose's `lerp`.
 Color oklabLerp(Color a, Color b, double t) {
   final fa = _toOklab(a), fb = _toOklab(b);
-  final ft = f32(t);
+  final ft = toFloat(t);
   double mix(double x, double y) =>
-      _half(f32(f32(f32(1 - ft) * x) + f32(ft * y)));
+      _half(toFloat(toFloat(toFloat(1 - ft) * x) + toFloat(ft * y)));
   final aa = alphaOf(a), ab = alphaOf(b);
   final alpha =
-      ((f32(f32(f32(1 - ft) * aa) + f32(ft * ab)) * 1023 + 0.5).toInt()) / 1023;
+      ((toFloat(toFloat(toFloat(1 - ft) * aa) + toFloat(ft * ab)) * 1023 + 0.5)
+          .toInt()) /
+      1023;
   return _fromOklab([
     for (var i = 0; i < 3; i++) mix(fa[i], fb[i]),
-  ], f32(alpha));
+  ], toFloat(alpha));
 }
 
 Color _hsl(double hue, double s, double l) {
   double ch(int n) {
-    final k = f32(f32(n + f32(hue / 30)) % 12);
-    final a = f32(s * math.min(l, f32(1 - l)));
-    final m = math.max(-1.0, math.min(math.min(f32(k - 3), f32(9 - k)), 1.0));
-    return f32(l - f32(a * m));
+    final k = toFloat(toFloat(n + toFloat(hue / 30)) % 12);
+    final a = toFloat(s * math.min(l, toFloat(1 - l)));
+    final m = math.max(
+      -1.0,
+      math.min(math.min(toFloat(k - 3), toFloat(9 - k)), 1.0),
+    );
+    return toFloat(l - toFloat(a * m));
   }
 
   return _rgb(ch(0), ch(8), ch(4));
@@ -517,12 +520,12 @@ KindColors kindColors(Color bg, Color elevated, Color fg) {
           Color? best;
           double? gap;
           for (var i = 0; i <= 100; i++) {
-            final l = f32(i / 100);
-            final c = _hsl(hue, f32(0.8), l);
-            if (contrast(c, on) >= f32(4.6) &&
+            final l = toFloat(i / 100);
+            final c = _hsl(hue, toFloat(0.8), l);
+            if (contrast(c, on) >= toFloat(4.6) &&
                 contrast(c, bg) >= 3 &&
                 contrast(c, elevated) >= 3) {
-              final d = f32(l - f32(0.6)).abs();
+              final d = toFloat(l - toFloat(0.6)).abs();
               if (gap == null || d < gap) {
                 gap = d;
                 best = c;
