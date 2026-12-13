@@ -98,6 +98,7 @@ void main() {
     );
     await tester.runAsync(() => focus.weigh(Figure.shape));
     await tester.pump();
+    await tester.pump();
     final lit = await shot(tester);
     expect(off(plain, here), greaterThan(0.002));
     expect(off(lit, here), lessThan(0.001));
