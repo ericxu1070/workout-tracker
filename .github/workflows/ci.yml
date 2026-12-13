@@ -62,6 +62,11 @@ jobs:
           flutter-version-file: flutter/pubspec.yaml
           cache: true
       - run: flutter pub get
+      - name: No golden failure images committed
+        if: matrix.shard == 0
+        run: |
+          failures=$(git ls-files -- '*/failures/*')
+          [ -z "$failures" ] || { echo "$failures"; echo "::error::Golden failure images are committed; git rm them."; exit 1; }
       - name: Formatted
         if: matrix.shard == 0
         run: dart format --output=none --set-exit-if-changed lib test tool

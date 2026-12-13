@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show TimeOfDay, showTimePicker;
 
 import '../app/app_model.dart';
 import '../engine/programs.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
+import '../ui/pick_time.dart';
 import 'program_screens.dart';
 import 'settings_screen.dart';
 
@@ -16,17 +16,6 @@ typedef Push = Future<void> Function(
   WidgetBuilder page, {
   bool replace,
 });
-
-/// Asks for a time of day, in minutes after midnight; null when cancelled.
-typedef PickTime = Future<int?> Function(BuildContext context, int minutes);
-
-Future<int?> pickClockTime(BuildContext context, int minutes) async {
-  final t = await showTimePicker(
-    context: context,
-    initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
-  );
-  return t == null ? null : t.hour * 60 + t.minute;
-}
 
 /// What the account worker fills in: the Account row's value, red when
 /// [problem], and the Account page's rows.
@@ -39,17 +28,12 @@ typedef AccountSlot = ({
 /// Settings and the pages under it, each pushed over the last; every one
 /// reads [model] and writes through it.
 final class SettingsNav {
-  SettingsNav(
-    this.model,
-    this.push, {
-    this.account,
-    this.pickTime = pickClockTime,
-  });
+  SettingsNav(this.model, this.push, {this.account, this.pickTime});
 
   final AppModel model;
   final Push push;
   final AccountSlot? account;
-  final PickTime pickTime;
+  final PickTime? pickTime;
 
   /// Whether the phone lets the app post notifications, as last asked.
   final allowed = ValueNotifier(true);
