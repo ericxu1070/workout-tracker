@@ -16,7 +16,7 @@ import 'package:repsilon/log/time.dart';
 
 import 'fakes.dart';
 
-const fixtures = '../app/src/test/resources/fixtures';
+const fixtures = '../oracle/fixtures';
 final t0 = Stamp.parse('2030-03-11T07:00:00-08:00');
 final today = Day(2030, 3, 15);
 

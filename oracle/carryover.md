@@ -124,13 +124,27 @@ This needs the Flutter app to confirm a meal's guess, which this task does not b
 4. Install the Flutter debug app over it, repeat step 2 there, and pull its file as `flutter-memory.bin`.
 5. Read both with `FoodMemory` in a Dart test. Each photo's two embeddings must have a cosine of 0.95 or more. Look hardest at photos 44 to 48, the EXIF-turned ones: on ARM, Skia turns and scales them through a different bilinear path than on the x86 host, so their tensors may differ by a few levels.
 
-## Food assets at cutover
+## Cutover
 
-`flutter/assets/food` is a symlink to `app/src/main/assets/food`, so both apps ship the same model, labels, text table and calories. When `app/` is deleted at cutover, replace the symlink with a real copy of that folder first, or the Flutter build loses the classifier's assets.
+Cutover is the merge of `kotlintodart` into `main`, and only the owner approves it (ADR 37). After it, `flutter/` needs nothing outside itself except `oracle/`, which stays: the golden log (`oracle/fixtures/`), the cases and the scripts. CI checks this on every run. Each `flutter` shard runs `tools/cutover.sh` in a scratch worktree, then its share of `flutter test` there, and shard 0 also runs `flutter analyze` there. The tests that compare against the Kotlin app's sources skip in that tree, with the reason `withoutKotlin` gives (`flutter/test/kotlin_app.dart`).
 
-## Figure meshes at cutover
+Do the steps in this order, on a branch from `kotlintodart`:
 
-`flutter/assets/form` is a symlink to `app/src/main/resources/dev/gzclp/tracker/form`, so both apps draw the same six baked bodies (`figure-<body>.bin`, see NOTICE). When `app/` is deleted at cutover, replace the symlink with a real copy of that folder first, or the Flutter build loses the figure. `tools/body-mesh.py` and `FigureBake` write those files: move the bake to Dart or keep the Kotlin bake runnable before deleting it.
+1. Finish the phone checks in this file while the Kotlin app still builds from the tree, because a rollback needs it.
+2. Settle what the Kotlin tree still generates, because step 3 deletes it:
+   - `tools/body-mesh.py` and `FigureBake` write the six `figure-<body>.bin` meshes. Move the bake to Dart, or keep the last Kotlin bake runnable from a tag.
+   - `oracle/norms-dart.sh` writes `flutter/lib/engine/strength_norms.dart` from the Kotlin app's `strength-norms.txt`. After cutover the Dart file is the table.
+3. From the repository root, run `tools/cutover.sh .`. It does three things:
+   - It replaces two symlinks with real copies of their folders. `flutter/assets/food` points to `app/src/main/assets/food` (the model, labels, text table and calories). `flutter/assets/form` points to `app/src/main/resources/dev/gzclp/tracker/form` (the six baked bodies, see NOTICE).
+   - It deletes `app/` and `desktop/`.
+   - It fails if a symlink under `flutter/` is left dangling.
+4. Run `cd flutter && flutter analyze && flutter test`. The Kotlin comparisons skip, and every other test passes.
+5. Remove what only built or checked the Kotlin app:
+   - the root Gradle build (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `gradle/`);
+   - in `ci.yml`, the `test` and `screenshots` jobs, the `kotlin` output of `changes`, the Kotlin step of `database`, and the cutover step itself;
+   - in `release.yml`, the Kotlin build, which becomes the Flutter release build with the version code rule above;
+   - the README's sections on the Kotlin and desktop apps.
+6. Stage with `git add -A`, so the copies replace the symlinks in the index. Open the PR into `main`. It merges on the owner's approval.
 
 ## Account on a phone (lead, with a phone)
 

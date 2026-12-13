@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food/classifier.dart';
 import 'package:repsilon/food/nutrition.dart';
 
-const _assets = '../app/src/main/assets/food';
+const _assets = 'assets/food';
 
 List<Map<String, Object?>> _cases(String name) =>
     (jsonDecode(File('../oracle/cases/$name.json').readAsStringSync()) as List)

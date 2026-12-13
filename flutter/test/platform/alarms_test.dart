@@ -8,6 +8,8 @@ import 'package:repsilon/platform/alarms.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
 import 'package:repsilon/remind/habit.dart';
 
+import '../kotlin_app.dart';
+
 const _run = CardioRun(
   'c1',
   'run',
@@ -238,11 +240,11 @@ void main() {
         final name = 'res/drawable/ic_stat_$mark.xml';
         expect(
           File('android/app/src/main/$name').readAsStringSync(),
-          File('../app/src/main/$name').readAsStringSync(),
+          File('$kotlinApp/src/main/$name').readAsStringSync(),
           reason: name,
         );
       }
-    });
+    }, skip: withoutKotlin);
   });
 }
 

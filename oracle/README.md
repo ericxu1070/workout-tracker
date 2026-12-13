@@ -90,7 +90,7 @@ A ` set` line on a session also prints `at=` (the set's time, or `null`) and `ga
 
 ## Inputs
 
-1. `app/src/test/resources/fixtures/golden-log.jsonl`, with its digest in `golden-log.digest.txt`. The Dart tests read the same two files.
+1. `oracle/fixtures/golden-log.jsonl`, with its digest in `golden-log.digest.txt`. The Dart tests read the same two files.
 2. A corpus of generated logs, written by the seeded Kotlin generator into a folder, one `NNNNN.jsonl` per log.
 3. The owner's real log, run by the lead only, from a folder outside the repository.
 
