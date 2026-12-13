@@ -5,9 +5,9 @@ import '../remind/habit.dart';
 
 const alarmsChannel = MethodChannel('dev.gzclp.tracker/alarms');
 
-/// What a tapped notification asked the app to open: the weigh-in sheet, or
-/// the stop cardio sheet.
-enum NoticeAction { logWeight, stopCardio }
+/// What a tapped notification asked the app to open: the weigh-in sheet,
+/// the stop cardio sheet, or the workout the rest belongs to.
+enum NoticeAction { logWeight, stopCardio, openWorkout }
 
 /// The phone's notifications and alarms, posted by the Android app even
 /// while the Flutter engine is not running.
@@ -55,6 +55,7 @@ const _kinds = {
 const _actions = {
   'dev.gzclp.tracker.LOG_WEIGHT': NoticeAction.logWeight,
   'dev.gzclp.tracker.STOP_CARDIO': NoticeAction.stopCardio,
+  'dev.gzclp.tracker.OPEN_WORKOUT': NoticeAction.openWorkout,
 };
 
 String _two(int n) => n.toString().padLeft(2, '0');

@@ -6,6 +6,7 @@ import '../account/account_model.dart';
 import '../account/account_rows.dart';
 import '../account/account_ui.dart';
 import '../account/lifts.dart';
+import '../cardio/cardio_screen.dart';
 import '../account/social_model.dart';
 import '../engine/norms.dart';
 import '../exercises/body_weight_screen.dart';
@@ -213,11 +214,13 @@ final class Pages {
     BuildContext context,
     WidgetBuilder page, {
     bool replace = false,
+    String? name,
   }) {
     final route = PushRoute<void>(
       forward: Motion.of(context, Motion.sheetIn),
       reverse: Motion.of(context, Motion.sheetOut),
       cut: replace,
+      settings: RouteSettings(name: name),
       pageBuilder: (context, _, _) => ColoredBox(
         color: RepsilonTheme.of(context).bg,
         child: ListenableBuilder(
@@ -230,10 +233,14 @@ final class Pages {
     return replace ? nav.pushReplacement(route) : nav.push(route);
   }
 
+  /// The workout page's route name.
+  static const workoutName = 'workout';
+
   /// Home's Start: the lifting part, or the workout in progress; Starting
   /// weights while the log has no program start.
   Future<void> workout(BuildContext context) => _push(
     context,
+    name: workoutName,
     (context) => !model.state.started
         ? SetupScreen(
             model: model,
@@ -249,6 +256,21 @@ final class Pages {
             onKeepGoing: model.keepGoing,
             meals: model.meals,
           ),
+  );
+
+  /// The Workout tab's Cardio part; [stopping] opens it on the stop sheet,
+  /// as the cardio notification's Stop does.
+  Future<void> cardio(BuildContext context, {bool stopping = false}) => _push(
+    context,
+    (context) => CardioScreen(
+      state: model.state,
+      now: model.now,
+      apply: model.apply,
+      alarms: model.alarms,
+      pickTime: (at) => pickTime(context, at),
+      goalMin: model.prefs.cardioGoalMin,
+      stopping: stopping,
+    ),
   );
 
   /// Home's Stretching: every routine, each with its own page.

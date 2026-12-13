@@ -17,7 +17,7 @@ import java.io.File
 /** The alarms channel's calls that need no activity (`flutter/lib/platform/alarms.dart`). */
 object Alarms {
     const val CHANNEL = "dev.gzclp.tracker/alarms"
-    val ACTIONS = setOf(Reminders.ACTION_LOG, CardioNotice.ACTION_STOP)
+    val ACTIONS = setOf(Reminders.ACTION_LOG, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN)
 
     fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {

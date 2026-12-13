@@ -11,6 +11,7 @@ import '../log/time.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
+import '../ui/muscle_map.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../water/water_screen.dart';
@@ -22,8 +23,8 @@ import 'lift_math.dart';
 import 'weigh_in.dart';
 
 /// The Exercises tab: a search field and two filters (muscle and equipment)
-/// that stay in reach as the page scrolls, [bodyMap] of recent work, body
-/// weight and Strength, then every exercise the app knows: the ones logged
+/// that stay in reach as the page scrolls, the muscle map of the day, week
+/// or month, body weight and Strength, then every exercise the app knows: the ones logged
 /// first, most recent first with their estimated 1RM, then the rest A to Z.
 /// Typing or filtering narrows both and hides the rest of the tab.
 class ExercisesScreen extends StatefulWidget {
@@ -37,7 +38,6 @@ class ExercisesScreen extends StatefulWidget {
     this.onStrength,
     this.female = false,
     this.birthYear,
-    this.bodyMap,
     this.onBack,
   });
 
@@ -49,7 +49,6 @@ class ExercisesScreen extends StatefulWidget {
   final VoidCallback? onStrength;
   final bool female;
   final int? birthYear;
-  final Widget? bodyMap;
   final VoidCallback? onBack;
 
   @override
@@ -154,10 +153,8 @@ class _ExercisesScreenState extends State<ExercisesScreen>
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.bodyMap case final map?) ...[
-                const SizedBox(height: Space.lg),
-                map,
-              ],
+              const SizedBox(height: Space.lg),
+              _SpanMap(state, today, widget.female),
               const SizedBox(height: Space.xxl),
               _BodyAndStrength(
                 state: state,
@@ -484,6 +481,68 @@ class _LoggedRow extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(start: Space.sm),
               child: Txt(lb(e1rm), TextStyles.tabularOf(TextStyles.subhead)),
             ),
+    );
+  }
+}
+
+String _sets(int n) => n == 0 ? 'No sets' : plural(n, 'set');
+
+/// The muscle map shaded by the day's, week's or month's sets, its key, and
+/// the switch between them.
+class _SpanMap extends StatefulWidget {
+  const _SpanMap(this.state, this.today, this.female);
+
+  final AppState state;
+  final Day today;
+  final bool female;
+
+  @override
+  State<_SpanMap> createState() => _SpanMapState();
+}
+
+class _SpanMapState extends State<_SpanMap> {
+  var _span = MuscleSpan.week;
+
+  @override
+  Widget build(BuildContext context) {
+    final window = muscleWindow(widget.today, _span);
+    final work = widget.state.muscleWork(window.$1, window.$2);
+    final days = baselineDays(_span, window);
+    final none = work.values.every((w) => w.sets <= 0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BlurSwap(
+          child: Column(
+            key: ValueKey(_span),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MuscleMap(
+                levels: Muscles.levels(work, days),
+                female: widget.female,
+                label: musclesWorked(work, _sets),
+                height: Sizes.spanMap,
+                say: (m) => _sets(work[m]?.sets ?? 0),
+              ),
+              const SizedBox(height: Space.sm),
+              Center(
+                child: MuscleKey(
+                  none
+                      ? _sets(0)
+                      : '0 to ${_sets(Muscles.full(work, days).round().clamp(1, 1 << 30))}',
+                  swatch: !none,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.md),
+        Segmented(
+          const ['Day', 'Week', 'Month'],
+          _span.index,
+          (i) => setState(() => _span = MuscleSpan.values[i]),
+        ),
+      ],
     );
   }
 }
