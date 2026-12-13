@@ -278,13 +278,11 @@ class _ExercisesScreenState extends State<ExercisesScreen>
                 Expanded(child: CustomScrollView(slivers: slivers)),
                 BottomBar(
                   children: [
-                    Expanded(
-                      child: PillButton(
-                        'Log weight',
-                        openWeighIn,
-                        primary: true,
-                        glyph: Glyph.plus,
-                      ),
+                    PillButton(
+                      'Log weight',
+                      openWeighIn,
+                      primary: true,
+                      glyph: Glyph.plus,
                     ),
                   ],
                 ),

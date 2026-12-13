@@ -164,13 +164,11 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
           child: PageFrame(
             bottom: BottomBar(
               children: [
-                Expanded(
-                  child: PillButton(
-                    'Log weight',
-                    openWeighIn,
-                    primary: true,
-                    glyph: Glyph.plus,
-                  ),
+                PillButton(
+                  'Log weight',
+                  openWeighIn,
+                  primary: true,
+                  glyph: Glyph.plus,
                 ),
               ],
             ),
