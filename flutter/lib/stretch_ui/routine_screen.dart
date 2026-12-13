@@ -1,4 +1,3 @@
-import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../stretch/stretch_move.dart';
@@ -6,7 +5,6 @@ import '../stretch/stretch_moves.dart';
 import '../stretch/stretch_routine.dart';
 import '../stretch/stretch_writes.dart';
 import '../ui/components.dart';
-import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'parts.dart';
@@ -141,7 +139,12 @@ class _StretchRoutineScreenState extends State<StretchRoutineScreen> {
             Group(
               children: [
                 EditRows(
-                  moves,
+                  names: [for (final m in moves) m.name],
+                  keys: [
+                    for (final (i, m) in moves.indexed)
+                      '${m.id}#${moves.take(i).where((x) => x.id == m.id).length}',
+                  ],
+                  trailing: (i) => '${moves[i].holdSec} sec',
                   onMove: (f, t) => widget.onEdit(MoveMove(f, t)),
                   onRemove: (i) => widget.onEdit(RemoveMove(i)),
                 ),
@@ -348,187 +351,6 @@ class _About extends StatelessWidget {
               ),
               Expanded(child: Txt(text, TextStyles.subhead)),
             ],
-          ),
-      ],
-    );
-  }
-}
-
-/// A routine's moves in edit mode: each row has a red remove button, the
-/// move's name and hold, and a grip to drag it to a new place. Remove asks
-/// once more with a red Delete in place of the grip; a screen reader moves a
-/// row with the grip's Move up and Move down.
-class EditRows extends StatefulWidget {
-  const EditRows(
-    this.moves, {
-    super.key,
-    required this.onMove,
-    required this.onRemove,
-  });
-
-  final List<StretchMove> moves;
-  final void Function(int from, int to) onMove;
-  final ValueChanged<int> onRemove;
-
-  @override
-  State<EditRows> createState() => _EditRowsState();
-}
-
-class _EditRowsState extends State<EditRows> {
-  var _from = -1;
-  var _dy = 0.0;
-  var _rowPx = 1.0;
-  String? _armed;
-
-  int get _to => _from < 0
-      ? -1
-      : (_from + (_dy / _rowPx).round()).clamp(0, widget.moves.length - 1);
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final moves = widget.moves;
-    final count = moves.length;
-    final keys = [
-      for (final (i, m) in moves.indexed)
-        '${m.id}#${moves.take(i).where((x) => x.id == m.id).length}',
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, m) in moves.indexed)
-          Builder(
-            key: ValueKey(keys[i]),
-            builder: (context) {
-              final to = _to;
-              final shift = _from < 0
-                  ? 0.0
-                  : i == _from
-                  ? _dy
-                  : i > _from && i <= to
-                  ? -_rowPx
-                  : i >= to && i < _from
-                  ? _rowPx
-                  : 0.0;
-              final armed = _armed == keys[i];
-              return Transform.translate(
-                offset: Offset(0, shift),
-                child: ColoredBox(
-                  color: i == _from ? p.elevated : Shades.clear,
-                  child: GroupRow(
-                    first: i == 0,
-                    children: [
-                      Pressable(
-                        onTap: () =>
-                            setState(() => _armed = armed ? null : keys[i]),
-                        shape: const CircleBorder(),
-                        label: 'Remove ${m.name}',
-                        scale: Motion.smallPressScale,
-                        child: Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: p.red,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Center(
-                            child: GlyphIcon(
-                              Glyph.minus,
-                              color: p.onRed,
-                              size: Sizes.chevron,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: Space.md),
-                      Expanded(
-                        child: BesideOrUnder(
-                          lead: Txt(m.name, TextStyles.body),
-                          trail: Txt(
-                            '${m.holdSec} sec',
-                            TextStyles.tabularOf(TextStyles.body),
-                            color: p.fg2,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: Space.sm),
-                      if (armed)
-                        Pressable(
-                          onTap: () {
-                            setState(() => _armed = null);
-                            widget.onRemove(i);
-                          },
-                          shape: const StadiumBorder(),
-                          fill: p.red,
-                          label: 'Delete ${m.name}',
-                          writes: true,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Space.lg,
-                              vertical: Space.sm,
-                            ),
-                            child: Txt(
-                              'Delete',
-                              TextStyles.weighted(TextStyles.subhead, 600),
-                              color: p.onRed,
-                            ),
-                          ),
-                        )
-                      else
-                        Semantics(
-                          label: 'Reorder ${m.name}',
-                          customSemanticsActions: {
-                            if (i > 0)
-                              const CustomSemanticsAction(
-                                label: 'Move up',
-                              ): () =>
-                                  widget.onMove(i, i - 1),
-                            if (i < count - 1)
-                              const CustomSemanticsAction(
-                                label: 'Move down',
-                              ): () =>
-                                  widget.onMove(i, i + 1),
-                          },
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onVerticalDragStart: (_) => setState(() {
-                              _rowPx = context.size?.height ?? 1;
-                              _from = i;
-                              _dy = 0;
-                              _armed = null;
-                            }),
-                            onVerticalDragUpdate: (d) =>
-                                setState(() => _dy += d.delta.dy),
-                            onVerticalDragEnd: (_) {
-                              final f = _from;
-                              final t = _to;
-                              setState(() {
-                                _from = -1;
-                                _dy = 0;
-                              });
-                              if (t != f) widget.onMove(f, t);
-                            },
-                            onVerticalDragCancel: () => setState(() {
-                              _from = -1;
-                              _dy = 0;
-                            }),
-                            child: SizedBox.square(
-                              dimension: Sizes.tapTarget,
-                              child: Center(
-                                child: GlyphIcon(
-                                  Glyph.grip,
-                                  color: p.fg3,
-                                  size: Sizes.buttonGlyph,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            },
           ),
       ],
     );

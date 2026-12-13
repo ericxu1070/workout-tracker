@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../settings/prefs.dart';
+import '../settings_ui/settings_nav.dart';
+import '../settings_ui/setup_screen.dart';
 import '../stretch/stretch_coach.dart';
 import '../stretch/stretch_routine.dart';
 import '../stretch/stretch_writes.dart';
@@ -24,10 +26,14 @@ StretchCoach deviceCoach(Prefs prefs) =>
 /// the trailing edge and back out, is rebuilt whenever [model] changes, and
 /// writes through `AppModel.apply`.
 final class Pages {
-  const Pages(this.model, this.coachOf);
+  Pages(this.model, this.coachOf, {this.account});
 
   final AppModel model;
   final CoachOf coachOf;
+  final AccountSlot? account;
+
+  /// Settings and every page under it.
+  late final settings = SettingsNav(model, _push, account: account);
 
   Future<void> _push(
     BuildContext context,
@@ -56,19 +62,25 @@ final class Pages {
     return replace ? nav.pushReplacement(route) : nav.push(route);
   }
 
-  /// Home's Start: the lifting part, or the workout in progress.
+  /// Home's Start: the lifting part, or the workout in progress; Starting
+  /// weights while the log has no program start.
   Future<void> workout(BuildContext context) => _push(
     context,
-    (context) => WorkoutFlow(
-      state: model.state,
-      prefs: model.prefs,
-      alarms: model.alarms,
-      now: model.now,
-      onEvents: model.apply,
-      stillLifting: () => model.stillLifting,
-      onKeepGoing: model.keepGoing,
-      meals: model.meals,
-    ),
+    (context) => !model.state.started
+        ? SetupScreen(
+            model: model,
+            onBack: () => Navigator.of(context).maybePop(),
+          )
+        : WorkoutFlow(
+            state: model.state,
+            prefs: model.prefs,
+            alarms: model.alarms,
+            now: model.now,
+            onEvents: model.apply,
+            stillLifting: () => model.stillLifting,
+            onKeepGoing: model.keepGoing,
+            meals: model.meals,
+          ),
   );
 
   /// Home's Stretching: every routine, each with its own page.

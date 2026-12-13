@@ -1,0 +1,450 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/app/mirror.dart';
+import 'package:repsilon/engine/cycle.dart';
+import 'package:repsilon/engine/plates.dart';
+import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/water.dart';
+import 'package:repsilon/remind/habit.dart';
+import 'package:repsilon/settings/prefs.dart' as prefs;
+import 'package:repsilon/settings_ui/settings_screen.dart';
+import 'package:repsilon/ui/theme.dart';
+
+import 'harness.dart';
+
+Future<void> root(WidgetTester tester, Host host, {double width = 360}) =>
+    open(tester, host, (c, nav) => nav.open(c), width: width);
+
+Future<void> page(
+  WidgetTester tester,
+  Host host,
+  SettingsPage p, {
+  double width = 360,
+}) =>
+    open(tester, host, (c, nav) => nav.page(c, p), width: width, height: 2000);
+
+Finder text(String s) => find.text(s, findRichText: true);
+
+Color colorOf(WidgetTester tester, String s) =>
+    tester.widget<RichText>(text(s).last).text.style!.color!;
+
+void main() {
+  group('Settings root', () {
+    testWidgets('lists every page with its value, Program once started', (
+      tester,
+    ) async {
+      final host = Host();
+      await root(tester, host);
+      for (final row in [
+        'Settings',
+        'Account',
+        'Program',
+        'Lifting',
+        'Goals',
+        'Stretching',
+        'Reminders',
+        'Save meal photos',
+        'Pictures/Food',
+        'Appearance',
+        'Advanced',
+      ]) {
+        expect(text(row), findsOneWidget, reason: row);
+      }
+      expect(text('Signed out'), findsOneWidget);
+      expect(text('GZCLP'), findsOneWidget);
+      expect(text('After workout'), findsOneWidget);
+      expect(text('2 on'), findsOneWidget);
+      expect(text('Dark · Blue'), findsOneWidget);
+      expect(text('Allow notifications'), findsNothing);
+      expect(text('Sync failed'), findsNothing);
+    });
+
+    testWidgets('before the start, Program is not listed', (tester) async {
+      await root(tester, Host(build: []));
+      expect(text('Program'), findsNothing);
+      expect(text('Lifting'), findsOneWidget);
+    });
+
+    testWidgets("the Account slot's value, red on a problem", (tester) async {
+      var problem = false;
+      final host = Host(
+        account: (
+          value: () => 'me@example.com',
+          problem: () => problem,
+          rows: (_) => [const Text('Account rows')],
+        ),
+      );
+      await root(tester, host);
+      expect(text('me@example.com'), findsOneWidget);
+      expect(colorOf(tester, 'me@example.com'), Palettes.darkBlue.fg2);
+      problem = true;
+      host.model.changeSettings((_) {});
+      await settle(tester);
+      expect(colorOf(tester, 'me@example.com'), Palettes.darkBlue.red);
+      await tapText(tester, 'Account');
+      expect(text('Account rows'), findsOneWidget);
+    });
+
+    testWidgets('the program value names the current split', (tester) async {
+      final host = Host();
+      final split = host.model.state.customPrograms.keys.single;
+      await host.model.apply(Commands.chooseProgram(host.model.state, split));
+      await root(tester, host);
+      expect(text('My push, pull, legs'), findsOneWidget);
+    });
+
+    testWidgets('reminders count Off, and Advanced reads Sync failed', (
+      tester,
+    ) async {
+      final host = Host();
+      host.model.changeSettings((p) {
+        p.weighInReminder = false;
+        p.mealReminder = false;
+        p.folderUri = 'content://tree/sync';
+        p.lastSyncError = 'No room';
+      });
+      await root(tester, host);
+      expect(text('Off'), findsOneWidget);
+      expect(colorOf(tester, 'Sync failed'), Palettes.darkBlue.red);
+    });
+
+    testWidgets('Save meal photos switches the setting', (tester) async {
+      final host = Host();
+      await root(tester, host);
+      expect(host.model.prefs.saveToGallery, isTrue);
+      await tapLabel(tester, 'Save meal photos to Pictures/Food');
+      expect(host.model.prefs.saveToGallery, isFalse);
+    });
+
+    testWidgets('Allow notifications shows while they are off and asks', (
+      tester,
+    ) async {
+      final host = Host(allowed: false);
+      await root(tester, host);
+      expect(text('Allow notifications'), findsOneWidget);
+      expect(colorOf(tester, 'Allow notifications'), Palettes.darkBlue.accent);
+      await tapText(tester, 'Allow notifications');
+      expect(host.alarms.prompts, 1);
+      expect(text('Allow notifications'), findsNothing);
+    });
+
+    testWidgets('a row opens its page; Back returns to the root', (
+      tester,
+    ) async {
+      await root(tester, Host());
+      await tapText(tester, 'Lifting');
+      expect(text('Bar and plates'), findsOneWidget);
+      await tapLabel(tester, 'Back');
+      expect(text('Bar and plates'), findsNothing);
+      expect(text('Save meal photos'), findsOneWidget);
+    });
+  });
+
+  group('Program', () {
+    testWidgets('lists splits and presets; a tap writes chooseProgram, '
+        'twice writes once', (tester) async {
+      final host = Host();
+      await page(tester, host, SettingsPage.program);
+      expect(text('Your splits'), findsOneWidget);
+      expect(text('3 days · 3-week cycle'), findsWidgets);
+      expect(text('4 days · T1, T2, T3 progression'), findsOneWidget);
+      for (final name in [
+        'Bro split',
+        'Push, pull, legs',
+        'Upper, lower',
+        'Full body',
+      ]) {
+        expect(text(name), findsOneWidget, reason: name);
+      }
+      final want = lines(Commands.chooseProgram(host.model.state, 'bro'));
+      await tester.tap(text('Bro split'));
+      await tester.tap(text('Bro split'));
+      await settle(tester);
+      expect(host.written(), want);
+      expect(host.model.state.programId, 'bro');
+    });
+
+    testWidgets('a split row makes it current; its chevron opens it', (
+      tester,
+    ) async {
+      final host = Host();
+      final split = host.model.state.customPrograms.values.single;
+      await page(tester, host, SettingsPage.program);
+      final want = lines(Commands.chooseProgram(host.model.state, split.id));
+      await tapText(tester, split.name);
+      expect(host.written(), want);
+      await tapLabel(tester, 'Edit ${split.name}');
+      expect(text('Set all'), findsOneWidget);
+    });
+
+    testWidgets('Exercises per workout opens the days, or the split', (
+      tester,
+    ) async {
+      final host = Host();
+      await page(tester, host, SettingsPage.program);
+      await tapText(tester, 'Exercises per workout');
+      expect(text('T3 lifts per workout'), findsOneWidget);
+      await tapLabel(tester, 'Back');
+      await host.model.apply(
+        Commands.chooseProgram(
+          host.model.state,
+          host.model.state.customPrograms.keys.single,
+        ),
+      );
+      await settle(tester);
+      await tapText(tester, 'Exercises per workout');
+      expect(text('Set all'), findsOneWidget);
+    });
+
+    testWidgets('cycle steps write setIncrements in 5 lb steps, 0 to 50', (
+      tester,
+    ) async {
+      final host = Host();
+      await page(tester, host, SettingsPage.program);
+      expect(text('+5 lb'), findsNWidgets(2));
+      expect(text('+10 lb'), findsOneWidget);
+      final want = lines(
+        Commands.setIncrements(host.model.state, const Increments(5, 15, 5)),
+      );
+      await tapLabel(tester, 'Larger step for Lower body');
+      expect(host.written(), want);
+      await tapLabel(tester, 'Smaller step for Upper body');
+      await tapLabel(tester, 'Smaller step for Upper body');
+      expect(host.model.state.increments.upperStep, 0);
+      host.written();
+      await tapLabel(tester, 'Smaller step for Upper body');
+      expect(host.written(), isEmpty);
+    });
+
+    testWidgets('New split copies a preset as My NAME and opens it; a '
+        'double tap writes once', (tester) async {
+      final host = Host(build: fixture(split: false));
+      await page(tester, host, SettingsPage.program);
+      await tapText(tester, 'New split');
+      expect(text('Start from'), findsOneWidget);
+      expect(text('GZCLP'), findsOneWidget);
+      final want = lines(
+        Commands.copySplit(host.model.state, 'upper_lower', 'My upper, lower'),
+      );
+      final row = text('Upper, lower').last;
+      await tester.tap(row);
+      await tester.pump();
+      await tester.tap(row, warnIfMissed: false);
+      await settle(tester);
+      expect(host.written(), want);
+      expect(text('My upper, lower'), findsWidgets);
+      expect(text('Set all'), findsOneWidget);
+    });
+  });
+
+  group('Lifting', () {
+    testWidgets('bar, plates, rests and switches save to settings', (
+      tester,
+    ) async {
+      final host = Host();
+      final p = host.model.prefs;
+      await page(tester, host, SettingsPage.lifting);
+      expect(text('45 lb'), findsOneWidget);
+      expect(text('4 pairs'), findsOneWidget);
+      expect(text('3:00'), findsOneWidget);
+      await tapLabel(tester, 'Heavier bar');
+      expect(p.plates.bar, 50);
+      await tapLabel(tester, 'One less pair of 2.5 lb plates');
+      expect(p.plates.pairs[2.5], 0);
+      await tapLabel(tester, 'One less pair of 2.5 lb plates');
+      expect(p.plates.pairs[2.5], 0);
+      expect(text('1 pair'), findsNWidgets(3));
+      await tapLabel(tester, 'Shorter T1 rest');
+      expect(p.rest('t1'), 165);
+      await tapLabel(tester, 'Show plates');
+      expect(p.showPlates, isFalse);
+      await tapLabel(tester, 'Warm-up sets');
+      expect(p.warmups, isFalse);
+      await tapLabel(tester, 'Auto-adapt weights');
+      expect(p.autoAdaptWeights, isTrue);
+      expect(host.written(), isEmpty);
+      expect(Plates.sizes, hasLength(8));
+    });
+  });
+
+  group('Goals', () {
+    testWidgets('cardio steps 15 min; water steps 100 ml and follows the '
+        'recommendation again on it', (tester) async {
+      final host = Host();
+      final p = host.model.prefs;
+      final recommended = WaterLog.recommendedMlOn(
+        host.model.state,
+        monday.date,
+      );
+      await page(tester, host, SettingsPage.goals);
+      expect(text('2 hr 30 min'), findsOneWidget);
+      expect(text('$recommended ml'), findsOneWidget);
+      await tapLabel(tester, 'Larger weekly cardio goal');
+      expect(p.cardioGoalMin, 165);
+      await tapLabel(tester, 'More water');
+      expect(p.waterGoalOverrideMl, recommended + 100);
+      await tapLabel(tester, 'Less water');
+      expect(p.waterGoalOverrideMl, isNull);
+    });
+  });
+
+  group('Stretching', () {
+    testWidgets('guidance switches; the default routine with Show more', (
+      tester,
+    ) async {
+      final host = Host();
+      final p = host.model.prefs;
+      await page(tester, host, SettingsPage.stretching);
+      await tapLabel(tester, 'Stretch sound');
+      expect(p.stretchSound, isTrue);
+      await tapLabel(tester, 'Stretch haptics');
+      expect(p.stretchHaptics, isFalse);
+      expect(text('Flexibility').hitTestable(), findsNothing);
+      await tapText(tester, 'Show more');
+      await tapText(tester, 'Flexibility');
+      expect(p.stretchRoutine, 'flexibility');
+      await tapLabel(tester, 'Back');
+      await page(tester, host, SettingsPage.stretching);
+      expect(text('Show less'), findsOneWidget);
+    });
+  });
+
+  group('Reminders', () {
+    testWidgets('each kind on and off with its time; a change reschedules', (
+      tester,
+    ) async {
+      final host = Host(allowed: false);
+      final p = host.model.prefs;
+      await page(tester, host, SettingsPage.reminders);
+      expect(text('7:00 AM'), findsOneWidget);
+      expect(text('Stretch time'), findsNothing);
+      expect(text('Allow notifications'), findsOneWidget);
+
+      await tapLabel(tester, 'Stretch reminder');
+      expect(p.stretchReminder, isTrue);
+      expect(host.alarms.prompts, 1);
+      expect(text('8:00 PM'), findsOneWidget);
+      expect(host.alarms.reminders[HabitKind.stretch], isNotEmpty);
+
+      final before = host.alarms.reminders[HabitKind.weighIn]!.first;
+      host.picked = 6 * 60 + 30;
+      await tapText(tester, 'Weigh-in time');
+      expect(p.weighInMinutes, 390);
+      expect(text('6:30 AM'), findsOneWidget);
+      final after = host.alarms.reminders[HabitKind.weighIn]!.first;
+      expect(after.hour * 60 + after.minute, 390);
+      expect(after, isNot(before));
+
+      await tapLabel(tester, 'Weigh-in reminder');
+      expect(p.weighInReminder, isFalse);
+      expect(text('Weigh-in time'), findsNothing);
+      expect(host.alarms.reminders[HabitKind.weighIn], isNull);
+
+      await tapLabel(tester, 'Meal reminder');
+      await tapLabel(tester, 'Water pace reminder');
+      expect(p.mealReminder, isFalse);
+      expect(p.waterReminder, isTrue);
+    });
+  });
+
+  group('Appearance', () {
+    testWidgets('mode and tint save as the theme; gender and build', (
+      tester,
+    ) async {
+      final host = Host();
+      final p = host.model.prefs;
+      await page(tester, host, SettingsPage.appearance);
+      await tapText(tester, 'Light');
+      expect(p.theme.mode, prefs.Mode.light);
+      await tapLabel(tester, 'Graphite');
+      expect(p.theme, (mode: prefs.Mode.light, tint: prefs.Tint.graphite));
+      final graphite = tester.getSemantics(find.bySemanticsLabel('Graphite'));
+      expect(graphite, isSemantics(isSelected: true));
+      await tapText(tester, 'Female');
+      expect(p.bodyFemale, isTrue);
+      await tapText(tester, 'Normal');
+      expect(p.bodyBuild, 'normal');
+    });
+
+    testWidgets('the swatches share one row, or two under 48 dp each', (
+      tester,
+    ) async {
+      double rows(WidgetTester t) => {
+        for (final tint in Tint.values)
+          t.getCenter(find.bySemanticsLabel(tint.label)).dy,
+      }.length.toDouble();
+      await page(tester, Host(), SettingsPage.appearance, width: 400);
+      expect(rows(tester), 1);
+      await page(tester, Host(), SettingsPage.appearance, width: 320);
+      expect(rows(tester), 2);
+    });
+  });
+
+  group('Advanced', () {
+    testWidgets('folder status: Choose, not synced, synced, failed', (
+      tester,
+    ) async {
+      final host = Host();
+      await page(tester, host, SettingsPage.advanced);
+      expect(text('Choose'), findsOneWidget);
+      expect(text('Restore from folder'), findsNothing);
+      expect(
+        text(
+          'Copies the log to a folder you share with Syncthing, for the '
+          'desktop app.',
+        ),
+        findsOneWidget,
+      );
+      host.model.changeSettings((p) => p.folderUri = 'content://tree/sync');
+      await settle(tester);
+      expect(text('Chosen folder'), findsOneWidget);
+      expect(text('Not synced yet'), findsOneWidget);
+      host.model.changeSettings(
+        (p) => p.lastSyncMillis = DateTime.utc(
+          2030,
+          3,
+          11,
+          14,
+          42,
+        ).millisecondsSinceEpoch,
+      );
+      await settle(tester);
+      expect(text('Last synced Mon, Mar 11, 7:42 AM'), findsOneWidget);
+      host.model.changeSettings((p) => p.lastSyncError = 'No room');
+      await settle(tester);
+      expect(
+        colorOf(tester, 'Last sync failed: No room'),
+        Palettes.darkBlue.red,
+      );
+    });
+
+    testWidgets('before the start, Restore from folder', (tester) async {
+      await page(tester, Host(build: []), SettingsPage.advanced);
+      expect(text('Restore from folder'), findsOneWidget);
+    });
+
+    testWidgets('a folder holding another log offers restore or another', (
+      tester,
+    ) async {
+      final host = Host();
+      host.model.changeSettings((p) {
+        p.folderUri = 'content://tree/sync';
+        p.lastSyncError = notHere;
+      });
+      await page(tester, host, SettingsPage.advanced);
+      expect(colorOf(tester, notHere), Palettes.darkBlue.red);
+      expect(text('Restore from this folder'), findsOneWidget);
+      expect(text('Replaces everything logged on this phone.'), findsOneWidget);
+      expect(text('Choose another folder'), findsOneWidget);
+    });
+  });
+
+  testWidgets('every stepper reads its label, and its buttons theirs', (
+    tester,
+  ) async {
+    await page(tester, Host(), SettingsPage.lifting);
+    for (final l in ['Lighter bar', 'Heavier bar', 'Longer Cycle rest']) {
+      expect(find.bySemanticsLabel(l), findsOneWidget, reason: l);
+    }
+  });
+}

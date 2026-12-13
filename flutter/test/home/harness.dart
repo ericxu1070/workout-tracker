@@ -67,6 +67,7 @@ Widget home(
                     onMeals: () => tap('Meals'),
                     onStretching: () => tap('Stretching'),
                     onCardio: () => tap('Cardio'),
+                    onSettings: () => tap('Settings'),
                   ),
                 ),
               ),
