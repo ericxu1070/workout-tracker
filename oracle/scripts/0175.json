@@ -1,0 +1,17 @@
+{"seed":175,"steps":[
+{"at":"2024-03-26T11:07:10-03:00","cmd":"setup","args":{"fiveRm":{"bench":390,"ohp":400,"squat":325,"deadlift":325},"program":"bro"},"n":131},
+{"at":"2024-03-26T11:16:13-03:00","cmd":"estimate","args":{"ex":{"id":"incline_db_press","name":"Incline dumbbell press","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null}},"expect":null},
+{"at":"2024-03-26T11:16:13-03:00","cmd":"startingWeight","args":{"ex":{"id":"incline_db_press","name":"Incline dumbbell press","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null},"weight":350},"n":1},
+{"at":"2024-03-28T21:54:31-03:00","cmd":"copySplit","args":{"from":"bro","name":"My full body"},"n":1},
+{"at":"2024-03-29T01:11:22-03:00","cmd":"missingWeight","args":{},"expect":{"id":"chest_fly","name":"Cable fly","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null}},
+{"at":"2024-03-29T01:11:22-03:00","cmd":"estimate","args":{"ex":{"id":"chest_fly","name":"Cable fly","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null}},"expect":null},
+{"at":"2024-03-29T01:11:22-03:00","cmd":"startingWeight","args":{"ex":{"id":"chest_fly","name":"Cable fly","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null},"weight":325},"n":1},
+{"at":"2024-03-29T04:20:57-03:00","cmd":"addExercise","args":{"day":"chest","name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\udcaa curls"},"n":2},
+{"at":"2024-04-01T10:22:23-03:00","cmd":"quickLog","args":{"name":"Hip thrusts","sets":4,"reps":3,"weight":null},"n":5},
+{"at":"2024-04-01T13:56:22-03:00","cmd":"missingWeight","args":{},"expect":{"id":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_curls","name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\udcaa curls","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null}},
+{"at":"2024-04-01T13:56:22-03:00","cmd":"startingWeight","args":{"ex":{"id":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_curls","name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\udcaa curls","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null},"weight":385},"n":1},
+{"at":"2024-04-01T18:05:19-03:00","cmd":"removeExercise","args":{"day":"shoulders","id":"ohp"},"n":1},
+{"at":"2024-04-01T23:15:44-03:00","cmd":"delete","args":{"kind":"exercise","id":"o1711977743","exercise":"hip_thrusts","tier":"custom"},"n":1},
+{"at":"2024-04-02T00:00:28-03:00","cmd":"startCardio","args":{"activity":{"id":"climbing","name":"Climbing"}},"n":1},
+{"at":"2024-04-02T03:01:57-03:00","cmd":"stopCardio","args":{"durationSec":5440,"distanceM":26263,"notes":null},"n":1}
+]}
