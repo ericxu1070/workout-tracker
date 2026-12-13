@@ -94,6 +94,7 @@ class FoodScreen extends StatefulWidget {
     this.onCupSize,
     this.pace = false,
     this.wakeSec = WaterLog.defaultWakeSec,
+    this.onBack,
   });
 
   final AppState state;
@@ -124,6 +125,9 @@ class FoodScreen extends StatefulWidget {
   /// Whether the water reminder is on, which shows today's pace.
   final bool pace;
   final int wakeSec;
+
+  /// Back on the page's top row, when it is pushed rather than a tab.
+  final VoidCallback? onBack;
 
   @override
   State<FoodScreen> createState() => _FoodScreenState();
@@ -409,17 +413,20 @@ class _FoodScreenState extends State<FoodScreen> {
             onOpen: (m) => _open(_MealOpen(m, _today)),
             onSnap: () => _addPhoto(true),
             onUpload: () => _addPhoto(false),
+            onBack: widget.onBack,
+            undo: UndoBar(
+              _undo?.$1,
+              () {
+                _undo?.$2();
+                _undoTimer?.cancel();
+                setState(() => _undo = null);
+              },
+              onDismiss: () {
+                _undoTimer?.cancel();
+                setState(() => _undo = null);
+              },
+            ),
           ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: MediaQuery.paddingOf(context).bottom + Space.lg,
-          child: UndoBar(_undo?.$1, () {
-            _undo?.$2();
-            _undoTimer?.cancel();
-            setState(() => _undo = null);
-          }),
         ),
         Positioned.fill(
           child: Sheet(
@@ -556,6 +563,8 @@ class FoodPage extends StatelessWidget {
     required this.onOpen,
     required this.onSnap,
     required this.onUpload,
+    this.onBack,
+    this.undo,
     this.error,
   });
 
@@ -574,6 +583,10 @@ class FoodPage extends StatelessWidget {
   final ValueChanged<Meal> onOpen;
   final VoidCallback onSnap;
   final VoidCallback onUpload;
+  final VoidCallback? onBack;
+
+  /// The undo bar, laid above the photo buttons so it never covers them.
+  final Widget? undo;
 
   @override
   Widget build(BuildContext context) {
@@ -597,14 +610,29 @@ class FoodPage extends StatelessWidget {
     );
     final footnote = TextStyles.tabularOf(TextStyles.footnote);
     return PageFrame(
-      bottom: BottomBar(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PillButton('Take photo', onSnap, primary: true, glyph: Glyph.camera),
-          PillButton('Choose photo', onUpload, glyph: Glyph.image),
+          ?undo,
+          BottomBar(
+            children: [
+              PillButton(
+                'Take photo',
+                onSnap,
+                primary: true,
+                glyph: Glyph.camera,
+              ),
+              PillButton('Choose photo', onUpload, glyph: Glyph.image),
+            ],
+          ),
         ],
       ),
       children: [
-        const SizedBox(height: Sizes.row),
+        if (onBack case final back?)
+          NavRow(onBack: back)
+        else
+          const SizedBox(height: Sizes.row),
         Txt('Food', TextStyles.largeTitle),
         const SizedBox(height: Space.lg),
         Row(

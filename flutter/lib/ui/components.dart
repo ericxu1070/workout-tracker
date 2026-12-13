@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'icons.dart';
+import 'sheets.dart' show sheetCloses;
 import 'theme.dart';
 import 'thumb.dart';
 
@@ -48,6 +49,9 @@ const _stadium = StadiumBorder();
 const _circle = CircleBorder();
 const _rounded = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
+);
+const _card = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(Radii.xl)),
 );
 
 /// What a [Pressable] is to a screen reader.
@@ -1307,16 +1311,34 @@ class _GlassEdge extends CustomPainter {
   bool shouldRepaint(_GlassEdge old) => old.tint != tint;
 }
 
+/// The Track button's hold and the menu it opens: [onHold] runs once a
+/// press has lasted [Motion.longPress], [onPointer] then gets that finger's
+/// moves and its lift, [open] turns the plus into a close mark, and [TabFrame]
+/// lays [layer] over the screen under the bar.
+typedef TrackHold = ({
+  VoidCallback onHold,
+  ValueChanged<PointerEvent> onPointer,
+  bool open,
+  Widget layer,
+});
+
 /// The app's floating tab bar: one destination per [Tab], the current one on
 /// a neutral pill in fg, the rest in fg2, and the raised round Track button
 /// in the middle. Labels shrink together to fit, never below 10 sp at 100%
 /// text.
 class TabBar extends StatelessWidget {
-  const TabBar(this.selected, this.onSelect, this.onTrack, {super.key});
+  const TabBar(
+    this.selected,
+    this.onSelect,
+    this.onTrack, {
+    super.key,
+    this.hold,
+  });
 
   final Tab selected;
   final ValueChanged<Tab> onSelect;
   final VoidCallback onTrack;
+  final TrackHold? hold;
 
   static const _middle = 2;
   static const _cells = 5;
@@ -1383,25 +1405,36 @@ class TabBar extends StatelessWidget {
                 );
               },
             ),
-            PhysicalShape(
-              clipper: const ShapeBorderClipper(shape: _circle),
-              elevation: Elevation.bar,
-              color: p.accent,
-              shadowColor: Shades.black,
-              child: Pressable(
-                onTap: onTrack,
-                shape: _circle,
-                fill: p.accent,
-                pressedFill: Shades.pressedTint,
-                label: 'Track',
-                scale: Motion.smallPressScale,
-                child: SizedBox.square(
-                  dimension: Sizes.pill,
-                  child: Center(
-                    child: GlyphIcon(
-                      Glyph.plus,
-                      color: p.onAccent,
-                      size: Sizes.tabIcon,
+            Listener(
+              onPointerMove: hold?.onPointer,
+              onPointerUp: hold?.onPointer,
+              onPointerCancel: hold?.onPointer,
+              child: PhysicalShape(
+                clipper: const ShapeBorderClipper(shape: _circle),
+                elevation: Elevation.bar,
+                color: p.accent,
+                shadowColor: Shades.black,
+                child: Pressable(
+                  onTap: onTrack,
+                  onLongPress: hold?.onHold,
+                  shape: _circle,
+                  fill: p.accent,
+                  pressedFill: Shades.pressedTint,
+                  label: 'Track',
+                  scale: Motion.smallPressScale,
+                  child: SizedBox.square(
+                    dimension: Sizes.pill,
+                    child: Center(
+                      child: AnimatedRotation(
+                        turns: hold?.open ?? false ? 1 / 8 : 0,
+                        duration: Motion.of(context, Motion.chevron),
+                        curve: Motion.standard,
+                        child: GlyphIcon(
+                          Glyph.plus,
+                          color: p.onAccent,
+                          size: Sizes.tabIcon,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1416,25 +1449,34 @@ class TabBar extends StatelessWidget {
 
 /// A tab's screen running under the floating [TabBar], with a scroll edge
 /// fading what passes under the bar; the bar steps aside while the keyboard
-/// is up. Screens pad their bottom by [TabFrame.space].
+/// is up. Screens pad their bottom by [TabFrame.space]. A [Sheet] in the
+/// screen rises over the bar (ADR 23), and the Track menu's [TrackHold.layer]
+/// lies between the screen and the bar.
 class TabFrame extends StatelessWidget {
   const TabFrame({
     super.key,
     required this.tab,
     required this.onSelect,
     required this.onTrack,
+    this.hold,
     required this.child,
   });
 
   final Tab tab;
   final ValueChanged<Tab> onSelect;
   final VoidCallback onTrack;
+  final TrackHold? hold;
   final Widget child;
 
   static double space(BuildContext context) =>
       MediaQuery.viewInsetsOf(context).bottom > 0
       ? 0
       : Sizes.tabBar + Space.xs + MediaQuery.paddingOf(context).bottom;
+
+  /// The frame's own media when [context] is inside a tab's screen, whose
+  /// sheets rise over the bar; null elsewhere.
+  static MediaQueryData? around(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_InTab>()?.media;
 
   @override
   Widget build(BuildContext context) {
@@ -1443,8 +1485,10 @@ class TabFrame extends StatelessWidget {
     final nav = MediaQuery.paddingOf(context).bottom;
     return Stack(
       children: [
-        Positioned.fill(child: child),
-        if (bar) ...[
+        Positioned.fill(
+          child: _InTab(media: MediaQuery.of(context), child: child),
+        ),
+        if (bar)
           Positioned(
             left: 0,
             right: 0,
@@ -1466,16 +1510,26 @@ class TabFrame extends StatelessWidget {
               ),
             ),
           ),
+        if (hold case final h?) Positioned.fill(child: h.layer),
+        if (bar)
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: TabBar(tab, onSelect, onTrack),
+            child: TabBar(tab, onSelect, onTrack, hold: hold),
           ),
-        ],
       ],
     );
   }
+}
+
+class _InTab extends InheritedWidget {
+  const _InTab({required this.media, required super.child});
+
+  final MediaQueryData media;
+
+  @override
+  bool updateShouldNotify(_InTab old) => old.media != media;
 }
 
 /// Two equal pills pinned to a screen's bottom over a hairline; above 130%
@@ -1520,26 +1574,36 @@ class BottomBar extends StatelessWidget {
   }
 }
 
-/// A floating "[text] · Undo" bar that rises while [text] is set and keeps its
-/// last text while it leaves. A tap anywhere on it stays on it.
+/// A "[text] · Undo" bar that rises while [text] is set and keeps its last
+/// text while it leaves. It takes its own height as it rises, so laid in a
+/// column above a screen's bottom controls it never covers them. Above 130%
+/// text its buttons go under the text, so the text keeps its words. A tap
+/// anywhere on it stays on it. Swiping it down or its close button calls
+/// [onDismiss], which hides it and keeps what was done.
 class UndoBar extends StatefulWidget {
-  const UndoBar(this.text, this.onUndo, {super.key});
+  const UndoBar(this.text, this.onUndo, {super.key, required this.onDismiss});
 
   final String? text;
   final VoidCallback onUndo;
+  final VoidCallback onDismiss;
 
   @override
   State<UndoBar> createState() => _UndoBarState();
 }
 
-class _UndoBarState extends State<UndoBar> with SingleTickerProviderStateMixin {
+class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
     duration: Motion.sheetIn,
     reverseDuration: Motion.sheetOut,
     value: widget.text == null ? 0 : 1,
   );
+  late final _drag = AnimationController.unbounded(vsync: this, value: 0);
   late String _last = widget.text ?? '';
+  final _bar = GlobalKey();
+
+  double get _height =>
+      (_bar.currentContext?.size?.height ?? 1).clamp(1, double.infinity);
 
   @override
   void didUpdateWidget(UndoBar old) {
@@ -1553,11 +1617,29 @@ class _UndoBarState extends State<UndoBar> with SingleTickerProviderStateMixin {
     } else {
       _c.forward();
     }
+    if (widget.text != null) _drag.value = 0;
+  }
+
+  void _dragged(DragUpdateDetails d) =>
+      _drag.value = math.max(0, _drag.value + d.delta.dy);
+
+  void _let(DragEndDetails d) {
+    final h = _height;
+    if (sheetCloses(_drag.value / h, d.velocity.pixelsPerSecond.dy / h)) {
+      widget.onDismiss();
+    } else if (Motion.on(context)) {
+      _drag.animateWith(
+        SpringSimulation(Motion.sheetSettle, _drag.value, 0, 0),
+      );
+    } else {
+      _drag.value = 0;
+    }
   }
 
   @override
   void dispose() {
     _c.dispose();
+    _drag.dispose();
     super.dispose();
   }
 
@@ -1566,18 +1648,56 @@ class _UndoBarState extends State<UndoBar> with SingleTickerProviderStateMixin {
     final p = RepsilonTheme.of(context);
     final inMs = Motion.sheetIn.inMicroseconds;
     final outMs = Motion.sheetOut.inMicroseconds;
+    final rise = CurvedAnimation(
+      parent: _c,
+      curve: Motion.sheetEase,
+      reverseCurve: Motion.sheetEase.flipped,
+    );
+    final stack = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final text = Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.xs),
+      child: Txt(
+        _last,
+        TextStyles.tabularOf(TextStyles.body),
+        maxLines: stack ? 3 : 2,
+      ),
+    );
+    final undo = Pressable(
+      onTap: widget.onUndo,
+      shape: _stadium,
+      label: 'Undo',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.md),
+        child: ExcludeSemantics(
+          child: Txt('Undo', TextStyles.headline, color: p.accent),
+        ),
+      ),
+    );
+    final close = Pressable(
+      onTap: widget.onDismiss,
+      shape: _circle,
+      label: 'Dismiss',
+      child: SizedBox.square(
+        dimension: Sizes.tapTarget,
+        child: Center(
+          child: GlyphIcon(Glyph.x, color: p.fg2, size: Sizes.icon),
+        ),
+      ),
+    );
     return AnimatedBuilder(
       animation: _c,
-      builder: (context, child) =>
-          _c.isDismissed ? const SizedBox.shrink() : child!,
+      builder: (context, child) => _c.isDismissed
+          ? const SizedBox.shrink()
+          : Align(
+              alignment: Alignment.bottomCenter,
+              heightFactor: rise.value,
+              child: child,
+            ),
       child: SlideTransition(
-        position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
-          CurvedAnimation(
-            parent: _c,
-            curve: Motion.sheetEase,
-            reverseCurve: Motion.sheetEase.flipped,
-          ),
-        ),
+        position: Tween(
+          begin: const Offset(0, 1),
+          end: Offset.zero,
+        ).animate(rise),
         child: FadeTransition(
           opacity: CurvedAnimation(
             parent: _c,
@@ -1592,58 +1712,64 @@ class _UndoBarState extends State<UndoBar> with SingleTickerProviderStateMixin {
               curve: Motion.standard.flipped,
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-            child: Semantics(
-              liveRegion: true,
-              child: PhysicalShape(
-                clipper: const ShapeBorderClipper(shape: _stadium),
-                elevation: Elevation.bar,
-                color: p.dark ? over(p.fillPressed, p.elevated) : p.elevated,
-                shadowColor: Shades.black,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {},
-                  excludeFromSemantics: true,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: Sizes.row),
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: Space.xl,
-                        end: Space.xs,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: Space.xs,
+          child: AnimatedBuilder(
+            animation: _drag,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(0, _drag.value),
+              child: child,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.lg,
+                Space.sm,
+                Space.lg,
+                Space.sm,
+              ),
+              child: Semantics(
+                liveRegion: true,
+                child: PhysicalShape(
+                  key: _bar,
+                  clipper: ShapeBorderClipper(shape: stack ? _card : _stadium),
+                  elevation: Elevation.bar,
+                  color: p.dark ? over(p.fillPressed, p.elevated) : p.elevated,
+                  shadowColor: Shades.black,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {},
+                    onVerticalDragUpdate: _dragged,
+                    onVerticalDragEnd: _let,
+                    excludeFromSemantics: true,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: Sizes.row),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: Space.xl,
+                          end: Space.xs,
+                        ),
+                        child: stack
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      top: Space.sm,
+                                      end: Space.md,
+                                    ),
+                                    child: text,
+                                  ),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [undo, close],
+                                  ),
+                                ],
+                              )
+                            : Row(
+                                children: [
+                                  Expanded(child: text),
+                                  undo,
+                                  close,
+                                ],
                               ),
-                              child: Txt(
-                                _last,
-                                TextStyles.tabularOf(TextStyles.body),
-                                maxLines: 2,
-                              ),
-                            ),
-                          ),
-                          Pressable(
-                            onTap: widget.onUndo,
-                            shape: _stadium,
-                            label: 'Undo',
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Space.lg,
-                              ),
-                              child: ExcludeSemantics(
-                                child: Txt(
-                                  'Undo',
-                                  TextStyles.headline,
-                                  color: p.accent,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ),

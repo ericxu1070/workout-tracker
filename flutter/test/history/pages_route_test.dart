@@ -13,11 +13,11 @@ import 'package:repsilon/ui/theme.dart';
 import '../stretch_ui/harness.dart' show FakeCoach;
 import 'fixtures.dart';
 
-/// [go] pushed from a button, in the app's own MaterialApp frame, with
-/// Remove animations on so a lift's figure stands still and a settle ends.
+/// The tab [screen] in the app's own MaterialApp frame, with Remove
+/// animations on so a lift's figure stands still and a settle ends.
 Future<AppModel> launch(
   WidgetTester tester,
-  void Function(Pages pages, BuildContext context) go,
+  Widget Function(Pages pages, BuildContext context) screen,
 ) async {
   surface(tester, 360, 2400);
   tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -34,17 +34,9 @@ Future<AppModel> launch(
           child: child!,
         ),
       ),
-      home: Builder(
-        builder: (context) => Center(
-          child: GestureDetector(
-            onTap: () => go(pages, context),
-            child: const Text('go'),
-          ),
-        ),
-      ),
+      home: Builder(builder: (context) => screen(pages, context)),
     ),
   );
-  await tester.tap(find.text('go'));
   await tester.pumpAndSettle();
   return model;
 }
@@ -55,7 +47,7 @@ Future<void> back(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('Pages.history opens a workout, and back', (tester) async {
+  testWidgets('the Progress tab opens a workout, and back', (tester) async {
     final model = await launch(
       tester,
       (pages, context) => pages.history(context, FakePick(null).call),
@@ -72,7 +64,7 @@ void main() {
     expect(find.byType(HistoryScreen), findsOneWidget);
   });
 
-  testWidgets('Pages.exercises opens a lift and Body weight, and back', (
+  testWidgets('the Exercises tab opens a lift and Body weight, and back', (
     tester,
   ) async {
     await launch(tester, (pages, context) => pages.exercises(context));
@@ -85,12 +77,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BodyWeightScreen), findsOneWidget);
     await back(tester);
-    await back(tester);
-    expect(find.byType(ExercisesScreen), findsNothing);
+    expect(find.byType(BodyWeightScreen), findsNothing);
+    expect(find.byType(ExercisesScreen), findsOneWidget);
   });
 
   testWidgets(
-    'Pages.exercises opens Strength, whose lift opens on Percentile',
+    'the Exercises tab opens Strength, whose lift opens on Percentile',
     (tester) async {
       final model = await launch(
         tester,
@@ -142,10 +134,22 @@ void main() {
     expect(find.byType(LiftScreen), findsOneWidget);
     await back(tester);
     expect(offset(), at);
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+
+    final strength = find.descendant(
+      of: find.byType(StrengthPage),
+      matching: find.byType(Scrollable),
+    );
+    double strengthOffset() =>
+        tester.state<ScrollableState>(strength.first).position.pixels;
+    await tester.tap(find.text('Strength').hitTestable().first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('go'));
+    await tester.drag(strength.first, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(offset(), 0);
+    expect(strengthOffset(), greaterThan(0));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Strength').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(strengthOffset(), 0);
   });
 }

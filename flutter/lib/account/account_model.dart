@@ -119,10 +119,12 @@ final class AccountModel extends ChangeNotifier {
     });
   }
 
-  /// The app came to the front: catch up on anything logged meanwhile.
+  /// The app came to the front: catch up on anything logged meanwhile, and
+  /// on friends' lifts if the Account tab compared them.
   void refresh() {
     _set = _show(_ui.busy, _ui.notice, _ui.noticeFrom);
     backUp(byUser: false);
+    social.compare(again: true);
   }
 
   /// Sends what the backup lacks; on its own ([byUser] false) it holds off
