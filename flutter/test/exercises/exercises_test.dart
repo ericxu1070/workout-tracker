@@ -1,0 +1,306 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/exercises/body_weight_screen.dart';
+import 'package:repsilon/exercises/exercises_screen.dart';
+import 'package:repsilon/exercises/lift_screen.dart';
+import 'package:repsilon/log/body_weight.dart';
+import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/events.dart';
+import 'package:repsilon/workout/pickers.dart';
+
+import '../history/fixtures.dart';
+
+final opened = <String>[];
+var bodyWeights = 0;
+var backs = 0;
+
+Future<void> show(WidgetTester tester, Widget screen) async {
+  surface(tester, 360, 2400);
+  await tester.pumpWidget(app(screen));
+  await tester.pumpAndSettle();
+}
+
+Widget exercisesOf(Recorder r) => Live(
+  r,
+  (s) => ExercisesScreen(
+    state: s,
+    now: () => now,
+    apply: r.apply,
+    onOpen: opened.add,
+    onBodyWeight: () => bodyWeights++,
+    onStrength: () {},
+  ),
+);
+
+Widget liftOf(Recorder r, String id) => Live(
+  r,
+  (s) => LiftScreen(
+    state: s,
+    id: id,
+    now: () => now,
+    apply: r.apply,
+    onBack: () => backs++,
+    onOpen: opened.add,
+    onStrength: () {},
+  ),
+);
+
+Widget bodyWeightOf(Recorder r) => Live(
+  r,
+  (s) => BodyWeightScreen(
+    state: s,
+    now: () => now,
+    apply: r.apply,
+    onBack: () => backs++,
+  ),
+);
+
+Future<void> tapSegment(WidgetTester tester, String label) async {
+  await tester.tapAt(tester.getCenter(find.text(label).first));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    opened.clear();
+    bodyWeights = 0;
+    backs = 0;
+  });
+
+  testWidgets('exercises.screen: lifts with their 1RM, then the rest', (
+    tester,
+  ) async {
+    await show(tester, exercisesOf(recorder()));
+    expect(find.text('Exercises'), findsOneWidget);
+    expect(find.text('Lifts'), findsOneWidget);
+    expect(find.text('Estimated 1RM'), findsOneWidget);
+    expect(find.text('More exercises'), findsOneWidget);
+    expect(find.textContaining('Best '), findsWidgets);
+    await tester.tap(find.text('Squat').first);
+    expect(opened, ['squat']);
+  });
+
+  testWidgets('exercises.body-weight-row and exercises.strength-row', (
+    tester,
+  ) async {
+    final r = recorder();
+    await show(tester, exercisesOf(r));
+    final avg = sevenDayAverage(r.state.dailyBodyWeight()).values.last;
+    expect(find.text('7-day average ${avg.toStringAsFixed(1)} lb'), findsOne);
+    expect(
+      find.textContaining(RegExp(r'^Total \d+ lb among lifters like you$')),
+      findsOneWidget,
+    );
+    expect(find.textContaining(RegExp(r'^\d+(st|nd|rd|th)$')), findsOneWidget);
+    await tester.tap(find.text('Body weight'));
+    expect(bodyWeights, 1);
+  });
+
+  testWidgets('exercises.search: forgiving, and no match hides the rest', (
+    tester,
+  ) async {
+    await show(tester, exercisesOf(recorder()));
+    final field = find.byType(EditableText);
+    await tester.enterText(field, 'PULL UPS');
+    await tester.pumpAndSettle();
+    expect(find.text('Pull-up'), findsOneWidget);
+    expect(find.text('Body weight'), findsNothing);
+    await tester.enterText(field, 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('No exercises match “zzz”'), findsOneWidget);
+    expect(
+      find.text('Check the spelling, or try part of the name.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('exercises.filters and exercises.no-match', (tester) async {
+    await show(tester, exercisesOf(recorder()));
+    await tester.tap(find.text('All muscles'));
+    await tester.pumpAndSettle();
+    expect(find.text('Muscle'), findsWidgets);
+    await tester.tap(find.text('Chest').last);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Muscle: Chest'), findsOneWidget);
+    expect(find.text('Bench press'), findsOneWidget);
+    expect(find.text('Squat'), findsNothing);
+    await tester.enterText(find.byType(EditableText), 'zzz');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Clear the filters to search every exercise.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('All muscles'), findsOneWidget);
+  });
+
+  testWidgets('Log weight saves what Commands.logBodyWeight does, and undoes', (
+    tester,
+  ) async {
+    final s = seed();
+    final r = recorder(s);
+    final was = history(s, r);
+    await show(tester, exercisesOf(r));
+    final before = r.state;
+    await tester.tap(find.text('Log weight'));
+    await tester.pumpAndSettle();
+    final last = before.weighIns().last.lb;
+    await tester.tap(find.text('Save ${last.toStringAsFixed(1)} lb'));
+    await tester.pumpAndSettle();
+    expect(
+      r.lines(),
+      asLines(Commands.logBodyWeight(before, null, now, last), now),
+    );
+    expect(find.text('Saved ${last.toStringAsFixed(1)} lb'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(history(s, r), was);
+  });
+
+  testWidgets('lift.screen and lift.weight-view', (tester) async {
+    await show(tester, liftOf(recorder(), 'squat'));
+    expect(find.text('Squat'), findsOneWidget);
+    expect(find.text('How to do it'), findsOneWidget);
+    expect(find.text('Progress'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^estimated 1RM, up \d+ lb since ')),
+      findsOne,
+    );
+    expect(find.text('Record a max'), findsOneWidget);
+    expect(find.textContaining('Last workout · '), findsOneWidget);
+  });
+
+  testWidgets('lift.relative-view and lift.percentile-view', (tester) async {
+    await show(tester, liftOf(recorder(), 'squat'));
+    await tapSegment(tester, 'Per body weight');
+    expect(find.textContaining(RegExp(r'^\d\.\d\d×$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Estimated 1RM \d+ lb at ')), findsOne);
+    await tapSegment(tester, 'Percentile');
+    expect(
+      find.textContaining(RegExp(r'^\d+(st|nd|rd|th) percentile$')),
+      findsOne,
+    );
+    expect(find.text('No body weight yet'), findsNothing);
+  });
+
+  testWidgets('lift.ladder: the step is named, another opens its page', (
+    tester,
+  ) async {
+    await show(tester, liftOf(recorder(), 'push_up'));
+    expect(find.text('Learn in this order'), findsOneWidget);
+    expect(find.text('This one'), findsOneWidget);
+    expect(find.text('Master first'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    await tester.tap(find.text('Diamond push-up').hitTestable());
+    expect(opened, ['diamond_push_up']);
+  });
+
+  testWidgets('lift.add-to-split with no split', (tester) async {
+    await show(tester, liftOf(recorder(), 'squat'));
+    await tester.tap(find.text('Add to split'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Make a split first, then add Squat to one of its days.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('lift.quick-log opens on this exercise', (tester) async {
+    await show(tester, liftOf(recorder(), 'squat'));
+    await tester.tap(find.text('Quick log'));
+    await tester.pumpAndSettle();
+    final sheet = tester.widget<QuickLogSheet>(find.byType(QuickLogSheet));
+    expect(sheet.exercise, 'squat');
+    expect(sheet.single, isFalse);
+  });
+
+  testWidgets('lift.record-max opens a quick log of one single', (
+    tester,
+  ) async {
+    await show(tester, liftOf(recorder(), 'squat'));
+    await tester.tap(find.text('Record a max'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<QuickLogSheet>(find.byType(QuickLogSheet)).single,
+      isTrue,
+    );
+  });
+
+  testWidgets('lift.bodyweight-factor writes one ExerciseMeta', (tester) async {
+    final r = recorder();
+    await show(tester, liftOf(r, 'push_up'));
+    await tester.tap(find.text('Bodyweight factor').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Factor (%)'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Default \d+%$')), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '70');
+    await tester.tap(find.text('Save factor'));
+    await tester.pumpAndSettle();
+    expect(
+      r.lines(),
+      asLines([
+        const ExerciseMeta(exercise: 'push_up', bodyweightFactor: 0.7),
+      ], now),
+    );
+    expect(find.text('70%'), findsOneWidget);
+    expect(find.text('Next time'), findsOneWidget);
+    expect(find.text('Progression'), findsOneWidget);
+  });
+
+  testWidgets('body-weight.empty', (tester) async {
+    await show(tester, bodyWeightOf(empty()));
+    expect(find.text('No weigh-ins yet'), findsOneWidget);
+    expect(
+      find.text('Log your first weigh-in to see your trend.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('body-weight.edit-delete: swipe, then Undo, same history', (
+    tester,
+  ) async {
+    final s = seed();
+    final r = recorder(s);
+    final was = history(s, r);
+    await show(tester, bodyWeightOf(r));
+    expect(find.text('Weigh-ins'), findsOneWidget);
+    final before = r.state;
+    final newest = before.weighIns().last;
+    await swipe(tester, find.byKey(ValueKey('weighIn/${newest.id}')));
+    expect(find.text('Delete this weigh-in?'), findsOneWidget);
+    await tester.tap(find.text('Delete weigh-in'));
+    await tester.pumpAndSettle();
+    expect(
+      r.lines(),
+      asLines(Commands.delete(before, WeighInDeletion(newest.id)), now),
+    );
+    expect(find.text('Deleted weigh-in'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(history(s, r), was);
+  });
+
+  testWidgets('body-weight.edit-delete: a tap edits, and Delete undoes', (
+    tester,
+  ) async {
+    final s = seed();
+    final r = recorder(s);
+    final was = history(s, r);
+    await show(tester, bodyWeightOf(r));
+    final before = r.state;
+    final newest = before.weighIns().last;
+    await tester.tap(find.byKey(ValueKey('weighIn/${newest.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit weigh-in'), findsOneWidget);
+    await tester.tap(find.text('Delete weigh-in'));
+    await tester.pumpAndSettle();
+    expect(
+      r.lines(),
+      asLines(Commands.clearBodyWeight(before, newest.id), now),
+    );
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(history(s, r), was);
+  });
+}
