@@ -164,7 +164,46 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 | `stretch_schedule.json` | `MoveSchedule` spans, cues, `reps`, `spanAt` and `repAt` for seeded moves, holds and pacings | exact: `roundToInt` and `+ - * /` in Kotlin's order; `phaseFraction` and `repFraction` are Kotlin `Float`s, rounded to float32 in Dart |
 | `stretch_player.json` | `StretchPlayerState` stepped through seeded advance, tick, pause, resume, toggle and skip sequences on built-in and custom routines, its state after each step, then the encoded `stretch` line from `createLoggedEvent` | exact: integers and strings; `progressFraction` is a Kotlin `Float`, each operation rounded to float32 in Dart |
 | `stretch_routines.json` | `StretchRoutines.all` and `of` over seeded logs (a program begun, a workout under way, custom routines built and edited) and dates, After workout and the Flexibility day included | exact: strings, integers and booleans |
-| `stretch_edits.json` | `newStretchRoutine`, `renameStretchRoutine`, `addStretchMove`, `removeStretchMove`, `moveStretchMove`, `setStretchHold` and `deleteStretchRoutine` in seeded sequences on seeded logs (names that clean, clip or collide with built-in, custom and logged ids; out-of-range indexes and holds), each command's encoded lines; Dart runs them as `stretch/stretch_writes.dart` until G3's `log/commands.dart` has them | exact: the lines Kotlin writes |
+| `stretch_edits.json` | `newStretchRoutine`, `renameStretchRoutine`, `addStretchMove`, `removeStretchMove`, `moveStretchMove`, `setStretchHold` and `deleteStretchRoutine` in seeded sequences on seeded logs (names that clean, clip or collide with built-in, custom and logged ids; out-of-range indexes and holds), each command's encoded lines; Dart runs `log/commands.dart` through `stretch/stretch_writes.dart`, the routine page's edits | exact: the lines Kotlin writes |
+
+## Write proof
+
+`log/Commands.kt` is ported to `flutter/lib/log/commands.dart`, and the append rules of `log/Store.kt` (seq numbering, one `ts` for a batch, the reload after a remap or a clear in an ended session, the torn tail and the `.old` rule) to `flutter/lib/log/store.dart`. The proof is that Dart writes the bytes Kotlin writes.
+
+- **Scripts.** `app/src/test/java/dev/gzclp/tracker/oracle/Scripts.kt` holds the generator and the player.
+  - A script is a list of taps. Each step names a `Commands` function, its arguments and the clock (`at`), with the number of lines it wrote (`n`) or a query's result (`expect`).
+  - `ScriptRunner` plays a step against a real `Store` the way `MainActivity` and `AppModel` call it. That covers undo: a cleared set comes back at its first-logged `ts`, and a weigh-in or cardio run at the time of the undo tap. It also covers the start that adapts weights first (`startAdapt`).
+  - `ScriptGen` picks each tap from the state the last one left. It mixes plausible taps with edge ones: non-ASCII, blank and 40-character names, zero and huge weights, and clocks across DST, zone changes and a clock set back.
+  - Water, stretch-session, food and exercise-meta lines are written outside `Commands`, so they come in as raw `event` steps.
+- **Sample.** `oracle/scripts/NNNN.json` holds scripts 1 to 200, and `NNNN.jsonl` holds the log Kotlin writes for each.
+  - A restart a third of the way in, which reads the log back as after the app is killed, usually writes the same log. When it does not, Kotlin's restarted log is kept as `restart/NNNN.jsonl`.
+  - `ScriptsTest` fails when a file differs from what the generator writes now. `-PgzclpUpdateGolden=1` rewrites them.
+  - It also fails when a replay, straight through or restarted, writes other bytes.
+  - It also fails when a `Commands` function in the sample never writes, or never writes nothing, and when a query is never asked.
+- **Dart.** `flutter/test/log/commands_scripts_test.dart` plays the same scripts. It requires:
+  - each step's `n` and `expect`, then the whole log, byte for byte;
+  - every Kotlin line to encode back to itself;
+  - a restart a third of the way in, and a switch there to Kotlin's log (Dart appends to a Kotlin log), to write what Kotlin writes restarted.
+- **Full run.**
+
+  ```bash
+  ./gradlew :app:testDebugUnitTest --tests '*oracle.ScriptsTest.fullRun' --rerun -PgzclpOracleScripts=2000
+  (cd flutter && ORACLE_SCRIPTS=../app/build/oracle-scripts flutter test test/log/commands_scripts_test.dart)
+  ./gradlew :app:testDebugUnitTest --tests '*oracle.ScriptsTest.fullRun' --rerun -PgzclpOracleScripts=2000
+  oracle/run.sh app/build/oracle-scripts/dart /tmp/oracle-dart-logs
+  ```
+
+  - The first Kotlin run writes scripts 1 to N and Kotlin's logs to `app/build/oracle-scripts`. The Dart run writes its own logs to `dart/`.
+  - The second Kotlin run also reads `dart/`. Every line must decode, and the bytes must be Kotlin's. Kotlin restarted on a Dart log must write what it writes restarted on its own. `kotlin-summary.txt` has the counts.
+  - `run.sh` folds the Dart logs on both sides and compares the digests. Run on `app/build/oracle-scripts` instead, it does the same for Kotlin's logs.
+- **What the encoder has to match.**
+  - Fields come in declaration order, nulls are left out, and defaults such as `"mode":"program"` are written.
+  - Doubles print as Java's `Double.toString` does (`8.0`, `1.0E7`). `ts` prints `Z` for UTC.
+  - Control characters print as lowercase `\u00xx`, and other non-ASCII characters print raw.
+  - Java's `String.toByteArray` writes a lone surrogate as `?`. `store.dart` writes the same bytes.
+- **A Kotlin bug the port keeps.** `Commands.label` keeps 40 UTF-16 units, so it can cut an emoji in half. The state in memory then holds a lone surrogate, but the log holds `?`, so a restart changes what the next tap writes.
+  - Example: `copySplit(name = 39 × "x" + "💪 curls")`, then `renameSplit` with the same name. Straight through it writes nothing. After a restart it writes a `program_define`, because the name read back ends in `?`.
+  - Dart does the same, so both write the same bytes, and the restart checks compare against Kotlin's restarted log.
 
 ## Stretch player on the device
 

@@ -333,6 +333,8 @@ final class SetLogged extends Event {
     int? weight,
     double? addedLb,
     double? bodyweightLb,
+    int? left,
+    int? right,
     int? seconds,
     int? targetSeconds,
   }) => SetLogged(
@@ -352,8 +354,8 @@ final class SetLogged extends Event {
     addedLb: addedLb ?? this.addedLb,
     bodyweightLb: bodyweightLb ?? this.bodyweightLb,
     sets: sets,
-    left: left,
-    right: right,
+    left: left ?? this.left,
+    right: right ?? this.right,
     seconds: seconds ?? this.seconds,
     targetSeconds: targetSeconds ?? this.targetSeconds,
   );

@@ -1,0 +1,77 @@
+import 'dart:convert';
+
+import 'app_state.dart';
+import 'commands.dart';
+import 'events.dart';
+import 'kotlin.dart';
+import 'time.dart';
+
+/// The log's bytes and their fold, as `Store.kt` keeps them, without the file.
+final class Store {
+  Store([List<int> bytes = const []]) : _bytes = _dropTornTail(bytes) {
+    state = _load();
+  }
+
+  final List<int> _bytes;
+  late AppState state;
+
+  List<int> get bytes => List.unmodifiable(_bytes);
+
+  List<Entry> dispatch(Stamp now, List<Event> Function(AppState) build) {
+    final events = build(state);
+    if (events.isEmpty) return const [];
+    var seq = state.lastSeq;
+    final entries = [for (final e in events) Entry(++seq, now, e)];
+    _bytes.addAll(
+      javaUtf8([for (final e in entries) '${LogCodec.encode(e)}\n'].join()),
+    );
+    final before = state;
+    state =
+        entries.any(
+          (e) => switch (e.event) {
+            ExerciseRemap() => true,
+            SetCleared(:final sessionId) => sessionId != before.active?.id,
+            _ => false,
+          },
+        )
+        ? _load()
+        : entries.fold(before, (s, e) => s.apply(e));
+    return entries;
+  }
+
+  List<Entry> restoreSet(LoggedSet saved) =>
+      dispatch(saved.ts, (s) => Commands.restoreSet(s, saved.event));
+
+  AppState _load() {
+    final lines = logLines(_bytes);
+    final entries = [for (final l in lines) ?LogCodec.decode(l)];
+    if (lines.isNotEmpty && entries.isEmpty) _bytes.clear();
+    return AppState.fold(entries);
+  }
+
+  static List<int> _dropTornTail(List<int> bytes) => [
+    ...bytes.take(bytes.lastIndexOf(0x0a) + 1),
+  ];
+}
+
+/// UTF-8 as Java's `String.getBytes` writes it: a lone surrogate becomes `?`.
+List<int> javaUtf8(String s) {
+  final out = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    final c = s.codeUnitAt(i);
+    final high = c >= 0xd800 && c <= 0xdbff;
+    final low = c >= 0xdc00 && c <= 0xdfff;
+    if (high && i + 1 < s.length) {
+      final d = s.codeUnitAt(i + 1);
+      if (d >= 0xdc00 && d <= 0xdfff) {
+        out
+          ..writeCharCode(c)
+          ..writeCharCode(d);
+        i++;
+        continue;
+      }
+    }
+    out.writeCharCode(high || low ? 0x3f : c);
+  }
+  return utf8.encode(out.toString());
+}
