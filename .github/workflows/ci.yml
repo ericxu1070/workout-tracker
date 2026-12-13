@@ -178,3 +178,16 @@ jobs:
           eval "$(supabase status -o env)"
           export API_URL PUBLISHABLE_KEY JWT_SECRET DB_URL
           ./gradlew --console=plain testDebugUnitTest --tests '*LocalStackTest'
+      - uses: subosito/flutter-action@v2
+        if: ${{ !cancelled() }}
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+      - name: The Flutter app's backup code against the local stack
+        if: ${{ !cancelled() }}
+        env:
+          LOCAL_STACK: required
+        run: |
+          eval "$(supabase status -o env)"
+          export API_URL PUBLISHABLE_KEY JWT_SECRET DB_URL
+          cd flutter && flutter test test/account/local_stack_test.dart
