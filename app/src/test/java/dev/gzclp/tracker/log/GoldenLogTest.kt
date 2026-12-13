@@ -10,16 +10,17 @@ import java.time.LocalDate
 
 class GoldenLogTest {
     private val today: LocalDate = LocalDate.parse("2030-03-15")
-    private val lines = readLog(javaClass.getResource("/fixtures/golden-log.jsonl")!!.readBytes()).filter { it.isNotBlank() }
+    private val fixtures = File("../oracle/fixtures")
+    private val lines = readLog(File(fixtures, "golden-log.jsonl").readBytes()).filter { it.isNotBlank() }
 
     @Test
     fun foldsToTheGoldenDigest() {
         val digest = digest(lines, today)
         if (System.getProperty("gzclp.updateGolden") != null) {
-            File("src/test/resources/fixtures/golden-log.digest.txt").writeText(digest)
+            File(fixtures, "golden-log.digest.txt").writeText(digest)
             return
         }
-        assertEquals(javaClass.getResource("/fixtures/golden-log.digest.txt")!!.readText(), digest)
+        assertEquals(File(fixtures, "golden-log.digest.txt").readText(), digest)
     }
 
     @Test

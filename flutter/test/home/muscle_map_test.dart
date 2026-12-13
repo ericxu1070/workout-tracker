@@ -6,14 +6,16 @@ import 'package:repsilon/log/muscles.dart';
 import 'package:repsilon/ui/muscle_map.dart';
 import 'package:repsilon/ui/muscle_paths.dart';
 
+import '../kotlin_app.dart';
+
 void main() {
   test('the paths are the Kotlin app\'s', () {
     expect(
       musclePaths,
-      File('../app/src/main/resources/dev/gzclp/tracker/ui/muscles.txt')
+      File('$kotlinApp/src/main/resources/dev/gzclp/tracker/ui/muscles.txt')
           .readAsStringSync(),
     );
-  });
+  }, skip: withoutKotlin);
 
   test('every view keeps every region, each inside its box', () {
     final lines = musclePaths.split('\n').where((l) => l.isNotEmpty);

@@ -5,7 +5,7 @@ import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:test/test.dart';
 
-const fixtures = '../app/src/test/resources/fixtures';
+const fixtures = '../oracle/fixtures';
 
 void main() {
   test('the golden log folds to the Kotlin digest, byte for byte', () {

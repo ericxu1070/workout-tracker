@@ -6,9 +6,7 @@ import 'package:test/test.dart';
 import '../engine/cases.dart';
 
 void main() {
-  final table = kcalTable(
-    File('../app/src/main/assets/food/calories.json').readAsStringSync(),
-  );
+  final table = kcalTable(File('assets/food/calories.json').readAsStringSync());
 
   replay('nutrition_range', 0, (i) {
     final k = kcalRange(i['label'] as String, table);

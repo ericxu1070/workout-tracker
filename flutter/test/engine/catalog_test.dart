@@ -8,7 +8,9 @@ import 'package:repsilon/stretch/stretch_moves.dart';
 import 'package:repsilon/stretch/stretch_routine.dart';
 import 'package:test/test.dart';
 
-const _kotlin = '../app/src/main/java/dev/gzclp/tracker';
+import '../kotlin_app.dart';
+
+const _kotlin = '$kotlinApp/src/main/java/dev/gzclp/tracker';
 
 String _read(String path) => File('$_kotlin/$path').readAsStringSync();
 
@@ -40,7 +42,7 @@ void main() {
         ].join(', '),
     ];
     expect(dart, moves);
-  });
+  }, skip: withoutKotlin);
 
   test('every built-in program has the Kotlin days and exercises', () {
     final src = _read('engine/Programs.kt');
@@ -55,7 +57,7 @@ void main() {
               : '"${d.id}", "${d.title}", ${d.slots.map((s) => '"${s.ex}"').join(', ')}',
     ];
     expect(dart, days);
-  });
+  }, skip: withoutKotlin);
 
   test('ladders, muscles and bodyweight factors are the Kotlin tables', () {
     final ladders = _read('engine/Ladders.kt');
@@ -84,7 +86,7 @@ void main() {
           .allMatches(load)
           .map((m) => '${m[1]} ${double.parse(m[2]!)}'),
     );
-  });
+  }, skip: withoutKotlin);
 
   test('stretch moves and built-in routine ids are the Kotlin ones', () {
     final src = _read('stretch/StretchMoves.kt');
@@ -126,5 +128,5 @@ void main() {
       'athletics_dynamic',
       ...library,
     });
-  });
+  }, skip: withoutKotlin);
 }
