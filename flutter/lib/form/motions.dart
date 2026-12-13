@@ -64,45 +64,65 @@ abstract final class Motions {
     _ => null,
   };
 
-  /// Whether a figure waits for [solved]; false has it solve its move on
-  /// its own thread in its first frame, for tests that draw it there.
+  /// Whether a figure waits for [solved] and for its focus to be weighed;
+  /// false has it do both on its own thread in its first frame, for tests
+  /// that draw it there.
   static var apart = true;
 
-  static final _asked = <(String, String), Completer<Motion>>{};
-  static final _queue = <(String, String)>[];
-  static var _busy = false;
+  /// What [solved] runs in its background isolate for an id: makes the
+  /// move and solves it. A test swaps it for one that fails.
+  static Motion Function(String id) solving = _solve;
+  static Motion _solve(String id) => of(id)..solve();
+
+  static final _asked = <(String, String), Completer<Motion Function()>>{};
+  static final _frames = <List<(String, String)>>[];
+  static var _open = false;
+  static (String, String)? _solving;
 
   /// [id]'s motion on [Figure.shape]'s body, which must be loaded, solved
-  /// in a background isolate: one at a time, the latest asked first. The
-  /// queue runs in the root zone, since every caller of a motion shares it.
+  /// in a background isolate, one at a time: those asked in the latest
+  /// frame first, and within a frame in the order asked, so a list fills
+  /// from its top and a page opened over it comes before the rest of the
+  /// list. The queue runs in the root zone, since every caller of a motion
+  /// shares it, and hands each caller a failure to throw in its own zone,
+  /// since an error never reaches a listener in another.
   static Future<Motion> solved(String id) {
     if (ready(id) case final m?) return Future.value(m);
     final key = (id, Figure.shape);
-    _queue
-      ..remove(key)
-      ..add(key);
     final asked = _asked.putIfAbsent(key, () => Zone.root.run(Completer.new));
-    Zone.root.run(_next);
-    return asked.future;
+    if (key != _solving) {
+      for (final frame in _frames) {
+        frame.remove(key);
+      }
+      if (!_open) {
+        _open = true;
+        _frames.add([]);
+        Zone.root.scheduleMicrotask(() => _open = false);
+      }
+      _frames.last.add(key);
+      Zone.root.run(_next);
+    }
+    return asked.future.then((made) => made());
   }
 
   static void _next() {
-    if (_busy || _queue.isEmpty) return;
-    _busy = true;
-    final key = _queue.removeLast();
+    _frames.removeWhere((frame) => frame.isEmpty);
+    if (_solving != null || _frames.isEmpty) return;
+    final key = _solving = _frames.last.removeAt(0);
     final (id, body) = key;
-    Future.sync(
-          () => Figure.wearing(body, () => Figure.apart(() => of(id)..solve())),
+    final work = solving;
+    Future.sync(() => Figure.wearing(body, () => Figure.apart(() => work(id))))
+        .then<Motion Function()>(
+          (m) {
+            _made[key] = m;
+            return () => m;
+          },
+          onError: (Object e, StackTrace s) =>
+              () => Error.throwWithStackTrace(e, s),
         )
-        .then((m) {
-          _made[key] = m;
-          _asked.remove(key)?.complete(m);
-        })
-        .catchError((Object e, StackTrace s) {
-          _asked.remove(key)?.completeError(e, s);
-        })
-        .whenComplete(() {
-          _busy = false;
+        .then((made) {
+          _asked.remove(key)?.complete(made);
+          _solving = null;
           _next();
         });
   }

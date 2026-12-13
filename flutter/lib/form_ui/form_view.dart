@@ -89,10 +89,14 @@ Future<void> loadFigure([String? name]) {
 /// or the muscles an exercise works, at [glow] of its strength, rising with
 /// the rep while the figure is [moving]; [mirror] shows the other side.
 /// It draws nothing until the body is read from the bundle and the move is
-/// solved on it in the background; when the body changes it keeps drawing
-/// the one it has until the new one is ready. A [still] view that [keep]s
-/// draws once: its frame is kept as an image by move, size, palette, body,
-/// pose and angle, so a list of them costs nothing a frame.
+/// solved on it in the background, and draws plain until the [focus] is
+/// weighed on it there too; when the body changes it keeps drawing the one
+/// it has until the new one is ready. A body that cannot be read or a move
+/// that cannot be solved is reported to [FlutterError] and leaves the
+/// figure as it was, and the view asks again once its move or body
+/// changes. A [still] view that [keep]s draws once: its frame is kept as an
+/// image by move, size, palette, body, pose, angle, focus and glow, so a
+/// list of them costs nothing a frame.
 class FormView extends StatefulWidget {
   const FormView(
     this.id, {
@@ -129,6 +133,8 @@ class _FormViewState extends State<FormView>
   Duration _last = Duration.zero;
   (String, form.Motion)? _held;
   String? _asked;
+  (String, String)? _failed;
+  (Focus, String)? _weighing;
   Focus? _focus;
   Orbit? _own;
   (Palette, Tones)? _tones;
@@ -136,26 +142,65 @@ class _FormViewState extends State<FormView>
   Orbit get _orbit =>
       widget.orbit ?? (_own ??= Orbit(Motions.of(widget.id).yaw ?? defaultYaw));
 
+  bool _wants(String body) =>
+      _held?.$1 != body && _asked != body && _failed != (widget.id, body);
+
   void _sync() {
     final body = Figure.shape;
-    if (_held?.$1 == body || _asked == body) return;
+    if (!_wants(body)) return;
     if (!Figure.loaded(body)) {
-      _asked = body;
-      loadFigure(body).then(_again);
+      _ask(body, loadFigure(body));
     } else if (Motions.ready(widget.id) case final motion?) {
       _held = (body, motion);
     } else if (!Motions.apart) {
       _held = (body, Motions.of(widget.id)..solve());
     } else {
-      _asked = body;
-      Motions.solved(widget.id).then(_again);
+      _ask(body, Motions.solved(widget.id));
     }
   }
 
-  void _again(Object? _) {
-    _asked = null;
-    if (mounted) setState(_sync);
+  void _ask(String body, Future<Object?> work) {
+    final id = widget.id;
+    _asked = body;
+    work.then(
+      (_) {
+        if (_asked == body) _asked = null;
+        if (mounted) setState(_sync);
+      },
+      onError: (Object e, StackTrace s) {
+        if (_asked == body) _asked = null;
+        _failed = (id, body);
+        _report(e, s, 'while drawing $id on the $body body');
+      },
+    );
   }
+
+  /// [focus] once it is weighed on [body]; until then null, so the figure
+  /// draws plain, while a background isolate weighs it.
+  Focus? _weighed(Focus? focus, String body) {
+    if (focus == null || !Motions.apart || focus.weighed(body)) return focus;
+    if (_weighing != (focus, body)) {
+      _weighing = (focus, body);
+      focus.weigh(body).then(
+        (_) {
+          if (mounted) setState(() {});
+        },
+        onError: (Object e, StackTrace s) =>
+            _report(e, s, 'while lighting ${widget.id} on the $body body'),
+      );
+    }
+    return null;
+  }
+
+  void _report(Object e, StackTrace s, String context) =>
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: e,
+          stack: s,
+          library: 'form view',
+          context: ErrorDescription(context),
+        ),
+      );
 
   @override
   void initState() {
@@ -185,7 +230,7 @@ class _FormViewState extends State<FormView>
   }
 
   void _tick(Duration at) {
-    if (_held?.$1 != Figure.shape && _asked != Figure.shape) setState(_sync);
+    if (_wants(Figure.shape)) setState(_sync);
     _orbit.spin((at - _last).inMicroseconds / 1e6);
     _last = at;
     _clock.value = at;
@@ -225,7 +270,7 @@ class _FormViewState extends State<FormView>
       scene: _scene,
       tones: tones,
       motion: motion,
-      focus: _focus,
+      focus: _weighed(_focus, body),
       orbit: orbit,
       clock: _clock,
       still: widget.still,
@@ -337,6 +382,8 @@ class _FormPainter extends CustomPainter {
       still,
       orbit.yaw,
       orbit.pitch,
+      focus,
+      glow,
     );
     final image =
         _kept.remove(key) ??

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -65,6 +66,24 @@ final class Focus {
     return most;
   }
 
+  /// Whether [figure] is worked out on [body].
+  bool weighed(String body) => _figures.containsKey(body);
+
+  /// Works out [figure] on [body], which must be loaded, in a background
+  /// isolate, once, in the root zone, since every view of this focus shares
+  /// it, handing each a failure to throw in its own zone.
+  Future<void> weigh(String body) => (_weighing[(this, body)] ??= Zone.root.run(
+    () => Figure.wearing(body, () => Figure.apart(() => figure))
+        .then<void Function()>(
+          (w) {
+            _figures[body] = w;
+            return () {};
+          },
+          onError: (Object e, StackTrace s) =>
+              () => Error.throwWithStackTrace(e, s),
+        ),
+  )).then((done) => done());
+
   /// Each vertex's share, 0..1, of the [Figure] mesh in the body it wears.
   Float32List get figure => _figures.putIfAbsent(Figure.shape, () {
     final n = Figure.mesh.verts;
@@ -76,6 +95,8 @@ final class Focus {
     ]);
   });
 }
+
+final _weighing = <(Focus, String), Future<void Function()>>{};
 
 const _adductors = Spot(Bone.thighL, V(0.07, 0.16, 0.0), 0.16);
 
