@@ -1,6 +1,8 @@
 allprojects {
     repositories {
         google()
+        /** Google's mirror of Maven Central, before Central: on CI, Central answered Robolectric's large jars with HTTP 429 (#187). */
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
 }
