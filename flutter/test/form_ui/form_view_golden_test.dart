@@ -63,4 +63,49 @@ void main() {
       }
     }
   }
+
+  for (final (look, palette) in looks) {
+    for (final (size, width, scale) in [
+      ('360', 360.0, 1.0),
+      ('320-200', 320.0, 2.0),
+    ]) {
+      testWidgets('Show form opened, $look at $size', (tester) async {
+        tester.view
+          ..devicePixelRatio = 2
+          ..physicalSize = Size(width * 2, (scale == 1 ? 340 : 400) * 2);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          WidgetsApp(
+            color: palette.bg,
+            debugShowCheckedModeBanner: false,
+            builder: (context, _) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                disableAnimations: true,
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: RepsilonTheme(
+                palette: palette,
+                child: ColoredBox(
+                  color: palette.bg,
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: FormToggle('squat'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Show form'));
+        await tester.pump();
+        await expectLater(
+          find.byType(FormToggle),
+          matchesGoldenFile('goldens/form-toggle-open-$look-$size.png'),
+        );
+      });
+    }
+  }
 }
