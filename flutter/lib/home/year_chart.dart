@@ -22,12 +22,25 @@ TextPainter _label(String text, TextStyle style, TextScaler scaler) =>
 /// cell for each day filled by its [sets] in steps of the accent, today
 /// ringed and days ahead blank. The year fits the width while a cell keeps
 /// [Sizes.yearCell] and the height of a day's label; otherwise it scrolls
-/// sideways, opening on this week.
-class YearChart extends StatelessWidget {
+/// sideways, opening on this week, under month labels that stay whole.
+class YearChart extends StatefulWidget {
   const YearChart(this.sets, this.today, {super.key});
 
   final Map<Day, int> sets;
   final Day today;
+
+  @override
+  State<YearChart> createState() => _YearChartState();
+}
+
+class _YearChartState extends State<YearChart> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +58,9 @@ class YearChart extends StatelessWidget {
             })
             .reduce(math.max) +
         Space.sm;
+    final today = widget.today;
     final start = yearStart(today);
-    final trained = sets.entries
+    final trained = widget.sets.entries
         .where((e) => e.value > 0 && !e.key.isBefore(start))
         .where((e) => !e.key.isAfter(today))
         .length;
@@ -59,26 +73,45 @@ class YearChart extends StatelessWidget {
           final fit = (box.maxWidth - lead) / yearWeeks;
           final pitch = math.max(fit, least);
           final top = font + Space.xs;
-          final height = top + 7 * pitch - Sizes.yearGap;
+          final rows = 7 * pitch - Sizes.yearGap;
+          final width = yearWeeks * pitch - Sizes.yearGap;
           final grid = CustomPaint(
-            size: Size(yearWeeks * pitch - Sizes.yearGap, height),
-            painter: _Grid(sets, today, pitch, top, style, scaler, p),
+            size: Size(width, rows),
+            painter: _Grid(widget.sets, today, pitch, p),
           );
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CustomPaint(
-                size: Size(lead, height),
+                size: Size(lead, top + rows),
                 painter: _Days(pitch, top, style, scaler),
               ),
               Expanded(
-                child: fit >= least
-                    ? Align(alignment: Alignment.centerLeft, child: grid)
-                    : SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CustomPaint(
+                      size: Size.fromHeight(top),
+                      painter: MonthLabels(
+                        today,
+                        pitch,
+                        width,
+                        style,
+                        scaler,
+                        fit >= least ? null : _scroll,
+                      ),
+                    ),
+                    if (fit >= least)
+                      Align(alignment: Alignment.centerLeft, child: grid)
+                    else
+                      SingleChildScrollView(
+                        controller: _scroll,
                         scrollDirection: Axis.horizontal,
                         reverse: true,
                         child: grid,
                       ),
+                  ],
+                ),
               ),
             ],
           );
@@ -86,6 +119,86 @@ class YearChart extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The year chart's month labels over the part of the grid in view: each
+/// over its first column, held inside the view while its month shows, and
+/// dropped where it would meet its neighbour away from its own column.
+class MonthLabels extends CustomPainter {
+  MonthLabels(
+    this.today,
+    this.pitch,
+    this.gridWidth,
+    this.style,
+    this.scaler,
+    this.scroll,
+  ) : super(repaint: scroll);
+
+  final Day today;
+  final double pitch;
+  final double gridWidth;
+  final TextStyle style;
+  final TextScaler scaler;
+  final ScrollController? scroll;
+
+  /// Where the grid's left edge is, in grid units, at the left of the view.
+  double shown(double view) {
+    final s = scroll;
+    if (s == null || !s.hasClients || !s.position.hasContentDimensions) {
+      return math.max(0, gridWidth - view);
+    }
+    return s.position.maxScrollExtent - s.position.pixels;
+  }
+
+  /// Each drawn label's text, left edge and width in the view [size].
+  List<({String text, double x, double width})> place(Size size) {
+    final view = math.min(size.width, gridWidth);
+    final left = shown(view);
+    final anchors = monthLabels(today);
+    final out = <({String text, double x, double width, bool moved})>[];
+    for (final (i, (c, m)) in anchors.indexed) {
+      final from = c * pitch;
+      final to = i + 1 < anchors.length ? anchors[i + 1].$1 * pitch : gridWidth;
+      if (to <= left || from >= left + view) continue;
+      final t = _label(monthAbbr[m - 1], style, scaler);
+      final w = t.width;
+      t.dispose();
+      final x = math.max(0.0, math.min(from - left, view - w));
+      final label = (
+        text: monthAbbr[m - 1],
+        x: x,
+        width: w,
+        moved: x != from - left,
+      );
+      if (out.isNotEmpty && out.last.x + out.last.width + Space.sm > x) {
+        if (out.last.moved || !label.moved) {
+          out.removeLast();
+        } else {
+          continue;
+        }
+      }
+      out.add(label);
+    }
+    return [for (final l in out) (text: l.text, x: l.x, width: l.width)];
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final l in place(size)) {
+      final t = _label(l.text, style, scaler);
+      t.paint(canvas, Offset(l.x, 0));
+      t.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(MonthLabels old) =>
+      old.today != today ||
+      old.pitch != pitch ||
+      old.gridWidth != gridWidth ||
+      old.style != style ||
+      old.scaler != scaler ||
+      old.scroll != scroll;
 }
 
 class _Days extends CustomPainter {
@@ -115,22 +228,11 @@ class _Days extends CustomPainter {
 }
 
 class _Grid extends CustomPainter {
-  _Grid(
-    this.sets,
-    this.today,
-    this.pitch,
-    this.top,
-    this.style,
-    this.scaler,
-    this.p,
-  );
+  _Grid(this.sets, this.today, this.pitch, this.p);
 
   final Map<Day, int> sets;
   final Day today;
   final double pitch;
-  final double top;
-  final TextStyle style;
-  final TextScaler scaler;
   final Palette p;
 
   @override
@@ -143,7 +245,7 @@ class _Grid extends CustomPainter {
         if (d.isAfter(today)) continue;
         final step = yearStep(sets[d] ?? 0);
         final box = RRect.fromRectAndRadius(
-          Rect.fromLTWH(c * pitch, top + r * pitch, cell, cell),
+          Rect.fromLTWH(c * pitch, r * pitch, cell, cell),
           corner,
         );
         canvas.drawRRect(
@@ -161,23 +263,12 @@ class _Grid extends CustomPainter {
         }
       }
     }
-    for (final (c, m) in monthLabels(today)) {
-      final t = _label(monthAbbr[m - 1], style, scaler);
-      t.paint(
-        canvas,
-        Offset(math.max(0, math.min(c * pitch, size.width - t.width)), 0),
-      );
-      t.dispose();
-    }
   }
 
   @override
   bool shouldRepaint(_Grid old) =>
       old.today != today ||
       old.pitch != pitch ||
-      old.top != top ||
-      old.style != style ||
-      old.scaler != scaler ||
       old.p != p ||
       !mapEquals(old.sets, sets);
 }
