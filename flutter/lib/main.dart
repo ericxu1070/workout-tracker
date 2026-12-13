@@ -22,6 +22,7 @@ import 'settings/store.dart';
 import 'settings_ui/appearance.dart';
 import 'ui/celebration.dart';
 import 'ui/components.dart';
+import 'ui/pick_time.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -186,7 +187,14 @@ class _RepsilonState extends State<Repsilon> {
                     )
                   : TabFrame(
                       tab: _tab,
-                      onSelect: (t) => setState(() => _tab = t),
+                      onSelect: (t) => switch (t) {
+                        Tab.progress => pages.history(
+                          context,
+                          (at) => pickTime(context, at),
+                        ),
+                        Tab.exercises => pages.exercises(context),
+                        _ => setState(() => _tab = t),
+                      },
                       onTrack: later,
                       child: switch (_tab) {
                         Tab.home => HomeScreen(

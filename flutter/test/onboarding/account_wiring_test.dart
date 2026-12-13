@@ -4,11 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_rows.dart';
 import 'package:repsilon/account/account_ui.dart';
 import 'package:repsilon/app/pages.dart';
+import 'package:repsilon/engine/programs.dart';
+import 'package:repsilon/exercises/exercises_screen.dart';
+import 'package:repsilon/exercises/lift_screen.dart';
+import 'package:repsilon/exercises/strength_page.dart';
+import 'package:repsilon/exercises/weigh_in.dart';
+import 'package:repsilon/history/history_screen.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/main.dart';
 import 'package:repsilon/social/friend_screen.dart';
 import 'package:repsilon/social/social_screen.dart';
-import 'package:repsilon/strength_ui/strength_screen.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import '../stretch_ui/harness.dart' show FakeCoach;
@@ -16,6 +21,31 @@ import '../account/account_model_test.dart' show Server;
 import 'harness.dart';
 
 const post = 'POST rest/v1/log_lines';
+
+final day = Programs.of(Programs.gzclp).days.first.id;
+
+List<Event> squat() => [
+  SessionStart(sessionId: 's1', program: Programs.gzclp, day: day),
+  SetLogged(
+    sessionId: 's1',
+    exercise: 'squat',
+    tier: 't1',
+    stage: '5x3',
+    setIndex: 1,
+    targetReps: 3,
+    actualReps: 3,
+    targetWeight: 225,
+    weight: 225,
+    amrap: false,
+  ),
+  SessionEnd(
+    sessionId: 's1',
+    program: Programs.gzclp,
+    day: day,
+    startedAt: now.format(),
+    durationSec: 600,
+  ),
+];
 
 List<Event> cup(int n) => [WaterLogged(id: 'c$n', at: now.format(), ml: 250)];
 
@@ -73,9 +103,11 @@ void main() {
   });
 
   testWidgets('settings.account: a carried-over session shows signed in, and '
-      'its page leads to Social and Strength', (tester) async {
+      'its page leads to Social and Strength, whose rows open a lift and '
+      'the weigh-in sheet', (tester) async {
     final rig = Rig(log: started(), signedIn: true);
     await launch(tester, rig);
+    await rig.model.apply(squat());
     await tapLabel(tester, 'Settings');
     expect(find.text('sam@example.com'), findsOneWidget);
 
@@ -89,7 +121,32 @@ void main() {
     expect(find.byType(SocialScreen), findsNothing);
 
     await tapText(tester, 'Strength');
-    expect(find.byType(StrengthScreen), findsOneWidget);
+    expect(find.byType(StrengthPage), findsOneWidget);
+    await tapText(tester, 'Log weight');
+    expect(find.byType(WeighInNumber), findsOneWidget);
+    await tester.tap(find.textContaining('Save ').last);
+    await settle(tester);
+    expect(rig.model.state.bodyWeights, hasLength(1));
+    await tapText(tester, 'Squat');
+    expect(find.byType(LiftScreen), findsOneWidget);
+    await tester.pump(const Duration(seconds: 20));
+  });
+
+  testWidgets('Home\'s Progress and Exercises open History and Exercises, '
+      'and a row there opens its lift', (tester) async {
+    final rig = Rig(log: started());
+    await launch(tester, rig);
+    await rig.model.apply(squat());
+    await tapText(tester, 'Progress');
+    expect(find.byType(HistoryScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(HistoryScreen), findsNothing);
+
+    await tapText(tester, 'Exercises');
+    expect(find.byType(ExercisesScreen), findsOneWidget);
+    await tapText(tester, 'Squat');
+    expect(find.byType(LiftScreen), findsOneWidget);
   });
 
   testWidgets('settings.account: a sign-in notice clears as the page goes', (

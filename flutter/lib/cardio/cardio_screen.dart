@@ -11,7 +11,7 @@ import '../log/commands.dart';
 import '../log/time.dart';
 import '../log/week.dart';
 import '../platform/alarms.dart';
-import '../remind/habit.dart';
+import '../ui/pick_time.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
@@ -22,8 +22,6 @@ import 'cardio_math.dart';
 import 'week_bars.dart';
 
 /// The system time picker: the time chosen from [initial], or null.
-typedef PickTime = Future<LocalTime?> Function(LocalTime initial);
-
 enum _Picking { start, log, change }
 
 /// The Workout tab's Cardio part with its activity picker and its sheets;

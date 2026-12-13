@@ -1,0 +1,849 @@
+import 'package:flutter/widgets.dart';
+
+import '../engine/ladders.dart';
+import '../engine/norms.dart';
+import '../engine/programs.dart';
+import '../history/charts.dart';
+import '../history/deletes.dart';
+import '../history/history_math.dart';
+import '../history/history_screen.dart' show SetList;
+import '../log/app_state.dart';
+import '../log/body_weight.dart';
+import '../log/commands.dart';
+import '../log/events.dart';
+import '../log/kotlin.dart';
+import '../log/load.dart';
+import '../log/standing.dart';
+import '../log/stats.dart';
+import '../log/time.dart';
+import '../ui/components.dart';
+import '../ui/format.dart';
+import '../ui/icons.dart';
+import '../ui/sheets.dart';
+import '../ui/theme.dart';
+import '../water/water_screen.dart';
+import '../workout/format.dart';
+import '../workout/pickers.dart' show QuickLogSheet;
+import 'descriptions.dart';
+import 'library.dart';
+import 'lift_math.dart';
+import 'standing.dart';
+import 'weigh_in.dart';
+
+/// One exercise's page, whether it was logged or not: its name in full, its
+/// figure, how it is done and [muscles] it works; Add to split and Quick
+/// log; then, once logged, its estimated and tested 1RM over time, where it
+/// stands, what comes next and its last workout.
+class LiftScreen extends StatefulWidget {
+  const LiftScreen({
+    super.key,
+    required this.state,
+    required this.id,
+    required this.now,
+    required this.apply,
+    required this.onBack,
+    required this.onOpen,
+    this.onStrength,
+    this.onNewSplit,
+    this.female = false,
+    this.birthYear,
+    this.initialView = 0,
+    this.muscles,
+  });
+
+  final AppState state;
+  final String id;
+  final Stamp Function() now;
+  final Apply apply;
+  final VoidCallback onBack;
+  final ValueChanged<String> onOpen;
+  final VoidCallback? onStrength;
+  final VoidCallback? onNewSplit;
+  final bool female;
+  final int? birthYear;
+  final int initialView;
+  final Widget? muscles;
+
+  @override
+  State<LiftScreen> createState() => _LiftScreenState();
+}
+
+class _LiftScreenState extends State<LiftScreen>
+    with Deletes<LiftScreen>, WeighIns<LiftScreen> {
+  var _adding = false;
+  var _logging = false;
+  var _quickLogs = 0;
+  var _single = false;
+  String? _added;
+  late var _view = widget.initialView;
+
+  @override
+  AppState get deleteState => widget.state;
+
+  @override
+  Apply get deleteApply => widget.apply;
+
+  @override
+  Stamp Function() get weighInNow => widget.now;
+
+  void _quickLog(bool single) => setState(() {
+    _single = single;
+    _quickLogs++;
+    _logging = true;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final id = widget.id;
+    final name = state.name(id);
+    final log = state.exerciseLogs().where((l) => l.id == id).firstOrNull;
+    final steps = Ladders.of(id);
+    final how = Descriptions.of(id);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: PageFrame(
+            children: [
+              NavRow(onBack: widget.onBack),
+              _Tallest(
+                texts: steps?.map(state.name).toList(),
+                style: TextStyles.largeTitle,
+                child: Semantics(
+                  header: true,
+                  child: Txt(name, TextStyles.largeTitle),
+                ),
+              ),
+              const SizedBox(height: Space.md),
+              AspectRatio(aspectRatio: 16 / 10, child: FigureWell(id)),
+              if (how != null) ...[
+                const GroupHeader('How to do it', inset: 0),
+                _Tallest(
+                  texts: steps?.map(Descriptions.of).nonNulls.toList(),
+                  style: TextStyles.body,
+                  child: Txt(how, TextStyles.body),
+                ),
+              ],
+              if (steps != null)
+                _Ladder(
+                  steps: steps,
+                  id: id,
+                  name: state.name,
+                  onOpen: widget.onOpen,
+                ),
+              if (widget.muscles case final m?) ...[
+                const GroupHeader('Muscles worked', inset: 0),
+                m,
+              ],
+              const SizedBox(height: Space.xl),
+              PillPair(
+                'Add to split',
+                () => setState(() => _adding = true),
+                'Quick log',
+                () => _quickLog(false),
+                glyph: Glyph.plus,
+                enabled: state.started,
+                onSurface: false,
+                gap: Space.sm,
+              ),
+              if (_added case final a?) GroupFooter('Added to $a.'),
+              if (log != null)
+                _Logged(
+                  state: state,
+                  log: log,
+                  view: _view,
+                  onView: (v) => setState(() => _view = v),
+                  female: widget.female,
+                  birthYear: widget.birthYear,
+                  today: widget.now().date,
+                  onLogWeight: openWeighIn,
+                  onStrength: widget.onStrength,
+                  onSaveMeta: (m) => widget.apply([m]),
+                  onRecordMax: () => _quickLog(true),
+                ),
+            ],
+          ),
+        ),
+        Positioned.fill(
+          child: Sheet(
+            visible: _adding,
+            onDismiss: () => setState(() => _adding = false),
+            children: addToSplitSheet(
+              context,
+              splits: state.customPrograms.values.toList(),
+              id: id,
+              name: name,
+              onPick: (split, day) {
+                widget.apply(
+                  Commands.addSplitExercise(state, split.id, day, name),
+                );
+                setState(() {
+                  _added = '${split.day(day)?.title} in ${split.name}';
+                  _adding = false;
+                });
+              },
+              onNewSplit: widget.onNewSplit == null
+                  ? null
+                  : () {
+                      setState(() => _adding = false);
+                      widget.onNewSplit!();
+                    },
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: Sheet(
+            visible: _logging,
+            onDismiss: () => setState(() => _logging = false),
+            children: [
+              QuickLogSheet(
+                key: ValueKey(_quickLogs),
+                state: state,
+                now: widget.now(),
+                exercise: id,
+                single: _single,
+                onClose: () => setState(() => _logging = false),
+                onLog: (n, sets, reps, w, right) {
+                  setState(() => _logging = false);
+                  widget.apply(
+                    Commands.quickLog(
+                      state,
+                      n,
+                      sets,
+                      reps,
+                      w,
+                      widget.now(),
+                      right: right,
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        weighInLayer(context),
+        ...deleteLayers(context),
+      ],
+    );
+  }
+}
+
+/// [child], given the room the tallest of [texts] would take in [style];
+/// with no [texts], just [child], so each step of a ladder keeps its figure
+/// in one place.
+class _Tallest extends StatelessWidget {
+  const _Tallest({
+    required this.texts,
+    required this.style,
+    required this.child,
+  });
+
+  final List<String>? texts;
+  final TextStyle style;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = this.texts;
+    if (texts == null) return child;
+    return Stack(
+      children: [
+        for (final t in texts)
+          ExcludeSemantics(
+            child: Visibility.maintain(visible: false, child: Txt(t, style)),
+          ),
+        child,
+      ],
+    );
+  }
+}
+
+/// The ladder [id] sits on, easiest first: the step to master before it and
+/// the one that comes next are named, and each other step opens its page.
+class _Ladder extends StatelessWidget {
+  const _Ladder({
+    required this.steps,
+    required this.id,
+    required this.name,
+    required this.onOpen,
+  });
+
+  final List<String> steps;
+  final String id;
+  final String Function(String) name;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final at = steps.indexOf(Ladders.step(id) ?? '');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const GroupHeader('Learn in this order'),
+        Group(
+          children: [
+            for (final (i, step) in steps.indexed)
+              GroupRow(
+                first: i == 0,
+                onTap: step == id ? null : () => onOpen(step),
+                children: [
+                  SizedBox(
+                    width: Space.xl,
+                    child: Txt(
+                      '${i + 1}',
+                      TextStyles.tabularOf(TextStyles.body),
+                      color: p.fg2,
+                    ),
+                  ),
+                  Expanded(
+                    child: BesideOrUnder(
+                      lead: Txt(
+                        name(step),
+                        i == at ? TextStyles.headline : TextStyles.body,
+                        color: i == at ? p.fg : p.fg2,
+                      ),
+                      trail: switch (_ladderNote(i, at, step, id)) {
+                        null => const SizedBox.shrink(),
+                        final note => Txt(
+                          note,
+                          TextStyles.subhead,
+                          color: i == at ? p.accent : p.fg2,
+                        ),
+                      },
+                    ),
+                  ),
+                  if (step != id)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: Space.xs,
+                      ),
+                      child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+String? _ladderNote(int i, int at, String step, String id) {
+  if (i == at - 1) return 'Master first';
+  if (i == at) {
+    return step == id
+        ? 'This one'
+        : id.startsWith('weighted_')
+        ? 'Without weight'
+        : 'Without help';
+  }
+  if (i == at + 1) return 'Next';
+  return null;
+}
+
+/// The page's half from the log: estimated and tested 1RM over time, or
+/// against body weight or other lifters, then what comes next and the last
+/// workout. [onRecordMax] opens a quick log of one single.
+class _Logged extends StatefulWidget {
+  const _Logged({
+    required this.state,
+    required this.log,
+    required this.view,
+    required this.onView,
+    required this.female,
+    required this.birthYear,
+    required this.today,
+    required this.onLogWeight,
+    required this.onStrength,
+    required this.onSaveMeta,
+    required this.onRecordMax,
+  });
+
+  final AppState state;
+  final ExerciseLog log;
+  final int view;
+  final ValueChanged<int> onView;
+  final bool female;
+  final int? birthYear;
+  final Day today;
+  final VoidCallback onLogWeight;
+  final VoidCallback? onStrength;
+  final ValueChanged<ExerciseMeta> onSaveMeta;
+  final VoidCallback onRecordMax;
+
+  @override
+  State<_Logged> createState() => _LoggedState();
+}
+
+class _LoggedState extends State<_Logged> {
+  var _editingFactor = false;
+  late var _factorInput = '${(_factor * 100).round()}';
+
+  double get _factor =>
+      bodyweightFactor(
+        widget.log.id,
+        widget.state.exerciseMeta[widget.log.id],
+      ) ??
+      1.0;
+
+  void _saveFactor() {
+    final pct = int.tryParse(_factorInput);
+    if (pct != null && pct > 0) {
+      widget.onSaveMeta(
+        ExerciseMeta(exercise: widget.log.id, bodyweightFactor: pct / 100.0),
+      );
+    }
+    setState(() => _editingFactor = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final state = widget.state;
+    final log = widget.log;
+    final isBodyweight = isCalisthenics(log.id);
+    final hold = Catalog.hold.contains(log.id);
+    final own = log.bests;
+    final bests = recentBests(own);
+    final normLift = NormLift.of(log.id);
+    final view = widget.view;
+    final current = rated(log);
+    final out = <Widget>[];
+    if (hold) out.add(_HoldProgress(log));
+    if (bests.isNotEmpty) {
+      out.addAll([
+        const GroupHeader('Progress', inset: 0),
+        Segmented(
+          ['Weight', 'Per body weight', if (normLift != null) 'Percentile'],
+          view,
+          widget.onView,
+        ),
+      ]);
+    }
+    if (normLift != null && current != null && view == 2) {
+      out.add(
+        LiftStanding(
+          lift: normLift,
+          rated: current,
+          peer: state.peer(widget.female, widget.birthYear, widget.today),
+          onLogWeight: widget.onLogWeight,
+          onStrength: widget.onStrength,
+        ),
+      );
+    } else if (bests.isNotEmpty && view == 1) {
+      out.add(_RelativeStrength(state, bests, own, widget.onLogWeight));
+    } else if (bests.isNotEmpty) {
+      out.addAll(_weight(context, log, bests, own, isBodyweight));
+    }
+    if (isBodyweight && !hold) {
+      final pct = (_factor * 100).round();
+      final def = ((defaultBodyweightFactor(log.id) ?? 1.0) * 100).round();
+      out.addAll([
+        const GroupHeader('Bodyweight factor'),
+        Group(
+          children: [
+            if (_editingFactor) ...[
+              GroupRow(
+                first: true,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Txt('Factor (%)', TextStyles.headline),
+                        Txt('Default $def%', TextStyles.footnote, color: p.fg2),
+                      ],
+                    ),
+                  ),
+                  NumberField(
+                    _factorInput,
+                    (v) => setState(
+                      () => _factorInput = v.replaceAll(RegExp('[^0-9]'), ''),
+                    ),
+                    label: 'Factor (%)',
+                    width: 60,
+                    onCommit: _saveFactor,
+                    autofocus: true,
+                  ),
+                ],
+              ),
+              GroupRow(
+                first: false,
+                onTap: _saveFactor,
+                children: [
+                  Txt('Save factor', TextStyles.body, color: p.accent),
+                ],
+              ),
+            ] else
+              GroupRow(
+                first: true,
+                onTap: () => setState(() {
+                  _factorInput = '$pct';
+                  _editingFactor = true;
+                }),
+                children: [
+                  Expanded(
+                    child: Txt('Bodyweight factor', TextStyles.headline),
+                  ),
+                  Txt(
+                    '$pct%',
+                    TextStyles.tabularOf(TextStyles.subhead),
+                    color: p.fg2,
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: Space.xs),
+                    child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ]);
+    }
+    final next = [
+      ...nextTime(state, log.id),
+      if (isBodyweight && !hold)
+        (
+          'Progression',
+          calisthenicsProgression(
+            log.id,
+            log.last.$2,
+            state.exerciseMeta[log.id],
+          ).suggestion,
+        ),
+    ];
+    if (next.isNotEmpty) {
+      out.addAll([
+        const GroupHeader('Next time'),
+        Group(
+          children: [
+            for (final (i, (k, v)) in next.indexed)
+              GroupRow(
+                first: i == 0,
+                children: [
+                  Expanded(
+                    child: BesideOrUnder(
+                      lead: Txt(k, TextStyles.body),
+                      trail: Txt(
+                        v,
+                        TextStyles.tabularOf(TextStyles.body),
+                        color: p.fg2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ]);
+    }
+    final (session, sets) = log.last;
+    final top = sets.length == 1 && sets.single.sets != null
+        ? sets.single
+        : null;
+    out.add(
+      GroupHeader(
+        'Last workout · ${session.title}, '
+        '${Fmt.date(session.startedAt.date)}',
+      ),
+    );
+    if (top == null) {
+      out.add(
+        SetList(
+          sets: [...sets]
+            ..sort(
+              (a, b) => a.tier != b.tier
+                  ? a.tier.compareTo(b.tier)
+                  : a.setIndex.compareTo(b.setIndex),
+            ),
+        ),
+      );
+    } else {
+      final tab = TextStyles.tabularOf(TextStyles.body);
+      out.add(
+        Group(
+          children: [
+            GroupRow(
+              first: true,
+              children: [
+                Expanded(child: Txt('Top set', TextStyles.body)),
+                Txt(
+                  '${lb(top.weight)} × ${repsDrawn(top.reps)}',
+                  tab,
+                  color: p.fg2,
+                ),
+              ],
+            ),
+            GroupRow(
+              first: false,
+              children: [
+                Expanded(child: Txt('Sets', TextStyles.body)),
+                Txt('${top.sets}', tab, color: p.fg2),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: out,
+    );
+  }
+
+  List<Widget> _weight(
+    BuildContext context,
+    ExerciseLog log,
+    List<SessionBest> bests,
+    List<SessionBest> own,
+    bool isBodyweight,
+  ) {
+    final p = RepsilonTheme.of(context);
+    final first = bests.first;
+    final last = bests.last;
+    final delta = last.e1rm - first.e1rm;
+    final since = Fmt.shortDate(first.at.date);
+    final change = bests.length == 1
+        ? null
+        : delta > 0
+        ? 'up $delta lb since $since'
+        : delta < 0
+        ? 'down ${-delta} lb since $since'
+        : 'same as $since';
+    final tested = testedMax(log);
+    final maxes = testedMaxes(log, [for (final b in bests) b.at]);
+    return [
+      const SizedBox(height: Space.lg),
+      if (tested == null)
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: Space.sm,
+          children: [
+            Txt(lb(last.e1rm), TextStyles.title1),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Txt(
+                'estimated 1RM${change == null ? '' : ', $change'}',
+                TextStyles.subhead,
+                color: p.fg2,
+              ),
+            ),
+          ],
+        )
+      else
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _MaxStat(lb(last.e1rm), 'Estimated 1RM', change)),
+            Expanded(
+              child: _MaxStat(
+                lb(tested.lb),
+                'Tested 1RM',
+                'Heaviest single, ${Fmt.shortDate(tested.at.date)}',
+              ),
+            ),
+          ],
+        ),
+      const SizedBox(height: Space.md),
+      LineChart(
+        series: [
+          ([for (final b in bests) Pt(b.at, b.e1rm.toDouble())], p.accent),
+          ([for (final b in bests) Pt(b.at, b.topWeight.toDouble())], p.fg2),
+          if (maxes.isNotEmpty)
+            ([for (final m in maxes) Pt(m.at, m.lb.toDouble())], p.fg),
+        ],
+        names: ['Est.', 'Top', if (maxes.isNotEmpty) 'Tested'],
+        title: 'Estimated 1RM',
+        rings: {
+          for (final b in bests)
+            if (b.topOnly) b.at,
+        },
+        note: (t) {
+          final i = bests.indexWhere((b) => b.at == t);
+          if (i < 0) return null;
+          final (b, o) = (bests[i], own[i]);
+          return b.e1rm == o.e1rm && b.topWeight == o.topWeight
+              ? null
+              : 'That workout: Est. ${lb(o.e1rm)}, Top ${lb(o.topWeight)}';
+        },
+      ),
+      if (bests.length > 1)
+        const GroupFooter(
+          'Each point is your best of the two weeks up to it, so a light '
+          'day does not pull it down.',
+        ),
+      if (!isBodyweight) ...[
+        const SizedBox(height: Space.lg),
+        PillButton('Record a max', widget.onRecordMax, glyph: Glyph.plus),
+        const GroupFooter('Log a single: your heaviest is your tested 1RM.'),
+      ],
+    ];
+  }
+}
+
+/// A hold's progress: its longest hold of each workout in seconds, the
+/// weight held in each point's readout.
+class _HoldProgress extends StatelessWidget {
+  const _HoldProgress(this.log);
+
+  final ExerciseLog log;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final holds = log.holds();
+    if (holds.isEmpty) return const SizedBox.shrink();
+    final last = holds.last;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const GroupHeader('Progress', inset: 0),
+        const SizedBox(height: Space.lg),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: Space.sm,
+          children: [
+            Txt('${last.topReps} s', TextStyles.title1),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Txt(
+                'longest hold last workout, at ${lb(last.topWeight)}',
+                TextStyles.subhead,
+                color: p.fg2,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.md),
+        LineChart(
+          series: [
+            ([for (final h in holds) Pt(h.at, h.topReps.toDouble())], p.accent),
+          ],
+          names: const ['Held'],
+          unit: '',
+          value: (v) => '${roundToInt(v)} s',
+          title: 'Longest hold',
+          rings: {
+            for (final h in holds)
+              if (h.topOnly) h.at,
+          },
+          note: (t) {
+            for (final h in holds) {
+              if (h.at == t) return 'At ${lb(h.topWeight)}';
+            }
+            return null;
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// One of the page's two maxes: its weight, what it is, and a line under
+/// that. Read aloud as one, named first.
+class _MaxStat extends StatelessWidget {
+  const _MaxStat(this.value, this.what, this.note);
+
+  final String value;
+  final String what;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Semantics(
+      label: ['$what $value', ?note].join(', '),
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt(value, TextStyles.title1),
+          Txt(what, TextStyles.subhead, color: p.fg2),
+          if (note case final n?) Txt(n, TextStyles.footnote, color: p.fg2),
+        ],
+      ),
+    );
+  }
+}
+
+/// The lift's estimated 1RM as a multiple of body weight over time.
+class _RelativeStrength extends StatelessWidget {
+  const _RelativeStrength(this.state, this.bests, this.own, this.onLogWeight);
+
+  final AppState state;
+  final List<SessionBest> bests;
+  final List<SessionBest> own;
+  final VoidCallback onLogWeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final daily = state.dailyBodyWeight();
+    final rs = ratios(bests, daily);
+    final owns = {for (final o in ratios(own, daily)) o.at: o};
+    if (rs.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.lg),
+        child: EmptyState(
+          'No body weight yet',
+          daily.isEmpty
+              ? 'Log your body weight to see this lift per body weight.'
+              : 'All before your first weigh-in on '
+                    '${Fmt.shortDate(state.weighIns().first.at.date)}',
+          action: PillButton('Log weight', onLogWeight, glyph: Glyph.plus),
+        ),
+      );
+    }
+    final first = rs.first;
+    final last = rs.last;
+    final delta = last.ratio - first.ratio;
+    final since = Fmt.shortDate(first.at.date);
+    final left = bests.length - rs.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Space.lg),
+        Txt(ratioText(last.ratio), TextStyles.title1),
+        Txt(
+          'body weight${switch (delta) {
+            _ when rs.length == 1 => '',
+            >= 0.005 => ', up ${javaFixed(delta, 2)} since $since',
+            <= -0.005 => ', down ${javaFixed(-delta, 2)} since $since',
+            _ => ', same as $since',
+          }}',
+          TextStyles.subhead,
+          color: p.fg2,
+        ),
+        const SizedBox(height: Space.md),
+        LineChart(
+          series: [
+            ([for (final r in rs) Pt(r.at, r.ratio)], p.accent),
+          ],
+          names: const [''],
+          title: 'Estimated 1RM per body weight',
+          unit: '×',
+          minSpan: 0.3,
+          value: ratioText,
+          note: (t) {
+            final o = owns[t];
+            final r = rs.where((r) => r.at == t).firstOrNull;
+            if (o == null || r == null) return null;
+            return ratioText(o.ratio) == ratioText(r.ratio)
+                ? null
+                : 'That workout: ${ratioText(o.ratio)}';
+          },
+        ),
+        GroupFooter(
+          'Estimated 1RM ${lb(last.e1rm)} at ${lbTenths(last.bodyWeight)} '
+          'body weight',
+        ),
+        if (left > 0)
+          GroupFooter(
+            '$left earlier ${left == 1 ? 'workout' : 'workouts'} before '
+            'your first weigh-in',
+          ),
+      ],
+    );
+  }
+}
