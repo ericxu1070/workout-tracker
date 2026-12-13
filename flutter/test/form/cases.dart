@@ -208,11 +208,5 @@ List<Map<String, Object?>> changedCases(
   return cases(name);
 }
 
-/// Which Kotlin case [c] is: its input without anything but these [keys].
-String caseKey(
-  Map<String, Object?> c, [
-  List<String> keys = const ['id', 'body'],
-]) {
-  final input = c['in']! as Map<String, Object?>;
-  return [for (final k in keys) input[k]].join(' ');
-}
+/// Which Kotlin case [c] is: its whole input.
+String caseKey(Map<String, Object?> c) => jsonEncode(c['in']);

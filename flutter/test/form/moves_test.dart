@@ -27,6 +27,11 @@ Motion _hollowHold(double legsTo) => Motion(holding, ground: true, yaw: 70, (
   }
 });
 
+String _name(Map<String, Object?> c) {
+  final input = c['in']! as Map<String, Object?>;
+  return '${input['id']} on ${input['body']}';
+}
+
 void main() {
   setUpAll(loadBodies);
 
@@ -62,7 +67,7 @@ void main() {
 
   for (final c in kotlin) {
     if (mine.contains(caseKey(c))) continue;
-    test('${caseKey(c).replaceFirst(' ', ' on ')} matches Kotlin', () {
+    test('${_name(c)} matches Kotlin', () {
       expect(
         differences(solved(c['in']! as Map<String, Object?>), c['out']).take(8),
         isEmpty,
@@ -70,17 +75,11 @@ void main() {
     });
   }
   for (final c in changed) {
-    test(
-      '${caseKey(c).replaceFirst(' ', ' on ')} matches its changed case',
-      () {
-        expect(
-          differences(
-            solved(c['in']! as Map<String, Object?>),
-            c['out'],
-          ).take(8),
-          isEmpty,
-        );
-      },
-    );
+    test('${_name(c)} matches its changed case', () {
+      expect(
+        differences(solved(c['in']! as Map<String, Object?>), c['out']).take(8),
+        isEmpty,
+      );
+    });
   }
 }

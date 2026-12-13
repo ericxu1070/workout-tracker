@@ -33,9 +33,10 @@ final Poser _star = () {
 }();
 
 /// Where a stretch is felt or a move works: each of its [spots] at its weight
-/// within half of its reach, fading smoothly to nothing a reach away. Each
-/// body's shares are worked out once, on the star, so they follow the body
-/// through any pose. A [worked] one lights the muscles a move works.
+/// within half of its reach, fading smoothly to nothing a reach away, and a
+/// spot off the midline only on its own side of the body. Each body's shares
+/// are worked out once, on the star, so they follow the body through any
+/// pose. A [worked] one lights the muscles a move works.
 final class Focus {
   Focus(this.reach, this.spots, {this.worked = false, this.held = false});
 
@@ -52,6 +53,9 @@ final class Focus {
     for (final s in spots) _star[s.bone].at(s.at.x, s.at.y, s.at.z),
   ];
   late final _reaches = [for (final s in spots) s.reach > 0 ? s.reach : reach];
+  late final _sides = [
+    for (final p in _points) p.x.abs() < _midline ? 0.0 : p.x.sign,
+  ];
   final _figures = <String, Float32List>{};
 
   /// How strongly the point [p] of the star feels the stretch, 0..1.
@@ -59,7 +63,9 @@ final class Focus {
     var most = 0.0;
     for (var i = 0; i < spots.length; i++) {
       final v =
-          spots[i].weight * jerk(2 * (1 - (p - _points[i]).len / _reaches[i]));
+          spots[i].weight *
+          jerk(2 * (1 - (p - _points[i]).len / _reaches[i])) *
+          jerk(1 + p.x * _sides[i] / _midline);
       most = i == 0 ? v : math.max(most, v);
     }
     return most;
@@ -89,6 +95,9 @@ final class Focus {
 }
 
 final _weighing = <(Focus, String), Future<void Function()>>{};
+
+/// How far across the midline a spot to one side of it fades out, in metres.
+const _midline = 0.02;
 
 const _adductors = Spot(Bone.thighL, V(0.07, 0.16, 0.0), 0.16);
 

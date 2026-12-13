@@ -1,8 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/form/accessories.dart';
+import 'package:repsilon/form/bodyweight.dart';
 import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/gym.dart';
+import 'package:repsilon/form/holds.dart';
+import 'package:repsilon/form/lifts.dart';
 import 'package:repsilon/form/motions.dart';
+import 'package:repsilon/form/one_sided.dart';
 import 'package:repsilon/form/rig.dart';
 import 'package:repsilon/form/worked.dart';
 import 'package:repsilon/log/muscles.dart';
@@ -72,18 +78,37 @@ void main() {
     }
   });
 
-  for (final (id, straight) in [
-    ('archer_push_up', 10.0),
-    ('archer_pull_up', 20.0),
-  ]) {
+  for (final id in ['archer_push_up', 'archer_pull_up']) {
     test('the $id goes clearly over each arm in turn, the other straight', () {
       final o = _overArms(id);
       expect(o.left, greaterThan(0.24));
       expect(o.right, greaterThan(0.24));
-      expect(o.atLeft[1], lessThan(straight));
+      expect(o.atLeft[1], lessThan(10.0));
       expect(o.atLeft[0], greaterThan(120.0));
-      expect(o.atRight[0], lessThan(straight));
+      expect(o.atRight[0], lessThan(10.0));
       expect(o.atRight[1], greaterThan(120.0));
+    });
+
+    test('the $id moves smoothly through each switch of side and its loop', () {
+      final m = Motions.of(id);
+      final p = Poser();
+      List<V> at(double d) {
+        m.pose(p, d);
+        return [p.shouldersAt, p.hand(l), p.hand(r)];
+      }
+
+      var was = at(0.0);
+      for (var i = 1; i <= 400; i++) {
+        final now = at(i / 400);
+        for (var k = 0; k < 3; k++) {
+          expect((now[k] - was[k]).len, lessThan(0.03), reason: 'd ${i / 400}');
+        }
+        was = now;
+      }
+      final first = at(0.0);
+      for (var k = 0; k < 3; k++) {
+        expect((was[k] - first[k]).len, lessThan(1e-6));
+      }
     });
   }
 
@@ -128,5 +153,35 @@ void main() {
         expect(count[(m, l)] ?? 0, count[(m, r)] ?? 0, reason: '$id $m');
       }
     }
+  });
+
+  test('a move posed one side at a time says which side it works', () {
+    const both = {
+      'archer_pull_up': 'goes over each arm in turn',
+      'archer_push_up': 'goes over each arm in turn',
+      'lunge': 'works the front and the back leg',
+      'chest_fly': 'only its stance is staggered',
+    };
+    V mirrored(V v) => V(-v.x, v.y, v.z);
+    final p = Poser();
+    final lopsided = <String>{};
+    for (final defs in [lifts, accessories, gym, bodyweight, holds, oneSided]) {
+      for (final id in defs.keys) {
+        final m = Motions.of(id);
+        if (m.side != 0 || Worked.of(id) == null) continue;
+        for (final d in const [0.0, 0.41, 0.77, 1.0]) {
+          m.pose(p, d);
+          for (final (a, b) in const [
+            (Bone.handL, Bone.handR),
+            (Bone.forearmL, Bone.forearmR),
+            (Bone.footL, Bone.footR),
+            (Bone.shinL, Bone.shinR),
+          ]) {
+            if ((p[a].o - mirrored(p[b].o)).len > 0.04) lopsided.add(id);
+          }
+        }
+      }
+    }
+    expect(lopsided, both.keys.toSet());
   });
 }

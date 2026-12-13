@@ -154,7 +154,7 @@ extension _Straps on Poser {
     final wide = width ?? (chin ? 0.4 : 0.62);
     shoulders(up: 0.03 * (1 - d), fwd: -0.02 * d);
     final sh = V(
-      archer * 0.27 * d,
+      archer * 0.278 * d,
       lerp(_bar - drop(wide) + (legs ? 0.03 : 0.0), _bar - 0.13, d),
       -0.07 * d,
     );
