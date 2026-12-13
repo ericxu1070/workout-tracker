@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../demo/demo_log.dart';
+import '../form/figure.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/commands.dart';
@@ -38,7 +39,9 @@ final class AppModel extends ChangeNotifier {
     required this.offsetOf,
     this._meals = const [],
   }) : _mirror = _folder == null ? null : Mirror(_folder, prefs, clock),
-       _state = _store.state;
+       _state = _store.state {
+    _shape();
+  }
 
   /// Over [lines], or the demo log, held in memory at [now]: for the demo,
   /// goldens and widget tests. Nothing is written to disk.
@@ -112,9 +115,13 @@ final class AppModel extends ChangeNotifier {
   /// Changes settings, then sets the reminders from them.
   void changeSettings(void Function(Prefs) change) {
     change(prefs);
+    _shape();
     notifyListeners();
     unawaited(_remind());
   }
+
+  void _shape() =>
+      Figure.shape = Figure.body(prefs.bodyFemale, prefs.bodyBuild);
 
   /// When the open workout was left open, its newest set's time or its start
   /// while it has none, unless [keepGoing] answered for it: Still lifting?

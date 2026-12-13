@@ -126,6 +126,10 @@ This needs the Flutter app to confirm a meal's guess, which this task does not b
 
 `flutter/assets/food` is a symlink to `app/src/main/assets/food`, so both apps ship the same model, labels, text table and calories. When `app/` is deleted at cutover, replace the symlink with a real copy of that folder first, or the Flutter build loses the classifier's assets.
 
+## Figure meshes at cutover
+
+`flutter/assets/form` is a symlink to `app/src/main/resources/dev/gzclp/tracker/form`, so both apps draw the same six baked bodies (`figure-<body>.bin`, see NOTICE). When `app/` is deleted at cutover, replace the symlink with a real copy of that folder first, or the Flutter build loses the figure. `tools/body-mesh.py` and `FigureBake` write those files: move the bake to Dart or keep the Kotlin bake runnable before deleting it.
+
 ## Account on a phone (lead, with a phone)
 
 The host proves the account's requests byte for byte against Kotlin (`oracle/cases/account.json`) and runs backup and restore on the local stack (`flutter/test/account/local_stack_test.dart`, in CI's database job). Two things need a phone: Google's sheet, and the real project. Use a Google account made for testing, never the account that holds the real backup.

@@ -30,6 +30,12 @@ flutter:
     - assets/food/labels.txt
     - assets/food/text.bin
     - assets/food/calories.json
+    - assets/form/figure-male.bin
+    - assets/form/figure-female.bin
+    - assets/form/figure-male-bodybuilder.bin
+    - assets/form/figure-male-normal.bin
+    - assets/form/figure-female-bodybuilder.bin
+    - assets/form/figure-female-normal.bin
   fonts:
     - family: Roboto
       fonts:
