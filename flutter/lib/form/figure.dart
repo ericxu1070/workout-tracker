@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -62,6 +63,20 @@ abstract final class Figure {
       return work();
     });
   }
+
+  /// Starts [work] in the root zone, so callers in any zone can share it,
+  /// and hands back what it made as a function that returns it or throws
+  /// its failure, for each caller to call in its own zone: a future's error
+  /// never reaches a listener in another error zone.
+  static Future<T Function()> shared<T>(Future<T> Function() work) =>
+      Zone.root.run(
+        () => Future.sync(work).then<T Function()>(
+          (made) =>
+              () => made,
+          onError: (Object e, StackTrace s) =>
+              () => Error.throwWithStackTrace(e, s),
+        ),
+      );
 
   /// Runs [work] with [body] as the [shape], then puts the shape back.
   static T wearing<T>(String body, T Function() work) {

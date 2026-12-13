@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -70,18 +69,11 @@ final class Focus {
   bool weighed(String body) => _figures.containsKey(body);
 
   /// Works out [figure] on [body], which must be loaded, in a background
-  /// isolate, once, in the root zone, since every view of this focus shares
-  /// it, handing each a failure to throw in its own zone.
-  Future<void> weigh(String body) => (_weighing[(this, body)] ??= Zone.root.run(
-    () => Figure.wearing(body, () => Figure.apart(() => figure))
-        .then<void Function()>(
-          (w) {
-            _figures[body] = w;
-            return () {};
-          },
-          onError: (Object e, StackTrace s) =>
-              () => Error.throwWithStackTrace(e, s),
-        ),
+  /// isolate, once, shared by every view of this focus.
+  Future<void> weigh(String body) => (_weighing[(this, body)] ??= Figure.shared(
+    () => Figure.wearing(body, () => Figure.apart(() => figure)).then((w) {
+      _figures[body] = w;
+    }),
   )).then((done) => done());
 
   /// Each vertex's share, 0..1, of the [Figure] mesh in the body it wears.

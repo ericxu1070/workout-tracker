@@ -63,21 +63,21 @@ final class Orbit extends ChangeNotifier {
   }
 }
 
-final _loading = <String, Future<void>>{};
+final _loading = <String, Future<void Function()>>{};
 
 final _kept = <Object, ui.Image>{};
 const _keptMost = 256;
 
-/// Reads the body the figure wears from the bundle, once, in the root zone:
-/// every caller shares the one read, whatever zone asked first.
+/// Reads the body the figure wears from the bundle, once: every caller
+/// shares the one read, whatever zone asked first.
 Future<void> loadFigure([String? name]) {
   final n = name ?? Figure.shape;
   if (Figure.loaded(n)) return Future.value();
-  return _loading[n] ??= Zone.root.run(
+  return (_loading[n] ??= Figure.shared(
     () => rootBundle
         .load('assets/form/figure-$n.bin')
         .then((bytes) => Figure.load(n, bytes)),
-  );
+  )).then((done) => done());
 }
 
 /// The exercise or stretch [id] as a 3D figure you can orbit: drag to turn

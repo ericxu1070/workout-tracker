@@ -84,8 +84,8 @@ abstract final class Motions {
   /// frame first, and within a frame in the order asked, so a list fills
   /// from its top and a page opened over it comes before the rest of the
   /// list. The queue runs in the root zone, since every caller of a motion
-  /// shares it, and hands each caller a failure to throw in its own zone,
-  /// since an error never reaches a listener in another.
+  /// shares it, and a failure reaches each caller in its own
+  /// ([Figure.shared]).
   static Future<Motion> solved(String id) {
     if (ready(id) case final m?) return Future.value(m);
     final key = (id, Figure.shape);
@@ -111,20 +111,16 @@ abstract final class Motions {
     final key = _solving = _frames.last.removeAt(0);
     final (id, body) = key;
     final work = solving;
-    Future.sync(() => Figure.wearing(body, () => Figure.apart(() => work(id))))
-        .then<Motion Function()>(
-          (m) {
-            _made[key] = m;
-            return () => m;
-          },
-          onError: (Object e, StackTrace s) =>
-              () => Error.throwWithStackTrace(e, s),
-        )
-        .then((made) {
-          _asked.remove(key)?.complete(made);
-          _solving = null;
-          _next();
-        });
+    Figure.shared(
+      () => Figure.wearing(
+        body,
+        () => Figure.apart(() => work(id)),
+      ).then((m) => _made[key] = m),
+    ).then((made) {
+      _asked.remove(key)?.complete(made);
+      _solving = null;
+      _next();
+    });
   }
 
   /// A dynamic stretch's rep: the catalog's own pacing, else its motion's:

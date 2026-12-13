@@ -129,6 +129,8 @@ void main() {
     Motions.solving = was;
     await tester.pumpWidget(dips());
     await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() => Motions.solved('ohp'));
+    expect(Motions.ready('dips'), isNull);
     expect(drawn, findsNothing);
     await tester.runAsync(() => loadFigure('female'));
     Figure.shape = 'female';
@@ -136,6 +138,21 @@ void main() {
     await figureReady(tester, 'dips');
     expect(drawn, findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a body that cannot be read is reported and draws nothing', (
+    tester,
+  ) async {
+    Figure.shape = 'nobody';
+    await tester.pumpWidget(
+      host(const SizedBox(height: 200, child: FormView('squat'))),
+    );
+    await tester.runAsync(
+      () => loadFigure('nobody').then<void>((_) {}, onError: (Object _) {}),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isA<FlutterError>());
+    expect(drawn, findsNothing);
   });
 
   testWidgets('a figure draws plain until its focus is weighed in the '
