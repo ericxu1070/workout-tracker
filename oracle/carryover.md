@@ -13,7 +13,8 @@ On the first launch, `carryOver` (`flutter/lib/settings/carryover.dart`) asks th
 | `celebrations` | `ui/Celebration.kt` (`Celebrations`) | `CelebrationPrefs` |
 
 - **Typed values.** The Android handler (`flutter/android/app/src/main/kotlin/dev/gzclp/tracker/LegacyPrefs.kt`) sends each value as `[type, value]`, with the type one of `String`, `Boolean`, `Int`, `Long`, `Float` and `StringSet`. The message codec alone would lose two things: Int and Long both arrive as a Dart `int`, and a Set cannot be sent at all.
-- **What is skipped.** A key with no Dart setting, or a value whose type differs from the Kotlin getter's, is skipped and named in the result. A file that does not exist is counted as missing, and so is a failed read. None of these crash.
+- **What is skipped.** A key with no Dart setting, or a value whose type differs from the Kotlin getter's, is skipped and named in the result. A file that does not exist is counted as missing.
+- **A failed read.** When the channel fails (no handler, for example in an engine started without `MainActivity`, or a `PlatformException`), the carry-over writes nothing, not even the marker, and names the file under `failed`. The next launch tries again. None of these cases crash.
 - **Values kept as they are.** Values outside a settings row's range are not clamped, because the Kotlin getters do not clamp either.
 - **Older keys.** These are turned into current ones the way the Kotlin `Prefs` would:
   - `theme` and `laptop_theme` become `mode` and `tint` through `Palettes.migrate`. Releases up to v3.4 wrote them.
@@ -43,7 +44,7 @@ The offset lifts every Flutter build above every Kotlin build ever made from thi
 
 Local builds follow the same rule. A Kotlin debug build is code 2 and a Flutter debug build is 100,002, so the rehearsal below installs without a downgrade.
 
-**Rollback.** Android refuses a lower `versionCode` over a higher one, except by uninstalling, which deletes `filesDir`. A rollback Kotlin release must therefore be built with `VERSION_CODE` above the live Flutter code, for example `100_000 + commit count + 1`. A debug rollback can use `adb install -r -d`.
+**Rollback.** Android refuses a lower `versionCode` over a higher one, except by uninstalling, which deletes `filesDir`. A rollback Kotlin release must therefore be built with `VERSION_CODE` above the live Flutter code, for example `100_000 + commit count + 1`. A debug rollback can use `adb install -r -d`. If the Flutter app refreshed the session, the refresh token in the Kotlin `account.xml` is stale, so after a rollback the user signs in again.
 
 ## On-device rehearsal (lead, with a phone)
 
@@ -61,7 +62,7 @@ Use synthetic settings only, on a phone without the real log, or with the releas
 3. Note the values. Optionally pull the files with `adb shell run-as dev.gzclp.tracker.debug cat shared_prefs/gzclp.xml`, and do the same for `account.xml` and `celebrations.xml`.
 4. `cd flutter && flutter build apk --debug && adb install -r build/app/outputs/flutter-apk/app-debug.apk`. It must install as an update, not as a second app. The launcher still shows one "Repsilon test".
 5. Open the Flutter app. Check these things:
-   - The carry-over ran once. Its result shows `carried` above 0, `skipped` holds only keys the Kotlin app no longer uses, and `missing` is empty, or holds `account` when you did not sign in.
+   - The carry-over ran once. Its result shows `carried` above 0, `skipped` holds only keys the Kotlin app no longer uses, `failed` is empty, and `missing` is empty, or holds `account` when you did not sign in.
    - Every setting from step 2 reads back through `Prefs`.
    - `AccountPrefs.session` equals the Kotlin `session` string.
 6. Run `adb shell run-as dev.gzclp.tracker.debug cat shared_prefs/gzclp.xml` again. It must match step 3 byte for byte.

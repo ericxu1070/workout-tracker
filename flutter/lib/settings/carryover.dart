@@ -16,8 +16,15 @@ Future<Object?> readLegacy(String file) =>
     legacyChannel.invokeMethod<Object?>('read', file);
 
 /// What one carry-over did: the keys it wrote, each `file/key` it skipped
-/// (unknown or wrongly typed), and the files it could not read.
-typedef CarryOver = ({int carried, List<String> skipped, List<String> missing});
+/// (unknown or wrongly typed), the files the Kotlin app never wrote, and the
+/// files the channel failed to read. After a failed read nothing is written,
+/// not even the marker, so the next launch tries again.
+typedef CarryOver = ({
+  int carried,
+  List<String> skipped,
+  List<String> missing,
+  List<String> failed,
+});
 
 /// Copies the Kotlin app's settings into [stores] once: on the first launch
 /// after the Flutter app installs over it. Null when an earlier run finished.
@@ -27,15 +34,38 @@ Future<CarryOver?> carryOver(
   LegacyRead read = readLegacy,
 ]) async {
   if (stores.carryover['migrated'] == true) return null;
-  var carried = 0;
-  final skipped = <String>[];
-  final missing = <String>[];
-  for (final (file, store, types) in [
+  final files = [
     ('gzclp', stores.gzclp, gzclpTypes),
     ('account', stores.account, accountTypes),
     ('celebrations', stores.celebrations, celebrationTypes),
-  ]) {
-    final raw = await _read(read, file);
+  ];
+  final raws = <Map<Object?, Object?>?>[];
+  final failed = <String>[];
+  for (final (file, _, _) in files) {
+    try {
+      raws.add(switch (await read(file)) {
+        final Map<Object?, Object?> m => m,
+        _ => null,
+      });
+    } on PlatformException {
+      failed.add(file);
+    } on MissingPluginException {
+      failed.add(file);
+    }
+  }
+  if (failed.isNotEmpty) {
+    return (
+      carried: 0,
+      skipped: <String>[],
+      missing: <String>[],
+      failed: failed,
+    );
+  }
+  var carried = 0;
+  final skipped = <String>[];
+  final missing = <String>[];
+  for (final (i, (file, store, types)) in files.indexed) {
+    final raw = raws[i];
     if (raw == null) {
       missing.add(file);
       continue;
@@ -55,20 +85,7 @@ Future<CarryOver?> carryOver(
     carried += values.length;
   }
   await stores.carryover.put('migrated', true);
-  return (carried: carried, skipped: skipped, missing: missing);
-}
-
-Future<Map<Object?, Object?>?> _read(LegacyRead read, String file) async {
-  try {
-    return switch (await read(file)) {
-      final Map<Object?, Object?> m => m,
-      _ => null,
-    };
-  } on PlatformException {
-    return null;
-  } on MissingPluginException {
-    return null;
-  }
+  return (carried: carried, skipped: skipped, missing: missing, failed: failed);
 }
 
 Object? _typed(String? type, Object? tagged) => switch ((type, tagged)) {

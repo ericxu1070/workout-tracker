@@ -58,7 +58,12 @@ Map<String, Object?> _dump(Stores s) => {
     for (final k in store.keys) '$name/$k': store[k],
 };
 
-List<Object?> _plain(CarryOver? d) => [d!.carried, d.skipped, d.missing];
+List<Object?> _plain(CarryOver? d) => [
+  d!.carried,
+  d.skipped,
+  d.missing,
+  d.failed,
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -72,7 +77,7 @@ void main() {
     _answer((f) => _full[f]);
     final s = memoryStores();
     final done = await carryOver(s);
-    expect(_plain(done), [19, <String>[], <String>[]]);
+    expect(_plain(done), [19, <String>[], <String>[], <String>[]]);
     expect(_calls.map((c) => c.method).toSet(), {'read'});
     expect(_calls.map((c) => c.arguments), [
       'gzclp',
@@ -104,7 +109,7 @@ void main() {
   test('empty files: nothing but the fresh-install answer', () async {
     _answer((f) => <String, Object?>{});
     final s = memoryStores();
-    expect(_plain(await carryOver(s)), [1, <String>[], <String>[]]);
+    expect(_plain(await carryOver(s)), [1, <String>[], <String>[], <String>[]]);
     expect(_dump(s), {
       'gzclp/save_to_gallery': true,
       'carryover/migrated': true,
@@ -118,32 +123,55 @@ void main() {
       0,
       <String>[],
       ['gzclp', 'account', 'celebrations'],
+      <String>[],
     ]);
     expect(_dump(s), {'carryover/migrated': true});
     expect(Prefs(s.gzclp).saveToGallery, true);
   });
 
-  test('partial: a missing file and a failing read are counted', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(legacyChannel, (call) async {
-          return switch (call.arguments) {
-            'gzclp' => _full['gzclp'],
-            'account' => throw PlatformException(code: 'io'),
-            _ => null,
-          };
-        });
+  test('partial: a missing file carries the rest', () async {
+    _answer((f) => f == 'account' ? null : _full[f]);
     final s = memoryStores();
-    final done = await carryOver(s);
-    expect(done!.missing, ['account', 'celebrations']);
-    expect(done.carried, 11);
+    expect(_plain(await carryOver(s)), [
+      12,
+      <String>[],
+      ['account'],
+      <String>[],
+    ]);
     expect(AccountPrefs(s.account).session, null);
+    expect(Prefs(s.gzclp).rest('t1'), 240);
+    expect(s.carryover['migrated'], true);
   });
 
-  test('no channel handler at all is a missing file, not a crash', () async {
+  test(
+    'a failed read writes nothing, and the next launch carries all',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(legacyChannel, (call) async {
+            return switch (call.arguments) {
+              'account' => throw PlatformException(code: 'io'),
+              final f => _full[f],
+            };
+          });
+      final s = memoryStores();
+      expect(_plain(await carryOver(s)), [
+        0,
+        <String>[],
+        <String>[],
+        ['account'],
+      ]);
+      expect(_dump(s), isEmpty);
+      _answer((f) => _full[f]);
+      expect((await carryOver(s))!.carried, 19);
+      expect(AccountPrefs(s.account).session, _session);
+    },
+  );
+
+  test('no channel handler is a failed read, not a crash', () async {
     final s = memoryStores();
     final done = await carryOver(s);
-    expect(done!.missing, ['gzclp', 'account', 'celebrations']);
-    expect(s.carryover['migrated'], true);
+    expect(done!.failed, ['gzclp', 'account', 'celebrations']);
+    expect(_dump(s), isEmpty);
   });
 
   test('wrong types and malformed entries are skipped and counted', () async {
