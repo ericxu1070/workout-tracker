@@ -146,6 +146,12 @@ tasks.withType<Test>().configureEach {
     systemProperty("gzclp.shots", providers.gradleProperty("gzclpShots").getOrElse(layout.buildDirectory.dir("shots").get().asFile.path))
     providers.gradleProperty("gzclpFontScale").orNull?.let { systemProperty("gzclp.fontScale", it) }
     providers.gradleProperty("gzclpUpdateGolden").orNull?.let { systemProperty("gzclp.updateGolden", it) }
+    providers.gradleProperty("gzclpOracleCorpus").orNull?.let { systemProperty("gzclp.oracleCorpus", it) }
+    providers.gradleProperty("gzclpOracleCount").orNull?.let { systemProperty("gzclp.oracleCount", it) }
+    providers.gradleProperty("gzclpOracleSeed").orNull?.let { systemProperty("gzclp.oracleSeed", it) }
+    providers.gradleProperty("gzclpOracleIn").orNull?.let { systemProperty("gzclp.oracleIn", it) }
+    providers.gradleProperty("gzclpOracleOut").orNull?.let { systemProperty("gzclp.oracleOut", it) }
+    providers.gradleProperty("gzclpOracleToday").orNull?.let { systemProperty("gzclp.oracleToday", it) }
     providers.gradleProperty("gzclpMonkey").orNull?.let { systemProperty("gzclp.monkey", it) }
     providers.gradleProperty("gzclpMonkeyShots").orNull?.let { systemProperty("gzclp.monkeyShots", it) }
 }

@@ -1,27 +1,37 @@
 lines=8 decoded=8 undecodable=0
-events={ExerciseRemap=1, FoodEstimate=3, ProgramStart=1, SessionEnd=1, SessionStart=1, SetLogged=1}
-started=true program=gzclp nextDay=A1:Workout A1
-fiveRm={bench=150, deadlift=250, ohp=100, squat=200}
-gz=[]
-cycle={}
-custom=[]
-customPrograms=[]
-dayLists=[]
-next={bro=back}
-active=null cardioActive=false
-sessions=1 empty=0 top=0 quick=0
-  s1 2030-03-04T18:00-08:00 bro/chest Chest dur=1800 top=false quick=false
-    bench/cycle#0 12x100
-bodyWeights=[]
-cardio=[]
-stretches=[] customStretches=[]
-water=[]
-foodEstimates=[20300304T120000-0800.jpg, 20300305T120000-0800.scan, 20300306T120000-0800.scan]
-exerciseMeta=[] remappedFrom=[x]
-streak=0 ended=null
-week 2030-03-04 workouts=1 gym=1800 cardio=0/0 stretches=0/0 days=[2030-03-04] lifts=1
-week 2030-03-11 workouts=0 gym=0 cardio=0/0 stretches=0/0 days=[] lifts=0
-oneOffs=0
-records=[s1]
-muscles 2030-03-15=[]
-days=[2030-03-04]
+event "exercise_remap"=1
+event "food_estimate"=3
+event "program_start"=1
+event "session_end"=1
+event "session_start"=1
+event "set"=1
+started=true program="gzclp" lastSeq=8
+nextDay "A1" title="Workout A1"
+fiveRm "bench"=150
+fiveRm "deadlift"=250
+fiveRm "ohp"=100
+fiveRm "squat"=200
+increments upper=5 lower=10 bump=5
+next "bro"="back"
+active=null
+session "s1" program="bro" programName="Bro split" day="chest" title="Chest" started=2030-03-04T18:00:00-08:00 durationSec=1800 clock=true top=false quick=false afterLastSet=1500
+ set "bench" "cycle" "3x12" #0 reps=12/3 weight=100/100 amrap=false at=2030-03-04T18:05:00-08:00 gap=300
+record "s1"
+cardioActive=null
+food "20300304T120000-0800.jpg" label="x" kcalLow=1 kcalHigh=2 confirmed=false barcode=null brand=null servings=null
+food "20300305T120000-0800.scan" label="x" kcalLow=1 kcalHigh=1 confirmed=false barcode=null brand=null servings=null
+food "20300306T120000-0800.scan" label="x" kcalLow=1 kcalHigh=1 confirmed=true barcode=null brand=null servings=null
+estimate "bench"=146.666667
+margin "bench" "*"=1.257143
+remappedFrom ["x"]
+musclesAll CHEST sets=1 load=1
+musclesAll SHOULDERS sets=1 load=0.5
+musclesAll TRICEPS sets=1 load=0.5
+dayMix 2030-03-04 LIFT sec=1800 share=1 intensity=0.4
+streak days=0 ended=null meal=false water=false weighIn=false workout=false
+week 2030-03-04 gymSec=1800/0 workouts=1 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/null days=1 lifts=1
+ day 2030-03-04 LIFT sec=1800 share=1 intensity=0.4
+ lift "bench" "cycle" stage="3x12" first=true
+  now at=2030-03-04T18:00:00-08:00 weight=100 reps=12 e1rm=140 topOnly=false sides=null/null hold=false
+  prev null
+week 2030-03-11 gymSec=0/1800 workouts=0 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/null days=0 lifts=0
