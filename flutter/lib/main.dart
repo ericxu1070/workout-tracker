@@ -9,6 +9,7 @@ import 'app/app_model.dart';
 import 'app/mirror.dart';
 import 'app/pages.dart';
 import 'app/startup.dart';
+import 'desktop/desk_main.dart';
 import 'home/home_screen.dart';
 import 'log/streak.dart';
 import 'log/time.dart';
@@ -25,7 +26,8 @@ import 'ui/components.dart';
 import 'ui/pick_time.dart';
 import 'ui/theme.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
+  if (Platform.isLinux) return runDesk(args);
   WidgetsFlutterBinding.ensureInitialized();
   final android = Platform.isAndroid;
   final stores = await openStores();
