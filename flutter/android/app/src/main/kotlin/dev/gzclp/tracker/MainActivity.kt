@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         BarcodeScanner.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        GoogleSignIn.register(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LegacyPrefs.CHANNEL).setMethodCallHandler { call, result ->
             val file = call.arguments as? String
             when {
