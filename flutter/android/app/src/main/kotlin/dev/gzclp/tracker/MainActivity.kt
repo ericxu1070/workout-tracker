@@ -6,9 +6,11 @@ import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
 
 class MainActivity : FlutterActivity() {
     private val permissionReplies = mutableListOf<MethodChannel.Result>()
+    private val folderReplies = mutableListOf<MethodChannel.Result>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -31,6 +33,23 @@ class MainActivity : FlutterActivity() {
                 else -> Alarms.handle(applicationContext, call, result)
             }
         }
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, Files.CHANNEL, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
+            if (call.method == "pickFolder") runOnUiThread { pickFolder(result) } else Files.handle(applicationContext, call, result)
+        }
+    }
+
+    private fun pickFolder(result: MethodChannel.Result) {
+        folderReplies += result
+        if (folderReplies.size == 1) startActivityForResult(Files.pickIntent(), Files.PICK)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != Files.PICK) return
+        val uri = Files.picked(this, resultCode, data)
+        folderReplies.forEach { it.success(uri) }
+        folderReplies.clear()
     }
 
     override fun onNewIntent(intent: Intent) {

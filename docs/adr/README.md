@@ -37,3 +37,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [35. A workout left open asks before it ends](0035-still-lifting.md)
 - [36. One session type, and one-off sets outside it](0036-one-session-type-and-one-off-sets.md)
 - [37. The Flutter port is checked against the Kotlin app as its oracle](0037-flutter-port-with-kotlin-oracle.md)
+- [38. Dart picks the reminder times, two weeks ahead](0038-dart-picks-reminder-times.md)
