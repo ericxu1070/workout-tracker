@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/ui/muscle_map.dart';
 import 'package:repsilon/ui/theme.dart';
 
 void check(Palette p, String what, Color fg, Color bg, double min) {
@@ -49,6 +50,22 @@ void main() {
         check(p, '$name on card', c, p.elevated, 3);
         check(p, 'day number on $name', k.on, c, 4.5);
       }
+    }
+  });
+
+  test('the heat scale runs green, yellow, orange, red, each stop 3:1 on the '
+      'page and the card, yellow at half', () {
+    for (final p in themes) {
+      expect(p.heat, hasLength(4), reason: p.id);
+      for (final (i, c) in p.heat.indexed) {
+        check(p, 'heat $i on page', c, p.bg, 3);
+        check(p, 'heat $i on card', c, p.elevated, 3);
+      }
+      expect(heatFill(p, 0), p.heat[0], reason: p.id);
+      expect(heatFill(p, 0.5), p.heat[1], reason: p.id);
+      expect(heatFill(p, 0.75), p.heat[2], reason: p.id);
+      expect(heatFill(p, 1), p.heat[3], reason: p.id);
+      expect(heatFill(p, 2), p.heat[3], reason: p.id);
     }
   });
 
