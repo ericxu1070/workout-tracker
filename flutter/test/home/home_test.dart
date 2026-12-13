@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/demo/demo_log.dart';
-import 'package:repsilon/home/format.dart';
+import 'package:repsilon/ui/format.dart';
 import 'package:repsilon/home/muscles_card.dart';
 import 'package:repsilon/home/week_numbers.dart';
 import 'package:repsilon/log/app_state.dart';

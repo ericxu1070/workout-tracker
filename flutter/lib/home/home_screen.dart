@@ -12,7 +12,7 @@ import '../log/week.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
-import 'format.dart';
+import '../ui/format.dart';
 import 'muscles_card.dart';
 import 'week_numbers.dart';
 
