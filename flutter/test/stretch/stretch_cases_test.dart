@@ -1,4 +1,5 @@
 import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/stretch/stretch_move.dart';
@@ -147,7 +148,7 @@ Object? _edits(Input i) {
     for (final op in (i['ops'] as List<Object?>).cast<List<Object?>>())
       emit(switch (op) {
         ['new', final String name, final List<Object?> moves] =>
-          newStretchRoutine(state, name, [
+          Commands.newStretchRoutine(state, name, [
             for (final m in moves.cast<List<Object?>>())
               StretchMoves.of(m[0] as String)!.copyWith(holdSec: m[1] as int),
           ]),
