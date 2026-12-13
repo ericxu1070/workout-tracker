@@ -53,3 +53,4 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 | `weekday_ema.json` | `WeekdayEma.update`, `predictMinutes`, `predictTime` | exact: `+ - * /` in Kotlin's order |
 | `meal_tracker.json` | `MealTracker.addMeal`, `MealTracker.predict` | exact: as `weekday_ema.json`; an instant carries the offset its zone had then |
 | `habit_model.json` | `rebuildHabits` from weigh-in, stretch and meal times, `HabitModel.predict`, `HabitModel.count` | exact: as `meal_tracker.json` |
+| `palettes.json` | every `Palette` token of the fourteen palettes (`Palettes.all`), `thumbRing`, `thumbRinged`, `kinds`, `surfaces` (`EngineCasesUi`) | exact: ARGB |

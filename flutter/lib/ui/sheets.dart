@@ -1,0 +1,462 @@
+import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'components.dart';
+import 'icons.dart';
+import 'theme.dart';
+
+/// Whether a sheet let go [down] sheet heights below open, moving [speed]
+/// heights a second, closes: where its momentum would carry it is past
+/// halfway.
+bool sheetCloses(double down, double speed) => down + speed * 0.499 > 0.5;
+
+/// Where a sheet pulled [pulled] heights below open sits: 1:1 downward, a
+/// third as much above open.
+double sheetBand(double pulled) => pulled < 0 ? pulled / 3 : pulled;
+
+/// A bottom sheet over a scrim (ADR 23), for a [Stack] over the whole screen.
+/// It rises in 300 ms and leaves in 200 ms; a finger drags it 1:1, and let go
+/// it closes when its momentum would carry it past halfway, else springs
+/// back critically damped. A tap on the scrim or Back closes it.
+class Sheet extends StatefulWidget {
+  const Sheet({
+    super.key,
+    required this.visible,
+    required this.onDismiss,
+    required this.children,
+  });
+
+  final bool visible;
+  final VoidCallback onDismiss;
+  final List<Widget> children;
+
+  @override
+  State<Sheet> createState() => _SheetState();
+}
+
+class _SheetState extends State<Sheet> with TickerProviderStateMixin {
+  late final _down = AnimationController.unbounded(vsync: this, value: 1)
+    ..addListener(_redraw);
+  late final _scrim = AnimationController(
+    vsync: this,
+    duration: Motion.scrimIn,
+    reverseDuration: Motion.scrimOut,
+  )..addListener(_redraw);
+  final _pane = GlobalKey();
+  double? _pulled;
+  bool _leaving = false;
+
+  void _redraw() => setState(() {});
+
+  double get _position => _pulled == null ? _down.value : sheetBand(_pulled!);
+  double get _height =>
+      (_pane.currentContext?.size?.height ?? 1).clamp(1, double.infinity);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+    }
+  }
+
+  @override
+  void didUpdateWidget(Sheet old) {
+    super.didUpdateWidget(old);
+    if (old.visible == widget.visible) return;
+    if (widget.visible) {
+      _open();
+    } else {
+      _close();
+    }
+  }
+
+  void _open() {
+    if (!mounted) return;
+    _leaving = false;
+    final on = Motion.on(context);
+    if (!on) {
+      _down.value = 0;
+      _scrim.value = 1;
+      return;
+    }
+    _scrim.forward();
+    _down.animateTo(0, duration: Motion.sheetIn, curve: Motion.sheetEase);
+  }
+
+  void _close() {
+    if (!Motion.on(context)) {
+      _down.value = 1;
+      _scrim.value = 0;
+      return;
+    }
+    _scrim.reverse();
+    if (!_leaving) {
+      _down.animateTo(1, duration: Motion.sheetOut, curve: Motion.sheetEase);
+    }
+  }
+
+  void _dragStart(DragStartDetails _) {
+    _down.stop();
+    _pulled = _down.value;
+  }
+
+  void _dragUpdate(DragUpdateDetails d) =>
+      setState(() => _pulled = (_pulled ?? _down.value) + d.delta.dy / _height);
+
+  void _dragEnd(DragEndDetails d) {
+    _down.value = sheetBand(_pulled ?? _down.value);
+    _pulled = null;
+    final speed = d.velocity.pixelsPerSecond.dy / _height;
+    final closes = sheetCloses(_down.value, speed);
+    final to = closes ? 1.0 : 0.0;
+    if (Motion.on(context)) {
+      _down.animateWith(
+        SpringSimulation(Motion.sheetSettle, _down.value, to, speed),
+      );
+    } else {
+      _down.value = to;
+    }
+    if (closes) {
+      _leaving = true;
+      widget.onDismiss();
+    }
+  }
+
+  @override
+  void dispose() {
+    _down.dispose();
+    _scrim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final gone = !widget.visible && _down.value >= 1 && _scrim.isDismissed;
+    if (gone) return const SizedBox.shrink();
+    final pos = _position;
+    final media = MediaQuery.of(context);
+    return PopScope(
+      canPop: !widget.visible,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) widget.onDismiss();
+      },
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              onTap: widget.onDismiss,
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              child: Opacity(
+                opacity: _scrim.value * (1 - pos.clamp(0.0, 1.0)),
+                child: ColoredBox(color: p.scrim),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(top: media.padding.top + Space.sm),
+              child: FractionalTranslation(
+                translation: Offset(0, pos),
+                child: GestureDetector(
+                  key: _pane,
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: () {},
+                  onVerticalDragStart: _dragStart,
+                  onVerticalDragUpdate: _dragUpdate,
+                  onVerticalDragEnd: _dragEnd,
+                  child: CustomPaint(
+                    painter: _Below(p.elevated, pos),
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(Radii.xl),
+                      ),
+                      child: ColoredBox(
+                        color: p.elevated,
+                        child: RepsilonTheme(
+                          palette: p,
+                          onSheet: true,
+                          child: Stack(
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  Space.xl,
+                                  Space.xl,
+                                  Space.xl,
+                                  Space.xl +
+                                      media.padding.bottom +
+                                      media.viewInsets.bottom,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  spacing: Space.lg,
+                                  children: widget.children,
+                                ),
+                              ),
+                              Positioned(
+                                top: Space.sm,
+                                left: 0,
+                                right: 0,
+                                child: Center(
+                                  child: SizedBox.fromSize(
+                                    size: Sizes.grabber,
+                                    child: DecoratedBox(
+                                      decoration: ShapeDecoration(
+                                        color: p.fg3,
+                                        shape: const StadiumBorder(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Below extends CustomPainter {
+  _Below(this.color, this.position);
+  final Color color;
+  final double position;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (position >= 0) return;
+    canvas.drawRect(
+      Rect.fromLTWH(
+        0,
+        size.height - 1,
+        size.width,
+        -position * size.height + 1,
+      ),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Below old) =>
+      old.color != color || old.position != position;
+}
+
+/// A sheet's title in title 2, with an optional line under it in fg2.
+class SheetTitle extends StatelessWidget {
+  const SheetTitle(this.title, {super.key, this.body});
+
+  final String title;
+  final String? body;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.xs,
+    children: [
+      Txt(title, TextStyles.title2),
+      if (body case final b?)
+        Txt(b, TextStyles.subhead, color: RepsilonTheme.of(context).fg2),
+    ],
+  );
+}
+
+/// A one-line text field on a filled 52 dp box, an exercise name by default:
+/// sentence capitals, cut at [max] characters.
+class NameField extends StatefulWidget {
+  const NameField(
+    this.value,
+    this.onChanged, {
+    super.key,
+    this.placeholder = 'Name, e.g. Face pull',
+    this.max = 40,
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+  final String placeholder;
+  final int max;
+
+  @override
+  State<NameField> createState() => _NameFieldState();
+}
+
+class _NameFieldState extends State<NameField> {
+  late final _text = TextEditingController(text: widget.value);
+  final _focus = FocusNode();
+
+  @override
+  void didUpdateWidget(NameField old) {
+    super.didUpdateWidget(old);
+    if (widget.value != _text.text) _text.text = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Semantics(
+      label: widget.value.isEmpty ? widget.placeholder : null,
+      textField: true,
+      child: GestureDetector(
+        onTap: _focus.requestFocus,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: Sizes.row),
+          padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+          alignment: AlignmentDirectional.centerStart,
+          decoration: BoxDecoration(
+            color: p.fill,
+            borderRadius: BorderRadius.circular(Radii.md),
+          ),
+          child: Stack(
+            alignment: AlignmentDirectional.centerStart,
+            children: [
+              if (widget.value.isEmpty)
+                ExcludeSemantics(
+                  child: Txt(
+                    widget.placeholder,
+                    TextStyles.body,
+                    color: p.fg3,
+                    maxLines: 1,
+                  ),
+                ),
+              EditableText(
+                controller: _text,
+                focusNode: _focus,
+                style: TextStyles.body.copyWith(color: p.fg),
+                textHeightBehavior: TextStyles.trim,
+                cursorColor: p.accent,
+                backgroundCursorColor: p.fg3,
+                maxLines: 1,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: [LengthLimitingTextInputFormatter(widget.max)],
+                onChanged: widget.onChanged,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tappable (label, name) rows under a name or search field, each with a
+/// chevron.
+class Suggestions extends StatelessWidget {
+  const Suggestions(this.items, this.onPick, {super.key});
+
+  final List<(String label, String name)> items;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final p = RepsilonTheme.of(context);
+    return Group(
+      children: [
+        for (final (i, (label, name)) in items.indexed)
+          GroupRow(
+            first: i == 0,
+            onTap: () => onPick(name),
+            children: [
+              Expanded(child: Txt(label, TextStyles.body, maxLines: 2)),
+              GlyphIcon(Glyph.chevronRight, color: p.fg3, size: Sizes.chevron),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// A [secondary] pill beside a [primary] one, half the width each while both
+/// labels fit on one line there; otherwise stacked full width, the primary on
+/// top. [destructive] makes the primary red, [danger] the secondary's label.
+class PillPair extends StatelessWidget {
+  const PillPair(
+    this.secondary,
+    this.onSecondary,
+    this.primary,
+    this.onPrimary, {
+    super.key,
+    this.destructive = false,
+    this.danger = false,
+    this.glyph,
+    this.enabled = true,
+    this.onSurface = true,
+    this.gap = Space.md,
+  });
+
+  final String secondary;
+  final VoidCallback onSecondary;
+  final String primary;
+  final VoidCallback onPrimary;
+  final bool destructive;
+  final bool danger;
+  final Glyph? glyph;
+  final bool enabled;
+  final bool onSurface;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => TwoUp(
+    fit: TwoUpFit.halvesOrStacked,
+    gap: gap,
+    children: [
+      PillButton(
+        secondary,
+        onSecondary,
+        onSurface: onSurface,
+        danger: danger,
+        glyph: glyph,
+      ),
+      PillButton(
+        primary,
+        onPrimary,
+        primary: true,
+        destructive: destructive,
+        enabled: enabled,
+      ),
+    ],
+  );
+}
+
+/// Cancel beside a primary [action], for a sheet's confirm step; red when
+/// [destructive].
+class CancelOr extends StatelessWidget {
+  const CancelOr(
+    this.action,
+    this.onCancel,
+    this.onAction, {
+    super.key,
+    this.destructive = false,
+  });
+
+  final String action;
+  final VoidCallback onCancel;
+  final VoidCallback onAction;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) =>
+      PillPair('Cancel', onCancel, action, onAction, destructive: destructive);
+}
