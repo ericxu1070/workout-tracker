@@ -376,11 +376,20 @@ class PillButton extends StatelessWidget {
 
 /// A 44 dp pill for in-place actions (Skip rest, Swap); [primary] fills it.
 class SmallPill extends StatelessWidget {
-  const SmallPill(this.text, this.onTap, {super.key, this.primary = false});
+  const SmallPill(
+    this.text,
+    this.onTap, {
+    super.key,
+    this.primary = false,
+    this.label,
+    this.writes = false,
+  });
 
   final String text;
   final VoidCallback onTap;
   final bool primary;
+  final String? label;
+  final bool writes;
 
   @override
   Widget build(BuildContext context) {
@@ -390,6 +399,8 @@ class SmallPill extends StatelessWidget {
       shape: _stadium,
       fill: primary ? p.accent : p.fill,
       pressedFill: primary ? Shades.pressedTint : p.fillPressed,
+      label: label,
+      writes: writes,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Sizes.smallPill),
         child: Padding(
@@ -518,15 +529,18 @@ class Stepper extends StatelessWidget {
       children: [
         step(Glyph.minus, 'Decrease', onMinus),
         Flexible(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Txt(value, TextStyles.display, fixed: true, maxLines: 1),
-              if (unit case final u?)
-                Txt(' $u', TextStyles.title3, color: p.fg2, maxLines: 1),
-            ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Txt(value, TextStyles.display, fixed: true, maxLines: 1),
+                if (unit case final u?)
+                  Txt(' $u', TextStyles.title3, color: p.fg2, maxLines: 1),
+              ],
+            ),
           ),
         ),
         step(Glyph.plus, 'Increase', onPlus),
@@ -1599,6 +1613,83 @@ class _UndoBarState extends State<UndoBar> with SingleTickerProviderStateMixin {
   }
 }
 
+/// A pushed page's top row: Back at the start, [trailing] at the end.
+class NavRow extends StatelessWidget {
+  const NavRow({super.key, this.onBack, this.trailing});
+
+  final VoidCallback? onBack;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.xs),
+    child: SizedBox(
+      height: Sizes.row - Space.xs,
+      child: Row(
+        children: [
+          if (onBack case final back?)
+            IconButton(Glyph.chevronLeft, 'Back', back),
+          const Spacer(),
+          ?trailing,
+        ],
+      ),
+    ),
+  );
+}
+
+/// A page that scrolls under [bottom]: [children] padded to the screen's
+/// edges, below the status bar.
+class PageFrame extends StatelessWidget {
+  const PageFrame({super.key, required this.children, this.bottom});
+
+  final List<Widget> children;
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: RepsilonTheme.of(context).bg,
+    child: Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              Space.lg,
+              MediaQuery.paddingOf(context).top,
+              Space.lg,
+              Space.x3,
+            ),
+            children: children,
+          ),
+        ),
+        ?bottom,
+      ],
+    ),
+  );
+}
+
+/// An accent "+ [text]" row at the end of a group.
+class AddRow extends StatelessWidget {
+  const AddRow(this.text, this.onTap, {super.key, required this.first});
+
+  final String text;
+  final VoidCallback onTap;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return GroupRow(
+      first: first,
+      onTap: onTap,
+      children: [
+        GlyphIcon(Glyph.plus, color: p.accent),
+        const SizedBox(width: Space.sm),
+        Expanded(child: Txt(text, TextStyles.body, color: p.accent)),
+      ],
+    );
+  }
+}
+
 /// How wide [text] sets in [style] at the current text scale.
 double textWidth(BuildContext context, String text, TextStyle style) =>
     (TextPainter(
@@ -1632,6 +1723,7 @@ class NumberField extends StatefulWidget {
     this.decimal = false,
     this.last = true,
     this.focus,
+    this.autofocus = false,
   });
 
   final String value;
@@ -1646,6 +1738,7 @@ class NumberField extends StatefulWidget {
   final bool decimal;
   final bool last;
   final FocusNode? focus;
+  final bool autofocus;
 
   @override
   State<NumberField> createState() => _NumberFieldState();
@@ -1737,6 +1830,7 @@ class _NumberFieldState extends State<NumberField> {
                 child: EditableText(
                   controller: _text,
                   focusNode: _focus,
+                  autofocus: widget.autofocus,
                   style: style.copyWith(color: widget.color ?? p.fg),
                   textAlign: TextAlign.end,
                   textHeightBehavior: TextStyles.trim,
