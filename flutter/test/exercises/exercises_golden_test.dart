@@ -1,19 +1,39 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/history/charts.dart';
+import 'package:repsilon/log/muscles.dart';
 
 import '../history/fixtures.dart';
 import '../history/shots.dart';
 import 'exercises_test.dart' show bodyWeightOf, exercisesOf, liftOf;
+import 'muscle_rows_test.dart' show mapOf, spot;
+
+Future<void> tapMuscle(WidgetTester tester, Muscle m, {bool rear = false}) {
+  debugDisableShadows = false;
+  addTearDown(() => debugDisableShadows = true);
+  return tester.tapAt(spot(tester, mapOf('Muscles worked'), m, rear: rear));
+}
 
 void main() {
   golden('exercises', () => exercisesOf(recorder()), grow: false);
   golden('exercises-empty', () => exercisesOf(empty()), grow: false);
+  golden(
+    'exercises-muscle-tap',
+    () => exercisesOf(recorder()),
+    grow: false,
+    prepare: (tester) => tapMuscle(tester, Muscle.hamstrings, rear: true),
+  );
   golden('lift-squat', () => liftOf(recorder(), 'squat'));
   golden(
     'lift-squat-percentile',
     () => liftOf(recorder(), 'squat'),
     prepare: (tester) =>
         tester.tapAt(tester.getCenter(find.text('Percentile').first)),
+  );
+  golden(
+    'lift-squat-muscle-tap',
+    () => liftOf(recorder(), 'squat'),
+    prepare: (tester) => tapMuscle(tester, Muscle.adductors),
   );
   golden(
     'lift-squat-3d',

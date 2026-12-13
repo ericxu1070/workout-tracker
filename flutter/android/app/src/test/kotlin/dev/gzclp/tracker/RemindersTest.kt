@@ -80,6 +80,8 @@ class RemindersTest {
         )
         HabitKind.entries.forEach { assertEquals(it.channelId, byKind[it]!!.notification.channelId) }
         HabitKind.entries.forEach { assertEquals(it.icon, byKind[it]!!.notification.smallIcon.resId) }
+        val taps = byKind.mapValues { (_, n) -> Alarms.take(shadowOf(n.notification.contentIntent).savedIntent) }
+        assertEquals(mapOf(HabitKind.WEIGH_IN to Reminders.ACTION_LOG, HabitKind.MEAL to null, HabitKind.STRETCH to null, HabitKind.WATER to null), taps)
     }
 
     @Test fun theMealReminderNamesTheMealByTheHour() {

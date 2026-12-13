@@ -11,6 +11,7 @@ import '../log/time.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
+import '../ui/muscle_map.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../water/water_screen.dart';
@@ -22,8 +23,8 @@ import 'lift_math.dart';
 import 'weigh_in.dart';
 
 /// The Exercises tab: a search field and two filters (muscle and equipment)
-/// that stay in reach as the page scrolls, [bodyMap] of recent work, body
-/// weight and Strength, then every exercise the app knows: the ones logged
+/// that stay in reach as the page scrolls, the muscle map of the day, week
+/// or month, body weight and Strength, then every exercise the app knows: the ones logged
 /// first, most recent first with their estimated 1RM, then the rest A to Z.
 /// Typing or filtering narrows both and hides the rest of the tab.
 class ExercisesScreen extends StatefulWidget {
@@ -37,7 +38,6 @@ class ExercisesScreen extends StatefulWidget {
     this.onStrength,
     this.female = false,
     this.birthYear,
-    this.bodyMap,
     this.onBack,
   });
 
@@ -49,7 +49,6 @@ class ExercisesScreen extends StatefulWidget {
   final VoidCallback? onStrength;
   final bool female;
   final int? birthYear;
-  final Widget? bodyMap;
   final VoidCallback? onBack;
 
   @override
@@ -62,6 +61,7 @@ class _ExercisesScreenState extends State<ExercisesScreen>
   var _filter = const LibraryFilter();
   var _picking = false;
   var _byMuscle = true;
+  var _span = MuscleSpan.week;
 
   @override
   AppState get deleteState => widget.state;
@@ -154,10 +154,14 @@ class _ExercisesScreenState extends State<ExercisesScreen>
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.bodyMap case final map?) ...[
-                const SizedBox(height: Space.lg),
-                map,
-              ],
+              const SizedBox(height: Space.lg),
+              _SpanMap(
+                state,
+                today,
+                widget.female,
+                _span,
+                (s) => setState(() => _span = s),
+              ),
               const SizedBox(height: Space.xxl),
               _BodyAndStrength(
                 state: state,
@@ -484,6 +488,63 @@ class _LoggedRow extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(start: Space.sm),
               child: Txt(lb(e1rm), TextStyles.tabularOf(TextStyles.subhead)),
             ),
+    );
+  }
+}
+
+String _sets(int n) => n == 0 ? 'No sets' : plural(n, 'set');
+
+/// The muscle map shaded by the [span]'s sets, its key, and the switch
+/// between spans.
+class _SpanMap extends StatelessWidget {
+  const _SpanMap(this.state, this.today, this.female, this.span, this.onSpan);
+
+  final AppState state;
+  final Day today;
+  final bool female;
+  final MuscleSpan span;
+  final ValueChanged<MuscleSpan> onSpan;
+
+  @override
+  Widget build(BuildContext context) {
+    final window = muscleWindow(today, span);
+    final work = state.muscleWork(window.$1, window.$2);
+    final days = baselineDays(span, window);
+    final none = work.values.every((w) => w.sets <= 0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BlurSwap(
+          child: Column(
+            key: ValueKey(span),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MuscleMap(
+                levels: Muscles.levels(work, days),
+                female: female,
+                label: musclesWorked(work, _sets),
+                height: Sizes.spanMap,
+                say: (m) => _sets(work[m]?.sets ?? 0),
+              ),
+              const SizedBox(height: Space.sm),
+              Center(
+                child: MuscleKey(
+                  none
+                      ? _sets(0)
+                      : '0 to ${_sets(Muscles.full(work, days).round().clamp(1, 1 << 30))}',
+                  swatch: !none,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.md),
+        Segmented(
+          const ['Day', 'Week', 'Month'],
+          span.index,
+          (i) => onSpan(MuscleSpan.values[i]),
+        ),
+      ],
     );
   }
 }

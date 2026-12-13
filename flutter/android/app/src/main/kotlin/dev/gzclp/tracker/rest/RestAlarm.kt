@@ -26,6 +26,9 @@ object RestAlarm {
     private const val CHANNEL_DONE = "rest_done"
     private const val CHANNEL_COUNT = "rest_countdown"
     const val ID = 1
+
+    /** A tap on either rest notification: Dart opens the workout. */
+    const val ACTION_OPEN = "dev.gzclp.tracker.OPEN_WORKOUT"
     private val pattern = longArrayOf(0, 450, 200, 450, 200, 450)
 
     fun start(context: Context, end: Long, label: String) {
@@ -65,7 +68,7 @@ object RestAlarm {
                 .setContentTitle("Rest over")
                 .setContentText("Start the next set.")
                 .setCategory(Notification.CATEGORY_ALARM)
-                .setContentIntent(Alarms.openApp(context, 0))
+                .setContentIntent(Alarms.openApp(context, 0, ACTION_OPEN))
                 .setAutoCancel(true)
                 .build(),
         )
@@ -82,7 +85,7 @@ object RestAlarm {
             .setChronometerCountDown(true)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setContentIntent(Alarms.openApp(context, 0))
+            .setContentIntent(Alarms.openApp(context, 0, ACTION_OPEN))
             .build()
 
     private fun notify(context: Context, n: Notification) {

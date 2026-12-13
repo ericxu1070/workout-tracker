@@ -47,6 +47,7 @@ class RestAlarmTest {
         assertEquals(end, countdown.notification.`when`)
         assertTrue(countdown.notification.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
         assertTrue(countdown.isOngoing)
+        assertEquals(RestAlarm.ACTION_OPEN, Alarms.take(shadowOf(countdown.notification.contentIntent).savedIntent))
 
         RestAlarmReceiver().onReceive(context, shadowOf(alarm.operation).savedIntent)
         val over = shown.single()
@@ -56,6 +57,10 @@ class RestAlarmTest {
         assertEquals("Start the next set.", over.notification.extras.getString(Notification.EXTRA_TEXT))
         assertEquals(Notification.CATEGORY_ALARM, over.notification.category)
         assertEquals(R.drawable.ic_stat_rest, over.notification.smallIcon.resId)
+        val tap = shadowOf(over.notification.contentIntent).savedIntent
+        assertEquals(MainActivity::class.java.name, tap.component!!.className)
+        assertEquals(RestAlarm.ACTION_OPEN, Alarms.take(tap))
+        assertEquals(null, Alarms.take(tap))
         val buzz = shadowOf(context.getSystemService(VibratorManager::class.java).defaultVibrator)
         assertArrayEquals(longArrayOf(0, 450, 200, 450, 200, 450), buzz.pattern)
         assertEquals(VibrationAttributes.USAGE_ALARM, (buzz.vibrationAttributesFromLastVibration as VibrationAttributes).usage)

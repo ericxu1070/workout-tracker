@@ -13,6 +13,7 @@ import 'package:repsilon/workout/format.dart';
 import 'package:repsilon/workout/pickers.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart';
+import 'package:repsilon/ui/muscle_map.dart';
 
 import '../history/fixtures.dart';
 
@@ -100,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     final field = find.byType(SearchField);
     final top = tester.getTopLeft(field).dy;
-    await tester.drag(find.text('Lifts'), const Offset(0, -1200));
+    await tester.drag(find.byType(MuscleMap), const Offset(0, -1200));
     await tester.pumpAndSettle();
     expect(find.text('Lifts').hitTestable(), findsNothing);
     expect(tester.getTopLeft(field).dy, lessThan(top));

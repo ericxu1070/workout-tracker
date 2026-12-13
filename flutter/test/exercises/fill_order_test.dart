@@ -7,10 +7,11 @@ import '../form_ui/figure_ready.dart';
 import '../history/fixtures.dart';
 import 'exercises_test.dart' show exercisesOf;
 
-/// Opens Exercises and waits, in real time, for each figure on screen to
-/// be ready; expects them ready in the order they sit, top row first.
+/// Opens Exercises, tall enough that rows show under the muscle map, and
+/// waits, in real time, for each figure on screen to be ready; expects them
+/// ready in the order they sit, top row first.
 Future<void> fillsTopDown(WidgetTester tester) async {
-  surface(tester, 360, 800);
+  surface(tester, 360, 1600);
   await tester.pumpWidget(app(exercisesOf(recorder())));
   final rows = [
     for (final view in tester.widgetList<FormView>(find.byType(FormView)))
