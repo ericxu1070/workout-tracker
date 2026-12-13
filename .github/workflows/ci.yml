@@ -28,6 +28,7 @@ jobs:
     outputs:
       kotlin: ${{ steps.c.outputs.kotlin }}
       database: ${{ steps.c.outputs.database }}
+      ios: ${{ steps.c.outputs.ios }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,6 +44,9 @@ jobs:
           database=$kotlin
           if git diff --name-only HEAD^1 HEAD | grep -qE '^flutter/(lib|test)/account/|^supabase/'; then database=true; fi
           echo "database=$database" | tee -a "$GITHUB_OUTPUT"
+          ios=true
+          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qE '^flutter/|^\.github/workflows/ci\.yml$'; then ios=false; fi
+          echo "ios=$ios" | tee -a "$GITHUB_OUTPUT"
 
   flutter:
     name: flutter (${{ matrix.shard }})
@@ -85,6 +89,32 @@ jobs:
         run: |
           flutter build apk --config-only
           cd android && ./gradlew --console=plain :app:testDebugUnitTest
+
+  ios:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+      - run: flutter pub get
+      - name: Dart tests of the iOS branches
+        run: flutter test test/platform/ios_test.dart
+      - name: Build
+        run: flutter build ios --debug --no-codesign
+      - name: Swift tests on a simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("SimRuntime.iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "Simulator $udid"
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid" -quiet
 
   test:
     name: test (${{ matrix.variant }})
