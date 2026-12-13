@@ -1,0 +1,902 @@
+{
+ "classifier/00.jpg": [
+  {
+   "label": "Celery",
+   "score": 0.4004652202129364
+  },
+  {
+   "label": "Green tea",
+   "score": 0.39572852849960327
+  },
+  {
+   "label": "Guacamole",
+   "score": 0.39119261503219604
+  },
+  {
+   "label": "Lemon",
+   "score": 0.38888049125671387
+  }
+ ],
+ "classifier/01.jpg": [
+  {
+   "label": "Soda",
+   "score": 0.3936828374862671
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.3871862292289734
+  },
+  {
+   "label": "Watermelon",
+   "score": 0.3863663673400879
+  },
+  {
+   "label": "Apple juice",
+   "score": 0.386243611574173
+  }
+ ],
+ "classifier/02.jpg": [
+  {
+   "label": "Lemon",
+   "score": 0.3902459442615509
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.38982483744621277
+  },
+  {
+   "label": "Fried egg",
+   "score": 0.38974258303642273
+  },
+  {
+   "label": "Onion",
+   "score": 0.3891894519329071
+  }
+ ],
+ "classifier/03.jpg": [
+  {
+   "label": "Grapes",
+   "score": 0.41582465171813965
+  },
+  {
+   "label": "Plum",
+   "score": 0.40957802534103394
+  },
+  {
+   "label": "Candy",
+   "score": 0.4050515592098236
+  },
+  {
+   "label": "Cupcake",
+   "score": 0.4022389054298401
+  }
+ ],
+ "classifier/04.jpg": [
+  {
+   "label": "Candy",
+   "score": 0.39066892862319946
+  },
+  {
+   "label": "Popcorn",
+   "score": 0.3884987235069275
+  },
+  {
+   "label": "Celery",
+   "score": 0.38540247082710266
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.383277028799057
+  }
+ ],
+ "classifier/05.jpg": [
+  {
+   "label": "Grapes",
+   "score": 0.4017638862133026
+  },
+  {
+   "label": "Pistachios",
+   "score": 0.39978092908859253
+  },
+  {
+   "label": "Asparagus",
+   "score": 0.39286112785339355
+  },
+  {
+   "label": "Brussels sprouts",
+   "score": 0.389156311750412
+  }
+ ],
+ "classifier/06.jpg": [
+  {
+   "label": "Avocado",
+   "score": 0.38666507601737976
+  },
+  {
+   "label": "Jelly",
+   "score": 0.3865421712398529
+  },
+  {
+   "label": "Onion",
+   "score": 0.38517212867736816
+  },
+  {
+   "label": "Apple",
+   "score": 0.38204777240753174
+  }
+ ],
+ "classifier/07.jpg": [
+  {
+   "label": "Nachos",
+   "score": 0.3962414860725403
+  },
+  {
+   "label": "Guacamole",
+   "score": 0.39460182189941406
+  },
+  {
+   "label": "Tortilla chips",
+   "score": 0.3881223499774933
+  },
+  {
+   "label": "Lemon",
+   "score": 0.38690048456192017
+  }
+ ],
+ "classifier/08.jpg": [
+  {
+   "label": "Jelly",
+   "score": 0.38448095321655273
+  },
+  {
+   "label": "Candy",
+   "score": 0.3811739683151245
+  },
+  {
+   "label": "Apple",
+   "score": 0.3678032159805298
+  },
+  {
+   "label": "Mango",
+   "score": 0.36637502908706665
+  }
+ ],
+ "classifier/09.jpg": [
+  {
+   "label": "Jelly",
+   "score": 0.4180358350276947
+  },
+  {
+   "label": "Cabbage",
+   "score": 0.40711095929145813
+  },
+  {
+   "label": "Green salad",
+   "score": 0.401716411113739
+  },
+  {
+   "label": "Guacamole",
+   "score": 0.400422066450119
+  }
+ ],
+ "classifier/10.jpg": [
+  {
+   "label": "Orange juice",
+   "score": 0.3996693789958954
+  },
+  {
+   "label": "Orange",
+   "score": 0.3952410817146301
+  },
+  {
+   "label": "Chocolate bar",
+   "score": 0.3825601637363434
+  },
+  {
+   "label": "Peanut butter",
+   "score": 0.3798978924751282
+  }
+ ],
+ "classifier/11.jpg": [
+  {
+   "label": "Spaghetti",
+   "score": 0.39609992504119873
+  },
+  {
+   "label": "Ground beef",
+   "score": 0.3944057822227478
+  },
+  {
+   "label": "Spaghetti bolognese",
+   "score": 0.3931494355201721
+  },
+  {
+   "label": "Soda",
+   "score": 0.3898859918117523
+  }
+ ],
+ "classifier/12.jpg": [
+  {
+   "label": "Latte",
+   "score": 0.4054005444049835
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.4050452709197998
+  },
+  {
+   "label": "Fried egg",
+   "score": 0.4034684896469116
+  },
+  {
+   "label": "Mashed potatoes",
+   "score": 0.4032367467880249
+  }
+ ],
+ "classifier/13.jpg": [
+  {
+   "label": "Grapes",
+   "score": 0.4179004728794098
+  },
+  {
+   "label": "Plum",
+   "score": 0.4066540598869324
+  },
+  {
+   "label": "Candy",
+   "score": 0.40032482147216797
+  },
+  {
+   "label": "Jelly",
+   "score": 0.3941241204738617
+  }
+ ],
+ "classifier/14.jpg": [
+  {
+   "label": "Celery",
+   "score": 0.3945334553718567
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.3915104568004608
+  },
+  {
+   "label": "Noodles",
+   "score": 0.3775925636291504
+  },
+  {
+   "label": "Watermelon",
+   "score": 0.37656304240226746
+  }
+ ],
+ "classifier/15.jpg": [
+  {
+   "label": "Grapes",
+   "score": 0.39427757263183594
+  },
+  {
+   "label": "Pistachios",
+   "score": 0.3877409100532532
+  },
+  {
+   "label": "Fruit salad",
+   "score": 0.3865501582622528
+  },
+  {
+   "label": "Mashed potatoes",
+   "score": 0.38170602917671204
+  }
+ ],
+ "classifier/16.jpg": [
+  {
+   "label": "Onion",
+   "score": 0.39169952273368835
+  },
+  {
+   "label": "Jelly",
+   "score": 0.38642266392707825
+  },
+  {
+   "label": "Candy",
+   "score": 0.38120201230049133
+  },
+  {
+   "label": "Apple",
+   "score": 0.3783954381942749
+  }
+ ],
+ "classifier/17.jpg": [
+  {
+   "label": "Guacamole",
+   "score": 0.409125953912735
+  },
+  {
+   "label": "Nachos",
+   "score": 0.40445542335510254
+  },
+  {
+   "label": "Tortilla chips",
+   "score": 0.4015384018421173
+  },
+  {
+   "label": "Samosa",
+   "score": 0.40039047598838806
+  }
+ ],
+ "classifier/18.jpg": [
+  {
+   "label": "Jelly",
+   "score": 0.3824353516101837
+  },
+  {
+   "label": "Candy",
+   "score": 0.38103389739990234
+  },
+  {
+   "label": "Apple",
+   "score": 0.36823326349258423
+  },
+  {
+   "label": "Potato chips",
+   "score": 0.3668177127838135
+  }
+ ],
+ "classifier/19.jpg": [
+  {
+   "label": "Cabbage",
+   "score": 0.44204846024513245
+  },
+  {
+   "label": "Apple juice",
+   "score": 0.42850959300994873
+  },
+  {
+   "label": "Orange juice",
+   "score": 0.4282582104206085
+  },
+  {
+   "label": "Jelly",
+   "score": 0.4253188669681549
+  }
+ ],
+ "classifier/20.jpg": [
+  {
+   "label": "Orange juice",
+   "score": 0.3969634771347046
+  },
+  {
+   "label": "Butter",
+   "score": 0.39346474409103394
+  },
+  {
+   "label": "Penne pasta",
+   "score": 0.38865551352500916
+  },
+  {
+   "label": "Lemon",
+   "score": 0.3886215388774872
+  }
+ ],
+ "classifier/21.jpg": [
+  {
+   "label": "Ground beef",
+   "score": 0.39650723338127136
+  },
+  {
+   "label": "Soda",
+   "score": 0.3938349187374115
+  },
+  {
+   "label": "Pomegranate",
+   "score": 0.3906657099723816
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.38670897483825684
+  }
+ ],
+ "classifier/22.jpg": [
+  {
+   "label": "Fried egg",
+   "score": 0.39782267808914185
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.39333876967430115
+  },
+  {
+   "label": "Lemon",
+   "score": 0.392785906791687
+  },
+  {
+   "label": "Mashed potatoes",
+   "score": 0.3918067216873169
+  }
+ ],
+ "classifier/23.jpg": [
+  {
+   "label": "Grapes",
+   "score": 0.4149172306060791
+  },
+  {
+   "label": "Plum",
+   "score": 0.4122810661792755
+  },
+  {
+   "label": "Candy",
+   "score": 0.3961125910282135
+  },
+  {
+   "label": "Cookies",
+   "score": 0.39551857113838196
+  }
+ ],
+ "classifier/24.jpg": [
+  {
+   "label": "Celery",
+   "score": 0.39370307326316833
+  },
+  {
+   "label": "Zucchini",
+   "score": 0.38145312666893005
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.3805289566516876
+  },
+  {
+   "label": "Green salad",
+   "score": 0.376785010099411
+  }
+ ],
+ "classifier/25.jpg": [
+  {
+   "label": "Grapes",
+   "score": 0.4003954827785492
+  },
+  {
+   "label": "Pistachios",
+   "score": 0.39480340480804443
+  },
+  {
+   "label": "Asparagus",
+   "score": 0.389052152633667
+  },
+  {
+   "label": "Brussels sprouts",
+   "score": 0.38809770345687866
+  }
+ ],
+ "classifier/26.jpg": [
+  {
+   "label": "Onion",
+   "score": 0.39347437024116516
+  },
+  {
+   "label": "Jelly",
+   "score": 0.39193370938301086
+  },
+  {
+   "label": "Candy",
+   "score": 0.3881548047065735
+  },
+  {
+   "label": "Fried egg",
+   "score": 0.38315248489379883
+  }
+ ],
+ "classifier/27.jpg": [
+  {
+   "label": "Guacamole",
+   "score": 0.4037271738052368
+  },
+  {
+   "label": "Butter",
+   "score": 0.4032299518585205
+  },
+  {
+   "label": "Lemon",
+   "score": 0.4010738730430603
+  },
+  {
+   "label": "Cheddar cheese",
+   "score": 0.3997420370578766
+  }
+ ],
+ "classifier/28.jpg": [
+  {
+   "label": "Jelly",
+   "score": 0.3845841884613037
+  },
+  {
+   "label": "Candy",
+   "score": 0.3810001313686371
+  },
+  {
+   "label": "Apple",
+   "score": 0.37072983384132385
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.3685147166252136
+  }
+ ],
+ "classifier/29.jpg": [
+  {
+   "label": "Jelly",
+   "score": 0.4307384192943573
+  },
+  {
+   "label": "Vegetable soup",
+   "score": 0.42095908522605896
+  },
+  {
+   "label": "Cabbage",
+   "score": 0.4207106828689575
+  },
+  {
+   "label": "Orange juice",
+   "score": 0.4186761975288391
+  }
+ ],
+ "classifier/30.jpg": [
+  {
+   "label": "Ground beef",
+   "score": 0.39354634284973145
+  },
+  {
+   "label": "Pomegranate",
+   "score": 0.39223793148994446
+  },
+  {
+   "label": "Apple",
+   "score": 0.39063575863838196
+  },
+  {
+   "label": "Beetroot",
+   "score": 0.3895828127861023
+  }
+ ],
+ "classifier/31.jpg": [
+  {
+   "label": "Ube halaya",
+   "score": 0.40283671021461487
+  },
+  {
+   "label": "Chocolate chip cookies",
+   "score": 0.3899945914745331
+  },
+  {
+   "label": "Chocolate bar",
+   "score": 0.38883811235427856
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.38580194115638733
+  }
+ ],
+ "classifier/32.jpg": [
+  {
+   "label": "Cheddar cheese",
+   "score": 0.4138093590736389
+  },
+  {
+   "label": "Butter",
+   "score": 0.4125065803527832
+  },
+  {
+   "label": "Cheese",
+   "score": 0.4007807970046997
+  },
+  {
+   "label": "Dal",
+   "score": 0.39628830552101135
+  }
+ ],
+ "classifier/33.jpg": [
+  {
+   "label": "Spaghetti",
+   "score": 0.40771427750587463
+  },
+  {
+   "label": "Orange juice",
+   "score": 0.4037737250328064
+  },
+  {
+   "label": "Latte",
+   "score": 0.4022355377674103
+  },
+  {
+   "label": "Cappuccino",
+   "score": 0.39939773082733154
+  }
+ ],
+ "classifier/34.jpg": [
+  {
+   "label": "Mashed potatoes",
+   "score": 0.37724068760871887
+  },
+  {
+   "label": "Crackers",
+   "score": 0.3726632297039032
+  },
+  {
+   "label": "Chocolate bar",
+   "score": 0.3724161684513092
+  },
+  {
+   "label": "Butter",
+   "score": 0.37134525179862976
+  }
+ ],
+ "classifier/35.jpg": [
+  {
+   "label": "Red cabbage",
+   "score": 0.37624937295913696
+  },
+  {
+   "label": "Beetroot",
+   "score": 0.3692532479763031
+  },
+  {
+   "label": "Ground beef",
+   "score": 0.3682778477668762
+  },
+  {
+   "label": "Purple sweet potato",
+   "score": 0.3661547005176544
+  }
+ ],
+ "classifier/36.jpg": [
+  {
+   "label": "Plum",
+   "score": 0.4069611728191376
+  },
+  {
+   "label": "Grapes",
+   "score": 0.4041750729084015
+  },
+  {
+   "label": "Cupcake",
+   "score": 0.3900310695171356
+  },
+  {
+   "label": "Donut",
+   "score": 0.38903751969337463
+  }
+ ],
+ "classifier/37.jpg": [
+  {
+   "label": "Jelly",
+   "score": 0.3786989152431488
+  },
+  {
+   "label": "Onion",
+   "score": 0.37786322832107544
+  },
+  {
+   "label": "Avocado",
+   "score": 0.37769681215286255
+  },
+  {
+   "label": "Guacamole",
+   "score": 0.3744847774505615
+  }
+ ],
+ "classifier/38.jpg": [
+  {
+   "label": "Apple",
+   "score": 0.38444048166275024
+  },
+  {
+   "label": "Soda",
+   "score": 0.38380369544029236
+  },
+  {
+   "label": "Pomegranate",
+   "score": 0.37867581844329834
+  },
+  {
+   "label": "Apple juice",
+   "score": 0.37613794207572937
+  }
+ ],
+ "classifier/39.jpg": [
+  {
+   "label": "Spaghetti",
+   "score": 0.39674630761146545
+  },
+  {
+   "label": "Noodles",
+   "score": 0.38808122277259827
+  },
+  {
+   "label": "Popcorn",
+   "score": 0.38753506541252136
+  },
+  {
+   "label": "French fries",
+   "score": 0.3862151801586151
+  }
+ ],
+ "classifier/40.jpg": [
+  {
+   "label": "Guacamole",
+   "score": 0.41894692182540894
+  },
+  {
+   "label": "Nachos",
+   "score": 0.408870130777359
+  },
+  {
+   "label": "Tortilla chips",
+   "score": 0.4057950973510742
+  },
+  {
+   "label": "Avocado",
+   "score": 0.4037763774394989
+  }
+ ],
+ "classifier/41.jpg": [
+  {
+   "label": "Avocado",
+   "score": 0.3944054841995239
+  },
+  {
+   "label": "Onion",
+   "score": 0.39396706223487854
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.39389821887016296
+  },
+  {
+   "label": "Fried egg",
+   "score": 0.3938630521297455
+  }
+ ],
+ "classifier/42.jpg": [
+  {
+   "label": "Grapes",
+   "score": 0.38955533504486084
+  },
+  {
+   "label": "Pistachios",
+   "score": 0.38242146372795105
+  },
+  {
+   "label": "Rice cakes",
+   "score": 0.3788129687309265
+  },
+  {
+   "label": "Lentils",
+   "score": 0.37778252363204956
+  }
+ ],
+ "classifier/43.jpg": [
+  {
+   "label": "Red cabbage",
+   "score": 0.3930758833885193
+  },
+  {
+   "label": "Eggplant",
+   "score": 0.3913469910621643
+  },
+  {
+   "label": "Purple sweet potato",
+   "score": 0.3854067325592041
+  },
+  {
+   "label": "Ube halaya",
+   "score": 0.38248610496520996
+  }
+ ],
+ "classifier/44.jpg": [
+  {
+   "label": "Grapes",
+   "score": 0.42977651953697205
+  },
+  {
+   "label": "Candy",
+   "score": 0.4159751534461975
+  },
+  {
+   "label": "Plum",
+   "score": 0.41587749123573303
+  },
+  {
+   "label": "Donut",
+   "score": 0.4034132957458496
+  }
+ ],
+ "classifier/45.jpg": [
+  {
+   "label": "Onion",
+   "score": 0.3900665044784546
+  },
+  {
+   "label": "Jelly",
+   "score": 0.38424813747406006
+  },
+  {
+   "label": "Peach",
+   "score": 0.38358548283576965
+  },
+  {
+   "label": "Candy",
+   "score": 0.38246145844459534
+  }
+ ],
+ "classifier/46.jpg": [
+  {
+   "label": "Apple",
+   "score": 0.38779693841934204
+  },
+  {
+   "label": "Ground beef",
+   "score": 0.38649797439575195
+  },
+  {
+   "label": "Soda",
+   "score": 0.38626277446746826
+  },
+  {
+   "label": "Apple juice",
+   "score": 0.38591793179512024
+  }
+ ],
+ "classifier/47.jpg": [
+  {
+   "label": "Spaghetti",
+   "score": 0.39194580912590027
+  },
+  {
+   "label": "Green beans",
+   "score": 0.3901209831237793
+  },
+  {
+   "label": "Green tea",
+   "score": 0.3877871334552765
+  },
+  {
+   "label": "Celery",
+   "score": 0.38741421699523926
+  }
+ ],
+ "classifier/48.jpg": [
+  {
+   "label": "Guacamole",
+   "score": 0.41830623149871826
+  },
+  {
+   "label": "Samosa",
+   "score": 0.4077327251434326
+  },
+  {
+   "label": "Tortilla chips",
+   "score": 0.40667253732681274
+  },
+  {
+   "label": "Avocado",
+   "score": 0.4039990305900574
+  }
+ ],
+ "classifier/49.jpg": [
+  {
+   "label": "Lemon",
+   "score": 0.3943997323513031
+  },
+  {
+   "label": "Orange juice",
+   "score": 0.39265748858451843
+  },
+  {
+   "label": "Fried egg",
+   "score": 0.3925803005695343
+  },
+  {
+   "label": "Spaghetti",
+   "score": 0.3922107219696045
+  }
+ ]
+}

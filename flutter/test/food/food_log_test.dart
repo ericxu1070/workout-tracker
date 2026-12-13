@@ -1,0 +1,165 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/food/food_log.dart';
+import 'package:repsilon/log/time.dart';
+
+final _noon = Stamp(Day(2026, 11, 10), 12 * 3600 + 30 * 60 + 5, -8 * 3600);
+const _base = '20261110T123005-0800';
+
+final class _CopyWriter implements MealPhotoWriter {
+  @override
+  Future<void> write(File source, File out, Stamp at) async {
+    final bytes = source.readAsBytesSync();
+    if (bytes.isEmpty) throw const FormatException('not a photo');
+    out.writeAsBytesSync(bytes);
+  }
+}
+
+final class _Gallery implements GalleryExport {
+  final exported = <String>[];
+  final deleted = <String>[];
+
+  @override
+  Future<void> export(Meal meal) async {
+    exported.add(meal.file.uri.pathSegments.last);
+    throw const FileSystemException('gallery full');
+  }
+
+  @override
+  Future<bool> delete(Meal meal) async {
+    deleted.add(meal.file.uri.pathSegments.last);
+    return true;
+  }
+}
+
+void main() {
+  late Directory dir;
+  late _Gallery gallery;
+  late FoodLog log;
+  var n = 0;
+
+  File photo([String body = 'jpeg']) =>
+      File('${dir.path}/cam${n++}.jpg')..writeAsStringSync(body);
+
+  List<String> names(Meal m) => [
+    for (final p in m.photos) p.uri.pathSegments.last,
+  ];
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('food');
+    gallery = _Gallery();
+    log = FoodLog(
+      Directory('${dir.path}/food'),
+      _CopyWriter(),
+      export: gallery,
+    );
+  });
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  test('names round trip with their offset', () {
+    expect(FoodLog.name(_noon), '$_base.jpg');
+    expect(FoodLog.name(_noon, 3), '${_base}_3.jpg');
+    expect(FoodLog.parse(FoodLog.name(_noon)), _noon);
+    expect(FoodLog.parse('$_base.jpg.tmp'), isNull);
+    expect(FoodLog.parse('notes.jpg'), isNull);
+    expect(FoodLog.scanName(_noon), '$_base.scan');
+  });
+
+  test('only numbered suffixes from two are meal photos', () {
+    for (final bad in ['_1', '_0', '_02', '_x', '_', '_2_3', '_2147483648']) {
+      expect(FoodLog.parse('$_base$bad.jpg'), isNull, reason: bad);
+    }
+    expect(FoodLog.parse('${_base}_2147483647.jpg'), _noon);
+  });
+
+  test('a name reads as java.time reads uuuuMMdd\'T\'HHmmssxx', () {
+    Stamp at(int y, int mo, int d, int s, int o) => Stamp(Day(y, mo, d), s, o);
+    final cases = {
+      '20260230T120000+0000': at(2026, 2, 28, 43200, 0),
+      '20241131T000000+0100': at(2024, 11, 30, 0, 3600),
+      '20261231T240000+0000': at(2027, 1, 1, 0, 0),
+      '20261110T240001+0000': null,
+      '20261110T120060+0000': null,
+      '20261110T120000+1900': null,
+      '20261110T120000-0000': at(2026, 11, 10, 43200, 0),
+      '20261110T120000+0560': null,
+      '20261110T120000Z': null,
+      '20261110T120000+08': null,
+      '20261310T120000+0000': null,
+      '+120261110T120000+0000': at(12026, 11, 10, 43200, 0),
+    };
+    for (final MapEntry(:key, :value) in cases.entries) {
+      expect(FoodLog.parse('$key.jpg'), value, reason: key);
+    }
+  });
+
+  test('a name drops offset seconds and signs a five-digit year', () {
+    expect(
+      FoodLog.name(Stamp(Day(2026, 11, 10), 0, 5 * 3600 + 30 * 60 + 15)),
+      '20261110T000000+0530.jpg',
+    );
+    expect(
+      FoodLog.name(Stamp(Day(12026, 11, 10), 0, 0)),
+      '+120261110T000000+0000.jpg',
+    );
+  });
+
+  test(
+    'add saves, lists and deletes the sources; a held second moves on',
+    () async {
+      final cam = photo();
+      final meal = await log.add([cam], _noon);
+      expect(cam.existsSync(), isFalse);
+      expect(meal.at, _noon);
+      expect(names(meal), ['$_base.jpg']);
+      final second = await log.add([photo()], _noon);
+      expect(second.at, _noon.plusSeconds(1));
+      expect(log.meals(), [meal, second]);
+      expect(gallery.exported, ['$_base.jpg', '20261110T123006-0800.jpg']);
+      expect(await log.delete(meal), isTrue);
+      expect(log.meals(), [second]);
+      expect(gallery.deleted, ['$_base.jpg']);
+    },
+  );
+
+  test('a meal\'s photos share its time and count as one meal', () async {
+    final meal = await log.add([photo(), photo(), photo()], _noon);
+    expect(names(meal), ['$_base.jpg', '${_base}_2.jpg', '${_base}_3.jpg']);
+    expect(log.meals(), [meal]);
+    final more = await log.addPhoto(meal, photo());
+    expect(names(more).last, '${_base}_4.jpg');
+    expect(log.meals().single.photos, hasLength(4));
+  });
+
+  test('a new meal never joins an older one', () async {
+    final meal = await log.add([photo(), photo()], _noon);
+    expect(await log.removePhoto(meal, meal.photos[0]), isTrue);
+    final left = log.meals().single;
+    expect(names(left), ['${_base}_2.jpg']);
+    final next = await log.add([photo()], _noon);
+    expect(next.at, _noon.plusSeconds(1));
+    expect(log.meals(), hasLength(2));
+    expect(await log.removePhoto(meal, meal.photos[0]), isFalse);
+  });
+
+  test('two meals a second apart stay two meals', () async {
+    await log.add([photo(), photo()], _noon);
+    await log.add([photo(), photo()], _noon.plusSeconds(1));
+    expect([for (final m in log.meals()) m.photos.length], [2, 2]);
+  });
+
+  test('an unreadable photo is not saved', () async {
+    await expectLater(log.add([photo('')], _noon), throwsFormatException);
+    expect(log.meals(), isEmpty);
+    await expectLater(log.add([], _noon), throwsArgumentError);
+  });
+
+  test('a gallery copy\'s URI sits beside the photo', () {
+    expect(
+      GalleryExport.uriFileFor(File('/data/food/$_base.jpg')).path,
+      '/data/food/$_base.jpg.uri',
+    );
+    expect(GalleryExport.relativePath, 'Pictures/Food');
+  });
+}

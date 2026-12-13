@@ -10,6 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_litert: ^4.3.0
   material_ui: ^1.13.0
   shared_preferences: ^2.5.6
   shared_preferences_android: ^2.5.5
@@ -22,6 +23,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/food/model.tflite
+    - assets/food/labels.txt
+    - assets/food/text.bin
+    - assets/food/calories.json
   fonts:
     - family: Roboto
       fonts:

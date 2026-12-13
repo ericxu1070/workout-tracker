@@ -107,3 +107,12 @@ Notification permission:
 2. Android 13 or later, denied twice: the prompt no longer shows. `openNotificationSettings` opens the app's notification page in system Settings.
 3. Android 12: no prompt exists and notifications start on. With them turned off in Settings, `requestNotifications` returns false without a prompt, and `openNotificationSettings` opens the same page.
 4. Android 12: the rest alarm fires on time with exact alarms granted (`SCHEDULE_EXACT_ALARM`). With "Alarms & reminders" turned off for the app, it still fires, within a few minutes.
+
+## Food classifier on a phone (lead, with a phone)
+
+Robolectric cannot load LiteRT's JNI library, so the host proves only that both apps feed the model the same tensor (`oracle/cases/classifier.json`) and rank an embedding the same way (`classifier_scores.json`). The model's own top three needs a phone. The Kotlin app runs LiteRT 1.4.2, the Flutter app `flutter_litert` (LiteRT 2.3.2), both through XNNPACK on four threads.
+
+1. Copy the 50 synthetic JPEGs in `oracle/cases/classifier/` to the phone.
+2. In each debug app, classify every photo and record the top three labels and scores.
+3. The labels must match in order for every photo whose third and fourth scores differ by more than 1e-4, and every score within 1e-4. The synthetic photos give close scores, so a swap inside a near tie is not a failure.
+4. Look hardest at photos 44 to 48, the EXIF-turned ones: on ARM, Skia turns and scales them through a different bilinear path than on the x86 host, so their tensors may differ by a few levels.
