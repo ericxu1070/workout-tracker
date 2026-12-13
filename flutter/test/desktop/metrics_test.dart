@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/desktop/format.dart';
 import 'package:repsilon/desktop/log.dart';
 import 'package:repsilon/desktop/metrics.dart';
+import 'package:repsilon/log/time.dart';
 
 const _pacific = -8 * 3600 * 1000;
 
@@ -169,9 +170,14 @@ void main() {
     );
   });
 
-  test('the doc example resolves as the Qt app read it', () {
+  test('the doc example resolves as the doc says', () {
     final log = parseLog(_docExample());
-    expect(log.sets, hasLength(6));
+    expect(log.sets, hasLength(7));
+    final pushUp = log.sets.last;
+    expect(
+      (pushUp.session, pushUp.exercise, pushUp.tier, pushUp.reps),
+      ('o1796657400', 'push_up', 'custom', 20),
+    );
     expect(log.sets[0].rpe, 0);
     expect(log.sets[1].rpe, 8.5);
     expect(log.name('squat'), 'Squat');
@@ -182,7 +188,12 @@ void main() {
     final d = dashboard(log);
     expect(d.workouts, 2);
     final lifts = d.strength.lifts;
-    expect(lifts, hasLength(3));
+    expect(lifts, hasLength(4));
+    expect(
+      _find(lifts, (l) => l.id == 'push_up').latest,
+      closeTo(181.4 * 0.65 * (1 + 12 / 30), 1e-9),
+    );
+    expect(lifts.any((l) => l.id == 'pull_up'), isFalse);
     expect(_find(lifts, (l) => l.id == 'squat').latest, 215 * (1 + 3 / 30));
     expect(lifts.any((l) => l.id == 'handstand_press'), isTrue);
     final squat = _find(d.volume, (v) => v.lift == 'squat');
@@ -200,8 +211,10 @@ void main() {
     expect(log.cardio[0].activity, 'basketball');
     expect(log.cardio[0].durationSec, 3900);
     expect(log.cardio[1].distanceM, 8047);
-    expect(d.weeks, hasLength(5));
-    expect(d.cardioMinutes, [0.0, 0.0, (2490 + 3900) / 60, 0.0, 0.0]);
+    expect(d.weeks, hasLength(6));
+    expect(dayLabel(dayMs(d.weeks.last)), 'Dec 7');
+    expect(d.cardioMinutes, [0.0, 0.0, (2490 + 3900) / 60, 0.0, 0.0, 0.0]);
+    expect(d.perWeek.last, 0);
     expect(d.activities.first.name, 'Basketball');
 
     final rows = d.timeline.rows;
@@ -405,6 +418,58 @@ void main() {
     expect(
       _find(dashboard(log).strength.lifts, (l) => l.id == 'pull_up').latest,
       180.0 * (1 + 10 / 30),
+    );
+  });
+
+  test('a one-off counts toward stats and never as a workout, '
+      'unlike the Qt app, which skipped it', () {
+    final log = parseLog(
+      [
+        '{"v":2,"seq":1,"ts":"2026-11-20T17:00:00-08:00","type":"session_start","session_id":"s1","program":"gzclp","day":"A1"}',
+        '{"v":2,"seq":2,"ts":"2026-11-20T17:10:00-08:00","type":"set","session_id":"s1","exercise":"squat","tier":"t1","stage":"5x3+","set_index":1,"target_reps":3,"actual_reps":5,"target_weight":200,"weight":200,"amrap":false}',
+        '{"v":2,"seq":3,"ts":"2026-11-20T17:30:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2026-11-20T17:00:00-08:00","duration_sec":1800}',
+        '{"v":2,"seq":4,"ts":"2026-11-21T08:00:00-08:00","type":"one_off","id":"o1","exercise":"squat","set_index":1,"actual_reps":5,"weight":220}',
+        '{"v":2,"seq":5,"ts":"2026-11-21T08:00:00-08:00","type":"one_off","id":"o1","exercise":"squat","set_index":2,"actual_reps":5,"weight":220}',
+        '{"v":2,"seq":6,"ts":"2026-11-21T09:00:00-08:00","type":"one_off","id":"o1","exercise":"squat","set_index":2,"actual_reps":3,"weight":220}',
+        '{"v":2,"seq":7,"ts":"2026-11-21T10:00:00-08:00","type":"one_off","id":"o2","exercise":"bench","set_index":1,"actual_reps":5,"weight":150}',
+        '{"v":2,"seq":8,"ts":"2026-11-21T10:05:00-08:00","type":"one_off_clear","id":"o2"}',
+      ].map(_line).join(),
+    );
+    final oneOff = [
+      for (final s in log.sets)
+        if (s.session == 'o1') (s.index, s.tier, s.reps, s.ts.epochSecond),
+    ];
+    final at = Stamp.parse('2026-11-21T08:00:00-08:00').epochSecond;
+    expect(oneOff, [(1, 'custom', 5, at), (2, 'custom', 3, at)]);
+    expect(log.sets.any((s) => s.exercise == 'bench'), isFalse);
+
+    final d = dashboard(log);
+    expect(d.workouts, 1);
+    expect(d.perWeek.fold(0, (a, b) => a + b), 1);
+    expect(d.sessions, hasLength(1));
+    expect(
+      _find(d.strength.lifts, (l) => l.id == 'squat').latest,
+      220.0 * (1 + 5 / 30),
+    );
+    final custom = _find(
+      d.volume,
+      (v) => v.lift == 'squat' && v.tier == 'custom',
+    );
+    expect((custom.reps, custom.tonnage), (8, 1760.0));
+    expect(d.volume.any((v) => v.lift == 'bench'), isFalse);
+  });
+
+  test('a remap reads a one-off as a set', () {
+    final log = parseLog(
+      [
+        '{"v":2,"seq":1,"ts":"2026-11-21T08:00:00-08:00","type":"one_off","id":"o1","exercise":"pull_ups","set_index":1,"actual_reps":8,"weight":180}',
+        '{"v":2,"seq":2,"ts":"2026-11-24T09:00:00-08:00","type":"exercise_remap","from":"pull_ups","to":"pull_up","bodyweight":true}',
+      ].map(_line).join(),
+    );
+    final set = log.sets.single;
+    expect(
+      (set.exercise, set.weight, set.bodyweightLb, set.addedLb),
+      ('pull_up', 0, 180.0, 0.0),
     );
   });
 

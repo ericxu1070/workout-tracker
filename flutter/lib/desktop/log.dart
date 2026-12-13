@@ -131,6 +131,8 @@ const readTypes = {
   'stretch_clear',
   'stretch_routine_define',
   'exercise_remap',
+  'one_off',
+  'one_off_clear',
 };
 
 const skippedTypes = {
@@ -144,8 +146,6 @@ const skippedTypes = {
   'stretch_routine_remove',
   'cardio_start',
   'food_estimate',
-  'one_off',
-  'one_off_clear',
   'session_discard',
 };
 
@@ -181,7 +181,7 @@ bool _remap(_Obj o, _Obj r) {
   if (_str(o['parent']) == from) o['parent'] = to;
   if (_str(o['exercise']) != from) return true;
   o['exercise'] = to;
-  if (type == 'set' &&
+  if ((type == 'set' || type == 'one_off') &&
       _bool(r['bodyweight']) &&
       !o.containsKey('added_lb') &&
       !o.containsKey('bodyweight_lb')) {
@@ -247,6 +247,7 @@ DeskLog parseLog(String text) {
   final cardio = <String, CardioEntry>{};
   final water = <String, WaterEntry>{};
   final stretches = <String, StretchEntry>{};
+  final oneOffs = <String, ({Stamp start, Map<int, DeskSet> sets})>{};
 
   for (final o in objects) {
     switch (_str(o['type'])) {
@@ -288,6 +289,35 @@ DeskLog parseLog(String text) {
         );
       case 'set_clear':
         sets.remove(_setKey(o));
+      case 'one_off':
+        final id = _str(o['id']);
+        final entry = oneOffs[id];
+        final start = entry?.start ?? _time(o['ts']);
+        if (start == null) continue;
+        final exercise = _str(o['exercise']);
+        final index = _int(o['set_index']);
+        final entrySets = entry?.sets ?? {};
+        entrySets[index] = DeskSet(
+          session: id,
+          exercise: exercise,
+          tier: 'custom',
+          index: index,
+          reps: _holds.contains(exercise) ? 0 : _int(o['actual_reps']),
+          weight: _int(o['weight']),
+          amrap: false,
+          rest: -1,
+          restTarget: -1,
+          rpe: 0,
+          addedLb: o.containsKey('added_lb') ? _num(o['added_lb']) : null,
+          bodyweightLb: o.containsKey('bodyweight_lb')
+              ? _num(o['bodyweight_lb'])
+              : null,
+          ts: start,
+          order: entrySets[index]?.order ?? _int(o['seq']),
+        );
+        oneOffs[id] = (start: start, sets: entrySets);
+      case 'one_off_clear':
+        oneOffs.remove(_str(o['id']));
       case 'session_start':
         if (o['mode'] == 'quick') quick.add(_str(o['session_id']));
       case 'session_end':
@@ -361,6 +391,13 @@ DeskLog parseLog(String text) {
         stretches.remove(_str(o['id']));
       case 'stretch_routine_define':
         log.routineNames[_str(o['routine'])] = _str(o['name']);
+    }
+  }
+
+  for (final MapEntry(:key, :value) in oneOffs.entries) {
+    ended[key] = DeskSession(key, '', value.start, 0, true);
+    for (final s in value.sets.values) {
+      sets['one_off\x1f$key\x1f${s.index}'] = s;
     }
   }
 
