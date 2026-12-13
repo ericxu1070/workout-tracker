@@ -12,11 +12,13 @@ const densities = [2.0, 3.0];
 /// Lays [screen] out at every width from 320 to 440 dp at each text scale
 /// and density, after [prepare], and fails on any overflow, any text cut
 /// short, any word broken inside itself, or any text past the screen's
-/// edges.
+/// edges. Text in [mayCut] is laid out as Kotlin lays it out, and may be
+/// cut or broken there too.
 Future<void> sweep(
   WidgetTester tester,
   Widget screen, {
   Future<void> Function()? prepare,
+  Set<String> mayCut = const {},
 }) async {
   addTearDown(tester.view.reset);
   var first = true;
@@ -41,12 +43,14 @@ Future<void> sweep(
           if (!p.attached || !p.hasSize) continue;
           final text = p.text.toPlainText();
           final why = '"$text" at $at';
-          expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
-          expect(
-            p.getMinIntrinsicWidth(double.infinity),
-            lessThanOrEqualTo(p.size.width + 0.5),
-            reason: 'word broken: $why',
-          );
+          if (!mayCut.contains(text)) {
+            expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
+            expect(
+              p.getMinIntrinsicWidth(double.infinity),
+              lessThanOrEqualTo(p.size.width + 0.5),
+              reason: 'word broken: $why',
+            );
+          }
           if (Scrollable.maybeOf(e)?.position.axis == Axis.horizontal) continue;
           final box = MatrixUtils.transformRect(
             p.getTransformTo(null),

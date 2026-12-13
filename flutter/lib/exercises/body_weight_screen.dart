@@ -118,31 +118,23 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
                   onTap: () => openWeighIn(w),
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Txt(
-                            Fmt.weighInTime(w.at, today),
-                            TextStyles.body,
-                            maxLines: 1,
-                          ),
-                          if (dayAt[w.at.date] != w.at)
-                            Txt(
-                              'Later that day, not counted',
-                              TextStyles.footnote,
-                              color: p.fg2,
-                              maxLines: 1,
-                            ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: Space.sm,
-                      ),
-                      child: Txt(
-                        lbTenths(w.lb),
-                        TextStyles.tabularOf(TextStyles.body),
+                      child: BesideOrUnder(
+                        lead: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Txt(Fmt.weighInTime(w.at, today), TextStyles.body),
+                            if (dayAt[w.at.date] != w.at)
+                              Txt(
+                                'Later that day, not counted',
+                                TextStyles.footnote,
+                                color: p.fg2,
+                              ),
+                          ],
+                        ),
+                        trail: Txt(
+                          lbTenths(w.lb),
+                          TextStyles.tabularOf(TextStyles.body),
+                        ),
                       ),
                     ),
                     Padding(

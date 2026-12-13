@@ -57,26 +57,23 @@ class FilterPills extends StatelessWidget {
   final VoidCallback onClear;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Wrap(
     spacing: Space.sm,
+    runSpacing: Space.sm,
+    crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Flexible(
-        child: _FilterPill(
-          'Muscle',
-          filter.muscle?.label,
-          'All muscles',
-          () => onPick(true),
-        ),
+      _FilterPill(
+        'Muscle',
+        filter.muscle?.label,
+        'All muscles',
+        () => onPick(true),
       ),
-      Flexible(
-        child: _FilterPill(
-          'Equipment',
-          filter.equipment?.label,
-          'All equipment',
-          () => onPick(false),
-        ),
+      _FilterPill(
+        'Equipment',
+        filter.equipment?.label,
+        'All equipment',
+        () => onPick(false),
       ),
-      const Spacer(),
       if (filter.any)
         Semantics(
           label: 'Clear filters',
@@ -127,7 +124,6 @@ class _FilterPill extends StatelessWidget {
                     set ?? all,
                     TextStyles.weighted(TextStyles.subhead, 600),
                     color: fg,
-                    maxLines: 1,
                   ),
                 ),
                 const SizedBox(width: Space.xs),
@@ -167,7 +163,7 @@ List<Widget> filterSheet<T>(
                   first: i == 0,
                   onTap: () => onPick(value),
                   children: [
-                    Expanded(child: Txt(label, TextStyles.body, maxLines: 1)),
+                    Expanded(child: Txt(label, TextStyles.body)),
                     if (value == set) GlyphIcon(Glyph.check, color: p.accent),
                   ],
                 ),
@@ -315,7 +311,7 @@ class _SplitDayRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Txt(day.title, TextStyles.body, maxLines: 1),
+                Txt(day.title, TextStyles.body),
                 Txt(
                   n == 0
                       ? 'No exercises'

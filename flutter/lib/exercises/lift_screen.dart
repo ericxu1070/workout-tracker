@@ -524,7 +524,7 @@ class _LoggedState extends State<_Logged> {
                 children: [
                   Expanded(
                     child: BesideOrUnder(
-                      lead: Txt(k, TextStyles.body, maxLines: 1),
+                      lead: Txt(k, TextStyles.body),
                       trail: Txt(
                         v,
                         TextStyles.tabularOf(TextStyles.body),
@@ -759,9 +759,8 @@ class _MaxStat extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Txt(value, TextStyles.title1),
-          Txt(what, TextStyles.subhead, color: p.fg2, maxLines: 1),
-          if (note case final n?)
-            Txt(n, TextStyles.footnote, color: p.fg2, maxLines: 1),
+          Txt(what, TextStyles.subhead, color: p.fg2),
+          if (note case final n?) Txt(n, TextStyles.footnote, color: p.fg2),
         ],
       ),
     );

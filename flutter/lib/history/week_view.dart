@@ -158,33 +158,30 @@ class WeekView extends StatelessWidget {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(left: Space.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Txt(kind.label, TextStyles.body, maxLines: 1),
-                          Txt(
-                            n,
-                            TextStyles.footnote,
-                            color: p.fg2,
-                            maxLines: 1,
-                          ),
-                        ],
+                      child: BesideOrUnder(
+                        lead: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Txt(kind.label, TextStyles.body),
+                            Txt(n, TextStyles.footnote, color: p.fg2),
+                          ],
+                        ),
+                        trail: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Txt(
+                              Fmt.minutes(sec),
+                              TextStyles.tabularOf(TextStyles.body),
+                            ),
+                            Txt(
+                              signedMinutes(change),
+                              TextStyles.tabularOf(TextStyles.footnote),
+                              color: p.fg2,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Txt(
-                        Fmt.minutes(sec),
-                        TextStyles.tabularOf(TextStyles.body),
-                      ),
-                      Txt(
-                        signedMinutes(change),
-                        TextStyles.tabularOf(TextStyles.footnote),
-                        color: p.fg2,
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -302,34 +299,33 @@ class _LiftRow extends StatelessWidget {
       onTap: onTap,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Txt(
-                '${state.name(l.exercise)} · $slot${l.stage.replaceAll('x', '×')}',
-                TextStyles.body,
-                maxLines: 1,
-              ),
-              Txt(
-                _top(l.now) +
-                    (prev == null
-                        ? ''
-                        : ' vs ${_top(prev)}, ${Fmt.shortDate(prev.at.date)}'),
-                TextStyles.tabularOf(TextStyles.footnote),
-                color: p.fg2,
-              ),
-            ],
+          child: BesideOrUnder(
+            lead: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Txt(
+                  '${state.name(l.exercise)} · $slot${l.stage.replaceAll('x', '×')}',
+                  TextStyles.body,
+                ),
+                Txt(
+                  _top(l.now) +
+                      (prev == null
+                          ? ''
+                          : ' vs ${_top(prev)}, ${Fmt.shortDate(prev.at.date)}'),
+                  TextStyles.tabularOf(TextStyles.footnote),
+                  color: p.fg2,
+                ),
+              ],
+            ),
+            trail: change == null
+                ? const SizedBox.shrink()
+                : Txt(
+                    change,
+                    TextStyles.tabularOf(TextStyles.subhead),
+                    color: p.fg2,
+                  ),
           ),
         ),
-        if (change != null)
-          Padding(
-            padding: const EdgeInsets.only(left: Space.sm),
-            child: Txt(
-              change,
-              TextStyles.tabularOf(TextStyles.subhead),
-              color: p.fg2,
-            ),
-          ),
         Padding(
           padding: const EdgeInsets.only(left: Space.xs),
           child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
@@ -356,18 +352,22 @@ class _ValueRow extends StatelessWidget {
   Widget build(BuildContext context) => GroupRow(
     first: first,
     children: [
-      Expanded(child: Txt(label, TextStyles.body, maxLines: 1)),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Txt(value, TextStyles.tabularOf(TextStyles.body)),
-          if (change case final c?)
-            Txt(
-              c,
-              TextStyles.tabularOf(TextStyles.footnote),
-              color: RepsilonTheme.of(context).fg2,
-            ),
-        ],
+      Expanded(
+        child: BesideOrUnder(
+          lead: Txt(label, TextStyles.body),
+          trail: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Txt(value, TextStyles.tabularOf(TextStyles.body)),
+              if (change case final c?)
+                Txt(
+                  c,
+                  TextStyles.tabularOf(TextStyles.footnote),
+                  color: RepsilonTheme.of(context).fg2,
+                ),
+            ],
+          ),
+        ),
       ),
     ],
   );
@@ -403,7 +403,7 @@ class ActivityTotals extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Txt(a.name, TextStyles.body, maxLines: 1),
+                    Txt(a.name, TextStyles.body),
                     Txt(
                       [
                         counted(a.sessions, 'session'),

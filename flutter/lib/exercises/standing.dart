@@ -343,14 +343,13 @@ class LiftStanding extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Txt('Strength', TextStyles.headline, maxLines: 1),
+                        Txt('Strength', TextStyles.headline),
                         Txt(
                           peer.age == null
                               ? 'Set your birth year, and see all three lifts'
                               : 'All three lifts and your total',
                           TextStyles.footnote,
                           color: p.fg2,
-                          maxLines: 1,
                         ),
                       ],
                     ),

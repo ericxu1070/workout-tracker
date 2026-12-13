@@ -581,7 +581,6 @@ class _CardioRow extends StatelessWidget {
             Fmt.minutes(c.durationSec),
             TextStyles.tabularOf(TextStyles.subhead),
             color: p.fg2,
-            maxLines: 1,
           ),
         ),
         _chevron(p),
@@ -625,7 +624,6 @@ class _WorkoutRow extends StatelessWidget {
               Fmt.minutes(s.durationSec),
               TextStyles.tabularOf(TextStyles.subhead),
               color: p.fg2,
-              maxLines: 1,
             ),
           ),
         _chevron(p),
@@ -792,27 +790,26 @@ class _SessionScreenState extends State<SessionScreen>
                       )),
                       children: [
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Txt('Duration', TextStyles.body),
-                              Txt(
-                                span(
-                                  s.startedAt,
-                                  s.startedAt.plusSeconds(s.durationSec),
+                          child: BesideOrUnder(
+                            lead: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Txt('Duration', TextStyles.body),
+                                Txt(
+                                  span(
+                                    s.startedAt,
+                                    s.startedAt.plusSeconds(s.durationSec),
+                                  ),
+                                  TextStyles.tabularOf(TextStyles.footnote),
+                                  color: p.fg2,
                                 ),
-                                TextStyles.tabularOf(TextStyles.footnote),
-                                color: p.fg2,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(left: Space.sm),
-                          child: Txt(
-                            Fmt.minutes(s.durationSec),
-                            TextStyles.tabularOf(TextStyles.body),
-                            color: p.fg2,
+                              ],
+                            ),
+                            trail: Txt(
+                              Fmt.minutes(s.durationSec),
+                              TextStyles.tabularOf(TextStyles.body),
+                              color: p.fg2,
+                            ),
                           ),
                         ),
                         _chevron(p),
@@ -824,12 +821,16 @@ class _SessionScreenState extends State<SessionScreen>
                           first: false,
                           children: [
                             Expanded(
-                              child: Txt('Left running', TextStyles.body),
-                            ),
-                            Txt(
-                              Fmt.minutes(after),
-                              TextStyles.tabularOf(TextStyles.body),
-                              color: after >= longAfterLastSec ? p.red : p.fg2,
+                              child: BesideOrUnder(
+                                lead: Txt('Left running', TextStyles.body),
+                                trail: Txt(
+                                  Fmt.minutes(after),
+                                  TextStyles.tabularOf(TextStyles.body),
+                                  color: after >= longAfterLastSec
+                                      ? p.red
+                                      : p.fg2,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -855,24 +856,27 @@ class _SessionScreenState extends State<SessionScreen>
                           onTap: () => widget.onExercise(set.exercise),
                           children: [
                             Expanded(
-                              child: Txt(
-                                state.name(set.exercise),
-                                TextStyles.body,
-                                maxLines: 1,
+                              child: BesideOrUnder(
+                                lead: Txt(
+                                  state.name(set.exercise),
+                                  TextStyles.body,
+                                ),
+                                trail: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Txt(
+                                      '${set.weight} lb × ',
+                                      TextStyles.tabularOf(TextStyles.body),
+                                      color: p.fg2,
+                                    ),
+                                    Txt(
+                                      repsDrawn(set.reps),
+                                      TextStyles.tabularOf(TextStyles.body),
+                                      color: set.short ? p.red : p.fg,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(left: Space.sm),
-                              child: Txt(
-                                '${set.weight} lb × ',
-                                TextStyles.tabularOf(TextStyles.body),
-                                color: p.fg2,
-                              ),
-                            ),
-                            Txt(
-                              repsDrawn(set.reps),
-                              TextStyles.tabularOf(TextStyles.body),
-                              color: set.short ? p.red : p.fg,
                             ),
                             _chevron(p),
                           ],
@@ -1077,33 +1081,38 @@ class _SetListState extends State<SetList> {
                 GroupRow(
                   first: i == 0 && !same,
                   children: [
-                    SizedBox(
-                      width: 72,
-                      child: Txt(
-                        'Set ${x.setIndex}',
-                        TextStyles.body,
-                        maxLines: 1,
-                      ),
-                    ),
                     Expanded(
-                      child: Txt(
-                        switch (widget.gap?.call(x)) {
-                          null => '',
-                          final g => '${Fmt.clock(g)} rest',
-                        },
-                        TextStyles.tabularOf(TextStyles.subhead),
-                        color: p.fg2,
-                        maxLines: 1,
+                      child: BesideOrUnder(
+                        lead: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 72),
+                              child: Txt('Set ${x.setIndex}', TextStyles.body),
+                            ),
+                            if (widget.gap?.call(x) case final g?)
+                              Txt(
+                                '${Fmt.clock(g)} rest',
+                                TextStyles.tabularOf(TextStyles.subhead),
+                                color: p.fg2,
+                              ),
+                          ],
+                        ),
+                        trail: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Txt('${x.weight} lb × ', tab, color: p.fg2),
+                            Txt(
+                              repsDrawn(x.reps) + (x.amrap ? '+' : ''),
+                              tab,
+                              color: x.short ? p.red : p.fg,
+                            ),
+                            if (x.rpe case final rpe?)
+                              Txt('  RPE ${Fmt.rpe(rpe)}', tab, color: p.fg2),
+                          ],
+                        ),
                       ),
                     ),
-                    Txt('${x.weight} lb × ', tab, color: p.fg2),
-                    Txt(
-                      repsDrawn(x.reps) + (x.amrap ? '+' : ''),
-                      tab,
-                      color: x.short ? p.red : p.fg,
-                    ),
-                    if (x.rpe case final rpe?)
-                      Txt('  RPE ${Fmt.rpe(rpe)}', tab, color: p.fg2),
                   ],
                 ),
             ],

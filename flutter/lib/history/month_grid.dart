@@ -177,13 +177,15 @@ class _MonthGridState extends State<MonthGrid> {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(left: Space.md),
-                      child: Txt(kind.label, TextStyles.body),
+                      child: BesideOrUnder(
+                        lead: Txt(kind.label, TextStyles.body),
+                        trail: Txt(
+                          sec == null ? 'None' : Fmt.minutes(sec),
+                          TextStyles.tabularOf(TextStyles.body),
+                          color: p.fg2,
+                        ),
+                      ),
                     ),
-                  ),
-                  Txt(
-                    sec == null ? 'None' : Fmt.minutes(sec),
-                    TextStyles.tabularOf(TextStyles.body),
-                    color: p.fg2,
                   ),
                 ],
               ),
@@ -205,11 +207,15 @@ class _StatRow extends StatelessWidget {
   Widget build(BuildContext context) => GroupRow(
     first: first,
     children: [
-      Expanded(child: Txt(label, TextStyles.body)),
-      Txt(
-        value,
-        TextStyles.tabularOf(TextStyles.body),
-        color: RepsilonTheme.of(context).fg2,
+      Expanded(
+        child: BesideOrUnder(
+          lead: Txt(label, TextStyles.body),
+          trail: Txt(
+            value,
+            TextStyles.tabularOf(TextStyles.body),
+            color: RepsilonTheme.of(context).fg2,
+          ),
+        ),
       ),
     ],
   );
