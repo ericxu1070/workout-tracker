@@ -259,4 +259,14 @@ void main() {
     expect(find.text('Allow notifications'), findsNothing);
     await tester.pump(const Duration(seconds: 20));
   });
+
+  testWidgets('shell.push: the window color lies under every page, as '
+      'the Kotlin window background does', (tester) async {
+    await launch(tester, Rig(log: started()));
+    final under = find.byWidgetPredicate(
+      (w) => w is ColoredBox && w.color == Shades.window,
+    );
+    expect(under, findsOneWidget);
+    expect(tester.getSize(under), tester.view.physicalSize / 2);
+  });
 }

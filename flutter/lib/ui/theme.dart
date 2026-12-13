@@ -639,6 +639,9 @@ abstract final class Shades {
   static const white = Color(0xFFFFFFFF);
   static const black = Color(0xFF000000);
   static const clear = Color(0x00000000);
+
+  /// The window behind every screen, which a screen fading out shows.
+  static const window = Color(0xFF1A1B26);
   static final pressedTint = withAlpha(black, 0.14);
 }
 
