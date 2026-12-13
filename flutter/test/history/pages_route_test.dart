@@ -1,0 +1,86 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repsilon/app/app_model.dart';
+import 'package:repsilon/app/pages.dart';
+import 'package:repsilon/demo/demo_log.dart';
+import 'package:repsilon/exercises/body_weight_screen.dart';
+import 'package:repsilon/exercises/exercises_screen.dart';
+import 'package:repsilon/exercises/lift_screen.dart';
+import 'package:repsilon/history/history_screen.dart';
+import 'package:repsilon/ui/theme.dart';
+
+import '../stretch_ui/harness.dart' show FakeCoach;
+import 'fixtures.dart';
+
+/// [go] pushed from a button, in the app's own MaterialApp frame.
+Future<AppModel> launch(
+  WidgetTester tester,
+  void Function(Pages pages, BuildContext context) go,
+) async {
+  surface(tester, 360, 2400);
+  final model = AppModel.memory(now, demoLog(now));
+  final pages = Pages(model, (_) => FakeCoach());
+  await tester.pumpWidget(
+    MaterialApp(
+      builder: (context, child) => RepsilonTheme(
+        palette: Palettes.darkBlue,
+        child: DefaultTextStyle(
+          style: TextStyles.body.copyWith(color: Palettes.darkBlue.fg),
+          child: child!,
+        ),
+      ),
+      home: Builder(
+        builder: (context) => Center(
+          child: GestureDetector(
+            onTap: () => go(pages, context),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('go'));
+  await tester.pumpAndSettle();
+  return model;
+}
+
+Future<void> back(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('Back').first);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('Pages.history opens a workout, and back', (tester) async {
+    final model = await launch(
+      tester,
+      (pages, context) => pages.history(context, FakePick(null).call),
+    );
+    expect(find.byType(HistoryScreen), findsOneWidget);
+    await tester.tapAt(tester.getCenter(find.text('All').first));
+    await tester.pumpAndSettle();
+    final newest = model.state.sessions.last;
+    await tester.tap(find.text(newest.title).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(SessionScreen), findsOneWidget);
+    await back(tester);
+    expect(find.byType(SessionScreen), findsNothing);
+    expect(find.byType(HistoryScreen), findsOneWidget);
+  });
+
+  testWidgets('Pages.exercises opens a lift and Body weight, and back', (
+    tester,
+  ) async {
+    await launch(tester, (pages, context) => pages.exercises(context));
+    expect(find.byType(ExercisesScreen), findsOneWidget);
+    await tester.tap(find.text('Squat').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(LiftScreen), findsOneWidget);
+    await back(tester);
+    await tester.tap(find.text('Body weight'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BodyWeightScreen), findsOneWidget);
+    await back(tester);
+    await back(tester);
+    expect(find.byType(ExercisesScreen), findsNothing);
+  });
+}
