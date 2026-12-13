@@ -167,8 +167,23 @@ String readLogText(List<int> bytes) {
       bytes[0] == 0xef &&
       bytes[1] == 0xbb &&
       bytes[2] == 0xbf;
-  final text = utf8.decode(bytes, allowMalformed: true);
+  final text = utf8.decode(_javaSurrogates(bytes), allowMalformed: true);
   return bom ? '\ufeff$text' : text;
+}
+
+List<int> _javaSurrogates(List<int> bytes) {
+  if (!bytes.contains(0xed)) return bytes;
+  final out = <int>[];
+  for (var i = 0; i < bytes.length; i++) {
+    final next = i + 1 < bytes.length ? bytes[i + 1] : 0;
+    if (bytes[i] == 0xed && next >= 0xa0 && next <= 0xbf) {
+      out.addAll(const [0xef, 0xbf, 0xbd]);
+      i += i + 2 < bytes.length && bytes[i + 2] & 0xc0 == 0x80 ? 2 : 1;
+    } else {
+      out.add(bytes[i]);
+    }
+  }
+  return out;
 }
 
 List<String> logLines(List<int> bytes) => [

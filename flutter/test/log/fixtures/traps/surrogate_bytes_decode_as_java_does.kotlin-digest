@@ -1,0 +1,24 @@
+lines=8 decoded=8 undecodable=0
+events={ProgramStart=1, WaterLogged=7}
+started=true program=gzclp nextDay=A1:Workout A1
+fiveRm={bench=150, deadlift=250, ohp=100, squat=200}
+gz=[]
+cycle={}
+custom=[]
+customPrograms=[]
+dayLists=[]
+next={}
+active=null cardioActive=false
+sessions=0 empty=0 top=0 quick=0
+bodyWeights=[]
+cardio=[]
+stretches=[] customStretches=[]
+water=[a�z, b�z, c�, d퟿, e��, f��, g��]
+foodEstimates=[]
+exerciseMeta=[] remappedFrom=[]
+streak=0 ended=null
+week 2030-03-11 workouts=0 gym=0 cardio=0/0 stretches=0/0 days=[] lifts=0
+oneOffs=0
+records=[]
+muscles 2030-03-15=[]
+days=[]

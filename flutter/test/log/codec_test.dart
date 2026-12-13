@@ -42,6 +42,10 @@ final _answers = <String, String Function(String)>{
   },
   'dstr': (s) => doubleToString(_fromBits(s)),
   'fstr': (s) => floatToString(_floatFromBits(s)),
+  'utf8': (h) => readLogText([
+    for (var i = 0; i < h.length; i += 2)
+      int.parse(h.substring(i, i + 2), radix: 16),
+  ]).codeUnits.map((c) => c.toRadixString(16).padLeft(4, '0')).join(' '),
 };
 
 void main() {
