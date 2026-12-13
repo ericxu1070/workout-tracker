@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food/classifier.dart';
 import 'package:repsilon/food/nutrition.dart';
@@ -31,37 +31,12 @@ Labels _labels() => Labels.parse(
 Float32List _floats(List<Object?> xs) =>
     Float32List.fromList([for (final x in xs) (x as num).toDouble()]);
 
-const _tolerance = 1e-4;
-
-List<(String, double)> _ranked(Object? json) => [
-  for (final p in (json! as List).cast<Map<String, Object?>>())
-    (p['label']! as String, (p['score']! as num).toDouble()),
-];
-
-/// Scores within [_tolerance]; labels in the pinned order, except that
-/// labels closer than twice it may swap, and a tie across the third and
-/// fourth place may swap which of them is shown.
-bool _sameTop3(List<(String, double)> want, List<(String, double)> got) {
-  final scores = {for (final (label, score) in got) label: score};
-  for (final (label, score) in want) {
-    if (scores[label] case final s? when (s - score).abs() > _tolerance) {
-      return false;
-    }
-  }
-  var start = 0;
-  for (var i = 1; i <= want.length; i++) {
-    if (i < want.length && want[i - 1].$2 - want[i].$2 <= 2 * _tolerance) {
-      continue;
-    }
-    if (i > 3) break;
-    final labels = {for (final (l, _) in want.sublist(start, i)) l};
-    if (!setEquals(labels, {for (final (l, _) in got.sublist(start, i)) l})) {
-      return false;
-    }
-    start = i;
-  }
-  return true;
-}
+/// The cosine a photo's embedding must keep against its pin. On the machine
+/// that pinned it, LiteRT's built-in kernels against XNNPACK keep 0.976 or
+/// more on these photos, while two different photos give 0.908 at most. A
+/// BGR or transposed input keeps 0.995 or more, so only the tensor digests
+/// catch those.
+const _sameLook = 0.95;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -161,39 +136,40 @@ void main() {
     );
   });
 
-  test(
-    'on the host runtime the model gives the pinned top three for every photo',
-    () async {
-      final model = File('$_assets/model.tflite').readAsBytesSync();
-      final classifier = Classifier(
-        await Classifier.interpreter(model),
-        _labels(),
+  test('on the host runtime the model sees each photo as it did when pinned', () async {
+    final model = File('$_assets/model.tflite').readAsBytesSync();
+    final classifier = Classifier(
+      await Classifier.interpreter(model),
+      _labels(),
+    );
+    final pin = File('test/food/fixtures/classifier_host.json');
+    final got = <String, Float32List>{};
+    for (final c in _cases('classifier')) {
+      final file = (c['in'] as Map<String, Object?>)['file'] as String;
+      final bytes = File('../oracle/cases/$file').readAsBytesSync();
+      got[file] = (await classifier.embedSquare((await square(bytes))!))!;
+    }
+    await classifier.close();
+    if (Platform.environment['GZCLP_UPDATE_PIN'] != null) {
+      pin.writeAsStringSync(
+        '${const JsonEncoder.withIndent(' ').convert({for (final MapEntry(:key, :value) in got.entries) key: base64.encode(value.buffer.asUint8List())})}\n',
       );
-      final pin = File('test/food/fixtures/classifier_host.json');
-      final got = <String, Object?>{};
-      for (final c in _cases('classifier')) {
-        final file = (c['in'] as Map<String, Object?>)['file'] as String;
-        final bytes = File('../oracle/cases/$file').readAsBytesSync();
-        final emb = await classifier.embedSquare((await square(bytes))!);
-        got[file] = [
-          for (final p in classifier.labels.scored(emb!, 4))
-            {'label': p.label, 'score': p.score},
-        ];
+    }
+    final want = jsonDecode(pin.readAsStringSync()) as Map<String, Object?>;
+    expect(want.keys, got.keys);
+    final differ = <String>[];
+    var least = 1.0;
+    for (final MapEntry(:key, :value) in want.entries) {
+      final w = base64.decode(value! as String).buffer.asFloat32List();
+      final g = got[key]!;
+      var cos = 0.0;
+      for (var i = 0; i < embeddingSize; i++) {
+        cos += w[i] * g[i];
       }
-      await classifier.close();
-      if (Platform.environment['GZCLP_UPDATE_PIN'] != null) {
-        pin.writeAsStringSync(
-          '${const JsonEncoder.withIndent(' ').convert(got)}\n',
-        );
-      }
-      final want = jsonDecode(pin.readAsStringSync()) as Map<String, Object?>;
-      expect(want.keys, got.keys);
-      final differ = [
-        for (final MapEntry(:key, :value) in want.entries)
-          if (!_sameTop3(_ranked(value), _ranked(got[key]))) key,
-      ];
-      expect(differ, isEmpty);
-    },
-    timeout: const Timeout(Duration(minutes: 5)),
-  );
+      least = math.min(least, cos);
+      if (cos < _sameLook) differ.add('$key ${cos.toStringAsFixed(4)}');
+    }
+    stdout.writeln('least cosine to the pin: ${least.toStringAsFixed(6)}');
+    expect(differ, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

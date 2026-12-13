@@ -110,9 +110,14 @@ Notification permission:
 
 ## Food classifier on a phone (lead, with a phone)
 
-Robolectric cannot load LiteRT's JNI library, so the host proves only that both apps feed the model the same tensor (`oracle/cases/classifier.json`) and rank an embedding the same way (`classifier_scores.json`). The model's own top three needs a phone. The Kotlin app runs LiteRT 1.4.2, the Flutter app `flutter_litert` (LiteRT 2.3.2), both through XNNPACK on four threads.
+Robolectric cannot load LiteRT's JNI library, so the host proves only that both apps feed the model the same tensor (`oracle/cases/classifier.json`) and rank an embedding the same way (`classifier_scores.json`). The model's output itself needs a phone. The Kotlin app runs LiteRT 1.4.2, the Flutter app `flutter_litert` (LiteRT 2.3.2), both through XNNPACK on four threads.
+
+Same top three is not a fair test on these photos. They are synthetic, so every label scores within a few hundredths. On the host, LiteRT's built-in kernels against XNNPACK keep the same top three, in order, on 7 of the 50 photos and the same first label on 27, with scores up to 0.036 apart, though the embeddings keep a cosine of 0.976 or more. Two different photos reach 0.908. The XNNPACK thread count does not matter: 1, 2 and 4 threads agree to a cosine of 0.9999999. The first CI run gave a different top three from the pin made on a Ryzen 5 1600 for every photo, cause not reproduced locally. So the phone compares embeddings.
+
+This needs the Flutter app to confirm a meal's guess, which this task does not build. Both debug apps are `dev.gzclp.tracker.debug`, and the Flutter one keeps the Kotlin one's `filesDir`.
 
 1. Copy the 50 synthetic JPEGs in `oracle/cases/classifier/` to the phone.
-2. In each debug app, classify every photo and record the top three labels and scores.
-3. The labels must match in order for every photo whose third and fourth scores differ by more than 1e-4, and every score within 1e-4. The synthetic photos give close scores, so a swap inside a near tie is not a failure.
-4. Look hardest at photos 44 to 48, the EXIF-turned ones: on ARM, Skia turns and scales them through a different bilinear path than on the x86 host, so their tensors may differ by a few levels.
+2. In the Kotlin debug app, add each photo as a meal and confirm its first guess, so it stores the photo's embedding in `food-memory.bin`.
+3. Pull that file now, before the Flutter app replaces it: `adb shell run-as dev.gzclp.tracker.debug cat files/food-memory.bin > kotlin-memory.bin`. Then delete it on the phone: `adb shell run-as dev.gzclp.tracker.debug rm files/food-memory.bin`.
+4. Install the Flutter debug app over it, repeat step 2 there, and pull its file as `flutter-memory.bin`.
+5. Read both with `FoodMemory` in a Dart test. Each photo's two embeddings must have a cosine of 0.95 or more. Look hardest at photos 44 to 48, the EXIF-turned ones: on ARM, Skia turns and scales them through a different bilinear path than on the x86 host, so their tensors may differ by a few levels.
