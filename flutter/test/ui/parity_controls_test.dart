@@ -307,27 +307,29 @@ void main() {
       'a tap on the scrim closes it, sliding out in 200 ms', (tester) async {
     await size(tester, 360, 640);
     var open = false;
+    late StateSetter reopen;
     await tester.pumpWidget(
       host(
         SizedBox(
           width: 360,
           height: 640,
           child: StatefulBuilder(
-            builder: (context, set) => Sheet(
-              visible: open,
-              onDismiss: () => set(() => open = false),
-              children: const [SheetTitle('Body weight')],
-            ),
+            builder: (context, set) {
+              reopen = set;
+              return Sheet(
+                visible: open,
+                onDismiss: () => set(() => open = false),
+                children: const [SheetTitle('Body weight')],
+              );
+            },
           ),
         ),
       ),
     );
-    final setState = tester.state<State>(find.byType(StatefulBuilder));
     double scrim() =>
         tester.widget<Opacity>(find.byType(Opacity).first).opacity;
     double top() => tester.getTopLeft(find.text('Body weight')).dy;
-    // ignore: invalid_use_of_protected_member
-    setState.setState(() => open = true);
+    reopen(() => open = true);
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
