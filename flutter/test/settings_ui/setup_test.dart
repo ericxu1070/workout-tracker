@@ -1,0 +1,171 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/engine/program.dart';
+import 'package:repsilon/home/home_screen.dart';
+import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/main.dart';
+import 'package:repsilon/settings/prefs.dart' as prefs;
+import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/settings_ui/setup_screen.dart';
+import 'package:repsilon/ui/celebration.dart';
+import 'package:repsilon/ui/theme.dart';
+import 'package:repsilon/workout/flow.dart';
+
+import '../stretch_ui/harness.dart' show FakeCoach;
+import 'harness.dart';
+
+Finder text(String s) => find.text(s, findRichText: true);
+
+Future<void> setup(WidgetTester tester, Host host) => open(
+  tester,
+  host,
+  (c, nav) => nav.push(c, (_) => SetupScreen(model: host.model)),
+  height: 1600,
+);
+
+Future<void> type(WidgetTester tester, String label, String value) async {
+  await tester.enterText(
+    find.descendant(
+      of: find.bySemanticsLabel(label),
+      matching: find.byType(EditableText),
+    ),
+    value,
+  );
+  await tester.pump();
+}
+
+const fiveRms = {
+  Lift.squat: '225',
+  Lift.bench: '155',
+  Lift.deadlift: '275',
+  Lift.ohp: '105',
+};
+
+/// The app over [host], as `main` runs it.
+Future<void> launch(WidgetTester tester, Host host) async {
+  tester.view
+    ..devicePixelRatio = 2
+    ..physicalSize = const Size(720, 1560);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    Repsilon(
+      model: host.model,
+      coachOf: (_) => FakeCoach(),
+      celebrations: Celebrations(prefs.CelebrationPrefs(MemoryStore())),
+    ),
+  );
+  await settle(tester);
+}
+
+Palette paletteAt(WidgetTester tester, Type screen) =>
+    RepsilonTheme.of(tester.element(find.byType(screen, skipOffstage: false)));
+
+void main() {
+  group('Starting weights', () {
+    testWidgets('rows, footer and buttons until all four 5RMs parse', (
+      tester,
+    ) async {
+      final host = Host(build: []);
+      await setup(tester, host);
+      expect(text('Starting weights'), findsOneWidget);
+      expect(text('Enter a recent 5RM for each lift.'), findsOneWidget);
+      expect(text('Enter all four 5RMs to start.'), findsOneWidget);
+      expect(text('Restore log'), findsOneWidget);
+      expect(text('Program'), findsOneWidget);
+      expect(text('5RM'), findsNWidgets(4));
+      await tapText(tester, 'Start program');
+      expect(host.written(), isEmpty);
+
+      await type(tester, 'Squat 5-rep max', 'a22567');
+      expect(text('2256'), findsOneWidget);
+      await type(tester, 'Squat 5-rep max', '10');
+      expect(text('T1 10 lb · T2 5 lb'), findsNothing);
+      await type(tester, 'Squat 5-rep max', '225');
+      expect(text('T1 190 lb · T2 145 lb'), findsOneWidget);
+      await tapText(tester, 'Bro split');
+      expect(text('Week 1 at 145 lb'), findsOneWidget);
+      await tapText(tester, 'GZCLP');
+
+      for (final MapEntry(:key, :value) in fiveRms.entries) {
+        await type(tester, '${key.label} 5-rep max', value);
+      }
+      expect(text('Enter all four 5RMs to start.'), findsNothing);
+      final want = lines(
+        Commands.setup({
+          for (final MapEntry(:key, :value) in fiveRms.entries)
+            key: int.parse(value),
+        }, 'gzclp'),
+      );
+      final start = text('Start program');
+      await tester.tap(start);
+      await tester.tap(start, warnIfMissed: false);
+      await settle(tester);
+      expect(host.written(), want);
+    });
+
+    testWidgets('a restore message replaces the footer in red', (tester) async {
+      final host = Host(build: []);
+      host.model.notice = 'No gzclp-log.jsonl in that folder';
+      await setup(tester, host);
+      expect(text('Enter all four 5RMs to start.'), findsNothing);
+      final color = tester
+          .widget<RichText>(text('No gzclp-log.jsonl in that folder'))
+          .text
+          .style!
+          .color;
+      expect(color, Palettes.darkBlue.red);
+    });
+  });
+
+  group('In the app', () {
+    testWidgets("Home's gear opens Settings; Back returns Home", (
+      tester,
+    ) async {
+      await launch(tester, Host());
+      await tapLabel(tester, 'Settings');
+      expect(text('Save meal photos'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(text('Save meal photos'), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('a theme change repaints the app and survives a restart', (
+      tester,
+    ) async {
+      final store = MemoryStore();
+      await launch(tester, Host(prefStore: store));
+      expect(paletteAt(tester, HomeScreen), Palettes.darkBlue);
+      await tapLabel(tester, 'Settings');
+      await tapText(tester, 'Appearance');
+      await tapText(tester, 'Light');
+      await tapLabel(tester, 'Graphite');
+      final light = Palettes.of(false, Tint.graphite);
+      expect(text('Light · Graphite').hitTestable(), findsNothing);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(text('Light · Graphite'), findsOneWidget);
+      expect(paletteAt(tester, HomeScreen), light);
+
+      await tester.pumpWidget(const SizedBox());
+      final again = Host(prefStore: store);
+      expect(again.model.prefs.theme.mode, prefs.Mode.light);
+      await launch(tester, again);
+      expect(paletteAt(tester, HomeScreen), light);
+    });
+
+    testWidgets("before the start, Home's Start opens Starting weights, "
+        'which starts the workout page', (tester) async {
+      await launch(tester, Host(build: []));
+      await tapText(tester, 'Start workout');
+      expect(find.byType(SetupScreen), findsOneWidget);
+      for (final MapEntry(:key, :value) in fiveRms.entries) {
+        await type(tester, '${key.label} 5-rep max', value);
+      }
+      await tapText(tester, 'Start program');
+      expect(find.byType(SetupScreen), findsNothing);
+      expect(find.byType(WorkoutFlow), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+}

@@ -62,6 +62,7 @@ class HomeScreen extends StatelessWidget {
     required this.onMeals,
     required this.onStretching,
     required this.onCardio,
+    required this.onSettings,
     this.meals = const [],
     this.muscleView = MuscleView.sets,
   });
@@ -77,6 +78,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onMeals;
   final VoidCallback onStretching;
   final VoidCallback onCardio;
+  final VoidCallback onSettings;
   final List<Stamp> meals;
   final MuscleView muscleView;
 
@@ -95,7 +97,7 @@ class HomeScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Header(today, streak(state, meals, today)),
+          _Header(today, streak(state, meals, today), onSettings),
           const SizedBox(height: Space.xxl),
           _TodayCard(state, today, onStart),
           const GroupHeader('This week'),
@@ -170,10 +172,11 @@ class _Card extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.today, this.streak);
+  const _Header(this.today, this.streak, this.onSettings);
 
   final Day today;
   final Streak streak;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +190,18 @@ class _Header extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Txt(_weekdays[today.dayOfWeek - 1], TextStyles.subhead, color: p.fg2),
+        Row(
+          children: [
+            Expanded(
+              child: Txt(
+                _weekdays[today.dayOfWeek - 1],
+                TextStyles.subhead,
+                color: p.fg2,
+              ),
+            ),
+            IconButton(Glyph.settings, 'Settings', onSettings, tint: p.fg2),
+          ],
+        ),
         BesideOrUnder(
           lead: Semantics(
             header: true,
