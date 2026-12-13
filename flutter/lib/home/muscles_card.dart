@@ -7,7 +7,7 @@ import '../log/time.dart';
 import '../ui/components.dart';
 import '../ui/muscle_map.dart';
 import '../ui/theme.dart';
-import 'format.dart';
+import '../ui/format.dart';
 
 /// Days without training at which a muscle is shaded fully on Untrained.
 const untrainedFull = 14;

@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter, SemanticsRole;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'icons.dart';
@@ -375,11 +376,20 @@ class PillButton extends StatelessWidget {
 
 /// A 44 dp pill for in-place actions (Skip rest, Swap); [primary] fills it.
 class SmallPill extends StatelessWidget {
-  const SmallPill(this.text, this.onTap, {super.key, this.primary = false});
+  const SmallPill(
+    this.text,
+    this.onTap, {
+    super.key,
+    this.primary = false,
+    this.label,
+    this.writes = false,
+  });
 
   final String text;
   final VoidCallback onTap;
   final bool primary;
+  final String? label;
+  final bool writes;
 
   @override
   Widget build(BuildContext context) {
@@ -389,6 +399,8 @@ class SmallPill extends StatelessWidget {
       shape: _stadium,
       fill: primary ? p.accent : p.fill,
       pressedFill: primary ? Shades.pressedTint : p.fillPressed,
+      label: label,
+      writes: writes,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Sizes.smallPill),
         child: Padding(
@@ -1593,6 +1605,427 @@ class _UndoBarState extends State<UndoBar> with SingleTickerProviderStateMixin {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A pushed page's top row: Back at the start, [trailing] at the end.
+class NavRow extends StatelessWidget {
+  const NavRow({super.key, this.onBack, this.trailing});
+
+  final VoidCallback? onBack;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.xs),
+    child: SizedBox(
+      height: Sizes.row - Space.xs,
+      child: Row(
+        children: [
+          if (onBack case final back?)
+            IconButton(Glyph.chevronLeft, 'Back', back),
+          const Spacer(),
+          ?trailing,
+        ],
+      ),
+    ),
+  );
+}
+
+/// A page that scrolls under [bottom]: [children] padded to the screen's
+/// edges, below the status bar.
+class PageFrame extends StatelessWidget {
+  const PageFrame({super.key, required this.children, this.bottom});
+
+  final List<Widget> children;
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: RepsilonTheme.of(context).bg,
+    child: Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              Space.lg,
+              MediaQuery.paddingOf(context).top,
+              Space.lg,
+              Space.x3,
+            ),
+            children: children,
+          ),
+        ),
+        ?bottom,
+      ],
+    ),
+  );
+}
+
+/// An accent "+ [text]" row at the end of a group.
+class AddRow extends StatelessWidget {
+  const AddRow(this.text, this.onTap, {super.key, required this.first});
+
+  final String text;
+  final VoidCallback onTap;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return GroupRow(
+      first: first,
+      onTap: onTap,
+      children: [
+        GlyphIcon(Glyph.plus, color: p.accent),
+        const SizedBox(width: Space.sm),
+        Expanded(child: Txt(text, TextStyles.body, color: p.accent)),
+      ],
+    );
+  }
+}
+
+/// A slider of [count] + 1 stops, 44 dp tall. The fill runs from the start,
+/// or from stop [from] with a tick there for a value that goes both ways. A
+/// press on the track jumps there; a drag that starts on the thumb keeps its
+/// grab offset. A screen reader steps it one stop at a time.
+class StepSlider extends StatefulWidget {
+  const StepSlider(
+    this.stop,
+    this.count,
+    this.onStop,
+    this.label, {
+    super.key,
+    this.from,
+  });
+
+  final int stop;
+  final int count;
+  final ValueChanged<int> onStop;
+  final String label;
+  final int? from;
+
+  @override
+  State<StepSlider> createState() => _StepSliderState();
+}
+
+class _StepSliderState extends State<StepSlider> {
+  double _grab = 0;
+  int? _last;
+
+  int get _count => math.max(widget.count, 1);
+
+  int _stopAt(double center, double width) {
+    final available = math.max(width - Sizes.sliderKnob, 1.0);
+    return ((center - Sizes.sliderKnob / 2) / available * widget.count)
+        .round()
+        .clamp(0, widget.count);
+  }
+
+  void _change(int stop) {
+    if (stop == (_last ?? widget.stop)) return;
+    _last = stop;
+    widget.onStop(stop);
+  }
+
+  @override
+  void didUpdateWidget(StepSlider old) {
+    super.didUpdateWidget(old);
+    _last = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final frac = (widget.stop / _count).clamp(0.0, 1.0);
+    return Semantics(
+      slider: true,
+      label: widget.label,
+      value: '${widget.stop}',
+      increasedValue: '${math.min(widget.stop + 1, widget.count)}',
+      decreasedValue: '${math.max(widget.stop - 1, 0)}',
+      onIncrease: widget.stop < widget.count
+          ? () => widget.onStop(widget.stop + 1)
+          : null,
+      onDecrease: widget.stop > 0 ? () => widget.onStop(widget.stop - 1) : null,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final width = box.maxWidth;
+          final track = width - Sizes.sliderKnob;
+          final half = Sizes.sliderKnob / 2;
+          Widget bar(double start, double length, Color color) => Positioned(
+            left: start,
+            width: math.max(length, 0),
+            top: (Sizes.tapTarget - 4) / 2,
+            height: 4,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(color: color, shape: _stadium),
+            ),
+          );
+          final from = widget.from;
+          final origin = from == null ? 0.0 : (from / _count).clamp(0.0, 1.0);
+          return Listener(
+            onPointerDown: (e) {
+              final thumb = half + track * frac;
+              final x = e.localPosition.dx;
+              _grab = (x - thumb).abs() <= Sizes.sliderKnob ? thumb - x : 0;
+              _change(_stopAt(x + _grab, width));
+            },
+            child: GestureDetector(
+              onHorizontalDragUpdate: (d) =>
+                  _change(_stopAt(d.localPosition.dx + _grab, width)),
+              child: SizedBox(
+                height: Sizes.tapTarget,
+                width: width,
+                child: Stack(
+                  children: [
+                    bar(0, width, p.fillPressed),
+                    if (from == null)
+                      bar(0, half + track * frac, p.accent)
+                    else ...[
+                      Positioned(
+                        left: half + track * origin - 1,
+                        top: (Sizes.tapTarget - 12) / 2,
+                        width: 2,
+                        height: 12,
+                        child: DecoratedBox(
+                          decoration: ShapeDecoration(
+                            color: p.fg3,
+                            shape: _stadium,
+                          ),
+                        ),
+                      ),
+                      bar(
+                        half + track * math.min(frac, origin),
+                        track * (frac - origin).abs(),
+                        p.accent,
+                      ),
+                    ],
+                    Positioned(
+                      left: track * frac,
+                      top: (Sizes.tapTarget - Sizes.sliderKnob) / 2,
+                      child: const SliderThumb(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A number in a filled field, [width] wide or wider when its text needs it,
+/// right aligned; losing focus hands [onCommit] the edit.
+class NumberField extends StatefulWidget {
+  const NumberField(
+    this.value,
+    this.onChanged, {
+    super.key,
+    this.label,
+    this.width = 88,
+    this.placeholder = '0',
+    this.decimal = false,
+    this.onCommit,
+    this.autofocus = false,
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+  final String? label;
+  final double width;
+  final String placeholder;
+  final bool decimal;
+  final VoidCallback? onCommit;
+  final bool autofocus;
+
+  @override
+  State<NumberField> createState() => _NumberFieldState();
+}
+
+class _NumberFieldState extends State<NumberField> {
+  late final _text = TextEditingController(text: widget.value);
+  final _focus = FocusNode();
+  var _had = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (_had && !_focus.hasFocus) widget.onCommit?.call();
+      _had = _focus.hasFocus;
+    });
+  }
+
+  @override
+  void didUpdateWidget(NumberField old) {
+    super.didUpdateWidget(old);
+    if (widget.value != _text.text) _text.text = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final style = TextStyles.tabularOf(TextStyles.body);
+    return Semantics(
+      label: widget.label,
+      textField: true,
+      child: GestureDetector(
+        onTap: _focus.requestFocus,
+        child: Container(
+          constraints: BoxConstraints(
+            minWidth: widget.width,
+            minHeight: Sizes.tapTarget,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: Space.md),
+          decoration: BoxDecoration(
+            color: p.fill,
+            borderRadius: BorderRadius.circular(Radii.md),
+          ),
+          child: IntrinsicWidth(
+            child: Stack(
+              alignment: AlignmentDirectional.centerEnd,
+              children: [
+                if (widget.value.isEmpty)
+                  ExcludeSemantics(
+                    child: Txt(
+                      widget.placeholder,
+                      style,
+                      color: p.fg3,
+                      align: TextAlign.end,
+                    ),
+                  ),
+                EditableText(
+                  controller: _text,
+                  focusNode: _focus,
+                  autofocus: widget.autofocus,
+                  style: style.copyWith(color: p.fg),
+                  textAlign: TextAlign.end,
+                  textHeightBehavior: TextStyles.trim,
+                  cursorColor: p.accent,
+                  backgroundCursorColor: p.fg3,
+                  keyboardType: TextInputType.numberWithOptions(
+                    decimal: widget.decimal,
+                  ),
+                  textInputAction: TextInputAction.done,
+                  maxLines: 1,
+                  onChanged: widget.onChanged,
+                  onSubmitted: (_) => _focus.unfocus(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A 44 dp filled search field with a search glyph, [label] as its
+/// placeholder and spoken name, and Clear search while it holds text.
+class SearchField extends StatefulWidget {
+  const SearchField(
+    this.query,
+    this.onQuery, {
+    super.key,
+    this.label = 'Search',
+  });
+
+  final String query;
+  final ValueChanged<String> onQuery;
+  final String label;
+
+  @override
+  State<SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<SearchField> {
+  late final _text = TextEditingController(text: widget.query);
+  final _focus = FocusNode();
+
+  @override
+  void didUpdateWidget(SearchField old) {
+    super.didUpdateWidget(old);
+    if (widget.query != _text.text) _text.text = widget.query;
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Container(
+      constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+      padding: const EdgeInsetsDirectional.only(start: Space.md),
+      decoration: BoxDecoration(
+        color: p.fill,
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      child: Row(
+        children: [
+          GlyphIcon(Glyph.search, color: p.fg2, size: Sizes.smallGlyph),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Semantics(
+              label: widget.label,
+              textField: true,
+              child: GestureDetector(
+                onTap: _focus.requestFocus,
+                child: Stack(
+                  alignment: AlignmentDirectional.centerStart,
+                  children: [
+                    if (widget.query.isEmpty)
+                      ExcludeSemantics(
+                        child: Txt(
+                          widget.label,
+                          TextStyles.body,
+                          color: p.fg3,
+                          maxLines: 1,
+                        ),
+                      ),
+                    EditableText(
+                      controller: _text,
+                      focusNode: _focus,
+                      style: TextStyles.body.copyWith(color: p.fg),
+                      textHeightBehavior: TextStyles.trim,
+                      cursorColor: p.accent,
+                      backgroundCursorColor: p.fg3,
+                      maxLines: 1,
+                      textInputAction: TextInputAction.search,
+                      onChanged: widget.onQuery,
+                      onSubmitted: (_) => _focus.unfocus(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (widget.query.isNotEmpty)
+            IconButton(
+              Glyph.x,
+              'Clear search',
+              () => widget.onQuery(''),
+              tint: p.fg2,
+            )
+          else
+            const SizedBox(width: Space.md),
+        ],
       ),
     );
   }
