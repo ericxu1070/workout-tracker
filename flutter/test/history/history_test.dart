@@ -164,9 +164,8 @@ void main() {
     expect(find.text('No workouts match “zzz”'), findsOneWidget);
   });
 
-  testWidgets('history.all.swipe-delete writes what Commands.delete does', (
-    tester,
-  ) async {
+  testWidgets('history.all.swipe-delete and sheets.delete.no-undo: writes '
+      'what Commands.delete does, with no undo', (tester) async {
     final r = recorder();
     await showHistory(tester, r, view: 'All');
     final before = r.state;
@@ -180,6 +179,7 @@ void main() {
       asLines(Commands.delete(before, WorkoutDeletion(id)), now),
     );
     expect(find.text('Deleted session'), findsNothing);
+    expect(find.text('Undo'), findsNothing);
   });
 
   testWidgets('a cardio delete from All undoes to the same history', (
@@ -369,5 +369,58 @@ void main() {
     );
     expect(chart.getSemanticsData().customSemanticsActionIds, hasLength(2));
     semantics.dispose();
+  });
+
+  testWidgets('shell.pages-spring: a tap on the switch springs the pages '
+      'there in 200 ms; a swipe settles on the same spring', (tester) async {
+    await showHistory(tester, recorder());
+    final pages = tester.widget<PageView>(find.byType(PageView));
+    expect(pages.physics, isA<SpringPages>());
+    expect(
+      (pages.physics! as SpringPages).spring.stiffness,
+      Motion.pages.stiffness,
+    );
+    await tester.tapAt(tester.getCenter(find.text('Month').first));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(pages.controller!.page, greaterThan(0));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(pages.controller!.page, 1);
+  });
+
+  testWidgets('shell.pages-hold: a swiped row holds the pages and dims the '
+      'header, where a tap only closes it', (tester) async {
+    final r = recorder();
+    await showHistory(tester, r, view: 'All');
+    final before = r.state;
+    final id = before.oneOffs.keys.single;
+    double dim() => tester
+        .widget<AnimatedOpacity>(
+          find
+              .ancestor(
+                of: find.byWidgetPredicate(
+                  (w) => w is ColoredBox && w.child == null,
+                ),
+                matching: find.byType(AnimatedOpacity),
+              )
+              .first,
+        )
+        .opacity;
+    expect(dim(), 0);
+    await swipe(tester, row(before.oneOffs[id]!.title));
+    expect(find.text('Delete this workout?'), findsOneWidget);
+    expect(dim(), 1);
+    PageView pages() => tester.widget<PageView>(find.byType(PageView));
+    expect(pages().physics, isA<NeverScrollableScrollPhysics>());
+    await tester.tapAt(tester.getCenter(find.text('Week').first));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this workout?'), findsNothing);
+    expect(pages().controller!.page, 2);
+    expect(pages().physics, isA<SpringPages>());
+    expect(dim(), 0);
+    expect(r.lines(), isEmpty);
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(pages().controller!.page, 1);
   });
 }

@@ -1,12 +1,18 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/body_weight_screen.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
+import 'package:repsilon/history/charts.dart';
 import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/events.dart';
+import 'package:repsilon/workout/format.dart';
 import 'package:repsilon/workout/pickers.dart';
+import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/theme.dart';
 
 import '../history/fixtures.dart';
 
@@ -78,6 +84,26 @@ void main() {
     expect(find.textContaining('Best '), findsWidgets);
     await tester.tap(find.text('Squat').first);
     expect(opened, ['squat']);
+  });
+
+  testWidgets('exercises.pinned-find: the search field and pills stay at the '
+      'top on the page color once scrolled', (tester) async {
+    await show(tester, exercisesOf(recorder()));
+    surface(tester, 360, 640);
+    await tester.pumpAndSettle();
+    final field = find.byType(SearchField);
+    final top = tester.getTopLeft(field).dy;
+    await tester.drag(find.text('Lifts'), const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    expect(find.text('Lifts').hitTestable(), findsNothing);
+    expect(tester.getTopLeft(field).dy, lessThan(top));
+    expect(tester.getTopLeft(field).dy, 0);
+    expect(field.hitTestable(), findsOneWidget);
+    expect(find.text('All muscles').hitTestable(), findsOneWidget);
+    final band = tester.widget<ColoredBox>(
+      find.ancestor(of: field, matching: find.byType(ColoredBox)).first,
+    );
+    expect(band.color, Palettes.darkBlue.bg);
   });
 
   testWidgets('exercises.body-weight-row and exercises.strength-row', (
@@ -302,5 +328,88 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(history(s, r), was);
+  });
+
+  testWidgets('lift.hold-progress and lift.hold-legacy: a plank logged as '
+      'reps reads as seconds, and its longest hold leads', (tester) async {
+    final d = now.date.minusDays(3);
+    SetLogged plank(String id, int i, {int? seconds}) => SetLogged(
+      sessionId: id,
+      exercise: 'plank',
+      tier: 't3',
+      stage: '3x30',
+      setIndex: i,
+      targetReps: 30,
+      actualReps: seconds == null ? 50 + i : 0,
+      targetWeight: 0,
+      weight: 0,
+      amrap: false,
+      seconds: seconds,
+    );
+    final day = Programs.of(Programs.gzclp).days.first.id;
+    final s = [
+      ...seed(),
+      (
+        at(d, 6),
+        SessionStart(sessionId: 'old', program: Programs.gzclp, day: day),
+      ),
+      (at(d, 6, 1), plank('old', 1)),
+      (at(d, 6, 3), plank('old', 2)),
+      (
+        at(d, 6, 10),
+        SessionEnd(
+          sessionId: 'old',
+          program: Programs.gzclp,
+          day: day,
+          startedAt: at(d, 6).format(),
+          durationSec: 600,
+        ),
+      ),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    await show(tester, liftOf(recorder(s), 'plank'));
+    await tester.scrollUntilVisible(
+      find.text('longest hold last workout, at ${lb(0)}'),
+      300,
+    );
+    expect(find.text('52\u00a0s'), findsWidgets);
+    expect(find.text('51\u00a0s'), findsOneWidget);
+    expect(find.text('longest hold last workout, at ${lb(0)}'), findsOneWidget);
+    expect(find.text('Progress'), findsWidgets);
+  });
+
+  testWidgets('charts.pick and charts.readout: a tap pins the nearest point '
+      'and reads it, a second tap clears it, a drag scrubs then clears', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, bodyWeightOf(recorder()));
+    final chart = find.byType(ChartPick).first;
+    final pick = tester.widget<ChartPick>(chart);
+    final box = tester.getRect(chart);
+    SemanticsNode node() => tester.getSemantics(
+      find.descendant(of: chart, matching: find.byType(GestureDetector)).first,
+    );
+    final last = pick.xAt(pick.count - 1, box.width);
+    await tester.tapAt(Offset(box.left + last, box.center.dy));
+    await tester.pump();
+    expect(node().value, pick.read(pick.count - 1));
+    await tester.tapAt(Offset(box.left + last, box.center.dy));
+    await tester.pump();
+    expect(node().value, isEmpty);
+
+    final first = pick.xAt(0, box.width);
+    final g = await tester.startGesture(
+      Offset(box.left + first, box.center.dy),
+    );
+    await g.moveBy(const Offset(20, 0));
+    await tester.pump();
+    expect(node().value, isNotEmpty);
+    await g.moveTo(Offset(box.left + last, box.center.dy));
+    await tester.pump();
+    expect(node().value, pick.read(pick.count - 1));
+    await g.up();
+    await tester.pump();
+    expect(node().value, isEmpty);
+    semantics.dispose();
   });
 }
