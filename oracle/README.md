@@ -14,7 +14,7 @@ The two must agree byte for byte. `Digest.kt` is the reference for each line's f
 ### Reading a file
 
 1. Drop every byte after the last `\n` (a line still being appended). A file with no `\n` has no lines.
-2. Decode the rest as UTF-8. Each maximal ill-formed subpart becomes one U+FFFD, except that Java turns an encoded surrogate (`ED A0 80` to `ED BF BF`) into one U+FFFD where Dart's `utf8.decode(allowMalformed: true)` gives three.
+2. Decode the rest as UTF-8. Each maximal ill-formed subpart becomes one U+FFFD, except that Java turns an encoded surrogate (`ED A0..BF` and a continuation byte) into one U+FFFD, and `ED A0..BF` before any other byte into one U+FFFD for the two. Dart's `utf8.decode(allowMalformed: true)` gives one per byte, so `readLogText` rewrites those sequences first.
 3. Split at `\r\n`, `\n` or a lone `\r`.
 4. `digest` drops blank lines: lines made only of U+0009 to U+000D, U+001C to U+001F, U+0020, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000 (Kotlin `isBlank`). U+0085, U+FEFF and U+200B are not blank, though Dart's `trim()` removes the first two.
 5. Each line left decodes with `LogCodec.decode` or counts as undecodable.
