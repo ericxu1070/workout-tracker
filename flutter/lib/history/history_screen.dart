@@ -94,8 +94,8 @@ class _HistoryScreenState extends State<HistoryScreen>
     } else {
       _pages.animateToPage(
         i,
-        duration: const Duration(milliseconds: 180),
-        curve: Motion.easeOutQuart,
+        duration: Motion.pagesSettle,
+        curve: Motion.pagesCurve,
       );
     }
   }
@@ -159,6 +159,34 @@ class _HistoryScreenState extends State<HistoryScreen>
     );
   }
 
+  /// [header], dimmed and deaf to taps while an overlay holds the pages.
+  Widget _dimmed(Widget header) => ValueListenableBuilder(
+    valueListenable: _holds,
+    builder: (context, holds, _) => Stack(
+      children: [
+        header,
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: holds == 0,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: () {},
+              child: AnimatedOpacity(
+                opacity: holds > 0 ? 1 : 0,
+                duration: Motion.of(
+                  context,
+                  holds > 0 ? Motion.scrimIn : Motion.scrimOut,
+                ),
+                child: ColoredBox(color: RepsilonTheme.of(context).scrim),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _page(Widget child) => _Kept(
     child: ListView(
       padding: EdgeInsets.fromLTRB(
@@ -186,31 +214,33 @@ class _HistoryScreenState extends State<HistoryScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      Space.lg,
-                      MediaQuery.paddingOf(context).top,
-                      Space.lg,
-                      0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (widget.onBack case final back?)
-                          NavRow(onBack: back)
-                        else
-                          const SizedBox(height: 52),
-                        Semantics(
-                          header: true,
-                          child: Txt('History', TextStyles.largeTitle),
-                        ),
-                        const SizedBox(height: Space.lg),
-                        Segmented(
-                          const ['Week', 'Month', 'All'],
-                          _view.index,
-                          _select,
-                        ),
-                      ],
+                  _dimmed(
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        Space.lg,
+                        MediaQuery.paddingOf(context).top,
+                        Space.lg,
+                        0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.onBack case final back?)
+                            NavRow(onBack: back)
+                          else
+                            const SizedBox(height: 52),
+                          Semantics(
+                            header: true,
+                            child: Txt('History', TextStyles.largeTitle),
+                          ),
+                          const SizedBox(height: Space.lg),
+                          Segmented(
+                            const ['Week', 'Month', 'All'],
+                            _view.index,
+                            _select,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   Expanded(
@@ -220,7 +250,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                         controller: _pages,
                         physics: holds > 0
                             ? const NeverScrollableScrollPhysics()
-                            : null,
+                            : const SpringPages(),
                         onPageChanged: (i) =>
                             setState(() => _view = HistoryView.values[i]),
                         children: [

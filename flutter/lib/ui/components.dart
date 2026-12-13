@@ -2253,6 +2253,64 @@ class PageHolds extends InheritedNotifier<ValueNotifier<int>> {
       context.dependOnInheritedWidgetOfExactType<PageHolds>()?.notifier;
 }
 
+/// A pushed screen: it slides in from the right while the screen under it
+/// fades out over the first two thirds, and Back reverses both. [cut] shows
+/// it at once, for a screen swapped at its own depth.
+class PushRoute<T> extends PageRouteBuilder<T> {
+  PushRoute({
+    required super.pageBuilder,
+    required Duration forward,
+    required Duration reverse,
+    bool cut = false,
+  }) : super(
+         transitionDuration: cut ? Duration.zero : forward,
+         reverseTransitionDuration: reverse,
+         transitionsBuilder: (context, animation, secondary, child) => _under(
+           secondary,
+           SlideTransition(
+             position: Tween(begin: const Offset(1, 0), end: Offset.zero)
+                 .animate(
+                   CurvedAnimation(
+                     parent: animation,
+                     curve: Motion.sheetEase,
+                     reverseCurve: Motion.sheetEase.flipped,
+                   ),
+                 ),
+             child: child,
+           ),
+         ),
+       );
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      (context, animation, secondary, snapshot, child) =>
+          _under(secondary, child ?? const SizedBox.shrink());
+
+  static Widget _under(Animation<double> secondary, Widget child) =>
+      FadeTransition(
+        opacity: ReverseAnimation(
+          CurvedAnimation(
+            parent: secondary,
+            curve: const Interval(0, 2 / 3, curve: Curves.fastOutSlowIn),
+            reverseCurve: Curves.fastOutSlowIn.flipped,
+          ),
+        ),
+        child: child,
+      );
+}
+
+/// Page physics that settle a swipe on [Motion.pages].
+class SpringPages extends PageScrollPhysics {
+  const SpringPages({super.parent});
+
+  @override
+  SpringPages applyTo(ScrollPhysics? ancestor) =>
+      SpringPages(parent: buildParent(ancestor));
+
+  @override
+  SpringDescription get spring => Motion.pages;
+}
+
 /// A horizontal drag that a closed row claims only when it heads left, so a
 /// rightward drag stays with the pages around it.
 class _LeftDrag extends HorizontalDragGestureRecognizer {
@@ -2387,9 +2445,11 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
       _x.value = to;
       return;
     }
-    _x.animateWith(
-      SpringSimulation(SwipeToDelete.spring, _x.value, to, velocity),
-    );
+    _x
+        .animateWith(
+          SpringSimulation(SwipeToDelete.spring, _x.value, to, velocity),
+        )
+        .then((_) => _x.value = to);
   }
 
   void _ask() {

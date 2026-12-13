@@ -214,22 +214,16 @@ final class Pages {
     WidgetBuilder page, {
     bool replace = false,
   }) {
-    final route = PageRouteBuilder<void>(
-      transitionDuration: Motion.of(context, Motion.sheetIn),
-      reverseTransitionDuration: Motion.of(context, Motion.sheetOut),
+    final route = PushRoute<void>(
+      forward: Motion.of(context, Motion.sheetIn),
+      reverse: Motion.of(context, Motion.sheetOut),
+      cut: replace,
       pageBuilder: (context, _, _) => ColoredBox(
         color: RepsilonTheme.of(context).bg,
         child: ListenableBuilder(
           listenable: _changes,
           builder: (context, _) => page(context),
         ),
-      ),
-      transitionsBuilder: (context, animation, _, child) => SlideTransition(
-        position: Tween(
-          begin: const Offset(1, 0),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: animation, curve: Motion.sheetEase)),
-        child: child,
       ),
     );
     final nav = Navigator.of(context);

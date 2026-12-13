@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
 /// Every color, type style, space, radius, elevation and motion value a
@@ -656,6 +657,19 @@ abstract final class Glass {
   static const scrollEdge = 36.0;
 }
 
+/// [spring] from 0 to 1 as a curve over [settle], so a tween can follow it.
+final class SpringCurve extends Curve {
+  SpringCurve(SpringDescription spring, Duration settle)
+    : _sim = SpringSimulation(spring, 0, 1, 0),
+      _seconds = settle.inMicroseconds / Duration.microsecondsPerSecond;
+
+  final SpringSimulation _sim;
+  final double _seconds;
+
+  @override
+  double transformInternal(double t) => _sim.x(t * _seconds);
+}
+
 /// Every duration, curve and spring the app moves by. Read durations through
 /// [Motion.of] so Android's Remove animations cuts them.
 abstract final class Motion {
@@ -688,6 +702,15 @@ abstract final class Motion {
     stiffness: 1500,
     ratio: 1,
   );
+
+  /// Swipeable pages settle on this, in about 200 ms.
+  static final pages = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 1500,
+    ratio: 0.9,
+  );
+  static const pagesSettle = Duration(milliseconds: 200);
+  static final pagesCurve = SpringCurve(pages, pagesSettle);
   static final sheetSettle = SpringDescription.withDampingRatio(
     mass: 1,
     stiffness: 400,

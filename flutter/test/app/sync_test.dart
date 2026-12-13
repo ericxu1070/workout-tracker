@@ -154,4 +154,47 @@ void main() {
     expect(File('${file.path}.replaced-$stamp-2').existsSync(), isTrue);
     expect(File('${file.path}.replaced-$stamp-3').existsSync(), isFalse);
   });
+
+  test(
+    'bg.merge-on-open: opening and each restore write the merge pass',
+    () async {
+      final first = await openModel(dir, Clock(t0));
+      await first.apply(started);
+      await first.apply([
+        const ExerciseDefine(
+          exercise: 'pull_ups',
+          name: 'Pull-ups',
+          lower: false,
+        ),
+      ]);
+      final pending = Commands.merge(first.state);
+      expect(pending, isNotEmpty);
+      final before = file.readAsBytesSync().length;
+
+      final model = await openModel(dir, Clock(t0));
+      expect(Commands.merge(model.state), isNotEmpty);
+      await model.open();
+      expect(Commands.merge(model.state), isEmpty);
+      final added = utf8.decode(file.readAsBytesSync().sublist(before));
+      expect(added.trim().split('\n'), hasLength(pending.length));
+
+      final folder = FakeFolder()..picks = tree;
+      final other = await Directory('${dir.path}/other').create();
+      final source = await openModel(other, Clock(t0));
+      await source.apply(started);
+      await source.apply([
+        const ExerciseDefine(
+          exercise: 'pull_ups',
+          name: 'Pull-ups',
+          lower: false,
+        ),
+      ]);
+      folder.log = File('${other.path}/$logName').readAsBytesSync();
+      final restored = await openModel(dir, Clock(t0), folder: folder);
+      await restored.restore();
+      expect(restored.restoreFailed, isFalse);
+      expect(Commands.merge(restored.state), isEmpty);
+      expect(restored.state.remappedFrom, contains('pull_ups'));
+    },
+  );
 }

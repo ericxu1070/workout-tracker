@@ -11,6 +11,8 @@ import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/workout/format.dart';
 import 'package:repsilon/workout/pickers.dart';
+import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/theme.dart';
 
 import '../history/fixtures.dart';
 
@@ -82,6 +84,26 @@ void main() {
     expect(find.textContaining('Best '), findsWidgets);
     await tester.tap(find.text('Squat').first);
     expect(opened, ['squat']);
+  });
+
+  testWidgets('exercises.pinned-find: the search field and pills stay at the '
+      'top on the page color once scrolled', (tester) async {
+    await show(tester, exercisesOf(recorder()));
+    surface(tester, 360, 640);
+    await tester.pumpAndSettle();
+    final field = find.byType(SearchField);
+    final top = tester.getTopLeft(field).dy;
+    await tester.drag(find.text('Lifts'), const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    expect(find.text('Lifts').hitTestable(), findsNothing);
+    expect(tester.getTopLeft(field).dy, lessThan(top));
+    expect(tester.getTopLeft(field).dy, 0);
+    expect(field.hitTestable(), findsOneWidget);
+    expect(find.text('All muscles').hitTestable(), findsOneWidget);
+    final band = tester.widget<ColoredBox>(
+      find.ancestor(of: field, matching: find.byType(ColoredBox)).first,
+    );
+    expect(band.color, Palettes.darkBlue.bg);
   });
 
   testWidgets('exercises.body-weight-row and exercises.strength-row', (

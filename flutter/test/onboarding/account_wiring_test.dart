@@ -232,4 +232,31 @@ void main() {
     await settle(tester);
     expect(find.byType(FriendScreen), findsNothing);
   });
+
+  testWidgets('bg.resume: coming back re-reads notification permission, '
+      'resets reminders and backs up what waits', (tester) async {
+    final rig = Rig(log: started(), signedIn: true, allowed: false);
+    await launch(tester, rig);
+    await tapLabel(tester, 'Settings');
+    expect(find.text('Allow notifications'), findsOneWidget);
+    await rig.model.apply(cup(1));
+    rig.server.sent.clear();
+    rig.alarms.reminders.clear();
+    rig.alarms.allowed = true;
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(rig.server.sent, contains(post));
+    expect(rig.alarms.reminders, isNotEmpty);
+    expect(find.text('Allow notifications'), findsNothing);
+    await tester.pump(const Duration(seconds: 20));
+  });
 }
