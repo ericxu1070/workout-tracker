@@ -51,7 +51,7 @@ jobs:
   flutter:
     name: flutter (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -65,7 +65,8 @@ jobs:
         with:
           flutter-version-file: flutter/pubspec.yaml
           cache: true
-      - run: flutter pub get
+      - if: matrix.shard == 0
+        run: flutter pub get
       - name: No golden failure images committed
         if: matrix.shard == 0
         run: |
@@ -74,10 +75,7 @@ jobs:
       - name: Formatted
         if: matrix.shard == 0
         run: dart format --output=none --set-exit-if-changed lib test tool
-      - if: matrix.shard == 0
-        run: flutter analyze
-      - run: flutter test --total-shards 3 --shard-index ${{ matrix.shard }}
-      - name: The tree after cutover, in a scratch worktree
+      - name: Analyze and test the tree after cutover, in a scratch worktree
         run: |
           git worktree add --detach "$RUNNER_TEMP/cutover" HEAD
           ../tools/cutover.sh "$RUNNER_TEMP/cutover"
@@ -85,6 +83,12 @@ jobs:
           flutter pub get
           if [ "${{ matrix.shard }}" = 0 ]; then flutter analyze; fi
           flutter test --total-shards 3 --shard-index ${{ matrix.shard }}
+      - name: The comparisons against the Kotlin app, which skip after cutover
+        if: matrix.shard == 0
+        run: |
+          files=$(grep -rl withoutKotlin test --include='*_test.dart')
+          [ -n "$files" ]
+          flutter test $files
       - if: matrix.shard == 0
         uses: actions/setup-java@v4
         with:
