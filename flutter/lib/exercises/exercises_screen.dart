@@ -22,11 +22,13 @@ import 'library.dart';
 import 'lift_math.dart';
 import 'weigh_in.dart';
 
-/// The Exercises tab: a search field and two filters (muscle and equipment)
-/// that stay in reach as the page scrolls, the muscle map of the day, week
-/// or month, body weight and Strength, then every exercise the app knows: the ones logged
-/// first, most recent first with their estimated 1RM, then the rest A to Z.
-/// Typing or filtering narrows both and hides the rest of the tab.
+/// The Exercises tab: a search field and three filters (muscle, equipment,
+/// and isometric or dynamic) that stay in reach as the page scrolls, the
+/// muscle map of the day, week or month, body weight and Strength, then every
+/// exercise the app knows: the ones logged first, most recent first with
+/// their estimated 1RM, then the rest A to Z. Typing or filtering narrows
+/// both and hides the rest of the tab; what was typed and filtered stays
+/// for the next time the tab opens ([ExercisesFind]).
 class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({
     super.key,
@@ -55,12 +57,17 @@ class ExercisesScreen extends StatefulWidget {
   State<ExercisesScreen> createState() => _ExercisesScreenState();
 }
 
+/// What the Exercises tab searches for and filters by, kept while the app
+/// runs, as `MainActivity.kt` keeps `exercisesQuery` and `exercisesFilter`.
+abstract final class ExercisesFind {
+  static var query = '';
+  static var filter = const LibraryFilter();
+}
+
 class _ExercisesScreenState extends State<ExercisesScreen>
     with Deletes<ExercisesScreen>, WeighIns<ExercisesScreen> {
-  var _query = '';
-  var _filter = const LibraryFilter();
   var _picking = false;
-  var _byMuscle = true;
+  var _facet = FilterFacet.muscle;
   var _span = MuscleSpan.week;
 
   @override
@@ -73,9 +80,12 @@ class _ExercisesScreenState extends State<ExercisesScreen>
   Stamp Function() get weighInNow => widget.now;
 
   void _setFilter(LibraryFilter f) => setState(() {
-    _filter = f;
+    ExercisesFind.filter = f;
     _picking = false;
   });
+
+  String get _query => ExercisesFind.query;
+  LibraryFilter get _filter => ExercisesFind.filter;
 
   @override
   Widget build(BuildContext context) {
@@ -134,12 +144,15 @@ class _ExercisesScreenState extends State<ExercisesScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SearchField(_query, (q) => setState(() => _query = q)),
+                SearchField(
+                  _query,
+                  (q) => setState(() => ExercisesFind.query = q),
+                ),
                 const SizedBox(height: Space.sm),
                 FilterPills(
                   filter: _filter,
-                  onPick: (muscle) => setState(() {
-                    _byMuscle = muscle;
+                  onPick: (facet) => setState(() {
+                    _facet = facet;
                     _picking = true;
                   }),
                   onClear: () => _setFilter(const LibraryFilter()),
@@ -298,23 +311,35 @@ class _ExercisesScreenState extends State<ExercisesScreen>
           child: Sheet(
             visible: _picking,
             onDismiss: () => setState(() => _picking = false),
-            children: _byMuscle
-                ? filterSheet<Muscle>(
-                    context,
-                    title: 'Muscle',
-                    all: 'All muscles',
-                    choices: [for (final m in choices.$1) (m, m.label)],
-                    set: _filter.muscle,
-                    onPick: (m) => _setFilter(_filter.withMuscle(m)),
-                  )
-                : filterSheet<Equipment>(
-                    context,
-                    title: 'Equipment',
-                    all: 'All equipment',
-                    choices: [for (final e in choices.$2) (e, e.label)],
-                    set: _filter.equipment,
-                    onPick: (e) => _setFilter(_filter.withEquipment(e)),
-                  ),
+            children: switch (_facet) {
+              FilterFacet.muscle => filterSheet<Muscle>(
+                context,
+                title: 'Muscle',
+                all: 'All muscles',
+                choices: [for (final m in choices.$1) (m, m.label)],
+                set: _filter.muscle,
+                onPick: (m) => _setFilter(_filter.withMuscle(m)),
+              ),
+              FilterFacet.equipment => filterSheet<Equipment>(
+                context,
+                title: 'Equipment',
+                all: 'All equipment',
+                choices: [for (final e in choices.$2) (e, e.label)],
+                set: _filter.equipment,
+                onPick: (e) => _setFilter(_filter.withEquipment(e)),
+              ),
+              FilterFacet.type => filterSheet<MoveType>(
+                context,
+                title: 'Type',
+                body:
+                    'Isometric exercises are holds you time, like a plank. '
+                    'Dynamic ones are reps.',
+                all: 'All types',
+                choices: [for (final t in MoveType.values) (t, t.label)],
+                set: _filter.type,
+                onPick: (t) => _setFilter(_filter.withType(t)),
+              ),
+            },
           ),
         ),
         weighInLayer(context),

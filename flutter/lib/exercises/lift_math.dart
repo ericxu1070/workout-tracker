@@ -170,34 +170,53 @@ List<Move> libraryMoves(AppState state, Set<String> logged) => sortedWith([
     if (!logged.contains(m.id) && !state.remappedFrom.contains(m.id)) m,
 ], (a, b) => lowercase(a.name).compareTo(lowercase(b.name)));
 
-/// The library's two filters; null lets every exercise through.
+/// Whether a move is held for time (isometric: a plank, a dead hang) or
+/// done for reps (dynamic), as [Catalog.hold] sorts them.
+enum MoveType {
+  hold('Isometric'),
+  reps('Dynamic');
+
+  const MoveType(this.label);
+
+  final String label;
+
+  static MoveType of(String id) => Catalog.hold.contains(id) ? hold : reps;
+}
+
+/// The library's three filters; null lets every exercise through.
 final class LibraryFilter {
-  const LibraryFilter({this.muscle, this.equipment});
+  const LibraryFilter({this.muscle, this.equipment, this.type});
 
   final Muscle? muscle;
   final Equipment? equipment;
+  final MoveType? type;
 
-  bool get any => muscle != null || equipment != null;
+  bool get any => muscle != null || equipment != null || type != null;
 
   bool keeps(String id) =>
       (muscle == null ||
           (Muscles.of(id)?.primary ?? const []).contains(muscle)) &&
-      (equipment == null || equipmentOf(id) == equipment);
+      (equipment == null || equipmentOf(id) == equipment) &&
+      (type == null || MoveType.of(id) == type);
 
   LibraryFilter withMuscle(Muscle? m) =>
-      LibraryFilter(muscle: m, equipment: equipment);
+      LibraryFilter(muscle: m, equipment: equipment, type: type);
 
   LibraryFilter withEquipment(Equipment? e) =>
-      LibraryFilter(muscle: muscle, equipment: e);
+      LibraryFilter(muscle: muscle, equipment: e, type: type);
+
+  LibraryFilter withType(MoveType? t) =>
+      LibraryFilter(muscle: muscle, equipment: equipment, type: t);
 
   @override
   bool operator ==(Object other) =>
       other is LibraryFilter &&
       other.muscle == muscle &&
-      other.equipment == equipment;
+      other.equipment == equipment &&
+      other.type == type;
 
   @override
-  int get hashCode => Object.hash(muscle, equipment);
+  int get hashCode => Object.hash(muscle, equipment, type);
 }
 
 /// The muscles some move in [ids] trains most, and the equipment they use,

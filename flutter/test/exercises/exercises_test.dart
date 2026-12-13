@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/body_weight_screen.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
+import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
 import 'package:repsilon/history/charts.dart';
 import 'package:repsilon/log/body_weight.dart';
@@ -79,6 +80,8 @@ void main() {
     opened.clear();
     bodyWeights = 0;
     backs = 0;
+    ExercisesFind.query = '';
+    ExercisesFind.filter = const LibraryFilter();
   });
 
   testWidgets('exercises.screen: lifts with their 1RM, then the rest', (
@@ -167,6 +170,59 @@ void main() {
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
     expect(find.text('All muscles'), findsOneWidget);
+  });
+
+  testWidgets('the type filter keeps the isometric holds or the dynamic '
+      'moves, with search and the other filters', (tester) async {
+    await show(tester, exercisesOf(recorder()));
+    await tester.tap(find.text('All types'));
+    await tester.pumpAndSettle();
+    expect(find.text('Type'), findsWidgets);
+    await tester.tap(find.text('Isometric').last);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Type: Isometric'), findsOneWidget);
+    expect(find.text('Plank'), findsOneWidget);
+    expect(find.text('Dead hang'), findsOneWidget);
+    expect(find.text('Squat'), findsNothing);
+    expect(find.text('Pull-up'), findsNothing);
+    await tester.enterText(find.byType(EditableText), 'hang');
+    await tester.pumpAndSettle();
+    expect(find.text('Dead hang'), findsOneWidget);
+    expect(find.text('Flexed-arm hang'), findsOneWidget);
+    expect(find.text('Hanging leg raise'), findsNothing);
+    expect(find.text('Plank'), findsNothing);
+    await tester.tap(find.text('Isometric'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dynamic').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Hanging leg raise'), findsOneWidget);
+    expect(find.text('Dead hang'), findsNothing);
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.tap(find.text('All equipment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bodyweight').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Push-up'), findsOneWidget);
+    expect(find.text('Plank'), findsNothing);
+    expect(find.text('Squat'), findsNothing);
+  });
+
+  testWidgets('what was searched and filtered is there again when the tab '
+      'opens again', (tester) async {
+    await show(tester, exercisesOf(recorder()));
+    await tester.tap(find.text('All types'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Isometric').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'plank');
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(app(const SizedBox()));
+    await show(tester, exercisesOf(recorder()));
+    expect(find.bySemanticsLabel('Type: Isometric'), findsOneWidget);
+    expect(find.text('plank'), findsOneWidget);
+    expect(find.text('Plank'), findsOneWidget);
+    expect(find.text('Side plank'), findsOneWidget);
+    expect(find.text('Body weight'), findsNothing);
   });
 
   testWidgets('Log weight saves what Commands.logBodyWeight does, and undoes', (

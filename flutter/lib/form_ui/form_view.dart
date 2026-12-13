@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -17,6 +16,7 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'scene.dart';
+import 'stills.dart';
 
 const _dragDegPerPx = 0.4;
 
@@ -64,9 +64,6 @@ final class Orbit extends ChangeNotifier {
 }
 
 final _loading = <String, Future<void Function()>>{};
-
-final _kept = <Object, ui.Image>{};
-const _keptMost = 256;
 
 /// Reads the body the figure wears from the bundle, once: every caller
 /// shares the one read, whatever zone asked first.
@@ -351,7 +348,13 @@ class _FormPainter extends CustomPainter {
     required this.glow,
     required this.moving,
     required this.dpr,
-  }) : super(repaint: Listenable.merge([orbit, clock]));
+  }) : super(
+         repaint: Listenable.merge([
+           orbit,
+           clock,
+           kept == null ? null : Stills.turn,
+         ]),
+       );
 
   final (String, Palette)? kept;
   final String body;
@@ -371,7 +374,7 @@ class _FormPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final kept = this.kept;
-    if (kept == null) return _draw(canvas, size);
+    if (kept == null) return _draw(canvas, size, scene);
     final (id, palette) = kept;
     final key = (
       id,
@@ -385,21 +388,13 @@ class _FormPainter extends CustomPainter {
       focus,
       glow,
     );
-    final image =
-        _kept.remove(key) ??
-        () {
-          final rec = ui.PictureRecorder();
-          _draw(Canvas(rec)..scale(dpr), size);
-          final picture = rec.endRecording();
-          final image = picture.toImageSync(
-            (size.width * dpr).ceil(),
-            (size.height * dpr).ceil(),
-          );
-          picture.dispose();
-          return image;
-        }();
-    _kept[key] = image;
-    if (_kept.length > _keptMost) _kept.remove(_kept.keys.first)?.dispose();
+    final image = Stills.of(
+      key,
+      (size.width * dpr).ceil(),
+      (size.height * dpr).ceil(),
+      (c) => _draw(c..scale(dpr), size, Stills.scene),
+    );
+    if (image == null) return;
     canvas
       ..save()
       ..scale(1 / dpr)
@@ -407,7 +402,7 @@ class _FormPainter extends CustomPainter {
       ..restore();
   }
 
-  void _draw(Canvas canvas, Size size) {
+  void _draw(Canvas canvas, Size size, Scene scene) {
     final sec = clock.value.inMicroseconds / 1e6;
     final d = still ?? motion.tempo.at(time?.call() ?? sec);
     final breath = still != null
