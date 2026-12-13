@@ -1690,160 +1690,54 @@ class AddRow extends StatelessWidget {
   }
 }
 
-/// A slider of [count] + 1 stops, 44 dp tall. The fill runs from the start,
-/// or from stop [from] with a tick there for a value that goes both ways. A
-/// press on the track jumps there; a drag that starts on the thumb keeps its
-/// grab offset. A screen reader steps it one stop at a time.
-class StepSlider extends StatefulWidget {
-  const StepSlider(
-    this.stop,
-    this.count,
-    this.onStop,
-    this.label, {
-    super.key,
-    this.from,
-  });
+/// How wide [text] sets in [style] at the current text scale.
+double textWidth(BuildContext context, String text, TextStyle style) =>
+    (TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout()).width;
 
-  final int stop;
-  final int count;
-  final ValueChanged<int> onStop;
-  final String label;
-  final int? from;
+/// The room a [NumberField]'s L or R mark takes before its number.
+double markWidth(BuildContext context) =>
+    textWidth(context, 'R', TextStyles.footnote) + Space.xs;
 
-  @override
-  State<StepSlider> createState() => _StepSliderState();
-}
+const _caret = 2.0;
 
-class _StepSliderState extends State<StepSlider> {
-  double _grab = 0;
-  int? _last;
-
-  int get _count => math.max(widget.count, 1);
-
-  int _stopAt(double center, double width) {
-    final available = math.max(width - Sizes.sliderKnob, 1.0);
-    return ((center - Sizes.sliderKnob / 2) / available * widget.count)
-        .round()
-        .clamp(0, widget.count);
-  }
-
-  void _change(int stop) {
-    if (stop == (_last ?? widget.stop)) return;
-    _last = stop;
-    widget.onStop(stop);
-  }
-
-  @override
-  void didUpdateWidget(StepSlider old) {
-    super.didUpdateWidget(old);
-    _last = null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final frac = (widget.stop / _count).clamp(0.0, 1.0);
-    return Semantics(
-      slider: true,
-      label: widget.label,
-      value: '${widget.stop}',
-      increasedValue: '${math.min(widget.stop + 1, widget.count)}',
-      decreasedValue: '${math.max(widget.stop - 1, 0)}',
-      onIncrease: widget.stop < widget.count
-          ? () => widget.onStop(widget.stop + 1)
-          : null,
-      onDecrease: widget.stop > 0 ? () => widget.onStop(widget.stop - 1) : null,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final width = box.maxWidth;
-          final track = width - Sizes.sliderKnob;
-          final half = Sizes.sliderKnob / 2;
-          Widget bar(double start, double length, Color color) => Positioned(
-            left: start,
-            width: math.max(length, 0),
-            top: (Sizes.tapTarget - 4) / 2,
-            height: 4,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(color: color, shape: _stadium),
-            ),
-          );
-          final from = widget.from;
-          final origin = from == null ? 0.0 : (from / _count).clamp(0.0, 1.0);
-          return Listener(
-            onPointerDown: (e) {
-              final thumb = half + track * frac;
-              final x = e.localPosition.dx;
-              _grab = (x - thumb).abs() <= Sizes.sliderKnob ? thumb - x : 0;
-              _change(_stopAt(x + _grab, width));
-            },
-            child: GestureDetector(
-              onHorizontalDragUpdate: (d) =>
-                  _change(_stopAt(d.localPosition.dx + _grab, width)),
-              child: SizedBox(
-                height: Sizes.tapTarget,
-                width: width,
-                child: Stack(
-                  children: [
-                    bar(0, width, p.fillPressed),
-                    if (from == null)
-                      bar(0, half + track * frac, p.accent)
-                    else ...[
-                      Positioned(
-                        left: half + track * origin - 1,
-                        top: (Sizes.tapTarget - 12) / 2,
-                        width: 2,
-                        height: 12,
-                        child: DecoratedBox(
-                          decoration: ShapeDecoration(
-                            color: p.fg3,
-                            shape: _stadium,
-                          ),
-                        ),
-                      ),
-                      bar(
-                        half + track * math.min(frac, origin),
-                        track * (frac - origin).abs(),
-                        p.accent,
-                      ),
-                    ],
-                    Positioned(
-                      left: track * frac,
-                      top: (Sizes.tapTarget - Sizes.sliderKnob) / 2,
-                      child: const SliderThumb(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// A number in a filled field, [width] wide or wider when its text needs it,
-/// right aligned; losing focus hands [onCommit] the edit.
+/// A number in a filled field, right-aligned, [width] wide or as wide as its
+/// text needs; [mark] (L or R) sits at its start. Losing focus calls
+/// [onCommit].
 class NumberField extends StatefulWidget {
   const NumberField(
     this.value,
     this.onChanged, {
     super.key,
-    this.label,
-    this.width = 88,
+    required this.label,
     this.placeholder = '0',
-    this.decimal = false,
+    this.width = 88,
+    this.color,
+    this.fill,
+    this.mark,
     this.onCommit,
+    this.decimal = false,
+    this.last = true,
+    this.focus,
     this.autofocus = false,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
-  final String? label;
-  final double width;
+  final String label;
   final String placeholder;
-  final bool decimal;
+  final double width;
+  final Color? color;
+  final Color? fill;
+  final String? mark;
   final VoidCallback? onCommit;
+  final bool decimal;
+  final bool last;
+  final FocusNode? focus;
   final bool autofocus;
 
   @override
@@ -1852,28 +1746,36 @@ class NumberField extends StatefulWidget {
 
 class _NumberFieldState extends State<NumberField> {
   late final _text = TextEditingController(text: widget.value);
-  final _focus = FocusNode();
-  var _had = false;
+  FocusNode? _own;
+  FocusNode get _focus => widget.focus ?? (_own ??= FocusNode());
+  bool _focused = false;
 
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() {
-      if (_had && !_focus.hasFocus) widget.onCommit?.call();
-      _had = _focus.hasFocus;
-    });
+    _focus.addListener(_changed);
+  }
+
+  void _changed() {
+    if (_focused && !_focus.hasFocus) widget.onCommit?.call();
+    _focused = _focus.hasFocus;
   }
 
   @override
   void didUpdateWidget(NumberField old) {
     super.didUpdateWidget(old);
+    if (old.focus != widget.focus) {
+      (old.focus ?? _own)?.removeListener(_changed);
+      _focus.addListener(_changed);
+    }
     if (widget.value != _text.text) _text.text = widget.value;
   }
 
   @override
   void dispose() {
+    _focus.removeListener(_changed);
+    _own?.dispose();
     _text.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
@@ -1881,53 +1783,70 @@ class _NumberFieldState extends State<NumberField> {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final style = TextStyles.tabularOf(TextStyles.body);
+    final mark = widget.mark == null ? 0.0 : markWidth(context);
+    final shown = widget.value.isEmpty ? widget.placeholder : widget.value;
+    final need =
+        textWidth(context, shown, style) + Space.md * 2 + _caret + mark;
     return Semantics(
       label: widget.label,
       textField: true,
       child: GestureDetector(
         onTap: _focus.requestFocus,
         child: Container(
-          constraints: BoxConstraints(
-            minWidth: widget.width,
-            minHeight: Sizes.tapTarget,
-          ),
+          width: math.max(widget.width, need),
+          constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
           padding: const EdgeInsets.symmetric(horizontal: Space.md),
           decoration: BoxDecoration(
-            color: p.fill,
+            color: widget.fill ?? p.fill,
             borderRadius: BorderRadius.circular(Radii.md),
           ),
-          child: IntrinsicWidth(
-            child: Stack(
-              alignment: AlignmentDirectional.centerEnd,
-              children: [
-                if (widget.value.isEmpty)
-                  ExcludeSemantics(
+          child: Stack(
+            alignment: AlignmentDirectional.centerEnd,
+            children: [
+              if (widget.mark case final m?)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ExcludeSemantics(
                     child: Txt(
-                      widget.placeholder,
-                      style,
-                      color: p.fg3,
-                      align: TextAlign.end,
+                      m,
+                      TextStyles.footnote,
+                      color: p.fg2,
+                      maxLines: 1,
                     ),
                   ),
-                EditableText(
+                ),
+              if (widget.value.isEmpty)
+                ExcludeSemantics(
+                  child: Txt(
+                    widget.placeholder,
+                    style,
+                    color: p.fg3,
+                    maxLines: 1,
+                    align: TextAlign.end,
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: mark),
+                child: EditableText(
                   controller: _text,
                   focusNode: _focus,
                   autofocus: widget.autofocus,
-                  style: style.copyWith(color: p.fg),
+                  style: style.copyWith(color: widget.color ?? p.fg),
                   textAlign: TextAlign.end,
                   textHeightBehavior: TextStyles.trim,
                   cursorColor: p.accent,
                   backgroundCursorColor: p.fg3,
+                  maxLines: 1,
                   keyboardType: TextInputType.numberWithOptions(
                     decimal: widget.decimal,
                   ),
-                  textInputAction: TextInputAction.done,
-                  maxLines: 1,
+                  textInputAction: widget.last
+                      ? TextInputAction.done
+                      : TextInputAction.next,
                   onChanged: widget.onChanged,
-                  onSubmitted: (_) => _focus.unfocus(),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1935,18 +1854,18 @@ class _NumberFieldState extends State<NumberField> {
   }
 }
 
-/// A 44 dp filled search field with a search glyph, [label] as its
-/// placeholder and spoken name, and Clear search while it holds text.
+/// A filled 44 dp search field with a magnifier, and a clear button while
+/// it holds text.
 class SearchField extends StatefulWidget {
   const SearchField(
-    this.query,
-    this.onQuery, {
+    this.value,
+    this.onChanged, {
     super.key,
-    this.label = 'Search',
+    this.label = 'Search exercises',
   });
 
-  final String query;
-  final ValueChanged<String> onQuery;
+  final String value;
+  final ValueChanged<String> onChanged;
   final String label;
 
   @override
@@ -1954,13 +1873,13 @@ class SearchField extends StatefulWidget {
 }
 
 class _SearchFieldState extends State<SearchField> {
-  late final _text = TextEditingController(text: widget.query);
+  late final _text = TextEditingController(text: widget.value);
   final _focus = FocusNode();
 
   @override
   void didUpdateWidget(SearchField old) {
     super.didUpdateWidget(old);
-    if (widget.query != _text.text) _text.text = widget.query;
+    if (widget.value != _text.text) _text.text = widget.value;
   }
 
   @override
@@ -1993,7 +1912,7 @@ class _SearchFieldState extends State<SearchField> {
                 child: Stack(
                   alignment: AlignmentDirectional.centerStart,
                   children: [
-                    if (widget.query.isEmpty)
+                    if (widget.value.isEmpty)
                       ExcludeSemantics(
                         child: Txt(
                           widget.label,
@@ -2011,25 +1930,125 @@ class _SearchFieldState extends State<SearchField> {
                       backgroundCursorColor: p.fg3,
                       maxLines: 1,
                       textInputAction: TextInputAction.search,
-                      onChanged: widget.onQuery,
-                      onSubmitted: (_) => _focus.unfocus(),
+                      onChanged: widget.onChanged,
                     ),
                   ],
                 ),
               ),
             ),
           ),
-          if (widget.query.isNotEmpty)
+          if (widget.value.isNotEmpty)
             IconButton(
               Glyph.x,
               'Clear search',
-              () => widget.onQuery(''),
+              () => widget.onChanged(''),
               tint: p.fg2,
             )
           else
             const SizedBox(width: Space.md),
         ],
       ),
+    );
+  }
+}
+
+/// A 44 dp slider over [count] stops at [stop]: a press on the track jumps
+/// there and a drag that starts on the thumb keeps its grab. With [from] the
+/// fill runs from that stop either way, marked with a tick.
+class StepSlider extends StatefulWidget {
+  const StepSlider(
+    this.stop,
+    this.count,
+    this.onStop, {
+    super.key,
+    required this.description,
+    this.from,
+  });
+
+  final int stop;
+  final int count;
+  final ValueChanged<int> onStop;
+  final String description;
+  final int? from;
+
+  @override
+  State<StepSlider> createState() => _StepSliderState();
+}
+
+class _StepSliderState extends State<StepSlider> {
+  double _grab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final StepSlider(:stop, :count, :onStop, :from) = widget;
+    final n = math.max(count, 1);
+    final frac = (stop / n).clamp(0.0, 1.0);
+    return LayoutBuilder(
+      builder: (context, box) {
+        const thumb = Sizes.sliderKnob;
+        final track = box.maxWidth - thumb;
+        final available = math.max(track, 1.0);
+        int stopAt(double center) =>
+            ((center - thumb / 2) / available * n).round().clamp(0, count);
+        void down(DragDownDetails d) {
+          final x = d.localPosition.dx;
+          final center = thumb / 2 + available * stop / n;
+          _grab = (x - center).abs() <= thumb ? center - x : 0;
+          onStop(stopAt(x + _grab));
+        }
+
+        Widget bar(double left, double width, Color color, [double h = 4]) =>
+            Positioned(
+              left: left,
+              width: width,
+              top: (Sizes.tapTarget - h) / 2,
+              height: h,
+              child: DecoratedBox(
+                decoration: ShapeDecoration(color: color, shape: _stadium),
+              ),
+            );
+        final origin = from == null ? 0.0 : (from / n).clamp(0.0, 1.0);
+        return Semantics(
+          slider: true,
+          label: widget.description,
+          value: '$stop',
+          increasedValue: stop < count ? '${stop + 1}' : null,
+          decreasedValue: stop > 0 ? '${stop - 1}' : null,
+          onIncrease: stop < count ? () => onStop(stop + 1) : null,
+          onDecrease: stop > 0 ? () => onStop(stop - 1) : null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragDown: down,
+            onHorizontalDragUpdate: (d) =>
+                onStop(stopAt(d.localPosition.dx + _grab)),
+            child: SizedBox(
+              height: Sizes.tapTarget,
+              width: double.infinity,
+              child: Stack(
+                children: [
+                  bar(0, box.maxWidth, p.fillPressed),
+                  if (from == null)
+                    bar(0, thumb / 2 + track * frac, p.accent)
+                  else ...[
+                    bar(thumb / 2 + track * origin - 1, 2, p.fg3, 12),
+                    bar(
+                      thumb / 2 + track * math.min(frac, origin),
+                      track * (frac - origin).abs(),
+                      p.accent,
+                    ),
+                  ],
+                  Positioned(
+                    left: track * frac,
+                    top: (Sizes.tapTarget - thumb) / 2,
+                    child: const SliderThumb(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

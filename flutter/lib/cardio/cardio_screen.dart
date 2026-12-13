@@ -630,6 +630,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                 ? v.substring(0, Activities.nameMax)
                 : v,
           ),
+          label: 'Search',
         ),
         if (t.isEmpty) ...[
           if (recent.isNotEmpty) ...[
@@ -825,7 +826,12 @@ class CardioStopSheet extends StatelessWidget {
                 ],
               ),
             ),
-            StepSlider(s.rpe, 19, (v) => update(s.copyWith(rpe: v)), 'RPE'),
+            StepSlider(
+              s.rpe,
+              19,
+              (v) => update(s.copyWith(rpe: v)),
+              description: 'RPE',
+            ),
             Row(
               children: [
                 Expanded(
@@ -960,7 +966,7 @@ class CardioStopSheet extends StatelessWidget {
               distanceText: () => null,
             ),
           ),
-          'Distance in ${unit.label}',
+          description: 'Distance in ${unit.label}',
         ),
         Row(
           children: [

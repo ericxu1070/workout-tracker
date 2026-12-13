@@ -1,0 +1,540 @@
+import 'package:flutter/widgets.dart';
+
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/engine/program.dart';
+import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/events.dart';
+import 'package:repsilon/log/strength_state.dart';
+import 'package:repsilon/log/time.dart';
+import 'package:repsilon/workout/flow.dart';
+import 'package:repsilon/workout/format.dart';
+import 'package:repsilon/workout/top_sets.dart';
+
+import 'harness.dart';
+
+List<Exercise> prescribed(Host h) => [
+  for (final ex in h.state.sessionExercises()) h.prefs.plates.prescribe(ex),
+];
+
+Exercise named(Host h, String name) =>
+    prescribed(h).firstWhere((e) => e.name == name);
+
+List<String> logSet(
+  Host h,
+  Exercise ex,
+  int i, {
+  int? reps,
+  int? weight,
+  int? right,
+}) => lines(
+  Commands.logSet(
+    h.state,
+    ex,
+    i,
+    reps ?? ex.scheme.reps,
+    weight ?? Commands.setWeight(h.state, ex, i)!,
+    h.clock,
+    h.restTargets,
+    right: right,
+  ),
+);
+
+/// Logs [ex]'s sets [from] to [to] as prescribed, a minute apart, checking
+/// each write against Commands.logSet on the state before the tap.
+Future<void> logSets(
+  WidgetTester tester,
+  Host h,
+  Exercise ex, {
+  int from = 1,
+  int? to,
+}) async {
+  for (var i = from; i <= (to ?? ex.scheme.sets); i++) {
+    h.wait(60);
+    final want = logSet(h, ex, i);
+    await tapWrite(tester, 'Log ${ex.name} set $i');
+    expect(h.batches.last, want, reason: '${ex.name} set $i');
+  }
+}
+
+Future<void> logAll(WidgetTester tester, Host h) async {
+  for (final ex in prescribed(h)) {
+    await logSets(tester, h, ex);
+  }
+}
+
+Future<void> start(WidgetTester tester, Host h) async {
+  final want = lines(Commands.start(h.state, h.clock));
+  await tapText(tester, 'Start or log');
+  await tapText(tester, 'Start workout');
+  expect(h.batches.last, want);
+  expect(h.state.active, isNotNull);
+}
+
+/// Ends the workout from the bar, through End workout? when sets are left.
+Future<void> end(WidgetTester tester, Host h, {bool confirm = false}) async {
+  if (find.text('Skip rest', findRichText: true).evaluate().isNotEmpty) {
+    await tapText(tester, 'Skip rest');
+  }
+  await tapText(tester, 'End workout');
+  if (confirm) {
+    expect(find.text('End workout?', findRichText: true), findsOneWidget);
+    await guard(tester);
+    await tapText(tester, 'End workout', last: true);
+  }
+}
+
+/// A custom split day of a barbell lift, a one-sided move, a hold and a
+/// one-sided hold, as SetRowCheckTest builds it.
+Host mixed() {
+  final h = gzclp();
+  h.seed(Commands.copySplit(h.state, 'full_body', 'Mixed'));
+  final id = h.state.customPrograms.keys.single;
+  h.seed(Commands.chooseProgram(h.state, id));
+  for (final ex in ['squat', 'barbell_row', 'face_pull']) {
+    h.seed(Commands.removeSplitExercise(h.state, id, 'a', ex));
+  }
+  for (final name in ['Pistol squat', 'Plank', 'Side plank']) {
+    h.seed(Commands.addSplitExercise(h.state, id, 'a', name));
+  }
+  for (final ex in h.state.exercisesOf(h.state.nextDay)) {
+    h.seed(Commands.startingWeight(h.state, ex, ex.id == 'bench' ? 100 : 0));
+  }
+  return h;
+}
+
+/// Writes a whole workout of the next day, every set at RPE 6, a day ago.
+void easyWorkout(Host h) {
+  h.seed(Commands.start(h.state, h.clock));
+  for (final ex in prescribed(h)) {
+    for (var i = 1; i <= ex.scheme.sets; i++) {
+      h.wait(60);
+      h.seed(
+        Commands.logSet(
+          h.state,
+          ex,
+          i,
+          ex.scheme.reps,
+          Commands.setWeight(h.state, ex, i)!,
+          h.clock,
+          h.restTargets,
+          rpe: 6,
+        ),
+      );
+    }
+  }
+  h.seed(Commands.end(h.state, h.clock, null));
+  h.wait(86400);
+}
+
+void main() {
+  testWidgets('a full GZCLP day: start, every set, end', (tester) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    await logAll(tester, h);
+    final want = lines(Commands.end(h.state, h.clock, null));
+    await end(tester, h);
+    expect(h.batches.last, want);
+    expect(h.state.active, isNull);
+    expect(h.batches, hasLength(13));
+    await close(tester);
+  });
+
+  testWidgets('a logged set starts the rest; Skip rest ends it', (
+    tester,
+  ) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    await logSets(tester, h, squat, to: 1);
+    expect(h.alarms.rest?.label, 'Rest after squat set 1');
+    final sec = Commands.restSec(squat.tier, squat.scheme.reps, h.restTargets)!;
+    expect(
+      h.alarms.rest?.end,
+      DateTime.fromMillisecondsSinceEpoch((h.clock.epochSecond + sec) * 1000),
+    );
+    expect(find.text('Skip rest', findRichText: true), findsOneWidget);
+    await tapText(tester, 'Skip rest');
+    expect(h.alarms.rest, isNull);
+    expect(find.text('End workout', findRichText: true), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a missed AMRAP moves the T1 to its next stage', (tester) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    await logSets(tester, h, squat, to: 4);
+    h.wait(60);
+    await type(tester, 'Squat set 5 reps', '2');
+    final want = logSet(h, squat, 5, reps: 2);
+    await tapWrite(tester, 'Log Squat set 5');
+    expect(h.batches.last, want);
+    final ended = lines(Commands.end(h.state, h.clock, null));
+    await end(tester, h, confirm: true);
+    expect(h.batches.last, ended);
+    expect(
+      h.state.exercises(h.state.program, h.state.program.days[0]).first.scheme,
+      Schemes.t1[1],
+    );
+    await close(tester);
+  });
+
+  testWidgets('a failed last T1 stage asks for a new 5RM and resets', (
+    tester,
+  ) async {
+    final h = gzclp();
+    h.seed([
+      ProgressionEvent(
+        exercise: 'squat',
+        tier: 't1',
+        kindId: ChangeKind.stageChange.id,
+        fromWeight: 190,
+        toWeight: 190,
+        fromStage: Schemes.t1[1].label,
+        toStage: Schemes.t1[2].label,
+      ),
+    ]);
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    expect(squat.scheme, Schemes.t1[2]);
+    await logSets(tester, h, squat, to: 9);
+    await end(tester, h, confirm: true);
+    expect(find.text('New 5RM for squat', findRichText: true), findsOneWidget);
+    await tapLabel(tester, 'Increase 5RM');
+    await tapLabel(tester, 'Increase 5RM');
+    final want = lines(Commands.end(h.state, h.clock, 200));
+    await guard(tester);
+    await tapText(tester, 'End workout', last: true);
+    expect(h.batches.last, want);
+    expect(
+      want.any((l) => l.contains('"five_rm":200')),
+      isTrue,
+      reason: '$want',
+    );
+    expect(h.state.active, isNull);
+    await close(tester);
+  });
+
+  testWidgets('a cycle-program day', (tester) async {
+    final h = gzclp();
+    h.seed(Commands.chooseProgram(h.state, 'bro'));
+    for (final ex in h.state.exercisesOf(h.state.nextDay)) {
+      h.seed(Commands.startingWeight(h.state, ex, 95));
+    }
+    await open(tester, h);
+    await start(tester, h);
+    expect(prescribed(h).every((e) => e.tier == Tier.cycle), isTrue);
+    await logAll(tester, h);
+    final want = lines(Commands.end(h.state, h.clock, null));
+    await end(tester, h);
+    expect(h.batches.last, want);
+    await close(tester);
+  });
+
+  testWidgets('a custom split day, with a one-sided set and a timed hold', (
+    tester,
+  ) async {
+    final h = mixed();
+    await open(tester, h);
+    await start(tester, h);
+    expect(prescribed(h).map((e) => e.tier).toSet(), {Tier.custom});
+    await logSets(tester, h, named(h, 'Bench press'));
+
+    final pistol = named(h, 'Pistol squat');
+    h.wait(60);
+    await type(tester, 'Pistol squat set 1 left reps', '6');
+    await type(tester, 'Pistol squat set 1 right reps', '5');
+    final sided = logSet(h, pistol, 1, reps: 6, right: 5);
+    await tapWrite(tester, 'Log Pistol squat set 1');
+    expect(h.batches.last, sided);
+    expect(sided.single, contains('"left":6'));
+
+    final plank = named(h, 'Plank');
+    await tapLabel(tester, 'Start timer, Plank set 1');
+    await tester.pump(const Duration(seconds: 41));
+    await tapLabel(tester, 'Stop timer, Plank set 1');
+    final held = int.parse(
+      (tester.widget(
+        find.descendant(
+          of: find.bySemanticsLabel('Plank set 1 seconds'),
+          matching: find.byType(EditableText),
+        ),
+      ) as EditableText).controller.text,
+    );
+    expect(held, inInclusiveRange(41, 42));
+    final hold = logSet(h, plank, 1, reps: held);
+    await tapWrite(tester, 'Log Plank set 1');
+    expect(h.batches.last, hold);
+    await close(tester);
+  });
+
+  testWidgets('double tap on a set writes one set (ADR 34)', (tester) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    final want = logSet(h, squat, 1);
+    final before = h.batches.length;
+    await guard(tester);
+    final at = tester.getCenter(find.bySemanticsLabel('Log Squat set 1'));
+    final clock = Stopwatch()..start();
+    await tester.tapAt(at);
+    await tester.tapAt(at);
+    await tester.pump();
+    expect(find.bySemanticsLabel('Clear Squat set 1'), findsOneWidget);
+    await tester.tapAt(at);
+    expect(clock.elapsedMilliseconds, lessThan(400));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(h.batches.length - before, 1);
+    expect(h.batches.last, want);
+    expect(
+      h.batches.expand((b) => b).where((l) => l.contains('"type":"set_clear"')),
+      isEmpty,
+    );
+    await close(tester);
+  });
+
+  testWidgets('a cleared set offers Undo, which writes it back', (
+    tester,
+  ) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    await logSets(tester, h, squat, to: 1);
+    final saved = h.state.active!.sets.values.single;
+    h.wait(30);
+    final cleared = lines(Commands.clearSet(h.state, squat, 1));
+    await tapWrite(tester, 'Clear Squat set 1');
+    expect(h.batches.last, cleared);
+    expect(h.alarms.rest, isNull);
+    expect(
+      find.text('Cleared Squat set 1', findRichText: true),
+      findsOneWidget,
+    );
+    final restored = lines(Commands.restoreSet(h.state, saved.event));
+    await tapText(tester, 'Undo');
+    expect(h.batches.last, restored);
+    expect(h.state.active!.sets.values.single.ts, saved.ts);
+    await tester.pump(const Duration(seconds: 9));
+    await close(tester);
+  });
+
+  testWidgets('a swap, from the search', (tester) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    await tapText(tester, 'Swap');
+    expect(find.text('Swap squat', findRichText: true), findsOneWidget);
+    await type(tester, 'Search exercises', 'Leg press');
+    final want = lines(Commands.swap(h.state, squat, 'Leg press'));
+    expect(want, isNotEmpty);
+    await guard(tester);
+    await tapText(tester, 'Swap for Leg press');
+    expect(h.batches.last, want);
+    expect(find.text('In place of Squat', findRichText: true), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('top sets: a line, an added exercise, Finish', (tester) async {
+    final h = gzclp();
+    await open(tester, h);
+    await tapText(tester, 'Start or log');
+    final top = lines(Commands.startTop(h.state, h.clock));
+    await tapText(tester, 'Log top sets');
+    expect(h.batches.last, top);
+    expect(find.text('Top sets', findRichText: true), findsOneWidget);
+
+    final squat = topLines(h.state, const []).first;
+    h.wait(300);
+    final first = lines(
+      Commands.logSet(
+        h.state,
+        squat,
+        1,
+        squat.scheme.reps,
+        squat.weight!,
+        h.clock,
+        h.restTargets,
+        sets: squat.scheme.sets,
+      ),
+    );
+    await tapWrite(tester, 'Log Squat top set');
+    expect(h.batches.last, first);
+
+    await tapText(tester, 'Add exercise');
+    await type(tester, 'Search exercises', 'Plank');
+    await tapText(tester, 'Plank', last: true);
+    final plank = topLines(h.state, ['plank']).last;
+    expect(plank.scheme, const Scheme(3, 30, false));
+    h.wait(300);
+    final weight =
+        Commands.lastTop(h.state, 'plank')?.weight ??
+        Commands.suggestWeight(h.state, 'plank', 30);
+    final added = lines(
+      Commands.logSet(
+        h.state,
+        Exercise(
+          plank.id,
+          plank.name,
+          plank.tier,
+          Scheme(3, math.min(30, 30), false),
+          plank.weight,
+        ),
+        1,
+        30,
+        weight,
+        h.clock,
+        h.restTargets,
+        sets: 3,
+      ),
+    );
+    await tapWrite(tester, 'Log Plank top set');
+    expect(h.batches.last, added);
+
+    await tapText(tester, 'Finish');
+    expect(find.text('How long?', findRichText: true), findsOneWidget);
+    final est = Commands.topDurationSec([
+      for (final s in h.state.active!.sets.values) s.event,
+    ]);
+    final done = lines(Commands.endTop(h.state, h.clock, est));
+    await guard(tester);
+    await tapText(tester, 'Save workout');
+    expect(h.batches.last, done);
+    expect(h.state.active, isNull);
+    await close(tester);
+  });
+
+  testWidgets('a one-off set from Quick log', (tester) async {
+    final h = gzclp();
+    await open(tester, h);
+    await tapText(tester, 'Start or log');
+    await tapText(tester, 'Quick log');
+    await type(tester, 'Search exercises', 'Pull');
+    await tapText(tester, 'Pull-up');
+    expect(find.text('Log 3 × 10', findRichText: true), findsOneWidget);
+    final want = lines(
+      Commands.quickLog(h.state, 'Pull-up', 3, 10, null, h.clock),
+    );
+    await guard(tester);
+    await tapText(tester, 'Log 3 × 10');
+    expect(h.batches.last, want);
+    expect(h.state.oneOffs, hasLength(1));
+    await close(tester);
+  });
+
+  testWidgets('still lifting after hours: Finish ends at the last set '
+      '(ADR 35)', (tester) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    await logSets(tester, h, named(h, 'Squat'), to: 1);
+    final last = h.state.active!.sets.values.single.ts;
+    h.wait(stillLiftingAfter + 60);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Still lifting?', findRichText: true), findsOneWidget);
+    final want = lines(Commands.end(h.state, last, null));
+    await guard(tester);
+    await tapText(tester, 'Finish workout');
+    expect(h.batches.last, want);
+    expect(
+      h.state.sessions.last.durationSec,
+      Stamp.secondsBetween(h.state.sessions.last.startedAt, last),
+    );
+    await close(tester);
+  });
+
+  testWidgets('still lifting: Keep going leaves it open and stops asking', (
+    tester,
+  ) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    final writes = h.batches.length;
+    h.wait(stillLiftingAfter + 60);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.textContaining('Started, no sets logged', findRichText: true),
+      findsOneWidget,
+    );
+    await tapText(tester, 'Keep going');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Still lifting?', findRichText: true), findsNothing);
+    expect(h.batches, hasLength(writes));
+    expect(h.state.active, isNotNull);
+    await close(tester);
+  });
+
+  testWidgets('Start asks for a missing starting weight first', (tester) async {
+    final h = Host(AppState());
+    h.seed(
+      Commands.setup({
+        Lift.squat: 225,
+        Lift.bench: 155,
+        Lift.deadlift: 275,
+        Lift.ohp: 105,
+      }, 'gzclp'),
+    );
+    await open(tester, h);
+    final missing = Commands.missingWeight(h.state)!;
+    expect(missing.name, 'Lat pulldown');
+    await tapText(tester, 'Start or log');
+    await tapText(tester, 'Start workout');
+    expect(
+      find.text('Starting weight for lat pulldown', findRichText: true),
+      findsOneWidget,
+    );
+    final shown = Commands.estimate(h.state, missing, h.prefs.plates) ?? 45;
+    await tapLabel(tester, 'Increase lat pulldown weight');
+    final edit = Commands.editWeight(h.state, missing, shown + 5);
+    final saved = edit.fold(h.state, (s, e) => s.apply(Entry(0, h.clock, e)));
+    final begun = lines(Commands.start(saved, h.clock));
+    await guard(tester);
+    await tapText(tester, 'Save and continue');
+    expect(h.batches.first, lines(edit));
+    expect(h.batches.last, begun);
+    expect(h.state.active, isNotNull);
+    expect(h.batches, hasLength(2));
+    await close(tester);
+  });
+
+  testWidgets('Use takes the suggested weight', (tester) async {
+    final h = gzclp();
+    easyWorkout(h);
+    easyWorkout(h);
+    final squat = h.state
+        .exercisesOf(h.state.nextDay)
+        .firstWhere((e) => e.name == 'Squat');
+    final w = h.state.strengthSuggestion(squat)!;
+    expect(h.state.shouldSuggest(squat, w), isTrue);
+    final want = lines(Commands.editWeight(h.state, squat, w));
+    await open(tester, h);
+    await guard(tester);
+    await tapText(tester, 'Use ${lb(w)}');
+    expect(h.batches.last, want);
+    expect(find.textContaining('Use ', findRichText: true), findsNothing);
+    expect(find.text(lb(w), findRichText: true), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('Upcoming opens from the lifting screen', (tester) async {
+    final h = gzclp();
+    await open(tester, h);
+    await tapText(tester, 'Upcoming');
+    expect(find.text('After that', findRichText: true), findsOneWidget);
+    await tapLabel(tester, 'Back');
+    expect(find.text('Start or log', findRichText: true), findsOneWidget);
+    await close(tester);
+  });
+}

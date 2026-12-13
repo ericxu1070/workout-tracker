@@ -201,7 +201,7 @@ class CupSizeSlider extends StatelessWidget {
           (ml - _min) ~/ _step,
           (_max - _min) ~/ _step,
           (stop) => onChanged(_min + stop * _step),
-          'Cup size slider',
+          description: 'Cup size slider',
         ),
       ],
     );

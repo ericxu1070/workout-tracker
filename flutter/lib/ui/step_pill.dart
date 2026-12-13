@@ -204,8 +204,8 @@ class _StepPillState extends State<StepPill> {
   @override
   Widget build(BuildContext context) {
     _host = context.dependOnInheritedWidgetOfExactType<_Scope>()?.host;
-    if (_host == null || !widget.on) return widget.child;
-    WidgetsBinding.instance.addPostFrameCallback(_measure);
-    return Semantics(selected: true, child: widget.child);
+    final on = _host != null && widget.on;
+    if (on) WidgetsBinding.instance.addPostFrameCallback(_measure);
+    return Semantics(selected: on ? true : null, child: widget.child);
   }
 }
