@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:repsilon/cardio/cardio_screen.dart';
+import 'package:repsilon/ui/pick_time.dart';
 import 'package:repsilon/food/classifier.dart';
 import 'package:repsilon/food/food_log.dart';
 import 'package:repsilon/food/nutrition.dart';

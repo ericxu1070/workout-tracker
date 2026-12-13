@@ -12,6 +12,7 @@ import '../stretch/stretch_routine.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
+import '../ui/pick_time.dart';
 import '../ui/theme.dart';
 import 'appearance.dart';
 import 'program_screens.dart';
@@ -85,8 +86,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _time(void Function(Prefs, int) set, int minutes) async {
-    final picked = await nav.pickTime(context, minutes);
-    if (picked != null) _set((p) => set(p, picked));
+    final picked = await (nav.pickTime ?? (t) => pickTime(context, t))((
+      hour: minutes ~/ 60,
+      minute: minutes % 60,
+    ));
+    if (picked != null) _set((p) => set(p, picked.hour * 60 + picked.minute));
   }
 
   ShowSheet _show = (_) {};

@@ -102,7 +102,10 @@ final class Host {
       model,
       pages.settings.push,
       account: account,
-      pickTime: (_, _) async => picked,
+      pickTime: (_) async => switch (picked) {
+        final m? => (hour: m ~/ 60, minute: m % 60),
+        null => null,
+      },
     );
   }
 

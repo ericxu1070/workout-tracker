@@ -1,0 +1,489 @@
+import 'package:flutter/widgets.dart';
+
+import '../engine/programs.dart';
+import '../history/deletes.dart';
+import '../log/app_state.dart';
+import '../log/body_weight.dart';
+import '../log/muscles.dart';
+import '../log/standing.dart';
+import '../log/stats.dart';
+import '../log/time.dart';
+import '../ui/components.dart';
+import '../ui/format.dart';
+import '../ui/icons.dart';
+import '../ui/sheets.dart';
+import '../ui/theme.dart';
+import '../water/water_screen.dart';
+import '../workout/format.dart';
+import '../workout/pickers.dart' show matches;
+import '../history/history_math.dart';
+import 'library.dart';
+import 'lift_math.dart';
+import 'weigh_in.dart';
+
+/// The Exercises tab: a search field and two filters (muscle and equipment)
+/// that stay in reach as the page scrolls, [bodyMap] of recent work, body
+/// weight and Strength, then every exercise the app knows: the ones logged
+/// first, most recent first with their estimated 1RM, then the rest A to Z.
+/// Typing or filtering narrows both and hides the rest of the tab.
+class ExercisesScreen extends StatefulWidget {
+  const ExercisesScreen({
+    super.key,
+    required this.state,
+    required this.now,
+    required this.apply,
+    required this.onOpen,
+    required this.onBodyWeight,
+    this.onStrength,
+    this.female = false,
+    this.birthYear,
+    this.bodyMap,
+    this.onBack,
+  });
+
+  final AppState state;
+  final Stamp Function() now;
+  final Apply apply;
+  final ValueChanged<String> onOpen;
+  final VoidCallback onBodyWeight;
+  final VoidCallback? onStrength;
+  final bool female;
+  final int? birthYear;
+  final Widget? bodyMap;
+  final VoidCallback? onBack;
+
+  @override
+  State<ExercisesScreen> createState() => _ExercisesScreenState();
+}
+
+class _ExercisesScreenState extends State<ExercisesScreen>
+    with Deletes<ExercisesScreen>, WeighIns<ExercisesScreen> {
+  var _query = '';
+  var _filter = const LibraryFilter();
+  var _picking = false;
+  var _byMuscle = true;
+
+  @override
+  AppState get deleteState => widget.state;
+
+  @override
+  Apply get deleteApply => widget.apply;
+
+  @override
+  Stamp Function() get weighInNow => widget.now;
+
+  void _setFilter(LibraryFilter f) => setState(() {
+    _filter = f;
+    _picking = false;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final state = widget.state;
+    final today = widget.now().date;
+    final logs = state.exerciseLogs();
+    final library = libraryMoves(state, {for (final l in logs) l.id});
+    final searching = _query.trim().isNotEmpty;
+    final finding = searching || _filter.any;
+    final mine = [
+      for (final l in logs)
+        if (!finding ||
+            (_filter.keeps(l.id) &&
+                (!searching || matches(_query, state.name(l.id), l.id))))
+          l,
+    ];
+    final rest = [
+      for (final m in library)
+        if (!finding ||
+            (_filter.keeps(m.id) &&
+                (!searching || matches(_query, m.name, m.id))))
+          m,
+    ];
+    final choices = filterChoices([
+      for (final id in state.moves.keys)
+        if (!state.remappedFrom.contains(id)) id,
+    ]);
+    final pad = EdgeInsets.symmetric(horizontal: Space.lg);
+    Widget box(Widget child) => SliverPadding(
+      padding: pad,
+      sliver: SliverToBoxAdapter(child: child),
+    );
+    final slivers = <Widget>[
+      box(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.onBack case final back?)
+              NavRow(onBack: back)
+            else
+              const SizedBox(height: 52),
+            Semantics(
+              header: true,
+              child: Txt('Exercises', TextStyles.largeTitle),
+            ),
+            const SizedBox(height: Space.md),
+          ],
+        ),
+      ),
+      PinnedHeaderSliver(
+        child: ColoredBox(
+          color: p.bg,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SearchField(_query, (q) => setState(() => _query = q)),
+                const SizedBox(height: Space.sm),
+                FilterPills(
+                  filter: _filter,
+                  onPick: (muscle) => setState(() {
+                    _byMuscle = muscle;
+                    _picking = true;
+                  }),
+                  onClear: () => _setFilter(const LibraryFilter()),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      if (!finding)
+        box(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.bodyMap case final map?) ...[
+                const SizedBox(height: Space.lg),
+                map,
+              ],
+              const SizedBox(height: Space.xxl),
+              _BodyAndStrength(
+                state: state,
+                today: today,
+                female: widget.female,
+                birthYear: widget.birthYear,
+                onBodyWeight: widget.onBodyWeight,
+                onStrength: widget.onStrength,
+              ),
+            ],
+          ),
+        ),
+      if (finding && mine.isEmpty && rest.isEmpty)
+        box(
+          Padding(
+            padding: const EdgeInsets.only(top: Space.x4),
+            child: Column(
+              children: [
+                Txt(
+                  searching
+                      ? 'No exercises match “${_query.trim()}”'
+                      : 'No exercises match these filters',
+                  TextStyles.headline,
+                  align: TextAlign.center,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.xs),
+                  child: Txt(
+                    !_filter.any
+                        ? 'Check the spelling, or try part of the name.'
+                        : searching
+                        ? 'Clear the filters to search every exercise.'
+                        : 'Clear them to see every exercise.',
+                    TextStyles.subhead,
+                    color: p.fg2,
+                    align: TextAlign.center,
+                  ),
+                ),
+                if (_filter.any) ...[
+                  const SizedBox(height: Space.lg),
+                  PillButton(
+                    'Clear filters',
+                    () => _setFilter(const LibraryFilter()),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      if (mine.isNotEmpty) ...[
+        box(
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: Space.lg,
+              end: Space.lg + Space.xs + Sizes.icon,
+              top: Space.xxl,
+              bottom: Space.sm,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Txt('Lifts', TextStyles.footnote, color: p.fg2),
+                ),
+                Txt('Estimated 1RM', TextStyles.footnote, color: p.fg2),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: pad,
+          sliver: SliverList.builder(
+            itemCount: mine.length,
+            itemBuilder: (context, i) => GroupSlice(
+              i,
+              mine.length,
+              key: ValueKey('log/${mine[i].id}'),
+              child: _LoggedRow(
+                state: state,
+                log: mine[i],
+                first: i == 0,
+                onTap: () => widget.onOpen(mine[i].id),
+              ),
+            ),
+          ),
+        ),
+      ],
+      if (rest.isNotEmpty) ...[
+        box(GroupHeader(logs.isEmpty ? 'All exercises' : 'More exercises')),
+        SliverPadding(
+          padding: pad,
+          sliver: SliverList.builder(
+            itemCount: rest.length,
+            itemBuilder: (context, i) => GroupSlice(
+              i,
+              rest.length,
+              key: ValueKey('move/${rest[i].id}'),
+              child: FigureRow(
+                id: rest[i].id,
+                name: rest[i].name,
+                detail: primaryMuscles(rest[i].id),
+                first: i == 0,
+                onTap: () => widget.onOpen(rest[i].id),
+              ),
+            ),
+          ),
+        ),
+      ],
+      const SliverToBoxAdapter(child: SizedBox(height: Space.x3)),
+    ];
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ColoredBox(
+            color: p.bg,
+            child: Column(
+              children: [
+                SizedBox(height: MediaQuery.paddingOf(context).top),
+                Expanded(child: CustomScrollView(slivers: slivers)),
+                BottomBar(
+                  children: [
+                    PillButton(
+                      'Log weight',
+                      openWeighIn,
+                      primary: true,
+                      glyph: Glyph.plus,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: Sheet(
+            visible: _picking,
+            onDismiss: () => setState(() => _picking = false),
+            children: _byMuscle
+                ? filterSheet<Muscle>(
+                    context,
+                    title: 'Muscle',
+                    all: 'All muscles',
+                    choices: [for (final m in choices.$1) (m, m.label)],
+                    set: _filter.muscle,
+                    onPick: (m) => _setFilter(_filter.withMuscle(m)),
+                  )
+                : filterSheet<Equipment>(
+                    context,
+                    title: 'Equipment',
+                    all: 'All equipment',
+                    choices: [for (final e in choices.$2) (e, e.label)],
+                    set: _filter.equipment,
+                    onPick: (e) => _setFilter(_filter.withEquipment(e)),
+                  ),
+          ),
+        ),
+        weighInLayer(context),
+        ...deleteLayers(context),
+      ],
+    );
+  }
+}
+
+class _BodyAndStrength extends StatelessWidget {
+  const _BodyAndStrength({
+    required this.state,
+    required this.today,
+    required this.female,
+    required this.birthYear,
+    required this.onBodyWeight,
+    required this.onStrength,
+  });
+
+  final AppState state;
+  final Day today;
+  final bool female;
+  final int? birthYear;
+  final VoidCallback onBodyWeight;
+  final VoidCallback? onStrength;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final daily = state.dailyBodyWeight();
+    final avg = sevenDayAverage(daily);
+    final lifts = ratedLifts(state);
+    final peer = state.peer(female, birthYear, today);
+    final total = peer == null
+        ? null
+        : overall({for (final e in lifts.entries) e.key: e.value.lb}, peer);
+    final chevron = Padding(
+      padding: const EdgeInsetsDirectional.only(start: Space.xs),
+      child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
+    );
+    return Group(
+      children: [
+        GroupRow(
+          first: true,
+          onTap: onBodyWeight,
+          children: [
+            Expanded(
+              child: BesideOrUnder(
+                lead: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Txt('Body weight', TextStyles.headline),
+                    Txt(
+                      avg.isEmpty
+                          ? 'No weigh-ins yet'
+                          : '7-day average ${lbTenths(avg.values.last)}',
+                      TextStyles.footnote,
+                      color: p.fg2,
+                    ),
+                  ],
+                ),
+                trail: daily.isEmpty
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: Space.sm,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Txt(
+                              lbTenths(daily.values.last),
+                              TextStyles.tabularOf(TextStyles.subhead),
+                            ),
+                            Txt(
+                              Fmt.shortDate(daily.keys.last),
+                              TextStyles.caption,
+                              color: p.fg2,
+                            ),
+                          ],
+                        ),
+                      ),
+              ),
+            ),
+            chevron,
+          ],
+        ),
+        if (lifts.isNotEmpty)
+          GroupRow(
+            first: false,
+            onTap: onStrength,
+            children: [
+              Expanded(
+                child: BesideOrUnder(
+                  lead: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt('Strength', TextStyles.headline),
+                      Txt(
+                        total == null
+                            ? 'Your lifts among lifters like you'
+                            : 'Total ${total.lb} lb among lifters like you',
+                        TextStyles.footnote,
+                        color: p.fg2,
+                      ),
+                    ],
+                  ),
+                  trail: total == null
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            start: Space.sm,
+                          ),
+                          child: Txt(
+                            ordinal(total.rank),
+                            TextStyles.tabularOf(TextStyles.subhead),
+                          ),
+                        ),
+                ),
+              ),
+              if (onStrength != null) chevron,
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _LoggedRow extends StatelessWidget {
+  const _LoggedRow({
+    required this.state,
+    required this.log,
+    required this.first,
+    required this.onTap,
+  });
+
+  final AppState state;
+  final ExerciseLog log;
+  final bool first;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final e1rm = log.bests.isEmpty ? null : recentBests(log.bests).last.e1rm;
+    final set = log.recentBestSet();
+    final holds = log.holds();
+    final held = holds.isEmpty
+        ? null
+        : holds.reduce(
+            (a, b) =>
+                b.topReps > a.topReps ||
+                    (b.topReps == a.topReps && b.topWeight > a.topWeight)
+                ? b
+                : a,
+          );
+    return FigureRow(
+      id: log.id,
+      name: state.name(log.id),
+      detail: set != null
+          ? 'Best ${lb(set.lb)} × ${repsDrawn(set.text)}, '
+                '${Fmt.shortDate(set.at.date)}'
+          : held != null
+          ? 'Best ${lb(held.topWeight)} × ${repsDrawn(held.reps)}, '
+                '${Fmt.shortDate(held.at.date)}'
+          : Fmt.shortDate(log.last.$1.startedAt.date),
+      first: first,
+      onTap: onTap,
+      trailing: e1rm == null
+          ? null
+          : Padding(
+              padding: const EdgeInsetsDirectional.only(start: Space.sm),
+              child: Txt(lb(e1rm), TextStyles.tabularOf(TextStyles.subhead)),
+            ),
+    );
+  }
+}
