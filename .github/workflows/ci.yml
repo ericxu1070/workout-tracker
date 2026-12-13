@@ -57,6 +57,15 @@ jobs:
         run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Android unit tests
+        run: |
+          flutter build apk --config-only
+          cd android && ./gradlew --console=plain :app:testDebugUnitTest
 
   test:
     name: test (${{ matrix.variant }})
