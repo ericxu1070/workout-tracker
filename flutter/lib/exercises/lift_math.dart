@@ -95,8 +95,7 @@ Map<NormLift, Rated> ratedLifts(AppState state) {
   final logs = {for (final l in state.exerciseLogs()) l.id: l};
   return {
     for (final l in NormLift.lifts)
-      if (logs[l.id] case final log?)
-        if (rated(log) case final r?) l: r,
+      if (logs[l.id] case final log?) l: ?rated(log),
   };
 }
 
