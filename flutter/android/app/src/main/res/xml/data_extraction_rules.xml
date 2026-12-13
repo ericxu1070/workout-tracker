@@ -2,10 +2,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="account.xml" />
-        <exclude domain="file" path="datastore/FlutterSharedPreferences.preferences_pb" />
+        <exclude domain="sharedpref" path="repsilon_account.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="account.xml" />
-        <exclude domain="file" path="datastore/FlutterSharedPreferences.preferences_pb" />
+        <exclude domain="sharedpref" path="repsilon_account.xml" />
     </device-transfer>
 </data-extraction-rules>

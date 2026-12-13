@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_android/shared_preferences_android.dart';
 
 /// One namespace of device-local settings. A value is a [bool], [int],
 /// [double], [String] or `List<String>`; putting null removes the key.
@@ -76,13 +77,28 @@ Stores memoryStores() => (
   carryover: MemoryStore(),
 );
 
+/// The SharedPreferences file that holds the session and the backup state.
+/// The backup rules keep it, and the Kotlin `account.xml`, on this phone;
+/// every other setting sits in the default store and moves to a new phone,
+/// as the Kotlin app's settings did.
+const accountFile = 'repsilon_account';
+
 Future<Stores> openStores() async {
   final cache = await SharedPreferencesWithCache.create(
     cacheOptions: const SharedPreferencesWithCacheOptions(),
   );
+  final account = await SharedPreferencesWithCache.create(
+    sharedPreferencesOptions: const SharedPreferencesAsyncAndroidOptions(
+      backend: SharedPreferencesAndroidBackendLibrary.SharedPreferences,
+      originalSharedPreferencesOptions: AndroidSharedPreferencesStoreOptions(
+        fileName: accountFile,
+      ),
+    ),
+    cacheOptions: const SharedPreferencesWithCacheOptions(),
+  );
   return (
     gzclp: SharedPrefsStore(cache, 'settings.'),
-    account: SharedPrefsStore(cache, 'session.'),
+    account: SharedPrefsStore(account, ''),
     celebrations: SharedPrefsStore(cache, 'party.'),
     carryover: SharedPrefsStore(cache, 'carryover.'),
   );

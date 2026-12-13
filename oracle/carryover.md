@@ -29,12 +29,13 @@ On the first launch, `carryOver` (`flutter/lib/settings/carryover.dart`) asks th
 
 ### Backup rules
 
-The Kotlin app sets `allowBackup="false"` and keeps `account.xml` out of cloud backup and device transfer. The Flutter app sets the same flag and excludes two things:
+The Kotlin app sets `allowBackup="false"` and keeps only `account.xml` out of cloud backup and device transfer, so its settings move to a new phone. The Flutter app does the same:
 
-- `account.xml`, which stays on disk after cutover.
-- The Flutter store, `files/datastore/FlutterSharedPreferences.preferences_pb`, which now holds the session.
+- The session and the backup state (`AccountPrefs`) live in their own SharedPreferences file, `shared_prefs/repsilon_account.xml` (`accountFile` in `store.dart`).
+- Every other setting stays in the plugin's default store, `files/datastore/FlutterSharedPreferences.preferences_pb`, and moves to a new phone.
+- The rules exclude exactly `account.xml`, which stays on disk after cutover, and `repsilon_account.xml`. `test/settings/backup_rules_test.dart` fails if they exclude anything else.
 
-The plugin keeps every namespace in that one file, so Flutter settings do not move to a new phone, while the Kotlin app's settings did. Splitting the session into its own file would need `shared_preferences_android`'s file-name option, which means one more direct dependency.
+The file name is set through `SharedPreferencesAsyncAndroidOptions`. It comes from `shared_preferences_android`, which `pubspec.yaml` therefore names as a direct dependency; `shared_preferences` alone puts every key in one file.
 
 ## Version code
 
@@ -65,6 +66,7 @@ Use synthetic settings only, on a phone without the real log, or with the releas
    - The carry-over ran once. Its result shows `carried` above 0, `skipped` holds only keys the Kotlin app no longer uses, `failed` is empty, and `missing` is empty, or holds `account` when you did not sign in.
    - Every setting from step 2 reads back through `Prefs`.
    - `AccountPrefs.session` equals the Kotlin `session` string.
+   - `adb shell run-as dev.gzclp.tracker.debug cat shared_prefs/repsilon_account.xml` holds the session, and `files/datastore/FlutterSharedPreferences.preferences_pb` does not.
 6. Run `adb shell run-as dev.gzclp.tracker.debug cat shared_prefs/gzclp.xml` again. It must match step 3 byte for byte.
 7. Relaunch the Flutter app. The carry-over returns null, and changed settings stay changed.
 8. Rollback check: `adb install -r -d` the Kotlin debug APK from step 1. It opens with the step 2 settings and the same log.
