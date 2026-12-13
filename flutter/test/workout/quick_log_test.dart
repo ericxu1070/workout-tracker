@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/ui/sheets.dart';
+import 'package:repsilon/workout/format.dart';
 import 'package:repsilon/workout/pickers.dart';
 
 import 'harness.dart';
@@ -99,5 +100,60 @@ void main() {
     await sheet(tester, gzclp());
     expect(find.text('Choose', findRichText: true), findsNothing);
     expect(find.bySemanticsLabel(RegExp('Search')), findsWidgets);
+  });
+
+  testWidgets('workout.quick-log.sides: L and R fields, R taken from L', (
+    tester,
+  ) async {
+    final h = gzclp();
+    await sheet(tester, h, exercise: 'bulgarian_split_squat');
+    expect(find.bySemanticsLabel(RegExp('Left reps')), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Right reps')), findsWidgets);
+    await type(tester, 'Left reps', '8');
+    final name = h.state.name('bulgarian_split_squat');
+    final want = lines(
+      Commands.quickLog(h.state, name, 3, 8, null, h.clock, right: 8),
+    );
+    await guard(tester);
+    await tapText(tester, 'Log 3 × ${repsDrawn('8 L, 8 R')}');
+    expect(h.batches.single, want);
+  });
+
+  testWidgets('workout.quick-log.bodyweight-footer: the load, with or '
+      'without a weigh-in', (tester) async {
+    final h = gzclp();
+    await sheet(tester, h, exercise: 'push_up');
+    expect(
+      find.text(
+        'Log a weigh-in and your body weight counts as the load.',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('Added weight, lb')), findsWidgets);
+    h.seed(Commands.logBodyWeight(h.state, null, h.clock, 172.4));
+    await sheet(tester, h, exercise: 'push_up');
+    expect(
+      find.text(
+        'Your body weight, 172.4 lb, counts as the load, plus anything added.',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('workout.quick-log.new-exercise: a typed new name is offered '
+      'and starts at 3 × 10, no weight', (tester) async {
+    final h = gzclp();
+    await sheet(tester, h);
+    await type(tester, 'Search exercises', 'Zercher squat');
+    await tapText(tester, 'Add “Zercher squat”');
+    expect(find.text('Zercher squat', findRichText: true), findsOneWidget);
+    final want = lines(
+      Commands.quickLog(h.state, 'Zercher squat', 3, 10, null, h.clock),
+    );
+    await guard(tester);
+    await tapText(tester, 'Log 3 × 10');
+    expect(h.batches.single, want);
   });
 }
