@@ -119,7 +119,8 @@ class ThumbMotion {
 /// a segment is chosen as the finger lands. Only a finger landing on the
 /// thumb drags it; held, the bar swells and the thumb lifts. [segment] draws
 /// segment i on the bar, and again on the thumb when its second argument is
-/// true. Each segment is a selectable tab named by [labels].
+/// true. Each segment is a selectable tab named by [labels]; one with an
+/// empty label is a gap with no tab.
 class ThumbRow extends StatefulWidget {
   const ThumbRow({
     super.key,
@@ -399,14 +400,16 @@ class _ThumbRowState extends State<ThumbRow> with TickerProviderStateMixin {
                       children: [
                         for (var i = 0; i < widget.count; i++)
                           Expanded(
-                            child: Semantics(
-                              container: true,
-                              role: SemanticsRole.tab,
-                              selected: i == on,
-                              label: widget.labels[i],
-                              onTap: () => _pick(i),
-                              child: const SizedBox.expand(),
-                            ),
+                            child: widget.labels[i].isEmpty
+                                ? const SizedBox.expand()
+                                : Semantics(
+                                    container: true,
+                                    role: SemanticsRole.tab,
+                                    selected: i == on,
+                                    label: widget.labels[i],
+                                    onTap: () => _pick(i),
+                                    child: const SizedBox.expand(),
+                                  ),
                           ),
                       ],
                     ),
