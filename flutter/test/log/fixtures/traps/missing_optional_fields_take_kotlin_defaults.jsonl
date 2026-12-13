@@ -1,0 +1,8 @@
+{"v":2,"seq":1,"ts":"2030-03-04T07:00:00-08:00","type":"program_start","five_rm":{"squat":200,"bench":150,"deadlift":250,"ohp":100},"program":"gzclp"}
+{"v":2,"seq":2,"ts":"2030-03-04T18:00:00-08:00","type":"session_start","session_id":"s1","program":"bro","day":"chest"}
+{"v":2,"seq":3,"ts":"2030-03-04T18:05:00-08:00","type":"set","session_id":"s1","exercise":"bench","tier":"cycle","stage":"3x12","set_index":0,"target_reps":3,"actual_reps":12,"target_weight":100,"weight":100,"amrap":false}
+{"v":2,"seq":4,"ts":"2030-03-04T18:40:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2030-03-04T18:40:00-08:00","duration_sec":1800}
+{"v":2,"seq":5,"ts":"2030-03-04T19:00:00-08:00","type":"food_estimate","meal":"20300304T120000-0800.jpg","label":"x","kcal_low":1,"kcal_high":2}
+{"v":2,"seq":6,"ts":"2030-03-04T19:01:00-08:00","type":"food_estimate","meal":"20300305T120000-0800.scan","label":"x","kcal_low":1,"kcal_high":1}
+{"v":2,"seq":7,"ts":"2030-03-04T19:02:00-08:00","type":"food_estimate","meal":"20300306T120000-0800.scan","label":"x","kcal_low":1,"kcal_high":1,"confirmed":true}
+{"v":2,"seq":8,"ts":"2030-03-04T19:03:00-08:00","type":"exercise_remap","from":"x","to":"y"}

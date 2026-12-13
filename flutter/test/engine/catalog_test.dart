@@ -1,0 +1,130 @@
+import 'dart:io';
+
+import 'package:repsilon/engine/ladders.dart';
+import 'package:repsilon/engine/programs.dart';
+import 'package:repsilon/log/load.dart';
+import 'package:repsilon/log/muscles.dart';
+import 'package:repsilon/stretch/stretch_moves.dart';
+import 'package:repsilon/stretch/stretch_routine.dart';
+import 'package:test/test.dart';
+
+const _kotlin = '../app/src/main/java/dev/gzclp/tracker';
+
+String _read(String path) => File('$_kotlin/$path').readAsStringSync();
+
+String _camel(String constant) {
+  final parts = constant.toLowerCase().split('_');
+  return parts.first +
+      parts.skip(1).map((p) => p[0].toUpperCase() + p.substring(1)).join();
+}
+
+void main() {
+  test('the catalog is the Kotlin catalog, move for move', () {
+    final src = _read('engine/Programs.kt');
+    final moves = [
+      for (final m in RegExp(
+        r'^\s+Move\((.*)\),$',
+        multiLine: true,
+      ).allMatches(src))
+        m[1]!,
+    ];
+    final dart = [
+      for (final m in Catalog.all)
+        [
+          '"${m.id}"',
+          '"${m.name}"',
+          if (m.lower || m.equipment != null) '${m.lower}',
+          if (m.equipment != null) 'Equipment.${m.equipment!.label}',
+          if (m.oneSided) 'oneSided = true',
+          if (m.hold) 'hold = true',
+        ].join(', '),
+    ];
+    expect(dart, moves);
+  });
+
+  test('every built-in program has the Kotlin days and exercises', () {
+    final src = _read('engine/Programs.kt');
+    final days = [
+      for (final m in RegExp(r'(?:gz|day)\(("[^)]*)\)').allMatches(src)) m[1]!,
+    ];
+    final dart = [
+      for (final p in Programs.all)
+        for (final d in p.days)
+          p.gzclp
+              ? '"${d.id}", ${d.slots.map((s) => '"${s.ex}"').join(', ')}'
+              : '"${d.id}", "${d.title}", ${d.slots.map((s) => '"${s.ex}"').join(', ')}',
+    ];
+    expect(dart, days);
+  });
+
+  test('ladders, muscles and bodyweight factors are the Kotlin tables', () {
+    final ladders = _read('engine/Ladders.kt');
+    expect(
+      Ladders.all.expand((l) => l).toList(),
+      RegExp(r'"([a-z_]+)"')
+          .allMatches(ladders.substring(0, ladders.indexOf('/** The step')))
+          .map((m) => m[1])
+          .toList(),
+    );
+    final muscles = _read('log/Muscles.kt');
+    final rows = RegExp(r'"(\w+)" to t\("([A-Z_ ]*)"(?:, "([A-Z_ ]*)")?\)')
+        .allMatches(muscles)
+        .map((m) => '${m[1]} ${m[2]} ${m[3] ?? ''}'.trim())
+        .toList();
+    expect([
+      for (final MapEntry(:key, :value) in Muscles.catalog.entries)
+        '$key ${value.primary.map((m) => m.constant).join(' ')} '
+                '${value.secondary.map((m) => m.constant).join(' ')}'
+            .trim(),
+    ], rows);
+    final load = _read('log/Load.kt');
+    expect(
+      defaultBodyweightFactors.entries.map((e) => '${e.key} ${e.value}'),
+      RegExp(r'"(\w+)" to ([0-9.]+),')
+          .allMatches(load)
+          .map((m) => '${m[1]} ${double.parse(m[2]!)}'),
+    );
+  });
+
+  test('stretch moves and built-in routine ids are the Kotlin ones', () {
+    final src = _read('stretch/StretchMoves.kt');
+    final blocks = {
+      for (final m in RegExp(
+        r'val (\w+) = StretchMove\((.*?)\n    \)\n',
+        dotAll: true,
+      ).allMatches(src))
+        _camel(m[1]!): m[2]!,
+    };
+    final all = src.substring(src.indexOf('val ALL'), src.indexOf('fun of('));
+    expect(
+      StretchMoves.all.length,
+      RegExp(r'[A-Z][A-Z0-9_]{2,}').allMatches(all).length - 1,
+    );
+    for (final move in StretchMoves.all) {
+      final block = blocks.values.firstWhere(
+        (b) => b.contains('id = "${move.id}"'),
+      );
+      expect(block, contains('holdSec = ${move.holdSec},'));
+      expect(
+        block,
+        contains(
+          'BodyArea.${move.targetArea.name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]}').toUpperCase()}',
+        ),
+      );
+      expect(block.contains('isUnilateral = true'), move.isUnilateral);
+    }
+    final routines = _read('stretch/StretchRoutine.kt');
+    final library = RegExp(r'preset\(\s*"([a-z0-9-]+)"')
+        .allMatches(routines)
+        .map((m) => m[1]!)
+        .where((id) => id.contains('-'));
+    expect(StretchRoutines.ids, {
+      'after_workout',
+      'flexibility',
+      'dance',
+      'athletics',
+      'athletics_dynamic',
+      ...library,
+    });
+  });
+}
