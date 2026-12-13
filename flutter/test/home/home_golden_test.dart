@@ -1,7 +1,9 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/home/muscles_card.dart';
+import 'package:repsilon/home/year_chart.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart';
 
@@ -36,12 +38,34 @@ void main() {
   }
 
   for (final view in MuscleView.values) {
-    testWidgets('muscles ${view.name}', (tester) async {
-      shadows();
-      await pumpWhole(tester, home(demo, view: view), 360);
+    for (final (name, palette) in [
+      ('dark-blue', Palettes.darkBlue),
+      ('light-graphite', Palettes.of(false, Tint.graphite)),
+    ]) {
+      testWidgets('muscles ${view.name} $name', (tester) async {
+        shadows();
+        await pumpWhole(tester, home(demo, view: view, palette: palette), 360);
+        await expectLater(
+          find.byType(MusclesCard),
+          matchesGoldenFile('goldens/muscles-${view.name}-$name-360.png'),
+        );
+      });
+    }
+  }
+
+  final year = fold(demoLog(now, weeks: 52));
+  for (final (name, palette, width, scale) in shots) {
+    testWidgets('year $name', (tester) async {
+      await pumpWhole(
+        tester,
+        home(year, palette: palette, width: width, scale: scale),
+        width,
+      );
       await expectLater(
-        find.byType(MusclesCard),
-        matchesGoldenFile('goldens/muscles-${view.name}-dark-blue-360.png'),
+        find
+            .ancestor(of: find.byType(YearChart), matching: find.byType(Group))
+            .first,
+        matchesGoldenFile('goldens/year-$name.png'),
       );
     });
   }

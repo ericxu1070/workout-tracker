@@ -24,12 +24,12 @@ enum MuscleView {
   final String label;
 }
 
-/// One view of the map: each muscle's shade, the key, a few muscles to
-/// name, and what a screen reader hears; [rows] empty when the log holds no
-/// set for it.
+/// One view of the map: each muscle's shade, the key's two ends, a few
+/// muscles to name, and what a screen reader hears; [rows] empty when the
+/// log holds no set for it.
 typedef MuscleShade = ({
   Map<Muscle, double> levels,
-  String key,
+  (String, String) key,
   List<(String, String)> rows,
   String said,
 });
@@ -50,8 +50,10 @@ MuscleShade setsShade(AppState state, Day today) {
   ];
   return (
     levels: Muscles.levels(work, days),
-    key:
-        '0 to ${plural(Muscles.full(work, days).round().clamp(1, 1 << 30), 'set')}',
+    key: (
+      '0',
+      plural(Muscles.full(work, days).round().clamp(1, 1 << 30), 'set'),
+    ),
     rows: rows.take(listed).toList(),
     said: 'Sets this week: ${rows.map((r) => '${r.$1} ${r.$2}').join(', ')}',
   );
@@ -78,8 +80,8 @@ MuscleShade recoveryShade(List<Hit> hits, Stamp now) {
       ),
   ];
   return (
-    levels: {for (final e in f.entries) e.key: 1 - recovered(e.value)},
-    key: '100% to 0% recovered',
+    levels: {for (final m in Muscle.values) m: 1 - recovered(f[m] ?? 0)},
+    key: ('100%', '0% recovered'),
     rows: rows.take(listed).toList(),
     said: 'Recovered: ${rows.map((r) => '${r.$1} ${r.$2}').join(', ')}',
   );
@@ -112,15 +114,16 @@ MuscleShade untrainedShade(List<Hit> hits, Day today) {
       for (final m in Muscle.values)
         m: (since[m] ?? untrainedFull) / untrainedFull,
     },
-    key: 'Today to $untrainedFull days or more',
+    key: ('Today', '$untrainedFull days or more'),
     rows: rows.take(listed).toList(),
     said:
         'Days since trained: ${rows.map((r) => '${r.$1} ${r.$2}').join(', ')}',
   );
 }
 
-/// Home's Muscles card: the map shaded by this week's sets, by recovery, or
-/// by days since each muscle was trained, chosen on a segmented control.
+/// Home's Muscles card: the map shaded by this week's sets on the accent
+/// scale, or by recovery or days since each muscle was trained on the heat
+/// scale, chosen on a segmented control; a switch eases the map's colors.
 class MusclesCard extends StatefulWidget {
   const MusclesCard({
     super.key,
@@ -152,6 +155,7 @@ class _MusclesCardState extends State<MusclesCard> {
       MuscleView.recovery => recoveryShade(hits, widget.now),
       MuscleView.untrained => untrainedShade(hits, today),
     };
+    final heat = _view != MuscleView.sets;
     return Group(
       children: [
         Padding(
@@ -165,43 +169,41 @@ class _MusclesCardState extends State<MusclesCard> {
                 _view.index,
                 (i) => setState(() => _view = MuscleView.values[i]),
               ),
-              SwapFade(
-                child: Column(
-                  key: ValueKey(_view),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: Space.md,
-                  children: [
-                    MuscleMap(
-                      levels: shade.rows.isEmpty ? const {} : shade.levels,
-                      female: widget.female,
-                      label: shade.rows.isEmpty ? 'No sets yet' : shade.said,
-                    ),
-                    if (shade.rows.isEmpty)
-                      EmptyState(
-                        _view == MuscleView.sets
-                            ? 'No sets yet this week'
-                            : 'No sets yet',
-                        'Muscles shade in as you log sets.',
-                      )
-                    else ...[
-                      MuscleKey(shade.key),
-                      for (final (name, value) in shade.rows)
-                        BesideOrUnder(
-                          lead: Padding(
-                            padding: const EdgeInsetsDirectional.only(
-                              end: Space.md,
-                            ),
-                            child: Txt(name, TextStyles.subhead),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.md,
+                children: [
+                  MuscleMap(
+                    levels: shade.rows.isEmpty ? const {} : shade.levels,
+                    female: widget.female,
+                    label: shade.rows.isEmpty ? 'No sets yet' : shade.said,
+                    heat: heat,
+                  ),
+                  if (shade.rows.isEmpty)
+                    EmptyState(
+                      _view == MuscleView.sets
+                          ? 'No sets yet this week'
+                          : 'No sets yet',
+                      'Muscles shade in as you log sets.',
+                    )
+                  else ...[
+                    MuscleKey(shade.key.$1, to: shade.key.$2, heat: heat),
+                    for (final (name, value) in shade.rows)
+                      BesideOrUnder(
+                        lead: Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            end: Space.md,
                           ),
-                          trail: Txt(
-                            value,
-                            TextStyles.tabularOf(TextStyles.subhead),
-                            color: p.fg2,
-                          ),
+                          child: Txt(name, TextStyles.subhead),
                         ),
-                    ],
+                        trail: Txt(
+                          value,
+                          TextStyles.tabularOf(TextStyles.subhead),
+                          color: p.fg2,
+                        ),
+                      ),
                   ],
-                ),
+                ],
               ),
             ],
           ),

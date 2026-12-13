@@ -1,8 +1,11 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/ui/format.dart';
 import 'package:repsilon/home/muscles_card.dart';
 import 'package:repsilon/home/week_numbers.dart';
+import 'package:repsilon/home/year_activity.dart';
+import 'package:repsilon/home/year_chart.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/streak.dart';
@@ -114,19 +117,61 @@ void main() {
   testWidgets('Muscles switches between Sets, Recovery and Untrained', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await show(tester, demo);
-    expect(find.text('0 to 10\u00a0sets'), findsOneWidget);
+    expect(said('0 to 10\u00a0sets'), findsOneWidget);
     expect(find.text('Front and side delts'), findsOneWidget);
     await tester.tap(find.text('Recovery').first, warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.text('100% to 0% recovered'), findsOneWidget);
+    expect(said('100% to 0% recovered'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('0% recovered'), findsOneWidget);
     expect(find.textContaining('back in ~'), findsOneWidget);
     await tester.tap(find.text('Untrained').first, warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.text('Today to 14 days or more'), findsOneWidget);
+    expect(said('Today to 14 days or more'), findsOneWidget);
     expect(find.text('Calves'), findsOneWidget);
     expect(find.text('6\u00a0days'), findsOneWidget);
     expect(find.text('No sets yet'), findsNWidgets(2));
+    semantics.dispose();
+  });
+
+  testWidgets('the year chart says its workout days and opens on this week, '
+      'scrolling where a year does not fit', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final today = now.toLocalDate();
+    final days = demo
+        .dailySets()
+        .keys
+        .where((d) => !d.isBefore(yearStart(today)) && !d.isAfter(today))
+        .length;
+    expect(days, 11);
+    for (final width in [320.0, 360.0]) {
+      await pumpWhole(tester, home(demo, width: width), width);
+      expect(
+        said('Past year: ${plural(days, 'day')} with a workout'),
+        findsOneWidget,
+      );
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(YearChart),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(scroll.position.pixels, 0, reason: '$width');
+      expect(scroll.position.maxScrollExtent, greaterThan(0), reason: '$width');
+    }
+    await pumpWhole(tester, home(demo, width: 1000), 1000);
+    expect(
+      find.descendant(
+        of: find.byType(YearChart),
+        matching: find.byType(Scrollable),
+      ),
+      findsNothing,
+    );
+    await show(tester, AppState());
+    expect(said('Past year: 0\u00a0days with a workout'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('today\'s tracking shows the weigh-in, water and meals and '
