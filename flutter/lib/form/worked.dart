@@ -1,4 +1,5 @@
 import '../engine/programs.dart';
+import '../log/kotlin.dart' show toFloat;
 import '../log/muscles.dart';
 import 'focus.dart';
 import 'motion.dart';
@@ -13,14 +14,16 @@ abstract final class Worked {
 
   /// How strongly the muscles light at the start of the rep, against the far
   /// end, where they light full.
-  static final floor = f32(0.6);
+  static final floor = toFloat(0.6);
 
   /// How strongly the muscles light [d] of the way through a rep at [tempo]
   /// for a figure that is [moving]: a still figure, a flow and a hold light
   /// full.
   static double strength(Tempo tempo, double d, bool moving) {
     if (!moving || tempo.flows || tempo.out + tempo.back <= 0) return 1.0;
-    return f32(floor + f32(f32(1 - floor) * clampD(f32(d), 0.0, 1.0)));
+    return toFloat(
+      floor + toFloat(toFloat(1 - floor) * clampD(toFloat(d), 0.0, 1.0)),
+    );
   }
 
   static Spot _s(Bone b, double x, double y, double z, double r) =>

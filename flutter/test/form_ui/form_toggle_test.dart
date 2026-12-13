@@ -2,9 +2,12 @@ import 'package:flutter/widgets.dart' hide Focus;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/motions.dart';
 import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/ui/theme.dart';
+
+import 'figure_ready.dart';
 
 Widget host(Widget child) => WidgetsApp(
   color: const Color(0xFF000000),
@@ -19,9 +22,17 @@ Widget following(AppModel model, String id) => host(
   ListenableBuilder(listenable: model, builder: (_, _) => FormToggle(id)),
 );
 
+final drawn = find.descendant(
+  of: find.byType(FormView),
+  matching: find.byType(CustomPaint),
+);
+
 void main() {
-  testWidgets('Show form reads the body from the bundle and draws it; Hide '
-      'form takes it away', (tester) async {
+  solvedApart();
+  tearDown(() => Figure.shape = 'male');
+
+  testWidgets('Show form reads the body from the bundle, solves the move in '
+      'the background and draws it; Hide form takes it away', (tester) async {
     await tester.pumpWidget(host(const FormToggle('squat')));
     expect(find.text('Show form'), findsOneWidget);
     expect(find.byType(FormView), findsNothing);
@@ -29,13 +40,9 @@ void main() {
     await tester.tap(find.text('Show form'));
     await tester.pump();
     expect(find.text('Hide form'), findsOneWidget);
-    final drawn = find.descendant(
-      of: find.byType(FormView),
-      matching: find.byType(CustomPaint),
-    );
+    expect(drawn, findsNothing);
 
-    await tester.runAsync(loadFigure);
-    await tester.pump();
+    await figureReady(tester, 'squat');
     expect(Figure.loaded('male'), isTrue);
     expect(drawn, findsOneWidget);
 
@@ -52,8 +59,7 @@ void main() {
     expect(Figure.shape, 'male');
     await tester.pumpWidget(following(model, 'squat'));
     await tester.tap(find.text('Show form'));
-    await tester.runAsync(loadFigure);
-    await tester.pump();
+    await figureReady(tester, 'squat');
 
     model.changeSettings((p) {
       p.bodyFemale = true;
@@ -61,16 +67,46 @@ void main() {
     });
     expect(Figure.shape, 'female-normal');
     await tester.pump();
-    await tester.runAsync(loadFigure);
-    await tester.pump();
+    await figureReady(tester, 'squat');
     expect(Figure.loaded('female-normal'), isTrue);
-    expect(
-      find.descendant(
-        of: find.byType(FormView),
-        matching: find.byType(CustomPaint),
-      ),
-      findsOneWidget,
-    );
+    expect(drawn, findsOneWidget);
+  });
+
+  testWidgets('the body changing under an open Show form never throws, and '
+      'the figure wears the new body once it is read', (tester) async {
+    final model = AppModel.memory(Stamp.parse('2030-03-11T06:00:00-08:00'));
+    await tester.pumpWidget(host(const FormToggle('squat')));
+    await tester.tap(find.text('Show form'));
+    await figureReady(tester, 'squat');
+    expect(drawn, findsOneWidget);
+
+    model.changeSettings((p) {
+      p.bodyFemale = true;
+      p.bodyBuild = 'bodybuilder';
+    });
+    expect(Figure.loaded('female-bodybuilder'), isFalse);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(drawn, findsOneWidget);
+
+    await figureReady(tester, 'squat');
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(Figure.shape, 'female-bodybuilder');
+    expect(Motions.ready('squat'), isNotNull);
+    expect(drawn, findsOneWidget);
+  });
+
+  testWidgets('a playing figure moved to a move not yet solved plays it '
+      'once it is', (tester) async {
+    Widget at(String id) => host(SizedBox(height: 200, child: FormView(id)));
+    await tester.pumpWidget(at('squat'));
+    await figureReady(tester, 'squat');
+    await tester.pumpWidget(at('deadlift'));
+    await tester.pump();
+    await figureReady(tester, 'deadlift');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('an exercise with no motion of its own has no toggle', (

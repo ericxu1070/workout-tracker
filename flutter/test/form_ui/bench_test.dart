@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form/focus.dart';
@@ -50,7 +53,7 @@ void main() {
     }
     ms.sort();
     final median = ms[ms.length ~/ 2];
-    printOnFailure('median $median ms, worst ${ms.last} ms');
+    debugPrint('figure frame: median $median ms, worst ${ms.last} ms');
     expect(median, lessThan(8));
-  });
+  }, skip: Platform.environment['CI'] == null ? 'timed on CI only' : null);
 }

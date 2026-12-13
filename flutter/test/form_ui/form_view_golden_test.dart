@@ -1,12 +1,11 @@
 import 'package:flutter/widgets.dart' hide Focus;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form/focus.dart';
-import 'package:repsilon/form/rig.dart' show f32;
+import 'package:repsilon/log/kotlin.dart' show toFloat;
 import 'package:repsilon/form/worked.dart';
 import 'package:repsilon/form_ui/form_view.dart';
-import 'package:repsilon/ui/theme.dart' hide f32;
+import 'package:repsilon/ui/theme.dart';
 
-import '../form/cases.dart' show loadBodies;
 import '../workout/harness.dart' show AndroidTextScaler;
 
 /// The four moves the PR shows beside the Kotlin app's own render of the
@@ -45,8 +44,6 @@ Widget figure(Palette p, String id, Focus? Function() focus, double d) =>
     );
 
 void main() {
-  setUpAll(loadBodies);
-
   for (final (look, palette) in looks) {
     for (final (id, focus, times) in moves) {
       for (final d in times) {
@@ -55,7 +52,7 @@ void main() {
             ..devicePixelRatio = 2
             ..physicalSize = const Size(480, 480);
           addTearDown(tester.view.reset);
-          await tester.pumpWidget(figure(palette, id, focus, f32(d)));
+          await tester.pumpWidget(figure(palette, id, focus, toFloat(d)));
           await expectLater(
             find.byType(FormView),
             matchesGoldenFile('goldens/$id-$d-$look.png'),
