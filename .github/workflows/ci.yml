@@ -95,7 +95,6 @@ jobs:
     if: needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
     timeout-minutes: 20
-    continue-on-error: true
     defaults:
       run:
         working-directory: flutter
