@@ -125,3 +125,27 @@ This needs the Flutter app to confirm a meal's guess, which this task does not b
 ## Food assets at cutover
 
 `flutter/assets/food` is a symlink to `app/src/main/assets/food`, so both apps ship the same model, labels, text table and calories. When `app/` is deleted at cutover, replace the symlink with a real copy of that folder first, or the Flutter build loses the classifier's assets.
+
+## Account on a phone (lead, with a phone)
+
+The host proves the account's requests byte for byte against Kotlin (`oracle/cases/account.json`) and runs backup and restore on the local stack (`flutter/test/account/local_stack_test.dart`, in CI's database job). Two things need a phone: Google's sheet, and the real project. Use a Google account made for testing, never the account that holds the real backup.
+
+Google sign-in (debug app, local stack):
+
+1. Start the local stack with Google sign-in enabled and an emulator or phone that reaches `10.0.2.2:54321`, as the Kotlin debug app needs.
+2. Install the Flutter debug app. On Settings, Account, tap "Sign in with Google". The account sheet shows; picking the test account signs in, and the row shows its name over its email.
+3. On a phone with no Google account offered (`filterByAuthorizedAccounts=false` finds none), the full "Sign in with Google" screen shows instead. Backing out of it shows no notice.
+4. Turn the network off and sign in: "No connection, so you are not signed in."
+5. Sign out, then sign in again: the account sheet asks again, as `clearCredentialState` cleared the choice.
+
+The carried session (release, at cutover rehearsal):
+
+1. With the Kotlin release app signed in to the test account and backed up, install the Flutter release over it.
+2. Settings, Account shows the same account without signing in, and "Last backed up" is the Kotlin app's time. Log a set: within a minute the line backs up, and Account shows the new time.
+3. Social shows the same friends and friend code. A friend on the Kotlin app sees the new set within a minute of the backup.
+
+Restore from the real project (release, test account):
+
+1. On a second phone, or after clearing the app's data, install the Flutter release and sign in to the test account at the first-run "Have a log already?" step.
+2. It offers Start fresh and Restore backup. Restore backup: "Restored N log entries from your backup." with N the backup's entry count, and the setup ends.
+3. History, the lift pages and Strength match the first phone's. Settings, Account shows "Last backed up" and no notice.
