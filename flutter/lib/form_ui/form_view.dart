@@ -123,9 +123,7 @@ class _FormViewState extends State<FormView>
 
   bool get _ready => Figure.loaded(Figure.shape);
 
-  @override
-  void initState() {
-    super.initState();
+  void _load() {
     if (!_ready) {
       loadFigure().then((_) {
         if (mounted) setState(() {});
@@ -134,10 +132,16 @@ class _FormViewState extends State<FormView>
   }
 
   @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
   void didUpdateWidget(FormView old) {
     super.didUpdateWidget(old);
+    _load();
     if (old.id != widget.id) {
-      _motion = null;
       _focus = null;
       _own?.dispose();
       _own = null;
@@ -176,7 +180,7 @@ class _FormViewState extends State<FormView>
       _clockFor(false);
       return const SizedBox.expand();
     }
-    final motion = _motion ??= Motions.of(widget.id);
+    final motion = _motion = Motions.of(widget.id);
     _focus ??= widget.focus?.call();
     final tones = switch (_tones) {
       (final q, final t) when identical(q, p) => t,

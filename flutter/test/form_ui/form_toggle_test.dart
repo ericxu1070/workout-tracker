@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart' hide Focus;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/form/figure.dart';
 import 'package:repsilon/form_ui/form_view.dart';
+import 'package:repsilon/log/time.dart';
 import 'package:repsilon/ui/theme.dart';
 
 Widget host(Widget child) => WidgetsApp(
@@ -12,6 +14,8 @@ Widget host(Widget child) => WidgetsApp(
     child: Align(alignment: Alignment.topLeft, child: child),
   ),
 );
+
+Widget toggle(String id) => host(FormToggle(id));
 
 void main() {
   testWidgets('Show form reads the body from the bundle and draws it; Hide '
@@ -37,6 +41,34 @@ void main() {
     await tester.pump();
     expect(find.byType(FormView), findsNothing);
     expect(find.text('Show form'), findsOneWidget);
+  });
+
+  testWidgets('a body chosen in Settings dresses the open figure', (
+    tester,
+  ) async {
+    final model = AppModel.memory(Stamp.parse('2030-03-11T06:00:00-08:00'));
+    expect(Figure.shape, 'male');
+    await tester.pumpWidget(toggle('squat'));
+    await tester.tap(find.text('Show form'));
+    await tester.runAsync(loadFigure);
+    await tester.pump();
+
+    model.changeSettings((p) {
+      p.bodyFemale = true;
+      p.bodyBuild = 'normal';
+    });
+    expect(Figure.shape, 'female-normal');
+    await tester.pumpWidget(toggle('squat'));
+    await tester.runAsync(loadFigure);
+    await tester.pump();
+    expect(Figure.loaded('female-normal'), isTrue);
+    expect(
+      find.descendant(
+        of: find.byType(FormView),
+        matching: find.byType(CustomPaint),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('an exercise with no motion of its own has no toggle', (
