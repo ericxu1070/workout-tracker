@@ -1,0 +1,129 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show TimeOfDay, showTimePicker;
+
+import '../app/app_model.dart';
+import '../engine/programs.dart';
+import '../log/commands.dart';
+import '../log/events.dart';
+import 'program_screens.dart';
+import 'settings_screen.dart';
+
+/// Pushes [page] over the current screen, in place of it when [replace].
+typedef Push = Future<void> Function(
+  BuildContext context,
+  WidgetBuilder page, {
+  bool replace,
+});
+
+/// Asks for a time of day, in minutes after midnight; null when cancelled.
+typedef PickTime = Future<int?> Function(BuildContext context, int minutes);
+
+Future<int?> pickClockTime(BuildContext context, int minutes) async {
+  final t = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+  );
+  return t == null ? null : t.hour * 60 + t.minute;
+}
+
+/// What the account worker fills in: the Account row's value, red when
+/// [problem], and the Account page's rows.
+typedef AccountSlot = ({
+  String Function() value,
+  bool Function() problem,
+  List<Widget> Function(BuildContext context) rows,
+});
+
+/// Settings and the pages under it, each pushed over the last; every one
+/// reads [model] and writes through it.
+final class SettingsNav {
+  SettingsNav(
+    this.model,
+    this.push, {
+    this.account,
+    this.pickTime = pickClockTime,
+  });
+
+  final AppModel model;
+  final Push push;
+  final AccountSlot? account;
+  final PickTime pickTime;
+
+  /// Whether the phone lets the app post notifications, as last asked.
+  final allowed = ValueNotifier(true);
+
+  Future<void> refreshAllowed() async =>
+      allowed.value = await model.alarms.notificationsAllowed();
+
+  Future<void> allowNotifications() async =>
+      allowed.value = await model.alarms.requestNotifications();
+
+  Future<void> open(BuildContext context) {
+    unawaited(refreshAllowed());
+    return push(context, (_) => SettingsScreen(nav: this));
+  }
+
+  Future<void> page(BuildContext context, SettingsPage page) {
+    unawaited(refreshAllowed());
+    return push(context, (_) => SettingsScreen(nav: this, page: page));
+  }
+
+  /// Exercises per workout: the preset's days, or the split's page.
+  Future<void> days(BuildContext context) => model.state.program.custom
+      ? split(context, model.state.programId)
+      : push(context, (_) => DaysScreen(nav: this));
+
+  Future<void> split(BuildContext context, String id) =>
+      push(context, (context) {
+        final s = model.state.customPrograms[id];
+        return s == null ? const Gone() : SplitScreen(nav: this, split: s);
+      });
+
+  Future<void> splitDay(BuildContext context, String id, String day) =>
+      push(context, (context) {
+        final s = model.state.customPrograms[id];
+        final d = s?.day(day);
+        return s == null || d == null
+            ? const Gone()
+            : SplitDayScreen(nav: this, split: s, day: d);
+      });
+
+  /// Copies preset [from] as "My name" and opens the new split.
+  Future<void> newSplit(BuildContext context, String from) async {
+    final name = 'My ${_lowerFirst(Programs.of(from).name)}';
+    final events = Commands.copySplit(model.state, from, name);
+    final id = events.whereType<ProgramDefine>().firstOrNull?.program;
+    final written = await model.apply(events);
+    if (id != null && written.isNotEmpty && context.mounted) {
+      await split(context, id);
+    }
+  }
+
+  static String _lowerFirst(String s) =>
+      s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
+}
+
+/// A page whose split or day is gone: it leaves as soon as it shows.
+class Gone extends StatefulWidget {
+  const Gone({super.key});
+
+  @override
+  State<Gone> createState() => _GoneState();
+}
+
+class _GoneState extends State<Gone> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+        Navigator.of(context).maybePop();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
+}

@@ -14,6 +14,7 @@ import 'platform/alarms.dart';
 import 'platform/fake_alarms.dart';
 import 'settings/prefs.dart';
 import 'settings/store.dart';
+import 'settings_ui/appearance.dart';
 import 'ui/celebration.dart';
 import 'ui/components.dart';
 import 'ui/theme.dart';
@@ -104,7 +105,7 @@ class _RepsilonState extends State<Repsilon> {
           debugShowCheckedModeBanner: false,
           builder: (context, child) => RepsilonTheme(
             palette: Palettes.resolve(
-              Appearance.fallback,
+              appearanceOf(model.prefs),
               systemDark:
                   MediaQuery.platformBrightnessOf(context) == Brightness.dark,
             ),
@@ -156,6 +157,7 @@ class _RepsilonState extends State<Repsilon> {
                     onMeals: later,
                     onStretching: () => pages.stretching(context),
                     onCardio: later,
+                    onSettings: () => pages.settings.open(context),
                   ),
                   _ => const SizedBox.expand(),
                 },

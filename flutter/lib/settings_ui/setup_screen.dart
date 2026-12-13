@@ -1,0 +1,168 @@
+import 'package:flutter/widgets.dart';
+
+import '../app/app_model.dart';
+import '../engine/cycle.dart';
+import '../engine/program.dart';
+import '../engine/programs.dart';
+import '../log/commands.dart';
+import '../ui/components.dart';
+import '../ui/theme.dart';
+import '../workout/format.dart';
+import 'rows.dart';
+
+/// Each lift's typed 5-rep max when it is one, a whole number of pounds from
+/// 20 to 1500; null where it is missing or out of range.
+Map<Lift, int?> parseFiveRms(Map<Lift, String> values) => {
+  for (final lift in Lift.values)
+    lift: switch (int.tryParse(values[lift] ?? '')) {
+      final v? when v >= 20 && v <= 1500 => v,
+      _ => null,
+    },
+};
+
+/// Starting weights: a recent 5RM for each lift and the program, shown while
+/// the log has no program start. Start program writes `Commands.setup`, then
+/// calls [onDone]; Restore log reads the sync folder.
+class SetupScreen extends StatefulWidget {
+  const SetupScreen({super.key, required this.model, this.onBack, this.onDone});
+
+  final AppModel model;
+  final VoidCallback? onBack;
+  final VoidCallback? onDone;
+
+  @override
+  State<SetupScreen> createState() => _SetupScreenState();
+}
+
+class _SetupScreenState extends State<SetupScreen> {
+  final _values = <Lift, String>{};
+  late var _program = widget.model.state.programId;
+
+  Future<void> _start(Map<Lift, int> fiveRm) async {
+    final model = widget.model;
+    final done = widget.onDone;
+    await model.apply(
+      model.state.started ? const [] : Commands.setup(fiveRm, _program),
+    );
+    done?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final parsed = parseFiveRms(_values);
+    final ready = parsed.values.every((v) => v != null);
+    final message = widget.model.notice;
+    return PageFrame(
+      bottom: BottomBar(
+        children: [
+          PillButton('Restore log', widget.model.restore),
+          PillButton(
+            'Start program',
+            () => _start({
+              for (final MapEntry(:key, :value) in parsed.entries) key: value!,
+            }),
+            primary: true,
+            enabled: ready,
+            writes: true,
+          ),
+        ],
+      ),
+      children: [
+        if (widget.onBack case final back?)
+          NavRow(onBack: back)
+        else
+          const SizedBox(height: Space.x4),
+        Semantics(
+          header: true,
+          child: Txt('Starting weights', TextStyles.largeTitle),
+        ),
+        const SizedBox(height: Space.sm),
+        Txt('Enter a recent 5RM for each lift.', TextStyles.body, color: p.fg2),
+        const SizedBox(height: Space.xxl),
+        FiveRmRows(
+          values: _values,
+          program: _program,
+          onChanged: (lift, v) => setState(() => _values[lift] = v),
+        ),
+        if (message != null)
+          GroupFooter(message, color: p.red)
+        else if (!ready)
+          const GroupFooter('Enter all four 5RMs to start.'),
+        const GroupHeader('Program'),
+        ProgramPicker(_program, (id) => setState(() => _program = id)),
+      ],
+    );
+  }
+}
+
+/// A recent 5-rep max typed for each lift, each row showing what [program]
+/// starts that lift at.
+class FiveRmRows extends StatelessWidget {
+  const FiveRmRows({
+    super.key,
+    required this.values,
+    required this.program,
+    required this.onChanged,
+  });
+
+  final Map<Lift, String> values;
+  final String program;
+  final void Function(Lift lift, String value) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final parsed = parseFiveRms(values);
+    final gzclp = Programs.of(program).gzclp;
+    final scaler = MediaQuery.textScalerOf(context);
+    double line(TextStyle s) => scaler.scale(s.fontSize!) * s.height!;
+    final twoLines = line(TextStyles.headline) + line(TextStyles.footnote);
+    return Group(
+      children: [
+        for (final (i, lift) in Lift.values.indexed)
+          GroupRow(
+            first: i == 0,
+            children: [
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: twoLines),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt(lift.label, TextStyles.headline),
+                      if (parsed[lift] case final rm?)
+                        Txt(
+                          gzclp
+                              ? 'T1 ${lb(Progression.t1FromFiveRm(rm))} · '
+                                    'T2 ${lb(Progression.t2FromFiveRm(rm))}'
+                              : 'Week 1 at ${lb(Cycle.baseFromFiveRm(rm))}',
+                          TextStyles.footnote,
+                          color: p.fg2,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: Space.sm),
+              NumberField(
+                values[lift] ?? '',
+                (v) {
+                  final digits = v.replaceAll(RegExp('[^0-9]'), '');
+                  onChanged(
+                    lift,
+                    digits.length > 4 ? digits.substring(0, 4) : digits,
+                  );
+                },
+                label: '${lift.label} 5-rep max',
+                placeholder: '5RM',
+                last: i == Lift.values.length - 1,
+              ),
+              Txt(' lb', TextStyles.body, color: p.fg2),
+            ],
+          ),
+      ],
+    );
+  }
+}
