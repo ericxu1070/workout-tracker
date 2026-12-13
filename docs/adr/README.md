@@ -39,4 +39,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [37. The Flutter port is checked against the Kotlin app as its oracle](0037-flutter-port-with-kotlin-oracle.md)
 - [38. Dart picks the reminder times, two weeks ahead](0038-dart-picks-reminder-times.md)
 - [39. The figure in Flutter is posed bit for bit and drawn with drawVertices](0039-figure-in-flutter.md)
-- [40. Figure cases the port changes on purpose are pinned from Dart](0040-figure-cases-changed-on-purpose.md)
+- [41. Figure cases the port changes on purpose are pinned from Dart](0041-figure-cases-changed-on-purpose.md)
