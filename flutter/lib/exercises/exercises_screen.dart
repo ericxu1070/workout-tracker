@@ -280,6 +280,7 @@ class _ExercisesScreenState extends State<ExercisesScreen>
               children: [
                 SizedBox(height: MediaQuery.paddingOf(context).top),
                 Expanded(child: CustomScrollView(slivers: slivers)),
+                undoBar(),
                 BottomBar(
                   children: [
                     PillButton(
@@ -318,7 +319,7 @@ class _ExercisesScreenState extends State<ExercisesScreen>
           ),
         ),
         weighInLayer(context),
-        ...deleteLayers(context),
+        ...deleteLayers(context, undo: false),
       ],
     );
   }

@@ -31,16 +31,18 @@ void main() {
   }, variant: ios);
 
   testWidgets('ios.settings: no Advanced row for the sync folder, and the '
-      'Account page offers no sign-in and no Social', (tester) async {
+      'Account tab offers no sign-in and no Social', (tester) async {
     final rig = Rig(log: started());
     await launch(tester, rig);
     await tapLabel(tester, 'Settings');
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Advanced'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
     await tapText(tester, 'Account');
     expect(find.text('Sign in with Google'), findsNothing);
     expect(find.text('Social'), findsNothing);
-    expect(find.text('Strength'), findsOneWidget);
+    expect(find.text('Strength'), findsWidgets);
   }, variant: ios);
 
   testWidgets('ios.food: no Scan barcode row; Packaged food shows only '

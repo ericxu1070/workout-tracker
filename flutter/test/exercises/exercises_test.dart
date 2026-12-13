@@ -192,6 +192,44 @@ void main() {
     expect(history(s, r), was);
   });
 
+  testWidgets('shell.undo-bar: after a weigh-in, Log weight on Exercises and '
+      'Body weight sits above the bar and takes taps, at 320 dp and 200% '
+      'text', (tester) async {
+    for (final screen in [exercisesOf, bodyWeightOf]) {
+      surface(tester, 320, 640);
+      await tester.pumpWidget(
+        app(screen(recorder(seed())), width: 320, scale: 2),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log weight'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Save ').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Saved '), findsOneWidget);
+      final bar = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(UndoBar),
+              matching: find.byType(PhysicalShape),
+            )
+            .first,
+      );
+      final button = find
+          .ancestor(
+            of: find.text('Log weight'),
+            matching: find.byType(Pressable),
+          )
+          .first;
+      expect(tester.getRect(button).overlaps(bar), isFalse);
+      expect(find.text('Log weight').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Log weight'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Save '), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 9));
+    }
+  });
+
   testWidgets('lift.screen and lift.weight-view', (tester) async {
     await show(tester, liftOf(recorder(), 'squat'));
     expect(find.text('Squat'), findsOneWidget);

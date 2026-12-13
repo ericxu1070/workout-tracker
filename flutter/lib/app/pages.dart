@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
 import '../account/account_model.dart';
 import '../account/account_rows.dart';
+import '../account/account_tab.dart';
 import '../account/account_ui.dart';
 import '../account/lifts.dart';
 import '../cardio/cardio_screen.dart';
@@ -13,11 +15,20 @@ import '../exercises/body_weight_screen.dart';
 import '../exercises/exercises_screen.dart';
 import '../exercises/lift_screen.dart';
 import '../exercises/strength_page.dart';
+import '../food/classifier.dart';
+import '../food/food_log.dart';
+import '../food/open_food_facts.dart';
+import '../food_ui/food_screen.dart';
+import '../food_ui/meal_sheet.dart';
+import '../food_ui/photos.dart';
 import '../history/history_screen.dart';
 import '../log/commands.dart';
 import '../platform/share.dart';
 import '../log/events.dart';
+import '../log/time.dart';
+import '../log/water.dart';
 import '../platform/features.dart';
+import '../remind/habit.dart';
 import '../settings/prefs.dart';
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
@@ -35,6 +46,7 @@ import '../stretch_ui/stretch_screen.dart';
 import '../ui/components.dart';
 import '../ui/pick_time.dart';
 import '../ui/theme.dart';
+import '../water/water_screen.dart';
 import '../workout/flow.dart';
 import 'app_model.dart';
 
@@ -44,15 +56,45 @@ typedef CoachOf = StretchCoach Function(Prefs prefs);
 StretchCoach deviceCoach(Prefs prefs) =>
     DeviceCoach(sound: prefs.stretchSound, haptics: prefs.stretchHaptics);
 
-/// The screens pushed over the tabs (`BackStack.kt`): each slides in from
-/// the trailing edge and back out, is rebuilt whenever [model] or the
-/// [account] changes, and writes through `AppModel.apply`.
+/// What the food page needs beyond the log: the meal photos, the camera and
+/// picker, the photo guesses, the barcode lookup, and the food memory that
+/// [learn] teaches and [forget] trims.
+typedef FoodKit = ({
+  FoodLog food,
+  PhotoSource photos,
+  Guesses guesses,
+  Future<Lookup> Function(String barcode) lookup,
+  void Function(File photo, FoodEstimate est)? learn,
+  void Function(List<String> photos)? forget,
+});
+
+/// Meals in a folder under the system's temp folder, the system picker, no
+/// guesses and every barcode offline: the food page of the demo, and of
+/// tests that bring no kit.
+FoodKit tempFoods() => (
+  food: FoodLog(
+    Directory('${Directory.systemTemp.path}/repsilon-food'),
+    const CopyPhotoWriter(),
+  ),
+  photos: PickerPhotos(),
+  guesses: (_) async => const <Prediction>[],
+  lookup: (_) async => const Offline(),
+  learn: null,
+  forget: null,
+);
+
+/// The tabs' screens, and the screens pushed over them (`BackStack.kt`):
+/// each pushed one slides in from the trailing edge and back out, is rebuilt
+/// whenever [model] or the [account] changes, and writes through
+/// `AppModel.apply`.
 final class Pages {
-  Pages(this.model, this.coachOf, {this.account});
+  Pages(this.model, this.coachOf, {this.account, FoodKit? foods})
+    : foods = foods ?? tempFoods();
 
   final AppModel model;
   final CoachOf coachOf;
   final AccountModel? account;
+  final FoodKit foods;
 
   /// Settings and every page under it.
   late final settings = SettingsNav(
@@ -67,8 +109,7 @@ final class Pages {
     ?account?.social,
   ]);
 
-  /// Settings' Account row and page, as `ui/Account.kt` fills them; until
-  /// the tab bar settles, the page also leads to Social and Strength.
+  /// Settings' Account row and page, as `ui/Account.kt` fills them.
   AccountSlot _slot(AccountModel a) => (
     value: () => switch (a.ui) {
       AccountUi(signedIn: false) => 'Signed out',
@@ -77,46 +118,60 @@ final class Pages {
       final ui => ui.email ?? ui.name ?? '',
     },
     problem: () => a.ui.signedIn && a.ui.backup.problem,
-    rows: (context, show) => [
-      AccountRows(
-        ui: a.ui,
-        started: model.state.started,
-        onSignIn: a.signIn,
-        onSignOut: a.signOut,
-        onBackUp: a.backUp,
-        onAsk: (ask) => show(
-          (_) => AccountSheet(
-            ask,
-            onCancel: () => show(null),
-            onConfirm: () {
-              show(null);
-              switch (ask) {
-                case AccountAsk.restore:
-                  a.restore();
-                case AccountAsk.usePhone:
-                  a.keepPhone();
-                case AccountAsk.deleteBackup:
-                  a.deleteBackup();
-                case AccountAsk.deleteAccount:
-                  a.deleteAccount();
-              }
-            },
-          ),
-        ),
-        onClose: () => scheduleMicrotask(a.clearNotice),
-      ),
-      const SizedBox(height: Space.xxl),
-      Group(
-        children: [
-          if (hasGoogleSignIn)
-            PageRow('Social', () => social(context), first: true),
-          PageRow('Strength', () => strength(context), first: !hasGoogleSignIn),
-        ],
-      ),
-    ],
+    rows: (context, show) => [_accountRows(a, show)],
   );
 
-  /// The Social tab's screen, pushed with a Back over its title row.
+  /// Who is signed in, the backup and its actions, asking in [show]'s sheet.
+  Widget _accountRows(AccountModel a, ShowSheet show) => AccountRows(
+    ui: a.ui,
+    started: model.state.started,
+    onSignIn: a.signIn,
+    onSignOut: a.signOut,
+    onBackUp: a.backUp,
+    onAsk: (ask) => show(
+      (_) => AccountSheet(
+        ask,
+        onCancel: () => show(null),
+        onConfirm: () {
+          show(null);
+          switch (ask) {
+            case AccountAsk.restore:
+              a.restore();
+            case AccountAsk.usePhone:
+              a.keepPhone();
+            case AccountAsk.deleteBackup:
+              a.deleteBackup();
+            case AccountAsk.deleteAccount:
+              a.deleteAccount();
+          }
+        },
+      ),
+    ),
+    onClose: () => scheduleMicrotask(a.clearNotice),
+  );
+
+  /// The Account tab, rebuilt as the log, the account or Social changes;
+  /// [onLogWeight] opens the weigh-in over the shell.
+  Widget accountTab(VoidCallback onLogWeight) => ListenableBuilder(
+    listenable: _changes,
+    builder: (context, _) => SheetHost(
+      builder: (context, show) => AccountTab(
+        account: [if (account case final a?) _accountRows(a, show)],
+        state: model.state,
+        female: model.prefs.bodyFemale,
+        birthYear: model.prefs.birthYear,
+        today: model.now().date,
+        onLogWeight: onLogWeight,
+        onLift: (id) => lift(context, id, fromStrength: true),
+        onStrength: () => strength(context),
+        onSocial: account != null && hasGoogleSignIn
+            ? () => social(context)
+            : null,
+      ),
+    ),
+  );
+
+  /// Social, pushed from the Account tab with a Back over its title row.
   Future<void> social(BuildContext context) => _push(context, (context) {
     final a = account!;
     final s = a.social;
@@ -291,20 +346,75 @@ final class Pages {
     ),
   );
 
-  /// Home's History: Week, Month and All; a workout opens its page and a
-  /// lift its own. [pickTime] asks for a clock time.
-  Future<void> history(BuildContext context, PickTime pickTime) => _push(
-    context,
-    (context) => HistoryScreen(
+  /// The predicted wake time on [day], seconds after midnight, for the water
+  /// pace.
+  int _wakeSec(Day day) {
+    final wake = rebuildHabits(
+      model.state,
+      model.meals,
+      model.offsetOf,
+    ).predictedWakeTime(day);
+    return wake.hour * 3600 + wake.minute * 60;
+  }
+
+  /// Home's Water: today's cup and log.
+  Future<void> water(BuildContext context) => _push(context, (context) {
+    final today = model.now().date;
+    final prefs = model.prefs;
+    return WaterScreen(
+      state: model.state,
+      day: today,
+      today: today,
+      now: model.now,
+      apply: model.apply,
+      goalMl: WaterLog.goalMl(model.state, today, prefs.waterGoalOverrideMl),
+      cupMl: prefs.waterCupMl,
+      onBack: () => Navigator.of(context).maybePop(),
+      onCupSize: (ml) => model.changeSettings((p) => p.waterCupMl = ml),
+      pace: prefs.waterReminder,
+      wakeSec: _wakeSec(today),
+    );
+  });
+
+  /// Home's Meals and Track's Log food: the day's water, packaged food and
+  /// meals.
+  Future<void> food(BuildContext context) => _push(context, (context) {
+    final prefs = model.prefs;
+    final kit = foods;
+    return FoodScreen(
       state: model.state,
       now: model.now,
       apply: model.apply,
-      pickTime: pickTime,
-      meals: model.meals,
+      food: kit.food,
+      photos: kit.photos,
+      guesses: kit.guesses,
+      pickTime: (at) => pickTime(context, at),
+      lookup: kit.lookup,
+      learn: kit.learn,
+      forget: kit.forget,
+      onMeals: (meals) => model.meals = [for (final m in meals) m.at],
+      scanNoticeSeen: prefs.scanNoticeSeen,
+      onScanNoticeSeen: () =>
+          model.changeSettings((p) => p.scanNoticeSeen = true),
+      waterGoalOverrideMl: prefs.waterGoalOverrideMl,
+      cupMl: prefs.waterCupMl,
+      onCupSize: (ml) => model.changeSettings((p) => p.waterCupMl = ml),
+      pace: prefs.waterReminder,
+      wakeSec: _wakeSec(model.now().date),
       onBack: () => Navigator.of(context).maybePop(),
-      onOpen: (id) => session(context, id, pickTime),
-      onExercise: (id) => lift(context, id),
-    ),
+    );
+  });
+
+  /// The Progress tab: History's Week, Month and All; a workout opens its
+  /// page and a lift its own. [pickTime] asks for a clock time.
+  Widget history(BuildContext context, PickTime pickTime) => HistoryScreen(
+    state: model.state,
+    now: model.now,
+    apply: model.apply,
+    pickTime: pickTime,
+    meals: model.meals,
+    onOpen: (id) => session(context, id, pickTime),
+    onExercise: (id) => lift(context, id),
   );
 
   /// One finished workout, until it is gone.
@@ -324,20 +434,16 @@ final class Pages {
         );
       });
 
-  /// Home's Exercises: the library, body weight and each lift's page.
-  Future<void> exercises(BuildContext context) => _push(
-    context,
-    (context) => ExercisesScreen(
-      state: model.state,
-      now: model.now,
-      apply: model.apply,
-      female: model.prefs.bodyFemale,
-      birthYear: model.prefs.birthYear,
-      onBack: () => Navigator.of(context).maybePop(),
-      onOpen: (id) => lift(context, id),
-      onBodyWeight: () => bodyWeight(context),
-      onStrength: () => strength(context),
-    ),
+  /// The Exercises tab: the library, body weight and each lift's page.
+  Widget exercises(BuildContext context) => ExercisesScreen(
+    state: model.state,
+    now: model.now,
+    apply: model.apply,
+    female: model.prefs.bodyFemale,
+    birthYear: model.prefs.birthYear,
+    onOpen: (id) => lift(context, id),
+    onBodyWeight: () => bodyWeight(context),
+    onStrength: () => strength(context),
   );
 
   /// One exercise's page; from Strength, a rated lift opens on Percentile.

@@ -154,13 +154,20 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
       children: [
         Positioned.fill(
           child: PageFrame(
-            bottom: BottomBar(
+            bottom: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PillButton(
-                  'Log weight',
-                  openWeighIn,
-                  primary: true,
-                  glyph: Glyph.plus,
+                undoBar(),
+                BottomBar(
+                  children: [
+                    PillButton(
+                      'Log weight',
+                      openWeighIn,
+                      primary: true,
+                      glyph: Glyph.plus,
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -168,7 +175,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
           ),
         ),
         weighInLayer(context),
-        ...deleteLayers(context),
+        ...deleteLayers(context, undo: false),
       ],
     );
   }

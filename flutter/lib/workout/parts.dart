@@ -9,7 +9,7 @@ bool largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 13;
 
 /// A workout screen: [children] scrolling under the status bar, [bottom]
-/// pinned under them, and [overlay] floating just above it.
+/// pinned under them, and [overlay] just above it, taking its own room.
 class WorkoutPage extends StatelessWidget {
   const WorkoutPage({
     super.key,
@@ -31,27 +31,20 @@ class WorkoutPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      Space.lg,
-                      MediaQuery.paddingOf(context).top,
-                      Space.lg,
-                      Space.x3,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: children,
-                    ),
-                  ),
-                ),
-                if (overlay case final o?)
-                  Positioned(left: 0, right: 0, bottom: Space.sm, child: o),
-              ],
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                Space.lg,
+                MediaQuery.paddingOf(context).top,
+                Space.lg,
+                Space.x3,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
             ),
           ),
+          ?overlay,
           ?bottom,
         ],
       ),

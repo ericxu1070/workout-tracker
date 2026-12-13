@@ -276,16 +276,10 @@ class _GalleryState extends State<Gallery> {
               ),
             ]),
             _section('Undo and bottom bar', [
-              SizedBox(
-                height: 120,
-                child: Stack(
-                  children: [
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: UndoBar(_undo, () => setState(() => _undo = null)),
-                    ),
-                  ],
-                ),
+              UndoBar(
+                _undo,
+                () => setState(() => _undo = null),
+                onDismiss: () => setState(() => _undo = null),
               ),
               BottomBar(
                 children: [

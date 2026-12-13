@@ -549,12 +549,19 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         now: widget.now,
       );
     }
-    final undo = UndoBar(_undo, () {
-      final run = _undoRun;
-      _undoTimer?.cancel();
-      setState(() => _undo = _undoRun = null);
-      run?.call();
-    });
+    final undo = UndoBar(
+      _undo,
+      () {
+        final run = _undoRun;
+        _undoTimer?.cancel();
+        setState(() => _undo = _undoRun = null);
+        run?.call();
+      },
+      onDismiss: () {
+        _undoTimer?.cancel();
+        setState(() => _undo = _undoRun = null);
+      },
+    );
     if (!a.clock) {
       return TopSetsScreen(
         state: s,

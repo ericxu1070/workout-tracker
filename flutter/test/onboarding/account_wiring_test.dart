@@ -104,13 +104,15 @@ void main() {
   });
 
   testWidgets('settings.account: a carried-over session shows signed in, and '
-      'its page leads to Social and Strength, whose rows open a lift and '
-      'the weigh-in sheet', (tester) async {
+      'the Account tab leads to Social and Strength, whose rows open a lift '
+      'and the weigh-in sheet', (tester) async {
     final rig = Rig(log: started(), signedIn: true);
     await launch(tester, rig);
     await rig.model.apply(squat());
     await tapLabel(tester, 'Settings');
     expect(find.text('sam@example.com'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
 
     await tapText(tester, 'Account');
     expect(find.byType(AccountRows), findsOneWidget);
@@ -133,19 +135,17 @@ void main() {
     await tester.pump(const Duration(seconds: 20));
   });
 
-  testWidgets('Home\'s Progress and Exercises open History and Exercises, '
+  testWidgets('the Progress and Exercises tabs show History and Exercises, '
       'and a row there opens its lift', (tester) async {
     final rig = Rig(log: started());
     await launch(tester, rig);
     await rig.model.apply(squat());
     await tapText(tester, 'Progress');
-    expect(find.byType(HistoryScreen), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await settle(tester);
-    expect(find.byType(HistoryScreen), findsNothing);
+    expect(find.byType(HistoryScreen).hitTestable(), findsOneWidget);
 
     await tapText(tester, 'Exercises');
-    expect(find.byType(ExercisesScreen), findsOneWidget);
+    expect(find.byType(HistoryScreen).hitTestable(), findsNothing);
+    expect(find.byType(ExercisesScreen).hitTestable(), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Squat'),
       200,
@@ -179,7 +179,6 @@ void main() {
       ),
     );
     await launch(tester, rig);
-    await tapLabel(tester, 'Settings');
     await tapText(tester, 'Account');
     await tapText(tester, 'Social');
     await tapText(tester, 'Share');
