@@ -43,6 +43,7 @@ class RemindersTest {
         schedule(HabitKind.STRETCH, tomorrow.withHour(21).withMinute(30))
         val weighIn = alarmFor(HabitKind.WEIGH_IN)
         assertEquals(AlarmManager.RTC_WAKEUP, weighIn.type)
+        assertEquals(Reminders.WINDOW_MS, weighIn.windowLengthMs)
         assertEquals(millis(tomorrow.withHour(7)), weighIn.triggerAtTime)
         assertEquals(millis(tomorrow.withHour(21).withMinute(30)), alarmFor(HabitKind.STRETCH).triggerAtTime)
     }

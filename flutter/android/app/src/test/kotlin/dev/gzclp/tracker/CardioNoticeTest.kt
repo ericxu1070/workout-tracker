@@ -3,6 +3,7 @@ package dev.gzclp.tracker
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import dev.gzclp.tracker.cardio.CardioNotice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,6 +40,15 @@ class CardioNoticeTest {
         assertEquals("Stop", stop.title)
         assertEquals(CardioNotice.ACTION_STOP, shadowOf(stop.actionIntent).savedIntent.action)
         assertEquals(MainActivity::class.java.name, shadowOf(stop.actionIntent).savedIntent.component!!.className)
+    }
+
+    @Test fun theStopActionReachesTheAppOnce() {
+        context.alarms("syncCardio", "name" to "Rowing", "start" to start, "offset" to 0)
+        val stop = shadowOf(shown.single().notification.actions.single().actionIntent).savedIntent
+        assertEquals(CardioNotice.ACTION_STOP, Alarms.take(stop))
+        assertEquals(null, Alarms.take(stop))
+        assertEquals(null, Alarms.take(Intent(Intent.ACTION_MAIN)))
+        assertEquals(null, Alarms.take(null))
     }
 
     @Test fun endingCardioClearsIt() {

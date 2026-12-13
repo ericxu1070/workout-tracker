@@ -37,6 +37,9 @@ object Alarms {
         result.success(null)
     }
 
+    /** The notification action [intent] carries, taken from it so it is handed over once. */
+    fun take(intent: Intent?): String? = intent?.action?.takeIf { it in ACTIONS }?.also { intent.action = null }
+
     fun allowed(context: Context) = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
     fun settings(context: Context) = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

@@ -96,6 +96,11 @@ Reboot, then a reminder:
 4. Repeat with a cardio session running: after the reboot, the cardio notification is back with its clock still counting from the logged start, before the app is opened.
 5. Change the phone's time zone with a reminder pending. The reminder fires at the same clock time in the new zone.
 
+Tapping a notification:
+
+1. With the app open on another tab, tap the weigh-in reminder. The same app instance comes forward (the recent apps list shows one Repsilon), and `takeAction` returns `logWeight` once.
+2. With the app in the background and cardio running, tap Stop on the cardio notification. The same instance comes forward and `takeAction` returns `stopCardio` once. Repeat with the app swiped away: it starts fresh with `stopCardio`.
+
 Notification permission:
 
 1. Android 13 or later, fresh install: turning a reminder on shows the system prompt. Allow it, and the reminder's notifications post. Deny it, and nothing else changes.

@@ -27,10 +27,7 @@ class MainActivity : FlutterActivity() {
                     startActivity(Alarms.settings(this))
                     result.success(null)
                 }
-                "takeAction" -> {
-                    result.success(intent?.action?.takeIf { it in Alarms.ACTIONS })
-                    intent?.action = null
-                }
+                "takeAction" -> result.success(Alarms.take(intent))
                 else -> Alarms.handle(applicationContext, call, result)
             }
         }

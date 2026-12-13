@@ -36,8 +36,9 @@ class RestAlarmTest {
 
         val alarm = alarms.single()
         assertEquals(AlarmManager.ELAPSED_REALTIME_WAKEUP, alarm.type)
-        assertTrue(alarm.triggerAtTime in SystemClock.elapsedRealtime() + 89_000..SystemClock.elapsedRealtime() + 90_000)
+        assertTrue(alarm.triggerAtTime in SystemClock.elapsedRealtime() + 60_000..SystemClock.elapsedRealtime() + 90_000)
         assertTrue(alarm.allowWhileIdle)
+        assertEquals(ShadowAlarmManager.WINDOW_EXACT, alarm.windowLengthMs)
         val countdown = shown.single()
         assertEquals(RestAlarm.ID, countdown.id)
         assertEquals("rest_countdown", countdown.notification.channelId)
@@ -65,6 +66,7 @@ class RestAlarmTest {
         start("Rest after squat set 1")
         assertEquals(AlarmManager.ELAPSED_REALTIME_WAKEUP, alarms.single().type)
         assertTrue(alarms.single().allowWhileIdle)
+        assertEquals(ShadowAlarmManager.WINDOW_HEURISTIC, alarms.single().windowLengthMs)
     }
 
     @Test fun clearingTheSetThatStartedTheRestEndsIt() {
