@@ -72,6 +72,16 @@ void main() {
     ]);
   });
 
+  test('a log drops what follows its last newline, an append in progress', () {
+    List<String> read(String s) => logLines(s.codeUnits);
+    expect(read('{"a":1}\n{"b":'), ['{"a":1}']);
+    expect(read('{"a":1}\n{"b":2}\n'), ['{"a":1}', '{"b":2}']);
+    expect(read('{"a":1}'), isEmpty);
+    expect(read('a\r\nb\rc\n'), ['a', 'b', 'c']);
+    expect(read('a\nb\r'), ['a']);
+    expect(read(''), isEmpty);
+  });
+
   test('lines splits like Kotlin lines()', () {
     expect(kotlinLines('a\r\nb\rc\n'), ['a', 'b', 'c', '']);
   });

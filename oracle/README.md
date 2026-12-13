@@ -9,7 +9,84 @@ One printer per side turns a log into the same text:
 - Kotlin: `app/src/test/java/dev/gzclp/tracker/oracle/Digest.kt`, `digest(lines, today)`. `GoldenLogTest` uses it.
 - Dart: `flutter/lib/log/digest.dart`, `digest(lines, today)`.
 
-The text never uses a Kotlin `toString()` of a data class, `Pair`, `Map` or `Double`, or `OffsetDateTime.toString()`. Timestamps print as the log writes them (second precision, with offset), and every double prints through one helper on each side. Each side reads `lines` as the log's reading rules say, so the undecodable count matches too.
+The two must agree byte for byte. `Digest.kt` is the reference for each line's fields; the rules below say how every value prints.
+
+### Reading a file
+
+1. Drop every byte after the last `\n` (a line still being appended). A file with no `\n` has no lines.
+2. Decode the rest as UTF-8. Each maximal ill-formed subpart becomes one U+FFFD, except that Java turns an encoded surrogate (`ED A0..BF` and a continuation byte) into one U+FFFD, and `ED A0..BF` before any other byte into one U+FFFD for the two. Dart's `utf8.decode(allowMalformed: true)` gives one per byte, so `readLogText` rewrites those sequences first.
+3. Split at `\r\n`, `\n` or a lone `\r`.
+4. `digest` drops blank lines: lines made only of U+0009 to U+000D, U+001C to U+001F, U+0020, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000 (Kotlin `isBlank`). U+0085, U+FEFF and U+200B are not blank, though Dart's `trim()` removes the first two.
+5. Each line left decodes with `LogCodec.decode` or counts as undecodable.
+
+### Values
+
+| Value | Prints as |
+|---|---|
+| null | `null` |
+| Int, Long | decimal, `-` when negative |
+| Boolean | `true` or `false` |
+| String | `q`: in `"`, with `"` and `\` escaped by `\`, and every UTF-16 code unit outside 0x20 to 0x7E as `\u` and 4 lowercase hex digits (a surrogate pair is two escapes) |
+| Double | `num`, below |
+| Float (`Segment.share`, `Segment.intensity`) | widened exactly to a double, then `num`. Both come from float32 arithmetic in Kotlin: `share` is `sec` as a float32 divided by `total`, the sum of the day's `sec` as a float32 (or float32 `1 / kinds` when `total` is 0); `intensity` is the double `load / full` clamped to 0..1, then rounded to float32. |
+| Timestamp | `yyyy-MM-ddTHH:mm:ss` and the offset, `Z` for zero, else `+HH:MM` or `-HH:MM`: the log's own form |
+| Date | `yyyy-MM-dd` |
+| Enum (`Muscle`, `DayMix` kind) | its Kotlin name, unquoted; an equipment enum prints quoted |
+| List of strings | `[`, each item through `q`, joined by `,`, `]` |
+| Wave | `SETSx[r1,r2,r3]` |
+
+Integer arithmetic follows the JVM: an `Int` sum wraps at 32 bits and a `Long` sum at 64. The corpus makes the `Int` sums wrap: two 2,000,000,000 m rides in one week give a negative `distanceM` on an ` activity` line, and top sets of 2147483647 give a negative `sets` on a muscle line. Dart's `int` has 64 bits, so the port wraps those sums to 32 bits itself, unless the Kotlin changes first.
+
+`num(d)` takes the exact binary value of the double, rounds it half-even to 6 decimal places, drops trailing zeros and a trailing point, and never uses an exponent. Negative zero, and anything that rounds to zero, prints `0`. NaN prints `NaN`; infinities print `Infinity` and `-Infinity`. Examples: `0.1` prints `0.1`, `100.0` prints `100`, `1/3` prints `0.333333`, `0.0078125` (a tie) prints `0.007812`, `0.0234375` prints `0.023438`, `2.5e-7` prints `0`, `1e21` prints `1000000000000000000000`, and `1e300` prints all 301 digits of its exact integer value. Dart's `toStringAsFixed(6)` differs: it rounds ties away from zero and switches to an exponent from 1e21.
+
+### Order
+
+Strings sort by UTF-16 code units, the order both Kotlin and Dart `compareTo` use. Pairs sort by their first part, then their second. Dates sort by date.
+
+1. `lines=N decoded=D undecodable=U`: N counts the lines left after step 4.
+2. `event "TYPE"=COUNT` for each decoded type, sorted by type. The type is the log's `type` value.
+3. The folded state, below.
+
+If folding or printing throws any exception, the digest is line 1 and then the single line `threw`: no event lines, and no exception class or message.
+
+The state prints in this order. "Insertion" means the fold's map order, which is the order keys were first added.
+
+| Line | One per | Order |
+|---|---|---|
+| `started=` | | |
+| `nextDay` | | |
+| `fiveRm` | exercise | key |
+| `increments` | | |
+| `move` | exercise whose move differs from the built-in catalog's | id |
+| `gz` | exercise and tier | exercise, then tier id |
+| `cycle` | exercise | key |
+| `custom` | exercise and scheme | exercise, then scheme |
+| `program`, ` day`, `  slot` | custom program, its days, their slots | insertion, list order, list order |
+| `dayList` | program and day | program, then day |
+| `next` | program | key |
+| `active=null`, or `active` with ` swap` and ` set` lines | | swaps by exercise then tier id; sets in insertion order |
+| `session` with ` set` lines | finished session | list order; sets in list order |
+| `oneOff` with ` set` lines | one-off set | insertion |
+| `record` | history record | list order |
+| `bodyWeight` | weigh-in | id |
+| `cardio` | cardio session | id |
+| `cardioActive` | | |
+| `meta` | exercise | exercise |
+| `stretch` | stretch | id |
+| `stretchRoutine` with ` move` lines | custom routine | insertion; moves in list order |
+| `water` | water entry | id |
+| `food` | meal | meal |
+| `estimate` | exercise | key |
+| `margin` | exercise and tier | exercise, then tier |
+| `remappedFrom` | | items sorted |
+| `muscles1` | muscle worked on `today` | muscle name |
+| `muscles7` | muscle worked from `today - 6` to `today` | muscle name |
+| `musclesAll` | muscle worked up to `today` | muscle name |
+| `dayMix` | day and segment | date; segments in list order |
+| `streak` | | |
+| `week` with ` activity`, ` day`, ` lift` (`  now`, `  prev`) | week from the Monday of the first logged day (or of `today`) through `today` | date; activities and lifts in list order; days by date |
+
+A ` set` line on a session also prints `at=` (the set's time, or `null`) and `gap=` (its gap in seconds from `setGaps`, or `null`). Optional set fields print only when set: ` rest=` when either rest value is set, ` rpe=`, ` added=`, ` bw=`, ` sets=`, ` sides=` when either side is set, and ` seconds=` when either value is set.
 
 ## Inputs
 
@@ -19,11 +96,31 @@ The text never uses a Kotlin `toString()` of a data class, `Pair`, `Map` or `Dou
 
 ## Running
 
+Every command runs from the repository root. A path a property names must be absolute, because Gradle runs the tests in `app/`.
+
+Write a corpus of generated logs (about 130 KB a log on average; 10,000 logs come to about 1.3 GB). Keep it outside the repository, for example in `~/.cache/agent-downloads/oracle-corpus/`:
+
+```bash
+./gradlew :app:testDebugUnitTest --tests '*oracle.CorpusTest' --rerun -PgzclpOracleCorpus=$HOME/.cache/agent-downloads/oracle-corpus/seed1
+```
+
+`-PgzclpOracleCount=N` (default 10000) and `-PgzclpOracleSeed=S` (default 1) change how many logs and which ones. One seed always writes the same bytes. Log `i` is built around hazard `i` modulo the hazard count (`Corpus.HAZARDS`). Every other `fold_throws` log ends with a line that decodes but makes the Kotlin fold throw (an `at` or `started_at` that does not parse, or a session's `duration_sec` too large to add to its start), so 1 log in 142 digests to `threw`. Log 500 of every thousand runs for several years of daily use (about 21,000 to 42,000 lines with seed 1; none when its hazard is `empty`, `blank_only` or `garbage_only`). Every date in it falls before 2030-03-15. On a 6-core desktop, 10,000 logs take about 2 minutes to write and 2 minutes to digest.
+
+Digest a folder of logs with Kotlin alone:
+
+```bash
+./gradlew :app:testDebugUnitTest --tests '*oracle.OracleDigestTest' --rerun -PgzclpOracleIn=IN_DIR -PgzclpOracleOut=OUT_DIR
+```
+
+It writes `OUT_DIR/NAME.digest` for each `IN_DIR/NAME.jsonl`. `-PgzclpOracleToday=yyyy-MM-dd` sets `today` (default `2030-03-15`).
+
+Compare Kotlin with Dart:
+
 ```bash
 oracle/run.sh IN_DIR WORK_DIR [TODAY]
 ```
 
-It runs the Kotlin digest and the Dart digest over every `*.jsonl` in `IN_DIR`, writes them under `WORK_DIR/kotlin` and `WORK_DIR/dart`, and prints how many inputs there were and how many differ. `TODAY` (default `2030-03-15`) is the day the streak and the weeks are counted to.
+It writes the Kotlin digests to `WORK_DIR/kotlin` and the Dart digests to `WORK_DIR/dart` (it runs `dart run tool/oracle_digest.dart IN_DIR WORK_DIR/dart --today TODAY` in `flutter/`, and skips that step while the tool does not exist). Then it prints `inputs=N differ=M` and the names of the logs whose digests differ, never their contents, and exits non-zero when any differ. With the Dart step skipped it prints `inputs=N kotlin=N` instead, and fails if any Kotlin digest is missing or empty. `TODAY` (default `2030-03-15`) is the day the streak and the weeks are counted to. `CorpusCoverageTest` checks on every run that the generator still covers every hazard, event type and optional field, and that a log's digest is `threw` only where its hazard is `fold_throws`.
 
 ## Engine cases
 

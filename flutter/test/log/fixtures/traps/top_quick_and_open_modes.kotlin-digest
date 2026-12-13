@@ -1,30 +1,57 @@
 lines=10 decoded=10 undecodable=0
-events={ProgramStart=1, SessionEnd=3, SessionStart=3, SetLogged=3}
-started=true program=gzclp nextDay=B1:Workout B1
-fiveRm={bench=150, deadlift=250, ohp=100, squat=200}
-gz=[]
-cycle={}
-custom=[]
-customPrograms=[]
-dayLists=[]
-next={gzclp=B1}
-active=null cardioActive=false
-sessions=3 empty=0 top=1 quick=1
-  s1 2030-03-11T17:05-08:00 gzclp/A1 Workout A1 dur=3300 top=true quick=false
-    bench/t1#0 4x135
-  s2 2030-03-12T11:55-08:00 gzclp/B2 Quick log dur=300 top=false quick=true
-    pull_up/custom#0 8x0
-  s3 2030-03-13T18:00-08:00 gzclp/A1 Workout A1 dur=1800 top=false quick=false
-    ohp/t1#0 3x85
-bodyWeights=[]
-cardio=[]
-stretches=[] customStretches=[]
-water=[]
-foodEstimates=[]
-exerciseMeta=[] remappedFrom=[]
-streak=0 ended=null
-week 2030-03-11 workouts=3 gym=5400 cardio=0/0 stretches=0/0 days=[2030-03-11, 2030-03-12, 2030-03-13] lifts=2
-oneOffs=0
-records=[s1, s2, s3]
-muscles 2030-03-15=[]
-days=[2030-03-11, 2030-03-12, 2030-03-13]
+event "program_start"=1
+event "session_end"=3
+event "session_start"=3
+event "set"=3
+started=true program="gzclp" lastSeq=10
+nextDay "B1" title="Workout B1"
+fiveRm "bench"=150
+fiveRm "deadlift"=250
+fiveRm "ohp"=100
+fiveRm "squat"=200
+increments upper=5 lower=10 bump=5
+next "gzclp"="B1"
+active=null
+session "s1" program="gzclp" programName="GZCLP" day="A1" title="Workout A1" started=2030-03-11T17:05:00-08:00 durationSec=3300 clock=false top=true quick=false afterLastSet=0
+ set "bench" "t1" "5x3+" #0 reps=4/3 weight=135/135 amrap=false sets=5 at=2030-03-11T18:00:00-08:00 gap=3300
+session "s2" program="gzclp" programName="GZCLP" day="B2" title="Quick log" started=2030-03-12T11:55:00-08:00 durationSec=300 clock=false top=false quick=true afterLastSet=0
+ set "pull_up" "custom" "1x8" #0 reps=8/3 weight=0/0 amrap=false at=2030-03-12T12:00:00-08:00 gap=300
+session "s3" program="gzclp" programName="GZCLP" day="A1" title="Workout A1" started=2030-03-13T18:00:00-08:00 durationSec=1800 clock=true top=false quick=false afterLastSet=1500
+ set "ohp" "t1" "5x3+" #0 reps=3/3 weight=85/85 amrap=false at=2030-03-13T18:05:00-08:00 gap=300
+record "s1"
+record "s2"
+record "s3"
+cardioActive=null
+estimate "bench"=162
+estimate "ohp"=99.166667
+margin "bench" "*"=1.028571
+margin "ohp" "*"=1
+remappedFrom []
+muscles7 BICEPS sets=1 load=0.5
+muscles7 CHEST sets=5 load=5
+muscles7 FOREARMS sets=1 load=0.5
+muscles7 SHOULDERS sets=6 load=3.5
+muscles7 TRAPS sets=1 load=0.5
+muscles7 TRICEPS sets=6 load=3
+muscles7 UPPER_BACK sets=1 load=1
+musclesAll BICEPS sets=1 load=0.5
+musclesAll CHEST sets=5 load=5
+musclesAll FOREARMS sets=1 load=0.5
+musclesAll SHOULDERS sets=6 load=3.5
+musclesAll TRAPS sets=1 load=0.5
+musclesAll TRICEPS sets=6 load=3
+musclesAll UPPER_BACK sets=1 load=1
+dayMix 2030-03-11 LIFT sec=3300 share=1 intensity=0.733333
+dayMix 2030-03-12 LIFT sec=300 share=1 intensity=0.066667
+dayMix 2030-03-13 LIFT sec=1800 share=1 intensity=0.4
+streak days=0 ended=null meal=false water=false weighIn=false workout=false
+week 2030-03-11 gymSec=5400/0 workouts=3 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/null days=3 lifts=2
+ day 2030-03-11 LIFT sec=3300 share=1 intensity=0.733333
+ day 2030-03-12 LIFT sec=300 share=1 intensity=0.066667
+ day 2030-03-13 LIFT sec=1800 share=1 intensity=0.4
+ lift "bench" "t1" stage="5x3+" first=true
+  now at=2030-03-11T17:05:00-08:00 weight=135 reps=4 e1rm=153 topOnly=true sides=null/null hold=false
+  prev null
+ lift "ohp" "t1" stage="5x3+" first=true
+  now at=2030-03-13T18:00:00-08:00 weight=85 reps=3 e1rm=94 topOnly=false sides=null/null hold=false
+  prev null

@@ -1,10 +1,11 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:repsilon/log/digest.dart';
 import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/time.dart';
 
-void main(List<String> args) {
+Future<void> main(List<String> args) async {
   final positional = <String>[];
   var today = Day(2030, 3, 15);
   for (var i = 0; i < args.length; i++) {
@@ -23,19 +24,24 @@ void main(List<String> args) {
     return;
   }
   final out = Directory(positional[1])..createSync(recursive: true);
-  final inputs =
-      Directory(positional[0])
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.jsonl'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
-  for (final f in inputs) {
-    final name = f.uri.pathSegments.last;
-    final lines = logLines(f.readAsBytesSync());
-    File(
-      '${out.path}/${name.substring(0, name.length - '.jsonl'.length)}.digest',
-    ).writeAsStringSync(digest(lines, today));
-  }
+  final inputs = [
+    for (final f in Directory(positional[0]).listSync())
+      if (f is File && f.path.endsWith('.jsonl')) f.path,
+  ]..sort();
+  final workers = Platform.numberOfProcessors;
+  final dir = out.path;
+  await Future.wait([
+    for (var w = 0; w < workers; w++)
+      Isolate.run(() {
+        for (var i = w; i < inputs.length; i += workers) {
+          final name = File(inputs[i]).uri.pathSegments.last;
+          File(
+            '$dir/${name.substring(0, name.length - '.jsonl'.length)}.digest',
+          ).writeAsStringSync(
+            digest(logLines(File(inputs[i]).readAsBytesSync()), today),
+          );
+        }
+      }),
+  ]);
   stdout.writeln(inputs.length);
 }

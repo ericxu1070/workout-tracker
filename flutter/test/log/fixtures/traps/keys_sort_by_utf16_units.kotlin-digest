@@ -1,24 +1,20 @@
 lines=6 decoded=6 undecodable=0
-events={ProgramStart=1, WaterLogged=5}
-started=true program=gzclp nextDay=A1:Workout A1
-fiveRm={bench=150, deadlift=250, ohp=100, squat=200}
-gz=[]
-cycle={}
-custom=[]
-customPrograms=[]
-dayLists=[]
-next={}
-active=null cardioActive=false
-sessions=0 empty=0 top=0 quick=0
-bodyWeights=[]
-cardio=[]
-stretches=[] customStretches=[]
-water=[Z, z, é, 😀, ￿]
-foodEstimates=[]
-exerciseMeta=[] remappedFrom=[]
-streak=0 ended=null
-week 2030-03-11 workouts=0 gym=0 cardio=0/0 stretches=0/0 days=[] lifts=0
-oneOffs=0
-records=[]
-muscles 2030-03-15=[]
-days=[]
+event "program_start"=1
+event "water"=5
+started=true program="gzclp" lastSeq=6
+nextDay "A1" title="Workout A1"
+fiveRm "bench"=150
+fiveRm "deadlift"=250
+fiveRm "ohp"=100
+fiveRm "squat"=200
+increments upper=5 lower=10 bump=5
+active=null
+cardioActive=null
+water "Z" at="2030-03-04T08:00:00-08:00" ml=250
+water "z" at="2030-03-04T08:00:00-08:00" ml=250
+water "\u00e9" at="2030-03-04T08:00:00-08:00" ml=250
+water "\ud83d\ude00" at="2030-03-04T08:00:00-08:00" ml=250
+water "\uffff" at="2030-03-04T08:00:00-08:00" ml=250
+remappedFrom []
+streak days=0 ended=null meal=false water=false weighIn=false workout=false
+week 2030-03-11 gymSec=0/0 workouts=0 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/null days=0 lifts=0

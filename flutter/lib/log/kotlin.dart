@@ -187,7 +187,9 @@ List<int> _javaSurrogates(List<int> bytes) {
 }
 
 List<String> logLines(List<int> bytes) => [
-  for (final l in kotlinLines(readLogText(bytes)))
+  for (final l in kotlinLines(
+    readLogText(bytes.sublist(0, bytes.lastIndexOf(0x0a) + 1)),
+  ))
     if (!isBlank(l)) l,
 ];
 
