@@ -152,6 +152,7 @@ tasks.withType<Test>().configureEach {
     providers.gradleProperty("gzclpOracleIn").orNull?.let { systemProperty("gzclp.oracleIn", it) }
     providers.gradleProperty("gzclpOracleOut").orNull?.let { systemProperty("gzclp.oracleOut", it) }
     providers.gradleProperty("gzclpOracleToday").orNull?.let { systemProperty("gzclp.oracleToday", it) }
+    providers.gradleProperty("gzclpOracleScripts").orNull?.let { systemProperty("gzclp.oracleScripts", it) }
     providers.gradleProperty("gzclpMonkey").orNull?.let { systemProperty("gzclp.monkey", it) }
     providers.gradleProperty("gzclpMonkeyShots").orNull?.let { systemProperty("gzclp.monkeyShots", it) }
 }
