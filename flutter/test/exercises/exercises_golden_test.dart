@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/history/charts.dart';
 
 import '../history/fixtures.dart';
 import '../history/shots.dart';
@@ -23,6 +24,18 @@ void main() {
   golden('lift-push-up', () => liftOf(recorder(), 'push_up'));
   golden('lift-unlogged', () => liftOf(recorder(), 'face_pull'));
   golden('body-weight', () => bodyWeightOf(recorder()));
+  golden(
+    'body-weight-picked',
+    () => bodyWeightOf(recorder()),
+    prepare: (tester) {
+      final chart = find.byType(ChartPick).first;
+      final pick = tester.widget<ChartPick>(chart);
+      final box = tester.getRect(chart);
+      return tester.tapAt(
+        Offset(box.left + pick.xAt(pick.count ~/ 2, box.width), box.center.dy),
+      );
+    },
+  );
   golden('body-weight-empty', () => bodyWeightOf(empty()));
   golden(
     'weigh-in-sheet',

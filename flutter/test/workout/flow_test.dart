@@ -10,7 +10,10 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/strength_state.dart';
 import 'package:repsilon/log/time.dart';
+import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/sheets.dart';
 import 'package:repsilon/workout/format.dart';
+import 'package:repsilon/workout/lifting.dart';
 import 'package:repsilon/workout/top_sets.dart';
 
 import 'harness.dart';
@@ -341,6 +344,98 @@ void main() {
     await tapText(tester, 'Swap for Leg press');
     expect(h.batches.last, want);
     expect(find.text('In place of Squat', findRichText: true), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('sheets.suggestions: a typed name lists matches; a tap swaps', (
+    tester,
+  ) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    await tapText(tester, 'Swap');
+    await type(tester, 'Search exercises', 'squ');
+    final picks = find.descendant(
+      of: find.byType(Suggestions),
+      matching: find.byType(GroupRow),
+    );
+    expect(picks.evaluate().length, inInclusiveRange(1, 4));
+    final pick = tester
+        .widgetList<Txt>(
+          find.descendant(
+            of: find.byType(Suggestions),
+            matching: find.byType(Txt),
+          ),
+        )
+        .first
+        .text;
+    final want = lines(Commands.swap(h.state, squat, pick));
+    await guard(tester);
+    await tester.tap(picks.first);
+    await tester.pump();
+    expect(h.batches.last, want);
+    await close(tester);
+  });
+
+  testWidgets('sheets.swap-create: a new name asks first, then creates it', (
+    tester,
+  ) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    await tapText(tester, 'Swap');
+    await type(tester, 'Search exercises', 'Zercher squat');
+    final want = lines(Commands.swap(h.state, squat, 'Zercher squat'));
+    final before = h.batches.length;
+    await tapText(tester, 'Create “Zercher squat”');
+    expect(
+      find.text('Create “Zercher squat”?', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Adds it as a new exercise and swaps it in for this workout.',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    expect(h.batches, hasLength(before));
+    await tapText(tester, 'Cancel');
+    expect(find.text('Swap squat', findRichText: true), findsOneWidget);
+    await tapText(tester, 'Create “Zercher squat”');
+    await guard(tester);
+    await tapText(tester, 'Create', last: true);
+    expect(h.batches.last, want);
+    expect(find.text('In place of Squat', findRichText: true), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('workout.start-menu.dismiss: a tap on the dimmed page or Back '
+      'closes the pane and gives focus back to the button', (tester) async {
+    final h = gzclp();
+    await open(tester, h);
+    Finder button() => find.ancestor(
+      of: find.text(startOrLog, findRichText: true),
+      matching: find.byWidgetPredicate(
+        (w) => w is Focus && w.focusNode == FocusManager.instance.primaryFocus,
+      ),
+    );
+    await tapText(tester, startOrLog);
+    expect(find.text('Quick log', findRichText: true), findsOneWidget);
+    await tester.tapAt(const Offset(180, 200));
+    await tester.pumpAndSettle();
+    expect(find.text('Quick log', findRichText: true), findsNothing);
+    expect(button(), findsWidgets);
+
+    await tapText(tester, startOrLog);
+    expect(find.text('Quick log', findRichText: true), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Quick log', findRichText: true), findsNothing);
+    expect(button(), findsWidgets);
+    expect(h.state.active, isNull);
     await close(tester);
   });
 

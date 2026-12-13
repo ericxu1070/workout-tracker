@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../log/kotlin.dart' show toFloat;
@@ -641,6 +642,9 @@ abstract final class Shades {
   static const white = Color(0xFFFFFFFF);
   static const black = Color(0xFF000000);
   static const clear = Color(0x00000000);
+
+  /// The window behind every screen, which a screen fading out shows.
+  static const window = Color(0xFF1A1B26);
   static final pressedTint = withAlpha(black, 0.14);
 }
 
@@ -657,6 +661,19 @@ abstract final class Glass {
   static const rimWidth = 2.0;
   static const rimAlphas = [0.42, 0.06, 0.16];
   static const scrollEdge = 36.0;
+}
+
+/// [spring] from 0 to 1 as a curve over [settle], so a tween can follow it.
+final class SpringCurve extends Curve {
+  SpringCurve(SpringDescription spring, Duration settle)
+    : _sim = SpringSimulation(spring, 0, 1, 0),
+      _seconds = settle.inMicroseconds / Duration.microsecondsPerSecond;
+
+  final SpringSimulation _sim;
+  final double _seconds;
+
+  @override
+  double transformInternal(double t) => _sim.x(t * _seconds);
 }
 
 /// Every duration, curve and spring the app moves by. Read durations through
@@ -699,6 +716,14 @@ abstract final class Motion {
     stiffness: 300,
     ratio: 1,
   );
+  /// Swipeable pages settle on this, in about 200 ms.
+  static final pages = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 1500,
+    ratio: 0.9,
+  );
+  static const pagesSettle = Duration(milliseconds: 200);
+  static final pagesCurve = SpringCurve(pages, pagesSettle);
   static final sheetSettle = SpringDescription.withDampingRatio(
     mass: 1,
     stiffness: 400,

@@ -36,6 +36,22 @@ void main() {
     }
   });
 
+  test('history.week.kind-colors: each kind mark clears 3:1 on page and '
+      'card, and its day number 4.5:1', () {
+    for (final p in themes) {
+      final k = p.kinds;
+      for (final (name, c) in [
+        ('lift', k.lift),
+        ('cardio', k.cardio),
+        ('stretch', k.stretch),
+      ]) {
+        check(p, '$name on page', c, p.bg, 3);
+        check(p, '$name on card', c, p.elevated, 3);
+        check(p, 'day number on $name', k.on, c, 4.5);
+      }
+    }
+  });
+
   test('untrained muscles stand off a dark page', () {
     for (final p in themes.where((p) => p.dark)) {
       check(p, 'untrained muscle', p.muscle, p.bg, 3);
