@@ -1,0 +1,293 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../demo/demo_log.dart';
+import '../log/app_state.dart';
+import '../log/body_weight.dart';
+import '../log/commands.dart';
+import '../log/events.dart';
+import '../log/store.dart';
+import '../log/time.dart';
+import '../platform/alarms.dart';
+import '../platform/fake_alarms.dart';
+import '../remind/habit.dart';
+import '../settings/prefs.dart';
+import '../settings/store.dart';
+import 'log_file.dart';
+import 'mirror.dart';
+import 'reminders.dart';
+
+/// A workout whose newest set, or its start before any set, is longer ago
+/// than this was left open (ADR 35): the longest rest the app times is
+/// minutes, and an evening workout left open is caught before the morning.
+const stillLiftingAfterSec = 3 * 3600;
+
+/// The one owner of the log (`AppModel.kt`): reads it, appends what
+/// `Commands` returns, folds, and tells the screens. The rest alarm, the
+/// notification tapped and the meal photos stay with the screens that use
+/// them.
+final class AppModel extends ChangeNotifier {
+  AppModel(
+    this._store, {
+    this._log,
+    required this.prefs,
+    required this.alarms,
+    this._folder,
+    required this.clock,
+    required this.offsetOf,
+    this._meals = const [],
+  }) : _mirror = _folder == null ? null : Mirror(_folder, prefs, clock),
+       _state = _store.state;
+
+  /// Over [lines], or the demo log, held in memory at [now]: for the demo,
+  /// goldens and widget tests. Nothing is written to disk.
+  factory AppModel.memory(Stamp now, [List<String>? lines]) => AppModel(
+    Store(javaUtf8([for (final l in lines ?? demoLog(now)) '$l\n'].join())),
+    prefs: Prefs(MemoryStore()),
+    alarms: FakeAlarms(),
+    clock: () => now,
+    offsetOf: (_) => now.offset,
+  );
+
+  Store _store;
+  final LogFile? _log;
+  final SyncFolder? _folder;
+  final Mirror? _mirror;
+  AppState _state;
+  List<Stamp> _meals;
+  final Prefs prefs;
+  final Alarms alarms;
+  final Stamp Function() clock;
+  final OffsetOf offsetOf;
+
+  final _files = _Serial();
+  final _syncs = _Serial();
+  var _writing = 0;
+  Future<void>? _queued;
+  String? _keptOpen;
+
+  /// The fold of every line on disk; a line counts once it is synced.
+  AppState get state => _state;
+
+  Stamp now() => clock();
+
+  /// The meal photos' times, which teach the meal reminder.
+  List<Stamp> get meals => _meals;
+  set meals(List<Stamp> v) {
+    _meals = v;
+    notifyListeners();
+    unawaited(_remind());
+  }
+
+  /// Appends [events], stamped [at] or now, and returns the lines written.
+  /// A call while another write is in flight writes nothing (ADR 34): its
+  /// events were built from the state that write is about to replace, so a
+  /// second tap that lands before the first one's line is never a line.
+  Future<List<Entry>> apply(List<Event> events, {Stamp? at}) => _writing > 0
+      ? Future.value(const [])
+      : _dispatch(at ?? now(), (_) => events);
+
+  /// Changes settings, then sets the reminders from them.
+  void changeSettings(void Function(Prefs) change) {
+    change(prefs);
+    notifyListeners();
+    unawaited(_remind());
+  }
+
+  /// When the open workout was left open, its newest set's time or its start
+  /// while it has none, unless [keepGoing] answered for it: Still lifting?
+  /// asks, and Finish workout ends it at this time (ADR 35).
+  Stamp? get stillLifting {
+    final a = _state.active;
+    if (a == null || a.id == _keptOpen) return null;
+    var last = a.startedAt;
+    if (a.sets.isNotEmpty) {
+      last = a.sets.values
+          .map((s) => s.ts)
+          .reduce((x, y) => y.compareTo(x) > 0 ? y : x);
+    }
+    return Stamp.secondsBetween(last, now()) > stillLiftingAfterSec
+        ? last
+        : null;
+  }
+
+  /// Keep going: the open workout stays open, and Still lifting? does not ask
+  /// about it again until the app opens anew.
+  void keepGoing() {
+    _keptOpen = _state.active?.id;
+    notifyListeners();
+  }
+
+  /// The sync folder's name, once looked up.
+  String? folderName;
+
+  /// Whether syncing stopped because the folder holds lines this phone does
+  /// not; Settings then offers a restore from it, or another folder.
+  bool get syncRefused => prefs.lastSyncError == notHere;
+
+  /// What the last restore said: how much it read, or why it failed.
+  String? notice;
+  bool restoreFailed = false;
+
+  /// True while a restore reads the folder; nothing is saved, so a process
+  /// killed mid-read comes back with every button free (ADR 29).
+  bool restoring = false;
+
+  Future<void> chooseFolder() async {
+    final uri = await _folder?.pick();
+    if (uri == null) return;
+    prefs.folderUri = uri;
+    folderName = await _folder!.name(uri);
+    notifyListeners();
+    unawaited(syncLater());
+  }
+
+  /// Replaces the log with the sync folder's, asking for a folder when none
+  /// is chosen. A folder picked here becomes the sync folder only once its
+  /// log has loaded, so Restore can be tried again with another folder.
+  Future<void> restore() async {
+    final folder = _folder, log = _log;
+    if (folder == null || log == null) return;
+    final picked = prefs.folderUri == null ? await folder.pick() : null;
+    final uri = picked ?? prefs.folderUri;
+    if (uri == null) return;
+    restoring = true;
+    notifyListeners();
+    await _syncs.run(() async {
+      try {
+        final text =
+            await folder.read(uri, create: false) ??
+            (throw const Refused('No $logName in that folder'));
+        final n = await _replace(log, text);
+        if (picked != null) {
+          prefs.folderUri = picked;
+          folderName = await folder.name(picked);
+        }
+        await _dispatch(now(), Commands.merge, sync: false);
+        await _syncNow();
+        notice = 'Restored $n log entries';
+        restoreFailed = false;
+      } on Exception catch (e) {
+        notice = messageOf(e);
+        restoreFailed = true;
+      }
+    });
+    restoring = false;
+    notifyListeners();
+  }
+
+  /// Copies new lines to the sync folder, one sync at a time; done once the
+  /// sync it queued, or the one already waiting, is.
+  Future<void> syncLater() {
+    if (_mirror == null) return Future.value();
+    return _queued ??= _syncs.run(() async {
+      _queued = null;
+      await _syncNow();
+    });
+  }
+
+  /// What `AppModel.kt` does as the app opens: the log brought up to date
+  /// with the catalog, the cardio notification and reminders set from it,
+  /// and the sync folder synced.
+  Future<void> open() async {
+    await _dispatch(now(), Commands.merge);
+    if (prefs.folderUri case final uri? when _folder != null) {
+      folderName = await _folder.name(uri);
+    }
+    await resumed();
+  }
+
+  /// The app came to the front: time has passed since the reminders were set.
+  Future<void> resumed() async {
+    await alarms.syncCardio(_state.cardioActive);
+    await _remind();
+    unawaited(syncLater());
+  }
+
+  Future<List<Entry>> _dispatch(
+    Stamp at,
+    List<Event> Function(AppState) build, {
+    bool sync = true,
+  }) async {
+    _writing++;
+    try {
+      return await _files.run(() async {
+        final before = _state;
+        final entries = _store.dispatch(at, build);
+        if (entries.isEmpty) return entries;
+        try {
+          await _log?.append(
+            javaUtf8(
+              [for (final e in entries) '${LogCodec.encode(e)}\n'].join(),
+            ),
+          );
+        } catch (_) {
+          if (_log case final log?) _store = await log.open();
+          _published(before, const []);
+          rethrow;
+        }
+        _published(before, entries);
+        if (sync) unawaited(syncLater());
+        return entries;
+      });
+    } finally {
+      _writing--;
+    }
+  }
+
+  Future<int> _replace(LogFile log, List<int> folder) async {
+    _writing++;
+    try {
+      return await _files.run(() async {
+        final before = _state;
+        final n = await log.restore(folder, now());
+        _store = await log.open();
+        _published(before, const []);
+        return n;
+      });
+    } finally {
+      _writing--;
+    }
+  }
+
+  void _published(AppState before, List<Entry> entries) {
+    _state = _store.state;
+    notifyListeners();
+    if (_run(_state.cardioActive) != _run(before.cardioActive)) {
+      unawaited(alarms.syncCardio(_state.cardioActive));
+    }
+    if (entries.any((e) => e.event is BodyWeightLogged) &&
+        _state.hasWeighIn(now().date)) {
+      unawaited(alarms.dismissReminder(HabitKind.weighIn));
+    }
+    unawaited(_remind());
+  }
+
+  Future<void> _syncNow() async {
+    final local = await _files.run(_log!.bytes);
+    await _mirror!.sync(local);
+    notifyListeners();
+  }
+
+  Future<void> _remind() async {
+    final times = reminderTimes(_state, _meals, prefs, now(), offsetOf);
+    for (final MapEntry(:key, :value) in times.entries) {
+      await alarms.scheduleReminder(key, value);
+    }
+  }
+
+  static (String, String, Stamp)? _run(CardioRun? r) =>
+      r == null ? null : (r.id, r.name, r.startedAt);
+}
+
+/// Runs jobs one after another, in the order they were queued.
+final class _Serial {
+  Future<void> _tail = Future.value();
+
+  Future<T> run<T>(Future<T> Function() job) {
+    final result = _tail.then((_) => job());
+    _tail = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+}
