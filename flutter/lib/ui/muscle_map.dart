@@ -65,10 +65,75 @@ Muscle? muscleOf(String slug, {required bool front}) => switch (slug) {
 };
 
 /// A muscle's fill at [level], 0 to 1: the base when 0, then from a pale
-/// accent tint to the full accent.
-Color muscleFill(Palette p, double level) => level <= 0
+/// accent tint to the full accent; on the [heat] scale, [heatFill].
+Color muscleFill(Palette p, double level, {bool heat = false}) => heat
+    ? heatFill(p, level)
+    : level <= 0
     ? p.muscle
     : oklabLerp(p.muscle, p.accent, 0.25 + 0.75 * math.min(level, 1.0));
+
+/// Where [Palette.heat]'s stops sit, fresh at 0 to spent at 1: yellow at
+/// half, orange at three quarters.
+const heatAt = [0.0, 0.5, 0.75, 1.0];
+
+/// The heat scale at [level], 0 to 1, blended in Oklab between its stops.
+Color heatFill(Palette p, double level) {
+  final l = level.clamp(0.0, 1.0);
+  var i = 1;
+  while (i < heatAt.length - 1 && l > heatAt[i]) {
+    i++;
+  }
+  final t = (l - heatAt[i - 1]) / (heatAt[i] - heatAt[i - 1]);
+  return t <= 0
+      ? p.heat[i - 1]
+      : t >= 1
+      ? p.heat[i]
+      : oklabLerp(p.heat[i - 1], p.heat[i], t);
+}
+
+/// [colors] eased one by one in Oklab from the colors shown before, over
+/// [Motion.recolor], or at once with animations off.
+class EaseColors extends StatelessWidget {
+  const EaseColors(this.colors, {super.key, required this.builder});
+
+  final List<Color> colors;
+  final Widget Function(BuildContext context, List<Color> colors) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<_Colors>(
+    tween: _ColorsTween(end: _Colors(colors)),
+    duration: Motion.of(context, Motion.recolor),
+    curve: Motion.standard,
+    builder: (context, c, _) => builder(context, c.colors),
+  );
+}
+
+final class _Colors {
+  const _Colors(this.colors);
+
+  final List<Color> colors;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Colors && listEquals(other.colors, colors);
+
+  @override
+  int get hashCode => Object.hashAll(colors);
+}
+
+class _ColorsTween extends Tween<_Colors> {
+  _ColorsTween({super.end});
+
+  @override
+  _Colors lerp(double t) {
+    final a = begin!.colors, b = end!.colors;
+    if (t >= 1 || a.length != b.length) return end!;
+    return _Colors([
+      for (var i = 0; i < b.length; i++)
+        a[i] == b[i] ? b[i] : oklabLerp(a[i], b[i], t),
+    ]);
+  }
+}
 
 /// Side [i] of the chart, 0 the front and 1 the rear, fitted into its half
 /// of [size]: its scale and where its view box's corner lands.
@@ -123,8 +188,9 @@ String musclesWorked(
 typedef _Picked = ({Muscle muscle, double y, double left, double right});
 
 /// The flat anatomy chart, front and rear side by side, each muscle filled
-/// by its [levels] (0 to 1; a muscle left out is unshaded) and the
-/// [outlined] ones drawn unshaded inside an accent outline. [label] is what a
+/// by its [levels] (0 to 1; a muscle left out is unshaded) on the accent or
+/// the [heat] scale, and the [outlined] ones drawn unshaded inside an accent
+/// outline; a change of fills eases from the old ones. [label] is what a
 /// screen reader hears. With [say], tapping a muscle outlines it and shows
 /// its name and what [say] gives beside it, and a tap anywhere else hides
 /// them. Without a [height] the chart is as tall as its width allows.
@@ -137,6 +203,7 @@ class MuscleMap extends StatefulWidget {
     this.height,
     this.outlined = const {},
     this.say,
+    this.heat = false,
   });
 
   final Map<Muscle, double> levels;
@@ -145,6 +212,7 @@ class MuscleMap extends StatefulWidget {
   final double? height;
   final Set<Muscle> outlined;
   final String Function(Muscle)? say;
+  final bool heat;
 
   @override
   State<MuscleMap> createState() => _MuscleMapState();
@@ -187,12 +255,17 @@ class _MuscleMapState extends State<MuscleMap> {
     final p = RepsilonTheme.of(context);
     final g = widget.female ? 'f' : 'm';
     final views = [bodyViews['${g}f']!, bodyViews['${g}b']!];
-    final fills = {
+    final fills = [
       for (final m in Muscle.values)
-        m: widget.outlined.contains(m)
-            ? p.muscle
-            : muscleFill(p, widget.levels[m] ?? 0),
-    };
+        switch (widget.levels[m]) {
+          final l? when !widget.outlined.contains(m) => muscleFill(
+            p,
+            l,
+            heat: widget.heat,
+          ),
+          _ => p.muscle,
+        },
+    ];
     final say = widget.say;
     final picked = _picked;
     return Semantics(
@@ -205,14 +278,17 @@ class _MuscleMapState extends State<MuscleMap> {
               .map((v) => v.box.height / v.box.width)
               .reduce(math.max);
           final size = Size(box.maxWidth, widget.height ?? half * tall);
-          final map = CustomPaint(
-            size: size,
-            painter: _MapPainter(
-              views,
-              fills,
-              widget.outlined,
-              say == null ? null : picked?.muscle,
-              p,
+          final map = EaseColors(
+            fills,
+            builder: (context, c) => CustomPaint(
+              size: size,
+              painter: MusclePainter(
+                views,
+                {for (final (i, m) in Muscle.values.indexed) m: c[i]},
+                widget.outlined,
+                say == null ? null : picked?.muscle,
+                p,
+              ),
             ),
           );
           if (say == null) return map;
@@ -247,8 +323,9 @@ class _MuscleMapState extends State<MuscleMap> {
   }
 }
 
-class _MapPainter extends CustomPainter {
-  _MapPainter(this.views, this.fills, this.outlined, this.picked, this.p);
+/// Paints [views] with each muscle in its [fills] color.
+class MusclePainter extends CustomPainter {
+  MusclePainter(this.views, this.fills, this.outlined, this.picked, this.p);
 
   final List<BodyView> views;
   final Map<Muscle, Color> fills;
@@ -291,7 +368,7 @@ class _MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) =>
+  bool shouldRepaint(MusclePainter old) =>
       old.p != p ||
       old.picked != picked ||
       !listEquals(old.views, views) ||
@@ -361,15 +438,63 @@ class _Callout extends StatelessWidget {
 
 /// The map's key in one line: a swatch from unshaded to fully shaded, and
 /// [text], what the two ends stand for; without the [swatch], just [text].
+/// With [to], the swatch runs the key's width on the accent or the [heat]
+/// scale, easing to a new scale, [text] under its start and [to] under its
+/// end.
 class MuscleKey extends StatelessWidget {
-  const MuscleKey(this.text, {super.key, this.swatch = true});
+  const MuscleKey(
+    this.text, {
+    super.key,
+    this.swatch = true,
+    this.to,
+    this.heat = false,
+  });
 
   final String text;
   final bool swatch;
+  final String? to;
+  final bool heat;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final label = TextStyles.tabularOf(TextStyles.footnote);
+    if (to case final to?) {
+      return Semantics(
+        label: '$text to $to',
+        excludeSemantics: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.xs,
+          children: [
+            EaseColors(
+              [for (var i = 0; i <= 8; i++) muscleFill(p, i / 8, heat: heat)],
+              builder: (context, c) => ClipRRect(
+                borderRadius: BorderRadius.circular(Space.xs),
+                child: SizedBox(
+                  height: Space.sm,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: c),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              spacing: Space.md,
+              children: [
+                Flexible(child: Txt(text, label, color: p.fg2)),
+                Flexible(
+                  child: Txt(to, label, color: p.fg2, align: TextAlign.end),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: Space.sm,
