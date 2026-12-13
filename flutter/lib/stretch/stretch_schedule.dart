@@ -28,29 +28,6 @@ extension PacingPhases on Pacing {
   ];
 }
 
-/// Each move's rep when played as reps, as the Kotlin app's motions time
-/// them: the catalog's own pacing, else its motion's, else
-/// [Pacing.dynamicPacing] for a still stretch. Proven against
-/// `oracle/cases/stretch_pacing.json`.
-Pacing motionPacing(StretchMove move) =>
-    move.pacing ?? _motionPacing[move.id] ?? Pacing.dynamicPacing;
-
-const _motionPacing = {
-  'spine_sun_salutation_a': Pacing(60.0, 0.0, 0.0),
-  'upper_back_foam_roll': Pacing(1.8, 0.2, 2.0),
-  'shoulders_foam_roll_rear': Pacing(1.8, 0.2, 2.0),
-  'shoulders_band_dislocates': Pacing(1.6, 0.3, 2.1),
-  'hips_foam_roll_it_band': Pacing(1.8, 0.2, 2.0),
-  'hips_foam_roll_adductors': Pacing(1.8, 0.2, 2.0),
-  'hips_glute_ball': Pacing(1.8, 0.2, 2.0),
-  'spine_iron_cross': Pacing(6.0, 0.0, 0.0),
-  'hamstrings_rollover_v_sit': Pacing(1.8, 0.6, 2.2),
-  'hips_rocking_frog': Pacing(2.0, 0.6, 2.4),
-  'hips_fire_hydrant_circles': Pacing(2.5, 0.25, 2.75),
-  'hips_mountain_climber': Pacing(6.0, 0.0, 0.0),
-  'hips_cossack_squat': Pacing(6.0, 0.0, 0.0),
-};
-
 enum Stage { ready, hold, switchSides }
 
 typedef Span = ({Stage stage, int side, int startMs, int lengthMs});

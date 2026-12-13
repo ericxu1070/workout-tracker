@@ -245,7 +245,6 @@ class _StretchRoutineScreenState extends State<StretchRoutineScreen> {
                   height: 180,
                   fill: p.bg,
                   radius: Radii.md,
-                  named: true,
                 ),
                 Stepper(
                   '$sec',

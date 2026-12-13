@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../stretch/stretch_move.dart';
 import '../stretch/stretch_schedule.dart';
 import 'accessories.dart';
@@ -51,10 +53,59 @@ abstract final class Motions {
   static String? resolve(String id) =>
       _defs.containsKey(id) ? id : _folded[_fold(id)];
 
-  /// The motion for an exercise or stretch id, solved once per body; an
-  /// unknown id gets a generic arm raise.
+  /// The motion for an exercise or stretch id, one per body; an unknown id
+  /// gets a generic arm raise. It solves on first use.
   static Motion of(String id) =>
       _made.putIfAbsent((id, Figure.shape), () => (_defs[id] ?? _generic)());
+
+  /// [id]'s motion on [Figure.shape]'s body once it is solved, else null.
+  static Motion? ready(String id) => switch (_made[(id, Figure.shape)]) {
+    final m? when m.solved => m,
+    _ => null,
+  };
+
+  /// Whether a figure waits for [solved]; false has it solve its move on
+  /// its own thread in its first frame, for tests that draw it there.
+  static var apart = true;
+
+  static final _asked = <(String, String), Completer<Motion>>{};
+  static final _queue = <(String, String)>[];
+  static var _busy = false;
+
+  /// [id]'s motion on [Figure.shape]'s body, which must be loaded, solved
+  /// in a background isolate: one at a time, the latest asked first. The
+  /// queue runs in the root zone, since every caller of a motion shares it.
+  static Future<Motion> solved(String id) {
+    if (ready(id) case final m?) return Future.value(m);
+    final key = (id, Figure.shape);
+    _queue
+      ..remove(key)
+      ..add(key);
+    final asked = _asked.putIfAbsent(key, () => Zone.root.run(Completer.new));
+    Zone.root.run(_next);
+    return asked.future;
+  }
+
+  static void _next() {
+    if (_busy || _queue.isEmpty) return;
+    _busy = true;
+    final key = _queue.removeLast();
+    final (id, body) = key;
+    Future.sync(
+          () => Figure.wearing(body, () => Figure.apart(() => of(id)..solve())),
+        )
+        .then((m) {
+          _made[key] = m;
+          _asked.remove(key)?.complete(m);
+        })
+        .catchError((Object e, StackTrace s) {
+          _asked.remove(key)?.completeError(e, s);
+        })
+        .whenComplete(() {
+          _busy = false;
+          _next();
+        });
+  }
 
   /// A dynamic stretch's rep: the catalog's own pacing, else its motion's:
   /// easing out is the stretch, the pause the hold, and easing back with the

@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -63,13 +65,19 @@ final class Orbit extends ChangeNotifier {
 
 final _loading = <String, Future<void>>{};
 
-/// Reads the body the figure wears from the bundle, once.
+final _kept = <Object, ui.Image>{};
+const _keptMost = 256;
+
+/// Reads the body the figure wears from the bundle, once, in the root zone:
+/// every caller shares the one read, whatever zone asked first.
 Future<void> loadFigure([String? name]) {
   final n = name ?? Figure.shape;
   if (Figure.loaded(n)) return Future.value();
-  return _loading[n] ??= rootBundle
-      .load('assets/form/figure-$n.bin')
-      .then((bytes) => Figure.load(n, bytes));
+  return _loading[n] ??= Zone.root.run(
+    () => rootBundle
+        .load('assets/form/figure-$n.bin')
+        .then((bytes) => Figure.load(n, bytes)),
+  );
 }
 
 /// The exercise or stretch [id] as a 3D figure you can orbit: drag to turn
@@ -80,7 +88,11 @@ Future<void> loadFigure([String? name]) {
 /// [focus], asked once the figure is ready, lights where a stretch is felt
 /// or the muscles an exercise works, at [glow] of its strength, rising with
 /// the rep while the figure is [moving]; [mirror] shows the other side.
-/// Until the body is read from the bundle it draws nothing.
+/// It draws nothing until the body is read from the bundle and the move is
+/// solved on it in the background; when the body changes it keeps drawing
+/// the one it has until the new one is ready. A [still] view that [keep]s
+/// draws once: its frame is kept as an image by move, size, palette, body,
+/// pose and angle, so a list of them costs nothing a frame.
 class FormView extends StatefulWidget {
   const FormView(
     this.id, {
@@ -92,6 +104,7 @@ class FormView extends StatefulWidget {
     this.orbit,
     this.glow = 1,
     this.moving,
+    this.keep = false,
   });
 
   final String id;
@@ -102,6 +115,7 @@ class FormView extends StatefulWidget {
   final Orbit? orbit;
   final double glow;
   final bool? moving;
+  final bool keep;
 
   @override
   State<FormView> createState() => _FormViewState();
@@ -113,39 +127,53 @@ class _FormViewState extends State<FormView>
   final _clock = ValueNotifier(Duration.zero);
   Ticker? _ticker;
   Duration _last = Duration.zero;
-  form.Motion? _motion;
+  (String, form.Motion)? _held;
+  String? _asked;
   Focus? _focus;
   Orbit? _own;
   (Palette, Tones)? _tones;
 
   Orbit get _orbit =>
-      widget.orbit ?? (_own ??= Orbit(_motion?.yaw ?? defaultYaw));
+      widget.orbit ?? (_own ??= Orbit(Motions.of(widget.id).yaw ?? defaultYaw));
 
-  bool get _ready => Figure.loaded(Figure.shape);
-
-  void _load() {
-    if (!_ready) {
-      loadFigure().then((_) {
-        if (mounted) setState(() {});
-      });
+  void _sync() {
+    final body = Figure.shape;
+    if (_held?.$1 == body || _asked == body) return;
+    if (!Figure.loaded(body)) {
+      _asked = body;
+      loadFigure(body).then(_again);
+    } else if (Motions.ready(widget.id) case final motion?) {
+      _held = (body, motion);
+    } else if (!Motions.apart) {
+      _held = (body, Motions.of(widget.id)..solve());
+    } else {
+      _asked = body;
+      Motions.solved(widget.id).then(_again);
     }
+  }
+
+  void _again(Object? _) {
+    _asked = null;
+    if (mounted) setState(_sync);
   }
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _sync();
   }
 
   @override
   void didUpdateWidget(FormView old) {
     super.didUpdateWidget(old);
-    _load();
     if (old.id != widget.id) {
+      _held = null;
+      _asked = null;
       _focus = null;
       _own?.dispose();
       _own = null;
     }
+    _sync();
   }
 
   @override
@@ -157,17 +185,19 @@ class _FormViewState extends State<FormView>
   }
 
   void _tick(Duration at) {
+    if (_held?.$1 != Figure.shape && _asked != Figure.shape) setState(_sync);
     _orbit.spin((at - _last).inMicroseconds / 1e6);
     _last = at;
     _clock.value = at;
   }
 
+  bool get _live => _ticker?.isActive ?? false;
+
   void _clockFor(bool live) {
-    if (live && _ticker == null) {
-      _ticker = createTicker(_tick)..start();
-    } else if (!live && _ticker != null) {
-      _ticker!.dispose();
-      _ticker = null;
+    if (live && !_live) {
+      (_ticker ??= createTicker(_tick)).start();
+    } else if (!live && _live) {
+      _ticker!.stop();
       _last = Duration.zero;
       _clock.value = Duration.zero;
     }
@@ -176,11 +206,12 @@ class _FormViewState extends State<FormView>
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    if (!_ready) {
+    final held = _held;
+    if (held == null) {
       _clockFor(false);
       return const SizedBox.expand();
     }
-    final motion = _motion = Motions.of(widget.id);
+    final (body, motion) = held;
     _focus ??= widget.focus?.call();
     final tones = switch (_tones) {
       (final q, final t) when identical(q, p) => t,
@@ -189,6 +220,8 @@ class _FormViewState extends State<FormView>
     _clockFor(widget.still == null && Motion.on(context));
     final orbit = _orbit;
     final painter = _FormPainter(
+      kept: widget.keep && widget.still != null ? (widget.id, p) : null,
+      body: body,
       scene: _scene,
       tones: tones,
       motion: motion,
@@ -201,7 +234,7 @@ class _FormViewState extends State<FormView>
           : null,
       time: widget.time,
       glow: widget.glow,
-      moving: widget.moving ?? (widget.still == null && _ticker != null),
+      moving: widget.moving ?? (widget.still == null && _live),
       dpr: MediaQuery.devicePixelRatioOf(context),
     );
     Widget view = CustomPaint(painter: painter, size: Size.infinite);
@@ -259,6 +292,8 @@ class _FirstPan extends PanGestureRecognizer {
 
 class _FormPainter extends CustomPainter {
   _FormPainter({
+    required this.kept,
+    required this.body,
     required this.scene,
     required this.tones,
     required this.motion,
@@ -273,6 +308,8 @@ class _FormPainter extends CustomPainter {
     required this.dpr,
   }) : super(repaint: Listenable.merge([orbit, clock]));
 
+  final (String, Palette)? kept;
+  final String body;
   final Scene scene;
   final Tones tones;
   final form.Motion motion;
@@ -288,6 +325,42 @@ class _FormPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final kept = this.kept;
+    if (kept == null) return _draw(canvas, size);
+    final (id, palette) = kept;
+    final key = (
+      id,
+      body,
+      size.width * dpr,
+      size.height * dpr,
+      palette,
+      still,
+      orbit.yaw,
+      orbit.pitch,
+    );
+    final image =
+        _kept.remove(key) ??
+        () {
+          final rec = ui.PictureRecorder();
+          _draw(Canvas(rec)..scale(dpr), size);
+          final picture = rec.endRecording();
+          final image = picture.toImageSync(
+            (size.width * dpr).ceil(),
+            (size.height * dpr).ceil(),
+          );
+          picture.dispose();
+          return image;
+        }();
+    _kept[key] = image;
+    if (_kept.length > _keptMost) _kept.remove(_kept.keys.first)?.dispose();
+    canvas
+      ..save()
+      ..scale(1 / dpr)
+      ..drawImage(image, Offset.zero, Paint())
+      ..restore();
+  }
+
+  void _draw(Canvas canvas, Size size) {
     final sec = clock.value.inMicroseconds / 1e6;
     final d = still ?? motion.tempo.at(time?.call() ?? sec);
     final breath = still != null
@@ -306,20 +379,23 @@ class _FormPainter extends CustomPainter {
     canvas
       ..save()
       ..scale(1 / dpr);
-    scene.draw(
-      canvas,
-      size.width * dpr,
-      size.height * dpr,
-      motion,
-      d,
-      breath,
-      orbit.yaw,
-      orbit.pitch,
-      tones,
-      f,
-      ink,
-      view: view,
-      glow: lit,
+    Figure.wearing(
+      body,
+      () => scene.draw(
+        canvas,
+        size.width * dpr,
+        size.height * dpr,
+        motion,
+        d,
+        breath,
+        orbit.yaw,
+        orbit.pitch,
+        tones,
+        f,
+        ink,
+        view: view,
+        glow: lit,
+      ),
     );
     canvas.restore();
   }

@@ -32,14 +32,6 @@ double rint(double x) {
 
 double sq(double x) => x * x;
 
-final _f32 = Float32List(1);
-
-/// [x] rounded to the nearest float, as Kotlin's `toFloat`.
-double f32(double x) {
-  _f32[0] = x;
-  return _f32[0];
-}
-
 /// A point or direction in metres: y up, the figure faces +z, +x is the
 /// figure's left.
 final class V {
