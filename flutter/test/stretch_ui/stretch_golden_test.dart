@@ -7,18 +7,6 @@ import 'package:repsilon/ui/theme.dart';
 
 import 'harness.dart';
 
-/// Grows the surface to the page's whole height, so every row is on screen.
-Future<void> whole(WidgetTester tester, double width) async {
-  final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
-  while (scroll.position.maxScrollExtent > 0) {
-    tester.view.physicalSize = Size(
-      width * 2,
-      tester.view.physicalSize.height + scroll.position.maxScrollExtent * 2,
-    );
-    await tester.pump();
-  }
-}
-
 void main() {
   final shots = [
     ('dark-blue-360', Palettes.darkBlue, 360.0, 1.0),
@@ -49,6 +37,17 @@ void main() {
         find.byType(StretchScreen),
         matchesGoldenFile('goldens/stretching-$name.png'),
       );
+      await tester.scrollUntilVisible(
+        find.text('Moves'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Moves'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(StretchScreen),
+        matchesGoldenFile('goldens/stretching-moves-$name.png'),
+      );
     });
 
     testWidgets('player $name', (tester) async {
@@ -70,7 +69,7 @@ void main() {
       );
       await tester.pump();
       await run(tester, 10600);
-      await whole(tester, width);
+      await whole(tester);
       await expectLater(
         find.byType(StretchPlayerScreen),
         matchesGoldenFile('goldens/player-$name.png'),

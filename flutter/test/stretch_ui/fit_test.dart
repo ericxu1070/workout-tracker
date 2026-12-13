@@ -36,6 +36,7 @@ Future<void> sweep(
           first = false;
           await prepare?.call();
         }
+        await whole(tester);
         expect(tester.takeException(), isNull, reason: at);
         for (final e in find.byType(RichText).evaluate()) {
           final p = e.renderObject! as RenderParagraph;
@@ -48,6 +49,7 @@ Future<void> sweep(
             lessThanOrEqualTo(p.size.width + 0.5),
             reason: 'word broken: $why',
           );
+          if (Scrollable.maybeOf(e)?.position.axis == Axis.horizontal) continue;
           final box = MatrixUtils.transformRect(
             p.getTransformTo(null),
             Offset.zero & p.size,
@@ -106,6 +108,31 @@ void main() {
           onDuplicate: () {},
           onEdit: (_) {},
         ),
+      );
+    });
+  }
+
+  for (final (name, editing, open) in [
+    ('the hold sheet', false, '10 sec'),
+    ('the Add move sheet', false, 'Add move'),
+    ('the rename sheet', true, 'Name'),
+    ('the delete sheet', true, 'Delete routine'),
+  ]) {
+    testWidgets('$name fits every width and text size', (tester) async {
+      await sweep(
+        tester,
+        StretchRoutineScreen(
+          routine: state.customStretches['evening']!,
+          editing: editing,
+          onBack: () {},
+          onStart: () {},
+          onDuplicate: () {},
+          onEdit: (_) {},
+        ),
+        prepare: () async {
+          await tester.tap(find.text(open));
+          await tester.pumpAndSettle();
+        },
       );
     });
   }

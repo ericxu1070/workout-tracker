@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/log/app_state.dart';
@@ -96,5 +98,24 @@ void surface(
 Future<void> run(WidgetTester tester, int ms) async {
   for (var left = ms; left > 0; left -= 250) {
     await tester.pump(Duration(milliseconds: left < 250 ? left : 250));
+  }
+}
+
+/// Grows the surface until no vertical list scrolls, so every row is laid
+/// out and on screen.
+Future<void> whole(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    final extent = [
+      for (final s in tester.stateList<ScrollableState>(
+        find.byType(Scrollable),
+      ))
+        if (s.position.axis == Axis.vertical) s.position.maxScrollExtent,
+    ].fold(0.0, max);
+    if (extent <= 0) return;
+    tester.view.physicalSize += Offset(
+      0,
+      extent * tester.view.devicePixelRatio,
+    );
+    await tester.pump();
   }
 }
