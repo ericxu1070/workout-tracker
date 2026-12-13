@@ -391,13 +391,15 @@ void main() {
     await size(tester, 360, 800);
     Tab? picked;
     await tester.pumpWidget(
-      host(SizedBox(width: 360, child: TabBar(Tab.workout, (t) => picked = t))),
+      host(
+        SizedBox(width: 360, child: TabBar(Tab.home, (t) => picked = t, () {})),
+      ),
     );
     final g = await tester.startGesture(
-      tester.getCenter(find.text('Food').first),
+      tester.getCenter(find.text('Account').first),
     );
     await tester.pump();
-    expect(picked, Tab.food);
+    expect(picked, Tab.account);
     await g.up();
   });
 

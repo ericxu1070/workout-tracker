@@ -2,7 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import 'theme.dart';
 
-/// Lucide icons (ISC), the path data of the Kotlin app's `ui/Icons.kt`,
+/// Lucide icons (ISC), the path data of the Kotlin app's `ui/Icons.kt` and
+/// `ui/Celebration.kt` and, for house and user, of lucide-static 0.460.0,
 /// stroked at 2 on a 24 grid.
 enum Glyph {
   chevronLeft(['m15 18-6-6 6-6']),
@@ -25,6 +26,17 @@ enum Glyph {
     'M12 7v5l4 2',
   ]),
   chartLine(['M3 3v16a2 2 0 0 0 2 2h16', 'm19 9-5 5-4-4-3 3']),
+  flame([
+    'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z',
+  ]),
+  house([
+    'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8',
+    'M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  ]),
+  user([
+    'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2',
+    'M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0',
+  ]),
   users([
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
     'M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0',
@@ -101,11 +113,11 @@ class _GlyphPainter extends CustomPainter {
 }
 
 final _token = RegExp(
-  r'[MmLlHhVvCcAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?',
+  r'[MmLlHhVvCcQqAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?',
 );
 
-/// An SVG path's `d`, for the commands Lucide uses: M L H V C A Z, absolute
-/// and relative.
+/// An SVG path's `d`, for the commands Lucide and the body map use: M L H V
+/// C Q A Z, absolute and relative.
 Path svgPath(String d) {
   final tokens = [for (final m in _token.allMatches(d)) m[0]!];
   final path = Path();
@@ -148,6 +160,11 @@ Path svgPath(String d) {
         );
         x = ox + c[4];
         y = oy + c[5];
+      case 'Q':
+        final c = [for (var k = 0; k < 4; k++) n()];
+        path.quadraticBezierTo(ox + c[0], oy + c[1], ox + c[2], oy + c[3]);
+        x = ox + c[2];
+        y = oy + c[3];
       case 'A':
         final rx = n(), ry = n(), rot = n(), large = n(), sweep = n();
         x = ox + n();

@@ -1,0 +1,94 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/demo/demo_log.dart';
+import 'package:repsilon/home/home_screen.dart';
+import 'package:repsilon/home/muscles_card.dart';
+import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/events.dart';
+import 'package:repsilon/log/time.dart';
+import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/theme.dart';
+
+/// Thursday noon, the clock every Home test reads.
+final now = Stamp(Day(2030, 3, 14), 12 * 3600, -8 * 3600);
+
+AppState fold(List<String> lines) =>
+    AppState.fold([for (final l in lines) ?LogCodec.decode(l)]);
+
+final demo = fold(demoLog(now));
+
+/// What each Home callback was called, in order.
+final taps = <String>[];
+
+/// Home over [state] in [palette], [width] wide at [scale] text, in the tab
+/// frame, with every callback writing its name to [taps].
+Widget home(
+  AppState state, {
+  Palette? palette,
+  double width = 360,
+  double scale = 1,
+  MuscleView view = MuscleView.sets,
+  List<Stamp> meals = const [],
+}) {
+  final p = palette ?? Palettes.darkBlue;
+  void tap(String name) => taps.add(name);
+  return WidgetsApp(
+    color: p.accent,
+    debugShowCheckedModeBanner: false,
+    builder: (context, _) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(scale)),
+      child: RepsilonTheme(
+        palette: p,
+        child: DefaultTextStyle(
+          style: TextStyles.body.copyWith(color: p.fg),
+          child: ColoredBox(
+            color: p.bg,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: TabFrame(
+                  tab: Tab.home,
+                  onSelect: (t) => tap(t.label),
+                  onTrack: () => tap('Track'),
+                  child: HomeScreen(
+                    key: ValueKey(view),
+                    state: state,
+                    now: now,
+                    daysPerWeek: 3,
+                    waterGoalMl: 2500,
+                    female: false,
+                    muscleView: view,
+                    meals: meals,
+                    onStart: () => tap('Start'),
+                    onWeighIn: () => tap('Weigh-in'),
+                    onWater: () => tap('Water'),
+                    onMeals: () => tap('Meals'),
+                    onStretching: () => tap('Stretching'),
+                    onCardio: () => tap('Cardio'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Pumps [widget] [width] wide on a surface as tall as Home's whole page,
+/// so every row is laid out and on screen.
+Future<void> pumpWhole(WidgetTester tester, Widget widget, double width) async {
+  tester.view
+    ..devicePixelRatio = 2
+    ..physicalSize = Size(width * 2, 1600);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(widget);
+  await tester.pumpAndSettle();
+  final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+  final tall = scroll.position.maxScrollExtent + 800;
+  tester.view.physicalSize = Size(width * 2, tall * 2);
+  await tester.pumpAndSettle();
+}
