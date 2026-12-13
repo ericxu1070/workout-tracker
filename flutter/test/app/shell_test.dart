@@ -7,20 +7,23 @@ import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/weigh_in.dart';
 import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/history/history_screen.dart';
+import 'package:repsilon/social/friend_screen.dart';
 import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/store.dart';
+import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/sheets.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
 
+import '../account/account_model_test.dart' show Server, me;
 import '../onboarding/harness.dart';
 
 /// A started log with a weigh-in and a squat set, so Strength has a
 /// percentile.
-Rig weighed({bool signedIn = false}) {
+Rig weighed({bool signedIn = false, Server? server}) {
   final at = now.minusDays(1);
   final s = Store(started())
     ..dispatch(at, (s) => Commands.logBodyWeight(s, null, at, 180))
@@ -39,7 +42,7 @@ Rig weighed({bool signedIn = false}) {
   s
     ..dispatch(at, (s) => Commands.logSet(s, squat, 1, 5, 225, at, const {}))
     ..dispatch(at, (s) => Commands.end(s, at, null));
-  return Rig(log: s.bytes, signedIn: signedIn);
+  return Rig(log: s.bytes, signedIn: signedIn, server: server);
 }
 
 NavigatorState nav(WidgetTester tester) =>
@@ -99,6 +102,27 @@ double bubbleScale(WidgetTester tester, String label) => tester
     )
     .scale;
 
+/// The app at 320 dp and 200% text, just after a weigh-in from Home's row,
+/// with its undo bar up.
+Future<void> weighedLarge(WidgetTester tester) async {
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await launch(tester, weighed(), width: 320);
+  await tapText(tester, 'Weigh-in');
+  await tester.tap(find.textContaining('Save ').last);
+  await settle(tester);
+  expect(find.textContaining('Saved '), findsOneWidget);
+}
+
+Rect undoRect(WidgetTester tester) => tester.getRect(
+  find
+      .descendant(
+        of: find.byType(UndoBar),
+        matching: find.byType(PhysicalShape),
+      )
+      .first,
+);
+
 void main() {
   testWidgets('tabs.kept: switching tabs pushes no route and keeps each '
       "tab's scroll", (tester) async {
@@ -136,6 +160,23 @@ void main() {
     await tester.pump();
     expect(tester.getTopLeft(find.byType(HistoryScreen)).dx, 0);
     expect(find.byType(HistoryScreen).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('tabs.drag-pill: the pill dragged along the bar, past Track, '
+      'chooses the tab it is let go over', (tester) async {
+    await launch(tester, weighed());
+    final from = tester.getCenter(find.text('Home').last);
+    final to = tester.getCenter(find.text('Exercises').last);
+    final g = await tester.startGesture(from);
+    await tester.pump(Motion.longPress);
+    for (final t in [0.25, 0.5, 0.75, 1.0]) {
+      await g.moveTo(Offset.lerp(from, to, t)!);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await settle(tester);
+    expect(find.byType(ExercisesScreen).hitTestable(), findsOneWidget);
+    expect(nav(tester).canPop(), isFalse);
   });
 
   testWidgets('tabs.home: Back from another tab returns to Home, and Back on '
@@ -205,7 +246,7 @@ void main() {
     expect(find.text('Sign in with Google').hitTestable(), findsOneWidget);
     expect(find.text('Estimated 1RM 263 lb').hitTestable(), findsOneWidget);
     expect(find.text('Squat').hitTestable(), findsOneWidget);
-    expect(find.text('Social'), findsOneWidget);
+    expect(find.text('Compare with friends'), findsOneWidget);
   });
 
   testWidgets('the Account tab follows a sign-in while it shows', (
@@ -223,6 +264,57 @@ void main() {
     await tester.ensureVisible(find.text('Estimated 1RM 263 lb'));
     await settle(tester);
     expect(find.text('Estimated 1RM 263 lb').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the Account tab reads each friend once a session and shows '
+      'their score, a row opens their page', (tester) async {
+    final server = Server(
+      rows: {
+        'friendships':
+            '[{"requester":"$me","addressee":"f1","status":"accepted"},'
+            '{"requester":"f2","addressee":"$me","status":"accepted"}]',
+        'profiles':
+            '[{"user_id":"f1","display_name":"Alex"},'
+            '{"user_id":"f2","display_name":"Blair"}]',
+        'lifts':
+            '[{"user_id":"f1","session_id":"x1","exercise":"squat",'
+            '"name":"Squat","started_at":"2030-03-09T09:00:00-07:00",'
+            '"e1rm_lb":300}]',
+      },
+    );
+    final rig = weighed(signedIn: true, server: server);
+    final reads = server.paths.where(
+      (p) => p.startsWith('rest/v1/lifts?user_id=eq.f'),
+    );
+    await launch(tester, rig);
+    expect(reads, isEmpty);
+    await tapText(tester, 'Account');
+    expect(reads, hasLength(2));
+    await tester.scrollUntilVisible(
+      find.text('Blair'),
+      300,
+      scrollable: scrollOf(AccountTab),
+    );
+    expect(find.text('Alex'), findsOneWidget);
+    expect(find.text('Blair'), findsOneWidget);
+    expect(find.textContaining('0–1 · '), findsNWidgets(2));
+    await tapText(tester, 'Home');
+    await tapText(tester, 'Account');
+    expect(reads, hasLength(2));
+    rig.account.refresh();
+    await settle(tester);
+    expect(reads, hasLength(4));
+    await tapText(tester, 'Alex');
+    expect(find.byType(FriendScreen), findsOneWidget);
+  });
+
+  testWidgets('the Account tab signed out offers Compare with friends, which '
+      'signs in', (tester) async {
+    final rig = weighed();
+    await launch(tester, rig);
+    await tapText(tester, 'Account');
+    await tapText(tester, 'Compare with friends');
+    expect(rig.account.ui.signedIn, isTrue);
   });
 
   testWidgets('Track: a tap raises three bubbles, and a bubble opens its '
@@ -352,5 +444,51 @@ void main() {
     await back(tester);
     await tapText(tester, 'Cardio');
     expect(nav(tester).canPop(), isTrue);
+  });
+
+  testWidgets('shell.undo-bar: after a weigh-in from Home, the Track bubbles '
+      'rise clear of the bar and take taps, at 320 dp and 200% text', (
+    tester,
+  ) async {
+    await weighedLarge(tester);
+    await tapLabel(tester, 'Track');
+    final bar = undoRect(tester);
+    for (final b in ['Start workout', 'Log weight', 'Log food']) {
+      final bubble = find
+          .ancestor(of: find.text(b), matching: find.byType(PhysicalShape))
+          .first;
+      expect(tester.getRect(bubble).overlaps(bar), isFalse, reason: b);
+      expect(find.text(b).hitTestable(), findsOneWidget, reason: b);
+    }
+    await tapText(tester, 'Log food');
+    expect(find.byType(FoodScreen), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
+  });
+
+  testWidgets('shell.undo-bar: a weigh-in sheet opened again covers the bar, '
+      'and its controls take taps, at 320 dp and 200% text', (tester) async {
+    await weighedLarge(tester);
+    await tapText(tester, 'Weigh-in');
+    expect(find.textContaining('Saved '), findsOneWidget);
+    expect(find.textContaining('Save ').hitTestable(), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Weight in pounds').hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Saved ').hitTestable(), findsNothing);
+    await tester.pump(const Duration(seconds: 9));
+  });
+
+  testWidgets("shell.undo-bar: Home's end scrolls clear of the bar, and its "
+      'last card takes taps, at 320 dp and 200% text', (tester) async {
+    await weighedLarge(tester);
+    await tester.drag(scrollOf(HomeScreen), const Offset(0, -6000));
+    await settle(tester);
+    final card = find
+        .ancestor(of: find.text('Cardio'), matching: find.byType(Pressable))
+        .first;
+    expect(tester.getRect(card).overlaps(undoRect(tester)), isFalse);
+    expect(find.text('Cardio').hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
   });
 }

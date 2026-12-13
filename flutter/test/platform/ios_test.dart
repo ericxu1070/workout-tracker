@@ -42,6 +42,7 @@ void main() {
     await tapText(tester, 'Account');
     expect(find.text('Sign in with Google'), findsNothing);
     expect(find.text('Social'), findsNothing);
+    expect(find.text('Compare with friends'), findsNothing);
     expect(find.text('Strength'), findsWidgets);
   }, variant: ios);
 

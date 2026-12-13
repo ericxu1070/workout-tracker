@@ -26,9 +26,13 @@ class TrackMenu extends StatefulWidget {
     required this.open,
     required this.options,
     required this.builder,
+    this.lift = 0,
   });
 
   final ValueNotifier<bool> open;
+
+  /// How far above the tab bar the bubbles start, to clear an undo bar.
+  final double lift;
   final List<TrackOption> options;
   final Widget Function(BuildContext context, TrackHold hold) builder;
 
@@ -153,7 +157,7 @@ class _TrackMenuState extends State<TrackMenu>
         Positioned(
           left: Space.lg,
           right: Space.lg,
-          bottom: TabFrame.space(context) + Space.md,
+          bottom: TabFrame.space(context) + Space.md + widget.lift,
           child: IgnorePointer(
             ignoring: !widget.open.value,
             child: Column(

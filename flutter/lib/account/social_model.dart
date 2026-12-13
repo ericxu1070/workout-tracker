@@ -39,6 +39,7 @@ final class SocialUi {
     this.friendId,
     this.friendLifts,
     this.friendProblem,
+    this.compared = const {},
   });
 
   /// Null until the first read finishes.
@@ -55,6 +56,9 @@ final class SocialUi {
   final List<FriendLift>? friendLifts;
   final SocialProblem? friendProblem;
 
+  /// Each friend's lifts as the Account tab read them, by friend id.
+  final Map<String, List<FriendLift>> compared;
+
   static const _keep = Object();
 
   SocialUi copyWith({
@@ -68,6 +72,7 @@ final class SocialUi {
     Object? friendId = _keep,
     Object? friendLifts = _keep,
     Object? friendProblem = _keep,
+    Map<String, List<FriendLift>>? compared,
   }) => SocialUi(
     circle: identical(circle, _keep) ? this.circle : circle as Circle?,
     loading: loading ?? this.loading,
@@ -85,6 +90,7 @@ final class SocialUi {
     friendProblem: identical(friendProblem, _keep)
         ? this.friendProblem
         : friendProblem as SocialProblem?,
+    compared: compared ?? this.compared,
   );
 }
 
@@ -118,6 +124,10 @@ final class SocialModel extends ChangeNotifier {
   }
 
   int _generation = 0;
+  var _compareAsked = false;
+
+  /// How many friends the Account tab compares with.
+  static const compareCap = 50;
 
   /// Reads who the user is on Social, their friends and requests.
   Future<void> load() async {
@@ -154,6 +164,25 @@ final class SocialModel extends ChangeNotifier {
         };
       },
     );
+  }
+
+  /// Reads the circle, then each friend's lifts (the first [compareCap]),
+  /// once a session; [again] reads them anew if they were read before.
+  Future<void> compare({bool again = false}) async {
+    if (_account.session == null || (again ? !_compareAsked : _compareAsked)) {
+      return;
+    }
+    _compareAsked = true;
+    if (again || _ui.circle == null) {
+      await _onNet((e) => _ui.copyWith(problem: _problem(e)), _read);
+    }
+    for (final f in [...?_ui.circle?.friends.take(compareCap)]) {
+      await _onNet((_) => _ui, () async {
+        final lifts = [for (final l in await _social.history(f.id)) _local(l)];
+        return (SocialUi u) =>
+            u.copyWith(compared: {...u.compared, f.id: lifts});
+      });
+    }
   }
 
   /// Makes the profile (and with it the friend code) or renames it.
@@ -216,6 +245,7 @@ final class SocialModel extends ChangeNotifier {
   /// Someone else, or no one, is signed in now.
   void reset() {
     _generation++;
+    _compareAsked = false;
     _set = const SocialUi();
   }
 

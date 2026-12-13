@@ -36,6 +36,7 @@ import '../settings_ui/setup_screen.dart';
 import '../social/friend_screen.dart';
 import '../social/social_screen.dart';
 import '../social/social_sheets.dart';
+import '../social/social_text.dart' show matchups;
 import '../stretch/stretch_coach.dart';
 import '../stretch/stretch_routine.dart';
 import '../stretch/stretch_writes.dart';
@@ -151,24 +152,49 @@ final class Pages {
   );
 
   /// The Account tab, rebuilt as the log, the account or Social changes;
-  /// [onLogWeight] opens the weigh-in over the shell.
+  /// the first time it shows signed in it reads each friend's lifts
+  /// ([SocialModel.compare]). [onLogWeight] opens the weigh-in over the
+  /// shell.
   Widget accountTab(VoidCallback onLogWeight) => ListenableBuilder(
     listenable: _changes,
-    builder: (context, _) => SheetHost(
-      builder: (context, show) => AccountTab(
-        account: [if (account case final a?) _accountRows(a, show)],
-        state: model.state,
-        female: model.prefs.bodyFemale,
-        birthYear: model.prefs.birthYear,
-        today: model.now().date,
-        onLogWeight: onLogWeight,
-        onLift: (id) => lift(context, id, fromStrength: true),
-        onStrength: () => strength(context),
-        onSocial: account != null && hasGoogleSignIn
-            ? () => social(context)
-            : null,
-      ),
-    ),
+    builder: (context, _) {
+      final a = account;
+      if (a != null) scheduleMicrotask(a.social.compare);
+      late final mine = Lifts.rows(model.state, model.now());
+      return SheetHost(
+        builder: (context, show) => AccountTab(
+          account: [if (a != null) _accountRows(a, show)],
+          state: model.state,
+          female: model.prefs.bodyFemale,
+          birthYear: model.prefs.birthYear,
+          today: model.now().date,
+          onLogWeight: onLogWeight,
+          onLift: (id) => lift(context, id, fromStrength: true),
+          onStrength: () => strength(context),
+          friends: a == null || !hasGoogleSignIn
+              ? null
+              : [
+                  if (a.ui.signedIn)
+                    for (final f in [
+                      ...?a.social.ui.circle?.friends.take(
+                        SocialModel.compareCap,
+                      ),
+                    ])
+                      (
+                        id: f.id,
+                        name: f.name,
+                        list: switch (a.social.ui.compared[f.id]) {
+                          final l? => matchups(mine, l),
+                          null => null,
+                        },
+                      ),
+                ],
+          onFriend: (id) => friend(context, id),
+          onCompare: () =>
+              a == null || a.ui.signedIn ? social(context) : a.signIn(),
+        ),
+      );
+    },
   );
 
   /// Social, pushed from the Account tab with a Back over its title row.

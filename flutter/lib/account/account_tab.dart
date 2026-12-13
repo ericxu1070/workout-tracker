@@ -3,15 +3,21 @@ import 'package:flutter/widgets.dart';
 import '../log/app_state.dart';
 import '../log/standing.dart';
 import '../log/time.dart';
+import '../social/social_screen.dart' show wrapping;
+import '../social/social_text.dart';
 import '../strength_ui/strength_screen.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 
+/// One friend on the Account tab, with the lifts you both logged ([list]),
+/// null until their read lands.
+typedef FriendCompare = ({String id, String name, List<Matchup>? list});
+
 /// The Account tab: the account and its backup ([account], the rows of
 /// Settings, Account), the lifts' percentiles among lifters like you, which
-/// need no account, and the way to Strength and to Social, where a friend's
-/// page compares your best sets.
+/// need no account, the way to Strength, and each friend's score against
+/// you, whose row opens their page.
 class AccountTab extends StatelessWidget {
   const AccountTab({
     super.key,
@@ -23,7 +29,9 @@ class AccountTab extends StatelessWidget {
     required this.onLogWeight,
     required this.onLift,
     required this.onStrength,
-    this.onSocial,
+    required this.friends,
+    required this.onFriend,
+    required this.onCompare,
   });
 
   final List<Widget> account;
@@ -34,7 +42,13 @@ class AccountTab extends StatelessWidget {
   final VoidCallback onLogWeight;
   final ValueChanged<String> onLift;
   final VoidCallback onStrength;
-  final VoidCallback? onSocial;
+
+  /// Null where this build has no Social; empty signed out or friendless.
+  final List<FriendCompare>? friends;
+  final ValueChanged<String> onFriend;
+
+  /// Signs in, or opens Social to add friends.
+  final VoidCallback onCompare;
 
   @override
   Widget build(BuildContext context) {
@@ -71,15 +85,40 @@ class AccountTab extends StatelessWidget {
                 onStrength,
                 first: true,
               ),
-              if (onSocial case final social?)
+              if (friends?.isEmpty ?? false)
                 _Link(
-                  'Social',
+                  'Compare with friends',
                   'Add friends by code and compare your best sets',
-                  social,
+                  onCompare,
                   first: false,
                 ),
             ],
           ),
+          if (friends case final fs? when fs.isNotEmpty) ...[
+            const GroupHeader('Friends'),
+            Group(
+              children: [
+                for (final (i, f) in fs.indexed)
+                  _Link(
+                    wrapping(f.name),
+                    switch (f.list) {
+                      null => '…',
+                      [] => 'No lifts in common yet',
+                      final l => '${score(l)} · ${leadSentence(l, f.name)}',
+                    },
+                    () => onFriend(f.id),
+                    first: i == 0,
+                    quiet: f.list == null,
+                  ),
+                _Link(
+                  'Add a friend',
+                  'Friends, requests and your friend code',
+                  onCompare,
+                  first: false,
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -87,12 +126,19 @@ class AccountTab extends StatelessWidget {
 }
 
 class _Link extends StatelessWidget {
-  const _Link(this.title, this.line, this.onTap, {required this.first});
+  const _Link(
+    this.title,
+    this.line,
+    this.onTap, {
+    required this.first,
+    this.quiet = false,
+  });
 
   final String title;
   final String line;
   final VoidCallback onTap;
   final bool first;
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +152,7 @@ class _Link extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Txt(title, TextStyles.headline),
-              Txt(line, TextStyles.footnote, color: p.fg2),
+              Txt(line, TextStyles.footnote, color: quiet ? p.fg3 : p.fg2),
             ],
           ),
         ),

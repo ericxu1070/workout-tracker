@@ -27,6 +27,9 @@ final class Server {
   var offline = false;
   final sent = <String>[];
 
+  /// Every request's path with its query.
+  final paths = <String>[];
+
   Future<Reply> call(
     String method,
     String url,
@@ -35,6 +38,7 @@ final class Server {
   ) async {
     final path = url.substring('https://example.supabase.co/'.length);
     sent.add('$method ${path.split('?').first}');
+    paths.add(path);
     if (offline) throw const SocketException('offline');
     if (path.startsWith('auth/v1/token')) return const Reply(200, signInReply);
     if (method == 'GET' && path.startsWith('rest/v1/log_lines')) {

@@ -164,6 +164,8 @@ class _RepsilonState extends State<Repsilon>
   var _tab = Tab.home;
   final _opened = {Tab.home};
   final _track = ValueNotifier(false);
+  final _undoBar = GlobalKey();
+  var _undoRoom = 0.0;
   final _nav = GlobalKey<NavigatorState>();
   NoticeAction? _action;
 
@@ -175,6 +177,12 @@ class _RepsilonState extends State<Repsilon>
       _tab = t;
       _opened.add(t);
     });
+  }
+
+  void _measureUndo() {
+    final h = _undoBar.currentContext?.size?.height ?? 0;
+    final room = h > 0 ? h + Space.sm : 0.0;
+    if (mounted && room != _undoRoom) setState(() => _undoRoom = room);
   }
 
   void _back() {
@@ -277,6 +285,17 @@ class _RepsilonState extends State<Repsilon>
     super.dispose();
   }
 
+  /// [screen] with the undo bar's room added under it while the bar shows.
+  Widget _aboveUndo(BuildContext context, Widget screen) {
+    final m = MediaQuery.of(context);
+    return MediaQuery(
+      data: m.copyWith(
+        padding: m.padding.copyWith(bottom: m.padding.bottom + _undoRoom),
+      ),
+      child: screen,
+    );
+  }
+
   /// [screen] made for a pushed page, padded to clear the floating tab bar.
   Widget _underBar(BuildContext context, Widget screen) {
     final m = MediaQuery.of(context);
@@ -328,6 +347,7 @@ class _RepsilonState extends State<Repsilon>
         Positioned.fill(
           child: TrackMenu(
             open: _track,
+            lift: _undoRoom,
             options: _trackOptions(context),
             builder: (context, hold) => TabFrame(
               tab: _tab,
@@ -346,17 +366,38 @@ class _RepsilonState extends State<Repsilon>
                           enabled: t == _tab,
                           child: ExcludeFocus(
                             excluding: t != _tab,
-                            child: _screen(context, t, now),
+                            child: _aboveUndo(
+                              context,
+                              Builder(
+                                builder: (context) => _screen(context, t, now),
+                              ),
+                            ),
                           ),
                         ),
                       ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: Space.sm + TabFrame.space(context),
+                    child: NotificationListener<SizeChangedLayoutNotification>(
+                      onNotification: (_) {
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => _measureUndo(),
+                        );
+                        return true;
+                      },
+                      child: SizeChangedLayoutNotifier(
+                        child: KeyedSubtree(key: _undoBar, child: undoBar()),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
         ),
         weighInLayer(context),
-        ...deleteLayers(context, floor: TabFrame.space(context)),
+        ...deleteLayers(context, undo: false),
       ],
     ),
   );

@@ -118,7 +118,7 @@ void main() {
     expect(find.byType(AccountRows), findsOneWidget);
     expect(find.text('Sign out'), findsOneWidget);
 
-    await tapText(tester, 'Social');
+    await tapText(tester, 'Compare with friends');
     expect(find.byType(SocialScreen), findsOneWidget);
     await tapLabel(tester, 'Back');
     expect(find.byType(SocialScreen), findsNothing);
@@ -180,7 +180,7 @@ void main() {
     );
     await launch(tester, rig);
     await tapText(tester, 'Account');
-    await tapText(tester, 'Social');
+    await tapText(tester, 'Compare with friends');
     await tapText(tester, 'Share');
     expect(shared, [
       'text Add me as a friend in Repsilon with my friend code 7K3M-9QAZ.',
