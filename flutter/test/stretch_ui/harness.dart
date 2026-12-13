@@ -101,17 +101,19 @@ Future<void> run(WidgetTester tester, int ms) async {
   }
 }
 
-/// Grows the surface until no vertical list scrolls, so every row is laid
-/// out and on screen.
+/// Grows the surface until no vertical list scrolls further, so every row is
+/// laid out and on screen.
 Future<void> whole(WidgetTester tester) async {
-  for (var i = 0; i < 20; i++) {
+  var last = double.infinity;
+  while (true) {
     final extent = [
       for (final s in tester.stateList<ScrollableState>(
         find.byType(Scrollable),
       ))
         if (s.position.axis == Axis.vertical) s.position.maxScrollExtent,
     ].fold(0.0, max);
-    if (extent <= 0) return;
+    if (extent <= 0 || extent >= last) return;
+    last = extent;
     tester.view.physicalSize += Offset(
       0,
       extent * tester.view.devicePixelRatio,

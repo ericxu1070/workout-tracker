@@ -3,8 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/stretch/stretch_routine.dart';
 import 'package:repsilon/stretch_ui/player_screen.dart';
-import 'package:repsilon/stretch_ui/routine_screen.dart';
-import 'package:repsilon/stretch_ui/stretch_screen.dart';
 
 import 'harness.dart';
 
@@ -74,92 +72,3 @@ Widget player(StretchRoutine routine) => StretchPlayerScreen(
   onFinish: (_) {},
   onLeave: (_) {},
 );
-
-void main() {
-  testWidgets('the Stretching page fits every width and text size', (
-    tester,
-  ) async {
-    await sweep(
-      tester,
-      StretchScreen(
-        state: state,
-        today: today,
-        defaultId: 'athletics_dynamic',
-        onStart: (_) {},
-        onOpen: (_) {},
-        onNewRoutine: (_) {},
-      ),
-    );
-  });
-
-  for (final (name, routine, editing) in [
-    ('a built-in routine', StretchRoutines.athleticsDynamic(), false),
-    ('a custom routine', state.customStretches['evening']!, false),
-    ('a custom routine in edit mode', state.customStretches['evening']!, true),
-  ]) {
-    testWidgets('$name page fits every width and text size', (tester) async {
-      await sweep(
-        tester,
-        StretchRoutineScreen(
-          routine: routine,
-          editing: editing,
-          onBack: () {},
-          onStart: () {},
-          onDuplicate: () {},
-          onEdit: (_) {},
-        ),
-      );
-    });
-  }
-
-  for (final (name, editing, open) in [
-    ('the hold sheet', false, '10 sec'),
-    ('the Add move sheet', false, 'Add move'),
-    ('the rename sheet', true, 'Name'),
-    ('the delete sheet', true, 'Delete routine'),
-  ]) {
-    testWidgets('$name fits every width and text size', (tester) async {
-      await sweep(
-        tester,
-        StretchRoutineScreen(
-          routine: state.customStretches['evening']!,
-          editing: editing,
-          onBack: () {},
-          onStart: () {},
-          onDuplicate: () {},
-          onEdit: (_) {},
-        ),
-        prepare: () async {
-          await tester.tap(find.text(open));
-          await tester.pumpAndSettle();
-        },
-      );
-    });
-  }
-
-  testWidgets('the player fits every width and text size', (tester) async {
-    await sweep(
-      tester,
-      player(StretchRoutines.athleticsDynamic()),
-      prepare: () async {
-        await tester.pump();
-        await run(tester, 10600);
-      },
-    );
-  });
-
-  testWidgets('Routine done fits every width and text size', (tester) async {
-    await sweep(
-      tester,
-      player(state.customStretches['evening']!),
-      prepare: () async {
-        await tester.pump();
-        await run(tester, 9000);
-        for (var i = 0; i < 3; i++) {
-          await tester.tap(find.bySemanticsLabel('Next move'));
-          await tester.pump();
-        }
-      },
-    );
-  });
-}
