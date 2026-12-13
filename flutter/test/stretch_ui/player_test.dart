@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/stretch/stretch_routine.dart';
 import 'package:repsilon/stretch_ui/player_screen.dart';
@@ -33,6 +34,10 @@ Future<(FakeCoach, Calls)> start(
   await tester.pump();
   return (coach, calls);
 }
+
+FormView figure(WidgetTester tester) => tester.widget(
+  find.byWidgetPredicate((w) => w is FormView && w.still == null),
+);
 
 StretchRoutine get evening => state.customStretches['evening']!;
 
@@ -137,6 +142,29 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Back'));
     expect(calls.left.single.moves, ['hips_pigeon']);
     expect(calls.left.single.durationSec, 9);
+  });
+
+  testWidgets('the figure turns to the second side with the move', (
+    tester,
+  ) async {
+    await start(tester, evening);
+    expect(figure(tester).id, 'hips_pigeon');
+    expect(figure(tester).mirror, isFalse);
+    expect(figure(tester).time, isNull);
+    await run(tester, 8000 + 5000);
+    expect(figure(tester).mirror, isTrue);
+  });
+
+  testWidgets("a dynamic move's figure keeps in step with its reps", (
+    tester,
+  ) async {
+    await start(tester, StretchRoutines.athleticsDynamic());
+    expect(figure(tester).time!(), 0);
+    await run(tester, 8250);
+    final at = figure(tester).time!();
+    await run(tester, 500);
+    expect(at, greaterThan(0));
+    expect(figure(tester).time!(), greaterThan(at));
   });
 
   testWidgets('a dynamic move shows its phase and rep', (tester) async {

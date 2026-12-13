@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart' hide Focus;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form_ui/form_view.dart';
@@ -13,7 +16,42 @@ Widget host(Widget child, {bool still = false}) => WidgetsApp(
   ),
 );
 
+Future<Uint8List> pixels(WidgetTester tester, bool keep) async {
+  await tester.pumpWidget(
+    host(
+      ColoredBox(
+        color: Palettes.darkBlue.bg,
+        child: FormView('squat', still: 1, keep: keep),
+      ),
+    ),
+  );
+  return (await tester.runAsync(() async {
+    final image = await captureImage(find.byType(WidgetsApp).evaluate().single);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    image.dispose();
+    return bytes!.buffer.asUint8List();
+  }))!;
+}
+
 void main() {
+  testWidgets('a kept still draws as the live one does', (tester) async {
+    tester.view
+      ..devicePixelRatio = 2
+      ..physicalSize = const Size(224, 224);
+    addTearDown(tester.view.reset);
+    final live = await pixels(tester, false);
+    final kept = await pixels(tester, true);
+    expect(kept.length, live.length);
+    var off = 0;
+    for (var i = 0; i < live.length; i += 4) {
+      if ([for (var c = 0; c < 4; c++) (live[i + c] - kept[i + c]).abs()]
+          .any((d) => d > 8)) {
+        off++;
+      }
+    }
+    expect(off / (live.length / 4), lessThan(0.001));
+  });
+
   testWidgets('a vertical drag on the figure tilts it and leaves the list '
       'where it was', (tester) async {
     final orbit = Orbit();
