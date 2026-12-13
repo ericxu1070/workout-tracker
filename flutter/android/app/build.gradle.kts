@@ -33,6 +33,7 @@ android {
         }
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
+    androidResources { noCompress += "tflite" }
     buildTypes.getByName("debug") {
         applicationIdSuffix = ".debug"
         manifestPlaceholders["appLabel"] = "Repsilon test"
@@ -50,6 +51,7 @@ flutter {
 }
 
 dependencies {
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
 }
