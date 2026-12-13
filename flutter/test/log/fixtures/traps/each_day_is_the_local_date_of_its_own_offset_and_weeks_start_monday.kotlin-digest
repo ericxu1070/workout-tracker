@@ -1,0 +1,31 @@
+lines=12 decoded=12 undecodable=0
+events={BodyWeightLogged=2, ProgramStart=1, SessionEnd=3, SessionStart=3, SetLogged=3}
+started=true program=gzclp nextDay=B2:Workout B2
+fiveRm={bench=150, deadlift=250, ohp=100, squat=200}
+gz=[]
+cycle={}
+custom=[]
+customPrograms=[]
+dayLists=[]
+next={gzclp=B2}
+active=null cardioActive=false
+sessions=3 empty=0 top=0 quick=0
+  s1 2030-03-10T23:30-08:00 gzclp/A1 Workout A1 dur=1800 top=false quick=false
+    squat/t1#0 3x170
+  s2 2030-03-11T07:40Z gzclp/A1 Workout A1 dur=1800 top=false quick=false
+    bench/t1#0 3x130
+  s3 2030-03-14T23:00+14:00 gzclp/A2 Workout A2 dur=1800 top=false quick=false
+    ohp/t1#0 3x85
+bodyWeights=[bw1=170.0, bw2=171.0]
+cardio=[]
+stretches=[] customStretches=[]
+water=[]
+foodEstimates=[]
+exerciseMeta=[] remappedFrom=[]
+streak=0 ended=null
+week 2030-03-04 workouts=1 gym=1800 cardio=0/0 stretches=0/0 days=[2030-03-10] lifts=1
+week 2030-03-11 workouts=2 gym=3600 cardio=0/0 stretches=0/0 days=[2030-03-11, 2030-03-14] lifts=2
+oneOffs=0
+records=[s1, s2, s3]
+muscles 2030-03-15=[]
+days=[2030-03-10, 2030-03-11, 2030-03-14]

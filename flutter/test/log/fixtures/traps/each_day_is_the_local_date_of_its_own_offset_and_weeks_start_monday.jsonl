@@ -1,0 +1,12 @@
+{"v":2,"seq":1,"ts":"2030-03-04T07:00:00-08:00","type":"program_start","five_rm":{"squat":200,"bench":150,"deadlift":250,"ohp":100},"program":"gzclp"}
+{"v":2,"seq":2,"ts":"2030-03-10T23:30:00-08:00","type":"session_start","session_id":"s1","program":"gzclp","day":"A1"}
+{"v":2,"seq":3,"ts":"2030-03-10T23:35:00-08:00","type":"set","session_id":"s1","exercise":"squat","tier":"t1","stage":"5x3+","set_index":0,"target_reps":3,"actual_reps":3,"target_weight":170,"weight":170,"amrap":false}
+{"v":2,"seq":4,"ts":"2030-03-10T23:50:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2030-03-10T23:50:00-08:00","duration_sec":1800}
+{"v":2,"seq":5,"ts":"2030-03-11T07:40:00Z","type":"session_start","session_id":"s2","program":"gzclp","day":"A1"}
+{"v":2,"seq":6,"ts":"2030-03-11T07:45:00Z","type":"set","session_id":"s2","exercise":"bench","tier":"t1","stage":"5x3+","set_index":0,"target_reps":3,"actual_reps":3,"target_weight":130,"weight":130,"amrap":false}
+{"v":2,"seq":7,"ts":"2030-03-11T08:00:00Z","type":"session_end","session_id":"s2","program":"gzclp","day":"B1","started_at":"2030-03-11T08:00:00Z","duration_sec":1800}
+{"v":2,"seq":8,"ts":"2030-03-14T23:00:00+14:00","type":"session_start","session_id":"s3","program":"gzclp","day":"A2"}
+{"v":2,"seq":9,"ts":"2030-03-14T23:05:00+14:00","type":"set","session_id":"s3","exercise":"ohp","tier":"t1","stage":"5x3+","set_index":0,"target_reps":3,"actual_reps":3,"target_weight":85,"weight":85,"amrap":false}
+{"v":2,"seq":10,"ts":"2030-03-14T23:30:00+14:00","type":"session_end","session_id":"s3","program":"gzclp","day":"A2","started_at":"2030-03-14T23:30:00+14:00","duration_sec":1800}
+{"v":2,"seq":11,"ts":"2030-03-09T07:00:00-08:00","type":"body_weight","entry_id":"bw1","at":"2030-03-09T23:59:59-12:00","weight":170.0}
+{"v":2,"seq":12,"ts":"2030-03-10T07:00:00-08:00","type":"body_weight","entry_id":"bw2","at":"2030-03-10T00:00:00+14:00","weight":171.0}
