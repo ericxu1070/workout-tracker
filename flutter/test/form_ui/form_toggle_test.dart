@@ -97,6 +97,18 @@ void main() {
     expect(drawn, findsOneWidget);
   });
 
+  testWidgets('a playing figure moved to a move not yet solved plays it '
+      'once it is', (tester) async {
+    Widget at(String id) => host(SizedBox(height: 200, child: FormView(id)));
+    await tester.pumpWidget(at('squat'));
+    await figureReady(tester, 'squat');
+    await tester.pumpWidget(at('deadlift'));
+    await tester.pump();
+    await figureReady(tester, 'deadlift');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('an exercise with no motion of its own has no toggle', (
     tester,
   ) async {

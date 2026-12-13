@@ -74,6 +74,24 @@ void main() {
     expect(figureSeconds('squat'), from);
   });
 
+  testWidgets('a page that stops and plays again, or turns to another '
+      'exercise, rests the one it leaves', (tester) async {
+    Widget well(String id, bool playing) =>
+        app(SizedBox(height: 200, child: FigureWell(id, playing: playing)));
+    await tester.pumpWidget(well('squat', true));
+    final rest = figureSeconds('squat');
+    for (final playing in [true, false, true]) {
+      await tester.pumpWidget(well('squat', playing));
+      await run(tester, 500);
+      expect(figureSeconds('squat') > rest, playing);
+    }
+    await tester.pumpWidget(well('bench', true));
+    final from = figureSeconds('bench');
+    await run(tester, 500);
+    expect(figureSeconds('squat'), rest);
+    expect(figureSeconds('bench') - from, closeTo(0.5, 0.01));
+  });
+
   testWidgets('with Remove animations the page stands still, fully lit', (
     tester,
   ) async {

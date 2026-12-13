@@ -100,6 +100,19 @@ void main() {
     });
   }
 
+  testWidgets('Remove animations on and off again stops the figure and '
+      'plays it again', (tester) async {
+    final orbit = Orbit();
+    for (final still in [false, true, false, true, false]) {
+      await tester.pumpWidget(
+        host(FormView('squat', orbit: orbit), still: still),
+      );
+      final yaw = orbit.yaw;
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(orbit.yaw == yaw, still);
+    }
+  });
+
   testWidgets('a playing figure circles while no finger holds it', (
     tester,
   ) async {

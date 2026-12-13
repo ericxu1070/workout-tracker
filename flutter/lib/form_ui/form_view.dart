@@ -191,12 +191,13 @@ class _FormViewState extends State<FormView>
     _clock.value = at;
   }
 
+  bool get _live => _ticker?.isActive ?? false;
+
   void _clockFor(bool live) {
-    if (live && _ticker == null) {
-      _ticker = createTicker(_tick)..start();
-    } else if (!live && _ticker != null) {
-      _ticker!.dispose();
-      _ticker = null;
+    if (live && !_live) {
+      (_ticker ??= createTicker(_tick)).start();
+    } else if (!live && _live) {
+      _ticker!.stop();
       _last = Duration.zero;
       _clock.value = Duration.zero;
     }
@@ -233,7 +234,7 @@ class _FormViewState extends State<FormView>
           : null,
       time: widget.time,
       glow: widget.glow,
-      moving: widget.moving ?? (widget.still == null && _ticker != null),
+      moving: widget.moving ?? (widget.still == null && _live),
       dpr: MediaQuery.devicePixelRatioOf(context),
     );
     Widget view = CustomPaint(painter: painter, size: Size.infinite);

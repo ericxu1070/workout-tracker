@@ -37,6 +37,7 @@ class FigureWell extends StatefulWidget {
 class _FigureWellState extends State<FigureWell>
     with SingleTickerProviderStateMixin {
   Ticker? _ticker;
+  _Cam? _on;
   Duration _last = Duration.zero;
   SpringSimulation? _zoom;
 
@@ -46,20 +47,22 @@ class _FigureWellState extends State<FigureWell>
   };
 
   void _play(String id, bool on) {
-    if (on == (_ticker != null)) return;
-    final cam = _cam(id);
-    if (on && cam != null) {
+    if (on && _on == null) {
+      final cam = _cam(id);
+      if (cam == null) return;
+      _on = cam;
       _zoom = SpringSimulation(Motion.zoom, cam.k, 0, 0);
-      _ticker = createTicker((at) => _tick(cam, at))..start();
-    } else if (!on) {
-      _ticker!.dispose();
-      _ticker = null;
+      (_ticker ??= createTicker(_tick)).start();
+    } else if (!on && _on != null) {
+      _ticker!.stop();
       _last = Duration.zero;
-      cam?.rest();
+      _on!.rest();
+      _on = null;
     }
   }
 
-  void _tick(_Cam cam, Duration at) {
+  void _tick(Duration at) {
+    final cam = _on!;
     final dt = (at - _last).inMicroseconds / 1e6;
     _last = at;
     final t = at.inMicroseconds / 1e6;
@@ -87,6 +90,7 @@ class _FigureWellState extends State<FigureWell>
   @override
   void dispose() {
     _play(widget.id, false);
+    _ticker?.dispose();
     super.dispose();
   }
 
