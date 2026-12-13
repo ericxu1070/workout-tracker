@@ -60,9 +60,8 @@ Widget app(
     color: p.accent,
     debugShowCheckedModeBanner: false,
     builder: (context, _) => MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.linear(scale)),
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(scale)),
       child: RepsilonTheme(
         palette: p,
         child: DefaultTextStyle(

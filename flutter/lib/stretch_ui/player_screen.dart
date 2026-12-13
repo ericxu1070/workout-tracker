@@ -332,41 +332,47 @@ class CountdownRing extends StatelessWidget {
       ),
       _ => 0,
     };
+    final ring = CustomPaint(
+      painter: _Ring(
+        left: player.countdownMsLeft / max(player.span?.lengthMs ?? 1, 1),
+        color: ready ? p.fg2 : p.accent,
+        track: p.fill,
+        rep: player.rep,
+        pacing: pacing,
+        repColor: p.fg,
+      ),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RollingNumber(
+              ready ? player.readyRemaining : player.secondsRemaining,
+              TextStyles.tabularOf(TextStyles.largeTitle),
+            ),
+            if (ready)
+              Txt(
+                player.isSecondSide ? 'Switch' : 'Get ready',
+                TextStyles.caption,
+                color: p.fg2,
+              )
+            else if (phase != null)
+              Txt(phase, TextStyles.headline)
+            else
+              Txt('sec', TextStyles.caption, color: p.fg2),
+          ],
+        ),
+      ),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox.square(
-          dimension: 156,
-          child: CustomPaint(
-            painter: _Ring(
-              left: player.countdownMsLeft / max(player.span?.lengthMs ?? 1, 1),
-              color: ready ? p.fg2 : p.accent,
-              track: p.fill,
-              rep: player.rep,
-              pacing: pacing,
-              repColor: p.fg,
+        LayoutBuilder(
+          builder: (context, c) => SizedBox.square(
+            dimension: min(
+              MediaQuery.textScalerOf(context).scale(156),
+              c.maxWidth,
             ),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RollingNumber(
-                    ready ? player.readyRemaining : player.secondsRemaining,
-                    TextStyles.tabularOf(TextStyles.largeTitle),
-                  ),
-                  if (ready)
-                    Txt(
-                      player.isSecondSide ? 'Switch' : 'Get ready',
-                      TextStyles.caption,
-                      color: p.fg2,
-                    )
-                  else if (phase != null)
-                    Txt(phase, TextStyles.headline)
-                  else
-                    Txt('sec', TextStyles.caption, color: p.fg2),
-                ],
-              ),
-            ),
+            child: ring,
           ),
         ),
         if (pacing != null) ...[

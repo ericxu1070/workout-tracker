@@ -53,8 +53,8 @@ void main() {
     ]) {
       expect(find.textContaining(t), findsWidgets, reason: t);
     }
-    expect(find.text('1 min · 3 moves'), findsOneWidget);
-    expect(find.text('0 min · 0 moves'), findsOneWidget);
+    expect(find.text('1\u00a0min · 3\u00a0moves'), findsOneWidget);
+    expect(find.text('0\u00a0min · 0\u00a0moves'), findsOneWidget);
     expect(find.textContaining('Default'), findsOneWidget);
   });
 

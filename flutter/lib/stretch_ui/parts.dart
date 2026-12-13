@@ -7,10 +7,10 @@ import '../ui/icons.dart';
 import '../ui/theme.dart';
 
 String routineMeta(StretchRoutine r) =>
-    '${r.estimatedMinutes} min · ${r.moves.length} ${r.moves.length == 1 ? 'move' : 'moves'}';
+    '${r.estimatedMinutes}\u00a0min · ${r.moves.length}\u00a0${r.moves.length == 1 ? 'move' : 'moves'}';
 
 String moveMeta(StretchMove m) =>
-    '${m.targetArea.displayName} · ${m.holdSec} sec';
+    '${m.targetArea.displayName} · ${m.holdSec}\u00a0sec';
 
 /// [totalSec] in whole minutes, as the Kotlin app's `Fmt.minutes` writes it.
 String minutesText(int totalSec) {
@@ -177,7 +177,8 @@ class AddRow extends StatelessWidget {
   }
 }
 
-/// A move's thumbnail, name and [meta] line, then [trailing].
+/// A move's thumbnail, name and [meta] line, then its [hold] beside them
+/// while they fit and under them when not, or else a chevron.
 class MoveRow extends StatelessWidget {
   const MoveRow(
     this.move,
@@ -185,18 +186,27 @@ class MoveRow extends StatelessWidget {
     super.key,
     required this.first,
     required this.onTap,
-    this.trailing,
+    this.hold,
+    this.holdColor,
   });
 
   final StretchMove move;
   final String meta;
   final bool first;
   final VoidCallback onTap;
-  final Widget? trailing;
+  final String? hold;
+  final Color? holdColor;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Txt(move.name, TextStyles.body),
+        Txt(meta, TextStyles.footnote, color: p.fg2),
+      ],
+    );
     return GroupRow(
       first: first,
       onTap: onTap,
@@ -205,16 +215,20 @@ class MoveRow extends StatelessWidget {
         FigureSlot(move, height: 44, width: 44),
         const SizedBox(width: Space.sm),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Txt(move.name, TextStyles.body),
-              Txt(meta, TextStyles.footnote, color: p.fg2),
-            ],
-          ),
+          child: switch (hold) {
+            null => text,
+            final h => BesideOrUnder(
+              lead: text,
+              trail: Txt(
+                h,
+                TextStyles.tabularOf(TextStyles.body),
+                color: holdColor ?? p.fg2,
+              ),
+            ),
+          },
         ),
-        trailing ??
-            GlyphIcon(Glyph.chevronRight, color: p.fg2, size: Sizes.chevron),
+        if (hold == null)
+          GlyphIcon(Glyph.chevronRight, color: p.fg2, size: Sizes.chevron),
       ],
     );
   }

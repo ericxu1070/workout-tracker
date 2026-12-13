@@ -98,7 +98,7 @@ void main() {
     final grip = tester.semantics.find(
       find.bySemanticsLabel('Reorder Doorway chest stretch'),
     );
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+    grip.owner!.performAction(
       grip.id,
       SemanticsAction.customAction,
       CustomSemanticsAction.getIdentifier(

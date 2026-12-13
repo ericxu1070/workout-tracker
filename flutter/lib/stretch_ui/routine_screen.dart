@@ -207,14 +207,8 @@ class _StretchRoutineScreenState extends State<StretchRoutineScreen> {
                   onTap: () => r.custom
                       ? _show(_Hold(i, m.holdSec))
                       : setState(() => _preview = m),
-                  trailing: Padding(
-                    padding: const EdgeInsets.only(left: Space.sm),
-                    child: Txt(
-                      '${m.holdSec} sec',
-                      TextStyles.tabularOf(TextStyles.body),
-                      color: r.custom ? p.accent : p.fg2,
-                    ),
-                  ),
+                  hold: '${m.holdSec} sec',
+                  holdColor: r.custom ? p.accent : p.fg2,
                 ),
               if (r.custom)
                 AddRow(
@@ -325,14 +319,8 @@ class _StretchRoutineScreenState extends State<StretchRoutineScreen> {
                               m.targetArea.displayName,
                               first: i == 0,
                               onTap: () => _edit(AddMove(m.id)),
-                              trailing: Padding(
-                                padding: const EdgeInsets.only(left: Space.sm),
-                                child: Txt(
-                                  '${m.holdSec} sec',
-                                  TextStyles.tabularOf(TextStyles.body),
-                                  color: p.fg2,
-                                ),
-                              ),
+                              hold: '${m.holdSec} sec',
+                              holdColor: p.fg2,
                             ),
                         ],
                       ),
@@ -379,7 +367,7 @@ class _About extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 56,
+                width: MediaQuery.textScalerOf(context).scale(56),
                 child: Txt(
                   label,
                   TextStyles.weighted(TextStyles.subhead, 600),
@@ -481,13 +469,14 @@ class _EditRowsState extends State<EditRows> {
                         ),
                       ),
                       const SizedBox(width: Space.md),
-                      Expanded(child: Txt(m.name, TextStyles.body)),
-                      Padding(
-                        padding: const EdgeInsets.only(left: Space.sm),
-                        child: Txt(
-                          '${m.holdSec} sec',
-                          TextStyles.tabularOf(TextStyles.body),
-                          color: p.fg2,
+                      Expanded(
+                        child: BesideOrUnder(
+                          lead: Txt(m.name, TextStyles.body),
+                          trail: Txt(
+                            '${m.holdSec} sec',
+                            TextStyles.tabularOf(TextStyles.body),
+                            color: p.fg2,
+                          ),
                         ),
                       ),
                       const SizedBox(width: Space.sm),
