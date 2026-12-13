@@ -1,0 +1,171 @@
+import 'package:flutter/widgets.dart';
+
+import 'theme.dart';
+
+/// Lucide icons (ISC), the path data of the Kotlin app's `ui/Icons.kt`,
+/// stroked at 2 on a 24 grid.
+enum Glyph {
+  chevronLeft(['m15 18-6-6 6-6']),
+  chevronRight(['m9 18 6-6-6-6']),
+  chevronDown(['m6 9 6 6 6-6']),
+  plus(['M5 12h14', 'M12 5v14']),
+  minus(['M5 12h14']),
+  x(['M18 6 6 18', 'm6 6 12 12']),
+  check(['M20 6 9 17l-5-5']),
+  dumbbell([
+    'M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z',
+    'm2.5 21.5 1.4-1.4',
+    'm20.1 3.9 1.4-1.4',
+    'M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z',
+    'm9.6 14.4 4.8-4.8',
+  ]),
+  history([
+    'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8',
+    'M3 3v5h5',
+    'M12 7v5l4 2',
+  ]),
+  chartLine(['M3 3v16a2 2 0 0 0 2 2h16', 'm19 9-5 5-4-4-3 3']),
+  users([
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+    'M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0',
+    'M22 21v-2a4 4 0 0 0-3-3.87',
+    'M16 3.13a4 4 0 0 1 0 7.75',
+  ]),
+  utensils([
+    'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2',
+    'M7 2v20',
+    'M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',
+  ]);
+
+  const Glyph(this.paths);
+  final List<String> paths;
+
+  Path get path => _parsed.putIfAbsent(this, () {
+    final p = Path();
+    for (final d in paths) {
+      p.addPath(svgPath(d), Offset.zero);
+    }
+    return p;
+  });
+
+  static final _parsed = <Glyph, Path>{};
+}
+
+/// A [Glyph] drawn in [color] at [size]; silent to screen readers, since the
+/// control around it carries the label.
+class GlyphIcon extends StatelessWidget {
+  const GlyphIcon(
+    this.glyph, {
+    super.key,
+    required this.color,
+    this.size = Sizes.icon,
+  });
+
+  final Glyph glyph;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _GlyphPainter(glyph, color),
+    ),
+  );
+}
+
+class _GlyphPainter extends CustomPainter {
+  _GlyphPainter(this.glyph, this.color);
+  final Glyph glyph;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 24;
+    canvas.scale(s);
+    canvas.drawPath(
+      glyph.path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = Sizes.glyphStroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlyphPainter old) =>
+      old.glyph != glyph || old.color != color;
+}
+
+final _token = RegExp(
+  r'[MmLlHhVvCcAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?',
+);
+
+/// An SVG path's `d`, for the commands Lucide uses: M L H V C A Z, absolute
+/// and relative.
+Path svgPath(String d) {
+  final tokens = [for (final m in _token.allMatches(d)) m[0]!];
+  final path = Path();
+  var i = 0;
+  var cmd = 'M';
+  var x = 0.0, y = 0.0, sx = 0.0, sy = 0.0;
+  double n() => double.parse(tokens[i++]);
+  bool isCmd(String t) => RegExp(r'^[A-Za-z]$').hasMatch(t);
+  while (i < tokens.length) {
+    if (isCmd(tokens[i])) cmd = tokens[i++];
+    final rel = cmd == cmd.toLowerCase();
+    final ox = rel ? x : 0.0, oy = rel ? y : 0.0;
+    switch (cmd.toUpperCase()) {
+      case 'M':
+        x = ox + n();
+        y = oy + n();
+        path.moveTo(x, y);
+        sx = x;
+        sy = y;
+        cmd = rel ? 'l' : 'L';
+      case 'L':
+        x = ox + n();
+        y = oy + n();
+        path.lineTo(x, y);
+      case 'H':
+        x = ox + n();
+        path.lineTo(x, y);
+      case 'V':
+        y = (rel ? y : 0.0) + n();
+        path.lineTo(x, y);
+      case 'C':
+        final c = [for (var k = 0; k < 6; k++) n()];
+        path.cubicTo(
+          ox + c[0],
+          oy + c[1],
+          ox + c[2],
+          oy + c[3],
+          ox + c[4],
+          oy + c[5],
+        );
+        x = ox + c[4];
+        y = oy + c[5];
+      case 'A':
+        final rx = n(), ry = n(), rot = n(), large = n(), sweep = n();
+        x = ox + n();
+        y = oy + n();
+        path.arcToPoint(
+          Offset(x, y),
+          radius: Radius.elliptical(rx, ry),
+          rotation: rot,
+          largeArc: large != 0,
+          clockwise: sweep != 0,
+        );
+      case 'Z':
+        path.close();
+        x = sx;
+        y = sy;
+      default:
+        throw FormatException('Unsupported path command', d, i);
+    }
+  }
+  return path;
+}
