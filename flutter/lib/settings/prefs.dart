@@ -1,0 +1,301 @@
+import 'dart:async';
+
+import '../engine/plates.dart';
+import 'store.dart';
+
+enum Mode {
+  light('Light'),
+  dark('Dark'),
+  system('System');
+
+  const Mode(this.id);
+  final String id;
+}
+
+enum Tint {
+  graphite('Graphite', null),
+  blue('Blue', 260),
+  purple('Purple', 305),
+  pink('Pink', 355),
+  orange('Orange', 60),
+  green('Green', 155),
+  teal('Teal', 205);
+
+  const Tint(this.id, this.hue);
+  final String id;
+  final double? hue;
+}
+
+typedef Theme = ({Mode mode, Tint tint});
+
+typedef Steps = ({int min, int max, int step});
+
+/// The Kotlin type of each key the `gzclp` file may hold, as the legacy
+/// channel tags it. `theme`, `laptop_theme`, `cardio_mode` and
+/// `water_goal_ml` are older keys the carry-over turns into current ones.
+final gzclpTypes = <String, String>{
+  'mode': 'String',
+  'tint': 'String',
+  for (final tier in Prefs.restDefaults.keys) 'rest_$tier': 'Int',
+  'folder_uri': 'String',
+  'last_sync': 'Long',
+  'last_sync_error': 'String',
+  'rest_end': 'Long',
+  'rest_total': 'Int',
+  'rest_label': 'String',
+  'warmups': 'Boolean',
+  'show_plates': 'Boolean',
+  'plate_bar': 'Int',
+  for (final size in Plates.sizes) 'plate_pairs_${Plates.label(size)}': 'Int',
+  'body_female': 'Boolean',
+  'birth_year': 'Int',
+  'body_build': 'String',
+  'weigh_in_reminder': 'Boolean',
+  'weigh_in_minutes': 'Int',
+  'workout_mode': 'Int',
+  'cardio_goal_min': 'Int',
+  'auto_adapt_weights': 'Boolean',
+  'save_to_gallery': 'Boolean',
+  'water_goal_override_ml': 'Int',
+  'water_cup_ml': 'Int',
+  'water_reminder': 'Boolean',
+  'water_reminded_millis': 'Long',
+  'meal_reminder': 'Boolean',
+  'scan_notice_seen': 'Boolean',
+  'stretch_reminder': 'Boolean',
+  'stretch_reminder_minutes': 'Int',
+  'stretch_sound': 'Boolean',
+  'stretch_haptics': 'Boolean',
+  'stretch_routine': 'String',
+  'onboarding': 'String',
+  'theme': 'String',
+  'laptop_theme': 'String',
+  'cardio_mode': 'Boolean',
+  'water_goal_ml': 'Int',
+};
+
+const accountTypes = <String, String>{
+  'session': 'String',
+  'expired': 'Boolean',
+  'backup': 'String',
+  'backupSeq': 'Long',
+  'lastBackup': 'Long',
+  'autoBackup': 'Boolean',
+  'backupWaitUntil': 'Long',
+  'liftsFull': 'Boolean',
+  'liftsSent': 'String',
+  'socialSentTo': 'String',
+};
+
+const celebrationTypes = <String, String>{'milestone': 'String'};
+
+T _get<T>(PrefStore p, String key, T fallback) => switch (p[key]) {
+  final T v => v,
+  _ => fallback,
+};
+
+void _set(PrefStore p, String key, Object? v) => unawaited(p.put(key, v));
+
+/// Device-local settings, the Kotlin app's `Prefs` key for key. Program data
+/// never lives here; it lives in the log.
+final class Prefs {
+  Prefs(this._p);
+
+  final PrefStore _p;
+
+  static const onboarded = 'done';
+  static const defaultTheme = (mode: Mode.dark, tint: Tint.blue);
+  static const restDefaults = {
+    't1': 180,
+    't2': 120,
+    't3': 60,
+    'cycle': 90,
+    'custom': 120,
+  };
+  static const builds = ['athletic', 'bodybuilder', 'normal'];
+
+  static const restSteps = (min: 15, max: 600, step: 15);
+  static const plateBarSteps = (min: 5, max: 100, step: 5);
+  static const platePairSteps = (min: 0, max: 20, step: 1);
+  static const cardioGoalSteps = (min: 15, max: 20 * 60, step: 15);
+  static const waterGoalSteps = (min: 500, max: 8000, step: 100);
+  static const waterCupSteps = (min: 100, max: 1000, step: 50);
+  static const minutesOfDay = (min: 0, max: 24 * 60 - 1, step: 1);
+  static const workoutModes = (min: 0, max: 2, step: 1);
+
+  /// Birth years from 90 to 13 years before [thisYear].
+  static Steps birthYears(int thisYear) =>
+      (min: thisYear - 90, max: thisYear - 13, step: 1);
+
+  Theme get theme => (
+    mode: Mode.values.firstWhere(
+      (m) => m.id == _p['mode'],
+      orElse: () => defaultTheme.mode,
+    ),
+    tint: Tint.values.firstWhere(
+      (t) => t.id == _p['tint'],
+      orElse: () => defaultTheme.tint,
+    ),
+  );
+  set theme(Theme v) {
+    _set(_p, 'mode', v.mode.id);
+    _set(_p, 'tint', v.tint.id);
+  }
+
+  int rest(String tier) => _get(_p, 'rest_$tier', restDefaults[tier]!);
+  void setRest(String tier, int sec) => _set(_p, 'rest_$tier', sec);
+
+  String? get folderUri => _get<String?>(_p, 'folder_uri', null);
+  set folderUri(String? v) => _set(_p, 'folder_uri', v);
+
+  int get lastSyncMillis => _get(_p, 'last_sync', 0);
+  set lastSyncMillis(int v) => _set(_p, 'last_sync', v);
+
+  String? get lastSyncError => _get<String?>(_p, 'last_sync_error', null);
+  set lastSyncError(String? v) => _set(_p, 'last_sync_error', v);
+
+  int get restEndMillis => _get(_p, 'rest_end', 0);
+  set restEndMillis(int v) => _set(_p, 'rest_end', v);
+
+  int get restTotalSec => _get(_p, 'rest_total', 0);
+  set restTotalSec(int v) => _set(_p, 'rest_total', v);
+
+  String get restLabel => _get(_p, 'rest_label', '');
+  set restLabel(String v) => _set(_p, 'rest_label', v);
+
+  bool get warmups => _get(_p, 'warmups', true);
+  set warmups(bool v) => _set(_p, 'warmups', v);
+
+  bool get showPlates => _get(_p, 'show_plates', true);
+  set showPlates(bool v) => _set(_p, 'show_plates', v);
+
+  Plates get plates => Plates(
+    bar: _get(_p, 'plate_bar', 45),
+    pairs: {
+      for (final size in Plates.sizes)
+        size: _get(
+          _p,
+          'plate_pairs_${Plates.label(size)}',
+          Plates.defaults[size]!,
+        ),
+    },
+  );
+  set plates(Plates v) {
+    _set(_p, 'plate_bar', v.bar);
+    for (final MapEntry(key: size, value: n) in v.pairs.entries) {
+      _set(_p, 'plate_pairs_${Plates.label(size)}', n);
+    }
+  }
+
+  bool get bodyFemale => _get(_p, 'body_female', false);
+  set bodyFemale(bool v) => _set(_p, 'body_female', v);
+
+  int? get birthYear => switch (_get(_p, 'birth_year', 0)) {
+    final y when y > 0 => y,
+    _ => null,
+  };
+  set birthYear(int? v) => _set(_p, 'birth_year', v ?? 0);
+
+  String get bodyBuild => _get(_p, 'body_build', 'athletic');
+  set bodyBuild(String v) => _set(_p, 'body_build', v);
+
+  bool get weighInReminder => _get(_p, 'weigh_in_reminder', true);
+  set weighInReminder(bool v) => _set(_p, 'weigh_in_reminder', v);
+
+  int get weighInMinutes => _get(_p, 'weigh_in_minutes', 7 * 60);
+  set weighInMinutes(int v) => _set(_p, 'weigh_in_minutes', v);
+
+  int get workoutMode => _get(_p, 'workout_mode', 0);
+  set workoutMode(int v) => _set(_p, 'workout_mode', v);
+
+  int get cardioGoalMin => _get(_p, 'cardio_goal_min', 150);
+  set cardioGoalMin(int v) => _set(_p, 'cardio_goal_min', v);
+
+  bool get autoAdaptWeights => _get(_p, 'auto_adapt_weights', false);
+  set autoAdaptWeights(bool v) => _set(_p, 'auto_adapt_weights', v);
+
+  /// On for a fresh install, off for one that already had settings; the
+  /// first read stores the answer.
+  bool get saveToGallery {
+    if (_p['save_to_gallery'] is! bool) {
+      _set(_p, 'save_to_gallery', _p.keys.isEmpty);
+    }
+    return _get(_p, 'save_to_gallery', false);
+  }
+
+  set saveToGallery(bool v) => _set(_p, 'save_to_gallery', v);
+
+  int? get waterGoalOverrideMl =>
+      switch (_get(_p, 'water_goal_override_ml', 0)) {
+        final ml when ml > 0 => ml,
+        _ => null,
+      };
+  set waterGoalOverrideMl(int? v) => _set(_p, 'water_goal_override_ml', v ?? 0);
+
+  int get waterCupMl => _get(_p, 'water_cup_ml', 250);
+  set waterCupMl(int v) => _set(_p, 'water_cup_ml', v);
+
+  bool get waterReminder => _get(_p, 'water_reminder', false);
+  set waterReminder(bool v) => _set(_p, 'water_reminder', v);
+
+  int get waterRemindedMillis => _get(_p, 'water_reminded_millis', 0);
+  set waterRemindedMillis(int v) => _set(_p, 'water_reminded_millis', v);
+
+  bool get mealReminder => _get(_p, 'meal_reminder', true);
+  set mealReminder(bool v) => _set(_p, 'meal_reminder', v);
+
+  bool get scanNoticeSeen => _get(_p, 'scan_notice_seen', false);
+  set scanNoticeSeen(bool v) => _set(_p, 'scan_notice_seen', v);
+
+  bool get stretchReminder => _get(_p, 'stretch_reminder', false);
+  set stretchReminder(bool v) => _set(_p, 'stretch_reminder', v);
+
+  int get stretchReminderMinutes =>
+      _get(_p, 'stretch_reminder_minutes', 20 * 60);
+  set stretchReminderMinutes(int v) => _set(_p, 'stretch_reminder_minutes', v);
+
+  bool get stretchSound => _get(_p, 'stretch_sound', false);
+  set stretchSound(bool v) => _set(_p, 'stretch_sound', v);
+
+  bool get stretchHaptics => _get(_p, 'stretch_haptics', true);
+  set stretchHaptics(bool v) => _set(_p, 'stretch_haptics', v);
+
+  String get stretchRoutine => _get(_p, 'stretch_routine', 'after_workout');
+  set stretchRoutine(String v) => _set(_p, 'stretch_routine', v);
+
+  /// Null until the first launch decides, a step's name while the first-run
+  /// setup runs, and [onboarded] once it is over.
+  String? get onboarding => _get<String?>(_p, 'onboarding', null);
+  set onboarding(String? v) => _set(_p, 'onboarding', v);
+}
+
+/// Who is signed in and how far backup got, the Kotlin `account` file. The
+/// session is the Supabase session's JSON, carried as it is.
+final class AccountPrefs {
+  AccountPrefs(this._p);
+
+  final PrefStore _p;
+
+  String? get session => _get<String?>(_p, 'session', null);
+  bool get expired => _get(_p, 'expired', false);
+  String? get backup => _get<String?>(_p, 'backup', null);
+  int get backupSeq => _get(_p, 'backupSeq', 0);
+  int get lastBackup => _get(_p, 'lastBackup', 0);
+  bool get autoBackup => _get(_p, 'autoBackup', true);
+  int get backupWaitUntil => _get(_p, 'backupWaitUntil', 0);
+  bool get liftsFull => _get(_p, 'liftsFull', false);
+  String? get liftsSent => _get<String?>(_p, 'liftsSent', null);
+  String? get socialSentTo => _get<String?>(_p, 'socialSentTo', null);
+
+  Future<void> clear() => _p.clear();
+}
+
+/// The last streak milestone played, as `DATE:DAYS`.
+final class CelebrationPrefs {
+  CelebrationPrefs(this._p);
+
+  final PrefStore _p;
+
+  String? get milestone => _get<String?>(_p, 'milestone', null);
+  set milestone(String? v) => _set(_p, 'milestone', v);
+}
