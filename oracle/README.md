@@ -160,6 +160,11 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 | `load.json` | `Ladders`, `Muscles.of`, `equipmentOf`, `effectiveLoad`, `weightFieldFor`, `bodyweightFactor`, `signedAdded`, `isAssisted`, `calisthenicsProgression` | exact: as `strength.json` |
 | `water.json` | `WaterLog.recommendedMl`, `expectedIntakeMl`, `intakeDeficitMl`, `shouldRemind` | exact: integers and booleans |
 | `state.json` | a seeded synthetic log folded in Kotlin: `rebuildHabits`, `hasStretch`, `predictedWakeTime`, the `WaterLog` day functions, `logWater`, `shouldRemind`, `peer`, `Cardio.kcal`, `kcalText` | exact: as `habit_model.json` and `cardio_kcal.json` |
+| `stretch_pacing.json` | `Motions.pacing` for every catalog move (`StretchCases`); Dart keeps the motions' tempos as a table in `stretch/stretch_schedule.dart` until `form/` is ported | exact: the seconds Kotlin writes |
+| `stretch_schedule.json` | `MoveSchedule` spans, cues, `reps`, `spanAt` and `repAt` for seeded moves, holds and pacings | exact: `roundToInt` and `+ - * /` in Kotlin's order; `phaseFraction` and `repFraction` are Kotlin `Float`s, rounded to float32 in Dart |
+| `stretch_player.json` | `StretchPlayerState` stepped through seeded advance, tick, pause, resume, toggle and skip sequences on built-in and custom routines, its state after each step, then the encoded `stretch` line from `createLoggedEvent` | exact: integers and strings; `progressFraction` is a Kotlin `Float`, each operation rounded to float32 in Dart |
+| `stretch_routines.json` | `StretchRoutines.all` and `of` over seeded logs (a program begun, a workout under way, custom routines built and edited) and dates, After workout and the Flexibility day included | exact: strings, integers and booleans |
+| `stretch_edits.json` | `newStretchRoutine`, `renameStretchRoutine`, `addStretchMove`, `removeStretchMove`, `moveStretchMove`, `setStretchHold` and `deleteStretchRoutine` in seeded sequences on seeded logs (names that clean, clip or collide with built-in, custom and logged ids; out-of-range indexes and holds), each command's encoded lines; Dart runs `log/commands.dart` through `stretch/stretch_writes.dart`, the routine page's edits | exact: the lines Kotlin writes |
 
 ## Write proof
 
@@ -199,3 +204,7 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 - **A Kotlin bug the port keeps.** `Commands.label` keeps 40 UTF-16 units, so it can cut an emoji in half. The state in memory then holds a lone surrogate, but the log holds `?`, so a restart changes what the next tap writes.
   - Example: `copySplit(name = 39 × "x" + "💪 curls")`, then `renameSplit` with the same name. Straight through it writes nothing. After a restart it writes a `program_define`, because the name read back ends in `?`.
   - Dart does the same, so both write the same bytes, and the restart checks compare against Kotlin's restarted log.
+
+## Stretch player on the device
+
+The cues' timing is exact (`stretch_player.json`); how they sound and feel is not. Speech is `flutter_tts` with navigation audio attributes, ducking music and flushing the last word as Kotlin's `TextToSpeech` does. A tone cue is the system click (`SystemSound.click`), which Android plays only with touch sounds on, in place of Kotlin's 90 ms `ToneGenerator` beep. Haptics are `HapticFeedback.selectionClick` for a tone and `lightImpact` for words, in place of 30 ms and 50 ms one-shot vibrations. The screen is not kept on while the player runs. Each of these is checked on a phone, not here.
