@@ -146,6 +146,16 @@ void main() {
 
     await tapText(tester, 'Exercises');
     expect(find.byType(ExercisesScreen), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Squat'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ExercisesScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tapText(tester, 'Squat');
     expect(find.byType(LiftScreen), findsOneWidget);
   });

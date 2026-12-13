@@ -98,8 +98,10 @@ Reboot, then a reminder:
 
 Tapping a notification:
 
-1. With the app open on another tab, tap the weigh-in reminder. The same app instance comes forward (the recent apps list shows one Repsilon), and `takeAction` returns `logWeight` once.
-2. With the app in the background and cardio running, tap Stop on the cardio notification. The same instance comes forward and `takeAction` returns `stopCardio` once. Repeat with the app swiped away: it starts fresh with `stopCardio`.
+1. With the app open on a pushed page, tap the weigh-in reminder. The same app instance comes forward (the recent apps list shows one Repsilon), the page closes, and Log weight opens over Home once.
+2. With the app in the background and cardio running, tap Stop on the cardio notification. The same instance comes forward on the stop sheet, and nothing is logged until Save cardio. Repeat with the app swiped away: it starts fresh on the stop sheet.
+3. During a rest, tap the "Resting" notification, then "Rest over". Each opens the workout in progress, and the second does not stack a second workout page.
+4. Open the app from the weigh-in reminder, let Android kill it in the background (Developer options, "Don't keep activities"), and come back. Log weight does not open a second time.
 
 Notification permission:
 

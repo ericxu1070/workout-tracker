@@ -127,7 +127,7 @@ void main() {
     );
     double offset() =>
         tester.state<ScrollableState>(list.first).position.pixels;
-    await tester.drag(list.first, const Offset(0, -200));
+    await tester.drag(list.first, const Offset(0, -600));
     await tester.pumpAndSettle();
     final row = find
         .descendant(

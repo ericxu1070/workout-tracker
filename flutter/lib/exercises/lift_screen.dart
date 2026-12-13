@@ -16,12 +16,14 @@ import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/kotlin.dart';
 import '../log/load.dart';
+import '../log/muscles.dart';
 import '../log/standing.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
+import '../ui/muscle_map.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../water/water_screen.dart';
@@ -34,7 +36,7 @@ import 'standing.dart';
 import 'weigh_in.dart';
 
 /// One exercise's page, whether it was logged or not: its name in full, its
-/// figure, how it is done and [muscles] it works; Add to split and Quick
+/// figure, how it is done and the muscles it works; Add to split and Quick
 /// log; then, once logged, its estimated and tested 1RM over time, where it
 /// stands, what comes next and its last workout.
 class LiftScreen extends StatefulWidget {
@@ -51,7 +53,6 @@ class LiftScreen extends StatefulWidget {
     this.female = false,
     this.birthYear,
     this.initialView = 0,
-    this.muscles,
   });
 
   final AppState state;
@@ -65,7 +66,6 @@ class LiftScreen extends StatefulWidget {
   final bool female;
   final int? birthYear;
   final int initialView;
-  final Widget? muscles;
 
   @override
   State<LiftScreen> createState() => _LiftScreenState();
@@ -148,9 +148,21 @@ class _LiftScreenState extends State<LiftScreen>
                   name: state.name,
                   onOpen: widget.onOpen,
                 ),
-              if (widget.muscles case final m?) ...[
+              if (targetWork(id) case final work?) ...[
                 const GroupHeader('Muscles worked', inset: 0),
-                m,
+                MuscleMap(
+                  levels: Muscles.levels(work, 1),
+                  female: widget.female,
+                  label: musclesWorked(work, targetSay),
+                  height: Sizes.liftMap,
+                  outlined: {
+                    for (final MapEntry(:key, :value) in work.entries)
+                      if (value.sets == 1) key,
+                  },
+                  say: (m) => targetSay(work[m]?.sets ?? 0),
+                ),
+                const SizedBox(height: Space.sm),
+                const Center(child: TargetKey()),
               ],
               const SizedBox(height: Space.xl),
               PillPair(
