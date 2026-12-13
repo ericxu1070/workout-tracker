@@ -58,6 +58,10 @@ final class Palette {
 
   late final KindColors kinds = kindColors(bg, elevated, fg);
 
+  /// The muscle map's Recovery and Untrained scale, fresh to spent: green,
+  /// yellow, orange and red.
+  late final List<Color> heat = heatColors(bg, elevated, dark);
+
   late final Color stepPill = () {
     for (var a = 18; a >= 6; a--) {
       final tint = withAlpha(accent, a / 100);
@@ -543,6 +547,28 @@ KindColors kindColors(Color bg, Color elevated, Color fg) {
   return (lift: fg, cardio: fg, stretch: fg, on: bg);
 }
 
+const _heatHues = [
+  (145.0, 0.74, 0.62),
+  (88.0, 0.86, 0.70),
+  (60.0, 0.78, 0.66),
+  (28.0, 0.68, 0.58),
+];
+
+/// Green, yellow, orange and red at fixed Oklch hues, each at its mode's
+/// lightness, or the nearest past it toward the text that clears 3:1 on the
+/// page and on a card.
+List<Color> heatColors(Color bg, Color elevated, bool dark) => [
+  for (final (hue, darkL, lightL) in _heatHues)
+    () {
+      for (var i = 0; i <= 100; i++) {
+        final l = dark ? darkL + i / 100 : lightL - i / 100;
+        final c = oklch(toFloat(l), toFloat(0.17), hue);
+        if (contrast(c, bg) >= 3 && contrast(c, elevated) >= 3) return c;
+      }
+      return dark ? Shades.white : Shades.black;
+    }(),
+];
+
 /// The iOS phone type ladder in Roboto, the font the Kotlin app renders in;
 /// weights 400, 600 and 700 only.
 abstract final class TextStyles {
@@ -646,6 +672,11 @@ abstract final class Sizes {
   static const keyDot = 10.0;
   static const spanMap = 340.0;
   static const liftMap = 260.0;
+
+  /// Home's year chart: the smallest day cell before it scrolls, and the gap
+  /// between cells.
+  static const yearCell = 9.0;
+  static const yearGap = 3.0;
 }
 
 abstract final class Shades {
@@ -750,6 +781,9 @@ abstract final class Motion {
   static const blurIn = Duration(milliseconds: 200);
   static const blurOut = Duration(milliseconds: 130);
   static const blurRadius = 8.0;
+
+  /// The muscle map and its key easing from one view's colors to the next.
+  static const recolor = Duration(milliseconds: 200);
 
   static const pressIn = Duration(milliseconds: 80);
   static const pressOut = Duration(milliseconds: 200);
