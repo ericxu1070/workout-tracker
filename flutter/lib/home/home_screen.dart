@@ -1,0 +1,629 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
+import '../log/app_state.dart';
+import '../log/body_weight.dart';
+import '../log/muscles.dart';
+import '../log/stats.dart';
+import '../log/streak.dart';
+import '../log/time.dart';
+import '../log/week.dart';
+import '../ui/components.dart';
+import '../ui/icons.dart';
+import '../ui/theme.dart';
+import 'format.dart';
+import 'muscles_card.dart';
+import 'week_numbers.dart';
+
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+const _months = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// The largest text scale the week strip grows to: seven days must share
+/// one row at 320 dp, and each day says its name and state to a screen reader.
+const stripScale = 1.3;
+
+/// The Home tab: today's date and streak, the next workout, this week's
+/// training, the muscles, today's tracking, and Stretching and Cardio. It
+/// reads only [state] and the values passed in; every tap goes to a callback.
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({
+    super.key,
+    required this.state,
+    required this.now,
+    required this.daysPerWeek,
+    required this.waterGoalMl,
+    required this.female,
+    required this.onStart,
+    required this.onWeighIn,
+    required this.onWater,
+    required this.onMeals,
+    required this.onStretching,
+    required this.onCardio,
+    this.meals = const [],
+    this.muscleView = MuscleView.sets,
+  });
+
+  final AppState state;
+  final Stamp now;
+  final int daysPerWeek;
+  final int waterGoalMl;
+  final bool female;
+  final VoidCallback onStart;
+  final VoidCallback onWeighIn;
+  final VoidCallback onWater;
+  final VoidCallback onMeals;
+  final VoidCallback onStretching;
+  final VoidCallback onCardio;
+  final List<Stamp> meals;
+  final MuscleView muscleView;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = now.toLocalDate();
+    final numbers = state.weekNumbers(today);
+    final week = state.week(today.monday);
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        Space.lg,
+        MediaQuery.paddingOf(context).top + Space.xxl,
+        Space.lg,
+        TabFrame.space(context) + Space.xxl,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Header(today, streak(state, meals, today)),
+          const SizedBox(height: Space.xxl),
+          _TodayCard(state, today, onStart),
+          const GroupHeader('This week'),
+          _Card(
+            children: [
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: stripScale,
+                child: _WeekStrip(today, numbers.days),
+              ),
+              const Hairline(),
+              _Numbers(numbers, daysPerWeek),
+            ],
+          ),
+          const GroupHeader('Muscles'),
+          RepaintBoundary(
+            child: MusclesCard(
+              state: state,
+              now: now,
+              female: female,
+              initial: muscleView,
+            ),
+          ),
+          const GroupHeader('Today'),
+          _Tracking(
+            state,
+            today,
+            meals,
+            waterGoalMl,
+            onWeighIn,
+            onWater,
+            onMeals,
+          ),
+          const SizedBox(height: Space.xxl),
+          _Activity(
+            'Stretching',
+            week.stretchSec,
+            'No stretching yet this week',
+            onStretching,
+          ),
+          const SizedBox(height: Space.md),
+          _Activity(
+            'Cardio',
+            week.cardioSec,
+            'No cardio yet this week',
+            onCardio,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A rounded card holding [children], padded and spaced.
+class _Card extends StatelessWidget {
+  const _Card({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Group(
+    children: [
+      Padding(
+        padding: const EdgeInsets.all(Space.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.lg,
+          children: children,
+        ),
+      ),
+    ],
+  );
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.today, this.streak);
+
+  final Day today;
+  final Streak streak;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final alive = streak.days > 0;
+    final count = switch (streak) {
+      Streak(days: > 0) => '${streak.days} day streak',
+      Streak(ended: final n?) => 'Streak ended at ${plural(n, 'day')}',
+      _ => 'No streak yet',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt(_weekdays[today.dayOfWeek - 1], TextStyles.subhead, color: p.fg2),
+        BesideOrUnder(
+          lead: Semantics(
+            header: true,
+            child: Txt(
+              '${_months[today.month - 1]} ${today.day}',
+              TextStyles.largeTitle,
+            ),
+          ),
+          trail: Semantics(
+            label: streak.today.done
+                ? '$count. Today counts.'
+                : '$count. Needs ${streak.today.missing.join(', ')}.',
+            excludeSemantics: true,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: p.fill,
+                shape: const StadiumBorder(),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.md,
+                  vertical: Space.xs,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: Space.xs,
+                  children: [
+                    GlyphIcon(
+                      Glyph.flame,
+                      color: alive ? p.accent : p.fg3,
+                      size: Sizes.smallGlyph,
+                    ),
+                    Flexible(
+                      child: Txt(
+                        count,
+                        TextStyles.weighted(TextStyles.footnote, 600),
+                        color: alive ? p.fg : p.fg2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TodayCard extends StatelessWidget {
+  const _TodayCard(this.state, this.today, this.onStart);
+
+  final AppState state;
+  final Day today;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final active = state.active;
+    final Widget body;
+    if (active != null) {
+      body = Column(
+        key: const ValueKey('active'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.xs,
+        children: [
+          Txt('Workout in progress', TextStyles.footnote, color: p.fg2),
+          Txt(active.day.title, TextStyles.title3),
+          Txt(
+            plural(active.sets.values.where((l) => l.event.done).length, 'set'),
+            TextStyles.subhead,
+            color: p.fg2,
+          ),
+          const SizedBox(height: Space.md),
+          PillButton('Resume workout', onStart, primary: true),
+        ],
+      );
+    } else if (state.trainedOn(today)) {
+      final todays = [
+        for (final s in state.records)
+          if (s.startedAt.toLocalDate() == today) s,
+      ];
+      final sets = todays.fold(
+        0,
+        (n, s) => n + s.sets.fold(0, (m, x) => m + (x.done ? x.sets ?? 1 : 0)),
+      );
+      body = Column(
+        key: const ValueKey('done'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.xs,
+        children: [
+          Txt('Done for today', TextStyles.title3),
+          Txt(
+            '${todays.last.title} · ${plural(sets, 'set')}',
+            TextStyles.subhead,
+            color: p.fg2,
+          ),
+          const SizedBox(height: Space.md),
+          PillButton('Train again', onStart),
+        ],
+      );
+    } else {
+      final day = state.nextDay;
+      final exercises = state.exercisesOf(day);
+      final muscles = <Muscle>{
+        for (final e in exercises) ...?Muscles.of(e.id)?.primary,
+      };
+      body = Column(
+        key: const ValueKey('next'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.xs,
+        children: [
+          Txt('Next workout', TextStyles.footnote, color: p.fg2),
+          Txt(day.title, TextStyles.title3),
+          Txt(exercises.map((e) => e.name).join(', '), TextStyles.body),
+          if (muscles.isNotEmpty)
+            Txt(
+              muscles.map((m) => m.label).join(', '),
+              TextStyles.subhead,
+              color: p.fg2,
+            ),
+          const SizedBox(height: Space.md),
+          PillButton('Start workout', onStart, primary: true),
+        ],
+      );
+    }
+    return Group(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(Space.lg),
+          child: SwapFade(child: body),
+        ),
+      ],
+    );
+  }
+}
+
+class _WeekStrip extends StatelessWidget {
+  const _WeekStrip(this.today, this.trained);
+
+  final Day today;
+  final Set<Day> trained;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final monday = today.monday;
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cell = box.maxWidth / 7;
+        final dot = math.min(
+          cell,
+          math.max(Sizes.tapTarget - Space.sm, scaler.scale(18) + Space.sm),
+        );
+        return Row(
+          children: [
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: () {
+                  final d = monday.plusDays(i);
+                  final on = trained.contains(d);
+                  final isToday = d == today;
+                  return Semantics(
+                    label:
+                        '${_weekdays[i]}${isToday ? ', today' : ''}, '
+                        '${on
+                            ? 'trained'
+                            : d.isAfter(today)
+                            ? 'ahead'
+                            : 'not trained'}',
+                    excludeSemantics: true,
+                    child: Column(
+                      spacing: Space.xs,
+                      children: [
+                        Txt(
+                          _weekdays[i][0],
+                          TextStyles.caption,
+                          color: isToday ? p.fg : p.fg2,
+                        ),
+                        Container(
+                          width: dot,
+                          height: dot,
+                          alignment: Alignment.center,
+                          decoration: ShapeDecoration(
+                            color: on ? p.kinds.lift : Shades.clear,
+                            shape: CircleBorder(
+                              side: isToday
+                                  ? BorderSide(
+                                      color: p.accent,
+                                      width: Sizes.focusRing,
+                                    )
+                                  : BorderSide.none,
+                            ),
+                          ),
+                          child: Txt(
+                            '${d.day}',
+                            TextStyles.tabularOf(TextStyles.footnote),
+                            color: on
+                                ? p.kinds.on
+                                : d.isAfter(today)
+                                ? p.fg3
+                                : p.fg,
+                            maxLines: 1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }(),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Numbers extends StatelessWidget {
+  const _Numbers(this.n, this.daysPerWeek);
+
+  final WeekNumbers n;
+  final int daysPerWeek;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    if (n.sets == 0) {
+      return const EmptyState(
+        'No workouts yet this week',
+        'Sets, volume and PRs show up here once you train.',
+      );
+    }
+    final stats = [
+      ('Sets', thousands(n.sets)),
+      ('Volume', '${thousands(n.volume.round())}${nb}lb'),
+      ('PRs', thousands(n.records)),
+      ('Days trained', '${n.days.length} of$nb$daysPerWeek'),
+    ];
+    final value = TextStyles.tabularOf(TextStyles.title3);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final half = (box.maxWidth - Space.lg) / 2;
+        final scaler = MediaQuery.textScalerOf(context);
+        bool fits(String text, TextStyle style) =>
+            (TextPainter(
+              text: TextSpan(text: text, style: style),
+              textDirection: TextDirection.ltr,
+              textScaler: scaler,
+              maxLines: 1,
+            )..layout()).width <=
+            half;
+        final grid = stats.every(
+          (s) => fits(s.$1, TextStyles.footnote) && fits(s.$2, value),
+        );
+        Widget stat((String, String) s) => Semantics(
+          label: '${s.$1}: ${s.$2}',
+          excludeSemantics: true,
+          child: grid
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Txt(s.$2, value),
+                    Txt(s.$1, TextStyles.footnote, color: p.fg2),
+                  ],
+                )
+              : BesideOrUnder(
+                  lead: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: Space.md),
+                    child: Txt(s.$1, TextStyles.body),
+                  ),
+                  trail: Txt(s.$2, TextStyles.tabularOf(TextStyles.body)),
+                ),
+        );
+        if (!grid) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.sm,
+            children: [for (final s in stats) stat(s)],
+          );
+        }
+        return Column(
+          spacing: Space.lg,
+          children: [
+            for (var i = 0; i < stats.length; i += 2)
+              Row(
+                spacing: Space.lg,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: stat(stats[i])),
+                  Expanded(child: stat(stats[i + 1])),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Tracking extends StatelessWidget {
+  const _Tracking(
+    this.state,
+    this.today,
+    this.meals,
+    this.waterGoalMl,
+    this.onWeighIn,
+    this.onWater,
+    this.onMeals,
+  );
+
+  final AppState state;
+  final Day today;
+  final List<Stamp> meals;
+  final int waterGoalMl;
+  final VoidCallback onWeighIn;
+  final VoidCallback onWater;
+  final VoidCallback onMeals;
+
+  @override
+  Widget build(BuildContext context) {
+    final weighIns = [
+      for (final w in state.weighIns())
+        if (w.at.toLocalDate() == today) w,
+    ];
+    final ml = state.water.values
+        .where((w) => Stamp.tryParse(w.at)?.toLocalDate() == today)
+        .fold(0, (n, w) => n + w.ml);
+    final eaten = {
+      ...meals,
+      for (final name in state.foodEstimates.keys) ?mealTime(name),
+      for (final (at, _) in scans(state.foodEstimates.values)) at,
+    }.where((m) => m.toLocalDate() == today).length;
+    return Group(
+      children: [
+        _Row(
+          true,
+          'Weigh-in',
+          weighIns.isEmpty
+              ? 'No weigh-in yet'
+              : '${weighIns.last.lb.toStringAsFixed(1)}${nb}lb',
+          onWeighIn,
+        ),
+        _Row(
+          false,
+          'Water',
+          ml == 0
+              ? 'No water yet'
+              : '${thousands(ml)} of ${thousands(waterGoalMl)}${nb}ml',
+          onWater,
+        ),
+        _Row(
+          false,
+          'Meals',
+          eaten == 0 ? 'No meals yet' : plural(eaten, 'meal'),
+          onMeals,
+        ),
+      ],
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.first, this.label, this.value, this.onTap);
+
+  final bool first;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return GroupRow(
+      first: first,
+      onTap: onTap,
+      children: [
+        Expanded(
+          child: BesideOrUnder(
+            lead: Padding(
+              padding: const EdgeInsetsDirectional.only(end: Space.md),
+              child: Txt(label, TextStyles.body),
+            ),
+            trail: Txt(
+              value,
+              TextStyles.tabularOf(TextStyles.body),
+              color: p.fg2,
+            ),
+          ),
+        ),
+        const SizedBox(width: Space.xs),
+        GlyphIcon(Glyph.chevronRight, color: p.fg3, size: Sizes.chevron),
+      ],
+    );
+  }
+}
+
+/// A card for Stretching or Cardio: its name and this week's minutes.
+class _Activity extends StatelessWidget {
+  const _Activity(this.title, this.sec, this.none, this.onTap);
+
+  final String title;
+  final int sec;
+  final String none;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final min = (sec / 60).round();
+    return Group(
+      children: [
+        GroupRow(
+          first: true,
+          onTap: onTap,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Txt(title, TextStyles.headline),
+                  Txt(
+                    sec == 0 ? none : '${plural(min, 'min', 'min')} this week',
+                    TextStyles.subhead,
+                    color: p.fg2,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Space.xs),
+            GlyphIcon(Glyph.chevronRight, color: p.fg3, size: Sizes.chevron),
+          ],
+        ),
+      ],
+    );
+  }
+}

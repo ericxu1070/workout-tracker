@@ -1,0 +1,218 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/demo/demo_log.dart';
+import 'package:repsilon/home/format.dart';
+import 'package:repsilon/home/muscles_card.dart';
+import 'package:repsilon/home/week_numbers.dart';
+import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/events.dart';
+import 'package:repsilon/log/streak.dart';
+
+import 'harness.dart';
+
+Future<void> show(WidgetTester tester, AppState state, {MuscleView? view}) =>
+    pumpWhole(tester, home(state, view: view ?? MuscleView.sets), 360);
+
+Finder said(String label) => find.bySemanticsLabel(label);
+
+void main() {
+  setUp(taps.clear);
+
+  testWidgets('the date is the large title, the streak beside it', (
+    tester,
+  ) async {
+    await show(tester, demo);
+    expect(find.text('Thursday'), findsOneWidget);
+    expect(find.text('March 14'), findsOneWidget);
+    final days = streak(demo, const [], now.toLocalDate()).days;
+    expect(days, 25);
+    expect(find.text('25 day streak'), findsOneWidget);
+  });
+
+  testWidgets('a meal photo passed in counts toward today', (tester) async {
+    final meals = [now.plusSeconds(-3600)];
+    await pumpWhole(tester, home(demo, meals: meals), 360);
+    expect(find.text('25 day streak'), findsOneWidget);
+    expect(find.text('2\u00a0meals'), findsOneWidget);
+  });
+
+  testWidgets('today\'s card names the next workout, its lifts and muscles, '
+      'and Start calls back', (tester) async {
+    await show(tester, demo);
+    final day = demo.nextDay;
+    expect(find.text('Next workout'), findsOneWidget);
+    expect(find.text(day.title), findsOneWidget);
+    expect(
+      find.text(demo.exercisesOf(day).map((e) => e.name).join(', ')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Hamstrings'), findsOneWidget);
+    await tester.tap(find.text('Start workout'));
+    expect(taps, ['Start']);
+  });
+
+  testWidgets('after a workout today it reads Done for today and offers '
+      'Train again', (tester) async {
+    final done = fold(demoLog(now, trainedToday: true));
+    await show(tester, done);
+    expect(find.text('Done for today'), findsOneWidget);
+    expect(find.text('Start workout'), findsNothing);
+    expect(find.textContaining('11\u00a0sets'), findsOneWidget);
+    await tester.tap(find.text('Train again'));
+    expect(taps, ['Start']);
+  });
+
+  testWidgets('an open workout offers Resume workout', (tester) async {
+    final open = fold([
+      ...demoLog(now),
+      LogCodec.encode(
+        Entry(
+          9999,
+          now,
+          const SessionStart(sessionId: 'open', program: 'gzclp', day: 'B2'),
+        ),
+      ),
+    ]);
+    await show(tester, open);
+    expect(find.text('Workout in progress'), findsOneWidget);
+    expect(find.text('Start workout'), findsNothing);
+    await tester.tap(find.text('Resume workout'));
+    expect(taps, ['Start']);
+  });
+
+  testWidgets('the week strip runs Monday to Sunday, filled on trained days', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, demo);
+    expect(said('Monday, trained'), findsOneWidget);
+    expect(said('Tuesday, not trained'), findsOneWidget);
+    expect(said('Wednesday, trained'), findsOneWidget);
+    expect(said('Thursday, today, not trained'), findsOneWidget);
+    expect(said('Sunday, ahead'), findsOneWidget);
+    for (final d in ['11', '12', '13', '14', '15', '16', '17']) {
+      expect(find.text(d), findsOneWidget);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('this week\'s numbers: sets, volume, PRs and days against the '
+      'plan', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, demo);
+    final n = demo.weekNumbers(now.toLocalDate());
+    expect(n.sets, 22);
+    expect(said('Sets: 22'), findsOneWidget);
+    expect(
+      said('Volume: ${thousands(n.volume.round())}\u00a0lb'),
+      findsOneWidget,
+    );
+    expect(said('PRs: ${n.records}'), findsOneWidget);
+    expect(said('Days trained: 2 of\u00a03'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('Muscles switches between Sets, Recovery and Untrained', (
+    tester,
+  ) async {
+    await show(tester, demo);
+    expect(find.text('0 to 10\u00a0sets'), findsOneWidget);
+    expect(find.text('Front and side delts'), findsOneWidget);
+    await tester.tap(find.text('Recovery').first, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('100% to 0% recovered'), findsOneWidget);
+    expect(find.textContaining('back in ~'), findsOneWidget);
+    await tester.tap(find.text('Untrained').first, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Today to 14 days or more'), findsOneWidget);
+    expect(find.text('Calves'), findsOneWidget);
+    expect(find.text('6\u00a0days'), findsOneWidget);
+    expect(find.text('No sets yet'), findsNWidgets(2));
+  });
+
+  testWidgets('today\'s tracking shows the weigh-in, water and meals and '
+      'each calls back', (tester) async {
+    await show(tester, demo);
+    expect(find.text('182.2\u00a0lb'), findsOneWidget);
+    expect(find.text('1,000 of 2,500\u00a0ml'), findsOneWidget);
+    expect(find.text('1\u00a0meal'), findsOneWidget);
+    for (final row in ['Weigh-in', 'Water', 'Meals']) {
+      await tester.tap(find.text(row));
+    }
+    expect(taps, ['Weigh-in', 'Water', 'Meals']);
+  });
+
+  testWidgets('Stretching and Cardio are two cards, each calling back', (
+    tester,
+  ) async {
+    await show(tester, demo);
+    expect(find.text('10\u00a0min this week'), findsOneWidget);
+    expect(find.text('No cardio yet this week'), findsOneWidget);
+    await tester.tap(find.text('Stretching'));
+    await tester.tap(find.text('Cardio'));
+    expect(taps, ['Stretching', 'Cardio']);
+  });
+
+  testWidgets('the tab bar draws four tabs and the Track button', (
+    tester,
+  ) async {
+    await show(tester, demo);
+    final semantics = tester.ensureSemantics();
+    for (final t in ['Home', 'Progress', 'Exercises', 'Account', 'Track']) {
+      expect(said(t), findsOneWidget, reason: t);
+    }
+    await tester.tap(said('Track'));
+    await tester.tap(said('Progress'), warnIfMissed: false);
+    semantics.dispose();
+    expect(taps, ['Track', 'Progress']);
+  });
+
+  testWidgets('the gap around Track picks no tab, tapped or dragged onto', (
+    tester,
+  ) async {
+    await show(tester, demo);
+    final track = tester.getRect(find.bySemanticsLabel('Track'));
+    await tester.tapAt(track.centerLeft - const Offset(4, 0));
+    await tester.pumpAndSettle();
+    final home = tester.getCenter(find.text('Home').first);
+    await tester.timedDragFrom(
+      home,
+      Offset(track.center.dx - home.dx, 0),
+      const Duration(milliseconds: 400),
+    );
+    await tester.pumpAndSettle();
+    expect(taps.where((t) => t != 'Home'), isEmpty);
+  });
+
+  testWidgets('an empty log reads No X yet everywhere', (tester) async {
+    final empty = AppState();
+    await show(tester, empty);
+    for (final text in [
+      'No streak yet',
+      'Next workout',
+      'No workouts yet this week',
+      'No sets yet this week',
+      'No weigh-in yet',
+      'No water yet',
+      'No meals yet',
+      'No stretching yet this week',
+      'No cardio yet this week',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    for (final view in [MuscleView.recovery, MuscleView.untrained]) {
+      await show(tester, empty, view: view);
+      expect(find.text('No sets yet'), findsOneWidget, reason: view.label);
+    }
+  });
+
+  testWidgets('a two-year log shows the same week as a short one', (
+    tester,
+  ) async {
+    final long = fold(demoLog(now, weeks: 104));
+    expect(long.sessions.length, greaterThan(300));
+    await show(tester, long);
+    final n = long.weekNumbers(now.toLocalDate());
+    expect(n.sets, demo.weekNumbers(now.toLocalDate()).sets);
+    expect(find.text('Done for today'), findsNothing);
+  });
+}

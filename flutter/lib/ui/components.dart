@@ -1132,11 +1132,10 @@ class Segmented extends StatelessWidget {
 
 /// The tabs in bar order.
 enum Tab {
-  workout('Workout', Glyph.dumbbell),
-  history('History', Glyph.history),
-  exercises('Exercises', Glyph.chartLine),
-  social('Social', Glyph.users),
-  food('Food', Glyph.utensils);
+  home('Home', Glyph.house),
+  progress('Progress', Glyph.chartLine),
+  exercises('Exercises', Glyph.dumbbell),
+  account('Account', Glyph.user);
 
   const Tab(this.label, this.glyph);
   final String label;
@@ -1250,27 +1249,32 @@ class _GlassEdge extends CustomPainter {
 }
 
 /// The app's floating tab bar: one destination per [Tab], the current one on
-/// a neutral pill in fg, the rest in fg2. Labels shrink together to fit,
-/// never below 10 sp at 100% text.
+/// a neutral pill in fg, the rest in fg2, and the raised round Track button
+/// in the middle. Labels shrink together to fit, never below 10 sp at 100%
+/// text.
 class TabBar extends StatelessWidget {
-  const TabBar(this.selected, this.onSelect, {super.key});
+  const TabBar(this.selected, this.onSelect, this.onTrack, {super.key});
 
   final Tab selected;
   final ValueChanged<Tab> onSelect;
+  final VoidCallback onTrack;
+
+  static const _middle = 2;
+  static const _cells = 5;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final window = MediaQuery.sizeOf(context).width;
-    final room =
-        (window - Space.lg * 2 - Space.xs * 2) / Tab.values.length -
-        Space.xs * 2;
+    final room = (window - Space.lg * 2 - Space.xs * 2) / _cells - Space.xs * 2;
     final label = fitLabels(
       context,
       [for (final t in Tab.values) t.label],
       TextStyles.tabLabel,
       room,
     );
+    Tab? tabAt(int i) =>
+        i == _middle ? null : Tab.values[i < _middle ? i : i - 1];
     return Padding(
       padding: EdgeInsets.fromLTRB(
         Space.lg,
@@ -1280,37 +1284,71 @@ class TabBar extends StatelessWidget {
       ),
       child: SizedBox(
         height: Sizes.tabBar,
-        child: ThumbRow(
-          count: Tab.values.length,
-          selected: selected.index,
-          onSelect: (i) => onSelect(Tab.values[i]),
-          onDown: true,
-          thumb: p.pill,
-          frame: const GlassBar(),
-          cellHeight: Sizes.tabBar - Space.xs * 2,
-          labels: [for (final t in Tab.values) t.label],
-          segment: (i, thumb) {
-            final t = Tab.values[i];
-            final c = thumb ? p.fg : p.fg2;
-            return Halo(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: Sizes.tabGap,
-                children: [
-                  GlyphIcon(t.glyph, color: c, size: Sizes.tabIcon),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: room),
-                    child: Txt(
-                      t.label,
-                      thumb ? TextStyles.weighted(label, 600) : label,
-                      color: c,
-                      maxLines: 1,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            ThumbRow(
+              count: _cells,
+              selected: selected.index < _middle
+                  ? selected.index
+                  : selected.index + 1,
+              onSelect: (i) {
+                if (tabAt(i) case final t?) onSelect(t);
+              },
+              onDown: true,
+              thumb: p.pill,
+              frame: const GlassBar(),
+              cellHeight: Sizes.tabBar - Space.xs * 2,
+              labels: [for (var i = 0; i < _cells; i++) tabAt(i)?.label ?? ''],
+              segment: (i, thumb) {
+                final t = tabAt(i);
+                if (t == null) return const SizedBox.shrink();
+                final c = thumb ? p.fg : p.fg2;
+                return Halo(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Sizes.tabGap,
+                    children: [
+                      GlyphIcon(t.glyph, color: c, size: Sizes.tabIcon),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: room),
+                        child: Txt(
+                          t.label,
+                          thumb ? TextStyles.weighted(label, 600) : label,
+                          color: c,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            PhysicalShape(
+              clipper: const ShapeBorderClipper(shape: _circle),
+              elevation: Elevation.bar,
+              color: p.accent,
+              shadowColor: Shades.black,
+              child: Pressable(
+                onTap: onTrack,
+                shape: _circle,
+                fill: p.accent,
+                pressedFill: Shades.pressedTint,
+                label: 'Track',
+                scale: Motion.smallPressScale,
+                child: SizedBox.square(
+                  dimension: Sizes.pill,
+                  child: Center(
+                    child: GlyphIcon(
+                      Glyph.plus,
+                      color: p.onAccent,
+                      size: Sizes.tabIcon,
                     ),
                   ),
-                ],
+                ),
               ),
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
@@ -1325,11 +1363,13 @@ class TabFrame extends StatelessWidget {
     super.key,
     required this.tab,
     required this.onSelect,
+    required this.onTrack,
     required this.child,
   });
 
   final Tab tab;
   final ValueChanged<Tab> onSelect;
+  final VoidCallback onTrack;
   final Widget child;
 
   static double space(BuildContext context) =>
@@ -1371,7 +1411,7 @@ class TabFrame extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: TabBar(tab, onSelect),
+            child: TabBar(tab, onSelect, onTrack),
           ),
         ],
       ],

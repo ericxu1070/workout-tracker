@@ -300,6 +300,7 @@ class _GalleryState extends State<Gallery> {
                 child: TabFrame(
                   tab: _tab,
                   onSelect: (t) => setState(() => _tab = t),
+                  onTrack: noop,
                   child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
