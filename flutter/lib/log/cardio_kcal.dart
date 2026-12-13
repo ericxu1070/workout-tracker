@@ -1,4 +1,7 @@
 import '../engine/mets.dart';
+import 'app_state.dart';
+import 'body_weight.dart';
+import 'kotlin.dart';
 
 /// [bodyLb] is the body weight in effect on the session's day.
 typedef CardioKcalInput = ({
@@ -16,6 +19,21 @@ double? cardioKcal(CardioKcalInput session) {
       : Mets.kcal(met.value, lb, session.durationSec);
 }
 
+extension CardioKcal on Cardio {
+  /// At the body weight in effect on the session's own day.
+  double? kcal(DayValues daily) => cardioKcal(_input(this, daily));
+}
+
+CardioKcalInput _input(Cardio c, DayValues daily) => (
+  activity: c.activity,
+  distanceM: c.distanceM,
+  durationSec: c.durationSec,
+  bodyLb: daily.inEffect(c.startedAt.toLocalDate()),
+);
+
+String? cardioKcalText(Iterable<Cardio> sessions, DayValues daily) =>
+    kcalText([for (final c in sessions) _input(c, daily)]);
+
 /// Each session's kcal rounded to 10, then summed, so a week's total is the
 /// sum of the rows it lists.
 String? kcalText(List<CardioKcalInput> sessions) {
@@ -25,16 +43,8 @@ String? kcalText(List<CardioKcalInput> sessions) {
   if (rated.isEmpty) return null;
   final known = rated.map(cardioKcal).nonNulls;
   if (known.isEmpty) return 'kcal needs a weigh-in';
-  final sum = known.fold(0, (sum, k) => sum + _roundHalfUp(k / 10) * 10);
+  final sum = known.fold(0, (sum, k) => sum + mathRound(k / 10) * 10);
   return 'about ${_grouped(sum)} kcal';
-}
-
-int _roundHalfUp(double x) {
-  if (x.isNaN) return 0;
-  if (x >= 9223372036854775807.0) return 9223372036854775807;
-  if (x <= -9223372036854775808.0) return -9223372036854775808;
-  final f = x.floor();
-  return x - f >= 0.5 ? f + 1 : f;
 }
 
 String _grouped(int n) {

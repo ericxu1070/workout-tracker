@@ -105,6 +105,12 @@ final class Stamp implements Comparable<Stamp> {
   final int secondOfDay;
   final int offset;
 
+  factory Stamp.ofEpochSecond(int epochSecond, int offset) {
+    final local = epochSecond + offset;
+    final second = local % 86400;
+    return Stamp(Day.ofEpochDay((local - second) ~/ 86400), second, offset);
+  }
+
   static Stamp? tryParse(String s) => _parseLog(s);
 
   static Stamp parse(String s) =>

@@ -1,4 +1,8 @@
 import '../engine/norms.dart';
+import 'app_state.dart';
+import 'body_weight.dart';
+import 'kotlin.dart';
+import 'time.dart';
 
 const standingDays = 90;
 
@@ -11,6 +15,19 @@ final class Standing {
   final Peer peer;
 
   int get rank => (percentile * 100).toInt().clamp(1, 99);
+}
+
+extension Peers on AppState {
+  /// Null before the first weigh-in; no age without [birthYear].
+  Peer? peer(bool female, int? birthYear, Day today) {
+    final average = sevenDayAverage(dailyBodyWeight());
+    if (average.isEmpty) return null;
+    return (
+      female: female,
+      bodyKg: average.values.last * Norms.kgPerLb,
+      age: birthYear == null ? null : i32(today.year - birthYear).toDouble(),
+    );
+  }
 }
 
 Standing standing(NormLift lift, int lb, Peer peer) => Standing(
