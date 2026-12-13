@@ -266,8 +266,10 @@ void main() {
     expect(find.text('Estimated 1RM 263 lb').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('the Account tab reads each friend once a session and shows '
-      'their score, a row opens their page', (tester) async {
+  testWidgets('the Account tab reads each friend once a session, a friend '
+      'added later too, and shows their score; a row opens their page', (
+    tester,
+  ) async {
     final server = Server(
       rows: {
         'friendships':
@@ -301,9 +303,32 @@ void main() {
     await tapText(tester, 'Home');
     await tapText(tester, 'Account');
     expect(reads, hasLength(2));
+    server.rows['friendships'] =
+        '${server.rows['friendships']!.replaceFirst(']', '')},'
+        '{"requester":"f3","addressee":"$me","status":"accepted"}]';
+    server.rows['profiles'] =
+        '${server.rows['profiles']!.replaceFirst(']', '')},'
+        '{"user_id":"f3","display_name":"Casey"}]';
+    await rig.account.social.load();
+    await settle(tester);
+    expect(reads, hasLength(3));
+    await tester.scrollUntilVisible(
+      find.text('Casey'),
+      300,
+      scrollable: scrollOf(AccountTab),
+    );
+    expect(find.textContaining('0–1 · '), findsNWidgets(3));
+    await tapText(tester, 'Home');
+    await tapText(tester, 'Account');
+    expect(reads, hasLength(3));
     rig.account.refresh();
     await settle(tester);
-    expect(reads, hasLength(4));
+    expect(reads, hasLength(6));
+    await tester.scrollUntilVisible(
+      find.text('Alex'),
+      -300,
+      scrollable: scrollOf(AccountTab),
+    );
     await tapText(tester, 'Alex');
     expect(find.byType(FriendScreen), findsOneWidget);
   });
@@ -358,6 +383,22 @@ void main() {
     expect(find.text('Log food'), findsNothing);
     expect(calls, isNot(contains('SystemNavigator.pop')));
     expect(find.byType(HomeScreen).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('Track with Remove animations: the bubbles stand at rest on '
+      'the first frame and leave on the next', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await launch(tester, weighed());
+    await tester.tap(find.bySemanticsLabel('Track').last);
+    await tester.pump();
+    final first = tester.getRect(find.text('Log food'));
+    await settle(tester);
+    expect(tester.getRect(find.text('Log food')), first);
+    await tester.tapAt(const Offset(180, 200));
+    await tester.pump();
+    expect(find.text('Log food'), findsNothing);
   });
 
   testWidgets('Track with TalkBack: the button and each bubble are labeled '

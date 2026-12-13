@@ -125,6 +125,7 @@ final class SocialModel extends ChangeNotifier {
 
   int _generation = 0;
   var _compareAsked = false;
+  final _compared = <String>{};
 
   /// How many friends the Account tab compares with.
   static const compareCap = 50;
@@ -167,16 +168,18 @@ final class SocialModel extends ChangeNotifier {
   }
 
   /// Reads the circle, then each friend's lifts (the first [compareCap]),
-  /// once a session; [again] reads them anew if they were read before.
+  /// once a session for each friend, so a friend added since is read too;
+  /// [again] reads them all anew if they were read before.
   Future<void> compare({bool again = false}) async {
-    if (_account.session == null || (again ? !_compareAsked : _compareAsked)) {
-      return;
-    }
+    if (_account.session == null || (again && !_compareAsked)) return;
+    final first = !_compareAsked;
     _compareAsked = true;
-    if (again || _ui.circle == null) {
+    if (again) _compared.clear();
+    if (again || (first && _ui.circle == null)) {
       await _onNet((e) => _ui.copyWith(problem: _problem(e)), _read);
     }
     for (final f in [...?_ui.circle?.friends.take(compareCap)]) {
+      if (!_compared.add(f.id)) continue;
       await _onNet((_) => _ui, () async {
         final lifts = [for (final l in await _social.history(f.id)) _local(l)];
         return (SocialUi u) =>
@@ -246,6 +249,7 @@ final class SocialModel extends ChangeNotifier {
   void reset() {
     _generation++;
     _compareAsked = false;
+    _compared.clear();
     _set = const SocialUi();
   }
 
