@@ -88,24 +88,35 @@ mixin Deletes<T extends StatefulWidget> on State<T> {
     setState(() => _undo = null);
   }
 
+  void _dismissUndo() {
+    _undoTimer?.cancel();
+    setState(() => _undo = null);
+  }
+
+  /// The undo bar for what was just saved or deleted, for a screen to lay in
+  /// a column above its bottom controls.
+  Widget undoBar() => UndoBar(_undo?.$1, _runUndo, onDismiss: _dismissUndo);
+
   @override
   void dispose() {
     _undoTimer?.cancel();
     super.dispose();
   }
 
-  /// The question sheet and the undo bar, to lay over the screen; the bar
-  /// stands above [floor], the screen's bottom inset unless given.
-  List<Widget> deleteLayers(BuildContext context, {double? floor}) {
+  /// The question sheet and, unless the screen lays [undoBar] itself, the
+  /// undo bar, to lay over the screen; the bar stands above the screen's
+  /// bottom inset.
+  List<Widget> deleteLayers(BuildContext context, {bool undo = true}) {
     final shown = deleting ?? _lastDeleting;
     final q = shown == null ? null : deleteQuestion(deleteState, shown);
     return [
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: Space.lg + (floor ?? MediaQuery.paddingOf(context).bottom),
-        child: UndoBar(_undo?.$1, _runUndo),
-      ),
+      if (undo)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: Space.sm + MediaQuery.paddingOf(context).bottom,
+          child: undoBar(),
+        ),
       Positioned.fill(
         child: Sheet(
           visible: deleting != null,

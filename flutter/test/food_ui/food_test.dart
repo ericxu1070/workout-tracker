@@ -184,6 +184,40 @@ void main() {
       expect(find.text('Logged 250 ml'), findsNothing);
     });
 
+    testWidgets('shell.undo-bar: Take photo and Choose photo sit above the '
+        'bar and take taps while it shows, at 320 dp and 200% text', (
+      tester,
+    ) async {
+      final kit = Kit();
+      kit.photos.picks.add([kit.photo(0x6aa84f, at(today, 13, 20))]);
+      surface(tester, 320, 640);
+      await tester.pumpWidget(
+        app(food(kit, Recorder(() => now, foodSeed)), width: 320, scale: 2),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, '+250 ml');
+      expect(find.text('Logged 250 ml'), findsOneWidget);
+      final bar = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(UndoBar),
+              matching: find.byType(PhysicalShape),
+            )
+            .first,
+      );
+      for (final b in ['Take photo', 'Choose photo']) {
+        final button = find
+            .ancestor(of: find.text(b), matching: find.byType(Pressable))
+            .first;
+        expect(tester.getRect(button).overlaps(bar), isFalse, reason: b);
+        expect(find.text(b).hitTestable(), findsOneWidget, reason: b);
+      }
+      await tester.tap(find.text('Choose photo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add meal'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+    });
+
     testWidgets('a dropped write shows no Undo', (tester) async {
       final log = Recorder(() => now, foodSeed)..dropping = true;
       await open(tester, Kit(), log: log);

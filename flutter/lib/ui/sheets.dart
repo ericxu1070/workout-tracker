@@ -15,7 +15,9 @@ bool sheetCloses(double down, double speed) => down + speed * 0.499 > 0.5;
 /// third as much above open.
 double sheetBand(double pulled) => pulled < 0 ? pulled / 3 : pulled;
 
-/// A bottom sheet over a scrim (ADR 23), for a [Stack] over the whole screen.
+/// A bottom sheet over a scrim (ADR 23), for a [Stack] over the whole screen;
+/// in a tab's screen it rises over the tab bar, and leaves while that tab is
+/// out of sight.
 /// It rises in 300 ms and leaves in 200 ms; a finger drags it 1:1, and let go
 /// it closes when its momentum would carry it past halfway, else springs
 /// back critically damped. A tap on the scrim or Back closes it.
@@ -44,6 +46,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     reverseDuration: Motion.scrimOut,
   )..addListener(_redraw);
   final _pane = GlobalKey();
+  final _portal = OverlayPortalController()..show();
   double? _pulled;
   bool _leaving = false;
 
@@ -75,6 +78,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   void _open() {
     if (!mounted) return;
     _leaving = false;
+    _portal.show();
     final on = Motion.on(context);
     if (!on) {
       _down.value = 0;
@@ -135,10 +139,13 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final gone = !widget.visible && _down.value >= 1 && _scrim.isDismissed;
-    if (gone) return const SizedBox.shrink();
+    final frame = TabFrame.around(context);
+    if (gone || frame != null && !TickerMode.valuesOf(context).enabled) {
+      return const SizedBox.shrink();
+    }
     final pos = _position;
-    final media = MediaQuery.of(context);
-    return PopScope(
+    final media = frame ?? MediaQuery.of(context);
+    final sheet = PopScope(
       canPop: !widget.visible,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) widget.onDismiss();
@@ -229,6 +236,12 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
         ],
       ),
     );
+    return frame == null
+        ? sheet
+        : OverlayPortal(
+            controller: _portal,
+            overlayChildBuilder: (_) => MediaQuery(data: frame, child: sheet),
+          );
   }
 }
 

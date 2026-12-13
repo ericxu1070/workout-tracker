@@ -392,8 +392,16 @@ void main() {
       'announced politely', (tester) async {
     await size(tester, 360, 200);
     final semantics = tester.ensureSemantics();
-    Widget bar(String? text) =>
-        host(SizedBox(width: 360, child: UndoBar(text, () {})));
+    Widget bar(String? text) => host(
+      SizedBox(
+        width: 360,
+        height: 200,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: UndoBar(text, () {}, onDismiss: () {}),
+        ),
+      ),
+    );
     await tester.pumpWidget(bar(null));
     expect(find.textContaining('Saved'), findsNothing);
     await tester.pumpWidget(bar('Saved 182.4 lb'));
@@ -416,6 +424,60 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 16));
     expect(find.textContaining('Saved'), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('shell.undo-bar: a swipe down or the close button dismisses it '
+      'without undoing; a short pull springs back', (tester) async {
+    await size(tester, 360, 200);
+    final semantics = tester.ensureSemantics();
+    var dismissed = 0;
+    var undone = 0;
+    await tester.pumpWidget(
+      host(
+        SizedBox(
+          width: 360,
+          height: 200,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: UndoBar(
+              'Saved 182.4 lb',
+              () => undone++,
+              onDismiss: () => dismissed++,
+            ),
+          ),
+        ),
+      ),
+    );
+    final text = find.text('Saved 182.4 lb');
+    final rest = tester.getTopLeft(text).dy;
+    await tester.drag(text, const Offset(0, 24));
+    await tester.pumpAndSettle();
+    expect(dismissed, 0);
+    expect(tester.getTopLeft(text).dy, moreOrLessEquals(rest, epsilon: 0.01));
+
+    final close = find.bySemanticsLabel('Dismiss');
+    expect(tester.getSize(close).shortestSide, Sizes.tapTarget);
+    expect(
+      tester.getSemantics(close),
+      matchesSemantics(
+        label: 'Dismiss',
+        isButton: true,
+        hasTapAction: true,
+        isFocusable: true,
+        hasFocusAction: true,
+        hasEnabledState: true,
+        isEnabled: true,
+      ),
+    );
+    await tester.tap(close);
+    await tester.pump();
+    expect(dismissed, 1);
+
+    await tester.drag(text, const Offset(0, 80));
+    await tester.pump();
+    expect(dismissed, 2);
+    expect(undone, 0);
     semantics.dispose();
   });
 }

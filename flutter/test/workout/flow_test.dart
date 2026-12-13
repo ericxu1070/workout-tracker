@@ -330,6 +330,39 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('shell.undo-bar: End workout sits above the bar and takes '
+      'taps while it shows, at 320 dp and 200% text', (tester) async {
+    final h = gzclp();
+    await open(tester, h, width: 320, height: 640, scale: 2);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    await logSets(tester, h, squat, to: 1);
+    h.wait(30);
+    await tapWrite(tester, 'Clear Squat set 1');
+    expect(
+      find.text('Cleared Squat set 1', findRichText: true),
+      findsOneWidget,
+    );
+    final bar = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(UndoBar),
+            matching: find.byType(PhysicalShape),
+          )
+          .first,
+    );
+    final end = find
+        .ancestor(
+          of: find.text('End workout'),
+          matching: find.byType(Pressable),
+        )
+        .first;
+    expect(tester.getRect(end).overlaps(bar), isFalse);
+    expect(find.text('End workout').hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
+    await close(tester);
+  });
+
   testWidgets('a swap, from the search', (tester) async {
     final h = gzclp();
     await open(tester, h);
