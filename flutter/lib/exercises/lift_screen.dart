@@ -297,18 +297,22 @@ class _Ladder extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: Txt(
-                      name(step),
-                      i == at ? TextStyles.headline : TextStyles.body,
-                      color: i == at ? p.fg : p.fg2,
+                    child: BesideOrUnder(
+                      lead: Txt(
+                        name(step),
+                        i == at ? TextStyles.headline : TextStyles.body,
+                        color: i == at ? p.fg : p.fg2,
+                      ),
+                      trail: switch (_ladderNote(i, at, step, id)) {
+                        null => const SizedBox.shrink(),
+                        final note => Txt(
+                          note,
+                          TextStyles.subhead,
+                          color: i == at ? p.accent : p.fg2,
+                        ),
+                      },
                     ),
                   ),
-                  if (_ladderNote(i, at, step, id) case final note?)
-                    Txt(
-                      note,
-                      TextStyles.subhead,
-                      color: i == at ? p.accent : p.fg2,
-                    ),
                   if (step != id)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(
@@ -518,8 +522,16 @@ class _LoggedState extends State<_Logged> {
               GroupRow(
                 first: i == 0,
                 children: [
-                  Expanded(child: Txt(k, TextStyles.body, maxLines: 1)),
-                  Txt(v, TextStyles.tabularOf(TextStyles.body), color: p.fg2),
+                  Expanded(
+                    child: BesideOrUnder(
+                      lead: Txt(k, TextStyles.body, maxLines: 1),
+                      trail: Txt(
+                        v,
+                        TextStyles.tabularOf(TextStyles.body),
+                        color: p.fg2,
+                      ),
+                    ),
+                  ),
                 ],
               ),
           ],

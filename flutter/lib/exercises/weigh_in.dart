@@ -322,6 +322,7 @@ class _WeighInNumberState extends State<WeighInNumber> {
                 controller: _text,
                 focusNode: _focus,
                 style: style,
+                textScaler: TextScaler.noScaling,
                 textHeightBehavior: TextStyles.trim,
                 cursorColor: p.accent,
                 backgroundCursorColor: p.fg3,
