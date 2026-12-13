@@ -4,36 +4,57 @@ import 'package:material_ui/material_ui.dart' hide Tab, TabBar;
 
 import 'app/app_model.dart';
 import 'app/mirror.dart';
+import 'app/pages.dart';
 import 'app/startup.dart';
 import 'home/home_screen.dart';
+import 'log/streak.dart';
 import 'log/time.dart';
 import 'log/water.dart';
 import 'platform/alarms.dart';
 import 'platform/fake_alarms.dart';
+import 'settings/prefs.dart';
 import 'settings/store.dart';
+import 'ui/celebration.dart';
 import 'ui/components.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final android = Platform.isAndroid;
+  final stores = await openStores();
   final model = await startApp(
-    stores: await openStores(),
+    stores: stores,
     dir: await filesDir(),
     alarms: android ? const ChannelAlarms() : FakeAlarms(),
     folder: android ? const ChannelSyncFolder() : null,
   );
-  runApp(Repsilon(model: model));
+  runApp(
+    Repsilon(
+      model: model,
+      celebrations: Celebrations(CelebrationPrefs(stores.celebrations)),
+    ),
+  );
 }
 
 /// The app, Home in the tab bar's first tab; the other tabs are empty for
 /// now. Without a [model] it runs over [lines], or the demo log, at [now].
+/// Celebrations play over every screen, and [coachOf] voices the stretch
+/// player.
 class Repsilon extends StatefulWidget {
-  const Repsilon({super.key, this.model, this.now, this.lines});
+  const Repsilon({
+    super.key,
+    this.model,
+    this.now,
+    this.lines,
+    this.celebrations,
+    this.coachOf = deviceCoach,
+  });
 
   final AppModel? model;
   final Stamp? now;
   final List<String>? lines;
+  final Celebrations? celebrations;
+  final CoachOf coachOf;
 
   @override
   State<Repsilon> createState() => _RepsilonState();
@@ -41,17 +62,32 @@ class Repsilon extends StatefulWidget {
 
 class _RepsilonState extends State<Repsilon> {
   late final model = widget.model ?? AppModel.memory(widget.now!, widget.lines);
+  late final celebrations = widget.celebrations ?? Celebrations();
+  late final pages = Pages(model, widget.coachOf);
   late final AppLifecycleListener _lifecycle;
   var _tab = Tab.home;
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: model.resumed);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        model.resumed();
+        _milestone();
+      },
+    );
+    model.addListener(_milestone);
+    _milestone();
   }
+
+  /// Queues the streak's milestone if it just reached one: after every
+  /// write and meal, and as the app opens.
+  void _milestone() =>
+      celebrations.streak(streak(model.state, model.meals, model.now().date));
 
   @override
   void dispose() {
+    model.removeListener(_milestone);
     _lifecycle.dispose();
     super.dispose();
   }
@@ -77,7 +113,21 @@ class _RepsilonState extends State<Repsilon> {
                 style: TextStyles.body.copyWith(
                   color: RepsilonTheme.of(context).fg,
                 ),
-                child: child!,
+                child: CelebrationScope(
+                  celebrations: celebrations,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      child!,
+                      Positioned.fill(
+                        child: CelebrationOverlay(
+                          celebrations: celebrations,
+                          still: !Motion.on(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -100,11 +150,11 @@ class _RepsilonState extends State<Repsilon> {
                       model.prefs.waterGoalOverrideMl,
                     ),
                     female: model.prefs.bodyFemale,
-                    onStart: later,
+                    onStart: () => pages.workout(context),
                     onWeighIn: later,
                     onWater: later,
                     onMeals: later,
-                    onStretching: later,
+                    onStretching: () => pages.stretching(context),
                     onCardio: later,
                   ),
                   _ => const SizedBox.expand(),
