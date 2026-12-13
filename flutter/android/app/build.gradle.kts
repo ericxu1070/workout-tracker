@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.gzclp.repsilon"
+    namespace = "dev.gzclp.tracker"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -14,19 +14,28 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.gzclp.repsilon"
+        applicationId = "dev.gzclp.tracker"
 
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
 
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        versionCode = 100_000 + (System.getenv("VERSION_CODE")?.toInt() ?: 2)
+        versionName = System.getenv("VERSION_NAME") ?: flutter.versionName
+        manifestPlaceholders["appLabel"] = "Repsilon"
     }
 
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName("debug")
+    System.getenv("RELEASE_KEYSTORE")?.let { store ->
+        signingConfigs.create("release") {
+            storeFile = file(store)
+            storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+            keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
         }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+    }
+    buildTypes.getByName("debug") {
+        applicationIdSuffix = ".debug"
+        manifestPlaceholders["appLabel"] = "Repsilon test"
     }
 }
 
@@ -38,4 +47,22 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
+}
+
+val robolectricJars: Configuration by configurations.creating { isTransitive = false }
+dependencies { robolectricJars("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7") }
+val syncRobolectricJars by tasks.registering(Sync::class) {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
 }
