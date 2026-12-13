@@ -12,6 +12,7 @@ import 'package:repsilon/exercises/weigh_in.dart';
 import 'package:repsilon/history/history_screen.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/main.dart';
+import 'package:repsilon/platform/share.dart';
 import 'package:repsilon/social/friend_screen.dart';
 import 'package:repsilon/social/social_screen.dart';
 import 'package:repsilon/ui/theme.dart';
@@ -147,6 +148,34 @@ void main() {
     expect(find.byType(ExercisesScreen), findsOneWidget);
     await tapText(tester, 'Squat');
     expect(find.byType(LiftScreen), findsOneWidget);
+  });
+
+  testWidgets('social.share-code: Share sends the invite to the share sheet', (
+    tester,
+  ) async {
+    final shared = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      shareChannel,
+      (call) async => shared.add('${call.method} ${call.arguments}'),
+    );
+    final rig = Rig(
+      log: started(),
+      signedIn: true,
+      server: Server(
+        rows: {
+          'profiles': '[{"display_name":"Sam"}]',
+          'friend_codes': '[{"code":"7K3M9QAZ"}]',
+        },
+      ),
+    );
+    await launch(tester, rig);
+    await tapLabel(tester, 'Settings');
+    await tapText(tester, 'Account');
+    await tapText(tester, 'Social');
+    await tapText(tester, 'Share');
+    expect(shared, [
+      'text Add me as a friend in Repsilon with my friend code 7K3M-9QAZ.',
+    ]);
   });
 
   testWidgets('settings.account: a sign-in notice clears as the page goes', (

@@ -14,6 +14,7 @@ import '../exercises/lift_screen.dart';
 import '../exercises/strength_page.dart';
 import '../history/history_screen.dart';
 import '../log/commands.dart';
+import '../platform/share.dart';
 import '../log/events.dart';
 import '../settings/prefs.dart';
 import '../settings_ui/rows.dart';
@@ -132,7 +133,7 @@ final class Pages {
             },
             onCancel: s.remove,
             onOpen: (id) => friend(context, id),
-            onShare: (_) {},
+            onShare: (code) => share(shareText(code)),
           ),
           Positioned(
             top: MediaQuery.paddingOf(context).top,

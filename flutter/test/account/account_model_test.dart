@@ -20,9 +20,10 @@ const signInReply =
 
 /// A server that answers by path: [backup] is what `log_lines` holds.
 final class Server {
-  Server({this.backup = const []});
+  Server({this.backup = const [], this.rows = const {}});
 
   List<String> backup;
+  final Map<String, String> rows;
   var offline = false;
   final sent = <String>[];
 
@@ -46,7 +47,10 @@ final class Server {
         '[${path.contains('order=seq.desc') ? rows.reversed.take(1).join(',') : rows.join(',')}]',
       );
     }
-    if (method == 'GET') return const Reply(200, '[]');
+    if (method == 'GET') {
+      final table = path.split('?').first.substring('rest/v1/'.length);
+      return Reply(200, rows[table] ?? '[]');
+    }
     return const Reply(201, '');
   }
 }
