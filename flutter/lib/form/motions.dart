@@ -1,0 +1,82 @@
+import '../stretch/stretch_move.dart';
+import '../stretch/stretch_schedule.dart';
+import 'accessories.dart';
+import 'bodyweight.dart';
+import 'figure.dart';
+import 'gym.dart';
+import 'holds.dart';
+import 'lifts.dart';
+import 'motion.dart';
+import 'one_sided.dart';
+import 'rig.dart';
+import 'stretches.dart';
+
+typedef Make = Motion Function();
+
+final Map<String, Make> _defs = {
+  ...lifts,
+  ...accessories,
+  ...gym,
+  ...bodyweight,
+  ...holds,
+  ...oneSided,
+  ...stretches,
+};
+
+Motion _generic() =>
+    Motion(const Tempo(1.4, 0.6, 1.4, 0.8), balance: true, (p, d) {
+      p.pelvis(const V(0.0, stand, 0.0), pitch: 4.0);
+      p.spine(waist: -8.0, chest: 5.0);
+      for (final s in sides) {
+        p.arm(s, raise: 10 + 70 * d, plane: 90.0, elbow: 10.0);
+      }
+      p.feet();
+    });
+
+String _fold(String id) => id
+    .toLowerCase()
+    .split(RegExp('[^a-z0-9]+'))
+    .map((w) => w.endsWith('s') ? w.substring(0, w.length - 1) : w)
+    .join();
+
+abstract final class Motions {
+  static final _made = <(String, String), Motion>{};
+  static final _folded = {for (final id in _defs.keys) _fold(id): id};
+
+  /// True when [id] has its own motion rather than the generic one.
+  static bool known(String id) => _defs.containsKey(id);
+
+  /// The id of [id]'s own motion, or of the known exercise a custom id
+  /// spells differently; null when there is none.
+  static String? resolve(String id) =>
+      _defs.containsKey(id) ? id : _folded[_fold(id)];
+
+  /// The motion for an exercise or stretch id, solved once per body; an
+  /// unknown id gets a generic arm raise.
+  static Motion of(String id) =>
+      _made.putIfAbsent((id, Figure.shape), () => (_defs[id] ?? _generic)());
+
+  /// A dynamic stretch's rep: the catalog's own pacing, else its motion's:
+  /// easing out is the stretch, the pause the hold, and easing back with the
+  /// rest the release. A flow is one phase; a still stretch takes
+  /// [Pacing.dynamicPacing].
+  static Pacing pacing(StretchMove move) {
+    final own = move.pacing;
+    if (own != null) return own;
+    final t = of(move.id).tempo;
+    if (identical(t, holdTempo)) return Pacing.dynamicPacing;
+    if (t.flows) return Pacing(t.period, 0.0, 0.0);
+    return Pacing(t.out, t.pause, t.back + t.rest);
+  }
+
+  /// Seconds into [move]'s motion at [at] in its reps, phase by phase.
+  static double motionSec(StretchMove move, RepPosition at) {
+    final t = of(move.id).tempo;
+    final parts = t.flows
+        ? [t.period, 0.0, 0.0]
+        : [t.out, t.pause, t.back + t.rest];
+    return at.rep * t.period +
+        parts.take(at.phase.index).fold(0.0, (a, b) => a + b) +
+        at.phaseFraction * parts[at.phase.index];
+  }
+}
