@@ -35,6 +35,12 @@ void main() {
     () => liftOf(recorder(), 'squat'),
     prepare: (tester) => tapMuscle(tester, Muscle.adductors),
   );
+  golden(
+    'lift-squat-3d',
+    () => liftOf(recorder(), 'squat'),
+    prepare: (tester) => tester.tap(find.bySemanticsLabel('Show Squat in 3D')),
+    grow: false,
+  );
   golden('lift-push-up', () => liftOf(recorder(), 'push_up'));
   golden('lift-unlogged', () => liftOf(recorder(), 'face_pull'));
   golden('body-weight', () => bodyWeightOf(recorder()));

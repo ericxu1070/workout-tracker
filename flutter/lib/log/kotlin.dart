@@ -29,7 +29,14 @@ int _roundHalfUp(double x) {
   return (x - f >= 0.5 ? f + 1 : f).toInt();
 }
 
-double toFloat(double x) => (Float32List(1)..[0] = x)[0];
+final _float = Float32List(1);
+
+/// [x] rounded to the nearest float, as Kotlin's `toFloat` and its `Float`
+/// hold it.
+double toFloat(double x) {
+  _float[0] = x;
+  return _float[0];
+}
 
 double longToFloat(int x) {
   if (x.abs() < (1 << 53) || x == -0x8000000000000000) {

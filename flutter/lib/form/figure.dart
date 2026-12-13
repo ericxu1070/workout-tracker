@@ -1,5 +1,8 @@
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
+import '../log/kotlin.dart' show toFloat;
 
 import 'body.dart';
 import 'motion.dart';
@@ -47,6 +50,29 @@ abstract final class Figure {
       _data[name] ??= FigureData._(name, bytes);
 
   static bool loaded(String name) => _data.containsKey(name);
+
+  /// Runs [work] in a background isolate wearing the [shape] the figure
+  /// wears now, whose body must be loaded, and returns what it made.
+  static Future<T> apart<T>(T Function() work) {
+    final body = shape;
+    final data = current;
+    return Isolate.run(() {
+      _data[body] = data;
+      shape = body;
+      return work();
+    });
+  }
+
+  /// Runs [work] with [body] as the [shape], then puts the shape back.
+  static T wearing<T>(String body, T Function() work) {
+    final was = shape;
+    shape = body;
+    try {
+      return work();
+    } finally {
+      shape = was;
+    }
+  }
 
   static FigureData get current =>
       _data[shape] ??
@@ -300,9 +326,12 @@ final class FigureData {
   void _times(Float32List x, int xo, Float32List y, Float32List out) {
     for (var i = 0; i < 3; i++) {
       for (var j = 0; j < 3; j++) {
-        out[i * 3 + j] = f32(
-          f32(f32(x[xo + i * 4] * y[j]) + f32(x[xo + i * 4 + 1] * y[3 + j])) +
-              f32(x[xo + i * 4 + 2] * y[6 + j]),
+        out[i * 3 + j] = toFloat(
+          toFloat(
+                toFloat(x[xo + i * 4] * y[j]) +
+                    toFloat(x[xo + i * 4 + 1] * y[3 + j]),
+              ) +
+              toFloat(x[xo + i * 4 + 2] * y[6 + j]),
         );
       }
     }
@@ -373,22 +402,31 @@ final class FigureData {
         m.setRange(o, o + 12, m, c);
         continue;
       }
-      _turn(tw.a, -tw.twist * f32(1 - _stepAlong[s]), r1);
+      _turn(tw.a, -tw.twist * toFloat(1 - _stepAlong[s]), r1);
       _times(m, c, r1, rr);
       final ax = tw.at.x;
       final ay = tw.at.y;
       final az = tw.at.z;
-      final qx = f32(f32(ax) - f32(r1[0] * ax + r1[1] * ay + r1[2] * az));
-      final qy = f32(f32(ay) - f32(r1[3] * ax + r1[4] * ay + r1[5] * az));
-      final qz = f32(f32(az) - f32(r1[6] * ax + r1[7] * ay + r1[8] * az));
+      final qx = toFloat(
+        toFloat(ax) - toFloat(r1[0] * ax + r1[1] * ay + r1[2] * az),
+      );
+      final qy = toFloat(
+        toFloat(ay) - toFloat(r1[3] * ax + r1[4] * ay + r1[5] * az),
+      );
+      final qz = toFloat(
+        toFloat(az) - toFloat(r1[6] * ax + r1[7] * ay + r1[8] * az),
+      );
       for (var row = 0; row < 3; row++) {
         m[o + row * 4] = rr[row * 3];
         m[o + row * 4 + 1] = rr[row * 3 + 1];
         m[o + row * 4 + 2] = rr[row * 3 + 2];
-        m[o + row * 4 + 3] = f32(
-          f32(
-                f32(f32(m[c + row * 4] * qx) + f32(m[c + row * 4 + 1] * qy)) +
-                    f32(m[c + row * 4 + 2] * qz),
+        m[o + row * 4 + 3] = toFloat(
+          toFloat(
+                toFloat(
+                      toFloat(m[c + row * 4] * qx) +
+                          toFloat(m[c + row * 4 + 1] * qy),
+                    ) +
+                    toFloat(m[c + row * 4 + 2] * qz),
               ) +
               m[c + row * 4 + 3],
         );
@@ -405,8 +443,8 @@ final class FigureData {
     }
     final closedL = p.closed(l);
     final closedR = p.closed(r);
-    final curlL = f32(p.curled(l));
-    final curlR = f32(p.curled(r));
+    final curlL = toFloat(p.curled(l));
+    final curlR = toFloat(p.curled(r));
     final rest = mesh.pos;
     final restNorm = mesh.norm;
     final weights = _weights;
@@ -423,14 +461,14 @@ final class FigureData {
         final w = weights[i * 4 + k];
         final b = bones[i * 4 + k];
         if (w == 0 || !placed[b]) continue;
-        sum = f32(sum + w);
+        sum = toFloat(sum + w);
         final ws = Float32x4.splat(w);
         a0 += cols[b * 4] * ws;
         a1 += cols[b * 4 + 1] * ws;
         a2 += cols[b * 4 + 2] * ws;
         a3 += cols[b * 4 + 3] * ws;
       }
-      if (sum < f32(0.999)) {
+      if (sum < toFloat(0.999)) {
         final d = Float32x4.splat(sum);
         a0 /= d;
         a1 /= d;

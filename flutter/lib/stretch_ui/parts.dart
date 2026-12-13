@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../form/focus.dart' show stretchFocus;
+import '../form_ui/form_view.dart' show FormView;
 import '../stretch/stretch_move.dart';
 import '../stretch/stretch_routine.dart';
 import '../ui/components.dart';
@@ -22,8 +24,10 @@ String minutesText(int totalSec) {
   return '${m ~/ 60} hr ${m % 60} min';
 }
 
-/// Where a move's form figure goes, [height] tall, on [fill]: the figure is
-/// ported last, so for now the move's name stands in for it when [named].
+/// A move's form figure, [height] tall, on [fill], clipped to [radius] and
+/// inset by [padding]: still at the far end of its stretch, or [playing] at
+/// [time] when given and on its other side when [mirror]. A still one is
+/// kept as an image and says nothing to a screen reader.
 class FigureSlot extends StatelessWidget {
   const FigureSlot(
     this.move, {
@@ -32,7 +36,10 @@ class FigureSlot extends StatelessWidget {
     this.width,
     this.fill,
     this.radius = Radii.sm,
-    this.named = false,
+    this.padding = 0,
+    this.playing = false,
+    this.mirror = false,
+    this.time,
   });
 
   final StretchMove move;
@@ -40,31 +47,32 @@ class FigureSlot extends StatelessWidget {
   final double? width;
   final Color? fill;
   final double radius;
-  final bool named;
+  final double padding;
+  final bool playing;
+  final bool mirror;
+  final double Function()? time;
 
   @override
   Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    return ExcludeSemantics(
-      child: Container(
-        height: height,
-        width: width,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(Space.sm),
-        decoration: BoxDecoration(
-          color: fill ?? p.fill,
-          borderRadius: BorderRadius.circular(radius),
-        ),
-        child: named
-            ? Txt(
-                move.name,
-                TextStyles.subhead,
-                color: p.fg3,
-                align: TextAlign.center,
-              )
-            : null,
+    final figure = Container(
+      height: height,
+      width: width,
+      padding: EdgeInsets.all(padding),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: fill ?? RepsilonTheme.of(context).fill,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: FormView(
+        move.id,
+        focus: () => stretchFocus[move.id],
+        still: playing ? null : 1,
+        mirror: mirror,
+        time: time,
+        keep: !playing,
       ),
     );
+    return playing ? figure : ExcludeSemantics(child: figure);
   }
 }
 
@@ -209,7 +217,8 @@ class MovePreview extends StatelessWidget {
                         height: 200,
                         fill: p.bg,
                         radius: Radii.md,
-                        named: true,
+                        padding: Space.sm,
+                        playing: true,
                       ),
                       const SizedBox(height: Space.md),
                       Txt(move.cue, TextStyles.body),

@@ -1,6 +1,14 @@
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../engine/programs.dart';
+import '../form/motion.dart' as form;
+import '../form/motions.dart';
+import '../form/worked.dart';
+import '../form_ui/form_view.dart' show FormView, Orbit;
+import '../form_ui/scene.dart' show defaultYaw;
+import '../log/kotlin.dart' show toFloat;
 import '../log/muscles.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
@@ -29,37 +37,163 @@ String targetSay(int sets) => switch (sets) {
 /// A library row's figure.
 const thumb = 56.0;
 
-/// Where an exercise's figure goes: the well it plays in, which shows a
-/// plain dumbbell until the figure is drawn here.
-class FigureWell extends StatelessWidget {
-  const FigureWell(this.id, {super.key});
+/// An exercise's figure in its library row or on its page. A row's is still
+/// at the far end of its rep, plain, and drawn once ([FormView.keep]). A
+/// page that is [playing] runs the rep from that still pose as the camera
+/// circles it, and the muscles it works light in as it does; a page that
+/// stands still (Remove animations, [playing] false) shows them fully lit.
+/// An exercise with no motion of its own shows a plain dumbbell.
+class FigureWell extends StatefulWidget {
+  const FigureWell(this.id, {super.key, this.playing});
 
   final String id;
+  final bool? playing;
+
+  @override
+  State<FigureWell> createState() => _FigureWellState();
+}
+
+class _FigureWellState extends State<FigureWell>
+    with SingleTickerProviderStateMixin {
+  Ticker? _ticker;
+  _Cam? _on;
+  Duration _last = Duration.zero;
+  SpringSimulation? _zoom;
+
+  _Cam? _cam(String id) => switch (Motions.resolve(id)) {
+    final m? => _cams.putIfAbsent(id, () => _Cam(Motions.of(m))),
+    null => null,
+  };
+
+  void _play(String id, bool on) {
+    if (on && _on == null) {
+      final cam = _cam(id);
+      if (cam == null) return;
+      _on = cam;
+      _zoom = SpringSimulation(Motion.zoom, cam.k, 0, 0);
+      (_ticker ??= createTicker(_tick)).start();
+    } else if (!on && _on != null) {
+      _ticker!.stop();
+      _last = Duration.zero;
+      _on!.rest();
+      _on = null;
+    }
+  }
+
+  void _tick(Duration at) {
+    final cam = _on!;
+    final dt = (at - _last).inMicroseconds / 1e6;
+    _last = at;
+    final t = at.inMicroseconds / 1e6;
+    setState(() {
+      cam
+        ..sec += dt
+        ..k = _zoom!.isDone(t) ? 0 : toFloat(_zoom!.x(t));
+      cam.orbit.spin(dt);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _play(widget.id, widget.playing == true);
+  }
+
+  @override
+  void didUpdateWidget(FigureWell old) {
+    super.didUpdateWidget(old);
+    if (old.id != widget.id) _play(old.id, false);
+    _play(widget.id, widget.playing == true);
+  }
+
+  @override
+  void dispose() {
+    _play(widget.id, false);
+    _ticker?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final moving = Motions.resolve(widget.id);
+    final playing = widget.playing;
+    final cam = playing == null ? null : _cam(widget.id);
     return ExcludeSemantics(
-      child: DecoratedBox(
+      child: Container(
+        clipBehavior: Clip.antiAlias,
         decoration: ShapeDecoration(
           color: p.fill,
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(Radii.md),
           ),
         ),
-        child: LayoutBuilder(
-          builder: (context, box) => Center(
-            child: GlyphIcon(
-              Glyph.dumbbell,
-              color: p.fg3,
-              size: box.biggest.shortestSide * 24 / 56,
+        child: switch ((moving, cam)) {
+          (final m?, final c?) => FormView(
+            m,
+            focus: () => Worked.of(widget.id),
+            still: c.pose,
+            orbit: c.orbit,
+            glow: playing! ? 1 - c.k : 1,
+            moving: playing,
+          ),
+          (final m?, null) => FormView(m, still: _still, keep: true),
+          (null, _) => LayoutBuilder(
+            builder: (context, box) => Center(
+              child: GlyphIcon(
+                Glyph.dumbbell,
+                color: p.fg3,
+                size: box.biggest.shortestSide * 24 / 56,
+              ),
             ),
           ),
-        ),
+        },
       ),
     );
   }
 }
+
+/// Where a library figure rests: the far end of its rep, mostly the move's
+/// clearest pose (a squat's bottom, a pull-up's top).
+const _still = 1.0;
+
+/// A library figure's camera and how far into its rep it is: [sec] runs from
+/// the rep's [_still] pose, and [k] draws the pose back to it (1 resting in
+/// its row, 0 playing on its page).
+final class _Cam {
+  _Cam(form.Motion motion)
+    : tempo = motion.tempo,
+      orbit = Orbit(motion.yaw ?? defaultYaw),
+      start = motion.tempo.flows
+          ? ((_still - motion.tempo.at(0)).remainder(1) + 1).remainder(1) *
+                motion.tempo.period
+          : motion.tempo.out;
+
+  final form.Tempo tempo;
+  final Orbit orbit;
+
+  /// When in its loop the rep is at [_still]: a rep at the end of its way
+  /// out, a flow where it passes it.
+  final double start;
+  double sec = 0;
+  double k = 1;
+
+  double get seconds => start + sec;
+
+  double get pose => toFloat((1 - k) * toFloat(tempo.at(seconds)) + k * _still);
+
+  void rest() {
+    sec = 0;
+    k = 1;
+    orbit.reset();
+  }
+}
+
+final _cams = <String, _Cam>{};
+
+/// Seconds into [id]'s rep as its page plays it, for the 3D sheet to keep in
+/// step with the page.
+double figureSeconds(String id) => _cams[id]?.seconds ?? 0;
 
 /// The two filter pills under the search field, each saying what it is set
 /// to and opening its list, and Clear once either is set.

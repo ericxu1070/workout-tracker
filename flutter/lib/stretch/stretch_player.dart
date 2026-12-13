@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../form/motions.dart';
 import '../log/events.dart';
 import '../log/kotlin.dart';
 import '../log/time.dart';
@@ -7,7 +8,7 @@ import 'stretch_move.dart';
 import 'stretch_routine.dart';
 import 'stretch_schedule.dart';
 
-Pacing? _pacing(StretchMove m) => m.isDynamic ? motionPacing(m) : null;
+Pacing? _pacing(StretchMove m) => m.isDynamic ? Motions.pacing(m) : null;
 
 /// The guided stretch player, run in milliseconds along each move's
 /// [MoveSchedule]: a [readySec] get-ready countdown, then its hold; a
@@ -84,6 +85,13 @@ final class StretchPlayerState {
       _span == null ? 0 : max(_span!.endMs - _msIntoMove, 0);
 
   RepPosition? get rep => _schedule?.repAt(_msIntoMove);
+
+  /// Seconds into the move's motion where its reps are, for its figure to
+  /// keep in step with them; 0 outside a rep.
+  double get motionSec => switch ((rep, currentMove)) {
+    (final r?, final m?) => Motions.motionSec(m, r),
+    _ => 0,
+  };
 
   (int, Phase)? get repPhase => _repPhase;
 
