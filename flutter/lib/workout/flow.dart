@@ -8,6 +8,7 @@ import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/load.dart';
+import '../log/streak.dart';
 import '../log/time.dart';
 import '../platform/alarms.dart';
 import '../settings/prefs.dart';
@@ -27,18 +28,6 @@ typedef OnEvents = Future<List<Entry>> Function(
   List<Event> events, {
   Stamp? at,
 });
-
-/// A workout with no set for this long is one left open (ADR 35).
-const stillLiftingAfter = 3 * 3600;
-
-/// When [a]'s newest set, or its start before any set, is more than
-/// [stillLiftingAfter] before [now]: that time, where Finish ends it.
-Stamp? stillLifting(ActiveSession a, Stamp now) {
-  final last = a.sets.isEmpty
-      ? a.startedAt
-      : a.sets.values.map((s) => s.ts).reduce((x, y) => x.isAfter(y) ? x : y);
-  return Stamp.secondsBetween(last, now) > stillLiftingAfter ? last : null;
-}
 
 /// Sets of the running workout's day not yet logged.
 int unloggedSets(AppState state) => state.active == null
@@ -114,6 +103,9 @@ class WorkoutFlow extends StatefulWidget {
     required this.alarms,
     required this.now,
     required this.onEvents,
+    required this.stillLifting,
+    required this.onKeepGoing,
+    this.meals = const [],
   });
 
   final AppState state;
@@ -121,6 +113,14 @@ class WorkoutFlow extends StatefulWidget {
   final Alarms alarms;
   final Stamp Function() now;
   final OnEvents onEvents;
+
+  /// When the open workout was left open, as `AppModel.stillLifting` says:
+  /// Still lifting? asks, and Finish ends it there (ADR 35).
+  final Stamp? Function() stillLifting;
+  final VoidCallback onKeepGoing;
+
+  /// The meal photos' times, for the streak line.
+  final List<Stamp> meals;
 
   @override
   State<WorkoutFlow> createState() => _WorkoutFlowState();
@@ -133,7 +133,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   VoidCallback? _undoRun;
   Timer? _undoTimer;
   Timer? _tick;
-  String? _keptOpen;
   Stamp? _endAt;
   Stamp? _lastIdle;
   bool _upcoming = false;
@@ -546,6 +545,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         onStartTop: _startTop,
         onQuickLog: () => _open(_QuickLog(++_quickLogs)),
         onUpcoming: () => setState(() => _upcoming = true),
+        streakOf: (day) => streak(_state, widget.meals, day),
+        now: widget.now,
       );
     }
     final undo = UndoBar(_undo, () {
@@ -585,10 +586,10 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   @override
   Widget build(BuildContext context) {
     final a = _state.active;
-    final idle = a != null && a.id != _keptOpen ? stillLifting(a, _now) : null;
+    final idle = widget.stillLifting();
     if (idle != null) _lastIdle = idle;
     final last = idle ?? _lastIdle;
-    void keep() => setState(() => _keptOpen = _state.active?.id);
+    final keep = widget.onKeepGoing;
     return PopScope(
       canPop: !_upcoming,
       onPopInvokedWithResult: (didPop, _) {

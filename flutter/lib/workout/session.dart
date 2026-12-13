@@ -9,9 +9,11 @@ import '../engine/warmup.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
+import '../log/load.dart';
 import '../log/stats.dart';
 import '../log/strength_state.dart';
 import '../log/time.dart';
+import '../ui/celebration.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/step_pill.dart';
@@ -403,6 +405,29 @@ class ExerciseBlock extends StatefulWidget {
 
 class _ExerciseBlockState extends State<ExerciseBlock> {
   bool _showRpe = false;
+  (AppState, String)? _bestFor;
+  int? _past;
+  double? _dayBodyWeight;
+  List<SetLogged> _held = const [];
+
+  void _bests(AppState state, String ex, bool hold) {
+    if (_bestFor case (final s, final e) when identical(s, state) && e == ex) {
+      return;
+    }
+    _bestFor = (state, ex);
+    _past = state.pastBest(ex);
+    _dayBodyWeight = switch (state.active) {
+      final a? => state.snapshotBodyweight(a.startedAt),
+      null => null,
+    };
+    _held = hold
+        ? [
+            for (final r in state.records)
+              for (final x in r.sets)
+                if (x.exercise == ex) x,
+          ]
+        : const [];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -502,6 +527,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
     final ExerciseBlock(:state, :ex, :plates, :showPlates) = widget;
     final oneSided = Catalog.oneSided.contains(ex.id);
     final hold = Catalog.hold.contains(ex.id);
+    _bests(state, ex.id, hold);
     final cols = setCols(
       context,
       oneSided: oneSided,
@@ -614,6 +640,42 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                 onLog: (w, r, rpe, side) =>
                     widget.onLog(ex, i, w, r, rpe, side),
                 onClear: () => widget.onClear(ex, i),
+                best: switch (_past) {
+                  final past? => bestSoFar(
+                    past,
+                    sets,
+                    ex.id,
+                    (exercise: ex.id, tier: ex.tier, setIndex: i),
+                    state.exerciseMeta,
+                    _dayBodyWeight,
+                  ),
+                  null => null,
+                },
+                loadOf: (w) => effectiveLoad(
+                  ex.id,
+                  w.toDouble(),
+                  null,
+                  _dayBodyWeight,
+                  state.exerciseMeta[ex.id],
+                ),
+                holdRecord: hold
+                    ? (w, sec) => holdRecord(
+                        [
+                          ..._held,
+                          for (final MapEntry(:key, :value) in sets.entries)
+                            if (key !=
+                                    (
+                                      exercise: ex.id,
+                                      tier: ex.tier,
+                                      setIndex: i,
+                                    ) &&
+                                value.event.exercise == ex.id)
+                              value.event,
+                        ],
+                        w,
+                        sec,
+                      )
+                    : null,
               ),
           ],
         ),
@@ -732,6 +794,9 @@ class SetRow extends StatefulWidget {
     this.hold = false,
     this.rightTucked = false,
     this.timerTucked = false,
+    this.best,
+    this.loadOf = _plainLoad,
+    this.holdRecord,
   });
 
   final int index;
@@ -753,6 +818,15 @@ class SetRow extends StatefulWidget {
   final bool rightTucked;
   final bool timerTucked;
 
+  /// The best estimate so far, this workout's other sets included; a set
+  /// past it is a record. None for a lift never logged before.
+  final int? best;
+  final double? Function(int weight) loadOf;
+
+  /// A hold's record check instead of [best]: longer or heavier than every
+  /// earlier hold.
+  final bool Function(int weight, int seconds)? holdRecord;
+
   @override
   State<SetRow> createState() => _SetRowState();
 }
@@ -766,6 +840,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   late final _ticker = createTicker(_tick);
   bool _timingRight = false;
   bool _buzzed = false;
+  final _checkKey = GlobalKey();
 
   SetLogged? get _logged => widget.logged;
   int? get _loggedLeft => _logged?.left ?? _logged?.count;
@@ -868,9 +943,31 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       _weightFocus.requestFocus();
     } else {
       _ticker.stop();
+      final reps = _reps();
+      final right = _right();
+      final low = math.min(reps, right ?? reps);
+      final record = switch (widget.holdRecord) {
+        final held? => held(wt, low),
+        null => isRecord(widget.best, widget.loadOf(wt), low),
+      };
+      if (record) _celebrate(wt, reps, right);
       HapticFeedback.mediumImpact();
-      widget.onLog(wt, _reps(), _rpe(), _right());
+      widget.onLog(wt, reps, _rpe(), right);
     }
+  }
+
+  void _celebrate(int wt, int reps, int? right) {
+    final w = widget;
+    final count =
+        '× ${repsText(reps, right == null ? null : reps, right, w.hold)}';
+    final what = w.hold
+        ? '${wt > 0 ? '${lb(wt)} ' : ''}$count'
+        : (wt > 0 ? lb(wt) : count);
+    final box = _checkKey.currentContext?.findRenderObject() as RenderBox?;
+    CelebrationScope.maybeOf(context)?.record(
+      'New record: ${w.exName} $what',
+      box?.localToGlobal(box.size.center(Offset.zero)),
+    );
   }
 
   @override
@@ -1008,6 +1105,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                         label: logged != null ? 'Clear $name' : 'Log $name',
                         scale: Motion.smallPressScale,
                         child: SizedBox.square(
+                          key: _checkKey,
                           dimension: checkSize,
                           child: Center(
                             child: GlyphIcon(
@@ -1066,3 +1164,5 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     );
   }
 }
+
+double? _plainLoad(int weight) => weight.toDouble();

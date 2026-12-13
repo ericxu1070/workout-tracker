@@ -342,7 +342,8 @@ typedef OnQuickLog = void Function(
 
 /// A quick log: an exercise from the catalog (or a new one), sets × reps and
 /// an optional weight, logged as one-off sets done just now. It opens on the
-/// exercise list; closing that before any pick calls [onClose].
+/// exercise list; closing that before any pick calls [onClose]. [exercise]
+/// opens it on one, and [single] on one set of one rep: a max attempt.
 class QuickLogSheet extends StatefulWidget {
   const QuickLogSheet({
     super.key,
@@ -350,12 +351,16 @@ class QuickLogSheet extends StatefulWidget {
     required this.now,
     required this.onClose,
     required this.onLog,
+    this.exercise,
+    this.single = false,
   });
 
   final AppState state;
   final Stamp now;
   final VoidCallback onClose;
   final OnQuickLog onLog;
+  final String? exercise;
+  final bool single;
 
   @override
   State<QuickLogSheet> createState() => _QuickLogSheetState();
@@ -369,6 +374,15 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
   String _weight = '';
   String _right = '';
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.exercise case final id?) {
+      final (n, r, w) = quickDefaults(widget.state, id);
+      _fill(widget.state.name(id), widget.single ? (1, 1, w) : (n, r, w));
+    }
+  }
+
   static String _digits(String s, int n) {
     final d = s.replaceAll(RegExp(r'\D'), '');
     return d.length > n ? d.substring(0, n) : d;
@@ -379,14 +393,17 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
     _ => null,
   };
 
-  void _start(String name, (int, int, int?) d) => setState(() {
+  void _fill(String name, (int, int, int?) d) {
     _name = name;
     _sets = '${d.$1}';
     _reps = '${d.$2}';
     _weight = d.$3?.toString() ?? '';
     _right = '';
     _picking = false;
-  });
+  }
+
+  void _start(String name, (int, int, int?) d) =>
+      setState(() => _fill(name, d));
 
   Widget _field(
     String label,

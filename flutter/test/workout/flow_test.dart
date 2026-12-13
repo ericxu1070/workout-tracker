@@ -3,13 +3,13 @@ import 'package:flutter/widgets.dart';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/strength_state.dart';
 import 'package:repsilon/log/time.dart';
-import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/format.dart';
 import 'package:repsilon/workout/top_sets.dart';
 
@@ -438,7 +438,7 @@ void main() {
     await start(tester, h);
     await logSets(tester, h, named(h, 'Squat'), to: 1);
     final last = h.state.active!.sets.values.single.ts;
-    h.wait(stillLiftingAfter + 60);
+    h.wait(stillLiftingAfterSec + 60);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Still lifting?', findRichText: true), findsOneWidget);
@@ -460,7 +460,7 @@ void main() {
     await open(tester, h);
     await start(tester, h);
     final writes = h.batches.length;
-    h.wait(stillLiftingAfter + 60);
+    h.wait(stillLiftingAfterSec + 60);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 400));
     expect(

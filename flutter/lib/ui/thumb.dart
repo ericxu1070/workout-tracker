@@ -467,6 +467,9 @@ class _ThumbPainter extends CustomPainter {
   final double lift;
 
   @override
+  bool hitTest(Offset position) => false;
+
+  @override
   void paint(Canvas canvas, Size size) {
     final r = pill(size);
     canvas.drawRRect(r, Paint()..color = color);
