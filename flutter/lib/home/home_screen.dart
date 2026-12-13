@@ -15,6 +15,8 @@ import '../ui/theme.dart';
 import '../ui/format.dart';
 import 'muscles_card.dart';
 import 'week_numbers.dart';
+import 'year_activity.dart';
+import 'year_chart.dart';
 
 const _weekdays = [
   'Monday',
@@ -46,7 +48,7 @@ const _months = [
 const stripScale = 1.3;
 
 /// The Home tab: today's date and streak, the next workout, this week's
-/// training, the muscles, today's tracking, and Stretching and Cardio. It
+/// training, the past year's workout days, the muscles, today's tracking, and Stretching and Cardio. It
 /// reads only [state] and the values passed in; every tap goes to a callback.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -110,6 +112,17 @@ class HomeScreen extends StatelessWidget {
               const Hairline(),
               _Numbers(numbers, daysPerWeek),
             ],
+          ),
+          const GroupHeader('Past year'),
+          RepaintBoundary(
+            child: _Card(
+              children: [
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: stripScale,
+                  child: YearChart(state.dailySets(), today),
+                ),
+              ],
+            ),
           ),
           const GroupHeader('Muscles'),
           RepaintBoundary(
