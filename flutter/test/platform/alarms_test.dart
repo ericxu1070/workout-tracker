@@ -101,6 +101,8 @@ void main() {
       expect(await alarms.takeAction(), NoticeAction.logWeight);
       reply = 'dev.gzclp.tracker.STOP_CARDIO';
       expect(await alarms.takeAction(), NoticeAction.stopCardio);
+      reply = 'dev.gzclp.tracker.OPEN_WORKOUT';
+      expect(await alarms.takeAction(), NoticeAction.openWorkout);
       reply = null;
       expect(await alarms.takeAction(), isNull);
       expect(await alarms.notificationsAllowed(), isFalse);

@@ -94,15 +94,16 @@ mixin Deletes<T extends StatefulWidget> on State<T> {
     super.dispose();
   }
 
-  /// The question sheet and the undo bar, to lay over the screen.
-  List<Widget> deleteLayers(BuildContext context) {
+  /// The question sheet and the undo bar, to lay over the screen; the bar
+  /// stands above [floor], the screen's bottom inset unless given.
+  List<Widget> deleteLayers(BuildContext context, {double? floor}) {
     final shown = deleting ?? _lastDeleting;
     final q = shown == null ? null : deleteQuestion(deleteState, shown);
     return [
       Positioned(
         left: 0,
         right: 0,
-        bottom: Space.lg + MediaQuery.paddingOf(context).bottom,
+        bottom: Space.lg + (floor ?? MediaQuery.paddingOf(context).bottom),
         child: UndoBar(_undo?.$1, _runUndo),
       ),
       Positioned.fill(

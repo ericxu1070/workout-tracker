@@ -1053,6 +1053,47 @@ class SwapFade extends StatelessWidget {
   );
 }
 
+/// One view swapping for another in place, with a blur: the new one fades
+/// in and sharpens over [Motion.blurIn], and the old one fades out over
+/// [Motion.blurOut] while it blurs at the new one's pace.
+class BlurSwap extends StatelessWidget {
+  const BlurSwap({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: Motion.of(context, Motion.blurIn),
+    reverseDuration: Motion.of(context, Motion.blurOut),
+    transitionBuilder: (child, a) => AnimatedBuilder(
+      animation: a,
+      child: child,
+      builder: (context, child) {
+        final out = a.status == AnimationStatus.reverse;
+        final t = Motion.standard.transform(out ? 1 - a.value : a.value);
+        final blur = out
+            ? Motion.standard.transform(
+                (1 - a.value) *
+                    Motion.blurOut.inMicroseconds /
+                    Motion.blurIn.inMicroseconds,
+              )
+            : 1 - t;
+        final sigma = Motion.blurRadius * blur * 0.57735 + 0.5;
+        return ImageFiltered(
+          enabled: blur > 0,
+          imageFilter: ImageFilter.blur(
+            sigmaX: sigma,
+            sigmaY: sigma,
+            tileMode: TileMode.decal,
+          ),
+          child: Opacity(opacity: out ? 1 - t : t, child: child),
+        );
+      },
+    ),
+    child: child,
+  );
+}
+
 /// An empty list's message: "No X yet" in headline, what fills it in fg2,
 /// and an optional [action] under them.
 class EmptyState extends StatelessWidget {
@@ -2280,6 +2321,7 @@ class PushRoute<T> extends PageRouteBuilder<T> {
     required Duration forward,
     required Duration reverse,
     bool cut = false,
+    super.settings,
   }) : super(
          transitionDuration: cut ? Duration.zero : forward,
          reverseTransitionDuration: reverse,

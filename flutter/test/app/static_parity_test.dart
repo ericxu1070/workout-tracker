@@ -43,22 +43,41 @@ void main() {
     expect(found, isEmpty);
   });
 
-  test('launch.icon: the adaptive icon with its monochrome layer, as the '
-      'Kotlin app has it', () {
+  test('launch.icon: an adaptive icon with its monochrome layer, the '
+      'Kotlin app\'s mark on launcher_bg', () {
     const res = 'android/app/src/main/res';
-    for (final f in const [
-      'mipmap-anydpi/ic_launcher.xml',
-      'drawable/ic_launcher_foreground.xml',
-      'drawable/ic_launcher_monochrome.xml',
+    String read(String f) => File('$res/$f').readAsStringSync();
+    final icon = read('mipmap-anydpi/ic_launcher.xml');
+    for (final layer in const [
+      '<background android:drawable="@color/launcher_bg" />',
+      '<foreground android:drawable="@drawable/ic_launcher_foreground" />',
+      '<monochrome android:drawable="@drawable/ic_launcher_monochrome" />',
     ]) {
+      expect(icon, contains(layer));
+    }
+    final paths = <String>{};
+    for (final (name, fill) in const [
+      ('ic_launcher_foreground', '#FF7AA2F7'),
+      ('ic_launcher_monochrome', '#FFFFFFFF'),
+    ]) {
+      final vector = read('drawable/$name.xml');
       expect(
-        File('$res/$f').readAsStringSync(),
-        File('../app/src/main/res/$f').readAsStringSync(),
-        reason: f,
+        vector,
+        contains(
+          'android:width="108dp" android:height="108dp" '
+          'android:viewportWidth="108" android:viewportHeight="108"',
+        ),
+        reason: name,
+      );
+      expect(vector, contains('android:fillColor="$fill"'), reason: name);
+      paths.add(
+        RegExp(r'android:pathData="([^"]+)"').firstMatch(vector)!.group(1)!,
       );
     }
+    expect(paths, hasLength(1));
+    expect(paths.single, startsWith('M 3.0795036 -16.951804 C'));
     expect(
-      File('$res/values/colors.xml').readAsStringSync(),
+      read('values/colors.xml'),
       contains('<color name="launcher_bg">#1A1B26</color>'),
     );
     expect(manifest, contains('android:icon="@mipmap/ic_launcher"'));

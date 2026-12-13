@@ -636,6 +636,16 @@ abstract final class Sizes {
   static const tabGap = 2.0;
   static const chipPadding = 6.0;
   static const thumbGrab = 8.0;
+
+  /// How far outside a muscle a tap on the map still picks it.
+  static const hitSlop = 12.0;
+
+  /// The accent outline of a muscle an exercise helps, on the map and in
+  /// its key.
+  static const helpsStroke = 1.5;
+  static const keyDot = 10.0;
+  static const spanMap = 340.0;
+  static const liftMap = 260.0;
 }
 
 abstract final class Shades {
@@ -651,6 +661,7 @@ abstract final class Shades {
 abstract final class Elevation {
   static const bar = 8.0;
   static const knob = 3.0;
+  static const callout = 8.0;
 }
 
 /// Liquid Glass's look on the floating tab bar, with a plain blur.
@@ -734,6 +745,11 @@ abstract final class Motion {
   /// DESIGN rule 4: two controls swapping in one place.
   static const fadeIn = Duration(milliseconds: 120);
   static const fadeOut = Duration(milliseconds: 80);
+
+  /// The muscle map's span switch: a cross-fade with a blur of this radius.
+  static const blurIn = Duration(milliseconds: 200);
+  static const blurOut = Duration(milliseconds: 130);
+  static const blurRadius = 8.0;
 
   static const pressIn = Duration(milliseconds: 80);
   static const pressOut = Duration(milliseconds: 200);

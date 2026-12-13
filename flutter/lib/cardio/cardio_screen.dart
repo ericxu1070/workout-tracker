@@ -40,6 +40,7 @@ class CardioScreen extends StatefulWidget {
     this.onLifting,
     this.onSettings,
     this.onStarted,
+    this.stopping = false,
   });
 
   final AppState state;
@@ -57,6 +58,9 @@ class CardioScreen extends StatefulWidget {
   /// A session started, so the app can show the Workout tab.
   final VoidCallback? onStarted;
 
+  /// Opens on the stop sheet, its time frozen now, while a session runs.
+  final bool stopping;
+
   @override
   State<CardioScreen> createState() => _CardioScreenState();
 }
@@ -67,6 +71,14 @@ class _CardioScreenState extends State<CardioScreen> {
   CardioDraft? _lastDraft;
   CardioRun? _discard;
   CardioRun? _lastDiscard;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.state.cardioActive case final run? when widget.stopping) {
+      _draft = _lastDraft = cardioStop(run, widget.now());
+    }
+  }
 
   void _open(CardioDraft d) => setState(() {
     _draft = d;
