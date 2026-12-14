@@ -335,7 +335,7 @@ class _StartMenuState extends State<StartMenu> with TickerProviderStateMixin {
           excludeFromSemantics: true,
           onTap: () {},
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(26 + _panePad),
+            borderRadius: BorderRadius.circular(Sizes.pill / 2 + _panePad),
             child: ColoredBox(
               color: p.elevated,
               child: _Grow(

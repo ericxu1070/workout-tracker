@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter, SemanticsRole;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -689,7 +690,7 @@ class Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(Radii.lg),
+    borderRadius: BorderRadius.circular(Radii.xl),
     child: ColoredBox(
       color: _groupFill(context),
       child: Column(
@@ -711,8 +712,8 @@ class GroupSlice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = Radius.circular(index == 0 ? Radii.lg : 0);
-    final bottom = Radius.circular(index == count - 1 ? Radii.lg : 0);
+    final top = Radius.circular(index == 0 ? Radii.xl : 0);
+    final bottom = Radius.circular(index == count - 1 ? Radii.xl : 0);
     return ClipRRect(
       borderRadius: BorderRadius.vertical(top: top, bottom: bottom),
       child: ColoredBox(color: _groupFill(context), child: child),
@@ -1152,13 +1153,24 @@ TextStyle fitLabels(
 }
 
 /// A segmented control: one neutral thumb with a 3:1 ring slides under the
-/// labels, which shrink together to fit.
+/// labels, which shrink together to fit, and follows a swipe of [pager]'s
+/// pages. On [glass] its track is the tab bar's muted glass, for a control
+/// that floats over content.
 class Segmented extends StatelessWidget {
-  const Segmented(this.options, this.selected, this.onSelect, {super.key});
+  const Segmented(
+    this.options,
+    this.selected,
+    this.onSelect, {
+    super.key,
+    this.pager,
+    this.glass = false,
+  });
 
   final List<String> options;
   final int selected;
   final ValueChanged<int> onSelect;
+  final PageController? pager;
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
@@ -1177,9 +1189,12 @@ class Segmented extends StatelessWidget {
           onSelect: onSelect,
           thumb: p.pill,
           ring: p.thumbRing,
-          frame: DecoratedBox(
-            decoration: ShapeDecoration(color: p.fill, shape: _stadium),
-          ),
+          pager: pager,
+          frame: glass
+              ? const GlassBar()
+              : DecoratedBox(
+                  decoration: ShapeDecoration(color: p.fill, shape: _stadium),
+                ),
           cellHeight: Sizes.segment,
           labels: options,
           segment: (i, thumb) => Txt(
@@ -1240,7 +1255,7 @@ class Halo extends StatelessWidget {
 }
 
 /// The floating tab bar's pane: a shadowed capsule of blurred page under
-/// [Palette.bar], lit by Liquid Glass's sheen and rim.
+/// [Palette.bar], edged by a hairline (ADR 42).
 class GlassBar extends StatelessWidget {
   const GlassBar({super.key});
 
@@ -1259,56 +1274,21 @@ class GlassBar extends StatelessWidget {
           sigmaY: Glass.barBlurSigma,
           tileMode: TileMode.clamp,
         ),
-        child: CustomPaint(
-          painter: _GlassEdge(p.bar),
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: p.bar,
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: p.separator,
+                strokeAlign: BorderSide.strokeAlignInside,
+              ),
+            ),
+          ),
           child: const SizedBox.expand(),
         ),
       ),
     );
   }
-}
-
-class _GlassEdge extends CustomPainter {
-  _GlassEdge(this.tint);
-  final Color tint;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final shape = RRect.fromRectAndRadius(
-      rect,
-      Radius.circular(size.height / 2),
-    );
-    canvas.drawRect(rect, Paint()..color = tint);
-    canvas.drawRRect(
-      shape,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            withAlpha(Shades.white, sheenAlpha),
-            withAlpha(Shades.white, 0),
-          ],
-          stops: const [0, 0.5],
-        ).createShader(rect),
-    );
-    canvas.drawRRect(
-      shape,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = Glass.rimWidth
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [for (final a in Glass.rimAlphas) withAlpha(Shades.white, a)],
-          stops: const [0, 0.45, 1],
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_GlassEdge old) => old.tint != tint;
 }
 
 /// The Track button's hold and the menu it opens: [onHold] runs once a
@@ -1580,17 +1560,17 @@ class BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final stack = MediaQuery.textScalerOf(context).scale(10) > 13;
-    return ColoredBox(
-      color: p.bg,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Hairline(),
-          Padding(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: Glass.scrollEdge, child: ScrollEdge.fade(p, up: true)),
+        ColoredBox(
+          color: p.bg,
+          child: Padding(
             padding: EdgeInsets.fromLTRB(
               Space.lg,
-              Space.lg,
+              0,
               Space.lg,
               Space.lg + MediaQuery.paddingOf(context).bottom,
             ),
@@ -1605,8 +1585,121 @@ class BottomBar extends StatelessWidget {
                     children: [for (final c in children) Expanded(child: c)],
                   ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Pinned top controls on the page color, fading out below them over
+/// [Space.lg] outside their own height, so rows scrolling under them leave
+/// no seam (ADR 43).
+class ScrollEdge extends StatelessWidget {
+  const ScrollEdge({super.key, required this.child});
+
+  final Widget child;
+
+  /// The page color fading to clear downward, or upward when [up].
+  static Widget fade(Palette p, {bool up = false}) => IgnorePointer(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: up ? Alignment.bottomCenter : Alignment.topCenter,
+          end: up ? Alignment.topCenter : Alignment.bottomCenter,
+          colors: [p.bg, withAlpha(p.bg, 0)],
+        ),
       ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        ColoredBox(color: p.bg, child: child),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -Space.lg,
+          height: Space.lg,
+          child: fade(p),
+        ),
+      ],
+    );
+  }
+}
+
+/// Reports its child's height to [onHeight] after each layout that changes
+/// it, the first included.
+class Measured extends SingleChildRenderObjectWidget {
+  const Measured({super.key, required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasured(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderMeasured).onHeight = onHeight;
+}
+
+class _RenderMeasured extends RenderProxyBox {
+  _RenderMeasured(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final h = size.height;
+    if (h == _last) return;
+    _last = h;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (attached) onHeight(h);
+    });
+  }
+}
+
+/// A screen's [body] filling it, with [bottom] floating over the body's end,
+/// so the page runs under its bottom controls (ADR 43). [body] gets the
+/// height [bottom] takes, to pad its end by so its last row scrolls clear.
+class OverBottom extends StatefulWidget {
+  const OverBottom({super.key, required this.body, this.bottom});
+
+  final Widget Function(double room) body;
+  final Widget? bottom;
+
+  @override
+  State<OverBottom> createState() => _OverBottomState();
+}
+
+class _OverBottomState extends State<OverBottom> {
+  double _room = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = widget.bottom;
+    return Stack(
+      children: [
+        Positioned.fill(child: widget.body(bottom == null ? 0 : _room)),
+        if (bottom != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Measured(
+              onHeight: (h) {
+                if (mounted && h != _room) setState(() => _room = h);
+              },
+              child: bottom,
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1855,21 +1948,17 @@ class PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: RepsilonTheme.of(context).bg,
-    child: Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              Space.lg,
-              MediaQuery.paddingOf(context).top,
-              Space.lg,
-              Space.x3,
-            ),
-            children: children,
-          ),
+    child: OverBottom(
+      bottom: bottom,
+      body: (room) => ListView(
+        padding: EdgeInsets.fromLTRB(
+          Space.lg,
+          MediaQuery.paddingOf(context).top,
+          Space.lg,
+          Space.x3 + room,
         ),
-        ?bottom,
-      ],
+        children: children,
+      ),
     ),
   );
 }

@@ -91,16 +91,12 @@ final class Palette {
   Color get scrim => withAlpha(const Color(0xFF000000), dark ? 0.55 : 0.30);
 
   /// The floating tab bar's tint over its blur: [bg] at the clearest alpha
-  /// from [clearestBar] up at which its labels read at 4.5:1 under the sheen
-  /// over the page and cards.
+  /// from [clearestBar] up at which its labels read at 4.5:1 over the page
+  /// and cards.
   late final Color bar = () {
-    final sheen = withAlpha(const Color(0xFFFFFFFF), sheenAlpha);
     bool reads(int a) {
       final t = withAlpha(bg, a / 100);
-      return [
-        bg,
-        over(elevated, bg),
-      ].expand((u) => [over(t, u), over(sheen, over(t, u))]).every((s) {
+      return [bg, over(elevated, bg)].map((u) => over(t, u)).every((s) {
         final track = over(fill, s);
         return contrast(fg2, s) >= 4.5 &&
             contrast(fg, over(pill, s)) >= 4.5 &&
@@ -276,8 +272,7 @@ abstract final class Palettes {
   }
 }
 
-const clearestBar = 60;
-const sheenAlpha = 0.10;
+const clearestBar = 80;
 
 List<Color> surfacesOf(Color bg, Color elevated, Color fg) => [
   bg,
@@ -628,11 +623,15 @@ abstract final class Space {
   static const x4 = 48.0;
 }
 
+/// The corner ladder (ADR 42): [xs] chart marks, [sm] filter chips and small
+/// thumbnails, [md] controls and a surface 16 dp inside a card, [lg] tiles
+/// and a surface 8 dp inside a card, [xl] cards, grouped lists and sheets.
 abstract final class Radii {
+  static const xs = 3.0;
   static const sm = 6.0;
   static const md = 10.0;
-  static const lg = 14.0;
-  static const xl = 20.0;
+  static const lg = 18.0;
+  static const xl = 26.0;
 }
 
 /// Fixed sizes the shared controls are built to.
@@ -692,18 +691,17 @@ abstract final class Shades {
 }
 
 abstract final class Elevation {
-  static const bar = 8.0;
+  static const bar = 4.0;
   static const knob = 3.0;
   static const callout = 8.0;
 }
 
-/// Liquid Glass's look on the floating tab bar, with a plain blur.
+/// The floating tab bar's muted glass (ADR 42): a plain blur under a mostly
+/// opaque tint, edged by a hairline.
 abstract final class Glass {
   static const barBlurSigma = 20 * 0.57735 + 0.5;
   static const haloSigma = 4 * 0.57735 + 0.5;
-  static const haloAlpha = 0.8;
-  static const rimWidth = 2.0;
-  static const rimAlphas = [0.42, 0.06, 0.16];
+  static const haloAlpha = 0.5;
   static const scrollEdge = 36.0;
 }
 

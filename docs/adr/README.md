@@ -41,4 +41,6 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [39. The figure in Flutter is posed bit for bit and drawn with drawVertices](0039-figure-in-flutter.md)
 - [40. The Flutter shell keeps its tabs in place and lays the undo bar in the page](0040-flutter-shell.md)
 - [41. Figure cases the port changes on purpose are pinned from Dart](0041-figure-cases-changed-on-purpose.md)
-- [42. The Track menu draws its lines in one painter and blurs the page once](0042-track-menu-lines-and-blur.md)
+- [42. The Flutter app's cards are rounder and its tab bar is muted glass](0042-calmer-cards-and-glass.md)
+- [43. Flutter pages run under their top and bottom controls](0043-pages-run-under-their-controls.md)
+- [44. The Track menu draws its lines in one painter and blurs the page once](0044-track-menu-lines-and-blur.md)

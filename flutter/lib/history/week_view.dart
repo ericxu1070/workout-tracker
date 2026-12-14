@@ -512,7 +512,7 @@ class _VolumeBar extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const r = Radius.circular(3);
+    const r = Radius.circular(Radii.xs);
     canvas
       ..drawRRect(
         RRect.fromRectAndRadius(Offset.zero & size, r),
