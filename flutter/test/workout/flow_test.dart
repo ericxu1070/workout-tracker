@@ -380,6 +380,68 @@ void main() {
     await close(tester);
   });
 
+  String typed(WidgetTester tester, String label) => tester
+      .widget<EditableText>(
+        find.descendant(
+          of: find.bySemanticsLabel(label),
+          matching: find.byType(EditableText),
+        ),
+      )
+      .controller
+      .text;
+
+  Future<Exercise> swapped(WidgetTester tester, Host h) async {
+    await open(tester, h);
+    await start(tester, h);
+    final bench = named(h, 'Bench press');
+    await h.write(Commands.swap(h.state, bench, 'Dumbbell bench press'));
+    await tester.pumpAndSettle();
+    final ex = h.state.sessionExercises().firstWhere(
+      (e) => e.swappedFrom == bench.id,
+    );
+    expect(ex.weight, isNull);
+    return ex;
+  }
+
+  testWidgets('a swapped-in exercise with no weight offers Set weight, which '
+      'fills its sets and writes nothing', (tester) async {
+    final h = gzclp();
+    final ex = await swapped(tester, h);
+    final written = h.batches.length;
+    for (var i = 1; i <= ex.scheme.sets; i++) {
+      expect(typed(tester, '${ex.name} set $i weight'), '');
+    }
+    await tapLabel(tester, 'Change ${ex.name} weight');
+    expect(find.text('${ex.name} weight', findRichText: true), findsOneWidget);
+    await guard(tester);
+    await tapText(tester, 'Save 45 lb');
+    expect(h.batches, hasLength(written));
+    expect(find.text('45 lb', findRichText: true), findsOneWidget);
+    for (var i = 1; i <= ex.scheme.sets; i++) {
+      expect(typed(tester, '${ex.name} set $i weight'), '45');
+    }
+    await close(tester);
+  });
+
+  testWidgets('a weight typed in a set fills the empty sets below it, not '
+      'those above or one already typed', (tester) async {
+    final h = gzclp();
+    final ex = await swapped(tester, h);
+    await type(tester, '${ex.name} set 1 weight', '50');
+    expect(typed(tester, '${ex.name} set 2 weight'), '50');
+    expect(typed(tester, '${ex.name} set 3 weight'), '50');
+    await type(tester, '${ex.name} set 1 weight', '');
+    expect(typed(tester, '${ex.name} set 2 weight'), '');
+    await type(tester, '${ex.name} set 3 weight', '40');
+    await type(tester, '${ex.name} set 2 weight', '55');
+    expect(typed(tester, '${ex.name} set 1 weight'), '');
+    expect(typed(tester, '${ex.name} set 3 weight'), '40');
+    await type(tester, '${ex.name} set 1 weight', '50');
+    expect(typed(tester, '${ex.name} set 2 weight'), '55');
+    expect(typed(tester, '${ex.name} set 3 weight'), '40');
+    await close(tester);
+  });
+
   testWidgets('sheets.suggestions: a typed name lists matches; a tap swaps', (
     tester,
   ) async {
@@ -556,6 +618,30 @@ void main() {
     await tapText(tester, 'Log 3 × 10');
     expect(h.batches.last, want);
     expect(h.state.oneOffs, hasLength(1));
+    await close(tester);
+  });
+
+  testWidgets('a quick log says Saved with Undo, which clears only the '
+      'sets it wrote', (tester) async {
+    final h = gzclp();
+    h.seed(Commands.quickLog(h.state, 'Push-up', 2, 20, null, h.clock));
+    final earlier = h.state.oneOffs.keys.single;
+    await open(tester, h);
+    await tapText(tester, 'Start or log');
+    await tapText(tester, 'Quick log');
+    await type(tester, 'Search exercises', 'Pull');
+    await tapText(tester, 'Pull-up');
+    await guard(tester);
+    await tapText(tester, 'Log 3 × 10');
+    final written = h.state.oneOffs.keys.where((id) => id != earlier).single;
+    expect(
+      find.text('Saved Pull-up · 3 × 10', findRichText: true),
+      findsOneWidget,
+    );
+    await tapText(tester, 'Undo');
+    expect(h.batches.last, lines([OneOffCleared(id: written)]));
+    expect(h.state.oneOffs.keys, [earlier]);
+    await tester.pump(const Duration(seconds: 9));
     await close(tester);
   });
 

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
+import '../engine/program.dart';
 import '../engine/warmup.dart';
 import '../form_ui/form_view.dart';
 import '../log/app_state.dart';
@@ -140,6 +141,7 @@ class SessionScreen extends StatelessWidget {
     required this.onSkipRest,
     required this.onEnd,
     required this.onUseSuggestion,
+    this.startWeights = const {},
   });
 
   final AppState state;
@@ -156,6 +158,10 @@ class SessionScreen extends StatelessWidget {
   final VoidCallback onSkipRest;
   final VoidCallback onEnd;
   final void Function(Exercise, int) onUseSuggestion;
+
+  /// The weights set this workout for swapped-in exercises that have none
+  /// logged, by exercise and tier; nothing in the log holds them.
+  final Map<(String, Tier), int> startWeights;
 
   @override
   Widget build(BuildContext context) {
@@ -220,6 +226,7 @@ class SessionScreen extends StatelessWidget {
                   onEditWeight: onEditWeight,
                   onSwap: onSwap,
                   onUseSuggestion: onUseSuggestion,
+                  start: startWeights[(ex.id, ex.tier)],
                 ),
               ],
             ],
@@ -358,6 +365,7 @@ class ExerciseBlock extends StatefulWidget {
     required this.onEditWeight,
     required this.onSwap,
     required this.onUseSuggestion,
+    this.start,
   });
 
   final AppState state;
@@ -373,6 +381,10 @@ class ExerciseBlock extends StatefulWidget {
   final ValueChanged<Exercise> onSwap;
   final void Function(Exercise, int) onUseSuggestion;
 
+  /// The weight set for an exercise with none of its own, for its empty
+  /// sets.
+  final int? start;
+
   @override
   State<ExerciseBlock> createState() => _ExerciseBlockState();
 }
@@ -383,6 +395,17 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   int? _past;
   double? _dayBodyWeight;
   List<SetLogged> _held = const [];
+  final _typed = <int, int>{};
+
+  /// What set [i]'s weight box starts at: the weight Kotlin fills in, or for
+  /// an exercise with none, the nearest weight typed above it, else [start].
+  int? _fill(int i) {
+    if (Commands.setWeight(widget.state, widget.ex, i) case final w?) return w;
+    for (var j = i - 1; j >= 1; j--) {
+      if (_typed[j] case final w?) return w;
+    }
+    return widget.start;
+  }
 
   void _bests(AppState state, String ex, bool hold) {
     if (_bestFor case (final s, final e) when identical(s, state) && e == ex) {
@@ -442,14 +465,11 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                   padding: const EdgeInsetsDirectional.only(start: Space.sm),
                   child: SmallPill('Swap', () => widget.onSwap(ex)),
                 ),
-              if (ex.swappedFrom != null)
-                if (ex.weight case final w?)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: Space.lg),
-                    child: Txt(lb(w), weightText, color: p.fg2),
-                  )
-                else
-                  const SizedBox.shrink()
+              if (ex.swappedFrom != null && ex.weight != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: Space.lg),
+                  child: Txt(lb(ex.weight!), weightText, color: p.fg2),
+                )
               else
                 Pressable(
                   onTap: () => widget.onEditWeight(ex),
@@ -464,7 +484,10 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                         widthFactor: 1,
                         child: ExcludeSemantics(
                           child: Txt(
-                            lb(ex.weight ?? 0),
+                            switch (ex.weight ?? widget.start) {
+                              final w? => lb(w),
+                              null => 'Set weight',
+                            },
                             weightText,
                             color: p.accent,
                           ),
@@ -596,7 +619,14 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                 index: i,
                 amrap: ex.scheme.amrap && i == ex.scheme.sets,
                 targetReps: ex.scheme.reps,
-                defaultWeight: Commands.setWeight(state, ex, i),
+                defaultWeight: _fill(i),
+                onWeight: (w) => setState(() {
+                  if (w == null) {
+                    _typed.remove(i);
+                  } else {
+                    _typed[i] = w;
+                  }
+                }),
                 logged:
                     sets[(exercise: ex.id, tier: ex.tier, setIndex: i)]?.event,
                 current:
@@ -765,6 +795,7 @@ class SetRow extends StatefulWidget {
     required this.cols,
     required this.onLog,
     required this.onClear,
+    this.onWeight,
     this.rpeTucked = false,
     this.rpeShown = false,
     this.oneSided = false,
@@ -788,6 +819,9 @@ class SetRow extends StatefulWidget {
   final Cols cols;
   final void Function(int weight, int reps, double? rpe, int? right) onLog;
   final VoidCallback onClear;
+
+  /// The weight typed in this set's box, or null when it is cleared.
+  final ValueChanged<int?>? onWeight;
   final bool rpeTucked;
   final bool rpeShown;
   final bool oneSided;
@@ -846,7 +880,8 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     super.didUpdateWidget(old);
     final was = old.logged;
     if (was?.weight != _logged?.weight ||
-        old.defaultWeight != widget.defaultWeight) {
+        old.defaultWeight != widget.defaultWeight &&
+            (_w.isEmpty || _w == '${old.defaultWeight}')) {
       _w = _initW();
     }
     if ((was?.left ?? was?.count) != _loggedLeft) _r = _initR();
@@ -1041,7 +1076,10 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                   ),
                   NumberField(
                     _w,
-                    (v) => setState(() => _w = take(v, 4)),
+                    (v) {
+                      setState(() => _w = take(v, 4));
+                      widget.onWeight?.call(int.tryParse(_w));
+                    },
                     label: '$name weight',
                     placeholder: '',
                     width: cols.weight,

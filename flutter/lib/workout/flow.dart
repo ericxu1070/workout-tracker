@@ -147,6 +147,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   Stamp? _lastIdle;
   bool _upcoming = false;
   int _quickLogs = 0;
+  final _startWeights = <(String, String, Tier), int>{};
 
   AppState get _state => widget.state;
   Prefs get _prefs => widget.prefs;
@@ -258,12 +259,18 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     });
   }
 
+  Map<(String, Tier), int> get _swapWeights => {
+    for (final MapEntry(key: (id, ex, tier), :value) in _startWeights.entries)
+      if (id == _state.active?.id) (ex, tier): value,
+  };
+
   _Weight _weightSheet(AppState s, Exercise ex) => _Weight(
     ex,
     ex.weight ??
+        _swapWeights[(ex.id, ex.tier)] ??
         Commands.estimate(s, ex, _prefs.plates) ??
         (s.builtins.factor(ex.id, s.exerciseMeta[ex.id]) != null ? 0 : 45),
-    ex.weight == null,
+    ex.weight == null && ex.swappedFrom == null,
   );
 
   void _startFlow(AppState s) {
@@ -399,6 +406,11 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
 
   Future<void> _confirm(_Ask c) async {
     switch (c) {
+      case _Weight(:final ex, :final weight) when ex.swappedFrom != null:
+        if (_state.active?.id case final id?) {
+          _startWeights[(id, ex.id, ex.tier)] = weight;
+        }
+        _close();
       case _Weight(:final ex, :final weight, :final starting):
         final before = _state;
         final events = Commands.editWeight(before, ex, weight);
@@ -486,11 +498,12 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         state: _state,
         now: _now,
         onClose: _close,
-        onLog: (name, sets, reps, weight, right) {
+        onLog: (name, sets, reps, weight, right) async {
           _close();
-          _emit(
+          final before = _state;
+          final written = await _emit(
             Commands.quickLog(
-              _state,
+              before,
               name,
               sets,
               reps,
@@ -499,6 +512,10 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
               right: right,
             ),
           );
+          if (!mounted) return;
+          if (quickLogged(before, written) case (final label, final undo)) {
+            _offerUndo(label, () => _emit(undo(_state)));
+          }
         },
       ),
     ],
@@ -556,6 +573,19 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         onUseSuggestion: (ex, w) => _emit(Commands.editWeight(s, ex, w)),
       );
     }
+    final undo = UndoBar(
+      _undo,
+      () {
+        final run = _undoRun;
+        _undoTimer?.cancel();
+        setState(() => _undo = _undoRun = null);
+        run?.call();
+      },
+      onDismiss: () {
+        _undoTimer?.cancel();
+        setState(() => _undo = _undoRun = null);
+      },
+    );
     final a = s.active;
     if (a == null) {
       return LiftingScreen(
@@ -570,21 +600,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         onUpcoming: () => setState(() => _upcoming = true),
         streakOf: (day) => streak(_state, widget.meals, day),
         now: widget.now,
+        undo: undo,
       );
     }
-    final undo = UndoBar(
-      _undo,
-      () {
-        final run = _undoRun;
-        _undoTimer?.cancel();
-        setState(() => _undo = _undoRun = null);
-        run?.call();
-      },
-      onDismiss: () {
-        _undoTimer?.cancel();
-        setState(() => _undo = _undoRun = null);
-      },
-    );
     if (!a.clock) {
       return TopSetsScreen(
         state: s,
@@ -610,6 +628,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       onSkipRest: _cancelRest,
       onEnd: _end,
       onUseSuggestion: (ex, w) => _emit(Commands.editWeight(_state, ex, w)),
+      startWeights: _swapWeights,
     );
   }
 
