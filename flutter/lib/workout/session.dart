@@ -15,6 +15,7 @@ import '../log/strength_state.dart';
 import '../log/time.dart';
 import '../ui/celebration.dart';
 import '../ui/components.dart';
+import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/step_pill.dart';
 import '../ui/theme.dart';
@@ -190,7 +191,7 @@ class SessionScreen extends StatelessWidget {
         ),
         const SizedBox(height: Space.xs),
         Txt(
-          minutesText(Stamp.secondsBetween(a.startedAt, now)),
+          Fmt.minutes(Stamp.secondsBetween(a.startedAt, now)),
           TextStyles.tabularOf(TextStyles.subhead),
           color: p.fg2,
         ),
@@ -229,8 +230,8 @@ class SessionScreen extends StatelessWidget {
   }
 }
 
-/// The running rest in the bottom bar: time left over a draining bar, and
-/// Skip rest. Above 130% text the label runs under the time and Skip rest.
+/// The running rest in the bottom bar: time left and Skip rest, then the
+/// label on one line (wrapping only above 130% text) over a draining bar.
 class RestBar extends StatelessWidget {
   const RestBar(this.rest, this.onSkip, {super.key});
 
@@ -266,50 +267,23 @@ class RestBar extends StatelessWidget {
       ),
     );
     final skip = PillButton('Skip rest', onSkip);
-    if (largeText(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            spacing: Space.lg,
-            children: [
-              Expanded(child: clock),
-              skip,
-            ],
-          ),
-          Txt(rest.label, TextStyles.footnote, color: p.fg2),
-          bar,
-        ],
-      );
-    }
-    return Row(
-      spacing: Space.lg,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  clock,
-                  const SizedBox(width: Space.sm),
-                  Expanded(
-                    child: Txt(
-                      rest.label,
-                      TextStyles.footnote,
-                      color: p.fg2,
-                      maxLines: 2,
-                    ),
-                  ),
-                ],
-              ),
-              bar,
-            ],
-          ),
+        Row(
+          spacing: Space.lg,
+          children: [
+            Expanded(child: clock),
+            skip,
+          ],
         ),
-        skip,
+        Txt(
+          rest.label,
+          TextStyles.footnote,
+          color: p.fg2,
+          maxLines: largeText(context) ? null : 1,
+        ),
+        bar,
       ],
     );
   }

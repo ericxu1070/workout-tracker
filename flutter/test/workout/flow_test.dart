@@ -154,7 +154,7 @@ void main() {
     await start(tester, h);
     final squat = named(h, 'Squat');
     await logSets(tester, h, squat, to: 1);
-    expect(h.alarms.rest?.label, 'Rest after squat set 1');
+    expect(h.alarms.rest?.label, 'Rest after Squat set 1');
     final sec = Commands.restSec(squat.tier, squat.scheme.reps, h.restTargets)!;
     expect(
       h.alarms.rest?.end,

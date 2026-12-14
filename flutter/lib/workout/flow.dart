@@ -12,6 +12,7 @@ import '../log/time.dart';
 import '../platform/alarms.dart';
 import '../settings/prefs.dart';
 import '../ui/components.dart';
+import '../ui/format.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'format.dart';
@@ -41,8 +42,10 @@ int unloggedSets(AppState state) => state.active == null
 bool startsRest(AppState state, SetKey key) =>
     state.active?.sets.containsKey(key) == false && unloggedSets(state) > 1;
 
+/// The rest's words, on the rest bar and in its notification, the exercise
+/// named as every other place writes it.
 String restLabel(Exercise ex, int setIndex) =>
-    'Rest after ${ex.name.toLowerCase()} '
+    'Rest after ${ex.name} '
     '${setIndex == ex.scheme.sets ? 'last set' : 'set $setIndex'}';
 
 /// The rest running in the bottom bar.
@@ -485,7 +488,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     const step = Commands.topDurationStepSec;
     return [
       SheetTitle('How long?', body: s.unlogged),
-      Txt(minutesText(s.durationSec), TextStyles.title1),
+      Txt(Fmt.minutes(s.durationSec), TextStyles.title1),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -504,9 +507,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
           Row(
             children: [
               Expanded(
-                child: Txt(minutesText(step), TextStyles.caption, color: p.fg2),
+                child: Txt(Fmt.minutes(step), TextStyles.caption, color: p.fg2),
               ),
-              Txt(minutesText(s.maxSec), TextStyles.caption, color: p.fg2),
+              Txt(Fmt.minutes(s.maxSec), TextStyles.caption, color: p.fg2),
             ],
           ),
         ],

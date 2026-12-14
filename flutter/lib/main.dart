@@ -387,7 +387,6 @@ class _RepsilonState extends State<Repsilon>
       state: model.state,
       now: now,
       meals: model.meals,
-      daysPerWeek: 3,
       waterGoalMl: WaterLog.goalMl(
         model.state,
         now.date,

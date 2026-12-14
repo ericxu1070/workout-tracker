@@ -136,9 +136,15 @@ void main() {
       ),
       findsOneWidget,
     );
-    final lifting = r.state.sessions.length + r.state.oneOffs.length;
     final cardio = r.state.cardio.length;
-    expect(find.text('$lifting lifting · $cardio cardio'), findsOneWidget);
+    expect(
+      find.text('$workouts workouts · 1 quick log · $cardio cardio sessions'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('^$workouts workouts')),
+      findsOneWidget,
+    );
     await tester.tap(find.textContaining('Push-up').first);
     await tester.pumpAndSettle();
     expect(opened, [r.state.oneOffs.keys.single]);
@@ -158,7 +164,7 @@ void main() {
     );
     await tester.enterText(field, 'push ups');
     await tester.pumpAndSettle();
-    expect(find.text('1 workout'), findsOneWidget);
+    expect(find.text('1 quick log'), findsOneWidget);
     await tester.enterText(field, 'zzz');
     await tester.pumpAndSettle();
     expect(find.text('No workouts match “zzz”'), findsOneWidget);

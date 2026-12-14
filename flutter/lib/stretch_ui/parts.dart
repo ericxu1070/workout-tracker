@@ -14,16 +14,6 @@ String routineMeta(StretchRoutine r) =>
 String moveMeta(StretchMove m) =>
     '${m.targetArea.displayName} · ${m.holdSec}\u00a0sec';
 
-/// [totalSec] in whole minutes, as the Kotlin app's `Fmt.minutes` writes it.
-String minutesText(int totalSec) {
-  final s = totalSec < 0 ? 0 : totalSec;
-  final m = (s + 30) ~/ 60;
-  if (m == 0 && s > 0) return '<1 min';
-  if (m < 60) return '$m min';
-  if (m % 60 == 0) return '${m ~/ 60} hr';
-  return '${m ~/ 60} hr ${m % 60} min';
-}
-
 /// A move's form figure, [height] tall, on [fill], clipped to [radius] and
 /// inset by [padding]: still at the far end of its stretch, or [playing] at
 /// [time] when given and on its other side when [mirror]. A still one is
