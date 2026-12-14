@@ -302,14 +302,12 @@ class LiftStanding extends StatelessWidget {
     required this.lift,
     required this.rated,
     required this.peer,
-    required this.onLogWeight,
     required this.onStrength,
   });
 
   final NormLift lift;
   final Rated rated;
   final Peer? peer;
-  final VoidCallback onLogWeight;
   final VoidCallback? onStrength;
 
   @override
@@ -321,8 +319,7 @@ class LiftStanding extends StatelessWidget {
         padding: const EdgeInsets.only(top: Space.lg),
         child: EmptyState(
           'No body weight yet',
-          'Log your body weight to see percentiles.',
-          action: PillButton('Log weight', onLogWeight, glyph: Glyph.plus),
+          'Log your body weight with the + in the tab bar to see percentiles.',
         ),
       );
     }

@@ -17,7 +17,7 @@ import '../engine/norms.dart';
 import '../exercises/body_weight_screen.dart';
 import '../exercises/exercises_screen.dart';
 import '../exercises/lift_screen.dart';
-import '../exercises/strength_page.dart';
+import '../strength_ui/strength_screen.dart';
 import '../food/classifier.dart';
 import '../food/food_log.dart';
 import '../food/open_food_facts.dart';
@@ -197,9 +197,8 @@ final class Pages {
 
   /// The Account tab, rebuilt as the log, the account or Social changes;
   /// the first time it shows signed in it reads each friend's lifts
-  /// ([SocialModel.compare]). [onLogWeight] opens the weigh-in over the
-  /// shell.
-  Widget accountTab(VoidCallback onLogWeight) => ListenableBuilder(
+  /// ([SocialModel.compare]).
+  Widget accountTab() => ListenableBuilder(
     listenable: _changes,
     builder: (context, _) {
       final a = account;
@@ -212,7 +211,6 @@ final class Pages {
           female: model.prefs.bodyFemale,
           birthYear: model.prefs.birthYear,
           today: model.now().date,
-          onLogWeight: onLogWeight,
           onLift: (id) => lift(context, id, fromStrength: true),
           onStrength: () => strength(context),
           friends: a == null || !hasGoogleSignIn
@@ -581,7 +579,6 @@ final class Pages {
   Widget exercises(BuildContext context, [AppState? state]) => ExercisesScreen(
     state: state ?? model.state,
     now: model.now,
-    apply: model.apply,
     female: model.prefs.bodyFemale,
     birthYear: model.prefs.birthYear,
     onOpen: (id) => lift(context, id),
@@ -605,7 +602,6 @@ final class Pages {
       birthYear: model.prefs.birthYear,
       initialView: fromStrength && NormLift.of(id) != null ? 2 : 0,
       onBack: () => Navigator.of(context).maybePop(),
-      onOpen: (step) => lift(context, step),
       onStrength: () => strength(context),
     ),
   );
@@ -614,12 +610,11 @@ final class Pages {
   /// rated lift's.
   Future<void> strength(BuildContext context) => _push(
     context,
-    (context) => StrengthPage(
+    (context) => StrengthScreen(
       state: model.state,
-      now: model.now,
-      apply: model.apply,
       female: model.prefs.bodyFemale,
       birthYear: model.prefs.birthYear,
+      today: model.now().date,
       onBack: () => Navigator.of(context).maybePop(),
       onBirthYear: (year) => model.changeSettings((p) => p.birthYear = year),
       onOpen: (id) => lift(context, id, fromStrength: true),

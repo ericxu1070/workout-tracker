@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_rows.dart';
 import 'package:repsilon/account/social_model.dart';
+import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/social/friend_screen.dart';
 import 'package:repsilon/social/social_screen.dart';
@@ -51,15 +52,14 @@ Widget friend() => FriendScreen(
   onSignIn: () {},
 );
 
-Widget strength({int? birthYear = 1990}) => StrengthScreen(
-  state: lifting,
+Widget strength({int? birthYear = 1990, AppState? state}) => StrengthScreen(
+  state: state ?? lifting,
   female: false,
   birthYear: birthYear,
   today: const Day(2026, 11, 30),
   onBack: () {},
   onBirthYear: (_) {},
   onOpen: (_) {},
-  onLogWeight: () {},
 );
 
 void main() {
@@ -82,6 +82,11 @@ void main() {
           },
         ),
         ('strength', () => strength(), null),
+        (
+          'strength-no-body-weight',
+          () => strength(state: AppState.fold(const [])),
+          null,
+        ),
       ];
   for (final (screen, build, prepare) in screens) {
     for (final (name, palette, width, scale) in shots) {
