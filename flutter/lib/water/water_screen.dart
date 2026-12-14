@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -55,15 +55,65 @@ class WaterScreen extends StatefulWidget {
   State<WaterScreen> createState() => _WaterScreenState();
 }
 
-class _WaterScreenState extends State<WaterScreen> {
+class _WaterScreenState extends State<WaterScreen>
+    with SingleTickerProviderStateMixin {
   late int _cup = widget.cupMl;
   int? _pouring;
   final _cupKey = GlobalKey<WaterCupState>();
+  final _ringKey = GlobalKey();
+  final _pourKey = GlobalKey();
+  late final _pour = Pour(this, _target);
+
+  int get _total => WaterLog.entriesForDay(
+    widget.state,
+    widget.day,
+  ).fold(0, (sum, w) => sum + w.ml);
+
+  double get _target =>
+      widget.goalMl > 0 ? (_total / widget.goalMl).clamp(0.0, 1.0) : 0.0;
+
+  Offset? _anchor(GlobalKey key, Offset Function(Size) at) {
+    final box = key.currentContext?.findRenderObject();
+    final over = _pourKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || over is! RenderBox || !box.attached) return null;
+    return over.globalToLocal(box.localToGlobal(at(box.size)));
+  }
+
+  void _aim() {
+    _pour
+      ..from = _anchor(_cupKey, (s) => s.bottomCenter(Offset.zero))
+      ..to = _anchor(_ringKey, (s) => s.center(Offset.zero));
+  }
 
   void _log(int ml) {
     final n = widget.now();
     final at = Stamp(widget.day, n.secondOfDay, n.offset);
+    if (Motion.on(context)) {
+      _aim();
+      _pour.burst();
+    }
     widget.apply(WaterLog.logWater(widget.state, ml, at));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _aim());
+  }
+
+  @override
+  void didUpdateWidget(WaterScreen old) {
+    super.didUpdateWidget(old);
+    _pour.aim(_target, animate: Motion.on(context));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _aim();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pour.dispose();
+    super.dispose();
   }
 
   @override
@@ -71,6 +121,7 @@ class _WaterScreenState extends State<WaterScreen> {
     final p = RepsilonTheme.of(context);
     final entries = WaterLog.entriesForDay(widget.state, widget.day);
     final total = entries.fold(0, (sum, w) => sum + w.ml);
+    final pour = Motion.on(context) ? _pour : null;
     final deficit = !widget.pace || widget.day != widget.today
         ? null
         : WaterLog.intakeDeficitMl(
@@ -106,20 +157,41 @@ class _WaterScreenState extends State<WaterScreen> {
           widget.onCupSize?.call(ml);
         }, pouring: _pouring),
         const SizedBox(height: Space.xxl),
-        Center(
-          child: WaterCup(
-            key: _cupKey,
-            cupMl: _cup,
-            onLog: _log,
-            onPouring: (ml) => setState(() => _pouring = ml),
-          ),
-        ),
-        const SizedBox(height: Space.lg),
-        WaterRing(
-          totalMl: total,
-          goalMl: widget.goalMl,
-          deficitMl: deficit,
-          dayLabel: Fmt.day(widget.day, widget.today),
+        Stack(
+          key: _pourKey,
+          clipBehavior: Clip.none,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: WaterCup(
+                    key: _cupKey,
+                    cupMl: _cup,
+                    onLog: _log,
+                    onPouring: (ml) => setState(() => _pouring = ml),
+                  ),
+                ),
+                const SizedBox(height: Space.lg),
+                WaterRing(
+                  totalMl: total,
+                  goalMl: widget.goalMl,
+                  deficitMl: deficit,
+                  dayLabel: Fmt.day(widget.day, widget.today),
+                  pour: pour,
+                  ringKey: _ringKey,
+                ),
+              ],
+            ),
+            if (pour != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: PourPainter(pour, p.accent)),
+                  ),
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: Space.lg),
         if (entries.isNotEmpty) ...[
@@ -495,12 +567,19 @@ class WaterRing extends StatelessWidget {
     required this.goalMl,
     required this.deficitMl,
     required this.dayLabel,
+    this.pour,
+    this.ringKey,
   });
 
   final int totalMl;
   final int goalMl;
   final int? deficitMl;
   final String dayLabel;
+
+  /// Paints the ring's length while water pours in; null fills it over
+  /// 200 ms.
+  final Pour? pour;
+  final Key? ringKey;
 
   @override
   Widget build(BuildContext context) {
@@ -515,6 +594,13 @@ class WaterRing extends StatelessWidget {
         'Water $day, ${thousands(totalMl)} of ${thousands(goalMl)} ml, '
         '$pct percent'
         '${pace == null ? '' : ', ${pace[0].toLowerCase()}${pace.substring(1)}'}';
+    final label = Padding(
+      padding: const EdgeInsets.all(8),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Txt('$pct%', TextStyles.tabularOf(TextStyles.headline)),
+      ),
+    );
     return Semantics(
       label: spoken,
       excludeSemantics: true,
@@ -527,26 +613,35 @@ class WaterRing extends StatelessWidget {
         child: Row(
           children: [
             SizedBox.square(
+              key: ringKey,
               dimension: 68,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: target),
-                duration: Motion.of(context, const Duration(milliseconds: 200)),
-                curve: Motion.easeOutQuart,
-                builder: (context, frac, child) => CustomPaint(
-                  painter: RingPainter(frac, 6, p.separator, p.accent),
-                  child: child,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Txt(
-                      '$pct%',
-                      TextStyles.tabularOf(TextStyles.headline),
+              child: switch (pour) {
+                final pour? => RepaintBoundary(
+                  child: CustomPaint(
+                    painter: RingPainter(
+                      target,
+                      6,
+                      p.separator,
+                      p.accent,
+                      pour: pour,
                     ),
+                    child: label,
                   ),
                 ),
-              ),
+                null => TweenAnimationBuilder<double>(
+                  tween: Tween(end: target),
+                  duration: Motion.of(
+                    context,
+                    const Duration(milliseconds: 200),
+                  ),
+                  curve: Motion.easeOutQuart,
+                  builder: (context, frac, child) => CustomPaint(
+                    painter: RingPainter(frac, 6, p.separator, p.accent),
+                    child: child,
+                  ),
+                  child: label,
+                ),
+              },
             ),
             const SizedBox(width: Space.lg),
             Expanded(
@@ -579,12 +674,14 @@ class WaterRing extends StatelessWidget {
 /// A ring of [stroke] width: [track] all round, [fill] from the top clockwise
 /// for [frac] of it.
 class RingPainter extends CustomPainter {
-  RingPainter(this.frac, this.stroke, this.track, this.fill);
+  RingPainter(this.frac, this.stroke, this.track, this.fill, {this.pour})
+    : super(repaint: pour);
 
   final double frac;
   final double stroke;
   final Color track;
   final Color fill;
+  final Pour? pour;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -599,7 +696,7 @@ class RingPainter extends CustomPainter {
       ..drawArc(
         rect,
         -math.pi / 2,
-        2 * math.pi * frac,
+        2 * math.pi * (pour?.ring ?? frac),
         false,
         paint
           ..color = fill
@@ -609,5 +706,145 @@ class RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(RingPainter old) =>
-      old.frac != frac || old.track != track || old.fill != fill;
+      old.frac != frac ||
+      old.track != track ||
+      old.fill != fill ||
+      old.pour != pour;
+}
+
+/// Logged water falling from the cup's base into the day's ring: drops
+/// along one curve over [Motion.pour], the ring holding its length until
+/// they land at [Motion.pourLand] and then surging to the new one, and a
+/// ring sent out when the goal is reached (ADR 52). One controller runs
+/// each burst; [RingPainter] and [PourPainter] paint from it.
+final class Pour extends ChangeNotifier {
+  Pour(TickerProvider vsync, double ring) : _from = ring, _to = ring {
+    _run = AnimationController(vsync: vsync, duration: _length)
+      ..addListener(notifyListeners);
+  }
+
+  static final _length = Motion.pourLand + Motion.pourGoal;
+  static final _land = SpringCurve(Motion.land, Motion.landSettle);
+
+  late final AnimationController _run;
+  Offset? from;
+  Offset? to;
+  double _from;
+  double _to;
+  double? _dropsAt;
+  var _ringAt = 0.0;
+  double? _goalAt;
+
+  double get _ms =>
+      _run.isAnimating ? _run.value * _length.inMicroseconds / 1000 : 1e9;
+
+  double _since(Duration d) => d.inMicroseconds / 1000;
+
+  /// The ring's length now.
+  double get ring {
+    final t = (_ms - _ringAt) / _since(Motion.landSettle);
+    return t <= 0
+        ? _from
+        : t >= 1
+        ? _to
+        : _from + (_to - _from) * _land.transform(t);
+  }
+
+  /// How far the drops have fallen, 0 to 1, or null with none falling.
+  double? get drops => switch (_dropsAt) {
+    final at? when _ms - at < _since(Motion.pour) =>
+      math.max(0, _ms - at) / _since(Motion.pour),
+    _ => null,
+  };
+
+  /// How far the goal's ring has spread, 0 to 1, or null with none.
+  double? get goal => switch (_goalAt) {
+    final at? when _ms >= at && _ms - at < _since(Motion.pourGoal) =>
+      Motion.easeOutQuart.transform((_ms - at) / _since(Motion.pourGoal)),
+    _ => null,
+  };
+
+  /// Starts the drops; the ring waits for them and for its new length.
+  void burst() {
+    _from = ring;
+    _to = _from;
+    _dropsAt = 0;
+    _ringAt = _since(Motion.pourLand);
+    _goalAt = null;
+    _run.forward(from: 0);
+  }
+
+  /// Moves the ring to [target]: when the drops land if they are falling,
+  /// else now; at once when not [animate].
+  void aim(double target, {required bool animate}) {
+    if (target == _to) return;
+    if (!animate) {
+      _run.stop();
+      _from = _to = target;
+      _dropsAt = _goalAt = null;
+      return notifyListeners();
+    }
+    final now = _ms;
+    final falling = drops != null;
+    _from = ring;
+    if (!falling || now >= _ringAt) {
+      final shift = now == 1e9 ? 0.0 : now;
+      _dropsAt = falling ? _dropsAt! - shift : null;
+      _ringAt = 0;
+      _goalAt = null;
+      _run.forward(from: 0);
+    }
+    _goalAt = target >= 1 && _from < 1 ? _ringAt : null;
+    _to = target;
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+}
+
+/// The drops of a [Pour] from [Pour.from] to [Pour.to], arcing down and in,
+/// and the goal's ring spreading from [Pour.to].
+class PourPainter extends CustomPainter {
+  PourPainter(this.pour, this.color) : super(repaint: pour);
+
+  final Pour pour;
+  final Color color;
+
+  static const _drops = 10;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = pour.to;
+    if (c == null) return;
+    if (pour.goal case final g?) {
+      canvas.drawCircle(
+        c,
+        34 + 72 * g,
+        Paint()
+          ..color = withAlpha(color, 0.45 * (1 - g))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+    final (f, a) = (pour.drops, pour.from);
+    if (f == null || a == null) return;
+    final ctrl = Offset(a.dx, c.dy - 48);
+    final paint = Paint()..color = withAlpha(color, 0.9);
+    for (var i = 0; i < _drops; i++) {
+      final t = (f * 1.8 - i * 0.08).clamp(0.0, 1.0);
+      if (t <= 0 || t >= 1) continue;
+      final u = t * t;
+      canvas.drawCircle(
+        a * ((1 - u) * (1 - u)) + ctrl * (2 * u * (1 - u)) + c * (u * u),
+        6 - i * 0.35,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(PourPainter old) => old.pour != pour || old.color != color;
 }

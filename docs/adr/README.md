@@ -48,3 +48,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [46. A move the log defines itself masks a new built-in with its id](0046-log-defined-ids-mask-new-moves.md)
 - [47. The Gradle mirror init script runs after settings](0047-gradle-mirror-after-settings.md)
 - [48. The stretch coach moves to Google's speech engine and picks its best offline voice](0048-coach-picks-its-voice.md)
+- [52. Logged water pours into the day's ring, and a meal's photos follow the finger](0052-water-pour-and-photo-pager.md)
