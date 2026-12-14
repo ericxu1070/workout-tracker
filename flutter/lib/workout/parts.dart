@@ -8,6 +8,13 @@ import 'format.dart';
 bool largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 13;
 
+/// A workout screen's top: Back when it was pushed, else room above the
+/// title.
+Widget workoutTop(VoidCallback? onBack) => switch (onBack) {
+  final back? => NavRow(onBack: back),
+  null => const SizedBox(height: Space.xxl),
+};
+
 /// A workout screen: [children] scrolling under the status bar, [bottom]
 /// pinned under them, and [overlay] just above it, taking its own room.
 class WorkoutPage extends StatelessWidget {

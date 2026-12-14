@@ -445,6 +445,7 @@ final class Pages {
             onKeepGoing: model.keepGoing,
             meals: model.meals,
             action: action,
+            onBack: () => Navigator.of(context).maybePop(),
           ),
   );
 
@@ -465,6 +466,7 @@ final class Pages {
       pickTime: (at) => pickTime(context, at),
       goalMin: model.prefs.cardioGoalMin,
       stopping: stopping,
+      onBack: () => Navigator.of(context).maybePop(),
     ),
   );
 
@@ -476,6 +478,7 @@ final class Pages {
       state: model.state,
       today: model.now().date,
       defaultId: model.prefs.stretchRoutine,
+      onBack: () => Navigator.of(context).maybePop(),
       onStart: (r) => _player(context, r),
       onOpen: (r) => _routine(context, r.key),
       onNewRoutine: (name) => _define(

@@ -41,6 +41,7 @@ class CardioScreen extends StatefulWidget {
     this.onSettings,
     this.onStarted,
     this.stopping = false,
+    this.onBack,
   });
 
   final AppState state;
@@ -60,6 +61,9 @@ class CardioScreen extends StatefulWidget {
 
   /// Opens on the stop sheet, its time frozen now, while a session runs.
   final bool stopping;
+
+  /// Back to the page it was pushed over.
+  final VoidCallback? onBack;
 
   @override
   State<CardioScreen> createState() => _CardioScreenState();
@@ -192,6 +196,7 @@ class _CardioScreenState extends State<CardioScreen> {
                   run: run,
                   now: () => cardioClock(run, _draft, widget.now()),
                   onSettings: widget.onSettings,
+                  onBack: widget.onBack,
                   onDiscard: () => _askDiscard(run),
                   onStop: () => _open(cardioStop(run, widget.now())),
                 )
@@ -205,6 +210,7 @@ class _CardioScreenState extends State<CardioScreen> {
                   onQuick: _start,
                   onLogPast: () => setState(() => _picking = _Picking.log),
                   onEdit: (c) => _open(cardioEdit(c, widget.now())),
+                  onBack: widget.onBack,
                 ),
         ),
         if (_picking case final mode?)
@@ -290,6 +296,7 @@ class CardioPage extends StatelessWidget {
     required this.onEdit,
     this.lifting = false,
     this.onLifting,
+    this.onBack,
   });
 
   final AppState state;
@@ -301,6 +308,7 @@ class CardioPage extends StatelessWidget {
   final ValueChanged<Cardio> onEdit;
   final bool lifting;
   final VoidCallback? onLifting;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -331,7 +339,12 @@ class CardioPage extends StatelessWidget {
         ],
       ),
       children: [
-        const SizedBox(height: Space.xxl),
+        if (onBack case final back?)
+          NavRow(onBack: back)
+        else
+          const SizedBox(height: Sizes.row),
+        Semantics(header: true, child: Txt('Cardio', TextStyles.largeTitle)),
+        const SizedBox(height: Space.lg),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.end,
           spacing: Space.sm,
@@ -496,6 +509,7 @@ class CardioRunScreen extends StatefulWidget {
     required this.onDiscard,
     required this.onStop,
     this.onSettings,
+    this.onBack,
   });
 
   final CardioRun run;
@@ -503,6 +517,7 @@ class CardioRunScreen extends StatefulWidget {
   final VoidCallback onDiscard;
   final VoidCallback onStop;
   final VoidCallback? onSettings;
+  final VoidCallback? onBack;
 
   @override
   State<CardioRunScreen> createState() => _CardioRunScreenState();
@@ -537,6 +552,7 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
       ),
       children: [
         NavRow(
+          onBack: widget.onBack,
           trailing: IconButton(
             Glyph.settings,
             'Settings',
@@ -544,7 +560,8 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
             tint: p.fg2,
           ),
         ),
-        const SizedBox(height: 96),
+        Semantics(header: true, child: Txt('Cardio', TextStyles.largeTitle)),
+        const SizedBox(height: Space.x4),
         Txt(widget.run.name, TextStyles.title2, align: TextAlign.center),
         const SizedBox(height: Space.sm),
         FittedBox(

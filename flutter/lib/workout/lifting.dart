@@ -39,6 +39,7 @@ class LiftingScreen extends StatelessWidget {
     required this.streakOf,
     required this.now,
     this.undo,
+    this.onBack,
   });
 
   final AppState state;
@@ -53,6 +54,7 @@ class LiftingScreen extends StatelessWidget {
   final Streak Function(Day) streakOf;
   final Stamp Function() now;
   final Widget? undo;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +83,7 @@ class LiftingScreen extends StatelessWidget {
         overlay: undo,
         bottom: BottomBar(children: [button]),
         children: [
-          const SizedBox(height: Space.xxl),
+          workoutTop(onBack),
           Semantics(header: true, child: Txt(day.title, TextStyles.largeTitle)),
           const SizedBox(height: Space.xs),
           StreakRow(streakOf: streakOf, now: now),
