@@ -37,7 +37,21 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
    Why: History's Week and All came back at the top after a lift was opened from them, and the owner asked for them to be where they were (#187, items 6 and 7; built in #190).
 
 8. **A filter chip is solid with a small radius. It is never a pill and never glass.** Use `Radius.md` and a solid fill, as the Stretching move chips do (`AreaChip` in `ui/Stretch.kt`). Liquid Glass stays on cards, buttons, controls and the bars.
-   Why: the owner asked for those chips to get a lower corner radius and to lose their frost, then chose to leave the rest of Liquid Glass as it is (#187, items 8, 9 and 11; built in #189).
+   Why: the owner asked for those chips to get a lower corner radius and to lose their frost, then chose to leave the rest of Liquid Glass as it is (#187, items 8, 9 and 11; built in #189). In the Flutter app the chip is `FilterChip` (`Radii.md`), and the only glass left is the muted tab bar (rule 10).
+
+9. **Corners come from the ladder, by role.** In the Flutter app every radius is a `Radii` token (`flutter/lib/ui/theme.dart`); `flutter/test/ui/radii_test.dart` fails on a number anywhere else. A surface inside another takes the outer radius minus the padding between them. Pills, progress tracks and the tab bar are fully round (`StadiumBorder`).
+   Why: the owner found GymMane's 26 dp cards "cleaner and less vibe coded than ours" and asked for that radius (2026-12-13, ADR 42).
+
+| Token | dp | Used for |
+|---|---|---|
+| `Radii.xl` | 26 | cards and grouped lists, sheets' top corners, the stacked undo bar, a card over a scrim |
+| `Radii.lg` | 18 | tiles and inner surfaces: figure wells, photos, the 3D view; a surface 8 dp inside a card |
+| `Radii.md` | 10 | controls: inputs, filter chips, the current-set highlight; a surface 16 dp inside a card |
+| `Radii.sm` | 6 | area tags and small figure thumbnails in rows |
+| `Radii.xs` | 3 | chart bars and other data marks |
+
+10. **The tab bar is calm glass.** In the Flutter app it is the page blurred under the page color at 80% or more, edged by a hairline, with a low shadow; no sheen, no bright rim, no lens. The Track button and its menu are solid. A label on the bar reads at 4.5:1 over the page and over cards in every palette (`Palette.bar`).
+   Why: the owner found the Liquid Glass "may be too tacky, I think I outgrew it" (2026-12-13, ADR 42).
 
 ## When a label does not fit
 

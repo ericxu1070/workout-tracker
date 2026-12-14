@@ -199,7 +199,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: p.elevated,
-              borderRadius: BorderRadius.circular(Radii.lg),
+              borderRadius: BorderRadius.circular(Radii.xl),
             ),
             child: FormView('squat', still: Motion.on(context) ? null : 0),
           ),
@@ -407,9 +407,9 @@ class StepMeter extends StatelessWidget {
               Expanded(
                 child: Container(
                   height: 4,
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: i <= at ? p.accent : p.fill,
-                    borderRadius: BorderRadius.circular(2),
+                    shape: const StadiumBorder(),
                   ),
                 ),
               ),

@@ -936,7 +936,7 @@ class _SessionScreenState extends State<SessionScreen>
                         : (x) => s.setGaps[(x.exercise, x.tier, x.setIndex)],
                     wrap: (rows) => SwipeToDelete(
                       label: 'Delete ${state.name(ex)}',
-                      radius: Radii.lg,
+                      radius: Radii.xl,
                       confirming: _same(
                         deleting,
                         ExerciseDeletion(s.id, ex, tier),

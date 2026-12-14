@@ -689,7 +689,7 @@ class Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(Radii.lg),
+    borderRadius: BorderRadius.circular(Radii.xl),
     child: ColoredBox(
       color: _groupFill(context),
       child: Column(
@@ -711,8 +711,8 @@ class GroupSlice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = Radius.circular(index == 0 ? Radii.lg : 0);
-    final bottom = Radius.circular(index == count - 1 ? Radii.lg : 0);
+    final top = Radius.circular(index == 0 ? Radii.xl : 0);
+    final bottom = Radius.circular(index == count - 1 ? Radii.xl : 0);
     return ClipRRect(
       borderRadius: BorderRadius.vertical(top: top, bottom: bottom),
       child: ColoredBox(color: _groupFill(context), child: child),
@@ -1240,7 +1240,7 @@ class Halo extends StatelessWidget {
 }
 
 /// The floating tab bar's pane: a shadowed capsule of blurred page under
-/// [Palette.bar], lit by Liquid Glass's sheen and rim.
+/// [Palette.bar], edged by a hairline (ADR 42).
 class GlassBar extends StatelessWidget {
   const GlassBar({super.key});
 
@@ -1259,56 +1259,21 @@ class GlassBar extends StatelessWidget {
           sigmaY: Glass.barBlurSigma,
           tileMode: TileMode.clamp,
         ),
-        child: CustomPaint(
-          painter: _GlassEdge(p.bar),
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: p.bar,
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: p.separator,
+                strokeAlign: BorderSide.strokeAlignInside,
+              ),
+            ),
+          ),
           child: const SizedBox.expand(),
         ),
       ),
     );
   }
-}
-
-class _GlassEdge extends CustomPainter {
-  _GlassEdge(this.tint);
-  final Color tint;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final shape = RRect.fromRectAndRadius(
-      rect,
-      Radius.circular(size.height / 2),
-    );
-    canvas.drawRect(rect, Paint()..color = tint);
-    canvas.drawRRect(
-      shape,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            withAlpha(Shades.white, sheenAlpha),
-            withAlpha(Shades.white, 0),
-          ],
-          stops: const [0, 0.5],
-        ).createShader(rect),
-    );
-    canvas.drawRRect(
-      shape,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = Glass.rimWidth
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [for (final a in Glass.rimAlphas) withAlpha(Shades.white, a)],
-          stops: const [0, 0.45, 1],
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_GlassEdge old) => old.tint != tint;
 }
 
 /// The Track button's hold and the menu it opens: [onHold] runs once a
