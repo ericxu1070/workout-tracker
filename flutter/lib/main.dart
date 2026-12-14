@@ -414,7 +414,7 @@ class _RepsilonState extends State<Repsilon>
         build: (state) => pages.exercises(context, state),
       ),
     ),
-    Tab.account => pages.accountTab(openWeighIn),
+    Tab.account => pages.accountTab(),
   };
 
   Widget _shell(BuildContext context, Stamp now) => ValueListenableBuilder(

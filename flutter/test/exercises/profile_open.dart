@@ -125,7 +125,6 @@ Future<void> main(List<String> args) async {
                                     build: (s) => ExercisesScreen(
                                       state: s,
                                       now: () => now,
-                                      apply: (events, {at}) async => const [],
                                       onOpen: (_) {},
                                       onBodyWeight: () {},
                                     ),

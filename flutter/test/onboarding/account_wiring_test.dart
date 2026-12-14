@@ -8,9 +8,9 @@ import 'package:repsilon/app/pages.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
-import 'package:repsilon/exercises/strength_page.dart';
-import 'package:repsilon/exercises/weigh_in.dart';
+import 'package:repsilon/strength_ui/strength_screen.dart';
 import 'package:repsilon/history/history_screen.dart';
+import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/main.dart';
 import 'package:repsilon/platform/share.dart';
@@ -138,10 +138,17 @@ void main() {
     expect(find.byType(SocialScreen), findsNothing);
 
     await tapText(tester, 'Strength');
-    expect(find.byType(StrengthPage), findsOneWidget);
-    await tapText(tester, 'Log weight');
-    expect(find.byType(WeighInNumber), findsOneWidget);
-    await tester.tap(find.textContaining('Save ').last);
+    expect(find.byType(StrengthScreen), findsOneWidget);
+    expect(
+      find.text(
+        'Log your body weight with the + in the tab bar to see percentiles.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Log weight'), findsNothing);
+    await rig.model.apply(
+      Commands.logBodyWeight(rig.model.state, null, rig.model.now(), 180),
+    );
     await settle(tester);
     expect(rig.model.state.bodyWeights, hasLength(1));
     await tapText(tester, 'Squat');
