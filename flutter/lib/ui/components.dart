@@ -2851,11 +2851,12 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
                                 alignment: AlignmentDirectional.centerEnd,
                                 child: Transform.translate(
                                   offset: Offset(
-                                    Sizes.buttonGlyph -
-                                        shown +
-                                        (math.min(shown, SwipeToDelete.action) -
-                                                Sizes.buttonGlyph) /
-                                            2,
+                                    (Sizes.buttonGlyph -
+                                            math.min(
+                                              shown,
+                                              SwipeToDelete.action,
+                                            )) /
+                                        2,
                                     0,
                                   ),
                                   child: GlyphIcon(
