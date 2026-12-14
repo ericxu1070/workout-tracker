@@ -66,6 +66,13 @@ Future<void> wait410(WidgetTester tester) => tester.runAsync(
 );
 
 void main() {
+  test('cardio.week-chart: every tick but 0 says its unit, in min to two '
+      'hours and in hr past them', () {
+    expect(weekAxis(40).ticks, [0, 15, 30, 45]);
+    expect(weekAxis(40).labels, ['0', '15 min', '30 min', '45 min']);
+    expect(weekAxis(150).labels, ['0', '1 hr', '2 hr', '3 hr']);
+  });
+
   testWidgets('cardio.screen: the week against the goal, with calories', (
     tester,
   ) async {

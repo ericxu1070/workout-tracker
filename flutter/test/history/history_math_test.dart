@@ -1,9 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/history/charts.dart';
 import 'package:repsilon/history/history_math.dart';
 import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/time.dart';
 
 void main() {
+  test('history.all.chart: every tick but 0 says min, and two workouts on '
+      'one day put that date under the axis once', () {
+    const nb = '\u00a0';
+    final day = Day(2030, 12, 14);
+    final same = barLabels([day, day], 20, 40);
+    expect(same.ticks, ['0', '20 min', '40 min']);
+    expect(same.ends, ['Dec${nb}14']);
+    expect(barLabels([Day(2030, 12, 1), day], 50, 100).ends, [
+      'Dec${nb}1',
+      'Dec${nb}14',
+    ]);
+  });
+
   test('niceStep: about three gridlines on a 1, 2, 2.5 or 5 step', () {
     expect(niceStep(15), 5);
     expect(niceStep(30), 10);
