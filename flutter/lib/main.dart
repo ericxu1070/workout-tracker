@@ -34,6 +34,7 @@ import 'settings/store.dart';
 import 'settings_ui/appearance.dart';
 import 'ui/celebration.dart';
 import 'ui/components.dart';
+import 'ui/icons.dart';
 import 'ui/pick_time.dart';
 import 'ui/theme.dart';
 import 'water/water_screen.dart' show Apply;
@@ -219,9 +220,13 @@ class _RepsilonState extends State<Repsilon>
   /// The Track button's options, nearest the button first: a swap is one
   /// line here.
   List<TrackOption> _trackOptions(BuildContext context) => [
-    (label: 'Start workout', open: () => pages.workout(context)),
-    (label: 'Log weight', open: openWeighIn),
-    (label: 'Log food', open: () => pages.food(context)),
+    (
+      label: 'Start workout',
+      glyph: Glyph.dumbbell,
+      open: () => pages.workout(context),
+    ),
+    (label: 'Log weight', glyph: Glyph.weight, open: openWeighIn),
+    (label: 'Log food', glyph: Glyph.utensils, open: () => pages.food(context)),
   ];
 
   @override
