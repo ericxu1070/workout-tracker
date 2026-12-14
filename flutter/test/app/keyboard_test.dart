@@ -90,7 +90,10 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.drag(find.text('Row 5'), const Offset(0, -2000));
     await settle(tester);
-    expect(tester.getRect(find.text('Row 19')).bottom, lessThan(800 - keyboard));
+    expect(
+      tester.getRect(find.text('Row 19')).bottom,
+      lessThan(800 - keyboard),
+    );
 
     await tester.pumpWidget(
       host([
@@ -114,7 +117,10 @@ void main() {
     await back(tester);
     expect(find.text('Archer pull-up'), findsWidgets);
     expect(tester.testTextInput.isVisible, isFalse);
-    expect(FocusManager.instance.primaryFocus?.context?.widget, isNot(isA<EditableText>()));
+    expect(
+      FocusManager.instance.primaryFocus?.context?.widget,
+      isNot(isA<EditableText>()),
+    );
   });
 
   testWidgets('R8: picking a filter while typing leaves the keyboard down, '
