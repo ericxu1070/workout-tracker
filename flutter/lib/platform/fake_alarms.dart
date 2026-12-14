@@ -10,6 +10,7 @@ final class FakeAlarms implements Alarms {
   final reminders = <HabitKind, List<DateTime>>{};
   final dismissed = <HabitKind>[];
   CardioRun? cardio;
+  bool quickLog = false;
   bool allowed;
 
   /// Whether the user allows notifications when asked.
@@ -41,6 +42,9 @@ final class FakeAlarms implements Alarms {
 
   @override
   Future<void> syncCardio(CardioRun? run) async => cardio = run;
+
+  @override
+  Future<void> syncQuickLog(bool on) async => quickLog = on && allowed;
 
   @override
   Future<bool> notificationsAllowed() async => allowed;

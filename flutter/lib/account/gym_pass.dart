@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:barcode/barcode.dart';
 import 'package:flutter/foundation.dart';
 
@@ -32,9 +34,52 @@ enum PassFormat {
 
   bool fits(String number) => number.isNotEmpty && barcode.isValid(number);
 
+  /// [number]'s modules as a grid, what the home-screen widget paints
+  /// (ADR 56): [Modules.bits] holds `1` for black, row after row. A row of
+  /// bars is one row; a block's module is [Modules.cell] modules high.
+  Modules modules(String number) {
+    final bars = [
+      for (final e in barcode.make(number, width: 1000, height: 1000))
+        if (e is BarcodeBar) e,
+    ];
+    double least(double Function(BarcodeBar) f) => bars.map(f).reduce(math.min);
+    double most(double Function(BarcodeBar) f) => bars.map(f).reduce(math.max);
+    final unit = least((e) => e.width);
+    final unitY = twoD ? least((e) => e.height) : most((e) => e.bottom);
+    final (left, top) = (least((e) => e.left), least((e) => e.top));
+    final cols = ((most((e) => e.right) - left) / unit).round();
+    final rows = twoD ? ((most((e) => e.bottom) - top) / unitY).round() : 1;
+    final bits = List.filled(cols * rows, '0');
+    for (final e in bars.where((e) => e.black)) {
+      final (x0, x1) = (
+        ((e.left - left) / unit).round(),
+        ((e.right - left) / unit).round(),
+      );
+      final (y0, y1) = twoD
+          ? (
+              ((e.top - top) / unitY).round(),
+              ((e.bottom - top) / unitY).round(),
+            )
+          : (0, 1);
+      for (var y = y0; y < y1; y++) {
+        bits.fillRange(y * cols + x0, y * cols + x1, '1');
+      }
+    }
+    return (
+      cols: cols,
+      rows: rows,
+      cell: twoD ? (unitY / unit).round() : 0,
+      bits: bits.join(),
+    );
+  }
+
   static PassFormat? named(Object? name) =>
       name is String ? values.asNameMap()[name] : null;
 }
+
+/// A barcode's modules: [cols] across, [rows] down, each block module
+/// [cell] modules high (0 for a row of bars, drawn to any height).
+typedef Modules = ({int cols, int rows, int cell, String bits});
 
 typedef GymPass = ({String gym, String number, PassFormat format});
 

@@ -34,6 +34,7 @@ import 'onboarding/onboarding_screen.dart';
 import 'platform/alarms.dart';
 import 'platform/fake_alarms.dart';
 import 'platform/features.dart';
+import 'platform/home_widgets.dart';
 import 'platform/screen.dart';
 import 'settings/prefs.dart';
 import 'settings/store.dart';
@@ -51,6 +52,12 @@ Future<void> main(List<String> args) async {
   final android = Platform.isAndroid;
   final stores = await openStores();
   final dir = await filesDir();
+  final pass = PassStore(await openFile(passFile));
+  if (android) {
+    void widgets() => unawaited(showPassOnWidgets(pass.pass));
+    pass.addListener(widgets);
+    widgets();
+  }
   final model = await startApp(
     stores: stores,
     dir: dir,
@@ -64,7 +71,7 @@ Future<void> main(List<String> args) async {
       account: accountOf(model, stores.account, httpTransport),
       celebrations: Celebrations(CelebrationPrefs(stores.celebrations)),
       foods: deviceFoods(dir),
-      kept: deviceAccountKit(dir, PassStore(await openFile(passFile))),
+      kept: deviceAccountKit(dir, pass),
     ),
   );
 }
@@ -290,6 +297,16 @@ class _RepsilonState extends State<Repsilon>
       case NoticeAction.logWeight:
         _select(Tab.home);
         openWeighIn();
+      case NoticeAction.logFood:
+        _select(Tab.home);
+        unawaited(pages.food(nav.context));
+      case NoticeAction.openPass:
+        _select(Tab.account);
+        unawaited(
+          pages.kept.pass.pass == null
+              ? pages.editPass(nav.context)
+              : pages.pass(nav.context),
+        );
       case NoticeAction.stopCardio when model.state.cardioActive != null:
         unawaited(pages.cardio(nav.context, stopping: true));
       case NoticeAction.openWorkout

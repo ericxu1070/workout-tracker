@@ -127,6 +127,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onAllow: nav.allowNotifications,
               ),
             ),
+            if (hasQuickLog) ...[
+              const SizedBox(height: Space.xxl),
+              Group(
+                children: [
+                  ToggleRow(
+                    'Quick log in notifications',
+                    prefs.quickLog,
+                    nav.quickLog,
+                    first: true,
+                  ),
+                ],
+              ),
+              const GroupFooter(
+                'A silent notification with Log weight and Log food.',
+              ),
+            ],
           ],
           SettingsPage.appearance => _appearance(),
           SettingsPage.advanced => _advanced(),
@@ -731,7 +747,8 @@ class ReminderRows extends StatelessWidget {
         p.weighInReminder ||
         p.mealReminder ||
         p.stretchReminder ||
-        p.waterReminder;
+        p.waterReminder ||
+        p.quickLog;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
