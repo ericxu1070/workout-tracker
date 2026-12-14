@@ -102,9 +102,12 @@ Future<void> run(WidgetTester tester, int ms) async {
 }
 
 /// Grows the surface until no vertical list scrolls further, so every row is
-/// laid out and on screen.
+/// laid out and on screen. A lazy list's first guess at its length can be
+/// short, so a length that grows is grown into twice before it counts as a
+/// list that grows with the screen.
 Future<void> whole(WidgetTester tester) async {
   var last = double.infinity;
+  var rises = 0;
   while (true) {
     final extent = [
       for (final s in tester.stateList<ScrollableState>(
@@ -112,7 +115,7 @@ Future<void> whole(WidgetTester tester) async {
       ))
         if (s.position.axis == Axis.vertical) s.position.maxScrollExtent,
     ].fold(0.0, max);
-    if (extent <= 0 || extent >= last) return;
+    if (extent <= 0 || (extent >= last && ++rises > 2)) return;
     last = extent;
     tester.view.physicalSize += Offset(
       0,
