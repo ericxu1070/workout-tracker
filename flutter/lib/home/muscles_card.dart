@@ -282,8 +282,8 @@ String homeSuggestion(AppState state, HomeMove m) {
       '${repsDrawn(repsText(m.reps, sided, sided, state.builtins.hold(m.id)))}';
 }
 
-/// One Train at home row: the move, its muscle and suggestion; a tap opens
-/// Quick log on it, How to its page.
+/// One Train at home row: the move, its muscle and suggestion, with How to
+/// and Log; a tap anywhere else on the row logs too.
 class _HomeRow extends StatelessWidget {
   const _HomeRow(this.state, this.move, this.onLog, this.onHow);
 
@@ -297,29 +297,60 @@ class _HomeRow extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     final name = state.name(move.id);
     final suggestion = homeSuggestion(state, move);
-    return BesideOrUnder(
-      lead: Padding(
-        padding: const EdgeInsetsDirectional.only(end: Space.md),
-        child: Pressable(
-          onTap: onLog,
-          label: 'Quick log $name, $suggestion, for ${move.muscle.label}',
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: -Space.sm,
+          right: -Space.sm,
+          top: 0,
+          bottom: 0,
           child: ExcludeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Pressable(
+              onTap: onLog,
+              scale: 1,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.sm),
+          child: BesideOrUnder(
+            lead: IgnorePointer(
+              child: ExcludeSemantics(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: Space.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt(name, TextStyles.body),
+                      Txt(
+                        '${move.muscle.label} · '
+                        '${suggestion.replaceFirst(' × ', '$nb×$nb')}',
+                        TextStyles.tabularOf(TextStyles.subhead),
+                        color: p.fg2,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            trail: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.sm,
               children: [
-                Txt(name, TextStyles.body),
-                Txt(
-                  '${move.muscle.label} · '
-                  '${suggestion.replaceFirst(' × ', '$nb×$nb')}',
-                  TextStyles.tabularOf(TextStyles.subhead),
-                  color: p.fg2,
+                SmallPill('How to', onHow, label: 'How to do $name'),
+                SmallPill(
+                  'Log',
+                  onLog,
+                  primary: true,
+                  label: 'Log $name, $suggestion, for ${move.muscle.label}',
                 ),
               ],
             ),
           ),
         ),
-      ),
-      trail: SmallPill('How to', onHow, label: 'How to do $name'),
+      ],
     );
   }
 }

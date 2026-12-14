@@ -19,8 +19,8 @@ Eric asked for one-off suggestions on the Muscles card's Untrained view: the top
   - Calves: the catalog has no bodyweight calf move. Single-leg calf raise (Dumbbell equipment) is the one named exception (`homeGearException`), logged with no weight. No catalog change.
   - Skipped: rear delts and traps (no bodyweight move), and lats and upper back, biceps and forearms (only bar moves: pull-up, chin-up, dead hang, inverted row). These never appear in the list.
 - **Sets × reps.** 3 × 10 to 15 for rep moves (3 × 8 for the harder pike and diamond push-ups), 3 × 30 s for holds (Quick log's own default for a hold, `quickDefaults`), 2 × 6 for the Nordic curl. A one-sided move shows and logs its count a side.
-- **One tap.** A row opens the Quick log sheet on the move with the suggestion and no weight (`QuickLogSheet.start`); its Log writes `Commands.quickLog`, the one-off sets of #230, through the same `apply` the lift page uses. No new event shape.
-- **How to.** A small pill on each row opens the move's lift page, with its figure and steps.
+- **One tap.** Each row ends in How to and a primary Log pill, the secondary before the primary as `PillPair` orders them, so the row says a tap logs; a tap anywhere else on the row logs too, on a full-width press surface with the pressed fill of a tappable row. The pills sit beside the text while it fits on one line and under it otherwise (`BesideOrUnder`). Log opens the Quick log sheet on the move with the suggestion and no weight (`QuickLogSheet.start`); its Log writes `Commands.quickLog`, the one-off sets of #230, through the same `apply` the lift page uses. No new event shape.
+- **How to.** The secondary pill opens the move's lift page, with its figure and steps.
 
 ## Sources
 

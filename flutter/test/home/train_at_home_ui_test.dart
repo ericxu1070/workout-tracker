@@ -5,6 +5,7 @@ import 'package:repsilon/home/train_at_home.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/recovery.dart';
+import 'package:repsilon/ui/theme.dart';
 
 import '../workout/harness.dart' show guard, lines, tapText;
 import 'harness.dart';
@@ -57,45 +58,63 @@ void main() {
     );
   });
 
+  Future<void> logs(
+    WidgetTester tester,
+    HomeMove m,
+    Future<void> Function(String name) tap,
+  ) async {
+    final written = <List<Event>>[];
+    await pumpHome(tester, written);
+    final name = demo.name(m.id);
+    final say = homeSuggestion(demo, m);
+    await tester.ensureVisible(find.text(name));
+    await tap(name);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Counts toward your stats, never your program.'),
+      findsOneWidget,
+    );
+    final sided = demo.builtins.oneSided(m.id) ? m.reps : null;
+    await guard(tester);
+    await tapText(tester, 'Log $say');
+    expect(written, hasLength(1));
+    expect(
+      lines(written.single),
+      lines(
+        Commands.quickLog(demo, name, m.sets, m.reps, null, now, right: sided),
+      ),
+    );
+    expect(written.single, isNotEmpty);
+  }
+
   for (final m in moves) {
-    testWidgets('${m.id}: its row opens Quick log on the move and '
-        'suggestion, and Log writes what a manual quick log writes', (
-      tester,
-    ) async {
-      final written = <List<Event>>[];
-      await pumpHome(tester, written);
-      final name = demo.name(m.id);
-      final say = homeSuggestion(demo, m);
-      await tester.ensureVisible(find.text('Train at home'));
-      await tester.tap(
-        find.bySemanticsLabel('Quick log $name, $say, for ${m.muscle.label}'),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Counts toward your stats, never your program.'),
-        findsOneWidget,
-      );
-      final sided = demo.builtins.oneSided(m.id) ? m.reps : null;
-      await guard(tester);
-      await tapText(tester, 'Log $say');
-      expect(written, hasLength(1));
-      expect(
-        lines(written.single),
-        lines(
-          Commands.quickLog(
-            demo,
-            name,
-            m.sets,
-            m.reps,
-            null,
-            now,
-            right: sided,
-          ),
-        ),
-      );
-      expect(written.single, isNotEmpty);
+    testWidgets('${m.id}: Log opens Quick log on the move and suggestion, '
+        'and its Log writes what a manual quick log writes', (tester) async {
+      await logs(tester, m, (name) async {
+        await tester.tap(find.bySemanticsLabel(RegExp('^Log $name, ')));
+      });
     });
   }
+
+  testWidgets('a tap on the move’s name opens Quick log', (tester) async {
+    await logs(
+      tester,
+      moves.first,
+      (name) => tester.tapAt(tester.getCenter(find.text(name))),
+    );
+  });
+
+  testWidgets('a tap in the gap before How to opens Quick log', (tester) async {
+    await logs(tester, moves.first, (name) async {
+      final how = tester.getRect(
+        find.bySemanticsLabel(RegExp('^How to do $name')),
+      );
+      final text = tester.getRect(find.text(name));
+      final gap = Offset(how.left - Space.xs, how.center.dy);
+      expect(gap.dx, greaterThan(text.right + Space.lg));
+      await tester.tapAt(gap);
+    });
+  });
 
   testWidgets('How to opens the move’s page', (tester) async {
     await pumpHome(tester, []);
