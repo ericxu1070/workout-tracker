@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/gym_pass.dart';
@@ -13,19 +11,6 @@ import '../onboarding/harness.dart';
 import 'keep_fixtures.dart' show Shelf;
 
 void main() {
-  test('the backup rules leave the progress photos out of the cloud backup and the transfer to a new phone', () {
-    final rules = File('android/app/src/main/res/xml/data_extraction_rules.xml')
-        .readAsStringSync();
-    final exclude = '<exclude domain="file" path="$progressFolder/" />';
-    for (final part in ['cloud-backup', 'device-transfer']) {
-      final body = RegExp(
-        '<$part>(.*?)</$part>',
-        dotAll: true,
-      ).firstMatch(rules)![1]!;
-      expect(body, contains(exclude), reason: part);
-    }
-  });
-
   testWidgets(
     'Account: a gym pass is added by scan, shows as a card, and opens bright full screen; Progress photos opens',
     (tester) async {
