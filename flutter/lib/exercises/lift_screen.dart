@@ -29,7 +29,7 @@ import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../water/water_screen.dart';
 import '../workout/format.dart';
-import '../workout/pickers.dart' show QuickLogSheet;
+import '../workout/pickers.dart' show QuickLogSheet, quickLogged;
 import 'descriptions.dart';
 import 'library.dart';
 import 'lift_math.dart';
@@ -307,9 +307,9 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                 exercise: id,
                 single: _single,
                 onClose: () => setState(() => _logging = false),
-                onLog: (n, sets, reps, w, right) {
+                onLog: (n, sets, reps, w, right) async {
                   setState(() => _logging = false);
-                  widget.apply(
+                  final written = await widget.apply(
                     Commands.quickLog(
                       state,
                       n,
@@ -320,6 +320,10 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                       right: right,
                     ),
                   );
+                  if (!mounted) return;
+                  if (quickLogged(state, written) case final saved?) {
+                    showUndo(saved);
+                  }
                 },
               ),
             ],

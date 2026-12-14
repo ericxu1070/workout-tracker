@@ -17,8 +17,7 @@ import 'parts.dart';
 /// is today's.
 List<Day> likelyDays(AppState state, Day today, int n) {
   final days = {
-    for (final s in state.sessions)
-      if (!s.quick) s.startedAt.toLocalDate(),
+    for (final s in state.workouts) s.startedAt.toLocalDate(),
   }.toList()..sort();
   final last = days.skip(days.length > 9 ? days.length - 9 : 0).toList();
   final gaps = [

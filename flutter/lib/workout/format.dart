@@ -13,15 +13,6 @@ String rpeText(double r) => r % 1 == 0 ? '${r.toInt()}' : '$r';
 String repsDrawn(String text) =>
     text.replaceAll(' ', ' ').replaceAll(', ', ', ');
 
-String minutesText(int totalSec) {
-  final s = totalSec < 0 ? 0 : totalSec;
-  final m = (s + 30) ~/ 60;
-  if (m == 0 && s > 0) return '<1 min';
-  if (m < 60) return '$m min';
-  if (m % 60 == 0) return '${m ~/ 60} hr';
-  return '${m ~/ 60} hr ${m % 60} min';
-}
-
 String _two(int n) => n.toString().padLeft(2, '0');
 
 String clockText(int totalSec) {

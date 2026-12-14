@@ -567,8 +567,11 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
   }
 }
 
-/// Picks an activity: recents and all, or search results with a row to add
-/// what was typed.
+/// The activities Start cardio offers after the recent ones, before A to Z.
+const commonActivities = ['running', 'walking', 'cycling'];
+
+/// Picks an activity: recents, the common ones and all, or search results
+/// with a row to add what was typed.
 class ActivitiesScreen extends StatefulWidget {
   const ActivitiesScreen({
     super.key,
@@ -628,6 +631,10 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         ? typed
         : null;
     final recent = Commands.recentActivities(s, 5);
+    final common = [
+      for (final id in commonActivities)
+        if (recent.every((r) => r.id != id)) ?Activities.of(id),
+    ];
     return PageFrame(
       children: [
         NavRow(onBack: widget.onBack),
@@ -646,6 +653,10 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           if (recent.isNotEmpty) ...[
             const GroupHeader('Recent'),
             _list(recent),
+          ],
+          if (common.isNotEmpty) ...[
+            const GroupHeader('Common'),
+            _list(common),
           ],
           const GroupHeader('All'),
           _list(Activities.search('')),
@@ -793,6 +804,8 @@ class CardioStopSheet extends StatelessWidget {
               ),
               repeat: true,
               label: 'duration',
+              canMinus: s.durationSec > math.min(60, s.maxSec),
+              canPlus: s.durationSec < s.maxSec,
             ),
             Wrap(
               alignment: WrapAlignment.center,
