@@ -85,6 +85,7 @@ void main() {
             10,
             (s) => set(() => stop = s),
             description: 'Cup size',
+            say: (s) => '${150 + s * 50} ml',
             from: from,
           ),
         ),
@@ -110,7 +111,8 @@ void main() {
 
     final node = tester.getSemantics(find.byType(StepSlider));
     expect(node.label, 'Cup size');
-    expect(node.value, '3');
+    expect(node.value, '300 ml');
+    expect(node.increasedValue, '350 ml');
     node.owner!.performAction(node.id, SemanticsAction.increase);
     await tester.pump();
     expect(stop, 4);

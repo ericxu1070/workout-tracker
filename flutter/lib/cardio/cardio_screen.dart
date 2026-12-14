@@ -841,6 +841,10 @@ class CardioStopSheet extends StatelessWidget {
               19,
               (v) => update(s.copyWith(rpe: v)),
               description: 'RPE',
+              say: (v) => switch (s.copyWith(rpe: v).rpeValue) {
+                final r? => Fmt.rpe(r),
+                null => 'Not set',
+              },
             ),
             Row(
               children: [
@@ -977,6 +981,9 @@ class CardioStopSheet extends StatelessWidget {
             ),
           ),
           description: 'Distance in ${unit.label}',
+          say: (v) => v == 0
+              ? 'Not set'
+              : '${distanceValue(v * step, unit)} ${unit.label}',
         ),
         Row(
           children: [

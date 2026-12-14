@@ -518,6 +518,26 @@ void main() {
     await tester.pump(const Duration(seconds: 9));
   });
 
+  testWidgets('the weigh-in sheet says the weight with its unit, in its '
+      'last weigh-in and to TalkBack on its slider', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await launch(tester, weighed());
+    await tapText(tester, 'Weigh-in');
+    expect(find.text('Last 180.0 lb'), findsOneWidget);
+    final node = tester.getSemantics(
+      find
+          .descendant(
+            of: find.byType(StepSlider),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+    );
+    expect(node.label, 'Weight');
+    expect(node.value, '180.0 lb');
+    expect(node.increasedValue, '180.1 lb');
+    semantics.dispose();
+  });
+
   testWidgets('shell.undo-bar: a weigh-in sheet opened again covers the bar, '
       'and its controls take taps, at 320 dp and 200% text', (tester) async {
     await weighedLarge(tester);

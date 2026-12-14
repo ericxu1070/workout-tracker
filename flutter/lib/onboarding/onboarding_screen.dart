@@ -612,6 +612,7 @@ class _BodyWeightStepState extends State<_BodyWeightStep> {
           _scale.count,
           (s) => setState(() => _stop = s),
           description: 'Weight',
+          say: (stop) => '${_scale.lb(stop).toStringAsFixed(1)} lb',
           from: _scale.centered ? _scale.start : null,
         ),
       ],
