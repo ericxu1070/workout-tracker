@@ -50,6 +50,8 @@ void main() {
       await alarms.dismissReminder(HabitKind.meal);
       await alarms.syncCardio(_run);
       await alarms.syncCardio(null);
+      await alarms.syncQuickLog(true);
+      await alarms.syncQuickLog(false);
       await alarms.openNotificationSettings();
 
       expect(
@@ -89,6 +91,14 @@ void main() {
             {'name': 'Outdoor run', 'start': 1797127500000, 'offset': -28800},
           ],
           ['syncCardio', <String, Object?>{}],
+          [
+            'syncQuickLog',
+            {'on': true},
+          ],
+          [
+            'syncQuickLog',
+            {'on': false},
+          ],
           ['openNotificationSettings', null],
         ],
       );
@@ -101,6 +111,10 @@ void main() {
       expect(await alarms.requestNotifications(), isTrue);
       reply = 'dev.gzclp.tracker.LOG_WEIGHT';
       expect(await alarms.takeAction(), NoticeAction.logWeight);
+      reply = 'dev.gzclp.tracker.LOG_FOOD';
+      expect(await alarms.takeAction(), NoticeAction.logFood);
+      reply = 'dev.gzclp.tracker.OPEN_PASS';
+      expect(await alarms.takeAction(), NoticeAction.openPass);
       reply = 'dev.gzclp.tracker.STOP_CARDIO';
       expect(await alarms.takeAction(), NoticeAction.stopCardio);
       reply = 'dev.gzclp.tracker.OPEN_WORKOUT';
@@ -121,6 +135,7 @@ void main() {
         'scheduleReminder',
         'dismissReminder',
         'syncCardio',
+        'syncQuickLog',
         'notificationsAllowed',
         'requestNotifications',
         'openNotificationSettings',

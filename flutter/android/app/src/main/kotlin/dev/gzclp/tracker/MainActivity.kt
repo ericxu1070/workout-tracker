@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Bundle
+import dev.gzclp.tracker.pass.PassWidgets
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -46,6 +47,7 @@ class MainActivity : FlutterActivity() {
         }
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         MethodChannel(messenger, Share.CHANNEL).setMethodCallHandler { call, result -> Share.handle(this, call, result) }
+        MethodChannel(messenger, PassWidgets.CHANNEL).setMethodCallHandler { call, result -> PassWidgets.handle(applicationContext, call, result) }
         MethodChannel(messenger, Screen.CHANNEL).setMethodCallHandler { call, result -> Screen.handle(window, call, result) }
         MethodChannel(messenger, Files.CHANNEL, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
             if (call.method == "pickFolder") runOnUiThread { pickFolder(result) } else Files.handle(applicationContext, call, result)

@@ -51,3 +51,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [52. Logged water pours into the day's ring, and a meal's photos follow the finger](0052-water-pour-and-photo-pager.md)
 - [53. Home's Past year shades each day by its minutes of lifting, stretching or cardio](0053-past-year-shades-by-minutes.md)
 - [55. Progress photos and the gym pass stay on the phone, outside the log](0055-progress-photos-and-gym-pass.md)
+- [56. Home-screen widgets and the Quick log notification only open the app](0056-home-screen-widgets-and-quick-log.md)

@@ -1,0 +1,227 @@
+package dev.gzclp.tracker
+
+import android.app.Notification
+import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.os.Bundle
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
+import dev.gzclp.tracker.pass.PassBarcodeWidget
+import dev.gzclp.tracker.pass.PassWidget
+import dev.gzclp.tracker.pass.PassWidgets
+import dev.gzclp.tracker.quicklog.QuickLog
+import dev.gzclp.tracker.quicklog.QuickLogWidget
+import dev.gzclp.tracker.remind.Reminders
+import dev.gzclp.tracker.remind.WeighInReceiver
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** The home-screen widgets and the Quick log notification (ADR 56): each only opens the app, on the sheet it names. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class WidgetsTest {
+    private val context: Context = RuntimeEnvironment.getApplication()
+    private val nm get() = context.getSystemService(NotificationManager::class.java)
+    private val widgets get() = shadowOf(AppWidgetManager.getInstance(context))
+    private val code128 = PassWidgets.Modules(211, 1, 0, "1101000010010111000110100010110001001101110010111011110100100011001100100111011101011110100110111001011101111010011011100100011010001110101111010011011100101110111101101111011011001101100111011010001100011101011")
+    private val qr = PassWidgets.Modules(29, 29, 1, "1111111011000010000110111111110000010000000101000001000001101110101001110010110010111011011101011010100110000101110110111010111100010111001011101100000100100110001010010000011111111010101010101010111111100000000010100101110100000000111100101000000111011100111011110110101000010011110111000110101111100000101010000000110010101010001111100101011100010000001111010001111100000110000010100001101110111101000111100011100000101000011101001111000100010001100001011001001001101010111100001001110111010000011001100110110101001011101011111110111001100010001010000111101010010010101010110100010101111011110001001111111000000000010001110000010001111111111110011111001001101011010100000100110000010001000110101011101001001011111011111010010111010100110110111000011001101110101001010000010001001011000001010110011101010111101011111110100010110001101000010")
+
+    private fun savePass(gym: String, number: String, format: String) =
+        context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit()
+            .putString("gym", gym).putString("number", number).putString("format", format).commit()
+
+    private fun send(args: Map<String, Any?>?) {
+        var got: Any? = "none"
+        PassWidgets.handle(
+            context, MethodCall("pass", args),
+            object : MethodChannel.Result {
+                override fun success(result: Any?) { got = result }
+                override fun error(code: String, message: String?, details: Any?) = throw AssertionError(message)
+                override fun notImplemented() = throw AssertionError("not implemented")
+            },
+        )
+        assertNull(got)
+    }
+
+    private fun modules(number: String, format: String, m: PassWidgets.Modules) =
+        mapOf("number" to number, "format" to format, "cols" to m.cols, "rows" to m.rows, "cell" to m.cell, "bits" to m.bits)
+
+    private fun opened(view: View): String? {
+        view.findViewById<View>(android.R.id.background).performClick()
+        return shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity?.let {
+            assertEquals(MainActivity::class.java.name, it.component!!.className)
+            Alarms.take(Intent(it))
+        }
+    }
+
+    private fun text(view: View, id: Int) = view.findViewById<TextView>(id).let { if (it.visibility == View.VISIBLE) it.text.toString() else null }
+
+    @Test fun withoutAPassBothPassWidgetsSayAddYourGymPassAndOpenThePass() {
+        val small = widgets.createWidget(PassWidget::class.java, R.layout.widget_pass)
+        val wide = widgets.createWidget(PassBarcodeWidget::class.java, R.layout.widget_pass_wide)
+        for (id in listOf(small, wide)) {
+            val view = widgets.getViewFor(id)
+            assertEquals("Add your gym pass", text(view, R.id.title))
+            assertNull(text(view, R.id.subtitle))
+            assertEquals(PassWidgets.ACTION_OPEN, opened(view))
+        }
+    }
+
+    @Test fun thePassWidgetsFollowThePassAsDartChangesIt() {
+        val small = widgets.createWidget(PassWidget::class.java, R.layout.widget_pass)
+        val wide = widgets.createWidget(PassBarcodeWidget::class.java, R.layout.widget_pass_wide)
+        savePass("Northside Barbell Club", "NB-0420-1337-9001", "code128")
+        send(modules("NB-0420-1337-9001", "code128", code128))
+        assertEquals("Northside Barbell Club", text(widgets.getViewFor(small), R.id.title))
+        assertEquals("Gym pass", text(widgets.getViewFor(small), R.id.subtitle))
+        val view = widgets.getViewFor(wide)
+        assertEquals("Northside Barbell Club", text(view, R.id.gym))
+        assertEquals("Northside Barbell Club barcode", view.findViewById<ImageView>(R.id.bars).contentDescription)
+        assertEquals(PassWidgets.ACTION_OPEN, opened(view))
+
+        context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit().clear().commit()
+        send(null)
+        assertEquals("Add your gym pass", text(widgets.getViewFor(small), R.id.title))
+        assertEquals("Add your gym pass", text(widgets.getViewFor(wide), R.id.title))
+        assertFalse(File(context.filesDir, "pass_modules.json").exists())
+    }
+
+    @Test fun modulesDrawnForAnotherNumberOrAnUnknownFormatAreNotShown() {
+        val wide = widgets.createWidget(PassBarcodeWidget::class.java, R.layout.widget_pass_wide)
+        savePass("Northside", "NB-0420-1337-9001", "code128")
+        send(modules("NB-0420-1337-9000", "code128", code128))
+        assertEquals("Northside", text(widgets.getViewFor(wide), R.id.title))
+        savePass("Northside", "NB-0420-1337-9001", "aztec")
+        send(modules("NB-0420-1337-9001", "aztec", code128))
+        assertEquals("Add your gym pass", text(widgets.getViewFor(wide), R.id.title))
+    }
+
+    @Test fun barsArePaintedAtTheLargestWholePixelModuleWithTheirQuietZone() {
+        for ((m, width, height) in listOf(Triple(code128, 800, 200), Triple(code128, 1000, 600), Triple(qr, 700, 300))) {
+            val bars = PassWidgets.paint(m, width, height)!!
+            val quiet = if (m.cell == 0) 10 else 4
+            val px = bars.width / (m.cols + 2 * quiet)
+            assertEquals(minOf(width / (m.cols + 2 * quiet), if (m.cell == 0) width else height / (m.rows + 2 * quiet)), px)
+            assertTrue(bars.width <= width && bars.height <= height)
+            for (y in 0 until bars.height) {
+                for (x in 0 until bars.width) {
+                    val c = (x / px) - quiet
+                    val r = if (m.cell == 0) 0 else (y / px) - quiet
+                    val inside = c in 0 until m.cols && r in 0 until m.rows
+                    val black = inside && m.bits[r * m.cols + c] == '1'
+                    assertEquals("pixel $x, $y", if (black) 0xFF000000.toInt() else 0xFFFFFFFF.toInt(), bars.getPixel(x, y))
+                }
+            }
+        }
+        assertNull(PassWidgets.paint(code128, (code128.cols + 20) * 2 - 1, 200))
+    }
+
+    @Test fun aWideWidgetTooSmallForTheBarsFallsBackToTheGymName() {
+        savePass("Northside", "NB-0420-1337-9001", "code128")
+        send(modules("NB-0420-1337-9001", "code128", code128))
+        val tiny = Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 120)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
+        }
+        val view = PassWidgets.views(context, true, tiny).apply(context, FrameLayout(context))
+        assertEquals("Northside", text(view, R.id.title))
+    }
+
+    @Test fun theQuickLogWidgetOpensLogWeightAndLogFood() {
+        val id = widgets.createWidget(QuickLogWidget::class.java, R.layout.widget_quick_log)
+        val view = widgets.getViewFor(id)
+        val app = shadowOf(RuntimeEnvironment.getApplication())
+        view.findViewById<View>(R.id.log_weight).performClick()
+        assertEquals(Reminders.ACTION_LOG, Alarms.take(Intent(app.nextStartedActivity)))
+        view.findViewById<View>(R.id.log_food).performClick()
+        assertEquals(QuickLog.ACTION_FOOD, Alarms.take(Intent(app.nextStartedActivity)))
+    }
+
+    @Test fun quickLogIsASilentOngoingNotificationAtMinimumImportanceWithTwoActions() {
+        context.alarms("syncQuickLog", "on" to true)
+        val n = shadowOf(nm).activeNotifications.single()
+        assertEquals(QuickLog.ID, n.id)
+        assertTrue(n.isOngoing)
+        assertEquals("Quick log", n.notification.extras.getString(Notification.EXTRA_TITLE))
+        val channel = nm.getNotificationChannel(QuickLog.CHANNEL)
+        assertEquals(NotificationManager.IMPORTANCE_MIN, channel.importance)
+        assertNull(channel.sound)
+        assertFalse(channel.shouldVibrate())
+        val actions = n.notification.actions.map { it.title.toString() to shadowOf(it.actionIntent).savedIntent }
+        assertEquals(listOf("Log weight", "Log food"), actions.map { it.first })
+        assertEquals(listOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD), actions.map { Alarms.take(it.second) })
+        actions.forEach { assertEquals(MainActivity::class.java.name, it.second.component!!.className) }
+    }
+
+    @Test fun quickLogComesBackAfterARebootAndGoesWhenTurnedOff() {
+        context.alarms("syncQuickLog", "on" to true)
+        nm.cancelAll()
+        WeighInReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertEquals(listOf(QuickLog.ID), shadowOf(nm).activeNotifications.map { it.id })
+        context.alarms("syncQuickLog", "on" to false)
+        assertEquals(0, shadowOf(nm).activeNotifications.size)
+        WeighInReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertEquals(0, shadowOf(nm).activeNotifications.size)
+    }
+
+    @Test fun quickLogPostsNothingWhileNotificationsAreOff() {
+        shadowOf(nm).setNotificationsEnabled(false)
+        context.alarms("syncQuickLog", "on" to true)
+        assertEquals(0, shadowOf(nm).activeNotifications.size)
+    }
+
+    @Test fun stills() = shots("light")
+
+    @Test @Config(qualifiers = "night-xxhdpi")
+    fun stillsAtNight() = shots("night")
+
+    private fun shots(mode: String) {
+        val dir = System.getenv("WIDGET_SHOTS")?.let { File(it, mode) } ?: return
+        dir.mkdirs()
+        fun shot(name: String, views: android.widget.RemoteViews, wDp: Int, hDp: Int) {
+            val d = context.resources.displayMetrics.density
+            val view = views.apply(context, FrameLayout(context))
+            val (w, h) = (wDp * d).toInt() to (hDp * d).toInt()
+            view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, w, h)
+            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(0xFF808890.toInt())
+            view.draw(Canvas(bitmap))
+            File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        fun size(w: Int, h: Int) = Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, w)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h)
+        }
+        shot("pass-small-none", PassWidgets.views(context, false, null), 160, 72)
+        shot("pass-wide-none", PassWidgets.views(context, true, size(320, 160)), 320, 160)
+        shot("quick-log", QuickLog.widget(context), 320, 72)
+        savePass("Northside Barbell Club", "NB-0420-1337-9001", "code128")
+        send(modules("NB-0420-1337-9001", "code128", code128))
+        shot("pass-small", PassWidgets.views(context, false, null), 160, 72)
+        shot("pass-wide-code128", PassWidgets.views(context, true, size(320, 160)), 320, 160)
+        savePass("Northside Barbell Club", "https://example.com/pass/0420-1337-9001", "qr")
+        send(modules("https://example.com/pass/0420-1337-9001", "qr", qr))
+        shot("pass-wide-qr", PassWidgets.views(context, true, size(320, 160)), 320, 160)
+    }
+}

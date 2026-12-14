@@ -217,6 +217,25 @@ void main() {
     }
   }
 
+  for (final f in PassFormat.values) {
+    test('${f.label}\'s module grid for the home-screen widget reads back as '
+        'its pinned pattern', () {
+      final m = f.modules(_numbers[f]!.$1);
+      expect(m.bits.length, m.cols * m.rows);
+      expect(m.cell, f.twoD ? greaterThan(0) : 0);
+      final high = f.twoD ? m.cell : 4;
+      final read = readBack(
+        (x, y) => m.bits[(y ~/ high).clamp(0, m.rows - 1) * m.cols + x] == '1'
+            ? 0
+            : 255,
+        m.cols,
+        m.rows * high,
+        twoD: f.twoD,
+      );
+      expect(read, _pinned[f]);
+    });
+  }
+
   testWidgets(
     'the card shows the gym and its barcode, opens full screen and leads to Edit',
     (tester) async {
