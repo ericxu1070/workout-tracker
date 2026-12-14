@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../engine/ladders.dart';
@@ -112,11 +114,9 @@ class _LiftScreenState extends State<LiftScreen>
               NavRow(onBack: widget.onBack),
               _Tallest(
                 texts: steps?.map(state.name).toList(),
+                text: name,
                 style: TextStyles.largeTitle,
-                child: Semantics(
-                  header: true,
-                  child: Txt(name, TextStyles.largeTitle),
-                ),
+                header: true,
               ),
               const SizedBox(height: Space.md),
               AspectRatio(
@@ -140,8 +140,8 @@ class _LiftScreenState extends State<LiftScreen>
                 const GroupHeader('How to do it', inset: 0),
                 _Tallest(
                   texts: steps?.map(Descriptions.of).nonNulls.toList(),
+                  text: how,
                   style: TextStyles.body,
-                  child: Txt(how, TextStyles.body),
                 ),
               ],
               if (steps != null)
@@ -297,34 +297,50 @@ final _well = RoundedSuperellipseBorder(
   borderRadius: BorderRadius.circular(Radii.lg),
 );
 
-/// [child], given the room the tallest of [texts] would take in [style];
-/// with no [texts], just [child], so each step of a ladder keeps its figure
-/// in one place.
+/// [text], a [header] or not, given the room the tallest of [texts] would take,
+/// so each step of a ladder keeps its figure in one place. Each shrinks in
+/// [style] until no word breaks, never below its size at 100% text.
 class _Tallest extends StatelessWidget {
   const _Tallest({
     required this.texts,
+    required this.text,
     required this.style,
-    required this.child,
+    this.header = false,
   });
 
   final List<String>? texts;
+  final String text;
   final TextStyle style;
-  final Widget child;
+  final bool header;
 
   @override
-  Widget build(BuildContext context) {
-    final texts = this.texts;
-    if (texts == null) return child;
-    return Stack(
-      children: [
-        for (final t in texts)
-          ExcludeSemantics(
-            child: Visibility.maintain(visible: false, child: Txt(t, style)),
-          ),
-        child,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      Widget line(String t) {
+        final widest = widestWord(context, t, style);
+        if (widest <= c.maxWidth) return Txt(t, style);
+        final size = style.fontSize!;
+        final floor = size / MediaQuery.textScalerOf(context).scale(size);
+        final k = math.max(c.maxWidth / widest * 0.98, floor);
+        return Txt(t, style.copyWith(fontSize: size * k));
+      }
+
+      final shown = header
+          ? Semantics(header: true, child: line(text))
+          : line(text);
+      final texts = this.texts;
+      if (texts == null) return shown;
+      return Stack(
+        children: [
+          for (final t in texts)
+            ExcludeSemantics(
+              child: Visibility.maintain(visible: false, child: line(t)),
+            ),
+          shown,
+        ],
+      );
+    },
+  );
 }
 
 /// The ladder [id] sits on, easiest first: the step to master before it and

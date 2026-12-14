@@ -10,10 +10,9 @@ const scales = [1.0, 1.2, 1.4, 1.6, 1.8, 2.0];
 const densities = [2.0, 3.0];
 
 /// Lays [screen] out at every width from 320 to 440 dp at each text scale
-/// and density, after [prepare], and fails on any overflow, any text cut
-/// short, any word broken inside itself, or any text past the screen's
-/// edges. Text in [mayCut] is laid out as Kotlin lays it out, and may be
-/// cut or broken there too.
+/// and density, after [prepare], and fails on any overflow or as
+/// [expectWhole] does. Text in [mayCut] is laid out as Kotlin lays it out,
+/// and may be cut or broken there too.
 Future<void> sweep(
   WidgetTester tester,
   Widget screen, {
@@ -38,34 +37,44 @@ Future<void> sweep(
         }
         await whole(tester);
         expect(tester.takeException(), isNull, reason: at);
-        for (final e in find.byType(RichText).evaluate()) {
-          final p = e.renderObject! as RenderParagraph;
-          if (!p.attached || !p.hasSize) continue;
-          final text = p.text.toPlainText();
-          final why = '"$text" at $at';
-          if (!mayCut.contains(text)) {
-            expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
-            expect(
-              p.getMinIntrinsicWidth(double.infinity),
-              lessThanOrEqualTo(p.size.width + 0.5),
-              reason: 'word broken: $why',
-            );
-          }
-          if (Scrollable.maybeOf(e)?.position.axis == Axis.horizontal) continue;
-          final box = MatrixUtils.transformRect(
-            p.getTransformTo(null),
-            Offset.zero & p.size,
-          );
-          expect(box.left, greaterThanOrEqualTo(-0.5), reason: 'left: $why');
-          expect(
-            box.right,
-            lessThanOrEqualTo(width + 0.5),
-            reason: 'right: $why',
-          );
-        }
+        expectWhole(at, width.toDouble(), mayCut: mayCut);
       }
     }
   }
+}
+
+/// Fails on any text laid out now that is cut short, has a word broken inside
+/// itself, or reaches past the edges of a screen [width] dp wide, except text
+/// in [mayCut], which may be cut or broken; returns every text it checked.
+Set<String> expectWhole(
+  String at,
+  double width, {
+  Set<String> mayCut = const {},
+}) {
+  final seen = <String>{};
+  for (final e in find.byType(RichText).evaluate()) {
+    final p = e.renderObject! as RenderParagraph;
+    if (!p.attached || !p.hasSize) continue;
+    final text = p.text.toPlainText();
+    seen.add(text);
+    final why = '"$text" at $at';
+    if (!mayCut.contains(text)) {
+      expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
+      expect(
+        p.getMinIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(p.size.width + 0.5),
+        reason: 'word broken: $why',
+      );
+    }
+    if (Scrollable.maybeOf(e)?.position.axis == Axis.horizontal) continue;
+    final box = MatrixUtils.transformRect(
+      p.getTransformTo(null),
+      Offset.zero & p.size,
+    );
+    expect(box.left, greaterThanOrEqualTo(-0.5), reason: 'left: $why');
+    expect(box.right, lessThanOrEqualTo(width + 0.5), reason: 'right: $why');
+  }
+  return seen;
 }
 
 Widget player(StretchRoutine routine) => StretchPlayerScreen(

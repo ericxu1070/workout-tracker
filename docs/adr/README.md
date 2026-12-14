@@ -43,4 +43,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [41. Figure cases the port changes on purpose are pinned from Dart](0041-figure-cases-changed-on-purpose.md)
 - [42. The Flutter app's cards are rounder and its tab bar is muted glass](0042-calmer-cards-and-glass.md)
 - [43. Flutter pages run under their top and bottom controls](0043-pages-run-under-their-controls.md)
-- [44. A move the log defines itself masks a new built-in with its id](0044-log-defined-ids-mask-new-moves.md)
+- [46. A move the log defines itself masks a new built-in with its id](0046-log-defined-ids-mask-new-moves.md)

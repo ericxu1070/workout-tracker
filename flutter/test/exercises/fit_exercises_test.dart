@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,8 +49,55 @@ void main() {
         await tester.enterText(find.byType(EditableText), 'press');
         await tester.pumpAndSettle();
       },
-      mayCut: {'Handstand press'},
     );
+  });
+
+  testWidgets('every exercise name shows whole in its row at 320 dp and '
+      '200% text', (tester) async {
+    surface(tester, 320, 800, density: 3);
+    await tester.pumpWidget(app(exercisesOf(recorder()), width: 320, scale: 2));
+    await tester.pumpAndSettle();
+    final list = tester
+        .stateList<ScrollableState>(find.byType(Scrollable))
+        .firstWhere((s) => s.position.axis == Axis.vertical)
+        .position;
+    final seen = <String>{};
+    while (true) {
+      seen.addAll(
+        expectWhole(
+          '${list.pixels} dp down',
+          320,
+          mayCut: {'Search exercises'},
+        ),
+      );
+      if (list.pixels >= list.maxScrollExtent) break;
+      list.jumpTo(math.min(list.pixels + 400, list.maxScrollExtent));
+      await tester.pump();
+    }
+    expect({for (final m in Catalog.all) m.name}.difference(seen), isEmpty);
+  });
+
+  testWidgets('every lift page shows whole at 320 dp and 200% text', (
+    tester,
+  ) async {
+    surface(tester, 320, 800, density: 3);
+    final names = {for (final m in Catalog.all) m.name};
+    for (final m in Catalog.all) {
+      await tester.pumpWidget(
+        app(liftOf(recorder(), m.id), width: 320, scale: 2),
+      );
+      await tester.pump();
+      await whole(tester);
+      final shown = expectWhole(
+        m.id,
+        320,
+        mayCut: {
+          for (final e in find.byType(RichText).evaluate())
+            (e.widget as RichText).text.toPlainText(),
+        }.difference(names),
+      );
+      expect(shown, contains(m.name));
+    }
   });
 
   for (final id in ['squat', 'push_up', 'face_pull']) {

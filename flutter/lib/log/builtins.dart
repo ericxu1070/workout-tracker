@@ -4,7 +4,7 @@ import 'load.dart';
 import 'muscles.dart';
 
 /// The built-in catalog as one log sees it. A move added after the Kotlin
-/// app answers only for ids the log never defined itself (ADR 44).
+/// app answers only for ids the log never defined itself (ADR 46).
 final class Builtins {
   const Builtins([this.defined = const {}]);
 
