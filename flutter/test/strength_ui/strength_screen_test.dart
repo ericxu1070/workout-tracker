@@ -23,7 +23,6 @@ Widget strength(AppState state, {int? birthYear, bool female = false}) =>
       onBack: () => calls.add('back'),
       onBirthYear: calls.add,
       onOpen: (id) => calls.add('open $id'),
-      onLogWeight: () => calls.add('weight'),
     );
 
 Future<void> show(WidgetTester tester, Widget child) async {
@@ -98,8 +97,11 @@ void main() {
       await show(tester, strength(AppState.fold(const [])));
       expect(find.text('No body weight yet'), findsOneWidget);
       expect(find.text('None'), findsOneWidget);
-      await tap(tester, find.text('Log weight'));
-      expect(calls, ['weight']);
+      expect(
+        find.text('Log your body weight with the + button to see percentiles.'),
+        findsOneWidget,
+      );
+      expect(find.text('Log weight'), findsNothing);
     },
   );
 
@@ -138,7 +140,6 @@ void main() {
       lift: lift,
       rated: rated[lift]!,
       peer: peer,
-      onLogWeight: () => calls.add('weight'),
       onStrength: () => calls.add('strength'),
     );
     await show(tester, view(peer));
@@ -173,11 +174,10 @@ void main() {
 
     await show(tester, view(null));
     expect(
-      find.text('Log your body weight to see percentiles.'),
+      find.text('Log your body weight with the + button to see percentiles.'),
       findsOneWidget,
     );
-    await tap(tester, find.text('Log weight'));
-    expect(calls, ['weight']);
+    expect(find.text('Log weight'), findsNothing);
     handle.dispose();
   });
 }

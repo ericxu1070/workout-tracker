@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../engine/programs.dart';
 import '../form/motions.dart';
-import '../history/deletes.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/muscles.dart';
@@ -21,7 +20,6 @@ import '../workout/pickers.dart' show matches;
 import '../history/history_math.dart';
 import 'library.dart';
 import 'lift_math.dart';
-import 'weigh_in.dart';
 
 /// The Exercises tab: a search field and three filters (muscle, equipment,
 /// and isometric or dynamic) that stay in reach as the page scrolls, the
@@ -65,20 +63,10 @@ abstract final class ExercisesFind {
   static var filter = const LibraryFilter();
 }
 
-class _ExercisesScreenState extends State<ExercisesScreen>
-    with Deletes<ExercisesScreen>, WeighIns<ExercisesScreen> {
+class _ExercisesScreenState extends State<ExercisesScreen> {
   var _picking = false;
   var _facet = FilterFacet.muscle;
   var _span = MuscleSpan.week;
-
-  @override
-  AppState get deleteState => widget.state;
-
-  @override
-  Apply get deleteApply => widget.apply;
-
-  @override
-  Stamp Function() get weighInNow => widget.now;
 
   void _setFilter(LibraryFilter f) => setState(() {
     ExercisesFind.filter = f;
@@ -283,42 +271,20 @@ class _ExercisesScreenState extends State<ExercisesScreen>
           ),
         ),
       ],
-      const SliverToBoxAdapter(child: SizedBox(height: Space.x3)),
+      SliverToBoxAdapter(
+        child: SizedBox(
+          height: Space.x3 + MediaQuery.paddingOf(context).bottom,
+        ),
+      ),
     ];
     return Stack(
       children: [
         Positioned.fill(
           child: ColoredBox(
             color: p.bg,
-            child: OverBottom(
-              body: (room) => Padding(
-                padding: EdgeInsets.only(
-                  top: MediaQuery.paddingOf(context).top,
-                ),
-                child: CustomScrollView(
-                  slivers: [
-                    ...slivers,
-                    SliverToBoxAdapter(child: SizedBox(height: room)),
-                  ],
-                ),
-              ),
-              bottom: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  undoBar(),
-                  BottomBar(
-                    children: [
-                      PillButton(
-                        'Log weight',
-                        openWeighIn,
-                        primary: true,
-                        glyph: Glyph.plus,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+            child: Padding(
+              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+              child: CustomScrollView(slivers: slivers),
             ),
           ),
         ),
@@ -357,8 +323,6 @@ class _ExercisesScreenState extends State<ExercisesScreen>
             },
           ),
         ),
-        weighInLayer(context),
-        ...deleteLayers(context, undo: false),
       ],
     );
   }

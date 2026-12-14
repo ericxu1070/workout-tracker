@@ -67,7 +67,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
         SizedBox(height: Space.lg),
         EmptyState(
           'No weigh-ins yet',
-          'Log your first weigh-in to see your trend.',
+          'Log your first weigh-in with the + button to see your trend.',
         ),
       ]);
     } else {
@@ -153,26 +153,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
     return Stack(
       children: [
         Positioned.fill(
-          child: PageFrame(
-            bottom: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                undoBar(),
-                BottomBar(
-                  children: [
-                    PillButton(
-                      'Log weight',
-                      openWeighIn,
-                      primary: true,
-                      glyph: Glyph.plus,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            children: children,
-          ),
+          child: PageFrame(bottom: undoBar(), children: children),
         ),
         weighInLayer(context),
         ...deleteLayers(context, undo: false),

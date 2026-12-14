@@ -7,6 +7,7 @@ import 'package:repsilon/exercises/library.dart' show FilterPills;
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
 import 'package:repsilon/history/charts.dart';
+import 'package:repsilon/history/history_math.dart' show lbTenths;
 import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/engine/programs.dart';
@@ -259,65 +260,84 @@ void main() {
     expect(find.text('Body weight'), findsNothing);
   });
 
-  testWidgets('Log weight saves what Commands.logBodyWeight does, and undoes', (
-    tester,
-  ) async {
+  testWidgets('sheets.weigh-in.undo: Save on a weigh-in\'s edit writes what '
+      'Commands.logBodyWeight does, and undoes', (tester) async {
     final s = seed();
     final r = recorder(s);
     final was = history(s, r);
-    await show(tester, exercisesOf(r));
+    await show(tester, bodyWeightOf(r));
     final before = r.state;
-    await tester.tap(find.text('Log weight'));
+    final newest = before.weighIns().last;
+    await tester.tap(find.byKey(ValueKey('weighIn/${newest.id}')));
     await tester.pumpAndSettle();
-    final last = before.weighIns().last.lb;
-    await tester.tap(find.text('Save ${last.toStringAsFixed(1)} lb'));
+    expect(find.text('Edit weigh-in'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Day before'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Save ${lbTenths(newest.lb)}'));
+    await tester.pumpAndSettle();
+    final at = newest.at.minusDays(1);
     expect(
       r.lines(),
-      asLines(Commands.logBodyWeight(before, null, now, last), now),
+      asLines(Commands.logBodyWeight(before, newest.id, at, newest.lb), now),
     );
-    expect(find.text('Saved ${last.toStringAsFixed(1)} lb'), findsOneWidget);
+    expect(r.lines(), isNotEmpty);
+    expect(find.text('Saved ${lbTenths(newest.lb)}'), findsOneWidget);
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(history(s, r), was);
   });
 
-  testWidgets('shell.undo-bar: after a weigh-in, Log weight on Exercises and '
-      'Body weight sits above the bar and takes taps, at 320 dp and 200% '
-      'text', (tester) async {
-    for (final screen in [exercisesOf, bodyWeightOf]) {
-      surface(tester, 320, 640);
-      await tester.pumpWidget(
-        app(screen(recorder(seed())), width: 320, scale: 2),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Log weight'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Save ').last);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Saved '), findsOneWidget);
-      final bar = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(UndoBar),
-              matching: find.byType(PhysicalShape),
-            )
-            .first,
-      );
-      final button = find
-          .ancestor(
-            of: find.text('Log weight'),
-            matching: find.byType(Pressable),
+  testWidgets('exercises.log-weight: neither the Exercises tab nor Body '
+      'weight shows Log weight, which the + button has', (tester) async {
+    await show(tester, exercisesOf(recorder(seed())));
+    expect(find.text('Log weight'), findsNothing);
+    await show(tester, bodyWeightOf(recorder(seed())));
+    expect(find.text('Log weight'), findsNothing);
+    await show(tester, bodyWeightOf(empty()));
+    expect(
+      find.text('Log your first weigh-in with the + button to see your trend.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shell.undo-bar: after a weigh-in\'s edit, the last weigh-in '
+      'on Body weight scrolls above the bar and takes taps, at 320 dp and '
+      '200% text', (tester) async {
+    surface(tester, 320, 640);
+    final r = recorder(seed());
+    await tester.pumpWidget(app(bodyWeightOf(r), width: 320, scale: 2));
+    await tester.pumpAndSettle();
+    final newest = find.byKey(
+      ValueKey('weighIn/${r.state.weighIns().last.id}'),
+    );
+    await tester.scrollUntilVisible(newest, 200);
+    await tester.tap(newest);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Day before'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Save ').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Saved '), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -20000));
+    await tester.pumpAndSettle();
+    final bar = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(UndoBar),
+            matching: find.byType(PhysicalShape),
           )
-          .first;
-      expect(tester.getRect(button).overlaps(bar), isFalse);
-      expect(find.text('Log weight').hitTestable(), findsOneWidget);
-      await tester.tap(find.text('Log weight'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Save '), findsWidgets);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 9));
-    }
+          .first,
+    );
+    final oldest = find.byKey(
+      ValueKey('weighIn/${r.state.weighIns().first.id}'),
+    );
+    expect(tester.getRect(oldest).overlaps(bar), isFalse);
+    expect(oldest.hitTestable(), findsOneWidget);
+    await tester.tap(oldest);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit weigh-in'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 9));
   });
 
   testWidgets('lift.screen and lift.weight-view', (tester) async {
@@ -424,7 +444,7 @@ void main() {
     await show(tester, bodyWeightOf(empty()));
     expect(find.text('No weigh-ins yet'), findsOneWidget);
     expect(
-      find.text('Log your first weigh-in to see your trend.'),
+      find.text('Log your first weigh-in with the + button to see your trend.'),
       findsOneWidget,
     );
   });

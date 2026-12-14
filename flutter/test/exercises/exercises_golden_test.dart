@@ -4,6 +4,7 @@ import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/library.dart' show FilterPills;
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/history/charts.dart';
+import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/muscles.dart';
 
 import '../history/fixtures.dart';
@@ -100,6 +101,8 @@ void main() {
   golden(
     'weigh-in-sheet',
     () => bodyWeightOf(recorder()),
-    prepare: (tester) => tester.tap(find.text('Log weight')),
+    prepare: (tester) => tester.tap(
+      find.byKey(ValueKey('weighIn/${recorder().state.weighIns().last.id}')),
+    ),
   );
 }

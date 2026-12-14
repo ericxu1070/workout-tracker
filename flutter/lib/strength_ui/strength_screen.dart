@@ -11,9 +11,7 @@ import 'rated.dart';
 import 'standing_curve.dart';
 
 class _NoBodyWeight extends StatelessWidget {
-  const _NoBodyWeight(this.onLogWeight);
-
-  final VoidCallback onLogWeight;
+  const _NoBodyWeight();
 
   @override
   Widget build(BuildContext context) => Column(
@@ -23,13 +21,11 @@ class _NoBodyWeight extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(top: Space.xs),
         child: Txt(
-          'Log your body weight to see percentiles.',
+          'Log your body weight with the + button to see percentiles.',
           TextStyles.subhead,
           color: RepsilonTheme.of(context).fg2,
         ),
       ),
-      const SizedBox(height: Space.lg),
-      PillButton('Log weight', onLogWeight, glyph: Glyph.plus),
     ],
   );
 }
@@ -42,14 +38,12 @@ class LiftStanding extends StatelessWidget {
     required this.lift,
     required this.rated,
     required this.peer,
-    required this.onLogWeight,
     required this.onStrength,
   });
 
   final NormLift lift;
   final Rated rated;
   final Peer? peer;
-  final VoidCallback onLogWeight;
   final VoidCallback onStrength;
 
   @override
@@ -61,7 +55,7 @@ class LiftStanding extends StatelessWidget {
       children: [
         const SizedBox(height: Space.lg),
         if (peer == null)
-          _NoBodyWeight(onLogWeight)
+          const _NoBodyWeight()
         else ...[
           StandingBlock(standing(lift, rated.lb, peer), rated.what),
           const SizedBox(height: Space.lg),
@@ -117,7 +111,6 @@ class StrengthScreen extends StatelessWidget {
     required this.onBack,
     required this.onBirthYear,
     required this.onOpen,
-    required this.onLogWeight,
   });
 
   final AppState state;
@@ -127,7 +120,6 @@ class StrengthScreen extends StatelessWidget {
   final VoidCallback onBack;
   final ValueChanged<int?> onBirthYear;
   final ValueChanged<String> onOpen;
-  final VoidCallback onLogWeight;
 
   @override
   Widget build(BuildContext context) {
@@ -138,13 +130,7 @@ class StrengthScreen extends StatelessWidget {
         NavRow(onBack: onBack),
         Semantics(header: true, child: Txt('Strength', TextStyles.largeTitle)),
         const SizedBox(height: Space.lg),
-        ...standingRows(
-          context,
-          state: state,
-          peer: peer,
-          onOpen: onOpen,
-          onLogWeight: onLogWeight,
-        ),
+        ...standingRows(context, state: state, peer: peer, onOpen: onOpen),
         const GroupHeader('Compared as'),
         Group(
           children: [
@@ -186,14 +172,13 @@ class StrengthScreen extends StatelessWidget {
   }
 }
 
-/// The total's standing over each rated lift's, or Log weight while there is
-/// no body weight, as Strength and the Account tab show them.
+/// The total's standing over each rated lift's, or where to log a body weight
+/// while there is none, as Strength and the Account tab show them.
 List<Widget> standingRows(
   BuildContext context, {
   required AppState state,
   required Peer? peer,
   required ValueChanged<String> onOpen,
-  required VoidCallback onLogWeight,
 }) {
   final p = RepsilonTheme.of(context);
   final rated = ratedLifts(state);
@@ -201,7 +186,7 @@ List<Widget> standingRows(
   final total = peer == null ? null : overall(lifts, peer);
   return [
     if (peer == null)
-      _NoBodyWeight(onLogWeight)
+      const _NoBodyWeight()
     else ...[
       if (total != null)
         StandingBlock(total, 'Total ${total.lb} lb')

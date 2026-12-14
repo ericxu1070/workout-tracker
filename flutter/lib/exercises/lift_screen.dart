@@ -34,7 +34,6 @@ import 'descriptions.dart';
 import 'library.dart';
 import 'lift_math.dart';
 import 'standing.dart';
-import 'weigh_in.dart';
 
 /// One exercise's page, whether it was logged or not: its name in full, its
 /// figure, how it is done and the muscles it works; Add to split and Quick
@@ -71,8 +70,7 @@ class LiftScreen extends StatefulWidget {
   State<LiftScreen> createState() => _LiftScreenState();
 }
 
-class _LiftScreenState extends State<LiftScreen>
-    with Deletes<LiftScreen>, WeighIns<LiftScreen> {
+class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
   var _adding = false;
   var _viewing = false;
   var _logging = false;
@@ -87,9 +85,6 @@ class _LiftScreenState extends State<LiftScreen>
 
   @override
   Apply get deleteApply => widget.apply;
-
-  @override
-  Stamp Function() get weighInNow => widget.now;
 
   void _quickLog(bool single) => setState(() {
     _single = single;
@@ -113,6 +108,16 @@ class _LiftScreenState extends State<LiftScreen>
       _added = null;
       _floor = math.max(0, view.size.height - top.dy);
     });
+  }
+
+  @override
+  void didUpdateWidget(LiftScreen old) {
+    super.didUpdateWidget(old);
+    if (old.id == widget.id) return;
+    _id = widget.id;
+    _view = widget.initialView;
+    _added = null;
+    _floor = 0;
   }
 
   @override
@@ -220,7 +225,6 @@ class _LiftScreenState extends State<LiftScreen>
                         female: widget.female,
                         birthYear: widget.birthYear,
                         today: widget.now().date,
-                        onLogWeight: openWeighIn,
                         onStrength: widget.onStrength,
                         onSaveMeta: (m) => widget.apply([m]),
                         onRecordMax: () => _quickLog(true),
@@ -320,7 +324,6 @@ class _LiftScreenState extends State<LiftScreen>
             ],
           ),
         ),
-        weighInLayer(context),
         ...deleteLayers(context),
       ],
     );
@@ -550,7 +553,6 @@ class _Logged extends StatefulWidget {
     required this.female,
     required this.birthYear,
     required this.today,
-    required this.onLogWeight,
     required this.onStrength,
     required this.onSaveMeta,
     required this.onRecordMax,
@@ -563,7 +565,6 @@ class _Logged extends StatefulWidget {
   final bool female;
   final int? birthYear;
   final Day today;
-  final VoidCallback onLogWeight;
   final VoidCallback? onStrength;
   final ValueChanged<ExerciseMeta> onSaveMeta;
   final VoidCallback onRecordMax;
@@ -623,12 +624,11 @@ class _LoggedState extends State<_Logged> {
           lift: normLift,
           rated: current,
           peer: state.peer(widget.female, widget.birthYear, widget.today),
-          onLogWeight: widget.onLogWeight,
           onStrength: widget.onStrength,
         ),
       );
     } else if (bests.isNotEmpty && view == 1) {
-      out.add(_RelativeStrength(state, bests, own, widget.onLogWeight));
+      out.add(_RelativeStrength(state, bests, own));
     } else if (bests.isNotEmpty) {
       out.addAll(_weight(context, log, bests, own, isBodyweight));
     }
@@ -965,12 +965,11 @@ class _MaxStat extends StatelessWidget {
 
 /// The lift's estimated 1RM as a multiple of body weight over time.
 class _RelativeStrength extends StatelessWidget {
-  const _RelativeStrength(this.state, this.bests, this.own, this.onLogWeight);
+  const _RelativeStrength(this.state, this.bests, this.own);
 
   final AppState state;
   final List<SessionBest> bests;
   final List<SessionBest> own;
-  final VoidCallback onLogWeight;
 
   @override
   Widget build(BuildContext context) {
@@ -984,10 +983,10 @@ class _RelativeStrength extends StatelessWidget {
         child: EmptyState(
           'No body weight yet',
           daily.isEmpty
-              ? 'Log your body weight to see this lift per body weight.'
+              ? 'Log your body weight with the + button to see this lift '
+                    'per body weight.'
               : 'All before your first weigh-in on '
                     '${Fmt.shortDate(state.weighIns().first.at.date)}',
-          action: PillButton('Log weight', onLogWeight, glyph: Glyph.plus),
         ),
       );
     }
