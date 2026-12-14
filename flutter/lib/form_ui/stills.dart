@@ -41,6 +41,21 @@ abstract final class Stills {
     return null;
   }
 
+  /// The still under [key] if it is kept, leaving the order they go in.
+  static ui.Image? kept(Object key) => _kept[key];
+
+  /// The still under [key], drawn now if it is not kept.
+  static ui.Image keep(
+    Object key,
+    int width,
+    int height,
+    void Function(ui.Canvas) draw,
+  ) => _kept[key] ?? _keep(key, width, height, draw);
+
+  /// The bytes the kept stills hold, four a pixel.
+  static int get bytes =>
+      _kept.values.fold(0, (n, i) => n + i.width * i.height * 4);
+
   static ui.Image _keep(
     Object key,
     int width,
