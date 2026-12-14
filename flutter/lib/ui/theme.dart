@@ -643,6 +643,8 @@ abstract final class Sizes {
   static const smallPill = 44.0;
   static const iconButton = 44.0;
   static const stepperButton = 64.0;
+  static const trackButton = 64.0;
+  static const trackRise = 2.0;
   static const segment = 36.0;
   static const tabBar = 60.0;
   static const toggle = Size(51, 31);
@@ -805,6 +807,12 @@ abstract final class Motion {
   static const discloseOut = Duration(milliseconds: 180);
   static const discloseFadeOut = Duration(milliseconds: 120);
   static const chevron = Duration(milliseconds: 220);
+
+  /// The Track button's spring as it opens its menu, and the menu's close.
+  static const overshoot = Cubic(0.34, 1.56, 0.64, 1);
+  static const trackGrow = Duration(milliseconds: 320);
+  static const trackClose = Duration(milliseconds: 180);
+  static const trackScale = 1.16;
   static const easeOutQuart = Cubic(0.25, 1, 0.5, 1);
   static const standard = Curves.fastOutSlowIn;
 
