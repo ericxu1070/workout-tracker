@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/home/muscles_card.dart';
+import 'package:repsilon/home/year_activity.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
@@ -28,6 +29,7 @@ Widget home(
   double width = 360,
   double scale = 1,
   MuscleView view = MuscleView.sets,
+  YearView year = YearView.lifting,
   List<Stamp> meals = const [],
 }) {
   final p = palette ?? Palettes.darkBlue;
@@ -53,13 +55,14 @@ Widget home(
                   onSelect: (t) => tap(t.label),
                   onTrack: () => tap('Track'),
                   child: HomeScreen(
-                    key: ValueKey(view),
+                    key: ValueKey((view, year)),
                     state: state,
                     now: now,
                     daysPerWeek: 3,
                     waterGoalMl: 2500,
                     female: false,
                     muscleView: view,
+                    yearView: year,
                     meals: meals,
                     onStart: () => tap('Start'),
                     onWeighIn: () => tap('Weigh-in'),
