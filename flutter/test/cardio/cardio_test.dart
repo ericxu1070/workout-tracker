@@ -296,7 +296,8 @@ void main() {
       );
       await tester.tap(find.bySemanticsLabel(label), warnIfMissed: false);
       await tester.pumpAndSettle();
-      expect(find.text('0:18'), findsNWidgets(2));
+      expect(find.text('0:18'), findsOneWidget);
+      expect(find.text('18'), findsOneWidget);
     }
     semantics.dispose();
   });
