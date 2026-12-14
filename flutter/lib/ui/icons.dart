@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'theme.dart';
 
 /// Lucide icons (ISC), the path data of the Kotlin app's `ui/Icons.kt` and
-/// `ui/Celebration.kt` and, for house and user, of lucide-static 0.460.0,
-/// stroked at 2 on a 24 grid.
+/// `ui/Celebration.kt` and, for house, user and weight, of lucide-static
+/// 0.460.0, stroked at 2 on a 24 grid.
 enum Glyph {
   chevronLeft(['m15 18-6-6 6-6']),
   chevronRight(['m9 18 6-6-6-6']),
@@ -74,6 +74,10 @@ enum Glyph {
     'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2',
     'M7 2v20',
     'M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',
+  ]),
+  weight([
+    'M9 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+    'M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z',
   ]),
   search(['M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0', 'm21 21-4.3-4.3']),
   trash([
