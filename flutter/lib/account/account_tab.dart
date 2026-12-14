@@ -96,7 +96,7 @@ class AccountTab extends StatelessWidget {
             children: [
               _Link(
                 'Progress photos',
-                'Kept private on this phone, compared side by side',
+                'Kept private on this phone, compared side\u00a0by\u00a0side',
                 onPhotos,
                 first: true,
               ),

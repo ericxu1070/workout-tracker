@@ -268,7 +268,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       OnboardingStep.look => StepFrame(
         title: 'Appearance',
-        why: 'Each choice shows here as you make it.',
+        why: 'You can change it later in Settings.',
         actions: [go('Finish setup')],
         children: [
           const GroupHeader('Theme'),

@@ -56,6 +56,13 @@ void main() {
       expect(find.byType(PassScreen), findsNothing);
       expect(bright, [true, false]);
 
+      expect(
+        find.text(
+          'Kept private on this phone, compared side\u00a0by\u00a0side',
+        ),
+        findsOneWidget,
+        reason: 'side by side wraps whole, never leaving "side" alone',
+      );
       await tapText(tester, 'Progress photos');
       expect(find.byType(ProgressScreen), findsOneWidget);
       expect(find.text('No progress photos yet'), findsOneWidget);
