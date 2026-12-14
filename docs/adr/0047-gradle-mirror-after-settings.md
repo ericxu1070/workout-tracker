@@ -1,4 +1,4 @@
-# 45. The Gradle mirror init script runs after settings
+# 47. The Gradle mirror init script runs after settings
 
 Status: Accepted
 
