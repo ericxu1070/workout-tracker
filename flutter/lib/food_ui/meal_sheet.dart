@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../food/classifier.dart';
@@ -278,16 +280,49 @@ class MealSheet extends StatefulWidget {
   State<MealSheet> createState() => _MealSheetState();
 }
 
-class _MealSheetState extends State<MealSheet> {
+class _MealSheetState extends State<MealSheet>
+    with SingleTickerProviderStateMixin {
   final _editing = <String>{};
   final _scroll = ScrollController();
+  late final _shift = AnimationController.unbounded(vsync: this);
   var _page = 0;
   var _more = false;
 
-  void _turn(int page) => setState(() {
-    _page = page;
-    _editing.clear();
-  });
+  int get _last => widget.meal.photos.length - 1;
+  double get _at => math.min(_page, _last) + _shift.value;
+
+  void _land() {
+    final to = _at.round().clamp(0, _last);
+    _shift.value = 0;
+    if (to == _page) return;
+    setState(() {
+      _page = to;
+      _editing.clear();
+    });
+  }
+
+  void _go(int page, [double velocity = 0]) {
+    final to = (page.clamp(0, _last) - math.min(_page, _last)).toDouble();
+    if (!Motion.on(context)) {
+      _shift.value = to;
+      return _land();
+    }
+    _shift
+        .animateWith(SpringSimulation(Motion.pages, _shift.value, to, velocity))
+        .then((_) => _land());
+  }
+
+  void _drag(double dx, double step) {
+    _shift.stop();
+    _shift.value =
+        (_at - dx / step).clamp(0.0, _last.toDouble()) - math.min(_page, _last);
+  }
+
+  void _fling(double v, double step) {
+    final pages = -v / step;
+    final lean = v.abs() < kMinFlingVelocity ? 0.0 : pages.sign * 0.5;
+    _go((_at + lean).round(), pages);
+  }
 
   void _onEditing(File photo, bool on) {
     final name = photoName(photo);
@@ -314,6 +349,7 @@ class _MealSheetState extends State<MealSheet> {
   @override
   void dispose() {
     _scroll.dispose();
+    _shift.dispose();
     super.dispose();
   }
 
@@ -322,9 +358,20 @@ class _MealSheetState extends State<MealSheet> {
     final p = RepsilonTheme.of(context);
     final meal = widget.meal;
     final n = meal.photos.length;
-    final page = math.min(_page, n - 1);
     final kcal = mealKcal(meal, widget.estimates);
-    final photo = meal.photos[page];
+    final pages = [
+      for (final photo in meal.photos)
+        PhotoEstimates(
+          meal: meal,
+          photo: photo,
+          removable: n > 1,
+          estimate: widget.estimates[photoName(photo)],
+          guesses: widget.guesses,
+          onConfirm: widget.onConfirm,
+          onRemove: () => widget.onRemovePhoto(photo),
+          onEditing: _onEditing,
+        ),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -347,51 +394,72 @@ class _MealSheetState extends State<MealSheet> {
                 spacing: Space.lg,
                 children: [
                   if (n > 1)
-                    Row(
-                      children: [
-                        MiniStep(
-                          Glyph.chevronLeft,
-                          'Previous photo',
-                          () => _turn(page - 1),
-                          enabled: page > 0,
-                        ),
-                        Expanded(
-                          child: Txt(
-                            'Photo ${page + 1} of $n',
-                            TextStyles.tabularOf(TextStyles.body),
-                            align: TextAlign.center,
+                    AnimatedBuilder(
+                      animation: _shift,
+                      builder: (context, _) {
+                        final page = _at.round().clamp(0, _last);
+                        return Row(
+                          children: [
+                            MiniStep(
+                              Glyph.chevronLeft,
+                              'Previous photo',
+                              () => _go(page - 1),
+                              enabled: page > 0,
+                            ),
+                            Expanded(
+                              child: Txt(
+                                'Photo ${page + 1} of $n',
+                                TextStyles.tabularOf(TextStyles.body),
+                                align: TextAlign.center,
+                              ),
+                            ),
+                            MiniStep(
+                              Glyph.chevronRight,
+                              'Next photo',
+                              () => _go(page + 1),
+                              enabled: page < n - 1,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  LayoutBuilder(
+                    builder: (context, c) {
+                      final step = c.maxWidth + Space.lg;
+                      return GestureDetector(
+                        onHorizontalDragStart: n < 2
+                            ? null
+                            : (_) => _shift.stop(),
+                        onHorizontalDragUpdate: n < 2
+                            ? null
+                            : (d) => _drag(d.primaryDelta ?? 0, step),
+                        onHorizontalDragEnd: n < 2
+                            ? null
+                            : (d) => _fling(d.primaryVelocity ?? 0, step),
+                        child: ClipRect(
+                          child: AnimatedBuilder(
+                            animation: _shift,
+                            builder: (context, _) {
+                              final at = _at;
+                              return Stack(
+                                fit: StackFit.passthrough,
+                                children: [
+                                  for (final i in {at.floor(), at.ceil()})
+                                    if (i >= 0 && i < n)
+                                      Transform.translate(
+                                        key: ValueKey(
+                                          photoName(meal.photos[i]),
+                                        ),
+                                        offset: Offset((i - at) * step, 0),
+                                        child: pages[i],
+                                      ),
+                                ],
+                              );
+                            },
                           ),
                         ),
-                        MiniStep(
-                          Glyph.chevronRight,
-                          'Next photo',
-                          () => _turn(page + 1),
-                          enabled: page < n - 1,
-                        ),
-                      ],
-                    ),
-                  GestureDetector(
-                    onHorizontalDragEnd: n < 2
-                        ? null
-                        : (d) {
-                            final v = d.primaryVelocity ?? 0;
-                            if (v < 0 && page < n - 1) {
-                              _turn(page + 1);
-                            } else if (v > 0 && page > 0) {
-                              _turn(page - 1);
-                            }
-                          },
-                    child: PhotoEstimates(
-                      key: ValueKey(photoName(photo)),
-                      meal: meal,
-                      photo: photo,
-                      removable: n > 1,
-                      estimate: widget.estimates[photoName(photo)],
-                      guesses: widget.guesses,
-                      onConfirm: widget.onConfirm,
-                      onRemove: () => widget.onRemovePhoto(photo),
-                      onEditing: _onEditing,
-                    ),
+                      );
+                    },
                   ),
                   const SizedBox(height: Space.md),
                   TwoUp(
