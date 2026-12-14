@@ -41,27 +41,52 @@ abstract final class Stills {
     return null;
   }
 
-  static ui.Image _keep(
-    Object key,
-    int width,
-    int height,
-    void Function(ui.Canvas) draw,
-  ) {
+  /// The still under [key] if it is kept, leaving the order they go in.
+  static ui.Image? kept(Object key) => _kept[key];
+
+  /// Keeps [image] under [key], in place of any kept there, and has the
+  /// views paint again.
+  static void put(Object key, ui.Image image) {
+    _kept.remove(key)?.dispose();
+    _kept[key] = image;
+    _trim();
+    turn.value++;
+  }
+
+  /// A still [width] by [height] pixels that [draw] draws, not kept.
+  static ui.Image draw(int width, int height, void Function(ui.Canvas) draw) {
     final rec = ui.PictureRecorder();
     draw(ui.Canvas(rec));
     final picture = rec.endRecording();
     final image = picture.toImageSync(width, height);
     picture.dispose();
     drawn++;
-    _kept[key] = image;
-    if (_kept.length > _most) _kept.remove(_kept.keys.first)?.dispose();
     return image;
+  }
+
+  /// The bytes the kept stills hold, four a pixel.
+  static int get bytes =>
+      _kept.values.fold(0, (n, i) => n + i.width * i.height * 4);
+
+  static ui.Image _keep(
+    Object key,
+    int width,
+    int height,
+    void Function(ui.Canvas) draw,
+  ) {
+    final image = _kept[key] = Stills.draw(width, height, draw);
+    _trim();
+    return image;
+  }
+
+  static void _trim() {
+    if (_kept.length > _most) _kept.remove(_kept.keys.first)?.dispose();
   }
 
   static void _next(Duration _) {
     final MapEntry(:key, value: (w, h, draw)) = _asked.entries.first;
     _asked.clear();
-    _keep(key, w, h, draw);
+    if (!_kept.containsKey(key)) _keep(key, w, h, draw);
     turn.value++;
   }
 }
