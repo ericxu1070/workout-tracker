@@ -128,9 +128,12 @@ final class _Printer {
       'increments upper=${inc.upperStep} lower=${inc.lowerStep} '
       'bump=${inc.cycleBump}',
     );
-    final catalog = AppState().moves;
+    final catalog = {for (final m in Catalog.original) m.id: m};
+    final added = Set<Move>.identity()..addAll(Catalog.added);
     for (final m in sortedWith(
-      s.moves.values.where((m) => !_sameMove(m, catalog[m.id])),
+      s.moves.values.where(
+        (m) => !added.contains(m) && !_sameMove(m, catalog[m.id]),
+      ),
       (a, b) => a.id.compareTo(b.id),
     )) {
       line(

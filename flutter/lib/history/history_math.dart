@@ -9,6 +9,7 @@ import '../log/stats.dart';
 import '../log/time.dart';
 import '../ui/format.dart';
 import '../workout/format.dart';
+import '../log/builtins.dart';
 
 /// [v] with [places] decimals as Java's `%.Nf` prints it: its shortest
 /// digits rounded half up, so 0.15 is 0.2 and 1.005 is 1.01.
@@ -235,7 +236,7 @@ enum MuscleGroup {
   int get targetSets => 10;
 
   static MuscleGroup of(String exerciseId) =>
-      switch (Muscles.of(exerciseId)?.primary.firstOrNull) {
+      switch (const Builtins().targets(exerciseId)?.primary.firstOrNull) {
         Muscle.chest => chest,
         Muscle.shoulders => shoulders,
         Muscle.biceps || Muscle.triceps || Muscle.forearms => arms,

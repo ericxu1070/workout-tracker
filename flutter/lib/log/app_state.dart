@@ -4,6 +4,7 @@ import '../engine/programs.dart';
 import '../stretch/stretch_moves.dart';
 import '../stretch/stretch_routine.dart';
 import 'body_weight.dart';
+import 'builtins.dart';
 import 'deleted.dart';
 import 'events.dart';
 import 'kotlin.dart';
@@ -166,7 +167,7 @@ final class Cardio {
 }
 
 extension OneOffSet on OneOff {
-  SetLogged asSet() => SetLogged(
+  SetLogged asSet(Builtins builtins) => SetLogged(
     sessionId: id,
     exercise: exercise,
     tier: Tier.custom.id,
@@ -183,7 +184,7 @@ extension OneOffSet on OneOff {
     right: right,
     seconds: seconds,
     targetSeconds: seconds,
-  ).asHold();
+  ).asHold(builtins);
 }
 
 extension SetOneOff on SetLogged {
@@ -316,6 +317,7 @@ final class AppState {
     this.foodEstimates = const {},
     this.strength = const StrengthState(),
     this.remappedFrom = const {},
+    this.builtins = const Builtins(),
     this.lastSeq = 0,
   }) : moves = moves ?? _catalogMoves;
 
@@ -342,6 +344,7 @@ final class AppState {
   final Map<String, FoodEstimate> foodEstimates;
   final StrengthState strength;
   final Set<String> remappedFrom;
+  final Builtins builtins;
   final int lastSeq;
 
   AppState copyWith({
@@ -368,6 +371,7 @@ final class AppState {
     Map<String, FoodEstimate>? foodEstimates,
     StrengthState? strength,
     Set<String>? remappedFrom,
+    Builtins? builtins,
     int? lastSeq,
   }) => AppState(
     fiveRm: fiveRm ?? this.fiveRm,
@@ -395,6 +399,7 @@ final class AppState {
     foodEstimates: foodEstimates ?? this.foodEstimates,
     strength: strength ?? this.strength,
     remappedFrom: remappedFrom ?? this.remappedFrom,
+    builtins: builtins ?? this.builtins,
     lastSeq: lastSeq ?? this.lastSeq,
   );
 
@@ -428,7 +433,7 @@ final class AppState {
   String name(String id) => moves[id]?.name ?? id;
 
   int step(String id) {
-    if (Catalog.hold.contains(id)) return 0;
+    if (builtins.hold(id)) return 0;
     final s = increments.step(moves[id]?.lower ?? false);
     return isAssisted(id, exerciseMeta[id]) ? i32(-s) : s;
   }
@@ -544,6 +549,7 @@ final class AppState {
             ...moves,
             e.exercise: Move(e.exercise, e.name, lower: e.lower),
           },
+          builtins: builtins.define(e.exercise),
         );
       case DayExercises e:
         return s.copyWith(
@@ -569,6 +575,7 @@ final class AppState {
             .copyWith(
               strength: strength.observeProgression(
                 e,
+                builtins,
                 exerciseMeta[e.exercise],
               ),
             );
@@ -600,7 +607,7 @@ final class AppState {
           active: a.copyWith(
             sets: {
               ...a.sets,
-              key: LoggedSet(e.asHold(), a.sets[key]?.ts ?? entry.ts),
+              key: LoggedSet(e.asHold(builtins), a.sets[key]?.ts ?? entry.ts),
             },
           ),
         );
@@ -707,6 +714,7 @@ final class AppState {
               ? strength
               : strength.observeSets(
                   record.sets,
+                  builtins,
                   exerciseMeta,
                   () => dailyBodyWeight().inEffect(start.toLocalDate()),
                 ),
@@ -728,7 +736,7 @@ final class AppState {
         final sets = sortedWith([
           for (final x in r.sets)
             if (x.setIndex != e.setIndex) x,
-          e.asSet(),
+          e.asSet(builtins),
         ], (a, b) => a.setIndex.compareTo(b.setIndex));
         final first = sets[0];
         final stage =
@@ -830,9 +838,15 @@ final class AppState {
     );
   }
 
-  static AppState fold(Iterable<Entry> entries) =>
-      withoutDeleted(remapped(entries.toList()))
-          .fold(AppState(), (s, e) => s.apply(e));
+  static AppState fold(Iterable<Entry> entries) {
+    final all = entries.toList();
+    final builtins = Builtins.of([
+      for (final e in all)
+        if (e.event case ExerciseDefine d) d.exercise,
+    ]);
+    return withoutDeleted(remapped(all, builtins))
+        .fold(AppState(builtins: builtins), (s, e) => s.apply(e));
+  }
 }
 
 Map<K, V> _without<K, V>(Map<K, V> m, K key) => {...m}..remove(key);

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/events.dart';
@@ -46,9 +45,9 @@ extension WeekNumbersOf on AppState {
       }
       if (!s.done) continue;
       final bw = daily.inEffect(t.day);
-      final load = s.load(exerciseMeta, bw);
+      final load = s.load(builtins, exerciseMeta, bw);
       final thisWeek = !t.day.isBefore(monday) && !t.day.isAfter(today);
-      final record = Catalog.hold.contains(s.exercise)
+      final record = builtins.hold(s.exercise)
           ? holdRecord(held[s.exercise] ?? const [], s.weight, s.count)
           : past[s.exercise] != null &&
                 isRecord(
@@ -64,7 +63,9 @@ extension WeekNumbersOf on AppState {
         days.add(t.day);
       }
       (held[s.exercise] ??= []).add(s);
-      final e = s.actualReps > 0 ? s.estimate(exerciseMeta, bw) : null;
+      final e = s.actualReps > 0
+          ? s.estimate(builtins, exerciseMeta, bw)
+          : null;
       if (e != null) keep(now, s.exercise, e);
     }
     return WeekNumbers(sets, volume, records, days);

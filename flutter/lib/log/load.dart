@@ -3,6 +3,7 @@ import '../engine/program.dart';
 import '../engine/programs.dart';
 import 'app_state.dart';
 import 'body_weight.dart';
+import 'builtins.dart';
 import 'events.dart';
 import 'kotlin.dart';
 import 'time.dart';
@@ -50,16 +51,35 @@ const defaultBodyweightFactors = <String, double>{
   'wall_handstand_hold': 0.9,
   'glute_bridge_hold': 0.4,
   'plank': 0.65,
+  'decline_push_up': 0.75,
+  'jump_squat': 0.88,
+  'cossack_squat': 0.8,
+  'single_leg_glute_bridge': 0.4,
+  'copenhagen_side_plank': 0.65,
+  'crunch': 0.3,
+  'sit_up': 0.5,
+  'lying_leg_raise': 0.32,
+  'reverse_crunch': 0.32,
+  'russian_twist': 0.5,
+  'bicycle_crunch': 0.3,
+  'dead_bug': 0.32,
+  'mountain_climber': 0.65,
+  'bird_dog': 0.3,
+  'high_plank': 0.65,
+  'reverse_plank': 0.65,
 };
 
-double? defaultBodyweightFactor(String exercise) =>
-    defaultBodyweightFactors[removePrefix(
-      removePrefix(trim(lowercase(exercise)).replaceAll('-', '_'), 'weighted_'),
-      'assisted_',
-    )];
+String catalogKey(String exercise) => removePrefix(
+  removePrefix(trim(lowercase(exercise)).replaceAll('-', '_'), 'weighted_'),
+  'assisted_',
+);
 
-bool isCalisthenics(String exercise) =>
-    defaultBodyweightFactor(exercise) != null;
+double? defaultBodyweightFactor(String exercise, [bool added = true]) {
+  final key = catalogKey(exercise);
+  return added || !Catalog.addedIds.contains(key)
+      ? defaultBodyweightFactors[key]
+      : null;
+}
 
 final _catalogGear = {
   for (final m in Catalog.all)
@@ -76,21 +96,20 @@ const _gearWords = [
 
 final _wordBreak = RegExp('[_\\- ]');
 
-Equipment equipmentOf(String exercise) {
-  final gear = _catalogGear[exercise];
+Equipment equipmentOf(String exercise, [bool added = true]) {
+  final gear = added || !Catalog.addedIds.contains(exercise)
+      ? _catalogGear[exercise]
+      : null;
   if (gear != null) return gear;
-  if (isCalisthenics(exercise)) return Equipment.bodyweight;
+  if (defaultBodyweightFactor(exercise, added) != null) {
+    return Equipment.bodyweight;
+  }
   final words = lowercase(exercise).split(_wordBreak).toSet();
   for (final (keys, equipment) in _gearWords) {
     if (keys.any(words.contains)) return equipment;
   }
   return Equipment.other;
 }
-
-double? bodyweightFactor(String exercise, [ExerciseMeta? meta]) =>
-    meta?.bodyweightFactor ??
-    (meta?.parent == null ? null : defaultBodyweightFactor(meta!.parent!)) ??
-    defaultBodyweightFactor(exercise);
 
 bool isAssisted(String exercise, [ExerciseMeta? meta]) =>
     exercise.startsWith('assisted_') ||
@@ -100,13 +119,14 @@ double signedAdded(String exercise, double weight, [ExerciseMeta? meta]) =>
     isAssisted(exercise, meta) ? -weight : weight;
 
 double? effectiveLoad(
+  Builtins builtins,
   String exercise,
   double weightLb,
   double? addedLb,
   double? bodyweightLb, [
   ExerciseMeta? meta,
 ]) {
-  final factor = bodyweightFactor(exercise, meta);
+  final factor = builtins.factor(exercise, meta);
   if (factor == null) return weightLb;
   final added = addedLb ?? weightLb;
   if (bodyweightLb == null) return null;
@@ -115,23 +135,28 @@ double? effectiveLoad(
 }
 
 extension SetLoad on SetLogged {
-  double? load(Map<String, ExerciseMeta> meta, double? dayBodyWeight) =>
-      effectiveLoad(
-        exercise,
-        weight.toDouble(),
-        addedLb,
-        bodyweightLb ?? dayBodyWeight,
-        meta[exercise],
-      );
+  double? load(
+    Builtins builtins,
+    Map<String, ExerciseMeta> meta,
+    double? dayBodyWeight,
+  ) => effectiveLoad(
+    builtins,
+    exercise,
+    weight.toDouble(),
+    addedLb,
+    bodyweightLb ?? dayBodyWeight,
+    meta[exercise],
+  );
 }
 
 int? weightFieldFor(
+  Builtins builtins,
   String exercise,
   double load,
   double? bodyweightLb, [
   ExerciseMeta? meta,
 ]) {
-  final factor = bodyweightFactor(exercise, meta);
+  final factor = builtins.factor(exercise, meta);
   if (factor == null) return round5(load);
   if (bodyweightLb == null) return null;
   final w = round5(signedAdded(exercise, load - factor * bodyweightLb, meta));

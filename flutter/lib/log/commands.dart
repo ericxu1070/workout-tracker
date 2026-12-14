@@ -8,6 +8,7 @@ import '../stretch/stretch_moves.dart';
 import '../stretch/stretch_routine.dart';
 import 'app_state.dart';
 import 'body_weight.dart';
+import 'builtins.dart';
 import 'events.dart';
 import 'kotlin.dart';
 import 'load.dart';
@@ -68,7 +69,7 @@ abstract final class Commands {
         lowerStep: inc.lowerStep,
         cycleBump: inc.cycleBump,
       ),
-      for (final m in Catalog.all)
+      for (final m in Catalog.original)
         ExerciseDefine(exercise: m.id, name: m.name, lower: m.lower),
       for (final MapEntry(key: lift, value: rm) in fiveRm.entries) ...[
         ProgressionEvent(
@@ -370,7 +371,9 @@ abstract final class Commands {
     final target = ex.weight ?? 0;
     final event = _bodyweight(
       state,
+      state.builtins,
       _sided(
+        state.builtins,
         SetLogged(
           sessionId: a.id,
           exercise: ex.id,
@@ -399,15 +402,15 @@ abstract final class Commands {
           sets: sets == null ? null : _clamp(sets, topSets),
         ),
         right,
-      ).asHold(),
+      ).asHold(state.builtins),
       existing,
       now,
     );
     return existing != null && _sameSet(event, existing) ? const [] : [event];
   }
 
-  static SetLogged _sided(SetLogged e, int? right) {
-    if (!Catalog.oneSided.contains(e.exercise)) return e;
+  static SetLogged _sided(Builtins builtins, SetLogged e, int? right) {
+    if (!builtins.oneSided(e.exercise)) return e;
     final r = _atLeast0(right ?? e.actualReps);
     return e.copyWith(
       actualReps: e.actualReps < r ? e.actualReps : r,
@@ -418,10 +421,11 @@ abstract final class Commands {
 
   static SetLogged _bodyweight(
     AppState state,
+    Builtins builtins,
     SetLogged e,
     SetLogged? existing,
     Stamp now,
-  ) => !isCalisthenics(e.exercise)
+  ) => !builtins.calisthenics(e.exercise)
       ? e
       : e.copyWith(
           addedLb: signedAdded(
@@ -445,7 +449,8 @@ abstract final class Commands {
     final found = _findOrDefine(state, name);
     if (found == null) return const [];
     final (exercise, define) = found;
-    final counts = Catalog.hold.contains(exercise) ? quickSeconds : quickReps;
+    final builtins = _defined(state, exercise, define);
+    final counts = builtins.hold(exercise) ? quickSeconds : quickReps;
     if (!_within(reps, counts) || (right != null && !_within(right, counts))) {
       return const [];
     }
@@ -459,7 +464,9 @@ abstract final class Commands {
       for (var i = 1; i <= sets; i++)
         _bodyweight(
           state,
+          builtins,
           _sided(
+            builtins,
             SetLogged(
               sessionId: id,
               exercise: exercise,
@@ -473,7 +480,7 @@ abstract final class Commands {
               amrap: false,
             ),
             right,
-          ).asHold(),
+          ).asHold(builtins),
           null,
           now,
         ).asOneOff(),
@@ -786,7 +793,8 @@ abstract final class Commands {
   }
 
   static int suggestWeight(AppState state, String exerciseId, int reps) {
-    if (bodyweightFactor(exerciseId, state.exerciseMeta[exerciseId]) != null) {
+    if (state.builtins.factor(exerciseId, state.exerciseMeta[exerciseId]) !=
+        null) {
       for (final s in state.records.reversed) {
         for (final x in s.sets.reversed) {
           if (x.exercise == exerciseId) return x.weight;
@@ -811,7 +819,7 @@ abstract final class Commands {
         if (x.exercise == exerciseId && x.weight > 0) return x.weight;
       }
     }
-    return Catalog.barbell.contains(exerciseId) ? 45 : 20;
+    return state.builtins.barbell(exerciseId) ? 45 : 20;
   }
 
   static List<Event> editSession(
@@ -892,6 +900,9 @@ abstract final class Commands {
     }
     return n == 1 ? base : '${base}_$n';
   }
+
+  static Builtins _defined(AppState state, String id, List<Event> define) =>
+      define.isEmpty ? state.builtins : state.builtins.define(id);
 
   static (String, List<Event>)? _findOrDefine(AppState state, String name) {
     final clean = _clean(name);
@@ -1102,7 +1113,7 @@ abstract final class Commands {
         Slot(
           ex,
           Tier.custom,
-          Catalog.hold.contains(ex) ? Wave.hold : Wave.defaultWave,
+          _defined(state, ex, define).hold(ex) ? Wave.hold : Wave.defaultWave,
         ),
       ]),
     );
@@ -1155,7 +1166,7 @@ abstract final class Commands {
       for (final d in p.days)
         _withSlots(d, [
           for (final s in d.slots)
-            Catalog.hold.contains(s.ex) ? s : Slot(s.ex, s.tier, wave),
+            state.builtins.hold(s.ex) ? s : Slot(s.ex, s.tier, wave),
         ]),
     ]),
   );
@@ -1170,14 +1181,21 @@ abstract final class Commands {
           for (final x in s.sets)
             if (x.exercise == ex.id) x,
         ],
+        state.builtins,
         state.exerciseMeta,
         bw,
       );
       if (b == null) continue;
       final load = epleyLoad(b.e1rm, ex.scheme.reps);
-      return Catalog.barbell.contains(ex.id)
+      return state.builtins.barbell(ex.id)
           ? plates.round(roundToInt(load))
-          : weightFieldFor(ex.id, load, bw, state.exerciseMeta[ex.id]);
+          : weightFieldFor(
+              state.builtins,
+              ex.id,
+              load,
+              bw,
+              state.exerciseMeta[ex.id],
+            );
     }
     return null;
   }

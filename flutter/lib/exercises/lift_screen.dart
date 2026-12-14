@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../engine/ladders.dart';
 import '../engine/norms.dart';
-import '../engine/programs.dart';
 import '../form/motions.dart';
 import '../form/worked.dart';
 import '../form_ui/form_view.dart' show FormView;
@@ -447,7 +446,7 @@ class _LoggedState extends State<_Logged> {
   late var _factorInput = '${(_factor * 100).round()}';
 
   double get _factor =>
-      bodyweightFactor(
+      widget.state.builtins.factor(
         widget.log.id,
         widget.state.exerciseMeta[widget.log.id],
       ) ??
@@ -468,8 +467,8 @@ class _LoggedState extends State<_Logged> {
     final p = RepsilonTheme.of(context);
     final state = widget.state;
     final log = widget.log;
-    final isBodyweight = isCalisthenics(log.id);
-    final hold = Catalog.hold.contains(log.id);
+    final isBodyweight = state.builtins.calisthenics(log.id);
+    final hold = state.builtins.hold(log.id);
     final own = log.bests;
     final bests = recentBests(own);
     final normLift = NormLift.of(log.id);
@@ -504,7 +503,7 @@ class _LoggedState extends State<_Logged> {
     }
     if (isBodyweight && !hold) {
       final pct = (_factor * 100).round();
-      final def = ((defaultBodyweightFactor(log.id) ?? 1.0) * 100).round();
+      final def = ((state.builtins.baseFactor(log.id) ?? 1.0) * 100).round();
       out.addAll([
         const GroupHeader('Bodyweight factor'),
         Group(

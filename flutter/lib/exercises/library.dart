@@ -15,17 +15,19 @@ import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'lift_math.dart';
+import '../log/builtins.dart';
 
 /// The muscles [id] works as its page's map reads them: what it trains at
 /// two sets, what only helps at one.
-Map<Muscle, MuscleWork>? targetWork(String id) => switch (Muscles.of(id)) {
-  null => null,
-  final t => {
-    for (final m in t.secondary)
-      if (!t.primary.contains(m)) m: const MuscleWork(1, 1),
-    for (final m in t.primary) m: const MuscleWork(2, 2),
-  },
-};
+Map<Muscle, MuscleWork>? targetWork(String id) =>
+    switch (const Builtins().targets(id)) {
+      null => null,
+      final t => {
+        for (final m in t.secondary)
+          if (!t.primary.contains(m)) m: const MuscleWork(1, 1),
+        for (final m in t.primary) m: const MuscleWork(2, 2),
+      },
+    };
 
 /// What an exercise page's map says of a muscle with [sets] there.
 String targetSay(int sets) => switch (sets) {

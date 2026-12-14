@@ -1,4 +1,4 @@
-import '../engine/programs.dart';
+import '../log/builtins.dart';
 import '../log/kotlin.dart' show toFloat;
 import '../log/muscles.dart';
 import 'focus.dart';
@@ -124,7 +124,7 @@ abstract final class Worked {
   /// names no muscle, which draws plain. A hold's is [Focus.held], and a
   /// move done one side at a time lights the side its figure works.
   static Focus? of(String id) => _made.putIfAbsent(id, () {
-    final t = Muscles.of(id);
+    final t = const Builtins().targets(id);
     if (t == null || t.primary.isEmpty) return null;
     final side = sideOf(id);
     final primary = t.primary.toSet();
@@ -135,7 +135,7 @@ abstract final class Worked {
         ...spots(t.secondary.where((m) => !primary.contains(m)), helps, side),
       ],
       worked: true,
-      held: Catalog.hold.contains(id),
+      held: const Builtins().hold(id),
     );
   });
 }

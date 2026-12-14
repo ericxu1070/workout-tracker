@@ -322,7 +322,7 @@ class _TodayCard extends StatelessWidget {
       final day = state.nextDay;
       final exercises = state.exercisesOf(day);
       final muscles = <Muscle>{
-        for (final e in exercises) ...?Muscles.of(e.id)?.primary,
+        for (final e in exercises) ...?state.builtins.targets(e.id)?.primary,
       };
       body = Column(
         key: const ValueKey('next'),

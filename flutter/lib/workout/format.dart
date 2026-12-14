@@ -1,8 +1,8 @@
 import '../engine/plates.dart';
 import '../engine/program.dart';
-import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/time.dart';
+import '../log/builtins.dart';
 
 String lb(int w) => '$w lb';
 
@@ -75,14 +75,14 @@ String detail(Exercise ex) => ex.tier.cyclic
 bool warmsUp(Exercise ex) =>
     ex.tier == Tier.t1 ||
     (ex.tier == Tier.custom &&
-        Catalog.barbell.contains(ex.id) &&
+        const Builtins().barbell(ex.id) &&
         ex.scheme.reps <= 6);
 
 extension Prescribe on Plates {
   /// A barbell lift's target rounded to the nearest weight the plates make;
   /// the log keeps the engine's weight.
   Exercise prescribe(Exercise ex) => switch (ex.weight) {
-    final w? when Catalog.barbell.contains(ex.id) => Exercise(
+    final w? when const Builtins().barbell(ex.id) => Exercise(
       ex.id,
       ex.name,
       ex.tier,
