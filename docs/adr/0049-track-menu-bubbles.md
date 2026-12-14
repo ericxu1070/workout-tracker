@@ -11,7 +11,7 @@ The mockup's arc puts Cardio and Weight 47 dp over the + button's center at 360 
 ## Decision
 
 - **Layout.** The arc is the mockup's table: a radius and an angle from the + button's center for each bubble, scaled by the screen's width over 360 dp. The layout is solved once per layout, never per frame, and in this order:
-  - The arc is pulled in sideways, by one share for all five, until every bubble and caption stays 8 dp inside the screen's edge.
+  - The arc is pulled in sideways, by one share for all five, until every bubble and caption stays 4 dp inside the screen's edge. At 360 dp and 100% text the table already leaves Cardio and Weight 6.4 dp from the edge, so nothing moves there.
   - A bubble rises only as far as it must to clear the ring under it: the outer pair, then the inner pair, then Workout.
   - The whole arc is then lifted as one piece until the lowest caption clears the tab bar, or the undo bar, by 8 dp. Its angles and radii stay the same. At 360 dp and 100% text the lift is about 40 dp, and more at larger text. The bubbles still pop out of the + button.
   - Workout's three keep their table offsets over Workout, so they lift with it. They are pulled in sideways like the arc, and each rises clear of the bubbles under it. If one would cross the status bar, their offsets shrink toward Workout before anything overlaps.
@@ -25,7 +25,7 @@ The mockup's arc puts Cardio and Weight 47 dp over the + button's center at 360 
   - They bloom only while no workout runs and the log has a program start. Otherwise Workout opens the workout page as before.
   - Lifting on Workout itself means Program.
   - The workout page takes a `WorkoutAction` (program, quick, top) and runs it once, in the frame after it opens, through the page's own Start workout, Quick log and Log top sets code. So the starting-weight sheet still asks first, and a running cardio session still makes the start commands refuse. No new event and no session mode are written.
-- **The ripple.** `RippleRoute` clips the pushed page to a circle centered on the bubble. The circle grows from the bubble's size to cover the screen in 440 ms, ease out, and Back shrinks it into the same point in 320 ms. The route hands the page under it a transition that leaves it still. Only pushes from the menu use it: every other push keeps `PushRoute`'s slide. Weight opens the Log weight sheet over the shell, not a page, so it has no ripple.
+- **The ripple.** `RippleRoute` clips the pushed page to a circle centered on the bubble. The circle grows from the bubble's size to cover the screen in 440 ms, ease out, and Back shrinks it into the same point in 320 ms. Once the page covers the screen the clip is off. The route hands the page under it a transition that leaves it still. Only pushes from the menu use it: every other push keeps `PushRoute`'s slide. Weight opens the Log weight sheet over the shell, not a page, so it has no ripple.
 - **Kept from ADR 44.**
   - `open` is the menu's state, which Back, a tab change and a tap outside close.
   - Hold, drag and lift pick, with a selection tick each time the nearest bubble in reach changes.

@@ -129,7 +129,7 @@ List<_Spot> _arrange({
       final dx = (p.at.dx - plus.dx).abs();
       final half = math.max(p.bubble, p.caption.width) / 2;
       if (dx > 0) {
-        k = math.min(k, math.max(0, width / 2 - Space.sm - half) / dx);
+        k = math.min(k, math.max(0, width / 2 - Space.xs - half) / dx);
       }
     }
     return [

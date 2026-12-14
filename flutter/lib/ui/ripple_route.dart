@@ -7,7 +7,7 @@ import 'theme.dart';
 
 /// A page that opens as a circle growing from [center], in global
 /// coordinates, until it covers the screen, and shrinks back into it; the
-/// page under it stays still (ADR 49).
+/// page under it stays still, and the open page is not clipped (ADR 49).
 class RippleRoute<T> extends PageRouteBuilder<T> {
   RippleRoute({
     required this.center,
@@ -18,17 +18,22 @@ class RippleRoute<T> extends PageRouteBuilder<T> {
   }) : super(
          transitionDuration: forward,
          reverseTransitionDuration: reverse,
-         transitionsBuilder: (context, animation, _, child) => ClipOval(
-           clipper: _Circle(
-             center,
-             CurvedAnimation(
-               parent: animation,
-               curve: Motion.rippleEase,
-               reverseCurve: Motion.rippleEase.flipped,
+         transitionsBuilder: (context, animation, _, child) {
+           final grown = CurvedAnimation(
+             parent: animation,
+             curve: Motion.rippleEase,
+             reverseCurve: Motion.rippleEase.flipped,
+           );
+           return AnimatedBuilder(
+             animation: animation,
+             builder: (context, page) => ClipOval(
+               clipBehavior: animation.isCompleted ? Clip.none : Clip.antiAlias,
+               clipper: _Circle(center, grown),
+               child: page,
              ),
-           ),
-           child: RepaintBoundary(child: child),
-         ),
+             child: RepaintBoundary(child: child),
+           );
+         },
        );
 
   final Offset center;

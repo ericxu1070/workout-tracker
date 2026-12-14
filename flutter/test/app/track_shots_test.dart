@@ -76,15 +76,28 @@ void main() {
     await _strip(tester, 'tap');
   }, skip: skip != null);
 
-  testWidgets('track menu hold strip, the finger on Stretch', (tester) async {
+  testWidgets('track menu hold strip, the finger sliding onto Stretch', (
+    tester,
+  ) async {
     await _app(tester, dark: true);
-    final g = await tester.startGesture(trackCenter(tester));
+    final plus = trackCenter(tester);
+    await tester.tap(find.bySemanticsLabel('Track').last);
+    await settle(tester);
+    final stretch = bubbleRect(tester, 'Stretch').center;
+    final workout = bubbleRect(tester, 'Workout').center;
+    await tester.tapAt(const Offset(180, 60));
+    await settle(tester);
+    final g = await tester.startGesture(plus);
     await tester.pump(Motion.longPress);
-    await tester.pump(const Duration(milliseconds: 300));
-    await g.moveTo(bubbleRect(tester, 'Stretch').center);
-    await tester.pump();
-    await _strip(tester, 'hold');
-    await g.moveTo(bubbleRect(tester, 'Workout').center);
+    var at = 0;
+    for (final t in _times) {
+      for (; at < t; at += 10) {
+        await g.moveTo(Offset.lerp(plus, stretch, (at / 300).clamp(0, 1))!);
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      await _shot(tester, 'hold-$t');
+    }
+    await g.moveTo(workout);
     await tester.pump();
     await _strip(tester, 'rest');
     await g.up();

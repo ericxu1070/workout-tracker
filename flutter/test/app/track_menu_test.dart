@@ -361,15 +361,16 @@ void main() {
     expect(find.byType(TopSetsScreen), findsOneWidget);
   });
 
-  testWidgets('Track: with cardio running, Program and Top sets open the '
-      'workout page and start nothing', (tester) async {
+  testWidgets('Track: with cardio running, Program asks its starting weight '
+      'and starts nothing, as Start workout does, and Top sets starts '
+      'nothing', (tester) async {
     final rig = weighed();
     await launch(tester, rig);
     await rig.model.apply(
       Commands.startCardio(rig.model.state, Activities.typed('Rowing')!, now),
     );
     await settle(tester);
-    for (final s in ['Program', 'Top sets']) {
+    for (final (s, written) in [('Program', 1), ('Top sets', 0)]) {
       final lines = rig.lines.length;
       await tapTrack(tester);
       await settle(tester);
@@ -377,18 +378,71 @@ void main() {
       await settle(tester);
       await tester.tap(bubbleOf(s));
       await settle(tester);
+      await throughStartingWeights(tester);
       expect(find.byType(WorkoutFlow), findsOneWidget, reason: s);
       expect(rig.model.state.active, isNull, reason: s);
-      expect(rig.lines, hasLength(lines), reason: s);
-      for (
-        var i = 0;
-        i < 3 && find.byType(WorkoutFlow).evaluate().isNotEmpty;
-        i++
-      ) {
-        await tester.binding.handlePopRoute();
-        await settle(tester);
-      }
+      expect(rig.model.state.cardioActive, isNotNull, reason: s);
+      expect(rig.lines, hasLength(lines + written), reason: s);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
     }
+  });
+
+  testWidgets('Track: a page grows as a circle from its bubble in 440 ms and '
+      'shrinks back into it in 320 ms; a page pushed elsewhere slides', (
+    tester,
+  ) async {
+    await launch(tester, weighed());
+    await tapTrack(tester);
+    await settle(tester);
+    final from = bubbleRect(tester, 'Food').center;
+    await tester.tap(bubbleOf('Food'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    RenderClipOval clip() => tester.renderObject<RenderClipOval>(
+      find
+          .ancestor(
+            of: find.byType(FoodScreen),
+            matching: find.byType(ClipOval),
+          )
+          .first,
+    );
+    final mid = clip().clipper!.getClip(clip().size);
+    expect(mid.center.dx, closeTo(from.dx, 0.01));
+    expect(mid.center.dy, closeTo(from.dy, 0.01));
+    expect(mid.width / 2, greaterThan(Sizes.bubble / 2));
+    expect(clip().clipBehavior, Clip.antiAlias);
+    await tester.pump(const Duration(milliseconds: 360));
+    expect(clip().clipBehavior, Clip.none);
+    final size = tester.getSize(find.byType(FoodScreen));
+    final full = clip().clipper!.getClip(size);
+    expect(full.contains(Offset.zero), isTrue);
+    expect(
+      full.contains(size.bottomRight(Offset.zero) - const Offset(1, 1)),
+      isTrue,
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 160));
+    final back = clip().clipper!.getClip(size);
+    expect((back.center - mid.center).distance, lessThan(0.01));
+    expect(back.width, lessThan(full.width));
+    await tester.pump(const Duration(milliseconds: 170));
+    expect(find.byType(FoodScreen), findsNothing);
+
+    await tester.ensureVisible(find.text('Meals'));
+    await settle(tester);
+    await tester.tap(find.text('Meals'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.ancestor(
+        of: find.byType(FoodScreen),
+        matching: find.byType(ClipOval),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('Track: lifting a held finger outside closes the menu in 180 ms '
@@ -531,9 +585,8 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Track at 360 dp: the arc as the table draws it, pulled in '
-      'until Cardio and Weight sit 8 dp from the edge and lifted as one piece '
-      'until their captions clear the bar, Workout\'s three over it', (
+  testWidgets('Track at 360 dp: the arc as the table draws it, lifted as one '
+      'piece until Cardio and Weight clear the bar, Workout\'s three over it', (
     tester,
   ) async {
     await launch(tester, weighed());
@@ -555,14 +608,9 @@ void main() {
       ('Weight', 152.0, 18.0),
     ]) {
       final want = origin + polar(r, deg);
-      expect(
-        (c[l]! - origin).dx / (want - origin).dx,
-        closeTo((180 - Space.sm - Sizes.bubble / 2) / polar(152, 18).dx, 1e-6),
-        reason: l,
-      );
+      expect(c[l]!.dx, closeTo(want.dx, 0.01), reason: l);
       expect(c[l]!.dy, closeTo(want.dy, 0.01), reason: l);
     }
-    expect(bubbleRect(tester, 'Cardio').left, closeTo(Space.sm, 0.01));
     final plus = trackCenter(tester);
     expect(origin.dx, closeTo(plus.dx, 0.01));
     final bar = tester.getRect(find.byType(TabBar));
