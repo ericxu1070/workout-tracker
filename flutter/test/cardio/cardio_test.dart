@@ -69,6 +69,13 @@ Future<void> wait410(WidgetTester tester) => tester.runAsync(
 );
 
 void main() {
+  test('cardio.week-chart: every tick but 0 says its unit, in min to two '
+      'hours and in hr past them', () {
+    expect(weekAxis(40).ticks, [0, 15, 30, 45]);
+    expect(weekAxis(40).labels, ['0', '15 min', '30 min', '45 min']);
+    expect(weekAxis(150).labels, ['0', '1 hr', '2 hr', '3 hr']);
+  });
+
   testWidgets('cardio.screen: the week against the goal, with calories', (
     tester,
   ) async {
@@ -220,6 +227,16 @@ void main() {
     },
   );
 
+  testWidgets('cardio.stop-sheet.duration: an 18 s session reads 18 sec, '
+      'not a clock that could mean 18 minutes', (tester) async {
+    await open(tester, log: running(now.plusSeconds(-18)));
+    await tester.tap(find.text('Stop cardio'));
+    await tester.pumpAndSettle();
+    expect(find.text('18'), findsOneWidget);
+    expect(find.text(' sec'), findsOneWidget);
+    expect(find.text('0:18'), findsOneWidget);
+  });
+
   testWidgets('cardio.stop-sheet: Save writes Kotlin stopCardio, once', (
     tester,
   ) async {
@@ -229,6 +246,8 @@ void main() {
     await tester.tap(find.text('Stop cardio'));
     await tester.pumpAndSettle();
     expect(find.text('41:30'), findsNWidgets(2));
+    expect(find.text(' min'), findsOneWidget);
+    expect(find.text('Not set'), findsNWidgets(2));
     await tester.tap(find.bySemanticsLabel('Decrease duration'));
     await tester.pumpAndSettle();
     expect(find.text('40:30'), findsOneWidget);
@@ -277,7 +296,8 @@ void main() {
       );
       await tester.tap(find.bySemanticsLabel(label), warnIfMissed: false);
       await tester.pumpAndSettle();
-      expect(find.text('0:18'), findsNWidgets(2));
+      expect(find.text('0:18'), findsOneWidget);
+      expect(find.text('18'), findsOneWidget);
     }
     semantics.dispose();
   });

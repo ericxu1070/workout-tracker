@@ -85,6 +85,7 @@ void main() {
             10,
             (s) => set(() => stop = s),
             description: 'Cup size',
+            say: (s) => '${150 + s * 50} ml',
             from: from,
           ),
         ),
@@ -110,7 +111,8 @@ void main() {
 
     final node = tester.getSemantics(find.byType(StepSlider));
     expect(node.label, 'Cup size');
-    expect(node.value, '3');
+    expect(node.value, '300 ml');
+    expect(node.increasedValue, '350 ml');
     node.owner!.performAction(node.id, SemanticsAction.increase);
     await tester.pump();
     expect(stop, 4);
@@ -124,6 +126,41 @@ void main() {
     );
     expect(tick, findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('shell.swipe-delete: the trash sits in the 76 dp action at the '
+      'trailing edge, partly or fully open', (tester) async {
+    await size(tester, 400, 200);
+    var confirming = false;
+    await tester.pumpWidget(
+      host(
+        SizedBox(
+          width: 360,
+          child: StatefulBuilder(
+            builder: (context, set) => SwipeToDelete(
+              label: 'Delete row',
+              confirming: confirming,
+              onDelete: () => set(() => confirming = true),
+              child: const ColoredBox(
+                color: Color(0xFF808080),
+                child: SizedBox(height: 52, width: 360),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final row = tester.getRect(find.byType(SwipeToDelete));
+    Rect trash() => tester.getRect(
+      find.byWidgetPredicate((w) => w is GlyphIcon && w.glyph == Glyph.trash),
+    );
+    await tester.drag(find.byType(SwipeToDelete), const Offset(-100, 0));
+    await tester.pumpAndSettle();
+    expect(trash().center.dx, closeTo(row.right - SwipeToDelete.action / 2, 1));
+    await tester.drag(find.byType(SwipeToDelete), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(confirming, isTrue);
+    expect(trash().center.dx, closeTo(row.right - SwipeToDelete.action / 2, 1));
   });
 
   testWidgets('edit-rows.drag and edit-rows.snug: a grip dragged two rows '

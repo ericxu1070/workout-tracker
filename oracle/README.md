@@ -124,7 +124,7 @@ It writes the Kotlin digests to `WORK_DIR/kotlin` and the Dart digests to `WORK_
 
 ## Engine cases
 
-Kotlin writes seeded input and output pairs for each engine function to `oracle/cases/<name>.json`, and a Kotlin test fails when the checked-in file differs from what it writes now. Dart tests in `flutter/test/engine/` replay them. Doubles compare within the tolerance in this table.
+Kotlin writes seeded input and output pairs for each engine function to `oracle/cases/<name>.json`, and a Kotlin test fails when the checked-in file differs from what it writes now. Dart tests in `flutter/test/engine/` replay them. Doubles compare within the tolerance in this table. Where the port changes a case on purpose, `<name>_changed.json` holds that case's Kotlin input with the Dart output, and replaces the Kotlin case with the same input (ADR 59; the figure cases follow ADR 41).
 
 | Cases | Function | Tolerance |
 |---|---|---|

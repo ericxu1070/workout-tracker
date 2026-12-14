@@ -274,6 +274,7 @@ class CupSizeSlider extends StatelessWidget {
           (_max - _min) ~/ _step,
           (stop) => onChanged(_min + stop * _step),
           description: 'Cup size slider',
+          say: (stop) => WaterLog.formatVolume(_min + stop * _step),
         ),
       ],
     );

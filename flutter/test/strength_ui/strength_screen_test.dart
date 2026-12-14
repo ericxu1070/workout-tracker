@@ -71,7 +71,7 @@ void main() {
       );
       expect(
         find.text(
-          'Gender is under Settings, Appearance. Body weight is your latest 7-day average. Height is not used: no meet records it.',
+          'Body weight is your 7-day average; height is not used. Change gender in Settings, Appearance.',
         ),
         findsOneWidget,
       );

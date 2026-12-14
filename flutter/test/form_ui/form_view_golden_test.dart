@@ -70,7 +70,7 @@ void main() {
       testWidgets('Show form opened, $look at $size', (tester) async {
         tester.view
           ..devicePixelRatio = 2
-          ..physicalSize = Size(width * 2, (scale == 1 ? 340 : 400) * 2);
+          ..physicalSize = Size(width * 2, (scale == 1 ? 420 : 480) * 2);
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
           WidgetsApp(

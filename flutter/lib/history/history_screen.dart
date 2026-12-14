@@ -937,7 +937,10 @@ class _SessionScreenState extends State<SessionScreen>
                           children: [
                             Expanded(
                               child: BesideOrUnder(
-                                lead: Txt('Left running', TextStyles.body),
+                                lead: Txt(
+                                  'After the last set',
+                                  TextStyles.body,
+                                ),
                                 trail: Txt(
                                   Fmt.minutes(after),
                                   TextStyles.tabularOf(TextStyles.body),

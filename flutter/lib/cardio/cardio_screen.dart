@@ -790,7 +790,9 @@ class CardioStopSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Stepper(
-              Fmt.clock(s.durationSec),
+              s.durationSec < 60
+                  ? '${s.durationSec}'
+                  : Fmt.clock(s.durationSec),
               () => update(
                 s.copyWith(
                   durationSec: math.max(
@@ -802,6 +804,11 @@ class CardioStopSheet extends StatelessWidget {
               () => update(
                 s.copyWith(durationSec: math.min(s.durationSec + 60, s.maxSec)),
               ),
+              unit: switch (s.durationSec) {
+                < 60 => 'sec',
+                < 3600 => 'min',
+                _ => 'hr',
+              },
               repeat: true,
               label: 'duration',
               canMinus: s.durationSec > math.min(60, s.maxSec),
@@ -843,9 +850,7 @@ class CardioStopSheet extends StatelessWidget {
                       Fmt.rpe(r),
                       TextStyles.tabularOf(TextStyles.headline),
                       color: p.accent,
-                    )
-                  else
-                    Txt('Not set', TextStyles.body, color: p.fg2),
+                    ),
                 ],
               ),
             ),
@@ -854,6 +859,10 @@ class CardioStopSheet extends StatelessWidget {
               19,
               (v) => update(s.copyWith(rpe: v)),
               description: 'RPE',
+              say: (v) => switch (s.copyWith(rpe: v).rpeValue) {
+                final r? => Fmt.rpe(r),
+                null => 'Not set',
+              },
             ),
             Row(
               children: [
@@ -990,6 +999,9 @@ class CardioStopSheet extends StatelessWidget {
             ),
           ),
           description: 'Distance in ${unit.label}',
+          say: (v) => v == 0
+              ? 'Not set'
+              : '${distanceValue(v * step, unit)} ${unit.label}',
         ),
         Row(
           children: [

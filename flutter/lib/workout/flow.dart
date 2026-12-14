@@ -540,6 +540,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
               _open(_TopFinish(s.estimateSec, (i + 1) * step, s.unlogged));
             },
             description: 'Duration',
+            say: (i) => Fmt.minutes((i + 1) * step),
             from: s.estimateSec ~/ step - 1,
           ),
           Row(

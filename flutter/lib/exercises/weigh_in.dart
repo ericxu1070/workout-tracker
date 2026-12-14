@@ -170,6 +170,7 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
           update(s.copyWith(stop: stop));
         },
         description: 'Weight',
+        say: (stop) => lbTenths(scaleLb(s.scale, stop)),
         from: s.scale.centered ? s.scale.start : null,
       ),
       if (s.scale.centered)
@@ -177,7 +178,7 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
           s.scale.start,
           s.scale.count,
           '${s.id == null ? 'Last' : 'Was'} '
-          '${tenths(scaleLb(s.scale, s.scale.start))}',
+          '${lbTenths(scaleLb(s.scale, s.scale.start))}',
         ),
       Row(
         children: [

@@ -247,7 +247,7 @@ void main() {
       expect(find.text('Sign in'), findsOneWidget);
       expect(
         find.text(
-          'Uses your Google account. You can skip this and sign in later in Settings.',
+          'Uses your Google account. You can sign in later in Settings.',
         ),
         findsOneWidget,
       );
@@ -413,6 +413,7 @@ void main() {
     'onboarding.look: a theme applies at once; Finish setup ends it',
     (tester) async {
       final rig = await at(tester, OnboardingStep.look);
+      expect(find.text('You can change it later in Settings.'), findsOneWidget);
       await tapText(tester, 'Light');
       expect(rig.prefs.theme.mode.name, 'light');
       final p = RepsilonTheme.of(tester.element(find.byType(OnboardingScreen)));

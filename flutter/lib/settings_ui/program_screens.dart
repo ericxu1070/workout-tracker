@@ -200,7 +200,7 @@ class _SplitScreenState extends State<SplitScreen> {
                 onTap: () => show(
                   (_) => _NameSheet(
                     nav: nav,
-                    title: 'Rename split',
+                    title: 'Rename program',
                     action: 'Save name',
                     placeholder: 'Name, e.g. My PPL',
                     initial: split.name,
@@ -310,7 +310,7 @@ class _SplitScreenState extends State<SplitScreen> {
             Group(
               children: [
                 ActionRow(
-                  'Delete split',
+                  'Delete program',
                   () => show(
                     (_) => _DeleteSheet(
                       nav: nav,
@@ -318,7 +318,7 @@ class _SplitScreenState extends State<SplitScreen> {
                       body: state.programId == split.id && split.from != null
                           ? '${Programs.of(split.from!).name} takes over.'
                           : null,
-                      action: 'Delete split',
+                      action: 'Delete program',
                       close: () => show(null),
                       events: (s) => Commands.deleteSplit(s, split.id),
                     ),

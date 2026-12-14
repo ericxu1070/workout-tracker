@@ -5,7 +5,6 @@ import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/kotlin.dart';
 import '../log/time.dart';
-import '../ui/format.dart';
 
 /// Finished sessions whose own start date falls in the week from [monday],
 /// newest first.

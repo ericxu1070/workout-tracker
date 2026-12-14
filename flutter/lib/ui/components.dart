@@ -2267,7 +2267,8 @@ class _SearchFieldState extends State<SearchField> {
 
 /// A 44 dp slider over [count] stops at [stop]: a press on the track jumps
 /// there and a drag that starts on the thumb keeps its grab. With [from] the
-/// fill runs from that stop either way, marked with a tick.
+/// fill runs from that stop either way, marked with a tick. A screen reader
+/// hears each stop as [say] words it, with its unit.
 class StepSlider extends StatefulWidget {
   const StepSlider(
     this.stop,
@@ -2275,6 +2276,7 @@ class StepSlider extends StatefulWidget {
     this.onStop, {
     super.key,
     required this.description,
+    required this.say,
     this.from,
   });
 
@@ -2282,6 +2284,7 @@ class StepSlider extends StatefulWidget {
   final int count;
   final ValueChanged<int> onStop;
   final String description;
+  final String Function(int stop) say;
   final int? from;
 
   @override
@@ -2294,7 +2297,7 @@ class _StepSliderState extends State<StepSlider> {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final StepSlider(:stop, :count, :onStop, :from) = widget;
+    final StepSlider(:stop, :count, :onStop, :from, :say) = widget;
     final n = math.max(count, 1);
     final frac = (stop / n).clamp(0.0, 1.0);
     return LayoutBuilder(
@@ -2325,9 +2328,9 @@ class _StepSliderState extends State<StepSlider> {
         return Semantics(
           slider: true,
           label: widget.description,
-          value: '$stop',
-          increasedValue: stop < count ? '${stop + 1}' : null,
-          decreasedValue: stop > 0 ? '${stop - 1}' : null,
+          value: say(stop),
+          increasedValue: stop < count ? say(stop + 1) : null,
+          decreasedValue: stop > 0 ? say(stop - 1) : null,
           onIncrease: stop < count ? () => onStop(stop + 1) : null,
           onDecrease: stop > 0 ? () => onStop(stop - 1) : null,
           child: GestureDetector(
@@ -2863,11 +2866,12 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
                                 alignment: AlignmentDirectional.centerEnd,
                                 child: Transform.translate(
                                   offset: Offset(
-                                    Sizes.buttonGlyph -
-                                        shown +
-                                        (math.min(shown, SwipeToDelete.action) -
-                                                Sizes.buttonGlyph) /
-                                            2,
+                                    (Sizes.buttonGlyph -
+                                            math.min(
+                                              shown,
+                                              SwipeToDelete.action,
+                                            )) /
+                                        2,
                                     0,
                                   ),
                                   child: GlyphIcon(

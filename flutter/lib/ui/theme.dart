@@ -187,6 +187,11 @@ final class Appearance {
   int get hashCode => Object.hash(mode, tint);
 }
 
+/// What [tint]'s swatch shows of [p]: its page color, dotted with its
+/// accent; Graphite's dot is its text color, since its accent is a blue.
+({Color page, Color dot}) swatchOf(Tint tint, Palette p) =>
+    (page: p.bg, dot: tint.hue == null ? p.fg : p.accent);
+
 abstract final class Palettes {
   static final _darkGraphite = Palette._(
     'dark-graphite',
@@ -485,6 +490,15 @@ Color _fromOklab(List<double> lab, double alpha) {
     toFloat(_oetf(rgb[1])),
     toFloat(_oetf(rgb[2])),
     alpha,
+  );
+}
+
+/// How far apart [a] and [b] are in Oklab.
+double oklabDistance(Color a, Color b) {
+  final x = _toOklab(a), y = _toOklab(b);
+  return math.sqrt(
+    [for (var i = 0; i < 3; i++) (x[i] - y[i]) * (x[i] - y[i])]
+        .reduce((s, v) => s + v),
   );
 }
 

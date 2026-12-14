@@ -128,7 +128,7 @@ void main() {
       final host = Host();
       await split(tester, host);
       await tapText(tester, 'Name');
-      expect(text('Rename split'), findsOneWidget);
+      expect(text('Rename program'), findsOneWidget);
       await tester.enterText(find.byType(EditableText), 'My PPL');
       await tester.pump();
       final want = lines(
@@ -183,7 +183,7 @@ void main() {
       await split(tester, host);
       final s = splitOf(host);
       await tapText(tester, 'Edit');
-      expect(text('Delete split'), findsOneWidget);
+      expect(text('Delete program'), findsOneWidget);
       final first = s.days.first.title;
       final want = lines(Commands.moveDay(host.model.state, s.id, 0, 1));
       await act(tester, 'Reorder $first', 'Move down');
@@ -196,10 +196,10 @@ void main() {
         hasLength(2),
       );
 
-      await tapText(tester, 'Delete split');
+      await tapText(tester, 'Delete program');
       expect(text('Delete ${s.name}?'), findsOneWidget);
       final gone = lines(Commands.deleteSplit(host.model.state, s.id));
-      await tapText(tester, 'Delete split');
+      await tapText(tester, 'Delete program');
       expect(host.written(), gone);
       expect(text('Set all'), findsNothing);
     });
@@ -213,7 +213,7 @@ void main() {
       );
       await split(tester, host);
       await tapText(tester, 'Edit');
-      await tapText(tester, 'Delete split');
+      await tapText(tester, 'Delete program');
       expect(text('Push, pull, legs takes over.'), findsOneWidget);
     });
 

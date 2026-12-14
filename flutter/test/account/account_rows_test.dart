@@ -335,7 +335,7 @@ void main() {
       final said = await step(tester, const AccountUi());
       expect(
         find.text(
-          'Uses your Google account. You can skip this and sign in later in Settings.',
+          'Uses your Google account. You can sign in later in Settings.',
         ),
         findsOneWidget,
       );

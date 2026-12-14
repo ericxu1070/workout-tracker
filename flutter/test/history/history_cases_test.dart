@@ -129,7 +129,8 @@ Object? _history(Input i) {
   };
 }
 
-String _constant(MuscleGroup g) => g.label;
+String _constant(MuscleGroup g) =>
+    g.name[0].toUpperCase() + g.name.substring(1);
 
 Kind _kind(String name) => Kind.values.firstWhere((k) => k.constant == name);
 

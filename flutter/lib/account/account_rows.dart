@@ -345,7 +345,7 @@ class AccountStepRows extends StatelessWidget {
           ),
         ] else
           Txt(
-            'Uses your Google account. You can skip this and sign in later in Settings.',
+            'Uses your Google account. You can sign in later in Settings.',
             TextStyles.footnote,
             color: p.fg2,
           ),
