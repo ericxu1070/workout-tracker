@@ -29,6 +29,11 @@ void main() {
           of: find.byType(LiftScreen),
           matching: find.byType(Segmented),
         );
+        await tester.scrollUntilVisible(
+          switcher,
+          200,
+          scrollable: scrollOf(LiftScreen),
+        );
         for (final label in [
           'Percentile',
           'Weight',
@@ -37,7 +42,7 @@ void main() {
           'Per body weight',
           'Weight',
         ]) {
-          scroll.position.jumpTo(scroll.position.maxScrollExtent);
+          await Scrollable.ensureVisible(tester.element(switcher));
           await tester.pump();
           final before = tester.getRect(switcher);
           final at = scroll.position.pixels;
@@ -47,6 +52,8 @@ void main() {
             ),
           );
           await settle(tester);
+          final shown = tester.widget<Segmented>(switcher);
+          expect(shown.options[shown.selected], label);
           expect(tester.getRect(switcher), before, reason: 'to $label');
           expect(scroll.position.pixels, at, reason: 'to $label');
         }
