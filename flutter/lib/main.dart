@@ -45,6 +45,7 @@ import 'ui/icons.dart';
 import 'ui/pick_time.dart';
 import 'ui/theme.dart';
 import 'water/water_screen.dart' show Apply;
+import 'workout/flow.dart' show WorkoutAction;
 
 Future<void> main(List<String> args) async {
   if (Platform.isLinux) return runDesk(args);
@@ -252,17 +253,57 @@ class _RepsilonState extends State<Repsilon>
     }
   }
 
-  /// The Track button's options, nearest the button first: a swap is one
-  /// line here.
-  List<TrackOption> _trackOptions(BuildContext context) => [
-    (
-      label: 'Start workout',
-      glyph: Glyph.dumbbell,
-      open: () => pages.workout(context),
-    ),
-    (label: 'Log weight', glyph: Glyph.weight, open: openWeighIn),
-    (label: 'Log food', glyph: Glyph.utensils, open: () => pages.food(context)),
-  ];
+  /// The Track menu's bubbles, left to right: a swap is one line here.
+  /// Workout blooms Quick set, Program and Top sets while no workout runs
+  /// and the program has started; otherwise it opens the workout page.
+  List<TrackOption> _trackOptions(BuildContext context) {
+    final s = model.state;
+    void workout(Offset at, [WorkoutAction? action]) =>
+        pages.workout(context, from: at, action: action);
+    final bloom = s.started && s.active == null;
+    return [
+      TrackOption(
+        'Cardio',
+        Glyph.cardio,
+        (at) => pages.cardio(context, from: at),
+      ),
+      TrackOption(
+        'Stretch',
+        Glyph.stretch,
+        (at) => pages.stretching(context, from: at),
+      ),
+      TrackOption(
+        'Workout',
+        Glyph.dumbbell,
+        (at) => workout(at, bloom ? WorkoutAction.program : null),
+        more: bloom
+            ? [
+                TrackOption(
+                  'Quick set',
+                  Glyph.zap,
+                  (at) => workout(at, WorkoutAction.quick),
+                ),
+                TrackOption(
+                  'Program',
+                  Glyph.dumbbell,
+                  (at) => workout(at, WorkoutAction.program),
+                ),
+                TrackOption(
+                  'Top sets',
+                  Glyph.trophy,
+                  (at) => workout(at, WorkoutAction.top),
+                ),
+              ]
+            : const [],
+      ),
+      TrackOption(
+        'Food',
+        Glyph.utensils,
+        (at) => pages.food(context, from: at),
+      ),
+      TrackOption('Weight', Glyph.weight, (_) => openWeighIn(), grows: false),
+    ];
+  }
 
   @override
   AppState get deleteState => model.state;
