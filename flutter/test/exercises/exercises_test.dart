@@ -35,7 +35,6 @@ Widget exercisesOf(Recorder r) => Live(
   (s) => ExercisesScreen(
     state: s,
     now: () => now,
-    apply: r.apply,
     onOpen: opened.add,
     onBodyWeight: () => bodyWeights++,
     onStrength: () {},
@@ -60,6 +59,12 @@ Widget liftOf(Recorder r, String id) => Builder(
     ),
   ),
 );
+
+/// The made-up lifter's log with no weigh-in in it.
+Recorder unweighed() => recorder([
+  for (final e in seed())
+    if (e.$2 is! BodyWeightLogged) e,
+]);
 
 Widget bodyWeightOf(Recorder r) => Live(
   r,
@@ -364,6 +369,30 @@ void main() {
       findsOne,
     );
     expect(find.text('No body weight yet'), findsNothing);
+  });
+
+  testWidgets('lift.relative-view and lift.percentile-view with no weigh-in: '
+      'the empty states point at the + button, with no Log weight', (
+    tester,
+  ) async {
+    await show(tester, liftOf(unweighed(), 'squat'));
+    await tapSegment(tester, 'Per body weight');
+    expect(find.text('No body weight yet'), findsOneWidget);
+    expect(
+      find.text(
+        'Log your body weight with the + button to see this lift per body '
+        'weight.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Log weight'), findsNothing);
+    await tapSegment(tester, 'Percentile');
+    expect(find.text('No body weight yet'), findsOneWidget);
+    expect(
+      find.text('Log your body weight with the + button to see percentiles.'),
+      findsOneWidget,
+    );
+    expect(find.text('Log weight'), findsNothing);
   });
 
   testWidgets('lift.ladder: the step is named, another turns the page into '

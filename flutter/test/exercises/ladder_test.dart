@@ -4,6 +4,9 @@ import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/app/pages.dart';
 import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/engine/ladders.dart';
+import 'package:repsilon/engine/programs.dart';
+import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/stats.dart';
 import 'package:repsilon/exercises/descriptions.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/library.dart';
@@ -31,7 +34,9 @@ final class _Routes extends NavigatorObserver {
 }
 
 /// [id]'s page pushed over the Exercises tab as the app pushes it, on a
-/// 360 by 800 dp phone at [scale] text, with Remove animations off.
+/// 360 by 800 dp phone at [scale] text, over the demo log with the second
+/// step of every ladder logged, so a tap goes from an unlogged page to a
+/// logged one and back.
 Future<(AppModel, _Routes)> _open(
   WidgetTester tester,
   String id, {
@@ -40,6 +45,14 @@ Future<(AppModel, _Routes)> _open(
 }) async {
   surface(tester, width, 800);
   final model = AppModel.memory(now, demoLog(now));
+  for (final l in Ladders.all) {
+    await model.apply(
+      Commands.quickLog(model.state, model.state.name(l[1]), 3, 5, null, now),
+    );
+  }
+  expect({
+    for (final l in model.state.exerciseLogs()) l.id,
+  }, containsAll([for (final l in Ladders.all) l[1]]));
   final pages = Pages(model, (_) => FakeCoach());
   final routes = _Routes();
   await tester.pumpWidget(
@@ -86,10 +99,17 @@ void main() {
         'another step switches the page in place, on the same route, with '
         'the ladder where it was and the title, figure and How to of the '
         'step', (tester) async {
-      for (final ladder in Ladders.all) {
+      final steps = {for (final l in Ladders.all) ...l};
+      final starts = [
+        for (final l in Ladders.all) l.first,
+        for (final m in Catalog.all)
+          if (Ladders.of(m.id) != null && !steps.contains(m.id)) m.id,
+      ];
+      for (final start in starts) {
+        final ladder = Ladders.of(start)!;
         final (model, routes) = await _open(
           tester,
-          ladder.first,
+          start,
           width: width,
           scale: scale,
         );
@@ -98,7 +118,10 @@ void main() {
         await Scrollable.ensureVisible(tester.element(_ladder), alignment: 0.3);
         await tester.pump(const Duration(seconds: 1));
         final page = ModalRoute.of(tester.element(find.byType(LiftScreen)));
-        for (final step in [...ladder.skip(1), ladder.first]) {
+        for (final step in [
+          ...ladder.where((s) => s != start),
+          if (ladder.contains(start)) start,
+        ]) {
           final name = model.state.name(step);
           final row = find.descendant(
             of: find.byType(GroupRow),

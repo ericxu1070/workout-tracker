@@ -14,7 +14,6 @@ import '../ui/icons.dart';
 import '../ui/muscle_map.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
-import '../water/water_screen.dart';
 import '../workout/format.dart';
 import '../workout/pickers.dart' show matches;
 import '../history/history_math.dart';
@@ -33,7 +32,6 @@ class ExercisesScreen extends StatefulWidget {
     super.key,
     required this.state,
     required this.now,
-    required this.apply,
     required this.onOpen,
     required this.onBodyWeight,
     this.onStrength,
@@ -44,7 +42,6 @@ class ExercisesScreen extends StatefulWidget {
 
   final AppState state;
   final Stamp Function() now;
-  final Apply apply;
   final ValueChanged<String> onOpen;
   final VoidCallback onBodyWeight;
   final VoidCallback? onStrength;

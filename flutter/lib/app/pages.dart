@@ -464,7 +464,6 @@ final class Pages {
   Widget exercises(BuildContext context, [AppState? state]) => ExercisesScreen(
     state: state ?? model.state,
     now: model.now,
-    apply: model.apply,
     female: model.prefs.bodyFemale,
     birthYear: model.prefs.birthYear,
     onOpen: (id) => lift(context, id),

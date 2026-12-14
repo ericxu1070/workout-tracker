@@ -127,6 +127,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
     final name = state.name(id);
     final log = state.exerciseLogs().where((l) => l.id == id).firstOrNull;
     final steps = Ladders.of(id);
+    final room = {...?steps, if (steps != null) widget.id};
     final how = Descriptions.of(id);
     final moving = Motions.resolve(id);
     return Stack(
@@ -137,7 +138,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
               NavRow(onBack: widget.onBack),
               _Tallest(
                 hidden: [
-                  for (final s in steps ?? const <String>[])
+                  for (final s in room)
                     _Fit(state.name(s), TextStyles.largeTitle),
                 ],
                 child: Semantics(
@@ -167,7 +168,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                 const GroupHeader('How to', inset: 0),
                 _Tallest(
                   hidden: [
-                    for (final s in steps ?? const <String>[])
+                    for (final s in room)
                       if (Descriptions.of(s) case final t?) _Steps(t),
                   ],
                   child: _Steps(how),

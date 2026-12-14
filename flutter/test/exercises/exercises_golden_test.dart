@@ -9,7 +9,8 @@ import 'package:repsilon/log/muscles.dart';
 
 import '../history/fixtures.dart';
 import '../history/shots.dart';
-import 'exercises_test.dart' show bodyWeightOf, exercisesOf, liftOf;
+import 'exercises_test.dart'
+    show bodyWeightOf, exercisesOf, liftOf, tapSegment, unweighed;
 import 'muscle_rows_test.dart' show mapOf, spot;
 
 Future<void> tapMuscle(WidgetTester tester, Muscle m, {bool rear = false}) {
@@ -78,6 +79,16 @@ void main() {
     () => liftOf(recorder(), 'squat'),
     prepare: (tester) => tester.tap(find.bySemanticsLabel('Show Squat in 3D')),
     grow: false,
+  );
+  golden(
+    'lift-squat-unweighed-relative',
+    () => liftOf(unweighed(), 'squat'),
+    prepare: (tester) => tapSegment(tester, 'Per body weight'),
+  );
+  golden(
+    'lift-squat-unweighed-percentile',
+    () => liftOf(unweighed(), 'squat'),
+    prepare: (tester) => tapSegment(tester, 'Percentile'),
   );
   golden('lift-push-up', () => liftOf(recorder(), 'push_up'));
   golden('lift-dumbbell-row', () => liftOf(recorder(), 'dumbbell_row'));
