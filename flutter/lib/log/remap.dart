@@ -1,7 +1,8 @@
 import 'app_state.dart';
+import 'builtins.dart';
 import 'events.dart';
 
-List<Entry> remapped(List<Entry> entries) {
+List<Entry> remapped(List<Entry> entries, Builtins builtins) {
   final remaps = [
     for (final e in entries)
       if (e.event case ExerciseRemap r) (e.seq, r),
@@ -12,14 +13,14 @@ List<Entry> remapped(List<Entry> entries) {
     Entry? acc = e;
     for (final (seq, r) in remaps) {
       if (acc == null || acc.seq >= seq) continue;
-      acc = _remap(acc, r);
+      acc = _remap(acc, r, builtins);
     }
     if (acc != null) out.add(acc);
   }
   return out;
 }
 
-Entry? _remap(Entry entry, ExerciseRemap r) {
+Entry? _remap(Entry entry, ExerciseRemap r, Builtins builtins) {
   String id(String x) => x == r.from ? r.to : x;
   final Event ev;
   switch (entry.event) {
@@ -70,7 +71,9 @@ Entry? _remap(Entry entry, ExerciseRemap r) {
     case SetLogged e:
       ev = _remapSet(e, r);
     case OneOff e:
-      ev = e.exercise == r.from ? _remapSet(e.asSet(), r).asOneOff() : e;
+      ev = e.exercise == r.from
+          ? _remapSet(e.asSet(builtins), r).asOneOff()
+          : e;
     case final e:
       ev = e;
   }

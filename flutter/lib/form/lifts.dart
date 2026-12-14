@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'accessories.dart';
 import 'body.dart';
 import 'motion.dart';
 import 'motions.dart';
@@ -14,7 +15,16 @@ typedef Fit = ({double grip, double back});
 
 typedef _Hinged = void Function(Poser p, double d, Fit f);
 
-void _hinge(Poser p, double bar, double ahead, double legs, Fit fit) {
+void _hinge(
+  Poser p,
+  double bar,
+  double ahead,
+  double legs,
+  Fit fit, {
+  double width = 0.12,
+  double out = 6.0,
+  bool hex = false,
+}) {
   p.shoulders(up: -0.01);
   final sh = V(0.0, bar + drop(fit.grip, ahead - fit.back), ahead - fit.back);
   final hip = reach(
@@ -26,12 +36,157 @@ void _hinge(Poser p, double bar, double ahead, double legs, Fit fit) {
   );
   p.trunk(hip, sh, waist: -3.0, chest: 3.0);
   final mid = V(0.0, bar, 0.0);
-  p.hold(mid, fit.grip, const V(0.0, 0.0, -1.0), const V(0.3, 0.0, -1.0));
-  p.barbell(mid);
+  if (hex) {
+    p.hold(
+      mid,
+      fit.grip,
+      const V(-1.0, 0.0, 0.0),
+      const V(0.3, 0.0, -1.0),
+      across: false,
+    );
+    p.hexBar(mid);
+  } else {
+    p.hold(mid, fit.grip, const V(0.0, 0.0, -1.0), const V(0.3, 0.0, -1.0));
+    p.barbell(mid);
+  }
   for (final s in sides) {
-    p.plant(s, V(s * 0.12, 0.0, 0.069), out: 6.0);
+    p.plant(s, V(s * width, 0.0, 0.069), out: out);
   }
 }
+
+V _onBack(Poser p) {
+  final at = p[Bone.chest].at(0.0, 0.262, -0.112);
+  final bar = V(0.0, at.y, at.z);
+  p.carry(0.9, bar);
+  p.hold(bar, 0.86, const V(0.0, 0.2, 1.0), const V(0.3, -1.0, -0.5));
+  p.barbell(bar);
+  return bar;
+}
+
+V _atThighs(Poser p, double grip) {
+  final sh = p.shouldersAt;
+  var z = 0.1;
+  for (var k = 0; k < 2; k++) {
+    final y = sh.y - drop(grip, z - sh.z);
+    z =
+        p.proud(
+          [Bone.thighL, Bone.thighR, Bone.pelvis],
+          V(0.0, y, 0.0),
+          V.fwd,
+          r: 0.014,
+          across: V.left,
+        ) +
+        0.016;
+  }
+  return V(0.0, sh.y - drop(grip, z - sh.z), z);
+}
+
+Motion _press(Tempo tempo, double dip) => Motion(tempo, balance: true, (p, d) {
+  final e = dip == 0 ? d : phase(d, 0.3, 1.0);
+  p.pelvis(
+    V(0.0, stand - dip * math.sin(math.pi * phase(d, 0.0, 0.45)), 0.0),
+    pitch: -3 * (1 - e),
+  );
+  p.spine(waist: -6.0, chest: 2.0);
+  p.shoulders(up: 0.035 * phase(e, 0.6, 1.0), fwd: 0.01);
+  final sh = p.shouldersAt;
+  final rack = V(
+    0.0,
+    sh.y + 0.03,
+    sh.z +
+        math.max(
+          0.1,
+          p.proud([Bone.chest], V(0.27, sh.y - 0.12, sh.z), V.fwd, r: 0.08) +
+              0.05,
+        ),
+  );
+  final top = V(0.0, sh.y + drop(0.54), sh.z + 0.01);
+  final bar = V(
+    0.0,
+    lerp(rack.y, top.y, e),
+    lerp(rack.z, top.z, phase(e, 0.3, 0.9)),
+  );
+  p.head(
+    nod: 4.0,
+    retract: 12 * phase(e, 0.05, 0.3) * (1 - phase(e, 0.55, 0.85)),
+  );
+  p.carry(0.55, bar);
+  p.hold(
+    bar,
+    0.54,
+    const V(0.0, 0.35, 1.0),
+    lerpV(
+      const V(0.25, -1.0, 0.7),
+      const V(1.0, -0.1, 0.1),
+      phase(e, 0.2, 0.9),
+    ),
+  );
+  p.barbell(bar);
+  p.feet(width: 0.3, ahead: 0.1, out: 8.0);
+});
+
+Motion _row(V hip, V torso, double nod) =>
+    Motion(const Tempo(0.9, 0.3, 1.5, 0.6), balance: true, (p, d) {
+      p.shoulders(fwd: lerp(0.03, -0.04, d));
+      p.trunk(hip, hip + torso, waist: -3.0, chest: 3.0);
+      p.head(nod: nod);
+      final sh = p.shouldersAt;
+      final hang = V(0.0, sh.y - drop(0.5), sh.z);
+      final c = p[Bone.chest];
+      final on = c.at(0.0, 0.03, 0.0);
+      final lay =
+          on +
+          c.z *
+              (p.proud(
+                    [Bone.chest, Bone.waist],
+                    on,
+                    c.z,
+                    r: 0.026,
+                    across: V.left,
+                  ) +
+                  0.014);
+      final touch = V(0.0, lay.y, lay.z);
+      final bar = lerpV(hang, touch, d);
+      p.carry(0.5, bar);
+      p.hold(bar, 0.5, const V(0.0, -0.3, -1.0), const V(0.45, 0.6, -0.6));
+      p.barbell(bar);
+      p.feet(width: 0.3, ahead: 0.05, out: 8.0);
+    });
+
+Motion _curl(double pronate) =>
+    Motion(const Tempo(1.0, 0.3, 1.8, 0.6), balance: true, (p, d) {
+      p.pelvis(const V(0.0, stand, 0.0), pitch: 2.0);
+      p.spine(waist: -6.0, chest: 3.0);
+      p.shoulders(fwd: -0.01);
+      for (final s in sides) {
+        p.arm(
+          s,
+          raise: 8 + 8 * d,
+          plane: 80.0,
+          elbow: lerp(8.0, 140.0, d),
+          pronate: pronate,
+          fist: true,
+          clear: atMost(p.hang(), 9.0),
+        );
+      }
+      final mid = (p.hand(l) + p.hand(r)) * 0.5;
+      p.carry(0.3, mid);
+      p.barbell(mid, plate: 0.14, half: 0.42, sleeve: 0.18);
+      p.feet(width: 0.3, ahead: 0.1, out: 8.0);
+    });
+
+Motion _atBar(
+  Tempo tempo,
+  double grip,
+  void Function(Poser p, double d) pose,
+) => Motion(tempo, balance: true, (p, d) {
+  p.standTall(2.0);
+  pose(p, d);
+  final bar = _atThighs(p, grip);
+  p.hold(bar, grip, const V(0.0, 0.0, -1.0), const V(1.0, 0.0, -0.3));
+  p.barbell(bar);
+  p.carry(0.3, bar);
+});
 
 /// Fits the hinge [at] poses to this body's own skin, so the bar rides up
 /// the legs and the arms hang outside them.
@@ -78,11 +233,7 @@ final Map<String, Make> lifts = {
     p.spine(waist: -10 + 8 * d, chest: 6.0);
     p.head(nod: 6 + 10 * d);
     p.shoulders(fwd: -0.02);
-    final at = p[Bone.chest].at(0.0, 0.262, -0.112);
-    final bar = V(0.0, at.y, at.z);
-    p.carry(0.9, bar);
-    p.hold(bar, 0.86, const V(0.0, 0.2, 1.0), const V(0.3, -1.0, -0.5));
-    p.barbell(bar);
+    _onBack(p);
     p.feet(width: 0.5, ahead: 0.12, out: 25.0);
   }),
   'bench': () => Motion(const Tempo(1.6, 0.3, 1.1, 0.9), (p, d) {
@@ -149,92 +300,105 @@ final Map<String, Make> lifts = {
       f,
     ),
   ),
-  'ohp': () => Motion(const Tempo(1.2, 0.4, 1.6, 0.8), balance: true, (p, d) {
-    p.pelvis(const V(0.0, stand, 0.0), pitch: -3 * (1 - d));
-    p.spine(waist: -6.0, chest: 2.0);
-    p.shoulders(up: 0.035 * phase(d, 0.6, 1.0), fwd: 0.01);
-    final sh = p.shouldersAt;
-    final rack = V(
-      0.0,
-      sh.y + 0.03,
-      sh.z +
-          math.max(
-            0.1,
-            p.proud([Bone.chest], V(0.27, sh.y - 0.12, sh.z), V.fwd, r: 0.08) +
-                0.05,
-          ),
-    );
-    final top = V(0.0, sh.y + drop(0.54), sh.z + 0.01);
-    final bar = V(
-      0.0,
-      lerp(rack.y, top.y, d),
-      lerp(rack.z, top.z, phase(d, 0.3, 0.9)),
-    );
-    p.head(
-      nod: 4.0,
-      retract: 12 * phase(d, 0.05, 0.3) * (1 - phase(d, 0.55, 0.85)),
-    );
-    p.carry(0.55, bar);
-    p.hold(
-      bar,
-      0.54,
-      const V(0.0, 0.35, 1.0),
-      lerpV(
-        const V(0.25, -1.0, 0.7),
-        const V(1.0, -0.1, 0.1),
-        phase(d, 0.2, 0.9),
-      ),
-    );
-    p.barbell(bar);
-    p.feet(width: 0.3, ahead: 0.1, out: 8.0);
-  }),
+  'ohp': () => _press(const Tempo(1.2, 0.4, 1.6, 0.8), 0.0),
   'barbell_row': () =>
-      Motion(const Tempo(0.9, 0.3, 1.5, 0.6), balance: true, (p, d) {
-        p.shoulders(fwd: lerp(0.03, -0.04, d));
-        const hip = V(0.0, 0.89, -0.18);
-        p.trunk(hip, hip + const V(0.0, 0.33, 0.39), waist: -3.0, chest: 3.0);
-        p.head(nod: -12.0);
-        final sh = p.shouldersAt;
-        final hang = V(0.0, sh.y - drop(0.5), sh.z);
-        final c = p[Bone.chest];
-        final on = c.at(0.0, 0.03, 0.0);
-        final lay =
-            on +
-            c.z *
-                (p.proud(
-                      [Bone.chest, Bone.waist],
-                      on,
-                      c.z,
-                      r: 0.026,
-                      across: V.left,
-                    ) +
-                    0.014);
-        final touch = V(0.0, lay.y, lay.z);
-        final bar = lerpV(hang, touch, d);
-        p.carry(0.5, bar);
-        p.hold(bar, 0.5, const V(0.0, -0.3, -1.0), const V(0.45, 0.6, -0.6));
-        p.barbell(bar);
-        p.feet(width: 0.3, ahead: 0.05, out: 8.0);
+      _row(const V(0.0, 0.89, -0.18), const V(0.0, 0.33, 0.39), -12.0),
+  'barbell_curl': () => _curl(0.0),
+  'reverse_curl': () => _curl(180.0),
+  'pendlay_row': () =>
+      _row(const V(0.0, 0.79, -0.26), const V(0.0, 0.06, 0.5), -18.0),
+  'push_press': () => _press(const Tempo(0.9, 0.4, 1.6, 0.8), 0.09),
+  'good_morning': () =>
+      Motion(const Tempo(1.6, 0.3, 1.4, 0.8), balance: true, (p, d) {
+        p.pelvis(V(0.0, stand - 0.07 * d, 0.0), pitch: 6 + 72 * d);
+        p.spine(waist: -10.0, chest: 4.0);
+        p.head(nod: 6 - 20 * d);
+        p.shoulders(fwd: -0.02);
+        _onBack(p);
+        p.feet(width: 0.34, ahead: 0.1, out: 10.0);
       }),
-  'barbell_curl': () =>
-      Motion(const Tempo(1.0, 0.3, 1.8, 0.6), balance: true, (p, d) {
-        p.pelvis(const V(0.0, stand, 0.0), pitch: 2.0);
-        p.spine(waist: -6.0, chest: 3.0);
-        p.shoulders(fwd: -0.01);
-        for (final s in sides) {
-          p.arm(
-            s,
-            raise: 8 + 8 * d,
-            plane: 80.0,
-            elbow: lerp(8.0, 140.0, d),
-            pronate: 0.0,
-            fist: true,
-            clear: atMost(p.hang(), 9.0),
-          );
-        }
-        final mid = (p.hand(l) + p.hand(r)) * 0.5;
-        p.carry(0.3, mid);
-        p.barbell(mid, plate: 0.14, half: 0.42, sleeve: 0.18);
-        p.feet(width: 0.3, ahead: 0.1, out: 8.0);
-      }),
+  'smith_machine_squat': () => Motion(const Tempo(1.7, 0.25, 1.2, 1.0), (p, d) {
+    p.pelvis(
+      V(0.0, lerp(stand - 0.015, 0.47, d), -0.14 * d),
+      pitch: 4 + 30 * d,
+    );
+    p.spine(waist: -10 + 6 * d, chest: 6.0);
+    p.head(nod: 6 + 6 * d);
+    p.shoulders(fwd: -0.02);
+    final bar = _onBack(p);
+    for (final s in sides) {
+      p.rod(V(s * 0.6, 0.0, bar.z), V(s * 0.6, 2.2, bar.z), 0.03);
+    }
+    p.feet(width: 0.46, ahead: 0.24, out: 18.0);
+  }),
+  'stiff_leg_deadlift': () => _hinged(
+    const Tempo(2.0, 0.4, 1.2, 0.8),
+    1.0,
+    (p, d, f) => _hinge(
+      p,
+      lerp(0.83, 0.3, d),
+      lerp(-0.12, 0.1, phase(d, 0.0, 0.7)),
+      lerp(0.857, 0.85, d),
+      f,
+    ),
+  ),
+  'rack_pull': () => _hinged(
+    const Tempo(1.2, 0.5, 1.4, 0.8),
+    0.0,
+    (p, d, f) => _hinge(
+      p,
+      lerp(0.52, 0.83, d),
+      lerp(0.03, -0.12, phase(d, 0.2, 1.0)),
+      lerp(0.78, 0.857, 1.0 - (1 - d) * (1 - d)),
+      f,
+    ),
+    (p, d) {
+      for (final s in sides) {
+        p.blockAt(s * 0.73, 0.0, 0.2, 0.295, 0.4);
+      }
+    },
+  ),
+  'sumo_deadlift': () => Motion(const Tempo(1.4, 0.5, 1.6, 0.8), (p, d) {
+    _hinge(
+      p,
+      lerp(0.225, 0.8, d),
+      lerp(0.02, -0.1, phase(d, 0.25, 1.0)),
+      lerp(0.5, 0.77, 1 - math.pow(1 - d, 2.5).toDouble()),
+      (grip: 0.32, back: 0.0),
+      width: 0.36,
+      out: 40.0,
+    );
+    p.head(nod: lerp(-18.0, 0.0, d));
+  }),
+  'trap_bar_deadlift': () => Motion(const Tempo(1.4, 0.5, 1.6, 0.8), (p, d) {
+    _hinge(
+      p,
+      lerp(0.25, 0.78, d),
+      lerp(0.06, 0.0, d),
+      lerp(0.5, 0.857, 1 - math.pow(1 - d, 2.5).toDouble()),
+      (grip: 0.56, back: 0.0),
+      hex: true,
+    );
+    p.head(nod: lerp(-18.0, 0.0, d));
+  }),
+  'barbell_shrug': () => _atBar(const Tempo(0.8, 0.6, 1.2, 0.6), 0.5, (p, d) {
+    p.shoulders(up: lerp(-0.01, 0.05, d));
+  }),
+  'upright_row': () => Motion(const Tempo(1.0, 0.3, 1.6, 0.6), balance: true, (
+    p,
+    d,
+  ) {
+    p.standTall(2.0);
+    p.shoulders(up: 0.02 * d);
+    final low = _atThighs(p, 0.44);
+    final c = p[Bone.chest];
+    final on = c.at(0.0, 0.04, 0.0);
+    final high =
+        on +
+        c.z * (p.proud([Bone.chest], on, c.z, r: 0.03, across: V.left) + 0.03);
+    final bar = lerpV(low, V(0.0, high.y, high.z), d);
+    p.hold(bar, 0.44, const V(0.0, 0.0, -1.0), V(1.0, 0.4 * d, -0.3));
+    p.barbell(bar);
+    p.carry(0.3, bar);
+  }),
 };

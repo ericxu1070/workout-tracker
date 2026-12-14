@@ -55,7 +55,7 @@ extension MuscleHits on AppState {
   List<Hit> hits() => [
     for (final t in timedSets())
       if (t.set.done)
-        if (Muscles.of(t.set.exercise) case final m?) ...[
+        if (builtins.targets(t.set.exercise) case final m?) ...[
           for (final p in m.primary)
             (at: t.at, muscle: p, load: (t.set.sets ?? 1).toDouble()),
           for (final s in m.secondary)

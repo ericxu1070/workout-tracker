@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/physics.dart';
@@ -17,17 +18,19 @@ import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'lift_math.dart';
+import '../log/builtins.dart';
 
 /// The muscles [id] works as its page's map reads them: what it trains at
 /// two sets, what only helps at one.
-Map<Muscle, MuscleWork>? targetWork(String id) => switch (Muscles.of(id)) {
-  null => null,
-  final t => {
-    for (final m in t.secondary)
-      if (!t.primary.contains(m)) m: const MuscleWork(1, 1),
-    for (final m in t.primary) m: const MuscleWork(2, 2),
-  },
-};
+Map<Muscle, MuscleWork>? targetWork(String id) =>
+    switch (const Builtins().targets(id)) {
+      null => null,
+      final t => {
+        for (final m in t.secondary)
+          if (!t.primary.contains(m)) m: const MuscleWork(1, 1),
+        for (final m in t.primary) m: const MuscleWork(2, 2),
+      },
+    };
 
 /// What an exercise page's map says of a muscle with [sets] there.
 String targetSay(int sets) => switch (sets) {
@@ -353,8 +356,22 @@ List<Widget> filterSheet<T>(
   ];
 }
 
-/// A library row: the figure in a square on the left, the name, and
-/// [detail] under it; [trailing] sits before the chevron.
+/// The width of [text]'s widest run the line breaker cannot split, in [style]
+/// at the text size the reader chose.
+double widestWord(BuildContext context, String text, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.minIntrinsicWidth;
+  painter.dispose();
+  return width;
+}
+
+/// A library row: the figure in a square on the left, or above when a word
+/// would not fit beside it, the name, and [detail] under it; [trailing] sits
+/// before the chevron.
 class FigureRow extends StatelessWidget {
   const FigureRow({
     super.key,
@@ -376,24 +393,44 @@ class FigureRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final well = SizedBox.square(dimension: thumb, child: FigureWell(id));
+    final text = BesideOrUnder(
+      lead: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt(name, TextStyles.headline),
+          if (detail case final d?) Txt(d, TextStyles.footnote, color: p.fg2),
+        ],
+      ),
+      trail: trailing ?? const SizedBox.shrink(),
+    );
+    final widest = [
+      widestWord(context, name, TextStyles.headline),
+      if (detail case final d?) widestWord(context, d, TextStyles.footnote),
+    ].reduce(math.max);
     return GroupRow(
       first: first,
       onTap: onTap,
       inset: Space.lg + thumb + Space.md,
       children: [
-        SizedBox.square(dimension: thumb, child: FigureWell(id)),
-        const SizedBox(width: Space.md),
         Expanded(
-          child: BesideOrUnder(
-            lead: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Txt(name, TextStyles.headline),
-                if (detail case final d?)
-                  Txt(d, TextStyles.footnote, color: p.fg2),
-              ],
-            ),
-            trail: trailing ?? const SizedBox.shrink(),
+          child: LayoutBuilder(
+            builder: (context, c) => widest <= c.maxWidth - thumb - Space.md
+                ? Row(
+                    children: [
+                      well,
+                      const SizedBox(width: Space.md),
+                      Expanded(child: text),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      well,
+                      const SizedBox(height: Space.sm),
+                      text,
+                    ],
+                  ),
           ),
         ),
         Padding(

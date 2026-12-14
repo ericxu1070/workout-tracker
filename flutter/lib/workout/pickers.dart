@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
@@ -13,6 +12,7 @@ import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'format.dart';
+import '../log/builtins.dart';
 
 const _plain = {
   'àáâãäåā': 'a',
@@ -55,18 +55,19 @@ bool matches(String query, String name, String id) {
 
 /// The weekly-volume group an exercise counts toward, by the muscle it
 /// trains first.
-String muscleGroup(String id) => switch (Muscles.of(id)?.primary.firstOrNull) {
-  Muscle.chest => 'Chest',
-  Muscle.shoulders => 'Shoulders',
-  Muscle.biceps || Muscle.triceps || Muscle.forearms => 'Arms',
-  Muscle.abs || Muscle.obliques => 'Core',
-  Muscle.quads ||
-  Muscle.glutes ||
-  Muscle.hamstrings ||
-  Muscle.adductors ||
-  Muscle.calves => 'Legs',
-  _ => 'Pull',
-};
+String muscleGroup(String id) =>
+    switch (const Builtins().targets(id)?.primary.firstOrNull) {
+      Muscle.chest => 'Chest',
+      Muscle.shoulders => 'Shoulders',
+      Muscle.biceps || Muscle.triceps || Muscle.forearms => 'Arms',
+      Muscle.abs || Muscle.obliques => 'Core',
+      Muscle.quads ||
+      Muscle.glutes ||
+      Muscle.hamstrings ||
+      Muscle.adductors ||
+      Muscle.calves => 'Legs',
+      _ => 'Pull',
+    };
 
 /// Exercises logged before, newest first.
 List<String> recentExercises(AppState state, [int limit = 8]) => {
@@ -84,7 +85,7 @@ int _within(int n, Range r) => n < r.first
 /// weight (added weight or help for a bodyweight move, as typed), or 3 × 10
 /// and none. A hold's reps are seconds, 30 when none is logged.
 (int, int, int?) quickDefaults(AppState state, String exercise) {
-  final hold = Catalog.hold.contains(exercise);
+  final hold = state.builtins.hold(exercise);
   for (final s in state.records.reversed) {
     final last = [
       for (final x in s.sets)
@@ -450,9 +451,9 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
               .where((m) => m.name.toLowerCase() == name.toLowerCase())
               .firstOrNull
               ?.id;
-    final bodyweight = id != null && isCalisthenics(id);
-    final hold = id != null && Catalog.hold.contains(id);
-    final oneSided = id != null && Catalog.oneSided.contains(id);
+    final bodyweight = id != null && state.builtins.calisthenics(id);
+    final hold = id != null && state.builtins.hold(id);
+    final oneSided = id != null && state.builtins.oneSided(id);
     final counts = hold ? Commands.quickSeconds : Commands.quickReps;
     final unit = hold ? 'Seconds' : 'Reps';
     final dflt = hold ? '30' : '10';

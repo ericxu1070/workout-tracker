@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/events.dart';
 import '../log/json.dart';
@@ -298,10 +297,10 @@ final class Lifts {
     List<SetLogged> done,
     Stamp now,
   ) {
-    final b = Catalog.hold.contains(log.id)
+    final b = log.builtins.hold(log.id)
         ? holdBest(s.startedAt, done)!
-        : bodyweightFactor(log.id, log.meta[log.id]) == null
-        ? best(s.startedAt, done, log.meta, null)!
+        : log.builtins.factor(log.id, log.meta[log.id]) == null
+        ? best(s.startedAt, done, log.builtins, log.meta, null)!
         : _added(s.startedAt, done, log.meta[log.id]);
     final count = done.fold(0, (n, x) => i32(n + (x.sets ?? 1)));
     final name = switch (clean(state.name(log.id))) {

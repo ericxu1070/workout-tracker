@@ -1,0 +1,1277 @@
+lines=395 decoded=395 undecodable=0
+event "body_weight"=2
+event "exercise_define"=50
+event "exercise_meta"=1
+event "increments"=1
+event "one_off"=312
+event "program_start"=1
+event "progression"=2
+event "session_end"=1
+event "session_start"=1
+event "set"=24
+started=true program="gzclp" lastSeq=395
+nextDay "A1" title="Workout A1"
+fiveRm "bench"=150
+fiveRm "deadlift"=250
+fiveRm "ohp"=100
+fiveRm "squat"=200
+increments upper=5 lower=10 bump=5
+move "arnold_press" name="Arnold press" lower=false equipment=null oneSided=false hold=false
+move "barbell_shrug" name="Barbell shrug" lower=false equipment=null oneSided=false hold=false
+move "bicycle_crunch" name="Bicycle crunch" lower=false equipment=null oneSided=false hold=false
+move "cable_glute_kickback" name="Cable glute kickback" lower=false equipment=null oneSided=false hold=false
+move "cable_overhead_tricep_extension" name="Cable overhead tricep extension" lower=false equipment=null oneSided=false hold=false
+move "cable_pull_through" name="Cable pull-through" lower=false equipment=null oneSided=false hold=false
+move "cable_woodchop" name="Cable woodchop" lower=false equipment=null oneSided=false hold=false
+move "concentration_curl" name="Concentration curl" lower=false equipment=null oneSided=false hold=false
+move "copenhagen_side_plank" name="Copenhagen side plank" lower=false equipment=null oneSided=false hold=false
+move "cossack_squat" name="Cossack squat" lower=false equipment=null oneSided=false hold=false
+move "crunch" name="Crunch" lower=false equipment=null oneSided=false hold=false
+move "dead-bug" name="Dead-bug" lower=false equipment=null oneSided=false hold=false
+move "decline_bench_press" name="Decline bench press" lower=false equipment=null oneSided=false hold=false
+move "decline_push_up" name="Decline push-up" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_pullover" name="Dumbbell pullover" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_side_bend" name="Dumbbell side bend" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_wrist_curl" name="Dumbbell wrist curl" lower=false equipment=null oneSided=false hold=false
+move "farmers_carry" name="Farmers carry" lower=false equipment=null oneSided=false hold=false
+move "front_raise" name="Front raise" lower=false equipment=null oneSided=false hold=false
+move "good_morning" name="Good morning" lower=false equipment=null oneSided=false hold=false
+move "high_plank" name="High plank" lower=false equipment=null oneSided=false hold=false
+move "incline_dumbbell_fly" name="Incline dumbbell fly" lower=false equipment=null oneSided=false hold=false
+move "jump_squat" name="Jump squat" lower=false equipment=null oneSided=false hold=false
+move "kettlebell_swing" name="Kettlebell swing" lower=false equipment=null oneSided=false hold=false
+move "leg_press_calf_raise" name="Leg press calf raise" lower=false equipment=null oneSided=false hold=false
+move "lying_leg_raise" name="Lying leg raise" lower=false equipment=null oneSided=false hold=false
+move "machine_row" name="Machine row" lower=false equipment=null oneSided=false hold=false
+move "mountain_climber" name="Mountain climber" lower=false equipment=null oneSided=false hold=false
+move "my_variation" name="My variation" lower=false equipment=null oneSided=false hold=false
+move "pallof_press" name="Pallof press" lower=false equipment=null oneSided=false hold=false
+move "pendlay_row" name="Pendlay row" lower=false equipment=null oneSided=false hold=false
+move "push_press" name="Push press" lower=false equipment=null oneSided=false hold=false
+move "rack_pull" name="Rack pull" lower=false equipment=null oneSided=false hold=false
+move "reverse_crunch" name="Reverse crunch" lower=false equipment=null oneSided=false hold=false
+move "reverse_curl" name="Reverse curl" lower=false equipment=null oneSided=false hold=false
+move "reverse_lunge" name="Reverse lunge" lower=false equipment=null oneSided=false hold=false
+move "reverse_plank" name="Reverse plank" lower=false equipment=null oneSided=false hold=false
+move "reverse_wrist_curl" name="Reverse wrist curl" lower=false equipment=null oneSided=false hold=false
+move "rope_pushdown" name="Rope pushdown" lower=false equipment=null oneSided=false hold=false
+move "russian_twist" name="Russian twist" lower=false equipment=null oneSided=false hold=false
+move "single_leg_glute_bridge" name="Single-leg glute bridge" lower=false equipment=null oneSided=false hold=false
+move "sit_up" name="Sit-up" lower=false equipment=null oneSided=false hold=false
+move "smith_machine_squat" name="Smith machine squat" lower=false equipment=null oneSided=false hold=false
+move "step_up" name="Step-up" lower=false equipment=null oneSided=false hold=false
+move "stiff_leg_deadlift" name="Stiff-leg deadlift" lower=false equipment=null oneSided=false hold=false
+move "sumo_deadlift" name="Sumo deadlift" lower=false equipment=null oneSided=false hold=false
+move "trap_bar_deadlift" name="Trap bar deadlift" lower=false equipment=null oneSided=false hold=false
+move "tricep_kickback" name="Tricep kickback" lower=false equipment=null oneSided=false hold=false
+move "upright_row" name="Upright row" lower=false equipment=null oneSided=false hold=false
+move "weighted_bird_dog" name="Weighted bird dog" lower=false equipment=null oneSided=false hold=false
+gz "crunch" "t3" weight=15 stage=0 cycleStart=15
+gz "high_plank" "t3" weight=25 stage=0 cycleStart=25
+active=null
+session "s1" program="gzclp" programName="GZCLP" day="A1" title="Workout A1" started=2030-03-14T18:00:00-08:00 durationSec=3000 clock=true top=false quick=false afterLastSet=1440
+ set "sumo_deadlift" "custom" "" #0 reps=10/10 weight=95/95 amrap=false at=2030-03-14T18:03:00-08:00 gap=180
+ set "sumo_deadlift" "custom" "" #1 reps=9/10 weight=105/95 amrap=false at=2030-03-14T18:04:00-08:00 gap=60
+ set "sumo_deadlift" "custom" "" #2 reps=8/10 weight=115/95 amrap=false at=2030-03-14T18:05:00-08:00 gap=60
+ set "crunch" "custom" "" #0 reps=10/10 weight=0/0 amrap=false at=2030-03-14T18:06:00-08:00 gap=60
+ set "crunch" "custom" "" #1 reps=9/10 weight=0/0 amrap=false at=2030-03-14T18:07:00-08:00 gap=60
+ set "crunch" "custom" "" #2 reps=8/10 weight=0/0 amrap=false at=2030-03-14T18:08:00-08:00 gap=60
+ set "high_plank" "custom" "" #0 reps=10/10 weight=0/0 amrap=false at=2030-03-14T18:09:00-08:00 gap=60
+ set "high_plank" "custom" "" #1 reps=9/10 weight=0/0 amrap=false at=2030-03-14T18:10:00-08:00 gap=60
+ set "high_plank" "custom" "" #2 reps=8/10 weight=0/0 amrap=false at=2030-03-14T18:11:00-08:00 gap=60
+ set "farmers_carry" "custom" "" #0 reps=10/10 weight=95/95 amrap=false at=2030-03-14T18:12:00-08:00 gap=60
+ set "farmers_carry" "custom" "" #1 reps=9/10 weight=105/95 amrap=false at=2030-03-14T18:13:00-08:00 gap=60
+ set "farmers_carry" "custom" "" #2 reps=8/10 weight=115/95 amrap=false at=2030-03-14T18:14:00-08:00 gap=60
+ set "step_up" "custom" "" #0 reps=10/10 weight=95/95 amrap=false at=2030-03-14T18:15:00-08:00 gap=60
+ set "step_up" "custom" "" #1 reps=9/10 weight=105/95 amrap=false at=2030-03-14T18:16:00-08:00 gap=60
+ set "step_up" "custom" "" #2 reps=8/10 weight=115/95 amrap=false at=2030-03-14T18:17:00-08:00 gap=60
+ set "my_variation" "custom" "" #0 reps=10/10 weight=0/0 amrap=false at=2030-03-14T18:18:00-08:00 gap=60
+ set "my_variation" "custom" "" #1 reps=9/10 weight=0/0 amrap=false at=2030-03-14T18:19:00-08:00 gap=60
+ set "my_variation" "custom" "" #2 reps=8/10 weight=0/0 amrap=false at=2030-03-14T18:20:00-08:00 gap=60
+ set "pendlay_row" "custom" "" #0 reps=10/10 weight=95/95 amrap=false at=2030-03-14T18:21:00-08:00 gap=60
+ set "pendlay_row" "custom" "" #1 reps=9/10 weight=105/95 amrap=false at=2030-03-14T18:22:00-08:00 gap=60
+ set "pendlay_row" "custom" "" #2 reps=8/10 weight=115/95 amrap=false at=2030-03-14T18:23:00-08:00 gap=60
+ set "reverse_plank" "custom" "" #0 reps=10/10 weight=0/0 amrap=false at=2030-03-14T18:24:00-08:00 gap=60
+ set "reverse_plank" "custom" "" #1 reps=9/10 weight=0/0 amrap=false at=2030-03-14T18:25:00-08:00 gap=60
+ set "reverse_plank" "custom" "" #2 reps=8/10 weight=0/0 amrap=false at=2030-03-14T18:26:00-08:00 gap=60
+oneOff "o1" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:00:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "decline_bench_press" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:00:00-08:00 gap=0
+ set "decline_bench_press" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:00:00-08:00 gap=0
+oneOff "o2" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:01:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "incline_dumbbell_fly" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-03T12:01:00-08:00 gap=0
+ set "incline_dumbbell_fly" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-03T12:01:00-08:00 gap=0
+oneOff "o3" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:02:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dumbbell_pullover" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-03T12:02:00-08:00 gap=0
+ set "dumbbell_pullover" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-03T12:02:00-08:00 gap=0
+oneOff "o4" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:03:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "decline_push_up" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:03:00-08:00 gap=0
+ set "decline_push_up" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:03:00-08:00 gap=0
+oneOff "o5" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:04:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "front_raise" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-03T12:04:00-08:00 gap=0
+ set "front_raise" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-03T12:04:00-08:00 gap=0
+oneOff "o6" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:05:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "arnold_press" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-03T12:05:00-08:00 gap=0
+ set "arnold_press" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-03T12:05:00-08:00 gap=0
+oneOff "o7" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:06:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "upright_row" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:06:00-08:00 gap=0
+ set "upright_row" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:06:00-08:00 gap=0
+oneOff "o8" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:07:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "push_press" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-03T12:07:00-08:00 gap=0
+ set "push_press" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-03T12:07:00-08:00 gap=0
+oneOff "o9" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:08:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "pendlay_row" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-03T12:08:00-08:00 gap=0
+ set "pendlay_row" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-03T12:08:00-08:00 gap=0
+oneOff "o10" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:09:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "sumo_deadlift" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:09:00-08:00 gap=0
+ set "sumo_deadlift" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:09:00-08:00 gap=0
+oneOff "o11" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:10:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "trap_bar_deadlift" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-03T12:10:00-08:00 gap=0
+ set "trap_bar_deadlift" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-03T12:10:00-08:00 gap=0
+oneOff "o12" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:11:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "rack_pull" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-03T12:11:00-08:00 gap=0
+ set "rack_pull" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-03T12:11:00-08:00 gap=0
+oneOff "o13" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:12:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "good_morning" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:12:00-08:00 gap=0
+ set "good_morning" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:12:00-08:00 gap=0
+oneOff "o14" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:13:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "machine_row" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-03T12:13:00-08:00 gap=0
+ set "machine_row" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-03T12:13:00-08:00 gap=0
+oneOff "o15" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:14:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "barbell_shrug" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-03T12:14:00-08:00 gap=0
+ set "barbell_shrug" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-03T12:14:00-08:00 gap=0
+oneOff "o16" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:15:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "concentration_curl" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:15:00-08:00 gap=0
+ set "concentration_curl" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:15:00-08:00 gap=0
+oneOff "o17" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:16:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_curl" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-03T12:16:00-08:00 gap=0
+ set "reverse_curl" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-03T12:16:00-08:00 gap=0
+oneOff "o18" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:17:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "tricep_kickback" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-03T12:17:00-08:00 gap=0
+ set "tricep_kickback" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-03T12:17:00-08:00 gap=0
+oneOff "o19" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:18:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_overhead_tricep_extension" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:18:00-08:00 gap=0
+ set "cable_overhead_tricep_extension" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:18:00-08:00 gap=0
+oneOff "o20" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:19:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "rope_pushdown" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-03T12:19:00-08:00 gap=0
+ set "rope_pushdown" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-03T12:19:00-08:00 gap=0
+oneOff "o21" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:20:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dumbbell_wrist_curl" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-03T12:20:00-08:00 gap=0
+ set "dumbbell_wrist_curl" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-03T12:20:00-08:00 gap=0
+oneOff "o22" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:21:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_wrist_curl" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:21:00-08:00 gap=0
+ set "reverse_wrist_curl" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:21:00-08:00 gap=0
+oneOff "o23" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:22:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "farmers_carry" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-03T12:22:00-08:00 gap=0
+ set "farmers_carry" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-03T12:22:00-08:00 gap=0
+oneOff "o24" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:23:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "smith_machine_squat" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-03T12:23:00-08:00 gap=0
+ set "smith_machine_squat" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-03T12:23:00-08:00 gap=0
+oneOff "o25" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:24:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "step_up" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:24:00-08:00 gap=0
+ set "step_up" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:24:00-08:00 gap=0
+oneOff "o26" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:25:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_lunge" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-03T12:25:00-08:00 gap=0
+ set "reverse_lunge" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-03T12:25:00-08:00 gap=0
+oneOff "o27" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:26:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "jump_squat" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-03T12:26:00-08:00 gap=0
+ set "jump_squat" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-03T12:26:00-08:00 gap=0
+oneOff "o28" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:27:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cossack_squat" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:27:00-08:00 gap=0
+ set "cossack_squat" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:27:00-08:00 gap=0
+oneOff "o29" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:28:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "stiff_leg_deadlift" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-03T12:28:00-08:00 gap=0
+ set "stiff_leg_deadlift" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-03T12:28:00-08:00 gap=0
+oneOff "o30" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:29:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "kettlebell_swing" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-03T12:29:00-08:00 gap=0
+ set "kettlebell_swing" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-03T12:29:00-08:00 gap=0
+oneOff "o31" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:30:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_pull_through" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:30:00-08:00 gap=0
+ set "cable_pull_through" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:30:00-08:00 gap=0
+oneOff "o32" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:31:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_glute_kickback" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-03T12:31:00-08:00 gap=0
+ set "cable_glute_kickback" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-03T12:31:00-08:00 gap=0
+oneOff "o33" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:32:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "single_leg_glute_bridge" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-03T12:32:00-08:00 gap=0
+ set "single_leg_glute_bridge" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-03T12:32:00-08:00 gap=0
+oneOff "o34" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:33:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "copenhagen_side_plank" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:33:00-08:00 gap=0
+ set "copenhagen_side_plank" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:33:00-08:00 gap=0
+oneOff "o35" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:34:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "leg_press_calf_raise" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-03T12:34:00-08:00 gap=0
+ set "leg_press_calf_raise" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-03T12:34:00-08:00 gap=0
+oneOff "o36" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:35:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "crunch" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-03T12:35:00-08:00 gap=0
+ set "crunch" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-03T12:35:00-08:00 gap=0
+oneOff "o37" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:36:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "sit_up" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:36:00-08:00 gap=0
+ set "sit_up" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:36:00-08:00 gap=0
+oneOff "o38" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:37:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "lying_leg_raise" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-03T12:37:00-08:00 gap=0
+ set "lying_leg_raise" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-03T12:37:00-08:00 gap=0
+oneOff "o39" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:38:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_crunch" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-03T12:38:00-08:00 gap=0
+ set "reverse_crunch" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-03T12:38:00-08:00 gap=0
+oneOff "o40" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:39:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "russian_twist" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:39:00-08:00 gap=0
+ set "russian_twist" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:39:00-08:00 gap=0
+oneOff "o41" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:40:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "bicycle_crunch" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-03T12:40:00-08:00 gap=0
+ set "bicycle_crunch" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-03T12:40:00-08:00 gap=0
+oneOff "o42" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:41:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dead_bug" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-03T12:41:00-08:00 gap=0
+ set "dead_bug" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-03T12:41:00-08:00 gap=0
+oneOff "o43" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:42:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "mountain_climber" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:42:00-08:00 gap=0
+ set "mountain_climber" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:42:00-08:00 gap=0
+oneOff "o44" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:43:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "pallof_press" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-03T12:43:00-08:00 gap=0
+ set "pallof_press" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-03T12:43:00-08:00 gap=0
+oneOff "o45" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:44:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_woodchop" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-03T12:44:00-08:00 gap=0
+ set "cable_woodchop" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-03T12:44:00-08:00 gap=0
+oneOff "o46" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:45:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dumbbell_side_bend" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:45:00-08:00 gap=0
+ set "dumbbell_side_bend" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:45:00-08:00 gap=0
+oneOff "o47" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:46:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "bird_dog" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-03T12:46:00-08:00 gap=0
+ set "bird_dog" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-03T12:46:00-08:00 gap=0
+oneOff "o48" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:47:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "high_plank" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-03T12:47:00-08:00 gap=0
+ set "high_plank" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-03T12:47:00-08:00 gap=0
+oneOff "o49" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:48:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_plank" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:48:00-08:00 gap=0
+ set "reverse_plank" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:48:00-08:00 gap=0
+oneOff "o50" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:49:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "weighted_bird_dog" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-03T12:49:00-08:00 gap=0
+ set "weighted_bird_dog" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-03T12:49:00-08:00 gap=0
+oneOff "o51" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:00:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dead-bug" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-03T12:00:00-08:00 gap=0
+ set "dead-bug" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-03T12:00:00-08:00 gap=0
+oneOff "o52" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-03T12:01:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "my_variation" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-03T12:01:00-08:00 gap=0
+ set "my_variation" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-03T12:01:00-08:00 gap=0
+oneOff "o53" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:00:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "decline_bench_press" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:00:00-08:00 gap=0
+ set "decline_bench_press" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:00:00-08:00 gap=0
+oneOff "o54" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:01:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "incline_dumbbell_fly" "custom" "2x10" #1 reps=10/10 weight=25/0 amrap=false at=2030-03-10T12:01:00-08:00 gap=0
+ set "incline_dumbbell_fly" "custom" "2x10" #2 reps=11/11 weight=25/0 amrap=false at=2030-03-10T12:01:00-08:00 gap=0
+oneOff "o55" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:02:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dumbbell_pullover" "custom" "2x10" #1 reps=10/10 weight=30/0 amrap=false at=2030-03-10T12:02:00-08:00 gap=0
+ set "dumbbell_pullover" "custom" "2x10" #2 reps=11/11 weight=30/0 amrap=false at=2030-03-10T12:02:00-08:00 gap=0
+oneOff "o56" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:03:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "decline_push_up" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:03:00-08:00 gap=0
+ set "decline_push_up" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:03:00-08:00 gap=0
+oneOff "o57" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:04:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "front_raise" "custom" "2x10" #1 reps=10/10 weight=20/0 amrap=false at=2030-03-10T12:04:00-08:00 gap=0
+ set "front_raise" "custom" "2x10" #2 reps=11/11 weight=20/0 amrap=false at=2030-03-10T12:04:00-08:00 gap=0
+oneOff "o58" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:05:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "arnold_press" "custom" "2x10" #1 reps=10/10 weight=25/0 amrap=false at=2030-03-10T12:05:00-08:00 gap=0
+ set "arnold_press" "custom" "2x10" #2 reps=11/11 weight=25/0 amrap=false at=2030-03-10T12:05:00-08:00 gap=0
+oneOff "o59" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:06:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "upright_row" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:06:00-08:00 gap=0
+ set "upright_row" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:06:00-08:00 gap=0
+oneOff "o60" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:07:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "push_press" "custom" "2x10" #1 reps=10/10 weight=35/0 amrap=false at=2030-03-10T12:07:00-08:00 gap=0
+ set "push_press" "custom" "2x10" #2 reps=11/11 weight=35/0 amrap=false at=2030-03-10T12:07:00-08:00 gap=0
+oneOff "o61" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:08:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "pendlay_row" "custom" "2x10" #1 reps=10/10 weight=20/0 amrap=false at=2030-03-10T12:08:00-08:00 gap=0
+ set "pendlay_row" "custom" "2x10" #2 reps=11/11 weight=20/0 amrap=false at=2030-03-10T12:08:00-08:00 gap=0
+oneOff "o62" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:09:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "sumo_deadlift" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:09:00-08:00 gap=0
+ set "sumo_deadlift" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:09:00-08:00 gap=0
+oneOff "o63" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:10:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "trap_bar_deadlift" "custom" "2x10" #1 reps=10/10 weight=30/0 amrap=false at=2030-03-10T12:10:00-08:00 gap=0
+ set "trap_bar_deadlift" "custom" "2x10" #2 reps=11/11 weight=30/0 amrap=false at=2030-03-10T12:10:00-08:00 gap=0
+oneOff "o64" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:11:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "rack_pull" "custom" "2x10" #1 reps=10/10 weight=35/0 amrap=false at=2030-03-10T12:11:00-08:00 gap=0
+ set "rack_pull" "custom" "2x10" #2 reps=11/11 weight=35/0 amrap=false at=2030-03-10T12:11:00-08:00 gap=0
+oneOff "o65" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:12:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "good_morning" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:12:00-08:00 gap=0
+ set "good_morning" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:12:00-08:00 gap=0
+oneOff "o66" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:13:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "machine_row" "custom" "2x10" #1 reps=10/10 weight=25/0 amrap=false at=2030-03-10T12:13:00-08:00 gap=0
+ set "machine_row" "custom" "2x10" #2 reps=11/11 weight=25/0 amrap=false at=2030-03-10T12:13:00-08:00 gap=0
+oneOff "o67" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:14:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "barbell_shrug" "custom" "2x10" #1 reps=10/10 weight=30/0 amrap=false at=2030-03-10T12:14:00-08:00 gap=0
+ set "barbell_shrug" "custom" "2x10" #2 reps=11/11 weight=30/0 amrap=false at=2030-03-10T12:14:00-08:00 gap=0
+oneOff "o68" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:15:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "concentration_curl" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:15:00-08:00 gap=0
+ set "concentration_curl" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:15:00-08:00 gap=0
+oneOff "o69" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:16:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_curl" "custom" "2x10" #1 reps=10/10 weight=20/0 amrap=false at=2030-03-10T12:16:00-08:00 gap=0
+ set "reverse_curl" "custom" "2x10" #2 reps=11/11 weight=20/0 amrap=false at=2030-03-10T12:16:00-08:00 gap=0
+oneOff "o70" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:17:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "tricep_kickback" "custom" "2x10" #1 reps=10/10 weight=25/0 amrap=false at=2030-03-10T12:17:00-08:00 gap=0
+ set "tricep_kickback" "custom" "2x10" #2 reps=11/11 weight=25/0 amrap=false at=2030-03-10T12:17:00-08:00 gap=0
+oneOff "o71" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:18:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_overhead_tricep_extension" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:18:00-08:00 gap=0
+ set "cable_overhead_tricep_extension" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:18:00-08:00 gap=0
+oneOff "o72" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:19:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "rope_pushdown" "custom" "2x10" #1 reps=10/10 weight=35/0 amrap=false at=2030-03-10T12:19:00-08:00 gap=0
+ set "rope_pushdown" "custom" "2x10" #2 reps=11/11 weight=35/0 amrap=false at=2030-03-10T12:19:00-08:00 gap=0
+oneOff "o73" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:20:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dumbbell_wrist_curl" "custom" "2x10" #1 reps=10/10 weight=20/0 amrap=false at=2030-03-10T12:20:00-08:00 gap=0
+ set "dumbbell_wrist_curl" "custom" "2x10" #2 reps=11/11 weight=20/0 amrap=false at=2030-03-10T12:20:00-08:00 gap=0
+oneOff "o74" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:21:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_wrist_curl" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:21:00-08:00 gap=0
+ set "reverse_wrist_curl" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:21:00-08:00 gap=0
+oneOff "o75" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:22:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "farmers_carry" "custom" "2x10" #1 reps=10/10 weight=30/0 amrap=false at=2030-03-10T12:22:00-08:00 gap=0
+ set "farmers_carry" "custom" "2x10" #2 reps=11/11 weight=30/0 amrap=false at=2030-03-10T12:22:00-08:00 gap=0
+oneOff "o76" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:23:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "smith_machine_squat" "custom" "2x10" #1 reps=10/10 weight=35/0 amrap=false at=2030-03-10T12:23:00-08:00 gap=0
+ set "smith_machine_squat" "custom" "2x10" #2 reps=11/11 weight=35/0 amrap=false at=2030-03-10T12:23:00-08:00 gap=0
+oneOff "o77" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:24:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "step_up" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:24:00-08:00 gap=0
+ set "step_up" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:24:00-08:00 gap=0
+oneOff "o78" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:25:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_lunge" "custom" "2x10" #1 reps=10/10 weight=25/0 amrap=false at=2030-03-10T12:25:00-08:00 gap=0
+ set "reverse_lunge" "custom" "2x10" #2 reps=11/11 weight=25/0 amrap=false at=2030-03-10T12:25:00-08:00 gap=0
+oneOff "o79" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:26:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "jump_squat" "custom" "2x10" #1 reps=10/10 weight=30/0 amrap=false at=2030-03-10T12:26:00-08:00 gap=0
+ set "jump_squat" "custom" "2x10" #2 reps=11/11 weight=30/0 amrap=false at=2030-03-10T12:26:00-08:00 gap=0
+oneOff "o80" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:27:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cossack_squat" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:27:00-08:00 gap=0
+ set "cossack_squat" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:27:00-08:00 gap=0
+oneOff "o81" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:28:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "stiff_leg_deadlift" "custom" "2x10" #1 reps=10/10 weight=20/0 amrap=false at=2030-03-10T12:28:00-08:00 gap=0
+ set "stiff_leg_deadlift" "custom" "2x10" #2 reps=11/11 weight=20/0 amrap=false at=2030-03-10T12:28:00-08:00 gap=0
+oneOff "o82" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:29:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "kettlebell_swing" "custom" "2x10" #1 reps=10/10 weight=25/0 amrap=false at=2030-03-10T12:29:00-08:00 gap=0
+ set "kettlebell_swing" "custom" "2x10" #2 reps=11/11 weight=25/0 amrap=false at=2030-03-10T12:29:00-08:00 gap=0
+oneOff "o83" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:30:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_pull_through" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:30:00-08:00 gap=0
+ set "cable_pull_through" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:30:00-08:00 gap=0
+oneOff "o84" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:31:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_glute_kickback" "custom" "2x10" #1 reps=10/10 weight=35/0 amrap=false at=2030-03-10T12:31:00-08:00 gap=0
+ set "cable_glute_kickback" "custom" "2x10" #2 reps=11/11 weight=35/0 amrap=false at=2030-03-10T12:31:00-08:00 gap=0
+oneOff "o85" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:32:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "single_leg_glute_bridge" "custom" "2x10" #1 reps=10/10 weight=20/0 amrap=false at=2030-03-10T12:32:00-08:00 gap=0
+ set "single_leg_glute_bridge" "custom" "2x10" #2 reps=11/11 weight=20/0 amrap=false at=2030-03-10T12:32:00-08:00 gap=0
+oneOff "o86" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:33:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "copenhagen_side_plank" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:33:00-08:00 gap=0
+ set "copenhagen_side_plank" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:33:00-08:00 gap=0
+oneOff "o87" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:34:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "leg_press_calf_raise" "custom" "2x10" #1 reps=10/10 weight=30/0 amrap=false at=2030-03-10T12:34:00-08:00 gap=0
+ set "leg_press_calf_raise" "custom" "2x10" #2 reps=11/11 weight=30/0 amrap=false at=2030-03-10T12:34:00-08:00 gap=0
+oneOff "o88" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:35:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "crunch" "custom" "2x10" #1 reps=10/10 weight=35/0 amrap=false at=2030-03-10T12:35:00-08:00 gap=0
+ set "crunch" "custom" "2x10" #2 reps=11/11 weight=35/0 amrap=false at=2030-03-10T12:35:00-08:00 gap=0
+oneOff "o89" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:36:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "sit_up" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:36:00-08:00 gap=0
+ set "sit_up" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:36:00-08:00 gap=0
+oneOff "o90" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:37:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "lying_leg_raise" "custom" "2x10" #1 reps=10/10 weight=25/0 amrap=false at=2030-03-10T12:37:00-08:00 gap=0
+ set "lying_leg_raise" "custom" "2x10" #2 reps=11/11 weight=25/0 amrap=false at=2030-03-10T12:37:00-08:00 gap=0
+oneOff "o91" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:38:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_crunch" "custom" "2x10" #1 reps=10/10 weight=30/0 amrap=false at=2030-03-10T12:38:00-08:00 gap=0
+ set "reverse_crunch" "custom" "2x10" #2 reps=11/11 weight=30/0 amrap=false at=2030-03-10T12:38:00-08:00 gap=0
+oneOff "o92" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:39:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "russian_twist" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:39:00-08:00 gap=0
+ set "russian_twist" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:39:00-08:00 gap=0
+oneOff "o93" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:40:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "bicycle_crunch" "custom" "2x10" #1 reps=10/10 weight=20/0 amrap=false at=2030-03-10T12:40:00-08:00 gap=0
+ set "bicycle_crunch" "custom" "2x10" #2 reps=11/11 weight=20/0 amrap=false at=2030-03-10T12:40:00-08:00 gap=0
+oneOff "o94" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:41:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dead_bug" "custom" "2x10" #1 reps=10/10 weight=25/0 amrap=false at=2030-03-10T12:41:00-08:00 gap=0
+ set "dead_bug" "custom" "2x10" #2 reps=11/11 weight=25/0 amrap=false at=2030-03-10T12:41:00-08:00 gap=0
+oneOff "o95" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:42:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "mountain_climber" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:42:00-08:00 gap=0
+ set "mountain_climber" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:42:00-08:00 gap=0
+oneOff "o96" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:43:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "pallof_press" "custom" "2x10" #1 reps=10/10 weight=35/0 amrap=false at=2030-03-10T12:43:00-08:00 gap=0
+ set "pallof_press" "custom" "2x10" #2 reps=11/11 weight=35/0 amrap=false at=2030-03-10T12:43:00-08:00 gap=0
+oneOff "o97" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:44:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_woodchop" "custom" "2x10" #1 reps=10/10 weight=20/0 amrap=false at=2030-03-10T12:44:00-08:00 gap=0
+ set "cable_woodchop" "custom" "2x10" #2 reps=11/11 weight=20/0 amrap=false at=2030-03-10T12:44:00-08:00 gap=0
+oneOff "o98" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:45:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dumbbell_side_bend" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:45:00-08:00 gap=0
+ set "dumbbell_side_bend" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:45:00-08:00 gap=0
+oneOff "o99" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:46:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "bird_dog" "custom" "2x10" #1 reps=10/10 weight=30/0 amrap=false at=2030-03-10T12:46:00-08:00 gap=0
+ set "bird_dog" "custom" "2x10" #2 reps=11/11 weight=30/0 amrap=false at=2030-03-10T12:46:00-08:00 gap=0
+oneOff "o100" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:47:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "high_plank" "custom" "2x10" #1 reps=10/10 weight=35/0 amrap=false at=2030-03-10T12:47:00-08:00 gap=0
+ set "high_plank" "custom" "2x10" #2 reps=11/11 weight=35/0 amrap=false at=2030-03-10T12:47:00-08:00 gap=0
+oneOff "o101" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:48:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_plank" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:48:00-08:00 gap=0
+ set "reverse_plank" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:48:00-08:00 gap=0
+oneOff "o102" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:49:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "weighted_bird_dog" "custom" "2x10" #1 reps=10/10 weight=25/0 amrap=false at=2030-03-10T12:49:00-08:00 gap=0
+ set "weighted_bird_dog" "custom" "2x10" #2 reps=11/11 weight=25/0 amrap=false at=2030-03-10T12:49:00-08:00 gap=0
+oneOff "o103" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:00:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dead-bug" "custom" "2x10" #1 reps=10/10 weight=30/0 amrap=false at=2030-03-10T12:00:00-08:00 gap=0
+ set "dead-bug" "custom" "2x10" #2 reps=11/11 weight=30/0 amrap=false at=2030-03-10T12:00:00-08:00 gap=0
+oneOff "o104" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-10T12:01:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "my_variation" "custom" "2x10" #1 reps=10/10 weight=0/0 amrap=false at=2030-03-10T12:01:00-08:00 gap=0
+ set "my_variation" "custom" "2x10" #2 reps=11/11 weight=0/0 amrap=false at=2030-03-10T12:01:00-08:00 gap=0
+oneOff "o105" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:00:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "decline_bench_press" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:00:00-08:00 gap=0
+ set "decline_bench_press" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:00:00-08:00 gap=0
+oneOff "o106" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:01:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "incline_dumbbell_fly" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-15T12:01:00-08:00 gap=0
+ set "incline_dumbbell_fly" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-15T12:01:00-08:00 gap=0
+oneOff "o107" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:02:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dumbbell_pullover" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-15T12:02:00-08:00 gap=0
+ set "dumbbell_pullover" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-15T12:02:00-08:00 gap=0
+oneOff "o108" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:03:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "decline_push_up" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:03:00-08:00 gap=0
+ set "decline_push_up" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:03:00-08:00 gap=0
+oneOff "o109" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:04:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "front_raise" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-15T12:04:00-08:00 gap=0
+ set "front_raise" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-15T12:04:00-08:00 gap=0
+oneOff "o110" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:05:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "arnold_press" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-15T12:05:00-08:00 gap=0
+ set "arnold_press" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-15T12:05:00-08:00 gap=0
+oneOff "o111" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:06:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "upright_row" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:06:00-08:00 gap=0
+ set "upright_row" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:06:00-08:00 gap=0
+oneOff "o112" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:07:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "push_press" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-15T12:07:00-08:00 gap=0
+ set "push_press" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-15T12:07:00-08:00 gap=0
+oneOff "o113" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:08:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "pendlay_row" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-15T12:08:00-08:00 gap=0
+ set "pendlay_row" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-15T12:08:00-08:00 gap=0
+oneOff "o114" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:09:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "sumo_deadlift" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:09:00-08:00 gap=0
+ set "sumo_deadlift" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:09:00-08:00 gap=0
+oneOff "o115" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:10:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "trap_bar_deadlift" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-15T12:10:00-08:00 gap=0
+ set "trap_bar_deadlift" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-15T12:10:00-08:00 gap=0
+oneOff "o116" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:11:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "rack_pull" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-15T12:11:00-08:00 gap=0
+ set "rack_pull" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-15T12:11:00-08:00 gap=0
+oneOff "o117" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:12:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "good_morning" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:12:00-08:00 gap=0
+ set "good_morning" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:12:00-08:00 gap=0
+oneOff "o118" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:13:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "machine_row" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-15T12:13:00-08:00 gap=0
+ set "machine_row" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-15T12:13:00-08:00 gap=0
+oneOff "o119" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:14:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "barbell_shrug" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-15T12:14:00-08:00 gap=0
+ set "barbell_shrug" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-15T12:14:00-08:00 gap=0
+oneOff "o120" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:15:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "concentration_curl" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:15:00-08:00 gap=0
+ set "concentration_curl" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:15:00-08:00 gap=0
+oneOff "o121" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:16:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_curl" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-15T12:16:00-08:00 gap=0
+ set "reverse_curl" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-15T12:16:00-08:00 gap=0
+oneOff "o122" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:17:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "tricep_kickback" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-15T12:17:00-08:00 gap=0
+ set "tricep_kickback" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-15T12:17:00-08:00 gap=0
+oneOff "o123" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:18:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_overhead_tricep_extension" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:18:00-08:00 gap=0
+ set "cable_overhead_tricep_extension" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:18:00-08:00 gap=0
+oneOff "o124" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:19:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "rope_pushdown" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-15T12:19:00-08:00 gap=0
+ set "rope_pushdown" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-15T12:19:00-08:00 gap=0
+oneOff "o125" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:20:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dumbbell_wrist_curl" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-15T12:20:00-08:00 gap=0
+ set "dumbbell_wrist_curl" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-15T12:20:00-08:00 gap=0
+oneOff "o126" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:21:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_wrist_curl" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:21:00-08:00 gap=0
+ set "reverse_wrist_curl" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:21:00-08:00 gap=0
+oneOff "o127" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:22:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "farmers_carry" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-15T12:22:00-08:00 gap=0
+ set "farmers_carry" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-15T12:22:00-08:00 gap=0
+oneOff "o128" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:23:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "smith_machine_squat" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-15T12:23:00-08:00 gap=0
+ set "smith_machine_squat" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-15T12:23:00-08:00 gap=0
+oneOff "o129" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:24:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "step_up" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:24:00-08:00 gap=0
+ set "step_up" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:24:00-08:00 gap=0
+oneOff "o130" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:25:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_lunge" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-15T12:25:00-08:00 gap=0
+ set "reverse_lunge" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-15T12:25:00-08:00 gap=0
+oneOff "o131" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:26:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "jump_squat" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-15T12:26:00-08:00 gap=0
+ set "jump_squat" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-15T12:26:00-08:00 gap=0
+oneOff "o132" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:27:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cossack_squat" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:27:00-08:00 gap=0
+ set "cossack_squat" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:27:00-08:00 gap=0
+oneOff "o133" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:28:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "stiff_leg_deadlift" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-15T12:28:00-08:00 gap=0
+ set "stiff_leg_deadlift" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-15T12:28:00-08:00 gap=0
+oneOff "o134" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:29:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "kettlebell_swing" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-15T12:29:00-08:00 gap=0
+ set "kettlebell_swing" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-15T12:29:00-08:00 gap=0
+oneOff "o135" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:30:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_pull_through" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:30:00-08:00 gap=0
+ set "cable_pull_through" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:30:00-08:00 gap=0
+oneOff "o136" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:31:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_glute_kickback" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-15T12:31:00-08:00 gap=0
+ set "cable_glute_kickback" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-15T12:31:00-08:00 gap=0
+oneOff "o137" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:32:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "single_leg_glute_bridge" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-15T12:32:00-08:00 gap=0
+ set "single_leg_glute_bridge" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-15T12:32:00-08:00 gap=0
+oneOff "o138" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:33:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "copenhagen_side_plank" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:33:00-08:00 gap=0
+ set "copenhagen_side_plank" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:33:00-08:00 gap=0
+oneOff "o139" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:34:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "leg_press_calf_raise" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-15T12:34:00-08:00 gap=0
+ set "leg_press_calf_raise" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-15T12:34:00-08:00 gap=0
+oneOff "o140" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:35:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "crunch" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-15T12:35:00-08:00 gap=0
+ set "crunch" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-15T12:35:00-08:00 gap=0
+oneOff "o141" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:36:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "sit_up" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:36:00-08:00 gap=0
+ set "sit_up" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:36:00-08:00 gap=0
+oneOff "o142" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:37:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "lying_leg_raise" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-15T12:37:00-08:00 gap=0
+ set "lying_leg_raise" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-15T12:37:00-08:00 gap=0
+oneOff "o143" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:38:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_crunch" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-15T12:38:00-08:00 gap=0
+ set "reverse_crunch" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-15T12:38:00-08:00 gap=0
+oneOff "o144" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:39:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "russian_twist" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:39:00-08:00 gap=0
+ set "russian_twist" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:39:00-08:00 gap=0
+oneOff "o145" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:40:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "bicycle_crunch" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-15T12:40:00-08:00 gap=0
+ set "bicycle_crunch" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-15T12:40:00-08:00 gap=0
+oneOff "o146" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:41:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dead_bug" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-15T12:41:00-08:00 gap=0
+ set "dead_bug" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-15T12:41:00-08:00 gap=0
+oneOff "o147" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:42:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "mountain_climber" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:42:00-08:00 gap=0
+ set "mountain_climber" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:42:00-08:00 gap=0
+oneOff "o148" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:43:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "pallof_press" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-15T12:43:00-08:00 gap=0
+ set "pallof_press" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-15T12:43:00-08:00 gap=0
+oneOff "o149" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:44:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "cable_woodchop" "custom" "2x9" #1 reps=9/9 weight=20/0 amrap=false at=2030-03-15T12:44:00-08:00 gap=0
+ set "cable_woodchop" "custom" "2x9" #2 reps=10/10 weight=20/0 amrap=false at=2030-03-15T12:44:00-08:00 gap=0
+oneOff "o150" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:45:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dumbbell_side_bend" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:45:00-08:00 gap=0
+ set "dumbbell_side_bend" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:45:00-08:00 gap=0
+oneOff "o151" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:46:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "bird_dog" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-15T12:46:00-08:00 gap=0
+ set "bird_dog" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-15T12:46:00-08:00 gap=0
+oneOff "o152" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:47:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "high_plank" "custom" "2x9" #1 reps=9/9 weight=35/0 amrap=false at=2030-03-15T12:47:00-08:00 gap=0
+ set "high_plank" "custom" "2x9" #2 reps=10/10 weight=35/0 amrap=false at=2030-03-15T12:47:00-08:00 gap=0
+oneOff "o153" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:48:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "reverse_plank" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:48:00-08:00 gap=0
+ set "reverse_plank" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:48:00-08:00 gap=0
+oneOff "o154" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:49:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "weighted_bird_dog" "custom" "2x9" #1 reps=9/9 weight=25/0 amrap=false at=2030-03-15T12:49:00-08:00 gap=0
+ set "weighted_bird_dog" "custom" "2x9" #2 reps=10/10 weight=25/0 amrap=false at=2030-03-15T12:49:00-08:00 gap=0
+oneOff "o155" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:00:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "dead-bug" "custom" "2x9" #1 reps=9/9 weight=30/0 amrap=false at=2030-03-15T12:00:00-08:00 gap=0
+ set "dead-bug" "custom" "2x9" #2 reps=10/10 weight=30/0 amrap=false at=2030-03-15T12:00:00-08:00 gap=0
+oneOff "o156" program="gzclp" programName="GZCLP" day="A1" title="Quick log" started=2030-03-15T12:01:00-08:00 durationSec=0 clock=false top=false quick=true afterLastSet=0
+ set "my_variation" "custom" "2x9" #1 reps=9/9 weight=0/0 amrap=false at=2030-03-15T12:01:00-08:00 gap=0
+ set "my_variation" "custom" "2x9" #2 reps=10/10 weight=0/0 amrap=false at=2030-03-15T12:01:00-08:00 gap=0
+record "o1"
+record "o51"
+record "o2"
+record "o52"
+record "o3"
+record "o4"
+record "o5"
+record "o6"
+record "o7"
+record "o8"
+record "o9"
+record "o10"
+record "o11"
+record "o12"
+record "o13"
+record "o14"
+record "o15"
+record "o16"
+record "o17"
+record "o18"
+record "o19"
+record "o20"
+record "o21"
+record "o22"
+record "o23"
+record "o24"
+record "o25"
+record "o26"
+record "o27"
+record "o28"
+record "o29"
+record "o30"
+record "o31"
+record "o32"
+record "o33"
+record "o34"
+record "o35"
+record "o36"
+record "o37"
+record "o38"
+record "o39"
+record "o40"
+record "o41"
+record "o42"
+record "o43"
+record "o44"
+record "o45"
+record "o46"
+record "o47"
+record "o48"
+record "o49"
+record "o50"
+record "o53"
+record "o103"
+record "o54"
+record "o104"
+record "o55"
+record "o56"
+record "o57"
+record "o58"
+record "o59"
+record "o60"
+record "o61"
+record "o62"
+record "o63"
+record "o64"
+record "o65"
+record "o66"
+record "o67"
+record "o68"
+record "o69"
+record "o70"
+record "o71"
+record "o72"
+record "o73"
+record "o74"
+record "o75"
+record "o76"
+record "o77"
+record "o78"
+record "o79"
+record "o80"
+record "o81"
+record "o82"
+record "o83"
+record "o84"
+record "o85"
+record "o86"
+record "o87"
+record "o88"
+record "o89"
+record "o90"
+record "o91"
+record "o92"
+record "o93"
+record "o94"
+record "o95"
+record "o96"
+record "o97"
+record "o98"
+record "o99"
+record "o100"
+record "o101"
+record "o102"
+record "s1"
+record "o105"
+record "o155"
+record "o106"
+record "o156"
+record "o107"
+record "o108"
+record "o109"
+record "o110"
+record "o111"
+record "o112"
+record "o113"
+record "o114"
+record "o115"
+record "o116"
+record "o117"
+record "o118"
+record "o119"
+record "o120"
+record "o121"
+record "o122"
+record "o123"
+record "o124"
+record "o125"
+record "o126"
+record "o127"
+record "o128"
+record "o129"
+record "o130"
+record "o131"
+record "o132"
+record "o133"
+record "o134"
+record "o135"
+record "o136"
+record "o137"
+record "o138"
+record "o139"
+record "o140"
+record "o141"
+record "o142"
+record "o143"
+record "o144"
+record "o145"
+record "o146"
+record "o147"
+record "o148"
+record "o149"
+record "o150"
+record "o151"
+record "o152"
+record "o153"
+record "o154"
+bodyWeight "bw1" at=2030-03-02T07:01:00-08:00 lb=180
+bodyWeight "bw2" at=2030-03-09T07:01:00-08:00 lb=179
+cardioActive=null
+meta "my_variation" bodyweightFactor=null parent="sit_up" parentRatio=0.8
+estimate "farmers_carry"=145.666667
+estimate "pendlay_row"=145.666667
+estimate "step_up"=145.666667
+estimate "sumo_deadlift"=145.666667
+margin "farmers_carry" "*"=1.095238
+margin "pendlay_row" "*"=1.095238
+margin "step_up" "*"=1.095238
+margin "sumo_deadlift" "*"=1.095238
+remappedFrom []
+muscles1 ABS sets=14 load=13
+muscles1 BICEPS sets=14 load=11
+muscles1 CALVES sets=2 load=2
+muscles1 CHEST sets=4 load=4
+muscles1 FOREARMS sets=8 load=4
+muscles1 GLUTES sets=12 load=12
+muscles1 HAMSTRINGS sets=4 load=2
+muscles1 OBLIQUES sets=14 load=8
+muscles1 QUADS sets=12 load=12
+muscles1 SHOULDERS sets=6 load=4
+muscles1 TRAPS sets=4 load=4
+muscles1 TRICEPS sets=10 load=8
+muscles1 UPPER_BACK sets=6 load=6
+muscles7 ABS sets=37 load=35
+muscles7 BICEPS sets=31 load=23.5
+muscles7 CALVES sets=4 load=4
+muscles7 CHEST sets=8 load=8
+muscles7 FOREARMS sets=16 load=8
+muscles7 GLUTES sets=24 load=24
+muscles7 HAMSTRINGS sets=8 load=4
+muscles7 OBLIQUES sets=37 load=20.5
+muscles7 QUADS sets=24 load=24
+muscles7 SHOULDERS sets=12 load=8
+muscles7 TRAPS sets=8 load=8
+muscles7 TRICEPS sets=20 load=16
+muscles7 UPPER_BACK sets=15 load=15
+musclesAll ABS sets=51 load=48
+musclesAll BICEPS sets=45 load=34.5
+musclesAll CALVES sets=6 load=6
+musclesAll CHEST sets=12 load=12
+musclesAll FOREARMS sets=24 load=12
+musclesAll GLUTES sets=36 load=36
+musclesAll HAMSTRINGS sets=12 load=6
+musclesAll OBLIQUES sets=51 load=28.5
+musclesAll QUADS sets=36 load=36
+musclesAll SHOULDERS sets=18 load=12
+musclesAll TRAPS sets=12 load=12
+musclesAll TRICEPS sets=30 load=24
+musclesAll UPPER_BACK sets=21 load=21
+dayMix 2030-03-03 LIFT sec=0 share=1 intensity=0
+dayMix 2030-03-10 LIFT sec=0 share=1 intensity=0
+dayMix 2030-03-14 LIFT sec=3000 share=1 intensity=0.666667
+dayMix 2030-03-15 LIFT sec=0 share=1 intensity=0
+streak days=0 ended=null meal=false water=false weighIn=false workout=true
+week 2030-02-25 gymSec=0/0 workouts=0 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=180/null days=1 lifts=52
+ day 2030-03-03 LIFT sec=0 share=1 intensity=0
+ lift "decline_bench_press" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:00:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dead-bug" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:00:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev null
+ lift "incline_dumbbell_fly" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:01:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
+ lift "my_variation" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:01:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dumbbell_pullover" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:02:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev null
+ lift "decline_push_up" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:03:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "front_raise" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:04:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "arnold_press" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:05:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
+ lift "upright_row" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:06:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "push_press" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:07:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev null
+ lift "pendlay_row" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:08:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "sumo_deadlift" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:09:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "trap_bar_deadlift" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:10:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev null
+ lift "rack_pull" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:11:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev null
+ lift "good_morning" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:12:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "machine_row" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:13:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
+ lift "barbell_shrug" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:14:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev null
+ lift "concentration_curl" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:15:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_curl" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:16:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "tricep_kickback" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:17:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cable_overhead_tricep_extension" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:18:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "rope_pushdown" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:19:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dumbbell_wrist_curl" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:20:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_wrist_curl" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:21:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "farmers_carry" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:22:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev null
+ lift "smith_machine_squat" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:23:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev null
+ lift "step_up" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:24:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_lunge" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:25:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
+ lift "jump_squat" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:26:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cossack_squat" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:27:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "stiff_leg_deadlift" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:28:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "kettlebell_swing" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:29:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cable_pull_through" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:30:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cable_glute_kickback" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:31:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev null
+ lift "single_leg_glute_bridge" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:32:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "copenhagen_side_plank" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:33:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "leg_press_calf_raise" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:34:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev null
+ lift "crunch" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:35:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev null
+ lift "sit_up" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:36:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "lying_leg_raise" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:37:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_crunch" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:38:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev null
+ lift "russian_twist" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:39:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "bicycle_crunch" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:40:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dead_bug" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:41:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
+ lift "mountain_climber" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:42:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "pallof_press" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:43:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cable_woodchop" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:44:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dumbbell_side_bend" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:45:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "bird_dog" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:46:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev null
+ lift "high_plank" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:47:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_plank" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:48:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "weighted_bird_dog" "custom" stage="2x9" first=true
+  now at=2030-03-03T12:49:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
+week 2030-03-04 gymSec=0/0 workouts=0 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=179/180 days=1 lifts=52
+ day 2030-03-10 LIFT sec=0 share=1 intensity=0
+ lift "decline_bench_press" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:00:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dead-bug" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:00:00-08:00 weight=30 reps=11 e1rm=41 topOnly=false sides=null/null hold=false
+  prev null
+ lift "incline_dumbbell_fly" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:01:00-08:00 weight=25 reps=11 e1rm=34 topOnly=false sides=null/null hold=false
+  prev null
+ lift "my_variation" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:01:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dumbbell_pullover" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:02:00-08:00 weight=30 reps=11 e1rm=41 topOnly=false sides=null/null hold=false
+  prev null
+ lift "decline_push_up" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:03:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "front_raise" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:04:00-08:00 weight=20 reps=11 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "arnold_press" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:05:00-08:00 weight=25 reps=11 e1rm=34 topOnly=false sides=null/null hold=false
+  prev null
+ lift "upright_row" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:06:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "push_press" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:07:00-08:00 weight=35 reps=11 e1rm=48 topOnly=false sides=null/null hold=false
+  prev null
+ lift "pendlay_row" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:08:00-08:00 weight=20 reps=11 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "sumo_deadlift" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:09:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "trap_bar_deadlift" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:10:00-08:00 weight=30 reps=11 e1rm=41 topOnly=false sides=null/null hold=false
+  prev null
+ lift "rack_pull" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:11:00-08:00 weight=35 reps=11 e1rm=48 topOnly=false sides=null/null hold=false
+  prev null
+ lift "good_morning" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:12:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "machine_row" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:13:00-08:00 weight=25 reps=11 e1rm=34 topOnly=false sides=null/null hold=false
+  prev null
+ lift "barbell_shrug" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:14:00-08:00 weight=30 reps=11 e1rm=41 topOnly=false sides=null/null hold=false
+  prev null
+ lift "concentration_curl" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:15:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_curl" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:16:00-08:00 weight=20 reps=11 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "tricep_kickback" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:17:00-08:00 weight=25 reps=11 e1rm=34 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cable_overhead_tricep_extension" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:18:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "rope_pushdown" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:19:00-08:00 weight=35 reps=11 e1rm=48 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dumbbell_wrist_curl" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:20:00-08:00 weight=20 reps=11 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_wrist_curl" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:21:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "farmers_carry" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:22:00-08:00 weight=30 reps=11 e1rm=41 topOnly=false sides=null/null hold=false
+  prev null
+ lift "smith_machine_squat" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:23:00-08:00 weight=35 reps=11 e1rm=48 topOnly=false sides=null/null hold=false
+  prev null
+ lift "step_up" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:24:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_lunge" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:25:00-08:00 weight=25 reps=11 e1rm=34 topOnly=false sides=null/null hold=false
+  prev null
+ lift "jump_squat" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:26:00-08:00 weight=30 reps=11 e1rm=41 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cossack_squat" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:27:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "stiff_leg_deadlift" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:28:00-08:00 weight=20 reps=11 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "kettlebell_swing" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:29:00-08:00 weight=25 reps=11 e1rm=34 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cable_pull_through" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:30:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cable_glute_kickback" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:31:00-08:00 weight=35 reps=11 e1rm=48 topOnly=false sides=null/null hold=false
+  prev null
+ lift "single_leg_glute_bridge" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:32:00-08:00 weight=20 reps=11 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "copenhagen_side_plank" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:33:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "leg_press_calf_raise" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:34:00-08:00 weight=30 reps=11 e1rm=41 topOnly=false sides=null/null hold=false
+  prev null
+ lift "crunch" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:35:00-08:00 weight=35 reps=11 e1rm=48 topOnly=false sides=null/null hold=false
+  prev null
+ lift "sit_up" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:36:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "lying_leg_raise" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:37:00-08:00 weight=25 reps=11 e1rm=34 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_crunch" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:38:00-08:00 weight=30 reps=11 e1rm=41 topOnly=false sides=null/null hold=false
+  prev null
+ lift "russian_twist" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:39:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "bicycle_crunch" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:40:00-08:00 weight=20 reps=11 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dead_bug" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:41:00-08:00 weight=25 reps=11 e1rm=34 topOnly=false sides=null/null hold=false
+  prev null
+ lift "mountain_climber" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:42:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "pallof_press" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:43:00-08:00 weight=35 reps=11 e1rm=48 topOnly=false sides=null/null hold=false
+  prev null
+ lift "cable_woodchop" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:44:00-08:00 weight=20 reps=11 e1rm=27 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dumbbell_side_bend" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:45:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "bird_dog" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:46:00-08:00 weight=30 reps=11 e1rm=41 topOnly=false sides=null/null hold=false
+  prev null
+ lift "high_plank" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:47:00-08:00 weight=35 reps=11 e1rm=48 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_plank" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:48:00-08:00 weight=0 reps=11 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "weighted_bird_dog" "custom" stage="2x10" first=false
+  now at=2030-03-10T12:49:00-08:00 weight=25 reps=11 e1rm=34 topOnly=false sides=null/null hold=false
+  prev null
+week 2030-03-11 gymSec=3000/0 workouts=1 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/179 days=2 lifts=60
+ day 2030-03-14 LIFT sec=3000 share=1 intensity=0.666667
+ day 2030-03-15 LIFT sec=0 share=1 intensity=0
+ lift "sumo_deadlift" "custom" stage="" first=false
+  now at=2030-03-14T18:00:00-08:00 weight=115 reps=8 e1rm=146 topOnly=false sides=null/null hold=false
+  prev null
+ lift "crunch" "custom" stage="" first=false
+  now at=2030-03-14T18:00:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "high_plank" "custom" stage="" first=false
+  now at=2030-03-14T18:00:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "farmers_carry" "custom" stage="" first=false
+  now at=2030-03-14T18:00:00-08:00 weight=115 reps=8 e1rm=146 topOnly=false sides=null/null hold=false
+  prev null
+ lift "step_up" "custom" stage="" first=false
+  now at=2030-03-14T18:00:00-08:00 weight=115 reps=8 e1rm=146 topOnly=false sides=null/null hold=false
+  prev null
+ lift "my_variation" "custom" stage="" first=false
+  now at=2030-03-14T18:00:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "pendlay_row" "custom" stage="" first=false
+  now at=2030-03-14T18:00:00-08:00 weight=115 reps=8 e1rm=146 topOnly=false sides=null/null hold=false
+  prev null
+ lift "reverse_plank" "custom" stage="" first=false
+  now at=2030-03-14T18:00:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev null
+ lift "decline_bench_press" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:00:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:00:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "dead-bug" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:00:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:00:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+ lift "incline_dumbbell_fly" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:01:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:01:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+ lift "my_variation" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:01:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:01:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "dumbbell_pullover" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:02:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:02:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+ lift "decline_push_up" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:03:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:03:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "front_raise" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:04:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:04:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+ lift "arnold_press" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:05:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:05:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+ lift "upright_row" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:06:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:06:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "push_press" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:07:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:07:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+ lift "pendlay_row" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:08:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:08:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+ lift "sumo_deadlift" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:09:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:09:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "trap_bar_deadlift" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:10:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:10:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+ lift "rack_pull" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:11:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:11:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+ lift "good_morning" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:12:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:12:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "machine_row" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:13:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:13:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+ lift "barbell_shrug" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:14:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:14:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+ lift "concentration_curl" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:15:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:15:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "reverse_curl" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:16:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:16:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+ lift "tricep_kickback" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:17:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:17:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+ lift "cable_overhead_tricep_extension" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:18:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:18:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "rope_pushdown" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:19:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:19:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+ lift "dumbbell_wrist_curl" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:20:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:20:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+ lift "reverse_wrist_curl" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:21:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:21:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "farmers_carry" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:22:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:22:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+ lift "smith_machine_squat" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:23:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:23:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+ lift "step_up" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:24:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:24:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "reverse_lunge" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:25:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:25:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+ lift "jump_squat" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:26:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:26:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+ lift "cossack_squat" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:27:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:27:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "stiff_leg_deadlift" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:28:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:28:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+ lift "kettlebell_swing" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:29:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:29:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+ lift "cable_pull_through" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:30:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:30:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "cable_glute_kickback" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:31:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:31:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+ lift "single_leg_glute_bridge" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:32:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:32:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+ lift "copenhagen_side_plank" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:33:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:33:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "leg_press_calf_raise" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:34:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:34:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+ lift "crunch" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:35:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:35:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+ lift "sit_up" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:36:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:36:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "lying_leg_raise" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:37:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:37:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+ lift "reverse_crunch" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:38:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:38:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+ lift "russian_twist" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:39:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:39:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "bicycle_crunch" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:40:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:40:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+ lift "dead_bug" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:41:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:41:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+ lift "mountain_climber" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:42:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:42:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "pallof_press" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:43:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:43:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+ lift "cable_woodchop" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:44:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:44:00-08:00 weight=20 reps=10 e1rm=27 topOnly=false sides=null/null hold=false
+ lift "dumbbell_side_bend" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:45:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:45:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "bird_dog" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:46:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:46:00-08:00 weight=30 reps=10 e1rm=40 topOnly=false sides=null/null hold=false
+ lift "high_plank" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:47:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:47:00-08:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+ lift "reverse_plank" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:48:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:48:00-08:00 weight=0 reps=10 e1rm=0 topOnly=false sides=null/null hold=false
+ lift "weighted_bird_dog" "custom" stage="2x9" first=false
+  now at=2030-03-15T12:49:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev at=2030-03-03T12:49:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false

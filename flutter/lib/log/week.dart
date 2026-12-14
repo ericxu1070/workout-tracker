@@ -1,5 +1,4 @@
 import '../engine/program.dart';
-import '../engine/programs.dart';
 import 'app_state.dart';
 import 'body_weight.dart';
 import 'day_mix.dart';
@@ -136,11 +135,12 @@ extension Weeks on AppState {
           for (final x in s.sets)
             if (slot(x) == key) x,
         ];
-        final b = Catalog.hold.contains(key.$1)
+        final b = builtins.hold(key.$1)
             ? holdBest(s.startedAt, sets)
             : best(
                 s.startedAt,
                 sets,
+                builtins,
                 exerciseMeta,
                 daily.inEffect(s.startedAt.toLocalDate()),
               );

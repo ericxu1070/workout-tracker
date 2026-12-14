@@ -133,6 +133,35 @@ Motion _sidePlank() {
   });
 }
 
+Motion _copenhagen() => Motion(holding, yaw: -15, side: l, (p, d) {
+  final elbow = const V(0.0, 0.045, -0.02) + p.shift;
+  p.pelvis(V.zero, roll: -92.0);
+  p.spine(side: lerp(12.0, 0.0, d));
+  p.head(tilt: lerp(-8.0, 0.0, d));
+  p.nudge(elbow + V.up * Build.upperArm - p.shoulder(r));
+  p.leg(l, plane: 90.0, ankle: 10.0);
+  p.leg(r, raise: 18.0, plane: 0.0, knee: 20.0, ankle: 10.0);
+  p.palm(
+    r,
+    const V(0.0, 0.022, Build.forearm + 0.055) + p.shift,
+    V.fwd,
+    const V(0.0, -1.0, -0.4),
+  );
+  p.handOnHip(l);
+  final foot = p[Bone.footL].o;
+  final top = p.lowest([Bone.footL, Bone.shinL]);
+  final out = (foot.x - p[Bone.pelvis].o.x).sign;
+  p.block(Frame.world.moved(V(foot.x, top - 0.04, foot.z)), 0.4, 0.08, 0.36);
+  p.blockAt(
+    foot.x + out * 0.14,
+    foot.z - 0.12,
+    0.08,
+    top - 0.08,
+    0.08,
+    Tone.metal,
+  );
+});
+
 Motion _plank() => Motion(holding, yaw: 60, (p, d) {
   const ball = -1.3;
   const rise = 75.0;
@@ -272,4 +301,5 @@ final Map<String, Make> holds = {
   'l_sit': _lSit,
   'hollow_hold': _hollowHold,
   'superman_hold': _supermanHold,
+  'copenhagen_side_plank': _copenhagen,
 };

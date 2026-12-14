@@ -1,7 +1,7 @@
-import '../engine/programs.dart';
 import '../engine/strength.dart';
 import 'app_state.dart';
 import 'body_weight.dart';
+import 'builtins.dart';
 import 'events.dart';
 import 'kotlin.dart';
 import 'load.dart';
@@ -87,12 +87,17 @@ extension SetStats on SetLogged {
 
   bool get done => count > 0;
 
-  int? estimate(Map<String, ExerciseMeta> meta, double? dayBodyWeight) {
-    final l = load(meta, dayBodyWeight);
+  int? estimate(
+    Builtins builtins,
+    Map<String, ExerciseMeta> meta,
+    double? dayBodyWeight,
+  ) {
+    final l = load(builtins, meta, dayBodyWeight);
     return l == null ? null : epley(l, actualReps);
   }
 
-  SetLogged asHold() => seconds != null || !Catalog.hold.contains(exercise)
+  SetLogged asHold(Builtins builtins) =>
+      seconds != null || !builtins.hold(exercise)
       ? this
       : copyWith(
           seconds: actualReps,
@@ -119,12 +124,13 @@ bool holdRecord(List<SetLogged> earlier, int weight, int seconds) {
 
 List<(SetLogged, double)> _loaded(
   Iterable<SetLogged> sets,
+  Builtins builtins,
   Map<String, ExerciseMeta> meta,
   double? dayBodyWeight,
 ) => [
   for (final s in sets)
     if (s.actualReps > 0)
-      if (s.load(meta, dayBodyWeight) case final l?) (s, l),
+      if (s.load(builtins, meta, dayBodyWeight) case final l?) (s, l),
 ];
 
 int _byLoadThenReps((SetLogged, double) a, (SetLogged, double) b) {
@@ -135,10 +141,11 @@ int _byLoadThenReps((SetLogged, double) a, (SetLogged, double) b) {
 SessionBest? best(
   Stamp at,
   List<SetLogged> sets,
+  Builtins builtins,
   Map<String, ExerciseMeta> meta,
   double? dayBodyWeight,
 ) {
-  final done = _loaded(sets, meta, dayBodyWeight);
+  final done = _loaded(sets, builtins, meta, dayBodyWeight);
   final top = maxWithOrNull(done, _byLoadThenReps);
   if (top == null) return null;
   var e1rm = epley(done.first.$2, done.first.$1.actualReps);
@@ -201,12 +208,13 @@ final class NamedSet {
 }
 
 final class ExerciseLog {
-  ExerciseLog(this.id, this.sessions, this.meta, this.daily)
+  ExerciseLog(this.id, this.sessions, this.builtins, this.meta, this.daily)
     : bests = [
         for (final (s, sets) in sessions)
           ?best(
             s.startedAt,
             sets,
+            builtins,
             meta,
             daily.inEffect(s.startedAt.toLocalDate()),
           ),
@@ -214,6 +222,7 @@ final class ExerciseLog {
 
   final String id;
   final List<(SessionRecord, List<SetLogged>)> sessions;
+  final Builtins builtins;
   final Map<String, ExerciseMeta> meta;
   final DayValues daily;
   final List<SessionBest> bests;
@@ -239,7 +248,7 @@ final class ExerciseLog {
     ];
     final bw = daily.inEffect(at.toLocalDate());
     final pick = maxWithOrNull([
-      for (final d in _loaded(sets, meta, bw))
+      for (final d in _loaded(sets, builtins, meta, bw))
         if (epley(d.$2, d.$1.actualReps) == top.e1rm) d,
     ], _byLoadThenReps);
     if (pick == null) return null;
@@ -274,6 +283,7 @@ extension Stats on AppState {
                   case final sets when sets.isNotEmpty)
                 (s, sets),
           ],
+          builtins,
           exerciseMeta,
           daily,
         ),
@@ -287,6 +297,7 @@ extension Stats on AppState {
       for (final x in s.sets) {
         if (x.exercise != exercise || x.actualReps <= 0) continue;
         final e = x.estimate(
+          builtins,
           exerciseMeta,
           daily.inEffect(s.startedAt.toLocalDate()),
         );
@@ -302,6 +313,7 @@ int? bestSoFar(
   Map<SetKey, LoggedSet> sets,
   String exercise,
   SetKey except,
+  Builtins builtins,
   Map<String, ExerciseMeta> meta,
   double? dayBodyWeight,
 ) {
@@ -310,7 +322,7 @@ int? bestSoFar(
     if (e.key == except) continue;
     final x = e.value.event;
     if (x.exercise != exercise || x.actualReps <= 0) continue;
-    final v = x.estimate(meta, dayBodyWeight);
+    final v = x.estimate(builtins, meta, dayBodyWeight);
     if (v != null && (most == null || v > most)) most = v;
   }
   if (past != null && (most == null || past > most)) most = past;

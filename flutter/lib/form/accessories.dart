@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'body.dart';
+import 'holds.dart';
 import 'lifts.dart';
 import 'motion.dart';
 import 'motions.dart';
@@ -29,6 +30,161 @@ extension Stands on Poser {
     cable(top, to);
   }
 }
+
+Motion _swing(bool bell) => Motion(
+  bell ? const Tempo(0.6, 0.2, 0.6, 0.1) : const Tempo(1.0, 0.4, 1.4, 0.6),
+  balance: true,
+  (p, d) {
+    p.pelvis(
+      V(0.0, lerp(0.82, stand - 0.01, d), lerp(-0.12, 0.0, d)),
+      pitch: lerp(62.0, bell ? -2.0 : 0.0, d),
+    );
+    p.spine(waist: -5.0, chest: 3.0);
+    p.head(nod: lerp(-22.0, 3.0, d));
+    p.feet(width: 0.46, ahead: 0.12, out: 16.0);
+    final a = lerp(-25.0, bell ? 90.0 : 12.0, d) * deg;
+    final u = V(0.0, -math.cos(a), math.sin(a));
+    final c =
+        p.shouldersAt +
+        u * (math.sqrt(Build.arm * Build.arm - 0.13 * 0.13) - 0.03);
+    for (final s in sides) {
+      p.grip(
+        s,
+        c + V(s * 0.05, 0.0, 0.0),
+        V(s * 1.0, 0.0, -0.4),
+        bell ? V(0.0, -math.sin(a), -math.cos(a)) : V(-s * 1.0, 0.0, 0.0),
+        bell ? V.left : null,
+      );
+    }
+    if (bell) {
+      p.kettlebell(c, u);
+      p.carry(0.2, c);
+    } else {
+      const pulley = V(0.0, 0.15, -1.0);
+      final k = c + (pulley - c).unit() * 0.18;
+      for (final s in sides) {
+        p.rod(p.hand(s), k, 0.012, Tone.rubber);
+      }
+      p.tower(0.0, -1.1, pulley, k);
+    }
+  },
+);
+
+Motion _legPress(bool calf) => Motion(
+  calf ? const Tempo(1.0, 0.6, 1.6, 0.6) : const Tempo(2.0, 0.3, 1.2, 0.8),
+  (p, d) {
+    const n = V(0.0, -0.707, -0.707);
+    const up = V(0.0, 0.707, -0.707);
+    p.pelvis(const V(0.0, 0.5, 0.0), pitch: -64.0);
+    p.spine(waist: -3.0, chest: 6.0);
+    p.head(nod: 30.0);
+    final reach = 0.86 * math.cos(lerp(15.0, 85.0, calf ? 0.0 : d) * deg / 2);
+    final rise = calf ? lerp(-15.0, 30.0, d) : 0.0;
+    final lift = ankle(V.zero, 0.0, up, n) - ankle(V.zero, rise, up, n);
+    final along = math.sqrt(reach * reach - 0.19 * 0.19 - 0.0016);
+    for (final s in sides) {
+      p.plant(
+        s,
+        p.hip(s) +
+            V(s * 0.04, 0.0, 0.0) +
+            up * (0.19 + Build.ball) -
+            n * (along + Build.ankle) +
+            lift,
+        ground: n,
+        ahead: up,
+        rise: rise,
+      );
+    }
+    final hipMid = p[Bone.pelvis].o;
+    final c =
+        hipMid +
+        up * (0.19 + Build.ball) -
+        n * (along + Build.ankle) +
+        n * lift.dot(n);
+    p.seen(() {
+      p.block(
+        Frame.along(c - n * 0.02 + up * 0.03, up, n),
+        0.62,
+        0.62,
+        0.04,
+        Tone.metal,
+      );
+      p.block(
+        Frame.along(c - n * 0.1 - up * 0.12, up, n),
+        0.5,
+        0.5,
+        0.12,
+        Tone.metal,
+      );
+    });
+    for (final s in sides) {
+      final a = hipMid - up * 0.032 - n * 0.6 + V(s * 0.26, 0.0, 0.0);
+      final b = hipMid - up * 0.032 - n * 1.1 + V(s * 0.26, 0.0, 0.0);
+      p.seen(() {
+        p.rod(a, b, 0.03);
+        p.rod(V(a.x, 0.0, a.z), a, 0.03);
+        p.rod(V(a.x, 0.0, a.z), b, 0.03);
+      });
+      final h = V(s * 0.3, hipMid.y + 0.04, hipMid.z);
+      p.grip(s, h, V(s * 0.6, 0.2, -1.0), V(-s * 1.0, 0.0, 0.0));
+      p.rod(h + const V(0.0, 0.0, -0.1), h + const V(0.0, 0.0, 0.1), 0.014);
+      p.rod(h + const V(0.0, 0.0, -0.1), V(h.x, 0.0, h.z - 0.1), 0.02);
+    }
+    final sh = p.shouldersAt;
+    final front = p[Bone.chest].z;
+    final mid = lerpV(hipMid, sh, 0.5);
+    p.block(
+      Frame.along(
+        mid - front * (p.backOf(mid, front, 0.4) + 0.04),
+        (sh - hipMid).unit(),
+        front,
+      ),
+      0.42,
+      0.85,
+      0.08,
+    );
+    final seat = p.lowest([Bone.pelvis]);
+    p.block(
+      Frame.world.moved(V(0.0, seat - 0.04, hipMid.z - 0.05)),
+      0.42,
+      0.08,
+      0.4,
+    );
+    p.blockAt(0.0, hipMid.z - 0.15, 0.36, seat - 0.08, 0.6, Tone.metal);
+  },
+);
+
+Motion _pushdown(bool rope) =>
+    Motion(const Tempo(1.0, 0.4, 1.6, 0.6), balance: true, (p, d) {
+      p.standTall(10.0);
+      for (final s in sides) {
+        p.arm(
+          s,
+          raise: 10.0,
+          plane: 85.0,
+          elbow: lerp(95.0, 5.0, d),
+          pronate: rope ? 90.0 : 180.0,
+          fist: true,
+          clear: rope ? 6.0 + 10.0 * d : atMost(p.hang(), 9.0),
+        );
+      }
+      const pulley = V(0.0, 2.05, 0.45);
+      final mid = (p.hand(l) + p.hand(r)) * 0.5;
+      if (rope) {
+        final k = mid + (pulley - mid).unit() * 0.16;
+        for (final s in sides) {
+          p.rod(p.hand(s), k, 0.012, Tone.rubber);
+        }
+        p.tower(0.0, 0.5, pulley, k);
+      } else {
+        p.rod(
+          mid + const V(-0.36, 0.0, 0.0),
+          mid + const V(0.36, 0.0, 0.0),
+          0.014,
+        );
+        p.tower(0.0, 0.5, pulley, mid);
+      }
+    });
 
 final Map<String, Make> accessories = {
   'dumbbell_row': () => Motion(const Tempo(0.9, 0.3, 1.5, 0.6), side: l, (
@@ -330,100 +486,10 @@ final Map<String, Make> accessories = {
     }
     p.tower(0.0, 1.15, pulley, k);
   }),
-  'tricep_pushdown': () =>
-      Motion(const Tempo(1.0, 0.4, 1.6, 0.6), balance: true, (p, d) {
-        p.standTall(10.0);
-        for (final s in sides) {
-          p.arm(
-            s,
-            raise: 10.0,
-            plane: 85.0,
-            elbow: lerp(95.0, 5.0, d),
-            pronate: 180.0,
-            fist: true,
-            clear: atMost(p.hang(), 9.0),
-          );
-        }
-        final mid = (p.hand(l) + p.hand(r)) * 0.5;
-        p.rod(
-          mid + const V(-0.36, 0.0, 0.0),
-          mid + const V(0.36, 0.0, 0.0),
-          0.014,
-        );
-        p.tower(0.0, 0.5, const V(0.0, 2.05, 0.45), mid);
-      }),
-  'leg_press': () => Motion(const Tempo(2.0, 0.3, 1.2, 0.8), (p, d) {
-    const n = V(0.0, -0.707, -0.707);
-    const up = V(0.0, 0.707, -0.707);
-    p.pelvis(const V(0.0, 0.5, 0.0), pitch: -64.0);
-    p.spine(waist: -3.0, chest: 6.0);
-    p.head(nod: 30.0);
-    final reach = 0.86 * math.cos(lerp(15.0, 85.0, d) * deg / 2);
-    final along = math.sqrt(reach * reach - 0.19 * 0.19 - 0.0016);
-    for (final s in sides) {
-      p.plant(
-        s,
-        p.hip(s) +
-            V(s * 0.04, 0.0, 0.0) +
-            up * (0.19 + Build.ball) -
-            n * (along + Build.ankle),
-        ground: n,
-        ahead: up,
-      );
-    }
-    final hipMid = p[Bone.pelvis].o;
-    final c = hipMid + up * (0.19 + Build.ball) - n * (along + Build.ankle);
-    p.seen(() {
-      p.block(
-        Frame.along(c - n * 0.02 + up * 0.03, up, n),
-        0.62,
-        0.62,
-        0.04,
-        Tone.metal,
-      );
-      p.block(
-        Frame.along(c - n * 0.1 - up * 0.12, up, n),
-        0.5,
-        0.5,
-        0.12,
-        Tone.metal,
-      );
-    });
-    for (final s in sides) {
-      final a = hipMid - up * 0.032 - n * 0.6 + V(s * 0.26, 0.0, 0.0);
-      final b = hipMid - up * 0.032 - n * 1.1 + V(s * 0.26, 0.0, 0.0);
-      p.seen(() {
-        p.rod(a, b, 0.03);
-        p.rod(V(a.x, 0.0, a.z), a, 0.03);
-        p.rod(V(a.x, 0.0, a.z), b, 0.03);
-      });
-      final h = V(s * 0.3, hipMid.y + 0.04, hipMid.z);
-      p.grip(s, h, V(s * 0.6, 0.2, -1.0), V(-s * 1.0, 0.0, 0.0));
-      p.rod(h + const V(0.0, 0.0, -0.1), h + const V(0.0, 0.0, 0.1), 0.014);
-      p.rod(h + const V(0.0, 0.0, -0.1), V(h.x, 0.0, h.z - 0.1), 0.02);
-    }
-    final sh = p.shouldersAt;
-    final front = p[Bone.chest].z;
-    final mid = lerpV(hipMid, sh, 0.5);
-    p.block(
-      Frame.along(
-        mid - front * (p.backOf(mid, front, 0.4) + 0.04),
-        (sh - hipMid).unit(),
-        front,
-      ),
-      0.42,
-      0.85,
-      0.08,
-    );
-    final seat = p.lowest([Bone.pelvis]);
-    p.block(
-      Frame.world.moved(V(0.0, seat - 0.04, hipMid.z - 0.05)),
-      0.42,
-      0.08,
-      0.4,
-    );
-    p.blockAt(0.0, hipMid.z - 0.15, 0.36, seat - 0.08, 0.6, Tone.metal);
-  }),
+  'tricep_pushdown': () => _pushdown(false),
+  'rope_pushdown': () => _pushdown(true),
+  'leg_press': () => _legPress(false),
+  'leg_press_calf_raise': () => _legPress(true),
   'leg_curl': () => Motion(const Tempo(1.0, 0.5, 2.0, 0.6), (p, d) {
     p.pelvis(const V(0.0, 0.72, 0.0), pitch: 90.0);
     p.spine(chest: -4.0);
@@ -509,5 +575,26 @@ final Map<String, Make> accessories = {
     p.bells();
     p.carry(0.3, (p.hand(l) + p.hand(r)) * 0.5);
     p.blockAt(0.0, 0.23, 0.7, 0.1, 0.3);
+  }),
+  'kettlebell_swing': () => _swing(true),
+  'cable_pull_through': () => _swing(false),
+  'farmers_carry': () => Motion(holding, balance: true, (p, d) {
+    p.pelvis(const V(0.0, stand - 0.01, 0.0));
+    p.spine(waist: -6.0, chest: 4.0);
+    p.shoulders(up: -0.01);
+    p.plant(l, V(0.1, 0.0, lerp(0.1, 0.32, d)), out: 6.0);
+    p.plant(r, V(-0.1, 0.0, lerp(0.1, -0.12, d)), out: 6.0, rise: 30.0 * d);
+    for (final s in sides) {
+      p.arm(
+        s,
+        raise: 4.0,
+        plane: 30.0,
+        elbow: 5.0,
+        fist: true,
+        clear: p.hang(0.08),
+      );
+    }
+    p.bells(0.07);
+    p.carry(0.5, (p.hand(l) + p.hand(r)) * 0.5);
   }),
 };
