@@ -13,7 +13,9 @@ import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/log/water.dart';
 import 'package:repsilon/remind/habit.dart';
+import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/water/water_screen.dart';
 
 import '../stretch_ui/harness.dart' show app, surface;
@@ -105,6 +107,25 @@ void main() {
   testWidgets('food.meals-empty and the day stepper', (tester) async {
     await open(tester, Kit(), seed: const []);
     expect(find.text('No meals yet today'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('No meals yet today'),
+        matching: find.byType(GroupHeader),
+      ),
+      findsOneWidget,
+      reason: 'it sits on the section labels\' inset, as one of them',
+    );
+    final p = RepsilonTheme.of(tester.element(find.byType(FoodScreen)));
+    final ring = tester.widget<CustomPaint>(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is RingPainter,
+      ),
+    );
+    expect(
+      (ring.painter! as RingPainter).track,
+      withAlpha(p.accent, 0.25),
+      reason: 'the ring shows its whole track, so it reads as progress',
+    );
     await tester.tap(find.bySemanticsLabel('Day before'));
     await tester.pumpAndSettle();
     expect(find.text('Yesterday'), findsOneWidget);

@@ -683,7 +683,7 @@ class FoodPage extends StatelessWidget {
                           painter: RingPainter(
                             goalMl > 0 ? (intake / goalMl).clamp(0.0, 1.0) : 0,
                             3,
-                            p.separator,
+                            withAlpha(p.accent, 0.25),
                             p.accent,
                           ),
                         ),
@@ -759,16 +759,12 @@ class FoodPage extends StatelessWidget {
             ],
           ),
         ],
-        if (shown.isEmpty) ...[
-          const SizedBox(height: Space.xxl),
-          Txt(
-            day == today ? 'No meals yet today' : 'No meals logged',
-            TextStyles.headline,
-          ),
-        ] else
-          GroupHeader(
-            '${shown.length} ${shown.length == 1 ? 'meal' : 'meals'}',
-          ),
+        GroupHeader(switch (shown.length) {
+          0 when day == today => 'No meals yet today',
+          0 => 'No meals logged',
+          1 => '1 meal',
+          final n => '$n meals',
+        }),
         for (final (i, m) in shown.indexed)
           GroupSlice(
             i,
