@@ -229,6 +229,7 @@ final class AppModel extends ChangeNotifier {
   /// The app came to the front: time has passed since the reminders were set.
   Future<void> resumed() async {
     await alarms.syncCardio(_state.cardioActive);
+    await syncQuickLog();
     await _remind();
     unawaited(syncLater());
   }
@@ -298,6 +299,9 @@ final class AppModel extends ChangeNotifier {
     }
     unawaited(_remind());
   }
+
+  /// Puts the Quick log notification back if it is on, or clears it.
+  Future<void> syncQuickLog() => alarms.syncQuickLog(prefs.quickLog);
 
   Future<void> _syncNow() async {
     final local = await _files.run(_log!.bytes);

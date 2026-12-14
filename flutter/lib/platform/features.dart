@@ -18,3 +18,7 @@ bool get hasGallerySave => !_ios;
 /// Whether Sign in with Google shows. iOS needs its own OAuth client,
 /// passed as `--dart-define=GOOGLE_IOS_CLIENT_ID=...`.
 bool get hasGoogleSignIn => !_ios || Project.googleIosClientId.isNotEmpty;
+
+/// Whether the Quick log notification setting shows. iOS has no ongoing
+/// notification for it to post.
+bool get hasQuickLog => !_ios;

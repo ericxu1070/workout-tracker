@@ -34,6 +34,7 @@ android {
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
     androidResources { noCompress += "tflite" }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     buildTypes.getByName("debug") {
         applicationIdSuffix = ".debug"
         manifestPlaceholders["appLabel"] = "Repsilon test"

@@ -347,6 +347,45 @@ void main() {
     });
   });
 
+  group('Quick log', () {
+    testWidgets('off by default; on asks for notifications and posts once '
+        'allowed; off clears it', (tester) async {
+      final host = Host(allowed: false);
+      final p = host.model.prefs;
+      expect(p.quickLog, isFalse);
+      await page(tester, host, SettingsPage.reminders);
+      expect(text('Quick log in notifications'), findsOneWidget);
+      expect(
+        text('A silent notification with Log weight and Log food.'),
+        findsOneWidget,
+      );
+      await tapLabel(tester, 'Quick log in notifications');
+      expect(p.quickLog, isTrue);
+      expect(host.alarms.prompts, 1);
+      expect(host.alarms.quickLog, isTrue);
+      await tapLabel(tester, 'Quick log in notifications');
+      expect(p.quickLog, isFalse);
+      expect(host.alarms.quickLog, isFalse);
+    });
+
+    testWidgets('a denied prompt posts nothing, and Allow notifications '
+        'shows', (tester) async {
+      final host = Host(allowed: false)..alarms.grant = false;
+      await page(tester, host, SettingsPage.reminders);
+      await tapLabel(tester, 'Meal reminder');
+      await tapLabel(tester, 'Weigh-in reminder');
+      expect(text('Allow notifications'), findsNothing);
+      await tapLabel(tester, 'Quick log in notifications');
+      expect(host.model.prefs.quickLog, isTrue);
+      expect(host.alarms.quickLog, isFalse);
+      expect(text('Allow notifications'), findsOneWidget);
+      host.alarms.grant = true;
+      await tapText(tester, 'Allow notifications');
+      await host.model.resumed();
+      expect(host.alarms.quickLog, isTrue);
+    });
+  });
+
   group('Appearance', () {
     testWidgets('mode and tint save as the theme; gender and build', (
       tester,

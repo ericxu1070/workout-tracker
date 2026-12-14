@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import dev.gzclp.tracker.cardio.CardioNotice
+import dev.gzclp.tracker.pass.PassWidgets
+import dev.gzclp.tracker.quicklog.QuickLog
 import dev.gzclp.tracker.remind.HabitKind
 import dev.gzclp.tracker.remind.Reminders
 import dev.gzclp.tracker.rest.RestAlarm
@@ -17,7 +19,7 @@ import java.io.File
 /** The alarms channel's calls that need no activity (`flutter/lib/platform/alarms.dart`). */
 object Alarms {
     const val CHANNEL = "dev.gzclp.tracker/alarms"
-    val ACTIONS = setOf(Reminders.ACTION_LOG, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN)
+    val ACTIONS = setOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN, PassWidgets.ACTION_OPEN)
 
     fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -31,6 +33,7 @@ object Alarms {
                     CardioNotice.Run(it, call.argument<Number>("start")!!.toLong(), call.argument<Number>("offset")!!.toInt())
                 },
             )
+            "syncQuickLog" -> QuickLog.sync(context, call.argument<Boolean>("on") == true)
             "notificationsAllowed" -> return result.success(allowed(context))
             else -> return result.notImplemented()
         }
