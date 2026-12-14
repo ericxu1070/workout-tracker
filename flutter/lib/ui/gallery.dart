@@ -304,7 +304,7 @@ class _GalleryState extends State<Gallery> {
                           DecoratedBox(
                             decoration: BoxDecoration(
                               color: p.elevated,
-                              borderRadius: BorderRadius.circular(Radii.lg),
+                              borderRadius: BorderRadius.circular(Radii.xl),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.all(Space.lg),

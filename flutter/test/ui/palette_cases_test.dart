@@ -51,9 +51,16 @@ void main() {
 
   for (final c in cases) {
     final id = (c['in'] as Map)['id'] as String;
-    test('$id has every Kotlin token, ARGB for ARGB', () {
+    test('$id has every Kotlin token, ARGB for ARGB, but the muted tab bar '
+        '(ADR 42)', () {
       final p = Palettes.all.firstWhere((p) => p.id == id);
-      expect(_tokens(p), c['out']);
+      final kotlin = {...c['out']! as Map<String, Object?>};
+      expect(alphaOf(p.bar), greaterThanOrEqualTo(clearestBar / 100));
+      expect(
+        _hex(withAlpha(p.bar, 1)),
+        (kotlin.remove('bar')! as String).replaceRange(0, 2, 'FF'),
+      );
+      expect(_tokens(p)..remove('bar'), kotlin);
     });
   }
 }
