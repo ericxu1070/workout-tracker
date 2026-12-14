@@ -4,16 +4,15 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
-import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import '../onboarding/harness.dart';
-import 'shell_test.dart' show trackCenter, weighed;
+import 'shell_test.dart' show bubbleRect, trackCenter, weighed;
 
 final _dir = Platform.environment['TRACK_SHOTS'];
 
 Future<void> _shot(WidgetTester tester, String name) async {
-  final image = await captureImage(tester.element(find.byType(TabFrame)));
+  final image = await captureImage(tester.binding.rootElement!);
   await tester.runAsync(() async {
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     File('$_dir/$name.png')
@@ -40,7 +39,16 @@ Future<void> _app(
   await launch(tester, rig, width: width);
 }
 
-const _times = [0, 100, 200, 300, 450, 600, 800];
+const _times = [0, 100, 200, 300, 450];
+
+Future<void> _strip(WidgetTester tester, String name) async {
+  var at = 0;
+  for (final t in _times) {
+    await tester.pump(Duration(milliseconds: t - at));
+    at = t;
+    await _shot(tester, '$name-$t');
+  }
+}
 
 void main() {
   final skip = _dir == null ? 'writes PR stills when TRACK_SHOTS is set' : null;
@@ -51,36 +59,43 @@ void main() {
     ('dark-blue-320-200', true, 320.0, 2.0),
     ('light-graphite-320-200', false, 320.0, 2.0),
   ]) {
-    testWidgets('track menu open $name', (tester) async {
+    testWidgets('track menu open and Workout bloomed $name', (tester) async {
       await _app(tester, dark: dark, width: width, text: text);
       await tester.tap(find.bySemanticsLabel('Track').last);
       await settle(tester);
       await _shot(tester, 'open-$name');
+      await tester.tapAt(bubbleRect(tester, 'Workout').center);
+      await settle(tester);
+      await _shot(tester, 'bloom-$name');
     }, skip: skip != null);
   }
 
   testWidgets('track menu tap strip', (tester) async {
     await _app(tester, dark: true);
     await tester.tap(find.bySemanticsLabel('Track').last);
-    var at = 0;
-    for (final t in _times) {
-      await tester.pump(Duration(milliseconds: t - at));
-      at = t;
-      await _shot(tester, 'tap-$t');
-    }
+    await _strip(tester, 'tap');
   }, skip: skip != null);
 
-  testWidgets('track menu hold strip', (tester) async {
+  testWidgets('track menu hold strip, the finger on Stretch', (tester) async {
     await _app(tester, dark: true);
     final g = await tester.startGesture(trackCenter(tester));
     await tester.pump(Motion.longPress);
-    var at = 0;
-    for (final t in _times) {
-      await tester.pump(Duration(milliseconds: t - at));
-      at = t;
-      await _shot(tester, 'hold-$t');
-    }
+    await tester.pump(const Duration(milliseconds: 300));
+    await g.moveTo(bubbleRect(tester, 'Stretch').center);
+    await tester.pump();
+    await _strip(tester, 'hold');
+    await g.moveTo(bubbleRect(tester, 'Workout').center);
+    await tester.pump();
+    await _strip(tester, 'rest');
     await g.up();
     await settle(tester);
+  }, skip: skip != null);
+
+  testWidgets('track menu ripple strip, Food', (tester) async {
+    await _app(tester, dark: true);
+    await tester.tap(find.bySemanticsLabel('Track').last);
+    await settle(tester);
+    await tester.tapAt(bubbleRect(tester, 'Food').center);
+    await _strip(tester, 'ripple');
   }, skip: skip != null);
 }

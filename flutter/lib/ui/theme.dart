@@ -644,6 +644,13 @@ abstract final class Sizes {
   static const stepperButton = 64.0;
   static const trackButton = 64.0;
   static const trackRise = 2.0;
+
+  /// The Track menu's bubbles, the glyph in each, a Workout sub-bubble, and
+  /// how far from a bubble's center a held finger still picks it.
+  static const bubble = 58.0;
+  static const bubbleGlyph = 28.0;
+  static const subBubble = 48.0;
+  static const bubbleReach = 52.0;
   static const segment = 36.0;
   static const tabBar = 60.0;
   static const toggle = Size(51, 31);
@@ -812,6 +819,19 @@ abstract final class Motion {
   static const trackClose = Duration(milliseconds: 180);
   static const trackScale = 1.16;
   static const easeOutQuart = Cubic(0.25, 1, 0.5, 1);
+
+  /// Each Track bubble's magnify under a held finger.
+  static final magnify = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 520,
+    ratio: 0.78,
+  );
+
+  /// A page opened from the Track menu grows as a circle from its bubble,
+  /// and Back shrinks it into the same point.
+  static const rippleIn = Duration(milliseconds: 440);
+  static const rippleOut = Duration(milliseconds: 320);
+  static const rippleEase = Curves.easeOut;
   static const standard = Curves.fastOutSlowIn;
 
   static const longPress = Duration(milliseconds: 400);
