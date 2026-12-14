@@ -165,6 +165,7 @@ class _RepsilonState extends State<Repsilon>
   late final AppLifecycleListener _lifecycle;
   var _tab = Tab.home;
   final _opened = {Tab.home};
+  Tab? _painting;
   final _track = ValueNotifier(false);
   final _undoBar = GlobalKey();
   var _undoRoom = 0.0;
@@ -178,6 +179,25 @@ class _RepsilonState extends State<Repsilon>
     setState(() {
       _tab = t;
       _opened.add(t);
+    });
+  }
+
+  /// Builds Exercises hidden once its steps are first done, then paints it
+  /// for one frame nearly transparent, so its first open has nothing left
+  /// to work out or draw for the first time (ADR 42).
+  void _prepared() {
+    if (ExercisesAhead.prepared.value == null ||
+        _opened.contains(Tab.exercises)) {
+      return;
+    }
+    setState(() => _opened.add(Tab.exercises));
+    final frames = WidgetsBinding.instance;
+    frames.addPostFrameCallback((_) {
+      if (!mounted || _tab == Tab.exercises) return;
+      setState(() => _painting = Tab.exercises);
+      frames.addPostFrameCallback((_) {
+        if (mounted) setState(() => _painting = null);
+      });
     });
   }
 
@@ -248,6 +268,7 @@ class _RepsilonState extends State<Repsilon>
   @override
   void initState() {
     super.initState();
+    ExercisesAhead.prepared.addListener(_prepared);
     _lifecycle = AppLifecycleListener(
       onResume: () {
         model.resumed();
@@ -277,6 +298,7 @@ class _RepsilonState extends State<Repsilon>
   @override
   void dispose() {
     networkChannel.setMethodCallHandler(null);
+    ExercisesAhead.prepared.removeListener(_prepared);
     model.appended = null;
     model
       ..removeListener(_milestone)
@@ -333,7 +355,15 @@ class _RepsilonState extends State<Repsilon>
       context,
       pages.history(context, (at) => pickTime(context, at)),
     ),
-    Tab.exercises => _underBar(context, pages.exercises(context)),
+    Tab.exercises => _underBar(
+      context,
+      ExercisesTab(
+        shown: t == _tab,
+        state: model.state,
+        inputs: (model.prefs.bodyFemale, model.prefs.birthYear),
+        build: (state) => pages.exercises(context, state),
+      ),
+    ),
     Tab.account => pages.accountTab(openWeighIn),
   };
 
@@ -363,15 +393,25 @@ class _RepsilonState extends State<Repsilon>
                     if (_opened.contains(t))
                       Offstage(
                         key: ValueKey(t),
-                        offstage: t != _tab,
-                        child: TickerMode(
-                          enabled: t == _tab,
-                          child: ExcludeFocus(
-                            excluding: t != _tab,
-                            child: _aboveUndo(
-                              context,
-                              Builder(
-                                builder: (context) => _screen(context, t, now),
+                        offstage: t != _tab && t != _painting,
+                        child: Opacity(
+                          opacity: t == _painting ? 1 / 255 : 1,
+                          child: IgnorePointer(
+                            ignoring: t == _painting,
+                            child: ExcludeSemantics(
+                              excluding: t == _painting,
+                              child: TickerMode(
+                                enabled: t == _tab,
+                                child: ExcludeFocus(
+                                  excluding: t != _tab,
+                                  child: _aboveUndo(
+                                    context,
+                                    Builder(
+                                      builder: (context) =>
+                                          _screen(context, t, now),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),

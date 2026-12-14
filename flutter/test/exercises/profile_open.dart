@@ -19,16 +19,21 @@ import 'package:repsilon/ui/theme.dart';
 
 /// Opens the app cold, as a desktop app in profile mode, over the made-up
 /// lifter's log of the weeks given (8 unless an argument says otherwise),
-/// 360 by 800 dp at density 3: once the app has been open 3 s, opens
-/// Exercises, flicks to the end of the list and back to the top at [_flick] dp a second, turns the palette light, and
-/// prints each phase's frame times and how many thumbnails were blank when
-/// their row came into view:
+/// 360 by 800 dp at density 3, with Exercises built hidden once its steps
+/// are done and painted once nearly transparent, as the app's shell does
+/// ([ExercisesTab]). At 2.5 s it logs the log's last set while Exercises is
+/// hidden; at 3 s it shows Exercises, flicks to the end of the list and
+/// back to the top at [_flick] dp a second, and turns the palette light. It
+/// prints each phase's frame times, how many thumbnails were blank when
+/// their row came into view, and the memory the process holds:
 ///
 ///     flutter build linux --profile -t test/exercises/profile_open.dart
 ///     build/linux/x64/profile/bundle/repsilon 150
 ///
-/// With `first` it only waits for every figure to be solved, drawn and
-/// saved ([ExercisesAhead]), as on the app's first launch, and says when.
+/// With `cold` Exercises is built only when shown, as before; with `stale`
+/// the set is logged in the frame before Exercises shows; with `first` it
+/// only waits for every figure to be solved, drawn and saved
+/// ([ExercisesAhead]), as on the app's first launch, and says when.
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final started = Stopwatch()..start();
@@ -38,12 +43,14 @@ Future<void> main(List<String> args) async {
     for (final (i, l) in demoLog(now, weeks: weeks).indexed)
       if (LogCodec.decode(l) case final e?) Entry(i + 1, e.ts, e.event),
   ];
-  final state = AppState.fold(entries);
+  final set = entries.lastIndexWhere((e) => e.event is SetLogged);
+  final state = ValueNotifier(AppState.fold(entries.take(set)));
+  final written = state.value.apply(entries[set]);
   final timings = <FrameTiming>[];
   SchedulerBinding.instance.addTimingsCallback(timings.addAll);
   final palette = ValueNotifier(Palettes.darkBlue);
   ExercisesAhead.on = true;
-  final moves = listedMoves(state);
+  final moves = listedMoves(state.value);
   var keptMs = 0.0;
   Timer.periodic(const Duration(milliseconds: 20), (t) {
     final p = palette.value;
@@ -52,12 +59,27 @@ Future<void> main(List<String> args) async {
       t.cancel();
     }
   });
-  final open = ValueNotifier(false);
+  final cold = args.contains('cold');
+  final shown = ValueNotifier(false);
+  final built = ValueNotifier(false);
+  final painting = ValueNotifier(false);
+  var builtMs = 0.0;
+  ExercisesAhead.prepared.addListener(() {
+    if (cold || built.value) return;
+    built.value = true;
+    builtMs = started.elapsedMicroseconds / 1000;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      painting.value = true;
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => painting.value = false,
+      );
+    });
+  });
   runApp(
     WidgetsApp(
       color: palette.value.accent,
       builder: (context, _) => ListenableBuilder(
-        listenable: Listenable.merge([palette, open]),
+        listenable: Listenable.merge([palette, state, shown, built, painting]),
         builder: (context, _) => MediaQuery(
           data: MediaQuery.of(context).copyWith(devicePixelRatio: 3),
           child: RepsilonTheme(
@@ -65,7 +87,7 @@ Future<void> main(List<String> args) async {
             child: DefaultTextStyle(
               style: TextStyles.body.copyWith(color: palette.value.fg),
               child: ExercisesAhead(
-                state: state,
+                state: state.value,
                 female: false,
                 birthYear: null,
                 today: now.date,
@@ -74,15 +96,32 @@ Future<void> main(List<String> args) async {
                   child: SizedBox(
                     width: 360,
                     height: 800,
-                    child: open.value
-                        ? ExercisesScreen(
-                            state: state,
-                            now: () => now,
-                            apply: (events, {at}) async => const [],
-                            onOpen: (_) {},
-                            onBodyWeight: () {},
-                          )
-                        : const SizedBox(),
+                    child: !built.value
+                        ? const SizedBox()
+                        : Offstage(
+                            offstage: !shown.value && !painting.value,
+                            child: Opacity(
+                              opacity: painting.value ? 1 / 255 : 1,
+                              child: IgnorePointer(
+                                ignoring: painting.value,
+                                child: TickerMode(
+                                  enabled: shown.value,
+                                  child: ExercisesTab(
+                                    shown: shown.value,
+                                    state: state.value,
+                                    inputs: null,
+                                    build: (s) => ExercisesScreen(
+                                      state: s,
+                                      now: () => now,
+                                      apply: (events, {at}) async => const [],
+                                      onOpen: (_) {},
+                                      onBodyWeight: () {},
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -93,6 +132,10 @@ Future<void> main(List<String> args) async {
     ),
   );
   int frame() => PlatformDispatcher.instance.frameData.frameNumber;
+  List<FrameTiming> between(int from, int to) => [
+    for (final t in timings)
+      if (t.frameNumber >= from && t.frameNumber <= to) t,
+  ];
   await SchedulerBinding.instance.endOfFrame;
   var aheadMs = 0.0;
   ExercisesAhead.ready.whenComplete(
@@ -107,12 +150,30 @@ Future<void> main(List<String> args) async {
     );
     exit(0);
   }
+  final stale = args.contains('stale');
+  await Future<void>.delayed(
+    Duration(milliseconds: stale ? 3000 : 2500) - started.elapsed,
+  );
+  final rss = ProcessInfo.currentRss;
+  final writeNo = frame() + 1;
+  state.value = written;
+  await SchedulerBinding.instance.endOfFrame;
+  if (!stale) {
+    while (ExercisesAhead.prepared.value != written) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  final refreshedNo = frame();
   await Future<void>.delayed(const Duration(seconds: 3) - started.elapsed);
   final openNo = frame() + 1;
   final opening = Stopwatch()..start();
-  open.value = true;
+  built.value = true;
+  shown.value = true;
   await SchedulerBinding.instance.endOfFrame;
   final openMs = opening.elapsedMicroseconds / 1000;
+  await Future<void>.delayed(const Duration(milliseconds: 300));
+  final swappedNo = frame();
   final warm = (Stills.bytes, Stills.drawn, keptMs);
   final list = _scrollable(WidgetsBinding.instance.rootElement!)!;
   final rows = <String>{};
@@ -137,15 +198,21 @@ Future<void> main(List<String> args) async {
   await Future<void>.delayed(const Duration(seconds: 2));
   final lightEnd = frame();
   await Future<void>.delayed(const Duration(milliseconds: 1500));
-  List<FrameTiming> between(int from, int to) => [
-    for (final t in timings)
-      if (t.frameNumber >= from && t.frameNumber <= to) t,
-  ];
   stdout.writeln(
     '$weeks weeks, ${entries.length} events; opening the tab took '
     '${openMs.toStringAsFixed(1)} ms to its first frame',
   );
+  stdout.writeln(
+    '${cold ? 'built when shown' : 'built hidden at ${builtMs.toStringAsFixed(0)} ms'}; '
+    'memory ${rss >> 20} MB at 2.5 s',
+  );
+  stdout.writeln('set logged: ${_say(between(writeNo, writeNo))}');
+  stdout.writeln(
+    'frames after it until the steps had it: '
+    '${_say(between(writeNo + 1, refreshedNo))}',
+  );
   stdout.writeln('open: ${_say(between(openNo, openNo))}');
+  stdout.writeln('next 300 ms: ${_say(between(openNo + 1, swappedNo))}');
   stdout.writeln(
     'flick down: ${_say(between(downNo + 1, upNo))}; '
     '${downBlank.length} of $downRows thumbnails blank as they came in '

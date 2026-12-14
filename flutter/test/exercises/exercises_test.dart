@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/body_weight_screen.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
+import 'package:repsilon/exercises/library.dart' show FilterPills;
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
 import 'package:repsilon/history/charts.dart';
@@ -222,8 +223,9 @@ void main() {
     expect({for (final c in row) c.dy}, hasLength(1));
     expect([for (final c in row) c.dx], [...row.map((c) => c.dx)]..sort());
     expect(tester.getRect(find.text('Isometric')).right, lessThan(320));
-    final pills = find.byWidgetPredicate(
-      (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+    final pills = find.descendant(
+      of: find.byType(FilterPills),
+      matching: find.byType(Scrollable),
     );
     ScrollPosition at() => tester.state<ScrollableState>(pills).position;
     expect(at().maxScrollExtent, greaterThan(0));

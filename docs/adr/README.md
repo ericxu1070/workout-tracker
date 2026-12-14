@@ -41,3 +41,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [39. The figure in Flutter is posed bit for bit and drawn with drawVertices](0039-figure-in-flutter.md)
 - [40. The Flutter shell keeps its tabs in place and lays the undo bar in the page](0040-flutter-shell.md)
 - [41. Figure cases the port changes on purpose are pinned from Dart](0041-figure-cases-changed-on-purpose.md)
+- [42. Exercises is ready before it opens, and its row figures are saved on disk](0042-exercises-ready-before-it-opens.md)

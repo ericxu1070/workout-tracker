@@ -1,6 +1,6 @@
 # 40. The Flutter shell keeps its tabs in place and lays the undo bar in the page
 
-Status: Accepted
+Status: Accepted. ADR 42 amends when the Exercises tab is built.
 
 ## Context
 

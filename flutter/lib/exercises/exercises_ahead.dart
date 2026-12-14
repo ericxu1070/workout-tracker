@@ -49,6 +49,14 @@ class ExercisesAhead extends StatefulWidget {
   /// begun.
   static var ready = Future<void>.value();
 
+  /// The latest log state the tab's steps are done for; null until the
+  /// first run gets there.
+  static final prepared = ValueNotifier<AppState?>(null);
+
+  /// Whether the tab shows a state older than the log's, so the steps run a
+  /// frame apart rather than waiting for the app to be still.
+  static var hurry = false;
+
   /// Where the sets of saved figures are.
   static var root = Directory('${Directory.systemTemp.path}/repsilon-figures');
 
@@ -149,6 +157,7 @@ Future<void> _ready(
     if (!current()) return;
     step();
   }
+  ExercisesAhead.prepared.value = state;
   for (final id in ids) {
     if (await solved[id]! == null) continue;
     final (key, w, h, draw) = rowStill(id, palette, dpr);
@@ -225,6 +234,7 @@ Future<void> _used(Directory dir) async {
 /// Waits until a frame's time passes with no frame drawn or asked for.
 Future<void> _quiet() async {
   final s = SchedulerBinding.instance;
+  if (ExercisesAhead.hurry) return s.endOfFrame;
   if (!_counting) {
     _counting = true;
     s.addPersistentFrameCallback((_) => _frames++);
@@ -234,5 +244,69 @@ Future<void> _quiet() async {
     final seen = _frames;
     await Future<void>.delayed(const Duration(milliseconds: 17));
     if (_frames == seen && !s.hasScheduledFrame) return;
+  }
+}
+
+/// The Exercises tab that [build] makes over a log state. [shown], it
+/// follows the log's [state]. Hidden, it keeps the state the steps were
+/// last done for ([ExercisesAhead.prepared]), so a write while it is hidden
+/// rebuilds nothing until those steps have the new state ready in idle
+/// time. Shown again over an older state, it shows that one, hurries the
+/// steps, and swaps in the new state once they are done. It builds again
+/// only for a new state or new [inputs], the other things [build] reads.
+class ExercisesTab extends StatefulWidget {
+  const ExercisesTab({
+    super.key,
+    required this.shown,
+    required this.state,
+    required this.inputs,
+    required this.build,
+  });
+
+  final bool shown;
+  final AppState state;
+  final Object? inputs;
+  final Widget Function(AppState state) build;
+
+  @override
+  State<ExercisesTab> createState() => _ExercisesTabState();
+}
+
+class _ExercisesTabState extends State<ExercisesTab> {
+  AppState? _built;
+  Object? _inputs;
+  Widget? _child;
+  var _live = false;
+
+  void _ready() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    ExercisesAhead.prepared.addListener(_ready);
+  }
+
+  @override
+  void dispose() {
+    ExercisesAhead.prepared.removeListener(_ready);
+    ExercisesAhead.hurry = false;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    final ready = ExercisesAhead.prepared.value;
+    final use = ready == null || ready == w.state || (w.shown && _live)
+        ? w.state
+        : ready;
+    _live = w.shown && identical(use, w.state);
+    ExercisesAhead.hurry = w.shown && !_live;
+    if (_child == null || !identical(use, _built) || w.inputs != _inputs) {
+      _built = use;
+      _inputs = w.inputs;
+      _child = w.build(use);
+    }
+    return _child!;
   }
 }

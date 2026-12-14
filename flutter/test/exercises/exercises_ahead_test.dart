@@ -4,7 +4,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/exercises_ahead.dart';
+import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/library.dart';
+import 'package:repsilon/home/home_screen.dart';
+import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/form/figure.dart';
 import 'package:repsilon/form/motion.dart' as form;
 import 'package:repsilon/form/motions.dart';
@@ -12,7 +15,9 @@ import 'package:repsilon/form_ui/stills.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import '../form_ui/figure_ready.dart';
+import '../app/shell_test.dart' show weighed;
 import '../history/fixtures.dart';
+import '../onboarding/harness.dart' show launch;
 
 const _moves = ['squat', 'bench'];
 
@@ -162,5 +167,73 @@ void main() {
         ExercisesAhead.saved(Figure.shape, p, 2).path.split('/').last,
       },
     );
+  });
+
+  group('the tab', () {
+    tearDown(() {
+      ExercisesAhead.prepared.value = null;
+      ExercisesAhead.hurry = false;
+    });
+
+    testWidgets('hidden, it keeps the state last prepared, so a write '
+        'rebuilds nothing; shown over an older state it hurries the steps '
+        'and swaps in the new one once ready; shown, it follows the log', (
+      tester,
+    ) async {
+      final [a, b, c] = [for (var i = 0; i < 3; i++) recorder().state];
+      final built = <AppState>[];
+      Widget tab(bool shown, AppState state) => ExercisesTab(
+        shown: shown,
+        state: state,
+        inputs: null,
+        build: (s) {
+          built.add(s);
+          return const SizedBox();
+        },
+      );
+      ExercisesAhead.prepared.value = a;
+      await tester.pumpWidget(tab(false, b));
+      await tester.pumpWidget(tab(false, c));
+      expect(built, [a]);
+      ExercisesAhead.prepared.value = c;
+      await tester.pump();
+      expect(built, [a, c]);
+      await tester.pumpWidget(tab(true, b));
+      expect(built, [a, c]);
+      expect(ExercisesAhead.hurry, isTrue);
+      ExercisesAhead.prepared.value = b;
+      await tester.pump();
+      expect(built, [a, c, b]);
+      expect(ExercisesAhead.hurry, isFalse);
+      await tester.pumpWidget(tab(true, a));
+      expect(built, [a, c, b, a]);
+    });
+
+    testWidgets('once its steps are done the shell builds it hidden, paints '
+        'it once nearly clear under Home, and shows it on its first frame', (
+      tester,
+    ) async {
+      await launch(tester, weighed());
+      Finder screen({bool offstage = false}) =>
+          find.byType(ExercisesScreen, skipOffstage: !offstage);
+      expect(screen(offstage: true), findsNothing);
+      ExercisesAhead.prepared.value = tester
+          .widget<HomeScreen>(find.byType(HomeScreen))
+          .state;
+      await tester.pump();
+      expect(screen(offstage: true), findsOneWidget);
+      expect(screen(), findsNothing);
+      await tester.pump();
+      final clear = tester.widget<Opacity>(
+        find.ancestor(of: screen(), matching: find.byType(Opacity)).first,
+      );
+      expect(clear.opacity, 1 / 255);
+      expect(find.byType(HomeScreen).hitTestable(), findsOneWidget);
+      await tester.pump();
+      expect(screen(), findsNothing);
+      await tester.tap(find.text('Exercises').last, warnIfMissed: false);
+      await tester.pump();
+      expect(screen().hitTestable(), findsOneWidget);
+    });
   });
 }
