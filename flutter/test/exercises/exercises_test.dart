@@ -479,6 +479,19 @@ void main() {
     expect(find.text('Log weight'), findsNothing);
   });
 
+  testWidgets('Polish 21: How to sits in a card under a header at the same '
+      'inset as Learn in this order', (tester) async {
+    await show(tester, liftOf(recorder(), 'push_up'));
+    final how = tester.getRect(find.text('How to'));
+    expect(how.left, tester.getRect(find.text('Learn in this order')).left);
+    final step = find.bySemanticsLabel(RegExp('^Step 1 of'));
+    expect(
+      find.ancestor(of: step, matching: find.byType(Group)),
+      findsOneWidget,
+    );
+    expect(tester.getRect(step).left, how.left);
+  });
+
   testWidgets('lift.ladder: the step is named, another turns the page into '
       'its own', (tester) async {
     await show(tester, liftOf(recorder(), 'push_up'));

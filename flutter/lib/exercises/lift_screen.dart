@@ -165,13 +165,20 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                 },
               ),
               if (how != null) ...[
-                const GroupHeader('How to', inset: 0),
-                _Tallest(
-                  hidden: [
-                    for (final s in room)
-                      if (Descriptions.of(s) case final t?) _Steps(t),
+                const GroupHeader('How to'),
+                Group(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(Space.lg),
+                      child: _Tallest(
+                        hidden: [
+                          for (final s in room)
+                            if (Descriptions.of(s) case final t?) _Steps(t),
+                        ],
+                        child: _Steps(how),
+                      ),
+                    ),
                   ],
-                  child: _Steps(how),
                 ),
               ],
               ConstrainedBox(
