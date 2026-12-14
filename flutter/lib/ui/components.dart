@@ -667,6 +667,13 @@ class FilterChip extends StatelessWidget {
   final VoidCallback onTap;
   final Glyph? glyph;
 
+  /// The width a chip reading [text], with no glyph, takes, at the text
+  /// size the reader chose.
+  static double widthOf(BuildContext context, String text) => math.max(
+    textWidth(context, text, TextStyles.subhead) + 2 * Space.sm,
+    Sizes.tapTarget,
+  );
+
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
@@ -693,6 +700,49 @@ class FilterChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One [FilterChip] for each of [texts], the one at [selected] chosen, in as
+/// few rows as fit, each row as full as the first, so no chip sits alone
+/// on a row under fuller ones.
+class ChipRows extends StatelessWidget {
+  const ChipRows(this.texts, this.selected, this.onPick, {super.key});
+
+  final List<String> texts;
+  final int selected;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final n = texts.length;
+      final widths = [for (final t in texts) FilterChip.widthOf(context, t)];
+      bool fits(int per) =>
+          [for (var i = 0; i < n; i += per) widths.skip(i).take(per)].every(
+            (row) =>
+                row.fold(-Space.sm, (a, w) => a + w + Space.sm) <= box.maxWidth,
+          );
+      final per = [
+        for (var per = n; per > 1; per--)
+          if (n % per != 1 && fits(per)) per,
+        1,
+      ].first;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.sm,
+        children: [
+          for (var i = 0; i < n; i += per)
+            Row(
+              spacing: Space.sm,
+              children: [
+                for (var j = i; j < math.min(i + per, n); j++)
+                  FilterChip(texts[j], j == selected, () => onPick(j)),
+              ],
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class Hairline extends StatelessWidget {
