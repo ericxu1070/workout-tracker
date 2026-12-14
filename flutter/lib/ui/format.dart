@@ -18,6 +18,33 @@ String plural(int n, String one, [String? many]) =>
 /// A no-break space, between a number and its unit.
 const nb = '\u00a0';
 
+/// Each weekday's name, Monday first.
+const weekdayNames = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// Each month's name, January first.
+const monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 /// Times, dates and lengths as the Kotlin app's `Fmt` prints them, in
 /// US English.
 abstract final class Fmt {

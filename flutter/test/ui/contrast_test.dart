@@ -69,6 +69,36 @@ void main() {
     }
   });
 
+  test(
+    'each year chart scale steps at least 1.3:1 from the empty cell and '
+    'from the shade before, to at least 4:1, Workouts ending on the accent',
+    () {
+      for (final p in themes) {
+        final empty = over(p.fill, p.elevated);
+        final y = p.year;
+        expect(y.lift.last, p.accent, reason: p.id);
+        for (final (name, scale) in [
+          ('lift', y.lift),
+          ('stretch', y.stretch),
+          ('cardio', y.cardio),
+          ('all', y.all),
+        ]) {
+          expect(scale, hasLength(yearShadeCount), reason: '${p.id} $name');
+          for (final (i, c) in scale.indexed) {
+            check(
+              p,
+              '$name $i on the shade before',
+              c,
+              i == 0 ? empty : scale[i - 1],
+              1.3,
+            );
+          }
+          check(p, '$name deepest on the empty cell', scale.last, empty, 4);
+        }
+      }
+    },
+  );
+
   test('untrained muscles stand off a dark page', () {
     for (final p in themes.where((p) => p.dark)) {
       check(p, 'untrained muscle', p.muscle, p.bg, 3);

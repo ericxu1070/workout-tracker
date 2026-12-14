@@ -16,7 +16,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | Group | Rows | widget | golden | phone | oracle |
 |---|---|---|---|---|---|
 | 1. Onboarding (first-run setup) | 27 | 16 | 10 | 1 | 0 |
-| 2. The tab bar | 11 | 7 | 4 | 0 | 0 |
+| 2. The tab bar | 12 | 7 | 5 | 0 | 0 |
 | 2b. Shared controls and screen shell (every screen) | 45 | 28 | 9 | 7 | 1 |
 | 3. Workout tab and its three parts | 54 | 34 | 15 | 5 | 0 |
 | 4. Workout in progress | 23 | 17 | 5 | 0 | 1 |
@@ -31,12 +31,12 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 0 | 1 | 2 | 0 |
 | 14. Widgets | 1 | 0 | 0 | 0 | 1 |
 | 15. Background behavior | 16 | 1 | 0 | 4 | 11 |
-| **All** | **397** | **254** | **81** | **41** | **21** |
+| **All** | **398** | **254** | **82** | **41** | **21** |
 
 | Group | Rows | tested | changed | phone | not ported |
 |---|---|---|---|---|---|
 | 1. Onboarding (first-run setup) | 27 | 27 | 0 | 0 | 0 |
-| 2. The tab bar | 11 | 8 | 3 | 0 | 0 |
+| 2. The tab bar | 12 | 8 | 4 | 0 | 0 |
 | 2b. Shared controls and screen shell (every screen) | 45 | 36 | 1 | 7 | 1 |
 | 3. Workout tab and its three parts | 54 | 47 | 3 | 4 | 0 |
 | 4. Workout in progress | 23 | 23 | 0 | 0 | 0 |
@@ -51,11 +51,11 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 1 | 1 | 0 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **397** | **362** | **7** | **26** | **2** |
+| **All** | **398** | **362** | **8** | **26** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Rows | 45 | 143 | 44 | 11 | 10 | 12 | 28 | 20 | 20 | 7 | 21 | 36 |
+| Rows | 45 | 144 | 44 | 11 | 10 | 12 | 28 | 20 | 20 | 7 | 21 | 36 |
 
 ### Dead weight, for Eric to decide
 
@@ -123,6 +123,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 |---|---|---|---|---|---|
 | tabs.order | Five tabs in order: Workout (dumbbell), History (clock), Exercises (line chart), Social (people), Food (utensils). | screen | `ui/Components.kt` `Tab`, `Tab.icon` | golden | changed (Eric, #246): Home, Progress, Exercises and Account with the raised Track button in the middle; `flutter/test/home/home_test.dart` ('the tab bar draws four tabs and the Track button') |
 | tabs.home | The app opens on Exercises, or on Workout while a workout or cardio session runs; Back from another tab returns there before leaving the app. | background | `ui/Components.kt` `homeTab`; `MainActivity.kt` `back` | widget | changed (Eric 2026-12-13): the app opens on Home; Back from another tab returns to Home, and Back on Home leaves the app; `flutter/test/app/shell_test.dart` ('tabs.home: ...') |
+| home.past-year | Home's Past year card: a week a column for 53 weeks, today ringed, days ahead blank, scrolling sideways from this week under month labels that stay whole. | control | none: Home is the port's own tab (#246) | golden | changed (Eric 2026-12-14): a Lifting, Stretch, Cardio, All switch (kept for the app run) shades each day by its minutes of that activity in five steps at 15, 30, 60 and 90 minutes, over a Less to More key; each day says its minutes to TalkBack (ADR 53); `flutter/test/home/year_activity_test.dart`, `flutter/test/home/year_chart_test.dart`, goldens year-VIEW-* in `flutter/test/home/home_golden_test.dart` |
 | tabs.bar | A floating Liquid Glass capsule 60 dp high, 16 dp from the sides above the navigation bar, with a shadow; the current tab sits on a neutral pill, icon and label in fg (others fg2, 24 dp icons, 10 sp labels, 600 weight on the current). | control | `ui/Components.kt` `TabBar`, `GlassTabBar`, `tabBarHeight`, `TabFrame` (its own `Backdrop`); `ui/Glass.kt` `glassPane`, `halo`; `ui/Lens.kt` `glassLens` | golden | changed (Eric 2026-12-13): muted glass, the blurred page under the page color at 80% or more with a hairline edge and a lower shadow; no sheen, rim or lens (ADR 42); `flutter/test/home/home_golden_test.dart` (golden home, the bar with four tabs and Track), `flutter/test/ui/contrast_test.dart` ('the tab bar is see-through and its labels read over the page and cards') |
 | tabs.select | A tab is chosen as the finger lands; each tab is a Tab role, selected for TalkBack. | control | `ui/Components.kt` `ThumbRow` (`onDown`) | widget | `flutter/test/ui/controls_test.dart` ('a tab is chosen as the finger lands') |
 | tabs.drag-pill | Hold the pill and the bar swells to 1.04 (long press); drag it along the bar, it lifts and squashes with its speed and springs after the finger; let go over a tab to choose it. Only a finger landing on the pill drags it. | gesture | `ui/Components.kt` `ThumbRow`; `ui/Thumb.kt` `ThumbMotion`, `thumbPill` | widget | `flutter/test/app/shell_test.dart` ('tabs.drag-pill: the pill dragged along the bar, past Track, chooses the tab it is let go over'), `flutter/test/ui/controls_test.dart` ('dragging the segmented thumb chooses the segment it is let go over') and `flutter/test/home/home_test.dart` ('Track takes taps to its 64 dp edge, and the pill dragged onto it picks no tab') |

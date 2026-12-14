@@ -1,12 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../log/time.dart';
 import '../ui/format.dart';
-import '../ui/muscle_map.dart';
+import '../log/day_mix.dart';
+import '../ui/components.dart';
 import '../ui/theme.dart';
+import 'home_screen.dart' show stripScale;
 import 'year_activity.dart';
 
 const _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -19,15 +22,22 @@ TextPainter _label(String text, TextStyle style, TextScaler scaler) =>
     )..layout();
 
 /// Home's year chart: a column for each of the last [yearWeeks] weeks, a
-/// cell for each day filled by its [sets] in steps of the accent, today
-/// ringed and days ahead blank. The year fits the width while a cell keeps
-/// [Sizes.yearCell] and the height of a day's label; otherwise it scrolls
-/// sideways, opening on this week, under month labels that stay whole.
+/// cell for each day shaded by the minutes of the [YearView] chosen on a
+/// segmented control, today ringed and days ahead blank, over a Less to More
+/// key. The year fits the width while a cell keeps [Sizes.yearCell] and the
+/// height of a day's label; otherwise it scrolls sideways, opening on this
+/// week, under month labels that stay whole.
 class YearChart extends StatefulWidget {
-  const YearChart(this.sets, this.today, {super.key});
+  const YearChart(
+    this.seconds,
+    this.today, {
+    super.key,
+    this.initial = YearView.lifting,
+  });
 
-  final Map<Day, int> sets;
+  final Map<Day, Map<Kind, int>> seconds;
   final Day today;
+  final YearView initial;
 
   @override
   State<YearChart> createState() => _YearChartState();
@@ -35,6 +45,7 @@ class YearChart extends StatefulWidget {
 
 class _YearChartState extends State<YearChart> {
   final _scroll = ScrollController();
+  late var _view = widget.initial;
 
   @override
   void dispose() {
@@ -43,7 +54,24 @@ class _YearChartState extends State<YearChart> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.lg,
+    children: [
+      Segmented(
+        [for (final v in YearView.values) v.label],
+        _view.index,
+        (i) => setState(() => _view = YearView.values[i]),
+        said: [for (final v in YearView.values) v.said],
+      ),
+      MediaQuery.withClampedTextScaling(
+        maxScaleFactor: stripScale,
+        child: Builder(builder: _chart),
+      ),
+    ],
+  );
+
+  Widget _chart(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     final style = TextStyles.caption.copyWith(height: 1, color: p.fg2);
@@ -60,13 +88,24 @@ class _YearChartState extends State<YearChart> {
         Space.sm;
     final today = widget.today;
     final start = yearStart(today);
-    final trained = widget.sets.entries
-        .where((e) => e.value > 0 && !e.key.isBefore(start))
-        .where((e) => !e.key.isAfter(today))
-        .length;
+    final view = _view;
+    final minutes = {
+      for (final MapEntry(key: d, value: s) in widget.seconds.entries)
+        if (!d.isBefore(start) && !d.isAfter(today))
+          if (view.minutes(s) case final m when m > 0) d: m,
+    };
+    final shades = [
+      p.fill,
+      ...switch (view) {
+        YearView.lifting => p.year.lift,
+        YearView.stretching => p.year.stretch,
+        YearView.cardio => p.year.cardio,
+        YearView.all => p.year.all,
+      },
+    ];
     return Semantics(
-      label: 'Past year: ${plural(trained, 'day')} with a workout',
-      excludeSemantics: true,
+      container: true,
+      label: 'Past year: ${plural(minutes.length, 'day')} with ${view.what}',
       child: LayoutBuilder(
         builder: (context, box) {
           final least = math.max(Sizes.yearCell, font) + Sizes.yearGap;
@@ -77,39 +116,67 @@ class _YearChartState extends State<YearChart> {
           final width = yearWeeks * pitch - Sizes.yearGap;
           final grid = CustomPaint(
             size: Size(width, rows),
-            painter: _Grid(widget.sets, today, pitch, p),
+            painter: _Grid(minutes, view, shades, today, pitch, p.fg),
           );
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.md,
             children: [
-              CustomPaint(
-                size: Size(lead, top + rows),
-                painter: _Days(pitch, top, style, scaler),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    CustomPaint(
-                      size: Size.fromHeight(top),
-                      painter: MonthLabels(
-                        today,
-                        pitch,
-                        width,
-                        style,
-                        scaler,
-                        fit >= least ? null : _scroll,
-                      ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CustomPaint(
+                    size: Size(lead, top + rows),
+                    painter: _Days(pitch, top, style, scaler),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        CustomPaint(
+                          size: Size.fromHeight(top),
+                          painter: MonthLabels(
+                            today,
+                            pitch,
+                            width,
+                            style,
+                            scaler,
+                            fit >= least ? null : _scroll,
+                          ),
+                        ),
+                        if (fit >= least)
+                          Align(alignment: Alignment.centerLeft, child: grid)
+                        else
+                          SingleChildScrollView(
+                            controller: _scroll,
+                            scrollDirection: Axis.horizontal,
+                            reverse: true,
+                            child: grid,
+                          ),
+                      ],
                     ),
-                    if (fit >= least)
-                      Align(alignment: Alignment.centerLeft, child: grid)
-                    else
-                      SingleChildScrollView(
-                        controller: _scroll,
-                        scrollDirection: Axis.horizontal,
-                        reverse: true,
-                        child: grid,
+                  ),
+                ],
+              ),
+              Semantics(
+                container: true,
+                label:
+                    'Less to More: under ${plural(yearMinutes.first, 'minute')} '
+                    'to ${plural(yearMinutes.last, 'minute')} or more',
+                excludeSemantics: true,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  spacing: Space.xs,
+                  children: [
+                    Txt('Less', style),
+                    CustomPaint(
+                      size: Size(
+                        shades.length * pitch - Sizes.yearGap,
+                        pitch - Sizes.yearGap,
                       ),
+                      painter: YearKey(shades, pitch),
+                    ),
+                    Txt('More', style),
                   ],
                 ),
               ),
@@ -119,6 +186,34 @@ class _YearChartState extends State<YearChart> {
       ),
     );
   }
+}
+
+/// A year chart cell [cell] wide at [at].
+RRect _cell(Offset at, double cell) => RRect.fromRectAndRadius(
+  at & Size.square(cell),
+  Radius.circular(cell * 0.22),
+);
+
+/// The year chart's key: a cell of each of [shades], emptiest first.
+class YearKey extends CustomPainter {
+  YearKey(this.shades, this.pitch);
+
+  final List<Color> shades;
+  final double pitch;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (i, c) in shades.indexed) {
+      canvas.drawRRect(
+        _cell(Offset(i * pitch, 0), pitch - Sizes.yearGap),
+        Paint()..color = c,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(YearKey old) =>
+      old.pitch != pitch || !listEquals(old.shades, shades);
 }
 
 /// The year chart's month labels over the part of the grid in view: each
@@ -228,47 +323,77 @@ class _Days extends CustomPainter {
 }
 
 class _Grid extends CustomPainter {
-  _Grid(this.sets, this.today, this.pitch, this.p);
+  _Grid(
+    this.minutes,
+    this.view,
+    this.shades,
+    this.today,
+    this.pitch,
+    this.ring,
+  );
 
-  final Map<Day, int> sets;
+  final Map<Day, int> minutes;
+  final YearView view;
+  final List<Color> shades;
   final Day today;
   final double pitch;
-  final Palette p;
+  final Color ring;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cell = pitch - Sizes.yearGap;
-    final corner = Radius.circular(cell * 0.22);
+  Iterable<(Day, Offset)> get _days sync* {
     for (var c = 0; c < yearWeeks; c++) {
       for (var r = 0; r < 7; r++) {
         final d = yearDay(today, c, r);
-        if (d.isAfter(today)) continue;
-        final step = yearStep(sets[d] ?? 0);
-        final box = RRect.fromRectAndRadius(
-          Rect.fromLTWH(c * pitch, r * pitch, cell, cell),
-          corner,
-        );
-        canvas.drawRRect(
-          box,
-          Paint()..color = step == 0 ? p.fill : muscleFill(p, step / 4),
-        );
-        if (d == today) {
-          canvas.drawRRect(
-            box.deflate(Sizes.focusRing / 2),
-            Paint()
-              ..color = p.fg
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = Sizes.focusRing,
-          );
-        }
+        if (!d.isAfter(today)) yield (d, Offset(c * pitch, r * pitch));
       }
     }
   }
 
   @override
+  void paint(Canvas canvas, Size size) {
+    final cell = pitch - Sizes.yearGap;
+    for (final (d, at) in _days) {
+      final box = _cell(at, cell);
+      canvas.drawRRect(box, Paint()..color = shades[yearStep(minutes[d] ?? 0)]);
+      if (d == today) {
+        canvas.drawRRect(
+          box.deflate(Sizes.focusRing / 2),
+          Paint()
+            ..color = ring
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = Sizes.focusRing,
+        );
+      }
+    }
+  }
+
+  @override
+  SemanticsBuilderCallback get semanticsBuilder =>
+      (size) => [
+        for (final (d, at) in _days)
+          CustomPainterSemantics(
+            rect: at & Size.square(pitch - Sizes.yearGap),
+            properties: SemanticsProperties(
+              label:
+                  '${weekdayNames[d.dayOfWeek - 1]} ${d.day} '
+                  '${monthNames[d.month - 1]}${d == today ? ', today' : ''}, '
+                  '${switch (minutes[d]) {
+                    final m? => '${plural(m, 'minute')} of ${view.noun}',
+                    null => 'no ${view.noun}',
+                  }}',
+              textDirection: TextDirection.ltr,
+            ),
+          ),
+      ];
+
+  @override
   bool shouldRepaint(_Grid old) =>
       old.today != today ||
       old.pitch != pitch ||
-      old.p != p ||
-      !mapEquals(old.sets, sets);
+      old.ring != ring ||
+      !listEquals(old.shades, shades) ||
+      !mapEquals(old.minutes, minutes);
+
+  @override
+  bool shouldRebuildSemantics(_Grid old) =>
+      old.view != view || shouldRepaint(old);
 }
