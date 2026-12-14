@@ -308,17 +308,10 @@ class _PassEditScreenState extends State<PassEditScreen> {
           max: 500,
         ),
         const SizedBox(height: Space.md),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.sm,
-          children: [
-            for (final f in PassFormat.values)
-              FilterChip(
-                f.label,
-                f == _format,
-                () => setState(() => _format = f),
-              ),
-          ],
+        ChipRows(
+          [for (final f in PassFormat.values) f.label],
+          _format.index,
+          (i) => setState(() => _format = PassFormat.values[i]),
         ),
         GroupFooter(
           _problem ??

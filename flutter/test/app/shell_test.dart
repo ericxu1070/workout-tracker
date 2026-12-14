@@ -315,7 +315,11 @@ void main() {
     expect(find.byType(AccountRows), findsOneWidget);
     expect(find.text('Sam Lifter').hitTestable(), findsOneWidget);
     expect(find.text('Sign out'), findsOneWidget);
-    await tester.ensureVisible(find.text('Estimated 1RM 263 lb'));
+    await tester.scrollUntilVisible(
+      find.text('Estimated 1RM 263 lb'),
+      300,
+      scrollable: scrollOf(AccountTab),
+    );
     await settle(tester);
     expect(find.text('Estimated 1RM 263 lb').hitTestable(), findsOneWidget);
   });

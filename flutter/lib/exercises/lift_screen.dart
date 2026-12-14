@@ -139,11 +139,11 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
               _Tallest(
                 hidden: [
                   for (final s in room)
-                    _Fit(state.name(s), TextStyles.largeTitle),
+                    FitTxt(state.name(s), TextStyles.largeTitle),
                 ],
                 child: Semantics(
                   header: true,
-                  child: _Fit(name, TextStyles.largeTitle),
+                  child: FitTxt(name, TextStyles.largeTitle),
                 ),
               ),
               const SizedBox(height: Space.md),
@@ -165,13 +165,20 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                 },
               ),
               if (how != null) ...[
-                const GroupHeader('How to', inset: 0),
-                _Tallest(
-                  hidden: [
-                    for (final s in room)
-                      if (Descriptions.of(s) case final t?) _Steps(t),
+                const GroupHeader('How to'),
+                Group(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(Space.lg),
+                      child: _Tallest(
+                        hidden: [
+                          for (final s in room)
+                            if (Descriptions.of(s) case final t?) _Steps(t),
+                        ],
+                        child: _Steps(how),
+                      ),
+                    ),
                   ],
-                  child: _Steps(how),
                 ),
               ],
               ConstrainedBox(
@@ -341,7 +348,7 @@ final _well = RoundedSuperellipseBorder(
 
 /// [child], given the room the tallest of [hidden] would take; with no
 /// [hidden], just [child], so each step of a ladder keeps its figure in one
-/// place.
+/// place, and the page keeps its height as Progress switches views.
 class _Tallest extends StatelessWidget {
   const _Tallest({required this.hidden, required this.child});
 
@@ -361,27 +368,6 @@ class _Tallest extends StatelessWidget {
       ],
     );
   }
-}
-
-/// [text] in [style], shrunk until no word breaks, never below its size at
-/// 100% text.
-class _Fit extends StatelessWidget {
-  const _Fit(this.text, this.style);
-
-  final String text;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) {
-      final widest = widestWord(context, text, style);
-      if (widest <= c.maxWidth) return Txt(text, style);
-      final size = style.fontSize!;
-      final floor = size / MediaQuery.textScalerOf(context).scale(size);
-      final k = math.max(c.maxWidth / widest * 0.98, floor);
-      return Txt(text, style.copyWith(fontSize: size * k));
-    },
-  );
 }
 
 /// The width of the widest of the numbers 1 to [count] in [style].
@@ -450,7 +436,7 @@ class _Steps extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Expanded(child: _Fit(step, TextStyles.body)),
+                  Expanded(child: FitTxt(step, TextStyles.body)),
                 ],
               ),
             ),
@@ -623,19 +609,30 @@ class _LoggedState extends State<_Logged> {
         ),
       ]);
     }
-    if (normLift != null && current != null && view == 2) {
+    Widget? shown(int v) => switch (v) {
+      2 when normLift != null && current != null => LiftStanding(
+        lift: normLift,
+        rated: current,
+        peer: state.peer(widget.female, widget.birthYear, widget.today),
+        onStrength: widget.onStrength,
+      ),
+      1 when bests.isNotEmpty => _RelativeStrength(state, bests, own),
+      _ when bests.isNotEmpty => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _weight(context, log, bests, own, isBodyweight),
+      ),
+      _ => null,
+    };
+    if (shown(view) case final w?) {
       out.add(
-        LiftStanding(
-          lift: normLift,
-          rated: current,
-          peer: state.peer(widget.female, widget.birthYear, widget.today),
-          onStrength: widget.onStrength,
+        _Tallest(
+          hidden: [
+            for (var v = 0; v < (normLift == null ? 2 : 3); v++)
+              if (v != view) ?shown(v),
+          ],
+          child: w,
         ),
       );
-    } else if (bests.isNotEmpty && view == 1) {
-      out.add(_RelativeStrength(state, bests, own));
-    } else if (bests.isNotEmpty) {
-      out.addAll(_weight(context, log, bests, own, isBodyweight));
     }
     if (isBodyweight && !hold) {
       final pct = (_factor * 100).round();

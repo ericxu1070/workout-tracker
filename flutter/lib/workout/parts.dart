@@ -8,8 +8,16 @@ import 'format.dart';
 bool largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 13;
 
-/// A workout screen: [children] scrolling under the status bar, [bottom]
-/// pinned under them, and [overlay] just above it, taking its own room.
+/// A workout screen's top: Back when it was pushed, else room above the
+/// title.
+Widget workoutTop(VoidCallback? onBack) => switch (onBack) {
+  final back? => NavRow(onBack: back),
+  null => const SizedBox(height: Space.xxl),
+};
+
+/// A workout screen: [children] scrolling under the status bar, which fades
+/// them out ([StatusEdge]), [bottom] pinned under them, and [overlay] just
+/// above it, taking its own room.
 class WorkoutPage extends StatelessWidget {
   const WorkoutPage({
     super.key,
@@ -35,17 +43,22 @@ class WorkoutPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [?overlay, ?bottom],
               ),
-        body: (room) => SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            Space.lg,
-            MediaQuery.paddingOf(context).top,
-            Space.lg,
-            Space.x3 + room,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
+        body: (room) => Stack(
+          children: [
+            SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                Space.lg,
+                MediaQuery.paddingOf(context).top,
+                Space.lg,
+                Space.x3 + room,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+            const StatusEdge(),
+          ],
         ),
       ),
     ),

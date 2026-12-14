@@ -103,7 +103,13 @@ class AccountTab extends StatelessWidget {
             ],
           ),
           const GroupHeader('Strength'),
-          ...standingRows(context, state: state, peer: peer, onOpen: onLift),
+          ...standingRows(
+            context,
+            state: state,
+            peer: peer,
+            onOpen: onLift,
+            carded: true,
+          ),
           const SizedBox(height: Space.xxl),
           Group(
             children: [

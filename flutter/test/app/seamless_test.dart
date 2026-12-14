@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/history/history_screen.dart';
 import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/main.dart';
 import 'package:repsilon/settings/prefs.dart';
@@ -94,7 +95,17 @@ void main() {
       final pinned = tester.getRect(find.byType(Segmented));
       expect(pinned.top, Space.sm);
       expect(pinned.size, rest.size);
-      expect(tester.getRect(find.text('History')).bottom, lessThan(0));
+      expect(
+        tester
+            .getRect(
+              find.descendant(
+                of: find.byType(HistoryScreen),
+                matching: find.text('Progress'),
+              ),
+            )
+            .bottom,
+        lessThan(0),
+      );
     }
     await tester.tapAt(tester.getCenter(find.text('Week').first));
     await settle(tester);

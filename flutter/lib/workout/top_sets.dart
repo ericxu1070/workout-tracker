@@ -98,6 +98,7 @@ class TopSetsScreen extends StatefulWidget {
     required this.onLog,
     required this.onClear,
     required this.onFinish,
+    this.onBack,
   });
 
   final AppState state;
@@ -106,6 +107,7 @@ class TopSetsScreen extends StatefulWidget {
   final OnTopLog onLog;
   final ValueChanged<Exercise> onClear;
   final ValueChanged<List<String>> onFinish;
+  final VoidCallback? onBack;
 
   @override
   State<TopSetsScreen> createState() => _TopSetsScreenState();
@@ -158,7 +160,7 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
             ],
           ),
           children: [
-            const SizedBox(height: Space.xxl),
+            workoutTop(widget.onBack),
             Semantics(
               header: true,
               child: Txt(a.day.title, TextStyles.largeTitle, maxLines: 2),

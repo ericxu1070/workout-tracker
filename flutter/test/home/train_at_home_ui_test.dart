@@ -116,6 +116,36 @@ void main() {
     });
   });
 
+  testWidgets('every row lays out alike at every width and text size', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      for (var width = 320.0; width <= 440; width += 4) {
+        await pumpWhole(
+          tester,
+          home(demo, view: MuscleView.untrained, width: width, scale: scale),
+          width,
+        );
+        final rows = [
+          for (final m in moves)
+            (
+              name: tester.getRect(find.text(demo.name(m.id))),
+              log: tester.getRect(
+                find.bySemanticsLabel(RegExp('^Log ${demo.name(m.id)}, ')),
+              ),
+            ),
+        ];
+        final at = '$width dp at ${scale * 100}%';
+        expect(
+          {for (final r in rows) r.log.top >= r.name.bottom}.length,
+          1,
+          reason: at,
+        );
+        expect({for (final r in rows) r.log.right}.length, 1, reason: at);
+      }
+    }
+  });
+
   testWidgets('How to opens the move’s page', (tester) async {
     await pumpHome(tester, []);
     final name = demo.name(moves.first.id);

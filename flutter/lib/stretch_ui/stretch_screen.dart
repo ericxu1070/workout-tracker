@@ -22,6 +22,7 @@ class StretchScreen extends StatefulWidget {
     required this.onStart,
     required this.onOpen,
     required this.onNewRoutine,
+    this.onBack,
   });
 
   final AppState? state;
@@ -32,6 +33,9 @@ class StretchScreen extends StatefulWidget {
 
   /// Called with the name typed in the New routine sheet.
   final ValueChanged<String> onNewRoutine;
+
+  /// Back to the page it was pushed over.
+  final VoidCallback? onBack;
 
   @override
   State<StretchScreen> createState() => _StretchScreenState();
@@ -124,8 +128,21 @@ class _StretchScreenState extends State<StretchScreen> {
     );
 
     Widget list(double room) => ListView(
-      padding: EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.x3 + room),
+      padding: EdgeInsets.fromLTRB(
+        Space.lg,
+        MediaQuery.paddingOf(context).top,
+        Space.lg,
+        Space.x3 + room,
+      ),
       children: [
+        if (widget.onBack case final back?)
+          NavRow(onBack: back)
+        else
+          const SizedBox(height: Sizes.row),
+        Semantics(
+          header: true,
+          child: FitTxt('Stretching', TextStyles.largeTitle),
+        ),
         const GroupHeader('Your routines'),
         Group(
           children: [
