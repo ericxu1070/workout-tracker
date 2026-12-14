@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../engine/ladders.dart';
@@ -112,8 +114,10 @@ class _LiftScreenState extends State<LiftScreen>
             children: [
               NavRow(onBack: widget.onBack),
               _Tallest(
-                texts: steps?.map(state.name).toList(),
-                style: TextStyles.largeTitle,
+                hidden: [
+                  for (final s in steps ?? const <String>[])
+                    Txt(state.name(s), TextStyles.largeTitle),
+                ],
                 child: Semantics(
                   header: true,
                   child: Txt(name, TextStyles.largeTitle),
@@ -138,11 +142,13 @@ class _LiftScreenState extends State<LiftScreen>
                 },
               ),
               if (how != null) ...[
-                const GroupHeader('How to do it', inset: 0),
+                const GroupHeader('How to', inset: 0),
                 _Tallest(
-                  texts: steps?.map(Descriptions.of).nonNulls.toList(),
-                  style: TextStyles.body,
-                  child: Txt(how, TextStyles.body),
+                  hidden: [
+                    for (final s in steps ?? const <String>[])
+                      if (Descriptions.of(s) case final t?) _Steps(t),
+                  ],
+                  child: _Steps(how),
                 ),
               ],
               if (steps != null)
@@ -298,31 +304,92 @@ final _well = RoundedSuperellipseBorder(
   borderRadius: BorderRadius.circular(Radii.lg),
 );
 
-/// [child], given the room the tallest of [texts] would take in [style];
-/// with no [texts], just [child], so each step of a ladder keeps its figure
-/// in one place.
+/// [child], given the room the tallest of [hidden] would take; with no
+/// [hidden], just [child], so each step of a ladder keeps its figure in one
+/// place.
 class _Tallest extends StatelessWidget {
-  const _Tallest({
-    required this.texts,
-    required this.style,
-    required this.child,
-  });
+  const _Tallest({required this.hidden, required this.child});
 
-  final List<String>? texts;
-  final TextStyle style;
+  final List<Widget> hidden;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final texts = this.texts;
-    if (texts == null) return child;
+    if (hidden.isEmpty) return child;
     return Stack(
       children: [
-        for (final t in texts)
+        for (final h in hidden)
           ExcludeSemantics(
-            child: Visibility.maintain(visible: false, child: Txt(t, style)),
+            child: Visibility.maintain(visible: false, child: h),
           ),
         child,
+      ],
+    );
+  }
+}
+
+/// [text] laid out at this screen's text size in [style], trimmed as [Txt]
+/// trims it.
+Size _measure(BuildContext context, String text, TextStyle style) =>
+    (TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      textHeightBehavior: TextStyles.trim,
+    )..layout()).size;
+
+/// [text] as numbered steps, one sentence each: every number sits in a
+/// bubble as tall as its step's first line and as wide as the widest number
+/// needs, and each step reads as "Step 1 of 3" and then its sentence.
+class _Steps extends StatelessWidget {
+  const _Steps(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final steps = Descriptions.steps(text);
+    final number = TextStyles.tabularOf(TextStyles.footnote);
+    final line = _measure(context, '${steps.length}', TextStyles.body).height;
+    final width = math.max(
+      line,
+      _measure(context, '${steps.length}', number).width + Space.sm,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.sm,
+      children: [
+        for (final (i, step) in steps.indexed)
+          MergeSemantics(
+            child: Semantics(
+              label: 'Step ${i + 1} of ${steps.length}',
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.sm,
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      width: width,
+                      height: line,
+                      alignment: Alignment.center,
+                      decoration: ShapeDecoration(
+                        color: p.kinds.lift,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Txt(
+                        '${i + 1}',
+                        number,
+                        color: p.kinds.on,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                  Expanded(child: Txt(step, TextStyles.body)),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
