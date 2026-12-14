@@ -232,8 +232,9 @@ class ToggleRow extends StatelessWidget {
 }
 
 /// A setting stepper: [label], then minus and plus around [value], which
-/// is centered at [valueWidth] or wider. Where the label and the stepper do
-/// not fit side by side, the stepper goes under the label, at the end.
+/// is centered at [valueWidth] or wider. Where the label does not fit on one
+/// line beside the stepper, or one of the [alike] rows' labels would not,
+/// the stepper goes under the label, at the end, so those rows match.
 class StepRow extends StatelessWidget {
   const StepRow(
     this.label,
@@ -245,6 +246,7 @@ class StepRow extends StatelessWidget {
     required this.more,
     required this.onLess,
     required this.onMore,
+    this.alike = const [],
   });
 
   final String label;
@@ -255,6 +257,7 @@ class StepRow extends StatelessWidget {
   final String more;
   final VoidCallback onLess;
   final VoidCallback onMore;
+  final List<String> alike;
 
   @override
   Widget build(BuildContext context) {
@@ -274,7 +277,7 @@ class StepRow extends StatelessWidget {
         MiniStep(Glyph.plus, more, onMore),
       ],
     );
-    final text = Txt(label, TextStyles.body, maxLines: 2);
+    final text = Txt(label, TextStyles.body);
     return GroupRow(
       first: first,
       children: [
@@ -283,21 +286,10 @@ class StepRow extends StatelessWidget {
             builder: (context, box) {
               final room =
                   box.maxWidth - shown - Sizes.tapTarget * 2 - Space.sm - 1;
-              final laid = TextPainter(
-                text: TextSpan(text: label, style: TextStyles.body),
-                textDirection: TextDirection.ltr,
-                textScaler: MediaQuery.textScalerOf(context),
-                maxLines: 2,
-              )..layout(maxWidth: math.max(room, 0));
-              final fits =
-                  room > 0 &&
-                  !laid.didExceedMaxLines &&
-                  label
-                      .split(' ')
-                      .every(
-                        (w) => textWidth(context, w, TextStyles.body) <= room,
-                      );
-              laid.dispose();
+              final fits = [
+                label,
+                ...alike,
+              ].every((l) => textWidth(context, l, TextStyles.body) <= room);
               return fits
                   ? Row(
                       children: [

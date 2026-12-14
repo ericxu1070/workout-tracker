@@ -8,6 +8,7 @@ import 'package:repsilon/log/water.dart';
 import 'package:repsilon/remind/habit.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
 import 'package:repsilon/settings_ui/settings_screen.dart';
+import 'package:repsilon/ui/components.dart' show GroupRow;
 import 'package:repsilon/ui/format.dart';
 import 'package:repsilon/ui/theme.dart';
 
@@ -269,6 +270,24 @@ void main() {
   });
 
   group('Goals', () {
+    for (final (width, scale) in [(360.0, 1.0), (430.0, 1.0), (320.0, 2.0)]) {
+      testWidgets('the cardio and water rows lay out alike and match in '
+          'height at $width dp and ${(scale * 100).round()}% text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await page(tester, Host(), SettingsPage.goals, width: width);
+        Rect row(String label) => tester.getRect(
+          find.ancestor(of: text(label), matching: find.byType(GroupRow)).first,
+        );
+        expect(
+          row('Water each day').height - Sizes.hairline,
+          row('Cardio each week').height,
+        );
+      });
+    }
+
     testWidgets('cardio steps 15 min; water steps 100 ml and follows the '
         'recommendation again on it', (tester) async {
       final host = Host();

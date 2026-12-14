@@ -691,6 +691,7 @@ class GoalRows extends StatelessWidget {
       children: [
         StepRow(
           'Cardio each week',
+          alike: const ['Water each day'],
           Fmt.minutes(cardioGoalMin * 60),
           first: true,
           valueWidth: 120,
@@ -705,6 +706,7 @@ class GoalRows extends StatelessWidget {
         ),
         StepRow(
           'Water each day',
+          alike: const ['Cardio each week'],
           WaterLog.formatVolume(waterGoalMl),
           first: false,
           valueWidth: 120,
