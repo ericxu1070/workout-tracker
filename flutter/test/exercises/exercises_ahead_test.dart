@@ -230,21 +230,72 @@ void main() {
       expect(built, [a, a, c, b, a]);
     });
 
+    testWidgets('quiet waits while a finger is down and while anything '
+        'animates', (tester) async {
+      await tester.pumpWidget(const SizedBox());
+      Future<bool> waits(Future<void> Function() end) async {
+        var done = false;
+        ExercisesAhead.quiet().then((_) => done = true);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        final waited = !done;
+        await end();
+        for (var i = 0; i < 5 && !done; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        expect(done, isTrue);
+        return waited;
+      }
+
+      final finger = await tester.startGesture(const Offset(10, 10));
+      expect(await waits(finger.cancel), isTrue);
+      final spin = AnimationController(
+        vsync: tester,
+        duration: const Duration(seconds: 1),
+      )..repeat();
+      expect(await waits(() async => spin.stop()), isTrue);
+      spin.dispose();
+      expect(await waits(() async {}), isFalse);
+    });
+
     testWidgets('once its steps are done the shell builds it hidden, paints '
-        'it once nearly clear under Home, and shows it on its first frame', (
-      tester,
-    ) async {
+        'it once nearly clear under Home, and shows it on its first frame, '
+        'each only while no finger is down', (tester) async {
       await launch(tester, weighed());
       Finder screen({bool offstage = false}) =>
           find.byType(ExercisesScreen, skipOffstage: !offstage);
+      Future<void> wait() async {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+      }
+
       expect(screen(offstage: true), findsNothing);
+      final home = tester.getCenter(find.byType(HomeScreen));
+      var finger = await tester.startGesture(home);
       ExercisesAhead.prepared.value = tester
           .widget<HomeScreen>(find.byType(HomeScreen))
           .state;
-      await tester.pump();
+      await wait();
+      expect(screen(offstage: true), findsNothing);
+      await finger.cancel();
+      for (
+        var i = 0;
+        i < 10 && screen(offstage: true).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
       expect(screen(offstage: true), findsOneWidget);
       expect(screen(), findsNothing);
-      await tester.pump();
+      finger = await tester.startGesture(home);
+      await wait();
+      expect(screen(), findsNothing);
+      await finger.cancel();
+      for (var i = 0; i < 10 && screen().evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
       final clear = tester.widget<Opacity>(
         find.ancestor(of: screen(), matching: find.byType(Opacity)).first,
       );

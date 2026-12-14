@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -19,8 +20,9 @@ import 'library.dart' show rowStill;
 /// again when the log, palette, density, body or day changes: what its
 /// first build works out ([tabSteps]), and the figure of each row it lists.
 /// Each step, and each figure, waits until a frame's time has passed with
-/// no frame drawn or asked for, so it waits out every animation, scroll and
-/// drag. First it reads the figures saved on disk last time
+/// no frame drawn or asked for and no finger or button down
+/// ([ExercisesAhead.quiet]), so it waits out every touch, animation, scroll
+/// and drag. First it reads the figures saved on disk last time
 /// ([ExercisesAhead.saved]), which needs no move solved, then works out the
 /// tab's numbers while the moves solve in the background, then draws each
 /// figure in the tab's order. A figure that differs from the one saved
@@ -56,6 +58,11 @@ class ExercisesAhead extends StatefulWidget {
   /// Whether the tab shows a state older than the log's, so the steps run a
   /// frame apart rather than waiting for the app to be still.
   static var hurry = false;
+
+  /// Waits until a frame's time passes with no frame drawn or asked for and
+  /// no finger or button down, so what follows lands on no touch, scroll,
+  /// drag, transition or animation.
+  static Future<void> quiet() => _quiet();
 
   /// Where the sets of saved figures are.
   static var root = Directory('${Directory.systemTemp.path}/repsilon-figures');
@@ -112,6 +119,7 @@ class _ExercisesAheadState extends State<ExercisesAhead> {
 
 var _run = 0;
 var _frames = 0;
+final _down = <int>{};
 var _counting = false;
 
 /// How many sets of saved figures stay on disk, the most recently used.
@@ -231,19 +239,24 @@ Future<void> _used(Directory dir) async {
   }
 }
 
-/// Waits until a frame's time passes with no frame drawn or asked for.
 Future<void> _quiet() async {
   final s = SchedulerBinding.instance;
   if (ExercisesAhead.hurry) return s.endOfFrame;
   if (!_counting) {
     _counting = true;
     s.addPersistentFrameCallback((_) => _frames++);
+    GestureBinding.instance.pointerRouter.addGlobalRoute((e) {
+      if (e is PointerDownEvent) _down.add(e.pointer);
+      if (e is PointerUpEvent || e is PointerCancelEvent) {
+        _down.remove(e.pointer);
+      }
+    });
   }
   while (true) {
     if (s.hasScheduledFrame) await s.endOfFrame;
     final seen = _frames;
     await Future<void>.delayed(const Duration(milliseconds: 17));
-    if (_frames == seen && !s.hasScheduledFrame) return;
+    if (_frames == seen && !s.hasScheduledFrame && _down.isEmpty) return;
   }
 }
 

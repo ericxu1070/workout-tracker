@@ -185,20 +185,21 @@ class _RepsilonState extends State<Repsilon>
   /// Builds Exercises hidden once its steps are first done, then paints it
   /// for one frame nearly transparent, so its first open has nothing left
   /// to work out or draw for the first time (ADR 42).
-  void _prepared() {
-    if (ExercisesAhead.prepared.value == null ||
-        _opened.contains(Tab.exercises)) {
-      return;
-    }
+  Future<void> _prepared() async {
+    bool unbuilt() =>
+        mounted &&
+        ExercisesAhead.prepared.value != null &&
+        !_opened.contains(Tab.exercises);
+    if (!unbuilt()) return;
+    await ExercisesAhead.quiet();
+    if (!unbuilt()) return;
     setState(() => _opened.add(Tab.exercises));
-    final frames = WidgetsBinding.instance;
-    frames.addPostFrameCallback((_) {
-      if (!mounted || _tab == Tab.exercises) return;
-      setState(() => _painting = Tab.exercises);
-      frames.addPostFrameCallback((_) {
-        if (mounted) setState(() => _painting = null);
-      });
-    });
+    await WidgetsBinding.instance.endOfFrame;
+    await ExercisesAhead.quiet();
+    if (!mounted || _tab == Tab.exercises) return;
+    setState(() => _painting = Tab.exercises);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) setState(() => _painting = null);
   }
 
   void _measureUndo() {

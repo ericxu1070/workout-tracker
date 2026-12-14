@@ -71,18 +71,21 @@ Future<void> main(List<String> args) async {
   final built = ValueNotifier(false);
   final painting = ValueNotifier(false);
   var builtMs = 0.0;
-  var builtNo = 0;
-  ExercisesAhead.prepared.addListener(() {
+  var (builtNo, paintNo) = (0, 0);
+  ExercisesAhead.prepared.addListener(() async {
     if (cold || built.value) return;
+    await ExercisesAhead.quiet();
+    if (built.value) return;
     built.value = true;
     builtMs = started.elapsedMicroseconds / 1000;
     builtNo = PlatformDispatcher.instance.frameData.frameNumber + 1;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      painting.value = true;
-      SchedulerBinding.instance.addPostFrameCallback(
-        (_) => painting.value = false,
-      );
-    });
+    await SchedulerBinding.instance.endOfFrame;
+    await ExercisesAhead.quiet();
+    if (shown.value) return;
+    paintNo = PlatformDispatcher.instance.frameData.frameNumber + 1;
+    painting.value = true;
+    await SchedulerBinding.instance.endOfFrame;
+    painting.value = false;
   });
   runApp(
     WidgetsApp(
@@ -213,8 +216,8 @@ Future<void> main(List<String> args) async {
   );
   if (!cold) {
     stdout.writeln(
-      'built hidden, then painted: '
-      '${_say(between(builtNo, builtNo + 1))}',
+      'built hidden: ${_say(between(builtNo, builtNo))}; then painted: '
+      '${_say(between(paintNo, paintNo))}',
     );
   }
   stdout.writeln('set logged: ${_say(between(writeNo, writeNo))}');
