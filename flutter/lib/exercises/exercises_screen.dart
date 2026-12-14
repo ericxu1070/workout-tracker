@@ -412,7 +412,8 @@ final class _Seen {
           ? 'Best ${lb(set.lb)} × ${repsDrawn(set.text)}, '
                 '${Fmt.shortDate(set.at.date)}'
           : held != null
-          ? 'Best ${lb(held.topWeight)} × ${repsDrawn(held.reps)}, '
+          ? 'Best ${held.topWeight == 0 ? '' : '${lb(held.topWeight)} × '}'
+                '${repsDrawn(held.reps)}, '
                 '${Fmt.shortDate(held.at.date)}'
           : Fmt.shortDate(log.last.$1.startedAt.date),
       e1rm,
