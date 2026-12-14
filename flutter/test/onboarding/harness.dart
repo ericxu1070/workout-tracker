@@ -4,6 +4,7 @@ import 'package:repsilon/account/account.dart';
 import 'package:repsilon/account/account_model.dart';
 import 'package:repsilon/account/supabase.dart';
 import 'package:repsilon/app/app_model.dart';
+import 'package:repsilon/app/pages.dart' show AccountKit;
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/commands.dart';
@@ -104,7 +105,12 @@ final class Rig {
 }
 
 /// [rig]'s app as `main` runs it, [width] wide on an 800 dp tall surface.
-Future<void> launch(WidgetTester tester, Rig rig, {double width = 360}) async {
+Future<void> launch(
+  WidgetTester tester,
+  Rig rig, {
+  double width = 360,
+  AccountKit? kept,
+}) async {
   tester.view
     ..devicePixelRatio = 2
     ..physicalSize = Size(width * 2, 1600);
@@ -116,6 +122,7 @@ Future<void> launch(WidgetTester tester, Rig rig, {double width = 360}) async {
       account: rig.account,
       coachOf: (_) => FakeCoach(),
       celebrations: Celebrations(CelebrationPrefs(MemoryStore())),
+      kept: kept,
     ),
   );
   await settle(tester);

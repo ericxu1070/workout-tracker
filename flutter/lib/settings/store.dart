@@ -83,22 +83,31 @@ Stores memoryStores() => (
 /// as the Kotlin app's settings did.
 const accountFile = 'repsilon_account';
 
+/// The SharedPreferences file that holds the gym pass, on its own so a
+/// home-screen widget can read it (ADR 55).
+const passFile = 'repsilon_pass';
+
+/// The Android SharedPreferences file [name], as a store of its own.
+Future<PrefStore> openFile(String name) async => SharedPrefsStore(
+  await SharedPreferencesWithCache.create(
+    sharedPreferencesOptions: SharedPreferencesAsyncAndroidOptions(
+      backend: SharedPreferencesAndroidBackendLibrary.SharedPreferences,
+      originalSharedPreferencesOptions: AndroidSharedPreferencesStoreOptions(
+        fileName: name,
+      ),
+    ),
+    cacheOptions: const SharedPreferencesWithCacheOptions(),
+  ),
+  '',
+);
+
 Future<Stores> openStores() async {
   final cache = await SharedPreferencesWithCache.create(
     cacheOptions: const SharedPreferencesWithCacheOptions(),
   );
-  final account = await SharedPreferencesWithCache.create(
-    sharedPreferencesOptions: const SharedPreferencesAsyncAndroidOptions(
-      backend: SharedPreferencesAndroidBackendLibrary.SharedPreferences,
-      originalSharedPreferencesOptions: AndroidSharedPreferencesStoreOptions(
-        fileName: accountFile,
-      ),
-    ),
-    cacheOptions: const SharedPreferencesWithCacheOptions(),
-  );
   return (
     gzclp: SharedPrefsStore(cache, 'settings.'),
-    account: SharedPrefsStore(account, ''),
+    account: await openFile(accountFile),
     celebrations: SharedPrefsStore(cache, 'party.'),
     carryover: SharedPrefsStore(cache, 'carryover.'),
   );

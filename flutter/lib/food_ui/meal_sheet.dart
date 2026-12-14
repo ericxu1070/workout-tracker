@@ -70,10 +70,14 @@ class MealPhoto extends StatefulWidget {
     this.height,
     this.maxHeight,
     this.radius = Radii.md,
+    this.label,
   });
 
   final File file;
   final Stamp at;
+
+  /// What a screen reader says for it; a meal's time by default.
+  final String? label;
   final double? width;
   final double? height;
   final double? maxHeight;
@@ -136,7 +140,7 @@ class _MealPhotoState extends State<MealPhoto> {
     );
     return Semantics(
       image: true,
-      label: 'Meal at ${Fmt.time(widget.at)}',
+      label: widget.label ?? 'Meal at ${Fmt.time(widget.at)}',
       child: switch (widget.maxHeight) {
         final max? => LayoutBuilder(
           builder: (context, c) => box(

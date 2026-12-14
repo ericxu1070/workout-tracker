@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/account/account_tab.dart';
 import 'package:repsilon/account/account_rows.dart';
 import 'package:repsilon/account/account_ui.dart';
 import 'package:repsilon/app/pages.dart';
@@ -58,6 +59,18 @@ Future<void> networkReturns(WidgetTester tester) =>
       ),
       (_) {},
     );
+
+/// Scrolls the Account tab until "Compare with friends" is built.
+Future<void> friendsInView(WidgetTester tester) => tester.scrollUntilVisible(
+  find.text('Compare with friends'),
+  200,
+  scrollable: find
+      .descendant(
+        of: find.byType(AccountTab),
+        matching: find.byType(Scrollable),
+      )
+      .first,
+);
 
 void main() {
   testWidgets('an append backs up once logging pauses for 20 s, and a '
@@ -118,6 +131,7 @@ void main() {
     expect(find.byType(AccountRows), findsOneWidget);
     expect(find.text('Sign out'), findsOneWidget);
 
+    await friendsInView(tester);
     await tapText(tester, 'Compare with friends');
     expect(find.byType(SocialScreen), findsOneWidget);
     await tapLabel(tester, 'Back');
@@ -187,6 +201,7 @@ void main() {
     );
     await launch(tester, rig);
     await tapText(tester, 'Account');
+    await friendsInView(tester);
     await tapText(tester, 'Compare with friends');
     await tapText(tester, 'Share');
     expect(shared, [

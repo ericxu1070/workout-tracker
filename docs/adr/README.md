@@ -51,3 +51,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [51. A ladder step switches the lift page in place, and the page keeps its room](0051-ladder-step-in-place.md)
 - [52. Logged water pours into the day's ring, and a meal's photos follow the finger](0052-water-pour-and-photo-pager.md)
 - [53. Home's Past year shades each day by its minutes of lifting, stretching or cardio](0053-past-year-shades-by-minutes.md)
+- [55. Progress photos and the gym pass stay on the phone, outside the log](0055-progress-photos-and-gym-pass.md)

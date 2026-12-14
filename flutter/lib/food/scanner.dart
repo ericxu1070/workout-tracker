@@ -4,16 +4,20 @@ sealed class ScanResult {
   const ScanResult();
 }
 
+/// The code read: for food, the digits Open Food Facts knows; for any
+/// other scan, the raw text in the [format] the scanner named.
 final class ScanCode extends ScanResult {
-  const ScanCode(this.digits);
+  const ScanCode(this.digits, [this.format]);
 
   final String digits;
+  final String? format;
 
   @override
-  bool operator ==(Object other) => other is ScanCode && other.digits == digits;
+  bool operator ==(Object other) =>
+      other is ScanCode && other.digits == digits && other.format == format;
 
   @override
-  int get hashCode => digits.hashCode;
+  int get hashCode => Object.hash(digits, format);
 }
 
 final class ScanCancelled extends ScanResult {
@@ -31,13 +35,16 @@ final class ScanCannotStart extends ScanResult {
 abstract final class Scanner {
   static const channel = MethodChannel('dev.gzclp.tracker/barcode');
 
-  static Future<ScanResult> scan() async {
+  /// A food barcode (EAN and UPC), or with [formats] one of those instead,
+  /// named as `BarcodeScanner.kt` names them.
+  static Future<ScanResult> scan([List<String>? formats]) async {
     try {
-      final r = await channel.invokeMapMethod<String, Object?>('scan');
+      final r = await channel.invokeMapMethod<String, Object?>('scan', formats);
       if (r == null) return const ScanCancelled();
-      return ScanCode(
-        digits(r['raw'] as String? ?? '', upcE: r['upcE'] == true),
-      );
+      final raw = r['raw'] as String? ?? '';
+      return formats == null
+          ? ScanCode(digits(raw, upcE: r['upcE'] == true))
+          : ScanCode(raw, r['format'] as String?);
     } on PlatformException {
       return const ScanCannotStart();
     } on MissingPluginException {
