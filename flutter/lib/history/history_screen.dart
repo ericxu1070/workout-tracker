@@ -350,7 +350,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                                       Semantics(
                                         header: true,
                                         child: Txt(
-                                          'History',
+                                          'Progress',
                                           TextStyles.largeTitle,
                                         ),
                                       ),

@@ -173,24 +173,25 @@ class StrengthScreen extends StatelessWidget {
 }
 
 /// The total's standing over each rated lift's, or where to log a body weight
-/// while there is none, as Strength and the Account tab show them.
+/// while there is none, as Strength and the Account tab show them; the
+/// Account tab sets the total in a card ([carded]).
 List<Widget> standingRows(
   BuildContext context, {
   required AppState state,
   required Peer? peer,
   required ValueChanged<String> onOpen,
+  bool carded = false,
 }) {
   final p = RepsilonTheme.of(context);
   final rated = ratedLifts(state);
   final lifts = {for (final e in rated.entries) e.key: e.value.lb};
   final total = peer == null ? null : overall(lifts, peer);
-  return [
-    if (peer == null)
-      const _NoBodyWeight()
-    else ...[
-      if (total != null)
-        StandingBlock(total, 'Total ${total.lb} lb')
-      else ...[
+  final head = switch ((peer, total)) {
+    (null, _) => const _NoBodyWeight(),
+    (_, final t?) => StandingBlock(t, 'Total ${t.lb} lb'),
+    _ => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Txt('No total yet', TextStyles.headline),
         Padding(
           padding: const EdgeInsets.only(top: Space.xs),
@@ -202,6 +203,18 @@ List<Widget> standingRows(
           ),
         ),
       ],
+    ),
+  };
+  return [
+    if (carded)
+      Group(
+        children: [
+          Padding(padding: const EdgeInsets.all(Space.lg), child: head),
+        ],
+      )
+    else
+      head,
+    if (peer != null) ...[
       const GroupHeader('Lifts'),
       Group(
         children: [

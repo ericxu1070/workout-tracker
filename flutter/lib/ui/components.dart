@@ -392,6 +392,14 @@ class PillButton extends StatelessWidget {
 
 /// A 44 dp pill for in-place actions (Skip rest, Swap); [primary] fills it.
 class SmallPill extends StatelessWidget {
+  /// The width a pill reading [text] takes, at the text size the reader
+  /// chose.
+  static double widthOf(BuildContext context, String text) => math.max(
+    textWidth(context, text, TextStyles.weighted(TextStyles.subhead, 600)) +
+        2 * Space.lg,
+    Sizes.tapTarget,
+  );
+
   const SmallPill(
     this.text,
     this.onTap, {
@@ -643,34 +651,98 @@ class SliderThumb extends StatelessWidget {
 }
 
 /// DESIGN rule 8: a filter chip is solid with a small radius, the accent when
-/// [selected]; never a pill, never glass.
+/// [selected]; never a pill, never glass. A chip that opens a list ends in
+/// [glyph].
 class FilterChip extends StatelessWidget {
-  const FilterChip(this.text, this.selected, this.onTap, {super.key});
+  const FilterChip(
+    this.text,
+    this.selected,
+    this.onTap, {
+    super.key,
+    this.glyph,
+  });
 
   final String text;
   final bool selected;
   final VoidCallback onTap;
+  final Glyph? glyph;
+
+  /// The width a chip reading [text], with no glyph, takes, at the text
+  /// size the reader chose.
+  static double widthOf(BuildContext context, String text) => math.max(
+    textWidth(context, text, TextStyles.subhead) + 2 * Space.sm,
+    Sizes.tapTarget,
+  );
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final fg = selected ? p.onAccent : p.fg;
     return Pressable(
       onTap: onTap,
       fill: selected ? p.accent : p.fill,
+      pressedFill: selected ? Shades.pressedTint : p.fillPressed,
       selected: selected,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: Space.sm,
           vertical: Sizes.chipPadding,
         ),
-        child: Txt(
-          text,
-          TextStyles.subhead,
-          color: selected ? p.onAccent : p.fg,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xs,
+          children: [
+            Txt(text, TextStyles.subhead, color: fg),
+            if (glyph case final g?)
+              GlyphIcon(g, color: fg, size: Sizes.chevron),
+          ],
         ),
       ),
     );
   }
+}
+
+/// One [FilterChip] for each of [texts], the one at [selected] chosen, in
+/// as few rows as fit without leaving one chip alone on the last row under
+/// fuller ones; where no such rows fit, one chip a row.
+class ChipRows extends StatelessWidget {
+  const ChipRows(this.texts, this.selected, this.onPick, {super.key});
+
+  final List<String> texts;
+  final int selected;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final n = texts.length;
+      final widths = [for (final t in texts) FilterChip.widthOf(context, t)];
+      bool fits(int per) =>
+          [for (var i = 0; i < n; i += per) widths.skip(i).take(per)].every(
+            (row) =>
+                row.fold(-Space.sm, (a, w) => a + w + Space.sm) <= box.maxWidth,
+          );
+      final per = [
+        for (var per = n; per > 1; per--)
+          if (n % per != 1 && fits(per)) per,
+        1,
+      ].first;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.sm,
+        children: [
+          for (var i = 0; i < n; i += per)
+            Row(
+              spacing: Space.sm,
+              children: [
+                for (var j = i; j < math.min(i + per, n); j++)
+                  FilterChip(texts[j], j == selected, () => onPick(j)),
+              ],
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class Hairline extends StatelessWidget {
@@ -1648,6 +1720,29 @@ class ScrollEdge extends StatelessWidget {
   }
 }
 
+/// The page color under the status bar, fading out below it as a pinned
+/// control does ([ScrollEdge]), so rows scrolling up pass under the clock
+/// with no edge (DESIGN rule 11); for a [Stack] over a page that scrolls
+/// to the top of the screen.
+class StatusEdge extends StatelessWidget {
+  const StatusEdge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: 0,
+    right: 0,
+    top: 0,
+    child: IgnorePointer(
+      child: ScrollEdge(
+        child: SizedBox(
+          width: double.infinity,
+          height: MediaQuery.paddingOf(context).top,
+        ),
+      ),
+    ),
+  );
+}
+
 /// Reports its child's height to [onHeight] after each layout that changes
 /// it, the first included.
 class Measured extends SingleChildRenderObjectWidget {
@@ -2004,6 +2099,40 @@ class AddRow extends StatelessWidget {
 }
 
 /// How wide [text] sets in [style] at the current text scale.
+/// The width of [text]'s widest run the line breaker cannot split, in [style]
+/// at the text size the reader chose.
+double widestWord(BuildContext context, String text, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.minIntrinsicWidth;
+  painter.dispose();
+  return width;
+}
+
+/// [text] in [style], shrunk until no word breaks, never below its size at
+/// 100% text.
+class FitTxt extends StatelessWidget {
+  const FitTxt(this.text, this.style, {super.key});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final widest = widestWord(context, text, style);
+      if (widest <= c.maxWidth) return Txt(text, style);
+      final size = style.fontSize!;
+      final floor = size / MediaQuery.textScalerOf(context).scale(size);
+      final k = math.max(c.maxWidth / widest * 0.98, floor);
+      return Txt(text, style.copyWith(fontSize: size * k));
+    },
+  );
+}
+
 double textWidth(BuildContext context, String text, TextStyle style) =>
     (TextPainter(
       text: TextSpan(text: text, style: style),
@@ -2168,7 +2297,8 @@ class _NumberFieldState extends State<NumberField> {
 }
 
 /// A filled 44 dp search field with a magnifier, and a clear button while
-/// it holds text.
+/// it holds text. A tap anywhere outside it lets go of the keyboard, so a
+/// page opened from it, or a sheet, does not bring the keyboard back.
 class SearchField extends StatefulWidget {
   const SearchField(
     this.value,
@@ -2205,61 +2335,64 @@ class _SearchFieldState extends State<SearchField> {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    return Container(
-      constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
-      padding: const EdgeInsetsDirectional.only(start: Space.md),
-      decoration: BoxDecoration(
-        color: p.fill,
-        borderRadius: BorderRadius.circular(Radii.md),
-      ),
-      child: Row(
-        children: [
-          GlyphIcon(Glyph.search, color: p.fg2, size: Sizes.smallGlyph),
-          const SizedBox(width: Space.sm),
-          Expanded(
-            child: Semantics(
-              label: widget.label,
-              textField: true,
-              child: GestureDetector(
-                onTap: _focus.requestFocus,
-                child: Stack(
-                  alignment: AlignmentDirectional.centerStart,
-                  children: [
-                    if (widget.value.isEmpty)
-                      ExcludeSemantics(
-                        child: Txt(
-                          widget.label,
-                          TextStyles.body,
-                          color: p.fg3,
-                          maxLines: 1,
+    return TextFieldTapRegion(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+        padding: const EdgeInsetsDirectional.only(start: Space.md),
+        decoration: BoxDecoration(
+          color: p.fill,
+          borderRadius: BorderRadius.circular(Radii.md),
+        ),
+        child: Row(
+          children: [
+            GlyphIcon(Glyph.search, color: p.fg2, size: Sizes.smallGlyph),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: Semantics(
+                label: widget.label,
+                textField: true,
+                child: GestureDetector(
+                  onTap: _focus.requestFocus,
+                  child: Stack(
+                    alignment: AlignmentDirectional.centerStart,
+                    children: [
+                      if (widget.value.isEmpty)
+                        ExcludeSemantics(
+                          child: Txt(
+                            widget.label,
+                            TextStyles.body,
+                            color: p.fg3,
+                            maxLines: 1,
+                          ),
                         ),
+                      EditableText(
+                        controller: _text,
+                        focusNode: _focus,
+                        style: TextStyles.body.copyWith(color: p.fg),
+                        textHeightBehavior: TextStyles.trim,
+                        cursorColor: p.accent,
+                        backgroundCursorColor: p.fg3,
+                        maxLines: 1,
+                        textInputAction: TextInputAction.search,
+                        onChanged: widget.onChanged,
+                        onTapOutside: (_) => _focus.unfocus(),
                       ),
-                    EditableText(
-                      controller: _text,
-                      focusNode: _focus,
-                      style: TextStyles.body.copyWith(color: p.fg),
-                      textHeightBehavior: TextStyles.trim,
-                      cursorColor: p.accent,
-                      backgroundCursorColor: p.fg3,
-                      maxLines: 1,
-                      textInputAction: TextInputAction.search,
-                      onChanged: widget.onChanged,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          if (widget.value.isNotEmpty)
-            IconButton(
-              Glyph.x,
-              'Clear search',
-              () => widget.onChanged(''),
-              tint: p.fg2,
-            )
-          else
-            const SizedBox(width: Space.md),
-        ],
+            if (widget.value.isNotEmpty)
+              IconButton(
+                Glyph.x,
+                'Clear search',
+                () => widget.onChanged(''),
+                tint: p.fg2,
+              )
+            else
+              const SizedBox(width: Space.md),
+          ],
+        ),
       ),
     );
   }

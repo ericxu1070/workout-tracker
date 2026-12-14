@@ -70,75 +70,84 @@ class HomeScreen extends StatelessWidget {
     final today = now.toLocalDate();
     final numbers = state.weekNumbers(today);
     final week = state.week(today.monday);
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Space.lg,
-        MediaQuery.paddingOf(context).top + Space.xxl,
-        Space.lg,
-        TabFrame.space(context) + Space.xxl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Header(today, streak(state, meals, today), onSettings),
-          const SizedBox(height: Space.xxl),
-          _TodayCard(state, today, onStart),
-          const GroupHeader('This week'),
-          _Card(
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            Space.lg,
+            MediaQuery.paddingOf(context).top + Space.xxl,
+            Space.lg,
+            TabFrame.space(context) + Space.xxl,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              MediaQuery.withClampedTextScaling(
-                maxScaleFactor: stripScale,
-                child: _WeekStrip(today, numbers.days),
+              _Header(today, streak(state, meals, today), onSettings),
+              const SizedBox(height: Space.xxl),
+              _TodayCard(state, today, onStart),
+              const GroupHeader('This week'),
+              _Card(
+                children: [
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: stripScale,
+                    child: _WeekStrip(today, numbers.days),
+                  ),
+                  const Hairline(),
+                  _Numbers(numbers, state.program.days.length),
+                ],
               ),
-              const Hairline(),
-              _Numbers(numbers, state.program.days.length),
+              const GroupHeader('Past year'),
+              RepaintBoundary(
+                child: _Card(
+                  children: [
+                    YearChart(
+                      state.dailySeconds(now),
+                      today,
+                      initial: yearView,
+                    ),
+                  ],
+                ),
+              ),
+              const GroupHeader('Muscles'),
+              RepaintBoundary(
+                child: MusclesCard(
+                  state: state,
+                  now: now,
+                  female: female,
+                  onQuickLog: onQuickLog,
+                  onExercise: onExercise,
+                  initial: muscleView,
+                ),
+              ),
+              const GroupHeader('Today'),
+              _Tracking(
+                state,
+                today,
+                meals,
+                waterGoalMl,
+                onWeighIn,
+                onWater,
+                onMeals,
+              ),
+              const SizedBox(height: Space.xxl),
+              _Activity(
+                'Stretching',
+                week.stretchSec,
+                'No stretching yet this week',
+                onStretching,
+              ),
+              const SizedBox(height: Space.md),
+              _Activity(
+                'Cardio',
+                week.cardioSec,
+                'No cardio yet this week',
+                onCardio,
+              ),
             ],
           ),
-          const GroupHeader('Past year'),
-          RepaintBoundary(
-            child: _Card(
-              children: [
-                YearChart(state.dailySeconds(now), today, initial: yearView),
-              ],
-            ),
-          ),
-          const GroupHeader('Muscles'),
-          RepaintBoundary(
-            child: MusclesCard(
-              state: state,
-              now: now,
-              female: female,
-              onQuickLog: onQuickLog,
-              onExercise: onExercise,
-              initial: muscleView,
-            ),
-          ),
-          const GroupHeader('Today'),
-          _Tracking(
-            state,
-            today,
-            meals,
-            waterGoalMl,
-            onWeighIn,
-            onWater,
-            onMeals,
-          ),
-          const SizedBox(height: Space.xxl),
-          _Activity(
-            'Stretching',
-            week.stretchSec,
-            'No stretching yet this week',
-            onStretching,
-          ),
-          const SizedBox(height: Space.md),
-          _Activity(
-            'Cardio',
-            week.cardioSec,
-            'No cardio yet this week',
-            onCardio,
-          ),
-        ],
-      ),
+        ),
+        const StatusEdge(),
+      ],
     );
   }
 }

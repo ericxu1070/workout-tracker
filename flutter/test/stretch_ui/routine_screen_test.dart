@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/stretch/stretch_routine.dart';
 import 'package:repsilon/stretch/stretch_writes.dart';
 import 'package:repsilon/stretch_ui/routine_screen.dart';
+import 'package:repsilon/ui/theme.dart';
 
 import 'harness.dart';
 
@@ -48,6 +49,41 @@ void main() {
     await tester.tap(find.text('Start routine'));
     await tester.tap(find.bySemanticsLabel('Back'));
     expect(taps, ['Duplicate', 'Start', 'Back']);
+  });
+
+  testWidgets('R15: a move name never touches its hold, at every width from '
+      '320 to 440 dp and 100% and 200% text', (tester) async {
+    final desk = StretchRoutines.of('desk-reset', null, today);
+    for (final scale in [1.0, 2.0]) {
+      for (var width = 320.0; width <= 440; width += 4) {
+        surface(tester, width, 3000);
+        await tester.pumpWidget(
+          app(
+            StretchRoutineScreen(
+              routine: desk,
+              onBack: () {},
+              onStart: () {},
+              onDuplicate: () {},
+              onEdit: (_) {},
+            ),
+            width: width,
+            scale: scale,
+          ),
+        );
+        await tester.pump();
+        for (final m in desk.moves) {
+          final name = tester.getRect(find.text(m.name).last);
+          final hold = tester.getRect(find.text('${m.holdSec} sec').last);
+          if (hold.top < name.bottom && hold.bottom > name.top) {
+            expect(
+              hold.left - name.right,
+              greaterThanOrEqualTo(Space.sm),
+              reason: '${m.name} at $width dp, $scale',
+            );
+          }
+        }
+      }
+    }
   });
 
   testWidgets('a custom move row sets its hold in 5 s steps', (tester) async {

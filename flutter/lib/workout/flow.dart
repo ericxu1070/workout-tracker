@@ -113,6 +113,7 @@ class WorkoutFlow extends StatefulWidget {
     required this.onKeepGoing,
     this.meals = const [],
     this.action,
+    this.onBack,
   });
 
   final AppState state;
@@ -131,6 +132,9 @@ class WorkoutFlow extends StatefulWidget {
 
   /// Run once as the page opens.
   final WorkoutAction? action;
+
+  /// Back to the page it was pushed over.
+  final VoidCallback? onBack;
 
   @override
   State<WorkoutFlow> createState() => _WorkoutFlowState();
@@ -602,6 +606,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         streakOf: (day) => streak(_state, widget.meals, day),
         now: widget.now,
         undo: undo,
+        onBack: widget.onBack,
       );
     }
     if (!a.clock) {
@@ -612,6 +617,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         onLog: _logTop,
         onClear: (ex) => _clear(ex, 1),
         onFinish: _finishTop,
+        onBack: widget.onBack,
       );
     }
     return SessionScreen(
@@ -630,6 +636,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       onEnd: _end,
       onUseSuggestion: (ex, w) => _emit(Commands.editWeight(_state, ex, w)),
       startWeights: _swapWeights,
+      onBack: widget.onBack,
     );
   }
 

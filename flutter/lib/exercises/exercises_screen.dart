@@ -15,7 +15,7 @@ import '../ui/muscle_map.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../workout/format.dart';
-import '../workout/pickers.dart' show matches;
+import '../workout/pickers.dart' show fold, matches;
 import '../history/history_math.dart';
 import 'library.dart';
 import 'lift_math.dart';
@@ -83,20 +83,20 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     final library = seen.library;
     final searching = _query.trim().isNotEmpty;
     final finding = searching || _filter.any;
-    final mine = [
+    final mine = byMatch(_query, [
       for (final l in logs)
         if (!finding ||
             (_filter.keeps(l.id) &&
                 (!searching || matches(_query, state.name(l.id), l.id))))
           l,
-    ];
-    final rest = [
+    ], (l) => state.name(l.id));
+    final rest = byMatch(_query, [
       for (final m in library)
         if (!finding ||
             (_filter.keeps(m.id) &&
                 (!searching || matches(_query, m.name, m.id))))
           m,
-    ];
+    ], (m) => m.name);
     final choices = seen.choices;
     final pad = EdgeInsets.symmetric(horizontal: Space.lg);
     Widget box(Widget child) => SliverPadding(
@@ -135,7 +135,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                   ),
                 ),
                 const SizedBox(height: Space.sm),
-                FilterPills(
+                FilterRow(
                   filter: _filter,
                   onPick: (facet) => setState(() {
                     _facet = facet;
@@ -248,7 +248,15 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
         ),
       ],
       if (rest.isNotEmpty) ...[
-        box(GroupHeader(logs.isEmpty ? 'All exercises' : 'More exercises')),
+        box(
+          GroupHeader(
+            mine.isNotEmpty
+                ? 'More exercises'
+                : finding
+                ? 'Exercises'
+                : 'All exercises',
+          ),
+        ),
         SliverPadding(
           padding: pad,
           sliver: SliverList.builder(
@@ -323,6 +331,19 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       ],
     );
   }
+}
+
+/// [items] with the ones named [query] exactly first, then the ones whose
+/// name starts with it, each kept in its own order.
+List<T> byMatch<T>(String query, List<T> items, String Function(T) name) {
+  final q = fold(query);
+  if (q.isEmpty) return items;
+  int rank(T t) => switch (fold(name(t))) {
+    final n when n == q => 0,
+    final n when n.startsWith(q) => 1,
+    _ => 2,
+  };
+  return [for (var r = 0; r < 3; r++) ...items.where((t) => rank(t) == r)];
 }
 
 /// The moves of the figures in the rows the Exercises tab lists, in its

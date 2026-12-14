@@ -296,6 +296,38 @@ void main() {
     },
   );
 
+  testWidgets('no barcode kind sits alone on a row under fuller ones, at any '
+      'width or text size', (tester) async {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      for (var width = 320.0; width <= 440; width += 4) {
+        await screen(tester, width: width);
+        await tester.pumpWidget(
+          host(
+            PassEditScreen(
+              pass: null,
+              scan: null,
+              onSave: (_) {},
+              onRemove: () {},
+              onBack: () {},
+            ),
+            scale: scale,
+          ),
+        );
+        final rows = <double, int>{};
+        for (final f in PassFormat.values) {
+          final top = tester.getTopLeft(find.text(f.label)).dy;
+          rows[top] = (rows[top] ?? 0) + 1;
+        }
+        final at = '$width dp at ${scale * 100}%: $rows';
+        expect(
+          rows.values.every((c) => c == 1) || !rows.values.contains(1),
+          isTrue,
+          reason: at,
+        );
+      }
+    }
+  });
+
   testWidgets(
     'a pass is saved once it has a name and a number its format draws',
     (tester) async {

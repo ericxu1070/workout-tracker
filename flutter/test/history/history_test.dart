@@ -82,11 +82,11 @@ void main() {
     backs = 0;
   });
 
-  testWidgets('history.screen: Week, Month and All switch the pages', (
-    tester,
-  ) async {
+  testWidgets('history.screen: titled Progress like its tab (W6); Week, '
+      'Month and All switch the pages', (tester) async {
     await showHistory(tester, recorder());
-    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Progress'), findsOneWidget);
+    expect(find.text('History'), findsNothing);
     expect(find.text('This week'), findsOneWidget);
     await tester.tapAt(tester.getCenter(find.text('Month').first));
     await tester.pumpAndSettle();

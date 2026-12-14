@@ -142,6 +142,7 @@ class SessionScreen extends StatelessWidget {
     required this.onEnd,
     required this.onUseSuggestion,
     this.startWeights = const {},
+    this.onBack,
   });
 
   final AppState state;
@@ -158,6 +159,7 @@ class SessionScreen extends StatelessWidget {
   final VoidCallback onSkipRest;
   final VoidCallback onEnd;
   final void Function(Exercise, int) onUseSuggestion;
+  final VoidCallback? onBack;
 
   /// The weights set this workout for swapped-in exercises that have none
   /// logged, by exercise and tier; nothing in the log holds them.
@@ -190,7 +192,7 @@ class SessionScreen extends StatelessWidget {
         ],
       ),
       children: [
-        const SizedBox(height: Space.xxl),
+        workoutTop(onBack),
         Semantics(
           header: true,
           child: Txt(a.day.title, TextStyles.largeTitle, maxLines: 2),

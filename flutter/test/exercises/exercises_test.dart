@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/body_weight_screen.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
-import 'package:repsilon/exercises/library.dart' show FilterPills;
+import 'package:repsilon/exercises/library.dart' show FigureRow, FilterRow;
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
 import 'package:repsilon/history/charts.dart';
@@ -157,6 +157,42 @@ void main() {
     );
   });
 
+  testWidgets('Polish 20: a search lists the exact name first, then names '
+      'that start with it, under a header that fits what is above it', (
+    tester,
+  ) async {
+    await show(tester, exercisesOf(recorder()));
+    final field = find.byType(EditableText);
+    await tester.enterText(field, 'pull');
+    await tester.pumpAndSettle();
+    List<String> rest() => [
+      for (final slice in tester.widgetList<GroupSlice>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is GroupSlice &&
+              (w.key! as ValueKey<String>).value.startsWith('move/'),
+        ),
+      ))
+        (slice.child as FigureRow).name,
+    ];
+    final names = rest();
+    expect(names.first, 'Pull-up');
+    expect(names, containsAll(['Archer pull-up', 'Assisted pull-up']));
+    expect(find.text('Lifts'), findsOneWidget);
+    expect(find.text('More exercises'), findsOneWidget);
+    await tester.enterText(field, 'archer');
+    await tester.pumpAndSettle();
+    expect(find.text('Lifts'), findsNothing);
+    expect(find.text('More exercises'), findsNothing);
+    expect(find.text('Exercises'), findsNWidgets(2));
+    await tester.enterText(field, 'Face pull');
+    await tester.pumpAndSettle();
+    expect(
+      tester.widgetList<FigureRow>(find.byType(FigureRow)).first.name,
+      'Face pull',
+    );
+  });
+
   testWidgets('exercises.filters and exercises.no-match', (tester) async {
     await show(tester, exercisesOf(recorder()));
     await tester.tap(find.text('All muscles'));
@@ -229,7 +265,7 @@ void main() {
     expect([for (final c in row) c.dx], [...row.map((c) => c.dx)]..sort());
     expect(tester.getRect(find.text('Isometric')).right, lessThan(320));
     final pills = find.descendant(
-      of: find.byType(FilterPills),
+      of: find.byType(FilterRow),
       matching: find.byType(Scrollable),
     );
     ScrollPosition at() => tester.state<ScrollableState>(pills).position;
@@ -262,6 +298,33 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('W7: the filters and Clear are solid chips with the small '
+      'radius, the same FilterChip as Stretching\'s, never pills', (
+    tester,
+  ) async {
+    ExercisesFind.filter = const LibraryFilter(type: MoveType.hold);
+    await show(tester, exercisesOf(recorder()));
+    final chips = find.descendant(
+      of: find.byType(FilterRow),
+      matching: find.byType(FilterChip),
+    );
+    expect(chips, findsNWidgets(4));
+    final shapes = tester
+        .widgetList<Pressable>(
+          find.descendant(of: chips, matching: find.byType(Pressable)),
+        )
+        .map((p) => p.shape);
+    expect(shapes, hasLength(4));
+    for (final s in shapes) {
+      expect(s, isA<RoundedRectangleBorder>());
+      expect(
+        (s as RoundedRectangleBorder).borderRadius,
+        BorderRadius.circular(Radii.md),
+      );
+    }
+    ExercisesFind.filter = const LibraryFilter();
   });
 
   testWidgets('what was searched and filtered is there again when the tab '
@@ -396,7 +459,7 @@ void main() {
   ) async {
     await show(tester, liftOf(unweighed(), 'squat'));
     await tapSegment(tester, 'Per body weight');
-    expect(find.text('No body weight yet'), findsOneWidget);
+    expect(find.text('No body weight yet').hitTestable(), findsOneWidget);
     expect(
       find.text(
         'Log your body weight with the + in the tab bar to see this lift per body '
@@ -406,7 +469,7 @@ void main() {
     );
     expect(find.text('Log weight'), findsNothing);
     await tapSegment(tester, 'Percentile');
-    expect(find.text('No body weight yet'), findsOneWidget);
+    expect(find.text('No body weight yet').hitTestable(), findsOneWidget);
     expect(
       find.text(
         'Log your body weight with the + in the tab bar to see percentiles.',
@@ -414,6 +477,19 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Log weight'), findsNothing);
+  });
+
+  testWidgets('Polish 21: How to sits in a card under a header at the same '
+      'inset as Learn in this order', (tester) async {
+    await show(tester, liftOf(recorder(), 'push_up'));
+    final how = tester.getRect(find.text('How to'));
+    expect(how.left, tester.getRect(find.text('Learn in this order')).left);
+    final step = find.bySemanticsLabel(RegExp('^Step 1 of'));
+    expect(
+      find.ancestor(of: step, matching: find.byType(Group)),
+      findsOneWidget,
+    );
+    expect(tester.getRect(step).left, how.left);
   });
 
   testWidgets('lift.ladder: the step is named, another turns the page into '

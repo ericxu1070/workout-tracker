@@ -55,5 +55,6 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [54. Train at home: three bodyweight moves for untrained, recovered muscles](0054-train-at-home.md)
 - [55. Progress photos and the gym pass stay on the phone, outside the log](0055-progress-photos-and-gym-pass.md)
 - [56. Home-screen widgets and the Quick log notification only open the app](0056-home-screen-widgets-and-quick-log.md)
+- [57. Sheets scroll above the keyboard, the lift page keeps its height, and row layouts are chosen once for the list](0057-playtest-layout-holds.md)
 - [58. Each number the playtest saw shown two ways comes from one function](0058-one-source-per-number.md)
 - [59. Any replayed case the port changes on purpose is pinned from Dart](0059-replayed-cases-changed-on-purpose.md)

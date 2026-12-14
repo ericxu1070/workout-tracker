@@ -140,10 +140,13 @@ class MoveRow extends StatelessWidget {
             null => text,
             final h => BesideOrUnder(
               lead: text,
-              trail: Txt(
-                h,
-                TextStyles.tabularOf(TextStyles.body),
-                color: holdColor ?? p.fg2,
+              trail: Padding(
+                padding: const EdgeInsetsDirectional.only(start: Space.sm),
+                child: Txt(
+                  h,
+                  TextStyles.tabularOf(TextStyles.body),
+                  color: holdColor ?? p.fg2,
+                ),
               ),
             ),
           },

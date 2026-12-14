@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
-import 'package:repsilon/exercises/library.dart' show FilterPills;
+import 'package:repsilon/exercises/library.dart' show FilterRow;
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/history/charts.dart';
 import 'package:repsilon/log/body_weight.dart';
@@ -23,7 +23,7 @@ Future<void> tapMuscle(WidgetTester tester, Muscle m, {bool rear = false}) {
 Future<void> pickType(WidgetTester tester) async {
   await tester.drag(
     find.descendant(
-      of: find.byType(FilterPills),
+      of: find.byType(FilterRow),
       matching: find.byType(Scrollable),
     ),
     const Offset(-1000, 0),
