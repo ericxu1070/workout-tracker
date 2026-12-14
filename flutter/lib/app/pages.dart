@@ -490,7 +490,6 @@ final class Pages {
       birthYear: model.prefs.birthYear,
       initialView: fromStrength && NormLift.of(id) != null ? 2 : 0,
       onBack: () => Navigator.of(context).maybePop(),
-      onOpen: (step) => lift(context, step),
       onStrength: () => strength(context),
     ),
   );

@@ -39,7 +39,8 @@ import 'weigh_in.dart';
 /// One exercise's page, whether it was logged or not: its name in full, its
 /// figure, how it is done and the muscles it works; Add to split and Quick
 /// log; then, once logged, its estimated and tested 1RM over time, where it
-/// stands, what comes next and its last workout.
+/// stands, what comes next and its last workout. A tap on another step of
+/// its ladder turns the page into that step's where it stands.
 class LiftScreen extends StatefulWidget {
   const LiftScreen({
     super.key,
@@ -48,7 +49,6 @@ class LiftScreen extends StatefulWidget {
     required this.now,
     required this.apply,
     required this.onBack,
-    required this.onOpen,
     this.onStrength,
     this.onNewSplit,
     this.female = false,
@@ -61,7 +61,6 @@ class LiftScreen extends StatefulWidget {
   final Stamp Function() now;
   final Apply apply;
   final VoidCallback onBack;
-  final ValueChanged<String> onOpen;
   final VoidCallback? onStrength;
   final VoidCallback? onNewSplit;
   final bool female;
@@ -81,6 +80,7 @@ class _LiftScreenState extends State<LiftScreen>
   var _single = false;
   String? _added;
   late var _view = widget.initialView;
+  late var _id = widget.id;
 
   @override
   AppState get deleteState => widget.state;
@@ -97,10 +97,28 @@ class _LiftScreenState extends State<LiftScreen>
     _logging = true;
   });
 
+  final _rest = GlobalKey();
+  var _floor = 0.0;
+
+  void _step(String id) {
+    final rest = _rest.currentContext!;
+    final view = Scrollable.of(rest).context.findRenderObject()! as RenderBox;
+    final top = (rest.findRenderObject()! as RenderBox).localToGlobal(
+      Offset.zero,
+      ancestor: view,
+    );
+    setState(() {
+      _id = id;
+      _view = 0;
+      _added = null;
+      _floor = math.max(0, view.size.height - top.dy);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
-    final id = widget.id;
+    final id = _id;
     final name = state.name(id);
     final log = state.exerciseLogs().where((l) => l.id == id).firstOrNull;
     final steps = Ladders.of(id);
@@ -150,56 +168,66 @@ class _LiftScreenState extends State<LiftScreen>
                   child: _Steps(how),
                 ),
               ],
-              if (steps != null)
-                _Ladder(
-                  steps: steps,
-                  id: id,
-                  name: state.name,
-                  onOpen: widget.onOpen,
+              ConstrainedBox(
+                key: _rest,
+                constraints: BoxConstraints(minHeight: _floor),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (steps != null)
+                      _Ladder(
+                        steps: steps,
+                        id: id,
+                        name: state.name,
+                        onOpen: _step,
+                      ),
+                    if (targetWork(id) case final work?) ...[
+                      const GroupHeader('Muscles worked', inset: 0),
+                      MuscleMap(
+                        levels: Muscles.levels(work, 1),
+                        female: widget.female,
+                        label: musclesWorked(work, targetSay),
+                        height: Sizes.liftMap,
+                        outlined: {
+                          for (final MapEntry(:key, :value) in work.entries)
+                            if (value.sets == 1) key,
+                        },
+                        say: (m) => targetSay(work[m]?.sets ?? 0),
+                        side: Worked.sideOf(id),
+                      ),
+                      const SizedBox(height: Space.sm),
+                      const Center(child: TargetKey()),
+                    ],
+                    const SizedBox(height: Space.xl),
+                    PillPair(
+                      'Add to split',
+                      () => setState(() => _adding = true),
+                      'Quick log',
+                      () => _quickLog(false),
+                      glyph: Glyph.plus,
+                      enabled: state.started,
+                      onSurface: false,
+                      gap: Space.sm,
+                    ),
+                    if (_added case final a?) GroupFooter('Added to $a.'),
+                    if (log != null)
+                      _Logged(
+                        key: ValueKey(id),
+                        state: state,
+                        log: log,
+                        view: _view,
+                        onView: (v) => setState(() => _view = v),
+                        female: widget.female,
+                        birthYear: widget.birthYear,
+                        today: widget.now().date,
+                        onLogWeight: openWeighIn,
+                        onStrength: widget.onStrength,
+                        onSaveMeta: (m) => widget.apply([m]),
+                        onRecordMax: () => _quickLog(true),
+                      ),
+                  ],
                 ),
-              if (targetWork(id) case final work?) ...[
-                const GroupHeader('Muscles worked', inset: 0),
-                MuscleMap(
-                  levels: Muscles.levels(work, 1),
-                  female: widget.female,
-                  label: musclesWorked(work, targetSay),
-                  height: Sizes.liftMap,
-                  outlined: {
-                    for (final MapEntry(:key, :value) in work.entries)
-                      if (value.sets == 1) key,
-                  },
-                  say: (m) => targetSay(work[m]?.sets ?? 0),
-                  side: Worked.sideOf(id),
-                ),
-                const SizedBox(height: Space.sm),
-                const Center(child: TargetKey()),
-              ],
-              const SizedBox(height: Space.xl),
-              PillPair(
-                'Add to split',
-                () => setState(() => _adding = true),
-                'Quick log',
-                () => _quickLog(false),
-                glyph: Glyph.plus,
-                enabled: state.started,
-                onSurface: false,
-                gap: Space.sm,
               ),
-              if (_added case final a?) GroupFooter('Added to $a.'),
-              if (log != null)
-                _Logged(
-                  state: state,
-                  log: log,
-                  view: _view,
-                  onView: (v) => setState(() => _view = v),
-                  female: widget.female,
-                  birthYear: widget.birthYear,
-                  today: widget.now().date,
-                  onLogWeight: openWeighIn,
-                  onStrength: widget.onStrength,
-                  onSaveMeta: (m) => widget.apply([m]),
-                  onRecordMax: () => _quickLog(true),
-                ),
             ],
           ),
         ),
@@ -514,6 +542,7 @@ String? _ladderNote(int i, int at, String step, String id) {
 /// workout. [onRecordMax] opens a quick log of one single.
 class _Logged extends StatefulWidget {
   const _Logged({
+    super.key,
     required this.state,
     required this.log,
     required this.view,

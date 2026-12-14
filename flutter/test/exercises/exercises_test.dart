@@ -54,7 +54,6 @@ Widget liftOf(Recorder r, String id) => Builder(
         now: () => now,
         apply: r.apply,
         onBack: () => backs++,
-        onOpen: opened.add,
         onStrength: () {},
       ),
     ),
@@ -347,16 +346,26 @@ void main() {
     expect(find.text('No body weight yet'), findsNothing);
   });
 
-  testWidgets('lift.ladder: the step is named, another opens its page', (
-    tester,
-  ) async {
+  testWidgets('lift.ladder: the step is named, another turns the page into '
+      'its own', (tester) async {
     await show(tester, liftOf(recorder(), 'push_up'));
     expect(find.text('Learn in this order'), findsOneWidget);
     expect(find.text('This one'), findsOneWidget);
     expect(find.text('Master first'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
-    await tester.tap(find.text('Diamond push-up').hitTestable());
-    expect(opened, ['diamond_push_up']);
+    await tester.tap(find.text('Diamond push-up').hitTestable().last);
+    await tester.pumpAndSettle();
+    expect(find.text('Master first'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Master first'),
+          matching: find.byType(GroupRow),
+        ),
+        matching: find.text('Push-up'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('lift.add-to-split with no split', (tester) async {

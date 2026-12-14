@@ -25,7 +25,6 @@ Widget squat({bool still = false}) {
           now: () => now,
           apply: r.apply,
           onBack: () {},
-          onOpen: (_) {},
           onStrength: () {},
         ),
       ),
