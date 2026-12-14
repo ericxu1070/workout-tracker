@@ -93,7 +93,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpWhole(tester, home(demo), 360);
     expect(said('Past year: 11\u00a0days with a workout'), findsOne);
-    for (final v in ['Lifting', 'Cardio', 'All activity']) {
+    for (final v in ['Lifting workouts', 'Cardio', 'All activity']) {
       expect(said(v), findsOne, reason: v);
     }
     expect(said('Monday 11 March, 34\u00a0minutes of lifting'), findsOne);

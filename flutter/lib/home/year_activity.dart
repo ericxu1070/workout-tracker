@@ -40,7 +40,7 @@ const yearMinutes = [15, 30, 60, 90];
 /// switch's [label] and what a screen reader hears of it ([said]), of a day
 /// ([noun]) and of the year ([what]).
 enum YearView {
-  lifting('Lifting', 'Lifting', 'lifting', 'a workout', [Kind.lift]),
+  lifting('Lifting', 'Lifting workouts', 'lifting', 'a workout', [Kind.lift]),
   stretching('Stretch', 'Stretching', 'stretching', 'stretching', [
     Kind.stretch,
   ]),

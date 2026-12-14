@@ -527,14 +527,45 @@ const yearShadeCount = 5;
 /// (green) shades, the kinds' own day-mark hues and the activity green.
 const yearHues = (stretch: 350.0, cardio: 55.0, all: 150.0);
 
+/// The hues a year chart view takes instead when its own is within
+/// [yearHueGap] degrees of the accent's, first the one clear of every other.
+const spareHues = [255.0, 300.0, 200.0];
+
+/// The fewest degrees between the hues of the year chart's deepest shades.
+const yearHueGap = 30.0;
+
+/// [c]'s Oklch hue, 0 to 360 degrees.
+double hueOf(Color c) {
+  final [_, a, b] = _toOklab(c);
+  return (math.atan2(b, a) * 180 / math.pi) % 360;
+}
+
+/// Degrees between hues [a] and [b], 0 to 180.
+double hueGap(double a, double b) {
+  final d = (a - b).abs() % 360;
+  return math.min(d, 360 - d);
+}
+
 /// The year chart's shades over the [empty] cell: Workouts end on the
 /// [accent], the others on their [yearHues] at the accent's Oklch lightness
-/// and chroma. Shade i of n is [empty] blended toward that end until its
-/// contrast with [empty] reaches the end's own contrast to the power i / n,
-/// so each shade is the same step deeper than the last on every scale.
+/// and chroma, or on a [spareHues] one where theirs is near the accent's.
+/// Shade i of n is [empty] blended toward that end until its contrast with
+/// [empty] reaches the end's own contrast to the power i / n, so each shade
+/// is the same step deeper than the last on every scale.
 YearShades yearShades(Color empty, Color accent) {
   final [l, a, b] = _toOklab(accent);
   final c = math.sqrt(a * a + b * b);
+  final taken = [
+    hueOf(accent),
+    yearHues.stretch,
+    yearHues.cardio,
+    yearHues.all,
+  ];
+  double hue(double h) => hueGap(h, taken[0]) >= yearHueGap
+      ? h
+      : spareHues.firstWhere(
+          (s) => taken.every((t) => hueGap(s, t) >= yearHueGap),
+        );
   List<Color> shades(Color deep) {
     final full = contrast(deep, empty);
     return [
@@ -557,9 +588,9 @@ YearShades yearShades(Color empty, Color accent) {
 
   return (
     lift: shades(accent),
-    stretch: shades(oklch(l, c, yearHues.stretch)),
-    cardio: shades(oklch(l, c, yearHues.cardio)),
-    all: shades(oklch(l, c, yearHues.all)),
+    stretch: shades(oklch(l, c, hue(yearHues.stretch))),
+    cardio: shades(oklch(l, c, hue(yearHues.cardio))),
+    all: shades(oklch(l, c, hue(yearHues.all))),
   );
 }
 
