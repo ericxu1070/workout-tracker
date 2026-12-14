@@ -184,7 +184,7 @@ class _RepsilonState extends State<Repsilon>
 
   /// Builds Exercises hidden once its steps are first done, then paints it
   /// for one frame nearly transparent, so its first open has nothing left
-  /// to work out or draw for the first time (ADR 42).
+  /// to work out or draw for the first time (ADR 44).
   Future<void> _prepared() async {
     bool unbuilt() =>
         mounted &&

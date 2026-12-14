@@ -136,8 +136,7 @@ class _ExercisesScreenState extends State<ExercisesScreen>
         ),
       ),
       PinnedHeaderSliver(
-        child: ColoredBox(
-          color: p.bg,
+        child: ScrollEdge(
           child: Padding(
             padding: const EdgeInsets.only(bottom: Space.sm),
             child: Column(
@@ -291,22 +290,35 @@ class _ExercisesScreenState extends State<ExercisesScreen>
         Positioned.fill(
           child: ColoredBox(
             color: p.bg,
-            child: Column(
-              children: [
-                SizedBox(height: MediaQuery.paddingOf(context).top),
-                Expanded(child: CustomScrollView(slivers: slivers)),
-                undoBar(),
-                BottomBar(
-                  children: [
-                    PillButton(
-                      'Log weight',
-                      openWeighIn,
-                      primary: true,
-                      glyph: Glyph.plus,
-                    ),
+            child: OverBottom(
+              body: (room) => Padding(
+                padding: EdgeInsets.only(
+                  top: MediaQuery.paddingOf(context).top,
+                ),
+                child: CustomScrollView(
+                  slivers: [
+                    ...slivers,
+                    SliverToBoxAdapter(child: SizedBox(height: room)),
                   ],
                 ),
-              ],
+              ),
+              bottom: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  undoBar(),
+                  BottomBar(
+                    children: [
+                      PillButton(
+                        'Log weight',
+                        openWeighIn,
+                        primary: true,
+                        glyph: Glyph.plus,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

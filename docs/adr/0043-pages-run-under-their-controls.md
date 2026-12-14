@@ -1,0 +1,20 @@
+# 43. Flutter pages run under their top and bottom controls
+
+Status: Accepted
+
+## Context
+
+After using the Flutter debug app, Eric asked that every page read as one surface that fills the screen, top and bottom (2026-12-13). Scrolling showed a hard edge under the pinned search and filters on Exercises, under the fixed Week, Month, All switch on Progress, and a hairline over an opaque band above every bottom bar ("Log weight", "End workout", "Take photo"). He also asked for Progress's title to scroll away while the switch stays at the top as see-through glass, and for the segmented thumb to follow a swipe of the pages as it does in the Kotlin app.
+
+## Decision
+
+- `BottomBar` floats. `OverBottom` (`flutter/lib/ui/components.dart`) lays a page's body full height and its bottom controls over the body's end, measures them (`Measured`) and hands their height to the body, which pads its end by it so the last row scrolls clear. The bar has no hairline: its pills sit on the page color, which fades in over 36 dp above them from clear, so rows pass under with no edge. `PageFrame` and `WorkoutPage` use it, and so do Exercises and Stretching, which lay their own lists; the undo bar rides above the pills in the same floating column, so ADR 40's guarantee holds (it covers nothing, and nothing covers its buttons).
+- Pinned top controls sit on the page color and fade out over 16 dp below themselves, outside their own height (`ScrollEdge`): at rest the fade lies over the gap below them and shows nothing.
+- Progress (`HistoryScreen`): the pages run to the top of the screen under the header. The title scrolls away with the shown page, blended between two pages through a swipe so the header never jumps, and the switch stays 8 dp from the top on the tab bar's muted glass (ADR 42), with a soft fade of the page color above it. No lens: a shader cannot be shown in a golden or timed without a phone, so the switch takes the brief's other choice, a blur with a hairline edge.
+- `Segmented` and `ThumbRow` take the pages' `PageController`. While a finger swipes the pages the thumb chases the page position on Kotlin's follow spring (stiffness 1600, damping 0.7), stretching with its speed, and lands on the settled page with a small overshoot (under 10% of a segment). A tap still glides there on the critically damped highlight spring (DESIGN rule 3), as in Kotlin. With Remove animations the thumb sits on the page position: no overshoot, no stretch. The tab bar and every other segmented control share the same `ThumbMotion`.
+
+## Consequences
+
+- A page that adds bottom controls passes them as the frame's `bottom` (or uses `OverBottom`) and pads its list by the height it is given.
+- The pinned Progress switch has a shadow at rest, like the tab bar.
+- `NavRow`, when History is pushed with a back button, scrolls away with the title; Back still works.

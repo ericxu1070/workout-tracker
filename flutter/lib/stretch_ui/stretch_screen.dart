@@ -123,8 +123,8 @@ class _StretchScreenState extends State<StretchScreen> {
       ],
     );
 
-    final list = ListView(
-      padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.x3),
+    Widget list(double room) => ListView(
+      padding: EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.x3 + room),
       children: [
         const GroupHeader('Your routines'),
         Group(
@@ -188,20 +188,18 @@ class _StretchScreenState extends State<StretchScreen> {
 
     return Stack(
       children: [
-        Column(
-          children: [
-            Expanded(child: list),
-            BottomBar(
-              children: [
-                PillButton(
-                  'Start routine',
-                  () => widget.onStart(current),
-                  primary: true,
-                  enabled: current.moves.isNotEmpty,
-                ),
-              ],
-            ),
-          ],
+        OverBottom(
+          body: list,
+          bottom: BottomBar(
+            children: [
+              PillButton(
+                'Start routine',
+                () => widget.onStart(current),
+                primary: true,
+                enabled: current.moves.isNotEmpty,
+              ),
+            ],
+          ),
         ),
         if (_preview case final m?)
           Positioned.fill(

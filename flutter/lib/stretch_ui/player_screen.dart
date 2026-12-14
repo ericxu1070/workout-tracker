@@ -228,8 +228,8 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
           ],
         ),
         const SizedBox(height: Space.xs),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(2),
+        ClipPath(
+          clipper: const ShapeBorderClipper(shape: StadiumBorder()),
           child: SizedBox(
             height: 4,
             child: ColoredBox(
@@ -277,7 +277,7 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
           padding: const EdgeInsets.all(Space.sm),
           decoration: BoxDecoration(
             color: p.fill,
-            borderRadius: BorderRadius.circular(Radii.md),
+            borderRadius: BorderRadius.circular(Radii.lg),
           ),
           child: switch (next) {
             null => Txt(

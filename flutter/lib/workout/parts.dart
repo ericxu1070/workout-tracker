@@ -27,26 +27,26 @@ class WorkoutPage extends StatelessWidget {
     color: RepsilonTheme.of(context).bg,
     child: Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                Space.lg,
-                MediaQuery.paddingOf(context).top,
-                Space.lg,
-                Space.x3,
-              ),
-              child: Column(
+      child: OverBottom(
+        bottom: overlay == null && bottom == null
+            ? null
+            : Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
+                children: [?overlay, ?bottom],
               ),
-            ),
+        body: (room) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            Space.lg,
+            MediaQuery.paddingOf(context).top,
+            Space.lg,
+            Space.x3 + room,
           ),
-          ?overlay,
-          ?bottom,
-        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
       ),
     ),
   );

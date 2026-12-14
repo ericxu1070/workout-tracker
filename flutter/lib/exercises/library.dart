@@ -46,10 +46,11 @@ const thumb = 56.0;
 /// stands still (Remove animations, [playing] false) shows them fully lit.
 /// An exercise with no motion of its own shows a plain dumbbell.
 class FigureWell extends StatefulWidget {
-  const FigureWell(this.id, {super.key, this.playing});
+  const FigureWell(this.id, {super.key, this.playing, this.radius = Radii.md});
 
   final String id;
   final bool? playing;
+  final double radius;
 
   @override
   State<FigureWell> createState() => _FigureWellState();
@@ -127,7 +128,7 @@ class _FigureWellState extends State<FigureWell>
         decoration: ShapeDecoration(
           color: p.fill,
           shape: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(Radii.md),
+            borderRadius: BorderRadius.circular(widget.radius),
           ),
         ),
         child: switch ((moving, cam)) {
