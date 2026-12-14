@@ -24,6 +24,7 @@ import 'food/scanner.dart';
 import 'food_ui/photos.dart';
 import 'history/deletes.dart';
 import 'home/home_screen.dart';
+import 'log/commands.dart';
 import 'log/streak.dart';
 import 'log/app_state.dart';
 import 'log/time.dart';
@@ -383,6 +384,18 @@ class _RepsilonState extends State<Repsilon>
       onStretching: () => pages.stretching(context),
       onCardio: () => pages.cardio(context),
       onSettings: () => pages.settings.open(context),
+      onQuickLog: (name, sets, reps, weight, right) => model.apply(
+        Commands.quickLog(
+          model.state,
+          name,
+          sets,
+          reps,
+          weight,
+          model.now(),
+          right: right,
+        ),
+      ),
+      onExercise: (id) => pages.lift(context, id),
     ),
     Tab.progress => _underBar(
       context,
