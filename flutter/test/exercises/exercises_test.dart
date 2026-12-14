@@ -324,7 +324,7 @@ void main() {
   testWidgets('lift.screen and lift.weight-view', (tester) async {
     await show(tester, liftOf(recorder(), 'squat'));
     expect(find.text('Squat'), findsOneWidget);
-    expect(find.text('How to do it'), findsOneWidget);
+    expect(find.text('How to'), findsOneWidget);
     expect(find.text('Progress'), findsOneWidget);
     expect(
       find.textContaining(RegExp(r'^estimated 1RM, up \d+ lb since ')),
