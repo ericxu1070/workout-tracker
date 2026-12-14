@@ -1,4 +1,4 @@
-# 44. Exercises is ready before it opens, and its row figures are saved on disk
+# 45. Exercises is ready before it opens, and its row figures are saved on disk
 
 Status: Accepted. Amends ADR 40 for the Exercises tab.
 
