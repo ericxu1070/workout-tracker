@@ -180,7 +180,7 @@ Motion _pecDeck(bool reverse) => Motion(const Tempo(1.0, 0.4, 1.6, 0.6), (
     );
     _sweep(p, d, 88.0, -2.0, 12.0);
   } else {
-    _sweep(p, d, 0.0, 84.0, 25.0);
+    _sweep(p, d, 0.0, 100.0, 25.0);
   }
   final sh = p.shouldersAt;
   for (final s in sides) {
@@ -365,7 +365,7 @@ final Map<String, Make> gym = {
   'dumbbell_shoulder_press': () => _shoulderPress(false),
   'machine_shoulder_press': () => _shoulderPress(true),
   'cable_lateral_raise': () =>
-      Motion(const Tempo(1.0, 0.3, 1.8, 0.6), balance: true, (p, d) {
+      Motion(const Tempo(1.0, 0.3, 1.8, 0.6), balance: true, side: l, (p, d) {
         p.standTall(4.0);
         p.arm(
           l,
@@ -392,7 +392,7 @@ final Map<String, Make> gym = {
       final on = c.at(0.0, 0.0, 0.0);
       final lay =
           on +
-          c.z * (p.proud([Bone.chest, Bone.waist], on, c.z, r: 0.06) + 0.16);
+          c.z * (p.proud([Bone.chest, Bone.waist], on, c.z, r: 0.06) + 0.07);
       final touch = V(0.0, lay.y, lay.z);
       final h = lerpV(hang, touch, d);
       p.carry(0.5, h);
@@ -627,17 +627,28 @@ final Map<String, Make> gym = {
       V(0.0, lerp(stand - 0.015, 0.45, d), -0.14 * d),
       pitch: 4 + 26 * d,
     );
-    p.spine(waist: -10 + 6 * d, chest: 6.0);
+    p.spine(waist: -10 - 6 * d, chest: 6 - 10 * d);
     p.head(nod: 4 + 6 * d);
     p.shoulders(up: 0.03);
     final c = p[Bone.chest];
-    final top = c.at(0.0, 0.22, 0.0);
-    final at =
-        top +
-        c.z * (p.proud([Bone.chest], top, c.z, r: 0.06, across: V.left) + 0.05);
-    final bar = V(0.0, at.y, at.z);
+    final at = p.shouldersAt + c.y * 0.03;
+    final bar =
+        at +
+        c.z *
+            (p.proud([Bone.chest, Bone.neck], at, c.z, r: 0.014, across: c.x) +
+                0.016);
+    final fingers = c.y * -0.5 - c.z * 0.866;
+    final face = c.y * 0.866 - c.z * 0.5;
+    for (final s in sides) {
+      p.palm(
+        s,
+        bar + c.x * (s * 0.24) + c.y * 0.011,
+        fingers,
+        V(-s * 0.1, -0.1, 1.0),
+        face.turn(fingers, s * 30.0),
+      );
+    }
     p.carry(0.9, bar);
-    p.hold(bar, 0.52, const V(0.0, 1.0, -0.2), const V(0.45, 0.0, 1.0));
     p.barbell(bar);
     p.feet(width: 0.42, ahead: 0.12, out: 22.0);
   }),

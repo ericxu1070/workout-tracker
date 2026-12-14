@@ -113,14 +113,20 @@ abstract final class Worked {
 
   static final _made = <String, Focus?>{};
 
+  /// The side exercise [id]'s figure works when it is done one side at a
+  /// time, else 0.
+  static int sideOf(String id) => switch (Motions.resolve(id)) {
+    final m? => Motions.of(m).side,
+    null => 0,
+  };
+
   /// What exercise [id] works as its figure lights it; null for a move that
   /// names no muscle, which draws plain. A hold's is [Focus.held], and a
   /// move done one side at a time lights the side its figure works.
   static Focus? of(String id) => _made.putIfAbsent(id, () {
     final t = Muscles.of(id);
     if (t == null || t.primary.isEmpty) return null;
-    final resolved = Motions.resolve(id);
-    final side = resolved == null ? 0 : Motions.of(resolved).side;
+    final side = sideOf(id);
     final primary = t.primary.toSet();
     return Focus(
       0.1,

@@ -46,29 +46,49 @@ List<List<double>> _strength(Map<String, Object?> input) {
   ];
 }
 
+Object? _solved(Map<String, Object?> input) => input.containsKey('id')
+    ? withBody(
+        input['body']! as String,
+        () => _focus(Worked.of(input['id']! as String)),
+      )
+    : input.containsKey('stretch')
+    ? withBody(
+        input['body']! as String,
+        () => _focus(stretchFocus[input['stretch']! as String]),
+      )
+    : _strength(input);
+
+String _name(Map<String, Object?> input) => input.containsKey('id')
+    ? '${input['id']} worked on ${input['body']}'
+    : input.containsKey('stretch')
+    ? 'the ${input['stretch']} stretch on ${input['body']}'
+    : 'strength through a rep';
+
 void main() {
   setUpAll(loadBodies);
 
-  for (final c in cases('figure_focus')) {
+  final changed = changedCases('figure_focus_changed', _solved);
+  final mine = {for (final c in changed) caseKey(c)};
+
+  test('every focus changed on purpose replaces a Kotlin one', () {
+    expect(
+      mine.difference({for (final c in cases('figure_focus')) caseKey(c)}),
+      isEmpty,
+    );
+  });
+
+  for (final c in changed) {
     final input = c['in']! as Map<String, Object?>;
-    final name = input.containsKey('id')
-        ? '${input['id']} worked on ${input['body']}'
-        : input.containsKey('stretch')
-        ? 'the ${input['stretch']} stretch'
-        : 'strength through a rep';
-    test('$name matches Kotlin', () {
-      final Object? got = input.containsKey('id')
-          ? withBody(
-              input['body']! as String,
-              () => _focus(Worked.of(input['id']! as String)),
-            )
-          : input.containsKey('stretch')
-          ? withBody(
-              input['body']! as String,
-              () => _focus(stretchFocus[input['stretch']! as String]),
-            )
-          : _strength(input);
-      expect(differences(got, c['out']).take(8), isEmpty);
+    test('${_name(input)} matches its changed case', () {
+      expect(differences(_solved(input), c['out']).take(8), isEmpty);
+    });
+  }
+
+  for (final c in cases('figure_focus')) {
+    if (mine.contains(caseKey(c))) continue;
+    final input = c['in']! as Map<String, Object?>;
+    test('${_name(input)} matches Kotlin', () {
+      expect(differences(_solved(input), c['out']).take(8), isEmpty);
     });
   }
 }

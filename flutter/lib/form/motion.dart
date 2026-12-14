@@ -481,8 +481,8 @@ extension Moves on Poser {
     }
   }
 
-  /// Pitches the trunk so that, with the hips at [hip], the shoulders land
-  /// on [sh].
+  /// Pitches the trunk, turned [yaw] degrees to its left, so that, with the
+  /// hips at [hip], the shoulders land on [sh].
   void trunk(
     V hip,
     V sh, {
@@ -490,12 +490,17 @@ extension Moves on Poser {
     double chest = 0.0,
     double side = 0.0,
     double twist = 0.0,
+    double yaw = 0.0,
   }) {
-    pelvis(hip);
+    pelvis(hip, yaw: yaw);
     spine(waist: waist, chest: chest, side: side, twist: twist);
-    final q = shouldersAt - this[Bone.pelvis].o;
-    final w = sh - hip;
-    pelvis(hip, pitch: (math.atan2(w.z, w.y) - math.atan2(q.z, q.y)) / deg);
+    final q = (shouldersAt - this[Bone.pelvis].o).turn(V.up, -yaw);
+    final w = (sh - hip).turn(V.up, -yaw);
+    pelvis(
+      hip,
+      pitch: (math.atan2(w.z, w.y) - math.atan2(q.z, q.y)) / deg,
+      yaw: yaw,
+    );
     spine(waist: waist, chest: chest, side: side, twist: twist);
     nudge(sh + shift - shouldersAt);
   }
