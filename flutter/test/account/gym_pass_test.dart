@@ -1,7 +1,7 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:barcode/barcode.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,14 +14,85 @@ import 'keep_fixtures.dart';
 
 /// One made-up number each format holds, and one it cannot.
 const _numbers = {
-  PassFormat.code128: ('NB-0420-1337', 'Café'),
-  PassFormat.code39: ('NB 0420-1337', 'nb0420'),
+  PassFormat.code128: ('NB-0420-1337-9001-ABCD-X', 'Café'),
+  PassFormat.code39: ('NB 0420-1337-9001-ABCD-X', 'nb0420'),
   PassFormat.ean13: ('400638133393', '40063813339'),
-  PassFormat.qr: ('https://example.com/pass/0420', ''),
-  PassFormat.pdf417: ('NB|0420|1337|2030-12-31', ''),
+  PassFormat.qr: ('https://example.com/pass/0420-1337-9001', ''),
+  PassFormat.pdf417: ('NB|0420|1337|9001|2030-12-31', ''),
 };
 
 final _shots = Platform.environment['BARCODE_SHOTS'];
+
+/// Each sample read back from its pixels: for a row of bars, its bar and
+/// space widths in modules; for a block, its modules across and down and a
+/// checksum of their bits. Each was decoded to its number by ZXing C++
+/// before it was pinned.
+const _pinned = {
+  PassFormat.code128: '2114121133211311231221321131411213222212313111411221321131411221321321133111411221321131412141212221223111411221321113231311231313211123131221323311211131412331112',
+  PassFormat.code39: '1211212111111121122111211211211221112111111221211111122111211122111121111221211112111121212112111121212211111121221111111112112121121111212111221121111112212111111221211121121111211211112121211112112111211211212121121111111122112112111121211211211121121121211',
+  PassFormat.ean13:
+      '11132111123111414113121122211111141114111411311214112221111',
+  PassFormat.qr: '29x29:234037305',
+  PassFormat.pdf417: '103x13:450400851',
+};
+
+/// The modules [ink] (0 black, 255 white, anything else fails) draws in a
+/// [width] by [height] pixel area: every pixel pure, every run a whole
+/// number of the narrowest one.
+String readBack(
+  int Function(int x, int y) ink,
+  int width,
+  int height, {
+  required bool twoD,
+}) {
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      expect(ink(x, y), anyOf(0, 255), reason: 'grey at $x, $y');
+    }
+  }
+  final dark = [
+    for (var y = 0; y < height; y++)
+      for (var x = 0; x < width; x++)
+        if (ink(x, y) == 0) (x, y),
+  ];
+  final x0 = dark.map((p) => p.$1).reduce(math.min);
+  final x1 = dark.map((p) => p.$1).reduce(math.max) + 1;
+  final y0 = dark.map((p) => p.$2).reduce(math.min);
+  final y1 = dark.map((p) => p.$2).reduce(math.max) + 1;
+  List<int> runs(List<bool> line) {
+    final out = <int>[];
+    for (final (i, b) in line.indexed) {
+      if (i > 0 && b == line[i - 1]) {
+        out[out.length - 1]++;
+      } else {
+        out.add(1);
+      }
+    }
+    return out;
+  }
+
+  List<bool> row(int y) => [for (var x = x0; x < x1; x++) ink(x, y) == 0];
+  List<bool> column(int x) => [for (var y = y0; y < y1; y++) ink(x, y) == 0];
+  final across = [for (var y = y0; y < y1; y++) ...runs(row(y))];
+  final k = across.reduce(math.min);
+  expect(across.every((r) => r % k == 0), isTrue, reason: 'module $k px');
+  if (!twoD) {
+    return runs(row((y0 + y1) ~/ 2)).map((r) => r ~/ k).join();
+  }
+  final down = [for (var x = x0; x < x1; x++) ...runs(column(x))];
+  final kd = down.reduce(math.min);
+  expect(down.every((r) => r % kd == 0), isTrue, reason: 'row $kd px');
+  final cols = (x1 - x0) ~/ k;
+  final rows = (y1 - y0) ~/ kd;
+  var sum = 0;
+  for (var r = 0; r < rows; r++) {
+    for (var c = 0; c < cols; c++) {
+      final bit = ink(x0 + c * k + k ~/ 2, y0 + r * kd + kd ~/ 2) == 0 ? 1 : 0;
+      sum = (sum * 31 + bit) % 1000000007;
+    }
+  }
+  return '${cols}x$rows:$sum';
+}
 
 void main() {
   test(
@@ -73,84 +144,77 @@ void main() {
     expect(PassFormat.ean13.fits('4006381333932'), isFalse);
   });
 
-  for (final f in PassFormat.values) {
-    testWidgets(
-      '${f.label} draws on whole pixels, pure black on white, and reads back as its modules',
-      (tester) async {
-        tester.view
-          ..devicePixelRatio = 3
-          ..physicalSize = const Size(360 * 3, 900 * 3);
-        addTearDown(tester.view.reset);
-        final pass = (gym: 'Northside', number: _numbers[f]!.$1, format: f);
-        final boundary = GlobalKey();
-        await tester.pumpWidget(
-          host(
-            Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 360,
-                child: RepaintBoundary(key: boundary, child: BarcodeView(pass)),
+  for (final dpr in [2.0, 3.0]) {
+    for (final f in PassFormat.values) {
+      testWidgets(
+        '${f.label} at ${dpr}x on the narrowest card draws whole-pixel '
+        'modules, pure black on white, that read back as its pinned pattern',
+        (tester) async {
+          tester.view
+            ..devicePixelRatio = dpr
+            ..physicalSize = Size(320 * dpr, 900 * dpr);
+          addTearDown(tester.view.reset);
+          final number = _numbers[f]!.$1;
+          final boundary = GlobalKey();
+          await tester.pumpWidget(
+            host(
+              Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 256,
+                  child: RepaintBoundary(
+                    key: boundary,
+                    child: BarcodeView((
+                      gym: 'Northside',
+                      number: number,
+                      format: f,
+                    ), maxSquare: 200),
+                  ),
+                ),
               ),
             ),
-          ),
-        );
-        final bars = find.descendant(
-          of: find.byType(BarcodeView),
-          matching: find.byType(CustomPaint),
-        );
-        final size = tester.getSize(bars);
-        final origin =
-            tester.getTopLeft(bars) - tester.getTopLeft(find.byKey(boundary));
-        final boundaryBox = tester.renderObject<RenderRepaintBoundary>(
-          find.byKey(boundary),
-        );
-        final (rgba, width) = (await tester.runAsync(() async {
-          final image = await boundaryBox.toImage(pixelRatio: 3);
-          final data = await image.toByteData(
-            format: ui.ImageByteFormat.rawRgba,
           );
-          if (_shots != null) {
-            final png = await image.toByteData(format: ui.ImageByteFormat.png);
-            File('$_shots/${f.name}.png')
-              ..createSync(recursive: true)
-              ..writeAsBytesSync(png!.buffer.asUint8List());
-          }
-          final w = image.width;
-          image.dispose();
-          return (data!, w);
-        }))!;
-        int px(double x, double y) {
+          final bars = find.descendant(
+            of: find.byType(BarcodeView),
+            matching: find.byType(CustomPaint),
+          );
           final at =
-              (((origin.dy + y) * 3).floor() * width +
-                  ((origin.dx + x) * 3).floor()) *
-              4;
-          return rgba.getUint8(at);
-        }
-
-        for (var y = 0.0; y < size.height; y += 1 / 3) {
-          for (var x = 0.0; x < size.width; x += 1 / 3) {
-            expect(px(x, y), anyOf(0, 255), reason: 'grey at $x, $y');
-          }
-        }
-        final elements = f.barcode.make(
-          pass.number,
-          width: size.width,
-          height: size.height,
-        );
-        var read = 0;
-        for (final e in elements) {
-          if (e is! BarcodeBar || e.width * 3 < 2 || e.height * 3 < 2) {
-            continue;
-          }
-          expect(
-            px(e.left + e.width / 2, e.top + e.height / 2),
-            e.black ? 0 : 255,
+              (tester.getTopLeft(bars) -
+                  tester.getTopLeft(find.byKey(boundary))) *
+              dpr;
+          final size = tester.getSize(bars) * dpr;
+          final box = tester.renderObject<RenderRepaintBoundary>(
+            find.byKey(boundary),
           );
-          read++;
-        }
-        expect(read, greaterThan(10));
-      },
-    );
+          final (rgba, stride) = (await tester.runAsync(() async {
+            final image = await box.toImage(pixelRatio: dpr);
+            final data = await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            );
+            if (_shots != null) {
+              final png = await image.toByteData(
+                format: ui.ImageByteFormat.png,
+              );
+              File('$_shots/${f.name}-$dpr.png')
+                ..createSync(recursive: true)
+                ..writeAsBytesSync(png!.buffer.asUint8List());
+            }
+            final w = image.width;
+            image.dispose();
+            return (data!, w);
+          }))!;
+          final read = readBack(
+            (x, y) => rgba.getUint8(
+              ((at.dy.round() + y) * stride + at.dx.round() + x) * 4,
+            ),
+            size.width.round(),
+            size.height.round(),
+            twoD: f.twoD,
+          );
+          expect(read, _pinned[f]);
+        },
+      );
+    }
   }
 
   testWidgets(

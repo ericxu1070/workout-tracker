@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:barcode/barcode.dart';
 import 'package:flutter/widgets.dart';
 
@@ -29,10 +31,11 @@ class BarcodeView extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: Space.x3,
+            horizontal: Space.lg,
             vertical: Space.lg,
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             spacing: Space.sm,
             children: [
               LayoutBuilder(
@@ -82,27 +85,41 @@ class _Bars extends CustomPainter {
 
   double _snap(double v) => (v * ratio).roundToDouble() / ratio;
 
+  List<BarcodeBar> _bars(double width, double height) => [
+    for (final e in format.barcode.make(data, width: width, height: height))
+      if (e is BarcodeBar) e,
+  ];
+
+  /// Drawn at the largest whole number of device pixels per module that
+  /// fits [size] (at least one), centered, so every bar keeps its width.
   @override
   void paint(Canvas canvas, Size size) {
+    final fit = _bars(size.width, size.height);
+    if (fit.isEmpty) return;
+    final unit = fit.map((e) => e.width).reduce(math.min);
+    final scale = math.max(1, (unit * ratio).floor()) / ratio / unit;
+    final left = fit.map((e) => e.left).reduce(math.min);
+    final top = fit.map((e) => e.top).reduce(math.min);
+    final w = (fit.map((e) => e.right).reduce(math.max) - left) * scale;
+    final h = format.twoD
+        ? (fit.map((e) => e.bottom).reduce(math.max) - top) * scale
+        : size.height;
+    final dx = _snap((size.width - w) / 2);
+    final dy = _snap((size.height - h) / 2);
     final ink = Paint()
       ..color = Shades.black
       ..isAntiAlias = false;
-    for (final e in format.barcode.make(
-      data,
-      width: size.width,
-      height: size.height,
-    )) {
-      if (e is BarcodeBar && e.black) {
-        canvas.drawRect(
-          Rect.fromLTRB(
-            _snap(e.left),
-            _snap(e.top),
-            _snap(e.right),
-            _snap(e.bottom),
-          ),
-          ink,
-        );
-      }
+    for (final e in _bars(w, h)) {
+      if (!e.black) continue;
+      canvas.drawRect(
+        Rect.fromLTRB(
+          dx + _snap(e.left),
+          dy + _snap(e.top),
+          dx + _snap(e.right),
+          dy + _snap(e.bottom),
+        ),
+        ink,
+      );
     }
   }
 
