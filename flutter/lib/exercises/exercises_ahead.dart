@@ -102,6 +102,12 @@ class _ExercisesAheadState extends State<ExercisesAhead> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _watch();
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _ahead();
@@ -239,19 +245,22 @@ Future<void> _used(Directory dir) async {
   }
 }
 
+/// Counts frames drawn and fingers or buttons down from now on; the shell
+/// starts it as it is built, before anything can be touched.
+void _watch() {
+  if (_counting) return;
+  _counting = true;
+  SchedulerBinding.instance.addPersistentFrameCallback((_) => _frames++);
+  GestureBinding.instance.pointerRouter.addGlobalRoute((e) {
+    if (e is PointerDownEvent) _down.add(e.pointer);
+    if (e is PointerUpEvent || e is PointerCancelEvent) _down.remove(e.pointer);
+  });
+}
+
 Future<void> _quiet() async {
   final s = SchedulerBinding.instance;
   if (ExercisesAhead.hurry) return s.endOfFrame;
-  if (!_counting) {
-    _counting = true;
-    s.addPersistentFrameCallback((_) => _frames++);
-    GestureBinding.instance.pointerRouter.addGlobalRoute((e) {
-      if (e is PointerDownEvent) _down.add(e.pointer);
-      if (e is PointerUpEvent || e is PointerCancelEvent) {
-        _down.remove(e.pointer);
-      }
-    });
-  }
+  _watch();
   while (true) {
     if (s.hasScheduledFrame) await s.endOfFrame;
     final seen = _frames;

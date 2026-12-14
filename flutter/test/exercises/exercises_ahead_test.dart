@@ -232,7 +232,15 @@ void main() {
 
     testWidgets('quiet waits while a finger is down and while anything '
         'animates', (tester) async {
-      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        ExercisesAhead(
+          state: recorder().state,
+          female: false,
+          birthYear: null,
+          today: now.date,
+          child: const SizedBox(),
+        ),
+      );
       Future<bool> waits(Future<void> Function() end) async {
         var done = false;
         ExercisesAhead.quiet().then((_) => done = true);
