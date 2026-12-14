@@ -344,7 +344,8 @@ typedef OnQuickLog = void Function(
 /// A quick log: an exercise from the catalog (or a new one), sets × reps and
 /// an optional weight, logged as one-off sets done just now. It opens on the
 /// exercise list; closing that before any pick calls [onClose]. [exercise]
-/// opens it on one, and [single] on one set of one rep: a max attempt.
+/// opens it on one, [single] on one set of one rep: a max attempt, and
+/// [start] on those sets × reps with no weight.
 class QuickLogSheet extends StatefulWidget {
   const QuickLogSheet({
     super.key,
@@ -354,6 +355,7 @@ class QuickLogSheet extends StatefulWidget {
     required this.onLog,
     this.exercise,
     this.single = false,
+    this.start,
   });
 
   final AppState state;
@@ -362,6 +364,7 @@ class QuickLogSheet extends StatefulWidget {
   final OnQuickLog onLog;
   final String? exercise;
   final bool single;
+  final (int, int)? start;
 
   @override
   State<QuickLogSheet> createState() => _QuickLogSheetState();
@@ -380,7 +383,11 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
     super.initState();
     if (widget.exercise case final id?) {
       final (n, r, w) = quickDefaults(widget.state, id);
-      _fill(widget.state.name(id), widget.single ? (1, 1, w) : (n, r, w));
+      _fill(widget.state.name(id), switch (widget.start) {
+        (final sets, final reps) => (sets, reps, null),
+        _ when widget.single => (1, 1, w),
+        _ => (n, r, w),
+      });
     }
   }
 
