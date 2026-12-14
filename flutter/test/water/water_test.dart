@@ -76,6 +76,22 @@ WaterCupState cup(WidgetTester tester) =>
     tester.state<WaterCupState>(find.byType(WaterCup));
 
 void main() {
+  test('water.cup: from the tumbler to the tall glass the right wall runs '
+      'straight from the rim to the base, with no kink', () {
+    for (var ml = 325; ml <= 550; ml += 5) {
+      final wall = interpolatePoints(ml).sublist(4, 11);
+      final (a, b) = (wall.first, wall.last);
+      for (final p in wall) {
+        final onLine = a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y);
+        expect(
+          (p.x - onLine).abs() * cupSide,
+          lessThan(0.25),
+          reason: '$ml ml',
+        );
+      }
+    }
+  });
+
   test('every vessel between the keyframes keeps 20 points', () {
     for (var ml = 0; ml <= 1100; ml += 5) {
       expect(interpolatePoints(ml), hasLength(20), reason: '$ml ml');
