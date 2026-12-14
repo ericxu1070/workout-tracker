@@ -9,6 +9,8 @@ import '../strength_ui/strength_screen.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
+import 'gym_pass.dart';
+import 'gym_pass_ui.dart';
 
 /// One friend on the Account tab, with the lifts you both logged ([list]),
 /// null until their read lands.
@@ -32,6 +34,10 @@ class AccountTab extends StatelessWidget {
     required this.friends,
     required this.onFriend,
     required this.onCompare,
+    this.pass,
+    required this.onPass,
+    required this.onEditPass,
+    required this.onPhotos,
   });
 
   final List<Widget> account;
@@ -50,6 +56,13 @@ class AccountTab extends StatelessWidget {
   /// Signs in, or opens Social to add friends.
   final VoidCallback onCompare;
 
+  /// The gym pass, which [onPass] shows full screen; [onEditPass] adds or
+  /// changes it.
+  final GymPass? pass;
+  final VoidCallback onPass;
+  final VoidCallback onEditPass;
+  final VoidCallback onPhotos;
+
   @override
   Widget build(BuildContext context) {
     final peer = state.peer(female, birthYear, today);
@@ -66,6 +79,31 @@ class AccountTab extends StatelessWidget {
           const SizedBox(height: Sizes.row),
           Semantics(header: true, child: Txt('Account', TextStyles.largeTitle)),
           ...account,
+          const GroupHeader('Gym pass'),
+          if (pass case final p?)
+            PassCard(p, onOpen: onPass, onEdit: onEditPass)
+          else
+            Group(
+              children: [
+                _Link(
+                  'Add gym pass',
+                  'Scan or type it, then show it at the desk',
+                  onEditPass,
+                  first: true,
+                ),
+              ],
+            ),
+          const SizedBox(height: Space.xxl),
+          Group(
+            children: [
+              _Link(
+                'Progress photos',
+                'Kept private on this phone, compared side by side',
+                onPhotos,
+                first: true,
+              ),
+            ],
+          ),
           const GroupHeader('Strength'),
           ...standingRows(
             context,

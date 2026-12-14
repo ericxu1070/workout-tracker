@@ -1,0 +1,93 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart' show ListView, Offset;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/account/gym_pass.dart';
+import 'package:repsilon/app/pages.dart';
+import 'package:repsilon/main.dart';
+import 'package:repsilon/settings/prefs.dart' as prefs;
+import 'package:repsilon/settings/store.dart';
+
+import '../app/shell_test.dart' show weighed;
+import '../onboarding/harness.dart';
+import 'keep_fixtures.dart' as keep;
+
+final _dir = Platform.environment['KEEP_SHOTS'];
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  final image = await captureImage(find.byType(Repsilon).evaluate().single);
+  await tester.runAsync(() async {
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_dir/$name.png')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(png!.buffer.asUint8List());
+  });
+  image.dispose();
+}
+
+void main() {
+  for (final (name, dark, width, text) in [
+    ('dark-blue-360', true, 360.0, 1.0),
+    ('light-graphite-360', false, 360.0, 1.0),
+    ('dark-blue-320-200', true, 320.0, 2.0),
+    ('light-graphite-320-200', false, 320.0, 2.0),
+  ]) {
+    testWidgets('Account, the gym pass and progress photos $name', (
+      tester,
+    ) async {
+      debugDisableShadows = false;
+      addTearDown(() => debugDisableShadows = true);
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final shelf = keep.Shelf().seeded();
+      await shelf.precache(tester);
+      final passes = PassStore(MemoryStore());
+      await passes.save(keep.pass);
+      final AccountKit kit = (
+        pass: passes,
+        progress: shelf.photos,
+        photos: shelf.source,
+        scan: (_) async => throw UnimplementedError(),
+        saveToGallery: shelf.save,
+        brighten: (_) async {},
+      );
+      final rig = weighed();
+      rig.prefs.theme = dark
+          ? (mode: prefs.Mode.dark, tint: prefs.Tint.blue)
+          : (mode: prefs.Mode.light, tint: prefs.Tint.graphite);
+      await launch(tester, rig, width: width, kept: kit);
+      await tapText(tester, 'Account');
+      await _shot(tester, 'account-$name');
+      await tapText(tester, 'Northside Barbell Club');
+      await _shot(tester, 'pass-full-$name');
+      await tapLabel(tester, 'Back');
+      await tapText(tester, 'Edit gym pass');
+      await _shot(tester, 'pass-edit-$name');
+      await tapLabel(tester, 'Back');
+      await tapText(tester, 'Progress photos');
+      await _shot(tester, 'photos-$name');
+      await tapText(tester, 'Feb 12');
+      await _shot(tester, 'photos-viewer-$name');
+      await tapLabel(tester, 'Back');
+      await tapText(tester, 'Compare');
+      await tapText(tester, 'Mar 14');
+      await tapText(tester, 'Jan 13');
+      await tapText(tester, 'Compare');
+      await _shot(tester, 'photos-compare-$name');
+      await tapLabel(tester, 'Back');
+      await tapText(tester, 'Cancel');
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await passes.save(null);
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 3000),
+        3000,
+      );
+      await settle(tester);
+      await _shot(tester, 'account-no-pass-$name');
+    }, skip: _dir == null);
+  }
+}

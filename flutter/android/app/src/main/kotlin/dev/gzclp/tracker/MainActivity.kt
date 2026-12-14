@@ -46,6 +46,7 @@ class MainActivity : FlutterActivity() {
         }
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         MethodChannel(messenger, Share.CHANNEL).setMethodCallHandler { call, result -> Share.handle(this, call, result) }
+        MethodChannel(messenger, Screen.CHANNEL).setMethodCallHandler { call, result -> Screen.handle(window, call, result) }
         MethodChannel(messenger, Files.CHANNEL, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
             if (call.method == "pickFolder") runOnUiThread { pickFolder(result) } else Files.handle(applicationContext, call, result)
         }
