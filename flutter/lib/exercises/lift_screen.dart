@@ -984,7 +984,7 @@ class _RelativeStrength extends StatelessWidget {
         child: EmptyState(
           'No body weight yet',
           daily.isEmpty
-              ? 'Log your body weight with the + button to see this lift '
+              ? 'Log your body weight with the + in the tab bar to see this lift '
                     'per body weight.'
               : 'All before your first weigh-in on '
                     '${Fmt.shortDate(state.weighIns().first.at.date)}',

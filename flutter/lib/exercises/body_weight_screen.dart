@@ -67,7 +67,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
         SizedBox(height: Space.lg),
         EmptyState(
           'No weigh-ins yet',
-          'Log your first weigh-in with the + button to see your trend.',
+          'Log your first weigh-in with the + in the tab bar to see your trend.',
         ),
       ]);
     } else {

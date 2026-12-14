@@ -21,7 +21,7 @@ class _NoBodyWeight extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(top: Space.xs),
         child: Txt(
-          'Log your body weight with the + button to see percentiles.',
+          'Log your body weight with the + in the tab bar to see percentiles.',
           TextStyles.subhead,
           color: RepsilonTheme.of(context).fg2,
         ),

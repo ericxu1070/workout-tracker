@@ -126,7 +126,9 @@ void main() {
     await tapText(tester, 'Strength');
     expect(find.byType(StrengthScreen), findsOneWidget);
     expect(
-      find.text('Log your body weight with the + button to see percentiles.'),
+      find.text(
+        'Log your body weight with the + in the tab bar to see percentiles.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Log weight'), findsNothing);

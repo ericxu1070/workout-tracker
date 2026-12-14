@@ -319,7 +319,7 @@ class LiftStanding extends StatelessWidget {
         padding: const EdgeInsets.only(top: Space.lg),
         child: EmptyState(
           'No body weight yet',
-          'Log your body weight with the + button to see percentiles.',
+          'Log your body weight with the + in the tab bar to see percentiles.',
         ),
       );
     }

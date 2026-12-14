@@ -98,7 +98,9 @@ void main() {
       expect(find.text('No body weight yet'), findsOneWidget);
       expect(find.text('None'), findsOneWidget);
       expect(
-        find.text('Log your body weight with the + button to see percentiles.'),
+        find.text(
+          'Log your body weight with the + in the tab bar to see percentiles.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Log weight'), findsNothing);
@@ -174,7 +176,9 @@ void main() {
 
     await show(tester, view(null));
     expect(
-      find.text('Log your body weight with the + button to see percentiles.'),
+      find.text(
+        'Log your body weight with the + in the tab bar to see percentiles.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Log weight'), findsNothing);

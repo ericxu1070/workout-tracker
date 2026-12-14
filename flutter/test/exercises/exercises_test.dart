@@ -300,7 +300,9 @@ void main() {
     expect(find.text('Log weight'), findsNothing);
     await show(tester, bodyWeightOf(empty()));
     expect(
-      find.text('Log your first weigh-in with the + button to see your trend.'),
+      find.text(
+        'Log your first weigh-in with the + in the tab bar to see your trend.',
+      ),
       findsOneWidget,
     );
   });
@@ -380,7 +382,7 @@ void main() {
     expect(find.text('No body weight yet'), findsOneWidget);
     expect(
       find.text(
-        'Log your body weight with the + button to see this lift per body '
+        'Log your body weight with the + in the tab bar to see this lift per body '
         'weight.',
       ),
       findsOneWidget,
@@ -389,7 +391,9 @@ void main() {
     await tapSegment(tester, 'Percentile');
     expect(find.text('No body weight yet'), findsOneWidget);
     expect(
-      find.text('Log your body weight with the + button to see percentiles.'),
+      find.text(
+        'Log your body weight with the + in the tab bar to see percentiles.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Log weight'), findsNothing);
@@ -473,7 +477,9 @@ void main() {
     await show(tester, bodyWeightOf(empty()));
     expect(find.text('No weigh-ins yet'), findsOneWidget);
     expect(
-      find.text('Log your first weigh-in with the + button to see your trend.'),
+      find.text(
+        'Log your first weigh-in with the + in the tab bar to see your trend.',
+      ),
       findsOneWidget,
     );
   });
