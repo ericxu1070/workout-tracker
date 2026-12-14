@@ -22,4 +22,14 @@ void main() {
     expect(weekLabel(Day(2030, 2, 18), thisWeek), 'Feb 18–24');
     expect(weekLabel(Day(2030, 2, 25), thisWeek), 'Feb 25–Mar 3');
   });
+
+  test('muscle groups are named by body part: a deadlift and a row count '
+      'toward Back, not Pull', () {
+    expect(
+      [for (final g in MuscleGroup.values) g.label],
+      ['Chest', 'Back', 'Shoulders', 'Legs', 'Arms', 'Core'],
+    );
+    expect(MuscleGroup.of('deadlift').label, 'Back');
+    expect(MuscleGroup.of('barbell_row').label, 'Back');
+  });
 }
