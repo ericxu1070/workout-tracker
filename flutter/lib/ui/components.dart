@@ -643,30 +643,44 @@ class SliderThumb extends StatelessWidget {
 }
 
 /// DESIGN rule 8: a filter chip is solid with a small radius, the accent when
-/// [selected]; never a pill, never glass.
+/// [selected]; never a pill, never glass. A chip that opens a list ends in
+/// [glyph].
 class FilterChip extends StatelessWidget {
-  const FilterChip(this.text, this.selected, this.onTap, {super.key});
+  const FilterChip(
+    this.text,
+    this.selected,
+    this.onTap, {
+    super.key,
+    this.glyph,
+  });
 
   final String text;
   final bool selected;
   final VoidCallback onTap;
+  final Glyph? glyph;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final fg = selected ? p.onAccent : p.fg;
     return Pressable(
       onTap: onTap,
       fill: selected ? p.accent : p.fill,
+      pressedFill: selected ? Shades.pressedTint : p.fillPressed,
       selected: selected,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: Space.sm,
           vertical: Sizes.chipPadding,
         ),
-        child: Txt(
-          text,
-          TextStyles.subhead,
-          color: selected ? p.onAccent : p.fg,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xs,
+          children: [
+            Txt(text, TextStyles.subhead, color: fg),
+            if (glyph case final g?)
+              GlyphIcon(g, color: fg, size: Sizes.chevron),
+          ],
         ),
       ),
     );
@@ -2168,7 +2182,8 @@ class _NumberFieldState extends State<NumberField> {
 }
 
 /// A filled 44 dp search field with a magnifier, and a clear button while
-/// it holds text.
+/// it holds text. A tap anywhere outside it lets go of the keyboard, so a
+/// page opened from it, or a sheet, does not bring the keyboard back.
 class SearchField extends StatefulWidget {
   const SearchField(
     this.value,
@@ -2205,61 +2220,64 @@ class _SearchFieldState extends State<SearchField> {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    return Container(
-      constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
-      padding: const EdgeInsetsDirectional.only(start: Space.md),
-      decoration: BoxDecoration(
-        color: p.fill,
-        borderRadius: BorderRadius.circular(Radii.md),
-      ),
-      child: Row(
-        children: [
-          GlyphIcon(Glyph.search, color: p.fg2, size: Sizes.smallGlyph),
-          const SizedBox(width: Space.sm),
-          Expanded(
-            child: Semantics(
-              label: widget.label,
-              textField: true,
-              child: GestureDetector(
-                onTap: _focus.requestFocus,
-                child: Stack(
-                  alignment: AlignmentDirectional.centerStart,
-                  children: [
-                    if (widget.value.isEmpty)
-                      ExcludeSemantics(
-                        child: Txt(
-                          widget.label,
-                          TextStyles.body,
-                          color: p.fg3,
-                          maxLines: 1,
+    return TextFieldTapRegion(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+        padding: const EdgeInsetsDirectional.only(start: Space.md),
+        decoration: BoxDecoration(
+          color: p.fill,
+          borderRadius: BorderRadius.circular(Radii.md),
+        ),
+        child: Row(
+          children: [
+            GlyphIcon(Glyph.search, color: p.fg2, size: Sizes.smallGlyph),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: Semantics(
+                label: widget.label,
+                textField: true,
+                child: GestureDetector(
+                  onTap: _focus.requestFocus,
+                  child: Stack(
+                    alignment: AlignmentDirectional.centerStart,
+                    children: [
+                      if (widget.value.isEmpty)
+                        ExcludeSemantics(
+                          child: Txt(
+                            widget.label,
+                            TextStyles.body,
+                            color: p.fg3,
+                            maxLines: 1,
+                          ),
                         ),
+                      EditableText(
+                        controller: _text,
+                        focusNode: _focus,
+                        style: TextStyles.body.copyWith(color: p.fg),
+                        textHeightBehavior: TextStyles.trim,
+                        cursorColor: p.accent,
+                        backgroundCursorColor: p.fg3,
+                        maxLines: 1,
+                        textInputAction: TextInputAction.search,
+                        onChanged: widget.onChanged,
+                        onTapOutside: (_) => _focus.unfocus(),
                       ),
-                    EditableText(
-                      controller: _text,
-                      focusNode: _focus,
-                      style: TextStyles.body.copyWith(color: p.fg),
-                      textHeightBehavior: TextStyles.trim,
-                      cursorColor: p.accent,
-                      backgroundCursorColor: p.fg3,
-                      maxLines: 1,
-                      textInputAction: TextInputAction.search,
-                      onChanged: widget.onChanged,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          if (widget.value.isNotEmpty)
-            IconButton(
-              Glyph.x,
-              'Clear search',
-              () => widget.onChanged(''),
-              tint: p.fg2,
-            )
-          else
-            const SizedBox(width: Space.md),
-        ],
+            if (widget.value.isNotEmpty)
+              IconButton(
+                Glyph.x,
+                'Clear search',
+                () => widget.onChanged(''),
+                tint: p.fg2,
+              )
+            else
+              const SizedBox(width: Space.md),
+          ],
+        ),
       ),
     );
   }

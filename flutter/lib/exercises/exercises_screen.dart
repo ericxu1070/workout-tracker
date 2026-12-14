@@ -135,7 +135,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                   ),
                 ),
                 const SizedBox(height: Space.sm),
-                FilterPills(
+                FilterRow(
                   filter: _filter,
                   onPick: (facet) => setState(() {
                     _facet = facet;

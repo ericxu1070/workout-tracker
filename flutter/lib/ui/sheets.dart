@@ -20,7 +20,9 @@ double sheetBand(double pulled) => pulled < 0 ? pulled / 3 : pulled;
 /// out of sight.
 /// It rises in 300 ms and leaves in 200 ms; a finger drags it 1:1, and let go
 /// it closes when its momentum would carry it past halfway, else springs
-/// back critically damped. A tap on the scrim or Back closes it.
+/// back critically damped. A tap on the scrim or Back closes it. Content
+/// taller than the room above the keyboard scrolls, unless a [Flexible]
+/// child already shrinks to fit it.
 class Sheet extends StatefulWidget {
   const Sheet({
     super.key,
@@ -128,6 +130,10 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     }
   }
 
+  Widget _fitted(Widget column) => widget.children.any((c) => c is Flexible)
+      ? column
+      : SingleChildScrollView(child: column);
+
   @override
   void dispose() {
     _down.dispose();
@@ -199,12 +205,14 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
                                       media.padding.bottom +
                                       media.viewInsets.bottom,
                                 ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  spacing: Space.lg,
-                                  children: widget.children,
+                                child: _fitted(
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    spacing: Space.lg,
+                                    children: widget.children,
+                                  ),
                                 ),
                               ),
                               Positioned(

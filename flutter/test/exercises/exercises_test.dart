@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/body_weight_screen.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
-import 'package:repsilon/exercises/library.dart' show FilterPills;
+import 'package:repsilon/exercises/library.dart' show FilterRow;
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
 import 'package:repsilon/history/charts.dart';
@@ -229,7 +229,7 @@ void main() {
     expect([for (final c in row) c.dx], [...row.map((c) => c.dx)]..sort());
     expect(tester.getRect(find.text('Isometric')).right, lessThan(320));
     final pills = find.descendant(
-      of: find.byType(FilterPills),
+      of: find.byType(FilterRow),
       matching: find.byType(Scrollable),
     );
     ScrollPosition at() => tester.state<ScrollableState>(pills).position;
@@ -262,6 +262,33 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('W7: the filters and Clear are solid chips with the small '
+      'radius, the same FilterChip as Stretching\'s, never pills', (
+    tester,
+  ) async {
+    ExercisesFind.filter = const LibraryFilter(type: MoveType.hold);
+    await show(tester, exercisesOf(recorder()));
+    final chips = find.descendant(
+      of: find.byType(FilterRow),
+      matching: find.byType(FilterChip),
+    );
+    expect(chips, findsNWidgets(4));
+    final shapes = tester
+        .widgetList<Pressable>(
+          find.descendant(of: chips, matching: find.byType(Pressable)),
+        )
+        .map((p) => p.shape);
+    expect(shapes, hasLength(4));
+    for (final s in shapes) {
+      expect(s, isA<RoundedRectangleBorder>());
+      expect(
+        (s as RoundedRectangleBorder).borderRadius,
+        BorderRadius.circular(Radii.md),
+      );
+    }
+    ExercisesFind.filter = const LibraryFilter();
   });
 
   testWidgets('what was searched and filtered is there again when the tab '

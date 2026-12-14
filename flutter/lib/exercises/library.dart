@@ -209,16 +209,16 @@ final _cams = <String, _Cam>{};
 /// step with the page.
 double figureSeconds(String id) => _cams[id]?.seconds ?? 0;
 
-/// What a filter pill filters by.
+/// What a filter chip filters by.
 enum FilterFacet { muscle, equipment, type }
 
-/// The three filter pills under the search field, each saying what it is
+/// The three filter chips under the search field, each saying what it is
 /// set to and opening its list, and Clear once any is set, in one row that
-/// scrolls sideways when they do not fit: the pills that are set come
+/// scrolls sideways when they do not fit: the chips that are set come
 /// first, with Clear after them, and the row goes back to its start when a
 /// filter changes, so what is set stays in view.
-class FilterPills extends StatelessWidget {
-  const FilterPills({
+class FilterRow extends StatelessWidget {
+  const FilterRow({
     super.key,
     required this.filter,
     required this.onPick,
@@ -231,7 +231,7 @@ class FilterPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pills = [
+    final chips = [
       (FilterFacet.muscle, 'Muscle', filter.muscle?.label, 'All muscles'),
       (
         FilterFacet.equipment,
@@ -241,8 +241,18 @@ class FilterPills extends StatelessWidget {
       ),
       (FilterFacet.type, 'Type', filter.type?.label, 'All types'),
     ];
-    Widget pill((FilterFacet, String, String?, String) p) =>
-        _FilterPill(p.$2, p.$3, p.$4, () => onPick(p.$1));
+    Widget chip((FilterFacet, String, String?, String) c) => Semantics(
+      label: '${c.$2}: ${c.$3 ?? c.$4}',
+      excludeSemantics: true,
+      button: true,
+      onTap: () => onPick(c.$1),
+      child: FilterChip(
+        c.$3 ?? c.$4,
+        c.$3 != null,
+        () => onPick(c.$1),
+        glyph: Glyph.chevronDown,
+      ),
+    );
     return SingleChildScrollView(
       key: ValueKey((filter.muscle, filter.equipment, filter.type)),
       scrollDirection: Axis.horizontal,
@@ -250,68 +260,19 @@ class FilterPills extends StatelessWidget {
       child: Row(
         spacing: Space.sm,
         children: [
-          for (final p in pills)
-            if (p.$3 != null) pill(p),
+          for (final c in chips)
+            if (c.$3 != null) chip(c),
           if (filter.any)
             Semantics(
               label: 'Clear filters',
               excludeSemantics: true,
               button: true,
-              child: SmallPill('Clear', onClear),
+              onTap: onClear,
+              child: FilterChip('Clear', false, onClear),
             ),
-          for (final p in pills)
-            if (p.$3 == null) pill(p),
+          for (final c in chips)
+            if (c.$3 == null) chip(c),
         ],
-      ),
-    );
-  }
-}
-
-class _FilterPill extends StatelessWidget {
-  const _FilterPill(this.what, this.set, this.all, this.onTap);
-
-  final String what;
-  final String? set;
-  final String all;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final on = set != null;
-    final fg = on ? p.onAccent : p.fg;
-    return Semantics(
-      label: '$what: ${set ?? all}',
-      excludeSemantics: true,
-      button: true,
-      onTap: onTap,
-      child: Pressable(
-        onTap: onTap,
-        shape: const StadiumBorder(),
-        fill: on ? p.accent : p.fill,
-        pressedFill: on ? Shades.pressedTint : p.fillPressed,
-        label: 'Choose ${what.toLowerCase()}',
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: Space.lg,
-              end: Space.md,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Txt(
-                  set ?? all,
-                  TextStyles.weighted(TextStyles.subhead, 600),
-                  color: fg,
-                ),
-                const SizedBox(width: Space.xs),
-                GlyphIcon(Glyph.chevronDown, color: fg, size: 16),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -332,24 +293,26 @@ List<Widget> filterSheet<T>(
   final rows = <(T?, String)>[(null, all), ...choices];
   return [
     SheetTitle(title, body: body),
-    ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 460),
-      child: SingleChildScrollView(
-        child: Group(
-          children: [
-            for (final (i, (value, label)) in rows.indexed)
-              Semantics(
-                selected: value == set,
-                child: GroupRow(
-                  first: i == 0,
-                  onTap: () => onPick(value),
-                  children: [
-                    Expanded(child: Txt(label, TextStyles.body)),
-                    if (value == set) GlyphIcon(Glyph.check, color: p.accent),
-                  ],
+    Flexible(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 460),
+        child: SingleChildScrollView(
+          child: Group(
+            children: [
+              for (final (i, (value, label)) in rows.indexed)
+                Semantics(
+                  selected: value == set,
+                  child: GroupRow(
+                    first: i == 0,
+                    onTap: () => onPick(value),
+                    children: [
+                      Expanded(child: Txt(label, TextStyles.body)),
+                      if (value == set) GlyphIcon(Glyph.check, color: p.accent),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -466,34 +429,36 @@ List<Widget> addToSplitSheet(
       else
         const SizedBox.shrink()
     else
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 460),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (n, split) in splits.indexed) ...[
-                Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    start: Space.lg,
-                    top: n == 0 ? 0 : Space.lg,
-                    bottom: Space.sm,
+      Flexible(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 460),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (n, split) in splits.indexed) ...[
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: Space.lg,
+                      top: n == 0 ? 0 : Space.lg,
+                      bottom: Space.sm,
+                    ),
+                    child: Txt(split.name, TextStyles.footnote, color: p.fg2),
                   ),
-                  child: Txt(split.name, TextStyles.footnote, color: p.fg2),
-                ),
-                Group(
-                  children: [
-                    for (final (i, day) in split.days.indexed)
-                      _SplitDayRow(
-                        day: day,
-                        first: i == 0,
-                        has: day.slots.any((s) => s.ex == id),
-                        onTap: () => onPick(split, day.id),
-                      ),
-                  ],
-                ),
+                  Group(
+                    children: [
+                      for (final (i, day) in split.days.indexed)
+                        _SplitDayRow(
+                          day: day,
+                          first: i == 0,
+                          has: day.slots.any((s) => s.ex == id),
+                          onTap: () => onPick(split, day.id),
+                        ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
