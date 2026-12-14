@@ -1,4 +1,4 @@
-import 'dart:ui' show SemanticsFlag;
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -290,9 +290,12 @@ void main() {
     await open(tester, log: log);
     await tester.tap(find.text('Stop cardio'));
     await tester.pumpAndSettle();
-    bool enabled(String label) => tester
-        .getSemantics(find.bySemanticsLabel(label))
-        .hasFlag(SemanticsFlag.isEnabled);
+    bool enabled(String label) =>
+        tester
+            .getSemantics(find.bySemanticsLabel(label))
+            .flagsCollection
+            .isEnabled ==
+        Tristate.isTrue;
     expect(enabled('Increase duration'), isFalse);
     expect(enabled('Decrease duration'), isTrue);
     await tester.tap(find.bySemanticsLabel('Decrease duration'));
