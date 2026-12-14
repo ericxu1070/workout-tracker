@@ -121,23 +121,36 @@ void main() {
     ]);
   });
 
-  testWidgets('a word cued while the engine starts is still spoken', (
+  testWidgets('a word cued while the engine starts waits for it', (
     tester,
   ) async {
     final tts = FakeEngine(tester);
     final coach = DeviceCoach(sound: true, haptics: false);
     await tester.pump();
-    coach.play((atMs: 0, words: 'Start'));
+    coach.play((atMs: 0, words: 'Get ready'));
+    coach.play((atMs: 1000, words: 'Start'));
     await tester.pump();
-    expect(tts.spoken, isEmpty);
+    expect(tts.calls, isNot(contains('speak')));
     tts.started();
     await tester.pump();
     expect(tts.spoken, ['Start (${DeviceCoach.google})']);
-    expect(tts.sent.sublist(3), [
-      'speak',
-      'getVoices',
-      'setVoice {name: en-us-x-tpf-local, locale: en-US}',
-    ]);
+    coach.play((atMs: 2000, words: 'Hold'));
+    await tester.pump();
+    expect(tts.spoken.last, 'Hold (${DeviceCoach.google})');
+  });
+
+  testWidgets('a word hushed while the engine starts is never spoken', (
+    tester,
+  ) async {
+    final tts = FakeEngine(tester);
+    final coach = DeviceCoach(sound: true, haptics: false);
+    await tester.pump();
+    coach
+      ..play((atMs: 0, words: 'Start'))
+      ..close();
+    tts.started();
+    await tester.pump();
+    expect(tts.spoken, isEmpty);
   });
 
   testWidgets('a word cued before the voices arrive is still spoken', (
@@ -186,11 +199,11 @@ void main() {
     final tts = FakeEngine(tester);
     final coach = DeviceCoach(sound: true, haptics: false);
     await tester.pump();
+    coach.play((atMs: 0, words: 'Start'));
     tts.started(ok: false);
     await tester.pump();
+    expect(tts.calls, isNot(contains('speak')));
     tts.started();
-    await tester.pump();
-    coach.play((atMs: 0, words: 'Hold'));
     await tester.pump();
     expect(tts.calls, [
       'setAudioAttributesForNavigation',
@@ -201,27 +214,26 @@ void main() {
       'setEngine $_samsung',
       'setAudioAttributesForNavigation',
       'getVoices',
-      'setVoice {name: en-US-SMTl01, locale: en-US}',
       'speak',
+      'setVoice {name: en-US-SMTl01, locale: en-US}',
     ]);
-    expect(tts.spoken, ['Hold ($_samsung)']);
+    expect(tts.spoken, ['Start ($_samsung)']);
   });
 
-  testWidgets('if Google takes too long to start it goes back too', (
+  testWidgets('a slow start still ends on Google, with one setEngine', (
     tester,
   ) async {
     final tts = FakeEngine(tester);
-    DeviceCoach(sound: true, haptics: false);
-    await tester.pump(DeviceCoach.engineStart);
-    expect(tts.sent.last, 'setEngine $_samsung');
+    final coach = DeviceCoach(sound: true, haptics: false);
+    await tester.pump();
+    coach.play((atMs: 0, words: 'Start'));
+    await tester.pump(const Duration(seconds: 30));
     tts.started();
     await tester.pump();
-    tts.started();
-    await tester.pump();
-    expect(tts.sent.sublist(4), [
-      'getVoices',
-      'setVoice {name: en-US-SMTl01, locale: en-US}',
+    expect(tts.sent.where((c) => c.startsWith('setEngine')), [
+      'setEngine ${DeviceCoach.google}',
     ]);
+    expect(tts.spoken, ['Start (${DeviceCoach.google})']);
   });
 
   testWidgets('it looks once per app run', (tester) async {
