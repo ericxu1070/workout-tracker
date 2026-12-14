@@ -14,8 +14,9 @@ The mockup's arc puts Cardio and Weight 47 dp over the + button's center at 360 
   - The arc is pulled in sideways, by one share for all five, until every bubble and caption stays 4 dp inside the screen's edge. At 360 dp and 100% text the table already leaves Cardio and Weight 6.4 dp from the edge, so nothing moves there.
   - A bubble rises only as far as it must to clear the ring under it: the outer pair, then the inner pair, then Workout.
   - The whole arc is then lifted as one piece until the lowest caption clears the tab bar, or the undo bar, by 8 dp. Its angles and radii stay the same. At 360 dp and 100% text the lift is about 40 dp, and more at larger text. The bubbles still pop out of the + button.
-  - Workout's three keep their table offsets over Workout, so they lift with it. They are pulled in sideways like the arc, and each rises clear of the bubbles under it. If one would cross the status bar, their offsets shrink toward Workout before anything overlaps.
-  - A caption wraps only between words. A one-word caption never wraps; Quick set and Top sets wrap at their space only when the sub-bubbles' spacing is narrower than the whole caption.
+  - Workout's three keep their table offsets over Workout, so they lift with it. Quick set and Top sets spread apart until Program's caption keeps 12 dp from their bubbles, then all three are pulled in sideways like the arc. Quick set and Top sets rise together, as far as the higher of them must, then Program rises clear of everything under it. If one would cross the status bar, their offsets shrink toward Workout.
+  - A caption wraps only between words, and only when nothing else fits. A one-word caption never wraps. Quick set and Top sets stay on one line unless the three cannot fit under the status bar that way even with their offsets shrunk; only then do they wrap at their space.
+  - Every bubble and caption keeps at least 4 dp from every other bubble and caption. A wrapped caption is laid out as wide as its longest line, so the solver's shapes are the ones drawn.
 - **Motion.**
   - One `AnimationController` runs each opening on a timeline in milliseconds. A tap pops the rings out one after another on the theme's overshoot curve, the outer pair first and Workout last. A hold blooms all five together in 220 ms.
   - Closing scales every part toward the button together over 180 ms. A bubble that opens a page instead leaves the menu still under the growing circle, and the menu goes in one frame once the page covers it, as the mockup does. So a frame of the ripple draws the circle and the page, not the menu's close as well.
@@ -34,7 +35,7 @@ The mockup's arc puts Cardio and Weight 47 dp over the + button's center at 360 
   - TalkBack and the keyboard reach every bubble by its caption. Activating Workout moves focus to Program.
   - With Remove animations, everything appears and disappears in one frame.
 - **Checks.**
-  - `track_menu_test` sweeps every width from 320 to 440 dp at six text sizes and two densities, open and with Workout's three.
+  - `track_menu_test` sweeps every width from 320 to 440 dp at six text sizes and two densities, open and with Workout's three, and fails when any two bubbles or captions come closer than 4 dp.
   - `track_bench_test` holds every frame of the tap opening, the hold bloom, a drag across all five, the bloom of Workout's three and the ripple to the 8 ms rule. The exception is the ripple's first two frames, which build and lay out the page as any push does: each must cost no more than the same frame of the slide push of the same page, plus 2 ms. On the test host at a load average near 10, the slide push's first two frames of the Food page took about 107 and 10 ms, and the ripple's about 43 and 10 ms.
 
 ## Consequences
