@@ -8,6 +8,8 @@ import 'package:repsilon/log/water.dart';
 import 'package:repsilon/remind/habit.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
 import 'package:repsilon/settings_ui/settings_screen.dart';
+import 'package:repsilon/ui/components.dart' show GroupRow;
+import 'package:repsilon/ui/format.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import 'harness.dart';
@@ -145,7 +147,7 @@ void main() {
         'twice writes once', (tester) async {
       final host = Host();
       await page(tester, host, SettingsPage.program);
-      expect(text('Your splits'), findsOneWidget);
+      expect(text('Your programs'), findsOneWidget);
       expect(text('3 days · 3-week cycle'), findsWidgets);
       expect(text('4 days · T1, T2, T3 progression'), findsOneWidget);
       for (final name in [
@@ -220,7 +222,7 @@ void main() {
         'double tap writes once', (tester) async {
       final host = Host(build: fixture(split: false));
       await page(tester, host, SettingsPage.program);
-      await tapText(tester, 'New split');
+      await tapText(tester, 'New program');
       expect(text('Start from'), findsOneWidget);
       expect(text('GZCLP'), findsOneWidget);
       final want = lines(
@@ -268,6 +270,24 @@ void main() {
   });
 
   group('Goals', () {
+    for (final (width, scale) in [(360.0, 1.0), (430.0, 1.0), (320.0, 2.0)]) {
+      testWidgets('the cardio and water rows lay out alike and match in '
+          'height at $width dp and ${(scale * 100).round()}% text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await page(tester, Host(), SettingsPage.goals, width: width);
+        Rect row(String label) => tester.getRect(
+          find.ancestor(of: text(label), matching: find.byType(GroupRow)).first,
+        );
+        expect(
+          row('Water each day').height - Sizes.hairline,
+          row('Cardio each week').height,
+        );
+      });
+    }
+
     testWidgets('cardio steps 15 min; water steps 100 ml and follows the '
         'recommendation again on it', (tester) async {
       final host = Host();
@@ -278,7 +298,7 @@ void main() {
       );
       await page(tester, host, SettingsPage.goals);
       expect(text('2 hr 30 min'), findsOneWidget);
-      expect(text('$recommended ml'), findsOneWidget);
+      expect(text('${thousands(recommended)} ml'), findsOneWidget);
       await tapLabel(tester, 'Larger weekly cardio goal');
       expect(p.cardioGoalMin, 165);
       await tapLabel(tester, 'More water');

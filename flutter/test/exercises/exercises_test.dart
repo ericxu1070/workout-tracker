@@ -247,6 +247,23 @@ void main() {
     expect(chest.left, greaterThanOrEqualTo(0));
   });
 
+  testWidgets('exercises.row: a body-weight hold shows its best hold with '
+      'no 0 lb', (tester) async {
+    final r = recorder();
+    r.apply(Commands.quickLog(r.state, 'Side plank', 1, 30, 0, now, right: 25));
+    await show(tester, exercisesOf(r));
+    expect(find.textContaining(RegExp('Best 0 lb')), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            w.data?.replaceAll(RegExp(r'\s'), ' ') ==
+                'Best 30 s L, 25 s R, Mar 14',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('what was searched and filtered is there again when the tab '
       'opens again', (tester) async {
     await show(tester, exercisesOf(recorder()));
@@ -423,10 +440,10 @@ void main() {
 
   testWidgets('lift.add-to-split with no split', (tester) async {
     await show(tester, liftOf(recorder(), 'squat'));
-    await tester.tap(find.text('Add to split'));
+    await tester.tap(find.text('Add to program'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Make a split first, then add Squat to one of its days.'),
+      find.text('Make a program first, then add Squat to one of its days.'),
       findsOneWidget,
     );
   });

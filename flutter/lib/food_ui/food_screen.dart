@@ -189,7 +189,7 @@ class _FoodScreenState extends State<FoodScreen> {
     for (final e in events) {
       if (e is WaterLogged) {
         _showUndo(
-          'Logged $ml ml',
+          'Logged ${WaterLog.formatVolume(ml)}',
           () => widget.apply(WaterLog.clearWater(e.id)),
         );
       }
@@ -603,9 +603,9 @@ class FoodPage extends StatelessWidget {
     final intake = WaterLog.totalMlForDay(state, day);
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
     final pill = SmallPill(
-      '+$cupMl ml',
+      '+${WaterLog.formatVolume(cupMl)}',
       onCup,
-      label: 'Log $cupMl ml of water',
+      label: 'Log ${WaterLog.formatVolume(cupMl)} of water',
       writes: true,
     );
     final footnote = TextStyles.tabularOf(TextStyles.footnote);
@@ -667,7 +667,7 @@ class FoodPage extends StatelessWidget {
                 Positioned.fill(
                   child: Pressable(
                     onTap: onWater,
-                    label: 'Water intake\n$intake / $goalMl ml',
+                    label: 'Water intake\n${ringAmount(intake, goalMl)}',
                     shape: const RoundedRectangleBorder(),
                     scale: 1,
                     child: const SizedBox.expand(),
@@ -683,7 +683,7 @@ class FoodPage extends StatelessWidget {
                           painter: RingPainter(
                             goalMl > 0 ? (intake / goalMl).clamp(0.0, 1.0) : 0,
                             3,
-                            p.separator,
+                            withAlpha(p.accent, 0.25),
                             p.accent,
                           ),
                         ),
@@ -697,7 +697,7 @@ class FoodPage extends StatelessWidget {
                           _Inert(Txt('Water intake', TextStyles.body)),
                           _Inert(
                             Txt(
-                              '$intake / $goalMl ml',
+                              ringAmount(intake, goalMl),
                               TextStyles.footnote,
                               color: p.fg2,
                             ),
@@ -759,16 +759,12 @@ class FoodPage extends StatelessWidget {
             ],
           ),
         ],
-        if (shown.isEmpty) ...[
-          const SizedBox(height: Space.xxl),
-          Txt(
-            day == today ? 'No meals yet today' : 'No meals logged',
-            TextStyles.headline,
-          ),
-        ] else
-          GroupHeader(
-            '${shown.length} ${shown.length == 1 ? 'meal' : 'meals'}',
-          ),
+        GroupHeader(switch (shown.length) {
+          0 when day == today => 'No meals yet today',
+          0 => 'No meals logged',
+          1 => '1 meal',
+          final n => '$n meals',
+        }),
         for (final (i, m) in shown.indexed)
           GroupSlice(
             i,

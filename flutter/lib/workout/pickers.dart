@@ -1,11 +1,10 @@
 import 'package:flutter/widgets.dart';
 
-import '../history/history_math.dart' show setsLine;
+import '../history/history_math.dart' show MuscleGroup, setsLine;
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/load.dart';
-import '../log/muscles.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
@@ -13,7 +12,6 @@ import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'format.dart';
-import '../log/builtins.dart';
 
 const _plain = {
   'àáâãäåā': 'a',
@@ -53,22 +51,6 @@ bool matches(String query, String name, String id) {
   if (q.isEmpty && query.trim().isNotEmpty) return false;
   return fold(name).contains(q) || fold(id).contains(q);
 }
-
-/// The weekly-volume group an exercise counts toward, by the muscle it
-/// trains first.
-String muscleGroup(String id) =>
-    switch (const Builtins().targets(id)?.primary.firstOrNull) {
-      Muscle.chest => 'Chest',
-      Muscle.shoulders => 'Shoulders',
-      Muscle.biceps || Muscle.triceps || Muscle.forearms => 'Arms',
-      Muscle.abs || Muscle.obliques => 'Core',
-      Muscle.quads ||
-      Muscle.glutes ||
-      Muscle.hamstrings ||
-      Muscle.adductors ||
-      Muscle.calves => 'Legs',
-      _ => 'Pull',
-    };
 
 /// Exercises logged before, newest first.
 List<String> recentExercises(AppState state, [int limit = 8]) => {
@@ -308,7 +290,7 @@ class _AddExerciseSheetState extends State<AddExerciseSheet> {
                                 children: [
                                   Txt(m.name, TextStyles.headline),
                                   Txt(
-                                    muscleGroup(m.id),
+                                    MuscleGroup.of(m.id).label,
                                     TextStyles.footnote,
                                     color: p.fg2,
                                   ),

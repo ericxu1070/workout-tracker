@@ -36,12 +36,12 @@ typedef SheetShot = ({
 final Map<String, SheetShot> sheets = {
   'new-split': (
     go: (c, n) => n.page(c, SettingsPage.program),
-    taps: ['New split'],
+    taps: ['New program'],
   ),
   'rename-split': (go: _split, taps: ['Name']),
   'add-day': (go: _split, taps: ['Add day']),
   'set-all': (go: _split, taps: ['Set all']),
-  'delete-split': (go: _split, taps: ['Edit', 'Delete split']),
+  'delete-split': (go: _split, taps: ['Edit', 'Delete program']),
   'add-exercise': (go: _day, taps: ['Add exercise']),
   'split-wave': (go: _day, taps: ['Bench press']),
 };

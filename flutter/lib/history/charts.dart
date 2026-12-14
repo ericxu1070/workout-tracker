@@ -657,8 +657,23 @@ class _LinePainter extends CustomPainter {
   bool shouldRepaint(_LinePainter old) => true;
 }
 
-/// Bars of workout minutes over the last workouts, the newest in the
-/// accent, under a dashed [averageSec] line.
+/// What a [BarChart] of [dates] writes on its axes: a y tick every [step]
+/// minutes up to [hi], each but 0 with its unit, and the date under each end,
+/// once when both ends fall on the same day.
+({List<String> ticks, List<String> ends}) barLabels(
+  List<Day> dates,
+  double step,
+  double hi,
+) => (
+  ticks: [
+    for (var g = 0.0; g <= hi + 0.1; g = toFloat(g + step))
+      g == 0 ? '0' : '${g.toInt()} min',
+  ],
+  ends: {Fmt.shortDate(dates.first), Fmt.shortDate(dates.last)}.toList(),
+);
+
+/// Bars of workout minutes over the last workouts, all in the accent, under
+/// a dashed [averageSec] line.
 class BarChart extends StatelessWidget {
   const BarChart({
     super.key,
@@ -671,8 +686,6 @@ class BarChart extends StatelessWidget {
   final List<int> secs;
   final int? averageSec;
 
-  static const _left = 48.0;
-
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
@@ -681,12 +694,16 @@ class BarChart extends StatelessWidget {
     final most = mins.reduce(math.max);
     final step = niceStep(math.max(most, 30));
     final hi = toFloat((toFloat(most / step)).ceilToDouble() * step);
-    Color colorOf(int i) => i == mins.length - 1 ? p.accent : p.fg2;
+    final labels = barLabels(dates, step, hi);
+    final left = math.max(
+      48.0,
+      [for (final t in labels.ticks) _text(t, _caption, scaler).width + 8]
+          .reduce(math.max),
+    );
     ReadoutText readout(int i) => ReadoutText(Fmt.shortDate(dates[i]), [
-      (Fmt.minutes(secs[i]), colorOf(i)),
+      (Fmt.minutes(secs[i]), p.accent),
     ]);
-    double xAt(int i, double w) =>
-        _left + (w - _left) / secs.length * (i + 0.5);
+    double xAt(int i, double w) => left + (w - left) / secs.length * (i + 0.5);
     return LayoutBuilder(
       builder: (context, box) {
         final band = readoutBand(scaler, p, box.maxWidth, [
@@ -711,9 +728,9 @@ class BarChart extends StatelessWidget {
               mins: mins,
               step: step,
               hi: hi,
-              dates: dates,
+              left: left,
+              labels: labels,
               averageSec: averageSec,
-              colorOf: colorOf,
               pick: pick,
               readout: pick == null ? null : readout(pick),
             ),
@@ -732,9 +749,9 @@ class _BarPainter extends CustomPainter {
     required this.mins,
     required this.step,
     required this.hi,
-    required this.dates,
+    required this.left,
+    required this.labels,
     required this.averageSec,
-    required this.colorOf,
     required this.pick,
     required this.readout,
   });
@@ -745,38 +762,31 @@ class _BarPainter extends CustomPainter {
   final List<double> mins;
   final double step;
   final double hi;
-  final List<Day> dates;
+  final double left;
+  final ({List<String> ticks, List<String> ends}) labels;
   final int? averageSec;
-  final Color Function(int) colorOf;
   final int? pick;
   final ReadoutText? readout;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const left = BarChart._left;
     final top = band + 8;
     final bottom = size.height - 24;
     double y(double v) => bottom - (bottom - top) * v / hi;
     final grid = Paint()
       ..color = p.separator
       ..strokeWidth = 1;
-    for (var g = 0.0; g <= hi + 0.1; g = toFloat(g + step)) {
+    for (final (i, t) in labels.ticks.indexed) {
+      final g = toFloat(step * i);
       canvas.drawLine(Offset(left, y(g)), Offset(size.width, y(g)), grid);
-      drawLabel(
-        canvas,
-        scaler,
-        g + step > hi + 0.1 ? '${g.toInt()} min' : '${g.toInt()}',
-        Offset(0, y(g)),
-        p.fg2,
-        alignY: 0.5,
-      );
+      drawLabel(canvas, scaler, t, Offset(0, y(g)), p.fg2, alignY: 0.5);
     }
     final slot = (size.width - left) / mins.length;
     final barW = math.min(slot * 0.62, 24.0);
     for (final (i, m) in mins.indexed) {
       final x = left + slot * i + (slot - barW) / 2;
       final h = math.max(bottom - y(m), 2.0);
-      final c = colorOf(i);
+      final c = p.accent;
       final dim = pick != null && pick != i;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -792,15 +802,15 @@ class _BarPainter extends CustomPainter {
     drawLabel(
       canvas,
       scaler,
-      Fmt.shortDate(dates.first),
+      labels.ends.first,
       Offset(left, bottom + 6),
       p.fg2,
     );
-    if (dates.length > 1) {
+    if (labels.ends case [_, final last]) {
       drawLabel(
         canvas,
         scaler,
-        Fmt.shortDate(dates.last),
+        last,
         Offset(size.width, bottom + 6),
         p.fg2,
         alignX: 1,

@@ -125,6 +125,30 @@ class _WeekBarsState extends State<WeekBars> {
   }
 }
 
+/// The y axis of a week chart whose tallest bar or goal is [top] minutes:
+/// three or so ticks a doubling of 15 minutes apart, labeled in hours once
+/// the top passes two, each but 0 with its unit.
+({List<double> ticks, List<String> labels}) weekAxis(double top) {
+  var step = 15.0;
+  while (step * 3 < top) {
+    step *= 2;
+  }
+  final hi = (top / step).ceil() * step;
+  final hours = hi > 120;
+  final ticks = [for (var g = 0.0; g <= hi + 0.1; g += step) g];
+  return (
+    ticks: ticks,
+    labels: [
+      for (final g in ticks)
+        g == 0
+            ? '0'
+            : hours
+            ? '${(g / 60).round()} hr'
+            : '${g.toInt()} min',
+    ],
+  );
+}
+
 class _Chart extends CustomPainter {
   _Chart({
     required this.labels,
@@ -135,20 +159,10 @@ class _Chart extends CustomPainter {
     required this.scaler,
     required this.width,
   }) {
-    final top = math.max(mins.reduce(math.max), goalMin.toDouble());
-    var s = 15.0;
-    while (s * 3 < top) {
-      s *= 2;
-    }
-    step = s;
-    hi = (top / step).ceil() * step;
-    final hours = hi > 120;
-    String tick(double m) => hours ? '${(m / 60).round()}' : '${m.toInt()}';
-    ticks = [for (var g = 0.0; g <= hi + 0.1; g += step) g];
-    tickText = [
-      for (final (i, g) in ticks.indexed)
-        i == ticks.length - 1 ? '${tick(g)}${hours ? ' hr' : ' min'}' : tick(g),
-    ];
+    final axis = weekAxis(math.max(mins.reduce(math.max), goalMin.toDouble()));
+    hi = axis.ticks.last;
+    ticks = axis.ticks;
+    tickText = axis.labels;
     goal = _text('Goal', palette.fg);
     final gutter = [
       for (final t in tickText) _text(t, palette.fg2).width,
@@ -169,7 +183,6 @@ class _Chart extends CustomPainter {
   final Palette palette;
   final TextScaler scaler;
   final double width;
-  late final double step;
   late final double hi;
   late final List<double> ticks;
   late final List<String> tickText;

@@ -228,7 +228,7 @@ abstract final class StretchRoutines {
       _move(StretchMoves.crossBodyShoulder, 50),
       _move(StretchMoves.overheadTriceps, 50),
       _move(StretchMoves.overheadSideBend, 50),
-      _move(StretchMoves.seatedSpinalTwist, 50),
+      _move(StretchMoves.standingBackbend, 50),
       _move(StretchMoves.standingQuadStretch, 60),
       _move(StretchMoves.standingForwardFold, 35),
     ],

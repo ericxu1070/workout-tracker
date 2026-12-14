@@ -8,7 +8,6 @@ import '../log/muscles.dart';
 import '../log/standing.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
-import '../ui/format.dart';
 import '../log/builtins.dart';
 
 /// A single logged: [lb] lifted once in the workout at [at].

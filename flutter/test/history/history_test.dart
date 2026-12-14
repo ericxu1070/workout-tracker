@@ -141,6 +141,19 @@ void main() {
     expect(find.text('February 2030'), findsOneWidget);
   });
 
+  testWidgets('history.month.average: a kind with nothing this month says '
+      'No X yet, the house wording for missing data', (tester) async {
+    await showHistory(tester, empty(), view: 'Month');
+    expect(find.text('None'), findsNothing);
+    for (final t in [
+      'No workouts yet',
+      'No sessions yet',
+      'No stretches yet',
+    ]) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+  });
+
   testWidgets('history.all.empty', (tester) async {
     await showHistory(tester, empty(), view: 'All');
     expect(find.text('No workouts yet'), findsOneWidget);
@@ -322,8 +335,10 @@ void main() {
     tester,
   ) async {
     await showSession(tester, recorder(), 'run1');
-    expect(find.text('Left running'), findsOneWidget);
-    final red = RepsilonTheme.of(tester.element(find.text('Left running'))).red;
+    expect(find.text('After the last set'), findsOneWidget);
+    final red = RepsilonTheme.of(
+      tester.element(find.text('After the last set')),
+    ).red;
     final after = tester.widget<Txt>(
       find.ancestor(of: find.text('51 min'), matching: find.byType(Txt)),
     );
@@ -347,7 +362,7 @@ void main() {
     tester,
   ) async {
     await showSession(tester, recorder(), 'top1');
-    expect(find.text('Left running'), findsNothing);
+    expect(find.text('After the last set'), findsNothing);
     expect(find.text('245 lb × '), findsOneWidget);
     await tester.tap(find.text('Squat'));
     await tester.pumpAndSettle();

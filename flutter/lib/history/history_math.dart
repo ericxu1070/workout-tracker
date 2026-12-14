@@ -229,7 +229,7 @@ int stepPick(int? i, int count, int by) => i == null || i >= count
 /// Muscle groups for weekly volume, each with a target of 10 sets a week.
 enum MuscleGroup {
   chest('Chest'),
-  pull('Pull'),
+  pull('Back'),
   shoulders('Shoulders'),
   legs('Legs'),
   arms('Arms'),

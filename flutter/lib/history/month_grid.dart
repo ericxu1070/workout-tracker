@@ -180,7 +180,13 @@ class _MonthGridState extends State<MonthGrid> {
                       child: BesideOrUnder(
                         lead: Txt(kind.label, TextStyles.body),
                         trail: Txt(
-                          sec == null ? 'None' : Fmt.minutes(sec),
+                          sec != null
+                              ? Fmt.minutes(sec)
+                              : switch (kind) {
+                                  Kind.lift => 'No workouts yet',
+                                  Kind.cardio => 'No sessions yet',
+                                  Kind.stretch => 'No stretches yet',
+                                },
                           TextStyles.tabularOf(TextStyles.body),
                           color: p.fg2,
                         ),

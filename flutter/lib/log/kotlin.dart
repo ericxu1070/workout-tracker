@@ -457,3 +457,14 @@ BigInt _closest(BigInt num, BigInt den, int e, (BigInt, BigInt) range) {
   if (k > range.$2) k = range.$2;
   return k;
 }
+
+/// [n] with a comma between each group of three digits.
+String thousands(int n) {
+  final s = n.abs().toString();
+  final out = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) out.write(',');
+    out.write(s[i]);
+  }
+  return out.toString();
+}

@@ -8,23 +8,60 @@ typedef Input = Map<String, Object?>;
 
 /// Replays `oracle/cases/[name].json`: [run] must give each case's Kotlin
 /// output. Integers, strings and booleans match exactly; a double matches
-/// within [tolerance] of the larger magnitude, and NaN matches NaN.
+/// within [tolerance] of the larger magnitude, and NaN matches NaN. A case in
+/// `[name]_changed.json`, the port's change on purpose (ADR 59), replaces the
+/// Kotlin case with the same input; with CHANGED_CASES=write in the
+/// environment each one's output is first written again from Dart.
 void replay(String name, double tolerance, Object? Function(Input) run) {
-  test('$name matches the Kotlin cases', () {
-    final cases = jsonDecode(
-      File('../oracle/cases/$name.json').readAsStringSync(),
-    ) as List<Object?>;
-    final failed = [
-      for (final (i, c) in cases.cast<Map<String, Object?>>().indexed)
-        if (_outcome(() => run(c['in'] as Input)) case final got
-            when !_same(got, c['out'], tolerance))
-          '#$i ${jsonEncode(c['in'])}: got $got, want ${jsonEncode(c['out'])}',
+  List<Map<String, Object?>> read(File f) =>
+      (jsonDecode(f.readAsStringSync()) as List<Object?>)
+          .cast<Map<String, Object?>>();
+  final changedFile = File('../oracle/cases/${name}_changed.json');
+  if (changedFile.existsSync() &&
+      Platform.environment['CHANGED_CASES'] == 'write') {
+    final lines = [
+      for (final c in read(changedFile))
+        jsonEncode({'in': c['in'], 'out': run(c['in'] as Input)}),
     ];
-    expect(cases, isNotEmpty);
+    changedFile.writeAsStringSync('[\n${lines.join(',\n')}\n]\n');
+  }
+  final changed = changedFile.existsSync()
+      ? read(changedFile)
+      : const <Map<String, Object?>>[];
+  final kotlin = read(File('../oracle/cases/$name.json'));
+  final mine = {for (final c in changed) jsonEncode(c['in'])};
+  List<String> failed(Iterable<Map<String, Object?>> cases) => [
+    for (final (i, c) in cases.indexed)
+      if (_outcome(() => run(c['in'] as Input)) case final got
+          when !_same(got, c['out'], tolerance))
+        '#$i ${jsonEncode(c['in'])}: got $got, want ${jsonEncode(c['out'])}',
+  ];
+
+  test('$name matches the Kotlin cases', () {
+    final shown = [
+      for (final c in kotlin)
+        if (!mine.contains(jsonEncode(c['in']))) c,
+    ];
+    final differ = failed(shown);
+    expect(kotlin, isNotEmpty);
     expect(
-      failed.take(5),
+      differ.take(5),
       isEmpty,
-      reason: '${failed.length} of ${cases.length} differ',
+      reason: '${differ.length} of ${shown.length} differ',
+    );
+  });
+  if (changed.isEmpty) return;
+  test('$name: every case changed on purpose replaces a Kotlin one, and '
+      'matches', () {
+    expect(
+      mine.difference({for (final c in kotlin) jsonEncode(c['in'])}),
+      isEmpty,
+    );
+    final differ = failed(changed);
+    expect(
+      differ.take(5),
+      isEmpty,
+      reason: '${differ.length} of ${changed.length} differ',
     );
   });
 }

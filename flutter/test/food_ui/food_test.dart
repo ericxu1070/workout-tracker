@@ -13,7 +13,9 @@ import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/log/water.dart';
 import 'package:repsilon/remind/habit.dart';
+import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/water/water_screen.dart';
 
 import '../stretch_ui/harness.dart' show app, surface;
@@ -105,6 +107,25 @@ void main() {
   testWidgets('food.meals-empty and the day stepper', (tester) async {
     await open(tester, Kit(), seed: const []);
     expect(find.text('No meals yet today'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('No meals yet today'),
+        matching: find.byType(GroupHeader),
+      ),
+      findsOneWidget,
+      reason: 'it sits on the section labels\' inset, as one of them',
+    );
+    final p = RepsilonTheme.of(tester.element(find.byType(FoodScreen)));
+    final ring = tester.widget<CustomPaint>(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is RingPainter,
+      ),
+    );
+    expect(
+      (ring.painter! as RingPainter).track,
+      withAlpha(p.accent, 0.25),
+      reason: 'the ring shows its whole track, so it reads as progress',
+    );
     await tester.tap(find.bySemanticsLabel('Day before'));
     await tester.pumpAndSettle();
     expect(find.text('Yesterday'), findsOneWidget);
@@ -122,7 +143,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 meal'), findsOneWidget);
     expect(find.text('7:05 PM'), findsOneWidget);
-    expect(find.text('400 / 2500 ml'), findsOneWidget);
+    expect(find.text('400 / 2,500 ml'), findsOneWidget);
     expect(find.text('Greek yogurt'), findsNothing);
   });
 
@@ -130,7 +151,7 @@ void main() {
     testWidgets('the pill logs one cup on the day, with Undo', (tester) async {
       final kit = Kit();
       final log = await open(tester, kit);
-      expect(find.text('1080 / 2500 ml'), findsOneWidget);
+      expect(find.text('1,080 / 2,500 ml'), findsOneWidget);
       final before = log.state;
       await tester.tap(find.text('+250 ml'));
       await tester.tap(find.text('+250 ml'));
@@ -140,14 +161,14 @@ void main() {
         log.lines(),
         asLines(WaterLog.logWater(before, 250, onDay(today)), now),
       );
-      expect(find.text('1330 / 2500 ml'), findsOneWidget);
+      expect(find.text('1,330 / 2,500 ml'), findsOneWidget);
       expect(find.text('Logged 250 ml'), findsOneWidget);
       expect(find.byType(WaterScreen), findsNothing);
       final id = (log.calls.single.single as WaterLogged).id;
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(log.lines().last, asLines(WaterLog.clearWater(id), now).single);
-      expect(find.text('1080 / 2500 ml'), findsOneWidget);
+      expect(find.text('1,080 / 2,500 ml'), findsOneWidget);
     });
 
     testWidgets('the pill is its own button, named for what it logs', (

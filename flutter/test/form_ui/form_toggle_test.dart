@@ -56,6 +56,16 @@ void main() {
     expect(find.text('Show form'), findsOneWidget);
   });
 
+  testWidgets('the open figure sits in a well as tall as a phone row is '
+      'wide, since the figure scales with its shorter side', (tester) async {
+    await tester.pumpWidget(
+      host(const SizedBox(width: 320, child: FormToggle('squat'))),
+    );
+    await tester.tap(find.text('Show form'));
+    await figureReady(tester, 'squat');
+    expect(tester.getSize(find.byType(FormView)), const Size(320, 320));
+  });
+
   testWidgets('a body chosen in Settings dresses the open figure', (
     tester,
   ) async {

@@ -184,7 +184,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             (id) => model.apply(Commands.chooseProgram(model.state, id)),
           ),
           const GroupFooter(
-            'You can build your own split once you have started.',
+            'You can build your own program once you have started.',
           ),
         ],
       ),
@@ -268,7 +268,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       OnboardingStep.look => StepFrame(
         title: 'Appearance',
-        why: 'Each choice shows here as you make it.',
+        why: 'You can change it later in Settings.',
         actions: [go('Finish setup')],
         children: [
           const GroupHeader('Theme'),
@@ -612,6 +612,7 @@ class _BodyWeightStepState extends State<_BodyWeightStep> {
           _scale.count,
           (s) => setState(() => _stop = s),
           description: 'Weight',
+          say: (stop) => '${_scale.lb(stop).toStringAsFixed(1)} lb',
           from: _scale.centered ? _scale.start : null,
         ),
       ],
