@@ -773,6 +773,18 @@ abstract final class Motion {
     ratio: 0.9,
   );
   static const pagesSettle = Duration(milliseconds: 200);
+
+  /// Logged water's drops falling from the cup into the day's ring, the
+  /// moment they land, and the ring a reached goal sends out (ADR 52).
+  static const pour = Duration(milliseconds: 620);
+  static const pourLand = Duration(milliseconds: 330);
+  static const pourGoal = Duration(milliseconds: 700);
+  static final land = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 500,
+    ratio: 0.6,
+  );
+  static const landSettle = Duration(milliseconds: 500);
   static final pagesCurve = SpringCurve(pages, pagesSettle);
   static final sheetSettle = SpringDescription.withDampingRatio(
     mass: 1,

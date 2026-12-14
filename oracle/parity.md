@@ -22,7 +22,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 4. Workout in progress | 23 | 17 | 5 | 0 | 1 |
 | 5. History | 26 | 15 | 11 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 33 | 22 | 11 | 0 | 0 |
-| 7. Food and water | 29 | 18 | 5 | 5 | 1 |
+| 7. Food and water | 30 | 19 | 5 | 5 | 1 |
 | 8. Social | 29 | 22 | 3 | 1 | 3 |
 | 9. Settings and every sub-page | 52 | 42 | 6 | 4 | 0 |
 | 10. Sheets | 33 | 30 | 1 | 2 | 0 |
@@ -31,7 +31,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 0 | 1 | 2 | 0 |
 | 14. Widgets | 1 | 0 | 0 | 0 | 1 |
 | 15. Background behavior | 16 | 1 | 0 | 4 | 11 |
-| **All** | **396** | **253** | **81** | **41** | **21** |
+| **All** | **397** | **254** | **81** | **41** | **21** |
 
 | Group | Rows | tested | changed | phone | not ported |
 |---|---|---|---|---|---|
@@ -42,7 +42,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 4. Workout in progress | 23 | 23 | 0 | 0 | 0 |
 | 5. History | 26 | 26 | 0 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 33 | 32 | 0 | 0 | 1 |
-| 7. Food and water | 29 | 25 | 0 | 4 | 0 |
+| 7. Food and water | 30 | 26 | 0 | 4 | 0 |
 | 8. Social | 29 | 29 | 0 | 0 | 0 |
 | 9. Settings and every sub-page | 52 | 49 | 0 | 3 | 0 |
 | 10. Sheets | 33 | 31 | 0 | 2 | 0 |
@@ -51,11 +51,11 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 1 | 1 | 0 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **396** | **361** | **7** | **26** | **2** |
+| **All** | **397** | **362** | **7** | **26** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Rows | 45 | 143 | 44 | 11 | 10 | 12 | 28 | 20 | 19 | 7 | 21 | 36 |
+| Rows | 45 | 143 | 44 | 11 | 10 | 12 | 28 | 20 | 20 | 7 | 21 | 36 |
 
 ### Dead weight, for Eric to decide
 
@@ -356,7 +356,7 @@ A lifting workout once started, in either mode: sets and reps, or top sets. Card
 | food.take-photo | "Take photo" opens the system camera through a FileProvider URI into the app's cache; a confirmed shot opens the new meal sheet (or joins the meal being added to). | control | `MainActivity.kt` `launchCamera`, `camera` (`TakePicture`) | phone | phone |
 | food.choose-photo | "Choose photo" opens the system photo picker for several images; the meal takes the earliest usable capture time (within a week, not in the future), else now with a note: "This photo does not say when it was taken. Set when you ate it.", "This photo's time is in the future. ..." or "This photo was taken DATE, over a week ago. ...". | control | `MainActivity.kt` `gallery` (`PickMultipleVisualMedia`); `ui/Food.kt` `pickedTime`, `photoTimeNote` | phone | phone |
 | food.add-meal | New meal sheet: one photo 180 dp tall or a sideways row of them, "Day before" / "Day after", the time as a pill (system time picker), "Add another photo", and "Save meal" ("Choose an earlier time", disabled, when in the future). | sheet | `ui/Food.kt` `AddMealSheet`; `MainActivity.kt` `pickMealTime` | widget | `flutter/test/food_ui/food_test.dart` |
-| food.meal-sheet | Meal sheet: time title, "N photos · LOW–HIGH kcal" for several, each photo up to 320 dp tall with its estimates (paged with "Previous photo" / "Photo N of M" / "Next photo" when several), "Take photo" / "Choose photo" to add one, and pinned "Delete meal" (danger) and "Save meal"; a hairline over them while the list scrolls. | sheet | `ui/Food.kt` `MealSheet`, `MealPhotoMax` | widget | `flutter/test/food_ui/food_test.dart` |
+| food.meal-sheet | Meal sheet: time title, "N photos · LOW–HIGH kcal" for several, each photo up to 320 dp tall with its estimates (paged with "Previous photo" / "Photo N of M" / "Next photo" when several), "Take photo" / "Choose photo" to add one, and pinned "Delete meal" (danger) and "Save meal"; a hairline over them while the list scrolls. | sheet | `ui/Food.kt` `MealSheet`, `MealPhotoMax` | widget | ported (Eric 2026-12-14): the photos follow the finger and settle on the pages spring, as `HorizontalPager` does; `flutter/test/food_ui/food_test.dart` ('several photos page, each with its own estimates', 'a slow drag moves the photos under the finger, ...', 'a slow drag short of half springs back ...') |
 | food.estimates | Per photo: "Confirmed estimate" with its label, "LOW–HIGH kcal" and "Edit"; "Top estimates" (or "Other suggestions") with three guesses (label, why such as "Logged N times", range), a tap confirming one (check on the confirmed); "Custom estimate"; "Remove photo" (red) when the meal has several. | control | `ui/Food.kt` `PhotoEstimates` | widget | `flutter/test/food_ui/food_test.dart` |
 | food.estimate-edit | "Edit estimate": "Food name" field, Low and High kcal rows (25 kcal steps, typed values; High stays above Low), "Cancel" and "Save" (blank name saves as "Meal"); leaving with an open changed edit saves it. | control | `ui/Food.kt` `PhotoEstimates`, `KcalRow`, `editedRange` | widget | `flutter/test/food_ui/food_test.dart` |
 | food.delete-meal | "Delete meal" (and "Remove photo") asks to confirm, then removes the meal or photo and its gallery copy. | sheet | `MainActivity.kt` (`SheetState.Meal`); `ui/Sheets.kt` `SheetContent` | widget | `flutter/test/food_ui/food_test.dart` |
@@ -375,6 +375,7 @@ A lifting workout once started, in either mode: sets and reps, or top sets. Card
 | water.cup-tap | A tap on the cup logs one full cup (long-press haptic); TalkBack names it "Log one cup" with the custom action "Log CUP ml". | gesture | `ui/Water.kt` `InteractiveCup` | widget | `flutter/test/water/water_test.dart` |
 | water.cup-pour | Dragging up on the cup fills it to the finger with a moving wave, a text-handle haptic each 50 ml; letting go at 10% or more logs that share of the cup (long-press haptic), less springs back over 320 ms. | gesture | `ui/Water.kt` `InteractiveCup` | phone | `flutter/test/water/water_test.dart` |
 | water.ring | Day ring card: percent in a 68 dp ring (200 ms fill), the day label, "N / GOAL ml", and today only when the water reminder is on, "N ml behind pace" (red over 500 ml) or "On pace"; TalkBack reads it as one sentence. | control | `ui/Water.kt` `WaterDailyRing`, `ringAmount`, `paceText` | golden | `flutter/test/water/water_test.dart` |
+| water.pour | Logging water (the bottom pill, a tap on the cup or a pour of it) sends ten drops along one curve from the cup's base into the day's ring over 620 ms; the ring keeps its length until they land at 330 ms, then surges just past the new one and settles (spring damping 0.6, stiffness 500); reaching the goal sends a ring out from it over 700 ms. Undo moves the ring with no drops. With Remove animations nothing falls and the ring shows the new total at once. | animation | `ui/Water.kt` at `90eb93a^` (Loaded's `WaterPour`, cut in #227): `Pour`, `pourStream`, `WaterDailyRing`, `pourOut` | widget | ported (Eric 2026-12-14, ADR 52): always on, as Loaded no longer exists; the cup stays full rather than draining; `flutter/test/water/pour_test.dart`; `flutter/test/water/pour_bench_test.dart` (60 fps) |
 | water.log | "Log (N)": the day's entries newest first (time, "N ml"), then "Undo N ml" which removes the newest; with no entries the group is absent. | control | `ui/Water.kt` `WaterScreen` | widget | `flutter/test/water/water_test.dart` |
 
 ## 8. Social
