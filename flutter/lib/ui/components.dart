@@ -1662,6 +1662,29 @@ class ScrollEdge extends StatelessWidget {
   }
 }
 
+/// The page color under the status bar, fading out below it as a pinned
+/// control does ([ScrollEdge]), so rows scrolling up pass under the clock
+/// with no edge (DESIGN rule 11); for a [Stack] over a page that scrolls
+/// to the top of the screen.
+class StatusEdge extends StatelessWidget {
+  const StatusEdge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: 0,
+    right: 0,
+    top: 0,
+    child: IgnorePointer(
+      child: ScrollEdge(
+        child: SizedBox(
+          width: double.infinity,
+          height: MediaQuery.paddingOf(context).top,
+        ),
+      ),
+    ),
+  );
+}
+
 /// Reports its child's height to [onHeight] after each layout that changes
 /// it, the first included.
 class Measured extends SingleChildRenderObjectWidget {
