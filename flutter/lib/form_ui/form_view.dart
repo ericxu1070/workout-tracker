@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -252,11 +253,12 @@ class _FormViewState extends State<FormView>
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final held = _held;
-    if (held == null) {
+    final keeps = widget.keep && widget.still != null;
+    if (held == null && !keeps) {
       _clockFor(false);
       return const SizedBox.expand();
     }
-    final (body, motion) = held;
+    final (body, motion) = held ?? (Figure.shape, null);
     _focus ??= widget.focus?.call();
     final tones = switch (_tones) {
       (final q, final t) when identical(q, p) => t,
@@ -265,7 +267,7 @@ class _FormViewState extends State<FormView>
     _clockFor(widget.still == null && Motion.on(context));
     final orbit = _orbit;
     final painter = _FormPainter(
-      kept: widget.keep && widget.still != null ? (widget.id, p) : null,
+      kept: keeps ? (widget.id, p) : null,
       shown: _shown,
       body: body,
       scene: _scene,
@@ -275,7 +277,7 @@ class _FormViewState extends State<FormView>
       orbit: orbit,
       clock: _clock,
       still: widget.still,
-      view: widget.still != null && motion.tempo.flows
+      view: motion != null && widget.still != null && motion.tempo.flows
           ? motion.still(widget.still!)
           : null,
       time: widget.time,
@@ -322,6 +324,45 @@ class _FormViewState extends State<FormView>
   }
 }
 
+final _tones = Expando<Tones>();
+
+/// The still a [FormView] of [id] that [FormView.keep]s shows at [still],
+/// plain and at its move's own angle, [size] dp at [dpr] in [palette]: its
+/// key in [Stills], its width and height in pixels, and how to draw it,
+/// which needs the move solved on the body the figure wears.
+(Object, int, int, void Function(ui.Canvas)) keptStill(
+  String id,
+  double still,
+  Size size,
+  double dpr,
+  Palette palette,
+) {
+  final yaw = Motions.of(id).yaw ?? defaultYaw;
+  _FormPainter painter(form.Motion? motion) => _FormPainter(
+    kept: (id, palette),
+    shown: Shown(),
+    body: Figure.shape,
+    scene: Stills.scene,
+    tones: _tones[palette] ??= Tones(palette),
+    motion: motion,
+    focus: null,
+    orbit: Orbit(yaw),
+    clock: ValueNotifier(Duration.zero),
+    still: still,
+    view: motion != null && motion.tempo.flows ? motion.still(still) : null,
+    time: null,
+    glow: 1,
+    moving: false,
+    dpr: dpr,
+  );
+  return (
+    painter(null)._key(size),
+    (size.width * dpr).ceil(),
+    (size.height * dpr).ceil(),
+    (c) => painter(Motions.ready(id))._draw(c..scale(dpr), size, Stills.scene),
+  );
+}
+
 /// A drag that claims the pointer at touch slop, before a list around the
 /// figure can take a vertical one for a scroll.
 class _FirstPan extends PanGestureRecognizer {
@@ -366,7 +407,7 @@ class _FormPainter extends CustomPainter {
   final String body;
   final Scene scene;
   final Tones tones;
-  final form.Motion motion;
+  final form.Motion? motion;
   final Focus? focus;
   final Orbit orbit;
   final ValueNotifier<Duration> clock;
@@ -379,25 +420,19 @@ class _FormPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final kept = this.kept;
     if (kept == null) return _draw(canvas, size, scene);
-    final (id, palette) = kept;
-    final key = (
-      id,
-      body,
-      size.width * dpr,
-      size.height * dpr,
-      palette,
-      still,
-      orbit.yaw,
-      orbit.pitch,
-      focus,
-      glow,
-    );
     final w = (size.width * dpr).ceil();
     final h = (size.height * dpr).ceil();
+    final key = _key(size);
     final image = shown.show(
-      Stills.of(key, w, h, (c) => _draw(c..scale(dpr), size, Stills.scene)),
+      motion == null
+          ? Stills.kept(key)
+          : Stills.of(
+              key,
+              w,
+              h,
+              (c) => _draw(c..scale(dpr), size, Stills.scene),
+            ),
     );
     if (image == null) return;
     canvas
@@ -412,7 +447,21 @@ class _FormPainter extends CustomPainter {
       ..restore();
   }
 
+  Object _key(Size size) => (
+    kept!.$1,
+    body,
+    size.width * dpr,
+    size.height * dpr,
+    kept!.$2,
+    still,
+    orbit.yaw,
+    orbit.pitch,
+    focus,
+    glow,
+  );
+
   void _draw(Canvas canvas, Size size, Scene scene) {
+    final motion = this.motion!;
     final sec = clock.value.inMicroseconds / 1e6;
     final d = still ?? motion.tempo.at(time?.call() ?? sec);
     final breath = still != null

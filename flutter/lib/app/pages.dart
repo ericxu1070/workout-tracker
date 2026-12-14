@@ -22,6 +22,7 @@ import '../food_ui/food_screen.dart';
 import '../food_ui/meal_sheet.dart';
 import '../food_ui/photos.dart';
 import '../history/history_screen.dart';
+import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../platform/share.dart';
 import '../log/events.dart';
@@ -460,9 +461,10 @@ final class Pages {
         );
       });
 
-  /// The Exercises tab: the library, body weight and each lift's page.
-  Widget exercises(BuildContext context) => ExercisesScreen(
-    state: model.state,
+  /// The Exercises tab over [state], or the log's: the library, body
+  /// weight and each lift's page.
+  Widget exercises(BuildContext context, [AppState? state]) => ExercisesScreen(
+    state: state ?? model.state,
     now: model.now,
     apply: model.apply,
     female: model.prefs.bodyFemale,

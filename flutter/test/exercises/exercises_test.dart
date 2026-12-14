@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/body_weight_screen.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
+import 'package:repsilon/exercises/library.dart' show FilterPills;
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
 import 'package:repsilon/history/charts.dart';
@@ -198,6 +199,7 @@ void main() {
     expect(find.text('Hanging leg raise'), findsOneWidget);
     expect(find.text('Dead hang'), findsNothing);
     await tester.enterText(find.byType(EditableText), '');
+    await tester.ensureVisible(find.text('All equipment'));
     await tester.tap(find.text('All equipment'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bodyweight').last);
@@ -205,6 +207,39 @@ void main() {
     expect(find.text('Push-up'), findsOneWidget);
     expect(find.text('Plank'), findsNothing);
     expect(find.text('Squat'), findsNothing);
+  });
+
+  testWidgets('at 320 dp and 200% text the filters sit in one row that '
+      'scrolls sideways, those set first with Clear after them, and the row '
+      'goes back to its start when a filter changes', (tester) async {
+    ExercisesFind.filter = const LibraryFilter(type: MoveType.hold);
+    surface(tester, 320, 2400);
+    await tester.pumpWidget(app(exercisesOf(recorder()), width: 320, scale: 2));
+    await tester.pumpAndSettle();
+    final row = [
+      for (final t in ['Isometric', 'Clear', 'All muscles', 'All equipment'])
+        tester.getCenter(find.text(t)),
+    ];
+    expect({for (final c in row) c.dy}, hasLength(1));
+    expect([for (final c in row) c.dx], [...row.map((c) => c.dx)]..sort());
+    expect(tester.getRect(find.text('Isometric')).right, lessThan(320));
+    final pills = find.descendant(
+      of: find.byType(FilterPills),
+      matching: find.byType(Scrollable),
+    );
+    ScrollPosition at() => tester.state<ScrollableState>(pills).position;
+    expect(at().maxScrollExtent, greaterThan(0));
+    await tester.drag(pills, const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(at().pixels, greaterThan(0));
+    await tester.tap(find.text('All muscles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chest').last);
+    await tester.pumpAndSettle();
+    expect(at().pixels, 0);
+    final chest = tester.getRect(find.text('Chest'));
+    expect(chest.left, lessThan(tester.getRect(find.text('Isometric')).left));
+    expect(chest.left, greaterThanOrEqualTo(0));
   });
 
   testWidgets('what was searched and filtered is there again when the tab '

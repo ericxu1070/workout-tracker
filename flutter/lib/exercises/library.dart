@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
@@ -8,7 +9,7 @@ import '../engine/programs.dart';
 import '../form/motion.dart' as form;
 import '../form/motions.dart';
 import '../form/worked.dart';
-import '../form_ui/form_view.dart' show FormView, Orbit;
+import '../form_ui/form_view.dart' show FormView, Orbit, keptStill;
 import '../form_ui/scene.dart' show defaultYaw;
 import '../log/kotlin.dart' show toFloat;
 import '../log/muscles.dart';
@@ -158,6 +159,14 @@ class _FigureWellState extends State<FigureWell>
   }
 }
 
+/// The still a library row shows of the move [id] in [palette] at [dpr]
+/// ([keptStill]).
+(Object, int, int, void Function(ui.Canvas)) rowStill(
+  String id,
+  Palette palette,
+  double dpr,
+) => keptStill(id, _still, const Size.square(thumb), dpr, palette);
+
 /// Where a library figure rests: the far end of its rep, mostly the move's
 /// clearest pose (a squat's bottom, a pull-up's top).
 const _still = 1.0;
@@ -204,7 +213,10 @@ double figureSeconds(String id) => _cams[id]?.seconds ?? 0;
 enum FilterFacet { muscle, equipment, type }
 
 /// The three filter pills under the search field, each saying what it is
-/// set to and opening its list, and Clear once any is set.
+/// set to and opening its list, and Clear once any is set, in one row that
+/// scrolls sideways when they do not fit: the pills that are set come
+/// first, with Clear after them, and the row goes back to its start when a
+/// filter changes, so what is set stays in view.
 class FilterPills extends StatelessWidget {
   const FilterPills({
     super.key,
@@ -218,38 +230,41 @@ class FilterPills extends StatelessWidget {
   final VoidCallback onClear;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: Space.sm,
-    runSpacing: Space.sm,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      _FilterPill(
-        'Muscle',
-        filter.muscle?.label,
-        'All muscles',
-        () => onPick(FilterFacet.muscle),
-      ),
-      _FilterPill(
+  Widget build(BuildContext context) {
+    final pills = [
+      (FilterFacet.muscle, 'Muscle', filter.muscle?.label, 'All muscles'),
+      (
+        FilterFacet.equipment,
         'Equipment',
         filter.equipment?.label,
         'All equipment',
-        () => onPick(FilterFacet.equipment),
       ),
-      _FilterPill(
-        'Type',
-        filter.type?.label,
-        'All types',
-        () => onPick(FilterFacet.type),
+      (FilterFacet.type, 'Type', filter.type?.label, 'All types'),
+    ];
+    Widget pill((FilterFacet, String, String?, String) p) =>
+        _FilterPill(p.$2, p.$3, p.$4, () => onPick(p.$1));
+    return SingleChildScrollView(
+      key: ValueKey((filter.muscle, filter.equipment, filter.type)),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+      child: Row(
+        spacing: Space.sm,
+        children: [
+          for (final p in pills)
+            if (p.$3 != null) pill(p),
+          if (filter.any)
+            Semantics(
+              label: 'Clear filters',
+              excludeSemantics: true,
+              button: true,
+              child: SmallPill('Clear', onClear),
+            ),
+          for (final p in pills)
+            if (p.$3 == null) pill(p),
+        ],
       ),
-      if (filter.any)
-        Semantics(
-          label: 'Clear filters',
-          excludeSemantics: true,
-          button: true,
-          child: SmallPill('Clear', onClear),
-        ),
-    ],
-  );
+    );
+  }
 }
 
 class _FilterPill extends StatelessWidget {
@@ -286,12 +301,10 @@ class _FilterPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(
-                  child: Txt(
-                    set ?? all,
-                    TextStyles.weighted(TextStyles.subhead, 600),
-                    color: fg,
-                  ),
+                Txt(
+                  set ?? all,
+                  TextStyles.weighted(TextStyles.subhead, 600),
+                  color: fg,
                 ),
                 const SizedBox(width: Space.xs),
                 GlyphIcon(Glyph.chevronDown, color: fg, size: 16),

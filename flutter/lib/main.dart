@@ -12,6 +12,7 @@ import 'app/pages.dart';
 import 'app/startup.dart';
 import 'app/track_menu.dart';
 import 'desktop/desk_main.dart';
+import 'exercises/exercises_ahead.dart';
 import 'exercises/weigh_in.dart';
 import 'food/classifier.dart';
 import 'food/food_log.dart';
@@ -33,6 +34,7 @@ import 'settings/store.dart';
 import 'settings_ui/appearance.dart';
 import 'ui/celebration.dart';
 import 'ui/components.dart';
+import 'ui/icons.dart';
 import 'ui/pick_time.dart';
 import 'ui/theme.dart';
 import 'water/water_screen.dart' show Apply;
@@ -49,6 +51,7 @@ Future<void> main(List<String> args) async {
     alarms: android || Platform.isIOS ? const ChannelAlarms() : FakeAlarms(),
     folder: android ? const ChannelSyncFolder() : null,
   );
+  ExercisesAhead.on = true;
   runApp(
     Repsilon(
       model: model,
@@ -163,6 +166,7 @@ class _RepsilonState extends State<Repsilon>
   late final AppLifecycleListener _lifecycle;
   var _tab = Tab.home;
   final _opened = {Tab.home};
+  Tab? _painting;
   final _track = ValueNotifier(false);
   final _undoBar = GlobalKey();
   var _undoRoom = 0.0;
@@ -177,6 +181,26 @@ class _RepsilonState extends State<Repsilon>
       _tab = t;
       _opened.add(t);
     });
+  }
+
+  /// Builds Exercises hidden once its steps are first done, then paints it
+  /// for one frame nearly transparent, so its first open has nothing left
+  /// to work out or draw for the first time (ADR 45).
+  Future<void> _prepared() async {
+    bool unbuilt() =>
+        mounted &&
+        ExercisesAhead.prepared.value != null &&
+        !_opened.contains(Tab.exercises);
+    if (!unbuilt()) return;
+    await ExercisesAhead.quiet();
+    if (!unbuilt()) return;
+    setState(() => _opened.add(Tab.exercises));
+    await WidgetsBinding.instance.endOfFrame;
+    await ExercisesAhead.quiet();
+    if (!mounted || _tab == Tab.exercises) return;
+    setState(() => _painting = Tab.exercises);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) setState(() => _painting = null);
   }
 
   void _measureUndo() {
@@ -196,9 +220,13 @@ class _RepsilonState extends State<Repsilon>
   /// The Track button's options, nearest the button first: a swap is one
   /// line here.
   List<TrackOption> _trackOptions(BuildContext context) => [
-    (label: 'Start workout', open: () => pages.workout(context)),
-    (label: 'Log weight', open: openWeighIn),
-    (label: 'Log food', open: () => pages.food(context)),
+    (
+      label: 'Start workout',
+      glyph: Glyph.dumbbell,
+      open: () => pages.workout(context),
+    ),
+    (label: 'Log weight', glyph: Glyph.weight, open: openWeighIn),
+    (label: 'Log food', glyph: Glyph.utensils, open: () => pages.food(context)),
   ];
 
   @override
@@ -246,6 +274,7 @@ class _RepsilonState extends State<Repsilon>
   @override
   void initState() {
     super.initState();
+    ExercisesAhead.prepared.addListener(_prepared);
     _lifecycle = AppLifecycleListener(
       onResume: () {
         model.resumed();
@@ -275,6 +304,7 @@ class _RepsilonState extends State<Repsilon>
   @override
   void dispose() {
     networkChannel.setMethodCallHandler(null);
+    ExercisesAhead.prepared.removeListener(_prepared);
     model.appended = null;
     model
       ..removeListener(_milestone)
@@ -331,7 +361,15 @@ class _RepsilonState extends State<Repsilon>
       context,
       pages.history(context, (at) => pickTime(context, at)),
     ),
-    Tab.exercises => _underBar(context, pages.exercises(context)),
+    Tab.exercises => _underBar(
+      context,
+      ExercisesTab(
+        shown: t == _tab,
+        state: model.state,
+        inputs: (model.prefs.bodyFemale, model.prefs.birthYear, now.date),
+        build: (state) => pages.exercises(context, state),
+      ),
+    ),
     Tab.account => pages.accountTab(openWeighIn),
   };
 
@@ -361,15 +399,25 @@ class _RepsilonState extends State<Repsilon>
                     if (_opened.contains(t))
                       Offstage(
                         key: ValueKey(t),
-                        offstage: t != _tab,
-                        child: TickerMode(
-                          enabled: t == _tab,
-                          child: ExcludeFocus(
-                            excluding: t != _tab,
-                            child: _aboveUndo(
-                              context,
-                              Builder(
-                                builder: (context) => _screen(context, t, now),
+                        offstage: t != _tab && t != _painting,
+                        child: Opacity(
+                          opacity: t == _painting ? 1 / 255 : 1,
+                          child: IgnorePointer(
+                            ignoring: t == _painting,
+                            child: ExcludeSemantics(
+                              excluding: t == _painting,
+                              child: TickerMode(
+                                enabled: t == _tab,
+                                child: ExcludeFocus(
+                                  excluding: t != _tab,
+                                  child: _aboveUndo(
+                                    context,
+                                    Builder(
+                                      builder: (context) =>
+                                          _screen(context, t, now),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -455,7 +503,13 @@ class _RepsilonState extends State<Repsilon>
                         _act();
                       },
                     )
-                  : _shell(context, now),
+                  : ExercisesAhead(
+                      state: model.state,
+                      female: model.prefs.bodyFemale,
+                      birthYear: model.prefs.birthYear,
+                      today: now.date,
+                      child: _shell(context, now),
+                    ),
             ),
           ),
         );
