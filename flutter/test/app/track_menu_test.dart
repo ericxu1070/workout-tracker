@@ -87,9 +87,16 @@ bool wrapsAtWords(WidgetTester tester, String label) {
   return true;
 }
 
+/// How far apart [a] and [b] are along the axis that parts them most;
+/// negative when they overlap.
+double gap(Rect a, Rect b) => math.max(
+  math.max(b.left - a.right, a.left - b.right),
+  math.max(b.top - a.bottom, a.top - b.bottom),
+);
+
 /// Every bubble and caption shown sits on screen, under the status bar,
-/// clear of the tab bar and of every other one, and each caption wraps only
-/// between words.
+/// clear of the tab bar, at least 4 dp from every other one, and each
+/// caption wraps only between words.
 void expectClear(WidgetTester tester, List<String> shown, String at) {
   final size = tester.view.physicalSize / tester.view.devicePixelRatio;
   final top = tester.view.padding.top / tester.view.devicePixelRatio;
@@ -110,7 +117,11 @@ void expectClear(WidgetTester tester, List<String> shown, String at) {
     );
     expect(r.overlaps(bar), isFalse, reason: why);
     for (final (other, o) in shapes.skip(i + 1)) {
-      expect(r.overlaps(o), isFalse, reason: '$why and $other');
+      expect(
+        gap(r, o),
+        greaterThan(Space.xs - 0.01),
+        reason: '$why and $other',
+      );
     }
   }
   for (final l in shown) {
@@ -627,8 +638,40 @@ void main() {
     }
   });
 
-  testWidgets('Track: the bubbles and captions stay clear of each other, '
-      'the bar and the screen edge, open and with Workout\'s three, wrapping '
+  testWidgets('Track at 320 dp and 200% text on a short screen: Quick set and '
+      'Top sets keep one line while it fits under the status bar, then wrap '
+      'and still keep 4 dp', (tester) async {
+    await launch(tester, weighed());
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tapTrack(tester);
+    await settle(tester);
+    await tester.tap(bubbleOf('Workout'));
+    await settle(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    for (final dpr in [2.0, 3.0]) {
+      for (final (h, wraps) in [(520, false), (500, true), (480, true)]) {
+        tester.view
+          ..devicePixelRatio = dpr
+          ..padding = FakeViewPadding(top: 24 * dpr)
+          ..physicalSize = Size(320 * dpr, h * dpr);
+        await tester.pump();
+        final at = '$h dp tall, ${dpr}x';
+        for (final l in ['Quick set', 'Top sets']) {
+          expect(
+            tester.getSize(captionText(l)).height >
+                tester.getSize(captionText('Program')).height,
+            wraps,
+            reason: '$l at $at',
+          );
+        }
+        expectClear(tester, [...labels, ...subs], at);
+      }
+    }
+  });
+
+  testWidgets('Track: the bubbles and captions keep 4 dp from each other '
+      'and stay clear of the bar and the screen edge, open and with Workout\'s three, wrapping '
       'only between words, from 320 to 440 dp at six text sizes and two '
       'densities', (tester) async {
     await launch(tester, weighed());
