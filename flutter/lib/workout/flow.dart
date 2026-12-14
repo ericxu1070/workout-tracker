@@ -93,6 +93,10 @@ final class _QuickLog extends _Ask {
   final int n;
 }
 
+/// What the workout page does as it opens from a Track sub-bubble: the
+/// same as its own Start workout, Quick log or Log top sets.
+enum WorkoutAction { program, quick, top }
+
 /// The lifting part of the Workout tab: the next workout and the ways to
 /// start or log one, or the workout in progress, with every sheet they ask.
 /// It reads [state], [prefs] and [now], arms rests through [alarms], and
@@ -108,6 +112,7 @@ class WorkoutFlow extends StatefulWidget {
     required this.stillLifting,
     required this.onKeepGoing,
     this.meals = const [],
+    this.action,
   });
 
   final AppState state;
@@ -123,6 +128,9 @@ class WorkoutFlow extends StatefulWidget {
 
   /// The meal photos' times, for the streak line.
   final List<Stamp> meals;
+
+  /// Run once as the page opens.
+  final WorkoutAction? action;
 
   @override
   State<WorkoutFlow> createState() => _WorkoutFlowState();
@@ -152,6 +160,19 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   void initState() {
     super.initState();
     _ticking();
+    if (widget.action case final a?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        switch (a) {
+          case WorkoutAction.program:
+            _startFlow(_state);
+          case WorkoutAction.quick:
+            _open(_QuickLog(++_quickLogs));
+          case WorkoutAction.top:
+            _startTop();
+        }
+      });
+    }
   }
 
   @override
