@@ -1292,13 +1292,14 @@ class GlassBar extends StatelessWidget {
 }
 
 /// The Track button's hold and the menu it opens: [onHold] runs once a
-/// press has lasted [Motion.longPress], [onPointer] then gets that finger's
-/// moves and its lift, [open] turns the plus into a close mark, and [TabFrame]
+/// press has lasted [Motion.longPress], [onPointer] gets that finger's press,
+/// moves and lift, [open] turns the plus into a close mark, and [TabFrame]
 /// lays [layer] over the screen under the bar.
 typedef TrackHold = ({
   VoidCallback onHold,
   ValueChanged<PointerEvent> onPointer,
-  bool open,
+  ValueNotifier<bool> open,
+  GlobalKey page,
   Widget layer,
 });
 
@@ -1322,6 +1323,66 @@ class TabBar extends StatelessWidget {
 
   static const _middle = 2;
   static const _cells = 5;
+
+  Widget _trackButton(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    Widget opening(
+      Widget Function(bool open, Duration d, Curve curve, Widget child) move,
+      Widget child,
+    ) => switch (hold) {
+      final h? => ValueListenableBuilder(
+        valueListenable: h.open,
+        builder: (context, open, child) => move(
+          open,
+          Motion.of(context, open ? Motion.trackGrow : Motion.trackClose),
+          open ? Motion.overshoot : Motion.standard,
+          child!,
+        ),
+        child: child,
+      ),
+      null => child,
+    };
+    return Transform.translate(
+      offset: const Offset(0, -Sizes.trackRise),
+      child: opening(
+        (open, d, curve, child) => AnimatedScale(
+          scale: open ? Motion.trackScale : 1,
+          duration: d,
+          curve: curve,
+          child: child,
+        ),
+        PhysicalShape(
+          clipper: const ShapeBorderClipper(shape: _circle),
+          elevation: Elevation.bar,
+          color: p.accent,
+          shadowColor: Shades.black,
+          child: Pressable(
+            onTap: onTrack,
+            onLongPress: hold?.onHold,
+            shape: _circle,
+            fill: p.accent,
+            pressedFill: Shades.pressedTint,
+            label: 'Track',
+            scale: Motion.smallPressScale,
+            child: SizedBox.square(
+              dimension: Sizes.trackButton,
+              child: Center(
+                child: opening(
+                  (open, d, curve, child) => AnimatedRotation(
+                    turns: open ? 3 / 8 : 0,
+                    duration: d,
+                    curve: curve,
+                    child: child,
+                  ),
+                  GlyphIcon(Glyph.plus, color: p.onAccent, size: Sizes.tabIcon),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1347,6 +1408,7 @@ class TabBar extends StatelessWidget {
         height: Sizes.tabBar,
         child: Stack(
           alignment: Alignment.center,
+          clipBehavior: Clip.none,
           children: [
             ThumbRow(
               count: _cells,
@@ -1386,39 +1448,11 @@ class TabBar extends StatelessWidget {
               },
             ),
             Listener(
+              onPointerDown: hold?.onPointer,
               onPointerMove: hold?.onPointer,
               onPointerUp: hold?.onPointer,
               onPointerCancel: hold?.onPointer,
-              child: PhysicalShape(
-                clipper: const ShapeBorderClipper(shape: _circle),
-                elevation: Elevation.bar,
-                color: p.accent,
-                shadowColor: Shades.black,
-                child: Pressable(
-                  onTap: onTrack,
-                  onLongPress: hold?.onHold,
-                  shape: _circle,
-                  fill: p.accent,
-                  pressedFill: Shades.pressedTint,
-                  label: 'Track',
-                  scale: Motion.smallPressScale,
-                  child: SizedBox.square(
-                    dimension: Sizes.pill,
-                    child: Center(
-                      child: AnimatedRotation(
-                        turns: hold?.open ?? false ? 1 / 8 : 0,
-                        duration: Motion.of(context, Motion.chevron),
-                        curve: Motion.standard,
-                        child: GlyphIcon(
-                          Glyph.plus,
-                          color: p.onAccent,
-                          size: Sizes.tabIcon,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              child: RepaintBoundary(child: _trackButton(context)),
             ),
           ],
         ),
@@ -1466,7 +1500,10 @@ class TabFrame extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: _InTab(media: MediaQuery.of(context), child: child),
+          child: RepaintBoundary(
+            key: hold?.page,
+            child: _InTab(media: MediaQuery.of(context), child: child),
+          ),
         ),
         if (bar)
           Positioned(

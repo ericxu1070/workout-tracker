@@ -43,4 +43,5 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [41. Figure cases the port changes on purpose are pinned from Dart](0041-figure-cases-changed-on-purpose.md)
 - [42. The Flutter app's cards are rounder and its tab bar is muted glass](0042-calmer-cards-and-glass.md)
 - [43. Flutter pages run under their top and bottom controls](0043-pages-run-under-their-controls.md)
-- [44. The Gradle mirror init script runs after settings](0044-gradle-mirror-after-settings.md)
+- [44. The Track menu draws its lines in one painter and blurs the page once](0044-track-menu-lines-and-blur.md)
+- [45. The Gradle mirror init script runs after settings](0045-gradle-mirror-after-settings.md)
