@@ -141,7 +141,7 @@ class _StretchScreenState extends State<StretchScreen> {
           const SizedBox(height: Sizes.row),
         Semantics(
           header: true,
-          child: Txt('Stretching', TextStyles.largeTitle),
+          child: FitTxt('Stretching', TextStyles.largeTitle),
         ),
         const GroupHeader('Your routines'),
         Group(

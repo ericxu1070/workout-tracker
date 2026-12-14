@@ -139,11 +139,11 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
               _Tallest(
                 hidden: [
                   for (final s in room)
-                    _Fit(state.name(s), TextStyles.largeTitle),
+                    FitTxt(state.name(s), TextStyles.largeTitle),
                 ],
                 child: Semantics(
                   header: true,
-                  child: _Fit(name, TextStyles.largeTitle),
+                  child: FitTxt(name, TextStyles.largeTitle),
                 ),
               ),
               const SizedBox(height: Space.md),
@@ -370,27 +370,6 @@ class _Tallest extends StatelessWidget {
   }
 }
 
-/// [text] in [style], shrunk until no word breaks, never below its size at
-/// 100% text.
-class _Fit extends StatelessWidget {
-  const _Fit(this.text, this.style);
-
-  final String text;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) {
-      final widest = widestWord(context, text, style);
-      if (widest <= c.maxWidth) return Txt(text, style);
-      final size = style.fontSize!;
-      final floor = size / MediaQuery.textScalerOf(context).scale(size);
-      final k = math.max(c.maxWidth / widest * 0.98, floor);
-      return Txt(text, style.copyWith(fontSize: size * k));
-    },
-  );
-}
-
 /// The width of the widest of the numbers 1 to [count] in [style].
 double _widestNumber(BuildContext context, int count, TextStyle style) =>
     [for (var i = 1; i <= count; i++) widestWord(context, '$i', style)]
@@ -457,7 +436,7 @@ class _Steps extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Expanded(child: _Fit(step, TextStyles.body)),
+                  Expanded(child: FitTxt(step, TextStyles.body)),
                 ],
               ),
             ),

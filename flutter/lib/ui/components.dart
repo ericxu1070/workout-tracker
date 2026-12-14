@@ -2099,6 +2099,40 @@ class AddRow extends StatelessWidget {
 }
 
 /// How wide [text] sets in [style] at the current text scale.
+/// The width of [text]'s widest run the line breaker cannot split, in [style]
+/// at the text size the reader chose.
+double widestWord(BuildContext context, String text, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.minIntrinsicWidth;
+  painter.dispose();
+  return width;
+}
+
+/// [text] in [style], shrunk until no word breaks, never below its size at
+/// 100% text.
+class FitTxt extends StatelessWidget {
+  const FitTxt(this.text, this.style, {super.key});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final widest = widestWord(context, text, style);
+      if (widest <= c.maxWidth) return Txt(text, style);
+      final size = style.fontSize!;
+      final floor = size / MediaQuery.textScalerOf(context).scale(size);
+      final k = math.max(c.maxWidth / widest * 0.98, floor);
+      return Txt(text, style.copyWith(fontSize: size * k));
+    },
+  );
+}
+
 double textWidth(BuildContext context, String text, TextStyle style) =>
     (TextPainter(
       text: TextSpan(text: text, style: style),

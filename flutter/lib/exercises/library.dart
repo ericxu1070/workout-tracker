@@ -319,19 +319,6 @@ List<Widget> filterSheet<T>(
   ];
 }
 
-/// The width of [text]'s widest run the line breaker cannot split, in [style]
-/// at the text size the reader chose.
-double widestWord(BuildContext context, String text, TextStyle style) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: TextDirection.ltr,
-    textScaler: MediaQuery.textScalerOf(context),
-  )..layout();
-  final width = painter.minIntrinsicWidth;
-  painter.dispose();
-  return width;
-}
-
 /// A library row: the figure in a square on the left, or above when a word
 /// would not fit beside it, the name, and [detail] under it; [trailing] sits
 /// before the chevron.

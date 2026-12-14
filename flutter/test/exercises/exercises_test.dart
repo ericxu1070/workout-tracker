@@ -459,7 +459,7 @@ void main() {
   ) async {
     await show(tester, liftOf(unweighed(), 'squat'));
     await tapSegment(tester, 'Per body weight');
-    expect(find.text('No body weight yet'), findsOneWidget);
+    expect(find.text('No body weight yet').hitTestable(), findsOneWidget);
     expect(
       find.text(
         'Log your body weight with the + in the tab bar to see this lift per body '
@@ -469,7 +469,7 @@ void main() {
     );
     expect(find.text('Log weight'), findsNothing);
     await tapSegment(tester, 'Percentile');
-    expect(find.text('No body weight yet'), findsOneWidget);
+    expect(find.text('No body weight yet').hitTestable(), findsOneWidget);
     expect(
       find.text(
         'Log your body weight with the + in the tab bar to see percentiles.',
