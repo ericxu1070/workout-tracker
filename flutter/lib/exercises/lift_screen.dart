@@ -113,10 +113,14 @@ class _LiftScreenState extends State<LiftScreen>
             children: [
               NavRow(onBack: widget.onBack),
               _Tallest(
-                texts: steps?.map(state.name).toList(),
-                text: name,
-                style: TextStyles.largeTitle,
-                header: true,
+                hidden: [
+                  for (final s in steps ?? const <String>[])
+                    _Fit(state.name(s), TextStyles.largeTitle),
+                ],
+                child: Semantics(
+                  header: true,
+                  child: _Fit(name, TextStyles.largeTitle),
+                ),
               ),
               const SizedBox(height: Space.md),
               AspectRatio(
@@ -137,11 +141,13 @@ class _LiftScreenState extends State<LiftScreen>
                 },
               ),
               if (how != null) ...[
-                const GroupHeader('How to do it', inset: 0),
+                const GroupHeader('How to', inset: 0),
                 _Tallest(
-                  texts: steps?.map(Descriptions.of).nonNulls.toList(),
-                  text: how,
-                  style: TextStyles.body,
+                  hidden: [
+                    for (final s in steps ?? const <String>[])
+                      if (Descriptions.of(s) case final t?) _Steps(t),
+                  ],
+                  child: _Steps(how),
                 ),
               ],
               if (steps != null)
@@ -297,50 +303,125 @@ final _well = RoundedSuperellipseBorder(
   borderRadius: BorderRadius.circular(Radii.lg),
 );
 
-/// [text], a [header] or not, given the room the tallest of [texts] would take,
-/// so each step of a ladder keeps its figure in one place. Each shrinks in
-/// [style] until no word breaks, never below its size at 100% text.
+/// [child], given the room the tallest of [hidden] would take; with no
+/// [hidden], just [child], so each step of a ladder keeps its figure in one
+/// place.
 class _Tallest extends StatelessWidget {
-  const _Tallest({
-    required this.texts,
-    required this.text,
-    required this.style,
-    this.header = false,
-  });
+  const _Tallest({required this.hidden, required this.child});
 
-  final List<String>? texts;
+  final List<Widget> hidden;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (hidden.isEmpty) return child;
+    return Stack(
+      children: [
+        for (final h in hidden)
+          ExcludeSemantics(
+            child: Visibility.maintain(visible: false, child: h),
+          ),
+        child,
+      ],
+    );
+  }
+}
+
+/// [text] in [style], shrunk until no word breaks, never below its size at
+/// 100% text.
+class _Fit extends StatelessWidget {
+  const _Fit(this.text, this.style);
+
   final String text;
   final TextStyle style;
-  final bool header;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      Widget line(String t) {
-        final widest = widestWord(context, t, style);
-        if (widest <= c.maxWidth) return Txt(t, style);
-        final size = style.fontSize!;
-        final floor = size / MediaQuery.textScalerOf(context).scale(size);
-        final k = math.max(c.maxWidth / widest * 0.98, floor);
-        return Txt(t, style.copyWith(fontSize: size * k));
-      }
-
-      final shown = header
-          ? Semantics(header: true, child: line(text))
-          : line(text);
-      final texts = this.texts;
-      if (texts == null) return shown;
-      return Stack(
-        children: [
-          for (final t in texts)
-            ExcludeSemantics(
-              child: Visibility.maintain(visible: false, child: line(t)),
-            ),
-          shown,
-        ],
-      );
+      final widest = widestWord(context, text, style);
+      if (widest <= c.maxWidth) return Txt(text, style);
+      final size = style.fontSize!;
+      final floor = size / MediaQuery.textScalerOf(context).scale(size);
+      final k = math.max(c.maxWidth / widest * 0.98, floor);
+      return Txt(text, style.copyWith(fontSize: size * k));
     },
   );
+}
+
+/// The width of the widest of the numbers 1 to [count] in [style].
+double _widestNumber(BuildContext context, int count, TextStyle style) =>
+    [for (var i = 1; i <= count; i++) widestWord(context, '$i', style)]
+        .reduce(math.max);
+
+/// The height of one line of [style] at the text size the reader chose,
+/// trimmed as [Txt] trims it.
+double _lineHeight(BuildContext context, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: '1', style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    textHeightBehavior: TextStyles.trim,
+  )..layout();
+  final height = painter.height;
+  painter.dispose();
+  return height;
+}
+
+/// [text] as numbered steps, one sentence each: every number sits in a
+/// bubble as tall as its step's first line and as wide as the widest number
+/// needs, and each step reads as "Step 1 of 3" and then its sentence.
+class _Steps extends StatelessWidget {
+  const _Steps(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final steps = Descriptions.steps(text);
+    final number = TextStyles.tabularOf(TextStyles.footnote);
+    final line = _lineHeight(context, TextStyles.body);
+    final width = math.max(
+      line,
+      _widestNumber(context, steps.length, number) + Space.sm,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.sm,
+      children: [
+        for (final (i, step) in steps.indexed)
+          MergeSemantics(
+            child: Semantics(
+              label: 'Step ${i + 1} of ${steps.length}',
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.sm,
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      width: width,
+                      height: line,
+                      alignment: Alignment.center,
+                      decoration: ShapeDecoration(
+                        color: p.kinds.lift,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Txt(
+                        '${i + 1}',
+                        number,
+                        color: p.kinds.on,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                  Expanded(child: _Fit(step, TextStyles.body)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// The ladder [id] sits on, easiest first: the step to master before it and
@@ -363,10 +444,10 @@ class _Ladder extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     final at = steps.indexOf(Ladders.step(id) ?? '');
     final number = TextStyles.tabularOf(TextStyles.body);
-    final widest = [
-      for (var i = 1; i <= steps.length; i++) widestWord(context, '$i', number),
-    ].reduce(math.max);
-    final numbers = math.max(Space.xl, widest + Space.sm);
+    final numbers = math.max(
+      Space.xl,
+      _widestNumber(context, steps.length, number) + Space.sm,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

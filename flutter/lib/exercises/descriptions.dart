@@ -183,4 +183,9 @@ abstract final class Descriptions {
     }
     return text;
   }
+
+  /// [text] split into its sentences, each ending in its punctuation; joined
+  /// with single spaces they give [text] back.
+  static List<String> steps(String text) =>
+      text.split(RegExp(r'(?<=[.!?]) (?=[A-Z])'));
 }
