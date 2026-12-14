@@ -46,6 +46,7 @@ import 'ui/pick_time.dart';
 import 'ui/theme.dart';
 import 'water/water_screen.dart' show Apply;
 import 'workout/flow.dart' show WorkoutAction;
+import 'workout/pickers.dart' show quickLogged;
 
 Future<void> main(List<String> args) async {
   if (Platform.isLinux) return runDesk(args);
@@ -428,7 +429,6 @@ class _RepsilonState extends State<Repsilon>
       state: model.state,
       now: now,
       meals: model.meals,
-      daysPerWeek: 3,
       waterGoalMl: WaterLog.goalMl(
         model.state,
         now.date,
@@ -442,17 +442,22 @@ class _RepsilonState extends State<Repsilon>
       onStretching: () => pages.stretching(context),
       onCardio: () => pages.cardio(context),
       onSettings: () => pages.settings.open(context),
-      onQuickLog: (name, sets, reps, weight, right) => model.apply(
-        Commands.quickLog(
-          model.state,
-          name,
-          sets,
-          reps,
-          weight,
-          model.now(),
-          right: right,
-        ),
-      ),
+      onQuickLog: (name, sets, reps, weight, right) async {
+        final before = model.state;
+        final written = await model.apply(
+          Commands.quickLog(
+            before,
+            name,
+            sets,
+            reps,
+            weight,
+            model.now(),
+            right: right,
+          ),
+        );
+        if (!mounted) return;
+        if (quickLogged(before, written) case final saved?) showUndo(saved);
+      },
       onExercise: (id) => pages.lift(context, id),
     ),
     Tab.progress => _underBar(

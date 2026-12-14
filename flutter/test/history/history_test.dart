@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/activities.dart';
 import 'package:repsilon/history/charts.dart';
 import 'package:repsilon/history/history_screen.dart';
+import 'package:repsilon/log/week.dart';
+import 'package:repsilon/history/history_math.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/ui/components.dart';
@@ -94,6 +96,29 @@ void main() {
     expect(find.text('Search workouts'), findsOneWidget);
   });
 
+  testWidgets('history.week.totals: each change has a sign and says what it '
+      'is against, zero included', (tester) async {
+    final r = recorder();
+    await showHistory(tester, r);
+    final w = r.state.week(now.date.monday);
+    final lift = signedMinutes(w.gymSec - w.prevGymSec);
+    expect(lift, matches(RegExp('^[+−]')));
+    expect(find.text('$lift vs week before'), findsOneWidget);
+    final changes = tester
+        .widgetList<Txt>(find.byType(Txt))
+        .map((t) => t.text)
+        .where((t) => t.endsWith(' vs week before'))
+        .toList();
+    expect(changes.length, greaterThanOrEqualTo(3));
+    for (final c in changes) {
+      expect(c, matches(RegExp('^[+−±]')));
+    }
+    expect(vsWeekBefore(signedMinutes(0)), '±0 min vs week before');
+    expect(vsWeekBefore(signedMinutes(29)), '±0 min vs week before');
+    expect(vsWeekBefore(signedMinutes(-150)), '−2 min vs week before');
+    expect(find.text('Change from the week before'), findsNothing);
+  });
+
   testWidgets('history.week.nav: Week before, then back to this week', (
     tester,
   ) async {
@@ -149,9 +174,15 @@ void main() {
       ),
       findsOneWidget,
     );
-    final lifting = r.state.sessions.length + r.state.oneOffs.length;
     final cardio = r.state.cardio.length;
-    expect(find.text('$lifting lifting · $cardio cardio'), findsOneWidget);
+    expect(
+      find.text('$workouts workouts · 1 quick log · $cardio cardio sessions'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('^$workouts workouts')),
+      findsOneWidget,
+    );
     await tester.tap(find.textContaining('Push-up').first);
     await tester.pumpAndSettle();
     expect(opened, [r.state.oneOffs.keys.single]);
@@ -171,7 +202,7 @@ void main() {
     );
     await tester.enterText(field, 'push ups');
     await tester.pumpAndSettle();
-    expect(find.text('1 workout'), findsOneWidget);
+    expect(find.text('1 quick log'), findsOneWidget);
     await tester.enterText(field, 'zzz');
     await tester.pumpAndSettle();
     expect(find.text('No workouts match “zzz”'), findsOneWidget);

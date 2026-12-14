@@ -416,6 +416,13 @@ final class AppState {
           ...oneOffs.values,
         ], (a, b) => a.startedAt.compareTo(b.startedAt));
 
+  /// Finished workouts, oldest first: every session but a quick log, which
+  /// the README says is not a workout.
+  List<SessionRecord> get workouts => [
+    for (final s in sessions)
+      if (!s.quick) s,
+  ];
+
   List<ProgramDay> rotation(Program p, String? dayId) {
     final found = p.days.indexWhere((d) => d.id == dayId);
     final i = found < 0 ? 0 : found;

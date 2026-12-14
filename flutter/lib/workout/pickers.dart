@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../history/history_math.dart';
+import '../history/history_math.dart' show MuscleGroup, setsLine;
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
@@ -323,6 +323,24 @@ typedef OnQuickLog = void Function(
   int? weight,
   int? right,
 );
+
+/// What a quick log wrote, as the bar after it says it ("Saved Push-up ·
+/// 3 × 10"), and its undo, which clears the one-off it wrote and nothing
+/// else; null when it wrote no sets.
+(String, List<Event> Function(AppState))? quickLogged(
+  AppState before,
+  List<Entry> written,
+) {
+  final id = written.map((e) => e.event).whereType<OneOff>().firstOrNull?.id;
+  final after = written.fold(before, (s, e) => s.apply(e));
+  return switch (after.oneOffs[id]) {
+    null => null,
+    final r => (
+      'Saved ${setsLine(after, r)}',
+      (now) => Commands.delete(now, WorkoutDeletion(r.id)),
+    ),
+  };
+}
 
 /// A quick log: an exercise from the catalog (or a new one), sets × reps and
 /// an optional weight, logged as one-off sets done just now. It opens on the

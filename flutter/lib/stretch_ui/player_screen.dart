@@ -10,6 +10,7 @@ import '../stretch/stretch_player.dart';
 import '../stretch/stretch_routine.dart';
 import '../stretch/stretch_schedule.dart';
 import '../ui/components.dart';
+import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'parts.dart';
@@ -127,7 +128,7 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
     final p = RepsilonTheme.of(context);
     final held = _player.completedMoves.length;
     final sec = _player.elapsedTotalSec;
-    final time = sec < 60 ? '$sec sec' : minutesText(sec);
+    final time = sec < 60 ? '$sec sec' : Fmt.minutes(sec);
     return PageFrame(
       bottom: BottomBar(
         children: [

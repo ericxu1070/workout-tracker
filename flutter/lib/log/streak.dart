@@ -76,8 +76,7 @@ Streak streak(
     for (final w in state.bodyWeights.values) w.at.toLocalDate(),
   };
   final workoutDays = {
-    for (final s in state.sessions)
-      if (!s.quick) s.startedAt.toLocalDate(),
+    for (final s in state.workouts) s.startedAt.toLocalDate(),
     for (final o in state.oneOffs.values) o.startedAt.toLocalDate(),
   };
   final active = state.active;

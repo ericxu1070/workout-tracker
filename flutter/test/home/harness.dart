@@ -60,7 +60,6 @@ Widget home(
                     key: ValueKey((view, year)),
                     state: state,
                     now: now,
-                    daysPerWeek: 3,
                     waterGoalMl: 2500,
                     female: false,
                     muscleView: view,

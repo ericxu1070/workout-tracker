@@ -174,7 +174,7 @@ class WeekView extends StatelessWidget {
                               TextStyles.tabularOf(TextStyles.body),
                             ),
                             Txt(
-                              signedMinutes(change),
+                              vsWeekBefore(signedMinutes(change)),
                               TextStyles.tabularOf(TextStyles.footnote),
                               color: p.fg2,
                             ),
@@ -187,7 +187,6 @@ class WeekView extends StatelessWidget {
               ),
           ],
         ),
-        const GroupFooter('Change from the week before'),
         const SizedBox(height: Space.xxl),
         Group(
           children: [
@@ -238,7 +237,7 @@ class WeekView extends StatelessWidget {
                   value: lbTenths(bw),
                   change: switch (w.prevBodyWeight) {
                     null => null,
-                    final prev => '${signedTenths(bw - prev)} lb',
+                    final prev => vsWeekBefore('${signedTenths(bw - prev)} lb'),
                   },
                 ),
               if (mealCount > 0)
@@ -246,7 +245,9 @@ class WeekView extends StatelessWidget {
                   first: bw == null,
                   label: 'Meals',
                   value: '$mealCount',
-                  change: signedInt(mealCount - _mealsIn(monday.minusDays(7))),
+                  change: vsWeekBefore(
+                    signedInt(mealCount - _mealsIn(monday.minusDays(7))),
+                  ),
                 ),
             ],
           ),

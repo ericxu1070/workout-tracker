@@ -1,6 +1,9 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/cardio/cardio_math.dart';
+import 'package:repsilon/cardio/cardio_screen.dart';
 import 'package:repsilon/ui/pick_time.dart';
 import 'package:repsilon/cardio/week_bars.dart';
 import 'package:repsilon/log/app_state.dart';
@@ -272,6 +275,92 @@ void main() {
       ),
     );
     expect(find.text('Start cardio'), findsOneWidget);
+  });
+
+  testWidgets('cardio.stop-sheet: on a just-stopped session + and − are '
+      'dimmed at their limits and do nothing', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final log = running(now.plusSeconds(-18));
+    await open(tester, log: log);
+    await tester.tap(find.text('Stop cardio'));
+    await tester.pumpAndSettle();
+    for (final label in ['Increase duration', 'Decrease duration']) {
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        isSemantics(
+          label: label,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      await tester.tap(find.bySemanticsLabel(label), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('0:18'), findsNWidgets(2));
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('cardio.stop-sheet: + stops at now and − at one minute', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final log = running(now.plusSeconds(-150));
+    await open(tester, log: log);
+    await tester.tap(find.text('Stop cardio'));
+    await tester.pumpAndSettle();
+    bool enabled(String label) =>
+        tester
+            .getSemantics(find.bySemanticsLabel(label))
+            .flagsCollection
+            .isEnabled ==
+        Tristate.isTrue;
+    expect(enabled('Increase duration'), isFalse);
+    expect(enabled('Decrease duration'), isTrue);
+    await tester.tap(find.bySemanticsLabel('Decrease duration'));
+    await tester.pumpAndSettle();
+    expect(find.text('1:30'), findsOneWidget);
+    expect(enabled('Increase duration'), isTrue);
+    await tester.tap(find.bySemanticsLabel('Decrease duration'));
+    await tester.pumpAndSettle();
+    expect(find.text('1:00'), findsOneWidget);
+    expect(enabled('Decrease duration'), isFalse);
+    semantics.dispose();
+  });
+
+  testWidgets('cardio.activities: a new user sees Running, Walking and '
+      'Cycling first, then A to Z; recent ones leave that list', (
+    tester,
+  ) async {
+    await open(tester, seed: const []);
+    await tester.tap(find.text('Start cardio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent'), findsNothing);
+    final common = find.text('Common');
+    expect(common, findsOneWidget);
+    final all = tester.getTopLeft(find.text('All')).dy;
+    final ys = [
+      for (final name in ['Running', 'Walking', 'Cycling'])
+        tester.getTopLeft(find.text(name).first).dy,
+    ];
+    expect(ys, orderedEquals([...ys]..sort()));
+    expect(ys.last, lessThan(all));
+    await tester.pumpWidget(const SizedBox());
+    await open(tester);
+    await tester.tap(find.text('Start cardio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent'), findsOneWidget);
+    expect(find.text('Common'), findsOneWidget);
+    for (final name in ['Running', 'Walking', 'Cycling']) {
+      expect(
+        find.descendant(
+          of: find.byType(ActivitiesScreen),
+          matching: find.text(name),
+        ),
+        findsNWidgets(2),
+        reason: name,
+      );
+    }
   });
 
   testWidgets('cardio.stop-sheet.a11y: the spoken labels', (tester) async {
