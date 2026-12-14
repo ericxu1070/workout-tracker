@@ -15,14 +15,22 @@ import '../ui/theme.dart';
 /// One bubble of the Track menu: its caption, its glyph, and what it opens,
 /// given the bubble's center on screen for the page to grow from. The middle
 /// bubble's [more] bloom over it as smaller bubbles; with none it opens at
-/// once.
+/// once. A bubble that opens a sheet rather than a [grows] page lets the
+/// menu close as a tap outside does.
 final class TrackOption {
-  const TrackOption(this.label, this.glyph, this.open, {this.more = const []});
+  const TrackOption(
+    this.label,
+    this.glyph,
+    this.open, {
+    this.more = const [],
+    this.grows = true,
+  });
 
   final String label;
   final Glyph glyph;
   final ValueChanged<Offset> open;
   final List<TrackOption> more;
+  final bool grows;
 }
 
 typedef _Span = ({int at, int ms});
@@ -271,6 +279,8 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   var _snapping = false;
   int? _over;
   Timer? _resting;
+  Timer? _leaving;
+  var _covered = false;
 
   List<TrackOption> get _more => widget.options[_middle].more;
 
@@ -294,6 +304,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void dispose() {
     widget.open.removeListener(_moved);
     _resting?.cancel();
+    _leaving?.cancel();
     for (final c in [_t, _out, _sub, ..._mags]) {
       c.dispose();
     }
@@ -307,6 +318,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void _moved() {
     final on = Motion.on(context);
     if (widget.open.value) {
+      _leaving?.cancel();
       _motion._plan = _held ? _bloom : _tap;
       _t.duration = Duration(milliseconds: _motion._plan.ms);
       _out.value = 1;
@@ -322,9 +334,19 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       return;
     }
     _held = false;
-    _settle();
     _t.stop();
     _sub.stop();
+    if (_covered) {
+      _covered = false;
+      _resting?.cancel();
+      _over = null;
+      for (final m in _mags) {
+        m.stop();
+      }
+      _leaving = Timer(Motion.rippleIn, () => _out.value = 0);
+      return;
+    }
+    _settle();
     if (on && _out.value > 0) {
       _out.reverse();
     } else {
@@ -388,8 +410,10 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void _pick(int i) {
     final box = _stage.currentContext?.findRenderObject() as RenderBox?;
     final at = box == null ? _plus : box.localToGlobal(_spots[i].at);
+    final o = _option(i);
+    _covered = o.grows && Motion.on(context);
     _close();
-    _option(i).open(at);
+    o.open(at);
   }
 
   void _tapped(int i) {

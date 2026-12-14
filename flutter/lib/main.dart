@@ -266,7 +266,7 @@ class _RepsilonState extends State<Repsilon>
         Glyph.utensils,
         (at) => pages.food(context, from: at),
       ),
-      TrackOption('Weight', Glyph.weight, (_) => openWeighIn()),
+      TrackOption('Weight', Glyph.weight, (_) => openWeighIn(), grows: false),
     ];
   }
 

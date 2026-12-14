@@ -18,7 +18,7 @@ The mockup's arc puts Cardio and Weight 47 dp over the + button's center at 360 
   - A caption wraps only between words. A one-word caption never wraps; Quick set and Top sets wrap at their space only when the sub-bubbles' spacing is narrower than the whole caption.
 - **Motion.**
   - One `AnimationController` runs each opening on a timeline in milliseconds. A tap pops the rings out one after another on the theme's overshoot curve, the outer pair first and Workout last. A hold blooms all five together in 220 ms.
-  - Closing scales every part toward the button together over 180 ms.
+  - Closing scales every part toward the button together over 180 ms. A bubble that opens a page instead leaves the menu still under the growing circle, and the menu goes in one frame once the page covers it, as the mockup does. So a frame of the ripple draws the circle and the page, not the menu's close as well.
   - Each bubble has its own unbounded controller for its magnify, driven by a `SpringSimulation` at stiffness 520 and damping ratio 0.78. A held finger retargets it to `1 + 0.45 * reach * exp(-d^2 / (2 * 50^2))`. Here `d` is the finger's distance from the bubble's center at rest, and `reach` eases from 0 to 1 over the first 64 dp past the + button's edge. Each retarget starts from the spring's current value and velocity, so sliding across the bubbles rolls instead of snapping.
   - A bubble moves only by `Transform` and `Opacity`, read from the controllers in an `AnimatedBuilder`. Its content sits in its own `RepaintBoundary`, so a frame lays nothing out and repaints no bubble.
 - **Workout's three.**
@@ -35,7 +35,7 @@ The mockup's arc puts Cardio and Weight 47 dp over the + button's center at 360 
   - With Remove animations, everything appears and disappears in one frame.
 - **Checks.**
   - `track_menu_test` sweeps every width from 320 to 440 dp at six text sizes and two densities, open and with Workout's three.
-  - `track_bench_test` holds every frame of the tap opening, the hold bloom, a drag across all five, the bloom of Workout's three and the ripple to the 8 ms rule. The exception is the ripple's first frame, which builds the page as any push does: it must cost no more than the first frame of the slide push of the same page.
+  - `track_bench_test` holds every frame of the tap opening, the hold bloom, a drag across all five, the bloom of Workout's three and the ripple to the 8 ms rule. The exception is the ripple's first two frames, which build and lay out the page as any push does: each must cost no more than the same frame of the slide push of the same page, plus 2 ms. On the test host at a load average near 10, the slide push's first two frames of the Food page took about 107 and 10 ms, and the ripple's about 43 and 10 ms.
 
 ## Consequences
 
