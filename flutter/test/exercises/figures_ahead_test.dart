@@ -1,0 +1,160 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/exercises/figures_ahead.dart';
+import 'package:repsilon/exercises/library.dart';
+import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/motion.dart' as form;
+import 'package:repsilon/form/motions.dart';
+import 'package:repsilon/form_ui/stills.dart';
+import 'package:repsilon/ui/theme.dart';
+
+import '../form_ui/figure_ready.dart';
+import '../history/fixtures.dart';
+
+const _moves = ['squat', 'bench'];
+
+form.Motion _only(String id) => _moves.contains(id)
+    ? (Motions.of(id)..solve())
+    : throw StateError('$id is not solved in this test');
+
+/// Runs [FiguresAhead] over the made-up lifter's log in [palette] until it
+/// has done all it can, at density 2, with only [_moves] able to be
+/// solved.
+Future<void> ahead(WidgetTester tester, Palette palette) async {
+  surface(tester, 360, 800);
+  await tester.pumpWidget(
+    app(
+      FiguresAhead(state: recorder().state, child: const SizedBox()),
+      palette: palette,
+    ),
+  );
+  var done = false;
+  FiguresAhead.ready.whenComplete(() => done = true);
+  for (var i = 0; i < 3000 && !done; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  expect(done, isTrue);
+}
+
+File saved(Palette palette, String id) =>
+    File('${FiguresAhead.saved(Figure.shape, palette, 2).path}/$id.png');
+
+ui.Image? kept(Palette palette, String id) =>
+    Stills.kept(rowStill(id, palette, 2).$1);
+
+void main() {
+  solvedApart();
+  final solving = Motions.solving;
+  late Directory dir;
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('figures');
+    FiguresAhead.root = dir;
+    FiguresAhead.on = true;
+    Motions.solving = _only;
+  });
+
+  tearDown(() {
+    FiguresAhead.on = false;
+    Motions.solving = solving;
+    dir.deleteSync(recursive: true);
+  });
+
+  testWidgets('it draws and saves each row figure it can, and a row then '
+      'shows it with nothing more drawn', (tester) async {
+    final p = Palettes.darkBlue;
+    await ahead(tester, p);
+    for (final id in _moves) {
+      expect(kept(p, id), isNotNull);
+      expect(saved(p, id).existsSync(), isTrue);
+    }
+    expect(kept(p, 'deadlift'), isNull);
+    final was = Stills.drawn;
+    await tester.pumpWidget(
+      app(
+        Column(
+          children: [
+            for (final id in _moves)
+              SizedBox.square(dimension: thumb, child: FigureWell(id)),
+          ],
+        ),
+        palette: p,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(Stills.drawn, was);
+  });
+
+  testWidgets('a figure saved last time is kept before its move is solved, '
+      'and one that differs from its move is drawn again and saved', (
+    tester,
+  ) async {
+    final p = Palettes.of(false, Tint.blue);
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec).drawPaint(ui.Paint()..color = const Color(0xFFFF0000));
+    final red = rec.endRecording().toImageSync(112, 112);
+    final png = (await tester.runAsync(
+      () => red.toByteData(format: ui.ImageByteFormat.png),
+    ))!.buffer.asUint8List();
+    for (final id in ['deadlift', 'squat']) {
+      saved(p, id)
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(png);
+    }
+    await ahead(tester, p);
+    expect(Motions.ready('deadlift'), isNull);
+    expect(kept(p, 'deadlift')!.width, 112);
+    expect(saved(p, 'deadlift').readAsBytesSync(), png);
+    expect(saved(p, 'squat').readAsBytesSync(), isNot(png));
+    final squat = (await tester.runAsync(
+      () => kept(p, 'squat')!.toByteData(),
+    ))!;
+    expect(squat.getUint32(0), isNot(0xFF0000FF));
+  });
+
+  testWidgets('a saved figure that is corrupt or cut short is passed over '
+      'and drawn again', (tester) async {
+    final p = Palettes.of(true, Tint.green);
+    await ahead(tester, Palettes.darkBlue);
+    final whole = saved(Palettes.darkBlue, 'bench').readAsBytesSync();
+    saved(p, 'bench')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1, 2, 3, 4]);
+    saved(p, 'squat').writeAsBytesSync(whole.sublist(0, whole.length ~/ 2));
+    await ahead(tester, p);
+    for (final id in _moves) {
+      expect(kept(p, id), isNotNull);
+      final bytes = saved(p, id).readAsBytesSync();
+      expect(bytes.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]);
+      expect(bytes.length, greaterThan(whole.length ~/ 2));
+    }
+  });
+
+  testWidgets('only the four sets of figures used most recently stay on '
+      'disk', (tester) async {
+    final old = DateTime(2020);
+    for (var i = 0; i < 5; i++) {
+      File('${dir.path}/old-$i/used')
+        ..createSync(recursive: true)
+        ..setLastModifiedSync(old.add(Duration(days: i)));
+    }
+    final p = Palettes.of(false, Tint.teal);
+    await ahead(tester, p);
+    expect(
+      {for (final d in dir.listSync()) d.path.split('/').last},
+      {
+        'old-4',
+        'old-3',
+        'old-2',
+        FiguresAhead.saved(Figure.shape, p, 2).path.split('/').last,
+      },
+    );
+  });
+}

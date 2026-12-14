@@ -1,4 +1,4 @@
-import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/lift_math.dart';
@@ -16,6 +16,19 @@ Future<void> tapMuscle(WidgetTester tester, Muscle m, {bool rear = false}) {
   return tester.tapAt(spot(tester, mapOf('Muscles worked'), m, rear: rear));
 }
 
+/// Scrolls the filter row sideways until All types shows, and taps it.
+Future<void> pickType(WidgetTester tester) async {
+  await tester.dragUntilVisible(
+    find.text('All types'),
+    find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+    ),
+    const Offset(-100, 0),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('All types'));
+}
+
 void main() {
   setUp(() {
     ExercisesFind.query = '';
@@ -27,14 +40,14 @@ void main() {
     'exercises-type-sheet',
     () => exercisesOf(recorder()),
     grow: false,
-    prepare: (tester) => tester.tap(find.text('All types')),
+    prepare: (tester) => pickType(tester),
   );
   golden(
     'exercises-isometric',
     () => exercisesOf(recorder()),
     grow: false,
     prepare: (tester) async {
-      await tester.tap(find.text('All types'));
+      await pickType(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Isometric').last);
     },

@@ -253,11 +253,12 @@ class _FormViewState extends State<FormView>
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final held = _held;
-    if (held == null) {
+    final keeps = widget.keep && widget.still != null;
+    if (held == null && !keeps) {
       _clockFor(false);
       return const SizedBox.expand();
     }
-    final (body, motion) = held;
+    final (body, motion) = held ?? (Figure.shape, null);
     _focus ??= widget.focus?.call();
     final tones = switch (_tones) {
       (final q, final t) when identical(q, p) => t,
@@ -266,7 +267,7 @@ class _FormViewState extends State<FormView>
     _clockFor(widget.still == null && Motion.on(context));
     final orbit = _orbit;
     final painter = _FormPainter(
-      kept: widget.keep && widget.still != null ? (widget.id, p) : null,
+      kept: keeps ? (widget.id, p) : null,
       shown: _shown,
       body: body,
       scene: _scene,
@@ -276,7 +277,7 @@ class _FormViewState extends State<FormView>
       orbit: orbit,
       clock: _clock,
       still: widget.still,
-      view: widget.still != null && motion.tempo.flows
+      view: motion != null && widget.still != null && motion.tempo.flows
           ? motion.still(widget.still!)
           : null,
       time: widget.time,
@@ -326,20 +327,18 @@ class _FormViewState extends State<FormView>
 final _tones = Expando<Tones>();
 
 /// The still a [FormView] of [id] that [FormView.keep]s shows at [still],
-/// plain and at its move's own angle, [size] dp at [dpr] in [palette]:
-/// kept already, else drawn now when [draw], else null, as it is until the
-/// move is solved on the body the figure wears.
-ui.Image? keptStill(
+/// plain and at its move's own angle, [size] dp at [dpr] in [palette]: its
+/// key in [Stills], its width and height in pixels, and how to draw it,
+/// which needs the move solved on the body the figure wears.
+(Object, int, int, void Function(ui.Canvas)) keptStill(
   String id,
   double still,
   Size size,
   double dpr,
-  Palette palette, {
-  bool draw = false,
-}) {
-  final motion = Motions.ready(id);
-  if (motion == null) return null;
-  final painter = _FormPainter(
+  Palette palette,
+) {
+  final yaw = Motions.of(id).yaw ?? defaultYaw;
+  _FormPainter painter(form.Motion? motion) => _FormPainter(
     kept: (id, palette),
     shown: Shown(),
     body: Figure.shape,
@@ -347,23 +346,20 @@ ui.Image? keptStill(
     tones: _tones[palette] ??= Tones(palette),
     motion: motion,
     focus: null,
-    orbit: Orbit(motion.yaw ?? defaultYaw),
+    orbit: Orbit(yaw),
     clock: ValueNotifier(Duration.zero),
     still: still,
-    view: motion.tempo.flows ? motion.still(still) : null,
+    view: motion != null && motion.tempo.flows ? motion.still(still) : null,
     time: null,
     glow: 1,
     moving: false,
     dpr: dpr,
   );
-  final key = painter._key(size);
-  if (Stills.kept(key) case final image?) return image;
-  if (!draw) return null;
-  return Stills.keep(
-    key,
+  return (
+    painter(null)._key(size),
     (size.width * dpr).ceil(),
     (size.height * dpr).ceil(),
-    (c) => painter._draw(c..scale(dpr), size, Stills.scene),
+    (c) => painter(Motions.ready(id))._draw(c..scale(dpr), size, Stills.scene),
   );
 }
 
@@ -411,7 +407,7 @@ class _FormPainter extends CustomPainter {
   final String body;
   final Scene scene;
   final Tones tones;
-  final form.Motion motion;
+  final form.Motion? motion;
   final Focus? focus;
   final Orbit orbit;
   final ValueNotifier<Duration> clock;
@@ -427,13 +423,16 @@ class _FormPainter extends CustomPainter {
     if (kept == null) return _draw(canvas, size, scene);
     final w = (size.width * dpr).ceil();
     final h = (size.height * dpr).ceil();
+    final key = _key(size);
     final image = shown.show(
-      Stills.of(
-        _key(size),
-        w,
-        h,
-        (c) => _draw(c..scale(dpr), size, Stills.scene),
-      ),
+      motion == null
+          ? Stills.kept(key)
+          : Stills.of(
+              key,
+              w,
+              h,
+              (c) => _draw(c..scale(dpr), size, Stills.scene),
+            ),
     );
     if (image == null) return;
     canvas
@@ -462,6 +461,7 @@ class _FormPainter extends CustomPainter {
   );
 
   void _draw(Canvas canvas, Size size, Scene scene) {
+    final motion = this.motion!;
     final sec = clock.value.inMicroseconds / 1e6;
     final d = still ?? motion.tempo.at(time?.call() ?? sec);
     final breath = still != null

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../engine/programs.dart';
+import '../form/motions.dart';
 import '../history/deletes.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
@@ -138,13 +139,16 @@ class _ExercisesScreenState extends State<ExercisesScreen>
         child: ColoredBox(
           color: p.bg,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
+            padding: const EdgeInsets.only(bottom: Space.sm),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SearchField(
-                  _query,
-                  (q) => setState(() => ExercisesFind.query = q),
+                Padding(
+                  padding: pad,
+                  child: SearchField(
+                    _query,
+                    (q) => setState(() => ExercisesFind.query = q),
+                  ),
                 ),
                 const SizedBox(height: Space.sm),
                 FilterPills(
@@ -346,6 +350,16 @@ class _ExercisesScreenState extends State<ExercisesScreen>
       ],
     );
   }
+}
+
+/// The moves of the figures in the rows the Exercises tab lists, in its
+/// order, each once.
+List<String> listedMoves(AppState state) {
+  final seen = _Seen.of(state);
+  return {
+    for (final l in seen.logs) ?Motions.resolve(l.id),
+    for (final m in seen.library) ?Motions.resolve(m.id),
+  }.toList();
 }
 
 /// What the tab shows of a state that takes its whole history to work out,

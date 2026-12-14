@@ -1,0 +1,202 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
+
+import '../form/figure.dart';
+import '../form/motions.dart';
+import '../form_ui/form_view.dart' show loadFigure;
+import '../form_ui/stills.dart';
+import '../log/app_state.dart';
+import '../ui/theme.dart';
+import 'exercises_screen.dart' show listedMoves;
+import 'library.dart' show rowStill;
+
+/// Has the figure of each row the Exercises tab lists ready before the tab
+/// shows it, from the app's start and again when the log, palette, density
+/// or body changes. First it reads the figures saved on disk last time
+/// ([FiguresAhead.saved]), which needs no move solved. Then, in the tab's
+/// order, it solves each move in the background and draws its figure, one
+/// at a time and only once a frame's time has passed with no frame drawn or
+/// asked for, so it waits out every animation, scroll and drag. A figure
+/// that differs from the one saved replaces it, on screen and on disk, so an
+/// app that changed a move shows the new one once it is solved. It does
+/// nothing unless [on], which the app turns on as it starts.
+class FiguresAhead extends StatefulWidget {
+  const FiguresAhead({super.key, required this.state, required this.child});
+
+  final AppState state;
+  final Widget child;
+
+  static var on = false;
+
+  /// The latest run; it ends once every figure is drawn, or a newer run has
+  /// begun.
+  static var ready = Future<void>.value();
+
+  /// Where the sets of saved figures are.
+  static var root = Directory('${Directory.systemTemp.path}/repsilon-figures');
+
+  /// The folder the figures of [body] in [palette] at [dpr] are saved in.
+  static Directory saved(String body, Palette palette, double dpr) =>
+      Directory('${root.path}/$body-${palette.id}-${dpr.toStringAsFixed(3)}');
+
+  @override
+  State<FiguresAhead> createState() => _FiguresAheadState();
+}
+
+class _FiguresAheadState extends State<FiguresAhead> {
+  Object? _for;
+
+  void _ahead() {
+    if (!FiguresAhead.on) return;
+    final palette = RepsilonTheme.of(context);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final want = (widget.state, palette, dpr, Figure.shape);
+    if (want == _for) return;
+    _for = want;
+    FiguresAhead.ready = _ready(widget.state, palette, dpr);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ahead();
+  }
+
+  @override
+  void didUpdateWidget(FiguresAhead old) {
+    super.didUpdateWidget(old);
+    _ahead();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+var _run = 0;
+var _frames = 0;
+var _counting = false;
+
+/// How many sets of saved figures stay on disk, the most recently used.
+const _sets = 4;
+
+Future<void> _ready(AppState state, Palette palette, double dpr) async {
+  final run = ++_run;
+  final body = Figure.shape;
+  bool current() => run == _run && Figure.shape == body;
+  await _quiet();
+  if (!current()) return;
+  final ids = listedMoves(state);
+  final dir = FiguresAhead.saved(body, palette, dpr);
+  final read = <String>{};
+  for (final id in ids) {
+    final (key, _, _, _) = rowStill(id, palette, dpr);
+    if (Stills.kept(key) != null) continue;
+    final bytes = await _try(File('${dir.path}/$id.png').readAsBytes());
+    final image = bytes == null ? null : await _try(_decode(bytes));
+    if (image == null) continue;
+    if (!current() || Stills.kept(key) != null) {
+      image.dispose();
+      if (!current()) return;
+      continue;
+    }
+    Stills.put(key, image);
+    read.add(id);
+  }
+  await _try(_used(dir));
+  if (await _try(loadFigure(body).then((_) => true)) == null || !current()) {
+    return;
+  }
+  final solved = {
+    for (final id in ids) id: _try(Motions.solved(id).then((_) => true)),
+  };
+  for (final id in ids) {
+    if (await solved[id]! == null) continue;
+    final (key, w, h, draw) = rowStill(id, palette, dpr);
+    final file = File('${dir.path}/$id.png');
+    final kept = Stills.kept(key);
+    if (kept != null && !read.contains(id)) {
+      if (!file.existsSync()) await _try(_save(kept, file));
+      continue;
+    }
+    await _quiet();
+    if (!current()) return;
+    final fresh = Stills.draw(w, h, draw);
+    final same = kept != null && await _try(_alike(kept, fresh)) == true;
+    if (!current() || same) {
+      fresh.dispose();
+      if (!current()) return;
+      continue;
+    }
+    Stills.put(key, fresh);
+    await _try(_save(fresh, file));
+  }
+}
+
+/// [work]'s value, or null if it fails: a figure not read or not saved is
+/// drawn again later, and a move that cannot be solved is reported by the
+/// view that shows it.
+Future<T?> _try<T>(Future<T> work) =>
+    work.then<T?>((v) => v, onError: (Object _) => null);
+
+Future<ui.Image> _decode(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodec(bytes);
+  final frame = await codec.getNextFrame();
+  codec.dispose();
+  return frame.image;
+}
+
+Future<void> _save(ui.Image image, File file) async => file.writeAsBytes(
+  (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer
+      .asUint8List(),
+);
+
+/// Whether [a] and [b] differ by no more than one level in any channel, as
+/// one figure drawn twice can.
+Future<bool> _alike(ui.Image a, ui.Image b) async {
+  final x = (await a.toByteData())!.buffer.asUint8List();
+  final y = (await b.toByteData())!.buffer.asUint8List();
+  if (x.length != y.length) return false;
+  for (var i = 0; i < x.length; i++) {
+    if ((x[i] - y[i]).abs() > 1) return false;
+  }
+  return true;
+}
+
+/// Marks [dir]'s set of figures used now, and deletes all but the [_sets]
+/// sets used most recently.
+Future<void> _used(Directory dir) async {
+  await dir.create(recursive: true);
+  await File('${dir.path}/used').writeAsString('${DateTime.now()}');
+  final sets = [
+    for (final d in await dir.parent.list().toList())
+      if (d is Directory)
+        (
+          await File('${d.path}/used').exists()
+              ? await File('${d.path}/used').lastModified()
+              : DateTime(0),
+          d,
+        ),
+  ]..sort((a, b) => b.$1.compareTo(a.$1));
+  for (final (_, d) in sets.skip(_sets)) {
+    await d.delete(recursive: true);
+  }
+}
+
+/// Waits until a frame's time passes with no frame drawn or asked for.
+Future<void> _quiet() async {
+  final s = SchedulerBinding.instance;
+  if (!_counting) {
+    _counting = true;
+    s.addPersistentFrameCallback((_) => _frames++);
+  }
+  while (true) {
+    if (s.hasScheduledFrame) await s.endOfFrame;
+    final seen = _frames;
+    await Future<void>.delayed(const Duration(milliseconds: 17));
+    if (_frames == seen && !s.hasScheduledFrame) return;
+  }
+}

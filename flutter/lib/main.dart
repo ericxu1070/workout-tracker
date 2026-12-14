@@ -12,6 +12,7 @@ import 'app/pages.dart';
 import 'app/startup.dart';
 import 'app/track_menu.dart';
 import 'desktop/desk_main.dart';
+import 'exercises/figures_ahead.dart';
 import 'exercises/weigh_in.dart';
 import 'food/classifier.dart';
 import 'food/food_log.dart';
@@ -49,6 +50,7 @@ Future<void> main(List<String> args) async {
     alarms: android || Platform.isIOS ? const ChannelAlarms() : FakeAlarms(),
     folder: android ? const ChannelSyncFolder() : null,
   );
+  FiguresAhead.on = true;
   runApp(
     Repsilon(
       model: model,
@@ -455,7 +457,10 @@ class _RepsilonState extends State<Repsilon>
                         _act();
                       },
                     )
-                  : _shell(context, now),
+                  : FiguresAhead(
+                      state: model.state,
+                      child: _shell(context, now),
+                    ),
             ),
           ),
         );
