@@ -44,6 +44,7 @@ class WidgetsTest {
     private val nm get() = context.getSystemService(NotificationManager::class.java)
     private val widgets get() = shadowOf(AppWidgetManager.getInstance(context))
     private val code128 = PassWidgets.Modules(211, 1, 0, "1101000010010111000110100010110001001101110010111011110100100011001100100111011101011110100110111001011101111010011011100100011010001110101111010011011100101110111101101111011011001101100111011010001100011101011")
+    private val pdf417 = PassWidgets.Modules(103, 13, 2, "1111111101010100011110101001111000101011000110000001100110100010000011110101011110000111111101000101001111111110101010001111101010001100010000111010111110111110001110110101111110101001110011111110100010100111111111010101000111010101111110001010000010111100010101110001111110110101000111110001111111010001010011111111101010100011111010111111010111000110110111001010001100000110010101111001111000111111101000101001111111110101010001101011100001000011110010111001110110111001111100101110101110001100011111110100010100111111111010101000111101011110100001101010111110000011111101001101000111101011110000101111111010001010011111111101010100011010011100111100111000010010011101110101001110000011010011101111000111111101000101001111111110101010001111010010100000011101011001000000111101011100111001010111111001110011111110100010100111111111010101000110100110111111001000110110011110011111101001101000101001100011111001111111010001010011111111101010100010100011101110000110001110110010001100000100001011011010001100011100111111101000101001111111110101010001101001110001000010011111011011110111111011010001101110100111001100011111110100010100111111111010101000101000100011110001110111110001011010110000011011110101000110111110001111111010001010011111111101010100010100000101000000111000111001000101110100011001111010100001100000110111111101000101001")
     private val qr = PassWidgets.Modules(29, 29, 1, "1111111011000010000110111111110000010000000101000001000001101110101001110010110010111011011101011010100110000101110110111010111100010111001011101100000100100110001010010000011111111010101010101010111111100000000010100101110100000000111100101000000111011100111011110110101000010011110111000110101111100000101010000000110010101010001111100101011100010000001111010001111100000110000010100001101110111101000111100011100000101000011101001111000100010001100001011001001001101010111100001001110111010000011001100110110101001011101011111110111001100010001010000111101010010010101010110100010101111011110001001111111000000000010001110000010001111111111110011111001001101011010100000100110000010001000110101011101001001011111011111010010111010100110110111000011001101110101001010000010001001011000001010110011101010111101011111110100010110001101000010")
 
     private fun savePass(gym: String, number: String, format: String) =
@@ -82,7 +83,6 @@ class WidgetsTest {
         for (id in listOf(small, wide)) {
             val view = widgets.getViewFor(id)
             assertEquals("Add your gym pass", text(view, R.id.title))
-            assertNull(text(view, R.id.subtitle))
             assertEquals(PassWidgets.ACTION_OPEN, opened(view))
         }
     }
@@ -93,7 +93,7 @@ class WidgetsTest {
         savePass("Northside Barbell Club", "NB-0420-1337-9001", "code128")
         send(modules("NB-0420-1337-9001", "code128", code128))
         assertEquals("Northside Barbell Club", text(widgets.getViewFor(small), R.id.title))
-        assertEquals("Gym pass", text(widgets.getViewFor(small), R.id.subtitle))
+        assertEquals("Northside Barbell Club gym pass", widgets.getViewFor(small).contentDescription)
         val view = widgets.getViewFor(wide)
         assertEquals("Northside Barbell Club", text(view, R.id.gym))
         assertEquals("Northside Barbell Club barcode", view.findViewById<ImageView>(R.id.bars).contentDescription)
@@ -117,16 +117,18 @@ class WidgetsTest {
     }
 
     @Test fun barsArePaintedAtTheLargestWholePixelModuleWithTheirQuietZone() {
-        for ((m, width, height) in listOf(Triple(code128, 800, 200), Triple(code128, 1000, 600), Triple(qr, 700, 300))) {
+        for ((m, width, height) in listOf(Triple(code128, 800, 200), Triple(code128, 1000, 600), Triple(qr, 700, 300), Triple(pdf417, 800, 300))) {
             val bars = PassWidgets.paint(m, width, height)!!
             val quiet = if (m.cell == 0) 10 else 4
             val px = bars.width / (m.cols + 2 * quiet)
-            assertEquals(minOf(width / (m.cols + 2 * quiet), if (m.cell == 0) width else height / (m.rows + 2 * quiet)), px)
+            val down = m.rows * m.cell + 2 * quiet
+            assertEquals(minOf(width / (m.cols + 2 * quiet), if (m.cell == 0) width else height / down), px)
             assertTrue(bars.width <= width && bars.height <= height)
             for (y in 0 until bars.height) {
                 for (x in 0 until bars.width) {
                     val c = (x / px) - quiet
-                    val r = if (m.cell == 0) 0 else (y / px) - quiet
+                    val dy = (y / px) - quiet
+                    val r = if (m.cell == 0) 0 else if (dy < 0) -1 else dy / m.cell
                     val inside = c in 0 until m.cols && r in 0 until m.rows
                     val black = inside && m.bits[r * m.cols + c] == '1'
                     assertEquals("pixel $x, $y", if (black) 0xFF000000.toInt() else 0xFFFFFFFF.toInt(), bars.getPixel(x, y))
@@ -223,5 +225,20 @@ class WidgetsTest {
         savePass("Northside Barbell Club", "https://example.com/pass/0420-1337-9001", "qr")
         send(modules("https://example.com/pass/0420-1337-9001", "qr", qr))
         shot("pass-wide-qr", PassWidgets.views(context, true, size(320, 160)), 320, 160)
+        savePass("Northside Barbell Club", "NB|0420|1337|9001|2030-12-31", "pdf417")
+        send(modules("NB|0420|1337|9001|2030-12-31", "pdf417", pdf417))
+        shot("pass-wide-pdf417", PassWidgets.views(context, true, size(320, 160)), 320, 160)
+        shot("pass-wide-pdf417-min", PassWidgets.views(context, true, size(250, 110)), 250, 110)
+        shot("pass-small-min", PassWidgets.views(context, false, null), 110, 40)
+        shot("quick-log-min", QuickLog.widget(context), 250, 40)
+        for (scale in listOf(1.3f, 2f)) {
+            RuntimeEnvironment.setFontScale(scale)
+            val tag = "text-${(scale * 100).toInt()}"
+            shot("pass-small-$tag", PassWidgets.views(context, false, null), 160, 72)
+            shot("pass-wide-pdf417-$tag", PassWidgets.views(context, true, size(320, 160)), 320, 160)
+            shot("quick-log-$tag", QuickLog.widget(context), 320, 72)
+            shot("quick-log-min-$tag", QuickLog.widget(context), 250, 40)
+        }
+        RuntimeEnvironment.setFontScale(1f)
     }
 }

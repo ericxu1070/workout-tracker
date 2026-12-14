@@ -6,13 +6,12 @@ const widgetsChannel = MethodChannel('dev.gzclp.tracker/widgets');
 
 /// Hands [pass]'s module grid to the gym pass widgets (`PassWidgets.kt`),
 /// which read the gym and the number from the pass file and redraw; null
-/// clears them (ADR 56).
+/// clears them, as does a number its format cannot draw (ADR 56).
 Future<void> showPassOnWidgets(
   GymPass? pass, [
   MethodChannel channel = widgetsChannel,
 ]) => channel.invokeMethod('pass', switch (pass) {
-  null => null,
-  (:final number, :final format, gym: _) => {
+  (:final number, :final format, gym: _) when format.fits(number) => {
     'number': number,
     'format': format.name,
     ...switch (format.modules(number)) {
@@ -24,4 +23,5 @@ Future<void> showPassOnWidgets(
       },
     },
   },
+  _ => null,
 });

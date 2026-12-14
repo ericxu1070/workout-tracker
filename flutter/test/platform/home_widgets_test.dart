@@ -9,7 +9,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('the pass widgets get the number, its format and its module grid, '
-      'and null once the pass is removed', () async {
+      'and null once the pass is removed or cannot be drawn', () async {
     final calls = <MethodCall>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(widgetsChannel, (call) async {
@@ -23,6 +23,11 @@ void main() {
     );
     await showPassOnWidgets(pass);
     await showPassOnWidgets(null);
+    await showPassOnWidgets((
+      gym: 'Northside',
+      number: '40063813339',
+      format: PassFormat.ean13,
+    ));
     final m = PassFormat.qr.modules(pass.number);
     expect(
       [
@@ -40,6 +45,7 @@ void main() {
             'bits': m.bits,
           },
         ],
+        ['pass', null],
         ['pass', null],
       ],
     );

@@ -8,7 +8,6 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
 import android.util.TypedValue
-import android.view.View
 import android.widget.RemoteViews
 import dev.gzclp.tracker.Alarms
 import dev.gzclp.tracker.R
@@ -92,14 +91,8 @@ object PassWidgets {
             }
         }
         return RemoteViews(context.packageName, R.layout.widget_pass).apply {
-            if (pass == null) {
-                setTextViewText(R.id.title, "Add your gym pass")
-                setViewVisibility(R.id.subtitle, View.GONE)
-            } else {
-                setTextViewText(R.id.title, pass.gym)
-                setTextViewText(R.id.subtitle, "Gym pass")
-                setViewVisibility(R.id.subtitle, View.VISIBLE)
-            }
+            setTextViewText(R.id.title, pass?.gym ?: "Add your gym pass")
+            setContentDescription(android.R.id.background, pass?.let { "${it.gym} gym pass" } ?: "Add your gym pass")
             setOnClickPendingIntent(android.R.id.background, open)
         }
     }
@@ -144,7 +137,7 @@ object PassWidgets {
     }
 }
 
-/** The small gym pass widget: the gym's name; a tap opens the pass full screen, or Add gym pass without one. */
+/** The small gym pass widget: the gym's name by a barcode mark; a tap opens the pass full screen, or Add gym pass without one. */
 class PassWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
         ids.forEach { manager.updateAppWidget(it, PassWidgets.views(context, false, manager.getAppWidgetOptions(it))) }

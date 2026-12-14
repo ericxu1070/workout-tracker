@@ -2,22 +2,32 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/platform/features.dart';
+import 'package:repsilon/settings_ui/settings_screen.dart';
 
 import '../food_ui/fixtures.dart';
 import '../food_ui/food_test.dart' as food show open;
 import '../onboarding/harness.dart';
 import '../settings_ui/harness.dart' as settings show Host;
+import '../settings_ui/settings_test.dart' as settings_page show page;
 import '../settings_ui/setup_test.dart' as setup show setup;
 
 final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 
 void main() {
-  testWidgets('ios.features: the sync folder, the barcode scanner and '
-      'Google sign-in without its client id are off', (tester) async {
+  testWidgets('ios.features: the sync folder, the barcode scanner, '
+      'Google sign-in without its client id and Quick log are off', (
+    tester,
+  ) async {
     expect(
-      (hasSyncFolder, hasBarcodeScanner, hasGoogleSignIn),
-      (false, false, false),
+      (hasSyncFolder, hasBarcodeScanner, hasGoogleSignIn, hasQuickLog),
+      (false, false, false, false),
     );
+  }, variant: ios);
+
+  testWidgets('ios.reminders: no Quick log switch', (tester) async {
+    await settings_page.page(tester, settings.Host(), SettingsPage.reminders);
+    expect(find.text('Weigh-in'), findsOneWidget);
+    expect(find.text('Quick log in notifications'), findsNothing);
   }, variant: ios);
 
   testWidgets('ios.onboarding: a new install starts at Program, as the '
