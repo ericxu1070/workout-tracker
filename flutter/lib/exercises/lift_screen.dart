@@ -341,7 +341,7 @@ final _well = RoundedSuperellipseBorder(
 
 /// [child], given the room the tallest of [hidden] would take; with no
 /// [hidden], just [child], so each step of a ladder keeps its figure in one
-/// place.
+/// place, and the page keeps its height as Progress switches views.
 class _Tallest extends StatelessWidget {
   const _Tallest({required this.hidden, required this.child});
 
@@ -623,19 +623,30 @@ class _LoggedState extends State<_Logged> {
         ),
       ]);
     }
-    if (normLift != null && current != null && view == 2) {
+    Widget? shown(int v) => switch (v) {
+      2 when normLift != null && current != null => LiftStanding(
+        lift: normLift,
+        rated: current,
+        peer: state.peer(widget.female, widget.birthYear, widget.today),
+        onStrength: widget.onStrength,
+      ),
+      1 when bests.isNotEmpty => _RelativeStrength(state, bests, own),
+      _ when bests.isNotEmpty => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _weight(context, log, bests, own, isBodyweight),
+      ),
+      _ => null,
+    };
+    if (shown(view) case final w?) {
       out.add(
-        LiftStanding(
-          lift: normLift,
-          rated: current,
-          peer: state.peer(widget.female, widget.birthYear, widget.today),
-          onStrength: widget.onStrength,
+        _Tallest(
+          hidden: [
+            for (var v = 0; v < (normLift == null ? 2 : 3); v++)
+              if (v != view) ?shown(v),
+          ],
+          child: w,
         ),
       );
-    } else if (bests.isNotEmpty && view == 1) {
-      out.add(_RelativeStrength(state, bests, own));
-    } else if (bests.isNotEmpty) {
-      out.addAll(_weight(context, log, bests, own, isBodyweight));
     }
     if (isBodyweight && !hold) {
       final pct = (_factor * 100).round();
