@@ -67,6 +67,7 @@ void main() {
   golden('lift-push-up', () => liftOf(recorder(), 'push_up'));
   golden('lift-dumbbell-row', () => liftOf(recorder(), 'dumbbell_row'));
   golden('lift-unlogged', () => liftOf(recorder(), 'face_pull'));
+  golden('lift-added', () => liftOf(recorder(), 'trap_bar_deadlift'));
   golden('body-weight', () => bodyWeightOf(recorder()));
   golden(
     'body-weight-picked',

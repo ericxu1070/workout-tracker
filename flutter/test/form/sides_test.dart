@@ -161,6 +161,15 @@ void main() {
       'archer_push_up': 'goes over each arm in turn',
       'lunge': 'works the front and the back leg',
       'chest_fly': 'only its stance is staggered',
+      'cable_overhead_tricep_extension': 'only its stance is staggered',
+      'farmers_carry': 'walks, one foot ahead of the other',
+      'mountain_climber': 'drives each knee in turn',
+      'cossack_squat': 'squats over each leg in turn',
+      'reverse_lunge': 'steps back with each leg in turn',
+      'bicycle_crunch': 'brings each knee in in turn',
+      'dead_bug': 'reaches with each arm and leg in turn',
+      'bird_dog': 'reaches with each arm and leg in turn',
+      'russian_twist': 'turns to each side in turn',
     };
     V mirrored(V v) => V(-v.x, v.y, v.z);
     final p = Poser();
