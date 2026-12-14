@@ -383,6 +383,38 @@ extension Gear on Poser {
     }
   });
 
+  /// A hex bar around the figure, its handles level with [mid].
+  void hexBar(V mid) => _held(() {
+    final at = [
+      for (final (x, z) in const [(0.28, 0.32), (0.46, 0.0), (0.28, -0.32)])
+        for (final s in sides) mid + V(s * x, 0.0, z),
+    ];
+    for (final (a, b) in const [(0, 2), (2, 4), (4, 5), (5, 3), (3, 1)]) {
+      rod(at[a], at[b], 0.016);
+    }
+    for (final s in sides) {
+      rod(at[s == l ? 0 : 1], at[s == l ? 4 : 5], 0.018);
+      final o = mid + V(s * 0.46, 0.0, 0.0);
+      rod(o, o + V(s * 0.36, 0.0, 0.0), 0.025);
+      disc(o + V(s * 0.16, 0.0, 0.0), V.left, 0.225, 0.09);
+    }
+  });
+
+  /// A kettlebell hanging from its handle at [c] along [down].
+  void kettlebell(V c, V down) => _held(() {
+    final u = down.unit();
+    final b = c + u * 0.17;
+    rod(c - V.left * 0.06, c + V.left * 0.06, 0.012);
+    for (final s in sides) {
+      rod(
+        c + V(s * 0.06, 0.0, 0.0),
+        b - u * 0.07 + V(s * 0.05, 0.0, 0.0),
+        0.012,
+      );
+    }
+    ball(b, 0.1);
+  });
+
   /// A dumbbell whose handle runs through [c] along [axis].
   void dumbbell(V c, V axis, [double head = 0.058]) => _held(() {
     final u = axis.unit();

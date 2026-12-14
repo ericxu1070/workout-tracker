@@ -7,7 +7,6 @@ import '../engine/program.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
-import '../log/load.dart';
 import '../log/streak.dart';
 import '../log/time.dart';
 import '../platform/alarms.dart';
@@ -239,7 +238,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     ex,
     ex.weight ??
         Commands.estimate(s, ex, _prefs.plates) ??
-        (bodyweightFactor(ex.id, s.exerciseMeta[ex.id]) != null ? 0 : 45),
+        (s.builtins.factor(ex.id, s.exerciseMeta[ex.id]) != null ? 0 : 45),
     ex.weight == null,
   );
 

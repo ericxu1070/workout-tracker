@@ -1,7 +1,7 @@
 import '../engine/program.dart';
-import '../engine/programs.dart';
 import '../engine/strength.dart';
 import 'app_state.dart';
+import 'builtins.dart';
 import 'body_weight.dart';
 import 'events.dart';
 import 'kotlin.dart';
@@ -106,6 +106,7 @@ final class StrengthState {
 
   StrengthState observeSets(
     List<SetLogged> sets,
+    Builtins builtins,
     Map<String, ExerciseMeta> meta, [
     double? Function()? dayBodyWeight,
   ]) {
@@ -125,9 +126,9 @@ final class StrengthState {
     }
     var st = this;
     for (final MapEntry(key: ex, value: list) in groups.entries) {
-      final bodyweight = bodyweightFactor(ex, meta[ex]) != null;
+      final bodyweight = builtins.factor(ex, meta[ex]) != null;
       double done(SetLogged set) => e1rm(
-        set.load(meta, bodyweight ? day() : null) ?? 0.0,
+        set.load(builtins, meta, bodyweight ? day() : null) ?? 0.0,
         set.actualReps,
         rirForSet(set.rpe, set.amrap, set.actualReps < set.targetReps),
       );
@@ -137,6 +138,7 @@ final class StrengthState {
             list.map((set) {
               final plan =
                   effectiveLoad(
+                    builtins,
                     ex,
                     set.targetWeight.toDouble(),
                     null,
@@ -158,9 +160,13 @@ final class StrengthState {
     return st;
   }
 
-  StrengthState observeProgression(ProgressionEvent e, [ExerciseMeta? meta]) {
-    if (bodyweightFactor(e.exercise, meta) != null ||
-        Catalog.hold.contains(e.exercise)) {
+  StrengthState observeProgression(
+    ProgressionEvent e,
+    Builtins builtins, [
+    ExerciseMeta? meta,
+  ]) {
+    if (builtins.factor(e.exercise, meta) != null ||
+        builtins.hold(e.exercise)) {
       return this;
     }
     final from = e.fromWeight;
@@ -201,6 +207,7 @@ extension StrengthModel on AppState {
     if (a == null) return strength;
     return strength.observeSets(
       [for (final l in a.sets.values) l.event],
+      builtins,
       exerciseMeta,
       () => dailyBodyWeight().inEffect(a.startedAt.toLocalDate()),
     );
@@ -208,7 +215,7 @@ extension StrengthModel on AppState {
 
   int? strengthSuggestion(Exercise ex, [StrengthState? model]) {
     final plan = ex.weight;
-    if (plan == null || bodyweightFactor(ex.id, exerciseMeta[ex.id]) != null) {
+    if (plan == null || builtins.factor(ex.id, exerciseMeta[ex.id]) != null) {
       return null;
     }
     return (model ?? strengthModel()).suggestFromMargin(

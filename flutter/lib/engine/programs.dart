@@ -34,7 +34,7 @@ final class Move {
 }
 
 abstract final class Catalog {
-  static const all = [
+  static const original = [
     Move('squat', 'Squat', lower: true, equipment: Equipment.barbell),
     Move('bench', 'Bench press', equipment: Equipment.barbell),
     Move('deadlift', 'Deadlift', lower: true, equipment: Equipment.barbell),
@@ -280,6 +280,177 @@ abstract final class Catalog {
     Move('glute_bridge_hold', 'Glute bridge hold', lower: true, hold: true),
     Move('plank', 'Plank', hold: true),
   ];
+
+  static const added = [
+    Move(
+      'decline_bench_press',
+      'Decline bench press',
+      equipment: Equipment.barbell,
+    ),
+    Move(
+      'incline_dumbbell_fly',
+      'Incline dumbbell fly',
+      equipment: Equipment.dumbbell,
+    ),
+    Move(
+      'dumbbell_pullover',
+      'Dumbbell pullover',
+      equipment: Equipment.dumbbell,
+    ),
+    Move('decline_push_up', 'Decline push-up'),
+    Move('front_raise', 'Front raise', equipment: Equipment.dumbbell),
+    Move('arnold_press', 'Arnold press', equipment: Equipment.dumbbell),
+    Move('upright_row', 'Upright row', equipment: Equipment.barbell),
+    Move('push_press', 'Push press', equipment: Equipment.barbell),
+    Move('pendlay_row', 'Pendlay row', equipment: Equipment.barbell),
+    Move(
+      'sumo_deadlift',
+      'Sumo deadlift',
+      lower: true,
+      equipment: Equipment.barbell,
+    ),
+    Move(
+      'trap_bar_deadlift',
+      'Trap bar deadlift',
+      lower: true,
+      equipment: Equipment.barbell,
+    ),
+    Move('rack_pull', 'Rack pull', lower: true, equipment: Equipment.barbell),
+    Move(
+      'good_morning',
+      'Good morning',
+      lower: true,
+      equipment: Equipment.barbell,
+    ),
+    Move('machine_row', 'Machine row', equipment: Equipment.machine),
+    Move('barbell_shrug', 'Barbell shrug', equipment: Equipment.barbell),
+    Move(
+      'concentration_curl',
+      'Concentration curl',
+      equipment: Equipment.dumbbell,
+      oneSided: true,
+    ),
+    Move('reverse_curl', 'Reverse curl', equipment: Equipment.barbell),
+    Move('tricep_kickback', 'Tricep kickback', equipment: Equipment.dumbbell),
+    Move(
+      'cable_overhead_tricep_extension',
+      'Cable overhead tricep extension',
+      equipment: Equipment.cable,
+    ),
+    Move('rope_pushdown', 'Rope pushdown', equipment: Equipment.cable),
+    Move(
+      'dumbbell_wrist_curl',
+      'Dumbbell wrist curl',
+      equipment: Equipment.dumbbell,
+    ),
+    Move(
+      'reverse_wrist_curl',
+      'Reverse wrist curl',
+      equipment: Equipment.dumbbell,
+    ),
+    Move(
+      'farmers_carry',
+      'Farmers carry',
+      equipment: Equipment.dumbbell,
+      hold: true,
+    ),
+    Move(
+      'smith_machine_squat',
+      'Smith machine squat',
+      lower: true,
+      equipment: Equipment.machine,
+    ),
+    Move(
+      'step_up',
+      'Step-up',
+      lower: true,
+      equipment: Equipment.dumbbell,
+      oneSided: true,
+    ),
+    Move(
+      'reverse_lunge',
+      'Reverse lunge',
+      lower: true,
+      equipment: Equipment.dumbbell,
+    ),
+    Move('jump_squat', 'Jump squat', lower: true),
+    Move('cossack_squat', 'Cossack squat', lower: true),
+    Move(
+      'stiff_leg_deadlift',
+      'Stiff-leg deadlift',
+      lower: true,
+      equipment: Equipment.barbell,
+    ),
+    Move(
+      'kettlebell_swing',
+      'Kettlebell swing',
+      lower: true,
+      equipment: Equipment.other,
+    ),
+    Move(
+      'cable_pull_through',
+      'Cable pull-through',
+      lower: true,
+      equipment: Equipment.cable,
+    ),
+    Move(
+      'cable_glute_kickback',
+      'Cable glute kickback',
+      lower: true,
+      equipment: Equipment.cable,
+      oneSided: true,
+    ),
+    Move(
+      'single_leg_glute_bridge',
+      'Single-leg glute bridge',
+      lower: true,
+      oneSided: true,
+    ),
+    Move(
+      'copenhagen_side_plank',
+      'Copenhagen side plank',
+      oneSided: true,
+      hold: true,
+    ),
+    Move(
+      'leg_press_calf_raise',
+      'Leg press calf raise',
+      equipment: Equipment.machine,
+    ),
+    Move('crunch', 'Crunch'),
+    Move('sit_up', 'Sit-up'),
+    Move('lying_leg_raise', 'Lying leg raise'),
+    Move('reverse_crunch', 'Reverse crunch'),
+    Move('russian_twist', 'Russian twist'),
+    Move('bicycle_crunch', 'Bicycle crunch'),
+    Move('dead_bug', 'Dead bug'),
+    Move('mountain_climber', 'Mountain climber'),
+    Move(
+      'pallof_press',
+      'Pallof press',
+      equipment: Equipment.cable,
+      oneSided: true,
+    ),
+    Move(
+      'cable_woodchop',
+      'Cable woodchop',
+      equipment: Equipment.cable,
+      oneSided: true,
+    ),
+    Move(
+      'dumbbell_side_bend',
+      'Dumbbell side bend',
+      equipment: Equipment.dumbbell,
+      oneSided: true,
+    ),
+    Move('bird_dog', 'Bird dog'),
+    Move('high_plank', 'High plank', hold: true),
+    Move('reverse_plank', 'Reverse plank', hold: true),
+  ];
+
+  static const all = [...original, ...added];
+
+  static final addedIds = {for (final m in added) m.id};
 
   static final barbell = {
     for (final m in all)

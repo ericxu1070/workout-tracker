@@ -1,11 +1,11 @@
 import '../account/lifts.dart';
 import '../account/social.dart';
 import '../account/social_model.dart';
-import '../engine/programs.dart';
 import '../ui/format.dart';
 import '../log/kotlin.dart';
 import '../log/time.dart';
 import '../remind/habit.dart' show OffsetOf;
+import '../log/builtins.dart';
 
 const _sees =
     'will see when you train and for how long, and for each exercise your best set, how many sets you did and your estimated 1RM, but never your food, water or body weight.';
@@ -97,7 +97,7 @@ List<Matchup> matchups(List<LiftRow> mine, List<FriendLift> theirs) {
   }
   return sortedWith([
     for (final MapEntry(key: id, value: rows) in ours.entries)
-      if (their[id] case final t? when !Catalog.hold.contains(id))
+      if (their[id] case final t? when !const Builtins().hold(id))
         Matchup(
           id,
           rows.first.name,

@@ -3,9 +3,9 @@ import 'package:repsilon/engine/ladders.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/strength.dart';
 import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/builtins.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/load.dart';
-import 'package:repsilon/log/muscles.dart';
 import 'package:repsilon/log/stats.dart';
 import 'package:repsilon/log/strength_state.dart';
 
@@ -176,14 +176,14 @@ Object? _load(Input i) {
   final meta = _meta(id, i['meta']);
   switch (i['fn']) {
     case 'id':
-      final t = Muscles.of(id);
+      final t = const Builtins().targets(id);
       return {
         'step': Ladders.step(id),
         'ladder': Ladders.of(id),
         'next': Ladders.next(id),
-        'factor': defaultBodyweightFactor(id),
-        'calisthenics': isCalisthenics(id),
-        'equipment': equipmentOf(id).label,
+        'factor': const Builtins().baseFactor(id),
+        'calisthenics': const Builtins().calisthenics(id),
+        'equipment': const Builtins().gear(id).label,
         'harder': harderVariation(id),
         'assisted': isAssisted(id),
         'muscles': t == null
@@ -215,9 +215,18 @@ Object? _load(Input i) {
       final w = num_(i['weight']);
       final bw = numOrNull(i['bodyweight']);
       return {
-        'effective': effectiveLoad(id, w, numOrNull(i['added']), bw, meta),
-        'field': _throws(() => weightFieldFor(id, w, bw, meta)),
-        'factor': bodyweightFactor(id, meta),
+        'effective': effectiveLoad(
+          const Builtins(),
+          id,
+          w,
+          numOrNull(i['added']),
+          bw,
+          meta,
+        ),
+        'field': _throws(
+          () => weightFieldFor(const Builtins(), id, w, bw, meta),
+        ),
+        'factor': const Builtins().factor(id, meta),
         'signed': signedAdded(id, w, meta),
         'assisted': isAssisted(id, meta),
       };
