@@ -18,37 +18,12 @@ import 'week_numbers.dart';
 import 'year_activity.dart';
 import 'year_chart.dart';
 
-const _weekdays = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 /// The largest text scale the week strip grows to: seven days must share
 /// one row at 320 dp, and each day says its name and state to a screen reader.
 const stripScale = 1.3;
 
 /// The Home tab: today's date and streak, the next workout, this week's
-/// training, the past year's workout days, the muscles, today's tracking, and Stretching and Cardio. It
+/// training, the past year's minutes of each activity, the muscles, today's tracking, and Stretching and Cardio. It
 /// reads only [state] and the values passed in; every tap goes to a callback.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -67,6 +42,7 @@ class HomeScreen extends StatelessWidget {
     required this.onSettings,
     this.meals = const [],
     this.muscleView = MuscleView.sets,
+    this.yearView = YearView.lifting,
   });
 
   final AppState state;
@@ -83,6 +59,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onSettings;
   final List<Stamp> meals;
   final MuscleView muscleView;
+  final YearView yearView;
 
   @override
   Widget build(BuildContext context) {
@@ -117,10 +94,7 @@ class HomeScreen extends StatelessWidget {
           RepaintBoundary(
             child: _Card(
               children: [
-                MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: stripScale,
-                  child: YearChart(state.dailySets(), today),
-                ),
+                YearChart(state.dailySeconds(now), today, initial: yearView),
               ],
             ),
           ),
@@ -207,7 +181,7 @@ class _Header extends StatelessWidget {
           children: [
             Expanded(
               child: Txt(
-                _weekdays[today.dayOfWeek - 1],
+                weekdayNames[today.dayOfWeek - 1],
                 TextStyles.subhead,
                 color: p.fg2,
               ),
@@ -219,7 +193,7 @@ class _Header extends StatelessWidget {
           lead: Semantics(
             header: true,
             child: Txt(
-              '${_months[today.month - 1]} ${today.day}',
+              '${monthNames[today.month - 1]} ${today.day}',
               TextStyles.largeTitle,
             ),
           ),
@@ -382,7 +356,7 @@ class _WeekStrip extends StatelessWidget {
                   final isToday = d == today;
                   return Semantics(
                     label:
-                        '${_weekdays[i]}${isToday ? ', today' : ''}, '
+                        '${weekdayNames[i]}${isToday ? ', today' : ''}, '
                         '${on
                             ? 'trained'
                             : d.isAfter(today)
@@ -393,7 +367,7 @@ class _WeekStrip extends StatelessWidget {
                       spacing: Space.xs,
                       children: [
                         Txt(
-                          _weekdays[i][0],
+                          weekdayNames[i][0],
                           TextStyles.caption,
                           color: isToday ? p.fg : p.fg2,
                         ),

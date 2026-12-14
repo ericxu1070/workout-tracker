@@ -62,6 +62,9 @@ final class Palette {
   /// yellow, orange and red.
   late final List<Color> heat = heatColors(bg, elevated, dark);
 
+  /// The year chart's shades for each view, faint to deep: see [yearShades].
+  late final YearShades year = yearShades(over(fill, elevated), accent);
+
   late final Color stepPill = () {
     for (var a = 18; a >= 6; a--) {
       final tint = withAlpha(accent, a / 100);
@@ -127,6 +130,15 @@ final class Palette {
   bool readsOnEverySurface(Color c) =>
       _surfaceLums.every((s) => ratio(lum(c), s) >= 4.5);
 }
+
+/// The year chart's [yearShadeCount] shades for Workouts, Stretching, Cardio
+/// and All.
+typedef YearShades = ({
+  List<Color> lift,
+  List<Color> stretch,
+  List<Color> cardio,
+  List<Color> all,
+});
 
 /// Day marks for lifting, cardio and stretching, and the day number on them.
 typedef KindColors = ({Color lift, Color cardio, Color stretch, Color on});
@@ -507,6 +519,80 @@ Color _hsl(double hue, double s, double l) {
 }
 
 const _kindHues = [215.0, 28.0, 330.0];
+
+/// The year chart's shades on a day: one for each band of minutes.
+const yearShadeCount = 5;
+
+/// Oklch hues of the year chart's Stretching (pink), Cardio (orange) and All
+/// (green) shades, the kinds' own day-mark hues and the activity green.
+const yearHues = (stretch: 350.0, cardio: 55.0, all: 150.0);
+
+/// The hues a year chart view takes instead when its own is within
+/// [yearHueGap] degrees of the accent's, first the one clear of every other.
+const spareHues = [255.0, 300.0, 200.0];
+
+/// The fewest degrees between the hues of the year chart's deepest shades.
+const yearHueGap = 30.0;
+
+/// [c]'s Oklch hue, 0 to 360 degrees.
+double hueOf(Color c) {
+  final [_, a, b] = _toOklab(c);
+  return (math.atan2(b, a) * 180 / math.pi) % 360;
+}
+
+/// Degrees between hues [a] and [b], 0 to 180.
+double hueGap(double a, double b) {
+  final d = (a - b).abs() % 360;
+  return math.min(d, 360 - d);
+}
+
+/// The year chart's shades over the [empty] cell: Workouts end on the
+/// [accent], the others on their [yearHues] at the accent's Oklch lightness
+/// and chroma, or on a [spareHues] one where theirs is near the accent's.
+/// Shade i of n is [empty] blended toward that end until its contrast with
+/// [empty] reaches the end's own contrast to the power i / n, so each shade
+/// is the same step deeper than the last on every scale.
+YearShades yearShades(Color empty, Color accent) {
+  final [l, a, b] = _toOklab(accent);
+  final c = math.sqrt(a * a + b * b);
+  final taken = [
+    hueOf(accent),
+    yearHues.stretch,
+    yearHues.cardio,
+    yearHues.all,
+  ];
+  double hue(double h) => hueGap(h, taken[0]) >= yearHueGap
+      ? h
+      : spareHues.firstWhere(
+          (s) => taken.every((t) => hueGap(s, t) >= yearHueGap),
+        );
+  List<Color> shades(Color deep) {
+    final full = contrast(deep, empty);
+    return [
+      for (var i = 1; i < yearShadeCount; i++)
+        oklabLerp(
+          empty,
+          deep,
+          least(
+                0,
+                100,
+                (t) =>
+                    contrast(oklabLerp(empty, deep, t / 100), empty) >=
+                    math.pow(full, i / yearShadeCount),
+              ) /
+              100,
+        ),
+      deep,
+    ];
+  }
+
+  return (
+    lift: shades(accent),
+    stretch: shades(oklch(l, c, hue(yearHues.stretch))),
+    cardio: shades(oklch(l, c, hue(yearHues.cardio))),
+    all: shades(oklch(l, c, hue(yearHues.all))),
+  );
+}
 
 /// The three kinds at fixed blue, orange and pink hues, each at the lightness
 /// nearest 0.6 where the day number reads at 4.5:1 and the mark clears 3:1

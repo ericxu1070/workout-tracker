@@ -141,9 +141,11 @@ void main() {
     final semantics = tester.ensureSemantics();
     final today = now.toLocalDate();
     final days = demo
-        .dailySets()
-        .keys
-        .where((d) => !d.isBefore(yearStart(today)) && !d.isAfter(today))
+        .dailySeconds(now)
+        .entries
+        .where((e) => YearView.lifting.minutes(e.value) > 0)
+        .where((e) => !e.key.isBefore(yearStart(today)))
+        .where((e) => !e.key.isAfter(today))
         .length;
     expect(days, 11);
     for (final width in [320.0, 360.0]) {
@@ -192,8 +194,8 @@ void main() {
     await show(tester, demo);
     expect(find.text('10\u00a0min this week'), findsOneWidget);
     expect(find.text('No cardio yet this week'), findsOneWidget);
-    await tester.tap(find.text('Stretching'));
-    await tester.tap(find.text('Cardio'));
+    await tester.tap(find.text('Stretching').last);
+    await tester.tap(find.text('Cardio').last);
     expect(taps, ['Stretching', 'Cardio']);
   });
 
