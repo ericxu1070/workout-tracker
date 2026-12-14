@@ -599,9 +599,11 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
           ),
         ),
         Positioned.fill(
-          child: Stack(
-            key: _stage,
-            children: [for (var i = 0; i < _spots.length; i++) bubble(i)],
+          child: RepaintBoundary(
+            child: Stack(
+              key: _stage,
+              children: [for (var i = 0; i < _spots.length; i++) bubble(i)],
+            ),
           ),
         ),
       ],
