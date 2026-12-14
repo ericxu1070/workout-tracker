@@ -211,13 +211,14 @@ void main() {
     expect(taps, ['Track', 'Progress']);
   });
 
-  testWidgets('the gap around Track picks no tab, tapped or dragged onto', (
-    tester,
-  ) async {
+  testWidgets('Track takes taps to its 64 dp edge, and the pill dragged onto '
+      'it picks no tab', (tester) async {
     await show(tester, demo);
     final track = tester.getRect(find.bySemanticsLabel('Track'));
-    await tester.tapAt(track.centerLeft - const Offset(4, 0));
+    expect(track.width, 64);
+    await tester.tapAt(track.centerLeft + const Offset(2, 0));
     await tester.pumpAndSettle();
+    expect(taps, ['Track']);
     final home = tester.getCenter(find.text('Home').first);
     await tester.timedDragFrom(
       home,
@@ -225,7 +226,7 @@ void main() {
       const Duration(milliseconds: 400),
     );
     await tester.pumpAndSettle();
-    expect(taps.where((t) => t != 'Home'), isEmpty);
+    expect(taps.where((t) => t != 'Home' && t != 'Track'), isEmpty);
   });
 
   testWidgets('an empty log reads No X yet everywhere', (tester) async {

@@ -87,20 +87,27 @@ Future<void> back(WidgetTester tester) async {
 Offset trackCenter(WidgetTester tester) =>
     tester.getCenter(find.bySemanticsLabel('Track').last);
 
-/// Holds the Track button until its bubbles have risen, and returns the
+/// Holds the Track button until its menu has bloomed, and returns the
 /// finger.
 Future<TestGesture> hold(WidgetTester tester) async {
   final g = await tester.startGesture(trackCenter(tester));
   await tester.pump(Motion.longPress + const Duration(milliseconds: 20));
-  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(const Duration(milliseconds: 600));
   return g;
 }
 
-double bubbleScale(WidgetTester tester, String label) => tester
-    .widget<AnimatedScale>(
-      find.ancestor(of: find.text(label), matching: find.byType(AnimatedScale)),
-    )
-    .scale;
+/// The label of the Track menu's pill [label].
+Finder pillText(String label) => find.descendant(
+  of: find.byType(CustomMultiChildLayout),
+  matching: find.text(label),
+);
+
+/// The Track menu's pill labeled [label], as drawn.
+Rect pillRect(WidgetTester tester, String label) => tester.getRect(
+  find
+      .ancestor(of: pillText(label), matching: find.byType(PhysicalShape))
+      .first,
+);
 
 /// The app at 320 dp and 200% text, just after a weigh-in from Home's row,
 /// with its undo bar up.
@@ -342,7 +349,7 @@ void main() {
     expect(rig.account.ui.signedIn, isTrue);
   });
 
-  testWidgets('Track: a tap raises three bubbles, and a bubble opens its '
+  testWidgets('Track: a tap opens three pills, and a pill opens its '
       'page', (tester) async {
     await launch(tester, weighed());
     await tapLabel(tester, 'Track');
@@ -368,7 +375,7 @@ void main() {
   });
 
   testWidgets('Track: tapping outside, the button again or Back closes the '
-      'bubbles', (tester) async {
+      'menu', (tester) async {
     final calls = platformCalls(tester);
     await launch(tester, weighed());
     await tapLabel(tester, 'Track');
@@ -385,7 +392,7 @@ void main() {
     expect(find.byType(HomeScreen).hitTestable(), findsOneWidget);
   });
 
-  testWidgets('Track with Remove animations: the bubbles stand at rest on '
+  testWidgets('Track with Remove animations: the pills stand at rest on '
       'the first frame and leave on the next', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
@@ -401,10 +408,11 @@ void main() {
     expect(find.text('Log food'), findsNothing);
   });
 
-  testWidgets('Track with TalkBack: the button and each bubble are labeled '
-      'buttons, and a bubble opens its page', (tester) async {
+  testWidgets('Track with TalkBack: the button and each pill are labeled '
+      'buttons, and a pill opens its page', (tester) async {
     final semantics = tester.ensureSemantics();
     await launch(tester, weighed());
+    expect(find.bySemanticsLabel('Log food'), findsNothing);
     tester.semantics.tap(find.semantics.byLabel('Track'));
     await settle(tester);
     for (final b in ['Start workout', 'Log weight', 'Log food']) {
@@ -428,19 +436,21 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Track: press, drag onto a bubble and lift opens its page; the '
-      'bubble swells with a tick as the finger enters it', (tester) async {
+  testWidgets('Track: press, drag onto a pill and lift opens its page; the '
+      'pill swells with a tick as the finger enters it', (tester) async {
     final calls = platformCalls(tester);
     await launch(tester, weighed());
     final g = await hold(tester);
     expect(find.text('Log food').hitTestable(), findsOneWidget);
-    expect(bubbleScale(tester, 'Log food'), 1);
+    final food = pillRect(tester, 'Log food');
+    final weight = pillRect(tester, 'Log weight');
     await g.moveTo(tester.getCenter(find.text('Log weight')));
     await tester.pump();
     await g.moveTo(tester.getCenter(find.text('Log food')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(bubbleScale(tester, 'Log food'), greaterThan(1));
-    expect(bubbleScale(tester, 'Log weight'), 1);
+    expect(pillRect(tester, 'Log food').width, greaterThan(food.width));
+    expect(pillRect(tester, 'Log weight'), weight);
     expect(
       calls.where((c) => c.contains('HapticFeedbackType.selectionClick')),
       hasLength(2),
@@ -450,7 +460,7 @@ void main() {
     expect(find.byType(FoodScreen), findsOneWidget);
   });
 
-  testWidgets('Track: press and lift away from the bubbles closes them, with '
+  testWidgets('Track: press and lift away from the pills closes them, with '
       'nothing left open', (tester) async {
     final calls = platformCalls(tester);
     await launch(tester, weighed());
@@ -487,7 +497,7 @@ void main() {
     expect(nav(tester).canPop(), isTrue);
   });
 
-  testWidgets('shell.undo-bar: after a weigh-in from Home, the Track bubbles '
+  testWidgets('shell.undo-bar: after a weigh-in from Home, the Track pills '
       'rise clear of the bar and take taps, at 320 dp and 200% text', (
     tester,
   ) async {
@@ -495,10 +505,7 @@ void main() {
     await tapLabel(tester, 'Track');
     final bar = undoRect(tester);
     for (final b in ['Start workout', 'Log weight', 'Log food']) {
-      final bubble = find
-          .ancestor(of: find.text(b), matching: find.byType(PhysicalShape))
-          .first;
-      expect(tester.getRect(bubble).overlaps(bar), isFalse, reason: b);
+      expect(pillRect(tester, b).overlaps(bar), isFalse, reason: b);
       expect(find.text(b).hitTestable(), findsOneWidget, reason: b);
     }
     await tapText(tester, 'Log food');
