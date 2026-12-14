@@ -1,8 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../engine/ladders.dart';
 import '../engine/norms.dart';
-import '../engine/programs.dart';
 import '../form/motions.dart';
 import '../form/worked.dart';
 import '../form_ui/form_view.dart' show FormView;
@@ -113,11 +114,9 @@ class _LiftScreenState extends State<LiftScreen>
               NavRow(onBack: widget.onBack),
               _Tallest(
                 texts: steps?.map(state.name).toList(),
+                text: name,
                 style: TextStyles.largeTitle,
-                child: Semantics(
-                  header: true,
-                  child: Txt(name, TextStyles.largeTitle),
-                ),
+                header: true,
               ),
               const SizedBox(height: Space.md),
               AspectRatio(
@@ -141,8 +140,8 @@ class _LiftScreenState extends State<LiftScreen>
                 const GroupHeader('How to do it', inset: 0),
                 _Tallest(
                   texts: steps?.map(Descriptions.of).nonNulls.toList(),
+                  text: how,
                   style: TextStyles.body,
-                  child: Txt(how, TextStyles.body),
                 ),
               ],
               if (steps != null)
@@ -298,34 +297,50 @@ final _well = RoundedSuperellipseBorder(
   borderRadius: BorderRadius.circular(Radii.lg),
 );
 
-/// [child], given the room the tallest of [texts] would take in [style];
-/// with no [texts], just [child], so each step of a ladder keeps its figure
-/// in one place.
+/// [text], a [header] or not, given the room the tallest of [texts] would take,
+/// so each step of a ladder keeps its figure in one place. Each shrinks in
+/// [style] until no word breaks, never below its size at 100% text.
 class _Tallest extends StatelessWidget {
   const _Tallest({
     required this.texts,
+    required this.text,
     required this.style,
-    required this.child,
+    this.header = false,
   });
 
   final List<String>? texts;
+  final String text;
   final TextStyle style;
-  final Widget child;
+  final bool header;
 
   @override
-  Widget build(BuildContext context) {
-    final texts = this.texts;
-    if (texts == null) return child;
-    return Stack(
-      children: [
-        for (final t in texts)
-          ExcludeSemantics(
-            child: Visibility.maintain(visible: false, child: Txt(t, style)),
-          ),
-        child,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      Widget line(String t) {
+        final widest = widestWord(context, t, style);
+        if (widest <= c.maxWidth) return Txt(t, style);
+        final size = style.fontSize!;
+        final floor = size / MediaQuery.textScalerOf(context).scale(size);
+        final k = math.max(c.maxWidth / widest * 0.98, floor);
+        return Txt(t, style.copyWith(fontSize: size * k));
+      }
+
+      final shown = header
+          ? Semantics(header: true, child: line(text))
+          : line(text);
+      final texts = this.texts;
+      if (texts == null) return shown;
+      return Stack(
+        children: [
+          for (final t in texts)
+            ExcludeSemantics(
+              child: Visibility.maintain(visible: false, child: line(t)),
+            ),
+          shown,
+        ],
+      );
+    },
+  );
 }
 
 /// The ladder [id] sits on, easiest first: the step to master before it and
@@ -347,6 +362,11 @@ class _Ladder extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final at = steps.indexOf(Ladders.step(id) ?? '');
+    final number = TextStyles.tabularOf(TextStyles.body);
+    final widest = [
+      for (var i = 1; i <= steps.length; i++) widestWord(context, '$i', number),
+    ].reduce(math.max);
+    final numbers = math.max(Space.xl, widest + Space.sm);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -359,12 +379,8 @@ class _Ladder extends StatelessWidget {
                 onTap: step == id ? null : () => onOpen(step),
                 children: [
                   SizedBox(
-                    width: Space.xl,
-                    child: Txt(
-                      '${i + 1}',
-                      TextStyles.tabularOf(TextStyles.body),
-                      color: p.fg2,
-                    ),
+                    width: numbers,
+                    child: Txt('${i + 1}', number, color: p.fg2),
                   ),
                   Expanded(
                     child: BesideOrUnder(
@@ -451,7 +467,7 @@ class _LoggedState extends State<_Logged> {
   late var _factorInput = '${(_factor * 100).round()}';
 
   double get _factor =>
-      bodyweightFactor(
+      widget.state.builtins.factor(
         widget.log.id,
         widget.state.exerciseMeta[widget.log.id],
       ) ??
@@ -472,8 +488,8 @@ class _LoggedState extends State<_Logged> {
     final p = RepsilonTheme.of(context);
     final state = widget.state;
     final log = widget.log;
-    final isBodyweight = isCalisthenics(log.id);
-    final hold = Catalog.hold.contains(log.id);
+    final isBodyweight = state.builtins.calisthenics(log.id);
+    final hold = state.builtins.hold(log.id);
     final own = log.bests;
     final bests = recentBests(own);
     final normLift = NormLift.of(log.id);
@@ -508,7 +524,7 @@ class _LoggedState extends State<_Logged> {
     }
     if (isBodyweight && !hold) {
       final pct = (_factor * 100).round();
-      final def = ((defaultBodyweightFactor(log.id) ?? 1.0) * 100).round();
+      final def = ((state.builtins.baseFactor(log.id) ?? 1.0) * 100).round();
       out.addAll([
         const GroupHeader('Bodyweight factor'),
         Group(

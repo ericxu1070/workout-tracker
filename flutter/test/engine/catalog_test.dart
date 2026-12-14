@@ -21,7 +21,7 @@ String _camel(String constant) {
 }
 
 void main() {
-  test('the catalog is the Kotlin catalog, move for move', () {
+  test('the original catalog is the Kotlin catalog, move for move', () {
     final src = _read('engine/Programs.kt');
     final moves = [
       for (final m in RegExp(
@@ -31,7 +31,7 @@ void main() {
         m[1]!,
     ];
     final dart = [
-      for (final m in Catalog.all)
+      for (final m in Catalog.original)
         [
           '"${m.id}"',
           '"${m.name}"',
@@ -59,7 +59,8 @@ void main() {
     expect(dart, days);
   }, skip: withoutKotlin);
 
-  test('ladders, muscles and bodyweight factors are the Kotlin tables', () {
+  test('ladders, and the original moves\' muscles and bodyweight factors, '
+      'are the Kotlin tables', () {
     final ladders = _read('engine/Ladders.kt');
     expect(
       Ladders.all.expand((l) => l).toList(),
@@ -75,13 +76,16 @@ void main() {
         .toList();
     expect([
       for (final MapEntry(:key, :value) in Muscles.catalog.entries)
-        '$key ${value.primary.map((m) => m.constant).join(' ')} '
-                '${value.secondary.map((m) => m.constant).join(' ')}'
-            .trim(),
+        if (!Catalog.addedIds.contains(key))
+          '$key ${value.primary.map((m) => m.constant).join(' ')} '
+                  '${value.secondary.map((m) => m.constant).join(' ')}'
+              .trim(),
     ], rows);
     final load = _read('log/Load.kt');
     expect(
-      defaultBodyweightFactors.entries.map((e) => '${e.key} ${e.value}'),
+      defaultBodyweightFactors.entries
+          .where((e) => !Catalog.addedIds.contains(e.key))
+          .map((e) => '${e.key} ${e.value}'),
       RegExp(r'"(\w+)" to ([0-9.]+),')
           .allMatches(load)
           .map((m) => '${m[1]} ${double.parse(m[2]!)}'),

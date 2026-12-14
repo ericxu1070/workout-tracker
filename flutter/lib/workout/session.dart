@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
-import '../engine/programs.dart';
 import '../engine/warmup.dart';
 import '../form_ui/form_view.dart';
 import '../log/app_state.dart';
@@ -435,7 +434,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
     final p = RepsilonTheme.of(context);
     final ExerciseBlock(:state, :ex, :plates, :showPlates) = widget;
     final sets = state.active?.sets ?? const <SetKey, LoggedSet>{};
-    final barbell = Catalog.barbell.contains(ex.id);
+    final barbell = state.builtins.barbell(ex.id);
     final any = [
       for (var i = 1; i <= ex.scheme.sets; i++)
         (exercise: ex.id, tier: ex.tier, setIndex: i),
@@ -527,8 +526,8 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   ) {
     final p = RepsilonTheme.of(context);
     final ExerciseBlock(:state, :ex, :plates, :showPlates) = widget;
-    final oneSided = Catalog.oneSided.contains(ex.id);
-    final hold = Catalog.hold.contains(ex.id);
+    final oneSided = state.builtins.oneSided(ex.id);
+    final hold = state.builtins.hold(ex.id);
     _bests(state, ex.id, hold);
     final cols = setCols(
       context,
@@ -568,7 +567,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
         ),
       ),
     );
-    final plateSet = Catalog.barbell.contains(ex.id) && showPlates
+    final plateSet = state.builtins.barbell(ex.id) && showPlates
         ? plates
         : null;
     final warm = <int, int>{};
@@ -648,12 +647,14 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                     sets,
                     ex.id,
                     (exercise: ex.id, tier: ex.tier, setIndex: i),
+                    state.builtins,
                     state.exerciseMeta,
                     _dayBodyWeight,
                   ),
                   null => null,
                 },
                 loadOf: (w) => effectiveLoad(
+                  state.builtins,
                   ex.id,
                   w.toDouble(),
                   null,

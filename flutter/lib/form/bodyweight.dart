@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'accessories.dart';
 import 'body.dart';
 import 'holds.dart';
 import 'lifts.dart';
@@ -883,10 +884,11 @@ Motion _shrimpSquat() =>
       }
     });
 
-Motion _gluteBridge({bool hold = false}) => Motion(
+Motion _gluteBridge({bool hold = false, bool one = false}) => Motion(
   hold ? holding : const Tempo(1.0, 0.6, 1.6, 0.6),
   ground: true,
   yaw: 70,
+  side: one ? l : 0,
   (p, d) {
     final a = lerp(hold ? 22.0 : 4.0, 30.0, d) * deg;
     const sh = V(0.0, 0.13, 0.0);
@@ -894,13 +896,169 @@ Motion _gluteBridge({bool hold = false}) => Motion(
     p.trunk(sh + V(0.0, len * math.sin(a), len * math.cos(a)), sh, waist: -4.0);
     p.head(nod: lerp(20.0, 35.0, d));
     for (final s in sides) {
-      p.plant(s, V(s * 0.17, 0.0, 0.92), out: 8.0);
+      if (one && s == r) {
+        p.legToward(r, p[Bone.thighL].y, ankle: -20.0);
+      } else {
+        p.plant(s, V(s * 0.17, 0.0, 0.92), out: 8.0);
+      }
     }
     for (final s in sides) {
       p.palm(s, V(s * 0.27, 0.0, 0.58), V.fwd, V(s * 1.0, 0.3, 0.0));
     }
   },
 );
+
+Motion _declinePushUp() => Motion(_pushTempo, (p, d) {
+  const ball = -1.3;
+  final ank = ankle(const V(0.0, padTop, ball), 60.0);
+  final len = 0.855 + p.trunkLength();
+  double ahead(double y) =>
+      ank.z + math.sqrt(len * len - (y - ank.y) * (y - ank.y));
+  final y = lerp(0.52, 0.2, d);
+  final sh = V(0.0, y, ahead(y));
+  p.trunk(reach(ank, sh, 0.855, len - 0.855, V.up), sh);
+  p.head(nod: -10.0);
+  for (final s in sides) {
+    p.palm(s, V(s * 0.24, 0.0, ahead(0.2)), V.fwd, V(s * 0.7, 0.3, -1.0));
+  }
+  for (final s in sides) {
+    p.plant(s, V(s * 0.1, padTop, ball), rise: 60.0, knee: V.down);
+  }
+  p.blockAt(0.0, ball - 0.08, 0.5, padTop, 0.36);
+});
+
+Motion _jumpSquat() =>
+    Motion(const Tempo(0.5, 0.15, 0.7, 0.4), balance: true, (p, d) {
+      final low = 1 - phase(d, 0.0, 0.6);
+      final toes = phase(d, 0.35, 0.6);
+      final air = phase(d, 0.55, 1.0);
+      p.pelvis(
+        V(
+          0.0,
+          lerp(stand - 0.015, 0.5, low) + 0.08 * toes + 0.12 * air,
+          -0.18 * low,
+        ),
+        pitch: 6 + 32 * low,
+      );
+      p.spine(waist: -10 + 8 * low, chest: 6.0);
+      p.head(nod: 6 + 8 * low);
+      for (final s in sides) {
+        p.arm(
+          s,
+          raise: lerp(-30.0, 150.0, phase(d, 0.0, 0.9)),
+          plane: 85.0,
+          elbow: 10.0,
+          fist: true,
+        );
+        p.plant(
+          s,
+          V(s * 0.2, 0.14 * air, 0.12),
+          out: 15.0,
+          rise: 45.0 * math.max(toes, air),
+        );
+      }
+    });
+
+void _behindHead(Poser p) {
+  final head = p[Bone.head];
+  for (final s in sides) {
+    final side = head.x * s.toDouble();
+    final on = head.at(0.0, 0.08, -0.03);
+    p.grip(
+      s,
+      on + side * (p.proud([Bone.head], on, side, r: 0.03) + 0.03),
+      side + head.z * 0.3,
+      -side,
+    );
+  }
+}
+
+void _onBack(Poser p, double pitch, double waist, double chest) {
+  p.pelvis(const V(0.0, 0.12, 0.0), pitch: pitch);
+  p.spine(waist: waist, chest: chest);
+  p.head(nod: 10 + waist * 0.6);
+  p.rest(0.0);
+}
+
+void _flat(Poser p) {
+  for (final s in sides) {
+    p.arm(s, raise: 8.0, plane: 0.0, pronate: 180.0);
+  }
+}
+
+Motion _crunch(bool sit) => Motion(
+  sit ? const Tempo(1.2, 0.3, 1.4, 0.5) : const Tempo(1.0, 0.4, 1.2, 0.5),
+  ground: true,
+  yaw: 70,
+  (p, d) {
+    _onBack(
+      p,
+      sit ? lerp(-90.0, -20.0, d) : -90.0,
+      30 * d,
+      (sit ? 10 : 22) * d,
+    );
+    for (final s in sides) {
+      p.plant(s, V(s * 0.15, 0.0, 0.5), out: 8.0, knee: V.up);
+    }
+    _behindHead(p);
+  },
+);
+
+Motion _legRaise(bool bent) => Motion(
+  bent ? const Tempo(1.0, 0.4, 1.4, 0.5) : const Tempo(1.4, 0.3, 1.6, 0.5),
+  ground: true,
+  yaw: 70,
+  (p, d) {
+    _onBack(
+      p,
+      bent ? lerp(-90.0, -125.0, d) : -90.0,
+      bent ? 21.0 * d : 0.0,
+      bent ? 14.0 * d : 0.0,
+    );
+    _flat(p);
+    for (final s in sides) {
+      p.leg(
+        s,
+        raise: bent ? lerp(80.0, 115.0, d) : lerp(8.0, 88.0, d),
+        plane: 91.0,
+        knee: bent ? 95.0 : 2.0,
+        ankle: -30.0,
+      );
+    }
+  },
+);
+
+Motion _birdDog() => _sideToSide(const Tempo(1.0, 0.8, 1.0, 0.4), (p, d, s) {
+  const hip = V(0.0, 0.5, -0.25);
+  const sh = V(0.0, 0.56, 0.25);
+  p.trunk(hip, sh, waist: -4.0);
+  p.head(nod: lerp(-30.0, -40.0, d));
+  for (final a in sides) {
+    final on = V(a * 0.17, 0.0, sh.z);
+    final t = a == s ? d : 0.0;
+    p.palm(
+      a,
+      lerpV(on, V(a * 0.14, sh.y + 0.05, sh.z + 0.62), t),
+      V.fwd,
+      lerpV(V(a * 0.7, 0.3, -1.0), V(a * 0.3, -1.0, 0.0), t),
+    );
+    final u = a == -s ? d : 0.0;
+    p.leg(a, raise: lerp(82.0, 2.0, u), knee: lerp(92.0, 4.0, u), ankle: -70.0);
+  }
+});
+
+Motion _reversePlank() => Motion(holding, yaw: 70, (p, d) {
+  const sh = V(0.0, 0.56, 0.0);
+  final ank = V(0.0, Build.ankle, 1.32);
+  final len = p.trunkLength();
+  final hip = sh + (ank - sh).unit() * len - V(0.0, lerp(0.12, 0.0, d), 0.0);
+  p.trunk(hip, sh);
+  p.head(nod: -15.0);
+  for (final s in sides) {
+    p.palm(s, V(s * 0.2, 0.0, 0.02), V.fwd, V(s * 0.3, 0.0, -1.0));
+    p.legToward(s, ank + V(s * 0.08, 0.0, 0.0) - p.hip(s), ankle: 30.0);
+  }
+});
 
 Motion _nordicCurl() => Motion(const Tempo(3.5, 0.3, 1.4, 0.8), yaw: 110, (
   p,
@@ -1009,4 +1167,147 @@ final Map<String, Make> bodyweight = {
   'flexed_arm_hang': _flexedArmHang,
   'wall_handstand_hold': () => _wallHandstandPushUp(hold: true),
   'glute_bridge_hold': () => _gluteBridge(hold: true),
+  'decline_push_up': _declinePushUp,
+  'high_plank': () => Motion(
+    holding,
+    yaw: 60,
+    (p, d) => _pushing(p, 0.0, Kind.plain, 0.24, 0, false),
+  ),
+  'mountain_climber': () => _sideToSide(const Tempo(0.35, 0.05, 0.35, 0.05), (
+    p,
+    d,
+    s,
+  ) {
+    _pushing(p, 0.0, Kind.plain, 0.24, 0, false);
+    p.trunk(
+      p[Bone.pelvis].o - p.shift + V(0.0, 0.08 * math.sin(math.pi * d), 0.0),
+      p.shouldersAt - p.shift,
+    );
+    p.head(nod: -10.0);
+    for (final a in sides) {
+      p.palm(a, V(a * 0.24, 0.0, 0.0), V.fwd, V(a * 0.7, 0.3, -1.0));
+    }
+    p.plant(
+      -s,
+      V(-s * 0.1, 0.0, -1.39 + 0.06 * math.sin(math.pi * d)),
+      rise: 75.0,
+      knee: V.down,
+    );
+    p.plant(
+      s,
+      V(s * 0.1, 0.12 * d, lerp(-1.39, -0.6, d)),
+      rise: 75.0,
+      knee: V.fwd,
+    );
+  }),
+  'jump_squat': _jumpSquat,
+  'cossack_squat': () =>
+      _sideToSide(const Tempo(1.4, 0.3, 1.2, 0.5), (p, d, s) {
+        p.pelvis(
+          V(s * 0.34 * d, lerp(stand - 0.08, 0.48, d), -0.08 * d),
+          pitch: lerp(8.0, 34.0, d),
+          yaw: s * 10.0 * d,
+        );
+        p.spine(waist: -6.0, chest: 4.0);
+        p.head(nod: lerp(4.0, 10.0, d));
+        p.plant(s, V(s * 0.48, 0.0, 0.05), out: lerp(20.0, 35.0, d));
+        p.plant(-s, V(-s * 0.48, 0.155 * d, 0.05), out: 20.0, rise: -60.0 * d);
+        for (final a in sides) {
+          p.arm(
+            a,
+            raise: lerp(20.0, 80.0, d),
+            plane: 85.0,
+            elbow: 20.0,
+            fist: true,
+          );
+        }
+      }),
+  'reverse_lunge': () =>
+      _sideToSide(const Tempo(1.2, 0.3, 1.2, 0.5), (p, d, s) {
+        final step = phase(d, 0.0, 0.6);
+        final down = phase(d, 0.2, 1.0);
+        p.pelvis(
+          V(0.0, lerp(stand - 0.01, 0.48, down), -0.35 * d),
+          pitch: lerp(2.0, 8.0, d),
+        );
+        p.spine(waist: -4.0, chest: 3.0);
+        p.head(nod: 4.0);
+        p.plant(s, V(s * 0.1, 0.0, 0.1), out: 5.0);
+        p.plant(
+          -s,
+          V(-s * 0.1, 0.06 * math.sin(math.pi * step), lerp(0.1, -0.77, step)),
+          rise: 60.0 * down,
+          knee: V.down,
+        );
+        for (final a in sides) {
+          p.arm(
+            a,
+            raise: 4.0,
+            plane: 30.0,
+            elbow: 5.0,
+            fist: true,
+            clear: p.hang(0.11),
+          );
+        }
+        p.bells();
+      }),
+  'single_leg_glute_bridge': () => _gluteBridge(one: true),
+  'crunch': () => _crunch(false),
+  'sit_up': () => _crunch(true),
+  'reverse_crunch': () => _legRaise(true),
+  'lying_leg_raise': () => _legRaise(false),
+  'bicycle_crunch': () =>
+      _sideToSide(const Tempo(0.6, 0.2, 0.6, 0.1), (p, d, s) {
+        _onBack(p, -90.0, 28.0, 18.0);
+        p.spine(waist: 28.0, chest: 18.0, twist: s * 28.0 * d);
+        for (final a in sides) {
+          final k = a == s ? d : -d;
+          p.leg(
+            a,
+            raise: 60 + 40 * k,
+            plane: 91.0,
+            knee: 70 + 40 * k,
+            ankle: -20.0,
+          );
+        }
+        _behindHead(p);
+      }),
+  'dead_bug': () => _sideToSide(const Tempo(1.0, 0.4, 1.0, 0.4), (p, d, s) {
+    _onBack(p, -90.0, 0.0, 0.0);
+    for (final a in sides) {
+      p.arm(a, raise: a == s ? lerp(90.0, 170.0, d) : 90.0, plane: 90.0);
+      final u = a == -s ? d : 0.0;
+      p.leg(
+        a,
+        raise: lerp(90.0, 12.0, u),
+        plane: 91.0,
+        knee: lerp(90.0, 4.0, u),
+        ankle: -20.0,
+      );
+    }
+  }),
+  'russian_twist': () =>
+      _sideToSide(const Tempo(0.6, 0.2, 0.6, 0.1), (p, d, s) {
+        p.pelvis(const V(0.0, 0.12, 0.0), pitch: -48.0);
+        p.spine(waist: 14.0, chest: 6.0, twist: s * 46.0 * d);
+        p.head(nod: 10.0, turn: s * 24.0 * d);
+        p.rest(0.0);
+        final c = p[Bone.chest];
+        final at = lerpV(
+          c.at(0.0, 0.08, 0.0) + c.z * 0.32,
+          p.hip(s) + V(s * 0.2, 0.06, 0.14),
+          0.75 * d,
+        );
+        for (final a in sides) {
+          p.grip(
+            a,
+            at + c.x * (a * 0.04),
+            c.x * a.toDouble() - c.y * 0.6,
+            -c.x * a.toDouble(),
+          );
+          p.leg(a, raise: 82.0, plane: 91.0, knee: 75.0, ankle: -20.0);
+        }
+      }),
+  'bird_dog': _birdDog,
+  'reverse_plank': _reversePlank,
 };

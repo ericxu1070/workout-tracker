@@ -4,12 +4,12 @@ import '../engine/program.dart';
 import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/kotlin.dart';
-import '../log/load.dart';
 import '../log/muscles.dart';
 import '../log/standing.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
 import '../ui/format.dart';
+import '../log/builtins.dart';
 
 /// A single logged: [lb] lifted once in the workout at [at].
 final class Single {
@@ -21,7 +21,7 @@ final class Single {
 
 /// Each workout's heaviest single of [log], oldest first; none for a
 /// bodyweight move, whose set weight is not its load.
-List<Single> singles(ExerciseLog log) => isCalisthenics(log.id)
+List<Single> singles(ExerciseLog log) => log.builtins.calisthenics(log.id)
     ? const []
     : [
         for (final (s, sets) in log.sessions)
@@ -171,7 +171,7 @@ List<Move> libraryMoves(AppState state, Set<String> logged) => sortedWith([
 ], (a, b) => lowercase(a.name).compareTo(lowercase(b.name)));
 
 /// Whether a move is held for time (isometric: a plank, a dead hang) or
-/// done for reps (dynamic), as [Catalog.hold] sorts them.
+/// done for reps (dynamic), as the catalog sorts them.
 enum MoveType {
   hold('Isometric'),
   reps('Dynamic');
@@ -180,7 +180,7 @@ enum MoveType {
 
   final String label;
 
-  static MoveType of(String id) => Catalog.hold.contains(id) ? hold : reps;
+  static MoveType of(String id) => const Builtins().hold(id) ? hold : reps;
 }
 
 /// The library's three filters; null lets every exercise through.
@@ -195,8 +195,10 @@ final class LibraryFilter {
 
   bool keeps(String id) =>
       (muscle == null ||
-          (Muscles.of(id)?.primary ?? const []).contains(muscle)) &&
-      (equipment == null || equipmentOf(id) == equipment) &&
+          (const Builtins().targets(id)?.primary ?? const []).contains(
+            muscle,
+          )) &&
+      (equipment == null || const Builtins().gear(id) == equipment) &&
       (type == null || MoveType.of(id) == type);
 
   LibraryFilter withMuscle(Muscle? m) =>
@@ -222,8 +224,10 @@ final class LibraryFilter {
 /// The muscles some move in [ids] trains most, and the equipment they use,
 /// in their own order: the filters' choices.
 (List<Muscle>, List<Equipment>) filterChoices(Iterable<String> ids) {
-  final muscles = {for (final id in ids) ...?Muscles.of(id)?.primary};
-  final gear = {for (final id in ids) equipmentOf(id)};
+  final muscles = {
+    for (final id in ids) ...?const Builtins().targets(id)?.primary,
+  };
+  final gear = {for (final id in ids) const Builtins().gear(id)};
   return (
     [
       for (final m in Muscle.values)
@@ -237,7 +241,7 @@ final class LibraryFilter {
 }
 
 /// The muscles [id] trains most, for its row: "Quads, glutes".
-String? primaryMuscles(String id) => switch (Muscles.of(id)) {
+String? primaryMuscles(String id) => switch (const Builtins().targets(id)) {
   null => null,
   final t => [
     for (final (i, m) in t.primary.indexed)

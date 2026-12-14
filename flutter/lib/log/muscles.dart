@@ -1,3 +1,4 @@
+import '../engine/programs.dart';
 import 'app_state.dart';
 import 'events.dart';
 import 'kotlin.dart';
@@ -283,6 +284,121 @@ abstract final class Muscles {
     ),
     'glute_bridge_hold': Targets([Muscle.glutes], [Muscle.hamstrings]),
     'plank': Targets([Muscle.abs], [Muscle.obliques, Muscle.shoulders]),
+    'decline_bench_press': Targets(
+      [Muscle.chest],
+      [Muscle.triceps, Muscle.shoulders],
+    ),
+    'incline_dumbbell_fly': Targets([Muscle.chest], [Muscle.shoulders]),
+    'dumbbell_pullover': Targets(
+      [Muscle.chest, Muscle.upperBack],
+      [Muscle.triceps],
+    ),
+    'decline_push_up': Targets(
+      [Muscle.chest, Muscle.shoulders],
+      [Muscle.triceps, Muscle.abs],
+    ),
+    'front_raise': Targets([Muscle.shoulders], [Muscle.chest]),
+    'arnold_press': Targets([Muscle.shoulders], [Muscle.triceps]),
+    'upright_row': Targets([Muscle.shoulders, Muscle.traps], [Muscle.biceps]),
+    'push_press': Targets(
+      [Muscle.shoulders],
+      [Muscle.triceps, Muscle.traps, Muscle.quads],
+    ),
+    'pendlay_row': Targets(
+      [Muscle.upperBack],
+      [Muscle.rearDelts, Muscle.biceps, Muscle.lowerBack],
+    ),
+    'sumo_deadlift': Targets(
+      [Muscle.glutes, Muscle.quads, Muscle.adductors],
+      [Muscle.hamstrings, Muscle.lowerBack, Muscle.traps, Muscle.forearms],
+    ),
+    'trap_bar_deadlift': Targets(
+      [Muscle.quads, Muscle.glutes, Muscle.hamstrings],
+      [Muscle.lowerBack, Muscle.traps, Muscle.forearms],
+    ),
+    'rack_pull': Targets(
+      [Muscle.lowerBack, Muscle.traps],
+      [Muscle.glutes, Muscle.hamstrings, Muscle.upperBack, Muscle.forearms],
+    ),
+    'good_morning': Targets(
+      [Muscle.hamstrings, Muscle.lowerBack],
+      [Muscle.glutes],
+    ),
+    'machine_row': Targets(
+      [Muscle.upperBack],
+      [Muscle.rearDelts, Muscle.biceps],
+    ),
+    'barbell_shrug': Targets([Muscle.traps], [Muscle.forearms]),
+    'concentration_curl': Targets([Muscle.biceps]),
+    'reverse_curl': Targets([Muscle.forearms, Muscle.biceps]),
+    'tricep_kickback': Targets([Muscle.triceps]),
+    'cable_overhead_tricep_extension': Targets([Muscle.triceps]),
+    'rope_pushdown': Targets([Muscle.triceps]),
+    'dumbbell_wrist_curl': Targets([Muscle.forearms]),
+    'reverse_wrist_curl': Targets([Muscle.forearms]),
+    'farmers_carry': Targets(
+      [Muscle.forearms, Muscle.traps],
+      [Muscle.abs, Muscle.obliques],
+    ),
+    'smith_machine_squat': Targets(
+      [Muscle.quads, Muscle.glutes],
+      [Muscle.adductors],
+    ),
+    'step_up': Targets([Muscle.quads, Muscle.glutes], [Muscle.hamstrings]),
+    'reverse_lunge': Targets(
+      [Muscle.quads, Muscle.glutes],
+      [Muscle.hamstrings, Muscle.adductors],
+    ),
+    'jump_squat': Targets(
+      [Muscle.quads, Muscle.glutes],
+      [Muscle.calves, Muscle.hamstrings],
+    ),
+    'cossack_squat': Targets(
+      [Muscle.quads, Muscle.adductors, Muscle.glutes],
+      [Muscle.hamstrings],
+    ),
+    'stiff_leg_deadlift': Targets(
+      [Muscle.hamstrings],
+      [Muscle.glutes, Muscle.lowerBack],
+    ),
+    'kettlebell_swing': Targets(
+      [Muscle.glutes, Muscle.hamstrings],
+      [Muscle.lowerBack, Muscle.abs, Muscle.forearms],
+    ),
+    'cable_pull_through': Targets(
+      [Muscle.glutes, Muscle.hamstrings],
+      [Muscle.lowerBack],
+    ),
+    'cable_glute_kickback': Targets([Muscle.glutes], [Muscle.hamstrings]),
+    'single_leg_glute_bridge': Targets([Muscle.glutes], [Muscle.hamstrings]),
+    'copenhagen_side_plank': Targets(
+      [Muscle.adductors, Muscle.obliques],
+      [Muscle.abs],
+    ),
+    'leg_press_calf_raise': Targets([Muscle.calves]),
+    'crunch': Targets([Muscle.abs]),
+    'sit_up': Targets([Muscle.abs], [Muscle.obliques]),
+    'lying_leg_raise': Targets([Muscle.abs]),
+    'reverse_crunch': Targets([Muscle.abs]),
+    'russian_twist': Targets([Muscle.obliques], [Muscle.abs]),
+    'bicycle_crunch': Targets([Muscle.abs, Muscle.obliques]),
+    'dead_bug': Targets([Muscle.abs]),
+    'mountain_climber': Targets([Muscle.abs], [Muscle.shoulders, Muscle.quads]),
+    'pallof_press': Targets([Muscle.obliques], [Muscle.abs]),
+    'cable_woodchop': Targets(
+      [Muscle.obliques],
+      [Muscle.abs, Muscle.shoulders],
+    ),
+    'dumbbell_side_bend': Targets([Muscle.obliques]),
+    'bird_dog': Targets([Muscle.lowerBack], [Muscle.glutes, Muscle.abs]),
+    'high_plank': Targets(
+      [Muscle.abs],
+      [Muscle.shoulders, Muscle.obliques, Muscle.triceps],
+    ),
+    'reverse_plank': Targets(
+      [Muscle.glutes, Muscle.hamstrings, Muscle.lowerBack],
+      [Muscle.shoulders, Muscle.triceps],
+    ),
   };
 
   static const _words = [
@@ -335,12 +451,12 @@ abstract final class Muscles {
 
   static final _wordBreak = RegExp('[_\\- ]');
 
-  static Targets? of(String exerciseId) {
+  static Targets? of(String exerciseId, [bool added = true]) {
     final id = removePrefix(
       removePrefix(lowercase(exerciseId), 'weighted_'),
       'assisted_',
     );
-    final known = catalog[id];
+    final known = added || !Catalog.addedIds.contains(id) ? catalog[id] : null;
     if (known != null) return known;
     final w = id.split(_wordBreak).toSet();
     if (w.contains('leg') && w.contains('curl')) return catalog['leg_curl'];
@@ -374,7 +490,7 @@ extension MuscleWorkOf on AppState {
     final load = <Muscle, double>{};
     void count(SetLogged set) {
       if (!set.done) return;
-      final t = Muscles.of(set.exercise);
+      final t = builtins.targets(set.exercise);
       if (t == null) return;
       final n = set.sets ?? 1;
       for (final m in t.primary) {

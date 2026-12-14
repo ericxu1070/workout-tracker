@@ -450,7 +450,7 @@ class _SplitDayScreenState extends State<SplitDayScreen> {
                   () {
                     final ex = state.exercise(slot);
                     final wave = slot.wave ?? Wave.defaultWave;
-                    final hold = Catalog.hold.contains(slot.ex);
+                    final hold = state.builtins.hold(slot.ex);
                     final weight = plates.prescribe(ex).weight;
                     return GroupRow(
                       first: i == 0,

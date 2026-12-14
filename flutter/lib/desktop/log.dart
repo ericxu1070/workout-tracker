@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import '../engine/programs.dart';
 import '../log/time.dart';
+import '../log/builtins.dart';
 
 /// A set as the dashboard reads it: [ts] is when it was first logged and
 /// [order] the seq of its first line, so a correction keeps both.
@@ -83,6 +83,7 @@ typedef StretchEntry = ({String id, String routine, Stamp at, int durationSec});
 /// by first log time, one weigh-in per day, and cardio, water and stretches
 /// by time.
 final class DeskLog {
+  var builtins = const Builtins();
   final names = <String, String>{};
   final meta = <String, Meta>{};
   final routineNames = <String, String>{};
@@ -147,11 +148,6 @@ const skippedTypes = {
   'cardio_start',
   'food_estimate',
   'session_discard',
-};
-
-final _holds = {
-  for (final m in Catalog.all)
-    if (m.hold) m.id,
 };
 
 typedef _Obj = Map<String, Object?>;
@@ -238,7 +234,11 @@ DeskLog parseLog(String text) {
     objects = kept;
   }
 
-  final log = DeskLog();
+  final log = DeskLog()
+    ..builtins = Builtins.of([
+      for (final o in objects)
+        if (o['type'] == 'exercise_define') _str(o['exercise']),
+    ]);
   final sets = <String, DeskSet>{};
   final loggedSlots = <String>{};
   final weighIns = <String, _Obj>{};
@@ -274,7 +274,7 @@ DeskLog parseLog(String text) {
           exercise: exercise,
           tier: tier,
           index: _int(o['set_index']),
-          reps: _holds.contains(exercise) ? 0 : _int(o['actual_reps']),
+          reps: log.builtins.hold(exercise) ? 0 : _int(o['actual_reps']),
           weight: _int(o['weight']),
           amrap: _bool(o['amrap']),
           rest: _int(o['rest_sec'], -1),
@@ -302,7 +302,7 @@ DeskLog parseLog(String text) {
           exercise: exercise,
           tier: 'custom',
           index: index,
-          reps: _holds.contains(exercise) ? 0 : _int(o['actual_reps']),
+          reps: log.builtins.hold(exercise) ? 0 : _int(o['actual_reps']),
           weight: _int(o['weight']),
           amrap: false,
           rest: -1,

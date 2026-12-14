@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
 import '../engine/program.dart';
-import '../engine/programs.dart';
+import '../log/builtins.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
@@ -72,7 +72,7 @@ Exercise _extra(AppState state, ActiveSession a, String id) {
     Tier.custom,
     Scheme(
       last?.sets ?? 3,
-      last?.count ?? (Catalog.hold.contains(id) ? 30 : 10),
+      last?.count ?? (state.builtins.hold(id) ? 30 : 10),
       false,
     ),
     null,
@@ -126,8 +126,8 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
       _added = const [];
     }
     final lines = topLines(state, _added);
-    final sided = lines.any((e) => Catalog.oneSided.contains(e.id));
-    final held = lines.any((e) => Catalog.hold.contains(e.id));
+    final sided = lines.any((e) => state.builtins.oneSided(e.id));
+    final held = lines.any((e) => state.builtins.hold(e.id));
     final next = lines.where((e) => !a.sets.containsKey(topKey(e))).firstOrNull;
     final any = a.sets.isNotEmpty;
     final cols = topCols(context, sided, held);
@@ -190,6 +190,7 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
                     TopRow(
                       key: ValueKey((a.id, ex.id, ex.tier)),
                       ex: ex,
+                      builtins: state.builtins,
                       logged: a.sets[topKey(ex)]?.event,
                       defaultWeight:
                           ex.weight ??
@@ -266,6 +267,7 @@ class TopRow extends StatefulWidget {
   const TopRow({
     super.key,
     required this.ex,
+    required this.builtins,
     required this.logged,
     required this.defaultWeight,
     required this.current,
@@ -275,6 +277,7 @@ class TopRow extends StatefulWidget {
   });
 
   final Exercise ex;
+  final Builtins builtins;
   final SetLogged? logged;
   final int defaultWeight;
   final bool current;
@@ -296,7 +299,7 @@ class _TopRowState extends State<TopRow> {
   Exercise get _ex => widget.ex;
   SetLogged? get _logged => widget.logged;
   int? get _loggedLeft => _logged?.left ?? _logged?.count;
-  bool get _oneSided => Catalog.oneSided.contains(_ex.id);
+  bool get _oneSided => widget.builtins.oneSided(_ex.id);
 
   @override
   void initState() {
@@ -386,7 +389,7 @@ class _TopRowState extends State<TopRow> {
     final logged = _logged;
     final cols = widget.cols;
     final current = widget.current;
-    final hold = Catalog.hold.contains(ex.id);
+    final hold = widget.builtins.hold(ex.id);
     final unit = hold ? 'seconds' : 'reps';
     final short = logged != null && logged.short;
     final hit = logged != null && !short;

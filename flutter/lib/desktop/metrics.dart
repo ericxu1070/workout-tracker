@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import '../log/load.dart' show defaultBodyweightFactor;
 import '../log/time.dart';
 import 'log.dart';
 
@@ -109,14 +108,14 @@ double epley(double load, int reps) {
   return reps == 1 ? load : load * (1 + math.min(reps, 12) / 30);
 }
 
-double _factor(String exercise, Map<String, Meta> meta) {
-  final m = meta[exercise];
+double _factor(String exercise, DeskLog log, [bool own = true]) {
+  final m = own ? log.meta[exercise] : null;
   if (m != null && m.factor >= 0) return m.factor;
   if (m != null && m.parent.isNotEmpty) {
-    final parent = _factor(m.parent, const {});
+    final parent = _factor(m.parent, log, false);
     if (parent >= 0) return parent;
   }
-  return defaultBodyweightFactor(exercise) ?? -1;
+  return log.builtins.baseFactor(exercise) ?? -1;
 }
 
 String routineName(DeskLog log, String id) =>
@@ -144,7 +143,7 @@ Strength _strength(DeskLog log) {
   for (final s in log.sets) {
     if (s.reps <= 0) continue;
     final start = starts[s.session]!;
-    final factor = _factor(s.exercise, log.meta);
+    final factor = _factor(s.exercise, log);
     final double estimate;
     if (factor < 0) {
       if (!mainLifts.contains(s.exercise)) continue;
