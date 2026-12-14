@@ -31,35 +31,42 @@ extension Stands on Poser {
 }
 
 final Map<String, Make> accessories = {
-  'dumbbell_row': () => Motion(const Tempo(0.9, 0.3, 1.5, 0.6), (p, d) {
-    p.shoulders(fwd: lerp(0.03, -0.03, d), side: r);
-    p.trunk(const V(0.03, 0.9, -0.22), const V(0.03, 0.97, 0.27), waist: -2.0);
+  'dumbbell_row': () => Motion(const Tempo(0.9, 0.3, 1.5, 0.6), side: l, (
+    p,
+    d,
+  ) {
+    p.shoulders(fwd: lerp(0.03, -0.03, d), side: l);
+    p.trunk(
+      const V(-0.03, 0.9, -0.22),
+      const V(-0.03, 0.97, 0.27),
+      waist: -2.0,
+    );
     p.head(nod: -15.0);
-    final h = p.hip(l);
+    final h = p.hip(r);
     final drop = h.y - padTop - 0.045;
     p.kneel(
-      l,
+      r,
       h + V(0.0, -drop, math.sqrt(Build.thigh * Build.thigh - drop * drop)),
       floor: padTop,
     );
-    p.plant(r, const V(-0.26, 0.0, -0.06), out: 10.0);
-    p.palm(l, const V(0.21, padTop, 0.33), V.fwd, const V(1.0, 0.0, -0.3));
-    final sh = p.shoulder(r);
+    p.plant(l, const V(0.26, 0.0, -0.06), out: 10.0);
+    p.palm(r, const V(-0.21, padTop, 0.33), V.fwd, const V(-1.0, 0.0, -0.3));
+    final sh = p.shoulder(l);
     final c = lerpV(
-      V(sh.x + 0.03, sh.y - 0.6, sh.z),
-      sh + const V(-0.045, -0.175, -0.26),
+      V(sh.x - 0.03, sh.y - 0.6, sh.z),
+      sh + const V(0.045, -0.175, -0.26),
       d,
     );
-    p.grip(r, c, const V(-0.2, 0.6, -1.0), V.left);
+    p.grip(l, c, const V(0.2, 0.6, -1.0), -V.left);
     p.dumbbell(c, V.fwd, 0.065);
     p.block(
-      Frame.world.moved(const V(0.13, padTop - 0.04, 0.0)),
+      Frame.world.moved(const V(-0.13, padTop - 0.04, 0.0)),
       0.29,
       0.08,
       1.3,
     );
-    p.blockAt(0.13, -0.5, 0.1, padTop - 0.08, 0.1, Tone.metal);
-    p.blockAt(0.13, 0.5, 0.1, padTop - 0.08, 0.1, Tone.metal);
+    p.blockAt(-0.13, -0.5, 0.1, padTop - 0.08, 0.1, Tone.metal);
+    p.blockAt(-0.13, 0.5, 0.1, padTop - 0.08, 0.1, Tone.metal);
   }),
   'incline_db_press': () => Motion(const Tempo(1.6, 0.3, 1.1, 0.9), (p, d) {
     p.shoulders(up: -0.01, fwd: -0.03);

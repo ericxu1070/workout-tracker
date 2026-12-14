@@ -148,13 +148,13 @@ extension _Straps on Poser {
     bool chin,
     double d, {
     double? width,
-    bool archer = false,
+    int archer = 0,
     bool legs = false,
   }) {
     final wide = width ?? (chin ? 0.4 : 0.62);
     shoulders(up: 0.03 * (1 - d), fwd: -0.02 * d);
     final sh = V(
-      archer ? 0.24 * d : 0.0,
+      archer * 0.278 * d,
       lerp(_bar - drop(wide) + (legs ? 0.03 : 0.0), _bar - 0.13, d),
       -0.07 * d,
     );
@@ -163,7 +163,7 @@ extension _Straps on Poser {
       sh,
       waist: -4.0 * d,
       chest: -6.0 * d,
-      side: archer ? -8.0 * d : 0.0,
+      side: -8.0 * archer * d,
     );
     head(nod: -14 * d);
     behind(const V(0.0, _bar, 0.0), 0.016);
@@ -207,14 +207,28 @@ Motion _pull(
   Kind kind, {
   required bool chin,
   double? width,
-  bool archer = false,
   bool legs = false,
   Tempo tempo = const Tempo(1.0, 0.4, 1.6, 0.6),
 }) => Motion(
   tempo,
   balance: true,
-  (p, d) => p.pulling(kind, chin, d, width: width, archer: archer, legs: legs),
+  (p, d) => p.pulling(kind, chin, d, width: width, legs: legs),
 );
+
+/// A move done to each side in turn, a [rep] over the left arm and then one
+/// over the right; d = 0 is the far end over the left.
+Motion _sideToSide(
+  Tempo rep,
+  void Function(Poser p, double d, int side) pose,
+) => Motion(Tempo(rep.period, 0.0, rep.period, 0.0, 0.0), (p, d) {
+  final t = 2 * rep.period * d;
+  final turn = rep.pause + rep.back + rep.rest / 2;
+  pose(
+    p,
+    rep.at(rep.out + t),
+    (t - turn) % (2 * rep.period) < rep.period ? r : l,
+  );
+});
 
 Motion _deadHang() => Motion(holding, balance: true, (p, d) {
   const width = 0.62;
@@ -305,8 +319,13 @@ Motion _hangingRaise({
   const width = 0.62;
   final lift = toes ? lerp(6.0, 150.0, d) : lerp(6.0, knees ? 105.0 : 92.0, d);
   p.shoulders(up: 0.03);
-  final sh = V(0.0, _bar - drop(width) + 0.03 * d, 0.0);
-  p.trunk(sh + const V(0.0, -0.5, 0.02), sh, waist: toes ? 30.0 * d : 12.0 * d);
+  final tilt = toes ? 33.0 * d * deg : 0.0;
+  final sh = V(0.0, _bar - drop(width, toes ? p.shift.z : 0.0) + 0.03 * d, 0.0);
+  p.trunk(
+    sh + V(0.0, -0.5 * math.cos(tilt), 0.02 + 0.5 * math.sin(tilt)),
+    sh,
+    waist: toes ? 30.0 * d : 12.0 * d,
+  );
   p.head(nod: 6 * d);
   p.hold(
     const V(0.0, _bar, 0.0),
@@ -326,21 +345,30 @@ Motion _hangingRaise({
   p.pullUpBar();
 });
 
-Motion _pushUp(
-  Kind kind, {
-  double width = 0.24,
-  bool archer = false,
-  bool knees = false,
-}) => Motion(const Tempo(1.6, 0.3, 1.0, 0.6), (p, d) {
+const _pushTempo = Tempo(1.6, 0.3, 1.0, 0.6);
+
+Motion _pushUp(Kind kind, {double width = 0.24, bool knees = false}) =>
+    Motion(_pushTempo, (p, d) => _pushing(p, d, kind, width, 0, knees));
+
+void _pushing(
+  Poser p,
+  double d,
+  Kind kind,
+  double width,
+  int archer,
+  bool knees,
+) {
   final box = kind == Kind.assisted ? 0.45 : 0.0;
   final rise = 75.0 - box * 45;
   final ball = kind == Kind.assisted ? -1.3 : -1.39;
-  final top = archer
-      ? 0.48
+  final top = archer != 0
+      ? 0.45
       : kind == Kind.assisted
       ? 0.5
       : 0.56;
-  final y = lerp(box + top, box + (knees || width < 0.15 ? 0.24 : 0.19), d);
+  final deep = knees || width < 0.15 || archer != 0;
+  final y = lerp(box + top, box + (deep ? 0.24 : 0.19), d);
+  var yaw = 0.0;
   if (knees) {
     const kn = V(0.0, knee, -0.84);
     final len = Build.thigh + p.trunkLength();
@@ -352,27 +380,37 @@ Motion _pushUp(
   } else {
     final ank = ankle(V(0.0, 0.0, ball), rise);
     final len = 0.855 + p.trunkLength();
+    final x = archer * 0.25 * d;
     final sh = V(
-      0.0,
+      x,
       y,
-      ank.z + math.sqrt(len * len - (y - ank.y) * (y - ank.y)),
+      ank.z + math.sqrt(len * len - (y - ank.y) * (y - ank.y) - x * x),
     );
-    p.trunk(reach(ank, sh, 0.855, len - 0.855, V.up), sh);
+    yaw = math.atan2(x, sh.z - ank.z);
+    p.trunk(reach(ank, sh, 0.855, len - 0.855, V.up), sh, yaw: yaw / deg);
   }
-  if (archer) p.nudge(V(0.14 * d, 0.0, 0.0));
   p.head(nod: -10.0);
   final inward = width < 0.15;
   for (final s in sides) {
     p.palm(
       s,
       V(s * width, box, 0.0),
-      inward ? V(-s * 0.7, 0.0, 1.0) : V.fwd,
+      inward
+          ? V(-s * 0.7, 0.0, 1.0)
+          : archer != 0
+          ? V(s * 1.0, 0.0, 1.0)
+          : V.fwd,
       inward ? V(s * 0.6, 0.3, -1.0) : V(s * 0.7, 0.3, -1.0),
     );
   }
   if (!knees) {
     for (final s in sides) {
-      p.plant(s, V(s * 0.1, 0.0, ball), rise: rise, knee: V.down);
+      p.plant(
+        s,
+        V(s * 0.1 * math.cos(yaw), 0.0, ball - s * 0.1 * math.sin(yaw)),
+        rise: rise,
+        knee: V.down,
+      );
     }
   }
   switch (kind) {
@@ -390,7 +428,7 @@ Motion _pushUp(
       p.blockAt(0.0, 0.1, 0.7, box, 0.4);
     case Kind.plain:
   }
-});
+}
 
 Motion _oneArmPushUp() =>
     Motion(const Tempo(1.8, 0.3, 1.2, 0.6), side: l, (p, d) {
@@ -501,7 +539,7 @@ Motion _wallHandstandPushUp({bool hold = false}) {
       p.palm(
         s,
         V(s * 0.3, 0.0, -0.06),
-        V(s * 0.1, 0.0, -1.0),
+        V(s * 0.1, 0.0, 1.0),
         V(s * 0.9, 0.2, -0.5),
       );
     }
@@ -515,7 +553,7 @@ Motion _handstandPress() => Motion(const Tempo(2.0, 0.3, 1.2, 0.6), (p, d) {
   p.trunk(sh + V.up * len, sh);
   p.head(nod: -25.0);
   for (final s in sides) {
-    p.palm(s, V(s * 0.3, 0.0, -0.06), -V.fwd, V(s * 0.8, 0.2, -0.6));
+    p.palm(s, V(s * 0.3, 0.0, -0.06), V.fwd, V(s * 0.8, 0.2, -0.6));
   }
   for (final s in sides) {
     p.leg(s, raise: 3.0, plane: 0.0, ankle: -40.0);
@@ -939,7 +977,10 @@ final Map<String, Make> bodyweight = {
   'incline_push_up': () => _pushUp(Kind.assisted),
   'knee_push_up': () => _pushUp(Kind.plain, knees: true),
   'diamond_push_up': () => _pushUp(Kind.plain, width: 0.08),
-  'archer_push_up': () => _pushUp(Kind.plain, width: 0.4, archer: true),
+  'archer_push_up': () => _sideToSide(
+    _pushTempo,
+    (p, d, s) => _pushing(p, d, Kind.plain, 0.5, s, false),
+  ),
   'pike_push_up': _pikePushUp,
   'elevated_pike_push_up': _elevatedPikePushUp,
   'wall_handstand_push_up': _wallHandstandPushUp,
@@ -947,8 +988,10 @@ final Map<String, Make> bodyweight = {
   'negative_pull_up': () =>
       _pull(Kind.plain, chin: false, tempo: const Tempo(0.7, 0.6, 4.0, 0.8)),
   'l_sit_pull_up': () => _pull(Kind.plain, chin: false, legs: true),
-  'archer_pull_up': () =>
-      _pull(Kind.plain, chin: false, width: 1.0, archer: true),
+  'archer_pull_up': () => _sideToSide(
+    const Tempo(1.0, 0.4, 1.6, 0.6),
+    (p, d, s) => p.pulling(Kind.plain, false, d, width: 1.0, archer: s),
+  ),
   'bench_dip': _benchDip,
   'ring_dip': () => _dipping(Kind.plain, rings: true),
   'bodyweight_squat': _airSquat,
