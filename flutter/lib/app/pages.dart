@@ -52,6 +52,7 @@ import '../stretch_ui/routine_screen.dart';
 import '../stretch_ui/stretch_screen.dart';
 import '../ui/components.dart';
 import '../ui/pick_time.dart';
+import '../ui/ripple_route.dart';
 import '../ui/theme.dart';
 import '../water/water_screen.dart';
 import '../workout/flow.dart';
@@ -119,7 +120,8 @@ AccountKit tempAccountKit() => (
 );
 
 /// The tabs' screens, and the screens pushed over them (`BackStack.kt`):
-/// each pushed one slides in from the trailing edge and back out, is rebuilt
+/// each pushed one slides in from the trailing edge and back out, or grows
+/// from a Track bubble and shrinks back into it, is rebuilt
 /// whenever [model] or the [account] changes, and writes through
 /// `AppModel.apply`.
 final class Pages {
@@ -385,20 +387,31 @@ final class Pages {
     WidgetBuilder page, {
     bool replace = false,
     String? name,
+    Offset? from,
   }) {
-    final route = PushRoute<void>(
-      forward: Motion.of(context, Motion.sheetIn),
-      reverse: Motion.of(context, Motion.sheetOut),
-      cut: replace,
-      settings: RouteSettings(name: name),
-      pageBuilder: (context, _, _) => ColoredBox(
-        color: RepsilonTheme.of(context).bg,
-        child: ListenableBuilder(
-          listenable: _changes,
-          builder: (context, _) => page(context),
-        ),
+    Widget built(BuildContext context, _, _) => ColoredBox(
+      color: RepsilonTheme.of(context).bg,
+      child: ListenableBuilder(
+        listenable: _changes,
+        builder: (context, _) => page(context),
       ),
     );
+    final settings = RouteSettings(name: name);
+    final route = from == null
+        ? PushRoute<void>(
+            forward: Motion.of(context, Motion.sheetIn),
+            reverse: Motion.of(context, Motion.sheetOut),
+            cut: replace,
+            settings: settings,
+            pageBuilder: built,
+          )
+        : RippleRoute<void>(
+            center: from,
+            forward: Motion.of(context, Motion.rippleIn),
+            reverse: Motion.of(context, Motion.rippleOut),
+            settings: settings,
+            pageBuilder: built,
+          );
     final nav = Navigator.of(context);
     return replace ? nav.pushReplacement(route) : nav.push(route);
   }
@@ -407,10 +420,16 @@ final class Pages {
   static const workoutName = 'workout';
 
   /// Home's Start: the lifting part, or the workout in progress; Starting
-  /// weights while the log has no program start.
-  Future<void> workout(BuildContext context) => _push(
+  /// weights while the log has no program start. From the Track menu it
+  /// grows [from] that bubble and may open on an [action].
+  Future<void> workout(
+    BuildContext context, {
+    Offset? from,
+    WorkoutAction? action,
+  }) => _push(
     context,
     name: workoutName,
+    from: from,
     (context) => !model.state.started
         ? SetupScreen(
             model: model,
@@ -425,13 +444,19 @@ final class Pages {
             stillLifting: () => model.stillLifting,
             onKeepGoing: model.keepGoing,
             meals: model.meals,
+            action: action,
           ),
   );
 
   /// The Workout tab's Cardio part; [stopping] opens it on the stop sheet,
   /// as the cardio notification's Stop does.
-  Future<void> cardio(BuildContext context, {bool stopping = false}) => _push(
+  Future<void> cardio(
+    BuildContext context, {
+    bool stopping = false,
+    Offset? from,
+  }) => _push(
     context,
+    from: from,
     (context) => CardioScreen(
       state: model.state,
       now: model.now,
@@ -444,8 +469,9 @@ final class Pages {
   );
 
   /// Home's Stretching: every routine, each with its own page.
-  Future<void> stretching(BuildContext context) => _push(
+  Future<void> stretching(BuildContext context, {Offset? from}) => _push(
     context,
+    from: from,
     (context) => StretchScreen(
       state: model.state,
       today: model.now().date,
@@ -489,34 +515,35 @@ final class Pages {
     );
   });
 
-  /// Home's Meals and Track's Log food: the day's water, packaged food and
+  /// Home's Meals and Track's Food: the day's water, packaged food and
   /// meals.
-  Future<void> food(BuildContext context) => _push(context, (context) {
-    final prefs = model.prefs;
-    final kit = foods;
-    return FoodScreen(
-      state: model.state,
-      now: model.now,
-      apply: model.apply,
-      food: kit.food,
-      photos: kit.photos,
-      guesses: kit.guesses,
-      pickTime: (at) => pickTime(context, at),
-      lookup: kit.lookup,
-      learn: kit.learn,
-      forget: kit.forget,
-      onMeals: (meals) => model.meals = [for (final m in meals) m.at],
-      scanNoticeSeen: prefs.scanNoticeSeen,
-      onScanNoticeSeen: () =>
-          model.changeSettings((p) => p.scanNoticeSeen = true),
-      waterGoalOverrideMl: prefs.waterGoalOverrideMl,
-      cupMl: prefs.waterCupMl,
-      onCupSize: (ml) => model.changeSettings((p) => p.waterCupMl = ml),
-      pace: prefs.waterReminder,
-      wakeSec: _wakeSec(model.now().date),
-      onBack: () => Navigator.of(context).maybePop(),
-    );
-  });
+  Future<void> food(BuildContext context, {Offset? from}) =>
+      _push(context, from: from, (context) {
+        final prefs = model.prefs;
+        final kit = foods;
+        return FoodScreen(
+          state: model.state,
+          now: model.now,
+          apply: model.apply,
+          food: kit.food,
+          photos: kit.photos,
+          guesses: kit.guesses,
+          pickTime: (at) => pickTime(context, at),
+          lookup: kit.lookup,
+          learn: kit.learn,
+          forget: kit.forget,
+          onMeals: (meals) => model.meals = [for (final m in meals) m.at],
+          scanNoticeSeen: prefs.scanNoticeSeen,
+          onScanNoticeSeen: () =>
+              model.changeSettings((p) => p.scanNoticeSeen = true),
+          waterGoalOverrideMl: prefs.waterGoalOverrideMl,
+          cupMl: prefs.waterCupMl,
+          onCupSize: (ml) => model.changeSettings((p) => p.waterCupMl = ml),
+          pace: prefs.waterReminder,
+          wakeSec: _wakeSec(model.now().date),
+          onBack: () => Navigator.of(context).maybePop(),
+        );
+      });
 
   /// The Progress tab: History's Week, Month and All; a workout opens its
   /// page and a lift its own. [pickTime] asks for a clock time.

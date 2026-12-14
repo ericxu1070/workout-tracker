@@ -1,6 +1,6 @@
 # 44. The Track menu draws its lines in one painter and blurs the page once
 
-Status: Accepted
+Status: Superseded by 49
 
 ## Context
 
