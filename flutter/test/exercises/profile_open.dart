@@ -71,10 +71,12 @@ Future<void> main(List<String> args) async {
   final built = ValueNotifier(false);
   final painting = ValueNotifier(false);
   var builtMs = 0.0;
+  var builtNo = 0;
   ExercisesAhead.prepared.addListener(() {
     if (cold || built.value) return;
     built.value = true;
     builtMs = started.elapsedMicroseconds / 1000;
+    builtNo = PlatformDispatcher.instance.frameData.frameNumber + 1;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       painting.value = true;
       SchedulerBinding.instance.addPostFrameCallback(
@@ -209,6 +211,12 @@ Future<void> main(List<String> args) async {
     '${cold ? 'built when shown' : 'built hidden at ${builtMs.toStringAsFixed(0)} ms'}; '
     'memory ${rss >> 20} MB at 2.5 s',
   );
+  if (!cold) {
+    stdout.writeln(
+      'built hidden, then painted: '
+      '${_say(between(builtNo, builtNo + 1))}',
+    );
+  }
   stdout.writeln('set logged: ${_say(between(writeNo, writeNo))}');
   stdout.writeln(
     'frames after it until the steps had it: '

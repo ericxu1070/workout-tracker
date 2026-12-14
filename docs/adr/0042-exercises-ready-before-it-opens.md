@@ -15,7 +15,8 @@ On a phone, the Exercises tab's row figures appeared a while after their rows di
 
 ## Consequences
 
-- Host, profile, density 3, 150-week log: a later launch shows 0 blank thumbnails on a 5000 dp/s flick from 3 s, every row figure is kept 0.3 to 1.5 s after launch, and the tab's first frame takes about 2.5 ms UI and 7.5 ms raster. A set logged while the tab is hidden costs one frame of about 2 ms UI, and the hidden tab's refresh one idle frame of about 8 ms.
-- The very first launch of an install has no saved figures; rows on screen draw first, the rest within about 14 s.
-- The saved figures take about 1.9 MB a set on disk (16 KB a figure at density 3), and the kept stills about 13 MB of memory. The hidden tab holds about 10 to 20 MB more from launch.
+- Host, profile, density 3, 150-week log (load 6 to 12): a later launch shows 0 blank thumbnails on a 5000 dp/s flick from 3 s (before: 110 to 116 of 116), every row figure is kept 0.6 to 0.9 s after launch, and the tab's first frame takes 2.4 to 3.9 ms UI and 5 to 13 ms raster (before: about 180 ms UI and 57 to 70 ms raster). A set logged while the tab is hidden costs one frame of 1.5 to 2.3 ms UI, as it does with no tab built (2.1 to 2.4 ms), and the hidden tab's refresh one idle frame of 3.7 to 5.9 ms UI.
+- The cost moves to one idle moment about 0.8 s after launch: building the hidden tab takes a frame of about 10 ms UI, and painting it at 1/255 a frame of 41 to 55 ms raster under Home.
+- The very first launch of an install has no saved figures: the first rows on screen are kept by about 1.4 s, but most rows are still blank on a flick at 3 s, and every figure is saved by about 18 s, limited by solving moves one at a time on the background isolate. A new build of the app reuses the saved figures.
+- The saved figures take about 1.9 MB a set on disk (16 KB a figure at density 3), and the kept stills about 13 MB of memory. The hidden tab holds about 5 to 20 MB more from launch.
 - Everyone pays for building Exercises at launch, in idle time, whether they open it or not.
