@@ -7,7 +7,10 @@ import '../account/account_model.dart';
 import '../account/account_rows.dart';
 import '../account/account_tab.dart';
 import '../account/account_ui.dart';
+import '../account/gym_pass.dart';
+import '../account/gym_pass_ui.dart';
 import '../account/lifts.dart';
+import '../account/progress_photos.dart';
 import '../cardio/cardio_screen.dart';
 import '../account/social_model.dart';
 import '../engine/norms.dart';
@@ -18,6 +21,7 @@ import '../exercises/strength_page.dart';
 import '../food/classifier.dart';
 import '../food/food_log.dart';
 import '../food/open_food_facts.dart';
+import '../food/scanner.dart';
 import '../food_ui/food_screen.dart';
 import '../food_ui/meal_sheet.dart';
 import '../food_ui/photos.dart';
@@ -31,6 +35,7 @@ import '../log/water.dart';
 import '../platform/features.dart';
 import '../remind/habit.dart';
 import '../settings/prefs.dart';
+import '../settings/store.dart';
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
 import '../settings_ui/setup_screen.dart';
@@ -86,19 +91,54 @@ FoodKit tempFoods() => (
   forget: null,
 );
 
+/// What Account keeps on this phone beside the log (ADR 55): the gym pass,
+/// the progress photos' private folder, the camera and picker, the scanner,
+/// the gallery a photo is saved to (null where there is none), and the
+/// screen held bright while the pass shows.
+typedef AccountKit = ({
+  PassStore pass,
+  FoodLog progress,
+  PhotoSource photos,
+  Future<ScanResult> Function(List<String> formats) scan,
+  Future<void> Function(File photo)? saveToGallery,
+  Future<void> Function(bool on) brighten,
+});
+
+/// A pass held in memory and photos under the system's temp folder, with
+/// no gallery and no screen to brighten: the demo's, and tests' that bring
+/// no kit.
+AccountKit tempAccountKit() => (
+  pass: PassStore(MemoryStore()),
+  progress: FoodLog(
+    Directory('${Directory.systemTemp.path}/repsilon-progress'),
+    const CopyPhotoWriter(),
+  ),
+  photos: PickerPhotos(),
+  scan: Scanner.scan,
+  saveToGallery: null,
+  brighten: (_) async {},
+);
+
 /// The tabs' screens, and the screens pushed over them (`BackStack.kt`):
 /// each pushed one slides in from the trailing edge and back out, or grows
 /// from a Track bubble and shrinks back into it, is rebuilt
 /// whenever [model] or the [account] changes, and writes through
 /// `AppModel.apply`.
 final class Pages {
-  Pages(this.model, this.coachOf, {this.account, FoodKit? foods})
-    : foods = foods ?? tempFoods();
+  Pages(
+    this.model,
+    this.coachOf, {
+    this.account,
+    FoodKit? foods,
+    AccountKit? kept,
+  }) : foods = foods ?? tempFoods(),
+       kept = kept ?? tempAccountKit();
 
   final AppModel model;
   final CoachOf coachOf;
   final AccountModel? account;
   final FoodKit foods;
+  final AccountKit kept;
 
   /// Settings and every page under it.
   late final settings = SettingsNav(
@@ -109,6 +149,7 @@ final class Pages {
 
   late final Listenable _changes = Listenable.merge([
     model,
+    kept.pass,
     ?account,
     ?account?.social,
   ]);
@@ -195,9 +236,56 @@ final class Pages {
           onFriend: (id) => friend(context, id),
           onCompare: () =>
               a == null || a.ui.signedIn ? social(context) : a.signIn(),
+          pass: kept.pass.pass,
+          onPass: () => pass(context),
+          onEditPass: () => editPass(context),
+          onPhotos: () => progress(context),
         ),
       );
     },
+  );
+
+  /// The gym pass full screen, bright and kept on until it closes.
+  Future<void> pass(BuildContext context) => _push(context, (context) {
+    final p = kept.pass.pass;
+    if (p == null) return _gone(context);
+    return PassScreen(
+      p,
+      brighten: kept.brighten,
+      onBack: () => Navigator.of(context).maybePop(),
+    );
+  });
+
+  /// Adding, changing or removing the gym pass.
+  Future<void> editPass(BuildContext context) => _push(context, (context) {
+    void back() => Navigator.of(context).maybePop();
+    return PassEditScreen(
+      pass: kept.pass.pass,
+      scan: hasBarcodeScanner
+          ? () => kept.scan([for (final f in PassFormat.values) f.name])
+          : null,
+      onSave: (p) {
+        kept.pass.save(p);
+        back();
+      },
+      onRemove: () {
+        kept.pass.save(null);
+        back();
+      },
+      onBack: back,
+    );
+  });
+
+  /// Progress photos, from the Account tab.
+  Future<void> progress(BuildContext context) => _push(
+    context,
+    (context) => ProgressScreen(
+      photos: kept.progress,
+      source: kept.photos,
+      now: model.now,
+      saveToGallery: kept.saveToGallery,
+      onBack: () => Navigator.of(context).maybePop(),
+    ),
   );
 
   /// Social, pushed from the Account tab with a Back over its title row.
