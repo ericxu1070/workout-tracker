@@ -11,8 +11,8 @@ import '../stretch/voice_pick.dart';
 /// The phone's [StretchCoach]: the on-device voice at media volume, ducking
 /// music while it speaks, a system click for a tone, and a light tap for
 /// each cue. Once per app run it moves to Google's speech engine when it is
-/// installed, keeping the last words cued until the engine has started, and
-/// then picks the engine's best offline English voice ([pickVoice]) (ADR 48).
+/// installed, keeping the last words cued until the engine has started (and
+/// clicking for them meanwhile), and then picks the engine's best offline English voice ([pickVoice]) (ADR 48).
 final class DeviceCoach implements StretchCoach {
   DeviceCoach({required this.sound, required this.haptics})
     : _tts = sound ? (FlutterTts()..setAudioAttributesForNavigation()) : null {
@@ -89,6 +89,7 @@ final class DeviceCoach implements StretchCoach {
         _tts?.speak(words, focus: true);
       case final words:
         _waiting = words;
+        SystemSound.play(SystemSoundType.click);
     }
   }
 

@@ -139,6 +139,39 @@ void main() {
     expect(tts.spoken.last, 'Hold (${DeviceCoach.google})');
   });
 
+  testWidgets('an engine that never starts still leaves a tap and a click', (
+    tester,
+  ) async {
+    final platform = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        platform.add('${call.method} ${call.arguments}');
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final tts = FakeEngine(tester);
+    final coach = DeviceCoach(sound: true, haptics: true);
+    await tester.pump();
+    coach.play((atMs: 0, words: 'Start'));
+    await tester.pump(const Duration(minutes: 5));
+    coach.play((atMs: 1000, words: null));
+    await tester.pump();
+    expect(platform, [
+      'HapticFeedback.vibrate HapticFeedbackType.lightImpact',
+      'SystemSound.play SystemSoundType.click',
+      'HapticFeedback.vibrate HapticFeedbackType.selectionClick',
+      'SystemSound.play SystemSoundType.click',
+    ]);
+    expect(tts.spoken, isEmpty);
+  });
+
   testWidgets('a word hushed while the engine starts is never spoken', (
     tester,
   ) async {
