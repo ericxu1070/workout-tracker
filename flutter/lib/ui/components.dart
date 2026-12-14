@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter, SemanticsRole;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -1152,13 +1153,24 @@ TextStyle fitLabels(
 }
 
 /// A segmented control: one neutral thumb with a 3:1 ring slides under the
-/// labels, which shrink together to fit.
+/// labels, which shrink together to fit, and follows a swipe of [pager]'s
+/// pages. On [glass] its track is the tab bar's muted glass, for a control
+/// that floats over content.
 class Segmented extends StatelessWidget {
-  const Segmented(this.options, this.selected, this.onSelect, {super.key});
+  const Segmented(
+    this.options,
+    this.selected,
+    this.onSelect, {
+    super.key,
+    this.pager,
+    this.glass = false,
+  });
 
   final List<String> options;
   final int selected;
   final ValueChanged<int> onSelect;
+  final PageController? pager;
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
@@ -1177,9 +1189,12 @@ class Segmented extends StatelessWidget {
           onSelect: onSelect,
           thumb: p.pill,
           ring: p.thumbRing,
-          frame: DecoratedBox(
-            decoration: ShapeDecoration(color: p.fill, shape: _stadium),
-          ),
+          pager: pager,
+          frame: glass
+              ? const GlassBar()
+              : DecoratedBox(
+                  decoration: ShapeDecoration(color: p.fill, shape: _stadium),
+                ),
           cellHeight: Sizes.segment,
           labels: options,
           segment: (i, thumb) => Txt(
@@ -1508,17 +1523,17 @@ class BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final stack = MediaQuery.textScalerOf(context).scale(10) > 13;
-    return ColoredBox(
-      color: p.bg,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Hairline(),
-          Padding(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: Glass.scrollEdge, child: ScrollEdge.fade(p, up: true)),
+        ColoredBox(
+          color: p.bg,
+          child: Padding(
             padding: EdgeInsets.fromLTRB(
               Space.lg,
-              Space.lg,
+              0,
               Space.lg,
               Space.lg + MediaQuery.paddingOf(context).bottom,
             ),
@@ -1533,8 +1548,121 @@ class BottomBar extends StatelessWidget {
                     children: [for (final c in children) Expanded(child: c)],
                   ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Pinned top controls on the page color, fading out below them over
+/// [Space.lg] outside their own height, so rows scrolling under them leave
+/// no seam (ADR 43).
+class ScrollEdge extends StatelessWidget {
+  const ScrollEdge({super.key, required this.child});
+
+  final Widget child;
+
+  /// The page color fading to clear downward, or upward when [up].
+  static Widget fade(Palette p, {bool up = false}) => IgnorePointer(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: up ? Alignment.bottomCenter : Alignment.topCenter,
+          end: up ? Alignment.topCenter : Alignment.bottomCenter,
+          colors: [p.bg, withAlpha(p.bg, 0)],
+        ),
       ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        ColoredBox(color: p.bg, child: child),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -Space.lg,
+          height: Space.lg,
+          child: fade(p),
+        ),
+      ],
+    );
+  }
+}
+
+/// Reports its child's height to [onHeight] after each layout that changes
+/// it, the first included.
+class Measured extends SingleChildRenderObjectWidget {
+  const Measured({super.key, required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasured(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderMeasured).onHeight = onHeight;
+}
+
+class _RenderMeasured extends RenderProxyBox {
+  _RenderMeasured(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final h = size.height;
+    if (h == _last) return;
+    _last = h;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (attached) onHeight(h);
+    });
+  }
+}
+
+/// A screen's [body] filling it, with [bottom] floating over the body's end,
+/// so the page runs under its bottom controls (ADR 43). [body] gets the
+/// height [bottom] takes, to pad its end by so its last row scrolls clear.
+class OverBottom extends StatefulWidget {
+  const OverBottom({super.key, required this.body, this.bottom});
+
+  final Widget Function(double room) body;
+  final Widget? bottom;
+
+  @override
+  State<OverBottom> createState() => _OverBottomState();
+}
+
+class _OverBottomState extends State<OverBottom> {
+  double _room = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = widget.bottom;
+    return Stack(
+      children: [
+        Positioned.fill(child: widget.body(bottom == null ? 0 : _room)),
+        if (bottom != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Measured(
+              onHeight: (h) {
+                if (mounted && h != _room) setState(() => _room = h);
+              },
+              child: bottom,
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1783,21 +1911,17 @@ class PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: RepsilonTheme.of(context).bg,
-    child: Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              Space.lg,
-              MediaQuery.paddingOf(context).top,
-              Space.lg,
-              Space.x3,
-            ),
-            children: children,
-          ),
+    child: OverBottom(
+      bottom: bottom,
+      body: (room) => ListView(
+        padding: EdgeInsets.fromLTRB(
+          Space.lg,
+          MediaQuery.paddingOf(context).top,
+          Space.lg,
+          Space.x3 + room,
         ),
-        ?bottom,
-      ],
+        children: children,
+      ),
     ),
   );
 }

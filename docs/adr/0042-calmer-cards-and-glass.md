@@ -26,5 +26,5 @@ After using the Flutter debug app on his phone, Eric found the tab bar's Liquid 
 ## Consequences
 
 - The Kotlin app keeps its own radii and Liquid Glass (ADR 19); the Flutter app's tab bar no longer matches it, which `oracle/parity.md` records as `changed (Eric 2026-12-13)`.
-- A one-row group is 52 dp tall, so at 26 dp it reads as nearly a capsule.
+- A one-row group is 52 dp tall, so at 26 dp it is a capsule, the same shape as a `PillButton`.
 - The desktop dashboard reads the same `Radii`, so its cards and tiles round the same way; its own glass mode and its few numeric radii are unchanged, and `radii_test.dart` skips `lib/desktop/`.
