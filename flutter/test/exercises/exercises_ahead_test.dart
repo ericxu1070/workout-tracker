@@ -25,23 +25,29 @@ form.Motion _only(String id) => _moves.contains(id)
     ? (Motions.of(id)..solve())
     : throw StateError('$id is not solved in this test');
 
-/// Runs [ExercisesAhead] over the made-up lifter's log in [palette] until it
-/// has done all it can, at density 2, with only [_moves] able to be
-/// solved.
-Future<void> ahead(WidgetTester tester, Palette palette) async {
+/// Runs [ExercisesAhead] over the made-up lifter's log in [palette], or
+/// over each of [states] a frame apart, until it has done all it can, at
+/// density 2, with only [_moves] able to be solved.
+Future<void> ahead(
+  WidgetTester tester,
+  Palette palette, [
+  List<AppState>? states,
+]) async {
   surface(tester, 360, 800);
-  await tester.pumpWidget(
-    app(
-      ExercisesAhead(
-        state: recorder().state,
-        female: false,
-        birthYear: null,
-        today: now.date,
-        child: const SizedBox(),
+  for (final state in states ?? [recorder().state]) {
+    await tester.pumpWidget(
+      app(
+        ExercisesAhead(
+          state: state,
+          female: false,
+          birthYear: null,
+          today: now.date,
+          child: const SizedBox(),
+        ),
+        palette: palette,
       ),
-      palette: palette,
-    ),
-  );
+    );
+  }
   var done = false;
   ExercisesAhead.ready.whenComplete(() => done = true);
   for (var i = 0; i < 3000 && !done; i++) {
@@ -73,6 +79,7 @@ void main() {
 
   tearDown(() {
     ExercisesAhead.on = false;
+    ExercisesAhead.prepared.value = null;
     Motions.solving = solving;
     dir.deleteSync(recursive: true);
   });
@@ -100,6 +107,17 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+    expect(Stills.drawn, was);
+  });
+
+  testWidgets('two writes close together leave the later one prepared, '
+      'with no figure drawn again', (tester) async {
+    final p = Palettes.darkBlue;
+    await ahead(tester, p);
+    final was = Stills.drawn;
+    final [b, c] = [for (var i = 0; i < 2; i++) recorder().state];
+    await ahead(tester, p, [b, c]);
+    expect(identical(ExercisesAhead.prepared.value, c), isTrue);
     expect(Stills.drawn, was);
   });
 
@@ -176,16 +194,17 @@ void main() {
     });
 
     testWidgets('hidden, it keeps the state last prepared, so a write '
-        'rebuilds nothing; shown over an older state it hurries the steps '
+        'rebuilds nothing but a change of day or profile rebuilds it on that '
+        'state; shown over an older state it hurries the steps '
         'and swaps in the new one once ready; shown, it follows the log', (
       tester,
     ) async {
       final [a, b, c] = [for (var i = 0; i < 3; i++) recorder().state];
       final built = <AppState>[];
-      Widget tab(bool shown, AppState state) => ExercisesTab(
+      Widget tab(bool shown, AppState state, [Object? inputs]) => ExercisesTab(
         shown: shown,
         state: state,
-        inputs: null,
+        inputs: inputs,
         build: (s) {
           built.add(s);
           return const SizedBox();
@@ -195,18 +214,20 @@ void main() {
       await tester.pumpWidget(tab(false, b));
       await tester.pumpWidget(tab(false, c));
       expect(built, [a]);
+      await tester.pumpWidget(tab(false, c, 'next day'));
+      expect(built, [a, a]);
       ExercisesAhead.prepared.value = c;
       await tester.pump();
-      expect(built, [a, c]);
-      await tester.pumpWidget(tab(true, b));
-      expect(built, [a, c]);
+      expect(built, [a, a, c]);
+      await tester.pumpWidget(tab(true, b, 'next day'));
+      expect(built, [a, a, c]);
       expect(ExercisesAhead.hurry, isTrue);
       ExercisesAhead.prepared.value = b;
       await tester.pump();
-      expect(built, [a, c, b]);
+      expect(built, [a, a, c, b]);
       expect(ExercisesAhead.hurry, isFalse);
-      await tester.pumpWidget(tab(true, a));
-      expect(built, [a, c, b, a]);
+      await tester.pumpWidget(tab(true, a, 'next day'));
+      expect(built, [a, a, c, b, a]);
     });
 
     testWidgets('once its steps are done the shell builds it hidden, paints '

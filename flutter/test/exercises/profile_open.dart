@@ -31,9 +31,10 @@ import 'package:repsilon/ui/theme.dart';
 ///     build/linux/x64/profile/bundle/repsilon 150
 ///
 /// With `cold` Exercises is built only when shown, as before; with `stale`
-/// the set is logged in the frame before Exercises shows; with `first` it
-/// only waits for every figure to be solved, drawn and saved
-/// ([ExercisesAhead]), as on the app's first launch, and says when.
+/// the set is logged in the frame before Exercises shows; with `first` no
+/// figure is saved on disk at the start, as on a build's first launch, the
+/// palette stays dark, and it waits for every figure to be solved, drawn
+/// and saved ([ExercisesAhead]) before it says when.
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final started = Stopwatch()..start();
@@ -50,12 +51,18 @@ Future<void> main(List<String> args) async {
   SchedulerBinding.instance.addTimingsCallback(timings.addAll);
   final palette = ValueNotifier(Palettes.darkBlue);
   ExercisesAhead.on = true;
+  final first = args.contains('first');
+  final saved = ExercisesAhead.saved(Figure.shape, palette.value, 3);
+  if (first && saved.existsSync()) saved.deleteSync(recursive: true);
   final moves = listedMoves(state.value);
-  var keptMs = 0.0;
+  bool kept(Iterable<String> ms) =>
+      ms.every((m) => Stills.kept(rowStill(m, palette.value, 3).$1) != null);
+  var (topMs, keptMs) = (0.0, 0.0);
   Timer.periodic(const Duration(milliseconds: 20), (t) {
-    final p = palette.value;
-    if (moves.every((m) => Stills.kept(rowStill(m, p, 3).$1) != null)) {
-      keptMs = started.elapsedMicroseconds / 1000;
+    final ms = started.elapsedMicroseconds / 1000;
+    if (topMs == 0 && kept(moves.take(8))) topMs = ms;
+    if (kept(moves)) {
+      keptMs = ms;
       t.cancel();
     }
   });
@@ -141,15 +148,6 @@ Future<void> main(List<String> args) async {
   ExercisesAhead.ready.whenComplete(
     () => aheadMs = started.elapsedMicroseconds / 1000,
   );
-  final saved = ExercisesAhead.saved(Figure.shape, palette.value, 3);
-  if (args.contains('first')) {
-    await ExercisesAhead.ready;
-    stdout.writeln(
-      'first launch: every move solved, drawn and saved by '
-      '${started.elapsedMilliseconds} ms; ${_files(saved)}',
-    );
-    exit(0);
-  }
   final stale = args.contains('stale');
   await Future<void>.delayed(
     Duration(milliseconds: stale ? 3000 : 2500) - started.elapsed,
@@ -194,8 +192,13 @@ Future<void> main(List<String> args) async {
   looking = false;
   await Future<void>.delayed(const Duration(seconds: 1));
   final lightNo = frame();
-  palette.value = Palettes.of(false, Tint.blue);
-  await Future<void>.delayed(const Duration(seconds: 2));
+  if (first) {
+    await ExercisesAhead.ready;
+    aheadMs = started.elapsedMicroseconds / 1000;
+  } else {
+    palette.value = Palettes.of(false, Tint.blue);
+    await Future<void>.delayed(const Duration(seconds: 2));
+  }
   final lightEnd = frame();
   await Future<void>.delayed(const Duration(milliseconds: 1500));
   stdout.writeln(
@@ -223,10 +226,14 @@ Future<void> main(List<String> args) async {
     '${upBlank.length} of $upRows thumbnails blank as they came in '
     '${upBlank.take(8)}',
   );
-  stdout.writeln('to light: ${_say(between(lightNo + 1, lightEnd))}');
+  stdout.writeln(
+    '${first ? 'until every figure was saved' : 'to light'}: '
+    '${_say(between(lightNo + 1, lightEnd))}',
+  );
   stdout.writeln(
     'ahead: when the tab opened, ${warm.$2} figures drawn, ${warm.$1} '
-    'bytes kept; every row kept '
+    'bytes kept; the first 8 rows kept '
+    '${topMs == 0 ? 'not yet' : 'by ${topMs.toStringAsFixed(0)} ms'}, every row '
     '${warm.$3 == 0 ? 'not yet' : 'by ${warm.$3.toStringAsFixed(0)} ms'}; '
     'every move solved and checked '
     '${aheadMs == 0 ? 'not yet' : 'by ${aheadMs.toStringAsFixed(0)} ms'}; '

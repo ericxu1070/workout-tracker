@@ -360,7 +360,7 @@ class _RepsilonState extends State<Repsilon>
       ExercisesTab(
         shown: t == _tab,
         state: model.state,
-        inputs: (model.prefs.bodyFemale, model.prefs.birthYear),
+        inputs: (model.prefs.bodyFemale, model.prefs.birthYear, now.date),
         build: (state) => pages.exercises(context, state),
       ),
     ),
