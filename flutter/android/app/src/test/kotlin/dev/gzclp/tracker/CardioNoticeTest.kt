@@ -26,7 +26,7 @@ class CardioNoticeTest {
     @Test fun cardioShowsAChronometerCountingUpFromItsStart() {
         context.alarms("syncCardio", "name" to "Outdoor run", "start" to start, "offset" to -28_800)
         val n = shown.single()
-        assertEquals(CardioNotice.ID, n.id)
+        assertEquals(Notice.CARDIO.id, n.id)
         assertEquals("cardio", n.notification.channelId)
         assertEquals("Outdoor run", n.notification.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Started 6:05 PM", n.notification.extras.getString(Notification.EXTRA_TEXT))

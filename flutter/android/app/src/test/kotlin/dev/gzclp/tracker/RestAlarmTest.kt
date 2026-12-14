@@ -40,7 +40,7 @@ class RestAlarmTest {
         assertTrue(alarm.allowWhileIdle)
         assertEquals(ShadowAlarmManager.WINDOW_EXACT, alarm.windowLengthMs)
         val countdown = shown.single()
-        assertEquals(RestAlarm.ID, countdown.id)
+        assertEquals(Notice.REST.id, countdown.id)
         assertEquals("rest_countdown", countdown.notification.channelId)
         assertEquals("Resting", countdown.notification.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Rest after bench press set 1", countdown.notification.extras.getString(Notification.EXTRA_TEXT))
@@ -51,7 +51,7 @@ class RestAlarmTest {
 
         RestAlarmReceiver().onReceive(context, shadowOf(alarm.operation).savedIntent)
         val over = shown.single()
-        assertEquals(RestAlarm.ID, over.id)
+        assertEquals(Notice.REST.id, over.id)
         assertEquals("rest_done", over.notification.channelId)
         assertEquals("Rest over", over.notification.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Start the next set.", over.notification.extras.getString(Notification.EXTRA_TEXT))
