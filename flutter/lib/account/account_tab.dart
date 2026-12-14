@@ -28,7 +28,6 @@ class AccountTab extends StatelessWidget {
     required this.female,
     required this.birthYear,
     required this.today,
-    required this.onLogWeight,
     required this.onLift,
     required this.onStrength,
     required this.friends,
@@ -45,7 +44,6 @@ class AccountTab extends StatelessWidget {
   final bool female;
   final int? birthYear;
   final Day today;
-  final VoidCallback onLogWeight;
   final ValueChanged<String> onLift;
   final VoidCallback onStrength;
 
@@ -105,13 +103,7 @@ class AccountTab extends StatelessWidget {
             ],
           ),
           const GroupHeader('Strength'),
-          ...standingRows(
-            context,
-            state: state,
-            peer: peer,
-            onOpen: onLift,
-            onLogWeight: onLogWeight,
-          ),
+          ...standingRows(context, state: state, peer: peer, onOpen: onLift),
           const SizedBox(height: Space.xxl),
           Group(
             children: [
