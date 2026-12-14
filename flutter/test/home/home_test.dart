@@ -86,7 +86,7 @@ void main() {
     await show(tester, done);
     expect(find.text('Done for today'), findsOneWidget);
     expect(
-      find.text('$title · 11\u00a0sets · 1\u00a0quick log'),
+      find.text('$title · 11\u00a0sets · 1\u00a0quick\u00a0log'),
       findsOneWidget,
     );
   });

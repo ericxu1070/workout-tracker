@@ -295,7 +295,7 @@ class _TodayCard extends StatelessWidget {
                   ? done.single.title
                   : plural(done.length, 'workout'),
               plural(sets, 'set'),
-              if (quick > 0) plural(quick, 'quick log'),
+              if (quick > 0) plural(quick, 'quick${nb}log'),
             ].join(' · '),
             TextStyles.subhead,
             color: p.fg2,
