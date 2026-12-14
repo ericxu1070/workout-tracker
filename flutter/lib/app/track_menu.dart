@@ -113,8 +113,11 @@ Size _measure(String label, TextScaler text, double wrap) {
 /// center [plus], scaled by the width over 360 dp and pulled in until every
 /// caption stays on screen; a bubble rises clear of the ring under it; the
 /// whole rises until every caption clears [floor]. Then [subLabels] over the
-/// middle bubble, pulled in the same way, and drawn toward it only if they
-/// would cross [ceiling].
+/// middle bubble, the outer two spread to leave the middle one's caption
+/// room and pulled in the same way, the outer pair and then the middle one
+/// rising clear of what is under them;
+/// they are drawn toward it only if they would cross [ceiling], and their
+/// captions wrap only if that is not enough.
 List<_Spot> _arrange({
   required double width,
   required Offset plus,
@@ -193,17 +196,26 @@ List<_Spot> _arrange({
 
   final w = main[_middle].at;
   final room = 88 * s - Space.sm;
-  List<_Spot> subs(double squeeze) {
+  List<_Spot> subs(double squeeze, {required bool wrap}) {
+    double within(String label) =>
+        wrap ? math.max(room, _longestWord(label, text)) : double.infinity;
+    final middle = _measure(subLabels[1], text, within(subLabels[1]));
+    final apart = math.max(
+      1.0,
+      (middle.width / 2 + Space.md + Sizes.subBubble / 2) / (_subs[2].dx * s),
+    );
     final row = fit([
       for (final (j, o) in _subs.indexed)
         spot(
-          w + Offset(o.dx, (o.dy + _arc[_middle].r) * squeeze) * s,
+          w + Offset(o.dx * apart, (o.dy + _arc[_middle].r) * squeeze) * s,
           Sizes.subBubble,
           subLabels[j],
-          math.max(room, _longestWord(subLabels[j], text)),
+          within(subLabels[j]),
         ),
     ]);
-    final sides = [above(row[0], main), above(row[2], main)];
+    final risen = [above(row[0], main), above(row[2], main)];
+    final top = math.min(risen[0].at.dy, risen[1].at.dy);
+    final sides = [for (final p in risen) _moved(p, Offset(p.at.dx, top))];
     return [
       sides[0],
       above(row[1], [...main, ...sides]),
@@ -211,13 +223,15 @@ List<_Spot> _arrange({
     ];
   }
 
-  for (var squeeze = 10; squeeze > 0; squeeze--) {
-    final row = subs(squeeze / 10);
-    if (row.expand(_shapes).every((r) => r.top >= ceiling)) {
-      return [...main, ...row];
+  for (final wrap in [false, true]) {
+    for (var squeeze = 10; squeeze > 0; squeeze--) {
+      final row = subs(squeeze / 10, wrap: wrap);
+      if (row.expand(_shapes).every((r) => r.top >= ceiling)) {
+        return [...main, ...row];
+      }
     }
   }
-  return [...main, ...subs(0)];
+  return [...main, ...subs(0, wrap: true)];
 }
 
 double _longestWord(String label, TextScaler text) => label
@@ -769,7 +783,10 @@ class _Bubble extends StatelessWidget {
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: slot),
               child: ExcludeSemantics(
-                child: Txt(option.label, _caption, align: TextAlign.center),
+                child: DefaultTextStyle.merge(
+                  textWidthBasis: TextWidthBasis.longestLine,
+                  child: Txt(option.label, _caption, align: TextAlign.center),
+                ),
               ),
             ),
           ],
