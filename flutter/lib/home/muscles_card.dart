@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../log/app_state.dart';
@@ -231,13 +233,32 @@ class _MusclesCardState extends State<MusclesCard> {
                           TextStyles.weighted(TextStyles.subhead, 600),
                         ),
                       ),
-                      for (final m in home)
-                        _HomeRow(
-                          widget.state,
-                          m,
-                          () => _log(m),
-                          () => widget.onExercise(m.id),
-                        ),
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          final under = home.any(
+                            (m) => !_HomeRow.fits(
+                              context,
+                              widget.state,
+                              m,
+                              box.maxWidth,
+                            ),
+                          );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: Space.md,
+                            children: [
+                              for (final m in home)
+                                _HomeRow(
+                                  widget.state,
+                                  m,
+                                  () => _log(m),
+                                  () => widget.onExercise(m.id),
+                                  under: under,
+                                ),
+                            ],
+                          );
+                        },
+                      ),
                     ],
                   ],
                 ],
@@ -283,20 +304,86 @@ String homeSuggestion(AppState state, HomeMove m) {
 }
 
 /// One Train at home row: the move, its muscle and suggestion, with How to
-/// and Log; a tap anywhere else on the row logs too.
+/// and Log beside them, or [under] them when any row's text would not fit
+/// beside them, so every row has one layout; a tap anywhere else on the row
+/// logs too.
 class _HomeRow extends StatelessWidget {
-  const _HomeRow(this.state, this.move, this.onLog, this.onHow);
+  const _HomeRow(
+    this.state,
+    this.move,
+    this.onLog,
+    this.onHow, {
+    required this.under,
+  });
 
   final AppState state;
   final HomeMove move;
   final VoidCallback onLog;
   final VoidCallback onHow;
+  final bool under;
+
+  static String _line(AppState state, HomeMove move) =>
+      '${move.muscle.label} · '
+      '${homeSuggestion(state, move).replaceFirst(' × ', '$nb×$nb')}';
+
+  /// Whether [move]'s text fits on one line beside How to and Log in
+  /// [width].
+  static bool fits(
+    BuildContext context,
+    AppState state,
+    HomeMove move,
+    double width,
+  ) =>
+      math.max(
+            textWidth(context, state.name(move.id), TextStyles.body),
+            textWidth(
+              context,
+              _line(state, move),
+              TextStyles.tabularOf(TextStyles.subhead),
+            ),
+          ) +
+          Space.md +
+          SmallPill.widthOf(context, 'How to') +
+          Space.sm +
+          SmallPill.widthOf(context, 'Log') <=
+      width;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final name = state.name(move.id);
     final suggestion = homeSuggestion(state, move);
+    final lead = IgnorePointer(
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: Space.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Txt(name, TextStyles.body),
+              Txt(
+                _line(state, move),
+                TextStyles.tabularOf(TextStyles.subhead),
+                color: p.fg2,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final trail = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: Space.sm,
+      children: [
+        SmallPill('How to', onHow, label: 'How to do $name'),
+        SmallPill(
+          'Log',
+          onLog,
+          primary: true,
+          label: 'Log $name, $suggestion, for ${move.muscle.label}',
+        ),
+      ],
+    );
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -315,40 +402,24 @@ class _HomeRow extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Space.sm),
-          child: BesideOrUnder(
-            lead: IgnorePointer(
-              child: ExcludeSemantics(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(end: Space.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Txt(name, TextStyles.body),
-                      Txt(
-                        '${move.muscle.label} · '
-                        '${suggestion.replaceFirst(' × ', '$nb×$nb')}',
-                        TextStyles.tabularOf(TextStyles.subhead),
-                        color: p.fg2,
-                      ),
-                    ],
-                  ),
+          child: under
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Space.xs,
+                  children: [
+                    lead,
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: trail,
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: lead),
+                    trail,
+                  ],
                 ),
-              ),
-            ),
-            trail: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: Space.sm,
-              children: [
-                SmallPill('How to', onHow, label: 'How to do $name'),
-                SmallPill(
-                  'Log',
-                  onLog,
-                  primary: true,
-                  label: 'Log $name, $suggestion, for ${move.muscle.label}',
-                ),
-              ],
-            ),
-          ),
         ),
       ],
     );

@@ -392,6 +392,14 @@ class PillButton extends StatelessWidget {
 
 /// A 44 dp pill for in-place actions (Skip rest, Swap); [primary] fills it.
 class SmallPill extends StatelessWidget {
+  /// The width a pill reading [text] takes, at the text size the reader
+  /// chose.
+  static double widthOf(BuildContext context, String text) => math.max(
+    textWidth(context, text, TextStyles.weighted(TextStyles.subhead, 600)) +
+        2 * Space.lg,
+    Sizes.tapTarget,
+  );
+
   const SmallPill(
     this.text,
     this.onTap, {
