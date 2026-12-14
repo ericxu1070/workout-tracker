@@ -13,6 +13,7 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import '../ui/format.dart';
+import '../workout/pickers.dart' show OnQuickLog;
 import 'muscles_card.dart';
 import 'week_numbers.dart';
 import 'year_activity.dart';
@@ -40,6 +41,8 @@ class HomeScreen extends StatelessWidget {
     required this.onStretching,
     required this.onCardio,
     required this.onSettings,
+    required this.onQuickLog,
+    required this.onExercise,
     this.meals = const [],
     this.muscleView = MuscleView.sets,
     this.yearView = YearView.lifting,
@@ -57,6 +60,8 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onStretching;
   final VoidCallback onCardio;
   final VoidCallback onSettings;
+  final OnQuickLog onQuickLog;
+  final ValueChanged<String> onExercise;
   final List<Stamp> meals;
   final MuscleView muscleView;
   final YearView yearView;
@@ -104,6 +109,8 @@ class HomeScreen extends StatelessWidget {
               state: state,
               now: now,
               female: female,
+              onQuickLog: onQuickLog,
+              onExercise: onExercise,
               initial: muscleView,
             ),
           ),
