@@ -71,7 +71,9 @@ extension WeekNumbersOf on AppState {
     return WeekNumbers(sets, volume, records, days);
   }
 
-  /// Whether a workout started on [today] has finished.
-  bool trainedOn(Day today) =>
-      records.any((s) => s.startedAt.toLocalDate() == today);
+  /// The workouts started on [today] that have finished.
+  List<SessionRecord> workoutsOn(Day today) => [
+    for (final s in workouts)
+      if (s.startedAt.toLocalDate() == today) s,
+  ];
 }

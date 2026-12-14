@@ -104,7 +104,7 @@ void main() {
     final n = AppState().weekNumbers(thursday);
     expect((n.sets, n.volume, n.records), (0, 0.0, 0));
     expect(n.days, isEmpty);
-    expect(AppState().trainedOn(thursday), isFalse);
+    expect(AppState().workoutsOn(thursday), isEmpty);
   });
 
   test('a workout started today counts as trained once it ends', () {
@@ -113,8 +113,8 @@ void main() {
         workout('today', 14, [set('today', 'squat', 200, 5)]),
       ],
     );
-    expect(state.trainedOn(thursday), isTrue);
-    expect(state.trainedOn(Day(2030, 3, 15)), isFalse);
+    expect(state.workoutsOn(thursday).map((s) => s.id), ['today']);
+    expect(state.workoutsOn(Day(2030, 3, 15)), isEmpty);
   });
 
   test('numbers keep their unit on their line', () {

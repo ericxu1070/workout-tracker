@@ -440,6 +440,32 @@ void main() {
     expect(sheet.single, isFalse);
   });
 
+  testWidgets('lift.quick-log says Saved with Undo, which clears the sets it '
+      'wrote', (tester) async {
+    final r = recorder();
+    await show(tester, liftOf(r, 'squat'));
+    await tester.tap(find.text('Quick log'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 410)),
+    );
+    await tester.tap(find.textContaining(RegExp(r'^Log \d')).last);
+    await tester.pumpAndSettle();
+    final written = r.state.oneOffs.keys.last;
+    final logged = r.lines().length;
+    expect(
+      find.textContaining(RegExp(r'^Saved Squat · \d+ × ')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(r.lines().skip(logged), [
+      ...asLines([OneOffCleared(id: written)], now),
+    ]);
+    expect(r.state.oneOffs.containsKey(written), isFalse);
+    await tester.pump(const Duration(seconds: 9));
+  });
+
   testWidgets('lift.record-max opens a quick log of one single', (
     tester,
   ) async {

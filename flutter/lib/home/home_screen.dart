@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../history/history_math.dart' show tenths;
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/muscles.dart';
@@ -31,7 +32,6 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.state,
     required this.now,
-    required this.daysPerWeek,
     required this.waterGoalMl,
     required this.female,
     required this.onStart,
@@ -50,7 +50,6 @@ class HomeScreen extends StatelessWidget {
 
   final AppState state;
   final Stamp now;
-  final int daysPerWeek;
   final int waterGoalMl;
   final bool female;
   final VoidCallback onStart;
@@ -92,7 +91,7 @@ class HomeScreen extends StatelessWidget {
                 child: _WeekStrip(today, numbers.days),
               ),
               const Hairline(),
-              _Numbers(numbers, daysPerWeek),
+              _Numbers(numbers, state.program.days.length),
             ],
           ),
           const GroupHeader('Past year'),
@@ -257,6 +256,7 @@ class _TodayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final active = state.active;
+    final done = state.workoutsOn(today);
     final Widget body;
     if (active != null) {
       body = Column(
@@ -275,15 +275,14 @@ class _TodayCard extends StatelessWidget {
           PillButton('Resume workout', onStart, primary: true),
         ],
       );
-    } else if (state.trainedOn(today)) {
-      final todays = [
-        for (final s in state.records)
-          if (s.startedAt.toLocalDate() == today) s,
-      ];
-      final sets = todays.fold(
+    } else if (done.isNotEmpty) {
+      final sets = done.fold(
         0,
         (n, s) => n + s.sets.fold(0, (m, x) => m + (x.done ? x.sets ?? 1 : 0)),
       );
+      final quick = state.records
+          .where((s) => s.quick && s.startedAt.toLocalDate() == today)
+          .length;
       body = Column(
         key: const ValueKey('done'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -291,7 +290,13 @@ class _TodayCard extends StatelessWidget {
         children: [
           Txt('Done for today', TextStyles.title3),
           Txt(
-            '${todays.last.title} · ${plural(sets, 'set')}',
+            [
+              done.length == 1
+                  ? done.single.title
+                  : plural(done.length, 'workout'),
+              plural(sets, 'set'),
+              if (quick > 0) plural(quick, 'quick${nb}log'),
+            ].join(' · '),
             TextStyles.subhead,
             color: p.fg2,
           ),
@@ -519,10 +524,7 @@ class _Tracking extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final weighIns = [
-      for (final w in state.weighIns())
-        if (w.at.toLocalDate() == today) w,
-    ];
+    final weight = state.dailyBodyWeight()[today];
     final ml = state.water.values
         .where((w) => Stamp.tryParse(w.at)?.toLocalDate() == today)
         .fold(0, (n, w) => n + w.ml);
@@ -536,9 +538,7 @@ class _Tracking extends StatelessWidget {
         _Row(
           true,
           'Weigh-in',
-          weighIns.isEmpty
-              ? 'No weigh-in yet'
-              : '${weighIns.last.lb.toStringAsFixed(1)}${nb}lb',
+          weight == null ? 'No weigh-in yet' : '${tenths(weight)}${nb}lb',
           onWeighIn,
         ),
         _Row(
@@ -607,7 +607,6 @@ class _Activity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final min = (sec / 60).round();
     return Group(
       children: [
         GroupRow(
@@ -620,7 +619,7 @@ class _Activity extends StatelessWidget {
                 children: [
                   Txt(title, TextStyles.headline),
                   Txt(
-                    sec == 0 ? none : '${plural(min, 'min', 'min')} this week',
+                    sec == 0 ? none : '${Fmt.minutes(sec)} this week',
                     TextStyles.subhead,
                     color: p.fg2,
                   ),

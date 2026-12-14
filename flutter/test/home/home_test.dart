@@ -1,12 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/demo/demo_log.dart';
+import 'package:repsilon/engine/activities.dart';
+import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/ui/format.dart';
 import 'package:repsilon/home/muscles_card.dart';
 import 'package:repsilon/home/week_numbers.dart';
 import 'package:repsilon/home/year_activity.dart';
 import 'package:repsilon/home/year_chart.dart';
 import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/streak.dart';
 
@@ -16,6 +19,9 @@ Future<void> show(WidgetTester tester, AppState state, {MuscleView? view}) =>
     pumpWhole(tester, home(state, view: view ?? MuscleView.sets), 360);
 
 Finder said(String label) => find.bySemanticsLabel(label);
+
+AppState after(AppState s, List<Event> events) =>
+    events.fold(s, (s, e) => s.apply(Entry(0, now, e)));
 
 void main() {
   setUp(taps.clear);
@@ -64,6 +70,72 @@ void main() {
     expect(taps, ['Start']);
   });
 
+  testWidgets('Done for today names the workout and counts a quick log '
+      'apart, since a quick log is not a workout', (tester) async {
+    final done = after(fold(demoLog(now, trainedToday: true)), [
+      ...Commands.quickLog(
+        fold(demoLog(now, trainedToday: true)),
+        'Push-up',
+        3,
+        10,
+        null,
+        now,
+      ),
+    ]);
+    final title = done.workoutsOn(now.toLocalDate()).single.title;
+    await show(tester, done);
+    expect(find.text('Done for today'), findsOneWidget);
+    expect(
+      find.text('$title · 11\u00a0sets · 1\u00a0quick\u00a0log'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a quick log alone leaves the next workout to start', (
+    tester,
+  ) async {
+    final quick = after(
+      demo,
+      Commands.quickLog(demo, 'Push-up', 3, 10, null, now),
+    );
+    await show(tester, quick);
+    expect(find.text('Done for today'), findsNothing);
+    expect(find.text('Next workout'), findsOneWidget);
+    expect(find.text('Start workout'), findsOneWidget);
+  });
+
+  testWidgets('the weigh-in row shows the day\'s first weigh-in, as every '
+      'other screen counts it', (tester) async {
+    final later = after(demo, [
+      ...Commands.logBodyWeight(demo, null, now.plusSeconds(60), 180.4),
+    ]);
+    expect(later.dailyBodyWeight()[now.toLocalDate()], 182.2);
+    await show(tester, later);
+    expect(find.text('182.2\u00a0lb'), findsOneWidget);
+    expect(find.text('180.4\u00a0lb'), findsNothing);
+  });
+
+  testWidgets('Cardio\'s card writes its minutes as the Cardio page does', (
+    tester,
+  ) async {
+    final ran = after(demo, [
+      ...Commands.logCardio(
+        demo,
+        null,
+        Activities.of('running')!,
+        now.plusSeconds(-600),
+        18,
+        null,
+        null,
+        null,
+        now,
+      ),
+    ]);
+    await show(tester, ran);
+    expect(find.text('${Fmt.minutes(18)} this week'), findsOneWidget);
+    expect(Fmt.minutes(18), '<1 min');
+  });
+
   testWidgets('an open workout offers Resume workout', (tester) async {
     final open = fold([
       ...demoLog(now),
@@ -110,7 +182,8 @@ void main() {
       findsOneWidget,
     );
     expect(said('PRs: ${n.records}'), findsOneWidget);
-    expect(said('Days trained: 2 of\u00a03'), findsOneWidget);
+    expect(demo.program.days.length, 4);
+    expect(said('Days trained: 2 of\u00a04'), findsOneWidget);
     semantics.dispose();
   });
 
@@ -192,7 +265,7 @@ void main() {
     tester,
   ) async {
     await show(tester, demo);
-    expect(find.text('10\u00a0min this week'), findsOneWidget);
+    expect(find.text('10 min this week'), findsOneWidget);
     expect(find.text('No cardio yet this week'), findsOneWidget);
     await tester.tap(find.text('Stretching').last);
     await tester.tap(find.text('Cardio').last);

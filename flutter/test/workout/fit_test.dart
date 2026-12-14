@@ -86,7 +86,7 @@ void main() {
     h.prefs
       ..restEndMillis = (h.clock.epochSecond + 100) * 1000
       ..restTotalSec = 180
-      ..restLabel = 'Rest after squat set 1';
+      ..restLabel = 'Rest after Squat set 1';
     await sweep(tester, h, checks: 11);
   });
 

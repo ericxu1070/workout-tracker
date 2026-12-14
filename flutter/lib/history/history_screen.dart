@@ -516,7 +516,7 @@ class AllHistory extends StatelessWidget {
         ),
       ]);
     } else {
-      final workouts = state.sessions.where((s) => !s.quick).toList();
+      final workouts = state.workouts;
       if (workouts.isNotEmpty) {
         final recent = workouts
             .skip(workouts.length - 16 < 0 ? 0 : workouts.length - 16)
@@ -564,15 +564,17 @@ class AllHistory extends StatelessWidget {
           ),
         ]);
       } else {
-        final lifts = rows.whereType<SessionRecord>().length;
-        final runs = rows.length - lifts;
+        final records = rows.whereType<SessionRecord>();
+        final quick = records.where((s) => s.quick).length;
+        final lifts = records.length - quick;
+        final runs = rows.length - records.length;
         head.add(
           GroupHeader(
-            runs == 0
-                ? counted(lifts, 'workout')
-                : lifts == 0
-                ? counted(runs, 'cardio session')
-                : '$lifts lifting · $runs cardio',
+            [
+              if (lifts > 0) counted(lifts, 'workout'),
+              if (quick > 0) counted(quick, 'quick log'),
+              if (runs > 0) counted(runs, 'cardio session'),
+            ].join(' · '),
           ),
         );
       }

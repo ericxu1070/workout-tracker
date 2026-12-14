@@ -153,6 +153,16 @@ class _PressableState extends State<Pressable>
   }
 
   @override
+  void didUpdateWidget(Pressable old) {
+    super.didUpdateWidget(old);
+    if (!widget.enabled && old.enabled) {
+      _repeat?.cancel();
+      _down = false;
+      _press.value = 0;
+    }
+  }
+
+  @override
   void dispose() {
     _repeat?.cancel();
     _press.dispose();
@@ -491,7 +501,7 @@ class MiniStep extends StatelessWidget {
 
 /// A big value between 64 dp minus and plus buttons; [label] names what they
 /// change ("Decrease squat weight"). The digits keep one size at any text
-/// scale.
+/// scale. A button dims and stops at its limit ([canMinus], [canPlus]).
 class Stepper extends StatelessWidget {
   const Stepper(
     this.value,
@@ -501,6 +511,8 @@ class Stepper extends StatelessWidget {
     this.unit,
     this.repeat = false,
     this.label,
+    this.canMinus = true,
+    this.canPlus = true,
   });
 
   final String value;
@@ -509,11 +521,13 @@ class Stepper extends StatelessWidget {
   final String? unit;
   final bool repeat;
   final String? label;
+  final bool canMinus;
+  final bool canPlus;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    Widget step(Glyph g, String verb, VoidCallback f) {
+    Widget step(Glyph g, String verb, VoidCallback f, bool enabled) {
       final spoken = [verb, ?label].join(' ');
       return Pressable(
         onTap: f,
@@ -521,6 +535,7 @@ class Stepper extends StatelessWidget {
         fill: p.fill,
         label: spoken,
         repeat: repeat,
+        enabled: enabled,
         child: SizedBox.square(
           dimension: Sizes.stepperButton,
           child: Center(
@@ -533,7 +548,7 @@ class Stepper extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        step(Glyph.minus, 'Decrease', onMinus),
+        step(Glyph.minus, 'Decrease', onMinus, canMinus),
         Flexible(
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -549,7 +564,7 @@ class Stepper extends StatelessWidget {
             ),
           ),
         ),
-        step(Glyph.plus, 'Increase', onPlus),
+        step(Glyph.plus, 'Increase', onPlus, canPlus),
       ],
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Tab, TabBar;
@@ -172,6 +174,36 @@ void main() {
     await tapText(tester, 'Exercises');
     expect(offset(tester, ExercisesScreen), exercises);
     expect(nav(tester).canPop(), isFalse);
+  });
+
+  testWidgets('a quick log from Home says Saved with Undo, which clears the '
+      'sets it wrote', (tester) async {
+    final rig = weighed();
+    await launch(tester, rig);
+    await tester.ensureVisible(find.text('Untrained').last);
+    await tester.drag(scrollOf(HomeScreen), const Offset(0, 300));
+    await settle(tester);
+    await tester.tap(find.text('Untrained').first, warnIfMissed: false);
+    await settle(tester);
+    await tester.ensureVisible(find.text('Log').first);
+    await settle(tester);
+    await tester.tap(find.text('Log').first);
+    await settle(tester);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 410)),
+    );
+    await tester.tap(find.textContaining(RegExp(r'^Log \d')).last);
+    await settle(tester);
+    final written = rig.store.state.oneOffs.keys.single;
+    expect(find.textContaining(RegExp(r'^Saved .+ · \d+ × ')), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(rig.store.state.oneOffs, isEmpty);
+    expect(
+      utf8.decode(rig.store.bytes).trim().split('\n').last,
+      contains('"one_off_clear"'),
+    );
+    expect(utf8.decode(rig.store.bytes), contains('"id":"$written"'));
   });
 
   testWidgets('a tab swaps in place on the first frame, with no slide', (
