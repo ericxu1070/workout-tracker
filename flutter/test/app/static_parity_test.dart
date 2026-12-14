@@ -48,6 +48,27 @@ void main() {
     expect(found, isEmpty);
   });
 
+  test('design.terms: the plan is a program, never a split', () {
+    final literal = RegExp('\'[^\']*\'|"[^"]*"');
+    final code = RegExp(r'\$\{[^}]*\}|\$\w+');
+    final split = RegExp(r'\bsplits?\b', caseSensitive: false);
+    final named = RegExp(
+      r"Bro split|split (squat|stance|progression)|Legs & splits|"
+      r"(front|middle|front & middle)[ -]splits?|Splits day|^.split.$",
+      caseSensitive: false,
+    );
+    final found = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File && f.path.endsWith('.dart'))
+          for (final line in f.readAsLinesSync())
+            if (!line.trimLeft().startsWith('//'))
+              for (final m in literal.allMatches(line.replaceAll(code, '')))
+                if (split.hasMatch(m[0]!.replaceAll(named, '')))
+                  '${f.path}: ${m[0]}',
+    ];
+    expect(found, isEmpty);
+  });
+
   test('launch.icon: an adaptive icon with its monochrome layer, the '
       'Kotlin app\'s mark on launcher_bg', () {
     const res = 'android/app/src/main/res';

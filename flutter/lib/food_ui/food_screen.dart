@@ -189,7 +189,7 @@ class _FoodScreenState extends State<FoodScreen> {
     for (final e in events) {
       if (e is WaterLogged) {
         _showUndo(
-          'Logged $ml ml',
+          'Logged ${WaterLog.formatVolume(ml)}',
           () => widget.apply(WaterLog.clearWater(e.id)),
         );
       }
@@ -603,9 +603,9 @@ class FoodPage extends StatelessWidget {
     final intake = WaterLog.totalMlForDay(state, day);
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
     final pill = SmallPill(
-      '+$cupMl ml',
+      '+${WaterLog.formatVolume(cupMl)}',
       onCup,
-      label: 'Log $cupMl ml of water',
+      label: 'Log ${WaterLog.formatVolume(cupMl)} of water',
       writes: true,
     );
     final footnote = TextStyles.tabularOf(TextStyles.footnote);
@@ -667,7 +667,7 @@ class FoodPage extends StatelessWidget {
                 Positioned.fill(
                   child: Pressable(
                     onTap: onWater,
-                    label: 'Water intake\n$intake / $goalMl ml',
+                    label: 'Water intake\n${ringAmount(intake, goalMl)}',
                     shape: const RoundedRectangleBorder(),
                     scale: 1,
                     child: const SizedBox.expand(),
@@ -697,7 +697,7 @@ class FoodPage extends StatelessWidget {
                           _Inert(Txt('Water intake', TextStyles.body)),
                           _Inert(
                             Txt(
-                              '$intake / $goalMl ml',
+                              ringAmount(intake, goalMl),
                               TextStyles.footnote,
                               color: p.fg2,
                             ),

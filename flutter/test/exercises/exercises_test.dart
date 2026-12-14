@@ -423,10 +423,10 @@ void main() {
 
   testWidgets('lift.add-to-split with no split', (tester) async {
     await show(tester, liftOf(recorder(), 'squat'));
-    await tester.tap(find.text('Add to split'));
+    await tester.tap(find.text('Add to program'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Make a split first, then add Squat to one of its days.'),
+      find.text('Make a program first, then add Squat to one of its days.'),
       findsOneWidget,
     );
   });

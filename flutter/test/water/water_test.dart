@@ -259,7 +259,7 @@ void main() {
     await tester.pump();
     expect(chosen.last, 1000);
     expect(find.text('Jug'), findsOneWidget);
-    expect(find.text('Log 1000 ml'), findsOneWidget);
+    expect(find.text('Log 1,000 ml'), findsOneWidget);
     await tester.tapAt(rect.centerLeft + const Offset(10, 0));
     await tester.pump();
     expect(chosen.last, 100);

@@ -184,7 +184,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             (id) => model.apply(Commands.chooseProgram(model.state, id)),
           ),
           const GroupFooter(
-            'You can build your own split once you have started.',
+            'You can build your own program once you have started.',
           ),
         ],
       ),

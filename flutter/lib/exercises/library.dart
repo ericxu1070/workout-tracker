@@ -455,14 +455,14 @@ List<Widget> addToSplitSheet(
   final p = RepsilonTheme.of(context);
   return [
     SheetTitle(
-      'Add to split',
+      'Add to program',
       body: splits.isEmpty
-          ? 'Make a split first, then add $name to one of its days.'
+          ? 'Make a program first, then add $name to one of its days.'
           : 'Pick the day $name goes on.',
     ),
     if (splits.isEmpty)
       if (onNewSplit != null)
-        PillButton('New split', onNewSplit, primary: true, glyph: Glyph.plus)
+        PillButton('New program', onNewSplit, primary: true, glyph: Glyph.plus)
       else
         const SizedBox.shrink()
     else

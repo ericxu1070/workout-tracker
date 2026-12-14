@@ -206,7 +206,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                     ],
                     const SizedBox(height: Space.xl),
                     PillPair(
-                      'Add to split',
+                      'Add to program',
                       () => setState(() => _adding = true),
                       'Quick log',
                       () => _quickLog(false),

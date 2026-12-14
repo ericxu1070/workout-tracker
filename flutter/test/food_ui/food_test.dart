@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 meal'), findsOneWidget);
     expect(find.text('7:05 PM'), findsOneWidget);
-    expect(find.text('400 / 2500 ml'), findsOneWidget);
+    expect(find.text('400 / 2,500 ml'), findsOneWidget);
     expect(find.text('Greek yogurt'), findsNothing);
   });
 
@@ -130,7 +130,7 @@ void main() {
     testWidgets('the pill logs one cup on the day, with Undo', (tester) async {
       final kit = Kit();
       final log = await open(tester, kit);
-      expect(find.text('1080 / 2500 ml'), findsOneWidget);
+      expect(find.text('1,080 / 2,500 ml'), findsOneWidget);
       final before = log.state;
       await tester.tap(find.text('+250 ml'));
       await tester.tap(find.text('+250 ml'));
@@ -140,14 +140,14 @@ void main() {
         log.lines(),
         asLines(WaterLog.logWater(before, 250, onDay(today)), now),
       );
-      expect(find.text('1330 / 2500 ml'), findsOneWidget);
+      expect(find.text('1,330 / 2,500 ml'), findsOneWidget);
       expect(find.text('Logged 250 ml'), findsOneWidget);
       expect(find.byType(WaterScreen), findsNothing);
       final id = (log.calls.single.single as WaterLogged).id;
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(log.lines().last, asLines(WaterLog.clearWater(id), now).single);
-      expect(find.text('1080 / 2500 ml'), findsOneWidget);
+      expect(find.text('1,080 / 2,500 ml'), findsOneWidget);
     });
 
     testWidgets('the pill is its own button, named for what it logs', (

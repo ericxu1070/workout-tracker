@@ -1,5 +1,4 @@
 import '../engine/norms.dart';
-import '../ui/format.dart';
 import '../log/app_state.dart';
 import '../log/kotlin.dart';
 import '../log/standing.dart';

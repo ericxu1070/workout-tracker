@@ -4,6 +4,7 @@ import '../app/mirror.dart';
 import '../engine/cycle.dart';
 import '../engine/plates.dart';
 import '../engine/program.dart';
+import '../log/water.dart';
 import '../log/commands.dart';
 import '../log/time.dart';
 import '../platform/features.dart';
@@ -313,7 +314,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     ];
     return [
-      const GroupHeader('Your splits'),
+      const GroupHeader('Your programs'),
       Group(
         children: [
           for (final (i, s) in splits.indexed)
@@ -349,7 +350,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           AddRow(
-            'New split',
+            'New program',
             () => _showNewSplit(context),
             first: splits.isEmpty,
           ),
@@ -704,7 +705,7 @@ class GoalRows extends StatelessWidget {
         ),
         StepRow(
           'Water each day',
-          '$waterGoalMl ml',
+          WaterLog.formatVolume(waterGoalMl),
           first: false,
           valueWidth: 120,
           less: 'Less water',
@@ -895,47 +896,50 @@ class _SwatchButton extends StatelessWidget {
   final Color ring;
 
   @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    shape: const CircleBorder(),
-    label: tint.label,
-    selected: on,
-    child: SizedBox(
-      height: 48,
-      child: Center(
-        child: Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: on
-              ? BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: ring, width: Sizes.focusRing),
-                )
-              : null,
+  Widget build(BuildContext context) {
+    final swatch = swatchOf(tint, palette);
+    return Pressable(
+      onTap: onTap,
+      shape: const CircleBorder(),
+      label: tint.label,
+      selected: on,
+      child: SizedBox(
+        height: 48,
+        child: Center(
           child: Container(
-            width: 26,
-            height: 26,
+            width: 36,
+            height: 36,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: palette.bg,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: RepsilonTheme.of(context).separator,
-                width: Sizes.hairline,
-              ),
-            ),
+            decoration: on
+                ? BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: ring, width: Sizes.focusRing),
+                  )
+                : null,
             child: Container(
-              width: 10,
-              height: 10,
+              width: 26,
+              height: 26,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: palette.accent,
+                color: swatch.page,
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: RepsilonTheme.of(context).separator,
+                  width: Sizes.hairline,
+                ),
+              ),
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: swatch.dot,
+                  shape: BoxShape.circle,
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

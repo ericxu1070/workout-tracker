@@ -42,7 +42,7 @@ abstract final class WaterLog {
   static int goalMl(AppState state, Day day, int? override) =>
       override ?? recommendedMlOn(state, day);
 
-  static String formatVolume(int ml) => '$ml ml';
+  static String formatVolume(int ml) => '${thousands(ml)} ml';
 
   static List<WaterLogged> entriesForDay(AppState state, [Day? day]) {
     final list = sortedBy(state.water.values, (w) => w.at);
