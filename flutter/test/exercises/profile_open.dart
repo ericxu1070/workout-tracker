@@ -7,7 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
-import 'package:repsilon/exercises/figures_ahead.dart';
+import 'package:repsilon/exercises/exercises_ahead.dart';
 import 'package:repsilon/exercises/library.dart';
 import 'package:repsilon/form/figure.dart';
 import 'package:repsilon/form/motions.dart';
@@ -28,7 +28,7 @@ import 'package:repsilon/ui/theme.dart';
 ///     build/linux/x64/profile/bundle/repsilon 150
 ///
 /// With `first` it only waits for every figure to be solved, drawn and
-/// saved ([FiguresAhead]), as on the app's first launch, and says when.
+/// saved ([ExercisesAhead]), as on the app's first launch, and says when.
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final started = Stopwatch()..start();
@@ -42,7 +42,7 @@ Future<void> main(List<String> args) async {
   final timings = <FrameTiming>[];
   SchedulerBinding.instance.addTimingsCallback(timings.addAll);
   final palette = ValueNotifier(Palettes.darkBlue);
-  FiguresAhead.on = true;
+  ExercisesAhead.on = true;
   final moves = listedMoves(state);
   var keptMs = 0.0;
   Timer.periodic(const Duration(milliseconds: 20), (t) {
@@ -64,8 +64,11 @@ Future<void> main(List<String> args) async {
             palette: palette.value,
             child: DefaultTextStyle(
               style: TextStyles.body.copyWith(color: palette.value.fg),
-              child: FiguresAhead(
+              child: ExercisesAhead(
                 state: state,
+                female: false,
+                birthYear: null,
+                today: now.date,
                 child: Align(
                   alignment: Alignment.topLeft,
                   child: SizedBox(
@@ -92,12 +95,12 @@ Future<void> main(List<String> args) async {
   int frame() => PlatformDispatcher.instance.frameData.frameNumber;
   await SchedulerBinding.instance.endOfFrame;
   var aheadMs = 0.0;
-  FiguresAhead.ready.whenComplete(
+  ExercisesAhead.ready.whenComplete(
     () => aheadMs = started.elapsedMicroseconds / 1000,
   );
-  final saved = FiguresAhead.saved(Figure.shape, palette.value, 3);
+  final saved = ExercisesAhead.saved(Figure.shape, palette.value, 3);
   if (args.contains('first')) {
-    await FiguresAhead.ready;
+    await ExercisesAhead.ready;
     stdout.writeln(
       'first launch: every move solved, drawn and saved by '
       '${started.elapsedMilliseconds} ms; ${_files(saved)}',

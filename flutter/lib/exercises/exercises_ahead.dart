@@ -11,23 +11,36 @@ import '../form_ui/form_view.dart' show loadFigure;
 import '../form_ui/stills.dart';
 import '../log/app_state.dart';
 import '../ui/theme.dart';
-import 'exercises_screen.dart' show listedMoves;
+import '../log/time.dart';
+import 'exercises_screen.dart' show listedMoves, tabSteps;
 import 'library.dart' show rowStill;
 
-/// Has the figure of each row the Exercises tab lists ready before the tab
-/// shows it, from the app's start and again when the log, palette, density
-/// or body changes. First it reads the figures saved on disk last time
-/// ([FiguresAhead.saved]), which needs no move solved. Then, in the tab's
-/// order, it solves each move in the background and draws its figure, one
-/// at a time and only once a frame's time has passed with no frame drawn or
-/// asked for, so it waits out every animation, scroll and drag. A figure
-/// that differs from the one saved replaces it, on screen and on disk, so an
-/// app that changed a move shows the new one once it is solved. It does
-/// nothing unless [on], which the app turns on as it starts.
-class FiguresAhead extends StatefulWidget {
-  const FiguresAhead({super.key, required this.state, required this.child});
+/// Has the Exercises tab ready before it opens, from the app's start and
+/// again when the log, palette, density, body or day changes: what its
+/// first build works out ([tabSteps]), and the figure of each row it lists.
+/// Each step, and each figure, waits until a frame's time has passed with
+/// no frame drawn or asked for, so it waits out every animation, scroll and
+/// drag. First it reads the figures saved on disk last time
+/// ([ExercisesAhead.saved]), which needs no move solved, then works out the
+/// tab's numbers while the moves solve in the background, then draws each
+/// figure in the tab's order. A figure that differs from the one saved
+/// replaces it, on screen and on disk, so an app that changed a move shows
+/// the new one once it is solved. It does nothing unless [on], which the
+/// app turns on as it starts.
+class ExercisesAhead extends StatefulWidget {
+  const ExercisesAhead({
+    super.key,
+    required this.state,
+    required this.female,
+    required this.birthYear,
+    required this.today,
+    required this.child,
+  });
 
   final AppState state;
+  final bool female;
+  final int? birthYear;
+  final Day today;
   final Widget child;
 
   static var on = false;
@@ -44,20 +57,33 @@ class FiguresAhead extends StatefulWidget {
       Directory('${root.path}/$body-${palette.id}-${dpr.toStringAsFixed(3)}');
 
   @override
-  State<FiguresAhead> createState() => _FiguresAheadState();
+  State<ExercisesAhead> createState() => _ExercisesAheadState();
 }
 
-class _FiguresAheadState extends State<FiguresAhead> {
+class _ExercisesAheadState extends State<ExercisesAhead> {
   Object? _for;
+  Day? _today;
 
   void _ahead() {
-    if (!FiguresAhead.on) return;
+    if (!ExercisesAhead.on) return;
     final palette = RepsilonTheme.of(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final want = (widget.state, palette, dpr, Figure.shape);
-    if (want == _for) return;
+    final w = widget;
+    final want = (w.state, palette, dpr, Figure.shape, w.female, w.birthYear);
+    if (want == _for && w.today == _today) return;
     _for = want;
-    FiguresAhead.ready = _ready(widget.state, palette, dpr);
+    _today = w.today;
+    ExercisesAhead.ready = _ready(
+      w.state,
+      palette,
+      dpr,
+      tabSteps(
+        w.state,
+        female: w.female,
+        birthYear: w.birthYear,
+        today: w.today,
+      ),
+    );
   }
 
   @override
@@ -67,7 +93,7 @@ class _FiguresAheadState extends State<FiguresAhead> {
   }
 
   @override
-  void didUpdateWidget(FiguresAhead old) {
+  void didUpdateWidget(ExercisesAhead old) {
     super.didUpdateWidget(old);
     _ahead();
   }
@@ -83,14 +109,19 @@ var _counting = false;
 /// How many sets of saved figures stay on disk, the most recently used.
 const _sets = 4;
 
-Future<void> _ready(AppState state, Palette palette, double dpr) async {
+Future<void> _ready(
+  AppState state,
+  Palette palette,
+  double dpr,
+  List<void Function()> steps,
+) async {
   final run = ++_run;
   final body = Figure.shape;
   bool current() => run == _run && Figure.shape == body;
   await _quiet();
   if (!current()) return;
   final ids = listedMoves(state);
-  final dir = FiguresAhead.saved(body, palette, dpr);
+  final dir = ExercisesAhead.saved(body, palette, dpr);
   final read = <String>{};
   for (final id in ids) {
     final (key, _, _, _) = rowStill(id, palette, dpr);
@@ -113,6 +144,11 @@ Future<void> _ready(AppState state, Palette palette, double dpr) async {
   final solved = {
     for (final id in ids) id: _try(Motions.solved(id).then((_) => true)),
   };
+  for (final step in steps) {
+    await _quiet();
+    if (!current()) return;
+    step();
+  }
   for (final id in ids) {
     if (await solved[id]! == null) continue;
     final (key, w, h, draw) = rowStill(id, palette, dpr);

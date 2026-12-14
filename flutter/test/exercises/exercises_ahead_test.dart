@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:repsilon/exercises/figures_ahead.dart';
+import 'package:repsilon/exercises/exercises_ahead.dart';
 import 'package:repsilon/exercises/library.dart';
 import 'package:repsilon/form/figure.dart';
 import 'package:repsilon/form/motion.dart' as form;
@@ -20,19 +20,25 @@ form.Motion _only(String id) => _moves.contains(id)
     ? (Motions.of(id)..solve())
     : throw StateError('$id is not solved in this test');
 
-/// Runs [FiguresAhead] over the made-up lifter's log in [palette] until it
+/// Runs [ExercisesAhead] over the made-up lifter's log in [palette] until it
 /// has done all it can, at density 2, with only [_moves] able to be
 /// solved.
 Future<void> ahead(WidgetTester tester, Palette palette) async {
   surface(tester, 360, 800);
   await tester.pumpWidget(
     app(
-      FiguresAhead(state: recorder().state, child: const SizedBox()),
+      ExercisesAhead(
+        state: recorder().state,
+        female: false,
+        birthYear: null,
+        today: now.date,
+        child: const SizedBox(),
+      ),
       palette: palette,
     ),
   );
   var done = false;
-  FiguresAhead.ready.whenComplete(() => done = true);
+  ExercisesAhead.ready.whenComplete(() => done = true);
   for (var i = 0; i < 3000 && !done; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 5)),
@@ -43,7 +49,7 @@ Future<void> ahead(WidgetTester tester, Palette palette) async {
 }
 
 File saved(Palette palette, String id) =>
-    File('${FiguresAhead.saved(Figure.shape, palette, 2).path}/$id.png');
+    File('${ExercisesAhead.saved(Figure.shape, palette, 2).path}/$id.png');
 
 ui.Image? kept(Palette palette, String id) =>
     Stills.kept(rowStill(id, palette, 2).$1);
@@ -55,13 +61,13 @@ void main() {
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('figures');
-    FiguresAhead.root = dir;
-    FiguresAhead.on = true;
+    ExercisesAhead.root = dir;
+    ExercisesAhead.on = true;
     Motions.solving = _only;
   });
 
   tearDown(() {
-    FiguresAhead.on = false;
+    ExercisesAhead.on = false;
     Motions.solving = solving;
     dir.deleteSync(recursive: true);
   });
@@ -153,7 +159,7 @@ void main() {
         'old-4',
         'old-3',
         'old-2',
-        FiguresAhead.saved(Figure.shape, p, 2).path.split('/').last,
+        ExercisesAhead.saved(Figure.shape, p, 2).path.split('/').last,
       },
     );
   });
