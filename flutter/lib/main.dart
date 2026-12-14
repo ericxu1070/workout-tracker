@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Tab, TabBar;
 
 import 'account/account_model.dart';
+import 'account/gym_pass.dart';
+import 'account/progress_photos.dart';
 import 'account/supabase.dart';
 import 'app/app_model.dart';
 import 'app/mirror.dart';
@@ -18,6 +20,7 @@ import 'food/classifier.dart';
 import 'food/food_log.dart';
 import 'food/food_memory.dart';
 import 'food/open_food_facts.dart';
+import 'food/scanner.dart';
 import 'food_ui/photos.dart';
 import 'history/deletes.dart';
 import 'home/home_screen.dart';
@@ -29,6 +32,8 @@ import 'onboarding/onboarding.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'platform/alarms.dart';
 import 'platform/fake_alarms.dart';
+import 'platform/features.dart';
+import 'platform/screen.dart';
 import 'settings/prefs.dart';
 import 'settings/store.dart';
 import 'settings_ui/appearance.dart';
@@ -58,9 +63,28 @@ Future<void> main(List<String> args) async {
       account: accountOf(model, stores.account, httpTransport),
       celebrations: Celebrations(CelebrationPrefs(stores.celebrations)),
       foods: deviceFoods(dir),
+      kept: deviceAccountKit(dir, PassStore(await openFile(passFile))),
     ),
   );
 }
+
+/// Account's own things on the phone (ADR 55): [pass], the progress photos
+/// in [dir]'s `progress` folder, which the backup rules leave out, the
+/// camera and picker, the scanner, the gallery and the screen's brightness.
+AccountKit deviceAccountKit(Directory dir, PassStore pass) => (
+  pass: pass,
+  progress: FoodLog(
+    Directory('${dir.path}/$progressFolder'),
+    const CopyPhotoWriter(),
+  ),
+  photos: PickerPhotos(),
+  scan: Scanner.scan,
+  saveToGallery: hasGallerySave
+      ? (photo) =>
+            filesChannel.invokeMethod<String>('saveToGallery', photo.path)
+      : null,
+  brighten: brighten,
+);
 
 /// The app's version, as the Kotlin build's `VERSION_NAME`.
 const appVersion = String.fromEnvironment('VERSION_NAME', defaultValue: '2.0');
@@ -131,6 +155,7 @@ class Repsilon extends StatefulWidget {
     this.celebrations,
     this.coachOf = deviceCoach,
     this.foods,
+    this.kept,
   });
 
   final AppModel? model;
@@ -140,6 +165,7 @@ class Repsilon extends StatefulWidget {
   final Celebrations? celebrations;
   final CoachOf coachOf;
   final FoodKit? foods;
+  final AccountKit? kept;
 
   @override
   State<Repsilon> createState() => _RepsilonState();
@@ -161,6 +187,7 @@ class _RepsilonState extends State<Repsilon>
     widget.coachOf,
     account: account,
     foods: widget.foods,
+    kept: widget.kept,
   );
   late final onboarding = Onboarding(model.prefs, hasLog: model.state.started);
   late final AppLifecycleListener _lifecycle;

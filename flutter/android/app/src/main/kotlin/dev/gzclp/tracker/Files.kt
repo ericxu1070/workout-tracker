@@ -1,14 +1,18 @@
 package dev.gzclp.tracker
 
 import android.app.Activity
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.provider.MediaStore.Images
+import android.provider.MediaStore.MediaColumns
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 /**
  * Where the log lives and the sync folder it is mirrored into (`flutter/lib/app/`). The log is `filesDir/gzclp-log.jsonl`, where the
@@ -19,6 +23,7 @@ object Files {
     const val CHANNEL = "dev.gzclp.tracker/files"
     const val NAME = "gzclp-log.jsonl"
     const val PICK = 2
+    const val GALLERY = "Pictures/Repsilon"
 
     fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         val reply = try {
@@ -27,6 +32,7 @@ object Files {
                 "folderName" -> name(context, Uri.parse(call.arguments as String))
                 "readLog" -> read(context, Uri.parse(call.argument<String>("uri")!!), call.argument<Boolean>("create")!!)
                 "appendLog" -> append(context, Uri.parse(call.argument<String>("uri")!!), call.argument<ByteArray>("bytes")!!, call.argument<Number>("at")!!.toLong())
+                "saveToGallery" -> saveToGallery(context, File(call.arguments as String))
                 else -> return result.notImplemented()
             }
         } catch (e: Exception) {
@@ -59,6 +65,26 @@ object Files {
         check(length(context, doc) == at) { "Mirror length mismatch" }
         context.contentResolver.openOutputStream(doc, "wa")?.use { it.write(bytes) } ?: error("Could not write $NAME")
         return length(context, doc)
+    }
+
+    /** A copy of the JPEG [photo] in the phone's gallery under [GALLERY], as its content URI; it needs no permission from Android 10. */
+    fun saveToGallery(context: Context, photo: File): String {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaColumns.DISPLAY_NAME, photo.name)
+            put(MediaColumns.MIME_TYPE, "image/jpeg")
+            put(MediaColumns.RELATIVE_PATH, GALLERY)
+            put(MediaColumns.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("Could not save to the gallery")
+        try {
+            resolver.openOutputStream(uri)?.use { out -> photo.inputStream().use { it.copyTo(out) } } ?: error("Could not save to the gallery")
+            resolver.update(uri, ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }, null, null)
+        } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            throw e
+        }
+        return uri.toString()
     }
 
     fun name(context: Context, tree: Uri): String? = query(context, dir(tree), Document.COLUMN_DISPLAY_NAME) { it.getString(0) }
