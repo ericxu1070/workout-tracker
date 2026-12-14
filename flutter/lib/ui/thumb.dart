@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -115,7 +116,9 @@ class ThumbMotion {
 }
 
 /// [count] equal segments on a [frame] with one [thumb] pill sliding under
-/// them: tap a segment, or drag the thumb and let go over one. With [onDown]
+/// them: tap a segment, or drag the thumb and let go over one. Given the
+/// [pager] that shows the segments' pages, the thumb follows a swipe of the
+/// pages as it goes, stretching with its speed. With [onDown]
 /// a segment is chosen as the finger lands. Only a finger landing on the
 /// thumb drags it; held, the bar swells and the thumb lifts. [segment] draws
 /// segment i on the bar, and again on the thumb when its second argument is
@@ -134,6 +137,7 @@ class ThumbRow extends StatefulWidget {
     required this.segment,
     this.onDown = false,
     this.ring,
+    this.pager,
   });
 
   final int count;
@@ -146,6 +150,7 @@ class ThumbRow extends StatefulWidget {
   final Widget Function(int i, bool onThumb) segment;
   final bool onDown;
   final Color? ring;
+  final PageController? pager;
 
   @override
   State<ThumbRow> createState() => _ThumbRowState();
@@ -185,7 +190,30 @@ class _ThumbRowState extends State<ThumbRow> with TickerProviderStateMixin {
     ),
   };
 
-  double get _target => _drag ?? widget.selected.toDouble();
+  double get _target => _drag ?? _swipe ?? widget.selected.toDouble();
+
+  double? get _swipe {
+    final pager = widget.pager;
+    if (pager == null || !pager.hasClients) return null;
+    final at = pager.position;
+    if (at.userScrollDirection == ScrollDirection.idle ||
+        !at.hasContentDimensions) {
+      return null;
+    }
+    return pager.page?.clamp(0, widget.count - 1.0);
+  }
+
+  void _paged() {
+    if (_swipe != null) motion.momentum = true;
+    _chase();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.pager?.addListener(_paged);
+  }
+
   double get _segmentWidth => (_width - 2 * Space.xs) / widget.count;
   double _offThumb(double x) =>
       (x -
@@ -200,6 +228,10 @@ class _ThumbRowState extends State<ThumbRow> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(ThumbRow old) {
     super.didUpdateWidget(old);
+    if (old.pager != widget.pager) {
+      old.pager?.removeListener(_paged);
+      widget.pager?.addListener(_paged);
+    }
     if (old.selected != widget.selected) _chase();
   }
 
@@ -314,6 +346,7 @@ class _ThumbRowState extends State<ThumbRow> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    widget.pager?.removeListener(_paged);
     _hold?.cancel();
     _ticker.dispose();
     _lift.dispose();

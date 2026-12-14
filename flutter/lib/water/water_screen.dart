@@ -522,7 +522,7 @@ class WaterRing extends StatelessWidget {
         padding: const EdgeInsets.all(Space.lg),
         decoration: BoxDecoration(
           color: p.elevated,
-          borderRadius: BorderRadius.circular(Radii.lg),
+          borderRadius: BorderRadius.circular(Radii.xl),
         ),
         child: Row(
           children: [

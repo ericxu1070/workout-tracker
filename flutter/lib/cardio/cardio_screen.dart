@@ -348,8 +348,8 @@ class CardioPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: Space.md),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+        ClipPath(
+          clipper: const ShapeBorderClipper(shape: StadiumBorder()),
           child: SizedBox(
             height: 8,
             child: ColoredBox(
