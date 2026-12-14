@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food/food_log.dart';
@@ -713,6 +714,56 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Photo 1 of 2'), findsOneWidget);
+    });
+
+    testWidgets('a slow drag moves the photos under the finger, and letting '
+        'go past half settles on the next', (tester) async {
+      await open(tester, Kit().seeded());
+      await tapText(tester, 'Chicken salad');
+      final photo = find.descendant(
+        of: find.byType(PhotoEstimates),
+        matching: find.byType(MealPhoto),
+      );
+      final start = tester.getTopLeft(photo).dx;
+      final g = await tester.startGesture(tester.getCenter(photo));
+      final width = tester.getSize(photo).width;
+      for (var i = 0; i < 30; i++) {
+        await g.moveBy(Offset(-width * 0.6 / 30, 0));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(photo, findsNWidgets(2));
+      expect(
+        tester.getTopLeft(photo.first).dx,
+        closeTo(start - width * 0.6, kTouchSlop + width * 0.6 / 30),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(photo, findsOneWidget);
+      expect(tester.getTopLeft(photo).dx, start);
+      expect(find.text('Photo 2 of 2'), findsOneWidget);
+      expect(find.text('Top estimates'), findsOneWidget);
+    });
+
+    testWidgets('a slow drag short of half springs back to the same photo', (
+      tester,
+    ) async {
+      await open(tester, Kit().seeded());
+      await tapText(tester, 'Chicken salad');
+      final photo = find.descendant(
+        of: find.byType(PhotoEstimates),
+        matching: find.byType(MealPhoto),
+      );
+      final g = await tester.startGesture(tester.getCenter(photo));
+      for (var i = 0; i < 10; i++) {
+        await g.moveBy(const Offset(-8, 0));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(find.text('Photo 1 of 2'), findsOneWidget);
+      expect(find.text('Confirmed estimate'), findsOneWidget);
     });
 
     testWidgets('Take photo in the sheet adds to that meal', (tester) async {
