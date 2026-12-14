@@ -362,6 +362,11 @@ class _Ladder extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final at = steps.indexOf(Ladders.step(id) ?? '');
+    final number = TextStyles.tabularOf(TextStyles.body);
+    final widest = [
+      for (var i = 1; i <= steps.length; i++) widestWord(context, '$i', number),
+    ].reduce(math.max);
+    final numbers = math.max(Space.xl, widest + Space.sm);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -374,12 +379,8 @@ class _Ladder extends StatelessWidget {
                 onTap: step == id ? null : () => onOpen(step),
                 children: [
                   SizedBox(
-                    width: Space.xl,
-                    child: Txt(
-                      '${i + 1}',
-                      TextStyles.tabularOf(TextStyles.body),
-                      color: p.fg2,
-                    ),
+                    width: numbers,
+                    child: Txt('${i + 1}', number, color: p.fg2),
                   ),
                   Expanded(
                     child: BesideOrUnder(

@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:repsilon/engine/ladders.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/lift_math.dart';
@@ -97,6 +99,42 @@ void main() {
         }.difference(names),
       );
       expect(shown, contains(m.name));
+    }
+  });
+
+  testWidgets('every ladder step number shows on one line at 320 dp, at 100% '
+      'and 200% text', (tester) async {
+    surface(tester, 320, 800, density: 3);
+    for (final ladder in Ladders.all) {
+      for (final scale in [1.0, 2.0]) {
+        await tester.pumpWidget(
+          app(liftOf(recorder(), ladder.first), width: 320, scale: scale),
+        );
+        await tester.pump();
+        await whole(tester);
+        final steps = find
+            .ancestor(
+              of: find.text('Learn in this order'),
+              matching: find.byType(Column),
+            )
+            .first;
+        for (var i = 1; i <= ladder.length; i++) {
+          final p = tester.renderObject<RenderParagraph>(
+            find.descendant(of: steps, matching: find.text('$i')),
+          );
+          final lines = {
+            for (final b in p.getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: '$i'.length),
+            ))
+              b.top,
+          };
+          expect(
+            lines,
+            hasLength(1),
+            reason: '$i in ${ladder.first} at $scale',
+          );
+        }
+      }
     }
   });
 
