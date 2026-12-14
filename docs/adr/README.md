@@ -46,3 +46,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [44. The Track menu draws its lines in one painter and blurs the page once](0044-track-menu-lines-and-blur.md)
 - [45. Exercises is ready before it opens, and its row figures are saved on disk](0045-exercises-ready-before-it-opens.md)
 - [47. The Gradle mirror init script runs after settings](0047-gradle-mirror-after-settings.md)
+- [48. The stretch coach moves to Google's speech engine and picks its best offline voice](0048-coach-picks-its-voice.md)
