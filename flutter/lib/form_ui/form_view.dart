@@ -505,9 +505,11 @@ class _FormPainter extends CustomPainter {
   bool shouldRepaint(_FormPainter old) => true;
 }
 
-/// A collapsed Show form row that opens the exercise's 3D figure inline; it
-/// loads and animates nothing until opened, and is absent for an exercise
-/// with no motion of its own.
+/// A collapsed Show form row that opens the exercise's 3D figure inline, in
+/// a well about as tall as a phone's row is wide, since the figure is framed
+/// to fit any angle it turns to and so scales with the well's shorter side;
+/// it loads and animates nothing until opened, and is absent for an
+/// exercise with no motion of its own.
 class FormToggle extends StatefulWidget {
   const FormToggle(this.exId, {super.key});
 
@@ -549,7 +551,7 @@ class _FormToggleState extends State<FormToggle> {
         ),
         if (_open)
           Container(
-            height: 240,
+            height: 320,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: p.fill,
