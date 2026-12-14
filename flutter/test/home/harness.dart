@@ -9,6 +9,7 @@ import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart';
+import 'package:repsilon/workout/pickers.dart' show OnQuickLog;
 
 /// Thursday noon, the clock every Home test reads.
 final now = Stamp(Day(2030, 3, 14), 12 * 3600, -8 * 3600);
@@ -31,6 +32,7 @@ Widget home(
   MuscleView view = MuscleView.sets,
   YearView year = YearView.lifting,
   List<Stamp> meals = const [],
+  OnQuickLog? onQuickLog,
 }) {
   final p = palette ?? Palettes.darkBlue;
   void tap(String name) => taps.add(name);
@@ -71,6 +73,8 @@ Widget home(
                     onStretching: () => tap('Stretching'),
                     onCardio: () => tap('Cardio'),
                     onSettings: () => tap('Settings'),
+                    onQuickLog: onQuickLog ?? (name, _, _, _, _) => tap(name),
+                    onExercise: (id) => tap('How to $id'),
                   ),
                 ),
               ),
