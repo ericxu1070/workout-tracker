@@ -1,13 +1,14 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/home/muscles_card.dart';
+import 'package:repsilon/home/year_activity.dart';
 import 'package:repsilon/home/year_chart.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import 'harness.dart';
+import 'year_log.dart';
 
 /// Draws shadows, as the device does, for this test only.
 void shadows() {
@@ -53,20 +54,25 @@ void main() {
     }
   }
 
-  final year = fold(demoLog(now, weeks: 52));
-  for (final (name, palette, width, scale) in shots) {
-    testWidgets('year $name', (tester) async {
-      await pumpWhole(
-        tester,
-        home(year, palette: palette, width: width, scale: scale),
-        width,
-      );
-      await expectLater(
-        find
-            .ancestor(of: find.byType(YearChart), matching: find.byType(Group))
-            .first,
-        matchesGoldenFile('goldens/year-$name.png'),
-      );
-    });
+  final year = fold(yearLog(now));
+  for (final view in YearView.values) {
+    for (final (name, palette, width, scale) in shots) {
+      testWidgets('year ${view.name} $name', (tester) async {
+        await pumpWhole(
+          tester,
+          home(year, year: view, palette: palette, width: width, scale: scale),
+          width,
+        );
+        await expectLater(
+          find
+              .ancestor(
+                of: find.byType(YearChart),
+                matching: find.byType(Group),
+              )
+              .first,
+          matchesGoldenFile('goldens/year-${view.name}-$name.png'),
+        );
+      });
+    }
   }
 }
