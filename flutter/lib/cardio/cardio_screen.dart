@@ -779,7 +779,9 @@ class CardioStopSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Stepper(
-              Fmt.clock(s.durationSec),
+              s.durationSec < 60
+                  ? '${s.durationSec}'
+                  : Fmt.clock(s.durationSec),
               () => update(
                 s.copyWith(
                   durationSec: math.max(
@@ -791,6 +793,11 @@ class CardioStopSheet extends StatelessWidget {
               () => update(
                 s.copyWith(durationSec: math.min(s.durationSec + 60, s.maxSec)),
               ),
+              unit: switch (s.durationSec) {
+                < 60 => 'sec',
+                < 3600 => 'min',
+                _ => 'hr',
+              },
               repeat: true,
               label: 'duration',
             ),
@@ -830,9 +837,7 @@ class CardioStopSheet extends StatelessWidget {
                       Fmt.rpe(r),
                       TextStyles.tabularOf(TextStyles.headline),
                       color: p.accent,
-                    )
-                  else
-                    Txt('Not set', TextStyles.body, color: p.fg2),
+                    ),
                 ],
               ),
             ),

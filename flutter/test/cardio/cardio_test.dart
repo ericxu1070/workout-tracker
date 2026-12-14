@@ -224,6 +224,16 @@ void main() {
     },
   );
 
+  testWidgets('cardio.stop-sheet.duration: an 18 s session reads 18 sec, '
+      'not a clock that could mean 18 minutes', (tester) async {
+    await open(tester, log: running(now.plusSeconds(-18)));
+    await tester.tap(find.text('Stop cardio'));
+    await tester.pumpAndSettle();
+    expect(find.text('18'), findsOneWidget);
+    expect(find.text(' sec'), findsOneWidget);
+    expect(find.text('0:18'), findsOneWidget);
+  });
+
   testWidgets('cardio.stop-sheet: Save writes Kotlin stopCardio, once', (
     tester,
   ) async {
@@ -233,6 +243,8 @@ void main() {
     await tester.tap(find.text('Stop cardio'));
     await tester.pumpAndSettle();
     expect(find.text('41:30'), findsNWidgets(2));
+    expect(find.text(' min'), findsOneWidget);
+    expect(find.text('Not set'), findsNWidgets(2));
     await tester.tap(find.bySemanticsLabel('Decrease duration'));
     await tester.pumpAndSettle();
     expect(find.text('40:30'), findsOneWidget);
