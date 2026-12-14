@@ -702,9 +702,9 @@ class FilterChip extends StatelessWidget {
   }
 }
 
-/// One [FilterChip] for each of [texts], the one at [selected] chosen, in as
-/// few rows as fit, each row as full as the first, so no chip sits alone
-/// on a row under fuller ones.
+/// One [FilterChip] for each of [texts], the one at [selected] chosen, in
+/// as few rows as fit without leaving one chip alone on the last row under
+/// fuller ones; where no such rows fit, one chip a row.
 class ChipRows extends StatelessWidget {
   const ChipRows(this.texts, this.selected, this.onPick, {super.key});
 
