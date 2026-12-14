@@ -1,4 +1,4 @@
-# 42. A move the log defines itself masks a new built-in with its id
+# 44. A move the log defines itself masks a new built-in with its id
 
 Status: Accepted
 

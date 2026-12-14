@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/widgets.dart';
 
@@ -31,9 +33,10 @@ import 'week_view.dart';
 
 enum HistoryView { week, month, all }
 
-/// History: a large title over a fixed Week, Month, All switch and three
+/// History: a large title over a Week, Month, All switch and three
 /// swipeable pages, which keep their place while a page is pushed over
-/// them. A workout row opens [onOpen], a lift [onExercise], and a cardio
+/// them. The pages run to the top of the screen: the title scrolls away with
+/// the shown page and the switch stays at the top, on glass (ADR 43). A workout row opens [onOpen], a lift [onExercise], and a cardio
 /// session its edit sheet here.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
@@ -67,7 +70,10 @@ class _HistoryScreenState extends State<HistoryScreen>
     with Deletes<HistoryScreen> {
   late var _view = widget.initialView;
   late final _pages = PageController(initialPage: _view.index);
+  final _scrolls = [for (final _ in HistoryView.values) ScrollController()];
   final _holds = ValueNotifier(0);
+  var _top = 0.0;
+  var _title = 0.0;
   Day? _monday;
   var _query = '';
   CardioDraft? _draft;
@@ -83,6 +89,9 @@ class _HistoryScreenState extends State<HistoryScreen>
   @override
   void dispose() {
     _pages.dispose();
+    for (final s in _scrolls) {
+      s.dispose();
+    }
     final holds = _holds;
     WidgetsBinding.instance.addPostFrameCallback((_) => holds.dispose());
     super.dispose();
@@ -188,17 +197,42 @@ class _HistoryScreenState extends State<HistoryScreen>
     ),
   );
 
-  Widget _page(Widget child) => _Kept(
+  Widget _page(HistoryView view, Widget child) => _Kept(
     child: ListView(
+      controller: _scrolls[view.index],
       padding: EdgeInsets.fromLTRB(
         Space.lg,
-        0,
+        _top,
         Space.lg,
         Space.x3 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [child],
     ),
   );
+
+  double _scrolled(int i) =>
+      _scrolls[i].hasClients ? math.max(0, _scrolls[i].offset) : 0;
+
+  /// How far the title has scrolled away: the shown page's scroll, blended
+  /// between two pages through a swipe so the header never jumps.
+  double get _shift {
+    final at = _pages.hasClients && _pages.position.hasContentDimensions
+        ? _pages.page ?? _view.index.toDouble()
+        : _view.index.toDouble();
+    final a = at.floor().clamp(0, HistoryView.values.length - 1);
+    final b = at.ceil().clamp(0, HistoryView.values.length - 1);
+    final off = lerpDouble(_scrolled(a), _scrolled(b), at - a)!;
+    return off.clamp(0, math.max(0, _title - Space.sm));
+  }
+
+  void _measured(double top, double title) {
+    if (mounted && (top != _top || title != _title)) {
+      setState(() {
+        _top = top;
+        _title = title;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -212,39 +246,9 @@ class _HistoryScreenState extends State<HistoryScreen>
           Positioned.fill(
             child: ColoredBox(
               color: p.bg,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Stack(
                 children: [
-                  _dimmed(
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        Space.lg,
-                        MediaQuery.paddingOf(context).top,
-                        Space.lg,
-                        0,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (widget.onBack case final back?)
-                            NavRow(onBack: back)
-                          else
-                            const SizedBox(height: 52),
-                          Semantics(
-                            header: true,
-                            child: Txt('History', TextStyles.largeTitle),
-                          ),
-                          const SizedBox(height: Space.lg),
-                          Segmented(
-                            const ['Week', 'Month', 'All'],
-                            _view.index,
-                            _select,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
+                  Positioned.fill(
                     child: ValueListenableBuilder(
                       valueListenable: _holds,
                       builder: (context, holds, _) => PageView(
@@ -256,6 +260,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                             setState(() => _view = HistoryView.values[i]),
                         children: [
                           _page(
+                            HistoryView.week,
                             WeekView(
                               state: widget.state,
                               meals: widget.meals,
@@ -270,6 +275,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                             ),
                           ),
                           _page(
+                            HistoryView.month,
                             Padding(
                               padding: const EdgeInsets.only(top: Space.lg),
                               child: MonthGrid(
@@ -289,9 +295,80 @@ class _HistoryScreenState extends State<HistoryScreen>
                               onCardio: _openCardio,
                               deleting: deleting,
                               onDelete: askDelete,
+                              controller: _scrolls[HistoryView.all.index],
+                              top: _top,
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height:
+                        MediaQuery.paddingOf(context).top +
+                        Space.sm +
+                        Space.xs +
+                        Sizes.segment / 2,
+                    child: ScrollEdge.fade(p),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_pages, ..._scrolls]),
+                      builder: (context, child) => Transform.translate(
+                        offset: Offset(0, -_shift),
+                        child: child,
+                      ),
+                      child: _dimmed(
+                        Measured(
+                          onHeight: (h) => _measured(h, _title),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              Space.lg,
+                              MediaQuery.paddingOf(context).top,
+                              Space.lg,
+                              0,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Measured(
+                                  onHeight: (h) => _measured(_top, h),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (widget.onBack case final back?)
+                                        NavRow(onBack: back)
+                                      else
+                                        const SizedBox(height: 52),
+                                      Semantics(
+                                        header: true,
+                                        child: Txt(
+                                          'History',
+                                          TextStyles.largeTitle,
+                                        ),
+                                      ),
+                                      const SizedBox(height: Space.lg),
+                                    ],
+                                  ),
+                                ),
+                                Segmented(
+                                  const ['Week', 'Month', 'All'],
+                                  _view.index,
+                                  _select,
+                                  pager: _pages,
+                                  glass: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -390,6 +467,8 @@ class AllHistory extends StatelessWidget {
     required this.onCardio,
     required this.deleting,
     required this.onDelete,
+    this.controller,
+    this.top = 0,
   });
 
   final AppState state;
@@ -399,6 +478,8 @@ class AllHistory extends StatelessWidget {
   final ValueChanged<Cardio> onCardio;
   final Deletion? deleting;
   final ValueChanged<Deletion> onDelete;
+  final ScrollController? controller;
+  final double top;
 
   @override
   Widget build(BuildContext context) {
@@ -498,9 +579,10 @@ class AllHistory extends StatelessWidget {
     }
     final shownRows = all.isEmpty ? const <Object>[] : rows;
     return ListView.builder(
+      controller: controller,
       padding: EdgeInsets.fromLTRB(
         Space.lg,
-        0,
+        top,
         Space.lg,
         Space.x3 + MediaQuery.paddingOf(context).bottom,
       ),
@@ -936,7 +1018,7 @@ class _SessionScreenState extends State<SessionScreen>
                         : (x) => s.setGaps[(x.exercise, x.tier, x.setIndex)],
                     wrap: (rows) => SwipeToDelete(
                       label: 'Delete ${state.name(ex)}',
-                      radius: Radii.lg,
+                      radius: Radii.xl,
                       confirming: _same(
                         deleting,
                         ExerciseDeletion(s.id, ex, tier),

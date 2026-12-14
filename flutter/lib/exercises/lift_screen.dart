@@ -122,13 +122,17 @@ class _LiftScreenState extends State<LiftScreen>
               AspectRatio(
                 aspectRatio: 16 / 10,
                 child: switch (moving) {
-                  null => FigureWell(id),
+                  null => FigureWell(id, radius: Radii.lg),
                   _ => Pressable(
                     onTap: () => setState(() => _viewing = true),
                     label: 'Show $name in 3D',
                     shape: _well,
                     scale: Motion.smallPressScale,
-                    child: FigureWell(id, playing: Motion.on(context)),
+                    child: FigureWell(
+                      id,
+                      playing: Motion.on(context),
+                      radius: Radii.lg,
+                    ),
                   ),
                 },
               ),
@@ -290,7 +294,7 @@ class _LiftScreenState extends State<LiftScreen>
 }
 
 final _well = RoundedSuperellipseBorder(
-  borderRadius: BorderRadius.circular(Radii.md),
+  borderRadius: BorderRadius.circular(Radii.lg),
 );
 
 /// [child], given the room the tallest of [texts] would take in [style];

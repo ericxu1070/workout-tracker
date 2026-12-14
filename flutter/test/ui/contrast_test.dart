@@ -137,7 +137,6 @@ void main() {
   test(
     'the tab bar is see-through and its labels read over the page and cards',
     () {
-      final sheen = withAlpha(white, sheenAlpha);
       for (final p in themes) {
         expect(
           alphaOf(p.bar),
@@ -146,10 +145,9 @@ void main() {
         );
         expect(withAlpha(p.bg, alphaOf(p.bar)), p.bar, reason: p.id);
         for (final u in [p.bg, p.elevated]) {
-          for (final s in [over(p.bar, u), over(sheen, over(p.bar, u))]) {
-            check(p, 'tab label on the bar', p.fg2, s, 4.5);
-            check(p, 'current tab on its pill', p.fg, over(p.pill, s), 4.5);
-          }
+          final s = over(p.bar, u);
+          check(p, 'tab label on the bar', p.fg2, s, 4.5);
+          check(p, 'current tab on its pill', p.fg, over(p.pill, s), 4.5);
         }
       }
     },

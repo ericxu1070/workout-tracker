@@ -781,7 +781,7 @@ class _BarPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(x, bottom - h, barW, h),
-          const Radius.circular(3),
+          const Radius.circular(Radii.xs),
         ),
         Paint()..color = dim ? withAlpha(c, 0.35) : c,
       );
