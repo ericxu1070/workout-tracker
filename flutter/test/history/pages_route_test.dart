@@ -6,7 +6,7 @@ import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/exercises/body_weight_screen.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
-import 'package:repsilon/exercises/strength_page.dart';
+import 'package:repsilon/strength_ui/strength_screen.dart';
 import 'package:repsilon/history/history_screen.dart';
 import 'package:repsilon/ui/theme.dart';
 
@@ -90,7 +90,7 @@ void main() {
       );
       await tester.tap(find.text('Strength').first);
       await tester.pumpAndSettle();
-      expect(find.byType(StrengthPage), findsOneWidget);
+      expect(find.byType(StrengthScreen), findsOneWidget);
       final year = model.prefs.birthYear;
       await tester.tap(find.bySemanticsLabel('Earlier birth year').first);
       await tester.pumpAndSettle();
@@ -101,7 +101,7 @@ void main() {
       expect(find.textContaining('percentile').hitTestable(), findsWidgets);
       await back(tester);
       await back(tester);
-      expect(find.byType(StrengthPage), findsNothing);
+      expect(find.byType(StrengthScreen), findsNothing);
       expect(find.byType(ExercisesScreen), findsOneWidget);
     },
   );
@@ -136,7 +136,7 @@ void main() {
     expect(offset(), at);
 
     final strength = find.descendant(
-      of: find.byType(StrengthPage),
+      of: find.byType(StrengthScreen),
       matching: find.byType(Scrollable),
     );
     double strengthOffset() =>
