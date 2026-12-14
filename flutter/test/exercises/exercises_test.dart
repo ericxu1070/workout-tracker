@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/body_weight_screen.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
-import 'package:repsilon/exercises/library.dart' show FilterRow;
+import 'package:repsilon/exercises/library.dart' show FigureRow, FilterRow;
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
 import 'package:repsilon/history/charts.dart';
@@ -154,6 +154,42 @@ void main() {
     expect(
       find.text('Check the spelling, or try part of the name.'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('Polish 20: a search lists the exact name first, then names '
+      'that start with it, under a header that fits what is above it', (
+    tester,
+  ) async {
+    await show(tester, exercisesOf(recorder()));
+    final field = find.byType(EditableText);
+    await tester.enterText(field, 'pull');
+    await tester.pumpAndSettle();
+    List<String> rest() => [
+      for (final slice in tester.widgetList<GroupSlice>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is GroupSlice &&
+              (w.key! as ValueKey<String>).value.startsWith('move/'),
+        ),
+      ))
+        (slice.child as FigureRow).name,
+    ];
+    final names = rest();
+    expect(names.first, 'Pull-up');
+    expect(names, containsAll(['Archer pull-up', 'Assisted pull-up']));
+    expect(find.text('Lifts'), findsOneWidget);
+    expect(find.text('More exercises'), findsOneWidget);
+    await tester.enterText(field, 'archer');
+    await tester.pumpAndSettle();
+    expect(find.text('Lifts'), findsNothing);
+    expect(find.text('More exercises'), findsNothing);
+    expect(find.text('Exercises'), findsNWidgets(2));
+    await tester.enterText(field, 'Face pull');
+    await tester.pumpAndSettle();
+    expect(
+      tester.widgetList<FigureRow>(find.byType(FigureRow)).first.name,
+      'Face pull',
     );
   });
 
