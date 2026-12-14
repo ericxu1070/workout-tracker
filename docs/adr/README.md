@@ -44,3 +44,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [42. The Flutter app's cards are rounder and its tab bar is muted glass](0042-calmer-cards-and-glass.md)
 - [43. Flutter pages run under their top and bottom controls](0043-pages-run-under-their-controls.md)
 - [44. The Track menu draws its lines in one painter and blurs the page once](0044-track-menu-lines-and-blur.md)
+- [45. Exercises is ready before it opens, and its row figures are saved on disk](0045-exercises-ready-before-it-opens.md)

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../engine/programs.dart';
+import '../form/motions.dart';
 import '../history/deletes.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
@@ -137,13 +138,16 @@ class _ExercisesScreenState extends State<ExercisesScreen>
       PinnedHeaderSliver(
         child: ScrollEdge(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
+            padding: const EdgeInsets.only(bottom: Space.sm),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SearchField(
-                  _query,
-                  (q) => setState(() => ExercisesFind.query = q),
+                Padding(
+                  padding: pad,
+                  child: SearchField(
+                    _query,
+                    (q) => setState(() => ExercisesFind.query = q),
+                  ),
                 ),
                 const SizedBox(height: Space.sm),
                 FilterPills(
@@ -358,6 +362,44 @@ class _ExercisesScreenState extends State<ExercisesScreen>
       ],
     );
   }
+}
+
+/// The moves of the figures in the rows the Exercises tab lists, in its
+/// order, each once.
+List<String> listedMoves(AppState state) {
+  final seen = _Seen.of(state);
+  return {
+    for (final l in seen.logs) ?Motions.resolve(l.id),
+    for (final m in seen.library) ?Motions.resolve(m.id),
+  }.toList();
+}
+
+/// What the tab's first build works out, step by step, to be done ahead of
+/// time ([ExercisesAhead]): the lists and filter choices, body weight,
+/// Strength, each logged row's line, and the muscle map's paths.
+List<void Function()> tabSteps(
+  AppState state, {
+  required bool female,
+  required int? birthYear,
+  required Day today,
+}) {
+  final seen = _Seen.of(state);
+  return [
+    () => seen.choices,
+    () => seen.average,
+    () => seen.lifts,
+    () => seen.total(female, birthYear, today),
+    () {
+      for (final l in seen.logs) {
+        seen.row(l);
+      }
+    },
+    () {
+      for (final v in bodyViews.values) {
+        v.sides;
+      }
+    },
+  ];
 }
 
 /// What the tab shows of a state that takes its whole history to work out,
