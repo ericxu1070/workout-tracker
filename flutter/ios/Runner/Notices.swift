@@ -115,7 +115,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
       guard let kind = args["kind"] as? String else { return result(Notices.bad(call)) }
       center.removeDeliveredNotifications(withIdentifiers: Notices.slots(kind))
       result(nil)
-    case "syncCardio":
+    case "syncCardio", "syncQuickLog":
       result(nil)
     case "notificationsAllowed":
       center.getNotificationSettings { settings in

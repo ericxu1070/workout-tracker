@@ -10,8 +10,13 @@ void main() {
     expect(manifest, contains('android:allowBackup="false"'));
   });
 
-  test('widgets.none: no home screen widget', () {
-    expect(manifest, isNot(contains('android.appwidget')));
+  test('widgets.none: the only home screen widgets are the gym pass, its '
+      'barcode and Quick log (ADR 56)', () {
+    expect(
+      RegExp(r'@xml/(\w+)" />').allMatches(manifest).map((m) => m[1]).toList(),
+      ['widget_pass', 'widget_pass_wide', 'widget_quick_log'],
+    );
+    expect('android.appwidget.provider'.allMatches(manifest), hasLength(3));
   });
 
   test('menus.none-else: no menu, dropdown or popup in the app', () {

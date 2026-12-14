@@ -55,6 +55,16 @@ final class SettingsNav {
     if (on) allowNotifications();
   }
 
+  /// Turns the Quick log notification on or off; turned on, it asks for
+  /// notifications and posts once they are allowed.
+  Future<void> quickLog(bool on) async {
+    model.changeSettings((p) => p.quickLog = on);
+    await model.syncQuickLog();
+    if (!on) return;
+    await allowNotifications();
+    await model.syncQuickLog();
+  }
+
   Future<void> time(
     BuildContext context,
     void Function(Prefs, int) set,

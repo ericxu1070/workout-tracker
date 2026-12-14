@@ -263,6 +263,11 @@ final class Prefs {
   String get stretchRoutine => _get(_p, 'stretch_routine', 'after_workout');
   set stretchRoutine(String v) => _set(_p, 'stretch_routine', v);
 
+  /// Whether the Quick log notification shows. The Flutter app's own
+  /// setting: the Kotlin app has none (ADR 56).
+  bool get quickLog => _get(_p, 'quick_log', false);
+  set quickLog(bool v) => _set(_p, 'quick_log', v);
+
   /// Null until the first launch decides, a step's name while the first-run
   /// setup runs, and [onboarded] once it is over.
   String? get onboarding => _get<String?>(_p, 'onboarding', null);

@@ -1,6 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/account/gym_pass.dart';
+import 'package:repsilon/account/gym_pass_ui.dart';
+import 'package:repsilon/app/pages.dart';
 import 'package:repsilon/cardio/cardio_screen.dart';
+import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/engine/activities.dart';
@@ -142,5 +146,63 @@ void main() {
     await tapped(tester, rig, NoticeAction.openWorkout);
     expect(workouts, findsOneWidget);
     expect(find.byType(WorkoutFlow), findsOneWidget);
+  });
+
+  testWidgets('quick log: Log food opens the food page over Home, '
+      'and writes nothing', (tester) async {
+    final rig = Rig(log: started());
+    await launch(tester, rig);
+    await tapText(tester, 'Exercises');
+    final lines = rig.lines.length;
+    await tapped(tester, rig, NoticeAction.logFood);
+    expect(find.byType(FoodScreen), findsOneWidget);
+    expect(find.byType(ExercisesScreen).hitTestable(), findsNothing);
+    expect(rig.lines, hasLength(lines));
+    expect(rig.alarms.action, isNull);
+  });
+
+  testWidgets('quick log: Log food that starts the app opens the '
+      'food page', (tester) async {
+    final rig = Rig(log: started())..alarms.action = NoticeAction.logFood;
+    await launch(tester, rig);
+    expect(find.byType(FoodScreen), findsOneWidget);
+  });
+
+  testWidgets('pass widget: the pass widget opens the pass full screen and '
+      'bright, over Account', (tester) async {
+    final bright = <bool>[];
+    final temp = tempAccountKit();
+    final kit = (
+      pass: temp.pass,
+      progress: temp.progress,
+      photos: temp.photos,
+      scan: temp.scan,
+      saveToGallery: temp.saveToGallery,
+      brighten: (bool on) async => bright.add(on),
+    );
+    await kit.pass.save((
+      gym: 'Northside Barbell Club',
+      number: 'NB-0420-1337',
+      format: PassFormat.code128,
+    ));
+    final rig = Rig(log: started());
+    await launch(tester, rig, kept: kit);
+    await tapped(tester, rig, NoticeAction.openPass);
+    expect(find.byType(PassScreen), findsOneWidget);
+    expect(bright, [true]);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(bright, [true, false]);
+    expect(find.text('Gym pass'), findsOneWidget);
+  });
+
+  testWidgets('pass widget: without a pass it opens Add gym pass, on a log '
+      'not started too', (tester) async {
+    final rig = Rig();
+    rig.prefs.onboarding = Onboarding.done;
+    rig.alarms.action = NoticeAction.openPass;
+    await launch(tester, rig);
+    expect(find.byType(PassEditScreen), findsOneWidget);
+    expect(find.byType(PassScreen), findsNothing);
   });
 }
