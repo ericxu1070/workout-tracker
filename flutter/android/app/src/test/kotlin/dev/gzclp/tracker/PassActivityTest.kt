@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams
@@ -25,6 +27,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /** The gym pass over the lock screen (ADR 66): only the pass shows, nothing on it can be tapped, and leaving it opens nothing. */
 @RunWith(RobolectricTestRunner::class)
@@ -108,5 +111,30 @@ class PassActivityTest {
         val activity = Robolectric.buildActivity(PassActivity::class.java).setup().get()
         assertEquals(View.GONE, activity.findViewById<ImageView>(R.id.bars).visibility)
         assertEquals("NB-0420-1337-9001", activity.findViewById<TextView>(R.id.number).text.toString())
+    }
+
+    @Test fun stills() = shots("light")
+
+    @Test @Config(qualifiers = "night-xxhdpi")
+    fun stillsAtNight() = shots("night")
+
+    private fun shots(mode: String) {
+        val dir = System.getenv("WIDGET_SHOTS")?.let { File(it, mode) } ?: return
+        dir.mkdirs()
+        savePass("NB-0420-1337-9001", "code128")
+        sendModules("NB-0420-1337-9001", "code128", CODE128)
+        for ((name, w, scale) in listOf(Triple("pass-lock-360", 360, 1f), Triple("pass-lock-320-200", 320, 2f))) {
+            val h = 2 * w
+            RuntimeEnvironment.setFontScale(scale)
+            val d = context.resources.displayMetrics.density
+            val root = Robolectric.buildActivity(PassActivity::class.java).setup().get().window.decorView
+            val (pw, ph) = (w * d).toInt() to (h * d).toInt()
+            root.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ph, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, pw, ph)
+            val bitmap = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(bitmap))
+            File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        RuntimeEnvironment.setFontScale(1f)
     }
 }

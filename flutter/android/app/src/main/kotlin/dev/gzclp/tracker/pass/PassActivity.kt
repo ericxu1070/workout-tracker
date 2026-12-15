@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
@@ -25,9 +26,14 @@ class PassActivity : Activity() {
         findViewById<TextView>(R.id.gym).text = pass?.gym ?: "No gym pass yet. Add it in the app's Account tab."
         val plate = findViewById<View>(R.id.plate)
         if (pass == null) return run { plate.visibility = View.GONE }
-        findViewById<TextView>(R.id.number).text = pass.number
         val metrics = resources.displayMetrics
         val width = metrics.widthPixels - (2 * (24 + 16) * metrics.density).toInt()
+        findViewById<TextView>(R.id.number).apply {
+            text = pass.number
+            while (textSize > 10 * metrics.density && paint.measureText(pass.number) > width) {
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize - metrics.density)
+            }
+        }
         val bars = PassWidgets.modules(this, pass)?.let { PassWidgets.paint(it, width, metrics.heightPixels / 2) }
         findViewById<ImageView>(R.id.bars).apply {
             if (bars == null) visibility = View.GONE else setImageBitmap(bars)
