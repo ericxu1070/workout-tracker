@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.remind.HabitKind
 import dev.gzclp.tracker.remind.Reminders
 import dev.gzclp.tracker.remind.WeighInReceiver
@@ -52,7 +51,7 @@ class RemindersTest {
         schedule(HabitKind.WEIGH_IN, tomorrow.withHour(7))
         WeighInReceiver().onReceive(context, shadowOf(alarmFor(HabitKind.WEIGH_IN).operation).savedIntent)
         val n = shown.single()
-        assertEquals(HabitKind.WEIGH_IN.notificationId, n.id)
+        assertEquals(HabitKind.WEIGH_IN.notice.id, n.id)
         assertEquals("weigh_in", n.notification.channelId)
         assertEquals(R.drawable.ic_stat_weight, n.notification.smallIcon.resId)
         assertEquals("No weigh-in today", n.notification.extras.getString(Notification.EXTRA_TITLE))
@@ -65,7 +64,7 @@ class RemindersTest {
         HabitKind.entries.forEach { schedule(it, tomorrow.withHour(20)) }
         val at = tomorrow.withHour(8).atZone(ZoneId.systemDefault())
         HabitKind.entries.forEach { Reminders.fire(context, it, at) }
-        val byKind = shown.associateBy { n -> HabitKind.entries.single { it.notificationId == n.id } }
+        val byKind = shown.associateBy { n -> HabitKind.entries.single { it.notice.id == n.id } }
         assertEquals(HabitKind.entries.toSet(), byKind.keys)
         assertEquals(HabitKind.entries.size, byKind.values.map { it.notification.smallIcon.resId }.toSet().size)
         val texts = byKind.mapValues { (_, n) -> n.notification.extras.getString(Notification.EXTRA_TITLE) + " / " + n.notification.extras.getString(Notification.EXTRA_TEXT) }
@@ -140,7 +139,7 @@ class RemindersTest {
         assertEquals(millis(tomorrow.withHour(7)), alarmFor(HabitKind.WEIGH_IN).triggerAtTime)
         assertEquals(millis(tomorrow.withHour(9).withMinute(30)), alarmFor(HabitKind.WATER).triggerAtTime)
         assertEquals(2, alarms.size)
-        assertEquals(CardioNotice.ID, shown.single().id)
+        assertEquals(Notice.CARDIO.id, shown.single().id)
     }
 
     @Test fun theUpdateReplacesAlarmsTheKotlinAppLeftAndTheyPostNothing() {
