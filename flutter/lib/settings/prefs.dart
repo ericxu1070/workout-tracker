@@ -268,6 +268,11 @@ final class Prefs {
   bool get quickLog => _get(_p, 'quick_log', false);
   set quickLog(bool v) => _set(_p, 'quick_log', v);
 
+  /// The Past year card's view, by its name; the Flutter app's own setting
+  /// (ADR 63).
+  String get yearView => _get(_p, 'year_view', 'lifting');
+  set yearView(String v) => _set(_p, 'year_view', v);
+
   /// Null until the first launch decides, a step's name while the first-run
   /// setup runs, and [onboarded] once it is over.
   String? get onboarding => _get<String?>(_p, 'onboarding', null);

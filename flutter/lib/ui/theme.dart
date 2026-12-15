@@ -885,6 +885,11 @@ abstract final class Motion {
     ratio: 0.6,
   );
   static const landSettle = Duration(milliseconds: 500);
+
+  /// The empty cup filling to the logged amount, and emptying as its water
+  /// pours into the ring (ADR 63).
+  static const cupFill = Duration(milliseconds: 200);
+  static const drain = Duration(milliseconds: 420);
   static final pagesCurve = SpringCurve(pages, pagesSettle);
   static final sheetSettle = SpringDescription.withDampingRatio(
     mass: 1,

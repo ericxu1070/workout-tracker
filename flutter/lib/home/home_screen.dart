@@ -46,6 +46,7 @@ class HomeScreen extends StatelessWidget {
     this.meals = const [],
     this.muscleView = MuscleView.sets,
     this.yearView = YearView.lifting,
+    this.onYearView,
   });
 
   final AppState state;
@@ -64,6 +65,7 @@ class HomeScreen extends StatelessWidget {
   final List<Stamp> meals;
   final MuscleView muscleView;
   final YearView yearView;
+  final ValueChanged<YearView>? onYearView;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +106,7 @@ class HomeScreen extends StatelessWidget {
                       state.dailySeconds(now),
                       today,
                       initial: yearView,
+                      onView: onYearView,
                     ),
                   ],
                 ),
