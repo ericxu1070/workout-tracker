@@ -112,7 +112,10 @@ class PageRow extends StatelessWidget {
           child: switch (value) {
             null || '' => Txt(title, TextStyles.body),
             final v => BesideOrUnder(
-              lead: Txt(title, TextStyles.body),
+              lead: Padding(
+                padding: const EdgeInsetsDirectional.only(end: Space.sm),
+                child: Txt(title, TextStyles.body),
+              ),
               trail: Txt(
                 v,
                 TextStyles.body,
