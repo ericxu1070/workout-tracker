@@ -18,9 +18,17 @@ Eric asked for one-off suggestions on the Muscles card's Untrained view: the top
   - Only moves that need nothing but the floor, a wall, a chair or a couch to hook the feet under: push-up (chest), pike push-up (front and side delts), diamond push-up, then bench dip (triceps), crunch, then plank (abs), side plank, then bicycle crunch (obliques), superman hold, then bird dog (lower back), glute bridge, then single-leg glute bridge (glutes), bodyweight squat, then wall sit (quads), Nordic curl, then reverse plank (hamstrings), Cossack squat, then Copenhagen side plank (adductors).
   - Calves: the catalog has no bodyweight calf move. Single-leg calf raise (Dumbbell equipment) is the one named exception (`homeGearException`), logged with no weight. No catalog change.
   - Skipped: rear delts and traps (no bodyweight move), and lats and upper back, biceps and forearms (only bar moves: pull-up, chin-up, dead hang, inverted row). These never appear in the list.
-- **Sets × reps.** 3 × 10 to 15 for rep moves (3 × 8 for the harder pike and diamond push-ups), 3 × 30 s for holds (Quick log's own default for a hold, `quickDefaults`), 2 × 6 for the Nordic curl. A one-sided move shows and logs its count a side.
-- **One tap.** Each row ends in How to and a primary Log pill, the secondary before the primary as `PillPair` orders them, so the row says a tap logs; a tap anywhere else on the row logs too, on a full-width press surface with the pressed fill of a tappable row. The pills sit beside the text while it fits on one line and under it otherwise (`BesideOrUnder`). Log opens the Quick log sheet on the move with the suggestion and no weight (`QuickLogSheet.start`); its Log writes `Commands.quickLog`, the one-off sets of #230, through the same `apply` the lift page uses. No new event shape.
-- **How to.** The secondary pill opens the move's lift page, with its figure and steps.
+- **Sets × reps.** 3 × 10 to 15 for rep moves (3 × 8 for the harder pike and diamond push-ups), 3 × 30 s for holds (Quick log's own default for a hold, `quickDefaults`), 2 × 6 for the Nordic curl. A one-sided move logs its count a side.
+- **The row** (Eric, 2026-12-14, after #290). Two lines, the move's name and the muscle it is listed for in fg2, with a primary Log pill on the same line at any width and text size: the name wraps within its column, and the pill keeps its size, centered on the two lines. The row shows no sets, reps or seconds; the suggestion shows where it is logged.
+- **How to.** A tap on the name and muscle opens the move's lift page, the page Exercises opens, with its figure and steps; they press like a tappable row and read "Crunch, how to". Only Log logs.
+- **Log, for reps.** One tap writes the suggestion through `Commands.quickLog`, the one-off sets of #230, with no weight and the same count on each side of a one-sided move, through the same `apply` the lift page uses. The undo bar is the confirmation, and it names what was written ("Saved Crunch · 3 × 15", with Undo). Log ignores a second tap within `Motion.once`, as every button that writes does. The move's sets are meant for a few quick minutes at home, so the Quick log sheet would be a second tap per move.
+- **Log, for a hold** (any id the catalog marks as a hold, `Builtins.hold`). Log opens a hold timer in a sheet (`flutter/lib/home/hold_timer.dart`) instead of logging:
+  - The suggested seconds on a `Stepper`, 5 s a tap, each side's for a one-sided hold, until Start.
+  - Start runs the stretch player (`StretchPlayerState`, ADR 15) over one move built from the hold: its get-ready, the hold, and for a one-sided hold the switch and the second side, with its `CountdownRing` and its cues (the move's name, Start, 3, 2, 1, Switch) through the stretch coach, so the voice and taps follow the Stretching settings. Not a second timer.
+  - The end writes one set: `Commands.quickLog` with one set of the seconds held on the left (or only) side, and on the right. One hold is one set; Log again for the next.
+  - Stop logs what was held so far. On a one-sided hold's first side it reads Next side and ends that side, so both sides are held before Stop logs; `quickLog` takes no 0 for a side. Stop is dimmed while getting ready, switching sides, and the first half second of a side, so each side logs at least 1 s, and it hands on once.
+  - Cancel, dismissing the sheet, or Back stops the timer and logs nothing.
+  - No new event shape: what a hold writes is a quick log's one-off sets, as a Quick log of the same seconds writes.
 
 ## Sources
 
@@ -40,14 +48,16 @@ The rest of the list (push-up, pike push-up, glute bridge, bodyweight squat, sup
 
 - The untrained threshold and the recovery rule are both the app's own, without a source (`docs/formulas.md` section 7); the list inherits whatever the formula audit changes in `recovery.dart`.
 - Five muscles never get a suggestion. A move for them needs a bar, a band or a new catalog id.
-- The calf raise is the only move with Dumbbell equipment in the list, and Quick log offers its weight field; the suggestion leaves it empty.
+- The calf raise is the only move with Dumbbell equipment in the list; Log writes it with no weight, and a weight goes through Quick log on its page.
 
 ## Code paths
 
 - `flutter/lib/home/train_at_home.dart`
 - `flutter/lib/home/muscles_card.dart`
 - `flutter/lib/home/home_screen.dart`
-- `flutter/lib/workout/pickers.dart` (`QuickLogSheet.start`)
+- `flutter/lib/home/hold_timer.dart`
+- `flutter/lib/stretch/stretch_player.dart` (`StretchPlayerState`)
+- `flutter/lib/stretch_ui/player_screen.dart` (`CountdownRing`)
 - `flutter/lib/main.dart`
 - `flutter/test/home/train_at_home_test.dart`
 - `flutter/test/home/train_at_home_ui_test.dart`

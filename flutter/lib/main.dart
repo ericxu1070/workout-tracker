@@ -459,6 +459,7 @@ class _RepsilonState extends State<Repsilon>
         if (quickLogged(before, written) case final saved?) showUndo(saved);
       },
       onExercise: (id) => pages.lift(context, id),
+      coach: () => widget.coachOf(model.prefs),
     ),
     Tab.progress => _underBar(
       context,

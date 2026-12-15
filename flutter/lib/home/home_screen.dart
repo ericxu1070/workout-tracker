@@ -10,6 +10,7 @@ import '../log/stats.dart';
 import '../log/streak.dart';
 import '../log/time.dart';
 import '../log/week.dart';
+import '../stretch/stretch_coach.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
@@ -43,6 +44,7 @@ class HomeScreen extends StatelessWidget {
     required this.onSettings,
     required this.onQuickLog,
     required this.onExercise,
+    required this.coach,
     this.meals = const [],
     this.muscleView = MuscleView.sets,
     this.yearView = YearView.lifting,
@@ -61,6 +63,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onSettings;
   final OnQuickLog onQuickLog;
   final ValueChanged<String> onExercise;
+  final StretchCoach Function() coach;
   final List<Stamp> meals;
   final MuscleView muscleView;
   final YearView yearView;
@@ -116,6 +119,7 @@ class HomeScreen extends StatelessWidget {
                   female: female,
                   onQuickLog: onQuickLog,
                   onExercise: onExercise,
+                  coach: coach,
                   initial: muscleView,
                 ),
               ),
