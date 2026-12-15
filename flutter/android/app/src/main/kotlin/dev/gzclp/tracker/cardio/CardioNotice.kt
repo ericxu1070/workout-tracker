@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.drawable.Icon
 import dev.gzclp.tracker.AlarmStore
 import dev.gzclp.tracker.Alarms
+import dev.gzclp.tracker.Notice
 import dev.gzclp.tracker.R
 import org.json.JSONObject
 import java.time.Instant
@@ -22,7 +23,6 @@ import java.util.Locale
 object CardioNotice {
     const val ACTION_STOP = "dev.gzclp.tracker.STOP_CARDIO"
     private const val CHANNEL = "cardio"
-    const val ID = 3
     private val time = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 
     /** The session in progress: its name, its start in epoch milliseconds and the offset it was logged at. */
@@ -38,7 +38,7 @@ object CardioNotice {
 
     fun show(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        val run = AlarmStore.read(context).optJSONObject("cardio") ?: return nm.cancel(ID)
+        val run = AlarmStore.read(context).optJSONObject("cardio") ?: return nm.cancel(Notice.CARDIO.id)
         if (!nm.areNotificationsEnabled()) return
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Cardio in progress", NotificationManager.IMPORTANCE_LOW).apply {
@@ -49,7 +49,7 @@ object CardioNotice {
         val start = run.getLong("start")
         val startedAt = OffsetDateTime.ofInstant(Instant.ofEpochMilli(start), ZoneOffset.ofTotalSeconds(run.getInt("offset")))
         nm.notify(
-            ID,
+            Notice.CARDIO.id,
             Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_rest)
                 .setContentTitle(run.getString("name"))

@@ -53,6 +53,9 @@ object Alarms {
     )
 }
 
+/** Every notification the app posts, under the one id each keeps (ADR 62). */
+enum class Notice(val id: Int) { REST(1), WEIGH_IN(2), MEAL(3), STRETCH(4), WATER(5), QUICK_LOG(7), CARDIO(8) }
+
 /** What Dart last asked for, kept in `files/alarms.json` so the receivers can act without the Flutter engine. */
 object AlarmStore {
     private fun file(context: Context) = File(context.filesDir, "alarms.json")
