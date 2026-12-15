@@ -282,10 +282,14 @@ void main() {
             pass,
             brighten: (on) async => bright.add(on),
             onBack: () {},
+            onEdit: () => bright.add(false),
           ),
         ),
       );
       expect(bright, [true]);
+      await tester.tap(find.text('Edit'));
+      expect(bright, [true, false]);
+      bright.removeLast();
       expect(find.text('Northside Barbell Club'), findsOneWidget);
       expect(
         find.bySemanticsLabel('Code 128 barcode, 0420 1337 9001'),

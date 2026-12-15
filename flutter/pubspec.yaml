@@ -13,6 +13,7 @@ dependencies:
       url: https://github.com/DavBfr/dart_barcode.git
       ref: fc92e4bc1737b1f63bf6ca29551a4f26fa8afd67
       path: barcode
+  camera: ^0.12.2
   flutter:
     sdk: flutter
   flutter_litert: ^4.3.0

@@ -141,7 +141,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
               const GroupFooter(
-                'A silent notification with Log weight and Log food.',
+                'A silent notification with Log weight and Log food. With a gym '
+                'pass saved, tapping it shows the pass, on the lock screen too.',
               ),
             ],
           ],

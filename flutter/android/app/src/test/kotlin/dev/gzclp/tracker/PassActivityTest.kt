@@ -1,0 +1,112 @@
+package dev.gzclp.tracker
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager.LayoutParams
+import android.widget.ImageView
+import android.widget.TextView
+import dev.gzclp.tracker.pass.PassActivity
+import dev.gzclp.tracker.pass.PassWidgets
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The gym pass over the lock screen (ADR 66): only the pass shows, nothing on it can be tapped, and leaving it opens nothing. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PassActivityTest {
+    private val context: Context = RuntimeEnvironment.getApplication()
+
+    private companion object {
+        const val SHOW_FOR_ALL_USERS = 0x400
+        const val SHOW_WHEN_LOCKED = 0x800000
+        const val TURN_SCREEN_ON = 0x1000000
+    }
+    private val qr = PassWidgets.Modules(21, 21, 1, (0 until 441).joinToString("") { if (it % 3 == 0) "1" else "0" })
+
+    private fun info(activity: Class<*>): ActivityInfo =
+        context.packageManager.getActivityInfo(ComponentName(context, activity), PackageManager.GET_META_DATA)
+
+    private fun savePass(number: String, format: String) =
+        context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit()
+            .putString("gym", "Northside Barbell Club").putString("number", number).putString("format", format).commit()
+
+    private fun sendModules(number: String, format: String, m: PassWidgets.Modules) = PassWidgets.handle(
+        context,
+        MethodCall("pass", mapOf("number" to number, "format" to format, "cols" to m.cols, "rows" to m.rows, "cell" to m.cell, "bits" to m.bits)),
+        object : MethodChannel.Result {
+            override fun success(result: Any?) {}
+            override fun error(code: String, message: String?, details: Any?) = throw AssertionError(message)
+            override fun notImplemented() = throw AssertionError("not implemented")
+        },
+    )
+
+    private fun views(root: View): List<View> =
+        listOf(root) + if (root is ViewGroup) (0 until root.childCount).flatMap { views(root.getChildAt(it)) } else emptyList()
+
+    @Test fun onlyThePassActivityShowsOverTheLockScreenAndNoOtherAppCanStartIt() {
+        val pass = info(PassActivity::class.java)
+        assertTrue(pass.flags and SHOW_WHEN_LOCKED != 0)
+        assertTrue(pass.flags and TURN_SCREEN_ON != 0)
+        assertTrue(pass.flags and ActivityInfo.FLAG_NO_HISTORY != 0)
+        assertTrue(pass.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS != 0)
+        assertFalse(pass.exported)
+        assertTrue(pass.taskAffinity != info(MainActivity::class.java).taskAffinity)
+        val app = info(MainActivity::class.java)
+        assertEquals(0, app.flags and (SHOW_WHEN_LOCKED or SHOW_FOR_ALL_USERS))
+    }
+
+    @Test fun itShowsTheGymTheBarcodeAndTheNumberBrightWithNothingToTap() {
+        savePass("https://example.com/pass/0420", "qr")
+        sendModules("https://example.com/pass/0420", "qr", qr)
+        val controller = Robolectric.buildActivity(PassActivity::class.java).setup()
+        val activity = controller.get()
+        val root = activity.window.decorView
+        assertEquals("Northside Barbell Club", activity.findViewById<TextView>(R.id.gym).text.toString())
+        assertEquals("https://example.com/pass/0420", activity.findViewById<TextView>(R.id.number).text.toString())
+        val bars = activity.findViewById<ImageView>(R.id.bars)
+        assertEquals(View.VISIBLE, bars.visibility)
+        assertTrue(bars.drawable.intrinsicWidth >= (21 + 8) * 2)
+        assertEquals(LayoutParams.BRIGHTNESS_OVERRIDE_FULL, activity.window.attributes.screenBrightness)
+        assertTrue(activity.window.attributes.flags and LayoutParams.FLAG_KEEP_SCREEN_ON != 0)
+        assertTrue(views(root).none { it.isClickable || it.isLongClickable || it.hasOnClickListeners() })
+        for (v in views(root)) v.performClick()
+        assertNull(shadowOf(activity).nextStartedActivity)
+
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertTrue(activity.isFinishing)
+        assertNull(shadowOf(activity).nextStartedActivity)
+        assertNull(shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity)
+    }
+
+    @Test fun withoutAPassItSaysSoAndStillOpensNothing() {
+        val activity = Robolectric.buildActivity(PassActivity::class.java).setup().get()
+        assertTrue(activity.findViewById<TextView>(R.id.gym).text.startsWith("No gym pass yet"))
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.plate).visibility)
+        assertTrue(views(activity.window.decorView).none { it.isClickable })
+        assertNull(shadowOf(activity).nextStartedActivity)
+    }
+
+    @Test fun withoutTheBarcodeGridItShowsTheNumberAlone() {
+        savePass("NB-0420-1337-9001", "code128")
+        val activity = Robolectric.buildActivity(PassActivity::class.java).setup().get()
+        assertEquals(View.GONE, activity.findViewById<ImageView>(R.id.bars).visibility)
+        assertEquals("NB-0420-1337-9001", activity.findViewById<TextView>(R.id.number).text.toString())
+    }
+}

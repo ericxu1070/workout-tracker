@@ -3,6 +3,7 @@ package dev.gzclp.tracker.quicklog
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -11,16 +12,21 @@ import android.widget.RemoteViews
 import dev.gzclp.tracker.AlarmStore
 import dev.gzclp.tracker.Alarms
 import dev.gzclp.tracker.R
+import dev.gzclp.tracker.pass.PassActivity
+import dev.gzclp.tracker.pass.PassWidgets
 import dev.gzclp.tracker.remind.Reminders
 
 /**
  * Log weight and Log food from outside the app (ADR 56): a silent ongoing notification, while Settings' "Quick log in
  * notifications" is on, and a home-screen widget. Each only opens the app on that sheet; the Dart app writes the log.
+ * With a gym pass saved, the notification's body and its Gym pass action open [PassActivity], the body over the lock
+ * screen without an unlock (ADR 66).
  */
 object QuickLog {
     const val ACTION_FOOD = "dev.gzclp.tracker.LOG_FOOD"
     const val ID = 7
-    const val CHANNEL = "quick_log"
+    const val CHANNEL = "quick_log_low"
+    const val OLD_CHANNEL = "quick_log"
 
     /** Keeps [on] in [AlarmStore], so a reboot can put the notification back, and shows or clears it. */
     fun sync(context: Context, on: Boolean) {
@@ -32,30 +38,36 @@ object QuickLog {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (!AlarmStore.read(context).optBoolean("quickLog")) return nm.cancel(ID)
         if (!nm.areNotificationsEnabled()) return
+        nm.deleteNotificationChannel(OLD_CHANNEL)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Quick log", NotificationManager.IMPORTANCE_MIN).apply {
+            NotificationChannel(CHANNEL, "Quick log", NotificationManager.IMPORTANCE_LOW).apply {
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             },
         )
+        val pass = PassWidgets.pass(context) != null
         nm.notify(
             ID,
             Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_weight)
                 .setContentTitle("Quick log")
+                .apply { if (pass) setContentText("Tap for your gym pass") }
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setOnlyAlertOnce(true)
-                .setContentIntent(Alarms.openApp(context, 10))
-                .addAction(action(context, R.drawable.ic_stat_weight, "Log weight", 11, Reminders.ACTION_LOG))
-                .addAction(action(context, R.drawable.ic_stat_meal, "Log food", 12, ACTION_FOOD))
+                .setContentIntent(if (pass) PassActivity.open(context, 13) else Alarms.openApp(context, 10))
+                .addAction(action(context, R.drawable.ic_stat_weight, "Log weight", Alarms.openApp(context, 11, Reminders.ACTION_LOG)))
+                .addAction(action(context, R.drawable.ic_stat_meal, "Log food", Alarms.openApp(context, 12, ACTION_FOOD)))
+                .apply { if (pass) addAction(action(context, R.drawable.ic_widget_pass, "Gym pass", PassActivity.open(context, 14))) }
                 .build(),
         )
     }
 
-    private fun action(context: Context, icon: Int, title: String, code: Int, action: String) =
-        Notification.Action.Builder(Icon.createWithResource(context, icon), title, Alarms.openApp(context, code, action)).build()
+    private fun action(context: Context, icon: Int, title: String, intent: PendingIntent) =
+        Notification.Action.Builder(Icon.createWithResource(context, icon), title, intent).build()
 
     fun widget(context: Context) = RemoteViews(context.packageName, R.layout.widget_quick_log).apply {
         setOnClickPendingIntent(R.id.log_weight, Alarms.openApp(context, 21, Reminders.ACTION_LOG))

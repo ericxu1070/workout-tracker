@@ -1,8 +1,10 @@
 package dev.gzclp.tracker
 
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -13,6 +15,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import dev.gzclp.tracker.pass.PassActivity
 import dev.gzclp.tracker.pass.PassBarcodeWidget
 import dev.gzclp.tracker.pass.PassWidget
 import dev.gzclp.tracker.pass.PassWidgets
@@ -33,6 +36,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.xmlpull.v1.XmlPullParser
 import java.io.File
 
 /** The home-screen widgets and the Quick log notification (ADR 56): each only opens the app, on the sheet it names. */
@@ -41,6 +45,7 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WidgetsTest {
     private val context: Context = RuntimeEnvironment.getApplication()
+    private val PASS = "PassActivity"
     private val nm get() = context.getSystemService(NotificationManager::class.java)
     private val widgets get() = shadowOf(AppWidgetManager.getInstance(context))
     private val code128 = PassWidgets.Modules(211, 1, 0, "1101000010010111000110100010110001001101110010111011110100100011001100100111011101011110100110111001011101111010011011100100011010001110101111010011011100101110111101101111011011001101100111011010001100011101011")
@@ -70,6 +75,7 @@ class WidgetsTest {
     private fun opened(view: View): String? {
         view.findViewById<View>(android.R.id.background).performClick()
         return shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity?.let {
+            if (it.component!!.className == PassActivity::class.java.name) return PASS
             assertEquals(MainActivity::class.java.name, it.component!!.className)
             Alarms.take(Intent(it))
         }
@@ -97,7 +103,8 @@ class WidgetsTest {
         val view = widgets.getViewFor(wide)
         assertEquals("Northside Barbell Club", text(view, R.id.gym))
         assertEquals("Northside Barbell Club barcode", view.findViewById<ImageView>(R.id.bars).contentDescription)
-        assertEquals(PassWidgets.ACTION_OPEN, opened(view))
+        assertEquals(PASS, opened(view))
+        assertEquals(PASS, opened(widgets.getViewFor(small)))
 
         context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit().clear().commit()
         send(null)
@@ -159,20 +166,86 @@ class WidgetsTest {
         assertEquals(QuickLog.ACTION_FOOD, Alarms.take(Intent(app.nextStartedActivity)))
     }
 
-    @Test fun quickLogIsASilentOngoingNotificationAtMinimumImportanceWithTwoActions() {
+    @Test fun quickLogIsASilentOngoingNotificationShownOnTheLockScreenWithTwoActions() {
         context.alarms("syncQuickLog", "on" to true)
         val n = shadowOf(nm).activeNotifications.single()
         assertEquals(QuickLog.ID, n.id)
         assertTrue(n.isOngoing)
         assertEquals("Quick log", n.notification.extras.getString(Notification.EXTRA_TITLE))
+        assertNull(n.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertEquals(Notification.VISIBILITY_PUBLIC, n.notification.visibility)
         val channel = nm.getNotificationChannel(QuickLog.CHANNEL)
-        assertEquals(NotificationManager.IMPORTANCE_MIN, channel.importance)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+        assertEquals(Notification.VISIBILITY_PUBLIC, channel.lockscreenVisibility)
         assertNull(channel.sound)
         assertFalse(channel.shouldVibrate())
+        assertFalse(channel.canShowBadge())
+        assertEquals(MainActivity::class.java.name, shadowOf(n.notification.contentIntent).savedIntent.component!!.className)
         val actions = n.notification.actions.map { it.title.toString() to shadowOf(it.actionIntent).savedIntent }
         assertEquals(listOf("Log weight", "Log food"), actions.map { it.first })
         assertEquals(listOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD), actions.map { Alarms.take(it.second) })
         actions.forEach { assertEquals(MainActivity::class.java.name, it.second.component!!.className) }
+    }
+
+    @Test fun withAPassQuickLogsBodyAndGymPassActionOpenOnlyThePass() {
+        savePass("Northside Barbell Club", "NB-0420-1337-9001", "code128")
+        context.alarms("syncQuickLog", "on" to true)
+        val n = shadowOf(nm).activeNotifications.single().notification
+        assertEquals("Tap for your gym pass", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        val body = shadowOf(n.contentIntent)
+        assertTrue(body.isActivityIntent)
+        assertEquals(PassActivity::class.java.name, body.savedIntent.component!!.className)
+        assertNull(body.savedIntent.action)
+        assertEquals(listOf("Log weight", "Log food", "Gym pass"), n.actions.map { it.title.toString() })
+        assertEquals(PassActivity::class.java.name, shadowOf(n.actions[2].actionIntent).savedIntent.component!!.className)
+    }
+
+    @Test fun savingOrRemovingThePassRedrawsQuickLog() {
+        context.alarms("syncQuickLog", "on" to true)
+        savePass("Northside", "NB-0420-1337-9001", "code128")
+        send(modules("NB-0420-1337-9001", "code128", code128))
+        assertEquals(3, shadowOf(nm).activeNotifications.single().notification.actions.size)
+        context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit().clear().commit()
+        send(null)
+        assertEquals(2, shadowOf(nm).activeNotifications.single().notification.actions.size)
+    }
+
+    @Test fun theOldMinimumImportanceChannelIsReplaced() {
+        nm.createNotificationChannel(NotificationChannel(QuickLog.OLD_CHANNEL, "Quick log", NotificationManager.IMPORTANCE_MIN))
+        context.alarms("syncQuickLog", "on" to true)
+        assertNull(nm.getNotificationChannel(QuickLog.OLD_CHANNEL))
+        assertEquals(listOf(QuickLog.CHANNEL), nm.notificationChannels.map { it.id })
+        assertEquals(QuickLog.CHANNEL, shadowOf(nm).activeNotifications.single().notification.channelId)
+    }
+
+    @Test fun thePassWidgetsCanGoOnTheLockScreenAndTheBarcodeOneShrinksToTwoByTwo() {
+        fun attrs(id: Int): Map<String, String> {
+            val xml = context.resources.getXml(id)
+            while (xml.next() != XmlPullParser.START_TAG) continue
+            return (0 until xml.attributeCount).associate { xml.getAttributeName(it) to xml.getAttributeValue(it) }
+        }
+        for (id in listOf(R.xml.widget_pass, R.xml.widget_pass_wide)) {
+            val category = attrs(id).getValue("widgetCategory").removePrefix("0x").toInt(16)
+            assertEquals(AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN or AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD, category)
+        }
+        assertEquals("110.0dip", attrs(R.xml.widget_pass_wide).getValue("minResizeWidth"))
+    }
+
+    @Test fun theBarcodeWidgetDrawsAQrCodeAtTwoByTwoAndAFourByTwoBarcode() {
+        fun size(w: Int, h: Int) = Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, w)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h)
+        }
+        savePass("Northside", "https://example.com/pass/0420-1337-9001", "qr")
+        send(modules("https://example.com/pass/0420-1337-9001", "qr", qr))
+        val square = PassWidgets.views(context, true, size(130, 130)).apply(context, FrameLayout(context))
+        assertEquals("Northside", text(square, R.id.gym))
+        savePass("Northside", "NB-0420-1337-9001", "code128")
+        send(modules("NB-0420-1337-9001", "code128", code128))
+        val wide = PassWidgets.views(context, true, size(280, 130)).apply(context, FrameLayout(context))
+        assertEquals("Northside", text(wide, R.id.gym))
+        val bars = (wide.findViewById<ImageView>(R.id.bars).drawable as BitmapDrawable).bitmap
+        assertTrue(bars.width >= (code128.cols + 20) * 2)
     }
 
     @Test fun quickLogComesBackAfterARebootAndGoesWhenTurnedOff() {

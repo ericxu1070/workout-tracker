@@ -178,6 +178,8 @@ void main() {
       photos: temp.photos,
       scan: temp.scan,
       saveToGallery: temp.saveToGallery,
+      saveVideo: null,
+      lens: null,
       brighten: (bool on) async => bright.add(on),
     );
     await kit.pass.save((

@@ -4,6 +4,7 @@ import 'package:barcode/barcode.dart';
 import 'package:flutter/widgets.dart';
 
 import '../food/scanner.dart';
+import '../settings_ui/rows.dart' show EditButton;
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
@@ -179,17 +180,20 @@ class PassCard extends StatelessWidget {
 
 /// The pass held up to the desk's scanner: the screen at full brightness and
 /// kept on while it shows ([brighten] true), both given back when it closes.
+/// Edit opens the pass's setup.
 class PassScreen extends StatefulWidget {
   const PassScreen(
     this.pass, {
     super.key,
     required this.brighten,
     required this.onBack,
+    required this.onEdit,
   });
 
   final GymPass pass;
   final Future<void> Function(bool on) brighten;
   final VoidCallback onBack;
+  final VoidCallback onEdit;
 
   @override
   State<PassScreen> createState() => _PassScreenState();
@@ -211,7 +215,7 @@ class _PassScreenState extends State<PassScreen> {
   @override
   Widget build(BuildContext context) => PageFrame(
     children: [
-      NavRow(onBack: widget.onBack),
+      NavRow(onBack: widget.onBack, trailing: EditButton(false, widget.onEdit)),
       Txt(widget.pass.gym, TextStyles.title1),
       const SizedBox(height: Space.xxl),
       BarcodeView(widget.pass),
