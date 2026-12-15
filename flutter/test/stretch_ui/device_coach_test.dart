@@ -3,10 +3,15 @@ import 'dart:ui' show Locale;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/stretch/coach_lines.dart';
+import 'package:repsilon/stretch/stretch_moves.dart';
+import 'package:repsilon/stretch/stretch_player.dart';
+import 'package:repsilon/stretch/stretch_routine.dart';
 import 'package:repsilon/stretch_ui/device_coach.dart';
 
 const _channel = MethodChannel('flutter_tts');
 const _samsung = 'com.samsung.SMT';
+const _phone = CoachVoice.phone;
 
 Map<String, String> _voice(
   String name,
@@ -99,14 +104,147 @@ final class FakeEngine {
   void started({bool ok = true}) => starting!.complete(ok);
 }
 
+final class FakeClips implements ClipPlayer {
+  final played = <String>[];
+  final broken = <String>{};
+  Completer<void>? gate;
+  var stops = 0;
+  var closed = false;
+
+  @override
+  Future<void> play(String asset) async {
+    played.add(asset.split('/').skip(2).join('/'));
+    await gate?.future;
+    if (broken.contains(asset)) throw PlatformException(code: 'Source');
+  }
+
+  @override
+  void stop() => stops++;
+
+  @override
+  void close() => closed = true;
+}
+
 void main() {
+  testWidgets("a recorded voice plays each cue's clip as the player cues it", (
+    tester,
+  ) async {
+    final tts = FakeEngine(tester);
+    final clips = FakeClips();
+    final coach = DeviceCoach(
+      sound: true,
+      haptics: false,
+      voice: CoachVoice.lily,
+      clips: () => clips,
+    );
+    final player = StretchPlayerState(
+      const StretchRoutine('t', 'T', '', '', [StretchMoves.pigeonPose]),
+    );
+    final heard = <String>[];
+    for (var ms = 0; !player.isFinished; ms += 100) {
+      for (final cue in player.drainCues()) {
+        coach.play(cue);
+        if (cue.words != null) heard.add('$ms ${clips.played.last}');
+      }
+      player.advance(100);
+    }
+    await tester.pump();
+    expect(heard, [
+      '0 lily/pigeon-pose.ogg',
+      '8000 lily/start.ogg',
+      '35000 lily/3.ogg',
+      '36000 lily/2.ogg',
+      '37000 lily/1.ogg',
+      '38000 lily/switch.ogg',
+      '41000 lily/start.ogg',
+      '68000 lily/3.ogg',
+      '69000 lily/2.ogg',
+      '70000 lily/1.ogg',
+    ]);
+    expect(tts.calls, isEmpty);
+  });
+
+  testWidgets('a phrase with no clip is spoken by the phone voice', (
+    tester,
+  ) async {
+    final tts = FakeEngine(tester, engine: DeviceCoach.google);
+    final clips = FakeClips();
+    final coach = DeviceCoach(
+      sound: true,
+      haptics: false,
+      voice: CoachVoice.brian,
+      clips: () => clips,
+    );
+    await tester.pump();
+    expect(tts.calls, isEmpty);
+    coach.play((atMs: 0, words: 'My own move'));
+    await tester.pump();
+    expect(tts.spoken, ['My own move (${DeviceCoach.google})']);
+    expect(clips.played, isEmpty);
+    expect(clips.stops, 1);
+    coach.play((atMs: 8000, words: 'Start'));
+    await tester.pump();
+    expect(clips.played, ['brian/start.ogg']);
+    expect(tts.calls.last, 'stop');
+    expect(tts.spoken, hasLength(1));
+  });
+
+  testWidgets('a clip that fails is spoken instead, unless hushed first', (
+    tester,
+  ) async {
+    final tts = FakeEngine(tester, engine: DeviceCoach.google);
+    final clips = FakeClips()
+      ..broken.addAll([
+        'assets/voice/brian/start.ogg',
+        'assets/voice/brian/3.ogg',
+      ]);
+    final coach = DeviceCoach(
+      sound: true,
+      haptics: false,
+      voice: CoachVoice.brian,
+      clips: () => clips,
+    );
+    coach.play((atMs: 0, words: 'Start'));
+    await tester.pump();
+    expect(tts.spoken, ['Start (${DeviceCoach.google})']);
+    final gate = clips.gate = Completer<void>();
+    coach.play((atMs: 1000, words: '3'));
+    coach.hush();
+    gate.complete();
+    await tester.pump();
+    expect(tts.spoken, ['Start (${DeviceCoach.google})']);
+  });
+
+  testWidgets('the phone voice makes no clip player; closing closes clips', (
+    tester,
+  ) async {
+    FakeEngine(tester, engine: DeviceCoach.google);
+    var made = 0;
+    DeviceCoach(
+      sound: true,
+      haptics: false,
+      voice: CoachVoice.phone,
+      clips: () => throw StateError('made ${++made}'),
+    ).play((atMs: 0, words: 'Start'));
+    await tester.pump();
+    expect(made, 0);
+    final clips = FakeClips();
+    DeviceCoach(
+      sound: true,
+      haptics: false,
+      voice: CoachVoice.lily,
+      clips: () => clips,
+    ).close();
+    expect((clips.stops, clips.closed), (1, true));
+  });
+
   testWidgets("it moves to Google's engine and its best offline voice", (
     tester,
   ) async {
     tester.platformDispatcher.localeTestValue = const Locale('en', 'GB');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     final tts = FakeEngine(tester);
-    DeviceCoach(sound: true, haptics: false);
+    DeviceCoach(sound: true, haptics: false, voice: _phone);
     await tester.pump();
     tts.started();
     await tester.pump();
@@ -125,7 +263,7 @@ void main() {
     tester,
   ) async {
     final tts = FakeEngine(tester);
-    final coach = DeviceCoach(sound: true, haptics: false);
+    final coach = DeviceCoach(sound: true, haptics: false, voice: _phone);
     await tester.pump();
     coach.play((atMs: 0, words: 'Get ready'));
     coach.play((atMs: 1000, words: 'Start'));
@@ -157,7 +295,7 @@ void main() {
       ),
     );
     final tts = FakeEngine(tester);
-    final coach = DeviceCoach(sound: true, haptics: true);
+    final coach = DeviceCoach(sound: true, haptics: true, voice: _phone);
     await tester.pump();
     coach.play((atMs: 0, words: 'Start'));
     await tester.pump(const Duration(minutes: 5));
@@ -176,7 +314,7 @@ void main() {
     tester,
   ) async {
     final tts = FakeEngine(tester);
-    final coach = DeviceCoach(sound: true, haptics: false);
+    final coach = DeviceCoach(sound: true, haptics: false, voice: _phone);
     await tester.pump();
     coach
       ..play((atMs: 0, words: 'Start'))
@@ -195,7 +333,7 @@ void main() {
       engine: DeviceCoach.google,
       voices: () => voices.future,
     );
-    final coach = DeviceCoach(sound: true, haptics: false);
+    final coach = DeviceCoach(sound: true, haptics: false, voice: _phone);
     await tester.pump();
     coach.play((atMs: 0, words: 'Hold'));
     await tester.pump();
@@ -216,7 +354,7 @@ void main() {
     tester,
   ) async {
     final tts = FakeEngine(tester, installed: const [_samsung]);
-    DeviceCoach(sound: true, haptics: false);
+    DeviceCoach(sound: true, haptics: false, voice: _phone);
     await tester.pump();
     expect(tts.sent, [
       'getEngines',
@@ -230,7 +368,7 @@ void main() {
     tester,
   ) async {
     final tts = FakeEngine(tester);
-    final coach = DeviceCoach(sound: true, haptics: false);
+    final coach = DeviceCoach(sound: true, haptics: false, voice: _phone);
     await tester.pump();
     coach.play((atMs: 0, words: 'Start'));
     tts.started(ok: false);
@@ -257,7 +395,7 @@ void main() {
     tester,
   ) async {
     final tts = FakeEngine(tester);
-    final coach = DeviceCoach(sound: true, haptics: false);
+    final coach = DeviceCoach(sound: true, haptics: false, voice: _phone);
     await tester.pump();
     coach.play((atMs: 0, words: 'Start'));
     await tester.pump(const Duration(seconds: 30));
@@ -271,9 +409,9 @@ void main() {
 
   testWidgets('it looks once per app run', (tester) async {
     final tts = FakeEngine(tester, engine: DeviceCoach.google);
-    DeviceCoach(sound: true, haptics: false);
+    DeviceCoach(sound: true, haptics: false, voice: _phone);
     await tester.pump();
-    DeviceCoach(sound: true, haptics: false);
+    DeviceCoach(sound: true, haptics: false, voice: _phone);
     await tester.pump();
     expect(tts.sent.where((c) => c == 'getVoices'), hasLength(1));
   });
@@ -292,7 +430,7 @@ void main() {
         engine: DeviceCoach.google,
         voices: voices,
       );
-      final coach = DeviceCoach(sound: true, haptics: false);
+      final coach = DeviceCoach(sound: true, haptics: false, voice: _phone);
       await tester.pump();
       coach.play((atMs: 0, words: 'Hold'));
       await tester.pump();
@@ -310,7 +448,11 @@ void main() {
     tester,
   ) async {
     final tts = FakeEngine(tester);
-    DeviceCoach(sound: false, haptics: false).play((atMs: 0, words: 'Hold'));
+    DeviceCoach(
+      sound: false,
+      haptics: false,
+      voice: _phone,
+    ).play((atMs: 0, words: 'Hold'));
     await tester.pump();
     expect(tts.calls, isEmpty);
   });

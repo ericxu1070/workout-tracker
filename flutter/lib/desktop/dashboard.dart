@@ -462,7 +462,7 @@ class _Page extends StatelessWidget {
       builder: (context, box) => RawScrollbar(
         controller: scroll,
         thumbColor: withAlpha(r.p.fg, 0.3),
-        radius: const Radius.circular(3),
+        shape: const StadiumBorder(),
         thickness: 6,
         child: SingleChildScrollView(
           controller: scroll,
@@ -900,15 +900,15 @@ class _GlassPane extends StatelessWidget {
     final r = Desk.of(context);
     final p = r.p;
     final body = DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: r.glass ? p.bar : p.bg,
-        borderRadius: BorderRadius.circular(999),
+        shape: const StadiumBorder(),
       ),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.fill,
+        decoration: ShapeDecoration(
+          color: r.glass ? null : p.fill,
           gradient: r.glass ? _sheen : null,
-          borderRadius: BorderRadius.circular(999),
+          shape: const StadiumBorder(),
         ),
         child: CustomPaint(
           foregroundPainter: r.glass ? _Rim(1) : null,
@@ -917,8 +917,8 @@ class _GlassPane extends StatelessWidget {
       ),
     );
     if (!r.glass) return body;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
+    return ClipPath(
+      clipper: const ShapeBorderClipper(shape: StadiumBorder()),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
         child: body,

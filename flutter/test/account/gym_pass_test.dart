@@ -237,41 +237,6 @@ void main() {
   }
 
   testWidgets(
-    'the card shows the gym and its barcode, opens full screen and leads to Edit',
-    (tester) async {
-      await screen(tester);
-      final taps = <String>[];
-      await tester.pumpWidget(
-        host(
-          ListView(
-            children: [
-              PassCard(
-                pass,
-                onOpen: () => taps.add('open'),
-                onEdit: () => taps.add('edit'),
-              ),
-            ],
-          ),
-        ),
-      );
-      expect(find.text('Northside Barbell Club'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(
-          RegExp(
-            '^Show Northside Barbell Club pass full screen.*'
-            'Code 128 barcode, 0420 1337 9001',
-            dotAll: true,
-          ),
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Northside Barbell Club'));
-      await tester.tap(find.text('Edit gym pass'));
-      expect(taps, ['open', 'edit']);
-    },
-  );
-
-  testWidgets(
     'full screen sets the brightness to full while it shows and gives it back on close',
     (tester) async {
       await screen(tester);
@@ -282,10 +247,14 @@ void main() {
             pass,
             brighten: (on) async => bright.add(on),
             onBack: () {},
+            onEdit: () => bright.add(false),
           ),
         ),
       );
       expect(bright, [true]);
+      await tester.tap(find.text('Edit'));
+      expect(bright, [true, false]);
+      bright.removeLast();
       expect(find.text('Northside Barbell Club'), findsOneWidget);
       expect(
         find.bySemanticsLabel('Code 128 barcode, 0420 1337 9001'),

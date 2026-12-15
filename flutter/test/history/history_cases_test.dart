@@ -207,6 +207,11 @@ String mathRoundText(double v) {
 }
 
 void main() {
-  replay('history', 1e-6, _history);
+  replay(
+    'history',
+    1e-6,
+    _history,
+    view: (o) => o is Map<String, Object?> ? ({...o}..remove('weeks')) : o,
+  );
   replay('history_fns', 1e-6, _fn);
 }

@@ -44,12 +44,12 @@ Offset spot(WidgetTester tester, Finder map, Muscle m, {bool rear = false}) {
   throw StateError('$m not drawn');
 }
 
-String sets(int n) => n == 0 ? 'No sets' : plural(n, 'set');
+String sets(num n) => n == 0 ? 'No sets' : halfSets(n.toDouble());
 
 String worked(Map<Muscle, MuscleWork> work) {
   final order = Muscle.values.toList()
     ..sort((a, b) {
-      final d = (work[b]?.sets ?? 0).compareTo(work[a]?.sets ?? 0);
+      final d = (work[b]?.load ?? 0).compareTo(work[a]?.load ?? 0);
       return d != 0
           ? d
           : work.keys
@@ -59,7 +59,7 @@ String worked(Map<Muscle, MuscleWork> work) {
     });
   final said = [
     for (final m in order)
-      if ((work[m]?.sets ?? 0) > 0) '${m.label} ${sets(work[m]!.sets)}',
+      if ((work[m]?.load ?? 0) > 0) '${m.label} ${sets(work[m]!.load)}',
   ].join(', ');
   return 'Muscles worked: ${said.isEmpty ? 'none' : said}';
 }
@@ -174,7 +174,7 @@ void main() {
     await show(tester, exercisesOf(r));
     final map = mapOf('Muscles worked');
     final w = muscleWindow(now.date, MuscleSpan.week);
-    final quads = r.state.muscleWork(w.$1, w.$2)[Muscle.quads]!.sets;
+    final quads = r.state.muscleWork(w.$1, w.$2)[Muscle.quads]!.load;
     final at = spot(tester, map, Muscle.quads);
     await tester.tapAt(at);
     await tester.pump();

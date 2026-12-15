@@ -192,9 +192,8 @@ abstract final class Progression {
             )
           : const Unchanged();
     }
-    final success =
-        reps.length >= scheme.sets &&
-        reps.take(scheme.sets).every((r) => r != null && r >= scheme.reps);
+    final total = reps.take(scheme.sets).fold(0, (sum, r) => sum + (r ?? 0));
+    final success = total >= scheme.sets * scheme.reps;
     if (success) {
       return Change(
         ChangeKind.weightIncrease,

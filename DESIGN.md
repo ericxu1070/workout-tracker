@@ -45,9 +45,9 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 | Token | dp | Used for |
 |---|---|---|
 | `Radii.xl` | 20 | sheets' top corners, the celebration card, the stacked undo bar |
-| `Radii.lg` | 14 | cards and grouped lists, a card over a scrim, tiles: the 3D view, the stretch player's figure, photos |
+| `Radii.lg` | 14 | cards and grouped lists, a card over a scrim, tiles: the 3D view, the stretch player's figure, photos, the Account tiles |
 | `Radii.md` | 10 | controls: inputs, chips, the current-set highlight; figure wells, the next-move box, a figure on a sheet or a card |
-| `Radii.sm` | 6 | area tags and small figure thumbnails in rows |
+| `Radii.sm` | 6 | area tags and small figure thumbnails in rows, the picture inside a tile |
 | `Radii.xs` | 3 | chart bars and other data marks |
 
 10. **The tab bar is calm glass.** In the Flutter app it is the page blurred under the page color at 80% or more, edged by a hairline, with a low shadow; no sheen, no bright rim, no lens. The pinned Week, Month, All switch on Progress wears the same glass. The Track button and its menu are solid. A label on the bar reads at 4.5:1 over the page and over cards in every palette (`Palette.bar`).

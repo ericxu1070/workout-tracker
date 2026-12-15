@@ -12,6 +12,8 @@ import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
+import 'progress_camera.dart';
+import 'timelapse.dart';
 
 /// The progress photos' folder under the app's files, which
 /// `data_extraction_rules.xml` keeps out of every backup and transfer.
@@ -26,7 +28,9 @@ String photoDate(Day d, Day today) =>
 /// named for each photo's time (as meal photos are), so the folder is their
 /// only record: never the log, the gallery, a backup or a sync. Newest
 /// first, each opens full screen to swipe between, save to the gallery or
-/// delete with undo; Compare sets two side by side.
+/// delete with undo; Compare sets two side by side, and Play timelapse
+/// shows them all in order. Take photo opens [lens] with the last photo
+/// over it as a guide, or the system camera where there is no [lens].
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({
     super.key,
@@ -35,6 +39,8 @@ class ProgressScreen extends StatefulWidget {
     required this.now,
     required this.onBack,
     this.saveToGallery,
+    this.saveVideo,
+    this.lens,
     this.takenAt = picker.takenAt,
   });
 
@@ -45,6 +51,10 @@ class ProgressScreen extends StatefulWidget {
 
   /// Null where the phone has no gallery to save to.
   final Future<void> Function(File photo)? saveToGallery;
+
+  /// Null where the phone has no gallery to save to.
+  final Future<void> Function(TimelapseVideo video)? saveVideo;
+  final Lens? lens;
   final Future<Stamp?> Function(File photo) takenAt;
 
   @override
@@ -57,6 +67,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
   int? _viewing;
   List<Meal>? _picked;
   var _comparing = false;
+  var _shooting = false;
+  var _playing = false;
   String? _note;
   var _noteBad = false;
   Meal? _deleted;
@@ -95,8 +107,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
   });
 
   Future<void> _add(bool camera) async {
-    setState(() => _adding = false);
+    setState(() {
+      _adding = false;
+      _shooting = camera && widget.lens != null;
+    });
     _say(null);
+    if (_shooting) return;
     final List<File> picked;
     try {
       picked = camera
@@ -116,6 +132,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
           f,
         ], taken == null || taken.isAfter(now) ? now : taken);
       }
+    } on Object {
+      if (mounted) _say('Photo not saved.', bad: true);
+    }
+    if (mounted) setState(() => _shots = _list());
+  }
+
+  Future<void> _shot(File shot) async {
+    setState(() => _shooting = false);
+    try {
+      await widget.photos.add([shot], widget.now());
     } on Object {
       if (mounted) _say('Photo not saved.', bad: true);
     }
@@ -188,10 +214,19 @@ class _ProgressScreenState extends State<ProgressScreen> {
         : [picked.last, shot];
   });
 
-  bool get _covered => _viewing != null || _comparing || _picked != null;
+  bool get _covered =>
+      _viewing != null ||
+      _comparing ||
+      _picked != null ||
+      _shooting ||
+      _playing;
 
   void _back() => setState(() {
-    if (_comparing) {
+    if (_shooting) {
+      _shooting = false;
+    } else if (_playing) {
+      _playing = false;
+    } else if (_comparing) {
       _comparing = false;
     } else if (_viewing != null) {
       _viewing = null;
@@ -225,16 +260,38 @@ class _ProgressScreenState extends State<ProgressScreen> {
           if (_comparing)
             if (_picked case [final a, final b])
               Positioned.fill(child: _compare(context, a, b, today)),
+          if (_playing)
+            Positioned.fill(
+              child: TimelapseView(
+                shots: _shots.reversed.toList(),
+                dateOf: (s) => photoDate(s.at.date, today),
+                save: widget.saveVideo,
+                onBack: _back,
+              ),
+            ),
+          if (_shooting)
+            if (widget.lens case final lens?)
+              Positioned.fill(
+                child: CameraView(
+                  lens: lens,
+                  ghost: _shots.firstOrNull?.file,
+                  onShot: _shot,
+                  onBack: _back,
+                ),
+              ),
           Positioned.fill(
             child: Sheet(
               visible: _adding,
               onDismiss: () => setState(() => _adding = false),
               children: [
-                const SheetTitle(
+                SheetTitle(
                   'Add a progress photo',
-                  body:
-                      'Stand in the same spot and light each time, so the '
-                      'photos compare.',
+                  body: widget.lens == null
+                      ? 'Stand in the same spot and light each time, so the '
+                            'photos compare.'
+                      : 'Stand in the same spot and light each time. The '
+                            'camera shows your last photo faintly, so the '
+                            'next one lines up.',
                 ),
                 PillPair(
                   'Choose photo',
@@ -305,6 +362,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
             'Add one every few weeks and compare them side by side.',
           )
         else ...[
+          if (picked == null && _shots.length >= 2) ...[
+            PillButton(
+              'Play timelapse',
+              () => setState(() => _playing = true),
+              glyph: Glyph.play,
+            ),
+            const SizedBox(height: Space.lg),
+          ],
           if (picked != null)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.md),

@@ -7,6 +7,7 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/water.dart';
 import 'package:repsilon/remind/habit.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
+import 'package:repsilon/stretch/coach_lines.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
 import 'package:repsilon/ui/components.dart' show GroupRow;
 import 'package:repsilon/ui/format.dart';
@@ -328,6 +329,19 @@ void main() {
       await page(tester, host, SettingsPage.stretching);
       expect(text('Show less'), findsOneWidget);
     });
+
+    testWidgets('the coach voice is Brian until another is chosen, and stays', (
+      tester,
+    ) async {
+      final host = Host();
+      expect(host.model.prefs.coachVoice, CoachVoice.brian);
+      await page(tester, host, SettingsPage.stretching);
+      expect(text('Voice by ElevenLabs.'), findsOneWidget);
+      await tapText(tester, 'Lily');
+      expect(prefs.Prefs(host.prefStore).coachVoice, CoachVoice.lily);
+      await tapText(tester, 'Phone voice');
+      expect(prefs.Prefs(host.prefStore).coachVoice, CoachVoice.phone);
+    });
   });
 
   group('Reminders', () {
@@ -377,7 +391,10 @@ void main() {
       await page(tester, host, SettingsPage.reminders);
       expect(text('Quick log in notifications'), findsOneWidget);
       expect(
-        text('A silent notification with Log weight and Log food.'),
+        text(
+          'A silent notification with Log weight and Log food. With a gym '
+          'pass saved, tapping it shows the pass, on the lock screen too.',
+        ),
         findsOneWidget,
       );
       await tapLabel(tester, 'Quick log in notifications');

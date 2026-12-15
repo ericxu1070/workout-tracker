@@ -1,0 +1,9 @@
+{
+  "rules": [
+    "one_sided_hold"
+  ],
+  "lines": {
+    "155": "{\"v\":2,\"seq\":155,\"ts\":\"2029-05-21T23:49:49-11:00\",\"type\":\"stretch_routine_define\",\"routine\":\"legs\",\"name\":\"Legs\",\"moves\":[{\"move\":\"calves_wall_drive\",\"hold_sec\":60},{\"move\":\"calves_heel_drop\",\"hold_sec\":50},{\"move\":\"quads_standing\",\"hold_sec\":60},{\"move\":\"quads_couch\",\"hold_sec\":60},{\"move\":\"hamstrings_downward_dog\",\"hold_sec\":30},{\"move\":\"hips_pigeon\",\"hold_sec\":60},{\"move\":\"hamstrings_standing_fold\",\"hold_sec\":5},{\"move\":\"hips_kneeling_lunge\",\"hold_sec\":60}]}"
+  },
+  "steps": {}
+}

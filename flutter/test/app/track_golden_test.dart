@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
 
 import '../onboarding/harness.dart';
-import 'shell_test.dart' show bubbleOf, weighed;
+import 'shell_test.dart' show bubbleOf, bubbleRect, hold, weighed;
 
 final _bubbles = find
     .ancestor(of: bubbleOf('Workout'), matching: find.byType(Stack))
@@ -42,4 +42,42 @@ void main() {
       );
     });
   }
+
+  testWidgets('the Track menu mid-gesture: a held finger stretching the '
+      'bubbles toward it, one captured, Workout\'s three falling back, and '
+      'the bubbles falling into the button', (tester) async {
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+    final rig = weighed();
+    rig.prefs.theme = (mode: prefs.Mode.dark, tint: prefs.Tint.blue);
+    await launch(tester, rig, width: 360);
+    final g = await hold(tester);
+    final workout = bubbleRect(tester, 'Workout').center;
+    final food = bubbleRect(tester, 'Food').center;
+    Future<void> frame(String name) =>
+        expectLater(_bubbles, matchesGoldenFile('goldens/track-$name.png'));
+
+    await g.moveTo(workout + const Offset(-50, -60));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await frame('stretch');
+    await g.moveTo(food + const Offset(8, -10));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await frame('capture');
+    await g.moveTo(workout);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 600));
+    await g.moveTo(const Offset(40, 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 64));
+    await frame('collapse');
+    await tester.pump(const Duration(milliseconds: 600));
+    await g.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await frame('fall');
+    await settle(tester);
+  });
 }

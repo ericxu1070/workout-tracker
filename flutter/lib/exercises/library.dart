@@ -33,9 +33,9 @@ Map<Muscle, MuscleWork>? targetWork(String id) =>
     };
 
 /// What an exercise page's map says of a muscle with [sets] there.
-String targetSay(int sets) => switch (sets) {
-  0 => 'Not worked',
-  1 => 'Helps',
+String targetSay(double sets) => switch (sets) {
+  <= 0 => 'Not worked',
+  < 2 => 'Helps',
   _ => 'Trains',
 };
 

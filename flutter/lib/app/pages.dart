@@ -10,7 +10,9 @@ import '../account/account_ui.dart';
 import '../account/gym_pass.dart';
 import '../account/gym_pass_ui.dart';
 import '../account/lifts.dart';
+import '../account/progress_camera.dart';
 import '../account/progress_photos.dart';
+import '../account/timelapse.dart';
 import '../cardio/cardio_screen.dart';
 import '../account/social_model.dart';
 import '../engine/norms.dart';
@@ -61,8 +63,11 @@ import 'app_model.dart';
 /// The stretch player's voice and taps, from the Stretching settings.
 typedef CoachOf = StretchCoach Function(Prefs prefs);
 
-StretchCoach deviceCoach(Prefs prefs) =>
-    DeviceCoach(sound: prefs.stretchSound, haptics: prefs.stretchHaptics);
+StretchCoach deviceCoach(Prefs prefs) => DeviceCoach(
+  sound: prefs.stretchSound,
+  haptics: prefs.stretchHaptics,
+  voice: prefs.coachVoice,
+);
 
 /// What the food page needs beyond the log: the meal photos, the camera and
 /// picker, the photo guesses, the barcode lookup, and the food memory that
@@ -92,15 +97,18 @@ FoodKit tempFoods() => (
 );
 
 /// What Account keeps on this phone beside the log (ADR 55): the gym pass,
-/// the progress photos' private folder, the camera and picker, the scanner,
-/// the gallery a photo is saved to (null where there is none), and the
-/// screen held bright while the pass shows.
+/// the progress photos' private folder, the camera and picker, the in-app
+/// camera that lines a progress photo up with the last (null where there is
+/// none), the scanner, the gallery a photo or a timelapse is saved to (null
+/// where there is none), and the screen held bright while the pass shows.
 typedef AccountKit = ({
   PassStore pass,
   FoodLog progress,
   PhotoSource photos,
   Future<ScanResult> Function(List<String> formats) scan,
   Future<void> Function(File photo)? saveToGallery,
+  Future<void> Function(TimelapseVideo video)? saveVideo,
+  Lens? lens,
   Future<void> Function(bool on) brighten,
 });
 
@@ -116,6 +124,8 @@ AccountKit tempAccountKit() => (
   photos: PickerPhotos(),
   scan: Scanner.scan,
   saveToGallery: null,
+  saveVideo: null,
+  lens: null,
   brighten: (_) async {},
 );
 
@@ -147,9 +157,12 @@ final class Pages {
     account: account == null ? null : _slot(account!),
   );
 
+  late final _photos = ValueNotifier(kept.progress.meals());
+
   late final Listenable _changes = Listenable.merge([
     model,
     kept.pass,
+    _photos,
     ?account,
     ?account?.social,
   ]);
@@ -237,6 +250,7 @@ final class Pages {
           pass: kept.pass.pass,
           onPass: () => pass(context),
           onEditPass: () => editPass(context),
+          photos: _photos.value,
           onPhotos: () => progress(context),
         ),
       );
@@ -251,6 +265,7 @@ final class Pages {
       p,
       brighten: kept.brighten,
       onBack: () => Navigator.of(context).maybePop(),
+      onEdit: () => editPass(context),
     );
   });
 
@@ -274,7 +289,8 @@ final class Pages {
     );
   });
 
-  /// Progress photos, from the Account tab.
+  /// Progress photos, from the Account tab, whose tile shows the newest
+  /// once they close.
   Future<void> progress(BuildContext context) => _push(
     context,
     (context) => ProgressScreen(
@@ -282,9 +298,11 @@ final class Pages {
       source: kept.photos,
       now: model.now,
       saveToGallery: kept.saveToGallery,
+      saveVideo: kept.saveVideo,
+      lens: kept.lens,
       onBack: () => Navigator.of(context).maybePop(),
     ),
-  );
+  ).whenComplete(() => _photos.value = kept.progress.meals());
 
   /// Social, pushed from the Account tab with a Back over its title row.
   Future<void> social(BuildContext context) => _push(context, (context) {

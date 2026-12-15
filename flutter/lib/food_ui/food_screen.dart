@@ -796,12 +796,11 @@ class FoodPage extends StatelessWidget {
                   ],
                 ),
               if (hasBarcodeScanner)
-                GroupRow(
+                AddRow(
+                  'Scan barcode',
+                  onScan,
                   first: scanned.isEmpty,
-                  onTap: onScan,
-                  children: [
-                    Txt('Scan barcode', TextStyles.body, color: p.accent),
-                  ],
+                  glyph: Glyph.barcode,
                 ),
             ],
           ),

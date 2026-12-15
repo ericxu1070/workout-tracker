@@ -1,6 +1,6 @@
 # 48. The stretch coach moves to Google's speech engine and picks its best offline voice
 
-Status: Accepted. Changes the Flutter port's stretch coach on purpose (Eric, 2026-12-13); the Kotlin app keeps the engine's default voice.
+Status: Accepted. Changes the Flutter port's stretch coach on purpose (Eric, 2026-12-13); the Kotlin app keeps the engine's default voice. Its voice choice is superseded by ADR 69: this engine and voice now serve Phone voice and the fallback for a phrase with no recorded clip.
 
 ## Context
 

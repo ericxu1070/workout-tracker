@@ -51,6 +51,8 @@ void main() {
         photos: shelf.source,
         scan: (_) async => throw UnimplementedError(),
         saveToGallery: shelf.save,
+        saveVideo: (_) async {},
+        lens: keep.FakeLens(shelf),
         brighten: (_) async {},
       );
       final rig = weighed();
@@ -60,10 +62,11 @@ void main() {
       await launch(tester, rig, width: width, kept: kit);
       await tapText(tester, 'Account');
       await _shot(tester, 'account-$name');
-      await tapText(tester, 'Northside Barbell Club');
+      await tapText(tester, 'Gym pass');
       await _shot(tester, 'pass-full-$name');
       await tapLabel(tester, 'Back');
-      await tapText(tester, 'Edit gym pass');
+      await tester.longPress(find.text('Gym pass'));
+      await settle(tester);
       await _shot(tester, 'pass-edit-$name');
       await tapLabel(tester, 'Back');
       await tapText(tester, 'Progress photos');
@@ -78,6 +81,30 @@ void main() {
       await _shot(tester, 'photos-compare-$name');
       await tapLabel(tester, 'Back');
       await tapText(tester, 'Cancel');
+      await tapText(tester, 'Play timelapse');
+      await tester.pump(const Duration(milliseconds: 500));
+      await _shot(tester, 'photos-timelapse-$name');
+      await tapLabel(tester, 'Back');
+      await tapText(tester, 'Add photo');
+      await _shot(tester, 'photos-add-$name');
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Take photo').last);
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      await settle(tester);
+      await _shot(tester, 'camera-ghost-$name');
+      await tapLabel(tester, 'Back');
+      for (final f in shelf.photos.dir.listSync()) {
+        f.deleteSync();
+      }
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tapText(tester, 'Progress photos');
+      await tapText(tester, 'Add photo');
+      await tapText(tester, 'Take photo');
+      await _shot(tester, 'camera-outline-$name');
+      await tapLabel(tester, 'Back');
       await tester.binding.handlePopRoute();
       await settle(tester);
       await passes.save(null);
