@@ -172,7 +172,7 @@ class WidgetsTest {
     @Test fun quickLogIsASilentOngoingNotificationShownOnTheLockScreenWithTwoActions() {
         context.alarms("syncQuickLog", "on" to true)
         val n = shadowOf(nm).activeNotifications.single()
-        assertEquals(QuickLog.ID, n.id)
+        assertEquals(Notice.QUICK_LOG.id, n.id)
         assertTrue(n.isOngoing)
         assertEquals("Quick log", n.notification.extras.getString(Notification.EXTRA_TITLE))
         assertNull(n.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
@@ -255,7 +255,7 @@ class WidgetsTest {
         context.alarms("syncQuickLog", "on" to true)
         nm.cancelAll()
         WeighInReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
-        assertEquals(listOf(QuickLog.ID), shadowOf(nm).activeNotifications.map { it.id })
+        assertEquals(listOf(Notice.QUICK_LOG.id), shadowOf(nm).activeNotifications.map { it.id })
         context.alarms("syncQuickLog", "on" to false)
         assertEquals(0, shadowOf(nm).activeNotifications.size)
         WeighInReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
