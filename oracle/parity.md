@@ -18,7 +18,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 1. Onboarding (first-run setup) | 27 | 16 | 10 | 1 | 0 |
 | 2. The tab bar | 13 | 9 | 4 | 0 | 0 |
 | 2b. Shared controls and screen shell (every screen) | 45 | 28 | 9 | 7 | 1 |
-| 3. Workout tab and its three parts | 55 | 35 | 15 | 5 | 0 |
+| 3. Workout tab and its three parts | 55 | 36 | 15 | 4 | 0 |
 | 4. Workout in progress | 23 | 17 | 5 | 0 | 1 |
 | 5. History | 26 | 15 | 11 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 35 | 23 | 12 | 0 | 0 |
@@ -31,14 +31,14 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 0 | 1 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 0 | 0 | 1 |
 | 15. Background behavior | 16 | 1 | 0 | 4 | 11 |
-| **All** | **409** | **263** | **82** | **43** | **21** |
+| **All** | **409** | **264** | **82** | **42** | **21** |
 
 | Group | Rows | tested | changed | phone | not ported |
 |---|---|---|---|---|---|
 | 1. Onboarding (first-run setup) | 27 | 24 | 3 | 0 | 0 |
 | 2. The tab bar | 13 | 8 | 5 | 0 | 0 |
 | 2b. Shared controls and screen shell (every screen) | 45 | 32 | 5 | 7 | 1 |
-| 3. Workout tab and its three parts | 55 | 37 | 14 | 4 | 0 |
+| 3. Workout tab and its three parts | 55 | 38 | 14 | 3 | 0 |
 | 4. Workout in progress | 23 | 19 | 4 | 0 | 0 |
 | 5. History | 26 | 18 | 8 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 35 | 21 | 13 | 0 | 1 |
@@ -51,7 +51,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 1 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **409** | **309** | **74** | **24** | **2** |
+| **All** | **409** | **310** | **74** | **23** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -239,7 +239,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | stretch.player.controls | Bottom controls: "Previous move" (dimmed on the first), a 56 dp "Pause" / "Resume" button, "Next move"; each cuts off speech. | control | `ui/Stretch.kt` `GuidedStretchPlayerScreen` | widget | `flutter/test/stretch_ui/player_test.dart` |
 | stretch.player.ring | Countdown ring: grey while getting ready or switching sides ("Get ready", "Switch"), accent during the hold ("sec"); a dynamic move adds an inner ring per phase, the phase name, and "Rep N of M". | animation | `ui/Stretch.kt` `CountdownRing` | golden | `flutter/test/stretch_ui/stretch_golden_test.dart` (golden player; `flutter/test/stretch_ui/player_test.dart` counts down getting ready, then the hold) |
 | stretch.player.rolling-number | The countdown digits roll down to the next value (260 ms slide, 180 ms fade in, 120 ms out); read as plain text. | animation | `ui/Stretch.kt` `RollingNumber` | widget | `flutter/test/ui/parity_controls_test.dart` |
-| stretch.player.screen-on | The screen stays on while the player runs. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`keepScreenOn`) | phone | phone |
+| stretch.player.screen-on | The screen stays on while the player runs. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`keepScreenOn`) | widget | `flutter/test/stretch_ui/player_test.dart` ('stretch.player.screen-on: ...', over a fake screen channel), `flutter/android/app/src/test/kotlin/dev/gzclp/tracker/KeptTest.kt` (`keepOn` and the gym pass's `bright` never clear each other) |
 | stretch.player.cues | At each cue the phone taps (30 ms for a tone cue, 50 ms for words) when Haptics is on, and when Sound is on speaks the words with the on-device voice, or beeps, at media volume, ducking music. | haptic | `stretch/StretchCoach.kt` `StretchCoach.play` | phone | phone |
 | stretch.player.voice | The coach speaks in the text-to-speech engine's default voice; it never picks one. | background | `stretch/StretchCoach.kt` `StretchCoach` (`TextToSpeech`) | widget | changed (Eric 2026-12-13): once per app run the coach moves to Google's speech engine when it is installed, holding the last cued words until it has started (ADR 48), then picks the engine's best English voice that is offline and installed, in the phone's English region, else en-US, else any English, by highest quality then lowest latency, and keeps the default when none qualifies or the lookup fails (`flutter/test/stretch/voice_pick_test.dart`, `flutter/test/stretch_ui/device_coach_test.dart`) |
 | stretch.player.leave | Leaving mid-routine (Back, the back button or a swipe) logs the moves already held, if any. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`onLeave`) | widget | `flutter/test/stretch_ui/player_test.dart` ('leaving mid-routine logs the moves already held') |

@@ -6,11 +6,13 @@ import 'package:repsilon/home/train_at_home.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/recovery.dart';
+import 'package:repsilon/platform/screen.dart';
 import 'package:repsilon/stretch/stretch_coach.dart';
 import 'package:repsilon/ui/format.dart' show nb;
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/pickers.dart' show quickLogged;
 
+import '../platform/screen_calls.dart';
 import '../workout/harness.dart' show lines;
 import 'harness.dart';
 
@@ -242,16 +244,21 @@ void main() {
   ) async {
     final written = <List<Event>>[];
     final coach = HomeCoach();
+    final screen = screenCalls(tester);
     await pumpHome(tester, written, coach: coach);
     await tapLabel(tester, 'Log $sidePlank');
     await tester.pumpAndSettle();
     expect(written, isEmpty);
+    expect(screen, isEmpty);
     expect(find.text('30'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Increase hold'));
     await tester.pumpAndSettle();
     expect(find.text('35'), findsOneWidget);
     await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(screen, [('keepOn', true)]);
     await run(tester, 8000 + 35000 + 3000 + 35000 + 1000);
+    expect(screen, [('keepOn', true), ('keepOn', false)]);
     await tester.pumpAndSettle();
     expect(written, hasLength(1));
     expect(
@@ -285,9 +292,11 @@ void main() {
     );
   });
 
-  testWidgets('Cancel stops the timer and logs nothing', (tester) async {
+  testWidgets('Cancel stops the timer, lets the screen go and logs '
+      'nothing', (tester) async {
     final written = <List<Event>>[];
     final coach = HomeCoach();
+    final screen = screenCalls(tester);
     await pumpHome(tester, written, coach: coach);
     await tapLabel(tester, 'Log $sidePlank');
     await tester.pumpAndSettle();
@@ -301,6 +310,7 @@ void main() {
     expect(coach.played, hasLength(heard));
     expect(coach.hushed, greaterThan(0));
     expect(find.text('Start'), findsNothing);
+    expect(screen, [('keepOn', true), ('keepOn', false)]);
   });
 
   testWidgets('Stop on a two-sided hold logs the seconds held so far', (
@@ -330,5 +340,32 @@ void main() {
     await tester.tap(find.text('Stop'));
     await tester.pump();
     expect(held, [(12, null)]);
+  });
+
+  testWidgets('a timer leaving mid-hold lets the screen go, and never '
+      'touches the gym pass’s brightness', (tester) async {
+    final screen = screenCalls(tester);
+    await brighten(true);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: Palettes.darkBlue.accent,
+        builder: (context, _) => RepsilonTheme(
+          palette: Palettes.darkBlue,
+          child: HoldTimer(
+            name: 'Plank',
+            seconds: 30,
+            oneSided: false,
+            coach: HomeCoach.new,
+            running: true,
+            onCancel: () {},
+            onHeld: (_, _) {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start'));
+    await run(tester, 10000);
+    await tester.pumpWidget(const SizedBox());
+    expect(screen, [('bright', true), ('keepOn', true), ('keepOn', false)]);
   });
 }

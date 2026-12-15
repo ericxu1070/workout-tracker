@@ -1,9 +1,11 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/stretch/stretch_routine.dart';
 import 'package:repsilon/stretch_ui/player_screen.dart';
 
+import '../platform/screen_calls.dart';
 import 'harness.dart';
 
 final class Calls {
@@ -142,6 +144,35 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Back'));
     expect(calls.left.single.moves, ['hips_pigeon']);
     expect(calls.left.single.durationSec, 9);
+  });
+
+  testWidgets('stretch.player.screen-on: the screen stays on from the start, '
+      'through a pause, until the routine ends', (tester) async {
+    final screen = screenCalls(tester);
+    await start(tester, evening);
+    expect(screen, [('keepOn', true)]);
+    await tester.tap(find.bySemanticsLabel('Pause'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Resume'));
+    await tester.pump();
+    expect(screen, [('keepOn', true)]);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.bySemanticsLabel('Next move'));
+      await tester.pump();
+    }
+    expect(find.text('Routine done'), findsOneWidget);
+    expect(screen, [('keepOn', true), ('keepOn', false)]);
+    await tester.pumpWidget(const SizedBox());
+    expect(screen, [('keepOn', true), ('keepOn', false)]);
+  });
+
+  testWidgets('stretch.player.screen-on: leaving mid-routine lets the screen '
+      'go', (tester) async {
+    final screen = screenCalls(tester);
+    await start(tester, evening);
+    await run(tester, 9000);
+    await tester.pumpWidget(const SizedBox());
+    expect(screen, [('keepOn', true), ('keepOn', false)]);
   });
 
   testWidgets('the figure turns to the second side with the move', (

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import '../log/commands.dart';
+import '../platform/screen.dart';
 import '../stretch/stretch_coach.dart';
 import '../stretch/stretch_move.dart';
 import '../stretch/stretch_player.dart';
@@ -22,7 +23,8 @@ const holdStep = 5;
 /// its cues through [coach]. The end hands [onHeld] the whole seconds held
 /// on the left (or only) side and the right; Stop hands what was held so far,
 /// and on a one-sided hold's first side ends that side instead. Cancel, or
-/// [running] going false, stops it with nothing handed on.
+/// [running] going false, stops it with nothing handed on. The screen stays
+/// on from Start until the timer stops or leaves.
 class HoldTimer extends StatefulWidget {
   const HoldTimer({
     super.key,
@@ -60,6 +62,7 @@ class _HoldTimerState extends State<HoldTimer>
   var _carryUs = 0;
   int? _firstSideMs;
   var _handed = false;
+  final _keep = KeepOn();
 
   @override
   void didUpdateWidget(HoldTimer old) {
@@ -71,6 +74,7 @@ class _HoldTimerState extends State<HoldTimer>
   void dispose() {
     _ticker.dispose();
     _coach?.close();
+    _keep(false);
     super.dispose();
   }
 
@@ -91,6 +95,7 @@ class _HoldTimerState extends State<HoldTimer>
       ),
     );
     _ticker.start();
+    _keep(true);
   }
 
   void _frame(Duration at) {
@@ -114,6 +119,7 @@ class _HoldTimerState extends State<HoldTimer>
   void _halt() {
     _ticker.stop();
     _coach?.hush();
+    _keep(false);
   }
 
   Span _holdOf(int side) => _player!.schedule!.spans.firstWhere(

@@ -28,6 +28,7 @@ Eric asked for one-off suggestions on the Muscles card's Untrained view: the top
   - The end writes one set: `Commands.quickLog` with one set of the seconds held on the left (or only) side, and on the right. One hold is one set; Log again for the next.
   - Stop logs what was held so far. On a one-sided hold's first side it reads Next side and ends that side, so both sides are held before Stop logs; `quickLog` takes no 0 for a side. Stop is dimmed while getting ready, switching sides, and the first half second of a side, so each side logs at least 1 s, and it hands on once.
   - Cancel, dismissing the sheet, or Back stops the timer and logs nothing.
+  - The screen stays on from Start until the timer ends, stops or leaves, through `keepOn` on the screen channel (`flutter/lib/platform/screen.dart`, `Screen.kt`), the hold the stretch player takes too, as the Kotlin player's `keepScreenOn` does. The gym pass's brightness and this hold are separate: the screen stays on while either holds it. A paused app keeps the hold, as Kotlin's does; the window's flag does nothing while it is out of sight.
   - No new event shape: what a hold writes is a quick log's one-off sets, as a Quick log of the same seconds writes.
 
 ## Sources
@@ -56,6 +57,8 @@ The rest of the list (push-up, pike push-up, glute bridge, bodyweight squat, sup
 - `flutter/lib/home/muscles_card.dart`
 - `flutter/lib/home/home_screen.dart`
 - `flutter/lib/home/hold_timer.dart`
+- `flutter/lib/platform/screen.dart`
+- `flutter/android/app/src/main/kotlin/dev/gzclp/tracker/Screen.kt`
 - `flutter/lib/stretch/stretch_player.dart` (`StretchPlayerState`)
 - `flutter/lib/stretch_ui/player_screen.dart` (`CountdownRing`)
 - `flutter/lib/main.dart`

@@ -15,6 +15,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +54,25 @@ class KeptTest {
         assertEquals(0, window.attributes.flags and LayoutParams.FLAG_KEEP_SCREEN_ON)
         Screen.handle(window, MethodCall("dim", null), result)
         assertEquals("notImplemented", got())
+    }
+
+    @Test fun keepOnKeepsTheScreenOnAndThePassAndATimerNeverClearEachOther() {
+        val window = Robolectric.buildActivity(Activity::class.java).setup().get().window
+        val (result, got) = reply()
+        fun on() = window.attributes.flags and LayoutParams.FLAG_KEEP_SCREEN_ON != 0
+        Screen.handle(window, MethodCall("keepOn", true), result)
+        assertEquals(null, got())
+        assertTrue(on())
+        assertEquals(LayoutParams.BRIGHTNESS_OVERRIDE_NONE, window.attributes.screenBrightness)
+        Screen.handle(window, MethodCall("bright", true), result)
+        Screen.handle(window, MethodCall("bright", false), result)
+        assertTrue(on())
+        Screen.handle(window, MethodCall("bright", true), result)
+        Screen.handle(window, MethodCall("keepOn", false), result)
+        assertTrue(on())
+        assertEquals(LayoutParams.BRIGHTNESS_OVERRIDE_FULL, window.attributes.screenBrightness)
+        Screen.handle(window, MethodCall("bright", false), result)
+        assertFalse(on())
     }
 
     @Test fun theScannerReadsFoodFormatsUnlessThePassFormatsAreNamed() {
