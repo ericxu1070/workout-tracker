@@ -12,9 +12,9 @@ import 'keep_fixtures.dart' as keep;
 
 final class _Taps {
   final said = <String>[];
-  late final void Function() pass = () => said.add('pass');
-  late final void Function() edit = () => said.add('edit');
-  late final void Function() photos = () => said.add('photos');
+  void pass() => said.add('pass');
+  void edit() => said.add('edit');
+  void photos() => said.add('photos');
 }
 
 Widget _tiles(

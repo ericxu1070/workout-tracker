@@ -278,6 +278,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SettingsPage.science.title,
             () => open(SettingsPage.science),
             first: true,
+            glyph: Glyph.book,
           ),
         ],
       ),
