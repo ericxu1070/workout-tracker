@@ -379,10 +379,7 @@ void main() {
     for (final text in [1.0, 2.0]) {
       tester.platformDispatcher.textScaleFactorTestValue = text;
       final least = text == 1 ? 1.15 : 1.0;
-      for (final w in [
-        for (var w = 320.0; w <= 440; w += 20) w,
-        1080 / 2.625,
-      ]) {
+      for (final w in [for (var w = 320.0; w <= 440; w += 8) w, 1080 / 2.625]) {
         tester.view.physicalSize = Size(w * 2, 1600);
         await settle(tester);
         final g = await hold(tester);
