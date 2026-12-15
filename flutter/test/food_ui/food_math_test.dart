@@ -124,26 +124,19 @@ void main() {
       expect(await takenAt(File('${dir.path}/none.jpg')), isNull);
     });
 
-    test('pickedTime takes the earliest usable time, else now and why', () {
+    test('shotTime keeps a usable time, else now and why', () {
       final old = now.plusSeconds(-8 * 86400);
       final later = now.plusSeconds(60);
-      expect(pickedTime([at(today, 13, 0), at(today, 9, 0)], now), (
-        at(today, 9, 0),
-        null,
-      ));
-      expect(pickedTime([old, at(today, 11, 0)], now), (
-        at(today, 11, 0),
-        null,
-      ));
-      expect(pickedTime([null], now), (
+      expect(shotTime(at(today, 9, 0), now), (at(today, 9, 0), null));
+      expect(shotTime(null, now), (
         now,
         'This photo does not say when it was taken. Set when you ate it.',
       ));
-      expect(pickedTime([later], now), (
+      expect(shotTime(later, now), (
         now,
         "This photo's time is in the future. Set when you ate it.",
       ));
-      expect(pickedTime([old, null], now), (
+      expect(shotTime(old, now), (
         now,
         'This photo was taken Wed, Mar 6, over a week ago. Set when you ate it.',
       ));
