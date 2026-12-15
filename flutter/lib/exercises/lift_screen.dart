@@ -150,17 +150,13 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
               AspectRatio(
                 aspectRatio: 16 / 10,
                 child: switch (moving) {
-                  null => FigureWell(id, radius: Radii.lg),
+                  null => FigureWell(id),
                   _ => Pressable(
                     onTap: () => setState(() => _viewing = true),
                     label: 'Show $name in 3D',
                     shape: _well,
                     scale: Motion.smallPressScale,
-                    child: FigureWell(
-                      id,
-                      playing: Motion.on(context),
-                      radius: Radii.lg,
-                    ),
+                    child: FigureWell(id, playing: Motion.on(context)),
                   ),
                 },
               ),
@@ -343,7 +339,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
 }
 
 final _well = RoundedSuperellipseBorder(
-  borderRadius: BorderRadius.circular(Radii.lg),
+  borderRadius: BorderRadius.circular(Radii.md),
 );
 
 /// [child], given the room the tallest of [hidden] would take; with no

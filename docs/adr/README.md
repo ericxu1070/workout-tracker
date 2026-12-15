@@ -58,3 +58,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [57. Sheets scroll above the keyboard, the lift page keeps its height, and row layouts are chosen once for the list](0057-playtest-layout-holds.md)
 - [58. Each number the playtest saw shown two ways comes from one function](0058-one-source-per-number.md)
 - [59. Any replayed case the port changes on purpose is pinned from Dart](0059-replayed-cases-changed-on-purpose.md)
+- [68. The Flutter app's corners are the Kotlin app's again](0068-corners-back-to-kotlin.md)

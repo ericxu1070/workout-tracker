@@ -39,14 +39,14 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 8. **A filter chip is solid with a small radius. It is never a pill and never glass.** Use `Radius.md` and a solid fill, as the Stretching move chips do (`AreaChip` in `ui/Stretch.kt`). Liquid Glass stays on cards, buttons, controls and the bars.
    Why: the owner asked for those chips to get a lower corner radius and to lose their frost, then chose to leave the rest of Liquid Glass as it is (#187, items 8, 9 and 11; built in #189). In the Flutter app the chip is `FilterChip` (`Radii.md`), and the only glass left is the muted tab bar and the pinned Progress switch (rule 10).
 
-9. **Corners come from the ladder, by role.** In the Flutter app every radius is a `Radii` token (`flutter/lib/ui/theme.dart`); `flutter/test/ui/radii_test.dart` fails on a number anywhere else. A surface inside another takes the outer radius minus the padding between them. Pills, progress tracks and the tab bar are fully round (`StadiumBorder`).
-   Why: the owner found GymMane's 26 dp cards "cleaner and less vibe coded than ours" and asked for that radius (2026-12-13, ADR 42).
+9. **Corners come from the ladder, by role, and match the Kotlin app.** Kotlin's corners are `Radius` in `ui/Theme.kt`; the Flutter app's are `Radii` in `flutter/lib/ui/theme.dart`, the same names and values plus `xs` for chart marks. `flutter/test/ui/radii_test.dart` fails on a number anywhere else. Only what Kotlin draws with `CircleShape` is fully round (`StadiumBorder`): pills, progress tracks, the tab bar, the Track button and its bubbles, the one-line undo bar. A row or a group is never a capsule (`flutter/test/ui/group_corners_test.dart`). A surface inside another takes the outer radius minus the padding when that lands on the ladder; where the Kotlin app has the surface, its radius wins.
+   Why: the owner found the 26 dp GymMane-like corners of ADR 42 made single rows into pills and asked for the Kotlin app's corners back (2026-12-14, ADR 68).
 
 | Token | dp | Used for |
 |---|---|---|
-| `Radii.xl` | 26 | cards and grouped lists, sheets' top corners, the stacked undo bar, a card over a scrim |
-| `Radii.lg` | 18 | tiles and inner surfaces: figure wells, photos, the 3D view; a surface 8 dp inside a card |
-| `Radii.md` | 10 | controls: inputs, filter chips, the current-set highlight; a surface 16 dp inside a card |
+| `Radii.xl` | 20 | sheets' top corners, the celebration card, the stacked undo bar |
+| `Radii.lg` | 14 | cards and grouped lists, a card over a scrim, tiles: the 3D view, the stretch player's figure, photos |
+| `Radii.md` | 10 | controls: inputs, chips, the current-set highlight; figure wells, the next-move box, a figure on a sheet or a card |
 | `Radii.sm` | 6 | area tags and small figure thumbnails in rows |
 | `Radii.xs` | 3 | chart bars and other data marks |
 
