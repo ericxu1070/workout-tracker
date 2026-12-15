@@ -13,6 +13,7 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'gym_pass.dart';
+import 'progress_camera.dart';
 
 /// One friend on the Account tab, with the lifts you both logged ([list]),
 /// null until their read lands.
@@ -221,7 +222,10 @@ class AccountTiles extends StatelessWidget {
       },
       picture: switch (pass) {
         final p? => PassMark(p),
-        null => const _Outline(Glyph.barcode),
+        null => _Outline(
+          (color) =>
+              GlyphIcon(Glyph.barcode, color: color, size: Sizes.tileGlyph),
+        ),
       },
       onTap: pass == null ? onEditPass : onPass,
       onLongPress: pass == null ? null : onEditPass,
@@ -236,7 +240,15 @@ class AccountTiles extends StatelessWidget {
       },
       picture: switch (photos) {
         [..., final last] => _Latest(last.file, photos.length),
-        [] => const _Outline(Glyph.figure),
+        [] => _Outline(
+          (color) => Padding(
+            padding: const EdgeInsets.all(Space.sm),
+            child: AspectRatio(
+              aspectRatio: 3 / 4,
+              child: CustomPaint(painter: BodyOutline(color)),
+            ),
+          ),
+        ),
       },
       onTap: onPhotos,
     ),
@@ -297,21 +309,19 @@ class _Modules extends CustomPainter {
   bool shouldRepaint(_Modules old) => old.m != m;
 }
 
-/// What a tile shows before there is anything of yours: [glyph] in the
-/// accent on the fill.
+/// What a tile shows before there is anything of yours: an outline drawn
+/// in the accent, centered on the fill.
 class _Outline extends StatelessWidget {
-  const _Outline(this.glyph);
+  const _Outline(this.outline);
 
-  final Glyph glyph;
+  final Widget Function(Color color) outline;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     return ColoredBox(
       color: p.fill,
-      child: Center(
-        child: GlyphIcon(glyph, color: p.accent, size: Sizes.tileGlyph),
-      ),
+      child: Center(child: outline(p.accent)),
     );
   }
 }

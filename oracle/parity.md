@@ -38,20 +38,20 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 1. Onboarding (first-run setup) | 27 | 24 | 3 | 0 | 0 |
 | 2. The tab bar | 13 | 8 | 5 | 0 | 0 |
 | 2b. Shared controls and screen shell (every screen) | 45 | 32 | 5 | 7 | 1 |
-| 3. Workout tab and its three parts | 55 | 38 | 14 | 3 | 0 |
+| 3. Workout tab and its three parts | 55 | 37 | 15 | 3 | 0 |
 | 4. Workout in progress | 23 | 19 | 4 | 0 | 0 |
 | 5. History | 26 | 18 | 8 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 35 | 21 | 13 | 0 | 1 |
-| 7. Food and water | 30 | 16 | 12 | 2 | 0 |
-| 8. Social | 31 | 30 | 1 | 0 | 0 |
-| 9. Settings and every sub-page | 52 | 45 | 4 | 3 | 0 |
+| 7. Food and water | 30 | 15 | 13 | 2 | 0 |
+| 8. Social | 31 | 29 | 2 | 0 | 0 |
+| 9. Settings and every sub-page | 52 | 44 | 5 | 3 | 0 |
 | 10. Sheets | 33 | 28 | 3 | 2 | 0 |
 | 11. Menus | 2 | 2 | 0 | 0 | 0 |
 | 12. Notifications | 14 | 11 | 1 | 2 | 0 |
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 1 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **409** | **310** | **74** | **23** | **2** |
+| **All** | **409** | **306** | **78** | **23** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
