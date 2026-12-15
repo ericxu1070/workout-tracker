@@ -63,8 +63,11 @@ import 'app_model.dart';
 /// The stretch player's voice and taps, from the Stretching settings.
 typedef CoachOf = StretchCoach Function(Prefs prefs);
 
-StretchCoach deviceCoach(Prefs prefs) =>
-    DeviceCoach(sound: prefs.stretchSound, haptics: prefs.stretchHaptics);
+StretchCoach deviceCoach(Prefs prefs) => DeviceCoach(
+  sound: prefs.stretchSound,
+  haptics: prefs.stretchHaptics,
+  voice: prefs.coachVoice,
+);
 
 /// What the food page needs beyond the log: the meal photos, the camera and
 /// picker, the photo guesses, the barcode lookup, and the food memory that

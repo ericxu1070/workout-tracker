@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../engine/plates.dart';
+import '../stretch/coach_lines.dart';
 import 'store.dart';
 
 enum Mode {
@@ -259,6 +260,12 @@ final class Prefs {
 
   bool get stretchHaptics => _get(_p, 'stretch_haptics', true);
   set stretchHaptics(bool v) => _set(_p, 'stretch_haptics', v);
+
+  /// The stretch coach's voice. The Flutter app's own
+  /// setting: the Kotlin app has none (ADR 69).
+  CoachVoice get coachVoice =>
+      CoachVoice.of(_get(_p, 'coach_voice', CoachVoice.brian.name));
+  set coachVoice(CoachVoice v) => _set(_p, 'coach_voice', v.name);
 
   String get stretchRoutine => _get(_p, 'stretch_routine', 'after_workout');
   set stretchRoutine(String v) => _set(_p, 'stretch_routine', v);
