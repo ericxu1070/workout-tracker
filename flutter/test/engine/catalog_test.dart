@@ -110,7 +110,16 @@ void main() {
       final block = blocks.values.firstWhere(
         (b) => b.contains('id = "${move.id}"'),
       );
-      expect(block, contains('holdSec = ${move.holdSec},'));
+      final kotlinHold = int.parse(
+        RegExp(r'holdSec = (\d+),').firstMatch(block)![1]!,
+      );
+      if (move.holdSec != kotlinHold) {
+        expect(
+          (move.isUnilateral, move.isDynamic, move.holdSec),
+          (true, false, 60),
+          reason: '${move.id}: only a one-sided stretch holds 60 s (ADR 60)',
+        );
+      }
       expect(
         block,
         contains(

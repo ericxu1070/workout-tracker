@@ -1,0 +1,9 @@
+{
+  "rules": [
+    "one_sided_hold"
+  ],
+  "lines": {
+    "160": "{\"v\":2,\"seq\":160,\"ts\":\"2030-10-27T03:46:55-04:00\",\"type\":\"stretch_routine_define\",\"routine\":\"day_7\",\"name\":\"Day 7\",\"moves\":[{\"move\":\"hips_kneeling_lunge\",\"hold_sec\":60}]}"
+  },
+  "steps": {}
+}

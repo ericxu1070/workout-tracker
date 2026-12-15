@@ -1,0 +1,10 @@
+{
+  "rules": [
+    "one_sided_hold"
+  ],
+  "lines": {
+    "164": "{\"v\":2,\"seq\":164,\"ts\":\"2030-11-18T00:36:30+09:00\",\"type\":\"stretch_routine_define\",\"routine\":\"stra_e_row\",\"name\":\"Straẞe row\",\"moves\":[{\"move\":\"upper_back_thread_needle\",\"hold_sec\":60}]}",
+    "237": "{\"v\":2,\"seq\":237,\"ts\":\"2030-11-25T20:28:24-11:00\",\"type\":\"stretch_routine_define\",\"routine\":\"stra_e_row\",\"name\":\"Straẞe row\",\"moves\":[{\"move\":\"upper_back_thread_needle\",\"hold_sec\":60},{\"move\":\"hips_fire_hydrant_circles\",\"hold_sec\":30}]}"
+  },
+  "steps": {}
+}

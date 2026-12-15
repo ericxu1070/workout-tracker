@@ -45,16 +45,14 @@ MuscleShade setsShade(AppState state, Day today) {
   final window = muscleWindow(today, MuscleSpan.week);
   final work = state.muscleWork(window.$1, window.$2);
   final days = baselineDays(MuscleSpan.week, window);
-  final top = work.entries.where((e) => e.value.sets > 0).toList()
+  final top = work.entries.where((e) => e.value.load > 0).toList()
     ..sort(
-      (a, b) => switch (b.value.sets.compareTo(a.value.sets)) {
+      (a, b) => switch (b.value.load.compareTo(a.value.load)) {
         0 => a.key.index.compareTo(b.key.index),
         final c => c,
       },
     );
-  final rows = [
-    for (final e in top) (e.key.label, plural(e.value.sets, 'set')),
-  ];
+  final rows = [for (final e in top) (e.key.label, halfSets(e.value.load))];
   return (
     levels: Muscles.levels(work, days),
     key: (

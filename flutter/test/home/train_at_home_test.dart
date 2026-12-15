@@ -35,7 +35,7 @@ void main() {
 
     test('a muscle untrained but not yet back is left out', () {
       final hits = yesterdayAnd([
-        hit(10, Muscle.chest, 40),
+        hit(10, Muscle.chest, 400),
         hit(11, Muscle.glutes),
         hit(12, Muscle.quads),
         hit(12, Muscle.abs),
