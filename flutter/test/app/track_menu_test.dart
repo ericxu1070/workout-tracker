@@ -653,6 +653,7 @@ void main() {
         expect(m.fall(2), greaterThan(m.fall(1)));
         expect(m.fall(1), greaterThan(m.fall(0)));
         expect(m.fall(0), m.fall(4));
+        expect(m.fall(1), m.fall(3));
         expect(m.fall(5), m.fall(2));
       }
       final now = {for (final l in shown) l: away(l)};

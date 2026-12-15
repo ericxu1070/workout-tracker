@@ -845,7 +845,7 @@ final class TrackMotion {
   /// and a bubble whose page grows from it stays.
   double fall(int i) {
     if (i == _kept) return 0;
-    final s = _falls[_ring(math.min(i, _middle))];
+    final s = _falls[_ring(i < _arc.length ? i : _middle)];
     final ms = _shut.value * Motion.trackClose.inMilliseconds;
     return ((ms - s.at) / s.ms).clamp(0.0, 1.0);
   }
