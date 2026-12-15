@@ -121,7 +121,12 @@ FoodKit deviceFoods(Directory dir) {
   Future<Classifier?>? model;
   Future<Classifier?> loaded() => model ??= Classifier.load();
   return (
-    food: FoodLog(Directory('${dir.path}/food'), const CopyPhotoWriter()),
+    food: FoodLog(
+      Directory('${dir.path}/food'),
+      Platform.isAndroid
+          ? const ShrinkPhotoWriter(filesChannel)
+          : const CopyPhotoWriter(),
+    ),
     photos: PickerPhotos(),
     guesses: (photo) async =>
         await (await loaded())?.guesses(photo, memory) ?? const [],

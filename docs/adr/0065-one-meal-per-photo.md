@@ -28,7 +28,7 @@ Eric, on the meal photo pager from #284: "while in the photos app I can take mor
 ## Consequences
 
 - One plate shot from two sides is two meals now; Eric deletes one or confirms each.
-- A shot is the `camera` plugin's, at `ResolutionPreset.veryHigh` (about 1080 px on the short side, like the Kotlin app's), not the phone camera app's: no Samsung processing, and the JPEG is not recompressed to quality 82 as `image_picker` did, so a meal photo may be larger. No agent can measure it on a phone.
+- A shot is the `camera` plugin's, not the phone camera app's: no Samsung processing. It is saved as the picker saved photos, so meals take no more room than before: `ShrinkPhotoWriter` hands each meal photo to the phone's `shrinkPhoto` (`Files.kt`), which turns one longer than 1,440 px upright, scales it to 1,440 px on its longest edge and writes a JPEG at quality 82 with its capture time, and copies a smaller one (a picked photo) as it is. `ResolutionPreset.veryHigh` shots can be several MB before that.
 - The CAMERA permission is asked the first time the page opens; refused, the page says so and Choose photo still works.
 - At 01:30 Today's Food tab shows no meals, since a 01:30 meal is the day before's Dinner; water logged then is still today's. Saving that meal lands the tab on Yesterday, where the water pill logs to yesterday.
 - The streak still counts meals, water, weigh-ins and workouts by calendar day, so at 01:30 Home's Meals row can read "No meals yet" while the streak counts the snack as today's. Moving the streak means moving all of its days to one boundary, a decision left open.
@@ -36,7 +36,8 @@ Eric, on the meal photo pager from #284: "while in the photos app I can take mor
 ## Code paths
 
 - `flutter/lib/food/food_log.dart` (`foodDay`, `MealGroup`)
-- `flutter/lib/food_ui/food_camera.dart` (`FoodCamera`), `flutter/lib/food_ui/food_screen.dart`, `flutter/lib/food_ui/meal_sheet.dart` (`AddMealSheet`, `Shot`, `groupKcal`), `flutter/lib/food_ui/photos.dart` (`shotTime`)
+- `flutter/lib/food_ui/food_camera.dart` (`FoodCamera`), `flutter/lib/food_ui/food_screen.dart`, `flutter/lib/food_ui/meal_sheet.dart` (`AddMealSheet`, `Shot`, `groupKcal`), `flutter/lib/food_ui/photos.dart` (`shotTime`, `ShrinkPhotoWriter`)
 - `flutter/lib/home/home_screen.dart`, `flutter/lib/history/week_view.dart`
 - `flutter/lib/app/pages.dart` (`FoodKit.lens`), `flutter/lib/main.dart` (`deviceFoods`)
+- `flutter/android/app/src/main/kotlin/dev/gzclp/tracker/Files.kt` (`shrinkPhoto`), `flutter/android/app/src/test/kotlin/dev/gzclp/tracker/ShrinkPhotoTest.kt`
 - `flutter/test/food/food_log_test.dart`, `flutter/test/food_ui/food_test.dart`, `flutter/test/food_ui/food_day_test.dart`, `flutter/test/food_ui/food_math_test.dart`
