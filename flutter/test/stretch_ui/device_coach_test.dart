@@ -152,14 +152,14 @@ void main() {
     expect(heard, [
       '0 lily/pigeon-pose.ogg',
       '8000 lily/start.ogg',
-      '20000 lily/3.ogg',
-      '21000 lily/2.ogg',
-      '22000 lily/1.ogg',
-      '23000 lily/switch.ogg',
-      '26000 lily/start.ogg',
-      '38000 lily/3.ogg',
-      '39000 lily/2.ogg',
-      '40000 lily/1.ogg',
+      '35000 lily/3.ogg',
+      '36000 lily/2.ogg',
+      '37000 lily/1.ogg',
+      '38000 lily/switch.ogg',
+      '41000 lily/start.ogg',
+      '68000 lily/3.ogg',
+      '69000 lily/2.ogg',
+      '70000 lily/1.ogg',
     ]);
     expect(tts.calls, isEmpty);
   });
