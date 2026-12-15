@@ -1,6 +1,6 @@
 # 42. The Flutter app's cards are rounder and its tab bar is muted glass
 
-Status: Accepted
+Status: Accepted; the corner ladder is superseded by 68, the tab bar stands
 
 ## Context
 

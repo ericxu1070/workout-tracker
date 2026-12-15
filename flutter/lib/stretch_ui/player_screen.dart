@@ -285,7 +285,7 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
           padding: const EdgeInsets.all(Space.sm),
           decoration: BoxDecoration(
             color: p.fill,
-            borderRadius: BorderRadius.circular(Radii.lg),
+            borderRadius: BorderRadius.circular(Radii.md),
           ),
           child: switch (next) {
             null => Txt(

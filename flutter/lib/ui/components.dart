@@ -782,7 +782,7 @@ class Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(Radii.xl),
+    borderRadius: BorderRadius.circular(Radii.lg),
     child: ColoredBox(
       color: _groupFill(context),
       child: Column(
@@ -804,8 +804,8 @@ class GroupSlice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = Radius.circular(index == 0 ? Radii.xl : 0);
-    final bottom = Radius.circular(index == count - 1 ? Radii.xl : 0);
+    final top = Radius.circular(index == 0 ? Radii.lg : 0);
+    final bottom = Radius.circular(index == count - 1 ? Radii.lg : 0);
     return ClipRRect(
       borderRadius: BorderRadius.vertical(top: top, bottom: bottom),
       child: ColoredBox(color: _groupFill(context), child: child),
@@ -939,7 +939,7 @@ class VisualTile extends StatelessWidget {
     onLongPress: onLongPress,
     fill: _groupFill(context),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(Radii.xl)),
+      borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
     ),
     label: said ?? label,
     actions: {
@@ -952,7 +952,7 @@ class VisualTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(Radii.lg),
+            borderRadius: BorderRadius.circular(Radii.sm),
             child: SizedBox(
               height: pictureHeight,
               child: ExcludeSemantics(child: picture),

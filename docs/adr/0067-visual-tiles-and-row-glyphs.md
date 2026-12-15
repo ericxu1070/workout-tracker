@@ -1,6 +1,6 @@
 # 67. A picture says it where a word was slower: Account tiles and row glyphs
 
-Status: Accepted
+Status: Accepted; the tile's corners follow 68 (a `Radii.lg` card, a `Radii.sm` picture)
 
 ## Context
 

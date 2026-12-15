@@ -723,15 +723,16 @@ abstract final class Space {
   static const x4 = 48.0;
 }
 
-/// The corner ladder (ADR 42): [xs] chart marks, [sm] filter chips and small
-/// thumbnails, [md] controls and a surface 16 dp inside a card, [lg] tiles
-/// and a surface 8 dp inside a card, [xl] cards, grouped lists and sheets.
+/// The corner ladder, the Kotlin app's `Radius` (ADR 68): [xs] chart marks,
+/// [sm] area tags and small thumbnails, [md] controls, chips and figure
+/// wells, [lg] cards, grouped lists, tiles and photos, [xl] sheets and the
+/// celebration card.
 abstract final class Radii {
   static const xs = 3.0;
   static const sm = 6.0;
   static const md = 10.0;
-  static const lg = 18.0;
-  static const xl = 26.0;
+  static const lg = 14.0;
+  static const xl = 20.0;
 }
 
 /// Fixed sizes the shared controls are built to.
