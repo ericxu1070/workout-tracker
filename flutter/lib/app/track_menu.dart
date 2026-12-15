@@ -1012,13 +1012,11 @@ final class TrackMotion {
     return lo;
   }
 
-  double _stretch(int i) => pull(i).distance / _lean;
-
   /// Bubble [i]'s circle leaning and stretched toward the finger: longer
   /// along the line to it and narrower across, about the circle's center.
   Matrix4 stretch(int i) {
     final p = pull(i);
-    final u = _stretch(i);
+    final u = p.distance / _lean;
     return Matrix4.translationValues(p.dx, p.dy, 0)
       ..rotateZ(p.direction)
       ..scaleByDouble(1 + _long * u, math.max(0.5, 1 - _thin * u), 1, 1)
@@ -1029,7 +1027,7 @@ final class TrackMotion {
   /// upright and true.
   Matrix4 unstretch(int i) {
     final p = pull(i);
-    final u = _stretch(i);
+    final u = p.distance / _lean;
     return Matrix4.rotationZ(p.direction)
       ..scaleByDouble(
         1 / (1 + _long * u),
