@@ -189,11 +189,6 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Log').first);
     await settle(tester);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 410)),
-    );
-    await tester.tap(find.textContaining(RegExp(r'^Log \d')).last);
-    await settle(tester);
     final written = rig.store.state.oneOffs.keys.single;
     expect(find.textContaining(RegExp(r'^Saved .+ · \d+ × ')), findsOneWidget);
     await tester.tap(find.text('Undo'));

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../log/events.dart';
 import '../log/time.dart';
+import '../platform/screen.dart';
 import '../stretch/stretch_coach.dart';
 import '../stretch/stretch_move.dart';
 import '../stretch/stretch_player.dart';
@@ -19,7 +20,8 @@ import 'parts.dart';
 /// and the controls, run on frames, each frame's step capped at 250 ms so a
 /// stalled frame resumes rather than skips ahead (ADR 15). Leaving before
 /// the end hands [onLeave] the moves already held, if any; the end shows
-/// Routine done, whose Log routine hands [onFinish] the `stretch` line.
+/// Routine done, whose Log routine hands [onFinish] the `stretch` line. The
+/// screen stays on until the routine ends or the page leaves.
 class StretchPlayerScreen extends StatefulWidget {
   const StretchPlayerScreen({
     super.key,
@@ -48,17 +50,20 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
   late final _ticker = createTicker(_frame);
   Duration? _last;
   var _carryUs = 0;
+  final _keep = KeepOn();
 
   @override
   void initState() {
     super.initState();
     if (!_player.isFinished) _ticker.start();
+    _keep(!_player.isFinished);
   }
 
   @override
   void dispose() {
     _ticker.dispose();
     widget.coach.close();
+    _keep(false);
     super.dispose();
   }
 
@@ -79,6 +84,7 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
     _ticker.stop();
     _last = null;
     _carryUs = 0;
+    _keep(!_player.isFinished);
   }
 
   void _run() {
@@ -101,6 +107,7 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
     widget.coach.hush();
     setState(step);
     if (_player.isFinished) _stop();
+    _keep(!_player.isFinished);
     _run();
   }
 

@@ -1,19 +1,17 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../log/app_state.dart';
 import '../log/muscles.dart';
 import '../log/recovery.dart';
-import '../log/stats.dart';
 import '../log/time.dart';
+import '../stretch/stretch_coach.dart';
 import '../ui/components.dart';
 import '../ui/muscle_map.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../ui/format.dart';
-import '../workout/format.dart';
-import '../workout/pickers.dart';
+import '../workout/pickers.dart' show OnQuickLog;
+import 'hold_timer.dart';
 import 'train_at_home.dart';
 
 /// Days without training at which a muscle is shaded fully on Untrained.
@@ -125,8 +123,9 @@ MuscleShade untrainedShade(List<Hit> hits, Day today) {
 /// Home's Muscles card: the map shaded by this week's sets on the accent
 /// scale, or by recovery or days since each muscle was trained on the heat
 /// scale, chosen on a segmented control; a switch eases the map's colors.
-/// Untrained lists Train at home under the map: a tap opens Quick log on
-/// the move, How to its page.
+/// Untrained lists Train at home under the map: a move's name opens its
+/// page, and Log logs its suggestion at once, or opens [HoldTimer] for a
+/// hold, voiced by [coach].
 class MusclesCard extends StatefulWidget {
   const MusclesCard({
     super.key,
@@ -135,6 +134,7 @@ class MusclesCard extends StatefulWidget {
     required this.female,
     required this.onQuickLog,
     required this.onExercise,
+    required this.coach,
     this.initial = MuscleView.sets,
   });
 
@@ -143,6 +143,7 @@ class MusclesCard extends StatefulWidget {
   final bool female;
   final OnQuickLog onQuickLog;
   final ValueChanged<String> onExercise;
+  final StretchCoach Function() coach;
   final MuscleView initial;
 
   @override
@@ -151,17 +152,30 @@ class MusclesCard extends StatefulWidget {
 
 class _MusclesCardState extends State<MusclesCard> {
   late var _view = widget.initial;
-  HomeMove? _move;
-  var _logging = false;
+  HomeMove? _hold;
+  var _holding = false;
   var _opened = 0;
 
-  void _log(HomeMove move) => setState(() {
-    _move = move;
-    _logging = true;
-    _opened++;
-  });
+  void _log(HomeMove m) {
+    final b = widget.state.builtins;
+    if (b.hold(m.id)) {
+      setState(() {
+        _hold = m;
+        _holding = true;
+        _opened++;
+      });
+    } else {
+      widget.onQuickLog(
+        widget.state.name(m.id),
+        m.sets,
+        m.reps,
+        null,
+        b.oneSided(m.id) ? m.reps : null,
+      );
+    }
+  }
 
-  void _close() => setState(() => _logging = false);
+  void _close() => setState(() => _holding = false);
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +191,7 @@ class _MusclesCardState extends State<MusclesCard> {
     final home = _view == MuscleView.untrained && widget.state.started
         ? trainAtHome(widget.state.builtins, hits, widget.now)
         : const <HomeMove>[];
-    final move = _move;
+    final hold = _hold;
     final card = Group(
       children: [
         Padding(
@@ -233,32 +247,13 @@ class _MusclesCardState extends State<MusclesCard> {
                           TextStyles.weighted(TextStyles.subhead, 600),
                         ),
                       ),
-                      LayoutBuilder(
-                        builder: (context, box) {
-                          final under = home.any(
-                            (m) => !_HomeRow.fits(
-                              context,
-                              widget.state,
-                              m,
-                              box.maxWidth,
-                            ),
-                          );
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: Space.md,
-                            children: [
-                              for (final m in home)
-                                _HomeRow(
-                                  widget.state,
-                                  m,
-                                  () => _log(m),
-                                  () => widget.onExercise(m.id),
-                                  under: under,
-                                ),
-                            ],
-                          );
-                        },
-                      ),
+                      for (final m in home)
+                        _HomeRow(
+                          widget.state,
+                          m,
+                          () => _log(m),
+                          () => widget.onExercise(m.id),
+                        ),
                     ],
                   ],
                 ],
@@ -272,20 +267,27 @@ class _MusclesCardState extends State<MusclesCard> {
       children: [
         card,
         Sheet(
-          visible: _logging,
+          visible: _holding,
           onDismiss: _close,
           children: [
-            if (move != null)
-              QuickLogSheet(
+            if (hold != null)
+              HoldTimer(
                 key: ValueKey(_opened),
-                state: widget.state,
-                now: widget.now,
-                exercise: move.id,
-                start: (move.sets, move.reps),
-                onClose: _close,
-                onLog: (name, sets, reps, weight, right) {
+                name: widget.state.name(hold.id),
+                seconds: hold.reps,
+                oneSided: widget.state.builtins.oneSided(hold.id),
+                coach: widget.coach,
+                running: _holding,
+                onCancel: _close,
+                onHeld: (left, right) {
                   _close();
-                  widget.onQuickLog(name, sets, reps, weight, right);
+                  widget.onQuickLog(
+                    widget.state.name(hold.id),
+                    1,
+                    left,
+                    null,
+                    right,
+                  );
                 },
               ),
           ],
@@ -295,131 +297,72 @@ class _MusclesCardState extends State<MusclesCard> {
   }
 }
 
-/// What [m] suggests, as Quick log's button says it: sets × reps, or
-/// seconds, a side when one-sided.
-String homeSuggestion(AppState state, HomeMove m) {
-  final sided = state.builtins.oneSided(m.id) ? m.reps : null;
-  return '${m.sets} × '
-      '${repsDrawn(repsText(m.reps, sided, sided, state.builtins.hold(m.id)))}';
-}
-
-/// One Train at home row: the move, its muscle and suggestion, with How to
-/// and Log beside them, or [under] them when any row's text would not fit
-/// beside them, so every row has one layout; a tap anywhere else on the row
-/// logs too.
+/// One Train at home row: the move's name and the muscle it is listed for,
+/// a tap on them opening its page, and Log beside them on the same line at
+/// any width and text size, the name wrapping first.
 class _HomeRow extends StatelessWidget {
-  const _HomeRow(
-    this.state,
-    this.move,
-    this.onLog,
-    this.onHow, {
-    required this.under,
-  });
+  const _HomeRow(this.state, this.move, this.onLog, this.onHow);
 
   final AppState state;
   final HomeMove move;
   final VoidCallback onLog;
   final VoidCallback onHow;
-  final bool under;
-
-  static String _line(AppState state, HomeMove move) =>
-      '${move.muscle.label} · '
-      '${homeSuggestion(state, move).replaceFirst(' × ', '$nb×$nb')}';
-
-  /// Whether [move]'s text fits on one line beside How to and Log in
-  /// [width].
-  static bool fits(
-    BuildContext context,
-    AppState state,
-    HomeMove move,
-    double width,
-  ) =>
-      math.max(
-            textWidth(context, state.name(move.id), TextStyles.body),
-            textWidth(
-              context,
-              _line(state, move),
-              TextStyles.tabularOf(TextStyles.subhead),
-            ),
-          ) +
-          Space.md +
-          SmallPill.widthOf(context, 'How to') +
-          Space.sm +
-          SmallPill.widthOf(context, 'Log') <=
-      width;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final name = state.name(move.id);
-    final suggestion = homeSuggestion(state, move);
-    final lead = IgnorePointer(
-      child: ExcludeSemantics(
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(end: Space.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
+      children: [
+        Expanded(
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              Txt(name, TextStyles.body),
-              Txt(
-                _line(state, move),
-                TextStyles.tabularOf(TextStyles.subhead),
-                color: p.fg2,
+              Positioned(
+                left: -Space.sm,
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: Pressable(
+                  onTap: onHow,
+                  scale: 1,
+                  label: '$name, how to',
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              IgnorePointer(
+                child: ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      0,
+                      Space.sm,
+                      Space.sm,
+                      Space.sm,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Txt(name, TextStyles.body),
+                        Txt(
+                          move.muscle.label,
+                          TextStyles.subhead,
+                          color: p.fg2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
         ),
-      ),
-    );
-    final trail = Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: Space.sm,
-      children: [
-        SmallPill('How to', onHow, label: 'How to do $name'),
+        const SizedBox(width: Space.sm),
         SmallPill(
           'Log',
           onLog,
           primary: true,
-          label: 'Log $name, $suggestion, for ${move.muscle.label}',
-        ),
-      ],
-    );
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: -Space.sm,
-          right: -Space.sm,
-          top: 0,
-          bottom: 0,
-          child: ExcludeSemantics(
-            child: Pressable(
-              onTap: onLog,
-              scale: 1,
-              child: const SizedBox.expand(),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.sm),
-          child: under
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: Space.xs,
-                  children: [
-                    lead,
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: trail,
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: lead),
-                    trail,
-                  ],
-                ),
+          label: 'Log $name',
+          writes: true,
         ),
       ],
     );
