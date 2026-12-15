@@ -289,7 +289,7 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.stretching,
     rule:
-        'Library stretches hold about 25 to 45 seconds; a one-sided stretch splits '
+        'Library stretches hold about 25 to 45 seconds; a one-sided stretch shares '
         'its time between the sides. ACSM asks for 60 seconds a stretch.',
     source: 'Garber et al., ACSM position stand, 2011',
     url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
