@@ -107,13 +107,14 @@ final class Shelf {
 
   List<String> get files => [
     for (final f in photos.dir.listSync().whereType<File>())
-      f.uri.pathSegments.last,
+      if (!f.path.contains(categoriesFile)) f.uri.pathSegments.last,
   ]..sort();
 
   /// Decodes every photo into the image cache, so they show in the first
   /// frame.
   Future<void> precache(WidgetTester tester) => tester.runAsync(() async {
     for (final f in photos.dir.listSync().whereType<File>()) {
+      if (!f.path.endsWith('.jpg')) continue;
       final done = Completer<void>();
       final stream = FileImage(f).resolve(ImageConfiguration.empty);
       late final ImageStreamListener l;
@@ -170,12 +171,16 @@ final class FakeLens implements Lens {
   var shots = 0;
   var closed = 0;
   var fail = false;
+  var flips = true;
 
   @override
   Future<void> open({required bool front}) async {
     if (fail) throw StateError('No camera');
     opened.add(front);
   }
+
+  @override
+  Future<bool> canFlip() async => flips;
 
   @override
   double get aspect => 3 / 4;

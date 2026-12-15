@@ -2634,6 +2634,7 @@ class _StepSliderState extends State<StepSlider> {
 /// asks once more with a red Delete in place of the grip; a screen reader
 /// moves a row with the grip's Move up and Move down. [keys] name the rows
 /// in the same order. A null [onMove] shows no grip, for a fixed order.
+/// With [onTap] a tap on a row's name opens it, spoken as [tapLabel].
 class EditRows extends StatefulWidget {
   const EditRows({
     super.key,
@@ -2643,6 +2644,8 @@ class EditRows extends StatefulWidget {
     this.trailing,
     this.removable = true,
     this.onMove,
+    this.onTap,
+    this.tapLabel,
   });
 
   final List<String> names;
@@ -2651,6 +2654,8 @@ class EditRows extends StatefulWidget {
   final bool removable;
   final void Function(int from, int to)? onMove;
   final ValueChanged<int> onRemove;
+  final ValueChanged<int>? onTap;
+  final String Function(String name)? tapLabel;
 
   @override
   State<EditRows> createState() => _EditRowsState();
@@ -2668,6 +2673,17 @@ class _EditRowsState extends State<EditRows> {
   int get _to => _from < 0
       ? -1
       : (_from + (_dy / _rowPx).round()).clamp(0, widget.keys.length - 1);
+
+  Widget _tappable(int i, String name, Widget child) => switch (widget.onTap) {
+    final tap? => Pressable(
+      onTap: () => tap(i),
+      label: widget.tapLabel?.call(name),
+      shape: const RoundedRectangleBorder(),
+      scale: 1,
+      child: child,
+    ),
+    null => child,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -2729,20 +2745,24 @@ class _EditRowsState extends State<EditRows> {
                       ),
                       const SizedBox(width: Space.md - _snug),
                       Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: Space.sm - _rise,
-                          ),
-                          child: trail == null
-                              ? Txt(name, TextStyles.body)
-                              : BesideOrUnder(
-                                  lead: Txt(name, TextStyles.body),
-                                  trail: Txt(
-                                    trail,
-                                    TextStyles.tabularOf(TextStyles.body),
-                                    color: p.fg2,
+                        child: _tappable(
+                          i,
+                          name,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: Space.sm - _rise,
+                            ),
+                            child: trail == null
+                                ? Txt(name, TextStyles.body)
+                                : BesideOrUnder(
+                                    lead: Txt(name, TextStyles.body),
+                                    trail: Txt(
+                                      trail,
+                                      TextStyles.tabularOf(TextStyles.body),
+                                      color: p.fg2,
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
                       ),
                       if (armed) ...[

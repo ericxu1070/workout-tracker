@@ -71,7 +71,7 @@ void main() {
       );
       await tapText(tester, 'Progress photos');
       expect(find.byType(ProgressScreen), findsOneWidget);
-      expect(find.text('No progress photos yet'), findsOneWidget);
+      expect(find.text('No Body photos yet'), findsOneWidget);
       shelf.shot(today, 60);
       await tapLabel(tester, 'Back');
       expect(find.byType(ProgressScreen), findsNothing);

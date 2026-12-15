@@ -3,9 +3,9 @@ import 'package:flutter/widgets.dart';
 import 'theme.dart';
 
 /// Lucide icons (ISC), the path data of the Kotlin app's `ui/Icons.kt` and
-/// `ui/Celebration.kt` and, for house, user and weight, of lucide-static
-/// 0.460.0, stroked at 2 on a 24 grid; from barcode on, drawn here in their
-/// style.
+/// `ui/Celebration.kt` and, for house, user, weight and switchCamera, of
+/// lucide-static 0.460.0, stroked at 2 on a 24 grid; from barcode on, drawn
+/// here in their style.
 enum Glyph {
   chevronLeft(['m15 18-6-6 6-6']),
   chevronRight(['m9 18 6-6-6-6']),
@@ -61,6 +61,13 @@ enum Glyph {
   camera([
     'M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z',
     'M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+  ]),
+  switchCamera([
+    'M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5',
+    'M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5',
+    'M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+    'm18 22-3-3 3-3',
+    'm6 2 3 3-3 3',
   ]),
   image([
     'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
