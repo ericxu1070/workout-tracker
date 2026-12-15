@@ -70,7 +70,8 @@ void main() {
       'Today',
       'Water',
       'Packaged food',
-      '2 meals',
+      'Breakfast · 300–420 kcal',
+      'Lunch · 450–620 kcal',
       'Take photo',
       'Choose photo',
     ]) {
@@ -101,7 +102,7 @@ void main() {
     await open(tester, kit, seed: const []);
     expect(find.text('12:40 PM'), findsOneWidget);
     expect(find.text('2 photos'), findsOneWidget);
-    expect(find.text('1 meal'), findsOneWidget);
+    expect(find.text('Lunch'), findsOneWidget);
   });
 
   testWidgets('food.meals-empty and the day stepper', (tester) async {
@@ -141,7 +142,7 @@ void main() {
     await open(tester, Kit().seeded());
     await tester.tap(find.bySemanticsLabel('Day before'));
     await tester.pumpAndSettle();
-    expect(find.text('1 meal'), findsOneWidget);
+    expect(find.text('Dinner'), findsOneWidget);
     expect(find.text('7:05 PM'), findsOneWidget);
     expect(find.text('400 / 2,500 ml'), findsOneWidget);
     expect(find.text('Greek yogurt'), findsNothing);
@@ -528,26 +529,119 @@ void main() {
   });
 
   group('food.add-meal', () {
-    testWidgets('picked photos take their earliest time and save as one meal', (
+    testWidgets('three picked photos save as three meals at their own times', (
       tester,
     ) async {
       final kit = Kit();
       final a = kit.photo(0x6aa84f, at(today, 13, 20));
-      final b = kit.photo(0xe69138, at(today, 13, 5));
-      kit.photos.picks.add([a, b]);
+      final b = kit.photo(0xe69138, at(today, 8, 5));
+      final c = kit.photo(0xcc4125, at(today, 13, 5));
+      kit.photos.picks.add([a, b, c]);
       await open(tester, kit, seed: const []);
       await tapText(tester, 'Choose photo');
-      expect(find.text('Add meal'), findsOneWidget);
-      expect(find.text('1:05 PM'), findsOneWidget);
-      expect(find.byType(MealPhoto), findsNWidgets(2));
-      await tapText(tester, 'Save meal');
+      expect(find.text('Add 3 meals'), findsOneWidget);
+      expect(find.byType(MealPhoto), findsNWidgets(3));
+      for (final t in ['1:20 PM', '8:05 AM', '1:05 PM']) {
+        expect(find.text(t), findsWidgets, reason: t);
+      }
+      await tapText(tester, 'Save 3 meals');
       expect(mealFiles(kit), [
+        FoodLog.name(at(today, 8, 5)),
         FoodLog.name(at(today, 13, 5)),
-        FoodLog.name(at(today, 13, 5), 2),
+        FoodLog.name(at(today, 13, 20)),
       ]);
-      expect(a.existsSync() || b.existsSync(), isFalse);
-      expect(kit.meals.single, hasLength(1));
-      expect(find.text('1 meal'), findsOneWidget);
+      expect([a, b, c].any((f) => f.existsSync()), isFalse);
+      expect(kit.meals.last, hasLength(3));
+      expect(find.text('Breakfast'), findsOneWidget);
+      expect(find.text('Lunch'), findsOneWidget);
+      expect(find.byType(MealPhoto), findsNWidgets(3));
+    });
+
+    testWidgets('three camera shots in one trip save as three meals', (
+      tester,
+    ) async {
+      final kit = Kit();
+      kit.photos.shots.addAll([
+        kit.photo(0x6aa84f, at(today, 12, 1)),
+        kit.photo(0xe69138, at(today, 12, 3)),
+        kit.photo(0xcc4125),
+      ]);
+      await open(tester, kit, seed: const []);
+      await tapText(tester, 'Take photo');
+      expect(kit.photos.opened, 4, reason: 'the camera reopens until closed');
+      expect(find.text('Add 3 meals'), findsOneWidget);
+      expect(
+        find.text(
+          'This photo does not say when it was taken. Set when you ate it.',
+        ),
+        findsNothing,
+        reason: 'a shot without a time is timed when it came back',
+      );
+      await tapText(tester, 'Save 3 meals');
+      expect(mealFiles(kit), [
+        FoodLog.name(at(today, 12, 1)),
+        FoodLog.name(at(today, 12, 3)),
+        FoodLog.name(now),
+      ]);
+      expect(find.text('Lunch'), findsOneWidget);
+      expect(find.text('Dinner'), findsNothing);
+    });
+
+    testWidgets('a tap selects a photo, and its day and time change alone', (
+      tester,
+    ) async {
+      final kit = Kit();
+      kit.photos.picks.add([
+        kit.photo(0x6aa84f, at(today, 8, 0)),
+        kit.photo(0xe69138),
+      ]);
+      await open(
+        tester,
+        kit,
+        seed: const [],
+        pickTime: (t) async => (hour: 19, minute: 15),
+      );
+      await tapText(tester, 'Choose photo');
+      expect(
+        find.text(
+          'This photo does not say when it was taken. Set when you ate it.',
+        ),
+        findsOneWidget,
+        reason: 'the photo without a time is selected first, with its note',
+      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^Meal 1 of 2')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'This photo does not say when it was taken. Set when you ate it.',
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.bySemanticsLabel('Day before').last);
+      await tester.pumpAndSettle();
+      await tapText(tester, '8:00 AM');
+      await tapText(tester, 'Save 2 meals');
+      expect(mealFiles(kit), [
+        FoodLog.name(at(today.minusDays(1), 19, 15)),
+        FoodLog.name(now),
+      ]);
+    });
+
+    testWidgets('a meal snapped at 01:30 lands on the day before, as Dinner', (
+      tester,
+    ) async {
+      final kit = Kit();
+      final late = at(today, 1, 30);
+      kit.photos.picks.add([kit.photo(0x6aa84f, late)]);
+      await open(tester, kit, seed: const []);
+      await tapText(tester, 'Choose photo');
+      await tapText(tester, 'Save meal');
+      expect(mealFiles(kit), [FoodLog.name(late)]);
+      expect(find.text('Yesterday'), findsOneWidget);
+      expect(find.text('Dinner'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Day after'));
+      await tester.pumpAndSettle();
+      expect(find.text('No meals yet today'), findsOneWidget);
     });
 
     testWidgets('a photo without a time says so and starts at now', (
@@ -584,26 +678,28 @@ void main() {
         },
       );
       await tapText(tester, 'Take photo');
-      expect(find.text('Add meal'), findsOneWidget);
+      expect(find.text('Add 2 meals'), findsOneWidget);
       expect(find.text('Today'), findsWidgets);
+      expect(find.byType(MealPhoto), findsNWidgets(2));
       await tapText(tester, 'Add another photo');
       expect(find.byType(MealPhoto), findsNWidgets(2));
       await tapText(tester, '3:07 PM');
       expect(asked, (hour: 15, minute: 7));
-      expect(find.text('6:30 PM'), findsOneWidget);
+      expect(find.text('6:30 PM'), findsNWidgets(2));
       expect(find.text('Choose an earlier time'), findsOneWidget);
       await tapText(tester, 'Choose an earlier time');
       expect(mealFiles(kit), isEmpty);
       await tester.tap(find.bySemanticsLabel('Day before').last);
       await tester.pumpAndSettle();
       expect(find.text('Yesterday'), findsWidgets);
-      await tapText(tester, 'Save meal');
+      await tapText(tester, 'Save 2 meals');
       expect(mealFiles(kit), [
         FoodLog.name(at(today.minusDays(1), 18, 30)),
-        FoodLog.name(at(today.minusDays(1), 18, 30), 2),
+        FoodLog.name(now),
       ]);
-      expect(find.text('Yesterday'), findsOneWidget);
-      expect(find.text('1 meal'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Lunch'), findsOneWidget);
+      expect(find.text('3:07 PM'), findsOneWidget);
     });
 
     testWidgets('a meal saved for today brings the tab back to today', (
@@ -617,7 +713,7 @@ void main() {
       await tapText(tester, 'Choose photo');
       await tapText(tester, 'Save meal');
       expect(find.text('Today'), findsOneWidget);
-      expect(find.text('1 meal'), findsOneWidget);
+      expect(find.text('Breakfast'), findsOneWidget);
     });
 
     testWidgets('closing the sheet drops its photos; a second Save is one', (
@@ -718,6 +814,11 @@ void main() {
       await tapText(tester, 'Chicken salad');
       expect(find.text('2 photos · 450–620 kcal'), findsOneWidget);
       expect(find.text('Photo 1 of 2'), findsOneWidget);
+      expect(
+        find.text('Take photo'),
+        findsOneWidget,
+        reason: 'only the page adds photos, each as its own meal',
+      );
       expect(find.text('Confirmed estimate'), findsOneWidget);
       expect(find.text('Remove photo'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Next photo'));
@@ -785,16 +886,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Photo 1 of 2'), findsOneWidget);
       expect(find.text('Confirmed estimate'), findsOneWidget);
-    });
-
-    testWidgets('Take photo in the sheet adds to that meal', (tester) async {
-      final kit = Kit().seeded();
-      kit.photos.shots.add(kit.photo(0x93c47d));
-      await open(tester, kit);
-      await tapText(tester, 'Oatmeal');
-      await tapText(tester, 'Take photo');
-      expect(mealFiles(kit), contains(FoodLog.name(oatmeal, 2)));
-      expect(find.text('2 photos · 300–420 kcal'), findsOneWidget);
     });
   });
 
@@ -918,7 +1009,8 @@ void main() {
       expect(log.lines(), asLines([unconfirmed(lunchEst)], now));
       expect(kit.forgotten, [FoodLog.name(lunch), FoodLog.name(lunch, 2)]);
       expect(mealFiles(kit), [FoodLog.name(dinner), FoodLog.name(oatmeal)]);
-      expect(find.text('1 meal'), findsOneWidget);
+      expect(find.text('Breakfast · 300–420 kcal'), findsOneWidget);
+      expect(find.text('Lunch · 450–620 kcal'), findsNothing);
       expect(kit.meals.single, hasLength(2));
     });
 

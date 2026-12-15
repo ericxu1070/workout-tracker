@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
@@ -9,10 +10,12 @@ import '../food/open_food_facts.dart';
 import '../food/scanner.dart';
 import '../log/app_state.dart';
 import '../log/events.dart';
+import '../log/kotlin.dart';
 import '../log/streak.dart';
 import '../log/time.dart';
 import '../log/water.dart';
 import '../platform/features.dart';
+import '../remind/habit.dart' show dayStartHour;
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
@@ -29,21 +32,32 @@ sealed class _Sheet {
 
 final class _AddMeal extends _Sheet {
   const _AddMeal(
-    this.photos,
-    this.at,
-    this.now,
-    this.note, {
+    this.shots,
+    this.now, {
     this.camera = false,
+    this.selected = 0,
   });
 
-  final List<File> photos;
-  final Stamp at;
+  final List<Shot> shots;
   final Stamp now;
-  final String? note;
   final bool camera;
+  final int selected;
 
-  _AddMeal copyWith({List<File>? photos, Stamp? at}) =>
-      _AddMeal(photos ?? this.photos, at ?? this.at, now, note, camera: camera);
+  Shot get shot => shots[selected];
+
+  _AddMeal copyWith({List<Shot>? shots, int? selected}) => _AddMeal(
+    shots ?? this.shots,
+    now,
+    camera: camera,
+    selected: selected ?? this.selected,
+  );
+
+  _AddMeal at(Stamp at) => copyWith(
+    shots: [
+      for (final (i, s) in shots.indexed)
+        i == selected ? (file: s.file, at: at, note: s.note) : s,
+    ],
+  );
 }
 
 final class _MealOpen extends _Sheet {
@@ -159,7 +173,9 @@ class _FoodScreenState extends State<FoodScreen> {
   });
 
   void _close() {
-    if (_sheet case _AddMeal(:final photos)) _drop(photos);
+    if (_sheet case _AddMeal(:final shots)) {
+      _drop([for (final s in shots) s.file]);
+    }
     setState(() => _sheet = null);
   }
 
@@ -181,6 +197,18 @@ class _FoodScreenState extends State<FoodScreen> {
     final n = widget.now();
     return Stamp(day, n.secondOfDay, n.offset);
   }
+
+  Stamp _nowOnFoodDay(Day day) {
+    final n = widget.now();
+    if (!day.isBefore(foodDay(n))) return n;
+    return Stamp(
+      n.hour < dayStartHour ? day.plusDays(1) : day,
+      n.secondOfDay,
+      n.offset,
+    );
+  }
+
+  void _land(Day day) => _day = day.isBefore(_today) ? day : null;
 
   Future<void> _logCup() async {
     final ml = widget.cupMl;
@@ -215,70 +243,72 @@ class _FoodScreenState extends State<FoodScreen> {
     if (mounted) _refresh(error);
   }
 
-  Future<void> _addPhoto(bool camera, [Meal? meal]) async {
-    final adding = _sheet is _AddMeal;
-    if (meal == null && !adding) _day = null;
+  Future<void> _addPhoto(bool camera) async {
+    if (_sheet is! _AddMeal) _day = null;
     setState(() => _error = null);
-    final List<File> picked;
-    try {
-      picked = camera
-          ? [?await widget.photos.camera()]
-          : await widget.photos.gallery();
-    } on Object catch (e) {
-      if (mounted) {
-        setState(
-          () => _error = camera
-              ? 'No camera app found.'
-              : 'Photo not added: ${_reason(e)}',
-        );
-      }
-      return;
-    }
-    if (picked.isEmpty || !mounted) return;
-    final join = meal == null
-        ? null
-        : _meals
-              .where((m) => m.at.epochSecond == meal.at.epochSecond)
-              .firstOrNull;
-    if (join != null) {
-      return _save(() async {
-        for (final p in picked) {
-          await widget.food.addPhoto(join, p);
+    while (true) {
+      final List<File> picked;
+      try {
+        picked = camera
+            ? [?await widget.photos.camera()]
+            : await widget.photos.gallery();
+      } on Object catch (e) {
+        if (mounted) {
+          setState(
+            () => _error = camera
+                ? 'No camera app found.'
+                : 'Photo not added: ${_reason(e)}',
+          );
         }
+        return;
+      }
+      if (picked.isEmpty || !mounted) return;
+      final now = widget.now();
+      final shots = <Shot>[
+        for (final f in picked)
+          if (shotTime(await widget.photoTime(f), now) case (final at, final n))
+            (file: f, at: at, note: camera ? null : n),
+      ];
+      if (!mounted) return;
+      final first = math.max(0, shots.indexWhere((s) => s.note != null));
+      _open(switch (_sheet) {
+        final _AddMeal c => c.copyWith(
+          shots: [...c.shots, ...shots],
+          selected: c.shots.length + first,
+        ),
+        _ => _AddMeal(shots, now, camera: camera, selected: first),
       });
+      if (!camera) return;
     }
-    final now = widget.now();
-    final times = camera
-        ? const <Stamp?>[]
-        : [for (final f in picked) await widget.photoTime(f)];
-    if (!mounted) return;
-    if (_sheet case final _AddMeal c) {
-      return _open(c.copyWith(photos: [...c.photos, ...picked]));
-    }
-    if (camera) return _open(_AddMeal(picked, now, now, null, camera: true));
-    final (at, note) = pickedTime(times, now);
-    _open(_AddMeal(picked, at, now, note));
   }
 
   Future<void> _pickMealTime(_AddMeal s) async {
-    final t = await widget.pickTime((hour: s.at.hour, minute: s.at.minute));
+    final at = s.shot.at;
+    final t = await widget.pickTime((hour: at.hour, minute: at.minute));
     if (t == null || !mounted) return;
-    if (_sheet case final _AddMeal c) {
-      _open(
-        c.copyWith(
-          at: Stamp(c.at.date, t.hour * 3600 + t.minute * 60, c.at.offset),
-        ),
-      );
+    if (_sheet case final _AddMeal c when c.selected == s.selected) {
+      final was = c.shot.at;
+      _open(c.at(Stamp(was.date, t.hour * 3600 + t.minute * 60, was.offset)));
     }
   }
 
-  void _saveMeal(_AddMeal s) {
+  void _saveMeals(_AddMeal s) {
     if (!identical(_sheet, s)) return;
+    final left = sortedBy<Shot, Stamp>(s.shots, (x) => x.at);
     setState(() {
       _sheet = null;
-      _day = s.at.date.isBefore(_today) ? s.at.date : null;
+      _land(foodDay(left.last.at));
     });
-    _save(() => widget.food.add(s.photos, s.at));
+    _save(() async {
+      try {
+        while (left.isNotEmpty) {
+          await widget.food.add([left.first.file], left.first.at);
+          left.removeAt(0);
+        }
+      } finally {
+        _drop([for (final x in left) x.file]);
+      }
+    });
   }
 
   void _confirm(File photo, FoodEstimate est) {
@@ -354,10 +384,12 @@ class _FoodScreenState extends State<FoodScreen> {
   void _addScanned(_Scan s) {
     if (!identical(_sheet, s)) return;
     if (s.stage case ScanFound(:final product, :final servings)) {
-      widget.apply([
-        scannedEstimate(widget.state, product, servings, _nowOn(s.day)),
-      ]);
-      setState(() => _sheet = null);
+      final at = _nowOnFoodDay(s.day);
+      widget.apply([scannedEstimate(widget.state, product, servings, at)]);
+      setState(() {
+        _sheet = null;
+        _land(foodDay(at));
+      });
     }
   }
 
@@ -441,17 +473,21 @@ class _FoodScreenState extends State<FoodScreen> {
 
   List<Widget> _sheetBody(_Sheet s) => switch (s) {
     _AddMeal() => [
-      SheetTitle('Add meal', body: s.note),
+      SheetTitle(
+        s.shots.length == 1 ? 'Add meal' : 'Add ${s.shots.length} meals',
+        body: s.shot.note,
+      ),
       Flexible(
         child: SingleChildScrollView(
           child: AddMealSheet(
-            photos: s.photos,
-            at: s.at,
+            shots: s.shots,
+            selected: s.selected,
             now: s.now,
-            onAt: (at) => _open(s.copyWith(at: at)),
+            onSelect: (i) => _open(s.copyWith(selected: i)),
+            onAt: (at) => _open(s.at(at)),
             onTime: () => _pickMealTime(s),
             onMore: () => _addPhoto(s.camera),
-            onSave: () => _saveMeal(s),
+            onSave: () => _saveMeals(s),
           ),
         ),
       ),
@@ -494,7 +530,6 @@ class _FoodScreenState extends State<FoodScreen> {
           estimates: confirmedEstimates(widget.state.foodEstimates),
           guesses: widget.guesses,
           onConfirm: _confirm,
-          onAddPhoto: (camera) => _addPhoto(camera, _fresh(s.meal)),
           onRemovePhoto: (photo) =>
               _open(_MealOpen(_fresh(s.meal), s.today, remove: photo)),
           onDelete: () =>
@@ -545,7 +580,8 @@ String _reason(Object e) => switch (e) {
 };
 
 /// What was eaten on [day]: the water row, the packaged foods scanned that
-/// day, one row per meal oldest first, and Take photo and Choose photo.
+/// day, its meals under Breakfast, Lunch and Dinner with each part's
+/// confirmed calories, oldest first, and Take photo and Choose photo.
 class FoodPage extends StatelessWidget {
   const FoodPage({
     super.key,
@@ -594,11 +630,21 @@ class FoodPage extends StatelessWidget {
     final confirmed = confirmedEstimates(state.foodEstimates);
     final shown = [
       for (final m in meals)
-        if (m.at.date == day) m,
+        if (foodDay(m.at) == day) m,
     ];
+    final groups = [
+      for (final g in MealGroup.values)
+        (
+          g,
+          [
+            for (final m in shown)
+              if (MealGroup.of(m.at) == g) m,
+          ],
+        ),
+    ].where((g) => g.$2.isNotEmpty);
     final scanned = [
       for (final s in scans(state.foodEstimates.values))
-        if (s.$1.date == day) s,
+        if (foodDay(s.$1) == day) s,
     ];
     final intake = WaterLog.totalMlForDay(state, day);
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
@@ -759,40 +805,45 @@ class FoodPage extends StatelessWidget {
             ],
           ),
         ],
-        GroupHeader(switch (shown.length) {
-          0 when day == today => 'No meals yet today',
-          0 => 'No meals logged',
-          1 => '1 meal',
-          final n => '$n meals',
-        }),
-        for (final (i, m) in shown.indexed)
-          GroupSlice(
-            i,
-            shown.length,
-            child: GroupRow(
-              first: i == 0,
-              onTap: () => onOpen(m),
-              children: [
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      MealPhoto(m.file, m.at, width: 72, height: 72),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            start: Space.lg,
-                          ),
-                          child: _MealText(m, confirmed),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                GlyphIcon(Glyph.chevronRight, color: p.fg3, size: 20),
-              ],
-            ),
+        if (shown.isEmpty)
+          GroupHeader(day == today ? 'No meals yet today' : 'No meals logged'),
+        for (final (g, ms) in groups) ...[
+          GroupHeader(
+            [
+              g.label,
+              if (groupKcal(ms, confirmed) case (final low, final high))
+                '$low–$high kcal',
+            ].join(' · '),
           ),
+          for (final (i, m) in ms.indexed)
+            GroupSlice(
+              i,
+              ms.length,
+              child: GroupRow(
+                first: i == 0,
+                onTap: () => onOpen(m),
+                children: [
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        MealPhoto(m.file, m.at, width: 72, height: 72),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              start: Space.lg,
+                            ),
+                            child: _MealText(m, confirmed),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  GlyphIcon(Glyph.chevronRight, color: p.fg3, size: 20),
+                ],
+              ),
+            ),
+        ],
       ],
     );
   }
