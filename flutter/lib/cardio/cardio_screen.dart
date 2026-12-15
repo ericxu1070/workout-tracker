@@ -410,28 +410,8 @@ class CardioPage extends StatelessWidget {
                 GroupRow(
                   first: i == 0,
                   onTap: () => onQuick(a),
-                  children: [
-                    DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: p.fill,
-                        shape: const CircleBorder(),
-                      ),
-                      child: SizedBox.square(
-                        dimension: 32,
-                        child: Center(
-                          child: GlyphIcon(Glyph.play, color: p.fg, size: 14),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          start: Space.md,
-                        ),
-                        child: Txt(a.name, TextStyles.body),
-                      ),
-                    ),
-                  ],
+                  glyph: activityGlyph(a.id),
+                  children: [Expanded(child: Txt(a.name, TextStyles.body))],
                 ),
             ],
           ),
@@ -447,6 +427,7 @@ class CardioPage extends StatelessWidget {
                 GroupRow(
                   first: i == 0,
                   onTap: () => onEdit(c),
+                  glyph: activityGlyph(c.activity),
                   children: [
                     Expanded(child: _SessionText(c, daily)),
                     Padding(
@@ -461,7 +442,12 @@ class CardioPage extends StatelessWidget {
                     ),
                   ],
                 ),
-              AddRow('Log past session', onLogPast, first: false),
+              AddRow(
+                'Log past session',
+                onLogPast,
+                first: false,
+                inset: GroupRow.glyphInset,
+              ),
             ],
           ),
         ],
@@ -469,6 +455,16 @@ class CardioPage extends StatelessWidget {
     );
   }
 }
+
+/// Activity [id]'s picture: a runner, a bike, a swimmer, an oar, or else
+/// the pulse.
+Glyph activityGlyph(String id) => switch (id) {
+  'running' || 'treadmill' || 'walking' || 'hiking' => Glyph.run,
+  'cycling' || 'stationary_bike' => Glyph.bike,
+  'swimming' || 'open_water_swim' => Glyph.swim,
+  'rowing_machine' || 'rowing' || 'paddling' => Glyph.row,
+  _ => Glyph.cardio,
+};
 
 class _SessionText extends StatelessWidget {
   const _SessionText(this.c, this.daily);

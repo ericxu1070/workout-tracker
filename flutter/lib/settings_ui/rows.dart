@@ -90,6 +90,7 @@ class PageRow extends StatelessWidget {
     required this.first,
     this.value,
     this.valueColor,
+    this.glyph,
   });
 
   final String title;
@@ -97,6 +98,7 @@ class PageRow extends StatelessWidget {
   final bool first;
   final String? value;
   final Color? valueColor;
+  final Glyph? glyph;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +106,7 @@ class PageRow extends StatelessWidget {
     return GroupRow(
       first: first,
       onTap: onTap,
+      glyph: glyph,
       children: [
         Expanded(
           child: switch (value) {

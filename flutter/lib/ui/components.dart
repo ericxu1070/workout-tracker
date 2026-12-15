@@ -83,6 +83,7 @@ class Pressable extends StatefulWidget {
     this.selected,
     this.scale = Motion.pressScale,
     this.hit = Sizes.tapTarget,
+    this.actions,
   });
 
   final VoidCallback onTap;
@@ -101,6 +102,9 @@ class Pressable extends StatefulWidget {
   final bool? selected;
   final double scale;
   final double hit;
+
+  /// More actions a screen reader offers, by their spoken names.
+  final Map<CustomSemanticsAction, VoidCallback>? actions;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -205,6 +209,7 @@ class _PressableState extends State<Pressable>
         enabled: widget.enabled,
         label: widget.label,
         onTap: widget.enabled ? _tap : null,
+        customSemanticsActions: widget.enabled ? widget.actions : null,
         child: FocusableActionDetector(
           enabled: widget.enabled,
           onShowFocusHighlight: (v) => setState(() => _focused = v),
@@ -843,14 +848,16 @@ class GroupFooter extends StatelessWidget {
 }
 
 /// A row inside a [Group], at least 52 dp tall; rows below the first get a
-/// hairline under the text column. With [onTap] it is a button.
+/// hairline under the text column. With [onTap] it is a button. A [glyph]
+/// leads it in the accent, and the text column starts after it.
 class GroupRow extends StatelessWidget {
   const GroupRow({
     super.key,
     required this.first,
     required this.children,
     this.onTap,
-    this.inset = Space.lg,
+    this.glyph,
+    this.inset,
     this.padding = const EdgeInsets.symmetric(
       horizontal: Space.lg,
       vertical: Space.sm,
@@ -860,8 +867,12 @@ class GroupRow extends StatelessWidget {
   final bool first;
   final List<Widget> children;
   final VoidCallback? onTap;
-  final double inset;
+  final Glyph? glyph;
+  final double? inset;
   final EdgeInsetsGeometry padding;
+
+  /// Where the text column starts in a row led by a glyph.
+  static const glyphInset = Space.lg + Sizes.icon + Space.sm;
 
   @override
   Widget build(BuildContext context) {
@@ -869,13 +880,22 @@ class GroupRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: Sizes.row),
       child: Padding(
         padding: padding,
-        child: Row(children: children),
+        child: Row(
+          children: [
+            if (glyph case final g?) ...[
+              GlyphIcon(g, color: RepsilonTheme.of(context).accent),
+              const SizedBox(width: Space.sm),
+            ],
+            ...children,
+          ],
+        ),
       ),
     );
+    final start = inset ?? (glyph == null ? Space.lg : glyphInset);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!first) Hairline(start: inset, end: Space.lg),
+        if (!first) Hairline(start: start, end: Space.lg),
         if (onTap case final tap?)
           Pressable(
             onTap: tap,
@@ -888,6 +908,102 @@ class GroupRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A picture that opens a page, on a card: [picture] rounded 8 dp inside
+/// it over a short [label]. A screen reader hears [said], or the label, and
+/// offers [onLongPress] as [longPressLabel].
+class VisualTile extends StatelessWidget {
+  const VisualTile({
+    super.key,
+    required this.label,
+    required this.picture,
+    required this.onTap,
+    this.said,
+    this.onLongPress,
+    this.longPressLabel,
+  });
+
+  final String label;
+  final Widget picture;
+  final VoidCallback onTap;
+  final String? said;
+  final VoidCallback? onLongPress;
+  final String? longPressLabel;
+
+  static const pictureHeight = 96.0;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    onLongPress: onLongPress,
+    fill: _groupFill(context),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(Radii.xl)),
+    ),
+    label: said ?? label,
+    actions: {
+      if ((onLongPress, longPressLabel) case (final f?, final l?))
+        CustomSemanticsAction(label: l): f,
+    },
+    child: Padding(
+      padding: const EdgeInsets.all(Space.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Radii.lg),
+            child: SizedBox(
+              height: pictureHeight,
+              child: ExcludeSemantics(child: picture),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.sm,
+              Space.sm,
+              Space.sm,
+              Space.xs,
+            ),
+            child: ExcludeSemantics(child: Txt(label, TextStyles.headline)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// [tiles] side by side, as tall as the tallest, while no word of a label
+/// breaks; else one under another in the same order.
+class TileRow extends StatelessWidget {
+  const TileRow(this.tiles, {super.key});
+
+  final List<VisualTile> tiles;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final room =
+          (c.maxWidth - Space.md * (tiles.length - 1)) / tiles.length -
+          Space.sm * 4;
+      final beside = tiles.every(
+        (t) => widestWord(context, t.label, TextStyles.headline) <= room,
+      );
+      return beside
+          ? IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.md,
+                children: [for (final t in tiles) Expanded(child: t)],
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.md,
+              children: tiles,
+            );
+    },
+  );
 }
 
 /// [lead] with [trail] at the end beside it when [lead] fits whole on that
@@ -2075,13 +2191,23 @@ class PageFrame extends StatelessWidget {
   );
 }
 
-/// An accent "+ [text]" row at the end of a group.
+/// An accent "+ [text]" row at the end of a group, or [glyph] in place of
+/// the plus.
 class AddRow extends StatelessWidget {
-  const AddRow(this.text, this.onTap, {super.key, required this.first});
+  const AddRow(
+    this.text,
+    this.onTap, {
+    super.key,
+    required this.first,
+    this.glyph = Glyph.plus,
+    this.inset,
+  });
 
   final String text;
   final VoidCallback onTap;
   final bool first;
+  final Glyph glyph;
+  final double? inset;
 
   @override
   Widget build(BuildContext context) {
@@ -2089,8 +2215,9 @@ class AddRow extends StatelessWidget {
     return GroupRow(
       first: first,
       onTap: onTap,
+      inset: inset,
       children: [
-        GlyphIcon(Glyph.plus, color: p.accent),
+        GlyphIcon(glyph, color: p.accent),
         const SizedBox(width: Space.sm),
         Expanded(child: Txt(text, TextStyles.body, color: p.accent)),
       ],

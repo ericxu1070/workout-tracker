@@ -173,6 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           PageRow(
             'Account',
             () => open(SettingsPage.account),
+            glyph: Glyph.user,
             first: true,
             value: account?.value() ?? 'Signed out',
             valueColor: problem ? p.red : null,
@@ -186,6 +187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             PageRow(
               'Program',
               () => open(SettingsPage.program),
+              glyph: Glyph.calendar,
               first: true,
               value: state.program.name,
             ),
@@ -195,11 +197,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SizedBox(height: Space.xxl),
       Group(
         children: [
-          PageRow('Lifting', () => open(SettingsPage.lifting), first: true),
-          PageRow('Goals', () => open(SettingsPage.goals), first: false),
+          PageRow(
+            'Lifting',
+            () => open(SettingsPage.lifting),
+            first: true,
+            glyph: Glyph.dumbbell,
+          ),
+          PageRow(
+            'Goals',
+            () => open(SettingsPage.goals),
+            first: false,
+            glyph: Glyph.target,
+          ),
           PageRow(
             'Stretching',
             () => open(SettingsPage.stretching),
+            glyph: Glyph.stretch,
             first: false,
             value: _routines
                 .firstWhere(
@@ -211,6 +224,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           PageRow(
             'Reminders',
             () => open(SettingsPage.reminders),
+            glyph: Glyph.bell,
             first: false,
             value: reminders == 0 ? 'Off' : '$reminders on',
           ),
@@ -221,6 +235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           GroupRow(
             first: true,
+            glyph: Glyph.image,
             children: [
               Expanded(
                 child: Column(
@@ -247,6 +262,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           PageRow(
             'Appearance',
             () => open(SettingsPage.appearance),
+            glyph: Glyph.contrast,
             first: true,
             value: appearanceOf(prefs).label,
           ),
@@ -276,6 +292,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             PageRow(
               'Advanced',
               () => open(SettingsPage.advanced),
+              glyph: Glyph.sliders,
               first: true,
               value: failed ? 'Sync failed' : null,
               valueColor: failed ? p.red : null,

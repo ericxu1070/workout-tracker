@@ -80,7 +80,22 @@ class _StretchScreenState extends State<StretchScreen> {
     Widget row(StretchRoutine r, {required bool first}) => GroupRow(
       first: first,
       onTap: () => setState(() => _selected = r.key),
+      inset: Space.lg + 44 + Space.sm,
       children: [
+        switch (r.moves) {
+          [final m, ...] => FigureSlot(m, height: 44, width: 44),
+          [] => Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: p.fill,
+              borderRadius: BorderRadius.circular(Radii.sm),
+            ),
+            alignment: Alignment.center,
+            child: GlyphIcon(Glyph.stretch, color: p.fg3),
+          ),
+        },
+        const SizedBox(width: Space.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,6 +166,7 @@ class _StretchScreenState extends State<StretchScreen> {
               'New routine',
               () => setState(() => _naming = ''),
               first: custom.isEmpty,
+              inset: Space.lg + 44 + Space.sm,
             ),
           ],
         ),
@@ -168,7 +184,11 @@ class _StretchScreenState extends State<StretchScreen> {
                 ],
               ),
             ),
-            ShowMoreRow(_more, () => setState(() => _more = !_more)),
+            ShowMoreRow(
+              _more,
+              () => setState(() => _more = !_more),
+              lead: 44 + Space.sm,
+            ),
           ],
         ),
         const GroupHeader('Moves'),
