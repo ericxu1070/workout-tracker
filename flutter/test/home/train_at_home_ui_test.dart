@@ -9,6 +9,7 @@ import 'package:repsilon/log/recovery.dart';
 import 'package:repsilon/platform/screen.dart';
 import 'package:repsilon/stretch/stretch_coach.dart';
 import 'package:repsilon/ui/format.dart' show nb;
+import 'package:repsilon/ui/components.dart' show NumberField, PillButton;
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/pickers.dart' show quickLogged;
 
@@ -65,6 +66,44 @@ Future<void> run(WidgetTester tester, int ms) async {
   }
 }
 
+/// Log on [name]'s row, then the sheet's Timer.
+Future<void> openTimer(WidgetTester tester, String name) async {
+  await tapLabel(tester, 'Log $name');
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Timer'));
+  await tester.pumpAndSettle();
+}
+
+Finder _numberField(String label) =>
+    find.byWidgetPredicate((w) => w is NumberField && w.label == label);
+
+Finder _field(String label) => find.descendant(
+  of: _numberField(label),
+  matching: find.byType(EditableText),
+);
+
+/// The greyed text [label]'s field shows while it is empty, and its color.
+(String?, Color?) hint(WidgetTester tester, String label) {
+  final t = tester.widget<Text>(
+    find.descendant(of: _numberField(label), matching: find.byType(Text)).last,
+  );
+  return (t.data, t.style?.color);
+}
+
+/// The sheet's Log pill reading [text], its spaces as drawn.
+Finder pill(String text) => find.byWidgetPredicate(
+  (w) => w is Text && w.data?.replaceAll(nb, ' ') == text,
+);
+
+/// What the sheet's [label] field holds as typed.
+String typed(WidgetTester tester, String label) =>
+    tester.widget<EditableText>(_field(label)).controller.text;
+
+Future<void> type(WidgetTester tester, String label, String text) async {
+  await tester.enterText(_field(label), text);
+  await tester.pumpAndSettle();
+}
+
 Future<void> tapLabel(WidgetTester tester, String label) async {
   final f = find.bySemanticsLabel(RegExp('^${RegExp.escape(label)}'));
   await tester.ensureVisible(f);
@@ -116,15 +155,40 @@ void main() {
     );
   });
 
-  for (final m in moves.where((m) => !demo.builtins.hold(m.id))) {
-    testWidgets('${m.id}: Log writes the suggestion at once, and the undo '
-        'bar says its sets × reps', (tester) async {
+  for (final m in moves) {
+    testWidgets('${m.id}: Log opens the fields that fit it with the '
+        'suggestion greyed in each, and logs it untouched', (tester) async {
       final written = <List<Event>>[];
       await pumpHome(tester, written);
       final name = demo.name(m.id);
+      final hold = demo.builtins.hold(m.id);
+      final sided = demo.builtins.oneSided(m.id);
       await tapLabel(tester, 'Log $name');
       await tester.pumpAndSettle();
-      final sided = demo.builtins.oneSided(m.id) ? m.reps : null;
+      expect(written, isEmpty);
+      final unit = hold ? 'seconds' : 'reps';
+      final labels = [
+        'Sets',
+        if (sided) ...[
+          'Left $unit',
+          'Right $unit',
+        ] else
+          hold ? 'Seconds' : 'Reps',
+      ];
+      for (final l in labels) {
+        expect(_numberField(l), findsOneWidget, reason: l);
+        expect(typed(tester, l), isEmpty, reason: l);
+      }
+      expect(_numberField(hold ? 'Reps' : 'Seconds'), findsNothing);
+      expect(find.text('Timer'), hold ? findsOneWidget : findsNothing);
+      for (final l in labels) {
+        expect(hint(tester, l), (
+          l == 'Sets' ? '${m.sets}' : '${m.reps}',
+          Palettes.darkBlue.fg3,
+        ), reason: l);
+      }
+      await tester.tap(find.textContaining('Log ${m.sets}'));
+      await tester.pumpAndSettle();
       expect(written, hasLength(1));
       expect(
         lines(written.single),
@@ -136,7 +200,7 @@ void main() {
             m.reps,
             null,
             now,
-            right: sided,
+            right: sided ? m.reps : null,
           ),
         ),
       );
@@ -145,24 +209,97 @@ void main() {
       ]);
       expect(saved?.$1.replaceAll(nb, ' '), switch (m.id) {
         'crunch' => 'Saved Crunch · 3 × 15',
+        'side_plank' => 'Saved $name · 3 × 30 s L, 30 s R',
         _ => 'Saved $name · 3 × 15 L, 15 R',
       });
       expect(taps, isEmpty);
+      expect(pill('Log ${m.sets} ×'), findsNothing);
     });
   }
 
-  testWidgets('a second tap on Log, or on Stop, writes nothing more', (
-    tester,
-  ) async {
+  testWidgets('a typed field replaces its suggestion, and an empty right '
+      'side logs the left', (tester) async {
     final written = <List<Event>>[];
     await pumpHome(tester, written);
     await tapLabel(tester, 'Log Crunch');
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.bySemanticsLabel(RegExp('^Log Crunch')));
+    await tester.pumpAndSettle();
+    await type(tester, 'Sets', '2');
+    await type(tester, 'Reps', '20');
+    await tester.tap(pill('Log 2 × 20'));
+    await tester.pumpAndSettle();
+    expect(
+      lines(written.last),
+      lines(Commands.quickLog(demo, 'Crunch', 2, 20, null, now)),
+    );
+    final calf = demo.name(homeGearException);
+    await tapLabel(tester, 'Log $calf');
+    await tester.pumpAndSettle();
+    expect(typed(tester, 'Sets'), isEmpty);
+    await type(tester, 'Left reps', '12');
+    expect(hint(tester, 'Right reps'), ('12', Palettes.darkBlue.fg3));
+    expect(pill('Log 3 × 12 L, 12 R'), findsOneWidget);
+    await type(tester, 'Right reps', '10');
+    await tester.tap(pill('Log 3 × 12 L, 10 R'));
+    await tester.pumpAndSettle();
+    expect(
+      lines(written.last),
+      lines(Commands.quickLog(demo, calf, 3, 12, null, now, right: 10)),
+    );
+  });
+
+  testWidgets('a count out of range holds Log back until it is fixed or '
+      'cleared', (tester) async {
+    final written = <List<Event>>[];
+    await pumpHome(tester, written);
+    await tapLabel(tester, 'Log Crunch');
+    await tester.pumpAndSettle();
+    await type(tester, 'Reps', '0');
+    await tester.tap(find.widgetWithText(PillButton, 'Log'));
+    await tester.pumpAndSettle();
+    expect(written, isEmpty);
+    await type(tester, 'Reps', '');
+    await tester.tap(pill('Log 3 × 15'));
     await tester.pumpAndSettle();
     expect(written, hasLength(1));
+  });
+
+  testWidgets('a hold’s Timer starts from the typed seconds, and its Cancel '
+      'comes back to the fields as they were', (tester) async {
+    final written = <List<Event>>[];
+    await pumpHome(tester, written);
     await tapLabel(tester, 'Log $sidePlank');
     await tester.pumpAndSettle();
+    await type(tester, 'Sets', '2');
+    await type(tester, 'Left seconds', '40');
+    await tester.tap(find.text('Timer'));
+    await tester.pumpAndSettle();
+    expect(find.text('40'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start'), findsNothing);
+    expect(typed(tester, 'Sets'), '2');
+    expect(typed(tester, 'Left seconds'), '40');
+    await tester.tap(pill('Log 2 × 40 s L, 40 s R'));
+    await tester.pumpAndSettle();
+    expect(
+      lines(written.single),
+      lines(Commands.quickLog(demo, sidePlank, 2, 40, null, now, right: 40)),
+    );
+  });
+
+  testWidgets('a second tap on the sheet’s Log, or on Stop, writes nothing '
+      'more', (tester) async {
+    final written = <List<Event>>[];
+    await pumpHome(tester, written);
+    await tapLabel(tester, 'Log Crunch');
+    await tester.pumpAndSettle();
+    await tester.tap(pill('Log 3 × 15'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(pill('Log 3 × 15'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(written, hasLength(1));
+    await openTimer(tester, sidePlank);
     await tester.tap(find.text('Start'));
     await run(tester, 8000 + 400);
     await tester.tap(find.text('Next side'), warnIfMissed: false);
@@ -238,46 +375,45 @@ void main() {
     }
   });
 
-  testWidgets('Log on a hold opens its timer; a set time runs out, the '
-      'player’s cues play, and the seconds held log as one set', (
-    tester,
-  ) async {
-    final written = <List<Event>>[];
-    final coach = HomeCoach();
-    final screen = screenCalls(tester);
-    await pumpHome(tester, written, coach: coach);
-    await tapLabel(tester, 'Log $sidePlank');
-    await tester.pumpAndSettle();
-    expect(written, isEmpty);
-    expect(screen, isEmpty);
-    expect(find.text('30'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Increase hold'));
-    await tester.pumpAndSettle();
-    expect(find.text('35'), findsOneWidget);
-    await tester.tap(find.text('Start'));
-    await tester.pump();
-    expect(screen, [('keepOn', true)]);
-    await run(tester, 8000 + 35000 + 3000 + 35000 + 1000);
-    expect(screen, [('keepOn', true), ('keepOn', false)]);
-    await tester.pumpAndSettle();
-    expect(written, hasLength(1));
-    expect(
-      lines(written.single),
-      lines(Commands.quickLog(demo, sidePlank, 1, 35, null, now, right: 35)),
-    );
-    expect(
-      [for (final c in coach.played) ?c.words],
-      [sidePlank, 'Start', '3', '2', '1', 'Switch', 'Start', '3', '2', '1'],
-    );
-    expect(coach.closed, 1);
-  });
+  testWidgets(
+    'Timer on a hold’s sheet opens its timer; a set time runs out, the '
+    'player’s cues play, and the seconds held log as one set',
+    (tester) async {
+      final written = <List<Event>>[];
+      final coach = HomeCoach();
+      final screen = screenCalls(tester);
+      await pumpHome(tester, written, coach: coach);
+      await openTimer(tester, sidePlank);
+      expect(written, isEmpty);
+      expect(screen, isEmpty);
+      expect(find.text('30'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Increase hold'));
+      await tester.pumpAndSettle();
+      expect(find.text('35'), findsOneWidget);
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      expect(screen, [('keepOn', true)]);
+      await run(tester, 8000 + 35000 + 3000 + 35000 + 1000);
+      expect(screen, [('keepOn', true), ('keepOn', false)]);
+      await tester.pumpAndSettle();
+      expect(written, hasLength(1));
+      expect(
+        lines(written.single),
+        lines(Commands.quickLog(demo, sidePlank, 1, 35, null, now, right: 35)),
+      );
+      expect(
+        [for (final c in coach.played) ?c.words],
+        [sidePlank, 'Start', '3', '2', '1', 'Switch', 'Start', '3', '2', '1'],
+      );
+      expect(coach.closed, 1);
+    },
+  );
 
   testWidgets('Next side ends the first side early, and Stop logs both sides '
       'as held', (tester) async {
     final written = <List<Event>>[];
     await pumpHome(tester, written);
-    await tapLabel(tester, 'Log $sidePlank');
-    await tester.pumpAndSettle();
+    await openTimer(tester, sidePlank);
     await tester.tap(find.text('Start'));
     await run(tester, 8000 + 10000);
     expect(find.text('Left side'), findsOneWidget);
@@ -298,8 +434,7 @@ void main() {
     final coach = HomeCoach();
     final screen = screenCalls(tester);
     await pumpHome(tester, written, coach: coach);
-    await tapLabel(tester, 'Log $sidePlank');
-    await tester.pumpAndSettle();
+    await openTimer(tester, sidePlank);
     await tester.tap(find.text('Start'));
     await run(tester, 8000 + 5000);
     await tester.tap(find.text('Cancel'));
@@ -310,6 +445,7 @@ void main() {
     expect(coach.played, hasLength(heard));
     expect(coach.hushed, greaterThan(0));
     expect(find.text('Start'), findsNothing);
+    expect(find.text('Timer'), findsOneWidget);
     expect(screen, [('keepOn', true), ('keepOn', false)]);
   });
 
