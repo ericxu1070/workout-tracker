@@ -37,7 +37,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 |---|---|---|---|---|---|
 | 1. Onboarding (first-run setup) | 27 | 24 | 3 | 0 | 0 |
 | 2. The tab bar | 14 | 8 | 6 | 0 | 0 |
-| 2b. Shared controls and screen shell (every screen) | 45 | 32 | 5 | 7 | 1 |
+| 2b. Shared controls and screen shell (every screen) | 45 | 33 | 4 | 7 | 1 |
 | 3. Workout tab and its three parts | 55 | 35 | 17 | 3 | 0 |
 | 4. Workout in progress | 23 | 18 | 5 | 0 | 0 |
 | 5. History | 26 | 18 | 8 | 0 | 0 |
@@ -51,7 +51,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 1 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **410** | **302** | **83** | **23** | **2** |
+| **All** | **410** | **303** | **82** | **23** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -150,7 +150,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | shell.pill-button | Pill button 52 dp tall: primary (accent stain, white text), plain (card or thumb fill), danger (red text), destructive (red fill), optional leading icon; label up to two lines. | control | `ui/Components.kt` `PillButton` | golden | `flutter/test/ui/gallery_golden_test.dart` (golden gallery) |
 | shell.small-pill | Small pill 44 dp tall for in-place actions (Swap, Use N lb, Skip rest). | control | `ui/Components.kt` `SmallPill` | golden | `flutter/test/ui/gallery_golden_test.dart` (golden gallery) |
 | shell.icon-button | Icon button 44 dp, round, always with a spoken label. | accessibility | `ui/Components.kt` `IconButton`, `Icon` | widget | `flutter/test/ui/controls_test.dart` ('icon buttons, steppers, toggles and tabs say what they are') |
-| shell.group | Grouped rows: a rounded card; rows 52 dp minimum with hairlines inset under the text; header and footer in footnote grey; split groups in lazy lists keep the end corners. | control | `ui/Components.kt` `Group`, `GroupRow`, `GroupSlice`, `GroupHeader`, `GroupFooter`, `Hairline`, `groupFill` | golden | changed (Eric 2026-12-13): cards and grouped lists round at 26 dp, tiles inside a screen at 18 dp (ADR 42); `flutter/test/ui/gallery_golden_test.dart` (golden gallery), `flutter/test/ui/radii_test.dart` |
+| shell.group | Grouped rows: a rounded card; rows 52 dp minimum with hairlines inset under the text; header and footer in footnote grey; split groups in lazy lists keep the end corners. | control | `ui/Components.kt` `Group`, `GroupRow`, `GroupSlice`, `GroupHeader`, `GroupFooter`, `Hairline`, `groupFill` | golden | `flutter/test/ui/gallery_golden_test.dart` (golden gallery), `flutter/test/ui/radii_test.dart`, `flutter/test/ui/group_corners_test.dart` ('a one-row group is a rounded card, never a capsule'); the corners are Kotlin's `Radius` again (ADR 68) |
 | shell.beside-or-under | A row's value sits beside its label when the label fits whole, else on its own line under it at the end. | accessibility | `ui/Components.kt` `BesideOrUnder` | widget | `flutter/test/ui/controls_test.dart` ('a value sits beside its label when the label fits, else under it at the end') |
 | shell.disclosed | Show more / Show less opens rows in place (260 ms expand and fade in, 180 ms shrink, 120 ms fade out) and turns its chevron 90 degrees in 220 ms. | animation | `ui/Components.kt` `Disclosed`, `ShowMoreRow` | widget | `flutter/test/ui/parity_controls_test.dart` (the chevron turn: golden gallery only) |
 | shell.stepper | Big value between 64 dp minus and plus buttons ("Decrease LABEL", "Increase LABEL"); display digits stay one size at any text scale. | control | `ui/Components.kt` `Stepper`, `TextStyle.fixed` | widget | `flutter/test/ui/controls_test.dart` ('display digits keep one size at any text scale'; 'icon buttons, steppers, toggles and tabs say what they are') |

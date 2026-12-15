@@ -489,7 +489,7 @@ class _BarPainter extends CustomPainter {
             g.barW,
             h,
           ),
-          Radius.circular(math.min(4, g.barW / 4)),
+          Radius.circular(math.min(Radii.xs, g.barW / 4)),
         ),
         Paint()
           ..color = s != null && s != i
@@ -761,7 +761,7 @@ class RestChart extends StatelessWidget {
                         height: 10,
                         decoration: BoxDecoration(
                           color: r.neutralMark,
-                          borderRadius: BorderRadius.circular(3),
+                          borderRadius: BorderRadius.circular(Radii.xs),
                         ),
                       ),
                     ),
@@ -770,9 +770,9 @@ class RestChart extends StatelessWidget {
                       child: Container(
                         width: 2,
                         height: 20,
-                        decoration: BoxDecoration(
+                        decoration: ShapeDecoration(
                           color: r.p.fg,
-                          borderRadius: BorderRadius.circular(1),
+                          shape: const StadiumBorder(),
                         ),
                       ),
                     ),

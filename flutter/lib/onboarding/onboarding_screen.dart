@@ -199,7 +199,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: p.elevated,
-              borderRadius: BorderRadius.circular(Radii.xl),
+              borderRadius: BorderRadius.circular(Radii.lg),
             ),
             child: FormView('squat', still: Motion.on(context) ? null : 0),
           ),

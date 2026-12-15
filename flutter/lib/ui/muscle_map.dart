@@ -497,8 +497,8 @@ class MuscleKey extends StatelessWidget {
           children: [
             EaseColors(
               [for (var i = 0; i <= 8; i++) muscleFill(p, i / 8, heat: heat)],
-              builder: (context, c) => ClipRRect(
-                borderRadius: BorderRadius.circular(Space.xs),
+              builder: (context, c) => ClipPath(
+                clipper: const ShapeBorderClipper(shape: StadiumBorder()),
                 child: SizedBox(
                   height: Space.sm,
                   child: DecoratedBox(
@@ -528,8 +528,8 @@ class MuscleKey extends StatelessWidget {
       spacing: Space.sm,
       children: [
         if (swatch)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(Space.xs),
+          ClipPath(
+            clipper: const ShapeBorderClipper(shape: StadiumBorder()),
             child: SizedBox(
               width: Space.x4,
               height: Space.sm,

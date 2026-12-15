@@ -244,7 +244,7 @@ class _StretchRoutineScreenState extends State<StretchRoutineScreen> {
                   moves[index],
                   height: 180,
                   fill: p.bg,
-                  radius: Radii.lg,
+                  radius: Radii.md,
                 ),
                 Stepper(
                   '$sec',
@@ -283,7 +283,7 @@ class _StretchRoutineScreenState extends State<StretchRoutineScreen> {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 440),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(Radii.xl),
+                    borderRadius: BorderRadius.circular(Radii.lg),
                     child: SingleChildScrollView(
                       child: Group(
                         children: [
