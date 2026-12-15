@@ -58,6 +58,7 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [57. Sheets scroll above the keyboard, the lift page keeps its height, and row layouts are chosen once for the list](0057-playtest-layout-holds.md)
 - [58. Each number the playtest saw shown two ways comes from one function](0058-one-source-per-number.md)
 - [59. Any replayed case the port changes on purpose is pinned from Dart](0059-replayed-cases-changed-on-purpose.md)
+- [60. Set counts, recovery, one-sided stretches and GZCLP stages follow the research](0060-formulas-follow-the-research.md)
 - [61. Settings shows the science behind each rule, from one data file](0061-science-page.md)
 - [62. Every notification id comes from one table](0062-one-notification-id-table.md)
 - [63. The water cup rests empty, fills and drains as it pours, and the Past year view is kept](0063-cup-fills-and-drains-and-year-view-kept.md)

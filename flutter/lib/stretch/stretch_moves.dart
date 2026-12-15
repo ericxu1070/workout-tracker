@@ -5,7 +5,7 @@ abstract final class StretchMoves {
     id: 'hips_pigeon',
     name: 'Pigeon pose',
     targetArea: BodyArea.hips,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Square your hips to the mat and sink gently into the stretch.',
     isUnilateral: true,
   );
@@ -22,7 +22,7 @@ abstract final class StretchMoves {
     id: 'hips_lizard',
     name: 'Lizard lunge',
     targetArea: BodyArea.hips,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Sink your pelvis low while keeping your front knee stacked over your heel.',
     isUnilateral: true,
   );
@@ -39,7 +39,7 @@ abstract final class StretchMoves {
     id: 'hamstrings_seated_single',
     name: 'Seated single-leg stretch',
     targetArea: BodyArea.hamstrings,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Hinge forward from the hip crease toward your flexed front foot.',
     isUnilateral: true,
   );
@@ -57,7 +57,7 @@ abstract final class StretchMoves {
     id: 'quads_standing',
     name: 'Standing quad stretch',
     targetArea: BodyArea.quads,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Keep your knees together and tuck your tailbone slightly.',
     isUnilateral: true,
   );
@@ -66,7 +66,7 @@ abstract final class StretchMoves {
     id: 'quads_couch',
     name: 'Kneeling couch stretch',
     targetArea: BodyArea.quads,
-    holdSec: 35,
+    holdSec: 60,
     cue:
         'Squeeze your glute on the rear leg and gently press your hip forward.',
     isUnilateral: true,
@@ -84,7 +84,7 @@ abstract final class StretchMoves {
     id: 'calves_wall_drive',
     name: 'Wall calf stretch',
     targetArea: BodyArea.calves,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Drive your back heel firmly into the ground with a straight rear knee.',
     isUnilateral: true,
   );
@@ -93,7 +93,7 @@ abstract final class StretchMoves {
     id: 'calves_heel_drop',
     name: 'Stair heel drop',
     targetArea: BodyArea.calves,
-    holdSec: 25,
+    holdSec: 60,
     cue:
         'Lower your heel below the step level for a deep, steady calf stretch.',
     isUnilateral: true,
@@ -103,7 +103,7 @@ abstract final class StretchMoves {
     id: 'ankles_kneeling_dorsi',
     name: 'Kneeling ankle dorsiflexion',
     targetArea: BodyArea.ankles,
-    holdSec: 25,
+    holdSec: 60,
     cue: 'Drive your front knee over your toes while keeping your heel grounded.',
     isUnilateral: true,
   );
@@ -120,7 +120,7 @@ abstract final class StretchMoves {
     id: 'upper_back_thread_needle',
     name: 'Thread the needle',
     targetArea: BodyArea.upperBack,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Slide one arm under your torso and rest your shoulder gently on the mat.',
     isUnilateral: true,
   );
@@ -137,7 +137,7 @@ abstract final class StretchMoves {
     id: 'upper_back_eagle',
     name: 'Eagle arms stretch',
     targetArea: BodyArea.upperBack,
-    holdSec: 25,
+    holdSec: 60,
     cue: 'Cross your elbows and lift your forearms to open across the shoulder blades.',
     isUnilateral: true,
   );
@@ -146,7 +146,7 @@ abstract final class StretchMoves {
     id: 'chest_doorway',
     name: 'Doorway chest stretch',
     targetArea: BodyArea.chest,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Rest your forearm on the frame at 90 degrees and step your chest forward.',
     isUnilateral: true,
   );
@@ -163,7 +163,7 @@ abstract final class StretchMoves {
     id: 'shoulders_cross_body',
     name: 'Cross-body shoulder stretch',
     targetArea: BodyArea.shoulders,
-    holdSec: 25,
+    holdSec: 60,
     cue: 'Gently draw your arm across your chest without hiking your shoulder.',
     isUnilateral: true,
   );
@@ -172,7 +172,7 @@ abstract final class StretchMoves {
     id: 'shoulders_overhead_triceps',
     name: 'Overhead triceps & shoulder',
     targetArea: BodyArea.shoulders,
-    holdSec: 25,
+    holdSec: 60,
     cue: 'Reach down the center of your back and guide your elbow with the other hand.',
     isUnilateral: true,
   );
@@ -181,7 +181,7 @@ abstract final class StretchMoves {
     id: 'shoulders_sleeper',
     name: 'Sleeper shoulder stretch',
     targetArea: BodyArea.shoulders,
-    holdSec: 25,
+    holdSec: 60,
     cue: 'Lie on your side and gently guide your forearm down toward the mat.',
     isUnilateral: true,
   );
@@ -190,7 +190,7 @@ abstract final class StretchMoves {
     id: 'lats_childs_pose',
     name: 'Child\'s pose lat reach',
     targetArea: BodyArea.lats,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Walk your hands to one side and sink your hips deeply back onto your heels.',
     isUnilateral: true,
   );
@@ -199,7 +199,7 @@ abstract final class StretchMoves {
     id: 'lats_side_bend',
     name: 'Standing side bend',
     targetArea: BodyArea.lats,
-    holdSec: 25,
+    holdSec: 60,
     cue: 'Clasp hands overhead and gently arc your ribcage to the side.',
     isUnilateral: true,
   );
@@ -208,7 +208,7 @@ abstract final class StretchMoves {
     id: 'spine_supine_twist',
     name: 'Supine spinal twist',
     targetArea: BodyArea.spine,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Drop your knees to the side while keeping both shoulders flat on the floor.',
     isUnilateral: true,
   );
@@ -225,7 +225,7 @@ abstract final class StretchMoves {
     id: 'spine_seated_twist',
     name: 'Seated spinal twist',
     targetArea: BodyArea.spine,
-    holdSec: 25,
+    holdSec: 60,
     cue: 'Sit tall, elongate your spine, and rotate gently from your ribcage.',
     isUnilateral: true,
   );
@@ -258,7 +258,7 @@ abstract final class StretchMoves {
     id: 'shoulders_rear_hand_clasp',
     name: 'Rear hand clasp',
     targetArea: BodyArea.shoulders,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Hold a towel overhead and behind your back; the top hand draws the bottom one up.',
     isUnilateral: true,
   );
@@ -267,7 +267,7 @@ abstract final class StretchMoves {
     id: 'shoulders_wall_wrist_biceps',
     name: 'Wrist-biceps stretch',
     targetArea: BodyArea.shoulders,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Palm flat on the wall, fingers back and arm straight: turn your chest away.',
     isUnilateral: true,
   );
@@ -276,7 +276,7 @@ abstract final class StretchMoves {
     id: 'hamstrings_one_leg_pike',
     name: 'One-leg pike',
     targetArea: BodyArea.hamstrings,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Heel on a chair and the leg straight: lean forward with a flat back.',
     isUnilateral: true,
   );
@@ -285,7 +285,7 @@ abstract final class StretchMoves {
     id: 'hips_kneeling_lunge',
     name: 'Kneeling lunge',
     targetArea: BodyArea.hips,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Back knee down, hands beside the front foot: ease your hips forward with a long back.',
     isUnilateral: true,
   );
@@ -327,7 +327,7 @@ abstract final class StretchMoves {
     id: 'shoulders_capsule',
     name: 'Shoulder capsule stretch',
     targetArea: BodyArea.shoulders,
-    holdSec: 40,
+    holdSec: 60,
     cue: 'On your side, bottom arm 45° from your body: press that hand toward the floor.',
     isUnilateral: true,
   );
@@ -336,7 +336,7 @@ abstract final class StretchMoves {
     id: 'chest_band_pec',
     name: 'Band pec stretch',
     targetArea: BodyArea.chest,
-    holdSec: 40,
+    holdSec: 60,
     cue: 'Band from the top of the rack, arm 45° up behind you: lean your chest forward.',
     isUnilateral: true,
   );
@@ -345,7 +345,7 @@ abstract final class StretchMoves {
     id: 'lats_rack_lean',
     name: 'Rack lat stretch',
     targetArea: BodyArea.lats,
-    holdSec: 40,
+    holdSec: 60,
     cue: 'Hold the rack with a straight arm: sit your hips back and lean away, turning side to side.',
     isUnilateral: true,
   );
@@ -438,7 +438,7 @@ abstract final class StretchMoves {
     id: 'hips_seated_piriformis',
     name: 'Seated piriformis stretch',
     targetArea: BodyArea.hips,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Cross one foot over the straight leg and hug that knee toward the opposite shoulder.',
     isUnilateral: true,
   );
@@ -447,7 +447,7 @@ abstract final class StretchMoves {
     id: 'hips_rfe_hip_flexor',
     name: 'Elevated hip flexor stretch',
     targetArea: BodyArea.hips,
-    holdSec: 30,
+    holdSec: 60,
     cue: 'Back foot on a bench, squeeze that glute and sink the back knee until the front of the hip stretches.',
     isUnilateral: true,
     pacing: Pacing(2.0, 3.0, 2.0),

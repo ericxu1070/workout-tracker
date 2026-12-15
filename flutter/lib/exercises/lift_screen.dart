@@ -205,7 +205,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                           for (final MapEntry(:key, :value) in work.entries)
                             if (value.sets == 1) key,
                         },
-                        say: (m) => targetSay(work[m]?.sets ?? 0),
+                        say: (m) => targetSay(work[m]?.load ?? 0),
                         side: Worked.sideOf(id),
                       ),
                       const SizedBox(height: Space.sm),

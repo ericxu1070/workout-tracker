@@ -241,31 +241,43 @@ enum MuscleGroup {
   int get targetSets => 10;
 
   static MuscleGroup of(String exerciseId) =>
-      switch (const Builtins().targets(exerciseId)?.primary.firstOrNull) {
-        Muscle.chest => chest,
-        Muscle.shoulders => shoulders,
-        Muscle.biceps || Muscle.triceps || Muscle.forearms => arms,
-        Muscle.abs || Muscle.obliques => core,
-        Muscle.quads ||
-        Muscle.glutes ||
-        Muscle.hamstrings ||
-        Muscle.adductors ||
-        Muscle.calves => legs,
-        _ => pull,
-      };
+      ofMuscle(const Builtins().targets(exerciseId)?.primary.firstOrNull);
+
+  static MuscleGroup ofMuscle(Muscle? m) => switch (m) {
+    Muscle.chest => chest,
+    Muscle.shoulders => shoulders,
+    Muscle.biceps || Muscle.triceps || Muscle.forearms => arms,
+    Muscle.abs || Muscle.obliques => core,
+    Muscle.quads ||
+    Muscle.glutes ||
+    Muscle.hamstrings ||
+    Muscle.adductors ||
+    Muscle.calves => legs,
+    _ => pull,
+  };
 }
 
 /// Completed sets by group in the Monday-to-Sunday week of [date]; a
-/// top-sets line counts every set of its exercise.
-Map<MuscleGroup, int> weeklyMuscleGroupSets(AppState state, Day date) {
+/// top-sets line counts every set of its exercise. A set counts for a group
+/// as its most for any one muscle of the group by [Muscles.credit]: a whole
+/// set when it trains one of them first, else half a set.
+Map<MuscleGroup, double> weeklyMuscleGroupSets(AppState state, Day date) {
   final monday = date.monday;
   final sunday = monday.plusDays(6);
   bool inWeek(Day d) => !d.isBefore(monday) && !d.isAfter(sunday);
-  final counts = {for (final g in MuscleGroup.values) g: 0};
+  final counts = {for (final g in MuscleGroup.values) g: 0.0};
   void add(SetLogged set) {
     if (!set.done) return;
-    final g = MuscleGroup.of(set.exercise);
-    counts[g] = i32(counts[g]! + (set.sets ?? 1));
+    final t = state.builtins.targets(set.exercise);
+    if (t == null) return;
+    final most = <MuscleGroup, double>{};
+    for (final MapEntry(key: m, value: c) in Muscles.credit(t).entries) {
+      final g = MuscleGroup.ofMuscle(m);
+      most[g] = math.max(most[g] ?? 0, c);
+    }
+    for (final MapEntry(key: g, value: c) in most.entries) {
+      counts[g] = counts[g]! + (set.sets ?? 1) * c;
+    }
   }
 
   for (final s in state.records) {
@@ -282,14 +294,14 @@ Map<MuscleGroup, int> weeklyMuscleGroupSets(AppState state, Day date) {
 /// Each group's bar and target tick as fractions of one scale, the largest
 /// count or target.
 Map<MuscleGroup, (double, double)> volumeBars(
-  Map<MuscleGroup, int> counts, [
+  Map<MuscleGroup, double> counts, [
   Map<MuscleGroup, int> targets = const {},
 ]) {
   final most = counts.keys
-      .map((g) => math.max(counts[g] ?? 0, targets[g] ?? g.targetSets))
-      .fold<int?>(null, (a, b) => a == null || b > a ? b : a);
-  final scale = toFloat((most == null ? 1 : math.max(most, 1)).toDouble());
-  double frac(int n) => toFloat(n / scale).clamp(0.0, 1.0);
+      .map((g) => math.max(counts[g] ?? 0, (targets[g] ?? g.targetSets) * 1.0))
+      .fold<double?>(null, (a, b) => a == null || b > a ? b : a);
+  final scale = toFloat(most == null ? 1 : math.max(most, 1));
+  double frac(num n) => toFloat(n / scale).clamp(0.0, 1.0);
   return {
     for (final MapEntry(key: g, value: n) in counts.entries)
       g: (frac(n), frac(targets[g] ?? g.targetSets)),

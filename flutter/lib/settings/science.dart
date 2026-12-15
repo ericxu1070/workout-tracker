@@ -112,7 +112,8 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.strength,
     rule:
         "GZCLP's stages, resets and starting weights follow the program as "
-        'its author wrote it.',
+        'its author wrote it: a stage passes when its reps add up to its '
+        'sets × reps.',
     source: 'Lefever, GZCL Applications & Adaptations, 2016',
     url: 'https://swoleateveryheight.blogspot.com/2016/02/gzcl-applications-adaptations.html',
     sections: [13],
@@ -209,15 +210,17 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.volume,
     rule:
-        'The Sets view counts a set for every muscle it works, helpers '
-        'included; the study found half a set fits helpers better.',
+        'The Sets view counts a set once for the muscles it trains and half '
+        'for the muscles that help, the count that fit growth best.',
     source: 'Pelland et al., Sports Med 2026',
     url: 'https://pubmed.ncbi.nlm.nih.gov/41343037/',
     sections: [4],
   ),
   (
     group: ScienceGroup.volume,
-    rule: "Progress' week view aims at 10 sets per muscle group.",
+    rule:
+        "Progress' week view aims at 10 sets per muscle group, a helping "
+        "muscle's set counting half.",
     source: 'Schoenfeld et al., J Sports Sci 2017',
     url: 'https://pubmed.ncbi.nlm.nih.gov/27433992/',
     sections: [5],
@@ -225,11 +228,20 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.volume,
     rule:
-        'Recovery fades each set over 48 hours for big muscles and 36 for '
-        'small ones. The study found sets to failure recover slower, which '
-        'this does not count yet.',
+        'Recovery counts a set to failure as 3 sets, so it recovers slower, '
+        'as the study found. Each set fades over about 24 hours for big '
+        "muscles and 18 for small ones, the app's own estimate.",
     source: 'Morán-Navarro et al., Eur J Appl Physiol 2017',
     url: 'https://pubmed.ncbi.nlm.nih.gov/28965198/',
+    sections: [6],
+  ),
+  (
+    group: ScienceGroup.volume,
+    rule:
+        'The 3 comes from the fatigue right after six bench sets: sets to '
+        'failure slowed the bar three times as much as sets left 3 reps short.',
+    source: 'Refalo et al., Sports Med Open 2023',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9908800/',
     sections: [6],
   ),
   (
@@ -289,8 +301,8 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.stretching,
     rule:
-        'Library stretches hold about 25 to 45 seconds; a one-sided stretch shares '
-        'its time between the sides. ACSM asks for 60 seconds a stretch.',
+        'One-sided library stretches hold 60 seconds, 30 a side, as ACSM '
+        'advises. Two-sided ones hold 25 to 45 seconds.',
     source: 'Garber et al., ACSM position stand, 2011',
     url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
     sections: [11],
