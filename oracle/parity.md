@@ -47,11 +47,11 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 9. Settings and every sub-page | 52 | 44 | 5 | 3 | 0 |
 | 10. Sheets | 33 | 28 | 3 | 2 | 0 |
 | 11. Menus | 2 | 2 | 0 | 0 | 0 |
-| 12. Notifications | 14 | 11 | 1 | 2 | 0 |
+| 12. Notifications | 14 | 10 | 2 | 2 | 0 |
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 1 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **410** | **303** | **82** | **23** | **2** |
+| **All** | **410** | **302** | **83** | **23** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -544,7 +544,7 @@ Every notification posts only while the app's notifications are on (`areNotifica
 | notif.water | Water pace reminder: "Over 500 ml behind on water" "Drink a cup and log it." (channel "Water reminder"), checked every 30 minutes over 14 hours from the predicted wake time, at most once per 90 minutes; a tap opens the app. | notification | `remind/HabitAlarm.kt` `fire` (`WATER`), `nextAlarmTime`; `log/Water.kt` `shouldRemind` | phone | `flutter/android/app/src/test/kotlin/dev/gzclp/tracker/RemindersTest.kt` (waterWaitsNinetyMinutesBetweenReminders; a tap opening the app: phone) |
 | notif.reminder-time | Weigh-in and stretch reminders fire at the set time until that habit has 3 logged events, then at the learned time; meals only at learned times. A time before 4 AM belongs to the day before. Each fires within a 10 minute window. | background | `remind/HabitAlarm.kt` `nextTime`, `learnedOrFixed`; `remind/Habit.kt` `predict` | oracle | `flutter/test/remind/habit_test.dart` (oracle cases) |
 | notif.icons | Status bar icons: rest (also cardio), weight, meal, stretch, water. | notification | `res/drawable` (`ic_stat_rest`, `ic_stat_weight`, `ic_stat_meal`, `ic_stat_stretch`, `ic_stat_water`); `remind/Habit.kt` `HabitKind` | phone | phone |
-| notif.quick-log | Settings, Reminders, "Quick log in notifications" (off by default): an ongoing, silent "Quick log" notification with "Log weight" and "Log food" actions (channel "Quick log", minimum importance), put back after a reboot and on each return to the app; off removes it. | notification | none: the Kotlin app has no Quick log | phone | new (Eric 2026-12-14, ADR 56): `flutter/test/settings_ui/settings_test.dart` (Quick log), `WidgetsTest.kt`; a swipe on Android 14 and later: phone |
+| notif.quick-log | Settings, Reminders, "Quick log in notifications" (off by default): an ongoing, silent "Quick log" notification with "Log weight" and "Log food" actions (channel "Quick log", minimum importance), put back after a reboot and on each return to the app; off removes it. | notification | none: the Kotlin app has no Quick log | phone | changed (Eric 2026-12-15, ADR 62): channel "Quick log" (`quick_log_quiet`) at default importance with no sound, no vibration and public lock screen visibility, so it shows on the lock screen among the alerting notifications and stays quiet; `WidgetsTest.kt`. new (Eric 2026-12-14, ADR 56): `flutter/test/settings_ui/settings_test.dart` (Quick log), `WidgetsTest.kt`; a swipe on Android 14 and later: phone |
 | notif.ids | Each notification keeps its own id: rest 1, weigh-in 2, meal 3, stretch 4, water 5, Quick log 7, cardio 8, so any of them can show at once and none replaces another. | notification | `cardio/CardioNotice.kt` (`ID = 3`) and `remind/Habit.kt` (`notificationId`, `requestCode + 1`): cardio and the meal reminder share id 3, so either one replaces the other, and the meal reminder takes the cardio notification's Stop action | phone | changed (Eric 2026-12-14, #292, ADR 62): one id table, `Notice` in `flutter/android/.../Alarms.kt`; cardio moved to 8 and the rest kept their ids; `flutter/android/app/src/test/kotlin/dev/gzclp/tracker/NoticeIdsTest.kt` |
 
 ## 13. Launch animation
