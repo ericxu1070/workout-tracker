@@ -1,0 +1,360 @@
+/// The areas of the science page, in its order.
+enum ScienceGroup {
+  strength('Strength'),
+  volume('Recovery and volume'),
+  cardio('Cardio'),
+  stretching('Stretching'),
+  waterFood('Water and food'),
+  bodyWeight('Body weight');
+
+  const ScienceGroup(this.title);
+
+  final String title;
+}
+
+/// One rule the app follows, in plain words, with the short citation and
+/// link of its source and the sections of `docs/formulas.md` it stands for.
+typedef ScienceRule = ({
+  ScienceGroup group,
+  String rule,
+  String source,
+  String url,
+  List<int> sections,
+});
+
+const scienceNote =
+    'Each rule Repsilon uses to turn your numbers into advice, with the '
+    'research behind it. Where no study sets the number, the rule says so. '
+    'Tap a rule to read its source.';
+
+const List<ScienceRule> scienceRules = [
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Estimated 1RM uses the Epley formula, within a few percent of the '
+        'average across 269 studies.',
+    source: 'Nuzzo et al., Sports Med 2024',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10933212/',
+    sections: [1],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'A set of more than 12 reps counts as 12, since long sets predict '
+        'a max poorly.',
+    source: 'Reynolds et al., J Strength Cond Res 2006',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/16937972/',
+    sections: [1],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule: 'An RPE converts to reps in reserve: RPE 9 means one more rep was left.',
+    source: 'Zourdos et al., J Strength Cond Res 2016',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/26049792/',
+    sections: [2],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'A set counts as the reps done plus the reps left in reserve when '
+        'the app estimates your max.',
+    source: 'Helms et al., Strength Cond J 2016',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4961270/',
+    sections: [2],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Suggested weights aim to leave 2 reps in reserve on main lifts and 3 on '
+        'accessories.',
+    source: 'Currier et al., ACSM position stand, 2026',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
+    sections: [2],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'A set logged without an RPE is taken as 2 reps short of failure, and the '
+        'estimate moves 40% toward a better set, 15% toward a worse one. '
+        "These are the app's own settings.",
+    source: 'Halperin et al., Sports Med 2022',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/34542869/',
+    sections: [2],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Standings compare you with lifters of your sex, age and body weight '
+        'at their first raw, drug-tested meet.',
+    source: 'van den Hoek et al., J Sci Med Sport 2024',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/39060209/',
+    sections: [3],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Your standing uses your best lift of the last 90 days, a window the '
+        'app chose; strength fades slowly after a break.',
+    source: 'Mujika & Padilla, Sports Med 2000',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/10999420/',
+    sections: [3],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Rest is 3 minutes for sets of 1 to 5 reps, 2 for 6 to 10, and 1 to '
+        '1.5 for lighter work.',
+    source: 'ACSM position stand, Med Sci Sports Exerc 2009',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
+    sections: [12],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        "GZCLP's stages, resets and starting weights follow the program as "
+        'its author wrote it.',
+    source: 'Lefever, GZCL Applications & Adaptations, 2016',
+    url: 'https://swoleateveryheight.blogspot.com/2016/02/gzcl-applications-adaptations.html',
+    sections: [13],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Weight goes up 5 lb for the upper body and 10 lb for the lower, '
+        'inside the 2 to 10% steps ACSM advises.',
+    source: 'ACSM position stand, Med Sci Sports Exerc 2009',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
+    sections: [13],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Preset programs run 3 sets of 12, 10, then 8 reps as the weight rises. '
+        "The numbers are the app's own; how you progress matters less than "
+        'progressing.',
+    source: 'Currier et al., ACSM position stand, 2026',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
+    sections: [14],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Warm-ups before a main lift: 5 reps at 40%, 5 at 60% and 3 at 80% '
+        'of the work weight, after the standard max-test warm-up.',
+    source: 'Parpa et al., Muscles 2025',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12550948/',
+    sections: [15],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'A push-up counts as 65% of body weight and a knee push-up 49%, as '
+        'measured on a force plate.',
+    source: 'Wurm, Ebben et al., ISBS 2010',
+    url: 'https://ojs.ub.uni-konstanz.de/cpa/article/view/4457/4146',
+    sections: [16],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'A squat moves 88% of body weight and a dip 95%: all of you but the '
+        'parts that stay still.',
+    source: 'de Leva, J Biomech 1996',
+    url: 'https://doi.org/10.1016/0021-9290(95)00178-6',
+    sections: [16],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        "A new exercise's first weight comes from your last workout, by the "
+        'Epley formula run backwards.',
+    source: 'Nuzzo et al., Sports Med 2024',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10933212/',
+    sections: [19],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Each preset trains every muscle; full body reaches twice a week at '
+        'three workouts a week, upper, lower and GZCLP at four.',
+    source: 'Currier et al., ACSM position stand, 2026',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
+    sections: [22],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Workouts with no clock count each set as 3 minutes: the set and its '
+        'rest.',
+    source: 'ACSM position stand, Med Sci Sports Exerc 2009',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
+    sections: [26],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Learn in this order starts push-ups with incline and knee push-ups, '
+        'which carry about half your weight against two thirds for a push-up.',
+    source: 'Wurm, Ebben et al., ISBS 2010',
+    url: 'https://ojs.ub.uni-konstanz.de/cpa/article/view/4457/4146',
+    sections: [27],
+  ),
+  (
+    group: ScienceGroup.volume,
+    rule: 'Ten sets a week fills a muscle on the Sets view.',
+    source: 'ACSM position stand, Med Sci Sports Exerc 2026',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
+    sections: [4],
+  ),
+  (
+    group: ScienceGroup.volume,
+    rule:
+        'The Sets view counts a set for every muscle it works, helpers '
+        'included; the study found half a set fits helpers better.',
+    source: 'Pelland et al., Sports Med 2026',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/41343037/',
+    sections: [4],
+  ),
+  (
+    group: ScienceGroup.volume,
+    rule: "Progress' week view aims at 10 sets per muscle group.",
+    source: 'Schoenfeld et al., J Sports Sci 2017',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/27433992/',
+    sections: [5],
+  ),
+  (
+    group: ScienceGroup.volume,
+    rule:
+        'Recovery fades each set over 48 hours for big muscles and 36 for '
+        'small ones. The study found sets to failure recover slower, which '
+        'this does not count yet.',
+    source: 'Morán-Navarro et al., Eur J Appl Physiol 2017',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/28965198/',
+    sections: [6],
+  ),
+  (
+    group: ScienceGroup.volume,
+    rule:
+        'Untrained shades a muscle fully after 14 days without training, a '
+        'nudge the app chose. Muscles grow best trained twice a week.',
+    source: 'Schoenfeld et al., Sports Med 2016',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/27102172/',
+    sections: [7],
+  ),
+  (
+    group: ScienceGroup.volume,
+    rule:
+        'Train at home suggests muscles rested 2 days or more, with 3 sets of '
+        '10 to 15 bodyweight reps.',
+    source: 'ACSM position stand, Med Sci Sports Exerc 2009',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
+    sections: [23],
+  ),
+  (
+    group: ScienceGroup.cardio,
+    rule:
+        "Cardio calories are the activity's MET × body weight × hours, "
+        'METs from the 2024 Compendium.',
+    source: 'Herrmann et al., J Sport Health Sci 2024',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/',
+    sections: [8],
+  ),
+  (
+    group: ScienceGroup.cardio,
+    rule:
+        'The calendar weighs a cardio session by minutes × effort (RPE). '
+        "With no RPE logged it assumes 6, the app's own choice.",
+    source: 'Haddad et al., Front Neurosci 2017',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/',
+    sections: [20],
+  ),
+  (
+    group: ScienceGroup.cardio,
+    rule:
+        'The weekly cardio goal starts at 150 minutes, the bottom of the '
+        'WHO range.',
+    source: 'Bull et al., WHO guidelines, Br J Sports Med 2020',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/',
+    sections: [24],
+  ),
+  (
+    group: ScienceGroup.stretching,
+    rule:
+        'Warm-up routines keep static holds under 60 seconds a muscle and '
+        'lean on moving stretches.',
+    source: 'Behm et al., Appl Physiol Nutr Metab 2016',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/26642915/',
+    sections: [11],
+  ),
+  (
+    group: ScienceGroup.stretching,
+    rule:
+        'Library stretches hold about 25 to 45 seconds; a one-sided stretch shares '
+        'its time between the sides. ACSM asks for 60 seconds a stretch.',
+    source: 'Garber et al., ACSM position stand, 2011',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
+    sections: [11],
+  ),
+  (
+    group: ScienceGroup.waterFood,
+    rule:
+        'Daily water starts at 30 ml per kg of body weight, 2.5 L with no '
+        "weigh-in. No guideline found sets water per kg; this is the app's "
+        'own rule.',
+    source: 'Armstrong & Johnson, Nutrients 2018',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6315424/',
+    sections: [9],
+  ),
+  (
+    group: ScienceGroup.waterFood,
+    rule:
+        'Exercise adds 1 L an hour of cardio, from sweat rates, and 0.5 L an '
+        'hour of lifting, for which no measured rate was found.',
+    source: 'Barnes et al., J Sports Sci 2019',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/31230518/',
+    sections: [9],
+  ),
+  (
+    group: ScienceGroup.waterFood,
+    rule:
+        'Water reminders expect sips spread over 14 waking hours and nudge '
+        "when 500 ml behind. These are the app's own settings.",
+    source: 'McDermott et al., NATA statement, J Athl Train 2017',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5634236/',
+    sections: [10],
+  ),
+  (
+    group: ScienceGroup.waterFood,
+    rule:
+        'A meal photo shows a calorie range, since a photo shows no portion '
+        'size; plain foods come from USDA values.',
+    source: 'USDA FoodData Central',
+    url: 'https://fdc.nal.usda.gov/',
+    sections: [17],
+  ),
+  (
+    group: ScienceGroup.waterFood,
+    rule: 'Food energy in kilojoules converts at 4.184 kJ per kcal.',
+    source: 'NIST, Guide to the SI, SP 811',
+    url: 'https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8',
+    sections: [21],
+  ),
+  (
+    group: ScienceGroup.bodyWeight,
+    rule:
+        'Body weight shows a 7-day average, so the weekend-to-weekday swing '
+        'evens out.',
+    source: 'Turicchi et al., PLoS One 2020',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7192384/',
+    sections: [18],
+  ),
+  (
+    group: ScienceGroup.bodyWeight,
+    rule:
+        'The streak asks for a meal, water and a weigh-in each day; logging '
+        'food and weight goes with more weight lost.',
+    source: 'Burke et al., J Am Diet Assoc 2011',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3268700/',
+    sections: [25],
+  ),
+];
