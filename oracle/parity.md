@@ -49,9 +49,9 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 11. Menus | 2 | 2 | 0 | 0 | 0 |
 | 12. Notifications | 14 | 10 | 2 | 2 | 0 |
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
-| 14. Widgets | 4 | 3 | 1 | 0 | 0 |
+| 14. Widgets | 4 | 1 | 3 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **410** | **302** | **83** | **23** | **2** |
+| **All** | **410** | **300** | **85** | **23** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

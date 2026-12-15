@@ -455,6 +455,11 @@ void main() {
     expect(store.passes, isEmpty);
     expect(find.text('Edit'), findsNothing);
     expect(find.text('Add gym pass'), findsOneWidget);
+    await store.save(pool);
+    await settle(tester);
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Add gym pass'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove Harbor Pool'), findsNothing);
   });
 
   testWidgets('no barcode kind sits alone on a row under fuller ones, at any '

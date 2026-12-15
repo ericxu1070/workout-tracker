@@ -340,12 +340,35 @@ class _Latest extends StatelessWidget {
         alignment: const Alignment(0, -0.5),
         gaplessPlayback: true,
       ),
-      _Count(count),
+      PositionedDirectional(
+        end: Space.sm,
+        bottom: Space.sm,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: withAlpha(Shades.black, 0.6),
+            shape: const StadiumBorder(),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.sm,
+              vertical: Space.xs / 2,
+            ),
+            child: Txt(
+              '$count',
+              TextStyles.tabularOf(
+                TextStyles.weighted(TextStyles.caption, 600),
+              ),
+              color: Shades.white,
+            ),
+          ),
+        ),
+      ),
     ],
   );
 }
 
-/// [count] in a dark pill at a tile picture's bottom corner.
+/// [count] in a dark pill at the pass tile picture's bottom corner, as the
+/// photos tile shows its count.
 class _Count extends StatelessWidget {
   const _Count(this.count);
 

@@ -266,9 +266,15 @@ class _PassListScreenState extends State<PassListScreen> {
   var _editing = false;
 
   @override
+  void didUpdateWidget(PassListScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.passes.isEmpty) _editing = false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final passes = widget.passes;
-    final editing = _editing && passes.isNotEmpty;
+    final editing = _editing;
     return PageFrame(
       children: [
         NavRow(
