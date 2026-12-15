@@ -108,10 +108,10 @@ void main() {
     await show(tester);
     await tester.tap(find.text('Doorway chest stretch'));
     await tester.pump();
-    expect(find.text('Hold 30 sec'), findsOneWidget);
+    expect(find.text('Hold 60 sec'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Close').first);
     await tester.pump();
-    expect(find.text('Hold 30 sec'), findsNothing);
+    expect(find.text('Hold 60 sec'), findsNothing);
   });
 
   testWidgets('New routine asks a name and creates it', (tester) async {

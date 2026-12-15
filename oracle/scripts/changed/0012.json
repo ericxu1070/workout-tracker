@@ -1,0 +1,9 @@
+{
+  "rules": [
+    "gzclp_total_reps"
+  ],
+  "lines": {
+    "141": "{\"v\":2,\"seq\":141,\"ts\":\"2027-02-23T20:14:17Z\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t1\",\"kind\":\"weight_increase\",\"from_weight\":1700000,\"to_weight\":1700010,\"from_stage\":\"5x3+\",\"to_stage\":\"5x3+\",\"session_id\":\"s1803398101\"}"
+  },
+  "steps": {}
+}

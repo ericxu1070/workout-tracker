@@ -591,7 +591,7 @@ class _LoggedRow extends StatelessWidget {
   }
 }
 
-String _sets(int n) => n == 0 ? 'No sets' : plural(n, 'set');
+String _sets(double n) => n == 0 ? 'No sets' : halfSets(n);
 
 /// The muscle map shaded by the [span]'s sets, its key, and the switch
 /// between spans.
@@ -609,7 +609,7 @@ class _SpanMap extends StatelessWidget {
     final window = muscleWindow(today, span);
     final work = state.muscleWork(window.$1, window.$2);
     final days = baselineDays(span, window);
-    final none = work.values.every((w) => w.sets <= 0);
+    final none = work.values.every((w) => w.load <= 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -623,14 +623,14 @@ class _SpanMap extends StatelessWidget {
                 female: female,
                 label: musclesWorked(work, _sets),
                 height: Sizes.spanMap,
-                say: (m) => _sets(work[m]?.sets ?? 0),
+                say: (m) => _sets(work[m]?.load ?? 0),
               ),
               const SizedBox(height: Space.sm),
               Center(
                 child: MuscleKey(
                   none
-                      ? _sets(0)
-                      : '0 to ${_sets(Muscles.full(work, days).round().clamp(1, 1 << 30))}',
+                      ? _sets(0.0)
+                      : '0 to ${plural(Muscles.full(work, days).round().clamp(1, 1 << 30), 'set')}',
                   swatch: !none,
                 ),
               ),

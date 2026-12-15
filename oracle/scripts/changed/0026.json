@@ -1,0 +1,18 @@
+{
+  "rules": [
+    "gzclp_total_reps"
+  ],
+  "lines": {
+    "146": "{\"v\":2,\"seq\":146,\"ts\":\"2027-11-24T20:38:15+09:00\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t2\",\"kind\":\"weight_increase\",\"from_weight\":170,\"to_weight\":175,\"from_stage\":\"3x10\",\"to_stage\":\"3x10\",\"session_id\":\"s1827032966\"}",
+    "268": "{\"v\":2,\"seq\":268,\"ts\":\"2027-12-14T21:47:40-03:30\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t2\",\"kind\":\"stage_change\",\"from_weight\":175,\"to_weight\":175,\"from_stage\":\"3x10\",\"to_stage\":\"3x8\",\"session_id\":\"s1828823429\"}",
+    "319": "{\"v\":2,\"seq\":319,\"ts\":\"2027-12-17T16:48:34-03:30\",\"type\":\"progression\",\"exercise\":\"deadlift\",\"tier\":\"t1\",\"kind\":\"weight_increase\",\"from_weight\":250,\"to_weight\":260,\"from_stage\":\"6x2+\",\"to_stage\":\"6x2+\",\"session_id\":\"s1829069984\"}",
+    "320": "{\"v\":2,\"seq\":320,\"ts\":\"2027-12-17T16:48:34-03:30\",\"type\":\"progression\",\"exercise\":\"ohp\",\"tier\":\"t2\",\"kind\":\"weight_increase\",\"from_weight\":220,\"to_weight\":225,\"from_stage\":\"3x8\",\"to_stage\":\"3x8\",\"session_id\":\"s1829069984\"}",
+    "324": "{\"v\":2,\"seq\":324,\"ts\":\"2027-12-22T02:25:15-03:30\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t2\",\"kind\":\"manual_edit\",\"from_weight\":175,\"to_weight\":210,\"from_stage\":\"3x8\",\"to_stage\":\"3x8\"}",
+    "344": "{\"v\":2,\"seq\":344,\"ts\":\"2027-12-25T16:17:18+13:45\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t1\",\"kind\":\"manual_edit\",\"from_weight\":225,\"to_weight\":260,\"from_stage\":\"5x3+\",\"to_stage\":\"5x3+\"}",
+    "353": "{\"v\":2,\"seq\":353,\"ts\":\"2027-12-25T19:09:26+13:45\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t1\",\"kind\":\"weight_increase\",\"from_weight\":245,\"to_weight\":250,\"from_stage\":\"5x3+\",\"to_stage\":\"5x3+\",\"session_id\":\"s1829701938\"}",
+    "368": "{\"v\":2,\"seq\":368,\"ts\":\"2027-12-28T11:51:23+13:45\",\"type\":\"progression\",\"exercise\":\"deadlift\",\"tier\":\"t1\",\"kind\":\"weight_increase\",\"from_weight\":260,\"to_weight\":270,\"from_stage\":\"6x2+\",\"to_stage\":\"6x2+\",\"session_id\":\"s1829943042\"}"
+  },
+  "steps": {
+    "260": null
+  }
+}

@@ -467,15 +467,13 @@ class WeeklyVolume extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(child: Txt(g.label, TextStyles.body)),
-                              Txt(
-                                '${counts[g]} of ${g.targetSets}',
-                                TextStyles.tabularOf(TextStyles.subhead),
-                                color: p.fg2,
-                              ),
-                            ],
+                          BesideOrUnder(
+                            lead: Txt(g.label, TextStyles.body),
+                            trail: Txt(
+                              '${half(counts[g]!)} of ${g.targetSets}',
+                              TextStyles.tabularOf(TextStyles.subhead),
+                              color: p.fg2,
+                            ),
                           ),
                           const SizedBox(height: Space.xs),
                           SizedBox(

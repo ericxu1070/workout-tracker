@@ -180,14 +180,15 @@ Muscle? muscleAt(BodyView v, Offset at, double slop) {
 }
 
 /// What a screen reader hears of a map of [work]: each worked muscle, most
-/// sets first, with what [say] gives of its sets.
+/// sets first, with what [say] gives of its sets, counted as
+/// [MuscleWork.load] counts them.
 String musclesWorked(
   Map<Muscle, MuscleWork> work,
-  String Function(int sets) say,
+  String Function(double sets) say,
 ) {
   final worked = [
     for (final (i, e) in work.entries.indexed)
-      if (e.value.sets > 0) (i, e.key, e.value.sets),
+      if (e.value.load > 0) (i, e.key, e.value.load),
   ]..sort((a, b) => b.$3 != a.$3 ? b.$3.compareTo(a.$3) : a.$1.compareTo(b.$1));
   final said = worked.map((w) => '${w.$2.label} ${say(w.$3)}').join(', ');
   return 'Muscles worked: ${said.isEmpty ? 'none' : said}';

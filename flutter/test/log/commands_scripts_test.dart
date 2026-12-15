@@ -556,6 +556,8 @@ List<String> play(
   int kotlinAt = -1,
   List<int>? restarted,
   void Function(List<int>)? write,
+  Map<int, Object?> expect = const {},
+  Map<int, Object?>? got,
 }) {
   final all = steps(script);
   final runner = ScriptRunner();
@@ -570,7 +572,9 @@ List<String> play(
     if (restarted != null && i >= restartAt && i >= kotlinAt) {
       continue;
     } else if (queries.contains(cmd)) {
-      if (jsonEncode(result) != jsonEncode(step['expect'])) {
+      got?[i] = result;
+      final want = expect.containsKey(i) ? expect[i] : step['expect'];
+      if (jsonEncode(result) != jsonEncode(want)) {
         wrong.add('step $i $cmd: ${jsonEncode(result)}');
       }
     } else {
@@ -601,6 +605,124 @@ List<String> play(
   return wrong;
 }
 
+/// The rules a script the port changes on purpose may be changed by
+/// (ADR 60).
+const rules = {'gzclp_total_reps', 'one_sided_hold'};
+
+/// A script the port changes on purpose (ADR 60), from
+/// `changed/NNNN.json` beside it: the [rules] that change it, and the lines
+/// (1-based) and query results Dart writes in place of Kotlin's.
+typedef Changed = ({
+  List<String> rules,
+  Map<int, String> lines,
+  Map<int, Object?> steps,
+});
+
+File _changedFile(File script) =>
+    File('${script.parent.path}/changed/${script.uri.pathSegments.last}');
+
+Changed? changedOf(File script) {
+  final f = _changedFile(script);
+  if (!f.existsSync()) return null;
+  final j = jsonDecode(f.readAsStringSync()) as Args;
+  return (
+    rules: j.list('rules').cast<String>(),
+    lines: {
+      for (final MapEntry(:key, :value) in j.obj('lines').entries)
+        int.parse(key): value! as String,
+    },
+    steps: {
+      for (final MapEntry(:key, :value) in j.obj('steps').entries)
+        int.parse(key): value,
+    },
+  );
+}
+
+/// [kotlin] with [changed]'s lines in place of Kotlin's.
+List<int> patched(List<int> kotlin, Changed? changed) {
+  if (changed == null || changed.lines.isEmpty) return kotlin;
+  final out = <int>[];
+  var start = 0;
+  for (var n = 1; start < kotlin.length; n++) {
+    final end = kotlin.indexOf(0x0a, start);
+    final stop = end < 0 ? kotlin.length : end + 1;
+    final line = changed.lines[n];
+    out.addAll(
+      line == null ? kotlin.sublist(start, stop) : utf8.encode('$line\n'),
+    );
+    start = stop;
+  }
+  return out;
+}
+
+/// Why [dart] may stand in for [kotlin] at the same place in [log] under
+/// [rules]; null when no rule explains it. A progression after one the rule
+/// changed for the same exercise, in [moved], starts from another
+/// prescription or strength estimate, so it may differ too.
+String? explained(
+  Args dart,
+  Args kotlin,
+  List<String> rules,
+  List<Args> log,
+  Set<Object?> moved,
+) {
+  if (dart['type'] != kotlin['type']) return null;
+  switch (dart.str('type')) {
+    case 'progression'
+        when rules.contains('gzclp_total_reps') &&
+            dart['exercise'] == kotlin['exercise'] &&
+            dart['tier'] == kotlin['tier'] &&
+            moved.contains(dart['exercise']):
+      return 'gzclp_total_reps';
+    case 'progression' when rules.contains('gzclp_total_reps'):
+      final same = ['exercise', 'tier', 'from_stage', 'from_weight'];
+      if (same.any((k) => dart[k] != kotlin[k]) ||
+          !{'stage_change', 'reset'}.contains(kotlin['kind']) ||
+          dart['kind'] != 'weight_increase') {
+        return null;
+      }
+      final stage = dart.str('from_stage');
+      final [sets, reps] = stage
+          .replaceAll('+', '')
+          .split('x')
+          .map(int.parse)
+          .toList();
+      final done = <int, int>{
+        for (final l in log)
+          if (l['type'] == 'set' &&
+              l['session_id'] == dart['session_id'] &&
+              l['exercise'] == dart['exercise'] &&
+              l['tier'] == dart['tier'] &&
+              l.integer('set_index') <= sets)
+            l.integer('set_index'): l.integer('actual_reps'),
+      };
+      final total = done.values.fold(0, (a, b) => a + b);
+      final short = done.length < sets || done.values.any((r) => r < reps);
+      return total >= sets * reps && short ? 'gzclp_total_reps' : null;
+    case 'stretch_routine_define' when rules.contains('one_sided_hold'):
+      final a = dart.list('moves').cast<Args>();
+      final b = kotlin.list('moves').cast<Args>();
+      if (jsonEncode({...dart, 'moves': null}) !=
+              jsonEncode({...kotlin, 'moves': null}) ||
+          a.length != b.length) {
+        return null;
+      }
+      for (final (i, m) in a.indexed) {
+        if (m['move'] != b[i]['move']) return null;
+        if (m['hold_sec'] == b[i]['hold_sec']) continue;
+        final move = StretchMoves.of(m.str('move'));
+        if (move == null ||
+            !move.isUnilateral ||
+            m['hold_sec'] != move.holdSec ||
+            move.holdSec != 60) {
+          return null;
+        }
+      }
+      return 'one_sided_hold';
+  }
+  return null;
+}
+
 List<int> _prefix(List<int> bytes, int lines) {
   var end = 0;
   for (var n = 0; n < lines; n++) {
@@ -625,7 +747,32 @@ void main() {
       if (f.path.endsWith('.json')) f,
   ]..sort((a, b) => a.path.compareTo(b.path));
 
-  List<int> kotlin(File script) => File('${script.path}l').readAsBytesSync();
+  List<int> kotlinOnly(File script) =>
+      File('${script.path}l').readAsBytesSync();
+  List<int> kotlin(File script) =>
+      patched(kotlinOnly(script), changedOf(script));
+
+  if (Platform.environment['CHANGED_SCRIPTS'] == 'write') {
+    for (final s in scripts) {
+      final c = changedOf(s);
+      if (c == null) continue;
+      late List<int> mine;
+      final got = <int, Object?>{};
+      play(s, kotlinOnly(s), write: (b) => mine = b, got: got);
+      final a = logLines(mine);
+      final b = logLines(kotlinOnly(s));
+      final all = steps(s);
+      _changedFile(s).writeAsStringSync(
+        '${const JsonEncoder.withIndent('  ').convert({
+          'rules': c.rules,
+          'lines': {for (var i = 0; i < a.length; i++)
+            if (i >= b.length || a[i] != b[i]) '${i + 1}': a[i]},
+          'steps': {for (final MapEntry(:key, :value) in got.entries)
+            if (jsonEncode(value) != jsonEncode(all[key]['expect'])) '$key': value},
+        })}\n',
+      );
+    }
+  }
 
   test('the sample is all here', () {
     expect(scripts.length, full == null ? 200 : greaterThan(0));
@@ -664,6 +811,7 @@ void main() {
       final w = play(
         s,
         kotlin(s),
+        expect: changedOf(s)?.steps ?? const {},
         write: full == null
             ? null
             : (b) => File('${dir.path}/dart/${s.uri.pathSegments.last}l')
@@ -671,6 +819,53 @@ void main() {
                 ..writeAsBytesSync(b),
       );
       if (w.isNotEmpty) wrong[s.path] = w;
+    }
+    expect(wrong, isEmpty);
+  });
+
+  test('each script changed on purpose has a Kotlin script, names its '
+      'rules, and every line it changes is one of them (ADR 60)', () {
+    final wrong = <String>[];
+    final changed = [
+      for (final s in scripts)
+        if (changedOf(s) case final c?) (s, c),
+    ];
+    final dir = Directory('${scripts.first.parent.path}/changed');
+    expect(
+      dir.listSync().whereType<File>().length,
+      changed.length,
+      reason: 'a changed script with no Kotlin script',
+    );
+    for (final (s, c) in changed) {
+      final name = s.uri.pathSegments.last;
+      if (c.rules.isEmpty || !rules.containsAll(c.rules)) {
+        wrong.add('$name: rules ${c.rules}');
+      }
+      if (c.lines.isEmpty) wrong.add('$name: changes no line');
+      final log = [for (final l in logLines(kotlin(s))) jsonDecode(l) as Args];
+      final k = logLines(kotlinOnly(s));
+      final used = <String>{};
+      final moved = <Object?>{};
+      for (final n in c.lines.keys.toList()..sort()) {
+        final line = jsonDecode(c.lines[n]!) as Args;
+        final why = n <= k.length
+            ? explained(line, jsonDecode(k[n - 1]) as Args, c.rules, log, moved)
+            : null;
+        if (why == null) {
+          wrong.add('$name line $n: no rule explains it');
+        } else {
+          used.add(why);
+          if (line['type'] == 'progression') {
+            moved.add(line['exercise']);
+          }
+        }
+      }
+      if (used.length != c.rules.length) {
+        wrong.add('$name: rules ${c.rules}, used $used');
+      }
+      if (c.steps.isNotEmpty && !c.rules.contains('gzclp_total_reps')) {
+        wrong.add('$name: query results change with no progression change');
+      }
     }
     expect(wrong, isEmpty);
   });
@@ -687,6 +882,7 @@ void main() {
           restartAt: restartAt,
           kotlinAt: kotlinAt,
           restarted: restart.existsSync() ? restart.readAsBytesSync() : null,
+          expect: changedOf(s)?.steps ?? const {},
         );
         if (w.isNotEmpty) wrong['${s.path} at $restartAt/$kotlinAt'] = w;
       }

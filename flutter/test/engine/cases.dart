@@ -11,8 +11,16 @@ typedef Input = Map<String, Object?>;
 /// within [tolerance] of the larger magnitude, and NaN matches NaN. A case in
 /// `[name]_changed.json`, the port's change on purpose (ADR 59), replaces the
 /// Kotlin case with the same input; with CHANGED_CASES=write in the
-/// environment each one's output is first written again from Dart.
-void replay(String name, double tolerance, Object? Function(Input) run) {
+/// environment each one's output is first written again from Dart. With
+/// [view], both sides are compared through it, so a part the port changes
+/// on purpose for every case (ADR 60) can be left to other tests.
+void replay(
+  String name,
+  double tolerance,
+  Object? Function(Input) run, {
+  Object? Function(Object?)? view,
+}) {
+  final seen = view ?? (Object? o) => o;
   List<Map<String, Object?>> read(File f) =>
       (jsonDecode(f.readAsStringSync()) as List<Object?>)
           .cast<Map<String, Object?>>();
@@ -33,7 +41,7 @@ void replay(String name, double tolerance, Object? Function(Input) run) {
   List<String> failed(Iterable<Map<String, Object?>> cases) => [
     for (final (i, c) in cases.indexed)
       if (_outcome(() => run(c['in'] as Input)) case final got
-          when !_same(got, c['out'], tolerance))
+          when !_same(seen(got), seen(c['out']), tolerance))
         '#$i ${jsonEncode(c['in'])}: got $got, want ${jsonEncode(c['out'])}',
   ];
 

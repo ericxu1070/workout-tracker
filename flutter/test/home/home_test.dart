@@ -65,7 +65,7 @@ void main() {
     await show(tester, done);
     expect(find.text('Done for today'), findsOneWidget);
     expect(find.text('Start workout'), findsNothing);
-    expect(find.textContaining('11\u00a0sets'), findsOneWidget);
+    expect(find.textContaining(' · 11\u00a0sets'), findsOneWidget);
     await tester.tap(find.text('Train again'));
     expect(taps, ['Start']);
   });

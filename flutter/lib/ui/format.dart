@@ -7,6 +7,13 @@ export '../log/kotlin.dart' show thousands;
 String plural(int n, String one, [String? many]) =>
     '${thousands(n)}$nb${n == 1 ? one : many ?? '${one}s'}';
 
+/// [n] to the half: "4", "4.5".
+String half(double n) =>
+    '${thousands(n.toInt())}${n == n.floorToDouble() ? '' : '.5'}';
+
+/// [n] sets to the half set: "1 set", "4.5 sets".
+String halfSets(double n) => '${half(n)}$nb${n == 1 ? 'set' : 'sets'}';
+
 /// A no-break space, between a number and its unit.
 const nb = '\u00a0';
 
