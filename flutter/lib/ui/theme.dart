@@ -745,12 +745,10 @@ abstract final class Sizes {
   static const trackButton = 64.0;
   static const trackRise = 2.0;
 
-  /// The Track menu's bubbles, the glyph in each, a Workout sub-bubble, and
-  /// how far from a bubble's center a held finger still picks it.
+  /// The Track menu's bubbles, the glyph in each, and a Workout sub-bubble.
   static const bubble = 58.0;
   static const bubbleGlyph = 28.0;
   static const subBubble = 48.0;
-  static const bubbleReach = 52.0;
   static const segment = 36.0;
   static const tabBar = 60.0;
   static const toggle = Size(51, 31);
@@ -931,10 +929,13 @@ abstract final class Motion {
   static const discloseFadeOut = Duration(milliseconds: 120);
   static const chevron = Duration(milliseconds: 220);
 
-  /// The Track button's spring as it opens its menu, and the menu's close.
+  /// The Track button's spring as it opens its menu, and the menu's close:
+  /// the bubbles fall back into the button on [trackFall], an accelerating
+  /// ease, in [trackClose] from the first to the last.
   static const overshoot = Cubic(0.34, 1.56, 0.64, 1);
   static const trackGrow = Duration(milliseconds: 320);
-  static const trackClose = Duration(milliseconds: 180);
+  static const trackClose = Duration(milliseconds: 200);
+  static const trackFall = Cubic(0.3, 0, 1, 1);
   static const trackScale = 1.16;
   static const easeOutQuart = Cubic(0.25, 1, 0.5, 1);
 
@@ -943,6 +944,19 @@ abstract final class Motion {
     mass: 1,
     stiffness: 520,
     ratio: 0.78,
+  );
+
+  /// Workout's three blooming out of it, and falling back into it, faster
+  /// and with no overshoot.
+  static final bloom = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 400,
+    ratio: 0.62,
+  );
+  static final collapse = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 700,
+    ratio: 1,
   );
 
   /// A page opened from the Track menu grows as a circle from its bubble,

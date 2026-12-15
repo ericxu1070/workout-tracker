@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' hide Tab, TabBar;
 
 import 'account/account_model.dart';
 import 'account/gym_pass.dart';
+import 'account/progress_camera.dart';
 import 'account/progress_photos.dart';
 import 'account/supabase.dart';
 import 'app/app_model.dart';
@@ -81,7 +82,9 @@ Future<void> main(List<String> args) async {
 
 /// Account's own things on the phone (ADR 55): [pass], the progress photos
 /// in [dir]'s `progress` folder, which the backup rules leave out, the
-/// camera and picker, the scanner, the gallery and the screen's brightness.
+/// camera and picker, the in-app camera on Android, the scanner, the
+/// gallery, where a timelapse is encoded to an mp4 (`Timelapse.kt`), and
+/// the screen's brightness.
 AccountKit deviceAccountKit(Directory dir, PassStore pass) => (
   pass: pass,
   progress: FoodLog(
@@ -94,6 +97,14 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass) => (
       ? (photo) =>
             filesChannel.invokeMethod<String>('saveToGallery', photo.path)
       : null,
+  saveVideo: hasGallerySave
+      ? (v) => filesChannel.invokeMethod<String>('saveTimelapse', {
+          'photos': [for (final f in v.photos) f.path],
+          'dates': v.dates,
+          'slotMs': v.slot.inMilliseconds,
+        })
+      : null,
+  lens: Platform.isAndroid ? PluginLens() : null,
   brighten: brighten,
 );
 
@@ -463,6 +474,7 @@ class _RepsilonState extends State<Repsilon>
         if (quickLogged(before, written) case final saved?) showUndo(saved);
       },
       onExercise: (id) => pages.lift(context, id),
+      coach: () => widget.coachOf(model.prefs),
     ),
     Tab.progress => _underBar(
       context,

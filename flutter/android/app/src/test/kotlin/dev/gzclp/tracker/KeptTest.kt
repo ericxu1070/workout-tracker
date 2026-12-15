@@ -15,6 +15,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +56,25 @@ class KeptTest {
         assertEquals("notImplemented", got())
     }
 
+    @Test fun keepOnKeepsTheScreenOnAndThePassAndATimerNeverClearEachOther() {
+        val window = Robolectric.buildActivity(Activity::class.java).setup().get().window
+        val (result, got) = reply()
+        fun on() = window.attributes.flags and LayoutParams.FLAG_KEEP_SCREEN_ON != 0
+        Screen.handle(window, MethodCall("keepOn", true), result)
+        assertEquals(null, got())
+        assertTrue(on())
+        assertEquals(LayoutParams.BRIGHTNESS_OVERRIDE_NONE, window.attributes.screenBrightness)
+        Screen.handle(window, MethodCall("bright", true), result)
+        Screen.handle(window, MethodCall("bright", false), result)
+        assertTrue(on())
+        Screen.handle(window, MethodCall("bright", true), result)
+        Screen.handle(window, MethodCall("keepOn", false), result)
+        assertTrue(on())
+        assertEquals(LayoutParams.BRIGHTNESS_OVERRIDE_FULL, window.attributes.screenBrightness)
+        Screen.handle(window, MethodCall("bright", false), result)
+        assertFalse(on())
+    }
+
     @Test fun theScannerReadsFoodFormatsUnlessThePassFormatsAreNamed() {
         assertEquals(listOf(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E), BarcodeScanner.formats(null))
         assertEquals(
@@ -78,6 +98,17 @@ class KeptTest {
         assertEquals(0, Media.updated!!.getAsInteger(MediaColumns.IS_PENDING))
         assertArrayEquals(byteArrayOf(1, 2, 3), File(Media.dir, "1").readBytes())
         assertTrue(photo.exists())
+    }
+
+    @Test fun aTimelapseGoesToTheGalleryAsAnMp4UnderMoviesRepsilon() {
+        Media.dir = tmp.newFolder("media")
+        Robolectric.setupContentProvider(Media::class.java, MediaStore.AUTHORITY)
+        val video = tmp.newFile("timelapse.mp4").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val uri = Files.saveToGallery(RuntimeEnvironment.getApplication(), video, "video/mp4", MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Files.MOVIES)
+        assertEquals("content://media/external/video/media/1", uri)
+        assertEquals("Movies/Repsilon", Media.inserted!!.getAsString(MediaColumns.RELATIVE_PATH))
+        assertEquals("video/mp4", Media.inserted!!.getAsString(MediaColumns.MIME_TYPE))
+        assertArrayEquals(byteArrayOf(4, 5, 6), File(Media.dir, "1").readBytes())
     }
 
     class Media : ContentProvider() {

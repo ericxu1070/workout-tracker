@@ -28,6 +28,8 @@ void main() {
           return const ScanCode('NB-0420-1337', 'code128');
         },
         saveToGallery: shelf.save,
+        saveVideo: null,
+        lens: null,
         brighten: (bool on) async => bright.add(on),
       );
       await launch(tester, Rig(log: started()), kept: kit);
