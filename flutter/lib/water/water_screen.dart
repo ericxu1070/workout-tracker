@@ -85,13 +85,16 @@ class _WaterScreenState extends State<WaterScreen>
       ..to = _anchor(_ringKey, (s) => s.center(Offset.zero));
   }
 
-  void _log(int ml) {
+  /// Logs [ml]: the cup fills to it unless a pour already [filled] it, then
+  /// empties as the drops fall into the ring.
+  void _log(int ml, [bool filled = false]) {
     final n = widget.now();
     final at = Stamp(widget.day, n.secondOfDay, n.offset);
     if (Motion.on(context)) {
       _aim();
-      _pour.burst();
+      _pour.burst(lead: filled ? Duration.zero : Motion.cupFill);
     }
+    _cupKey.currentState?.pourOut(filled: filled);
     widget.apply(WaterLog.logWater(widget.state, ml, at));
   }
 
@@ -138,7 +141,6 @@ class _WaterScreenState extends State<WaterScreen>
             () {
               HapticFeedback.vibrate();
               _log(_cup);
-              _cupKey.currentState?.fill();
             },
             primary: true,
             writes: true,
@@ -287,7 +289,8 @@ const _cupPad = 2.0;
 
 /// The cup: a tap logs a full cup; a drag up fills it to the finger with a
 /// moving wave, a tick each 50 ml, and letting go at 10% or more logs that
-/// share, while less drains back over 320 ms. At rest it stands full.
+/// share, while less drains back over 320 ms. At rest it stands empty
+/// (ADR 63).
 class WaterCup extends StatefulWidget {
   const WaterCup({
     super.key,
@@ -297,7 +300,9 @@ class WaterCup extends StatefulWidget {
   });
 
   final int cupMl;
-  final ValueChanged<int> onLog;
+
+  /// Logs the ml given, and whether the finger already filled the cup.
+  final void Function(int ml, bool filled) onLog;
   final ValueChanged<int?>? onPouring;
 
   @override
@@ -307,13 +312,13 @@ class WaterCup extends StatefulWidget {
 class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
   late final _settle = AnimationController(
     vsync: this,
-    value: 1,
     duration: const Duration(milliseconds: 320),
   );
   late final _wave = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2000),
   );
+  late final _moving = Listenable.merge([_settle, _wave]);
   final _since = Stopwatch();
   var _dragging = false;
   var _fill = 0.0;
@@ -325,8 +330,18 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
   /// The wave's phase, 0 while the water is still.
   double get phase => _wave.value * 2 * math.pi;
 
-  /// Shows the cup full again, as after a log.
-  void fill() => _settle.value = 1;
+  /// Fills the cup from where it stands over [Motion.cupFill] unless it is
+  /// [filled], then empties it over [Motion.drain]; with Remove animations
+  /// it stays empty.
+  void pourOut({bool filled = false}) {
+    if (!Motion.on(context)) {
+      _settle.value = 0;
+      return;
+    }
+    _settle.animateWith(
+      _FillDrain(_settle.value, filled ? Duration.zero : Motion.cupFill),
+    );
+  }
 
   @override
   void initState() {
@@ -358,8 +373,7 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
       ..reset()
       ..start();
     HapticFeedback.vibrate();
-    widget.onLog(widget.cupMl);
-    fill();
+    widget.onLog(widget.cupMl, false);
   }
 
   void _update(double y, double height) {
@@ -385,21 +399,22 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
   void _end() {
     final from = _fill;
     final logged = from >= 0.10;
-    if (logged) {
-      HapticFeedback.vibrate();
-      widget.onLog((from * widget.cupMl).round());
-    }
     setState(() {
       _dragging = false;
       _fill = 0;
       _tick = 0;
     });
     widget.onPouring?.call(null);
-    if (logged || !Motion.on(context)) {
-      _settle.value = 1;
-    } else {
-      _settle.value = from;
-      _settle.animateTo(1, curve: Motion.easeOutQuart);
+    _settle.value = Motion.on(context) ? from : 0;
+    if (logged) {
+      HapticFeedback.vibrate();
+      widget.onLog((from * widget.cupMl).round(), true);
+    } else if (Motion.on(context)) {
+      _settle.animateTo(
+        0,
+        duration: _settle.duration,
+        curve: Motion.easeOutQuart,
+      );
     }
     _syncWave();
   }
@@ -434,15 +449,14 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
           onVerticalDragCancel: () {
             if (_dragging) _end();
           },
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_settle, _wave]),
-            builder: (context, _) => CustomPaint(
+          child: RepaintBoundary(
+            child: CustomPaint(
               size: Size(cupSide, height),
               painter: CupPainter(
                 points: points,
-                fill: shown,
-                phase: phase,
-                dragging: _dragging,
+                fill: () => shown,
+                phase: () => phase,
+                repaint: _moving,
                 offset: _cupPad - cupSide * top,
                 colors: (
                   empty: p.fill,
@@ -458,27 +472,57 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
   }
 }
 
+/// The cup's level rising from [from] to full over [fill], then falling to
+/// empty over [Motion.drain], both on [Motion.easeOutQuart].
+final class _FillDrain extends Simulation {
+  _FillDrain(this.from, Duration fill)
+    : _fill = fill.inMicroseconds / Duration.microsecondsPerSecond;
+
+  final double from;
+  final double _fill;
+  static final _drain =
+      Motion.drain.inMicroseconds / Duration.microsecondsPerSecond;
+
+  double get _top => _fill > 0 ? 1 : from;
+
+  @override
+  double x(double time) => time < _fill
+      ? from + (1 - from) * Motion.easeOutQuart.transform(time / _fill)
+      : _top *
+            (1 -
+                Motion.easeOutQuart.transform(
+                  math.min((time - _fill) / _drain, 1),
+                ));
+
+  @override
+  double dx(double time) => 0;
+
+  @override
+  bool isDone(double time) => time >= _fill + _drain;
+}
+
 /// Draws the vessel [points] in a [cupSide] square moved down by [offset],
-/// filled to [fill] with a wave at [phase].
+/// filled to [fill] with a wave at [phase], both read as it paints and
+/// painted again on each [repaint].
 class CupPainter extends CustomPainter {
   CupPainter({
     required this.points,
     required this.fill,
     required this.phase,
-    required this.dragging,
+    required Listenable repaint,
     required this.offset,
     required this.colors,
-  });
+  }) : super(repaint: repaint);
 
   final List<CupPoint> points;
-  final double fill;
-  final double phase;
-  final bool dragging;
+  final ValueGetter<double> fill;
+  final ValueGetter<double> phase;
   final double offset;
   final ({Color empty, Color water, Color outline}) colors;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final (fill, phase) = (this.fill(), this.phase());
     canvas.translate(0, offset);
     const w = cupSide;
     const h = cupSide;
@@ -538,12 +582,7 @@ class CupPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CupPainter old) =>
-      old.points != points ||
-      old.fill != fill ||
-      old.phase != phase ||
-      old.dragging != dragging ||
-      old.colors != colors;
+  bool shouldRepaint(CupPainter old) => true;
 }
 
 /// "3,050 / 3,000 ml": the ring's amount as printed.
@@ -737,7 +776,7 @@ final class Pour extends ChangeNotifier {
   double? _goalAt;
 
   double get _ms =>
-      _run.isAnimating ? _run.value * _length.inMicroseconds / 1000 : 1e9;
+      _run.isAnimating ? _run.value * _since(_run.duration!) : 1e9;
 
   double _since(Duration d) => d.inMicroseconds / 1000;
 
@@ -765,14 +804,17 @@ final class Pour extends ChangeNotifier {
     _ => null,
   };
 
-  /// Starts the drops; the ring waits for them and for its new length.
-  void burst() {
+  /// Starts the drops after [lead]; the ring waits for them and for its new
+  /// length.
+  void burst({Duration lead = Duration.zero}) {
     _from = ring;
     _to = _from;
-    _dropsAt = 0;
-    _ringAt = _since(Motion.pourLand);
+    _dropsAt = _since(lead);
+    _ringAt = _since(lead + Motion.pourLand);
     _goalAt = null;
-    _run.forward(from: 0);
+    _run
+      ..duration = lead + _length
+      ..forward(from: 0);
   }
 
   /// Moves the ring to [target]: when the drops land if they are falling,
@@ -793,7 +835,9 @@ final class Pour extends ChangeNotifier {
       _dropsAt = falling ? _dropsAt! - shift : null;
       _ringAt = 0;
       _goalAt = null;
-      _run.forward(from: 0);
+      _run
+        ..duration = _length
+        ..forward(from: 0);
     }
     _goalAt = target >= 1 && _from < 1 ? _ringAt : null;
     _to = target;
