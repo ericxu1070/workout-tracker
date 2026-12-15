@@ -72,7 +72,7 @@ class PassActivityTest {
         PassWidgets.Pass("c", "Granite Climbing Hall", "GC-1337", "code39"),
     )
 
-    private fun savePasses(last: String?) = context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit()
+    private fun savePasses(last: String?, passes: List<PassWidgets.Pass> = this.passes) = context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit()
         .putString("passes", JSONArray(passes.map { JSONObject(mapOf("id" to it.id, "gym" to it.gym, "number" to it.number, "format" to it.format)) }).toString())
         .putString("last", last)
         .commit()
@@ -214,8 +214,8 @@ class PassActivityTest {
         sendModules("NB-0420-1337-9001", "code128", CODE128)
         for ((name, w, scale) in listOf(Triple("pass-lock-360", 360, 1f), Triple("pass-lock-320-200", 320, 2f), Triple("pass-lock-several-360", 360, 1f), Triple("pass-lock-several-320-200", 320, 2f))) {
             if (name == "pass-lock-several-360") {
-                savePasses(last = "a")
-                sendModules("https://example.com/pass/0420", "qr", qr)
+                savePasses(last = "a", listOf(passes[0].copy(number = "NB-0420-1337-9001", format = "code128")) + passes.drop(1))
+                sendModules("NB-0420-1337-9001", "code128", CODE128)
             }
             val h = 2 * w
             RuntimeEnvironment.setFontScale(scale)
