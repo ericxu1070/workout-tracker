@@ -27,7 +27,8 @@ Eric, on the meal photo pager from #284: "while in the photos app I can take mor
 
 - One plate shot from two sides is two meals now; Eric deletes one or confirms each.
 - A single shot needs Back once more to leave the camera.
-- At 01:30 Today's Food tab shows no meals, since a 01:30 meal is the day before's Dinner; water logged then is still today's.
+- At 01:30 Today's Food tab shows no meals, since a 01:30 meal is the day before's Dinner; water logged then is still today's. Saving that meal lands the tab on Yesterday, where the water pill logs to yesterday.
+- The streak still counts meals, water, weigh-ins and workouts by calendar day, so at 01:30 Home's Meals row can read "No meals yet" while the streak counts the snack as today's. Moving the streak means moving all of its days to one boundary, a decision left open.
 
 ## Code paths
 
