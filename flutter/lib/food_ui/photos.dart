@@ -70,19 +70,12 @@ const maxPhotoAgeSec = 7 * 86400;
 bool feasible(Stamp at, Stamp now) =>
     !at.isAfter(now) && !at.isBefore(now.plusSeconds(-maxPhotoAgeSec));
 
-/// One time for photos picked together: the earliest that can be the
-/// meal's, else [now] with the note that says why the first photo's own
-/// time was not used.
-(Stamp, String?) pickedTime(List<Stamp?> taken, Stamp now) {
-  final usable = [
-    for (final t in taken)
-      if (t != null && feasible(t, now)) t,
-  ];
-  if (usable.isEmpty) {
-    return (now, photoTimeNote(taken.firstOrNull, now));
-  }
-  return (usable.reduce((a, b) => b.isBefore(a) ? b : a), null);
-}
+/// A photo's meal time: its own [taken] when that can be the meal's, else
+/// [now] with the note that says why not.
+(Stamp, String?) shotTime(Stamp? taken, Stamp now) =>
+    taken != null && feasible(taken, now)
+    ? (taken, null)
+    : (now, photoTimeNote(taken, now));
 
 /// Why a picked photo's own time cannot be the meal's, or null when it can.
 String? photoTimeNote(Stamp? taken, Stamp now) => taken == null

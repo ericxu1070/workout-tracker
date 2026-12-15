@@ -5,6 +5,7 @@ import '../log/app_state.dart';
 import '../log/day_mix.dart';
 import '../log/kotlin.dart';
 import '../log/stats.dart';
+import '../food/food_log.dart' show foodDay;
 import '../log/time.dart';
 import '../log/week.dart';
 import '../ui/components.dart';
@@ -35,7 +36,7 @@ class WeekView extends StatelessWidget {
   final ValueChanged<Day> onWeek;
   final ValueChanged<String> onExercise;
 
-  int _mealsIn(Day m) => meals.where((t) => t.date.monday == m).length;
+  int _mealsIn(Day m) => meals.where((t) => foodDay(t).monday == m).length;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +44,7 @@ class WeekView extends StatelessWidget {
     final w = state.week(monday);
     final thisWeek = today.monday;
     final firstMeal = meals
-        .map((t) => t.date)
+        .map(foodDay)
         .fold<Day?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
     final first = [
       ?state.firstDay(),

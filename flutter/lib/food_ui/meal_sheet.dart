@@ -39,6 +39,16 @@ KcalRange editedRange(int low, int high) {
   );
 }
 
+/// The sum of [meals]' confirmed calories, or null when none is confirmed.
+(int, int)? groupKcal(
+  Iterable<Meal> meals,
+  Map<String, FoodEstimate> confirmed,
+) {
+  final all = [for (final m in meals) ?mealKcal(m, confirmed)];
+  if (all.isEmpty) return null;
+  return (all.fold(0, (s, k) => s + k.$1), all.fold(0, (s, k) => s + k.$2));
+}
+
 /// Unconfirmed guesses an earlier build logged are not the user's answer, so
 /// they never show.
 Map<String, FoodEstimate> confirmedEstimates(Map<String, FoodEstimate> all) => {
@@ -159,24 +169,31 @@ class _MealPhotoState extends State<MealPhoto> {
   }
 }
 
-/// A new meal's photos before they are saved: one large or a sideways row,
-/// its day and time, which the user can change, Add another photo and Save
-/// meal, which waits for a time not in the future.
+/// A photo taken or picked for a new meal, at its own time; [note] says why
+/// that time is not the photo's own.
+typedef Shot = ({File file, Stamp at, String? note});
+
+/// New meals before they are saved, one per photo: one photo large, or a
+/// sideways row with each photo's time where a tap selects one; the selected
+/// photo's day and time, which the user can change, Add another photo, and
+/// Save, which waits for every time to be not in the future.
 class AddMealSheet extends StatelessWidget {
   const AddMealSheet({
     super.key,
-    required this.photos,
-    required this.at,
+    required this.shots,
+    required this.selected,
     required this.now,
+    required this.onSelect,
     required this.onAt,
     required this.onTime,
     required this.onMore,
     required this.onSave,
   });
 
-  final List<File> photos;
-  final Stamp at;
+  final List<Shot> shots;
+  final int selected;
   final Stamp now;
+  final ValueChanged<int> onSelect;
   final ValueChanged<Stamp> onAt;
   final VoidCallback onTime;
   final VoidCallback onMore;
@@ -184,22 +201,64 @@ class AddMealSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final future = at.isAfter(now);
+    final p = RepsilonTheme.of(context);
+    final at = shots[selected].at;
+    final future = shots.any((s) => s.at.isAfter(now));
     final next = Stamp(at.date.plusDays(1), at.secondOfDay, at.offset);
+    final n = shots.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.lg,
       children: [
-        if (photos.length == 1)
-          MealPhoto(photos.single, at, height: 180, radius: Radii.lg)
+        if (n == 1)
+          MealPhoto(shots.single.file, at, height: 180, radius: Radii.lg)
         else
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Space.sm,
               children: [
-                for (final f in photos)
-                  MealPhoto(f, at, width: 135, height: 180, radius: Radii.lg),
+                for (final (i, s) in shots.indexed)
+                  _InView(
+                    shown: i == selected,
+                    child: Pressable(
+                      onTap: () => onSelect(i),
+                      selected: i == selected,
+                      label: 'Meal ${i + 1} of $n, ${Fmt.time(s.at)}',
+                      scale: 1,
+                      child: Column(
+                        spacing: Space.xs,
+                        children: [
+                          DecoratedBox(
+                            position: DecorationPosition.foreground,
+                            decoration: BoxDecoration(
+                              border: i == selected
+                                  ? Border.all(color: p.accent, width: 3)
+                                  : null,
+                              borderRadius: BorderRadius.circular(Radii.lg),
+                            ),
+                            child: MealPhoto(
+                              s.file,
+                              s.at,
+                              width: 135,
+                              height: 180,
+                              radius: Radii.lg,
+                            ),
+                          ),
+                          Txt(
+                            Fmt.time(s.at),
+                            TextStyles.tabularOf(TextStyles.footnote),
+                            color: s.at.isAfter(now)
+                                ? p.red
+                                : i == selected
+                                ? p.accent
+                                : p.fg2,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -229,7 +288,11 @@ class AddMealSheet extends StatelessWidget {
         PillButton(Fmt.time(at), onTime, onSurface: true),
         PillButton('Add another photo', onMore, onSurface: true),
         PillButton(
-          future ? 'Choose an earlier time' : 'Save meal',
+          future
+              ? 'Choose an earlier time'
+              : n == 1
+              ? 'Save meal'
+              : 'Save $n meals',
           onSave,
           primary: true,
           enabled: !future,
@@ -240,11 +303,53 @@ class AddMealSheet extends StatelessWidget {
   }
 }
 
+/// Scrolls the row [child] sits in to it whenever it becomes [shown].
+class _InView extends StatefulWidget {
+  const _InView({required this.shown, required this.child});
+
+  final bool shown;
+  final Widget child;
+
+  @override
+  State<_InView> createState() => _InViewState();
+}
+
+class _InViewState extends State<_InView> {
+  void _show() {
+    if (!widget.shown) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final on = Motion.on(context);
+      Scrollable.of(context).position.ensureVisible(
+        context.findRenderObject()!,
+        alignment: 0.5,
+        duration: on ? Motion.sheetIn : Duration.zero,
+        curve: Motion.sheetEase,
+      );
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _show();
+  }
+
+  @override
+  void didUpdateWidget(_InView old) {
+    super.didUpdateWidget(old);
+    if (!old.shown) _show();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// Guesses for a photo: the food memory's first, then the model's.
 typedef Guesses = Future<List<Prediction>> Function(File photo);
 
 /// The meal sheet: each photo large with its own estimates to confirm or
-/// edit, paged when the meal has several, and buttons to add a photo; Delete
+/// edit, paged when an older meal has several; Delete
 /// meal and Save meal stay pinned under the scroll and give way to an open
 /// estimate editor's own Cancel and Save. A changed edit still open when its
 /// photo leaves is saved.
@@ -256,7 +361,6 @@ class MealSheet extends StatefulWidget {
     required this.estimates,
     required this.guesses,
     required this.onConfirm,
-    required this.onAddPhoto,
     required this.onRemovePhoto,
     required this.onDelete,
     required this.onDone,
@@ -270,8 +374,6 @@ class MealSheet extends StatefulWidget {
   final Guesses guesses;
   final void Function(File photo, FoodEstimate est) onConfirm;
 
-  /// Adds a photo to the meal: from the camera when true, else the gallery.
-  final ValueChanged<bool> onAddPhoto;
   final ValueChanged<File> onRemovePhoto;
   final VoidCallback onDelete;
   final VoidCallback onDone;
@@ -460,23 +562,6 @@ class _MealSheetState extends State<MealSheet>
                         ),
                       );
                     },
-                  ),
-                  const SizedBox(height: Space.md),
-                  TwoUp(
-                    fit: TwoUpFit.halvesOrStacked,
-                    gap: Space.md,
-                    children: [
-                      PillButton(
-                        'Take photo',
-                        () => widget.onAddPhoto(true),
-                        onSurface: true,
-                      ),
-                      PillButton(
-                        'Choose photo',
-                        () => widget.onAddPhoto(false),
-                        onSurface: true,
-                      ),
-                    ],
                   ),
                 ],
               ),
