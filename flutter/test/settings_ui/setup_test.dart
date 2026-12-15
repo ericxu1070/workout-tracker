@@ -2,12 +2,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/home/home_screen.dart';
+import 'package:repsilon/home/year_chart.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/main.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/settings_ui/setup_screen.dart';
+import 'package:repsilon/ui/components.dart' show Segmented;
 import 'package:repsilon/ui/celebration.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
@@ -153,6 +155,32 @@ void main() {
       expect(again.model.prefs.theme.mode, prefs.Mode.light);
       await launch(tester, again);
       expect(paletteAt(tester, HomeScreen), light);
+    });
+
+    testWidgets('the Past year view chosen survives a restart and writes '
+        'nothing to the log', (tester) async {
+      final store = MemoryStore();
+      final host = Host(prefStore: store);
+      await launch(tester, host);
+      final year = find.descendant(
+        of: find.byType(YearChart),
+        matching: find.byType(Segmented),
+      );
+      expect(tester.widget<Segmented>(year).selected, 0);
+      final cardio = find
+          .descendant(of: year, matching: find.text('Cardio'))
+          .first;
+      await Scrollable.ensureVisible(tester.element(cardio), alignment: 0.5);
+      await tester.pump();
+      await tester.tap(cardio);
+      await settle(tester);
+      expect(tester.widget<Segmented>(year).selected, 2);
+      expect(host.written(), isEmpty);
+
+      await tester.pumpWidget(const SizedBox());
+      await launch(tester, Host(prefStore: store));
+      final again = tester.widget<Segmented>(year);
+      expect(again.options[again.selected], 'Cardio');
     });
 
     testWidgets("before the start, Home's Start opens Starting weights, "

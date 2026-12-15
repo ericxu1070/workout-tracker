@@ -1,6 +1,6 @@
 # 52. Logged water pours into the day's ring, and a meal's photos follow the finger
 
-Status: Accepted. Brings back, in the Flutter port, two things Eric used in the Kotlin app (2026-12-14).
+Status: Accepted. Brings back, in the Flutter port, two things Eric used in the Kotlin app (2026-12-14). ADR 63 amends the cup: it rests empty, and fills and drains with each log.
 
 ## Context
 

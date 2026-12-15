@@ -25,6 +25,7 @@ import 'food/scanner.dart';
 import 'food_ui/photos.dart';
 import 'history/deletes.dart';
 import 'home/home_screen.dart';
+import 'home/year_activity.dart' show YearView;
 import 'log/commands.dart';
 import 'log/streak.dart';
 import 'log/app_state.dart';
@@ -446,6 +447,9 @@ class _RepsilonState extends State<Repsilon>
         model.prefs.waterGoalOverrideMl,
       ),
       female: model.prefs.bodyFemale,
+      yearView:
+          YearView.values.asNameMap()[model.prefs.yearView] ?? YearView.lifting,
+      onYearView: (v) => model.prefs.yearView = v.name,
       onStart: () => pages.workout(context),
       onWeighIn: openWeighIn,
       onWater: () => pages.water(context),

@@ -33,11 +33,15 @@ class YearChart extends StatefulWidget {
     this.today, {
     super.key,
     this.initial = YearView.lifting,
+    this.onView,
   });
 
   final Map<Day, Map<Kind, int>> seconds;
   final Day today;
   final YearView initial;
+
+  /// Told each view chosen, so the app can keep it across restarts.
+  final ValueChanged<YearView>? onView;
 
   @override
   State<YearChart> createState() => _YearChartState();
@@ -58,12 +62,10 @@ class _YearChartState extends State<YearChart> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: Space.lg,
     children: [
-      Segmented(
-        [for (final v in YearView.values) v.label],
-        _view.index,
-        (i) => setState(() => _view = YearView.values[i]),
-        said: [for (final v in YearView.values) v.said],
-      ),
+      Segmented([for (final v in YearView.values) v.label], _view.index, (i) {
+        setState(() => _view = YearView.values[i]);
+        widget.onView?.call(_view);
+      }, said: [for (final v in YearView.values) v.said]),
       MediaQuery.withClampedTextScaling(
         maxScaleFactor: stripScale,
         child: Builder(builder: _chart),

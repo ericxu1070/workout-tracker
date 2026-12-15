@@ -194,12 +194,12 @@ void main() {
       await g.up();
       await tester.pump();
       expect(log.lines(), logged(280));
-      expect(cup(tester).shown, 1);
+      expect(cup(tester).shown, closeTo(0.7, 0.001));
       expect(find.text('Tumbler'), findsOneWidget);
     },
   );
 
-  testWidgets('water.cup-pour: under 10% logs nothing and drains back', (
+  testWidgets('water.cup-pour: under 10% logs nothing and drains away', (
     tester,
   ) async {
     final log = await open(tester);
@@ -213,11 +213,12 @@ void main() {
     await g.up();
     await tester.pump();
     expect(log.calls, isEmpty);
-    expect(cup(tester).shown, lessThan(0.2));
-    await tester.pump(const Duration(milliseconds: 160));
-    expect(cup(tester).shown, allOf(greaterThan(0.2), lessThan(1)));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(cup(tester).shown, 1);
+    final from = cup(tester).shown;
+    expect(from, allOf(greaterThan(0.05), lessThan(0.1)));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(cup(tester).shown, allOf(greaterThan(0), lessThan(from)));
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(cup(tester).shown, 0);
     expect(cup(tester).phase, 0);
   });
 
@@ -232,7 +233,7 @@ void main() {
     await g.moveBy(const Offset(0, 50));
     await g.up();
     await tester.pump();
-    expect(cup(tester).shown, 1);
+    expect(cup(tester).shown, 0);
   });
 
   testWidgets('water.log: Undo N ml clears the newest entry', (tester) async {
