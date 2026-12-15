@@ -10,6 +10,7 @@ import android.graphics.drawable.Icon
 import android.widget.RemoteViews
 import dev.gzclp.tracker.AlarmStore
 import dev.gzclp.tracker.Alarms
+import dev.gzclp.tracker.Notice
 import dev.gzclp.tracker.R
 import dev.gzclp.tracker.remind.Reminders
 
@@ -19,7 +20,6 @@ import dev.gzclp.tracker.remind.Reminders
  */
 object QuickLog {
     const val ACTION_FOOD = "dev.gzclp.tracker.LOG_FOOD"
-    const val ID = 7
     const val CHANNEL = "quick_log"
 
     /** Keeps [on] in [AlarmStore], so a reboot can put the notification back, and shows or clears it. */
@@ -30,7 +30,7 @@ object QuickLog {
 
     fun show(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        if (!AlarmStore.read(context).optBoolean("quickLog")) return nm.cancel(ID)
+        if (!AlarmStore.read(context).optBoolean("quickLog")) return nm.cancel(Notice.QUICK_LOG.id)
         if (!nm.areNotificationsEnabled()) return
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Quick log", NotificationManager.IMPORTANCE_MIN).apply {
@@ -40,7 +40,7 @@ object QuickLog {
             },
         )
         nm.notify(
-            ID,
+            Notice.QUICK_LOG.id,
             Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_weight)
                 .setContentTitle("Quick log")

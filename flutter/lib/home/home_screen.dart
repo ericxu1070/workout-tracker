@@ -8,6 +8,7 @@ import '../log/body_weight.dart';
 import '../log/muscles.dart';
 import '../log/stats.dart';
 import '../log/streak.dart';
+import '../food/food_log.dart' show foodDay;
 import '../log/time.dart';
 import '../log/week.dart';
 import '../stretch/stretch_coach.dart';
@@ -548,7 +549,7 @@ class _Tracking extends StatelessWidget {
       ...meals,
       for (final name in state.foodEstimates.keys) ?mealTime(name),
       for (final (at, _) in scans(state.foodEstimates.values)) at,
-    }.where((m) => m.toLocalDate() == today).length;
+    }.where((m) => foodDay(m) == today).length;
     return Group(
       children: [
         _Row(

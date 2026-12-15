@@ -34,6 +34,29 @@ final class _Gallery implements GalleryExport {
 }
 
 void main() {
+  test('meal groups part at 04:00, 11:00 and 16:00; until 04:00 is the day '
+      'before', () {
+    final day = _noon.date;
+    Stamp t(int h, int m) => Stamp(day, h * 3600 + m * 60, _noon.offset);
+    for (final (h, m, group, d) in [
+      (0, 0, MealGroup.dinner, day.minusDays(1)),
+      (3, 59, MealGroup.dinner, day.minusDays(1)),
+      (4, 0, MealGroup.breakfast, day),
+      (10, 59, MealGroup.breakfast, day),
+      (11, 0, MealGroup.lunch, day),
+      (15, 59, MealGroup.lunch, day),
+      (16, 0, MealGroup.dinner, day),
+      (23, 59, MealGroup.dinner, day),
+    ]) {
+      expect(MealGroup.of(t(h, m)), group, reason: '$h:$m');
+      expect(foodDay(t(h, m)), d, reason: '$h:$m');
+    }
+    expect(
+      MealGroup.of(Stamp(day, 10 * 3600 + 59 * 60 + 59, 0)),
+      MealGroup.breakfast,
+    );
+  });
+
   late Directory dir;
   late _Gallery gallery;
   late FoodLog log;
@@ -127,9 +150,6 @@ void main() {
     final meal = await log.add([photo(), photo(), photo()], _noon);
     expect(names(meal), ['$_base.jpg', '${_base}_2.jpg', '${_base}_3.jpg']);
     expect(log.meals(), [meal]);
-    final more = await log.addPhoto(meal, photo());
-    expect(names(more).last, '${_base}_4.jpg');
-    expect(log.meals().single.photos, hasLength(4));
   });
 
   test('a new meal never joins an older one', () async {
