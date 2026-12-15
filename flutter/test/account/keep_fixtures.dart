@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/gym_pass.dart';
+import 'package:repsilon/account/progress_camera.dart';
 import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/food/food_log.dart';
 import 'package:repsilon/log/time.dart';
@@ -157,4 +158,37 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pump(const Duration(milliseconds: 400));
+}
+
+/// A camera that shows a plain color and hands over a made-up photo: no
+/// real camera opens in a test.
+final class FakeLens implements Lens {
+  FakeLens(this.shelf);
+
+  final Shelf shelf;
+  final opened = <bool>[];
+  var shots = 0;
+  var closed = 0;
+  var fail = false;
+
+  @override
+  Future<void> open({required bool front}) async {
+    if (fail) throw StateError('No camera');
+    opened.add(front);
+  }
+
+  @override
+  double get aspect => 3 / 4;
+
+  @override
+  Widget preview() => const ColoredBox(color: Color(0xFF203040));
+
+  @override
+  Future<File> shoot() async {
+    shots++;
+    return shelf.picked();
+  }
+
+  @override
+  Future<void> close() async => closed++;
 }

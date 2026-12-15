@@ -391,7 +391,10 @@ void main() {
       await page(tester, host, SettingsPage.reminders);
       expect(text('Quick log in notifications'), findsOneWidget);
       expect(
-        text('A silent notification with Log weight and Log food.'),
+        text(
+          'A silent notification with Log weight and Log food. With a gym '
+          'pass saved, tapping it shows the pass, on the lock screen too.',
+        ),
         findsOneWidget,
       );
       await tapLabel(tester, 'Quick log in notifications');
