@@ -10,6 +10,7 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.MediaStore.Images
 import android.provider.MediaStore.MediaColumns
+import android.provider.MediaStore.Video
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -24,6 +25,7 @@ object Files {
     const val NAME = "gzclp-log.jsonl"
     const val PICK = 2
     const val GALLERY = "Pictures/Repsilon"
+    const val MOVIES = "Movies/Repsilon"
 
     fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         val reply = try {
@@ -33,6 +35,7 @@ object Files {
                 "readLog" -> read(context, Uri.parse(call.argument<String>("uri")!!), call.argument<Boolean>("create")!!)
                 "appendLog" -> append(context, Uri.parse(call.argument<String>("uri")!!), call.argument<ByteArray>("bytes")!!, call.argument<Number>("at")!!.toLong())
                 "saveToGallery" -> saveToGallery(context, File(call.arguments as String))
+                "saveTimelapse" -> saveTimelapse(context, call.argument<List<String>>("photos")!!.map(::File), call.argument<List<String>>("dates")!!, call.argument<Number>("slotMs")!!.toInt())
                 else -> return result.notImplemented()
             }
         } catch (e: Exception) {
@@ -67,18 +70,38 @@ object Files {
         return length(context, doc)
     }
 
-    /** A copy of the JPEG [photo] in the phone's gallery under [GALLERY], as its content URI; it needs no permission from Android 10. */
-    fun saveToGallery(context: Context, photo: File): String {
+    /** The progress photos' timelapse ([Timelapse]) as an mp4 in the gallery under [MOVIES], as its content URI; the photos stay where they are. */
+    fun saveTimelapse(context: Context, photos: List<File>, dates: List<String>, slotMs: Int): String {
+        val out = File(context.cacheDir, "timelapse-${System.currentTimeMillis()}.mp4")
+        try {
+            Timelapse.encode(photos, dates, slotMs, out)
+            return saveToGallery(context, out, "video/mp4", Video.Media.EXTERNAL_CONTENT_URI, MOVIES)
+        } finally {
+            out.delete()
+        }
+    }
+
+    /**
+     * A copy of [file], a JPEG unless [mime] says otherwise, in the phone's gallery under [path] of [collection], as its content
+     * URI; it needs no permission from Android 10.
+     */
+    fun saveToGallery(
+        context: Context,
+        file: File,
+        mime: String = "image/jpeg",
+        collection: Uri = Images.Media.EXTERNAL_CONTENT_URI,
+        path: String = GALLERY,
+    ): String {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
-            put(MediaColumns.DISPLAY_NAME, photo.name)
-            put(MediaColumns.MIME_TYPE, "image/jpeg")
-            put(MediaColumns.RELATIVE_PATH, GALLERY)
+            put(MediaColumns.DISPLAY_NAME, file.name)
+            put(MediaColumns.MIME_TYPE, mime)
+            put(MediaColumns.RELATIVE_PATH, path)
             put(MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("Could not save to the gallery")
+        val uri = resolver.insert(collection, values) ?: error("Could not save to the gallery")
         try {
-            resolver.openOutputStream(uri)?.use { out -> photo.inputStream().use { it.copyTo(out) } } ?: error("Could not save to the gallery")
+            resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } } ?: error("Could not save to the gallery")
             resolver.update(uri, ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }, null, null)
         } catch (e: Exception) {
             resolver.delete(uri, null, null)

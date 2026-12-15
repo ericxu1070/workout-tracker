@@ -11,6 +11,7 @@ import android.util.TypedValue
 import android.widget.RemoteViews
 import dev.gzclp.tracker.Alarms
 import dev.gzclp.tracker.R
+import dev.gzclp.tracker.quicklog.QuickLog
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
@@ -54,6 +55,7 @@ object PassWidgets {
             tmp.renameTo(file(context))
         }
         update(context)
+        QuickLog.show(context)
         result.success(null)
     }
 
@@ -77,7 +79,7 @@ object PassWidgets {
 
     fun views(context: Context, wide: Boolean, options: Bundle?): RemoteViews {
         val pass = pass(context)
-        val open = Alarms.openApp(context, 20, ACTION_OPEN)
+        val open = if (pass != null) PassActivity.open(context, 23) else Alarms.openApp(context, 20, ACTION_OPEN)
         if (wide && pass != null) {
             val (width, height) = barsArea(context, options)
             val bars = modules(context, pass)?.let { paint(it, width, height) }

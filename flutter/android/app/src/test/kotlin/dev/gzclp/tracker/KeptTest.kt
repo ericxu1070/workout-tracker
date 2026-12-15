@@ -100,6 +100,17 @@ class KeptTest {
         assertTrue(photo.exists())
     }
 
+    @Test fun aTimelapseGoesToTheGalleryAsAnMp4UnderMoviesRepsilon() {
+        Media.dir = tmp.newFolder("media")
+        Robolectric.setupContentProvider(Media::class.java, MediaStore.AUTHORITY)
+        val video = tmp.newFile("timelapse.mp4").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val uri = Files.saveToGallery(RuntimeEnvironment.getApplication(), video, "video/mp4", MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Files.MOVIES)
+        assertEquals("content://media/external/video/media/1", uri)
+        assertEquals("Movies/Repsilon", Media.inserted!!.getAsString(MediaColumns.RELATIVE_PATH))
+        assertEquals("video/mp4", Media.inserted!!.getAsString(MediaColumns.MIME_TYPE))
+        assertArrayEquals(byteArrayOf(4, 5, 6), File(Media.dir, "1").readBytes())
+    }
+
     class Media : ContentProvider() {
         companion object {
             lateinit var dir: File
