@@ -1458,7 +1458,7 @@ class TabBar extends StatelessWidget {
               child: Center(
                 child: opening(
                   (open, d, curve, child) => AnimatedRotation(
-                    turns: open ? 3 / 8 : 0,
+                    turns: open ? 1 / 8 : 0,
                     duration: d,
                     curve: curve,
                     child: child,

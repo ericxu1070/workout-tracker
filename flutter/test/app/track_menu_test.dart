@@ -14,6 +14,7 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/stretch_ui/stretch_screen.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/icons.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/pickers.dart';
@@ -26,6 +27,8 @@ import 'shell_test.dart'
         bubbleRect,
         captionText,
         hold,
+        nav,
+        platformCalls,
         trackCenter,
         trackScrim,
         weighed;
@@ -129,10 +132,10 @@ void expectClear(WidgetTester tester, List<String> shown, String at) {
   }
 }
 
-double scaleOf(WidgetTester tester, String label) {
-  final i = [...labels, ...subs].indexOf(label);
-  return motion(tester).scale(i);
-}
+int at(String label) => [...labels, ...subs].indexOf(label);
+
+double scaleOf(WidgetTester tester, String label) =>
+    motion(tester).scale(at(label));
 
 void main() {
   testWidgets('Track on a tap: the bubbles pop out of the button one ring '
@@ -189,66 +192,223 @@ void main() {
     await settle(tester);
   });
 
-  testWidgets('Track: a finger dragged along the arc magnifies the bubble '
-      'under it most and its neighbours less, rolling from one to the next '
-      'with a tick each', (tester) async {
-    final calls = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        calls.add('${call.arguments}');
-        return null;
-      },
-    );
+  testWidgets('Track: a held finger near the bubbles swells each with '
+      'nearness, leans it toward the finger and stretches its circle along '
+      'that line, its glyph staying true', (tester) async {
     await launch(tester, weighed());
     final g = await hold(tester);
+    final m = motion(tester);
+    final rest = {for (final l in labels) l: bubbleRect(tester, l).center};
     for (final l in labels) {
-      expect(scaleOf(tester, l), 1, reason: l);
+      expect([scaleOf(tester, l), m.pull(at(l)).distance], [1, 0], reason: l);
     }
-    final rest = bubbleRect(tester, 'Stretch');
-    await g.moveTo(rest.center);
+    final workout = rest['Workout']!;
+    for (final finger in [
+      workout + const Offset(0, -72),
+      workout + const Offset(-50, -60),
+      rest['Food']! + const Offset(40, -60),
+    ]) {
+      await g.moveTo(finger);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      var pulled = 0;
+      for (final l in labels) {
+        final p = m.pull(at(l));
+        if (p.distance < 0.05) continue;
+        pulled++;
+        final want = finger - rest[l]!;
+        final cos =
+            (p.dx * want.dx + p.dy * want.dy) / (p.distance * want.distance);
+        expect(cos, greaterThan(0.9999), reason: '$l toward $finger');
+        expect(scaleOf(tester, l), greaterThan(1), reason: l);
+        final glyph = tester.getRect(
+          find.descendant(of: bubbleOf(l), matching: find.byType(GlyphIcon)),
+        );
+        expect(glyph.width, closeTo(glyph.height, 0.01), reason: l);
+      }
+      expect(pulled, greaterThanOrEqualTo(2), reason: '$finger');
+    }
+    await g.moveTo(workout + const Offset(0, -72));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    final reach = Curves.easeOut.transform(
-      (((rest.center - trackCenter(tester)).distance - Sizes.trackButton / 2) /
-              Sizes.trackButton)
-          .clamp(0.0, 1.0),
-    );
-    double want(String l) {
-      final d = (bubbleRect(tester, l).center - rest.center).distance;
-      return 1 + 0.45 * reach * math.exp(-d * d / (2 * 50 * 50));
-    }
-
-    expect(scaleOf(tester, 'Stretch'), closeTo(1.45, 0.001));
-    expect(
-      bubbleRect(tester, 'Stretch').width / rest.width,
-      closeTo(1.45, 0.01),
-    );
-    for (final l in ['Cardio', 'Workout']) {
-      expect(scaleOf(tester, l), closeTo(want(l), 0.001), reason: l);
-      expect(scaleOf(tester, l), inExclusiveRange(1.01, 1.45), reason: l);
-    }
-    expect(scaleOf(tester, 'Weight'), closeTo(1, 0.001));
-
-    double at(String l) => scaleOf(tester, l);
-    var last = at('Stretch');
-    await g.moveTo(bubbleRect(tester, 'Food').center);
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      final now = at('Stretch');
-      expect((now - last).abs(), lessThan(0.1), reason: 'frame $i');
-      last = now;
-    }
-    expect(at('Food'), closeTo(1.45, 0.01));
-    expect(at('Stretch'), lessThan(at('Workout')));
-    expect(calls.where((c) => c.contains('selectionClick')), hasLength(2));
-    await g.moveTo(const Offset(180, 100));
+    final drawn = bubbleRect(tester, 'Workout');
+    expect(drawn.height, greaterThan(drawn.width + 4));
+    expect(drawn.center.dy, lessThan(workout.dy - 2));
+    expect(drawn.center.dx, closeTo(workout.dx, 0.01));
+    await g.moveTo(const Offset(180, 60));
     await g.up();
     await settle(tester);
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      null,
-    );
+  });
+
+  testWidgets('Track: a finger within reach of a bubble captures it, round '
+      'and larger, with one tick, and lets the rest settle; it lets go only '
+      '12 dp further out, and catches again only back within reach', (
+    tester,
+  ) async {
+    final calls = platformCalls(tester);
+    await launch(tester, weighed());
+    final g = await hold(tester);
+    final m = motion(tester);
+    final food = bubbleRect(tester, 'Food').center;
+    final out =
+        (food - trackCenter(tester)) / (food - trackCenter(tester)).distance;
+    const edge = Sizes.bubble / 2 + 16;
+    Future<void> to(double d) async {
+      await g.moveTo(food + out * d);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    int ticks() => calls.where((c) => c.contains('selectionClick')).length;
+    await to(edge + 30);
+    expect(ticks(), 0);
+    expect(scaleOf(tester, 'Food'), lessThan(1.3));
+    expect(m.pull(at('Food')).distance, greaterThan(1));
+
+    await to(edge - 2);
+    expect(ticks(), 1);
+    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
+    expect(m.pull(at('Food')).distance, closeTo(0, 0.01));
+    final round = bubbleRect(tester, 'Food');
+    expect(round.width, closeTo(round.height, 0.01));
+    expect(round.width, closeTo(Sizes.bubble * 1.45, 0.01));
+    for (final l in labels.where((l) => l != 'Food')) {
+      expect(scaleOf(tester, l), 1, reason: l);
+      expect(m.pull(at(l)).distance, closeTo(0, 0.01), reason: l);
+    }
+
+    await to(edge + 10);
+    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
+    expect(ticks(), 1);
+    await to(edge + 14);
+    expect(scaleOf(tester, 'Food'), lessThan(1.3));
+    await to(edge + 4);
+    expect(scaleOf(tester, 'Food'), lessThan(1.3));
+    expect(ticks(), 1);
+    await g.up();
+    await settle(tester);
+    expect(trackScrim, findsNothing);
+    expect(find.byType(FoodScreen), findsNothing);
+  });
+
+  testWidgets('Track: Workout\'s three stay while the finger is on Workout, '
+      'on them or between, fall back into Workout once it leaves, and bloom '
+      'again on Workout', (tester) async {
+    await launch(tester, weighed());
+    final g = await holdOn(tester, 'Workout');
+    await tester.pump(const Duration(milliseconds: 400));
+    final m = motion(tester);
+    expect(m.bloom, 1);
+    final c = {
+      for (final l in ['Workout', ...subs]) l: bubbleRect(tester, l).center,
+    };
+    for (final (from, to) in [
+      ('Workout', 'Top sets'),
+      ('Top sets', 'Quick set'),
+      ('Quick set', 'Program'),
+      ('Program', 'Workout'),
+      ('Workout', 'Quick set'),
+    ]) {
+      for (var k = 1; k <= 8; k++) {
+        await g.moveTo(Offset.lerp(c[from], c[to], k / 8)!);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(m.bloom, greaterThan(0.99), reason: '$from to $to, $k');
+      }
+    }
+
+    await g.moveTo(c['Quick set']! + const Offset(-110, 0));
+    await tester.pump();
+    final program = <double>[];
+    final shown = <double>[];
+    final bloom = <double>[];
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      bloom.add(m.bloom);
+      shown.add(m.opacity(at('Program')));
+      program.add(
+        (bubbleRect(tester, 'Program').center - c['Workout']!).distance,
+      );
+    }
+    for (var i = 1; i < 20; i++) {
+      expect(bloom[i], lessThanOrEqualTo(bloom[i - 1]), reason: 'frame $i');
+      expect(program[i], lessThanOrEqualTo(program[i - 1] + 0.05));
+      if (bloom[i] >= 0.5) expect(shown[i], 1, reason: 'frame $i');
+    }
+    expect(bloom.last, lessThan(0.02));
+    expect(bubbleOf('Program').hitTestable(), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(m.bloom, 0);
+
+    await g.moveTo(c['Workout']!);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(m.bloom, 1);
+    await g.moveTo(const Offset(40, 100));
+    await g.up();
+    await settle(tester);
+  });
+
+  testWidgets('Track after a tap: a finger pressed anywhere on the menu and '
+      'dragged swells, captures and opens the bubble it lifts on; a press '
+      'that stays put is still a tap', (tester) async {
+    final rig = weighed();
+    await launch(tester, rig);
+    final lines = rig.lines.length;
+    await tapTrack(tester);
+    await settle(tester);
+    final food = bubbleRect(tester, 'Food').center;
+    final g = await tester.startGesture(const Offset(60, 160));
+    for (var k = 1; k <= 12; k++) {
+      await g.moveTo(Offset.lerp(const Offset(60, 160), food, k / 12)!);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
+    await g.up();
+    await settle(tester);
+    expect(find.byType(FoodScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+
+    await tapTrack(tester);
+    await settle(tester);
+    final stretch = bubbleRect(tester, 'Stretch').center;
+    final from = bubbleRect(tester, 'Workout').center;
+    final d = await tester.startGesture(from);
+    for (var k = 1; k <= 8; k++) {
+      await d.moveTo(Offset.lerp(from, stretch, k / 8)!);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await d.up();
+    await settle(tester);
+    expect(find.byType(StretchScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+
+    await tapTrack(tester);
+    await settle(tester);
+    final w = await tester.startGesture(food);
+    await w.moveTo(food + const Offset(6, 4));
+    await tester.pump(const Duration(milliseconds: 16));
+    await w.up();
+    await settle(tester);
+    expect(find.byType(FoodScreen), findsOneWidget);
+    expect(nav(tester).canPop(), isTrue);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(nav(tester).canPop(), isFalse);
+    expect(rig.lines, hasLength(lines));
+
+    await tapTrack(tester);
+    await settle(tester);
+    final e = await tester.startGesture(const Offset(60, 160));
+    await e.moveTo(const Offset(120, 220));
+    await tester.pump(const Duration(milliseconds: 16));
+    await e.up();
+    await settle(tester);
+    expect(trackScrim, findsNothing);
+    expect(nav(tester).canPop(), isFalse);
   });
 
   for (final (label, page) in [
@@ -296,16 +456,24 @@ void main() {
   });
 
   testWidgets('Track: a finger resting 180 ms on Workout blooms Quick set, '
-      'Program and Top sets over it, and dims the rest', (tester) async {
+      'Program and Top sets over it, and dims the rest; one passing over it '
+      'blooms nothing', (tester) async {
     await launch(tester, weighed());
     final g = await hold(tester);
+    final w = bubbleRect(tester, 'Workout').center;
+    for (var i = 0; i <= 30; i++) {
+      await g.moveTo(w + Offset(-60 + 4.0 * i, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(motion(tester).bloom, 0);
     await g.moveTo(bubbleRect(tester, 'Workout').center);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 170));
     expect(motion(tester).bloom, 0);
     expect(bubbleOf('Program').hitTestable(), findsNothing);
     await tester.pump(const Duration(milliseconds: 20));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
     final m = motion(tester);
     expect(m.bloom, 1);
     for (final (j, s) in subs.indexed) {
@@ -456,21 +624,113 @@ void main() {
     );
   });
 
-  testWidgets('Track: lifting a held finger outside closes the menu in 180 ms '
-      'with nothing left', (tester) async {
+  testWidgets('Track: lifting a held finger on nothing drops every bubble '
+      'back into the button along its own path, Workout and its three first '
+      'and the outer pair last, in 200 ms, faster than they came out, as the '
+      '+ turns back', (tester) async {
     await launch(tester, weighed());
     final g = await holdOn(tester, 'Workout');
-    await g.moveTo(const Offset(40, 100));
+    await tester.pump(const Duration(milliseconds: 400));
+    final plus = trackCenter(tester);
+    final between = Offset.lerp(
+      bubbleRect(tester, 'Workout').center,
+      bubbleRect(tester, 'Quick set').center,
+      0.58,
+    )!;
+    await g.moveTo(between);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final m = motion(tester);
+    expect(m.bloom, 1);
+    await g.up();
+    await tester.pump();
+    final shown = [...labels, ...subs];
+    double away(String l) => (bubbleRect(tester, l).center - plus).distance;
+    var last = {for (final l in shown) l: away(l)};
+    for (var i = 1; i <= 11; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (i == 2) {
+        expect(m.fall(2), greaterThan(m.fall(1)));
+        expect(m.fall(1), greaterThan(m.fall(0)));
+        expect(m.fall(0), m.fall(4));
+        expect(m.fall(5), m.fall(2));
+      }
+      final now = {for (final l in shown) l: away(l)};
+      for (final l in shown) {
+        expect(now[l]!, lessThanOrEqualTo(last[l]! + 0.05), reason: '$l $i');
+      }
+      last = now;
+    }
+    expect(Motion.trackClose, const Duration(milliseconds: 200));
+    final plusTurn = tester.widget<AnimatedRotation>(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.byType(AnimatedRotation),
+      ),
+    );
+    expect(plusTurn.turns, 0);
+    expect(plusTurn.duration, Motion.trackClose);
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(trackScrim, findsNothing);
+  });
+
+  testWidgets('Track: a bubble picked stays as its page grows from it, while '
+      'the rest fall back into the button', (tester) async {
+    await launch(tester, weighed());
+    final g = await hold(tester);
+    await g.moveTo(bubbleRect(tester, 'Food').center);
     await tester.pump();
     await g.up();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 90));
+    await tester.pump(const Duration(milliseconds: 80));
     final m = motion(tester);
-    expect(m.scrim, inExclusiveRange(0, 1));
-    expect(m.opacity(2), inExclusiveRange(0, 1));
-    expect(m.opacity(6), m.opacity(2));
-    await tester.pump(const Duration(milliseconds: 100));
+    final food = at('Food');
+    expect([m.fall(food), m.travel(food), m.opacity(food)], [0, 1, 1]);
+    for (final l in labels.where((l) => l != 'Food')) {
+      expect(m.fall(at(l)), greaterThan(0), reason: l);
+      expect(m.travel(at(l)), lessThan(1), reason: l);
+    }
+    expect(
+      find.ancestor(
+        of: find.byType(FoodScreen),
+        matching: find.byType(ClipOval),
+      ),
+      findsWidgets,
+    );
+    await settle(tester);
     expect(trackScrim, findsNothing);
+  });
+
+  testWidgets('Track with Remove animations, held: a captured bubble shows by '
+      'its larger size alone, nothing leans, stretches or swells', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await launch(tester, weighed());
+    final g = await hold(tester);
+    final m = motion(tester);
+    final workout = bubbleRect(tester, 'Workout').center;
+    await g.moveTo(workout + const Offset(0, -72));
+    await tester.pump();
+    for (final l in labels) {
+      expect([scaleOf(tester, l), m.pull(at(l)).distance], [1, 0], reason: l);
+    }
+    final food = bubbleRect(tester, 'Food').center;
+    await g.moveTo(food + const Offset(10, -20));
+    await tester.pump();
+    for (final l in labels) {
+      expect(
+        [scaleOf(tester, l), m.pull(at(l)).distance],
+        [l == 'Food' ? 1.45 : 1, 0],
+        reason: l,
+      );
+    }
+    await g.up();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(FoodScreen).hitTestable(), findsWidgets);
   });
 
   testWidgets('Track with a workout in progress: Workout opens it, and '
