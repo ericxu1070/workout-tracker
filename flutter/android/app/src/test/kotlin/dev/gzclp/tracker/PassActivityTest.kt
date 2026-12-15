@@ -2,13 +2,17 @@ package dev.gzclp.tracker
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.ImageView
 import android.widget.TextView
 import dev.gzclp.tracker.pass.PassActivity
@@ -27,6 +31,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 /** The gym pass over the lock screen (ADR 66): only the pass shows, nothing on it can be tapped, and leaving it opens nothing. */
@@ -52,13 +58,39 @@ class PassActivityTest {
 
     private fun sendModules(number: String, format: String, m: PassWidgets.Modules) = PassWidgets.handle(
         context,
-        MethodCall("pass", mapOf("number" to number, "format" to format, "cols" to m.cols, "rows" to m.rows, "cell" to m.cell, "bits" to m.bits)),
+        MethodCall("passes", listOf(mapOf("number" to number, "format" to format, "cols" to m.cols, "rows" to m.rows, "cell" to m.cell, "bits" to m.bits))),
         object : MethodChannel.Result {
             override fun success(result: Any?) {}
             override fun error(code: String, message: String?, details: Any?) = throw AssertionError(message)
             override fun notImplemented() = throw AssertionError("not implemented")
         },
     )
+
+    private val passes = listOf(
+        PassWidgets.Pass("a", "Northside Barbell Club", "https://example.com/pass/0420", "qr"),
+        PassWidgets.Pass("b", "Harbor Pool", "HP-7731", "code128"),
+        PassWidgets.Pass("c", "Granite Climbing Hall", "GC-1337", "code39"),
+    )
+
+    private fun savePasses(last: String?) = context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit()
+        .putString("passes", JSONArray(passes.map { JSONObject(mapOf("id" to it.id, "gym" to it.gym, "number" to it.number, "format" to it.format)) }).toString())
+        .putString("last", last)
+        .commit()
+
+    private fun swipe(activity: PassActivity, dx: Float) {
+        val t = SystemClock.uptimeMillis()
+        val (x, y) = 540f to 1200f
+        val events = listOf(
+            MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0),
+            MotionEvent.obtain(t, t + 16, MotionEvent.ACTION_MOVE, x + dx / 3, y, 0),
+            MotionEvent.obtain(t, t + 32, MotionEvent.ACTION_MOVE, x + 2 * dx / 3, y, 0),
+            MotionEvent.obtain(t, t + 48, MotionEvent.ACTION_UP, x + dx, y, 0),
+        )
+        for (e in events) activity.dispatchTouchEvent(e)
+    }
+
+    private fun showing(activity: PassActivity) =
+        activity.findViewById<TextView>(R.id.gym).text.toString() to activity.findViewById<TextView>(R.id.count).text.toString()
 
     private fun views(root: View): List<View> =
         listOf(root) + if (root is ViewGroup) (0 until root.childCount).flatMap { views(root.getChildAt(it)) } else emptyList()
@@ -87,6 +119,7 @@ class PassActivityTest {
         val root = activity.window.decorView
         assertEquals("Northside Barbell Club", activity.findViewById<TextView>(R.id.gym).text.toString())
         assertEquals("https://example.com/pass/0420", activity.findViewById<TextView>(R.id.number).text.toString())
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.count).visibility)
         val bars = activity.findViewById<ImageView>(R.id.bars)
         assertEquals(View.VISIBLE, bars.visibility)
         assertTrue(bars.drawable.intrinsicWidth >= (21 + 8) * 2)
@@ -100,6 +133,58 @@ class PassActivityTest {
         assertTrue(activity.isFinishing)
         assertNull(shadowOf(activity).nextStartedActivity)
         assertNull(shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity)
+    }
+
+    @Test fun withSeveralPassesItShowsOnlyThemOpeningOnTheLastShownSwipesBetweenThemAndStillOffersNothingToTap() {
+        savePasses(last = "b")
+        sendModules("https://example.com/pass/0420", "qr", qr)
+        val activity = Robolectric.buildActivity(PassActivity::class.java).setup().get()
+        val prefs = context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE)
+        assertEquals("Harbor Pool" to "2 of 3", showing(activity))
+        assertEquals(View.GONE, activity.findViewById<ImageView>(R.id.bars).visibility)
+
+        swipe(activity, -600f)
+        assertEquals("Granite Climbing Hall" to "3 of 3", showing(activity))
+        assertEquals("c", prefs.getString("last", null))
+        swipe(activity, -600f)
+        assertEquals("Granite Climbing Hall" to "3 of 3", showing(activity))
+        swipe(activity, 600f)
+        swipe(activity, 600f)
+        assertEquals("Northside Barbell Club" to "1 of 3", showing(activity))
+        assertEquals(View.VISIBLE, activity.findViewById<ImageView>(R.id.bars).visibility)
+        assertEquals("a", prefs.getString("last", null))
+        swipe(activity, 600f)
+        assertEquals("Northside Barbell Club" to "1 of 3", showing(activity))
+
+        val page = activity.findViewById<View>(R.id.page)
+        val info = AccessibilityNodeInfo.obtain().also { page.onInitializeAccessibilityNodeInfo(it) }
+        assertTrue(info.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD))
+        assertFalse(info.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD))
+        assertTrue(page.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null))
+        assertEquals("Harbor Pool" to "2 of 3", showing(activity))
+
+        val root = activity.window.decorView
+        assertTrue(views(root).none { it.isClickable || it.isLongClickable || it.hasOnClickListeners() })
+        for (v in views(root)) v.performClick()
+        assertNull(shadowOf(activity).nextStartedActivity)
+        assertNull(shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity)
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertTrue(activity.isFinishing)
+        assertNull(shadowOf(activity).nextStartedActivity)
+    }
+
+    @Test fun aWidgetOpensItOnItsOwnPassAndALaterWidgetTapTurnsToThatPass() {
+        savePasses(last = "a")
+        val intent = Intent(context, PassActivity::class.java).putExtra(PassActivity.EXTRA_PASS, "c")
+        val controller = Robolectric.buildActivity(PassActivity::class.java, intent).setup()
+        assertEquals("Granite Climbing Hall" to "3 of 3", showing(controller.get()))
+        controller.newIntent(Intent(context, PassActivity::class.java).putExtra(PassActivity.EXTRA_PASS, "b"))
+        assertEquals("Harbor Pool" to "2 of 3", showing(controller.get()))
+        controller.newIntent(Intent(context, PassActivity::class.java).putExtra(PassActivity.EXTRA_PASS, "gone"))
+        assertEquals("Northside Barbell Club" to "1 of 3", showing(controller.get()))
+        val one = PassActivity.open(context, 23, passes[0])
+        val two = PassActivity.open(context, 23, passes[1])
+        assertFalse(shadowOf(one).savedIntent.filterEquals(shadowOf(two).savedIntent))
     }
 
     @Test fun withoutAPassItSaysSoAndStillOpensNothing() {
@@ -127,7 +212,11 @@ class PassActivityTest {
         dir.mkdirs()
         savePass("NB-0420-1337-9001", "code128")
         sendModules("NB-0420-1337-9001", "code128", CODE128)
-        for ((name, w, scale) in listOf(Triple("pass-lock-360", 360, 1f), Triple("pass-lock-320-200", 320, 2f))) {
+        for ((name, w, scale) in listOf(Triple("pass-lock-360", 360, 1f), Triple("pass-lock-320-200", 320, 2f), Triple("pass-lock-several-360", 360, 1f), Triple("pass-lock-several-320-200", 320, 2f))) {
+            if (name == "pass-lock-several-360") {
+                savePasses(last = "a")
+                sendModules("https://example.com/pass/0420", "qr", qr)
+            }
             val h = 2 * w
             RuntimeEnvironment.setFontScale(scale)
             val d = context.resources.displayMetrics.density

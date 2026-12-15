@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart' show ListView, Offset;
+import 'package:flutter/widgets.dart' show ListView, Offset, PageView;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/gym_pass.dart';
 import 'package:repsilon/app/pages.dart';
@@ -44,7 +44,9 @@ void main() {
       final shelf = keep.Shelf().seeded();
       await shelf.precache(tester);
       final passes = PassStore(MemoryStore());
-      await passes.save(keep.pass);
+      for (final p in [keep.pass, keep.climbing, keep.pool]) {
+        await passes.save(p);
+      }
       final AccountKit kit = (
         pass: passes,
         progress: shelf.photos,
@@ -62,12 +64,20 @@ void main() {
       await launch(tester, rig, width: width, kept: kit);
       await tapText(tester, 'Account');
       await _shot(tester, 'account-$name');
-      await tapText(tester, 'Gym pass');
+      await tapText(tester, 'Gym passes');
+      await _shot(tester, 'pass-list-$name');
+      await tapText(tester, 'Edit');
+      await _shot(tester, 'pass-list-edit-$name');
+      await tapText(tester, 'Done');
+      await tapText(tester, 'Northside Barbell Club');
       await _shot(tester, 'pass-full-$name');
-      await tapLabel(tester, 'Back');
-      await tester.longPress(find.text('Gym pass'));
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
       await settle(tester);
+      await _shot(tester, 'pass-full-swiped-$name');
+      await tapText(tester, 'Edit');
       await _shot(tester, 'pass-edit-$name');
+      await tapLabel(tester, 'Back');
+      await tapLabel(tester, 'Back');
       await tapLabel(tester, 'Back');
       await tapText(tester, 'Progress photos');
       await _shot(tester, 'photos-$name');
@@ -107,7 +117,9 @@ void main() {
       await tapLabel(tester, 'Back');
       await tester.binding.handlePopRoute();
       await settle(tester);
-      await passes.save(null);
+      for (final p in passes.passes) {
+        await passes.remove(p.id);
+      }
       await tester.fling(
         find.byType(ListView).first,
         const Offset(0, 3000),

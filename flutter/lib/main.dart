@@ -58,7 +58,7 @@ Future<void> main(List<String> args) async {
   final dir = await filesDir();
   final pass = PassStore(await openFile(passFile));
   if (android) {
-    void widgets() => unawaited(showPassOnWidgets(pass.pass));
+    void widgets() => unawaited(showPassesOnWidgets(pass.passes));
     pass.addListener(widgets);
     widgets();
   }
@@ -357,7 +357,7 @@ class _RepsilonState extends State<Repsilon>
       case NoticeAction.openPass:
         _select(Tab.account);
         unawaited(
-          pages.kept.pass.pass == null
+          pages.kept.pass.passes.isEmpty
               ? pages.editPass(nav.context)
               : pages.pass(nav.context),
         );
