@@ -27,7 +27,7 @@ final class AssetClips implements ClipPlayer {
   AssetClips() {
     _done = _player.processingStateStream
         .where((s) => s == ProcessingState.completed)
-        .listen((_) => _release());
+        .listen((_) => _player.pause().then((_) => _release()));
   }
 
   static final _session = AudioSession.instance.then(
