@@ -427,7 +427,6 @@ class CardioPage extends StatelessWidget {
                 GroupRow(
                   first: i == 0,
                   onTap: () => onEdit(c),
-                  glyph: activityGlyph(c.activity),
                   children: [
                     Expanded(child: _SessionText(c, daily)),
                     Padding(
@@ -442,12 +441,7 @@ class CardioPage extends StatelessWidget {
                     ),
                   ],
                 ),
-              AddRow(
-                'Log past session',
-                onLogPast,
-                first: false,
-                inset: GroupRow.glyphInset,
-              ),
+              AddRow('Log past session', onLogPast, first: false),
             ],
           ),
         ],
