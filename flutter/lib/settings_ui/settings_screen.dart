@@ -9,6 +9,7 @@ import '../log/commands.dart';
 import '../log/time.dart';
 import '../platform/features.dart';
 import '../settings/prefs.dart' hide Mode, Tint, Theme;
+import '../stretch/coach_lines.dart';
 import '../stretch/stretch_routine.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
@@ -533,6 +534,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
+      const GroupHeader('Coach voice'),
+      Group(
+        children: [
+          for (final (i, v) in CoachVoice.values.indexed)
+            CheckRow(
+              v.label,
+              v == prefs.coachVoice,
+              () => _set((p) => p.coachVoice = v),
+              first: i == 0,
+            ),
+        ],
+      ),
+      const GroupFooter('Voice by ElevenLabs.'),
       const GroupHeader('Default routine'),
       Group(
         children: [

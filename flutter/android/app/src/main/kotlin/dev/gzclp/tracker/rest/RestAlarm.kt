@@ -14,6 +14,7 @@ import android.os.VibrationEffect
 import android.os.VibratorManager
 import dev.gzclp.tracker.AlarmStore
 import dev.gzclp.tracker.Alarms
+import dev.gzclp.tracker.Notice
 import dev.gzclp.tracker.R
 import org.json.JSONObject
 
@@ -25,7 +26,6 @@ import org.json.JSONObject
 object RestAlarm {
     private const val CHANNEL_DONE = "rest_done"
     private const val CHANNEL_COUNT = "rest_countdown"
-    const val ID = 1
 
     /** A tap on either rest notification: Dart opens the workout. */
     const val ACTION_OPEN = "dev.gzclp.tracker.OPEN_WORKOUT"
@@ -49,7 +49,7 @@ object RestAlarm {
         if (label != null && AlarmStore.read(context).optJSONObject("rest")?.optString("label") != label) return
         AlarmStore.edit(context) { it.remove("rest") }
         context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context))
-        context.getSystemService(NotificationManager::class.java).cancel(ID)
+        context.getSystemService(NotificationManager::class.java).cancel(Notice.REST.id)
     }
 
     internal fun fire(context: Context) {
@@ -90,7 +90,7 @@ object RestAlarm {
 
     private fun notify(context: Context, n: Notification) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.areNotificationsEnabled()) nm.notify(ID, n)
+        if (nm.areNotificationsEnabled()) nm.notify(Notice.REST.id, n)
     }
 
     private fun channels(context: Context) {

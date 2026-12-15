@@ -60,5 +60,7 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [59. Any replayed case the port changes on purpose is pinned from Dart](0059-replayed-cases-changed-on-purpose.md)
 - [60. Set counts, recovery, one-sided stretches and GZCLP stages follow the research](0060-formulas-follow-the-research.md)
 - [61. Settings shows the science behind each rule, from one data file](0061-science-page.md)
+- [62. Every notification id comes from one table](0062-one-notification-id-table.md)
 - [63. The water cup rests empty, fills and drains as it pours, and the Past year view is kept](0063-cup-fills-and-drains-and-year-view-kept.md)
 - [65. Each photo is its own meal, a camera trip takes several, and meals sit under Breakfast, Lunch and Dinner](0065-one-meal-per-photo.md)
+- [69. The stretch coach speaks in recorded ElevenLabs voices, Brian or Lily](0069-coach-speaks-in-recorded-voices.md)

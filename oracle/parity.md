@@ -18,7 +18,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 1. Onboarding (first-run setup) | 27 | 16 | 10 | 1 | 0 |
 | 2. The tab bar | 14 | 9 | 5 | 0 | 0 |
 | 2b. Shared controls and screen shell (every screen) | 45 | 28 | 9 | 7 | 1 |
-| 3. Workout tab and its three parts | 55 | 35 | 15 | 5 | 0 |
+| 3. Workout tab and its three parts | 55 | 36 | 15 | 4 | 0 |
 | 4. Workout in progress | 23 | 17 | 5 | 0 | 1 |
 | 5. History | 26 | 15 | 11 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 35 | 23 | 12 | 0 | 0 |
@@ -27,18 +27,18 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 9. Settings and every sub-page | 52 | 42 | 6 | 4 | 0 |
 | 10. Sheets | 33 | 30 | 1 | 2 | 0 |
 | 11. Menus | 2 | 1 | 0 | 0 | 1 |
-| 12. Notifications | 13 | 0 | 0 | 11 | 2 |
+| 12. Notifications | 14 | 0 | 0 | 12 | 2 |
 | 13. Launch animation | 3 | 0 | 1 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 0 | 0 | 1 |
 | 15. Background behavior | 16 | 1 | 0 | 4 | 11 |
-| **All** | **409** | **263** | **83** | **42** | **21** |
+| **All** | **410** | **264** | **83** | **42** | **21** |
 
 | Group | Rows | tested | changed | phone | not ported |
 |---|---|---|---|---|---|
 | 1. Onboarding (first-run setup) | 27 | 24 | 3 | 0 | 0 |
 | 2. The tab bar | 14 | 8 | 6 | 0 | 0 |
 | 2b. Shared controls and screen shell (every screen) | 45 | 32 | 5 | 7 | 1 |
-| 3. Workout tab and its three parts | 55 | 35 | 16 | 4 | 0 |
+| 3. Workout tab and its three parts | 55 | 36 | 16 | 3 | 0 |
 | 4. Workout in progress | 23 | 18 | 5 | 0 | 0 |
 | 5. History | 26 | 18 | 8 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 35 | 20 | 14 | 0 | 1 |
@@ -47,15 +47,16 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 9. Settings and every sub-page | 52 | 45 | 4 | 3 | 0 |
 | 10. Sheets | 33 | 28 | 3 | 2 | 0 |
 | 11. Menus | 2 | 2 | 0 | 0 | 0 |
-| 12. Notifications | 13 | 11 | 0 | 2 | 0 |
+| 12. Notifications | 14 | 11 | 1 | 2 | 0 |
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 1 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **409** | **305** | **78** | **24** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Rows | 51 | 147 | 44 | 11 | 10 | 13 | 28 | 20 | 20 | 7 | 21 | 37 |
+| **All** | **410** | **306** | **79** | **23** | **2** |
+| Rows | 51 | 146 | 44 | 11 | 10 | 14 | 28 | 20 | 20 | 7 | 21 | 37 |
 
 ### Dead weight, for Eric to decide
 
@@ -124,8 +125,8 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | tabs.order | Five tabs in order: Workout (dumbbell), History (clock), Exercises (line chart), Social (people), Food (utensils). | screen | `ui/Components.kt` `Tab`, `Tab.icon` | golden | changed (Eric, #246): Home, Progress, Exercises and Account with the raised Track button in the middle; `flutter/test/home/home_test.dart` ('the tab bar draws four tabs and the Track button') |
 | tabs.home | The app opens on Exercises, or on Workout while a workout or cardio session runs; Back from another tab returns there before leaving the app. | background | `ui/Components.kt` `homeTab`; `MainActivity.kt` `back` | widget | changed (Eric 2026-12-13): the app opens on Home; Back from another tab returns to Home, and Back on Home leaves the app; `flutter/test/app/shell_test.dart` ('tabs.home: ...') |
 | home.past-year | Home's Past year card: a week a column for 53 weeks, today ringed, days ahead blank, scrolling sideways from this week under month labels that stay whole. | control | none: Home is the port's own tab (#246) | widget | changed (Eric 2026-12-14): a Lifting, Stretch, Cardio, All switch (kept across restarts as a setting, never in the log, ADR 63; `flutter/test/settings_ui/setup_test.dart` 'the Past year view chosen survives a restart...') shades each day by its minutes of that activity in five steps at 15, 30, 60 and 90 minutes, over a Less to More key; each day says its minutes to TalkBack (ADR 53); `flutter/test/home/year_activity_test.dart`, `flutter/test/home/year_chart_test.dart`, goldens year-VIEW-* in `flutter/test/home/home_golden_test.dart` |
-| home.train-at-home | Home's Muscles card on Untrained lists "Train at home" under the map: up to three muscles untrained 2 days or more and back by the Recovery view's rule, longest untrained first, each with one bodyweight move, its muscle and sets × reps, How to and a primary Log pill; Log or a tap anywhere else on the row opens Quick log filled in, How to opens the move's page. | control | none: Home is the port's own tab (#246) | widget | new (Eric 2026-12-14): ADR 54; `flutter/test/home/train_at_home_test.dart`, `flutter/test/home/train_at_home_ui_test.dart`, goldens muscles-untrained-* in `flutter/test/home/home_golden_test.dart` |
 | home.muscles | Home's Muscles card: Sets shades and lists each muscle by this week's sets, Recovery by each muscle's share recovered with "back in ~N h" on the least recovered. | control | none: Home is the port's own tab (#246) | golden | changed (Eric 2026-12-14): Sets counts a secondary muscle's set as half a set, written to the half set ("4.5 sets"); Recovery weighs a set to failure as 3 sets and decays over 24 h (big muscles) or 18 h (small) (ADR 60); `flutter/test/log/recovery_test.dart`, `flutter/test/history/half_sets_test.dart`, goldens muscles-sets-* and muscles-recovery-* in `flutter/test/home/home_golden_test.dart` |
+| home.train-at-home | Home's Muscles card on Untrained lists "Train at home" under the map: up to three muscles untrained 2 days or more and back by the Recovery view's rule, longest untrained first, each row the bodyweight move's name and its muscle with a primary Log pill beside them at any width and text size, no sets or reps shown; a tap on the name opens the move's page; Log writes the suggested sets × reps as one-off sets at once (the undo bar names them), or for a hold opens a timer (the stretch player's countdown and cues, a side for a one-sided hold) that logs one set of the seconds held. | control | none: Home is the port's own tab (#246) | widget | new (Eric 2026-12-14): ADR 54; `flutter/test/home/train_at_home_test.dart`, `flutter/test/home/train_at_home_ui_test.dart`, goldens muscles-untrained-* in `flutter/test/home/home_golden_test.dart` |
 | tabs.bar | A floating Liquid Glass capsule 60 dp high, 16 dp from the sides above the navigation bar, with a shadow; the current tab sits on a neutral pill, icon and label in fg (others fg2, 24 dp icons, 10 sp labels, 600 weight on the current). | control | `ui/Components.kt` `TabBar`, `GlassTabBar`, `tabBarHeight`, `TabFrame` (its own `Backdrop`); `ui/Glass.kt` `glassPane`, `halo`; `ui/Lens.kt` `glassLens` | golden | changed (Eric 2026-12-13): muted glass, the blurred page under the page color at 80% or more with a hairline edge and a lower shadow; no sheen, rim or lens (ADR 42); `flutter/test/home/home_golden_test.dart` (golden home, the bar with four tabs and Track), `flutter/test/ui/contrast_test.dart` ('the tab bar is see-through and its labels read over the page and cards') |
 | tabs.select | A tab is chosen as the finger lands; each tab is a Tab role, selected for TalkBack. | control | `ui/Components.kt` `ThumbRow` (`onDown`) | widget | `flutter/test/ui/controls_test.dart` ('a tab is chosen as the finger lands') |
 | tabs.drag-pill | Hold the pill and the bar swells to 1.04 (long press); drag it along the bar, it lifts and squashes with its speed and springs after the finger; let go over a tab to choose it. Only a finger landing on the pill drags it. | gesture | `ui/Components.kt` `ThumbRow`; `ui/Thumb.kt` `ThumbMotion`, `thumbPill` | widget | `flutter/test/app/shell_test.dart` ('tabs.drag-pill: the pill dragged along the bar, past Track, chooses the tab it is let go over'), `flutter/test/ui/controls_test.dart` ('dragging the segmented thumb chooses the segment it is let go over') and `flutter/test/home/home_test.dart` ('Track takes taps to its 64 dp edge, and the pill dragged onto it picks no tab') |
@@ -134,7 +135,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | tabs.kept | Every tab stays composed once opened (the rest compose one a frame 400 ms after launch), so switching finds each tab as it was left; hidden tabs leave the accessibility tree. | background | `ui/Components.kt` `TabScreens`, `KeptTab`, `LocalTabShown` | widget | `flutter/test/app/shell_test.dart` ('tabs.kept: ...'; a tab is built the first time it is chosen, not 400 ms after launch; hidden tabs are offstage, out of the accessibility tree) |
 | tabs.scroll-edge | A soft scroll edge fades the content under the floating bar. | animation | `ui/Components.kt` `TabFrame`; `ui/Glass.kt` `Modifier.scrollEdge` | golden | `flutter/test/home/home_golden_test.dart` (golden home) |
 | tabs.pushed-hide | Pushed screens (Settings, a lift's page, a workout's page, and the rest) cover the tab bar. | screen | `MainActivity.kt` `App`; `ui/BackStack.kt` `BackStack`; `ui/Components.kt` `TabHost` | widget | `flutter/test/app/shell_test.dart` ('Track: a tap opens five bubbles, and each opens its page': the pushed page covers the bar) |
-| tabs.track | The raised Track button opens three bubbles over a dimmed screen, "Start workout" (in the accent, nearest the button), "Log weight" and "Log food"; a tap opens them and a tap outside, on the button or Back closes them; a hold opens them, a finger dragged onto one swells it with a light tick, and lifting there opens its page, anywhere else closes them. | gesture | `ui/StartMenu.kt` `StartMenuButton` (the nearest Kotlin control) | widget | changed (Eric 2026-12-14): five captioned bubbles on an arc over the + button (Cardio, Stretch, Workout in the accent, Food, Weight); a tap pops them out ring by ring, a hold blooms them and magnifies the bubble under the finger on a spring; Workout, tapped or rested on for 180 ms, blooms Quick set, Program and Top sets; a page opens as a circle growing from its bubble; the + grows to 1.16x and turns into an X (ADR 49). The Kotlin app keeps its own menu, `StartMenuButton`. `flutter/test/app/track_menu_test.dart`, `flutter/test/app/shell_test.dart` ('Track: ...', 'Track with TalkBack: ...'), `flutter/test/app/track_golden_test.dart` |
+| tabs.track | The raised Track button opens three bubbles over a dimmed screen, "Start workout" (in the accent, nearest the button), "Log weight" and "Log food"; a tap opens them and a tap outside, on the button or Back closes them; a hold opens them, a finger dragged onto one swells it with a light tick, and lifting there opens its page, anywhere else closes them. | gesture | `ui/StartMenu.kt` `StartMenuButton` (the nearest Kotlin control) | widget | changed (Eric 2026-12-14): five captioned bubbles on an arc over the + button (Cardio, Stretch, Workout in the accent, Food, Weight); a tap pops them out ring by ring, a hold blooms them and magnifies the bubble under the finger on a spring; Workout, tapped or rested on for 180 ms, blooms Quick set, Program and Top sets; a page opens as a circle growing from its bubble; the + grows to 1.16x and turns into an X (ADR 49). changed (Eric 2026-12-14, W8-E): a held finger, or one dragged on a tap-opened menu, leans and stretches the bubbles toward it and captures the one within reach, round and 1.45x, with a tick; Workout's three fall back into it once the finger leaves them and the room between; closing drops the bubbles into the + in 200 ms, Workout first (ADR 49). The Kotlin app keeps its own menu, `StartMenuButton`. `flutter/test/app/track_menu_test.dart`, `flutter/test/app/shell_test.dart` ('Track: ...', 'Track with TalkBack: ...'), `flutter/test/app/track_golden_test.dart` |
 
 ## 2b. Shared controls and screen shell (every screen)
 
@@ -240,7 +241,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | stretch.player.controls | Bottom controls: "Previous move" (dimmed on the first), a 56 dp "Pause" / "Resume" button, "Next move"; each cuts off speech. | control | `ui/Stretch.kt` `GuidedStretchPlayerScreen` | widget | `flutter/test/stretch_ui/player_test.dart` |
 | stretch.player.ring | Countdown ring: grey while getting ready or switching sides ("Get ready", "Switch"), accent during the hold ("sec"); a dynamic move adds an inner ring per phase, the phase name, and "Rep N of M". | animation | `ui/Stretch.kt` `CountdownRing` | golden | `flutter/test/stretch_ui/stretch_golden_test.dart` (golden player; `flutter/test/stretch_ui/player_test.dart` counts down getting ready, then the hold) |
 | stretch.player.rolling-number | The countdown digits roll down to the next value (260 ms slide, 180 ms fade in, 120 ms out); read as plain text. | animation | `ui/Stretch.kt` `RollingNumber` | widget | `flutter/test/ui/parity_controls_test.dart` |
-| stretch.player.screen-on | The screen stays on while the player runs. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`keepScreenOn`) | phone | phone |
+| stretch.player.screen-on | The screen stays on while the player runs. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`keepScreenOn`) | widget | `flutter/test/stretch_ui/player_test.dart` ('stretch.player.screen-on: ...', over a fake screen channel), `flutter/android/app/src/test/kotlin/dev/gzclp/tracker/KeptTest.kt` (`keepOn` and the gym pass's `bright` never clear each other) |
 | stretch.player.cues | At each cue the phone taps (30 ms for a tone cue, 50 ms for words) when Haptics is on, and when Sound is on speaks the words with the on-device voice, or beeps, at media volume, ducking music. | haptic | `stretch/StretchCoach.kt` `StretchCoach.play` | phone | phone |
 | stretch.player.voice | The coach speaks in the text-to-speech engine's default voice; it never picks one. | background | `stretch/StretchCoach.kt` `StretchCoach` (`TextToSpeech`) | widget | changed (Eric 2026-12-13): once per app run the coach moves to Google's speech engine when it is installed, holding the last cued words until it has started (ADR 48), then picks the engine's best English voice that is offline and installed, in the phone's English region, else en-US, else any English, by highest quality then lowest latency, and keeps the default when none qualifies or the lookup fails (`flutter/test/stretch/voice_pick_test.dart`, `flutter/test/stretch_ui/device_coach_test.dart`) |
 | stretch.player.leave | Leaving mid-routine (Back, the back button or a swipe) logs the moves already held, if any. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`onLeave`) | widget | `flutter/test/stretch_ui/player_test.dart` ('leaving mid-routine logs the moves already held') |
@@ -545,6 +546,7 @@ Every notification posts only while the app's notifications are on (`areNotifica
 | notif.reminder-time | Weigh-in and stretch reminders fire at the set time until that habit has 3 logged events, then at the learned time; meals only at learned times. A time before 4 AM belongs to the day before. Each fires within a 10 minute window. | background | `remind/HabitAlarm.kt` `nextTime`, `learnedOrFixed`; `remind/Habit.kt` `predict` | oracle | `flutter/test/remind/habit_test.dart` (oracle cases) |
 | notif.icons | Status bar icons: rest (also cardio), weight, meal, stretch, water. | notification | `res/drawable` (`ic_stat_rest`, `ic_stat_weight`, `ic_stat_meal`, `ic_stat_stretch`, `ic_stat_water`); `remind/Habit.kt` `HabitKind` | phone | phone |
 | notif.quick-log | Settings, Reminders, "Quick log in notifications" (off by default): an ongoing, silent "Quick log" notification with "Log weight" and "Log food" actions (channel "Quick log", minimum importance), put back after a reboot and on each return to the app; off removes it. | notification | none: the Kotlin app has no Quick log | phone | new (Eric 2026-12-14, ADR 56): `flutter/test/settings_ui/settings_test.dart` (Quick log), `WidgetsTest.kt`; a swipe on Android 14 and later: phone |
+| notif.ids | Each notification keeps its own id: rest 1, weigh-in 2, meal 3, stretch 4, water 5, Quick log 7, cardio 8, so any of them can show at once and none replaces another. | notification | `cardio/CardioNotice.kt` (`ID = 3`) and `remind/Habit.kt` (`notificationId`, `requestCode + 1`): cardio and the meal reminder share id 3, so either one replaces the other, and the meal reminder takes the cardio notification's Stop action | phone | changed (Eric 2026-12-14, #292, ADR 62): one id table, `Notice` in `flutter/android/.../Alarms.kt`; cardio moved to 8 and the rest kept their ids; `flutter/android/app/src/test/kotlin/dev/gzclp/tracker/NoticeIdsTest.kt` |
 
 ## 13. Launch animation
 
