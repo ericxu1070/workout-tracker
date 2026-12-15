@@ -129,55 +129,6 @@ class _Bars extends CustomPainter {
       old.data != data || old.format != format || old.ratio != ratio;
 }
 
-/// The gym pass on the Account tab: the gym's name over its barcode, which
-/// [onOpen] shows full screen, and the row to change it.
-class PassCard extends StatelessWidget {
-  const PassCard(
-    this.pass, {
-    super.key,
-    required this.onOpen,
-    required this.onEdit,
-  });
-
-  final GymPass pass;
-  final VoidCallback onOpen;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    return Group(
-      children: [
-        Pressable(
-          onTap: onOpen,
-          shape: const RoundedRectangleBorder(),
-          scale: 1,
-          label: 'Show ${pass.gym} pass full screen',
-          child: Padding(
-            padding: const EdgeInsets.all(Space.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: Space.md,
-              children: [
-                Txt(pass.gym, TextStyles.headline),
-                BarcodeView(pass, maxSquare: 200),
-              ],
-            ),
-          ),
-        ),
-        GroupRow(
-          first: false,
-          onTap: onEdit,
-          children: [
-            Expanded(child: Txt('Edit gym pass', TextStyles.body)),
-            GlyphIcon(Glyph.chevronRight, color: p.fg3, size: Sizes.icon),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 /// The pass held up to the desk's scanner: the screen at full brightness and
 /// kept on while it shows ([brighten] true), both given back when it closes.
 /// Edit opens the pass's setup.

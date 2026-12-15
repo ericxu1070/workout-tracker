@@ -187,8 +187,9 @@ Path bodyOutline(Size s) {
     ..addPath(right, Offset.zero);
 }
 
-class _Outline extends CustomPainter {
-  const _Outline(this.color);
+/// [bodyOutline] stroked in [color] at the glyphs' weight.
+class BodyOutline extends CustomPainter {
+  const BodyOutline(this.color);
 
   final Color color;
 
@@ -204,7 +205,7 @@ class _Outline extends CustomPainter {
   );
 
   @override
-  bool shouldRepaint(_Outline old) => old.color != color;
+  bool shouldRepaint(BodyOutline old) => old.color != color;
 }
 
 /// The self-timer's choices, in seconds; 0 shoots at once.
@@ -403,7 +404,9 @@ class _CameraViewState extends State<CameraView> {
                             label: 'Body outline',
                             image: true,
                             child: CustomPaint(
-                              painter: _Outline(withAlpha(Shades.white, 0.8)),
+                              painter: BodyOutline(
+                                withAlpha(Shades.white, 0.8),
+                              ),
                             ),
                           ),
                         if (_count case final n?)

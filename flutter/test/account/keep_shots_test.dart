@@ -62,10 +62,11 @@ void main() {
       await launch(tester, rig, width: width, kept: kit);
       await tapText(tester, 'Account');
       await _shot(tester, 'account-$name');
-      await tapText(tester, 'Northside Barbell Club');
+      await tapText(tester, 'Gym pass');
       await _shot(tester, 'pass-full-$name');
       await tapLabel(tester, 'Back');
-      await tapText(tester, 'Edit gym pass');
+      await tester.longPress(find.text('Gym pass'));
+      await settle(tester);
       await _shot(tester, 'pass-edit-$name');
       await tapLabel(tester, 'Back');
       await tapText(tester, 'Progress photos');
