@@ -13,7 +13,7 @@ Line references are to commit `4beec58` of `kotlintodart`, except sections 22 to
 
 A quote marked *(abstract)* was read from the PubMed abstract only (through Europe PMC where PubMed refused automated reads); *(full text)* means the article itself was read. A source that could not be opened is not cited.
 
-**Scope.** A rule is in this file when it turns logged data into advice, a goal or a default the user sees: a formula, a threshold, a target or a suggestion. Layout, animation, sync and reminder-learning constants (`remind/habit.dart`) are left out. Each section has a row on Settings, The science behind Repsilon (`flutter/lib/settings/science.dart`, ADR 61), and a test fails when one does not.
+**Scope.** A rule is in this file when it turns logged data into advice, a goal or a default the user sees: a formula, a threshold, a target or a suggestion. Layout, animation, sync and reminder-learning constants (`remind/habit.dart`) are left out, and so are display choices that give no advice: the lift chart's best of the last 14 days (`recentDays`, `log/stats.dart:167`), the Past year chart's shades (`yearMinutes`, `home/year_activity.dart:37`), the three hours after which a workout counts as left open (`stillLiftingAfterSec`, `app/app_model.dart:25`), the 30 minutes a new cardio session starts at (`cardio/cardio_math.dart:180`) and the weigh-in picker's ranges (`onboarding/onboarding.dart:116`). Each section has a row on Settings, The science behind Repsilon (`flutter/lib/settings/science.dart`, ADR 61), and a test fails when one does not.
 
 ## Summary
 
@@ -40,11 +40,12 @@ A quote marked *(abstract)* was read from the PubMed abstract only (through Euro
 | 19 | Starting weight from past sets | simplification (the inverse of section 1) | None |
 | 20 | Calendar day intensity | session RPE matches; default RPE and full levels still no source | None proposed |
 | 21 | Plain arithmetic | not judged | None |
-| 22 | Preset programs and frequency | full-body and upper/lower match; splits simplification | None proposed |
+| 22 | Preset programs and frequency | full body matches at 3 a week, upper/lower and GZCLP at 4; splits simplification | None proposed |
 | 23 | Train at home | simplification; 2 days still no source | None proposed |
 | 24 | Cardio weekly goal | simplification | None proposed |
 | 25 | Daily streak | simplification | None proposed |
 | 26 | Minutes of a set with no clock | simplification | None proposed |
+| 27 | Learn in this order (progression ladders) | push-up ladder simplification; the rest still no source | None proposed |
 
 ## 1. Estimated one-rep max (Epley)
 
@@ -372,10 +373,10 @@ The goal counts only what is logged as drunk.
 
 **Sources.**
 
-- The ACSM and NSCA one-rep-max test warm-up (Kraemer WJ, Ratamess NA, 2004, not read), as restated in an open methods section: Parpa K et al. An Exploratory Study of Biceps Brachii Electromyographic Activity During Traditional Dumbbell Versus Bayesian Cable Curls. *Muscles* 2025;4(4):45. <https://pmc.ncbi.nlm.nih.gov/articles/PMC12550948/> *(full text)*: "a light warm-up consisting of 5-10 repetitions at approximately 40-60% of their perceived maximum effort. After a one-minute rest period, they performed 3-5 repetitions at 60-80% of their perceived maximum."
+- The one-rep-max test warm-up of Kraemer WJ and Ratamess NA (2004, not read), known only second-hand as restated in open methods sections, for example: Parpa K et al. An Exploratory Study of Biceps Brachii Electromyographic Activity During Traditional Dumbbell Versus Bayesian Cable Curls. *Muscles* 2025;4(4):45. <https://pmc.ncbi.nlm.nih.gov/articles/PMC12550948/> *(full text)*: "a light warm-up consisting of 5-10 repetitions at approximately 40-60% of their perceived maximum effort. After a one-minute rest period, they performed 3-5 repetitions at 60-80% of their perceived maximum."
 - Ribeiro AS et al. Effect of different warm-up procedures on the performance of resistance training exercises. *Percept Mot Skills* 2014;119(1):133-145. <https://pubmed.ncbi.nlm.nih.gov/25153744/> *(abstract)*: "Performance in the resistance training exercises was not influenced by warm-up."
 
-**Verdict.** Simplification. Five reps at 40%, five at 60% and three at 80% is the test protocol's shape (5 to 10 reps at 40 to 60%, then 3 to 5 at 60 to 80%) split into three steps. That protocol warms up for a max, not for work sets, and Ribeiro found warm-up did not change work-set performance at 80% 1RM, so the scheme is reasonable rather than required. No change proposed.
+**Verdict.** Simplification, on a second-hand source. Five reps at 40%, five at 60% and three at 80% is the test protocol's shape as restated (5 to 10 reps at 40 to 60%, then 3 to 5 at 60 to 80%) split into three steps. That protocol warms up for a max, not for work sets, and Ribeiro found warm-up did not change work-set performance at 80% 1RM, so the scheme is reasonable rather than required. No change proposed.
 
 ## 16. Bodyweight load factors
 
@@ -391,14 +392,15 @@ The goal counts only what is logged as drunk.
 
 **Verdict.**
 
-- Push-up 0.65, knee push-up 0.49, decline push-up 0.75, diamond and archer push-ups 0.65: **matches** Wurm 2010 (0.64, 0.49, 0.70 to 0.74), with the regular push-up below Suprak's and San Juan's 0.70 to 0.76 (they measured a held position, Wurm the peak of a rep).
+- Push-up 0.65, knee push-up 0.49 and decline push-up 0.75: **matches** Wurm 2010 (0.64, 0.49, 0.70 to 0.74), with the regular push-up below Suprak's and San Juan's 0.70 to 0.76 (they measured a held position, Wurm the peak of a rep).
 - Incline push-up 0.48: **simplification**. It depends on the bench height: 0.55 at 30 cm, 0.41 at 60 cm; 0.48 is the midpoint.
 - Bodyweight squat, wall sit and jump squat 0.88, Nordic curl 0.88: **matches** de Leva's arithmetic for the squat (0.88 to 0.89). The Nordic curl pivots at the knee too, so the same share moves.
 - Dip and ring dip 0.95: **matches** de Leva's arithmetic (0.955 to 0.961). Pull-ups, chin-ups and hangs 1.0: the whole body hangs from the hands, by definition.
-- Pistol squat 0.8: **mismatch**. De Leva's arithmetic gives 0.94; the proposed value is 0.94, which reads a pistol squat as harder than a two-leg squat per leg, as it is.
+- Pistol squat 0.8: **mismatch**, derived rather than measured. The Kotlin comment calls every factor an approximation "per spec" with no source (`log/Load.kt:11`). De Leva's segment masses give 0.94; no force-plate study of the pistol squat was found.
+- Diamond, archer and one-arm push-ups 0.65: **still no source**. Wurm did not measure them; they reuse the push-up's factor.
 - Pike push-up 0.74, inverted row 0.5, bench dip 0.6, Bulgarian split squat 0.84, and the core holds (plank 0.65, crunch 0.3 and the rest): **still no source**. No force-plate study of these was found. The inverted row's share depends on body angle (Giancotti GF et al., *J Strength Cond Res* 2021;35(8):2151-2157, <https://pubmed.ncbi.nlm.nih.gov/30893278/>, *abstract*: "When the length of the straps increased, ground reaction force and body inclination decreased"), so any single number is a simplification.
 
-**Proposed change.** Pistol squat 0.8 to 0.94 (Kotlin `log/Load.kt` and Dart `log/load.dart`), for Eric to decide. It raises a logged pistol squat's estimated 1RM by about 18%.
+**Proposed change.** Pistol squat 0.8 to 0.94 (Kotlin `log/Load.kt` and Dart `log/load.dart`), for Eric to decide, knowing it is arithmetic on segment masses and not a measurement. It raises a logged pistol squat's estimated 1RM by about 18%.
 
 ## 17. Food calorie ranges
 
@@ -409,7 +411,7 @@ The goal counts only what is logged as drunk.
 **Searched again (2026-12-14).**
 
 - USDA Food and Nutrient Database for Dietary Studies 2021-2023, documentation. <https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/fndds/2021_2023_FNDDS_Doc.pdf> *(full text)*: FNDDS "converts food and beverage portions reported in the survey into gram amounts and determines their nutrient values". It is the official source for mixed dishes and their portions, and the place to check each dish bucket against; no bucket was checked against it here.
-- Wansink B, Chandon P. Meal size, not body size, explains errors in estimating the calorie content of meals. *Ann Intern Med* 2006;145(5):326-332. <https://pubmed.ncbi.nlm.nih.gov/16954358/> *(abstract)*: "participants strongly underestimated the number of calories in larger meals (by -38.0% in study 1 and by -22.6% in study 2), they almost perfectly estimated the number of calories in smaller meals". Context for showing a range rather than one number.
+- A study often cited for how far people misjudge meal calories (Wansink B, Chandon P, *Ann Intern Med* 2006;145(5):326-332) was retracted in 2019 (*Ann Intern Med* 2019;170(2):138), so it is not used here.
 
 **Verdict.** Partly sourced. The plain foods follow USDA by the ADR's account, but were not rechecked item by item here. The dish buckets (for example "Pizza" 500 to 800) and the 400 to 650 default are **still no source**; a photo shows no portion size, so a range is the honest output. No change proposed; the next step would be to check each dish bucket against its FNDDS food codes.
 
@@ -462,7 +464,7 @@ These turn numbers into other numbers without a claim to check, so they were not
 
 **Verdict.**
 
-- Full body, Upper, lower and GZCLP at three or more workouts a week: **matches** ACSM 2026's twice a week, and ACSM 2009's 2 to 3 full-body days for novices.
+- Full body at three or more workouts a week, and Upper, lower and GZCLP at four or more: **matches** ACSM 2026's twice a week; Full body also matches ACSM 2009's 2 to 3 full-body days for novices. Upper, lower and GZCLP at three workouts a week reach 1.5 sessions a muscle, a simplification.
 - Push, pull, legs, the two three-day splits and the Bro split: **simplification**. They reach twice a week per muscle only at six or more workouts a week (ten for the Bro split). At fewer, the muscle gets its week's sets in one session; ACSM 2026 and Schoenfeld 2019 find that costs no growth at equal volume, but ACSM 2026 finds strength gains more at two days or more.
 - The choice of exercises in each preset: **still no source**. They are common gym splits; none was tested as a program.
 
@@ -518,3 +520,12 @@ These turn numbers into other numbers without a claim to check, so they were not
 **Source.** Rest timers, section 12 (ACSM 2009): 1 to 3 minutes of rest by load.
 
 **Verdict.** Simplification. About 40 s of work and 2 minutes of rest (the custom tier's default) make 3 minutes. No change proposed.
+
+## 27. Learn in this order (progression ladders)
+
+**Code.** `engine/ladders.dart:4` (Kotlin `engine/Ladders.kt`): six orders of bodyweight moves that a lift's page shows as "Learn in this order", easiest first. Push-ups: incline, knee, push-up, diamond, archer, one-arm. The others run pike to handstand press, inverted row to one-arm pull-up, bench dip to ring dip, bodyweight squat to pistol squat, and hanging knee raise to toes to bar.
+
+**Source.** Wurm, Ebben et al. 2010 (section 16) *(full text)*: hands elevated 60.96 cm 0.41, bent knee 0.49, hands elevated 30.48 cm 0.55, regular 0.64 of body weight.
+
+**Verdict.** The push-up ladder's first three steps: **simplification**. Incline and knee push-ups both sit well under the regular push-up, as Wurm measured, but which of the two is easier depends on the bench height (a high bench under the knee push-up, a low one above it). The steps past the push-up, and the other five ladders: **still no source**. They follow load where section 16 has a factor (bench dip 0.6 under dip 0.95, bodyweight squat 0.88 per two legs under the pistol on one), and otherwise common coaching order. No change proposed.
+

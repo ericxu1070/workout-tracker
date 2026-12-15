@@ -175,8 +175,8 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
     rule:
-        'Each preset trains every muscle; full body and upper, lower reach '
-        'twice a week at three workouts a week.',
+        'Each preset trains every muscle; full body reaches twice a week at '
+        'three workouts a week, upper, lower and GZCLP at four.',
     source: 'Currier et al., ACSM position stand, 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
     sections: [22],
@@ -189,6 +189,15 @@ const List<ScienceRule> scienceRules = [
     source: 'ACSM position stand, Med Sci Sports Exerc 2009',
     url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
     sections: [26],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Learn in this order starts push-ups with incline and knee push-ups, '
+        'which carry about half your weight against two thirds for a push-up.',
+    source: 'Wurm, Ebben et al., ISBS 2010',
+    url: 'https://ojs.ub.uni-konstanz.de/cpa/article/view/4457/4146',
+    sections: [27],
   ),
   (
     group: ScienceGroup.volume,
@@ -216,8 +225,9 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.volume,
     rule:
-        'Recovery fades a set over about two days for big muscles and a day '
-        'and a half for small ones; a helper muscle counts half.',
+        'Recovery fades each set over 48 hours for big muscles and 36 for '
+        'small ones. The study found sets to failure recover slower, which '
+        'this does not count yet.',
     source: 'Morán-Navarro et al., Eur J Appl Physiol 2017',
     url: 'https://pubmed.ncbi.nlm.nih.gov/28965198/',
     sections: [6],
@@ -243,7 +253,7 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.cardio,
     rule:
-        'Cardio calories are the activity’s MET × body weight × hours, '
+        "Cardio calories are the activity's MET × body weight × hours, "
         'METs from the 2024 Compendium.',
     source: 'Herrmann et al., J Sport Health Sci 2024',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/',
@@ -253,7 +263,7 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.cardio,
     rule:
         'The calendar weighs a cardio session by minutes × effort (RPE). '
-        'With no RPE logged it assumes 6, the app’s own choice.',
+        "With no RPE logged it assumes 6, the app's own choice.",
     source: 'Haddad et al., Front Neurosci 2017',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/',
     sections: [20],
@@ -289,7 +299,8 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.waterFood,
     rule:
         'Daily water starts at 30 ml per kg of body weight, 2.5 L with no '
-        'weigh-in. No guideline sets water per kg; this is the app’s own rule.',
+        "weigh-in. No guideline found sets water per kg; this is the app's "
+        'own rule.',
     source: 'Armstrong & Johnson, Nutrients 2018',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6315424/',
     sections: [9],
@@ -298,7 +309,7 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.waterFood,
     rule:
         'Exercise adds 1 L an hour of cardio, from sweat rates, and 0.5 L an '
-        'hour of lifting, which no study has measured.',
+        'hour of lifting, for which no measured rate was found.',
     source: 'Barnes et al., J Sports Sci 2019',
     url: 'https://pubmed.ncbi.nlm.nih.gov/31230518/',
     sections: [9],
@@ -307,7 +318,7 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.waterFood,
     rule:
         'Water reminders expect sips spread over 14 waking hours and nudge '
-        'when 500 ml behind. These are the app’s own settings.',
+        "when 500 ml behind. These are the app's own settings.",
     source: 'McDermott et al., NATA statement, J Athl Train 2017',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5634236/',
     sections: [10],
@@ -315,10 +326,10 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.waterFood,
     rule:
-        'A meal photo shows a calorie range, not one number; plain foods '
-        'come from USDA values.',
-    source: 'Wansink & Chandon, Ann Intern Med 2006',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/16954358/',
+        'A meal photo shows a calorie range, since a photo shows no portion '
+        'size; plain foods come from USDA values.',
+    source: 'USDA FoodData Central',
+    url: 'https://fdc.nal.usda.gov/',
     sections: [17],
   ),
   (
