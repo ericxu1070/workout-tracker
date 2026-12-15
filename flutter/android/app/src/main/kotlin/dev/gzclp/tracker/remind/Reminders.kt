@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import dev.gzclp.tracker.AlarmStore
 import dev.gzclp.tracker.Alarms
+import dev.gzclp.tracker.Notice
 import dev.gzclp.tracker.R
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.quicklog.QuickLog
@@ -21,14 +22,14 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
-/** Request codes, ids, channels and marks as in the Kotlin app's `remind/Habit.kt`. */
+/** Request codes, channels and marks as in the Kotlin app's `remind/Habit.kt`; each kind posts under the [Notice] of its name. */
 enum class HabitKind(val requestCode: Int, val channelId: String, val channelName: String, val icon: Int) {
     WEIGH_IN(1, "weigh_in", "Weigh-in reminder", R.drawable.ic_stat_weight),
     MEAL(2, "meal", "Meal reminder", R.drawable.ic_stat_meal),
     STRETCH(3, "stretch", "Stretch reminder", R.drawable.ic_stat_stretch),
     WATER(4, "water", "Water reminder", R.drawable.ic_stat_water);
 
-    val notificationId: Int get() = requestCode + 1
+    val notice: Notice get() = Notice.valueOf(name)
 }
 
 /**
@@ -51,7 +52,7 @@ object Reminders {
     fun armAll(context: Context) = HabitKind.entries.forEach { arm(context, it) }
 
     fun dismiss(context: Context, kind: HabitKind) =
-        context.getSystemService(NotificationManager::class.java).cancel(kind.notificationId)
+        context.getSystemService(NotificationManager::class.java).cancel(kind.notice.id)
 
     private fun times(context: Context, kind: HabitKind): List<LocalDateTime> {
         val list = AlarmStore.read(context).optJSONObject("reminders")?.optJSONArray(kind.name) ?: return emptyList()
@@ -93,7 +94,7 @@ object Reminders {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(kind.channelId, kind.channelName, NotificationManager.IMPORTANCE_DEFAULT))
         nm.notify(
-            kind.notificationId,
+            kind.notice.id,
             Notification.Builder(context, kind.channelId)
                 .setSmallIcon(kind.icon)
                 .setContentTitle(title)
