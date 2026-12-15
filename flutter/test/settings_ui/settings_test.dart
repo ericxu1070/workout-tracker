@@ -48,6 +48,7 @@ void main() {
         'Save meal photos',
         'Pictures/Food',
         'Appearance',
+        'The science behind Repsilon',
         'Advanced',
       ]) {
         expect(text(row), findsOneWidget, reason: row);
