@@ -1,6 +1,6 @@
 # 62. Every notification id comes from one table
 
-Status: Accepted. Changed in the Flutter port (Eric, 2026-12-14, #292); the Kotlin app keeps its collision.
+Status: Accepted. Changed in the Flutter port (Eric, 2026-12-14, #292); the Kotlin app keeps its collision. Quick log's channel changed (Eric, 2026-12-15).
 
 ## Context
 
@@ -24,12 +24,19 @@ The port copied the Kotlin app's notification ids. The cardio notification used 
 - **Request codes stay.** `HabitKind.requestCode` (1 to 4) still names each reminder's alarm, because the update replaces the alarms the Kotlin app armed only while the codes match. A reminder's id is the `Notice` of its name, no longer its code plus one.
 - **The ids live only in Android.** Dart names notifications by kind over the alarms channel and holds no ids. iOS has no collision: its requests are named by string (`rest`, `KIND-n`) and it posts no cardio or Quick log notification.
 
+- **Quick log is quiet and alerting** (Eric, 2026-12-15). This replaces the channel paragraph of ADR 66. At `IMPORTANCE_LOW` (channel `quick_log_low`) Android counts Quick log as a silent notification, and Eric's phone hides silent notifications on the lock screen, so Quick log and its Gym pass action never showed there. Quick log now posts on `quick_log_quiet` at `IMPORTANCE_DEFAULT`, with no sound (`setSound(null, null)`), no vibration, no badge and `VISIBILITY_PUBLIC`, and keeps `setOnlyAlertOnce(true)`. A channel's importance cannot be raised once it exists, so `QuickLog.show` deletes both old channels, `quick_log` and `quick_log_low`, before it creates the new one.
+- **No `setSilent`.** In AOSP `android15-release` (the phone runs Android 15, API 35), `Notification.Builder.setSilent` is `@hide`, so the platform builder Quick log uses cannot call it, and `NotificationCompat` is not a dependency of the app. What it does: it sets `GROUP_ALERT_SUMMARY`, clears sound and vibration, and puts an ungrouped notification in the group `"silent"` (`Notification.GROUP_KEY_SILENT`), which mutes it through `Notification.suppressAlertingDueToGrouping` in `NotificationAttentionHelper`. It does not move the notification between sections: SystemUI's `HighPriorityProvider.isHighPriority` puts a notification among the alerting ones when its ranking importance is at least `IMPORTANCE_DEFAULT`, whatever its group. The channel already makes no sound or vibration, and importance `DEFAULT` never peeks (that needs `HIGH`), so Quick log stays ungrouped and gets the same quiet without the hidden call.
+
 ## Consequences
 
 - `NoticeIdsTest` posts every notification at once and checks that each keeps its own id, and that no two entries of the table share one.
+- `WidgetsTest` checks the channel's importance (`DEFAULT`), sound (none), vibration (off), badge (off) and lock screen visibility (public), that the notification is ungrouped and alerts once, and that both old channels are gone after a show.
+- Quick log now shows a status bar icon, as every alerting notification does, and sits among the alerting notifications in the shade, above the silent ones.
+- A user who changed the old channel's settings in Android loses them: the new channel starts at the app's defaults.
 - A cardio notification the Kotlin app posted under id 3, if it is still showing after the update, stays until a meal reminder replaces it or the phone restarts; the Dart app posts its own under 8.
 
 ## Code paths
 
-- `flutter/android/app/src/main/kotlin/dev/gzclp/tracker/Alarms.kt` (`Notice`), `cardio/CardioNotice.kt`, `quicklog/QuickLog.kt`, `remind/Reminders.kt`, `rest/RestAlarm.kt`
-- `flutter/android/app/src/test/kotlin/dev/gzclp/tracker/NoticeIdsTest.kt`
+- `flutter/android/app/src/main/kotlin/dev/gzclp/tracker/Alarms.kt` (`Notice`), `cardio/CardioNotice.kt`, `quicklog/QuickLog.kt` (`CHANNEL`, `OLD_CHANNELS`), `remind/Reminders.kt`, `rest/RestAlarm.kt`
+- `flutter/android/app/src/test/kotlin/dev/gzclp/tracker/NoticeIdsTest.kt`, `WidgetsTest.kt`
+- AOSP `android15-release`: `core/java/android/app/Notification.java` (`Builder.setSilent`, `suppressAlertingDueToGrouping`), `services/core/java/com/android/server/notification/NotificationAttentionHelper.java`, `packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/provider/HighPriorityProvider.java`

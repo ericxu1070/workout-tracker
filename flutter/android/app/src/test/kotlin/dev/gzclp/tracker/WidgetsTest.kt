@@ -169,7 +169,7 @@ class WidgetsTest {
         assertEquals(QuickLog.ACTION_FOOD, Alarms.take(Intent(app.nextStartedActivity)))
     }
 
-    @Test fun quickLogIsASilentOngoingNotificationShownOnTheLockScreenWithTwoActions() {
+    @Test fun quickLogIsAQuietOngoingNotificationAmongTheAlertingOnesOnTheLockScreenWithTwoActions() {
         context.alarms("syncQuickLog", "on" to true)
         val n = shadowOf(nm).activeNotifications.single()
         assertEquals(Notice.QUICK_LOG.id, n.id)
@@ -178,11 +178,13 @@ class WidgetsTest {
         assertNull(n.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
         assertEquals(Notification.VISIBILITY_PUBLIC, n.notification.visibility)
         val channel = nm.getNotificationChannel(QuickLog.CHANNEL)
-        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
         assertEquals(Notification.VISIBILITY_PUBLIC, channel.lockscreenVisibility)
         assertNull(channel.sound)
         assertFalse(channel.shouldVibrate())
         assertFalse(channel.canShowBadge())
+        assertTrue(n.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        assertNull(n.notification.group)
         assertEquals(MainActivity::class.java.name, shadowOf(n.notification.contentIntent).savedIntent.component!!.className)
         val actions = n.notification.actions.map { it.title.toString() to shadowOf(it.actionIntent).savedIntent }
         assertEquals(listOf("Log weight", "Log food"), actions.map { it.first })
@@ -213,10 +215,12 @@ class WidgetsTest {
         assertEquals(2, shadowOf(nm).activeNotifications.single().notification.actions.size)
     }
 
-    @Test fun theOldMinimumImportanceChannelIsReplaced() {
-        nm.createNotificationChannel(NotificationChannel(QuickLog.OLD_CHANNEL, "Quick log", NotificationManager.IMPORTANCE_MIN))
+    @Test fun theOldMinimumAndLowImportanceChannelsAreReplaced() {
+        nm.createNotificationChannel(NotificationChannel("quick_log", "Quick log", NotificationManager.IMPORTANCE_MIN))
+        nm.createNotificationChannel(NotificationChannel("quick_log_low", "Quick log", NotificationManager.IMPORTANCE_LOW))
         context.alarms("syncQuickLog", "on" to true)
-        assertNull(nm.getNotificationChannel(QuickLog.OLD_CHANNEL))
+        assertNull(nm.getNotificationChannel("quick_log"))
+        assertNull(nm.getNotificationChannel("quick_log_low"))
         assertEquals(listOf(QuickLog.CHANNEL), nm.notificationChannels.map { it.id })
         assertEquals(QuickLog.CHANNEL, shadowOf(nm).activeNotifications.single().notification.channelId)
     }
