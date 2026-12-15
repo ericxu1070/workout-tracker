@@ -468,15 +468,22 @@ abstract final class Muscles {
 
   static const fullSetsPerWeek = 10.0;
 
+  /// What one set counts for each muscle it trains: a whole set for a
+  /// primary muscle and half a set for a secondary one, Pelland 2026's
+  /// fractional count (ADR 60).
+  static Map<Muscle, double> credit(Targets t) => {
+    for (final m in t.primary) m: 1.0,
+    for (final m in t.secondary)
+      if (!t.primary.contains(m)) m: 0.5,
+  };
+
   static Map<Muscle, double> levels(Map<Muscle, MuscleWork> work, int days) {
     final f = full(work, days);
-    return work.map((m, w) => MapEntry(m, toFloat(w.sets / f)));
+    return work.map((m, w) => MapEntry(m, toFloat(w.load / f)));
   }
 
   static double full(Map<Muscle, MuscleWork> work, int days) {
-    final most = maxOfDoubleOrNull([
-      for (final w in work.values) w.sets.toDouble(),
-    ]);
+    final most = maxOfDoubleOrNull([for (final w in work.values) w.load]);
     final base = fullSetsPerWeek * days / 7;
     return _javaMax(most ?? 0.0, base);
   }
@@ -493,14 +500,9 @@ extension MuscleWorkOf on AppState {
       final t = builtins.targets(set.exercise);
       if (t == null) return;
       final n = set.sets ?? 1;
-      for (final m in t.primary) {
+      for (final MapEntry(key: m, value: c) in Muscles.credit(t).entries) {
         sets[m] = i32((sets[m] ?? 0) + n);
-        load[m] = (load[m] ?? 0.0) + n.toDouble();
-      }
-      for (final m in t.secondary) {
-        if (t.primary.contains(m)) continue;
-        sets[m] = i32((sets[m] ?? 0) + n);
-        load[m] = (load[m] ?? 0.0) + n * 0.5;
+        load[m] = (load[m] ?? 0.0) + n * c;
       }
     }
 

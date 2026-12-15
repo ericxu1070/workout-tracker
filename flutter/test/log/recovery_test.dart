@@ -21,6 +21,8 @@ SetLogged set(
   int setIndex = 0,
   int? sets,
   String id = 's',
+  bool amrap = false,
+  double? rpe,
 }) => SetLogged(
   sessionId: id,
   exercise: exercise,
@@ -31,7 +33,8 @@ SetLogged set(
   actualReps: reps,
   targetWeight: 100,
   weight: 100,
-  amrap: false,
+  amrap: amrap,
+  rpe: rpe,
   sets: sets,
 );
 
@@ -46,17 +49,17 @@ void main() {
     });
 
     test('decays to 1/e after one time constant and 1/e^3 after three', () {
-      final quads = [hit(now.plusSeconds(-48 * 3600), Muscle.quads)];
-      final calves = [hit(now.plusSeconds(-3 * 36 * 3600), Muscle.calves)];
+      final quads = [hit(now.plusSeconds(-24 * 3600), Muscle.quads)];
+      final calves = [hit(now.plusSeconds(-3 * 18 * 3600), Muscle.calves)];
       expect(fatigue(quads, now)[Muscle.quads], closeTo(math.exp(-1), 1e-12));
       expect(fatigue(calves, now)[Muscle.calves], closeTo(math.exp(-3), 1e-12));
     });
 
-    test('big muscles recover over 48 h, small ones over 36 h', () {
-      expect(hoursOf(Muscle.quads), 48);
-      expect(hoursOf(Muscle.chest), 48);
-      expect(hoursOf(Muscle.biceps), 36);
-      expect(hoursOf(Muscle.calves), 36);
+    test('big muscles recover over 24 h, small ones over 18 h', () {
+      expect(hoursOf(Muscle.quads), 24);
+      expect(hoursOf(Muscle.chest), 24);
+      expect(hoursOf(Muscle.biceps), 18);
+      expect(hoursOf(Muscle.calves), 18);
     });
 
     test('a secondary hit is half a primary one', () {
@@ -94,7 +97,7 @@ void main() {
       expect(Stamp.secondsBetween(before, after), 24 * 3600);
       expect(
         fatigue([hit(before, Muscle.calves)], after)[Muscle.calves],
-        closeTo(math.exp(-24 / 36), 1e-12),
+        closeTo(math.exp(-24 / 18), 1e-12),
       );
     });
   });
@@ -109,8 +112,45 @@ void main() {
 
     test('back in the hours until 90% recovered', () {
       expect(hoursUntilBack(Muscle.quads, 0.8), 0);
-      expect(hoursUntilBack(Muscle.quads, 1.6), 34);
-      expect(hoursUntilBack(Muscle.calves, 8), 83);
+      expect(hoursUntilBack(Muscle.quads, 1.6), 17);
+      expect(hoursUntilBack(Muscle.calves, 8), 42);
+    });
+  });
+
+  group('failure', () {
+    double quads(List<SetLogged> sets) => fatigue(
+      AppState(sessions: [SessionRecord('w', program, day, now, 600, sets)])
+          .hits(),
+      now,
+    )[Muscle.quads]!;
+
+    test('Refalo 2023: a set to failure weighs 3 sets, its velocity loss '
+        '(0.15 m/s) over that of sets left at 3 reps in reserve (0.05)', () {
+      expect(failureFactor, closeTo(0.15 / 0.05, 1e-9));
+      expect(quads([set('squat', amrap: true)]), 3.0);
+      expect(quads([set('squat', rpe: 10)]), 3.0);
+      expect(quads([set('squat', reps: 4)]), 3.0);
+      expect(quads([set('squat', amrap: true, rpe: 8)]), 1.0);
+      expect(quads([set('squat', rpe: 8)]), 1.0);
+    });
+
+    test('a top-sets line has one set to failure, its top set', () {
+      expect(quads([set('squat', sets: 3, rpe: 10)]), 5.0);
+      expect(quads([set('squat', sets: 3)]), 3.0);
+    });
+
+    test('Moran-Navarro 2017: 3 sets to failure recover more slowly than '
+        '6 sets of the same reps short of it', () {
+      final failure = quads([
+        for (var i = 1; i <= 3; i++)
+          set('squat', setIndex: i, reps: 10, amrap: true),
+      ]);
+      final short = quads([
+        for (var i = 1; i <= 6; i++) set('squat', setIndex: i, reps: 5),
+      ]);
+      expect((failure, short), (9.0, 6.0));
+      expect(hoursUntilBack(Muscle.quads, failure), 59);
+      expect(hoursUntilBack(Muscle.quads, short), 49);
     });
   });
 

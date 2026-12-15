@@ -1,6 +1,6 @@
 # Formulas and their sources
 
-Every formula the app uses to turn logged numbers into advice, checked against published research. This file changes no code. Where a formula looks wrong, it gives the corrected formula and what would change on screen, so each change can be decided on its own.
+Every formula the app uses to turn logged numbers into advice, checked against published research. This file changes no code. Where a formula looks wrong, it gives the corrected formula and what would change on screen, so each change can be decided on its own. Eric decided sections 4, 5, 6, 11 and 13 on 2026-12-14: ADR 60 made those changes in the Flutter app, and each of those sections says what it changed.
 
 Line references are to commit `4beec58` of `kotlintodart`, except sections 22 to 26 and the code lines added on 2026-12-14, which are to commit `d2d20ec3`. Dart paths are under `flutter/lib/`, Kotlin paths under `app/src/main/java/dev/gzclp/tracker/`. The Kotlin app is the oracle: a change to any formula here must land in both, except where a section says it has no Kotlin counterpart.
 
@@ -22,16 +22,16 @@ A quote marked *(abstract)* was read from the PubMed abstract only (through Euro
 | 1 | Estimated 1RM (Epley) | simplification | None (a 10-rep cap is weighed and not proposed) |
 | 2 | Reps in reserve and the strength model's suggestions | simplification; target RIR matches; RIR 2 default, EMA rates and margin still no source | None proposed |
 | 3 | Strength standings (percentiles) | matches its data source; 90-day window still no source | None |
-| 4 | Muscles card, Sets view | mismatch: secondary muscles count as whole sets | Count a secondary muscle's set as 0.5 |
-| 5 | History week view, sets by group | simplification | Optional: count by muscle |
-| 6 | Recovery view | mismatch: ignores training to failure; slower than the studies | Count failure sets heavier; shorter time constants (calibrations) |
+| 4 | Muscles card, Sets view | matches (changed, ADR 60) | Done: a secondary muscle's set counts 0.5 |
+| 5 | History week view, sets by group | matches (changed, ADR 60) | Done: counted from the same per-muscle credit |
+| 6 | Recovery view | matches the failure order (changed, ADR 60); time constants are the app's estimate | Done: a set to failure weighs 3; τ 24 h and 18 h |
 | 7 | Untrained view | still no source | None proposed |
 | 8 | Cardio calories (MET) | matches | None |
 | 9 | Daily water goal | simplification; 30 ml/kg and the lifting rate still no source | None proposed |
 | 10 | Water pace and reminders | still no source | None proposed |
-| 11 | Stretch hold times | mismatch for library stretches after training | holdSec 60 for library moves (30 s a side when one-sided) |
+| 11 | Stretch hold times | matches for one-sided library stretches (changed, ADR 60) | Done: one-sided stretches 60 s, 30 s a side |
 | 12 | Rest timers | matches | None |
-| 13 | GZCLP progression | matches its program source; one reading is open | None |
+| 13 | GZCLP progression | matches (changed, ADR 60) | Done: a stage is judged by its total reps |
 | 14 | Preset cycle and hold waves | still no source | None proposed |
 | 15 | Warm-up sets | simplification of the 1RM-test warm-up | None proposed |
 | 16 | Bodyweight load factors | push-up, squat and dip factors match; pistol squat mismatch; others still no source | Pistol squat 0.8 to 0.94 |
@@ -151,39 +151,37 @@ The Sets view (`home/muscles_card.dart:37`) shades and lists each muscle by `set
 - Currier BS et al. American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews. *Med Sci Sports Exerc* 2026;58(4):851-872. <https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/> *(full text)*: hypertrophy "was enhanced by ... higher volume (≥10 sets/muscle group/wk)".
 - Pelland JC, Remmert JF, Robinson ZP, Hinson SR, Zourdos MC. The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains. *Sports Med* 2026;56(2):481-505. <https://pubmed.ncbi.nlm.nih.gov/41343037/> *(abstract)*: "weekly set volume/frequency for indirect sets was quantified as 1 for 'total,' 0.5 for 'fractional,' and 0 for 'direct.'" ... "The relative evidence for the 'fractional' quantification method was strongest". "Distinguishing between direct and indirect sets appears essential".
 
-**Verdict.**
+**Verdict.** Matches, since ADR 60 (Flutter only; the Kotlin app keeps whole sets).
 
 - Ten sets a week as the full shade: **matches** Schoenfeld 2017 and ACSM 2026.
-- Counting a secondary muscle's set as a whole set: **mismatch** with Pelland, whose best-fitting model counts it as half. The code already computes the half-weighted number (`load`), but the view shows `sets`.
+- A secondary muscle's set counts as half a set: **matches** Pelland's best-fitting "fractional" count. `Muscles.credit` (`log/muscles.dart`) gives 1 for a primary muscle and 0.5 for a secondary one, and the Sets view, the Exercises span map and Recovery all read it. The Sets view shades, lists and keys each muscle by `MuscleWork.load`, written to the half set: three workouts of 3 × 5 bench read chest 9 sets, triceps 4.5, front and side delts 4.5 (they read 9, 9 and 9).
 
-**Proposed change.** Shade, list and key the Sets view by the fractional count (`MuscleWork.load`), shown to the half set ("4.5 sets"), so the shade and the count still agree as the Kotlin comment wants. Effect: a week of three workouts of 3 × 5 bench now shows chest 9 sets, triceps 9, front and side delts 9, all at 90% shade; it would show chest 9, triceps 4.5, delts 4.5. Compound-heavy weeks stop looking as if every helper muscle got full volume. Kotlin and Dart both change.
+**Change made.** ADR 60.
 
 ## 5. Weekly sets by group: History week view
 
-**Code.** `history/history_math.dart:236-277` (Kotlin `ui/AddExercise.kt:45-65`). Each done set counts once, for the group of the exercise's **first** primary muscle only; secondary muscles count nothing. Every group's target tick is 10 sets.
+**Code.** `history/history_math.dart` `weeklyMuscleGroupSets` (Kotlin `ui/AddExercise.kt:45-65`). Since ADR 60 a set counts for a group as its most `Muscles.credit` for any one muscle of the group: 1 when one of its primary muscles is in the group, else 0.5 when a secondary one is. Every group's target tick is 10 sets. Before, each set counted once, for the group of the exercise's first primary muscle only, as Kotlin still does.
 
 **Source.** Same as section 4 (ACSM 2026: ≥10 sets per muscle group per week).
 
-**Verdict.** Simplification. Ten sets matches, but the counting is coarse:
+**Verdict.** Matches, since ADR 60. Ten sets per group matches ACSM 2026, and each set is counted as Pelland counts it: a deadlift adds 1 to Back and 1 to Legs (it added 1 to Back only), and a bench adds 1 to Chest and 0.5 to Arms and Shoulders. A group target of 10 still lumps several muscles: ten sets of squats fill Legs while the hamstrings, calves and adductors may have had half that or none; the Muscles card shows them one by one.
 
-- A group target of 10 lumps several muscles. Ten sets of squats fills Legs while the hamstrings, calves and adductors may have had none.
-- Only the first primary muscle counts. A deadlift (primary: lower back, hamstrings, glutes) is counted under **Pull**, because lower back maps to Pull; a close-grip bench counts as Arms and adds nothing to Chest.
-
-**Proposed change.** Optional: build the week view from the same fractional per-muscle counts as section 4, summed per group, so a deadlift adds to Legs and Pull. Kotlin and Dart both change.
+**Change made.** ADR 60.
 
 ## 6. Recovery view
 
-**Code.** `log/recovery.dart` (Dart only; the Kotlin app has no recovery view, so there is no oracle to diverge from):
+**Code.** `log/recovery.dart` (Dart only; the Kotlin app has no recovery view, so there is no oracle to diverge from). Since ADR 60:
 
 ```
-hit load = n for a primary muscle, 0.5 × n for a secondary one             recovery.dart:55
-fatigue(m, now) = Σ load × exp(-hours since the set / τ(m))                recovery.dart:71
-τ = 48 h for chest, lats and upper back, lower back, glutes, quads, hamstrings; 36 h for the rest   recovery.dart:20-33
-recovered = 1 - min(fatigue / 8, 1)                                        recovery.dart:15, 83
-back in = τ × ln(fatigue / 0.8) hours, until 90% recovered                 recovery.dart:18, 88
+hit load = Muscles.credit (1 primary, 0.5 secondary) × sets, one set to failure counting 3     setsWeighed
+a set to failure: rirForSet reads it at 0 (an AMRAP or missed set with no RPE, or RPE 10)       toFailure
+fatigue(m, now) = Σ load × exp(-hours since the set / τ(m))
+τ = 24 h for chest, lats and upper back, lower back, glutes, quads, hamstrings; 18 h for the rest
+recovered = 1 - min(fatigue / 8, 1)
+back in = τ × ln(fatigue / 0.8) hours, until 90% recovered
 ```
 
-Computed from those lines (big muscle, τ = 48 h):
+Before ADR 60 there was no failure weight and τ was 48 h and 36 h. Computed from the lines as they were (big muscle, τ = 48 h):
 
 | Sets in one session | Right after | 48 h | 72 h | "Back in" |
 |---|---|---|---|---|
@@ -198,17 +196,22 @@ For a small muscle (τ = 36 h), 8 sets reads back at 83 h.
 - Morán-Navarro R et al. Time course of recovery following resistance training leading or not to failure. *Eur J Appl Physiol* 2017;117(12):2387-2399. <https://pubmed.ncbi.nlm.nih.gov/28965198/> *(abstract)*. Trained men did bench press and squat as 3 × 5, 6 × 5 (not to failure) or 3 × 10 (to failure), measured from -12 h to +72 h: "recovery from the 3 × 5(10) and 6 × 5(10) protocols was significantly faster between 24 and 48 h post-exercise compared to 3 × 10(10)", and "training to failure slows down recovery up to 24-48 h post-exercise".
 - MacDougall JD et al. The time course for elevated muscle protein synthesis following heavy resistance exercise. *Can J Appl Physiol* 1995;20(4):480-486. <https://pubmed.ncbi.nlm.nih.gov/8563679/> *(abstract)*: after 12 sets of elbow flexion, protein synthesis "is more than double at 24 hrs, and thereafter declines rapidly so that at 36 hrs it has almost returned to baseline".
 - The 0.5 weight for secondary muscles: Pelland 2026, section 4.
+- Refalo MC, Helms ER, Robinson ZP, Hamilton DL, Fyfe JJ. Influence of Resistance Training Proximity-to-Failure, Determined by Repetitions-in-Reserve, on Neuromuscular Fatigue in Resistance-Trained Males and Females. *Sports Med Open* 2023;9:10. <https://pmc.ncbi.nlm.nih.gov/articles/PMC9908800/> *(full text)*. Six bench press sets at 75% 1RM: velocity right after fell 0.15 m/s to failure, 0.09 at 1 RIR and 0.05 at 3 RIR (Table 3); "48 h of recovery post-exercise likely sufficient for complete recovery of neuromuscular function".
+- González-Badillo JJ et al. Short-term Recovery Following Resistance Exercise Leading or not to Failure. *Int J Sports Med* 2016;37(4):295-304. <https://pubmed.ncbi.nlm.nih.gov/26667923/> *(full text, from the authors' repository, rio.upo.es)*: jump height after 3 × 8(8) to failure was 91.5%, 93.9% and 95.6% of before at 6, 24 and 48 h; after 3 × 4(8), 99.3%, 99.5% and 101.9% (Table 2).
+- Pareja-Blanco F et al. Time Course of Recovery Following Resistance Exercise with Different Loading Magnitudes and Velocity Loss in the Set. *Sports* 2019;7(3):59. <https://pmc.ncbi.nlm.nih.gov/articles/PMC6473797/> *(full text)*: jump height at 6, 24 and 48 h after squat sets stopped at 20% or 40% velocity loss (Table 3); ADR 60 lists the values.
 
-**Verdict.** Mismatch, on two points Morán-Navarro measured:
+**Verdict, before ADR 60.** Mismatch, on two points Morán-Navarro measured:
 
 - **Failure is ignored.** The model counts sets only. Morán-Navarro found 3 × 10 to failure recovered more slowly than 6 × 5 not to failure, at the same volume. The model says the opposite: 6 sets read back in about 97 h and 3 sets in about 64 h, whether or not they went to failure.
 - **The timescale looks long.** The abstract places the differences between protocols at 24 to 48 h after exercise, which suggests recovery on that scale; it does not say when each protocol was fully recovered. The model puts "back" for those same sessions at 64 and 97 h, and 8 sets at 111 h. (MacDougall measured protein synthesis, not performance, so it is context, not a target.)
 
 The half-weight for secondary muscles follows Pelland's set counting, which is about growth, not fatigue, so it is a reasonable borrowing rather than a match. The 8-set "spent" level, the 90% "back" line and the time constants have no source.
 
-**Proposed change.** Two changes, both with numbers that are calibrations chosen to land in the study's 24 to 48 h window, not values from a paper:
+**Verdict since ADR 60.** Matches the order the studies found: a set to failure weighs 3 sets, so 3 sets to failure (back in 59 h) recover more slowly than 6 sets short of it (49 h), as Morán-Navarro reports. The 3 is Refalo MC et al., *Sports Med Open* 2023;9:10 *(full text)*: six bench sets to failure lost 0.15 m/s of velocity right after, sets left at 3 reps in reserve 0.05. The time constants stay the app's estimate: ADR 60 fits the model to the jump-height recovery that González-Badillo 2016 and Pareja-Blanco 2019 report *(full texts)*, and the fit pins neither τ (29 to 41 h by how one study is read) nor the factor, though it does not reject 24 h. The 8-set level, the 90% line and the big and small split still have no source.
 
-1. Count a set taken to failure heavier. `rirForSet` (section 2) already marks some of those sets: an AMRAP, a missed set, or one logged at RPE 10. A clean 3 × 10 to failure logged with no RPE reads as RIR 2, so this catches only some failure sets. The factor must be more than 2 to reproduce the study's order: at exactly 2, three failure sets tie with six sets short of failure, while the study found failure slower. The factor is Eric's call.
+**Change made (ADR 60).** The proposal below, with the factor at 3 and the calibrated time constants:
+
+1. Count a set taken to failure heavier. `rirForSet` (section 2) already marks some of those sets: an AMRAP, a missed set, or one logged at RPE 10. A clean 3 × 10 to failure logged with no RPE reads as RIR 2, so this catches only some failure sets. The factor must be more than 2 to reproduce the study's order: at exactly 2, three failure sets tie with six sets short of failure, while the study found failure slower.
 2. Shorten the time constants to 24 h for big muscles and 18 h for small ones, so 6 sets not to failure read back at about 48 h:
 
 | Big muscle, τ = 24 h | Back in now | Back in after |
@@ -217,7 +220,7 @@ The half-weight for secondary muscles follows Pelland's set counting, which is a
 | 6 sets, not to failure | 97 h | 49 h |
 | 8 sets, not to failure | 111 h | 56 h |
 
-Effect: the Recovery view lightens within about two days of an ordinary session instead of three to five. Dart only.
+Effect: the Recovery view lightens within about two days of an ordinary session instead of three to five, and more slowly after sets to failure. Dart only.
 
 ## 7. Untrained view
 
@@ -305,7 +308,7 @@ The goal counts only what is logged as drunk.
 
 ## 11. Stretch hold times
 
-**Code.** Each move has a `holdSec` (`stretch/stretch_moves.dart`, Kotlin `stretch/StretchMove.kt`). A one-sided move **splits** its `holdSec` between the two sides (`stretch/stretch_move.dart:64`, Kotlin `StretchMove.kt:27`): a 30 s one-sided stretch is held 15 s a side. In the 52-move library, 32 moves are one-sided and are held 12 to 20 s a side (20 of them 15 s); the 20 two-sided moves are held 25 to 45 s. Routines set their own times (`stretch/stretch_routine.dart`), from 20 s holds in a warm-up to 2 minutes a side, and After workout fills 8 to 10 minutes (`stretch_routine.dart:541`).
+**Code.** Each move has a `holdSec` (`stretch/stretch_moves.dart`, Kotlin `stretch/StretchMove.kt`). A one-sided move **splits** its `holdSec` between the two sides (`stretch/stretch_move.dart:64`, Kotlin `StretchMove.kt:27`): a 60 s one-sided stretch is held 30 s a side. In the 52-move library, 32 moves are one-sided. Since ADR 60 the 27 that are static stretches hold 60 s, 30 s a side; the three foam rolls, the glute ball roll and fire hydrant circles keep 30 s, and the Kotlin app keeps 12 to 20 s a side. The 20 two-sided moves are held 25 to 45 s. Routines set their own times (`stretch/stretch_routine.dart`), from 20 s holds in a warm-up to 2 minutes a side, and After workout fills 8 to 10 minutes (`stretch_routine.dart:541`).
 
 **Sources.**
 
@@ -317,9 +320,9 @@ The goal counts only what is logged as drunk.
 **Verdict.**
 
 - Before training: **matches** Behm. The warm-up presets keep static stretching under 60 s a muscle and lean on dynamic moves.
-- One-sided library stretches after training or for flexibility: **mismatch**. ACSM's abstract asks for "a total of 60 s per exercise"; a one-sided library stretch gives each side 12 to 20 s. The abstract does not say whether a one-sided stretch means 60 s a side, and the full text was not readable, so 60 s a side is the reading used here. Two-sided moves at 25 to 45 s are short of 60 s too, but by less.
+- One-sided library stretches after training or for flexibility: **matches**, since ADR 60. ACSM's abstract asks for "a total of 60 s per exercise"; each one-sided library stretch now holds 60 s, 30 s a side, where it held 12 to 20 s a side. The abstract does not say whether a one-sided stretch means 60 s a side, and the full text was not readable. Two-sided moves at 25 to 45 s are short of 60 s, and were left as they are.
 
-**Proposed change.** Give each one-sided library move a `holdSec` of 60, so each side gets 30 s, and each two-sided move 60 s. The split per side stays, so routines that set their own times ("two minutes a side") are unchanged. Effect: presets that list library moves take about twice as long. After workout fills a fixed 8 to 10 minutes, so it would hold each stretch twice as long but include about half as many stretches.
+**Change made (ADR 60).** The split per side stays, so routines that set their own times ("two minutes a side") are unchanged, and a custom routine already in the log keeps the hold its line wrote. Presets that list library moves take longer. After workout still fills 8 to 10 minutes, with fewer, longer stretches.
 
 ## 12. Rest timers
 
@@ -339,6 +342,7 @@ The goal counts only what is logged as drunk.
 
 **Code.** `engine/program.dart` (Kotlin `engine/Program.kt`):
 
+- A T1 or T2 stage passes when its sets' reps add up to its base volume, sets × reps (since ADR 60; Kotlin still needs every set to reach its target). A set not logged counts 0.
 - T1 stages 5×3+, 6×2+, 10×1+ (`program.dart:74`); on failing 10×1+, test a 5RM and restart at `round5(0.85 × 5RM)` (`program.dart:169`).
 - T2 stages 3×10, 3×8, 3×6; after 3×6 fails, restart 3×10 at the last 3×10 start weight + 15 lb (upper) or + 20 lb (lower) (`program.dart:17, 211`).
 - T3 3×15+; add 5 lb once the last set reaches 25 reps (`program.dart:84-86`).
@@ -350,11 +354,11 @@ The goal counts only what is logged as drunk.
 - Lefever C. GZCL Applications & Adaptations (the GZCLP post), 5 Feb 2016. <https://swoleateveryheight.blogspot.com/2016/02/gzcl-applications-adaptations.html> *(full text; the post writes weight × reps × sets)*. T1: "Start with three reps for five sets, last set AMRAP (3x5+)", then "2 reps per set, for 6 sets", then "one rep per set for 10 sets"; "When failure to reach base volume of 10 occurs rest for 2-3 days and test for a 5RM." "Use 85% of this new 5RM to start the next cycle". T2: 10 × 3, then 8 × 3, then 6 × 3, "each cycle resetting at 10x3, but at a slightly heavier weight than previously used- no more than 20/9. (LB/KG)". T3: "Once the weight can be lifted for 25 reps on that last set an in increase in weight should occur." Increments: "no more than 5/2.5 to 10/4.5 (LB/KG) be added workout to workout for novices and early intermediates". Start: "Take the last weight from previous LP program (or start new with GZCLP!)".
 - ACSM 2009 (section 12) *(abstract)*: "it is recommended that 2-10% increase in load be applied when the individual can perform the current workload for one to two repetitions over the desired number."
 
-**One reading is open.** The post defines each stage's failure by "base volume", the total reps of its sets: "adding weight workout to workout and when base volume of 15 is missed", "until the failure to reach base volume of 30 reps". The app instead needs every set to reach its target (`program.dart:195-197`). For T1 3,3,3,2,4 (15 reps, one set short) the app drops to 6×2+, while a plain total of 15 would count as reaching base volume. The post never addresses a short set made up on the AMRAP, and its general T1 section says "+" means "the minimum number of reps achieved matches preceding sets", which supports the app's reading. Left as it is.
+**Base volume.** The post defines each stage's failure by "base volume", the total reps of its sets: "adding weight workout to workout and when base volume of 15 is missed", "until the failure to reach base volume of 30 reps". The app needed every set to reach its target until ADR 60, which now judges by the total: T1 3,3,3,2,4 (15 reps, one set short) adds weight where it dropped to 6×2+. Its general T1 section says "+" means "the minimum number of reps achieved matches preceding sets"; that is outside the GZCLP rules, which name base volume each time. Past decisions are `progression` lines in the log, folded as written, so history does not change.
 
 **Verdict.** Matches the program as written, with three simplifications that stay inside it: the T2 reset bump (15 or 20 lb, within "no more than 20"), the T3 bump (5 lb; the post gives no amount), and the 5 or 10 lb increments (the post's range, split by upper and lower body). The 65% T2 start is the post's "base T2 intensity" from its general T2 section; the post starts GZCLP itself from the last program's weights or the bar. GZCLP is a coach's program, not a tested protocol; its 5 to 10 lb steps are 2 to 7% on typical loads (5 lb on 135, 10 lb on 225), inside ACSM's 2 to 10%.
 
-**Proposed change.** None.
+**Change made.** ADR 60.
 
 ## 14. Preset cycle
 

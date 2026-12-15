@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../engine/strength.dart';
 import 'app_state.dart';
 import 'events.dart';
 import 'kotlin.dart';
@@ -7,8 +8,8 @@ import 'muscles.dart';
 import 'stats.dart';
 import 'time.dart';
 
-/// One muscle's share of one logged set: 1 per set for a primary muscle,
-/// 0.5 for a secondary one, as [MuscleWork.load] counts.
+/// One muscle's share of one logged set: [Muscles.credit] per set, a set
+/// taken to failure counting [failureFactor] times.
 typedef Hit = ({Stamp at, Muscle muscle, double load});
 
 /// The fatigue at which a muscle reads 0% recovered.
@@ -17,8 +18,13 @@ const fullFatigue = 8.0;
 /// The share recovered at which a muscle counts as back.
 const recoveredAt = 0.9;
 
-const bigHours = 48.0;
-const smallHours = 36.0;
+/// What one set taken to failure weighs against one stopped short of it:
+/// Refalo 2023's velocity loss after sets to failure over sets left at 3
+/// reps in reserve (ADR 60).
+const failureFactor = 3.0;
+
+const bigHours = 24.0;
+const smallHours = 18.0;
 
 const big = {
   Muscle.chest,
@@ -55,15 +61,23 @@ extension MuscleHits on AppState {
   List<Hit> hits() => [
     for (final t in timedSets())
       if (t.set.done)
-        if (builtins.targets(t.set.exercise) case final m?) ...[
-          for (final p in m.primary)
-            (at: t.at, muscle: p, load: (t.set.sets ?? 1).toDouble()),
-          for (final s in m.secondary)
-            if (!m.primary.contains(s))
-              (at: t.at, muscle: s, load: (t.set.sets ?? 1) * 0.5),
-        ],
+        if (builtins.targets(t.set.exercise) case final m?)
+          for (final MapEntry(key: muscle, value: c) in Muscles.credit(
+            m,
+          ).entries)
+            (at: t.at, muscle: muscle, load: c * setsWeighed(t.set)),
   ];
 }
+
+/// Whether [set] was taken to failure: the strength model reads it at 0
+/// reps in reserve (an AMRAP or a missed set, or RPE 10).
+bool toFailure(SetLogged set) =>
+    rirForSet(set.rpe, set.amrap, set.actualReps < set.targetReps) == 0;
+
+/// The sets [set]'s line stands for, its one set to failure, if any,
+/// counted [failureFactor] times.
+double setsWeighed(SetLogged set) =>
+    (set.sets ?? 1) - 1 + (toFailure(set) ? failureFactor : 1.0);
 
 /// Each muscle's fatigue at [now]: every hit decays exponentially with the
 /// muscle's time constant from the moment it was logged. Hits after [now]
