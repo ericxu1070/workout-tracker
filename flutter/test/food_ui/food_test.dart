@@ -587,6 +587,23 @@ void main() {
       expect(find.text('Dinner'), findsNothing);
     });
 
+    testWidgets('shots minutes apart all save: none reads as in the future', (
+      tester,
+    ) async {
+      final kit = Kit();
+      kit.photos
+        ..shots.addAll([kit.photo(0x6aa84f), kit.photo(0xe69138)])
+        ..onCamera = () => kit.clock = kit.clock.plusSeconds(120);
+      await open(tester, kit, seed: const []);
+      await tapText(tester, 'Take photo');
+      expect(find.text('Choose an earlier time'), findsNothing);
+      await tapText(tester, 'Save 2 meals');
+      expect(mealFiles(kit), [
+        FoodLog.name(now.plusSeconds(120)),
+        FoodLog.name(now.plusSeconds(240)),
+      ]);
+    });
+
     testWidgets('a tap selects a photo, and its day and time change alone', (
       tester,
     ) async {

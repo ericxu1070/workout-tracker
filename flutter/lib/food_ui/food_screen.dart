@@ -45,9 +45,9 @@ final class _AddMeal extends _Sheet {
 
   Shot get shot => shots[selected];
 
-  _AddMeal copyWith({List<Shot>? shots, int? selected}) => _AddMeal(
+  _AddMeal copyWith({List<Shot>? shots, int? selected, Stamp? now}) => _AddMeal(
     shots ?? this.shots,
-    now,
+    now ?? this.now,
     camera: camera,
     selected: selected ?? this.selected,
   );
@@ -275,6 +275,7 @@ class _FoodScreenState extends State<FoodScreen> {
         final _AddMeal c => c.copyWith(
           shots: [...c.shots, ...shots],
           selected: c.shots.length + first,
+          now: now,
         ),
         _ => _AddMeal(shots, now, camera: camera, selected: first),
       });

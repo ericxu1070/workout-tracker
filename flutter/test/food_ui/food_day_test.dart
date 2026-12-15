@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/food/food_log.dart';
 import 'package:repsilon/history/week_view.dart';
 import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 
 import '../home/harness.dart' as home;
@@ -18,13 +20,28 @@ void main() {
   ) async {
     final kit = Kit()..meal(late, 0x6aa84f);
     surface(tester, 360, 1600);
-    await tester.pumpWidget(app(food(kit, Recorder(() => now, const []))));
+    await tester.pumpWidget(
+      app(
+        food(
+          kit,
+          Recorder(() => now, [
+            FoodEstimate(
+              meal: FoodLog.name(late),
+              label: 'Toast',
+              kcalLow: 150,
+              kcalHigh: 220,
+              confirmed: true,
+            ),
+          ]),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('No meals yet today'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Day before'));
     await tester.pumpAndSettle();
-    expect(find.text('Dinner'), findsOneWidget);
-    expect(find.text('1:30 AM'), findsOneWidget);
+    expect(find.text('Dinner · 150–220 kcal'), findsOneWidget);
+    expect(find.text('1:30 AM · 150–220 kcal'), findsOneWidget);
 
     await home.pumpWhole(tester, home.home(AppState(), meals: [late]), 360);
     expect(find.text('No meals yet'), findsOneWidget);
