@@ -18,7 +18,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 1. Onboarding (first-run setup) | 27 | 16 | 10 | 1 | 0 |
 | 2. The tab bar | 13 | 9 | 4 | 0 | 0 |
 | 2b. Shared controls and screen shell (every screen) | 45 | 28 | 9 | 7 | 1 |
-| 3. Workout tab and its three parts | 55 | 35 | 15 | 5 | 0 |
+| 3. Workout tab and its three parts | 55 | 36 | 15 | 4 | 0 |
 | 4. Workout in progress | 23 | 17 | 5 | 0 | 1 |
 | 5. History | 26 | 15 | 11 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 35 | 23 | 12 | 0 | 0 |
@@ -31,14 +31,14 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 0 | 1 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 0 | 0 | 1 |
 | 15. Background behavior | 16 | 1 | 0 | 4 | 11 |
-| **All** | **409** | **263** | **82** | **43** | **21** |
+| **All** | **409** | **264** | **82** | **42** | **21** |
 
 | Group | Rows | tested | changed | phone | not ported |
 |---|---|---|---|---|---|
 | 1. Onboarding (first-run setup) | 27 | 24 | 3 | 0 | 0 |
 | 2. The tab bar | 13 | 8 | 5 | 0 | 0 |
 | 2b. Shared controls and screen shell (every screen) | 45 | 32 | 5 | 7 | 1 |
-| 3. Workout tab and its three parts | 55 | 37 | 14 | 4 | 0 |
+| 3. Workout tab and its three parts | 55 | 38 | 14 | 3 | 0 |
 | 4. Workout in progress | 23 | 19 | 4 | 0 | 0 |
 | 5. History | 26 | 18 | 8 | 0 | 0 |
 | 6. Exercises, a lift's page, body weight and Strength | 35 | 21 | 13 | 0 | 1 |
@@ -51,7 +51,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 1 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **409** | **309** | **74** | **24** | **2** |
+| **All** | **409** | **310** | **74** | **23** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -124,7 +124,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | tabs.order | Five tabs in order: Workout (dumbbell), History (clock), Exercises (line chart), Social (people), Food (utensils). | screen | `ui/Components.kt` `Tab`, `Tab.icon` | golden | changed (Eric, #246): Home, Progress, Exercises and Account with the raised Track button in the middle; `flutter/test/home/home_test.dart` ('the tab bar draws four tabs and the Track button') |
 | tabs.home | The app opens on Exercises, or on Workout while a workout or cardio session runs; Back from another tab returns there before leaving the app. | background | `ui/Components.kt` `homeTab`; `MainActivity.kt` `back` | widget | changed (Eric 2026-12-13): the app opens on Home; Back from another tab returns to Home, and Back on Home leaves the app; `flutter/test/app/shell_test.dart` ('tabs.home: ...') |
 | home.past-year | Home's Past year card: a week a column for 53 weeks, today ringed, days ahead blank, scrolling sideways from this week under month labels that stay whole. | control | none: Home is the port's own tab (#246) | widget | changed (Eric 2026-12-14): a Lifting, Stretch, Cardio, All switch (kept across restarts as a setting, never in the log, ADR 63; `flutter/test/settings_ui/setup_test.dart` 'the Past year view chosen survives a restart...') shades each day by its minutes of that activity in five steps at 15, 30, 60 and 90 minutes, over a Less to More key; each day says its minutes to TalkBack (ADR 53); `flutter/test/home/year_activity_test.dart`, `flutter/test/home/year_chart_test.dart`, goldens year-VIEW-* in `flutter/test/home/home_golden_test.dart` |
-| home.train-at-home | Home's Muscles card on Untrained lists "Train at home" under the map: up to three muscles untrained 2 days or more and back by the Recovery view's rule, longest untrained first, each with one bodyweight move, its muscle and sets × reps, How to and a primary Log pill; Log or a tap anywhere else on the row opens Quick log filled in, How to opens the move's page. | control | none: Home is the port's own tab (#246) | widget | new (Eric 2026-12-14): ADR 54; `flutter/test/home/train_at_home_test.dart`, `flutter/test/home/train_at_home_ui_test.dart`, goldens muscles-untrained-* in `flutter/test/home/home_golden_test.dart` |
+| home.train-at-home | Home's Muscles card on Untrained lists "Train at home" under the map: up to three muscles untrained 2 days or more and back by the Recovery view's rule, longest untrained first, each row the bodyweight move's name and its muscle with a primary Log pill beside them at any width and text size, no sets or reps shown; a tap on the name opens the move's page; Log writes the suggested sets × reps as one-off sets at once (the undo bar names them), or for a hold opens a timer (the stretch player's countdown and cues, a side for a one-sided hold) that logs one set of the seconds held. | control | none: Home is the port's own tab (#246) | widget | new (Eric 2026-12-14): ADR 54; `flutter/test/home/train_at_home_test.dart`, `flutter/test/home/train_at_home_ui_test.dart`, goldens muscles-untrained-* in `flutter/test/home/home_golden_test.dart` |
 | tabs.bar | A floating Liquid Glass capsule 60 dp high, 16 dp from the sides above the navigation bar, with a shadow; the current tab sits on a neutral pill, icon and label in fg (others fg2, 24 dp icons, 10 sp labels, 600 weight on the current). | control | `ui/Components.kt` `TabBar`, `GlassTabBar`, `tabBarHeight`, `TabFrame` (its own `Backdrop`); `ui/Glass.kt` `glassPane`, `halo`; `ui/Lens.kt` `glassLens` | golden | changed (Eric 2026-12-13): muted glass, the blurred page under the page color at 80% or more with a hairline edge and a lower shadow; no sheen, rim or lens (ADR 42); `flutter/test/home/home_golden_test.dart` (golden home, the bar with four tabs and Track), `flutter/test/ui/contrast_test.dart` ('the tab bar is see-through and its labels read over the page and cards') |
 | tabs.select | A tab is chosen as the finger lands; each tab is a Tab role, selected for TalkBack. | control | `ui/Components.kt` `ThumbRow` (`onDown`) | widget | `flutter/test/ui/controls_test.dart` ('a tab is chosen as the finger lands') |
 | tabs.drag-pill | Hold the pill and the bar swells to 1.04 (long press); drag it along the bar, it lifts and squashes with its speed and springs after the finger; let go over a tab to choose it. Only a finger landing on the pill drags it. | gesture | `ui/Components.kt` `ThumbRow`; `ui/Thumb.kt` `ThumbMotion`, `thumbPill` | widget | `flutter/test/app/shell_test.dart` ('tabs.drag-pill: the pill dragged along the bar, past Track, chooses the tab it is let go over'), `flutter/test/ui/controls_test.dart` ('dragging the segmented thumb chooses the segment it is let go over') and `flutter/test/home/home_test.dart` ('Track takes taps to its 64 dp edge, and the pill dragged onto it picks no tab') |
@@ -239,7 +239,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 | stretch.player.controls | Bottom controls: "Previous move" (dimmed on the first), a 56 dp "Pause" / "Resume" button, "Next move"; each cuts off speech. | control | `ui/Stretch.kt` `GuidedStretchPlayerScreen` | widget | `flutter/test/stretch_ui/player_test.dart` |
 | stretch.player.ring | Countdown ring: grey while getting ready or switching sides ("Get ready", "Switch"), accent during the hold ("sec"); a dynamic move adds an inner ring per phase, the phase name, and "Rep N of M". | animation | `ui/Stretch.kt` `CountdownRing` | golden | `flutter/test/stretch_ui/stretch_golden_test.dart` (golden player; `flutter/test/stretch_ui/player_test.dart` counts down getting ready, then the hold) |
 | stretch.player.rolling-number | The countdown digits roll down to the next value (260 ms slide, 180 ms fade in, 120 ms out); read as plain text. | animation | `ui/Stretch.kt` `RollingNumber` | widget | `flutter/test/ui/parity_controls_test.dart` |
-| stretch.player.screen-on | The screen stays on while the player runs. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`keepScreenOn`) | phone | phone |
+| stretch.player.screen-on | The screen stays on while the player runs. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`keepScreenOn`) | widget | `flutter/test/stretch_ui/player_test.dart` ('stretch.player.screen-on: ...', over a fake screen channel), `flutter/android/app/src/test/kotlin/dev/gzclp/tracker/KeptTest.kt` (`keepOn` and the gym pass's `bright` never clear each other) |
 | stretch.player.cues | At each cue the phone taps (30 ms for a tone cue, 50 ms for words) when Haptics is on, and when Sound is on speaks the words with the on-device voice, or beeps, at media volume, ducking music. | haptic | `stretch/StretchCoach.kt` `StretchCoach.play` | phone | phone |
 | stretch.player.voice | The coach speaks in the text-to-speech engine's default voice; it never picks one. | background | `stretch/StretchCoach.kt` `StretchCoach` (`TextToSpeech`) | widget | changed (Eric 2026-12-13): once per app run the coach moves to Google's speech engine when it is installed, holding the last cued words until it has started (ADR 48), then picks the engine's best English voice that is offline and installed, in the phone's English region, else en-US, else any English, by highest quality then lowest latency, and keeps the default when none qualifies or the lookup fails (`flutter/test/stretch/voice_pick_test.dart`, `flutter/test/stretch_ui/device_coach_test.dart`) |
 | stretch.player.leave | Leaving mid-routine (Back, the back button or a swipe) logs the moves already held, if any. | background | `ui/Stretch.kt` `GuidedStretchPlayerScreen` (`onLeave`) | widget | `flutter/test/stretch_ui/player_test.dart` ('leaving mid-routine logs the moves already held') |

@@ -203,7 +203,7 @@ void main() {
     await tester.tap(find.text('Untrained').first, warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(said('Today to 14 days or more'), findsOneWidget);
-    expect(find.text('Calves'), findsOneWidget);
+    expect(find.text('Calves'), findsNWidgets(2));
     expect(find.text('6\u00a0days'), findsOneWidget);
     expect(find.text('No sets yet'), findsNWidgets(2));
     semantics.dispose();
