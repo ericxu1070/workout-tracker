@@ -92,16 +92,17 @@ final _caption = TextStyles.weighted(TextStyles.footnote, 500);
 
 int _ring(int i) => _middle - (i - _middle).abs();
 
-/// The room a free bubble of radius [r] has to lean in, in dp from its
-/// rest center: to within [_clear] of the finger, and to within [Space.xs]
-/// of the bubble [caught], of radius [other], whose center is [apart] plus
-/// [Space.xs] away.
+/// What a free bubble of radius [r] must keep clear of as it leans, each
+/// from its rest center: the [finger], the bubble [by] whose rest center is
+/// [caught] and whose radius is [other], and the [captions] of the other
+/// bubbles, each with its bubble's index and rest center.
 typedef _Room = ({
   double r,
-  double finger,
-  int? caught,
-  double apart,
+  Offset finger,
+  int? by,
+  Offset caught,
   double other,
+  List<(int, Rect, Offset)> captions,
 });
 
 /// A bubble at rest: its center in the menu's layer, its diameter, and the
@@ -264,11 +265,6 @@ double _longestWord(String label, TextScaler text) => label
     .split(' ')
     .map((w) => _measure(w, text, double.infinity).width)
     .reduce(math.max);
-
-/// The share of a full lean whose stretched circle, of radius [r], still
-/// fits in [space].
-double _room(double space, double r) =>
-    math.max(0, space / (_lean + r * _long));
 
 double _gauss(double d, double spread) =>
     math.exp(-d * d / (2 * spread * spread));
@@ -647,20 +643,24 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
           : free && caught == null
           ? 1 + _swell * reach * _gauss(d, _spread)
           : 1.0;
-      final pull = free && d > 0
-          ? v / d * (_lean * reach * _gravity(i, d, caught))
-          : Offset.zero;
       _motion._rooms[i] = free
           ? (
               r: s.bubble / 2,
-              finger: d - _clear,
-              caught: caught,
-              apart: caught == null
-                  ? double.infinity
-                  : (_spots[caught].at - s.at).distance - Space.xs,
+              finger: v,
+              by: caught,
+              caught: caught == null ? Offset.zero : _spots[caught].at - s.at,
               other: caught == null ? 0 : _spots[caught].bubble / 2,
+              captions: [
+                for (final (j, o) in _spots.indexed)
+                  if (j != i) (j, _shapes(o)[1].shift(-s.at), o.at - s.at),
+              ],
             )
           : null;
+      final pull = free && d > 0
+          ? v /
+                d *
+                _motion._most(i, v / d, _lean * reach * _gauss(d, _pullSpread))
+          : Offset.zero;
       _aimAt(i, mag, pull, on);
     }
     if (caught == _motion._over) {
@@ -674,22 +674,6 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     if (caught != null) HapticFeedback.selectionClick();
     if (caught != _middle) return;
     _sub.value > 0 ? _bloomSubs() : _rest(local);
-  }
-
-  /// How far bubble [i] stretches toward a finger [d] away, from 0 to 1:
-  /// with nearness, but never so far that its circle reaches within [_clear]
-  /// of the finger or within [Space.xs] of the bubble [caught] at its
-  /// capture size.
-  double _gravity(int i, double d, int? caught) {
-    final r = _spots[i].bubble / 2;
-    final near = math.min(_gauss(d, _pullSpread), _room(d - r - _clear, r));
-    if (caught == null) return near;
-    final c = _spots[caught];
-    final apart = (c.at - _spots[i].at).distance;
-    return math.min(
-      near,
-      _room(apart - c.bubble / 2 * _capture - r - Space.xs, r),
-    );
   }
 
   void _rest(Offset local) {
@@ -965,23 +949,67 @@ final class TrackMotion {
   /// falls.
   Offset pull(int i) {
     final p = Offset(_xy[i].$1.value, _xy[i].$2.value);
-    final most = switch (_rooms[i]) {
-      null => double.infinity,
-      final n =>
-        _lean *
-            _room(
-              math.min(
-                        n.finger,
-                        n.apart -
-                            n.other *
-                                (n.caught == null ? 0 : magnify(n.caught!)),
-                      ) /
-                      magnify(i) -
-                  n.r,
-              n.r,
-            ),
-    };
-    return (p.distance > most ? p * (most / p.distance) : p) * _left(i);
+    final len = p.distance;
+    return (len > 0 ? p / len * _most(i, p / len, len) : p) * _left(i);
+  }
+
+  /// The longest lean up to [len] along [dir] at which bubble [i]'s circle,
+  /// stretched and magnified as drawn, stays [_clear] from the finger and
+  /// [Space.xs] from the captured bubble and from every other caption shown.
+  double _most(int i, Offset dir, double len) {
+    final room = _rooms[i];
+    if (room == null) return len;
+    final m = magnify(i);
+    final across = Offset(-dir.dy, dir.dx);
+    bool fits(double l) {
+      final u = l / _lean;
+      final at = dir * (m * l);
+      final a = m * room.r * (1 + _long * u);
+      final b = m * room.r * math.max(0.5, 1 - _thin * u);
+      bool clear(Offset q, double gap) {
+        final v = q - at;
+        final x = (v.dx * dir.dx + v.dy * dir.dy) / (a + gap);
+        final y = (v.dx * across.dx + v.dy * across.dy) / (b + gap);
+        return x * x + y * y >= 1;
+      }
+
+      if (!clear(room.finger, _clear)) return false;
+      if (room.by case final by?) {
+        final c = room.caught - at;
+        final rim = room.other * magnify(by);
+        if (c.distance <= rim ||
+            !clear(room.caught - c / c.distance * rim, Space.xs)) {
+          return false;
+        }
+      }
+      for (final (j, rest, c) in room.captions) {
+        if (j >= _arc.length && bloom <= 0) continue;
+        final g = magnify(j);
+        final k = Rect.fromPoints(
+          c + (rest.topLeft - c) * g,
+          c + (rest.bottomRight - c) * g,
+        );
+        final q = Offset(
+          at.dx.clamp(k.left, k.right),
+          at.dy.clamp(k.top, k.bottom),
+        );
+        if (q == at || !clear(q, Space.xs)) return false;
+      }
+      return true;
+    }
+
+    if (fits(len)) return len;
+    var lo = 0.0;
+    var hi = len;
+    for (var k = 0; k < 12; k++) {
+      final mid = (lo + hi) / 2;
+      if (fits(mid)) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
   }
 
   double _stretch(int i) => pull(i).distance / _lean;

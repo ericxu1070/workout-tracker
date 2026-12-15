@@ -183,8 +183,8 @@ Iterable<Offset> outline(Drawn b) sync* {
 /// Drags [g] along the arc through the five bubbles' rest centers [rest],
 /// one frame at a time, and checks every frame once it has reached Cardio:
 /// some bubble is drawn stretched toward the finger at least [least] times
-/// longer than wide, and no bubble but the captured one comes near the
-/// finger or overlaps the captured one.
+/// longer than wide, and no bubble but the captured one leans over the
+/// finger, into the captured one or over another bubble's caption.
 Future<void> sweepArc(
   WidgetTester tester,
   TestGesture g,
@@ -230,6 +230,14 @@ Future<void> sweepArc(
           final into = outline(b)
               .any((p) => (p - round.center).distance <= reach);
           expect(into && leans, isFalse, reason: '$l leans into $c, $why');
+        }
+        for (final o in labels.where((o) => o != l)) {
+          final k = tester.getRect(captionText(o));
+          expect(
+            leans && outline(b).any(k.contains),
+            isFalse,
+            reason: '$l leans over the caption of $o, $why',
+          );
         }
       }
     }
@@ -362,13 +370,15 @@ void main() {
   });
 
   testWidgets('Track: a finger dragged across the bubbles, held from the + '
-      'or after a tap, always has a bubble stretched toward it, the ones '
-      'beside a captured one too, and none reaches the finger or the '
-      'captured one, from 320 to 440 dp at 100% and 200% text', (tester) async {
+      'or after a tap, always has a bubble stretched toward it at 100% text, '
+      'the ones beside a captured one too, and none leans over the finger, '
+      'into the captured one or over a caption, from 320 to 440 dp at 100% '
+      'and 200% text', (tester) async {
     await launch(tester, weighed());
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     for (final text in [1.0, 2.0]) {
       tester.platformDispatcher.textScaleFactorTestValue = text;
+      final least = text == 1 ? 1.15 : 1.0;
       for (final w in [
         for (var w = 320.0; w <= 440; w += 20) w,
         1080 / 2.625,
@@ -382,8 +392,8 @@ void main() {
           g,
           trackCenter(tester),
           rest,
-          '$w dp, '
-          '${text}x, held',
+          '$w dp, ${text}x, held',
+          least: least,
         );
         await g.moveTo(Offset(w / 2, 40));
         await g.up();
@@ -394,7 +404,14 @@ void main() {
         await settle(tester);
         final empty = Offset(w / 2, 120);
         final t = await tester.startGesture(empty);
-        await sweepArc(tester, t, empty, rest, '$w dp, ${text}x, tapped');
+        await sweepArc(
+          tester,
+          t,
+          empty,
+          rest,
+          '$w dp, ${text}x, tapped',
+          least: least,
+        );
         await t.moveTo(Offset(w / 2, 40));
         await t.up();
         await settle(tester);
