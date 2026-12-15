@@ -76,11 +76,11 @@ const _catch = 16.0;
 const _letGo = 12.0;
 const _finger = 40.0;
 const _still = 12.0;
-const _pullSpread = 70.0;
-const _pullFade = 32.0;
+const _pullSpread = 110.0;
+const _clear = Space.sm;
 const _lean = 12.0;
-const _long = 0.3;
-const _thin = 0.12;
+const _long = 0.5;
+const _thin = 0.18;
 const _dim = 0.4;
 const _blur = 2.0;
 
@@ -91,6 +91,18 @@ const _falls = [(at: 50, ms: 150), (at: 25, ms: 150), (at: 0, ms: 150)];
 final _caption = TextStyles.weighted(TextStyles.footnote, 500);
 
 int _ring(int i) => _middle - (i - _middle).abs();
+
+/// The room a free bubble of radius [r] has to lean in, in dp from its
+/// rest center: to within [_clear] of the finger, and to within [Space.xs]
+/// of the bubble [caught], of radius [other], whose center is [apart] plus
+/// [Space.xs] away.
+typedef _Room = ({
+  double r,
+  double finger,
+  int? caught,
+  double apart,
+  double other,
+});
 
 /// A bubble at rest: its center in the menu's layer, its diameter, and the
 /// caption under it as laid out within [wrap].
@@ -253,6 +265,11 @@ double _longestWord(String label, TextScaler text) => label
     .map((w) => _measure(w, text, double.infinity).width)
     .reduce(math.max);
 
+/// The share of a full lean whose stretched circle, of radius [r], still
+/// fits in [space].
+double _room(double space, double r) =>
+    math.max(0, space / (_lean + r * _long));
+
 double _gauss(double d, double spread) =>
     math.exp(-d * d / (2 * spread * spread));
 
@@ -287,27 +304,59 @@ bool _near(Offset p, List<Offset> points, double pad) {
 }
 
 /// A value that follows its target on a spring, from wherever it is and as
-/// fast as it moves, or jumps there with animations off.
-final class _Aimed {
-  _Aimed(TickerProvider vsync, this._to)
-    : c = AnimationController.unbounded(vsync: vsync, value: _to);
+/// fast as it moves, or jumps there with animations off. Each frame steps
+/// the spring by the time since the last, so a target moved on every frame
+/// is still followed.
+final class _Aimed extends ValueNotifier<double> {
+  _Aimed(TickerProvider vsync, this._to) : super(_to) {
+    _ticker = vsync.createTicker(_tick);
+  }
 
-  final AnimationController c;
+  late final Ticker _ticker;
   double _to;
+  double _velocity = 0;
+  SpringDescription? _spring;
+  Duration _last = Duration.zero;
 
   void aim(double to, SpringDescription spring, {required bool on}) {
     if (!on) {
       rest(to);
       return;
     }
-    if ((_to - to).abs() < 1e-4) return;
     _to = to;
-    c.animateWith(
-      SpringSimulation(spring, c.value, to, c.velocity, snapToEnd: true),
-    );
+    _spring = spring;
+    if (!_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
   }
 
-  void rest(double at) => c.value = _to = at;
+  void rest(double at) {
+    _ticker.stop();
+    _spring = null;
+    _velocity = 0;
+    value = _to = at;
+  }
+
+  void _tick(Duration elapsed) {
+    final spring = _spring;
+    if (spring == null) return;
+    final t = (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
+    _last = elapsed;
+    final sim = SpringSimulation(spring, value, _to, _velocity);
+    if (sim.isDone(t)) {
+      rest(_to);
+      return;
+    }
+    _velocity = sim.dx(t);
+    value = sim.x(t);
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
 }
 
 /// The Track button's menu: five bubbles on an arc over the button, Workout
@@ -353,13 +402,9 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   late final _mags = [for (final _ in _all) _Aimed(this, 1)];
   late final _xs = [for (final _ in _all) _Aimed(this, 0)];
   late final _ys = [for (final _ in _all) _Aimed(this, 0)];
-  late final _motion = TrackMotion._(
-    _t,
-    _shut,
-    _sub.c,
-    [for (final m in _mags) m.c],
-    [for (final (i, x) in _xs.indexed) (x.c, _ys[i].c)],
-  );
+  late final _motion = TrackMotion._(_t, _shut, _sub, _mags, [
+    for (final (i, x) in _xs.indexed) (x, _ys[i]),
+  ]);
   final _bloomed = ValueNotifier(false);
   final _shown = ValueNotifier(false);
   final _page = GlobalKey();
@@ -372,7 +417,6 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   PointerDownEvent? _press;
   var _dragging = false;
   var _snapping = false;
-  int? _over;
   Timer? _resting;
   Offset _restAt = Offset.zero;
 
@@ -400,8 +444,10 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void dispose() {
     widget.open.removeListener(_moved);
     _resting?.cancel();
-    for (final c in [_t, _shut, _sub.c, ..._motion._mags, ..._motion._pulls]) {
-      c.dispose();
+    _t.dispose();
+    _shut.dispose();
+    for (final a in [_sub, ..._mags, ..._xs, ..._ys]) {
+      a.dispose();
     }
     _bloomed.dispose();
     _shown.dispose();
@@ -419,6 +465,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       _t.duration = Duration(milliseconds: _motion._plan.ms);
       _shut.value = 0;
       _sub.rest(0);
+      _restAll();
       _bloomed.value = false;
       if (_blurred.value == null) _snapNext();
       _shown.value = true;
@@ -433,13 +480,17 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _press = null;
     _dragging = false;
     _resting?.cancel();
-    _over = null;
+    _motion._over = null;
     _t.stop();
     final kept = _motion._kept;
     for (var i = 0; i < _all.length; i++) {
       if (i == kept) continue;
-      _aimAt(i, 1, Offset.zero, on);
+      final p = on ? _motion.pull(i) : Offset.zero;
+      _mags[i].aim(1, Motion.magnify, on: on);
+      _xs[i].rest(p.dx);
+      _ys[i].rest(p.dy);
     }
+    _motion._rooms.fillRange(0, _all.length, null);
     if ((kept ?? 0) < _arc.length) _sub.aim(0, Motion.collapse, on: on);
     _bloomed.value = false;
     if (on) {
@@ -458,13 +509,18 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _bloomed.value = false;
     _motion._kept = null;
     _sub.rest(0);
+    _restAll();
+    _blurred.value?.dispose();
+    _blurred.value = null;
+  }
+
+  void _restAll() {
     for (var i = 0; i < _all.length; i++) {
       _mags[i].rest(1);
       _xs[i].rest(0);
       _ys[i].rest(0);
     }
-    _blurred.value?.dispose();
-    _blurred.value = null;
+    _motion._rooms.fillRange(0, _all.length, null);
   }
 
   void _snapNext() {
@@ -553,7 +609,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
         best = i;
       }
     }
-    final held = _over;
+    final held = _motion._over;
     if (held != null &&
         _visible(held) &&
         d(held) < _edge(held) + _letGo &&
@@ -585,35 +641,55 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     for (final (i, s) in _spots.indexed) {
       final v = local - s.at;
       final d = v.distance;
-      final free = on && caught == null && _visible(i);
+      final free = on && i != caught && _visible(i);
       final mag = i == caught
           ? _capture
-          : free
+          : free && caught == null
           ? 1 + _swell * reach * _gauss(d, _spread)
           : 1.0;
       final pull = free && d > 0
-          ? v /
-                d *
-                (_lean *
-                    reach *
-                    _gauss(d, _pullSpread) *
-                    Curves.easeInOut.transform(
-                      ((d - _edge(i)) / _pullFade).clamp(0.0, 1.0),
-                    ))
+          ? v / d * (_lean * reach * _gravity(i, d, caught))
           : Offset.zero;
+      _motion._rooms[i] = free
+          ? (
+              r: s.bubble / 2,
+              finger: d - _clear,
+              caught: caught,
+              apart: caught == null
+                  ? double.infinity
+                  : (_spots[caught].at - s.at).distance - Space.xs,
+              other: caught == null ? 0 : _spots[caught].bubble / 2,
+            )
+          : null;
       _aimAt(i, mag, pull, on);
     }
-    if (caught == _over) {
+    if (caught == _motion._over) {
       if (caught == _middle && (local - _restAt).distance > _still) {
         _rest(local);
       }
       return;
     }
-    _over = caught;
+    _motion._over = caught;
     _resting?.cancel();
     if (caught != null) HapticFeedback.selectionClick();
     if (caught != _middle) return;
-    _sub.c.value > 0 ? _bloomSubs() : _rest(local);
+    _sub.value > 0 ? _bloomSubs() : _rest(local);
+  }
+
+  /// How far bubble [i] stretches toward a finger [d] away, from 0 to 1:
+  /// with nearness, but never so far that its circle reaches within [_clear]
+  /// of the finger or within [Space.xs] of the bubble [caught] at its
+  /// capture size.
+  double _gravity(int i, double d, int? caught) {
+    final r = _spots[i].bubble / 2;
+    final near = math.min(_gauss(d, _pullSpread), _room(d - r - _clear, r));
+    if (caught == null) return near;
+    final c = _spots[caught];
+    final apart = (c.at - _spots[i].at).distance;
+    return math.min(
+      near,
+      _room(apart - c.bubble / 2 * _capture - r - Space.xs, r),
+    );
   }
 
   void _rest(Offset local) {
@@ -674,7 +750,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
         _follow(_local(e.position));
       case PointerUpEvent():
         _follow(_local(e.position));
-        final over = _over;
+        final over = _motion._over;
         _held = false;
         if (over != null) {
           _pick(over);
@@ -813,17 +889,20 @@ final class TrackMotion {
 
   final AnimationController _t;
   final AnimationController _shut;
-  final AnimationController _sub;
-  final List<AnimationController> _mags;
-  final List<(AnimationController, AnimationController)> _xy;
-
-  Iterable<AnimationController> get _pulls => _xy.expand((p) => [p.$1, p.$2]);
+  final _Aimed _sub;
+  final List<_Aimed> _mags;
+  final List<(_Aimed, _Aimed)> _xy;
 
   /// What moves the scrim, and what moves any bubble.
   final Listenable fade;
   final Listenable tick;
   _Plan _plan = _tap;
   int? _kept;
+  int? _over;
+
+  /// The bubble a held finger has captured, if any.
+  int? get captured => _over;
+  late final _rooms = List<_Room?>.filled(_mags.length, null);
 
   /// Whether the menu opened on a hold, as a quick bloom.
   bool get held => _plan.held;
@@ -880,9 +959,30 @@ final class TrackMotion {
   /// Bubble [i]'s magnify under a held finger.
   double magnify(int i) => _mags[i].value;
 
-  /// How far bubble [i] leans toward a held finger, in dp; it stretches
-  /// along that line in step.
-  Offset pull(int i) => Offset(_xy[i].$1.value, _xy[i].$2.value);
+  /// How far bubble [i] leans toward a held finger, in dp, never so far
+  /// that its circle reaches the finger even while its spring lags behind
+  /// it; it stretches along that line in step, and both shrink away as it
+  /// falls.
+  Offset pull(int i) {
+    final p = Offset(_xy[i].$1.value, _xy[i].$2.value);
+    final most = switch (_rooms[i]) {
+      null => double.infinity,
+      final n =>
+        _lean *
+            _room(
+              math.min(
+                        n.finger,
+                        n.apart -
+                            n.other *
+                                (n.caught == null ? 0 : magnify(n.caught!)),
+                      ) /
+                      magnify(i) -
+                  n.r,
+              n.r,
+            ),
+    };
+    return (p.distance > most ? p * (most / p.distance) : p) * _left(i);
+  }
 
   double _stretch(int i) => pull(i).distance / _lean;
 

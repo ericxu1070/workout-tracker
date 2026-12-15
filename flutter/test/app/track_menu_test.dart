@@ -137,6 +137,105 @@ int at(String label) => [...labels, ...subs].indexOf(label);
 double scaleOf(WidgetTester tester, String label) =>
     motion(tester).scale(at(label));
 
+/// Bubble [label]'s circle as drawn: the transform from its own box to the
+/// screen, its center, its radius at rest, and how much longer it is drawn
+/// along its long axis than across.
+typedef Drawn = ({Matrix4 m, Offset center, double r, double aspect});
+
+Drawn drawn(WidgetTester tester, String label) {
+  final box = tester.renderObject<RenderBox>(
+    find
+        .ancestor(of: bubbleOf(label), matching: find.byType(PhysicalShape))
+        .first,
+  );
+  final m = box.getTransformTo(null);
+  final r = box.size.width / 2;
+  final (a, b, c, d) = (
+    m.entry(0, 0),
+    m.entry(0, 1),
+    m.entry(1, 0),
+    m.entry(1, 1),
+  );
+  final t = a * a + b * b + c * c + d * d;
+  final det = (a * d - b * c).abs();
+  final root = math.sqrt(math.max(0, t * t - 4 * det * det));
+  final long = math.sqrt((t + root) / 2);
+  final short = math.sqrt(math.max(1e-12, (t - root) / 2));
+  return (
+    m: m,
+    center: MatrixUtils.transformPoint(m, Offset(r, r)),
+    r: r,
+    aspect: long / short,
+  );
+}
+
+/// The points around [b]'s drawn outline.
+Iterable<Offset> outline(Drawn b) sync* {
+  for (var k = 0; k < 72; k++) {
+    final a = k * math.pi / 36;
+    yield MatrixUtils.transformPoint(
+      b.m,
+      Offset(b.r + b.r * math.cos(a), b.r + b.r * math.sin(a)),
+    );
+  }
+}
+
+/// Drags [g] along the arc through the five bubbles' rest centers [rest],
+/// one frame at a time, and checks every frame once it has reached Cardio:
+/// some bubble is drawn stretched toward the finger at least [least] times
+/// longer than wide, and no bubble but the captured one comes near the
+/// finger or overlaps the captured one.
+Future<void> sweepArc(
+  WidgetTester tester,
+  TestGesture g,
+  Offset from,
+  List<Offset> rest,
+  String where, {
+  double least = 1.15,
+}) async {
+  final m = motion(tester);
+  final path = [from, ...rest, ...rest.reversed.skip(1)];
+  var reached = false;
+  for (var j = 0; j + 1 < path.length; j++) {
+    final steps = ((path[j + 1] - path[j]).distance / 8).ceil();
+    for (var k = 1; k <= steps; k++) {
+      final finger = Offset.lerp(path[j], path[j + 1], k / steps)!;
+      await g.moveTo(finger);
+      await tester.pump(const Duration(milliseconds: 16));
+      reached = reached || j > 0;
+      if (!reached) continue;
+      final shapes = {for (final l in labels) l: drawn(tester, l)};
+      final caught = [
+        for (final l in labels)
+          if (m.captured == at(l)) l,
+      ];
+      final most = shapes.values.map((b) => b.aspect).reduce(math.max);
+      final why = '$where, finger at $finger, caught $caught';
+      expect(most, greaterThanOrEqualTo(least), reason: why);
+      for (final MapEntry(key: l, value: b) in shapes.entries) {
+        if (caught.contains(l)) continue;
+        final leans = m.pull(at(l)).distance > 1e-6;
+        final f = MatrixUtils.transformPoint(Matrix4.inverted(b.m), finger);
+        final over = (f - Offset(b.r, b.r)).distance <= b.r;
+        expect(
+          over && leans,
+          isFalse,
+          reason: '$l leans over the finger, $why',
+        );
+        for (final c in caught) {
+          final round = shapes[c]!;
+          final reach = outline(round)
+              .map((p) => (p - round.center).distance)
+              .reduce(math.max);
+          final into = outline(b)
+              .any((p) => (p - round.center).distance <= reach);
+          expect(into && leans, isFalse, reason: '$l leans into $c, $why');
+        }
+      }
+    }
+  }
+}
+
 void main() {
   testWidgets('Track on a tap: the bubbles pop out of the button one ring '
       'after another, the outer pair first and Workout last', (tester) async {
@@ -240,8 +339,73 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets('Track: the bubbles follow a finger that moves on every frame '
+      'as it moves, not only once it stops', (tester) async {
+    await launch(tester, weighed());
+    final g = await hold(tester);
+    final m = motion(tester);
+    final workout = bubbleRect(tester, 'Workout').center;
+    final start = workout + const Offset(0, 110);
+    await g.moveTo(start);
+    await tester.pump(const Duration(milliseconds: 16));
+    for (var k = 1; k <= 30; k++) {
+      await g.moveTo(start - Offset(0, k * 1.5));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final i = at('Workout');
+    expect(m.pull(i).dy, greaterThan(5));
+    expect(m.magnify(i), greaterThan(1.05));
+    expect(drawn(tester, 'Workout').aspect, greaterThan(1.2));
+    await g.moveTo(const Offset(180, 40));
+    await g.up();
+    await settle(tester);
+  });
+
+  testWidgets('Track: a finger dragged across the bubbles, held from the + '
+      'or after a tap, always has a bubble stretched toward it, the ones '
+      'beside a captured one too, and none reaches the finger or the '
+      'captured one, from 320 to 440 dp at 100% and 200% text', (tester) async {
+    await launch(tester, weighed());
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final text in [1.0, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      for (final w in [
+        for (var w = 320.0; w <= 440; w += 20) w,
+        1080 / 2.625,
+      ]) {
+        tester.view.physicalSize = Size(w * 2, 1600);
+        await settle(tester);
+        final g = await hold(tester);
+        final rest = [for (final l in labels) bubbleRect(tester, l).center];
+        await sweepArc(
+          tester,
+          g,
+          trackCenter(tester),
+          rest,
+          '$w dp, '
+          '${text}x, held',
+        );
+        await g.moveTo(Offset(w / 2, 40));
+        await g.up();
+        await settle(tester);
+        expect(trackScrim, findsNothing);
+
+        await tapTrack(tester);
+        await settle(tester);
+        final empty = Offset(w / 2, 120);
+        final t = await tester.startGesture(empty);
+        await sweepArc(tester, t, empty, rest, '$w dp, ${text}x, tapped');
+        await t.moveTo(Offset(w / 2, 40));
+        await t.up();
+        await settle(tester);
+        expect(trackScrim, findsNothing);
+      }
+    }
+  });
+
   testWidgets('Track: a finger within reach of a bubble captures it, round '
-      'and larger, with one tick, and lets the rest settle; it lets go only '
+      'and larger, with one tick, the rest at their size but leaning toward '
+      'the finger; it lets go only '
       '12 dp further out, and catches again only back within reach', (
     tester,
   ) async {
@@ -272,10 +436,18 @@ void main() {
     final round = bubbleRect(tester, 'Food');
     expect(round.width, closeTo(round.height, 0.01));
     expect(round.width, closeTo(Sizes.bubble * 1.45, 0.01));
+    final finger = food + out * (edge - 2);
     for (final l in labels.where((l) => l != 'Food')) {
       expect(scaleOf(tester, l), 1, reason: l);
-      expect(m.pull(at(l)).distance, closeTo(0, 0.01), reason: l);
+      final p = m.pull(at(l));
+      final want = finger - bubbleRect(tester, l).center;
+      if (p.distance > 0.05) {
+        final cos =
+            (p.dx * want.dx + p.dy * want.dy) / (p.distance * want.distance);
+        expect(cos, greaterThan(0.999), reason: l);
+      }
     }
+    expect(m.pull(at('Workout')).distance, greaterThan(1));
 
     await to(edge + 10);
     expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
