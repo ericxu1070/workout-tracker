@@ -98,5 +98,32 @@ void main() {
       await tester.pumpAndSettle();
       await _shot(tester, 'add-$name');
     }, skip: skip);
+
+    testWidgets('food camera $name', (tester) async {
+      final kit = Kit();
+      final shots = [
+        for (final c in [0x6aa84f, 0xe69138, 0xcc4125, 0xc9b79c]) kit.photo(c),
+      ];
+      kit.camera = FakeCamera(() => shots.removeAt(0));
+      surface(tester, width, 760);
+      await kit.precache(tester);
+      await tester.pumpWidget(
+        app(
+          food(kit, Recorder(() => now, const [])),
+          palette: palette,
+          width: width,
+          scale: scale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(find.text('Take photo').last);
+        await tester.pumpAndSettle();
+      }
+      await _shot(tester, 'camera-$name');
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'camera-keep-$name');
+    }, skip: skip);
   }
 }

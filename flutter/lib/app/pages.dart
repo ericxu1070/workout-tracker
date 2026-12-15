@@ -70,13 +70,15 @@ StretchCoach deviceCoach(Prefs prefs) => DeviceCoach(
 );
 
 /// What the food page needs beyond the log: the meal photos, the camera and
-/// picker, the photo guesses, the barcode lookup, and the food memory that
-/// [learn] teaches and [forget] trims.
+/// picker, the photo guesses, the barcode lookup, the in-app camera (null
+/// where there is none), and the food memory that [learn] teaches and
+/// [forget] trims.
 typedef FoodKit = ({
   FoodLog food,
   PhotoSource photos,
   Guesses guesses,
   Future<Lookup> Function(String barcode) lookup,
+  Lens? lens,
   void Function(File photo, FoodEstimate est)? learn,
   void Function(List<String> photos)? forget,
 });
@@ -92,6 +94,7 @@ FoodKit tempFoods() => (
   photos: PickerPhotos(),
   guesses: (_) async => const <Prediction>[],
   lookup: (_) async => const Offline(),
+  lens: null,
   learn: null,
   forget: null,
 );
@@ -551,6 +554,7 @@ final class Pages {
           guesses: kit.guesses,
           pickTime: (at) => pickTime(context, at),
           lookup: kit.lookup,
+          lens: kit.lens,
           learn: kit.learn,
           forget: kit.forget,
           onMeals: (meals) => model.meals = [for (final m in meals) m.at],

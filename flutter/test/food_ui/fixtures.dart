@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/account/progress_camera.dart';
 import 'package:repsilon/ui/pick_time.dart';
 import 'package:repsilon/food/classifier.dart';
 import 'package:repsilon/food/food_log.dart';
@@ -93,6 +94,40 @@ final class FakePhotos implements PhotoSource {
   }
 }
 
+/// An in-app camera that shows a plain color and hands over the photos
+/// [next] makes: no real camera opens in a test.
+final class FakeCamera implements Lens {
+  FakeCamera(this.next);
+
+  final File Function() next;
+  final shots = <File>[];
+  var opened = 0;
+  var closed = 0;
+  var fail = false;
+
+  @override
+  Future<void> open({required bool front}) async {
+    if (fail) throw StateError('No camera');
+    opened++;
+  }
+
+  @override
+  double get aspect => 3 / 4;
+
+  @override
+  Widget preview() => const ColoredBox(color: Color(0xFF203040));
+
+  @override
+  Future<File> shoot() async {
+    final f = next();
+    shots.add(f);
+    return f;
+  }
+
+  @override
+  Future<void> close() async => closed++;
+}
+
 final oatmeal = at(today, 8, 12);
 final lunch = at(today, 12, 40);
 final dinner = at(today.minusDays(1), 19, 5);
@@ -153,6 +188,7 @@ final class Kit {
   final Directory dir;
   late final FoodLog food;
   final photos = FakePhotos();
+  FakeCamera? camera;
   final learned = <(String, String)>[];
   final forgotten = <String>[];
   final meals = <List<Meal>>[];
@@ -180,6 +216,14 @@ final class Kit {
       ..writeAsBytesSync(plate(0x3d4b5c, color));
   }
 
+  /// This kit with the in-app camera, each shot a plate of the next color.
+  Kit withCamera() {
+    const colors = [0x6aa84f, 0xe69138, 0xcc4125, 0xc9b79c];
+    var i = 0;
+    camera = FakeCamera(() => photo(colors[i++ % colors.length]));
+    return this;
+  }
+
   /// A picked or shot photo, taken at [taken] by its EXIF.
   File photo(int color, [Stamp? taken]) {
     final f = File('${dir.path}/pick${++_n}.jpg')
@@ -205,6 +249,7 @@ final class Kit {
     guesses: (f) async => guesses,
     pickTime: pickTime ?? (t) async => null,
     lookup: lookup,
+    lens: camera,
     learn: (f, e) => learned.add((f.uri.pathSegments.last, e.label)),
     forget: forgotten.addAll,
     onMeals: meals.add,

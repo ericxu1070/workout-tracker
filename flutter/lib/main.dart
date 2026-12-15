@@ -112,7 +112,8 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass) => (
 const appVersion = String.fromEnvironment('VERSION_NAME', defaultValue: '2.0');
 
 /// The food page on the phone (`AppModel.kt`): meal photos in [dir]'s `food`
-/// folder, the camera and picker, the model's guesses after the food
+/// folder, the camera and picker, the in-app camera on Android, the model's
+/// guesses after the food
 /// memory's, which a confirmed photo teaches, and Open Food Facts. The model
 /// loads the first time a photo needs it.
 FoodKit deviceFoods(Directory dir) {
@@ -125,6 +126,7 @@ FoodKit deviceFoods(Directory dir) {
     guesses: (photo) async =>
         await (await loaded())?.guesses(photo, memory) ?? const [],
     lookup: (barcode) => OpenFoodFacts.lookup(barcode, appVersion),
+    lens: Platform.isAndroid ? PluginLens() : null,
     learn: (photo, est) async {
       final look = await (await loaded())?.embed(photo);
       if (look == null) return;
