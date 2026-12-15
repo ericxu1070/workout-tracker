@@ -1,6 +1,6 @@
 # 53. Home's Past year shades each day by its minutes of lifting, stretching or cardio
 
-Status: Accepted. Changes the Flutter port's Past year card on purpose (Eric, 2026-12-14); the Kotlin app has no such card.
+Status: Accepted. Changes the Flutter port's Past year card on purpose (Eric, 2026-12-14); the Kotlin app has no such card. ADR 63 keeps the switch's choice across restarts.
 
 ## Context
 

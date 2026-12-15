@@ -22,7 +22,7 @@ Future<void> _shot(WidgetTester tester, String name) async {
   image.dispose();
 }
 
-const _times = [0, 100, 200, 300, 450, 600];
+const _times = [0, 100, 200, 300, 420, 600, 800, 1000];
 
 void main() {
   final skip = _dir == null;
@@ -59,9 +59,12 @@ void main() {
       await _shot(tester, 'water-$name');
       await tester.tap(find.text('Log 250 ml'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await _shot(tester, 'water-pour-200-$name');
+      await tester.pump(const Duration(milliseconds: 100));
+      await _shot(tester, 'water-fill-100-$name');
+      await tester.pump(const Duration(milliseconds: 250));
+      await _shot(tester, 'water-pour-350-$name');
       await tester.pumpAndSettle();
+      await _shot(tester, 'water-end-$name');
     }, skip: skip);
   }
 
