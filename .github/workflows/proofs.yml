@@ -1,0 +1,38 @@
+name: Proofs
+
+on:
+  pull_request:
+    paths:
+      - 'proofs/**'
+      - '.github/workflows/proofs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'proofs/**'
+      - '.github/workflows/proofs.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proofs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lean toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan/toolchains
+          key: elan-${{ runner.os }}-${{ hashFiles('proofs/lean-toolchain') }}
+      - name: Build the proofs, with no sorry and no new axiom
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: proofs
+          use-mathlib-cache: true
+          axiom-audit: true
+          axiom-audit-root: Repsilon
