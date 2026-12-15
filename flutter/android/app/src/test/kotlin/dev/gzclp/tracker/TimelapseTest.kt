@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
-import android.graphics.RectF
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,7 +13,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
-/** The timelapse video's frames (ADR 66): the same order and timing as the app's slideshow, each photo whole, in the encoder's colors. */
+/** The timelapse video's frames (ADR 66): the same order and timing as the app's slideshow, each photo framed as the camera frames it, in the encoder's colors. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -32,10 +31,13 @@ class TimelapseTest {
         assertEquals(Timelapse.Frame(1, 2, 1f), Timelapse.frame(35, 12))
     }
 
-    @Test fun aPhotoIsFittedWholeAndCenteredWithItsShape() {
-        val box = Rect(0, 0, 720, 864)
-        assertEquals(RectF(36f, 0f, 684f, 864f), Timelapse.fit(3000, 4000, box))
-        assertEquals(RectF(0f, 162f, 720f, 702f), Timelapse.fit(4000, 3000, box))
+    @Test fun eachPhotoIsCroppedToTheCamerasThreeByFourFrameAboutItsCenter() {
+        assertEquals(Rect(0, 0, 3000, 4000), Timelapse.crop(3000, 4000))
+        assertEquals(Rect(875, 0, 3125, 3000), Timelapse.crop(4000, 3000))
+        assertEquals(Rect(0, 240, 1080, 1680), Timelapse.crop(1080, 1920))
+        assertEquals(Rect(0, 0, 120, 160), Timelapse.crop(120, 160))
+        assertEquals(Timelapse.PHOTO_HEIGHT + Timelapse.DATE_BAND, Timelapse.HEIGHT)
+        assertEquals(0, Timelapse.HEIGHT % 16)
     }
 
     @Test fun yuvMatchesBt601ForPlainColors() {
@@ -55,9 +57,11 @@ class TimelapseTest {
         val frame = Bitmap.createBitmap(Timelapse.WIDTH, Timelapse.HEIGHT, Bitmap.Config.ARGB_8888)
         val photos = listOf(red, blue)
         Timelapse.draw(Canvas(frame), photos::get, listOf("Jan 13", "Feb 12"), Timelapse.Frame(0, 1, 0.5f))
-        val mid = frame.getPixel(Timelapse.WIDTH / 2, 400)
-        assertTrue(abs(Color.red(mid) - 128) < 4 && abs(Color.blue(mid) - 128) < 4)
-        assertEquals(Color.BLACK, frame.getPixel(5, 400))
+        for (x in listOf(2, Timelapse.WIDTH / 2, Timelapse.WIDTH - 3)) {
+            val c = frame.getPixel(x, 400)
+            assertTrue(abs(Color.red(c) - 128) < 4 && abs(Color.blue(c) - 128) < 4)
+        }
+        assertEquals(Color.BLACK, frame.getPixel(5, Timelapse.HEIGHT - 5))
         Timelapse.draw(Canvas(frame), photos::get, listOf("Jan 13", "Feb 12"), Timelapse.Frame(0, 1, 1f))
         assertEquals(Color.BLUE, frame.getPixel(Timelapse.WIDTH / 2, 400))
         val band = (0 until Timelapse.WIDTH).count { frame.getPixel(it, Timelapse.HEIGHT - 48) != Color.BLACK }

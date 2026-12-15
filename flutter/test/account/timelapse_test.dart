@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/account/timelapse.dart';
+import 'package:repsilon/food/food_log.dart';
 
 import 'keep_fixtures.dart';
 
@@ -122,6 +125,22 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Back').last);
     await tester.pump();
     expect(find.text('Timelapse'), findsNothing);
+  });
+
+  testWidgets('every photo fills a 3 by 4 frame as the camera guide framed '
+      'it, whatever its own shape', (tester) async {
+    final shelf = Shelf().seeded();
+    File('${shelf.photos.dir.path}/${FoodLog.name(day(today.minusDays(90)))}')
+        .writeAsBytesSync(
+          silhouette(0x2f3b4c, 0xc8b8a6, 60, width: 160, height: 90),
+        );
+    await _play(tester, shelf, []);
+    expect(_showing(tester), 'Progress photo, Dec 14, 2029');
+    final frame = tester.getSize(_inView(find.byType(AspectRatio)));
+    expect(frame.width / frame.height, closeTo(3 / 4, 0.01));
+    final images = tester.widgetList<Image>(_inView(find.byType(Image)));
+    expect(images, isNotEmpty);
+    expect(images.map((i) => i.fit).toSet(), {BoxFit.cover});
   });
 
   testWidgets('one photo is no timelapse', (tester) async {

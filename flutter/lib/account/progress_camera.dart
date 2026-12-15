@@ -67,6 +67,11 @@ final class PluginLens implements Lens {
   }
 }
 
+/// The shape every progress photo is framed in, cropped to fill it: the
+/// camera's view and its guide, the timelapse and its video
+/// (`Timelapse.kt`), so photos lined up in one overlap in the others.
+const progressAspect = 3 / 4;
+
 /// The share of a photo's edge strengths that the outline keeps: the
 /// strongest eighth.
 const outlineShare = 0.125;
@@ -353,7 +358,7 @@ class _CameraViewState extends State<CameraView> {
             Expanded(
               child: Center(
                 child: AspectRatio(
-                  aspectRatio: 3 / 4,
+                  aspectRatio: progressAspect,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(Radii.lg),
                     child: Stack(

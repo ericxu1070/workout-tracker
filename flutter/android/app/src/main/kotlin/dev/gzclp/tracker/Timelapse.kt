@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.media.ExifInterface
 import android.media.MediaCodec
@@ -18,14 +17,15 @@ import java.io.File
 
 /**
  * The progress photos' timelapse as an mp4 (ADR 66), made with the phone's own H.264 encoder and [MediaMuxer]: each
- * photo, oldest first, fitted whole on black with its date under it, held for a slot and fading in over the one before
+ * photo, oldest first, cropped to fill a frame 3 wide by 4 high as the app's camera guide frames it, its date under it, held for a slot and fading in over the one before
  * through the first half of it, as the app's slideshow plays (`flutter/lib/account/timelapse.dart`).
  */
 object Timelapse {
     const val WIDTH = 720
-    const val HEIGHT = 960
+    const val PHOTO_HEIGHT = 960
+    const val DATE_BAND = 96
+    const val HEIGHT = PHOTO_HEIGHT + DATE_BAND
     const val FPS = 30
-    private const val DATE_BAND = 96
 
     /** What frame [frame] shows when each of [count] photos holds [slotFrames]: the photo under, the one over it, and the top's opacity. */
     data class Frame(val under: Int, val over: Int, val alpha: Float)
@@ -40,13 +40,13 @@ object Timelapse {
         return Frame(maxOf(0, over - 1), over, if (over == 0) 1f else minOf(1f, into * 2))
     }
 
-    /** The largest rect with [width] by [height]'s shape that fits [box], centered in it. */
-    fun fit(width: Int, height: Int, box: Rect): RectF {
-        val scale = minOf(box.width().toFloat() / width, box.height().toFloat() / height)
-        val (w, h) = width * scale to height * scale
-        val left = box.left + (box.width() - w) / 2
-        val top = box.top + (box.height() - h) / 2
-        return RectF(left, top, left + w, top + h)
+    /** The largest part of a [width] by [height] photo, centered, with the shape of a frame [WIDTH] by [PHOTO_HEIGHT]. */
+    fun crop(width: Int, height: Int): Rect {
+        val w = minOf(width.toLong(), height.toLong() * WIDTH / PHOTO_HEIGHT).toInt()
+        val h = minOf(height.toLong(), width.toLong() * PHOTO_HEIGHT / WIDTH).toInt()
+        val left = (width - w) / 2
+        val top = (height - h) / 2
+        return Rect(left, top, left + w, top + h)
     }
 
     /** [argb], [width] by [height], as BT.601 limited-range Y, U and V planes, each chroma sample the mean of its 2 by 2 block. */
@@ -98,11 +98,11 @@ object Timelapse {
     /** Draws frame [f] onto [canvas]: [photo] gives each photo by its place, [dates] each date. */
     fun draw(canvas: Canvas, photo: (Int) -> Bitmap, dates: List<String>, f: Frame) {
         canvas.drawColor(Color.BLACK)
-        val box = Rect(0, 0, WIDTH, HEIGHT - DATE_BAND)
+        val box = Rect(0, 0, WIDTH, PHOTO_HEIGHT)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-        if (f.alpha < 1f) photo(f.under).let { canvas.drawBitmap(it, null, fit(it.width, it.height, box), paint) }
+        if (f.alpha < 1f) photo(f.under).let { canvas.drawBitmap(it, crop(it.width, it.height), box, paint) }
         paint.alpha = Math.round(f.alpha * 255)
-        photo(f.over).let { canvas.drawBitmap(it, null, fit(it.width, it.height, box), paint) }
+        photo(f.over).let { canvas.drawBitmap(it, crop(it.width, it.height), box, paint) }
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textSize = 44f
@@ -125,6 +125,9 @@ object Timelapse {
             setInteger(MediaFormat.KEY_BIT_RATE, 6_000_000)
             setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT601_NTSC)
+            setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
+            setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
         }
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         val muxer = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)

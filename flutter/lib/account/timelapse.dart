@@ -7,6 +7,7 @@ import '../food/food_log.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
+import 'progress_camera.dart' show progressAspect;
 
 /// How long each photo holds in the timelapse, by the speed picked: Slow,
 /// Normal, Fast.
@@ -33,7 +34,8 @@ typedef TimelapseVideo = ({
   Duration slot,
 });
 
-/// The progress photos as a slideshow, oldest first, each crossfading into
+/// The progress photos as a slideshow, oldest first, each filling a frame
+/// 3 wide by 4 high as the camera's guide frames it, each crossfading into
 /// the next with its date under it, round and round at the speed picked.
 /// Save video hands [save] the photos to make into an mp4 in the gallery;
 /// null where the phone has no gallery.
@@ -124,7 +126,7 @@ class _TimelapseViewState extends State<TimelapseView>
     final shown = Motion.on(context) ? fade : 1.0;
     Widget photo(Meal shot) => Image.file(
       shot.file,
-      fit: BoxFit.contain,
+      fit: BoxFit.cover,
       gaplessPlayback: true,
       excludeFromSemantics: true,
     );
@@ -145,17 +147,22 @@ class _TimelapseViewState extends State<TimelapseView>
             NavRow(onBack: widget.onBack),
             FitTxt('Timelapse', TextStyles.largeTitle),
             Expanded(
-              child: Semantics(
-                label: 'Progress photo, ${widget.dateOf(top)}',
-                image: true,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(Radii.lg),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (shown < 1) photo(under),
-                      Opacity(opacity: shown, child: photo(top)),
-                    ],
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: progressAspect,
+                  child: Semantics(
+                    label: 'Progress photo, ${widget.dateOf(top)}',
+                    image: true,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(Radii.lg),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (shown < 1) photo(under),
+                          Opacity(opacity: shown, child: photo(top)),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
