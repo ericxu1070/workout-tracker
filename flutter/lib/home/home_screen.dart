@@ -8,6 +8,7 @@ import '../log/body_weight.dart';
 import '../log/muscles.dart';
 import '../log/stats.dart';
 import '../log/streak.dart';
+import '../food/food_log.dart' show foodDay;
 import '../log/time.dart';
 import '../log/week.dart';
 import '../ui/components.dart';
@@ -46,6 +47,7 @@ class HomeScreen extends StatelessWidget {
     this.meals = const [],
     this.muscleView = MuscleView.sets,
     this.yearView = YearView.lifting,
+    this.onYearView,
   });
 
   final AppState state;
@@ -64,6 +66,7 @@ class HomeScreen extends StatelessWidget {
   final List<Stamp> meals;
   final MuscleView muscleView;
   final YearView yearView;
+  final ValueChanged<YearView>? onYearView;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +107,7 @@ class HomeScreen extends StatelessWidget {
                       state.dailySeconds(now),
                       today,
                       initial: yearView,
+                      onView: onYearView,
                     ),
                   ],
                 ),
@@ -543,7 +547,7 @@ class _Tracking extends StatelessWidget {
       ...meals,
       for (final name in state.foodEstimates.keys) ?mealTime(name),
       for (final (at, _) in scans(state.foodEstimates.values)) at,
-    }.where((m) => m.toLocalDate() == today).length;
+    }.where((m) => foodDay(m) == today).length;
     return Group(
       children: [
         _Row(

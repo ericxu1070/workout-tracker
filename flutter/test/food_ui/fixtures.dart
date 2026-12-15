@@ -75,10 +75,12 @@ final class FakePhotos implements PhotoSource {
   final picks = <List<File>>[];
   Object? fail;
   var opened = 0;
+  VoidCallback? onCamera;
 
   @override
   Future<File?> camera() async {
     opened++;
+    onCamera?.call();
     if (fail case final e?) throw e;
     return shots.isEmpty ? null : shots.removeAt(0);
   }
@@ -158,6 +160,7 @@ final class Kit {
   final scans = <ScanResult>[];
   var scanned = 0;
   var noticeSeen = 0;
+  var clock = now;
   Lookup Function(String)? answer;
   final pending = <String, Future<Lookup>>{};
   var _n = 0;
@@ -195,7 +198,7 @@ final class Kit {
     bool noticeSeen = true,
   }) => FoodScreen(
     state: log.state,
-    now: () => now,
+    now: () => clock,
     apply: log.apply,
     food: food,
     photos: photos,

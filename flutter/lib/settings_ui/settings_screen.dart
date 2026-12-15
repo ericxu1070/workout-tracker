@@ -17,6 +17,7 @@ import '../ui/theme.dart';
 import 'appearance.dart';
 import 'program_screens.dart';
 import 'rows.dart';
+import 'science_rows.dart';
 import 'settings_nav.dart';
 
 /// A page under Settings' short root list, as in iOS Settings. Program
@@ -29,6 +30,7 @@ enum SettingsPage {
   stretching('Stretching'),
   reminders('Reminders'),
   appearance('Appearance'),
+  science('The science behind Repsilon'),
   advanced('Advanced');
 
   const SettingsPage(this.title);
@@ -146,6 +148,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ],
           SettingsPage.appearance => _appearance(),
+          SettingsPage.science => scienceRows(context),
           SettingsPage.advanced => _advanced(),
         },
       ],
@@ -265,6 +268,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             glyph: Glyph.contrast,
             first: true,
             value: appearanceOf(prefs).label,
+          ),
+        ],
+      ),
+      const SizedBox(height: Space.xxl),
+      Group(
+        children: [
+          PageRow(
+            SettingsPage.science.title,
+            () => open(SettingsPage.science),
+            first: true,
           ),
         ],
       ),
