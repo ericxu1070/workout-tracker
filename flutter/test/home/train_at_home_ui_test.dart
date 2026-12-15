@@ -241,6 +241,7 @@ void main() {
     await type(tester, 'Right reps', '10');
     await tester.tap(pill('Log 3 × 12 L, 10 R'));
     await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
     expect(
       lines(written.last),
       lines(Commands.quickLog(demo, calf, 3, 12, null, now, right: 10)),
