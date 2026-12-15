@@ -13,6 +13,8 @@ import 'parts.dart';
 
 /// The Workout tab's Stretching page: every routine to pick and start, each
 /// with its own page, then the move library.
+const _figure = 44.0;
+
 class StretchScreen extends StatefulWidget {
   const StretchScreen({
     super.key,
@@ -77,25 +79,40 @@ class _StretchScreenState extends State<StretchScreen> {
         ? StretchMoves.all
         : StretchMoves.forArea(_area!);
 
+    final room =
+        MediaQuery.sizeOf(context).width -
+        Space.lg * 4 -
+        _figure -
+        Space.sm -
+        Sizes.smallGlyph -
+        Space.sm -
+        Sizes.tapTarget;
+    final figures = routines.every(
+      (r) => widestWord(context, r.name, TextStyles.body) <= room,
+    );
+    final lead = figures ? _figure + Space.sm : 0.0;
+
     Widget row(StretchRoutine r, {required bool first}) => GroupRow(
       first: first,
       onTap: () => setState(() => _selected = r.key),
-      inset: Space.lg + 44 + Space.sm,
+      inset: Space.lg + lead,
       children: [
-        switch (r.moves) {
-          [final m, ...] => FigureSlot(m, height: 44, width: 44),
-          [] => Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: p.fill,
-              borderRadius: BorderRadius.circular(Radii.sm),
+        if (figures) ...[
+          switch (r.moves) {
+            [final m, ...] => FigureSlot(m, height: _figure, width: _figure),
+            [] => Container(
+              width: _figure,
+              height: _figure,
+              decoration: BoxDecoration(
+                color: p.fill,
+                borderRadius: BorderRadius.circular(Radii.sm),
+              ),
+              alignment: Alignment.center,
+              child: GlyphIcon(Glyph.stretch, color: p.fg3),
             ),
-            alignment: Alignment.center,
-            child: GlyphIcon(Glyph.stretch, color: p.fg3),
-          ),
-        },
-        const SizedBox(width: Space.sm),
+          },
+          const SizedBox(width: Space.sm),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,7 +183,7 @@ class _StretchScreenState extends State<StretchScreen> {
               'New routine',
               () => setState(() => _naming = ''),
               first: custom.isEmpty,
-              inset: Space.lg + 44 + Space.sm,
+              inset: Space.lg + lead,
             ),
           ],
         ),
@@ -187,7 +204,7 @@ class _StretchScreenState extends State<StretchScreen> {
             ShowMoreRow(
               _more,
               () => setState(() => _more = !_more),
-              lead: 44 + Space.sm,
+              lead: lead,
             ),
           ],
         ),

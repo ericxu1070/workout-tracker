@@ -61,8 +61,11 @@ void main() {
     expect(find.byType(PassMark), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
 
-    final pass = _node(tester, 'Gym pass, Northside Barbell Club, show full '
-        'screen');
+    final pass = _node(
+      tester,
+      'Gym pass, Northside Barbell Club, show full '
+      'screen',
+    );
     expect(_actions(pass), ['Edit gym pass']);
     expect(_node(tester, 'Progress photos, 3 photos'), isNotNull);
 
