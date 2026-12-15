@@ -3,6 +3,31 @@ import 'dart:io';
 import '../log/kotlin.dart';
 import '../log/streak.dart';
 import '../log/time.dart';
+import '../remind/habit.dart' show dayStartHour;
+
+/// The day a meal or a scanned food counts toward: its own date, or the day
+/// before for one eaten after midnight and before [dayStartHour], as Dinner.
+/// Every place that shows a day of food reads it (ADR 65).
+Day foodDay(Stamp at) =>
+    at.hour < dayStartHour ? at.date.minusDays(1) : at.date;
+
+/// The part of the day a meal falls in, for display only: Breakfast from
+/// 04:00 to 10:59, Lunch from 11:00 to 15:59, Dinner from 16:00 to 03:59.
+enum MealGroup {
+  breakfast('Breakfast'),
+  lunch('Lunch'),
+  dinner('Dinner');
+
+  const MealGroup(this.label);
+
+  final String label;
+
+  static MealGroup of(Stamp at) => switch (at.hour) {
+    final h when h >= dayStartHour && h < 11 => breakfast,
+    final h when h >= 11 && h < 16 => lunch,
+    _ => dinner,
+  };
+}
 
 /// One meal: its photos, oldest first, all named for the meal's time. [file]
 /// is the first photo still there and keys the meal.
@@ -107,17 +132,6 @@ final class FoodLog {
       meal = await _save(photo, t, i + 1, meal);
     }
     return meal!;
-  }
-
-  /// Adds [photo] to [meal] after its last photo, then deletes [photo].
-  Future<Meal> addPhoto(Meal meal, File photo) async {
-    final current = meals()
-        .where((m) => m.at.epochSecond == meal.at.epochSecond)
-        .firstOrNull;
-    final last = current?.photos
-        .map((f) => _index(_name(f)))
-        .reduce((a, b) => a > b ? a : b);
-    return _save(photo, meal.at, (last ?? 0) + 1, current);
   }
 
   Future<Meal> _save(File photo, Stamp at, int index, Meal? meal) async {
