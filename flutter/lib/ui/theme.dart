@@ -763,6 +763,7 @@ abstract final class Sizes {
   static const smallGlyph = 18.0;
   static const buttonGlyph = 22.0;
   static const stepperGlyph = 24.0;
+  static const tileGlyph = 40.0;
   static const glyphStroke = 2.0;
   static const knobInset = 2.0;
   static const tabGap = 2.0;

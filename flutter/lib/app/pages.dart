@@ -157,9 +157,12 @@ final class Pages {
     account: account == null ? null : _slot(account!),
   );
 
+  late final _photos = ValueNotifier(kept.progress.meals());
+
   late final Listenable _changes = Listenable.merge([
     model,
     kept.pass,
+    _photos,
     ?account,
     ?account?.social,
   ]);
@@ -247,6 +250,7 @@ final class Pages {
           pass: kept.pass.pass,
           onPass: () => pass(context),
           onEditPass: () => editPass(context),
+          photos: _photos.value,
           onPhotos: () => progress(context),
         ),
       );
@@ -285,7 +289,8 @@ final class Pages {
     );
   });
 
-  /// Progress photos, from the Account tab.
+  /// Progress photos, from the Account tab, whose tile shows the newest
+  /// once they close.
   Future<void> progress(BuildContext context) => _push(
     context,
     (context) => ProgressScreen(
@@ -297,7 +302,7 @@ final class Pages {
       lens: kept.lens,
       onBack: () => Navigator.of(context).maybePop(),
     ),
-  );
+  ).whenComplete(() => _photos.value = kept.progress.meals());
 
   /// Social, pushed from the Account tab with a Back over its title row.
   Future<void> social(BuildContext context) => _push(context, (context) {

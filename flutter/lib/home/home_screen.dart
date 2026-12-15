@@ -139,6 +139,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: Space.xxl),
               _Activity(
+                Glyph.stretch,
                 'Stretching',
                 week.stretchSec,
                 'No stretching yet this week',
@@ -146,6 +147,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: Space.md),
               _Activity(
+                Glyph.cardio,
                 'Cardio',
                 week.cardioSec,
                 'No cardio yet this week',
@@ -554,12 +556,14 @@ class _Tracking extends StatelessWidget {
       children: [
         _Row(
           true,
+          Glyph.weight,
           'Weigh-in',
           weight == null ? 'No weigh-in yet' : '${tenths(weight)}${nb}lb',
           onWeighIn,
         ),
         _Row(
           false,
+          Glyph.droplet,
           'Water',
           ml == 0
               ? 'No water yet'
@@ -568,6 +572,7 @@ class _Tracking extends StatelessWidget {
         ),
         _Row(
           false,
+          Glyph.utensils,
           'Meals',
           eaten == 0 ? 'No meals yet' : plural(eaten, 'meal'),
           onMeals,
@@ -578,9 +583,10 @@ class _Tracking extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.first, this.label, this.value, this.onTap);
+  const _Row(this.first, this.glyph, this.label, this.value, this.onTap);
 
   final bool first;
+  final Glyph glyph;
   final String label;
   final String value;
   final VoidCallback onTap;
@@ -591,6 +597,7 @@ class _Row extends StatelessWidget {
     return GroupRow(
       first: first,
       onTap: onTap,
+      glyph: glyph,
       children: [
         Expanded(
           child: BesideOrUnder(
@@ -614,8 +621,9 @@ class _Row extends StatelessWidget {
 
 /// A card for Stretching or Cardio: its name and this week's minutes.
 class _Activity extends StatelessWidget {
-  const _Activity(this.title, this.sec, this.none, this.onTap);
+  const _Activity(this.glyph, this.title, this.sec, this.none, this.onTap);
 
+  final Glyph glyph;
   final String title;
   final int sec;
   final String none;
@@ -629,6 +637,7 @@ class _Activity extends StatelessWidget {
         GroupRow(
           first: true,
           onTap: onTap,
+          glyph: glyph,
           children: [
             Expanded(
               child: Column(

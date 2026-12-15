@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 
+import '../food/food_log.dart';
 import '../log/app_state.dart';
 import '../log/standing.dart';
 import '../log/time.dart';
@@ -10,7 +13,7 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'gym_pass.dart';
-import 'gym_pass_ui.dart';
+import 'progress_camera.dart';
 
 /// One friend on the Account tab, with the lifts you both logged ([list]),
 /// null until their read lands.
@@ -36,6 +39,7 @@ class AccountTab extends StatelessWidget {
     this.pass,
     required this.onPass,
     required this.onEditPass,
+    this.photos = const [],
     required this.onPhotos,
   });
 
@@ -59,6 +63,9 @@ class AccountTab extends StatelessWidget {
   final GymPass? pass;
   final VoidCallback onPass;
   final VoidCallback onEditPass;
+
+  /// The progress photos, oldest first, which [onPhotos] opens.
+  final List<Meal> photos;
   final VoidCallback onPhotos;
 
   @override
@@ -77,30 +84,13 @@ class AccountTab extends StatelessWidget {
           const SizedBox(height: Sizes.row),
           Semantics(header: true, child: Txt('Account', TextStyles.largeTitle)),
           ...account,
-          const GroupHeader('Gym pass'),
-          if (pass case final p?)
-            PassCard(p, onOpen: onPass, onEdit: onEditPass)
-          else
-            Group(
-              children: [
-                _Link(
-                  'Add gym pass',
-                  'Scan or type it, then show it at the desk',
-                  onEditPass,
-                  first: true,
-                ),
-              ],
-            ),
           const SizedBox(height: Space.xxl),
-          Group(
-            children: [
-              _Link(
-                'Progress photos',
-                'Kept private on this phone, compared side\u00a0by\u00a0side',
-                onPhotos,
-                first: true,
-              ),
-            ],
+          AccountTiles(
+            pass: pass,
+            photos: photos,
+            onPass: onPass,
+            onEditPass: onEditPass,
+            onPhotos: onPhotos,
           ),
           const GroupHeader('Strength'),
           ...standingRows(
@@ -199,4 +189,183 @@ class _Link extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The gym pass and the progress photos as two tiles: the pass's barcode,
+/// or a barcode's outline until there is one, and the newest photo with the
+/// count, or a figure's outline until there is one. The pass tile shows the
+/// pass ([onPass]) and, held, changes it ([onEditPass]); without a pass a
+/// tap adds one.
+class AccountTiles extends StatelessWidget {
+  const AccountTiles({
+    super.key,
+    required this.pass,
+    required this.photos,
+    required this.onPass,
+    required this.onEditPass,
+    required this.onPhotos,
+  });
+
+  final GymPass? pass;
+  final List<Meal> photos;
+  final VoidCallback onPass;
+  final VoidCallback onEditPass;
+  final VoidCallback onPhotos;
+
+  @override
+  Widget build(BuildContext context) => TileRow([
+    VisualTile(
+      label: 'Gym pass',
+      said: switch (pass) {
+        final p? => 'Gym pass, ${p.gym}, show full screen',
+        null => 'Add gym pass',
+      },
+      picture: switch (pass) {
+        final p? => PassMark(p),
+        null => _Outline(
+          (color) =>
+              GlyphIcon(Glyph.barcode, color: color, size: Sizes.tileGlyph),
+        ),
+      },
+      onTap: pass == null ? onEditPass : onPass,
+      onLongPress: pass == null ? null : onEditPass,
+      longPressLabel: 'Edit gym pass',
+    ),
+    VisualTile(
+      label: 'Progress photos',
+      said: switch (photos.length) {
+        0 => 'Progress photos, none yet',
+        1 => 'Progress photos, 1 photo',
+        final n => 'Progress photos, $n photos',
+      },
+      picture: switch (photos) {
+        [..., final last] => _Latest(last.file, photos.length),
+        [] => _Outline(
+          (color) => Padding(
+            padding: const EdgeInsets.all(Space.sm),
+            child: AspectRatio(
+              aspectRatio: 3 / 4,
+              child: CustomPaint(painter: BodyOutline(color)),
+            ),
+          ),
+        ),
+      },
+      onTap: onPhotos,
+    ),
+  ]);
+}
+
+/// [pass]'s own barcode, small, black on white: a likeness of the pass,
+/// not one to scan.
+class PassMark extends StatelessWidget {
+  const PassMark(this.pass, {super.key});
+
+  final GymPass pass;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Shades.white,
+    child: Padding(
+      padding: const EdgeInsets.all(Space.md),
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _Modules(pass.format.modules(pass.number)),
+      ),
+    ),
+  );
+}
+
+class _Modules extends CustomPainter {
+  _Modules(this.m);
+
+  final Modules m;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final high = m.cell == 0 ? 1 : m.rows * m.cell;
+    final unit = m.cell == 0
+        ? size.width / m.cols
+        : [
+            size.width / m.cols,
+            size.height / high,
+          ].reduce((a, b) => a < b ? a : b);
+    final w = unit * m.cols;
+    final h = m.cell == 0 ? size.height : unit * high;
+    final origin = Offset((size.width - w) / 2, (size.height - h) / 2);
+    final rowHeight = m.cell == 0 ? h : unit * m.cell;
+    final ink = Paint()..color = Shades.black;
+    for (var y = 0; y < m.rows; y++) {
+      for (var x = 0; x < m.cols; x++) {
+        if (m.bits[y * m.cols + x] != '1') continue;
+        canvas.drawRect(
+          origin + Offset(x * unit, y * rowHeight) & Size(unit, rowHeight),
+          ink,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Modules old) => old.m != m;
+}
+
+/// What a tile shows before there is anything of yours: an outline drawn
+/// in the accent, centered on the fill.
+class _Outline extends StatelessWidget {
+  const _Outline(this.outline);
+
+  final Widget Function(Color color) outline;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return ColoredBox(
+      color: p.fill,
+      child: Center(child: outline(p.accent)),
+    );
+  }
+}
+
+/// The newest progress photo, cropped to fill, with [count] at its corner.
+class _Latest extends StatelessWidget {
+  const _Latest(this.file, this.count);
+
+  final File file;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Image.file(
+        file,
+        fit: BoxFit.cover,
+        alignment: const Alignment(0, -0.5),
+        gaplessPlayback: true,
+      ),
+      PositionedDirectional(
+        end: Space.sm,
+        bottom: Space.sm,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: withAlpha(Shades.black, 0.6),
+            shape: const StadiumBorder(),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.sm,
+              vertical: Space.xs / 2,
+            ),
+            child: Txt(
+              '$count',
+              TextStyles.tabularOf(
+                TextStyles.weighted(TextStyles.caption, 600),
+              ),
+              color: Shades.white,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
