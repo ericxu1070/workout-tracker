@@ -612,7 +612,8 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _over = caught;
     _resting?.cancel();
     if (caught != null) HapticFeedback.selectionClick();
-    if (caught == _middle) _rest(local);
+    if (caught != _middle) return;
+    _sub.c.value > 0 ? _bloomSubs() : _rest(local);
   }
 
   void _rest(Offset local) {

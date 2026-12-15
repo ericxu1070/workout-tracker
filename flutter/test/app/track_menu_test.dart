@@ -293,7 +293,9 @@ void main() {
 
   testWidgets('Track: Workout\'s three stay while the finger is on Workout, '
       'on them or between, fall back into Workout once it leaves, and bloom '
-      'again on Workout', (tester) async {
+      'again on Workout, at once from wherever they are mid-fall', (
+    tester,
+  ) async {
     await launch(tester, weighed());
     final g = await holdOn(tester, 'Workout');
     await tester.pump(const Duration(milliseconds: 400));
@@ -344,6 +346,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 600));
     expect(m.bloom, 1);
+
+    await g.moveTo(c['Quick set']! + const Offset(-110, 0));
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final caught = m.bloom;
+    expect(caught, inExclusiveRange(0, 1));
+    await g.moveTo(c['Workout']!);
+    await tester.pump();
+    final back = <double>[];
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      back.add(m.bloom);
+    }
+    expect(back.reduce(math.min), greaterThan(caught / 2));
+    expect(back.last, greaterThan(caught));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(m.bloom, closeTo(1, 0.001));
     await g.moveTo(const Offset(40, 100));
     await g.up();
     await settle(tester);
