@@ -27,7 +27,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** Account's gym pass and progress photos on the Android side: the bright screen, the scanner's formats, and Save to gallery. */
+/** Account's gym pass and progress photos on the Android side: the bright screen, the scanner's formats, and Save video. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class KeptTest {
@@ -84,27 +84,11 @@ class KeptTest {
         assertEquals(listOf(Barcode.FORMAT_QR_CODE), BarcodeScanner.formats(listOf("qr", "aztec")))
     }
 
-    @Test fun saveToGalleryCopiesThePhotoUnderPicturesRepsilonAndPublishesIt() {
-        Media.dir = tmp.newFolder("media")
-        Robolectric.setupContentProvider(Media::class.java, MediaStore.AUTHORITY)
-        val photo = File(tmp.newFolder("progress"), "20300314T080000-0700.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-        val context: Context = RuntimeEnvironment.getApplication()
-        val (result, got) = reply()
-        Files.handle(context, MethodCall("saveToGallery", photo.path), result)
-        assertEquals("content://media/external/images/media/1", got())
-        assertEquals("20300314T080000-0700.jpg", Media.inserted!!.getAsString(MediaColumns.DISPLAY_NAME))
-        assertEquals("Pictures/Repsilon", Media.inserted!!.getAsString(MediaColumns.RELATIVE_PATH))
-        assertEquals("image/jpeg", Media.inserted!!.getAsString(MediaColumns.MIME_TYPE))
-        assertEquals(0, Media.updated!!.getAsInteger(MediaColumns.IS_PENDING))
-        assertArrayEquals(byteArrayOf(1, 2, 3), File(Media.dir, "1").readBytes())
-        assertTrue(photo.exists())
-    }
-
     @Test fun aTimelapseGoesToTheGalleryAsAnMp4UnderMoviesRepsilon() {
         Media.dir = tmp.newFolder("media")
         Robolectric.setupContentProvider(Media::class.java, MediaStore.AUTHORITY)
         val video = tmp.newFile("timelapse.mp4").apply { writeBytes(byteArrayOf(4, 5, 6)) }
-        val uri = Files.saveToGallery(RuntimeEnvironment.getApplication(), video, "video/mp4", MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Files.MOVIES)
+        val uri = Files.saveVideo(RuntimeEnvironment.getApplication(), video)
         assertEquals("content://media/external/video/media/1", uri)
         assertEquals("Movies/Repsilon", Media.inserted!!.getAsString(MediaColumns.RELATIVE_PATH))
         assertEquals("video/mp4", Media.inserted!!.getAsString(MediaColumns.MIME_TYPE))

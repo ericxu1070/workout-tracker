@@ -126,10 +126,10 @@ void main() {
     ) async {
       await launch(tester, Host());
       await tapLabel(tester, 'Settings');
-      expect(text('Save meal photos'), findsOneWidget);
+      expect(text('Advanced'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await settle(tester);
-      expect(text('Save meal photos'), findsNothing);
+      expect(text('Advanced'), findsNothing);
       expect(find.byType(HomeScreen), findsOneWidget);
     });
 

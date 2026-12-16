@@ -77,7 +77,7 @@ void main() {
     _answer((f) => _full[f]);
     final s = memoryStores();
     final done = await carryOver(s);
-    expect(_plain(done), [19, <String>[], <String>[], <String>[]]);
+    expect(_plain(done), [18, <String>[], <String>[], <String>[]]);
     expect(_calls.map((c) => c.method).toSet(), {'read'});
     expect(_calls.map((c) => c.arguments), [
       'gzclp',
@@ -93,7 +93,6 @@ void main() {
     expect(p.plates.pairs[2.5], 3);
     expect(p.birthYear, 1991);
     expect(p.onboarding, Prefs.onboarded);
-    expect(p.saveToGallery, true);
     expect(p.waterGoalOverrideMl, 3100);
     expect(p.stretchRoutine, 'my-evening');
     final a = AccountPrefs(s.account);
@@ -109,11 +108,8 @@ void main() {
   test('empty files: nothing but the fresh-install answer', () async {
     _answer((f) => <String, Object?>{});
     final s = memoryStores();
-    expect(_plain(await carryOver(s)), [1, <String>[], <String>[], <String>[]]);
-    expect(_dump(s), {
-      'gzclp/save_to_gallery': true,
-      'carryover/migrated': true,
-    });
+    expect(_plain(await carryOver(s)), [0, <String>[], <String>[], <String>[]]);
+    expect(_dump(s), {'carryover/migrated': true});
   });
 
   test('no Kotlin app: every file missing, marker still written', () async {
@@ -126,14 +122,13 @@ void main() {
       <String>[],
     ]);
     expect(_dump(s), {'carryover/migrated': true});
-    expect(Prefs(s.gzclp).saveToGallery, true);
   });
 
   test('partial: a missing file carries the rest', () async {
     _answer((f) => f == 'account' ? null : _full[f]);
     final s = memoryStores();
     expect(_plain(await carryOver(s)), [
-      12,
+      11,
       <String>[],
       ['account'],
       <String>[],
@@ -162,7 +157,7 @@ void main() {
       ]);
       expect(_dump(s), isEmpty);
       _answer((f) => _full[f]);
-      expect((await carryOver(s))!.carried, 19);
+      expect((await carryOver(s))!.carried, 18);
       expect(AccountPrefs(s.account).session, _session);
     },
   );
@@ -219,7 +214,6 @@ void main() {
     ]);
     expect(_dump(s), {
       'gzclp/body_build': 'normal',
-      'gzclp/save_to_gallery': false,
       'carryover/migrated': true,
     });
     final p = Prefs(s.gzclp);
@@ -244,11 +238,7 @@ void main() {
     final s = memoryStores();
     final done = await carryOver(s);
     expect(done!.skipped, ['gzclp/glass', 'gzclp/future_key']);
-    expect(_dump(s), {
-      'gzclp/warmups': false,
-      'gzclp/save_to_gallery': false,
-      'carryover/migrated': true,
-    });
+    expect(_dump(s), {'gzclp/warmups': false, 'carryover/migrated': true});
   });
 
   test('the second run reads nothing and changes nothing', () async {
@@ -289,7 +279,6 @@ void main() {
       expect(_dump(s), {
         'gzclp/mode': 'Light',
         'gzclp/tint': 'Orange',
-        'gzclp/save_to_gallery': false,
         'gzclp/workout_mode': 1,
         'gzclp/water_goal_override_ml': 0,
         'carryover/migrated': true,

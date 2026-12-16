@@ -78,7 +78,7 @@ Future<CarryOver?> carryOver(
         skipped.add('$file/$key');
       }
     }
-    if (file == 'gzclp') values = _current(values, fresh: raw.isEmpty);
+    if (file == 'gzclp') values = _current(values);
     for (final MapEntry(:key, :value) in values.entries) {
       await store.put(key, value);
     }
@@ -100,13 +100,15 @@ Object? _typed(String? type, Object? tagged) => switch ((type, tagged)) {
 };
 
 /// The older `gzclp` keys as the Kotlin `Prefs` reads them: the one-id theme
-/// at construction, the rest on a getter's first read.
-Map<String, Object> _current(Map<String, Object> v, {required bool fresh}) {
+/// at construction, the rest on a getter's first read. `save_to_gallery`
+/// goes, since every meal photo now lives in the gallery (ADR 75).
+Map<String, Object> _current(Map<String, Object> v) {
   final out = {...v}
     ..remove('theme')
     ..remove('laptop_theme')
     ..remove('cardio_mode')
-    ..remove('water_goal_ml');
+    ..remove('water_goal_ml')
+    ..remove('save_to_gallery');
   if (v['theme'] case final String id) {
     final theme = migrateTheme(
       id == 'glass' ? 'midnight' : id,
@@ -115,7 +117,6 @@ Map<String, Object> _current(Map<String, Object> v, {required bool fresh}) {
     out['mode'] = theme.mode.id;
     out['tint'] = theme.tint.id;
   }
-  out.putIfAbsent('save_to_gallery', () => fresh);
   if (v['cardio_mode'] case final bool cardio) {
     out.putIfAbsent('workout_mode', () => cardio ? 1 : 0);
   }

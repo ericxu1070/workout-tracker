@@ -215,17 +215,6 @@ final class Prefs {
   bool get autoAdaptWeights => _get(_p, 'auto_adapt_weights', false);
   set autoAdaptWeights(bool v) => _set(_p, 'auto_adapt_weights', v);
 
-  /// On for a fresh install, off for one that already had settings; the
-  /// first read stores the answer.
-  bool get saveToGallery {
-    if (_p['save_to_gallery'] is! bool) {
-      _set(_p, 'save_to_gallery', _p.keys.isEmpty);
-    }
-    return _get(_p, 'save_to_gallery', false);
-  }
-
-  set saveToGallery(bool v) => _set(_p, 'save_to_gallery', v);
-
   int? get waterGoalOverrideMl =>
       switch (_get(_p, 'water_goal_override_ml', 0)) {
         final ml when ml > 0 => ml,

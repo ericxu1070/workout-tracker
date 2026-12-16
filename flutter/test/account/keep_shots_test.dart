@@ -50,10 +50,10 @@ void main() {
       }
       final AccountKit kit = (
         pass: passes,
-        progress: shelf.photos,
+        album: shelf.album,
+        gallery: null,
         photos: shelf.source,
         scan: (_) async => throw UnimplementedError(),
-        saveToGallery: shelf.save,
         saveVideo: (_) async {},
         lens: keep.FakeLens(shelf),
         brighten: (_) async {},
@@ -120,7 +120,7 @@ void main() {
       await _shot(tester, 'camera-timer-$name');
       await tapText(tester, '3 s');
       await tapLabel(tester, 'Back');
-      for (final f in shelf.photos.dir.listSync()) {
+      for (final f in shelf.folder.listSync()) {
         f.deleteSync();
       }
       await tester.binding.handlePopRoute();

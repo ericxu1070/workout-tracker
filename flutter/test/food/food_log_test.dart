@@ -16,23 +16,6 @@ final class _CopyWriter implements MealPhotoWriter {
   }
 }
 
-final class _Gallery implements GalleryExport {
-  final exported = <String>[];
-  final deleted = <String>[];
-
-  @override
-  Future<void> export(Meal meal) async {
-    exported.add(meal.file.uri.pathSegments.last);
-    throw const FileSystemException('gallery full');
-  }
-
-  @override
-  Future<bool> delete(Meal meal) async {
-    deleted.add(meal.file.uri.pathSegments.last);
-    return true;
-  }
-}
-
 void main() {
   test('meal groups part at 04:00, 11:00 and 16:00; until 04:00 is the day '
       'before', () {
@@ -58,7 +41,6 @@ void main() {
   });
 
   late Directory dir;
-  late _Gallery gallery;
   late FoodLog log;
   var n = 0;
 
@@ -71,12 +53,7 @@ void main() {
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('food');
-    gallery = _Gallery();
-    log = FoodLog(
-      Directory('${dir.path}/food'),
-      _CopyWriter(),
-      export: gallery,
-    );
+    log = FoodLog(DirShelf(Directory('${dir.path}/food')), _CopyWriter());
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
@@ -139,10 +116,8 @@ void main() {
       final second = await log.add([photo()], _noon);
       expect(second.at, _noon.plusSeconds(1));
       expect(log.meals(), [meal, second]);
-      expect(gallery.exported, ['$_base.jpg', '20261110T123006-0800.jpg']);
       expect(await log.delete(meal), isTrue);
       expect(log.meals(), [second]);
-      expect(gallery.deleted, ['$_base.jpg']);
     },
   );
 
@@ -175,11 +150,44 @@ void main() {
     await expectLater(log.add([], _noon), throwsArgumentError);
   });
 
-  test('a gallery copy\'s URI sits beside the photo', () {
+  test('a folder keeps its own meals; moving one takes its photos along, '
+      'and an app shelf writes nothing beside a photo', () async {
+    final shelf = log.shelf as DirShelf;
+    final arms = await log.add([photo(), photo()], _noon, 'Arms');
+    final loose = await log.add([photo()], _noon.plusSeconds(60));
+    expect(log.meals('Arms'), [arms]);
+    expect(log.meals(''), [loose]);
+    expect(log.folderOf(arms.photos[1]), 'Arms');
+    expect(await log.move([arms], 'Legs'), isTrue);
+    expect(log.meals('Arms'), isEmpty);
     expect(
-      GalleryExport.uriFileFor(File('/data/food/$_base.jpg')).path,
-      '/data/food/$_base.jpg.uri',
+      [for (final m in log.meals('Legs')) names(m)],
+      [
+        ['$_base.jpg', '${_base}_2.jpg'],
+      ],
     );
-    expect(GalleryExport.relativePath, 'Pictures/Food');
+    expect(
+      [
+        for (final f in shelf.dir.listSync(recursive: true))
+          f.path.substring(shelf.dir.path.length),
+      ]..sort(),
+      [
+        '/20261110T123105-0800.jpg',
+        '/Arms',
+        '/Legs',
+        '/Legs/$_base.jpg',
+        '/Legs/${_base}_2.jpg',
+      ],
+    );
+    expect(await log.deleteAll(log.meals()), isTrue);
+    expect(log.meals(), isEmpty);
+  });
+
+  test('a failed write leaves no scratch file and tells listeners', () async {
+    var told = 0;
+    log.addListener(() => told++);
+    await expectLater(log.add([photo('')], _noon), throwsFormatException);
+    expect(Directory('${dir.path}/food').listSync(), isEmpty);
+    expect(told, 1);
   });
 }

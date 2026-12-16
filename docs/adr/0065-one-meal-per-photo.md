@@ -1,6 +1,6 @@
 # 65. Each photo is its own meal, a camera trip takes several, and meals sit under Breakfast, Lunch and Dinner
 
-Status: Accepted. Flutter port only (Eric 2026-12-14); the Kotlin app is unchanged. Capture changed (Eric 2026-12-15): the in-app camera replaced the system camera loop.
+Status: Accepted. Flutter port only (Eric 2026-12-14); the Kotlin app is unchanged. Capture changed (Eric 2026-12-15): the in-app camera replaced the system camera loop. Where meal photos are stored is superseded by ADR 75: they live in the gallery, and Save to gallery is gone.
 
 ## Context
 
