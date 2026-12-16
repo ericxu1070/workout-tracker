@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -9,13 +10,19 @@ import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'progress_camera.dart' show progressAspect;
 
-/// How long each photo holds in the timelapse, by the speed picked: Slow,
-/// Normal, Fast.
-const timelapseSpeeds = [
-  ('Slow', Duration(milliseconds: 800)),
-  ('Normal', Duration(milliseconds: 400)),
-  ('Fast', Duration(milliseconds: 200)),
-];
+/// The timelapse speed slider's last stop; it starts in the middle.
+const timelapseStops = 8;
+
+/// How long each photo holds at [stop] of the speed slider: 0.4 s in the
+/// middle, halving every two stops toward fast and doubling toward slow,
+/// from 1.6 s to 0.1 s.
+Duration timelapseSlot(int stop) => Duration(
+  milliseconds: (400 * math.pow(2, (timelapseStops / 2 - stop) / 2)).round(),
+);
+
+/// [slot] in seconds, to two places and no trailing zero: 0.4 s, 1.13 s.
+String slotSeconds(Duration slot) =>
+    '${(slot.inMilliseconds / 1000).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} s';
 
 /// Where a timelapse of [count] photos, [slot] each and looping, is at
 /// [t]: the photo showing, and how far it has faded in over the one before
@@ -34,9 +41,10 @@ typedef TimelapseVideo = ({
   Duration slot,
 });
 
-/// The progress photos as a slideshow, oldest first, each filling a frame
-/// 3 wide by 4 high as the camera's guide frames it, each crossfading into
-/// the next with its date under it, round and round at the speed picked.
+/// One category's progress photos as a slideshow, oldest first, each
+/// filling a frame 3 wide by 4 high as the camera's guide frames it, each
+/// crossfading into the next with its date under it, round and round at the
+/// speed the slider under it sets, from the middle.
 /// Save video hands [save] the photos to make into an mp4 in the gallery;
 /// null where the phone has no gallery.
 class TimelapseView extends StatefulWidget {
@@ -65,7 +73,7 @@ class _TimelapseViewState extends State<TimelapseView>
   );
   var _t = Duration.zero;
   var _from = Duration.zero;
-  var _speed = 1;
+  var _speed = timelapseStops ~/ 2;
   var _saving = false;
   String? _note;
   var _noteBad = false;
@@ -82,7 +90,7 @@ class _TimelapseViewState extends State<TimelapseView>
     super.dispose();
   }
 
-  Duration get _slot => timelapseSpeeds[_speed].$2;
+  Duration get _slot => timelapseSlot(_speed);
 
   void _pickSpeed(int i) => setState(() {
     final (at, _) = timelapseAt(_t, widget.shots.length, _slot);
@@ -172,10 +180,31 @@ class _TimelapseViewState extends State<TimelapseView>
               TextStyles.tabularOf(TextStyles.title2),
               align: TextAlign.center,
             ),
-            ChipRows(
-              [for (final (name, _) in timelapseSpeeds) name],
-              _speed,
-              _pickSpeed,
+            Column(
+              spacing: Space.xs,
+              children: [
+                Txt(
+                  '${slotSeconds(_slot)} each',
+                  TextStyles.tabularOf(TextStyles.footnote),
+                  color: p.fg2,
+                  align: TextAlign.center,
+                ),
+                StepSlider(
+                  _speed,
+                  timelapseStops,
+                  _pickSpeed,
+                  from: timelapseStops ~/ 2,
+                  description: 'Timelapse speed',
+                  say: (stop) => '${slotSeconds(timelapseSlot(stop))} each',
+                ),
+                Row(
+                  children: [
+                    Txt('Slower', TextStyles.footnote, color: p.fg2),
+                    const Spacer(),
+                    Txt('Faster', TextStyles.footnote, color: p.fg2),
+                  ],
+                ),
+              ],
             ),
             if (_note case final n?)
               Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),

@@ -45,7 +45,7 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 | Token | dp | Used for |
 |---|---|---|
 | `Radii.xl` | 20 | sheets' top corners, the celebration card, the stacked undo bar |
-| `Radii.lg` | 14 | cards and grouped lists, a card over a scrim, tiles: the 3D view, the stretch player's figure, photos, the Account tiles |
+| `Radii.lg` | 14 | cards and grouped lists, a card over a scrim, a dropdown's menu, tiles: the 3D view, the stretch player's figure, photos, the Account tiles |
 | `Radii.md` | 10 | controls: inputs, chips, the current-set highlight; figure wells, the next-move box, a figure on a sheet or a card |
 | `Radii.sm` | 6 | area tags and small figure thumbnails in rows, the picture inside a tile |
 | `Radii.xs` | 3 | chart bars and other data marks |
@@ -55,6 +55,9 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 
 11. **A page is one surface.** Rows scroll under a page's top and bottom controls with no hairline and no hard edge: bottom controls float (`OverBottom`, `BottomBar`) on a fade of the page color, pinned top controls fade out below themselves (`ScrollEdge`), and a page pads its end by the height of what floats over it.
    Why: the owner asked that every page "read as one surface that fills the screen", top and bottom (2026-12-13, ADR 43).
+
+12. **A short choice made in place is a dropdown.** Use `Dropdown` in `flutter/lib/ui/components.dart`: a filter chip with a chevron, and a menu that drops from the chip itself, below it or above where there is no room, the current choice checked; a pick or a tap outside closes it. The menu is solid like the Track menu: the elevated surface, `Radii.lg`, a callout shadow. A screen reader hears the chip as "LABEL: CHOICE" with its expanded state and the list as a menu of menu items. A long list, or one with a search or a description per choice, stays a sheet that rises from the bottom (rule 6), as the exercise library's filters do.
+   Why: the owner asked that the progress photo camera's self-timer "should be a dropdown", and a sheet was not one (2026-12-15, ADR 71).
 
 ## When a label does not fit
 

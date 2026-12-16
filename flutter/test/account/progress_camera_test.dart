@@ -1,9 +1,11 @@
 import 'dart:typed_data';
+import 'dart:ui' show SemanticsRole, Tristate;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/progress_camera.dart';
 import 'package:repsilon/account/progress_photos.dart';
+import 'package:repsilon/ui/icons.dart';
 
 import 'keep_fixtures.dart';
 
@@ -23,6 +25,16 @@ Future<void> _openCamera(WidgetTester tester) async {
   await settle(tester);
   await tester.tap(find.text('Take photo'));
   await settle(tester);
+}
+
+String? _ghostName(WidgetTester tester) {
+  final images = find.descendant(
+    of: find.byType(CameraView),
+    matching: find.byType(Image),
+  );
+  if (images.evaluate().isEmpty) return null;
+  final image = tester.widget<Image>(images.first).image as FileImage;
+  return image.file.uri.pathSegments.last;
 }
 
 Opacity? _ghost(WidgetTester tester) {
@@ -53,20 +65,46 @@ void main() {
       (image.image as FileImage).file.path,
       endsWith('20300314T080000-0700.jpg'),
     );
-    expect(_ghost(tester)?.opacity, 0.3);
-    expect(find.bySemanticsLabel('Body outline'), findsNothing);
+    expect(_ghost(tester)?.opacity, ghostOpacity);
+    expect(ghostOpacity, lessThan(0.3));
+    expect(outlineOpacity, lessThan(0.8));
   });
 
-  testWidgets('with no photo yet the camera shows a plain standing outline', (
-    tester,
-  ) async {
+  testWidgets('a category\'s first photo has no guide, and each next one '
+      'shows the previous photo of the same category', (tester) async {
     await screen(tester);
-    final shelf = Shelf();
-    await tester.pumpWidget(_page(shelf, FakeLens(shelf)));
+    final shelf = Shelf().seeded();
+    final lens = FakeLens(shelf);
+    await tester.pumpWidget(_page(shelf, lens));
+    await settle(tester);
+    await tester.tap(find.text('Edit'));
+    await settle(tester);
+    await tester.tap(find.text('Add category'));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText), 'Biceps');
+    await tester.pump();
+    await tester.tap(find.text('Add category').last);
+    await settle(tester);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(find.text('No Biceps photos yet'), findsOneWidget);
+
+    await _openCamera(tester);
+    expect(_ghostName(tester), isNull);
+    expect(find.bySemanticsLabel('Last progress photo'), findsNothing);
+    await tester.tap(find.text('Take photo'));
+    await settle(tester);
+    expect(find.text('Mar\u00a014'), findsOneWidget);
+
+    await _openCamera(tester);
+    expect(_ghostName(tester), '20300314T150700-0700.jpg');
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+
+    await tester.tap(find.text('Body'));
     await settle(tester);
     await _openCamera(tester);
-    expect(find.bySemanticsLabel('Body outline'), findsOneWidget);
-    expect(_ghost(tester), isNull);
+    expect(_ghostName(tester), '20300314T080000-0700.jpg');
   });
 
   testWidgets('the shutter keeps the shot in the private folder and the '
@@ -77,6 +115,12 @@ void main() {
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
     await _openCamera(tester);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is GlyphIcon && w.glyph == Glyph.switchCamera,
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.bySemanticsLabel('Use the front camera'));
     await settle(tester);
     expect(lens.opened, [false, true]);
@@ -89,22 +133,88 @@ void main() {
     expect(lens.closed, greaterThan(0));
   });
 
-  testWidgets('the self-timer waits 3 or 10 seconds, counting down, and '
-      'can be stopped', (tester) async {
+  testWidgets('a phone without a front and a back camera shows no flip', (
+    tester,
+  ) async {
+    await screen(tester);
+    final shelf = Shelf();
+    final lens = FakeLens(shelf)..flips = false;
+    await tester.pumpWidget(_page(shelf, lens));
+    await settle(tester);
+    await _openCamera(tester);
+    expect(find.text('Take photo'), findsOneWidget);
+    expect(find.bySemanticsLabel('Use the front camera'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is GlyphIcon && w.glyph == Glyph.switchCamera,
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('the camera fills the width, 3 by 4, with the controls over '
+      'it', (tester) async {
+    await screen(tester);
+    final shelf = Shelf();
+    await tester.pumpWidget(_page(shelf, FakeLens(shelf)));
+    await settle(tester);
+    await _openCamera(tester);
+    final view = tester.getRect(
+      find.descendant(
+        of: find.byType(CameraView),
+        matching: find.byType(AspectRatio),
+      ),
+    );
+    expect(view.width, 360);
+    expect(view.height, 480);
+  });
+
+  Future<void> pickTimer(WidgetTester tester, String from, String to) async {
+    await tester.tap(find.text(from));
+    await settle(tester);
+    final chip = tester.getRect(find.text(from));
+    for (final t in ['Off', '3 s', '5 s', '10 s']) {
+      expect(tester.getRect(find.text(t)).top, greaterThan(chip.bottom));
+    }
+    await tester.tap(find.text(to));
+    await settle(tester);
+    expect(find.text('Off'), findsNothing);
+  }
+
+  testWidgets('the self-timer is a menu dropped from its chip, Off, 3, 5 '
+      'and 10 seconds; it counts down and can be stopped', (tester) async {
     await screen(tester);
     final shelf = Shelf();
     final lens = FakeLens(shelf);
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
     await _openCamera(tester);
-    await tester.tap(find.text('3 s timer'));
-    await tester.pump();
+    expect(find.bySemanticsLabel('Self-timer: Off'), findsOneWidget);
+    await tester.tap(find.text('Timer off'));
+    await settle(tester);
+    final menu = tester.getSemantics(find.bySemanticsLabel('Self-timer'));
+    expect(menu.getSemanticsData().role, SemanticsRole.menu);
+    final off = tester.getSemantics(find.bySemanticsLabel('Off'));
+    expect(off.getSemanticsData().role, SemanticsRole.menuItem);
+    expect(off.flagsCollection.isSelected, Tristate.isTrue);
+    expect(
+      find.byWidgetPredicate((w) => w is GlyphIcon && w.glyph == Glyph.check),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(180, 400));
+    await settle(tester);
+    expect(find.text('5 s'), findsNothing);
+    expect(lens.shots, 0);
+    expect(find.text('Take photo'), findsOneWidget);
+    await pickTimer(tester, 'Timer off', '5 s');
+    expect(find.text('5 s timer'), findsOneWidget);
+    expect(find.bySemanticsLabel('Self-timer: 5 s'), findsOneWidget);
     await tester.tap(find.text('Take photo'));
     await tester.pump();
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('2'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1900));
+    expect(find.text('4'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 3900));
     expect(lens.shots, 0);
     await tester.pump(const Duration(milliseconds: 200));
     expect(lens.shots, 1);
@@ -112,8 +222,7 @@ void main() {
     expect(shelf.files, hasLength(1));
 
     await _openCamera(tester);
-    await tester.tap(find.text('10 s timer'));
-    await tester.pump();
+    await pickTimer(tester, 'Timer off', '10 s');
     await tester.tap(find.text('Take photo'));
     await tester.pump(const Duration(seconds: 4));
     expect(find.text('6'), findsOneWidget);
@@ -159,18 +268,6 @@ void main() {
     expect(on(20, 20), isFalse);
     expect(on(2, 2), isFalse);
     expect(on(35, 35), isFalse);
-  });
-
-  test('the standing outline is a figure inside its box, the same on both '
-      'sides', () {
-    const size = Size(300, 400);
-    final path = bodyOutline(size);
-    final b = path.getBounds();
-    expect(b.left, greaterThan(0));
-    expect(b.right, lessThan(size.width));
-    expect(b.top, greaterThan(0));
-    expect(b.bottom, lessThan(size.height));
-    expect(b.center.dx, closeTo(size.width / 2, 0.5));
   });
 
   testWidgets('the last photo\'s outline is drawn from its pixels', (
