@@ -70,7 +70,7 @@ structure Box (α : Type*) where
   b : α
 deriving Repr
 
-def Box.under (c o : Box α) : Bool :=
+def Box.under (o c : Box α) : Bool :=
   decide (c.b < o.b) && decide (o.l < c.r + (gapXs : α)) && decide (c.l < o.r + (gapXs : α))
 
 def room (c : Box α) (line : α) (others : List (Box α)) : α :=

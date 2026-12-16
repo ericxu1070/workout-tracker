@@ -161,6 +161,18 @@ theorem still_a_lift_on_a_caught_bubble_opens_it :
     let r := run true [.hold, .move .off, .move (.on 3), .up]
     r.haptics = [.tap, .tick, .tap] ∧ r.picks = [3] := by decide +kernel
 
+theorem workout_s_three_bloom_again_at_once_while_they_still_fall :
+    let r := run false [.hold, .move (.on 2), .wait, .move .off, .move (.on 2), .wait, .up]
+    r.haptics = [.tap, .tick, .tick, .tick, .tap] ∧ r.picks = [2] := by decide +kernel
+
+theorem still_they_wait_for_a_rest_again :
+    let r := run true [.hold, .move (.on 2), .wait, .move .off, .move (.on 2), .wait, .up]
+    r.haptics = [.tap, .tick, .tick, .tick, .tick, .tap] ∧ r.picks = [2] := by decide +kernel
+
+theorem a_catch_holds_past_its_edge_until_it_lets_go :
+    (run false [.hold, .move (.on 3), .move (.near 3), .up]).picks = [3] ∧
+      (run false [.hold, .move (.near 3), .up]).picks = [] := by decide +kernel
+
 theorem visible_sub (m : Track) (i : ℕ) (h : m.visible i = true) (hs : arcCount ≤ i) :
     m.bloomed = true := by
   simp only [Track.visible, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true] at h
