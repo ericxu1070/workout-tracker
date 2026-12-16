@@ -9,6 +9,7 @@ import RepsilonProofs.Overlay.Celebrations
 import RepsilonProofs.Overlay.Undo
 import RepsilonProofs.Daily.Water
 import RepsilonProofs.Daily.Reminders
+import RepsilonProofs.Scroll.Desk
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -445,6 +446,24 @@ def reminderVectors : Json :=
         Json.arr #[toJson m, toJson now, toJson done,
           toJson (Repsilon.Daily.fixedTimes now m done)]).toArray))]
 
+section Scroll
+open Repsilon.Scroll
+
+def Repsilon.Scroll.Key.name : Key → String
+  | .down => "arrowDown" | .j => "keyJ" | .up => "arrowUp" | .k => "keyK" | .pageDown => "pageDown"
+  | .space => "space" | .pageUp => "pageUp" | .home => "home" | .finish => "end" | .other => "keyX"
+
+def scrollVectors : Json :=
+  let pages : List ℚ := [0, 540, 1801 / 2]
+  let pixels : List ℚ := [0, 30, 64, 500, 1000, 1200]
+  let maxes : List ℚ := [0, 100, 1000]
+  Json.mkObj [("keys", Json.arr ((Key.all.flatMap fun k => [false, true].flatMap fun sh =>
+    pages.flatMap fun pg => pixels.flatMap fun px => maxes.map fun m =>
+      Json.arr #[toJson k.name, toJson sh, ratJson pg, ratJson px, ratJson m,
+        ((deskScroll k sh pg).map fun mv => ratJson (scrollTarget px m mv)).getD Json.null]).toArray))]
+
+end Scroll
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -462,3 +481,4 @@ def main : IO Unit := do
   write "undo" undoVectors
   write "water" waterVectors
   write "reminders" reminderVectors
+  write "scroll" scrollVectors
