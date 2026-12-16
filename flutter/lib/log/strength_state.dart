@@ -4,6 +4,7 @@ import 'app_state.dart';
 import 'builtins.dart';
 import 'body_weight.dart';
 import 'events.dart';
+import 'exact.dart';
 import 'kotlin.dart';
 import 'load.dart';
 
@@ -32,7 +33,9 @@ final class StrengthState {
   ) {
     final m = margin(exercise, tier);
     if (m == null) return null;
-    final supported = round5(currentWeight * m);
+    final supported = m.isFinite
+        ? round5Of(Exact.int(currentWeight) * Exact.of(m))
+        : round5(currentWeight * m);
     final s = suggest(exercise, reps, targetRir);
     return s == null ? null : (s < supported ? s : supported);
   }

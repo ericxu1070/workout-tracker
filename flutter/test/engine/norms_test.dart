@@ -15,6 +15,7 @@ NormLift _lift(Object? id) => NormLift.values.firstWhere((l) => l.id == id);
 Peer _peer(Input i) => (
   female: i['female'] as bool,
   bodyKg: num_(i['bodyKg']),
+  bodyLb: num_(i['bodyKg']) / Norms.kgPerLb,
   age: numOrNull(i['age']),
 );
 

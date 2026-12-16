@@ -1,3 +1,4 @@
+import '../log/exact.dart';
 import 'program.dart';
 
 const e1rmMaxReps = 12;
@@ -12,10 +13,15 @@ double e1rm(double loadLb, int reps, [double rir = 0.0]) {
 
 int suggestLoad(double e1rm, int reps, double targetRir) {
   if (reps <= 0 || e1rm <= 0.0) return 0;
-  final load = reps + targetRir <= 1.0
-      ? e1rm
-      : e1rm / (1.0 + (reps + targetRir) / 30.0);
-  return round5(load);
+  if (reps + targetRir <= 1.0) return round5(e1rm);
+  if (!e1rm.isFinite || !targetRir.isFinite) {
+    return round5(e1rm / (1.0 + (reps + targetRir) / 30.0));
+  }
+  return round5Of(
+    Exact.of(e1rm) *
+        Exact.int(30) /
+        (Exact.int(30 + reps) + Exact.of(targetRir)),
+  );
 }
 
 double targetRir(Tier tier) => switch (tier) {

@@ -1,4 +1,5 @@
 import 'app_state.dart';
+import 'exact.dart';
 import 'kotlin.dart';
 import 'stats.dart';
 import 'time.dart';
@@ -70,8 +71,13 @@ extension BodyWeights on AppState {
 }
 
 DayValues sevenDayAverage(DayValues daily) => DayValues({
-  for (final d in daily.keys) d: average(daily.between(d.minusDays(6), d)),
+  for (final d in daily.keys) d: _mean(daily.between(d.minusDays(6), d)),
 });
+
+double _mean(List<double> xs) => xs.every((x) => x.isFinite)
+    ? (xs.map(Exact.of).reduce((a, b) => a + b) / Exact.int(xs.length))
+          .toDouble()
+    : average(xs);
 
 List<Ratio> ratios(List<SessionBest> bests, DayValues daily) => [
   for (final b in bests)
