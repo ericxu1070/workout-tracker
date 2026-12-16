@@ -12,6 +12,7 @@ import 'account/supabase.dart';
 import 'app/app_model.dart';
 import 'app/mirror.dart';
 import 'app/pages.dart';
+import 'app/shell_nav.dart';
 import 'app/startup.dart';
 import 'app/track_menu.dart';
 import 'desktop/desk_main.dart';
@@ -257,15 +258,19 @@ class _RepsilonState extends State<Repsilon>
   final _nav = GlobalKey<NavigatorState>();
   NoticeAction? _action;
 
-  void _select(Tab t) {
-    _track.value = false;
-    if (t == _tab) return;
+  ShellNav get _place => ShellNav(_tab, track: _track.value, opened: _opened);
+
+  void _go(ShellNav next) {
+    _track.value = next.track;
+    if (next.tab == _tab) return;
     if (_tab == Tab.account) account.clearNotice();
     setState(() {
-      _tab = t;
-      _opened.add(t);
+      _tab = next.tab;
+      _opened.addAll(next.opened);
     });
   }
+
+  void _select(Tab t) => _go(_place.select(t));
 
   /// Builds Exercises hidden once its steps are first done, then paints it
   /// for one frame nearly transparent, so its first open has nothing left
@@ -293,13 +298,7 @@ class _RepsilonState extends State<Repsilon>
     if (mounted && room != _undoRoom) setState(() => _undoRoom = room);
   }
 
-  void _back() {
-    if (_track.value) {
-      _track.value = false;
-    } else {
-      _select(Tab.home);
-    }
-  }
+  void _back() => _go(_place.back());
 
   /// The Track menu's bubbles, left to right: a swap is one line here.
   /// Workout blooms Quick set, Program and Top sets while no workout runs
@@ -382,15 +381,13 @@ class _RepsilonState extends State<Repsilon>
           r.settings.name == Pages.workoutName;
       return onWorkout || r.isFirst;
     });
+    if (noticeTab(action) case final t?) _select(t);
     switch (action) {
       case NoticeAction.logWeight:
-        _select(Tab.home);
         openWeighIn();
       case NoticeAction.logFood:
-        _select(Tab.home);
         unawaited(pages.food(nav.context));
       case NoticeAction.openPass:
-        _select(Tab.account);
         unawaited(
           pages.kept.pass.passes.isEmpty
               ? pages.editPass(nav.context)
@@ -531,11 +528,8 @@ class _RepsilonState extends State<Repsilon>
 
   Widget _shell(BuildContext context, Stamp now) => ValueListenableBuilder(
     valueListenable: _track,
-    builder: (context, open, child) => _ShellBack(
-      claim: _tab != Tab.home || open,
-      onBack: _back,
-      child: child!,
-    ),
+    builder: (context, _, child) =>
+        _ShellBack(claim: _place.claimsBack, onBack: _back, child: child!),
     child: Stack(
       children: [
         Positioned.fill(
@@ -546,7 +540,7 @@ class _RepsilonState extends State<Repsilon>
             builder: (context, hold) => TabFrame(
               tab: _tab,
               onSelect: _select,
-              onTrack: () => _track.value = !_track.value,
+              onTrack: () => _go(_place.toggleTrack()),
               hold: hold,
               child: Stack(
                 fit: StackFit.expand,

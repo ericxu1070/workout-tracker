@@ -69,4 +69,5 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [69. The stretch coach speaks in recorded ElevenLabs voices, Brian or Lily](0069-coach-speaks-in-recorded-voices.md)
 - [71. Progress photos sort into your own categories, and the guide is the category's last photo](0071-photo-categories-and-last-photo-guide.md)
 - [72. As many gym passes as you want, each widget showing its own](0072-many-gym-passes.md)
+- [73. The app's logic is proved in Lean and replayed against the code](0073-app-logic-proved-in-lean.md)
 - [75. Meal and body photos live in the phone's gallery, and the app reads them from there](0075-photos-live-in-the-gallery.md)
