@@ -812,17 +812,46 @@ abstract final class Glass {
   static const scrollEdge = 36.0;
 }
 
-/// [spring] from 0 to 1 as a curve over [settle], so a tween can follow it.
+/// [spring] from 0 to 1 as a curve over [settle], so a tween can follow it,
+/// scaled to land on exactly 1 at [settle] (ADR 76).
 final class SpringCurve extends Curve {
   SpringCurve(SpringDescription spring, Duration settle)
     : _sim = SpringSimulation(spring, 0, 1, 0),
-      _seconds = settle.inMicroseconds / Duration.microsecondsPerSecond;
+      _seconds = settle.inMicroseconds / Duration.microsecondsPerSecond {
+    _end = _sim.x(_seconds);
+  }
 
   final SpringSimulation _sim;
   final double _seconds;
+  late final double _end;
 
   @override
-  double transformInternal(double t) => _sim.x(t * _seconds);
+  double transformInternal(double t) => _sim.x(t * _seconds) / _end;
+}
+
+/// [speed], cut so a critically damped [spring] started [offset] from its
+/// end heads only toward it and comes to rest without passing it (ADR 76).
+double landingSpeed(SpringDescription spring, double offset, double speed) {
+  final most = -spring.damping / (2.0 * spring.mass) * offset;
+  return offset > 0
+      ? speed.clamp(most, 0)
+      : offset < 0
+      ? speed.clamp(0, most)
+      : 0;
+}
+
+/// Whether a damped [spring] [offset] from its end at [speed] stays within
+/// [tolerance] of it from now on: its energy can only fall (ADR 76).
+bool springRests(
+  SpringDescription spring,
+  double offset,
+  double speed,
+  Tolerance tolerance,
+) {
+  final energy =
+      spring.stiffness * offset * offset + spring.mass * speed * speed;
+  return energy < spring.stiffness * tolerance.distance * tolerance.distance &&
+      energy < spring.mass * tolerance.velocity * tolerance.velocity;
 }
 
 /// Every duration, curve and spring the app moves by. Read durations through
@@ -875,6 +904,14 @@ abstract final class Motion {
     ratio: 0.9,
   );
   static const pagesSettle = Duration(milliseconds: 200);
+
+  /// A page that lands on the first or last page: critical, so it comes to
+  /// rest on the edge instead of swinging past it (ADR 76).
+  static final pagesEdge = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 1600,
+    ratio: 1,
+  );
 
   /// Logged water's drops falling from the cup into the day's ring, the
   /// moment they land, and the ring a reached goal sends out (ADR 52).
