@@ -19,3 +19,4 @@ import RepsilonProofs.Overlay.Sheets
 import RepsilonProofs.Nav.Shell
 import RepsilonProofs.Stretch.Schedule
 import RepsilonProofs.Overlay.Celebrations
+import RepsilonProofs.Overlay.Undo

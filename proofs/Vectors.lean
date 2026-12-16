@@ -6,6 +6,7 @@ import RepsilonProofs.Overlay.Sheets
 import RepsilonProofs.Nav.Shell
 import RepsilonProofs.Stretch.Schedule
 import RepsilonProofs.Overlay.Celebrations
+import RepsilonProofs.Overlay.Undo
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -374,6 +375,39 @@ def celebrationVectors : Json :=
 
 end Celebrate
 
+section Undo
+open Repsilon.Overlay
+
+inductive UStep where
+  | put | wait (ms : ℕ) | undo | dismiss
+
+def UStep.json : UStep → Json
+  | .put => toJson "put"
+  | .wait ms => toJson ms
+  | .undo => toJson "undo"
+  | .dismiss => toJson "dismiss"
+
+def undoRun (w : List UStep) : List (Option ℕ) × UndoBar :=
+  w.foldl (fun (acc : List (Option ℕ) × UndoBar × ℕ) st =>
+    let (texts, b, n) := acc
+    let (op, n') := match st with
+      | .put => (UndoOp.put n, n + 1)
+      | .wait ms => (.wait ms, n)
+      | .undo => (.undo, n)
+      | .dismiss => (.dismiss, n)
+    let b' := b.step op
+    (texts ++ [b'.text], b', n')) ([], ⟨0, none, []⟩, 0) |> fun (t, b, _) => (t, b)
+
+def undoVectors : Json :=
+  let steps : List UStep := [.put, .wait 3000, .wait 5000, .undo, .dismiss]
+  Json.mkObj [("runs", Json.arr ((upTo steps 5).toArray.map fun w =>
+    let (texts, b) := undoRun w
+    Json.arr #[Json.arr (w.toArray.map UStep.json),
+      Json.arr (texts.toArray.map fun t => (t.map toJson).getD Json.null),
+      Json.arr (b.applied.toArray.map toJson)]))]
+
+end Undo
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -388,3 +422,4 @@ def main : IO Unit := do
   write "nav" navVectors
   write "stretch" stretchVectors
   write "celebrations" celebrationVectors
+  write "undo" undoVectors
