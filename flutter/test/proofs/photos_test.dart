@@ -1,0 +1,166 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/account/progress_camera.dart';
+import 'package:repsilon/account/progress_photos.dart';
+import 'package:repsilon/account/timelapse.dart';
+
+import '../account/keep_fixtures.dart';
+import 'vectors.dart';
+
+double ratio(Object? q) {
+  final [int n, int d] = (q! as List).cast<int>();
+  return n / d;
+}
+
+List<PhotoCategory> album(Object? a) => [
+  for (final c in (a! as List).cast<List>())
+    (id: c[0] as int, name: c[1] as String),
+];
+
+void main() {
+  final v = leanVectors('photos');
+  final timer = v['timer']! as Map<String, Object?>;
+
+  test('the name limit and the self-timer\'s choices are the model\'s', () {
+    expect(categoryNameMax, v['nameMax']);
+    expect(selfTimers, timer['timers']);
+  });
+
+  testWidgets('the camera draws the last photo and its outline at the '
+      'model\'s opacities', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    final edges = await tester.runAsync(
+      () => createTestImage(width: 3, height: 4),
+    );
+    await tester.pumpWidget(
+      host(
+        CameraView(
+          lens: FakeLens(shelf),
+          ghost: shelf.photos.meals().last.file,
+          onShot: (_) {},
+          onBack: () {},
+          outline: (_) async => edges,
+        ),
+      ),
+    );
+    await settle(tester);
+    double opacityOver(Finder f) => tester
+        .widget<Opacity>(
+          find.ancestor(of: f, matching: find.byType(Opacity)).first,
+        )
+        .opacity;
+    expect(
+      opacityOver(find.bySemanticsLabel('Last progress photo')),
+      ratio(v['ghostOpacity']),
+    );
+    expect(
+      opacityOver(
+        find.byWidgetPredicate(
+          (w) => w is RawImage && (w.image?.isCloneOf(edges!) ?? false),
+        ),
+      ),
+      ratio(v['outlineOpacity']),
+    );
+  });
+
+  test('each timelapse speed stop holds the model\'s milliseconds and '
+      'reads as the model says', () {
+    final slots = (v['slots']! as List).cast<Map>();
+    expect(slots, hasLength(timelapseStops + 1));
+    for (final s in slots) {
+      final slot = timelapseSlot(s['stop'] as int);
+      expect(slot.inMilliseconds, s['ms'], reason: '$s');
+      expect(slotSeconds(slot), s['label'], reason: '$s');
+    }
+  });
+
+  test('a category name is taken, and can be saved, exactly when the '
+      'model says', () {
+    for (final c in (v['names']! as List).cast<Map>()) {
+      final a = album(c['album']);
+      final id = c['id'] as int?;
+      final name = c['name'] as String;
+      expect(categoryNameTaken(a, id, name), c['taken'], reason: '$c');
+      expect(categoryNameOk(a, id, name), c['save'], reason: '$c');
+    }
+  });
+
+  test('adding, deleting, moving and renaming categories gives the '
+      'model\'s list after every step, read back from the file too', () async {
+    for (final c in (v['albums']! as List).cast<Map>()) {
+      final shelf = Shelf();
+      final a = shelf.album;
+      final ops = (c['ops'] as List).cast<List>();
+      final after = (c['after'] as List).map(album).toList();
+      for (final (k, o) in ops.indexed) {
+        switch (o) {
+          case ['create', final String n]:
+            a.create(n);
+          case ['delete', final int id]:
+            await a.delete(id);
+          case ['move', final int s, final int d]:
+            a.move(s, d);
+          case ['rename', final int id, final String n]:
+            await a.rename(id, n);
+        }
+        final why = '${ops.take(k + 1).toList()}';
+        expect(a.categories, after[k], reason: why);
+        expect(shelf.album.categories, after[k], reason: why);
+      }
+    }
+  });
+
+  testWidgets('the self-timer replays every Lean sequence: the chip, the '
+      'count shown and the photos taken after every step', (tester) async {
+    await screen(tester);
+    final items = (timer['items']! as List).cast<String>();
+    for (final (n, c) in (timer['cases']! as List).cast<Map>().indexed) {
+      final lens = FakeLens(Shelf());
+      await tester.pumpWidget(
+        host(
+          CameraView(lens: lens, ghost: null, onShot: (_) {}, onBack: () {}),
+        ),
+      );
+      await settle(tester);
+      var chip = 'Timer off';
+      final events = (c['events'] as List).cast<List>();
+      final after = (c['after'] as List).cast<Map>();
+      for (final (k, e) in events.indexed) {
+        switch (e) {
+          case ['pick', final int s]:
+            await tester.tap(find.text(chip));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 250));
+            await tester.tap(find.text(items[selfTimers.indexOf(s)]).last);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 250));
+          case ['shutter']:
+            final stop = find.text('Stop timer');
+            await tester.tap(
+              stop.evaluate().isEmpty ? find.text('Take photo') : stop,
+            );
+            await tester.pump();
+          case ['second']:
+            await tester.pump(const Duration(seconds: 1));
+        }
+        final why = 'case $n, event $k: ${events.take(k + 1).toList()}';
+        final a = after[k];
+        chip = a['chip'] as String;
+        expect(find.text(chip), findsOneWidget, reason: why);
+        final count = a['count'] as int?;
+        expect(
+          find.text(count == null ? 'Take photo' : 'Stop timer'),
+          findsOneWidget,
+          reason: why,
+        );
+        if (count != null) {
+          expect(find.text('$count'), findsOneWidget, reason: why);
+        }
+        expect(lens.shots, a['shots'], reason: why);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 11));
+    }
+  });
+}
