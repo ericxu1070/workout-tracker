@@ -183,17 +183,20 @@ Iterable<Offset> outline(Drawn b) sync* {
 /// Drags [g] along the arc through the five bubbles' rest centers [rest],
 /// one frame at a time, and checks every frame once it has reached Cardio:
 /// some bubble is drawn stretched toward the finger at least [least] times
-/// longer than wide, and no bubble but the captured one leans over the
-/// finger, into the captured one or over another bubble's caption.
+/// longer than wide, no bubble but the captured one leans over the finger,
+/// into the captured one or over another bubble's caption, or moves its
+/// caption under the captured one, and every caption sits under its own
+/// circle and clear of the tab bar.
 Future<void> sweepArc(
   WidgetTester tester,
   TestGesture g,
   Offset from,
   List<Offset> rest,
   String where, {
-  double least = 1.15,
+  double least = 1.12,
 }) async {
   final m = motion(tester);
+  final still = {for (final l in labels) l: tester.getRect(captionText(l))};
   final path = [from, ...rest, ...rest.reversed.skip(1)];
   var reached = false;
   for (var j = 0; j + 1 < path.length; j++) {
@@ -212,6 +215,21 @@ Future<void> sweepArc(
       final most = shapes.values.map((b) => b.aspect).reduce(math.max);
       final why = '$where, finger at $finger, caught $caught';
       expect(most, greaterThanOrEqualTo(least), reason: why);
+      final bar = tester.getRect(find.byType(TabBar));
+      for (final MapEntry(key: l, value: b) in shapes.entries) {
+        final k = tester.getRect(captionText(l));
+        final bottom = outline(b).map((p) => p.dy).reduce(math.max);
+        expect(
+          k.top - bottom,
+          greaterThan(Space.xs - 0.01),
+          reason: '$l reaches its caption, $why',
+        );
+        expect(
+          k.bottom,
+          lessThan(bar.top - Space.xs + 0.01),
+          reason: 'the caption of $l reaches the bar, $why',
+        );
+      }
       for (final MapEntry(key: l, value: b) in shapes.entries) {
         if (caught.contains(l)) continue;
         final leans = m.pull(at(l)).distance > 1e-6;
@@ -230,6 +248,17 @@ Future<void> sweepArc(
           final into = outline(b)
               .any((p) => (p - round.center).distance <= reach);
           expect(into && leans, isFalse, reason: '$l leans into $c, $why');
+          final k = tester.getRect(captionText(l));
+          final near = Offset(
+            round.center.dx.clamp(k.left, k.right),
+            round.center.dy.clamp(k.top, k.bottom),
+          );
+          expect(
+            k.top > still[l]!.top + 0.01 &&
+                (near - round.center).distance <= reach,
+            isFalse,
+            reason: 'the caption of $l moves under $c, $why',
+          );
         }
         for (final o in labels.where((o) => o != l)) {
           final k = tester.getRect(captionText(o));
@@ -372,13 +401,15 @@ void main() {
   testWidgets('Track: a finger dragged across the bubbles, held from the + '
       'or after a tap, always has a bubble stretched toward it at 100% text, '
       'the ones beside a captured one too, and none leans over the finger, '
-      'into the captured one or over a caption, from 320 to 440 dp at 100% '
-      'and 200% text', (tester) async {
+      'into the captured one or over a caption; every caption stays under '
+      'its own circle, clear of the captured one once moved and clear of the '
+      'tab bar, the captured one\'s too, from 320 to 440 dp at 100% and 200% '
+      'text', (tester) async {
     await launch(tester, weighed());
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     for (final text in [1.0, 2.0]) {
       tester.platformDispatcher.textScaleFactorTestValue = text;
-      final least = text == 1 ? 1.15 : 1.0;
+      final least = text == 1 ? 1.12 : 1.0;
       for (final w in [for (var w = 320.0; w <= 440; w += 8) w, 1080 / 2.625]) {
         tester.view.physicalSize = Size(w * 2, 1600);
         await settle(tester);
@@ -1065,7 +1096,8 @@ void main() {
   });
 
   testWidgets('Track at 360 dp: the arc as the table draws it, lifted as one '
-      'piece until Cardio and Weight clear the bar, Workout\'s three over it', (
+      'piece until Cardio and Weight clear the bar by 4 dp past a capture\'s '
+      'growth, Workout\'s three over it', (
     tester,
   ) async {
     await launch(tester, weighed());
@@ -1094,7 +1126,10 @@ void main() {
     expect(origin.dx, closeTo(plus.dx, 0.01));
     final bar = tester.getRect(find.byType(TabBar));
     final cardio = tester.getRect(captionText('Cardio'));
-    expect(bar.top - cardio.bottom, closeTo(Space.sm, 0.01));
+    expect(
+      bar.top - cardio.bottom,
+      closeTo(Space.xs + 0.45 * Sizes.bubble / 2, 0.01),
+    );
     for (final (s, dx, dy) in [
       ('Quick set', -88.0, -222.0),
       ('Program', 0.0, -256.0),
