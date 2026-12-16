@@ -46,6 +46,16 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@style/PassTheme" />
+        <activity
+            android:name=".pass.PassPickActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="dev.gzclp.tracker.pass.pick"
+            android:theme="@style/PassTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <receiver android:name=".rest.RestAlarmReceiver" android:exported="false" />
         <receiver android:name=".remind.WeighInReceiver" android:exported="false">
             <intent-filter>

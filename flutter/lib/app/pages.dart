@@ -247,9 +247,9 @@ final class Pages {
           onFriend: (id) => friend(context, id),
           onCompare: () =>
               a == null || a.ui.signedIn ? social(context) : a.signIn(),
-          pass: kept.pass.pass,
-          onPass: () => pass(context),
-          onEditPass: () => editPass(context),
+          passes: kept.pass.passes,
+          onPass: () =>
+              kept.pass.passes.isEmpty ? editPass(context) : passes(context),
           photos: _photos.value,
           onPhotos: () => progress(context),
         ),
@@ -257,37 +257,63 @@ final class Pages {
     },
   );
 
-  /// The gym pass full screen, bright and kept on until it closes.
-  Future<void> pass(BuildContext context) => _push(context, (context) {
-    final p = kept.pass.pass;
-    if (p == null) return _gone(context);
-    return PassScreen(
-      p,
-      brighten: kept.brighten,
+  /// Every gym pass, from the Account tab.
+  Future<void> passes(BuildContext context) => _push(
+    context,
+    (context) => PassListScreen(
+      passes: kept.pass.passes,
+      onShow: (p) => pass(context, start: p.id),
+      onAdd: () => editPass(context),
+      onMove: kept.pass.move,
+      onRemove: (p) => kept.pass.remove(p.id),
       onBack: () => Navigator.of(context).maybePop(),
-      onEdit: () => editPass(context),
-    );
-  });
+    ),
+  );
 
-  /// Adding, changing or removing the gym pass.
-  Future<void> editPass(BuildContext context) => _push(context, (context) {
-    void back() => Navigator.of(context).maybePop();
-    return PassEditScreen(
-      pass: kept.pass.pass,
-      scan: hasBarcodeScanner
-          ? () => kept.scan([for (final f in PassFormat.values) f.name])
-          : null,
-      onSave: (p) {
-        kept.pass.save(p);
-        back();
-      },
-      onRemove: () {
-        kept.pass.save(null);
-        back();
-      },
-      onBack: back,
-    );
-  });
+  /// The gym passes full screen, on [start] or else the pass shown last,
+  /// which may have been on the lock screen; bright and kept on until it
+  /// closes.
+  Future<void> pass(BuildContext context, {String? start}) async {
+    final store = kept.pass;
+    if (start != null) await store.shown(start);
+    await store.reload();
+    if (!context.mounted) return;
+    final first = store.last?.id;
+    return _push(context, (context) {
+      final all = store.passes;
+      if (all.isEmpty) return _gone(context);
+      return PassScreen(
+        all,
+        start: first,
+        brighten: kept.brighten,
+        onShown: store.shown,
+        onBack: () => Navigator.of(context).maybePop(),
+        onEdit: (p) => editPass(context, p.id),
+      );
+    });
+  }
+
+  /// Adding a gym pass, or changing or removing the one with [id].
+  Future<void> editPass(BuildContext context, [String? id]) =>
+      _push(context, (context) {
+        void back() => Navigator.of(context).maybePop();
+        final editing = kept.pass.passes.where((p) => p.id == id).firstOrNull;
+        return PassEditScreen(
+          pass: editing,
+          scan: hasBarcodeScanner
+              ? () => kept.scan([for (final f in PassFormat.values) f.name])
+              : null,
+          onSave: (p) {
+            kept.pass.save(p);
+            back();
+          },
+          onRemove: () {
+            if (editing != null) kept.pass.remove(editing.id);
+            back();
+          },
+          onBack: back,
+        );
+      });
 
   /// Progress photos, from the Account tab, whose tile shows the newest
   /// once they close.

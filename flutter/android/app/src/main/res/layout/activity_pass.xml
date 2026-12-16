@@ -5,6 +5,7 @@
     android:background="@color/widget_bg"
     android:fitsSystemWindows="true">
     <LinearLayout
+        android:id="@+id/page"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
@@ -20,6 +21,16 @@
             android:textColor="@color/widget_fg"
             android:textSize="22sp"
             android:textStyle="bold" />
+        <TextView
+            android:id="@+id/count"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:textColor="@color/widget_fg2"
+            android:textSize="15sp"
+            android:visibility="gone" />
         <LinearLayout
             android:id="@+id/plate"
             android:layout_width="match_parent"

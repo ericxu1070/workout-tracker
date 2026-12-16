@@ -37,6 +37,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.xmlpull.v1.XmlPullParser
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 /** A Code 128 pass's modules, as Dart draws them for NB-0420-1337-9001. */
@@ -59,10 +61,10 @@ class WidgetsTest {
         context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit()
             .putString("gym", gym).putString("number", number).putString("format", format).commit()
 
-    private fun send(args: Map<String, Any?>?) {
+    private fun send(vararg grids: Map<String, Any?>) {
         var got: Any? = "none"
         PassWidgets.handle(
-            context, MethodCall("pass", args),
+            context, MethodCall("passes", grids.toList()),
             object : MethodChannel.Result {
                 override fun success(result: Any?) { got = result }
                 override fun error(code: String, message: String?, details: Any?) = throw AssertionError(message)
@@ -70,6 +72,19 @@ class WidgetsTest {
             },
         )
         assertNull(got)
+    }
+
+    private fun savePasses(vararg passes: PassWidgets.Pass) =
+        context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit().putString(
+            "passes",
+            JSONArray(passes.map { JSONObject(mapOf("id" to it.id, "gym" to it.gym, "number" to it.number, "format" to it.format)) }).toString(),
+        ).commit()
+
+    private fun openedPass(view: View): String? {
+        view.findViewById<View>(android.R.id.background).performClick()
+        val intent = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity!!
+        assertEquals(PassActivity::class.java.name, intent.component!!.className)
+        return intent.getStringExtra(PassActivity.EXTRA_PASS)
     }
 
     private fun modules(number: String, format: String, m: PassWidgets.Modules) =
@@ -110,10 +125,58 @@ class WidgetsTest {
         assertEquals(PASS, opened(widgets.getViewFor(small)))
 
         context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit().clear().commit()
-        send(null)
+        send()
         assertEquals("Add your gym pass", text(widgets.getViewFor(small), R.id.title))
         assertEquals("Add your gym pass", text(widgets.getViewFor(wide), R.id.title))
-        assertFalse(File(context.filesDir, "pass_modules.json").exists())
+        assertEquals("[]", File(context.filesDir, "pass_modules.json").readText())
+    }
+
+    @Test fun eachWidgetShowsThePassPickedForItThroughRenamesAndMovesAndOpensThatPassAndWidgetsWithoutAPickShowTheFirst() {
+        val (a, b, c) = Triple(
+            PassWidgets.Pass("a", "Northside Barbell Club", "NB-0420-1337-9001", "code128"),
+            PassWidgets.Pass("b", "Harbor Pool", "https://example.com/pass/0420-1337-9001", "qr"),
+            PassWidgets.Pass("c", "Granite Climbing Hall", "GC-7731", "code39"),
+        )
+        val old = widgets.createWidget(PassBarcodeWidget::class.java, R.layout.widget_pass_wide)
+        val small = widgets.createWidget(PassWidget::class.java, R.layout.widget_pass)
+        val wide = widgets.createWidget(PassBarcodeWidget::class.java, R.layout.widget_pass_wide)
+        savePasses(a, b, c)
+        PassWidgets.pick(context, small, c)
+        PassWidgets.pick(context, wide, b)
+        send(modules(a.number, a.format, code128), modules(b.number, b.format, qr))
+        assertEquals("Northside Barbell Club", text(widgets.getViewFor(old), R.id.gym))
+        assertEquals("Granite Climbing Hall", text(widgets.getViewFor(small), R.id.title))
+        assertEquals("Harbor Pool", text(widgets.getViewFor(wide), R.id.gym))
+        assertEquals(listOf("a", "c", "b"), listOf(old, small, wide).map { openedPass(widgets.getViewFor(it)) })
+
+        savePasses(c.copy(gym = "Granite Hall"), b, a)
+        send(modules(a.number, a.format, code128), modules(b.number, b.format, qr))
+        assertEquals("Granite Hall", text(widgets.getViewFor(old), R.id.title))
+        assertEquals("Granite Hall", text(widgets.getViewFor(small), R.id.title))
+        assertEquals("Harbor Pool", text(widgets.getViewFor(wide), R.id.gym))
+
+        savePasses(c, a)
+        send(modules(a.number, a.format, code128))
+        assertEquals("Granite Climbing Hall", text(widgets.getViewFor(wide), R.id.title))
+        assertEquals("c", openedPass(widgets.getViewFor(wide)))
+
+        PassBarcodeWidget().onDeleted(context, intArrayOf(wide))
+        assertNull(context.getSharedPreferences(PassWidgets.PICKS, Context.MODE_PRIVATE).getString("$wide", null))
+        assertEquals("c", context.getSharedPreferences(PassWidgets.PICKS, Context.MODE_PRIVATE).getString("$small", null))
+    }
+
+    @Test fun theSinglePassSavedBeforeThereCouldBeSeveralIsStillReadUntilDartWritesTheList() {
+        val wide = widgets.createWidget(PassBarcodeWidget::class.java, R.layout.widget_pass_wide)
+        savePass("Northside Barbell Club", "NB-0420-1337-9001", "code128")
+        File(context.filesDir, "pass_modules.json").writeText(JSONObject(modules("NB-0420-1337-9001", "code128", code128)).toString())
+        PassWidgets.update(context)
+        assertEquals(listOf(PassWidgets.Pass("0", "Northside Barbell Club", "NB-0420-1337-9001", "code128")), PassWidgets.passes(context))
+        assertEquals("Northside Barbell Club", text(widgets.getViewFor(wide), R.id.gym))
+        assertEquals("0", openedPass(widgets.getViewFor(wide)))
+
+        context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit().putString("passes", "[]").commit()
+        assertEquals(emptyList<PassWidgets.Pass>(), PassWidgets.passes(context))
+        assertNull(PassWidgets.pass(context))
     }
 
     @Test fun modulesDrawnForAnotherNumberOrAnUnknownFormatAreNotShown() {
@@ -211,7 +274,7 @@ class WidgetsTest {
         send(modules("NB-0420-1337-9001", "code128", code128))
         assertEquals(3, shadowOf(nm).activeNotifications.single().notification.actions.size)
         context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit().clear().commit()
-        send(null)
+        send()
         assertEquals(2, shadowOf(nm).activeNotifications.single().notification.actions.size)
     }
 
@@ -236,6 +299,10 @@ class WidgetsTest {
             assertEquals(AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN or AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD, category)
         }
         assertEquals("110.0dip", attrs(R.xml.widget_pass_wide).getValue("minResizeWidth"))
+        for (id in listOf(R.xml.widget_pass, R.xml.widget_pass_wide)) {
+            assertEquals("dev.gzclp.tracker.pass.PassPickActivity", attrs(id).getValue("configure"))
+            assertEquals(AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE, attrs(id).getValue("widgetFeatures").removePrefix("0x").toInt(16))
+        }
     }
 
     @Test fun theBarcodeWidgetDrawsAQrCodeAtTwoByTwoAndAFourByTwoBarcode() {

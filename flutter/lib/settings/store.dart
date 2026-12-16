@@ -8,6 +8,10 @@ abstract interface class PrefStore {
   Iterable<String> get keys;
   Future<void> put(String key, Object? value);
   Future<void> clear();
+
+  /// Reads the values again from where they are kept, for ones written
+  /// outside Dart.
+  Future<void> reload();
 }
 
 final class MemoryStore implements PrefStore {
@@ -26,6 +30,9 @@ final class MemoryStore implements PrefStore {
 
   @override
   Future<void> clear() async => _values.clear();
+
+  @override
+  Future<void> reload() async {}
 }
 
 /// [PrefStore] over one `shared_preferences` cache, each namespace a key
@@ -59,6 +66,9 @@ final class SharedPrefsStore implements PrefStore {
 
   @override
   Future<void> clear() => Future.wait(keys.toList().map((k) => put(k, null)));
+
+  @override
+  Future<void> reload() => _cache.reloadCache();
 }
 
 /// The Kotlin app's three files, kept apart as it keeps them, and the

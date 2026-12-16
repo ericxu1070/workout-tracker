@@ -168,8 +168,8 @@ void main() {
     expect(find.byType(FoodScreen), findsOneWidget);
   });
 
-  testWidgets('pass widget: the pass widget opens the pass full screen and '
-      'bright, over Account', (tester) async {
+  testWidgets('pass widget: the pass widget opens the passes full screen and '
+      'bright, over Account, on the pass shown last', (tester) async {
     final bright = <bool>[];
     final temp = tempAccountKit();
     final kit = (
@@ -182,20 +182,29 @@ void main() {
       lens: null,
       brighten: (bool on) async => bright.add(on),
     );
-    await kit.pass.save((
-      gym: 'Northside Barbell Club',
-      number: 'NB-0420-1337',
-      format: PassFormat.code128,
-    ));
+    for (final (gym, number) in [
+      ('Northside Barbell Club', 'NB-0420-1337'),
+      ('Harbor Pool', 'HP-7731'),
+    ]) {
+      await kit.pass.save((
+        id: newPass,
+        gym: gym,
+        number: number,
+        format: PassFormat.code128,
+      ));
+    }
+    await kit.pass.shown(kit.pass.passes.last.id);
     final rig = Rig(log: started());
     await launch(tester, rig, kept: kit);
     await tapped(tester, rig, NoticeAction.openPass);
     expect(find.byType(PassScreen), findsOneWidget);
+    expect(find.text('Harbor Pool'), findsOneWidget);
+    expect(find.text('2 of 2'), findsOneWidget);
     expect(bright, [true]);
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(bright, [true, false]);
-    expect(find.text('Gym pass'), findsOneWidget);
+    expect(find.text('Gym passes'), findsOneWidget);
   });
 
   testWidgets('pass widget: without a pass it opens Add gym pass, on a log '

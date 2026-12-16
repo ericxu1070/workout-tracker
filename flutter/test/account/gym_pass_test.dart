@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -9,6 +10,7 @@ import 'package:repsilon/account/gym_pass.dart';
 import 'package:repsilon/account/gym_pass_ui.dart';
 import 'package:repsilon/food/scanner.dart';
 import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/ui/components.dart' show GroupRow;
 
 import 'keep_fixtures.dart';
 
@@ -95,44 +97,125 @@ String readBack(
 }
 
 void main() {
-  test(
-    'the pass round-trips through its store as three plain strings',
-    () async {
-      final store = MemoryStore();
-      final passes = PassStore(store);
-      var told = 0;
-      passes.addListener(() => told++);
-      expect(passes.pass, isNull);
-      for (final f in PassFormat.values) {
-        final p = (
-          gym: 'Northside Barbell Club',
-          number: _numbers[f]!.$1,
-          format: f,
-        );
-        await passes.save(p);
-        expect(PassStore(store).pass, p);
-        expect(
-          {for (final k in store.keys) k: store[k]},
-          {
-            'gym': 'Northside Barbell Club',
-            'number': _numbers[f]!.$1,
-            'format': f.name,
-          },
-        );
-      }
-      await passes.save(null);
-      expect(PassStore(store).pass, isNull);
-      expect(store.keys, isEmpty);
-      expect(told, PassFormat.values.length + 1);
-    },
-  );
+  test('passes are added, renamed, moved and deleted in one JSON list, '
+      'each keeping its id, and each change is told', () async {
+    final store = MemoryStore();
+    final passes = PassStore(store);
+    var told = 0;
+    passes.addListener(() => told++);
+    expect(passes.passes, isEmpty);
+    expect(passes.last, isNull);
+    for (final f in PassFormat.values) {
+      await passes.save((
+        id: newPass,
+        gym: f.label,
+        number: _numbers[f]!.$1,
+        format: f,
+      ));
+    }
+    final added = PassStore(store).passes;
+    expect(
+      [for (final p in added) p.gym],
+      [for (final f in PassFormat.values) f.label],
+    );
+    expect({for (final p in added) p.id}, hasLength(5));
+    expect(added.map((p) => p.id), isNot(contains(newPass)));
+    expect(store.keys, ['passes']);
+    expect(jsonDecode(store['passes']! as String), [
+      for (final p in added)
+        {'id': p.id, 'gym': p.gym, 'number': p.number, 'format': p.format.name},
+    ]);
 
-  test('a stored format this build does not know reads as no pass', () async {
+    final qr = added[3];
+    await passes.save((
+      id: qr.id,
+      gym: 'Harbor Pool',
+      number: qr.number,
+      format: qr.format,
+    ));
+    expect(PassStore(store).passes[3], (
+      id: qr.id,
+      gym: 'Harbor Pool',
+      number: qr.number,
+      format: qr.format,
+    ));
+    await passes.move(3, 0);
+    await passes.move(1, 4);
+    expect(PassStore(store).passes.map((p) => p.id), [
+      qr.id,
+      added[1].id,
+      added[2].id,
+      added[4].id,
+      added[0].id,
+    ]);
+    await passes.remove(added[2].id);
+    expect(PassStore(store).passes.map((p) => p.id), [
+      qr.id,
+      added[1].id,
+      added[4].id,
+      added[0].id,
+    ]);
+    expect(told, 5 + 1 + 2 + 1);
+  });
+
+  test('the pass shown last is the one the full screen and the lock screen '
+      'open on, else the first', () async {
+    final store = MemoryStore();
+    final passes = PassStore(store);
+    await passes.save(pass);
+    await passes.save(climbing);
+    await passes.save(pool);
+    final [a, b, c] = passes.passes;
+    expect(passes.last, a);
+    await passes.shown(c.id);
+    expect(passes.last, c);
+    expect(store['last'], c.id);
+    await passes.remove(c.id);
+    expect(passes.last, a);
+    await passes.shown(b.id);
+    expect(PassStore(store).last, b);
+  });
+
+  test('migration: the single pass saved before there could be several '
+      'becomes the first pass, unchanged, and once the list is written the '
+      'old keys are gone, so deleting it never brings it back', () async {
+    final store = MemoryStore();
+    await store.put('gym', 'Northside Barbell Club');
+    await store.put('number', '0420 1337 9001');
+    await store.put('format', 'code128');
+    final passes = PassStore(store);
+    expect(passes.passes, [pass]);
+    expect(passes.last, pass);
+
+    await passes.save(climbing);
+    expect(passes.passes.map((p) => p.gym), [
+      'Northside Barbell Club',
+      'Granite Climbing Hall',
+    ]);
+    expect(passes.passes.first, pass);
+    expect(store.keys, ['passes']);
+
+    await passes.remove(passes.passes.last.id);
+    await passes.remove(firstPass);
+    expect(PassStore(store).passes, isEmpty);
+    expect(PassStore(store).last, isNull);
+  });
+
+  test('a pass in a format this build does not know reads as no pass, in '
+      'the old keys and in the list', () async {
     final store = MemoryStore();
     await store.put('gym', 'Northside');
     await store.put('number', '1');
     await store.put('format', 'aztec');
-    expect(PassStore(store).pass, isNull);
+    expect(PassStore(store).passes, isEmpty);
+    await store.put(
+      'passes',
+      jsonEncode([
+        {'id': 'a', 'gym': 'Northside', 'number': '1', 'format': 'aztec'},
+        {'id': 'b', 'gym': 'Harbor', 'number': '1', 'format': 'code128'},
+      ]),
+    );
+    expect(PassStore(store).passes.map((p) => p.id), ['b']);
   });
 
   test('each format takes the numbers it can draw, and refuses the rest', () {
@@ -165,6 +248,7 @@ void main() {
                   child: RepaintBoundary(
                     key: boundary,
                     child: BarcodeView((
+                      id: firstPass,
                       gym: 'Northside',
                       number: number,
                       format: f,
@@ -236,34 +320,147 @@ void main() {
     });
   }
 
-  testWidgets(
-    'full screen sets the brightness to full while it shows and gives it back on close',
-    (tester) async {
-      await screen(tester);
-      final bright = <bool>[];
-      await tester.pumpWidget(
-        host(
-          PassScreen(
-            pass,
-            brighten: (on) async => bright.add(on),
+  testWidgets('full screen opens on the pass shown last, swipes between '
+      'every pass, tells each one shown, edits the one showing, and keeps '
+      'the brightness full until it closes', (tester) async {
+    await screen(tester);
+    final bright = <bool>[];
+    final shown = <String>[];
+    final edited = <String>[];
+    await tester.pumpWidget(
+      host(
+        PassScreen(
+          const [pass, climbing, pool],
+          start: climbing.id,
+          brighten: (on) async => bright.add(on),
+          onShown: shown.add,
+          onBack: () {},
+          onEdit: (p) => edited.add(p.id),
+        ),
+      ),
+    );
+    expect(bright, [true]);
+    expect(find.text('Granite Climbing Hall'), findsOneWidget);
+    expect(find.text('2 of 3'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('QR barcode, ${climbing.number}'),
+      findsOneWidget,
+    );
+
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await settle(tester);
+    expect(find.text('Harbor Pool'), findsOneWidget);
+    expect(find.text('3 of 3'), findsOneWidget);
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await settle(tester);
+    expect(find.text('3 of 3'), findsOneWidget);
+    await tester.tap(find.text('Edit'));
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+      await settle(tester);
+    }
+    expect(find.text('Northside Barbell Club'), findsOneWidget);
+    expect(find.text('1 of 3'), findsOneWidget);
+    await tester.tap(find.text('Edit'));
+    expect(shown, [pool.id, climbing.id, pass.id]);
+    expect(edited, [pool.id, pass.id]);
+    expect(bright, [true]);
+
+    await tester.pumpWidget(host(const SizedBox()));
+    expect(bright, [true, false]);
+  });
+
+  testWidgets('one pass shows no count, and the screen opens on the first '
+      'when the pass shown last is gone', (tester) async {
+    await screen(tester);
+    await tester.pumpWidget(
+      host(
+        PassScreen(
+          const [pass],
+          start: 'gone',
+          brighten: (_) async {},
+          onShown: (_) {},
+          onBack: () {},
+          onEdit: (_) {},
+        ),
+      ),
+    );
+    expect(find.text('Northside Barbell Club'), findsOneWidget);
+    expect(find.textContaining(' of '), findsNothing);
+  });
+
+  testWidgets('the list shows every pass in order; a tap shows one, Add gym '
+      'pass adds one, and Edit moves and deletes them', (tester) async {
+    await screen(tester);
+    final store = PassStore(MemoryStore());
+    for (final p in [pass, climbing, pool]) {
+      await store.save((
+        id: newPass,
+        gym: p.gym,
+        number: p.number,
+        format: p.format,
+      ));
+    }
+    final said = <String>[];
+    await tester.pumpWidget(
+      host(
+        ListenableBuilder(
+          listenable: store,
+          builder: (context, _) => PassListScreen(
+            passes: store.passes,
+            onShow: (p) => said.add('show ${p.gym}'),
+            onAdd: () => said.add('add'),
+            onMove: store.move,
+            onRemove: (p) => store.remove(p.id),
             onBack: () {},
-            onEdit: () => bright.add(false),
           ),
         ),
-      );
-      expect(bright, [true]);
-      await tester.tap(find.text('Edit'));
-      expect(bright, [true, false]);
-      bright.removeLast();
-      expect(find.text('Northside Barbell Club'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel('Code 128 barcode, 0420 1337 9001'),
-        findsOneWidget,
-      );
-      await tester.pumpWidget(host(const SizedBox()));
-      expect(bright, [true, false]);
-    },
-  );
+      ),
+    );
+    List<double> tops() => [
+      for (final p in store.passes) tester.getTopLeft(find.text(p.gym)).dy,
+    ];
+    expect(tops(), orderedEquals([...tops()]..sort()));
+    expect(find.text('EAN-13'), findsOneWidget);
+    await tester.tap(find.text('Harbor Pool'));
+    await tester.tap(find.text('Add gym pass'));
+    expect(said, ['show Harbor Pool', 'add']);
+
+    await tester.tap(find.text('Edit'));
+    await settle(tester);
+    expect(find.text('Add gym pass'), findsNothing);
+    final grip = find.bySemanticsLabel('Reorder Harbor Pool');
+    final row = tester.getSize(find.byType(GroupRow).first).height;
+    await tester.drag(grip, Offset(0, -2 * row - kDragSlopDefault));
+    await settle(tester);
+    expect(store.passes.map((p) => p.gym), [
+      'Harbor Pool',
+      'Northside Barbell Club',
+      'Granite Climbing Hall',
+    ]);
+    await tester.tap(find.bySemanticsLabel('Remove Northside Barbell Club'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Delete Northside Barbell Club'));
+    await settle(tester);
+    expect(store.passes.map((p) => p.gym), [
+      'Harbor Pool',
+      'Granite Climbing Hall',
+    ]);
+    for (final p in [...store.passes]) {
+      await tester.tap(find.bySemanticsLabel('Remove ${p.gym}'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Delete ${p.gym}'));
+      await settle(tester);
+    }
+    expect(store.passes, isEmpty);
+    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Add gym pass'), findsOneWidget);
+    await store.save(pool);
+    await settle(tester);
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Add gym pass'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove Harbor Pool'), findsNothing);
+  });
 
   testWidgets('no barcode kind sits alone on a row under fuller ones, at any '
       'width or text size', (tester) async {
@@ -336,6 +533,7 @@ void main() {
       await tester.tap(find.text('Save pass'));
       expect(saved, [
         (
+          id: newPass,
           gym: 'Northside Barbell Club',
           number: '400638133393',
           format: PassFormat.ean13,
@@ -345,7 +543,7 @@ void main() {
   );
 
   testWidgets(
-    'a scan fills the number and its format, and a scanner that cannot start says to type it',
+    'a scan fills the number and its format, a scanner that cannot start says to type it, and a renamed pass keeps its id',
     (tester) async {
       await screen(tester);
       final scans = <ScanResult>[
@@ -353,12 +551,13 @@ void main() {
         const ScanCannotStart(),
       ];
       var removed = 0;
+      final saved = <GymPass>[];
       await tester.pumpWidget(
         host(
           PassEditScreen(
             pass: pass,
             scan: () async => scans.removeAt(0),
-            onSave: (_) {},
+            onSave: saved.add,
             onRemove: () => removed++,
             onBack: () {},
           ),
@@ -377,6 +576,17 @@ void main() {
         find.textContaining('could not start on this phone'),
         findsOneWidget,
       );
+      await tester.enterText(find.byType(EditableText).first, 'Harbor Pool');
+      await tester.pump();
+      await tester.tap(find.text('Save pass'));
+      expect(saved, [
+        (
+          id: firstPass,
+          gym: 'Harbor Pool',
+          number: 'NB|0420|1337',
+          format: PassFormat.pdf417,
+        ),
+      ]);
       await tester.drag(find.byType(ListView), const Offset(0, -1000));
       await tester.pump();
       await tester.tap(find.text('Remove gym pass'));
