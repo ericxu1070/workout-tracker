@@ -427,18 +427,16 @@ class ProgramPicker extends StatelessWidget {
 }
 
 /// What a program day trains, by the primary muscles of all its lifts: the
-/// trunk counts for neither half, so a deadlift is a lower-body lift. A day
-/// with no lift whose muscles are known trains [none].
+/// trunk counts for neither half, so a deadlift is a lower-body lift.
 enum DayFocus {
   upper('upper body', Glyph.bodyUpper),
   lower('lower body', Glyph.bodyLower),
-  full('full body', Glyph.body),
-  none('muscles not known', null);
+  full('full body', Glyph.body);
 
   const DayFocus(this.label, this.glyph);
 
   final String label;
-  final Glyph? glyph;
+  final Glyph glyph;
 
   static const _lower = {
     Muscle.glutes,
@@ -449,22 +447,30 @@ enum DayFocus {
   };
   static const _trunk = {Muscle.abs, Muscle.obliques, Muscle.lowerBack};
 
-  static DayFocus of(ProgramDay day, [Builtins builtins = const Builtins()]) {
-    final muscles = {
+  static DayFocus of(ProgramDay day, [Builtins builtins = const Builtins()]) =>
+      known(day, builtins) ?? full;
+
+  /// Null when no lift of [day] has muscles [builtins] knows.
+  static DayFocus? known(
+    ProgramDay day, [
+    Builtins builtins = const Builtins(),
+  ]) {
+    final all = {
       for (final s in day.slots) ...?builtins.targets(s.ex)?.primary,
-    }.difference(_trunk);
+    };
+    if (all.isEmpty) return null;
+    final muscles = all.difference(_trunk);
     final legs = muscles.where(_lower.contains).length;
     return switch ((legs, muscles.length - legs)) {
-      (0, 0) => none,
-      (0, _) => upper,
-      (_, 0) => lower,
+      (0, > 0) => upper,
+      (> 0, 0) => lower,
       _ => full,
     };
   }
 }
 
 /// [program]'s rotation, a figure a day, the half each day trains in the
-/// accent; a day with nothing known to train stays plain. A custom
+/// accent; a day with no lift whose muscles are known stays plain. A custom
 /// program's lifts resolve through its log's [builtins].
 class DayStrip extends StatelessWidget {
   const DayStrip(this.program, {super.key, this.builtins = const Builtins()});
@@ -475,21 +481,25 @@ class DayStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final days = [for (final d in program.days) (d, DayFocus.of(d, builtins))];
+    final days = [
+      for (final d in program.days) (d, DayFocus.known(d, builtins)),
+    ];
+    String said(ProgramDay d, DayFocus? f) =>
+        f?.label ?? (d.slots.isEmpty ? 'no exercises' : 'muscles not known');
     return Semantics(
       label:
           '${plural(days.length, 'day').replaceAll(nb, ' ')}: '
-          '${days.map((d) => d.$1.slots.isEmpty ? 'no exercises' : d.$2.label).join(', ')}',
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+          '${days.map((d) => said(d.$1, d.$2)).join(', ')}',
+      child: Wrap(
         spacing: Space.xs,
+        runSpacing: Space.xs,
         children: [
           for (final (_, f) in days)
             Stack(
               children: [
                 GlyphIcon(Glyph.body, color: p.muscle, size: Sizes.tabIcon),
-                if (f.glyph case final g?)
-                  GlyphIcon(g, color: p.accent, size: Sizes.tabIcon),
+                if (f != null)
+                  GlyphIcon(f.glyph, color: p.accent, size: Sizes.tabIcon),
               ],
             ),
         ],

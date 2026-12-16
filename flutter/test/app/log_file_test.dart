@@ -14,6 +14,7 @@ import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/store.dart';
 import 'package:repsilon/log/time.dart';
 
+import '../log/golden_test.dart' show goldenDigest;
 import 'fakes.dart';
 
 const fixtures = '../oracle/fixtures';
@@ -189,10 +190,7 @@ void main() {
     final golden = File('$fixtures/golden-log.jsonl').readAsBytesSync();
     await file.writeAsBytes(golden);
     final model = await openModel(dir, clock);
-    expect(
-      digestOf(file.readAsBytesSync()),
-      File('$fixtures/golden-log.digest.txt').readAsStringSync(),
-    );
+    expect(digestOf(file.readAsBytesSync()), goldenDigest());
     final w = weighIn(t0, 182.2);
     await model.apply([w]);
     final after = file.readAsBytesSync();

@@ -21,12 +21,13 @@ void main() {
     }, want);
   });
 
-  test('a day with no lift whose muscles are known trains nothing', () {
+  test('a day with no lift whose muscles are known is known as nothing', () {
     ProgramDay day(List<String> ids) =>
         ProgramDay('d', 'D', [for (final id in ids) Slot(id, Tier.custom)]);
-    expect(DayFocus.of(day([])), DayFocus.none);
-    expect(DayFocus.of(day(['zorb'])), DayFocus.none);
-    expect(DayFocus.of(day(['zorb', 'squat'])), DayFocus.lower);
-    expect(DayFocus.of(day(['plank'])), DayFocus.none);
+    expect(DayFocus.known(day([])), isNull);
+    expect(DayFocus.known(day(['zorb'])), isNull);
+    expect(DayFocus.of(day(['zorb'])), DayFocus.full);
+    expect(DayFocus.known(day(['zorb', 'squat'])), DayFocus.lower);
+    expect(DayFocus.known(day(['plank'])), DayFocus.full);
   });
 }

@@ -224,6 +224,33 @@ void main() {
       );
     });
 
+    for (final (width, scale) in [(360.0, 1.0), (320.0, 2.0)]) {
+      testWidgets('a current 14-day split wraps its figures at $width dp and '
+          '${(scale * 100).round()}% text', (tester) async {
+        final host = Host();
+        final id = host.model.state.customPrograms.keys.single;
+        for (var i = 0; i < 8; i++) {
+          await host.model.apply(
+            Commands.addDay(host.model.state, id, 'Extra $i'),
+          );
+        }
+        await host.model.apply(Commands.chooseProgram(host.model.state, id));
+        await open(
+          tester,
+          host,
+          (c, nav) => nav.page(c, SettingsPage.program),
+          width: width,
+          height: 2000,
+          scale: scale,
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          find.bySemanticsLabel(RegExp('14 days: .*no exercises')),
+          findsOneWidget,
+        );
+      });
+    }
+
     testWidgets('a split row makes it current; its chevron opens it', (
       tester,
     ) async {
