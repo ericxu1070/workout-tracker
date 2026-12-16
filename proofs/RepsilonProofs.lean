@@ -12,3 +12,4 @@ import RepsilonProofs.Fold.Theorems
 import RepsilonProofs.Program.Theorems
 import RepsilonProofs.Design.Pairs
 import RepsilonProofs.Design.Contrast
+import RepsilonProofs.Design.Tokens
