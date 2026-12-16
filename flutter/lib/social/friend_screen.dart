@@ -227,6 +227,12 @@ class LeadBars extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     final number = TextStyles.tabularOf(TextStyles.subhead);
     TextStyle lead(bool on) => on ? TextStyles.weighted(number, 600) : number;
+    final head = fitLabels(
+      context,
+      [them],
+      TextStyles.footnote,
+      _value + Space.sm,
+    );
     return Group(
       children: [
         Padding(
@@ -240,19 +246,14 @@ class LeadBars extends StatelessWidget {
             children: [
               SizedBox(
                 width: _value,
-                child: Txt(
-                  'You',
-                  TextStyles.footnote,
-                  color: p.fg2,
-                  maxLines: 1,
-                ),
+                child: Txt('You', head, color: p.fg2, maxLines: 1),
               ),
               const Spacer(),
               SizedBox(
                 width: _value + Space.sm,
                 child: Txt(
                   them,
-                  TextStyles.footnote,
+                  head,
                   color: p.fg2,
                   maxLines: 1,
                   align: TextAlign.end,
@@ -262,7 +263,7 @@ class LeadBars extends StatelessWidget {
                 width: _margin,
                 child: Txt(
                   'Lead',
-                  TextStyles.footnote,
+                  head,
                   color: p.fg2,
                   maxLines: 1,
                   align: TextAlign.end,

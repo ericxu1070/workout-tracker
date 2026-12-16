@@ -58,12 +58,24 @@ def cells(site, labels, style, m, c, src):
         item(site, "cell", l, style, 600, 1, m, c, src)
 
 
-def seg(site, labels, inset, src, glyph=False):
+def seg(site, labels, inset, src, glyph=False, wraps={}):
     n = len(labels)
-    cells(site, labels, "subhead", F(1, n), F(-inset - 8, n) - 24 - (22 if glyph else 0), src)
+    if glyph:
+        for l in labels:
+            label(site, l, src)
+            item(site, "glyph", l, "subhead", 600, 1, F(1, n), F(-inset - 8, n) - 24 - 22, src)
+        return
+    c = F(-inset - 8, n) - 8
+    for l in labels:
+        label(site, l, src)
+        if l in wraps:
+            item(site, "oneline", l, "subhead", 600, 1, F(1, n), c, src)
+            item(site, "wrap", wraps[l], "subhead", 600, 1, F(1, n), c, src)
+        else:
+            item(site, "cell", l, "subhead", 600, 1, F(1, n), c, src)
 
 
-seg("seg.lift", ["Weight", "Per body weight", "Percentile"], 32, "exercises/lift_screen.dart:601")
+seg("seg.lift", ["Weight", "Per body weight", "Percentile"], 32, "exercises/lift_screen.dart:601", wraps={"Per body weight": "Per body|weight"})
 seg("seg.lift2", ["Weight", "Per body weight"], 32, "exercises/lift_screen.dart:601")
 seg("seg.span", ["Day", "Week", "Month"], 32, "exercises/exercises_screen.dart:646")
 seg("seg.year", ["Lifting", "Stretch", "Cardio", "All"], 64, "home/year_chart.dart:65")
@@ -159,7 +171,8 @@ for site, labs, src in BARS:
         label(site, lab, src)
         for ws in words(lab):
             if len(labs) == 2:
-                item(site, "word", ws, "headline", 600, F(13, 10), F(1, 2), F(-44, 2) - 40 - g, src)
+                for s in SCALES[:2]:
+                    item(site, "half", ws, "headline", 600, s, F(1, 2), F(-44, 2) - 40 - g, src)
                 item(site, "word", ws, "headline", 600, F(2), 1, -32 - 40 - g, src)
             else:
                 for s in SCALES:
@@ -190,8 +203,8 @@ for s in SCALES:
     item("fixed.lead", "fixed", "Lead", "footnote", 400, s, 0, 64, "social/friend_screen.dart:268")
     item("fixed.value", "fixed", "50", "body", 400, s, 0, 56, "settings_ui/program_screens.dart:671")
     item("fixed.value", "fixed", "10", "body", 400, s, 0, 56, "settings_ui/program_screens.dart:671")
-    for t in ("80.0", "400.0", "1000.0"):
-        item("fixed.display", "fixed", t, "display", 600, s, 1, -120, "onboarding/onboarding_screen.dart:593")
+for t in ("80.0", "400.0", "1000.0"):
+    item("fixed.display", "fit", t, "display", 600, 1, 1, -120, "onboarding/onboarding_screen.dart:593")
 
 
 def chars_of(texts):
@@ -221,8 +234,12 @@ class Shaper:
         return [(i.codepoint, p.x_advance) for i, p in zip(b.glyph_infos, b.glyph_positions)]
 
 
+def parts(kind, text):
+    return text.split("|") if kind == "wrap" else [text]
+
+
 def build():
-    texts = sorted({i[2] for i in ITEMS})
+    texts = sorted({t for i in ITEMS for t in parts(i[1], i[2])})
     cs, ps = chars_of(texts), pairs_of(texts)
     sh = Shaper()
     adv, kern = {}, {}
@@ -259,15 +276,16 @@ def crosscheck(adv, kern):
     sh = Shaper()
     seen = set()
     worst = 0
-    for site, kind, text, style, wt, scale, m, c, src in ITEMS:
+    for site, kind, whole, style, wt, scale, m, c, src in ITEMS:
         size, _, em, tnum = STYLES[style]
-        key = (text, wt, em == 0, tnum)
-        if key in seen:
-            continue
-        seen.add(key)
-        run = sh.run(wt, text, liga=em == 0, tnum=tnum)
-        total = sum(a for _, a in run)
-        assert total == model(adv, kern, wt, text), ("HarfBuzz disagrees with the table model", site, text, style, wt, total, model(adv, kern, wt, text), run)
+        for text in parts(kind, whole):
+            key = (text, wt, em == 0, tnum)
+            if key in seen:
+                continue
+            seen.add(key)
+            run = sh.run(wt, text, liga=em == 0, tnum=tnum)
+            total = sum(a for _, a in run)
+            assert total == model(adv, kern, wt, text), ("HarfBuzz disagrees with the table model", site, text, style, wt, total, model(adv, kern, wt, text), run)
     return len(seen)
 
 
@@ -278,11 +296,19 @@ def width(adv, kern, text, style, wt, scale, d=0):
 
 
 def verdicts(adv, kern):
-    findings, stacked, borderline = [], set(), set()
+    findings, stacked, borderline, fallbacks, bars = [], set(), set(), [], set()
     for site, kind, text, style, wt, scale, m, c, src in ITEMS:
         box = m * 320 + c
-        for t in text.split(" ") if kind == "track" else [text]:
+        for t in text.split(" ") if kind == "track" else parts(kind, text):
             hi, lo = (width(adv, kern, t, style, wt, scale, d) for d in (1, -1))
+            if kind == "oneline":
+                assert lo > box, ("a wrapped label fits one line", site, t)
+                continue
+            if kind in ("glyph", "half"):
+                assert (hi <= box) == (lo <= box), ("the verdict depends on the 1/64 slack", site, t)
+                if hi > box:
+                    (fallbacks.append((site, text, scale)) if kind == "glyph" else bars.add((site, scale)))
+                continue
             if kind == "line":
                 if lo > box:
                     stacked.add((site, scale))
@@ -291,12 +317,12 @@ def verdicts(adv, kern):
                 continue
             if kind != "track":
                 assert (hi <= box) == (lo <= box), ("the verdict depends on the 1/64 slack", site, t, float(lo), float(hi), float(box))
-            if kind in ("cell", "word", "fixed") and hi > box:
+            if kind in ("cell", "word", "fixed", "wrap", "fit") and hi > box:
                 findings.append((site, text, scale))
             elif kind == "track":
                 wrap = max(box, max(width(adv, kern, x, style, wt, scale, 1) for x in text.split(" ")))
                 assert hi <= wrap
-    return findings, sorted(stacked), sorted(borderline - stacked)
+    return findings, sorted(stacked), sorted(borderline - stacked), fallbacks, sorted(bars)
 
 
 def lean_char(c):
@@ -346,7 +372,7 @@ def emit(adv, kern):
             f"scale := {q(scale)}, m := {q(m)}, c := {q(c)} }},\n"
         )
     w("]\n\n")
-    findings, stacked, borderline = verdicts(adv, kern)
+    findings, stacked, borderline, fallbacks, bars = verdicts(adv, kern)
     w("def findings : List (String \u00d7 String \u00d7 \u211a) := [\n")
     for site, text, scale in findings:
         w(f"  ({lean_str(site)}, {lean_str(text)}, {q(scale)}),\n")
@@ -355,6 +381,12 @@ def emit(adv, kern):
         w(f"  ({lean_str(site)}, {q(scale)}),\n")
     w("]\n\ndef borderline : List (String \u00d7 \u211a) := [\n")
     for site, scale in borderline:
+        w(f"  ({lean_str(site)}, {q(scale)}),\n")
+    w("]\n\ndef fallbacks : List (String \u00d7 String \u00d7 \u211a) := [\n")
+    for site, text, scale in fallbacks:
+        w(f"  ({lean_str(site)}, {lean_str(text)}, {q(scale)}),\n")
+    w("]\n\ndef barStacks : List (String \u00d7 \u211a) := [\n")
+    for site, scale in bars:
         w(f"  ({lean_str(site)}, {q(scale)}),\n")
     w("]\n\ndef labels : List (String \u00d7 String \u00d7 String) := [\n")
     for site, text, src in LABELS:
