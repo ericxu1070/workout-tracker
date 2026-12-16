@@ -29,7 +29,8 @@ def Ev.fields : Ev → List (String × String)
        ("tier", str k.tier), ("set_index", toString k.idx)]
   | .finish sid dur counts startedAt =>
       [("type", str "session_end"), ("session_id", str sid), ("program", str "gzclp"),
-       ("day", str "A1"), ("started_at", str (stamp startedAt)), ("duration_sec", toString dur)] ++
+       ("day", str "A1"), ("started_at", str ((startedAt.map stamp).getD "nope")),
+       ("duration_sec", toString dur)] ++
       (counts.map fun c => [("counts", bool c)]).getD []
   | .discard sid => [("type", str "session_discard"), ("session_id", str sid)]
   | .oneOff id ex idx reps =>

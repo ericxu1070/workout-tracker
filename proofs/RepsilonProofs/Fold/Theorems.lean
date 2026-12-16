@@ -3,23 +3,48 @@ import RepsilonProofs.Fold.Model
 namespace Repsilon.Fold
 
 theorem fold_reads_only_decoded_lines (ls : List Line) :
-    foldLines ls = foldEntries (ls.filterMap Line.decode) := rfl
+    { foldLines ls with lastSeq := 0 } = { foldEntries (ls.filterMap Line.decode) with lastSeq := 0 } := rfl
 
 theorem fold_skips_unreadable_line {xs ys : List Line} {b : Line} (h : b.decode = none) :
-    foldLines (xs ++ b :: ys) = foldLines (xs ++ ys) := by
+    { foldLines (xs ++ b :: ys) with lastSeq := 0 } = { foldLines (xs ++ ys) with lastSeq := 0 } := by
   simp [foldLines, List.filterMap_append, h]
 
 theorem fold_skips_unknown_type (xs ys : List Line) (seq ts : Nat) :
-    foldLines (xs ++ .unknownType seq ts :: ys) = foldLines (xs ++ ys) :=
+    { foldLines (xs ++ .unknownType seq ts :: ys) with lastSeq := 0 } =
+      { foldLines (xs ++ ys) with lastSeq := 0 } :=
   fold_skips_unreadable_line rfl
 
 theorem unknown_field_ignored (e : Entry) : (Line.ok e true).decode = (Line.ok e false).decode := rfl
+
+theorem fold_skips_seqless_line {xs ys : List Line} {b : Line} (h : b.decode = none) (hs : b.seq? = none) :
+    foldLines (xs ++ b :: ys) = foldLines (xs ++ ys) := by
+  simp [foldLines, List.filterMap_append, h, hs]
 
 theorem fold_ignores_torn_or_blank (xs ys : List Line) :
     foldLines (xs ++ .blank :: ys) = foldLines (xs ++ ys) ∧
     foldLines (xs ++ .garbage :: ys) = foldLines (xs ++ ys) ∧
     foldLines (xs ++ .notObject :: ys) = foldLines (xs ++ ys) :=
-  ⟨fold_skips_unreadable_line rfl, fold_skips_unreadable_line rfl, fold_skips_unreadable_line rfl⟩
+  ⟨fold_skips_seqless_line rfl rfl, fold_skips_seqless_line rfl rfl, fold_skips_seqless_line rfl rfl⟩
+
+theorem le_maxSeq_of_le {ns : List Nat} {m n : Nat} (h : n ≤ m) : n ≤ ns.foldl max m := by
+  induction ns generalizing m with
+  | nil => exact h
+  | cons x xs ih => exact ih (Nat.le_trans h (Nat.le_max_left _ _))
+
+theorem le_maxSeq {ns : List Nat} {n : Nat} (h : n ∈ ns) : n ≤ maxSeq ns := by
+  unfold maxSeq
+  generalize 0 = m
+  induction ns generalizing m with
+  | nil => simp at h
+  | cons x xs ih =>
+    rw [List.foldl_cons]
+    rcases List.mem_cons.mp h with rfl | h
+    · exact le_maxSeq_of_le (Nat.le_max_right _ _)
+    · exact ih h _
+
+theorem every_seq_is_counted {ls : List Line} {l : Line} (hl : l ∈ ls) {n : Nat} (h : l.seq? = some n) :
+    n ≤ (foldLines ls).lastSeq :=
+  le_maxSeq (List.mem_filterMap.mpr ⟨l, hl, h⟩)
 
 theorem erase_put_new {α β : Type} [DecidableEq α] (m : List (α × β)) (k : α) (v : β)
     (h : lookup m k = none) : erase (put m k v) k = m := by
@@ -161,7 +186,8 @@ end
 
 theorem water_line_leaves_the_rest {xs ys : List Entry} {w : Entry} (hw : isWater w.ev = true) :
     strip (foldEntries (xs ++ w :: ys)) = strip (foldEntries (xs ++ ys)) := by
-  unfold foldEntries
+  unfold foldEntries history
+  simp only [strip]
   rw [withoutDeleted_insert hw]
   have : withoutDeleted (xs ++ ys) =
       xs.filter (survives (xs ++ ys)) ++ ys.filter (survives (xs ++ ys)) := by
