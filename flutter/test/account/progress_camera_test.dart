@@ -11,7 +11,7 @@ import 'keep_fixtures.dart';
 
 Widget _page(Shelf shelf, Lens lens) => host(
   ProgressScreen(
-    photos: shelf.photos,
+    album: shelf.album,
     source: shelf.source,
     now: () => now,
     takenAt: (_) async => null,

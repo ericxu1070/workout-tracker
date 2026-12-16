@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../log/kotlin.dart';
 import '../log/streak.dart';
 import '../log/time.dart';
@@ -63,52 +65,112 @@ abstract interface class MealPhotoWriter {
   Future<void> write(File source, File out, Stamp at);
 }
 
-/// The copy of each meal photo in the system gallery, under
-/// [GalleryExport.relativePath]. The app's own file stays the meal's source
-/// of truth; the Kotlin app records each copy's content URI beside the photo
-/// in [uriFileFor].
-abstract interface class GalleryExport {
-  static const relativePath = 'Pictures/Food';
+/// A photo where a [PhotoShelf] keeps it, and the folder under the shelf
+/// that holds it: empty for the shelf's own top.
+typedef Shelved = ({File file, String folder});
 
-  static File uriFileFor(File mealFile) =>
-      File('${mealFile.parent.path}/${_name(mealFile)}.uri');
+/// Where a [FoodLog]'s photos live: the phone's gallery on Android
+/// (`gallery.dart`, ADR 75), a folder in the app's storage elsewhere.
+abstract interface class PhotoShelf {
+  /// The photos as last read, every folder's.
+  List<Shelved> get items;
 
-  Future<void> export(Meal meal);
+  /// Reads the photos again.
+  Future<void> refresh();
 
-  /// Deletes [meal]'s gallery copy, true when there was one.
-  Future<bool> delete(Meal meal);
+  /// Where a photo named [name] is written before [put] shelves it.
+  File scratch(String name);
+
+  /// Shelves [photo], written at [scratch], as [name] in [folder], and
+  /// returns where it lives; [photo] is gone either way.
+  Future<File> put(File photo, String name, String folder, Stamp at);
+
+  /// Deletes [photos], true when every one is gone.
+  Future<bool> remove(List<File> photos);
+
+  /// Moves [photos] into [folder], true when every one moved.
+  Future<bool> move(List<File> photos, String folder);
 }
 
-/// No gallery: the photos stay only in the app.
-final class NoGalleryExport implements GalleryExport {
-  const NoGalleryExport();
+/// Photos in a folder of the app's own storage, one sub-folder each for
+/// the named folders.
+final class DirShelf implements PhotoShelf {
+  DirShelf(this.dir);
+
+  final Directory dir;
 
   @override
-  Future<void> export(Meal meal) async {}
+  List<Shelved> get items => [
+    if (dir.existsSync())
+      for (final e in dir.listSync())
+        if (e is File)
+          (file: e, folder: '')
+        else if (e is Directory)
+          for (final f in e.listSync().whereType<File>())
+            (file: f, folder: e.path.substring(dir.path.length + 1)),
+  ];
 
   @override
-  Future<bool> delete(Meal meal) async => false;
+  Future<void> refresh() async {}
+
+  Directory _in(String folder) =>
+      folder.isEmpty ? dir : Directory('${dir.path}/$folder');
+
+  @override
+  File scratch(String name) {
+    dir.createSync(recursive: true);
+    return File('${dir.path}/$name.tmp');
+  }
+
+  @override
+  Future<File> put(File photo, String name, String folder, Stamp at) async {
+    final to = _in(folder)..createSync(recursive: true);
+    return photo.renameSync('${to.path}/$name');
+  }
+
+  @override
+  Future<bool> remove(List<File> photos) async {
+    var all = true;
+    for (final f in photos) {
+      if (f.existsSync()) {
+        f.deleteSync();
+      } else {
+        all = false;
+      }
+    }
+    return all;
+  }
+
+  @override
+  Future<bool> move(List<File> photos, String folder) async {
+    final to = _in(folder)..createSync(recursive: true);
+    for (final f in photos) {
+      f.renameSync('${to.path}/${_name(f)}');
+    }
+    return true;
+  }
 }
 
-/// Meal photos in app-private storage (`filesDir/food`), named for the meal's
-/// time, so the folder is the log: `<time>.jpg`, then `<time>_2.jpg`,
-/// `<time>_3.jpg`. Never mirrored or synced.
-final class FoodLog {
-  FoodLog(this.dir, this.writer, {this.export = const NoGalleryExport()});
+/// Meal photos on a [PhotoShelf], named for the meal's time, so the shelf is
+/// the log: `<time>.jpg`, then `<time>_2.jpg`, `<time>_3.jpg`. Never
+/// mirrored or synced. Progress photos use one too, a folder per category.
+/// It tells its listeners when the photos change.
+final class FoodLog extends ChangeNotifier {
+  FoodLog(this.shelf, this.writer);
 
   static const shortSide = 1080;
   static const longLimit = 4096;
 
-  final Directory dir;
+  final PhotoShelf shelf;
   final MealPhotoWriter writer;
-  final GalleryExport export;
 
-  List<Meal> meals() {
-    if (!dir.existsSync()) return [];
+  /// The meals in [folder], or in every folder; a meal's photos share one.
+  List<Meal> meals([String? folder]) {
     final byTime = <Stamp, List<File>>{};
-    for (final f in dir.listSync().whereType<File>()) {
-      final at = parse(_name(f));
-      if (at != null) (byTime[at] ??= []).add(f);
+    for (final s in shelf.items) {
+      if (folder != null && s.folder != folder) continue;
+      final at = parse(_name(s.file));
+      if (at != null) (byTime[at] ??= []).add(s.file);
     }
     return sortedBy<Meal, Stamp>([
       for (final MapEntry(key: at, value: files) in byTime.entries)
@@ -117,51 +179,93 @@ final class FoodLog {
     ], (m) => m.at);
   }
 
-  /// Saves [photos] as one meal at [at], a second later while another meal
-  /// holds that second, then deletes the sources.
-  Future<Meal> add(List<File> photos, Stamp at) async {
+  /// The folder [photo] is in.
+  String folderOf(File photo) =>
+      shelf.items.where((s) => s.file.path == photo.path).firstOrNull?.folder ??
+      '';
+
+  /// Reads the photos again, as after one is deleted or moved elsewhere.
+  /// A failed read keeps the photos as they were.
+  Future<void> load() async {
+    try {
+      await shelf.refresh();
+    } on Object {
+      return;
+    }
+    notifyListeners();
+  }
+
+  /// Saves [photos] as one meal at [at] in [folder], a second later while
+  /// another meal holds that second, then deletes the sources.
+  Future<Meal> add(List<File> photos, Stamp at, [String folder = '']) async {
     if (photos.isEmpty) throw ArgumentError('A meal needs a photo');
-    dir.createSync(recursive: true);
     final taken = {for (final m in meals()) m.at.epochSecond};
     var t = at;
     while (taken.contains(t.epochSecond)) {
       t = t.plusSeconds(1);
     }
     Meal? meal;
-    for (final (i, photo) in photos.indexed) {
-      meal = await _save(photo, t, i + 1, meal);
+    try {
+      for (final (i, photo) in photos.indexed) {
+        meal = await _save(photo, t, i + 1, meal, folder);
+      }
+    } finally {
+      notifyListeners();
     }
     return meal!;
   }
 
-  Future<Meal> _save(File photo, Stamp at, int index, Meal? meal) async {
-    dir.createSync(recursive: true);
-    final out = File('${dir.path}/${name(at, index)}');
-    final tmp = File('${out.path}.tmp');
-    await writer.write(photo, tmp, at);
-    tmp.renameSync(out.path);
+  Future<Meal> _save(
+    File photo,
+    Stamp at,
+    int index,
+    Meal? meal,
+    String folder,
+  ) async {
+    final tmp = shelf.scratch(name(at, index));
+    try {
+      await writer.write(photo, tmp, at);
+    } on Object {
+      if (tmp.existsSync()) tmp.deleteSync();
+      rethrow;
+    }
+    final out = await shelf.put(tmp, name(at, index), folder, at);
     if (photo.existsSync()) photo.deleteSync();
-    await export.export(Meal(out, at)).onError((_, _) {});
     return meal == null
         ? Meal(out, at)
         : Meal(meal.file, meal.at, [...meal.photos, out]);
   }
 
-  /// Deletes one of a meal's photos and its gallery copy.
-  Future<bool> removePhoto(Meal meal, File photo) async {
-    await export.delete(Meal(photo, meal.at)).onError((_, _) => false);
-    if (!photo.existsSync()) return false;
-    photo.deleteSync();
-    return true;
+  /// Deletes one of a meal's photos.
+  Future<bool> removePhoto(Meal meal, File photo) => _remove([photo]);
+
+  /// Deletes every photo of [meal].
+  Future<bool> delete(Meal meal) => _remove(meal.photos);
+
+  /// Deletes every photo of [meals].
+  Future<bool> deleteAll(List<Meal> meals) =>
+      _remove([for (final m in meals) ...m.photos]);
+
+  Future<bool> _remove(List<File> photos) async {
+    try {
+      return await shelf.remove(photos);
+    } on Object {
+      return false;
+    } finally {
+      notifyListeners();
+    }
   }
 
-  /// Deletes every photo of [meal] and every gallery copy.
-  Future<bool> delete(Meal meal) async {
-    var all = true;
-    for (final p in meal.photos) {
-      all = await removePhoto(meal, p) && all;
+  /// Moves every photo of [meals] into [folder].
+  Future<bool> move(List<Meal> meals, String folder) async {
+    try {
+      return await shelf.move([for (final m in meals) ...m.photos], folder);
+    } on Object {
+      return false;
+    } finally {
+      await shelf.refresh().onError((_, _) {});
+      notifyListeners();
     }
-    return all;
   }
 
   /// The [index]th photo of the meal at [at]; the first has no suffix.
