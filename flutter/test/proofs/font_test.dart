@@ -40,6 +40,7 @@ class _Lean {
   final findings = <(String, String, double)>[];
   final stacked = <(String, double)>[];
   final borderline = <(String, double)>[];
+  final labels = <(String, String)>[];
 
   _Lean(String source) {
     final field = RegExp(
@@ -54,6 +55,7 @@ class _Lean {
     final head = RegExp(r'^  \((\d+), \[$');
     final tri = RegExp(r'^  \("(.*?)", "(.*?)", (\(.*?\) / \d+)\),$');
     final duo = RegExp(r'^  \("(.*?)", (\(.*?\) / \d+)\),$');
+    final label = RegExp(r'^  \("(.*?)", "(.*?)", ".*?"\),$');
     var section = '';
     var wt = 0;
     for (final line in source.split('\n')) {
@@ -108,6 +110,8 @@ class _Lean {
               _rat(d[2]!),
             ));
           }
+        case 'labels':
+          if (label.firstMatch(line) case final l?) labels.add((l[1]!, l[2]!));
       }
     }
   }
@@ -191,19 +195,21 @@ void main() {
         if (f is File && f.path.endsWith('.dart')) f.readAsStringSync(),
     ].join();
     const filled = {
-      'Keep 99 photos': r"'Keep $n photos'",
-      'Save 1000.0 lb': r"'Save ${lbTenths(s.lb)}'",
+      'Keep 99 photos': [r"'Keep $n photos'"],
+      'Save 1000.0 lb': [r"'Save ${lbTenths(s.lb)}'", r"'Save $shown lb'"],
+      '7-day average 1000.0 lb': [
+        r"'7-day average ${lbTenths(avg.values.last)}'",
+      ],
+      'Total 99999 lb among lifters like you': [
+        r"'Total ${total.lb} lb among lifters like you'",
+      ],
     };
-    for (final i in lean.items.where(
-      (i) => i.kind != 'word' && i.kind != 'fixed',
-    )) {
-      final text = i.text.endsWith('+')
-          ? i.text.substring(0, i.text.length - 1)
-          : i.text;
+    expect(lean.labels, isNotEmpty);
+    for (final (site, text) in lean.labels) {
       expect(
-        lib,
-        contains(filled[text] ?? "'$text'"),
-        reason: '${i.site} "${i.text}"',
+        (filled[text] ?? ["'$text'"]).any(lib.contains),
+        isTrue,
+        reason: '$site "$text"',
       );
     }
   });

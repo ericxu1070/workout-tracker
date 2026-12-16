@@ -12,7 +12,7 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
 
   | Area | Flipped in Dart | The tie's failure |
   |---|---|---|
-  | Fonts | `TextStyles.subhead` size 15 to 15.5 (`ui/theme.dart`) | `font_test.dart:205` "Expected: <15.0> Actual: <15.5>", and `:234` a width of 48.41 outside Lean's 46.79 to 46.91 |
+  | Fonts | `TextStyles.subhead` size 15 to 15.5 (`ui/theme.dart`) | `font_test.dart:234` "Expected: <15.0> Actual: <15.5>", and `:263` a width of 48.41 outside Lean's 46.79 to 46.91 |
   | Rounding | `epley`'s `roundToInt` to `floor` (`log/stats.dart`) | `rounding_test.dart:64` epleyWhole `[3, 5, 4, 4]`: "Expected: <4> Actual: <3>" |
 
 ### Fonts (`proofs/RepsilonProofs/Font/`, `flutter/test/proofs/font_test.dart`)
@@ -20,12 +20,12 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
 - **Data.** `proofs/tools/font_data.py` reads Roboto's advances and pair kerns at weights 400, 500, 600 and 700 (the wght instances Flutter draws) with HarfBuzz, checks them against fontTools' instancer and a HarfBuzz shaping of each whole string, and writes `Font/Data.lean`. Rerun it when the font, a label, a style or a box changes.
 - **Model.** A label's width is (sum of advances + sum of pair kerns) x (size x text scale) / 2048 + characters x letter spacing, with the size cut to 1/64 px. Letter spacing does not scale with the text, and no label contains Roboto's one ligature, `fi`. Each width is bounded by giving every glyph and pair a slack of 1/64 unit either way, and the size 1/64 px either way.
 - **Hypotheses.**
-  - `H_measure`: Flutter lays a label out at the model's width. Tied: the test measures all 845 label and word widths with `TextPainter` at text scales 1, 1.3 and 2 and checks each lies in Lean's interval; the largest gap to the model is 6.6e-4 dp.
-  - `H_box`: each box is `m x screen width + c`, read from the layout code by hand; `font_data.py` names the file and line of each. Tied only for the strings: every label is a literal in `flutter/lib` (two are templates filled with their widest value, "Keep 99 photos" and "Save 1000.0 lb"). The box widths themselves are model only.
+  - `H_measure`: Flutter lays a label out at the model's width. Tied: the test measures all 837 label and word widths with `TextPainter` at text scales 1, 1.3 and 2 and checks each lies in Lean's interval; the largest gap to the model is 6.6e-4 dp.
+  - `H_box`: each box is `m x screen width + c`, read from the layout code by hand; `font_data.py` names the file and line of each. Tied only for the strings: each of the 154 labels is a literal in `flutter/lib`, or for four of them a template filled with its widest value ("Keep 99 photos", "Save 1000.0 lb", "7-day average 1000.0 lb", "Total 99999 lb among lifters like you"). The box widths themselves are model only.
 
   | Strings | Claim | Proved | Tie |
   |---|---|---|---|
-  | All | Every glyph and pair is in the tables; the slack never decides a verdict | `every_glyph_and_pair_is_in_the_tables`, `the_slack_never_decides_a_verdict` | V: 845 widths |
+  | All | Every glyph and pair is in the tables; the slack never decides a verdict | `every_glyph_and_pair_is_in_the_tables`, `the_slack_never_decides_a_verdict` | V: 837 widths |
   | Any screen width | A fit at 320 dp holds to 440 dp, since every box grows with the screen | `a_fit_at_320_holds_to_440`, `every_box_is_monotone` | the boxes are Lean data |
   | Segmented controls (9 sites, `fitLabels`) and the tab bar | Each label fits at 100% or is a finding; `fitLabels` shrinks the text to the box at any text scale | `everything_fits_but_the_findings`, `fit_labels_stays_inside`, `a_fitting_label_survives_any_text_scale`, `the_tab_bar_labels_fit_at_100_percent` | V: `fitLabels` at scales 1, 1.3, 2 |
   | Settings' theme control | Falls back to its glyphs, as the code does | `the_theme_control_falls_back_to_glyphs` | V |

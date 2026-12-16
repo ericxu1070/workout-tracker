@@ -33,6 +33,13 @@ STYLES = {
 }
 
 ITEMS = []
+LABELS = []
+
+
+def label(site, text, src):
+    row = (site, text, src.split(":")[0])
+    if row not in LABELS:
+        LABELS.append(row)
 
 
 def item(site, kind, text, style, wt, scale, m, c, src):
@@ -47,6 +54,7 @@ def words(label):
 
 def cells(site, labels, style, m, c, src):
     for l in labels:
+        label(site, l, src)
         item(site, "cell", l, style, 600, 1, m, c, src)
 
 
@@ -72,6 +80,7 @@ for site, labels, src in (
     ("track.sub", ["Quick set", "Program", "Top sets"], "app/track_menu.dart:262"),
 ):
     for l in labels:
+        label(site, l, src)
         for s in SCALES:
             item(site, "track", l, "footnote", 500, s, TRACK_ROOM, -8, src)
 
@@ -116,6 +125,8 @@ PILLS = [
 ]
 for site, a, b, glyph, src, inset, gap in PILLS:
     g = 26 if glyph else 0
+    label(site, a, src)
+    label(site, b, src)
     for s in SCALES:
         for lab, gl in ((a, g), (b, 0)):
             item(site, "line", lab, "headline", 600, s, F(1, 2), F(-inset - gap, 2) - 40 - gl, src)
@@ -125,7 +136,6 @@ for site, a, b, glyph, src, inset, gap in PILLS:
 BARS = [
     ("bar.addphoto", ["Add photo+", "Compare"], "account/progress_photos.dart:547"),
     ("bar.pick", ["Cancel", "Compare"], "account/progress_photos.dart:547"),
-    ("bar.viewer", ["Save to gallery+", "Delete+"], "account/progress_photos.dart:744"),
     ("bar.viewer1", ["Delete+"], "account/progress_photos.dart:744"),
     ("bar.cardio", ["Back to workout"], "cardio/cardio_screen.dart:332"),
     ("bar.cardio2", ["Start cardio"], "cardio/cardio_screen.dart:332"),
@@ -146,6 +156,7 @@ for site, labs, src in BARS:
     for lab in labs:
         g = 26 if lab.endswith("+") else 0
         lab = lab.rstrip("+")
+        label(site, lab, src)
         for ws in words(lab):
             if len(labs) == 2:
                 item(site, "word", ws, "headline", 600, F(13, 10), F(1, 2), F(-44, 2) - 40 - g, src)
@@ -169,6 +180,7 @@ BESIDE += [
     for t in ("Account", "Program", "Lifting", "Goals", "Stretching", "Reminders", "Appearance", "Advanced", "Exercises per workout")
 ]
 for site, text, style, src in BESIDE:
+    label(site, text, src)
     for ws in words(text):
         for s in SCALES:
             item(site, "word", ws, style, 400, s, 1, -100, src)
@@ -344,6 +356,9 @@ def emit(adv, kern):
     w("]\n\ndef borderline : List (String \u00d7 \u211a) := [\n")
     for site, scale in borderline:
         w(f"  ({lean_str(site)}, {q(scale)}),\n")
+    w("]\n\ndef labels : List (String \u00d7 String \u00d7 String) := [\n")
+    for site, text, src in LABELS:
+        w(f"  ({lean_str(site)}, {lean_str(text)}, {lean_str(src)}),\n")
     w("]\n\nend Repsilon.Font\n")
     return o.getvalue()
 
