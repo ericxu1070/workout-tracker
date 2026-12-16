@@ -13,7 +13,7 @@ inductive Ev where
   | start (sid day : String) (mode : Option String) (counts : Option Bool)
   | set (k : SetId) (reps : Nat) (top : Bool)
   | clear (k : SetId)
-  | finish (sid : String) (dur : Nat) (counts : Option Bool) (startedAt : Nat)
+  | finish (sid : String) (dur : Nat) (counts : Option Bool) (startedAt : Option Nat)
   | discard (sid : String)
   | oneOff (id ex : String) (idx reps : Nat)
   | oneOffClear (id : String)
@@ -152,13 +152,15 @@ def applyEv (s : St) (ts : Nat) : Ev → St
       | some a =>
           if a.sid != sid then s
           else if a.sets.isEmpty then { s with active := none }
-          else
-            let logged := a.sets.mergeSort byTs
-            let r : Record := ⟨a.sid, a.day, if a.clock then a.start else startedAt, dur, a.clock,
-              logged.any (·.2.top), logged.map fun p => (p.1, p.2.reps)⟩
-            { s with active := none, sessions := s.sessions ++ [r],
-                     next := if counts == some false || r.quick then s.next
-                             else (advanced a.day).orElse fun _ => s.next }
+          else match if a.clock then some a.start else startedAt with
+            | none => s
+            | some start =>
+              let logged := a.sets.mergeSort byTs
+              let r : Record := ⟨a.sid, a.day, start, dur, a.clock,
+                logged.any (·.2.top), logged.map fun p => (p.1, p.2.reps)⟩
+              { s with active := none, sessions := s.sessions ++ [r],
+                       next := if counts == some false || r.quick then s.next
+                               else (advanced a.day).orElse fun _ => s.next }
       | none => s
   | .discard sid =>
       match s.active with
@@ -217,8 +219,42 @@ def survives (es : List Entry) (e : Entry) : Bool :=
 
 def withoutDeleted (es : List Entry) : List Entry := es.filter (survives es)
 
-def foldEntries (es : List Entry) : St := (withoutDeleted es).foldl apply {}
+def maxSeq (ns : List Nat) : Nat := ns.foldl max 0
 
-def foldLines (ls : List Line) : St := foldEntries (ls.filterMap Line.decode)
+def history (es : List Entry) : St := (withoutDeleted es).foldl apply {}
+
+def foldEntries (es : List Entry) : St := { history es with lastSeq := maxSeq (es.map (·.seq)) }
+
+def Line.seq? : Line → Option Nat
+  | .ok e _ => some e.seq
+  | .unknownType seq _ => some seq
+  | .badVersion e => some e.seq
+  | .noTs e => some e.seq
+  | .badTs e => some e.seq
+  | .missingField e => some e.seq
+  | _ => none
+
+def foldLines (ls : List Line) : St :=
+  { history (ls.filterMap Line.decode) with lastSeq := maxSeq (ls.filterMap Line.seq?) }
+
+def Ev.named : Ev → Option String
+  | .set k .. => some k.sid
+  | .clear k => some k.sid
+  | .finish sid .. => some sid
+  | .prog sid .. => sid
+  | _ => none
+
+def namesEnded (es : List Entry) (e : Entry) : Bool :=
+  match e.ev.named with
+  | some sid => (endSeq es sid).isSome
+  | none => false
+
+def appendOne (es : List Entry) (s : St) (e : Entry) : St :=
+  if namesEnded es e then foldEntries (es ++ [e]) else apply s e
+
+def appendAll (evs : List (Nat × Ev)) : List Entry × St :=
+  evs.foldl (fun acc (ts, ev) =>
+    let e : Entry := ⟨acc.2.lastSeq + 1, ts, ev⟩
+    (acc.1 ++ [e], appendOne acc.1 acc.2 e)) ([], {})
 
 end Repsilon.Fold

@@ -70,10 +70,10 @@ theorem water_goal_no_weigh_in_rest_day : waterGoal none 0 0 = 2500 := by
 theorem kg_per_lb_is_exact : kgPerLb = 45359237 / 100000000 := by norm_num [kgPerLb]
 
 def expectedIntake (minutes goal : ℕ) : ℤ :=
-  if activeHours * 60 < minutes then goal else ⌊(minutes : ℚ) / (activeHours * 60) * goal⌋
+  if activeHours * 60 < minutes then goal else roundHalfUp ((minutes : ℚ) / (activeHours * 60) * goal)
 
 theorem expected_intake_bounds (m g : ℕ) : 0 ≤ expectedIntake m g ∧ expectedIntake m g ≤ g := by
-  unfold expectedIntake activeHours
+  unfold expectedIntake activeHours roundHalfUp
   split_ifs with h
   · exact ⟨by positivity, le_rfl⟩
   · push Not at h
@@ -96,13 +96,28 @@ theorem expected_intake_mono {a b : ℕ} (h : a ≤ b) (g : ℕ) :
     exact ha
   · have h1 : ¬ activeHours * 60 < a := by omega
     simp only [expectedIntake, h1, h2, ite_false]
-    apply Int.floor_mono
+    apply roundHalfUp_mono
     apply mul_le_mul_of_nonneg_right _ (by positivity)
     apply div_le_div_of_nonneg_right (by exact_mod_cast h) (by norm_num [activeHours])
 
 theorem expected_intake_full_at_end (g : ℕ) : expectedIntake (activeHours * 60) g = g := by
   unfold expectedIntake activeHours
-  norm_num
+  norm_num [roundHalfUp]
+
+theorem expected_intake_nearest_ml (m g : ℕ) (h : m ≤ activeHours * 60) :
+    |(expectedIntake m g : ℚ) - m / (activeHours * 60) * g| ≤ 1 / 2 := by
+  unfold expectedIntake
+  rw [ite_eq_right (by omega)]
+  exact roundHalfUp_near _
+
+theorem expected_intake_in_whole_ml (m g : ℕ) (h : m ≤ activeHours * 60) :
+    expectedIntake m g = ((2 * m * g + 840 : ℕ) : ℤ) / 1680 := by
+  unfold expectedIntake roundHalfUp
+  rw [ite_eq_right (by omega)]
+  have : (m : ℚ) / (activeHours * 60) * g + 1 / 2 = (((2 * m * g + 840 : ℕ) : ℤ) : ℚ) / ((1680 : ℕ) : ℚ) := by
+    unfold activeHours; push_cast; ring
+  rw [this, Rat.floor_intCast_div_natCast]
+  rfl
 
 def remindsOnDeficit (deficit : ℤ) : Prop := deficitThresholdMl < deficit
 

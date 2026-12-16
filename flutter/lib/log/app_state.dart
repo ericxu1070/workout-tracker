@@ -657,10 +657,12 @@ final class AppState {
           ),
         );
       case BodyWeightLogged e:
+        final at = Stamp.tryParse(e.at);
+        if (at == null) return s;
         return s.copyWith(
           bodyWeights: {
             ...bodyWeights,
-            e.entryId: BodyWeight(e.entryId, Stamp.parse(e.at), e.weight),
+            e.entryId: BodyWeight(e.entryId, at, e.weight),
           },
         );
       case BodyWeightCleared e:
@@ -670,6 +672,7 @@ final class AppState {
           cardioActive: CardioRun(e.entryId, e.activity, e.name, entry.ts),
         );
       case CardioLogged e:
+        if (Stamp.tryParse(e.startedAt) == null) return s;
         return s.copyWith(
           cardio: {...cardio, e.entryId: e.toCardio()},
           cardioActive: cardioActive?.id != e.entryId ? cardioActive : null,
@@ -680,6 +683,7 @@ final class AppState {
           cardioActive: cardioActive?.id != e.entryId ? cardioActive : null,
         );
       case SessionEdit e:
+        if (e.startedAt case final t? when Stamp.tryParse(t) == null) return s;
         return s.copyWith(
           sessions: [
             for (final r in sessions)
@@ -702,7 +706,8 @@ final class AppState {
           a.sets.values,
           (x, y) => x.ts.compareTo(y.ts),
         );
-        final start = a.clock ? a.startedAt : Stamp.parse(e.startedAt);
+        final start = a.clock ? a.startedAt : Stamp.tryParse(e.startedAt);
+        if (start == null) return s;
         final record = SessionRecord(
           a.id,
           a.program,

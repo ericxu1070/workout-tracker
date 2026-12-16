@@ -52,8 +52,8 @@ def sessionAlphabet : List Ev := [
   .set (k "s1" "squat" "t9" 0) 5 false,
   .set (k "s2" "bench" "t2" 0) 8 false,
   .clear (k "s1" "squat" "t1" 0),
-  .finish "s1" 600 none 30,
-  .finish "s1" 600 (some false) 30,
+  .finish "s1" 600 none (some 30),
+  .finish "s1" 600 (some false) (some 30),
   .discard "s1",
   .prog (some "s1") "squat" "t1" "6x2+" 105]
 
@@ -64,15 +64,15 @@ def coreAlphabet : List Ev := [
   .set (k "s1" "squat" "t1" 0) 3 false,
   .set (k "s1" "bench" "t2" 1) 10 true,
   .clear (k "s1" "squat" "t1" 0),
-  .finish "s1" 600 none 30,
-  .finish "s1" 600 (some false) 30,
+  .finish "s1" 600 none (some 30),
+  .finish "s1" 600 (some false) (some 30),
   .discard "s1"]
 
 def ended : List Ev := [
   .start "s1" "A1" none none,
   .set (k "s1" "squat" "t1" 0) 5 false,
   .set (k "s1" "bench" "t2" 1) 10 false,
-  .finish "s1" 600 none 30]
+  .finish "s1" 600 none (some 30)]
 
 def lateAlphabet : List Ev := [
   .clear (k "s1" "squat" "t1" 0),
@@ -83,7 +83,7 @@ def lateAlphabet : List Ev := [
   .prog none "squat" "t1" "5x3+" 110,
   .set (k "s1" "squat" "t1" 0) 4 false,
   .start "s1" "B1" none none,
-  .finish "s1" 300 none 30]
+  .finish "s1" 300 none (some 30)]
 
 def oneOffAlphabet : List Ev := [
   .oneOff "o1" "squat" 0 5,
@@ -101,7 +101,7 @@ def base : List Ev := [
   .start "s1" "A1" none none,
   .set (k "s1" "squat" "t1" 0) 5 false,
   .set (k "s1" "bench" "t2" 1) 10 true,
-  .finish "s1" 600 none 30,
+  .finish "s1" 600 none (some 30),
   .water "w1" 250,
   .oneOff "o1" "squat" 0 5]
 
@@ -123,25 +123,38 @@ def scenarios : List (List Line) := [
   [.garbage, .blank, .notObject],
   entries [(1, 60, .start "s1" "A1" none none), (2, 120, .set (k "s1" "squat" "t1" 0) 5 false),
     (3, 180, .set (k "s1" "bench" "t2" 1) 8 false), (4, 240, .clear (k "s1" "squat" "t1" 0)),
-    (5, 120, .set (k "s1" "squat" "t1" 0) 5 false), (6, 300, .finish "s1" 600 none 30)],
+    (5, 120, .set (k "s1" "squat" "t1" 0) 5 false), (6, 300, .finish "s1" 600 none (some 30))],
   entries [(1, 60, .start "s1" "A1" none none), (2, 120, .set (k "s1" "squat" "t1" 0) 5 false),
-    (3, 180, .finish "s1" 600 none 30), (5, 240, .clear (k "s1" "squat" "t1" 0)),
+    (3, 180, .finish "s1" 600 none (some 30)), (5, 240, .clear (k "s1" "squat" "t1" 0)),
     (4, 300, .prog (some "s1") "squat" "t1" "6x2+" 105)],
   entries [(1, 60, .start "s1" "A1" none none), (2, 120, .set (k "s1" "squat" "t1" 0) 5 false),
-    (3, 180, .finish "s1" 600 none 30), (4, 240, .prog (some "s1") "squat" "t1" "6x2+" 105),
+    (3, 180, .finish "s1" 600 none (some 30)), (4, 240, .prog (some "s1") "squat" "t1" "6x2+" 105),
     (5, 300, .clear (k "s1" "squat" "t1" 0)), (9, 360, .prog (some "s1") "squat" "t1" "10x1+" 110)],
   entries [(1, 60, .start "s1" "A1" none none), (2, 120, .set (k "s1" "squat" "t1" 0) 5 false),
     (3, 180, .clear (k "s1" "squat" "t1" 0)), (4, 240, .set (k "s1" "squat" "t1" 0) 6 false),
-    (5, 300, .finish "s1" 600 none 30), (6, 360, .clear (k "s1" "squat" "t1" 0))],
-  numbered [.start "s1" "A1" none none, .set (k "s1" "squat" "t1" 0) 5 false, .finish "s1" 600 none 30,
-    .start "s1" "B1" none none, .set (k "s1" "squat" "t1" 0) 6 false, .finish "s1" 600 none 30,
+    (5, 300, .finish "s1" 600 none (some 30)), (6, 360, .clear (k "s1" "squat" "t1" 0))],
+  numbered [.start "s1" "A1" none none, .set (k "s1" "squat" "t1" 0) 5 false, .finish "s1" 600 none (some 30),
+    .start "s1" "B1" none none, .set (k "s1" "squat" "t1" 0) 6 false, .finish "s1" 600 none (some 30),
     .clear (k "s1" "squat" "t1" 0)],
-  numbered [.start "s1" "A1" none none, .set (k "s1" "squat" "t1" 0) 5 false, .finish "s1" 1 none 30,
-    .start "s2" "B1" none none, .set (k "s2" "squat" "t1" 0) 5 false, .finish "s2" 1 none 30,
-    .start "s3" "A2" none none, .set (k "s3" "squat" "t1" 0) 5 false, .finish "s3" 1 none 30,
-    .start "s4" "B2" none none, .set (k "s4" "squat" "t1" 0) 5 false, .finish "s4" 1 none 30,
+  numbered [.start "s1" "A1" none none, .set (k "s1" "squat" "t1" 0) 5 false, .finish "s1" 1 none (some 30),
+    .start "s2" "B1" none none, .set (k "s2" "squat" "t1" 0) 5 false, .finish "s2" 1 none (some 30),
+    .start "s3" "A2" none none, .set (k "s3" "squat" "t1" 0) 5 false, .finish "s3" 1 none (some 30),
+    .start "s4" "B2" none none, .set (k "s4" "squat" "t1" 0) 5 false, .finish "s4" 1 none (some 30),
     .start "s5" "A1" (some "quick") (some false), .set (k "s5" "squat" "t1" 0) 5 false,
-    .finish "s5" 1 (some false) 30]]
+    .finish "s5" 1 (some false) (some 30)],
+  numbered [.start "s1" "A1" none none, .set (k "s1" "squat" "t1" 0) 5 false, .finish "s1" 600 none (some 30),
+    .clear (k "s1" "squat" "t1" 0), .start "s1" "B1" none none, .set (k "s1" "squat" "t1" 0) 6 false,
+    .prog (some "s1") "squat" "t1" "6x2+" 105, .finish "s1" 600 none (some 30)],
+  numbered [.start "s1" "A1" none none, .set (k "s1" "squat" "t1" 0) 5 false, .finish "s1" 600 none (some 30),
+    .clear (k "s1" "squat" "t1" 0), .start "s1" "B1" none none, .set (k "s1" "squat" "t1" 0) 6 false,
+    .water "w1" 250],
+  entries [(1, 60, .start "s1" "B1" (some "top") none), (2, 120, .set (k "s1" "squat" "t1" 0) 5 true),
+    (3, 180, .finish "s1" 60 none none), (4, 240, .water "w1" 250)],
+  entries [(1, 60, .start "s1" "A1" (some "quick") (some false)),
+    (2, 120, .set (k "s1" "squat" "t1" 0) 5 false), (3, 180, .finish "s1" 60 (some false) none),
+    (4, 240, .clear (k "s1" "squat" "t1" 0))],
+  entries [(1, 60, .start "s1" "A1" none none), (2, 120, .set (k "s1" "squat" "t1" 0) 5 false),
+    (3, 180, .finish "s1" 600 none none)]]
 
 def foldCases : List (List Line × Option String) :=
   [([], none)] ++
@@ -160,7 +173,13 @@ def foldVectors : Json := Id.run do
   let mut lines : Table := {}
   let mut expects : Table := {}
   let mut cases : Array Json := #[]
-  for (ls, torn) in foldCases do
+  let mut appended : Array Json := #[]
+  for (i, (ls, torn)) in (List.range foldCases.length).zip foldCases do
+    let es := ls.filterMap Line.decode
+    if torn.isNone && es.length == ls.length && !ls.isEmpty then
+      let (t, a) := expects.add (project (appendAll (es.map fun e => (e.ts, e.ev))).2).compress
+      expects := t
+      appended := appended.push (Json.arr #[toJson i, toJson a])
     let mut idx : Array Json := #[]
     for l in ls do
       let (t, i) := lines.add l.text
@@ -172,7 +191,8 @@ def foldVectors : Json := Id.run do
   return Json.mkObj [
     ("lines", toJson lines.items),
     ("expects", Json.arr (expects.items.map fun s => (Json.parse s).toOption.getD Json.null)),
-    ("cases", Json.arr cases)]
+    ("cases", Json.arr cases),
+    ("appended", Json.arr appended)]
 
 
 section Program
