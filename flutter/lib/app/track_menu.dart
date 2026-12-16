@@ -94,7 +94,7 @@ int _ring(int i) => _middle - (i - _middle).abs();
 
 /// A bubble's circle as drawn, from its rest center: its center, the unit
 /// line it leans along, and its half lengths along that line and across.
-typedef _Ellipse = ({Offset at, Offset dir, double a, double b});
+typedef _Ellipse = ({Offset at, Offset dir, double a, double b, Offset glyph});
 
 /// A bubble at rest: its center in the menu's layer, its diameter, and the
 /// caption under it as laid out within [wrap].
@@ -446,6 +446,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void _moved() {
     final on = Motion.on(context);
     if (widget.open.value) {
+      HapticFeedback.mediumImpact();
       _motion
         .._plan = _held ? _bloom : _tap
         .._kept = null;
@@ -558,6 +559,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   }
 
   void _tapped(int i) {
+    HapticFeedback.mediumImpact();
     if (i == _middle && _more.isNotEmpty && !_bloomed.value) {
       _bloomSubs(focus: true);
     } else {
@@ -565,9 +567,10 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     }
   }
 
-  void _bloomSubs({bool focus = false}) {
+  void _bloomSubs({bool focus = false, bool tick = false}) {
     if (_more.isEmpty || _bloomed.value || !widget.open.value) return;
     _bloomed.value = true;
+    if (tick) HapticFeedback.lightImpact();
     _sub.aim(1, Motion.bloom, on: Motion.on(context));
     if (!focus) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -617,7 +620,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _ys[i].aim(pull.dy, Motion.magnify, on: on);
   }
 
-  void _follow(Offset local) {
+  void _follow(Offset local, {bool lift = false}) {
     final on = Motion.on(context);
     if (_bloomed.value && !_inCorridor(local)) _collapse();
     final caught = _caught(local);
@@ -656,7 +659,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       return;
     }
     _resting?.cancel();
-    if (caught != null) HapticFeedback.selectionClick();
+    if (caught != null && !lift) HapticFeedback.lightImpact();
     if (caught != _middle) return;
     _sub.value > 0 ? _bloomSubs() : _rest(local);
   }
@@ -664,7 +667,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void _rest(Offset local) {
     _restAt = local;
     _resting?.cancel();
-    _resting = Timer(_dwell, _bloomSubs);
+    _resting = Timer(_dwell, () => _bloomSubs(tick: true));
   }
 
   void _hold() {
@@ -718,10 +721,11 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       case PointerMoveEvent():
         _follow(_local(e.position));
       case PointerUpEvent():
-        _follow(_local(e.position));
+        _follow(_local(e.position), lift: true);
         final over = _motion._over;
         _held = false;
         if (over != null) {
+          HapticFeedback.mediumImpact();
           _pick(over);
         } else {
           _close();
@@ -979,17 +983,21 @@ final class TrackMotion {
   Offset _leant(int i) => Offset(_xy[i].$1.value, _xy[i].$2.value) * _left(i);
 
   /// Bubble [i]'s circle magnified [m] and leaning [l] along [dir], from its
-  /// rest center: its center, and its half lengths along [dir] and across.
-  /// It grows about its center while its caption has room to move down by
-  /// the growth, and rises by the rest.
+  /// rest center: its center, its half lengths along [dir] and across, and
+  /// where its glyph sits. Only the end toward [dir] reaches out: the far
+  /// edge stays on the circle's, and the glyph moves by the lean. It grows
+  /// about its center while its caption has room to move down by the
+  /// growth, and rises by the rest.
   _Ellipse _ellipse(int i, double m, Offset dir, double l) {
     final r = _radii[i];
     final u = l / _lean;
+    final sink = Offset(0, -math.max(0.0, (m - 1) * r - _below[i]));
     return (
-      at: Offset(0, -math.max(0.0, (m - 1) * r - _below[i])) + dir * (m * l),
+      at: sink + dir * (m * r * _long * u),
       dir: dir,
       a: m * r * (1 + _long * u),
       b: m * r * math.max(0.5, 1 - _thin * u),
+      glyph: sink + dir * (m * l),
     );
   }
 
@@ -1110,9 +1118,9 @@ final class TrackMotion {
     return lo;
   }
 
-  /// Bubble [i]'s circle magnified, leaning and stretched toward the finger:
-  /// longer along the line to it and narrower across, about the circle's
-  /// center, which rises as far as its caption has no room to move down.
+  /// Bubble [i]'s circle magnified and stretched toward the finger: longer
+  /// along the line to it and narrower across, its far edge kept, and
+  /// risen as far as its caption has no room to move down.
   Matrix4 stretch(int i) {
     final e = _drawn(i);
     final r = _radii[i];
@@ -1123,11 +1131,13 @@ final class TrackMotion {
   }
 
   /// The inverse of [stretch]'s shape, so the glyph in the circle stays
-  /// upright and true.
+  /// upright and true, moved to where its lean puts it.
   Matrix4 unstretch(int i) {
     final e = _drawn(i);
     final m = magnify(i);
-    return Matrix4.rotationZ(e.dir.direction)
+    final to = (e.glyph - e.at) * (_radii[i] / e.a);
+    return Matrix4.translationValues(to.dx, to.dy, 0)
+      ..rotateZ(e.dir.direction)
       ..scaleByDouble(m * _radii[i] / e.a, m * _radii[i] / e.b, 1, 1)
       ..rotateZ(-e.dir.direction);
   }

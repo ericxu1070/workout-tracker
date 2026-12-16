@@ -82,6 +82,15 @@ List<String> platformCalls(WidgetTester tester) {
   return calls;
 }
 
+/// The haptics among [calls], in order.
+List<String> haptics(List<String> calls) => [
+  for (final c in calls)
+    if (c.startsWith('HapticFeedback.vibrate')) c,
+];
+
+const tapHaptic = 'HapticFeedback.vibrate HapticFeedbackType.mediumImpact';
+const tickHaptic = 'HapticFeedback.vibrate HapticFeedbackType.lightImpact';
+
 Future<void> back(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
   await settle(tester);
@@ -477,23 +486,32 @@ void main() {
   });
 
   testWidgets('Track: press, drag onto a bubble and lift opens its page; a '
-      'tick each time the nearest bubble changes', (tester) async {
+      'tap as the menu opens, a tick each time the finger catches a bubble '
+      'and none while it stays on one, and one tap for the pick', (
+    tester,
+  ) async {
     final calls = platformCalls(tester);
     await launch(tester, weighed());
     final g = await hold(tester);
     expect(captionText('Food').hitTestable(), findsOneWidget);
-    await g.moveTo(bubbleRect(tester, 'Weight').center);
-    await tester.pump();
-    await g.moveTo(bubbleRect(tester, 'Food').center);
-    await tester.pump();
+    for (final l in ['Weight', 'Food', 'Workout', 'Food']) {
+      await g.moveTo(bubbleRect(tester, l).center);
+      await tester.pump(const Duration(milliseconds: 16));
+      await g.moveBy(const Offset(2, 2));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
     await tester.pump(const Duration(milliseconds: 300));
-    expect(
-      calls.where((c) => c.contains('HapticFeedbackType.selectionClick')),
-      hasLength(2),
-    );
     await g.up();
     await settle(tester);
     expect(find.byType(FoodScreen), findsOneWidget);
+    expect(haptics(calls), [
+      tapHaptic,
+      tickHaptic,
+      tickHaptic,
+      tickHaptic,
+      tickHaptic,
+      tapHaptic,
+    ]);
   });
 
   testWidgets('Track: press and lift away from the bubbles closes them, with '

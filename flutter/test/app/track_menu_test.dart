@@ -26,9 +26,12 @@ import 'shell_test.dart'
         bubbleOf,
         bubbleRect,
         captionText,
+        haptics,
         hold,
         nav,
         platformCalls,
+        tapHaptic,
+        tickHaptic,
         trackCenter,
         trackScrim,
         weighed;
@@ -142,12 +145,19 @@ double scaleOf(WidgetTester tester, String label) =>
 /// along its long axis than across.
 typedef Drawn = ({Matrix4 m, Offset center, double r, double aspect});
 
-Drawn drawn(WidgetTester tester, String label) {
-  final box = tester.renderObject<RenderBox>(
-    find
-        .ancestor(of: bubbleOf(label), matching: find.byType(PhysicalShape))
-        .first,
-  );
+Drawn drawn(WidgetTester tester, String label) =>
+    drawnBox(circleOf(tester, label));
+
+/// Bubble [label]'s circle box.
+RenderBox circleOf(WidgetTester tester, String label) =>
+    tester.renderObject<RenderBox>(
+      find
+          .ancestor(of: bubbleOf(label), matching: find.byType(PhysicalShape))
+          .first,
+    );
+
+/// [box] as [drawn] reads it.
+Drawn drawnBox(RenderBox box) {
   final m = box.getTransformTo(null);
   final r = box.size.width / 2;
   final (a, b, c, d) = (
@@ -196,7 +206,14 @@ Future<void> sweepArc(
   double least = 1.12,
 }) async {
   final m = motion(tester);
-  final still = {for (final l in labels) l: tester.getRect(captionText(l))};
+  final circles = {for (final l in labels) l: circleOf(tester, l)};
+  final texts = {
+    for (final l in labels) l: tester.renderObject<RenderBox>(captionText(l)),
+  };
+  Rect onScreen(RenderBox b) =>
+      MatrixUtils.transformRect(b.getTransformTo(null), Offset.zero & b.size);
+  final bar = tester.getRect(find.byType(TabBar));
+  final still = {for (final l in labels) l: onScreen(texts[l]!)};
   final path = [from, ...rest, ...rest.reversed.skip(1)];
   var reached = false;
   for (var j = 0; j + 1 < path.length; j++) {
@@ -207,7 +224,8 @@ Future<void> sweepArc(
       await tester.pump(const Duration(milliseconds: 16));
       reached = reached || j > 0;
       if (!reached) continue;
-      final shapes = {for (final l in labels) l: drawn(tester, l)};
+      final shapes = {for (final l in labels) l: drawnBox(circles[l]!)};
+      final captions = {for (final l in labels) l: onScreen(texts[l]!)};
       final caught = [
         for (final l in labels)
           if (m.captured == at(l)) l,
@@ -215,9 +233,8 @@ Future<void> sweepArc(
       final most = shapes.values.map((b) => b.aspect).reduce(math.max);
       final why = '$where, finger at $finger, caught $caught';
       expect(most, greaterThanOrEqualTo(least), reason: why);
-      final bar = tester.getRect(find.byType(TabBar));
       for (final MapEntry(key: l, value: b) in shapes.entries) {
-        final k = tester.getRect(captionText(l));
+        final k = captions[l]!;
         final bottom = outline(b).map((p) => p.dy).reduce(math.max);
         expect(
           k.top - bottom,
@@ -248,7 +265,7 @@ Future<void> sweepArc(
           final into = outline(b)
               .any((p) => (p - round.center).distance <= reach);
           expect(into && leans, isFalse, reason: '$l leans into $c, $why');
-          final k = tester.getRect(captionText(l));
+          final k = captions[l]!;
           final near = Offset(
             round.center.dx.clamp(k.left, k.right),
             round.center.dy.clamp(k.top, k.bottom),
@@ -261,7 +278,7 @@ Future<void> sweepArc(
           );
         }
         for (final o in labels.where((o) => o != l)) {
-          final k = tester.getRect(captionText(o));
+          final k = captions[o]!;
           expect(
             leans && outline(b).any(k.contains),
             isFalse,
@@ -270,6 +287,10 @@ Future<void> sweepArc(
         }
       }
     }
+  }
+  for (final l in labels) {
+    expect(circleOf(tester, l), same(circles[l]), reason: l);
+    expect(tester.renderObject(captionText(l)), same(texts[l]), reason: l);
   }
 }
 
@@ -376,6 +397,80 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets('Track: a bubble leaning toward a held finger stretches only '
+      'its near end: its far edge stays on its circle\'s, its near edge '
+      'reaches out by the whole stretch, and its glyph moves by the lean', (
+    tester,
+  ) async {
+    await launch(tester, weighed());
+    final g = await hold(tester);
+    final m = motion(tester);
+    final i = at('Workout');
+    final rest = bubbleRect(tester, 'Workout').center;
+    await g.moveTo(rest + const Offset(-80, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final p = m.pull(i);
+    expect(p.dx, lessThan(-2));
+    final b = drawn(tester, 'Workout');
+    final grown = m.magnify(i) * b.r;
+    final xs = outline(b).map((q) => q.dx);
+    final far = xs.reduce(math.max) - rest.dx;
+    final near = rest.dx - xs.reduce(math.min);
+    expect(far, closeTo(grown, 0.5));
+    expect(near - grown, greaterThan(4));
+    expect(near - grown, closeTo(near + far - 2 * grown, 0.5));
+    final glyph = tester.getRect(
+      find.descendant(
+        of: bubbleOf('Workout'),
+        matching: find.byType(GlyphIcon),
+      ),
+    );
+    expect(glyph.center.dx, closeTo(rest.dx + m.magnify(i) * p.dx, 0.5));
+    expect(glyph.width, closeTo(glyph.height, 0.01));
+    await g.moveTo(const Offset(180, 60));
+    await g.up();
+    await settle(tester);
+  });
+
+  testWidgets('Track after a tap: a tap haptic as the menu opens, none as it '
+      'closes, and one for each bubble tapped, Workout\'s bloom included', (
+    tester,
+  ) async {
+    final calls = platformCalls(tester);
+    await launch(tester, weighed());
+    await tapTrack(tester);
+    await settle(tester);
+    await tapTrack(tester);
+    await settle(tester);
+    expect(haptics(calls), [tapHaptic]);
+    await tapTrack(tester);
+    await settle(tester);
+    await tester.tap(bubbleOf('Workout'));
+    await settle(tester);
+    await tester.tap(bubbleOf('Quick set'));
+    await settle(tester);
+    expect(find.byType(WorkoutFlow), findsOneWidget);
+    expect(haptics(calls), [tapHaptic, tapHaptic, tapHaptic, tapHaptic]);
+  });
+
+  testWidgets('Track, held: a tick when a resting finger blooms Workout\'s '
+      'three and when it catches one of them, and none for a lift on '
+      'nothing', (tester) async {
+    final calls = platformCalls(tester);
+    await launch(tester, weighed());
+    final g = await holdOn(tester, 'Workout');
+    expect(haptics(calls), [tapHaptic, tickHaptic, tickHaptic]);
+    await g.moveTo(bubbleRect(tester, 'Quick set').center);
+    await tester.pump(const Duration(milliseconds: 16));
+    await g.moveTo(const Offset(180, 40));
+    await tester.pump();
+    await g.up();
+    await settle(tester);
+    expect(trackScrim, findsNothing);
+    expect(haptics(calls), [tapHaptic, tickHaptic, tickHaptic, tickHaptic]);
+  });
+
   testWidgets('Track: the bubbles follow a finger that moves on every frame '
       'as it moves, not only once it stops', (tester) async {
     await launch(tester, weighed());
@@ -468,7 +563,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
     }
 
-    int ticks() => calls.where((c) => c.contains('selectionClick')).length;
+    int ticks() => calls.where((c) => c == tickHaptic).length;
     await to(edge + 30);
     expect(ticks(), 0);
     expect(scaleOf(tester, 'Food'), lessThan(1.3));
@@ -947,6 +1042,7 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final calls = platformCalls(tester);
     await launch(tester, weighed());
     final g = await hold(tester);
     final m = motion(tester);
@@ -970,6 +1066,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(FoodScreen).hitTestable(), findsWidgets);
+    expect(haptics(calls), [tapHaptic, tickHaptic, tapHaptic]);
   });
 
   testWidgets('Track with a workout in progress: Workout opens it, and '
