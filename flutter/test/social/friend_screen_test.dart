@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_ui.dart';
@@ -175,5 +176,43 @@ void main() {
     expect(chart.title, first.name);
     await tap(tester, find.text(first.name).first);
     expect(find.byType(TrendChart).hitTestable(), findsNothing);
+  });
+
+  testWidgets('friend.lead-bars: a name that fits at 100% text shows whole at '
+      '200%, and a longer one ends in an ellipsis on one line', (tester) async {
+    for (final (name, fits) in [
+      ('Alexandra', true),
+      ('Jo Smith-Delacroix-Hernandez', false),
+    ]) {
+      final ui = SocialUi(
+        circle: Circle(
+          name: 'Sam',
+          code: '7K3M9QAZ',
+          friends: [(id: 'f1', name: name)],
+        ),
+        friendId: 'f1',
+        friendLifts: alexLifts,
+      );
+      for (final scale in [1.0, 2.0]) {
+        surface(tester, 320, 3000);
+        await tester.pumpWidget(app(page(ui), width: 320, scale: scale));
+        await whole(tester);
+        await tester.pumpAndSettle();
+        final p = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byWidgetPredicate((w) => w is SizedBox && w.width == 64),
+            matching: find.text(name),
+          ),
+        );
+        expect(p.didExceedMaxLines, !fits, reason: '$name at $scale');
+        final lines = {
+          for (final b in p.getBoxesForSelection(
+            TextSelection(baseOffset: 0, extentOffset: name.length),
+          ))
+            b.top,
+        };
+        expect(lines, hasLength(1), reason: '$name at $scale');
+      }
+    }
   });
 }

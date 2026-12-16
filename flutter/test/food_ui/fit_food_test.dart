@@ -11,6 +11,12 @@ void main() {
     await sweep(tester, food(kit, Recorder(() => now, foodSeed)));
   });
 
+  testWidgets('the Food tab keeps every word of its photo pills whole at '
+      '130% text', (tester) async {
+    final kit = Kit().seeded();
+    await sweep(tester, food(kit, Recorder(() => now, foodSeed)), at: [1.3]);
+  });
+
   testWidgets('the meal sheet fits every width and text size', (tester) async {
     final kit = Kit().seeded();
     await sweep(
