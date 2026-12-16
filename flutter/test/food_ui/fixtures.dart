@@ -112,6 +112,9 @@ final class FakeCamera implements Lens {
   }
 
   @override
+  Future<bool> canFlip() async => false;
+
+  @override
   double get aspect => 3 / 4;
 
   @override

@@ -2,7 +2,8 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart' show ListView, Offset, PageView;
+import 'package:flutter/widgets.dart'
+    show EditableText, ListView, Offset, PageView;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/gym_pass.dart';
 import 'package:repsilon/app/pages.dart';
@@ -81,6 +82,17 @@ void main() {
       await tapLabel(tester, 'Back');
       await tapText(tester, 'Progress photos');
       await _shot(tester, 'photos-$name');
+      await tapText(tester, 'Edit');
+      for (final category in ['Biceps', 'Selfie']) {
+        await tapText(tester, 'Add category');
+        await tester.enterText(find.byType(EditableText), category);
+        await tester.pump();
+        await tapText(tester, 'Add category');
+      }
+      await _shot(tester, 'photos-edit-$name');
+      await tapText(tester, 'Done');
+      await tapText(tester, 'Body');
+      await _shot(tester, 'photos-categories-$name');
       await tapText(tester, 'Feb 12');
       await _shot(tester, 'photos-viewer-$name');
       await tapLabel(tester, 'Back');
@@ -100,10 +112,13 @@ void main() {
       await tester.runAsync(() async {
         await tester.tap(find.text('Take photo').last);
         await tester.pump();
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await Future<void>.delayed(const Duration(seconds: 2));
       });
       await settle(tester);
       await _shot(tester, 'camera-ghost-$name');
+      await tapText(tester, 'Timer off');
+      await _shot(tester, 'camera-timer-$name');
+      await tapText(tester, '3 s');
       await tapLabel(tester, 'Back');
       for (final f in shelf.photos.dir.listSync()) {
         f.deleteSync();
@@ -113,7 +128,7 @@ void main() {
       await tapText(tester, 'Progress photos');
       await tapText(tester, 'Add photo');
       await tapText(tester, 'Take photo');
-      await _shot(tester, 'camera-outline-$name');
+      await _shot(tester, 'camera-first-$name');
       await tapLabel(tester, 'Back');
       await tester.binding.handlePopRoute();
       await settle(tester);

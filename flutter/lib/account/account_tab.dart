@@ -13,7 +13,6 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'gym_pass.dart';
-import 'progress_camera.dart';
 
 /// One friend on the Account tab, with the lifts you both logged ([list]),
 /// null until their read lands.
@@ -199,7 +198,7 @@ class _Link extends StatelessWidget {
 
 /// The gym passes and the progress photos as two tiles: the first pass's
 /// barcode with the count when there are more, or a barcode's outline until
-/// there is one, and the newest photo with the count, or a figure's outline
+/// there is one, and the newest photo with the count, or a camera's outline
 /// until there is one. The pass tile opens the passes, or adds the first
 /// ([onPass]).
 class AccountTiles extends StatelessWidget {
@@ -248,13 +247,8 @@ class AccountTiles extends StatelessWidget {
       picture: switch (photos) {
         [..., final last] => _Latest(last.file, photos.length),
         [] => _Outline(
-          (color) => Padding(
-            padding: const EdgeInsets.all(Space.sm),
-            child: AspectRatio(
-              aspectRatio: 3 / 4,
-              child: CustomPaint(painter: BodyOutline(color)),
-            ),
-          ),
+          (color) =>
+              GlyphIcon(Glyph.camera, color: color, size: Sizes.tileGlyph),
         ),
       },
       onTap: onPhotos,
