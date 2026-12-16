@@ -13,3 +13,5 @@ import RepsilonProofs.Program.Theorems
 import RepsilonProofs.Design.Pairs
 import RepsilonProofs.Design.Contrast
 import RepsilonProofs.Design.Tokens
+import RepsilonProofs.Daily.Meals
+import RepsilonProofs.Daily.Notices

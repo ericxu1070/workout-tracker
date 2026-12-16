@@ -1,6 +1,7 @@
 import RepsilonProofs.Fold.Render
 import RepsilonProofs.Program.Model
 import RepsilonProofs.Design.Contrast
+import RepsilonProofs.Daily.Meals
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -238,6 +239,11 @@ def chanVectors : Json :=
   Json.mkObj [("scale", toJson Repsilon.Design.scale), ("chan", Json.arr ((List.range 256).toArray.map fun c =>
     Json.arr #[toJson c, toJson (Repsilon.Design.lo c), toJson (Repsilon.Design.hi c)]))]
 
+def mealVectors : Json := Json.mkObj [("hours",
+  Json.arr ((List.range 24).toArray.flatMap fun h => #[0, 59].map fun m =>
+    Json.arr #[toJson h, toJson m, toJson (Repsilon.Daily.mealGroup h).name,
+      toJson (Repsilon.Daily.foodDaysBack h)]))]
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -247,3 +253,4 @@ def main : IO Unit := do
   write "fold" foldVectors
   write "program" programVectors
   write "contrast" chanVectors
+  write "meals" mealVectors
