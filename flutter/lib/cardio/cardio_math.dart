@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../engine/activities.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
+import '../log/exact.dart';
 import '../log/kotlin.dart';
 import '../log/time.dart';
 
@@ -66,8 +67,14 @@ String cardioPace(
     DistanceUnit.mi => (1, '/mi'),
   };
   if (unit == DistanceUnit.mi && !_paced.contains(activity)) {
-    final mph = meters / unit.meters / (durationSec / 3600.0);
-    return '${mph.toStringAsFixed(1)} mph';
+    if (durationSec == 0) {
+      return '${(meters / unit.meters / (durationSec / 3600.0)).toStringAsFixed(1)} mph';
+    }
+    final mph =
+        Exact.int(meters) *
+        Exact.int(3600) /
+        (Exact.of(unit.meters) * Exact.int(durationSec));
+    return '${mph.fixed(1)} mph';
   }
   final sec = mathRound(durationSec * per * unit.meters / meters);
   String two(int n) => n.toString().padLeft(2, '0');

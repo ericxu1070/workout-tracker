@@ -1,3 +1,5 @@
+import 'package:repsilon/cardio/cardio_math.dart';
+import 'package:repsilon/engine/activities.dart';
 import 'package:repsilon/engine/strength.dart';
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/food/open_food_facts.dart';
@@ -6,10 +8,12 @@ import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/builtins.dart';
 import 'package:repsilon/log/events.dart';
+import 'package:repsilon/log/exact.dart';
 import 'package:repsilon/log/load.dart';
 import 'package:repsilon/log/standing.dart';
 import 'package:repsilon/log/stats.dart';
 import 'package:repsilon/log/time.dart';
+import 'package:repsilon/log/week.dart';
 import 'package:repsilon/strength_ui/rated.dart';
 import 'package:test/test.dart';
 
@@ -25,9 +29,12 @@ String _weighIn(int seq, Day d, int tenths) {
       '"entry_id":"w$seq","at":"$at","weight":${_tenthsOf(tenths)}}';
 }
 
-AppState _weighIns(List<int> tenths) => AppState.fold([
-  for (final (i, t) in tenths.indexed)
-    ?LogCodec.decode(_weighIn(i + 1, _day.plusDays(i), t)),
+AppState _weighIns(List<int> tenths) =>
+    _weighInsOn({for (final (i, t) in tenths.indexed) _day.plusDays(i): t});
+
+AppState _weighInsOn(Map<Day, int> tenths) => AppState.fold([
+  for (final (i, MapEntry(key: d, value: t)) in tenths.entries.indexed)
+    ?LogCodec.decode(_weighIn(i + 1, d, t)),
 ]);
 
 int _kcal(String nutriments) => switch (OpenFoodFacts.parse(
@@ -193,6 +200,47 @@ void main() {
           reason: '$t',
         );
       }
+    });
+  });
+
+  group('the sites the sweep found', () {
+    test("a week's body weight is its weigh-ins' exact mean", () {
+      final week = _weighIns([1801, 1802]).week(_day);
+      expect(tenths(week.bodyWeight!), '180.2');
+    });
+
+    test('the change on the week before is the exact difference', () {
+      final week = _weighInsOn({
+        _day.minusDays(7): 1800,
+        _day: 1801,
+        _day.plusDays(1): 1802,
+      }).week(_day);
+      expect(
+        signedTenths(exactMinus(week.bodyWeight!, week.prevBodyWeight!)),
+        '+0.2',
+      );
+    });
+
+    test('the 7-day average since the first day is the exact difference', () {
+      final avg = sevenDayAverage(
+        DayValues({_day: 150.0, _day.plusDays(1): 149.1}),
+      );
+      expect(tenths(-exactMinus(avg.values.last, avg.values.first)), '0.5');
+    });
+
+    test("a ratio's change since the first is the exact difference", () {
+      final at = Stamp(_day, 0, 0);
+      expect(
+        javaFixed(
+          ratioChange(Ratio(at, 150, 160.0, 0), Ratio(at, 162, 160.0, 0)),
+          2,
+        ),
+        '0.08',
+      );
+    });
+
+    test('20,955 m in 2:05:00 is 6.25 mph, shown 6.3', () {
+      expect(cardioPace('cycling', DistanceUnit.mi, 20955, 7500), '6.3 mph');
     });
   });
 }

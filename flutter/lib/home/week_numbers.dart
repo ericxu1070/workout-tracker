@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/events.dart';
+import '../log/exact.dart';
 import '../log/load.dart';
 import '../log/recovery.dart';
 import '../log/stats.dart';
@@ -26,6 +27,7 @@ extension WeekNumbersOf on AppState {
     final daily = dailyBodyWeight();
     var sets = 0;
     var volume = 0.0;
+    Exact? exact = Exact.int(0);
     var records = 0;
     final days = <Day>{};
     final past = <String, int>{};
@@ -58,7 +60,13 @@ extension WeekNumbersOf on AppState {
       if (thisWeek) {
         final n = s.sets ?? 1;
         sets += n;
-        volume += (load ?? 0) * s.actualReps * n;
+        final add = load ?? 0;
+        volume += add * s.actualReps * n;
+        if (exact != null) {
+          exact = add.isFinite
+              ? exact + Exact.of(add) * Exact.int(s.actualReps * n)
+              : null;
+        }
         if (record) records++;
         days.add(t.day);
       }
@@ -68,7 +76,7 @@ extension WeekNumbersOf on AppState {
           : null;
       if (e != null) keep(now, s.exercise, e);
     }
-    return WeekNumbers(sets, volume, records, days);
+    return WeekNumbers(sets, exact?.toDouble() ?? volume, records, days);
   }
 
   /// The workouts started on [today] that have finished.

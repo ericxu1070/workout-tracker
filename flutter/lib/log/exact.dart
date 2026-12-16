@@ -76,3 +76,16 @@ final class Exact {
     return double.parse('${_n * _ten.pow(shift) ~/ _d}e-$shift');
   }
 }
+
+/// The mean of [xs] worked out exactly, as the nearest double: 180.1 and
+/// 180.2 give 180.15, where summing doubles gives 180.14999999999998.
+double exactMean(List<double> xs) =>
+    xs.isNotEmpty && xs.every((x) => x.isFinite)
+    ? (xs.map(Exact.of).reduce((a, b) => a + b) / Exact.int(xs.length))
+          .toDouble()
+    : average(xs);
+
+/// [a] less [b] worked out exactly, as the nearest double: 180.15 less
+/// 180.0 is 0.15.
+double exactMinus(double a, double b) =>
+    a.isFinite && b.isFinite ? (Exact.of(a) - Exact.of(b)).toDouble() : a - b;

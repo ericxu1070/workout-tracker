@@ -3,6 +3,7 @@ import 'app_state.dart';
 import 'body_weight.dart';
 import 'day_mix.dart';
 import 'events.dart';
+import 'exact.dart';
 import 'kotlin.dart';
 import 'stats.dart';
 import 'time.dart';
@@ -117,7 +118,7 @@ extension Weeks on AppState {
     final daily = dailyBodyWeight();
     double? mean(Day m) {
       final vs = daily.between(m, m.plusDays(6));
-      return vs.isEmpty ? null : average(vs);
+      return vs.isEmpty ? null : exactMean(vs);
     }
 
     _Slot slot(SetLogged s) =>

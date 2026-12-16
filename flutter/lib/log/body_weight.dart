@@ -21,6 +21,15 @@ final class Ratio {
   final double ratio;
 }
 
+/// [to]'s ratio less [from]'s, worked out exactly from each one's e1rm and
+/// body weight.
+double ratioChange(Ratio from, Ratio to) =>
+    [from.bodyWeight, to.bodyWeight].every((w) => w > 0 && w.isFinite)
+    ? (Exact.int(to.e1rm) / Exact.of(to.bodyWeight) -
+              Exact.int(from.e1rm) / Exact.of(from.bodyWeight))
+          .toDouble()
+    : to.ratio - from.ratio;
+
 final class DayValues {
   DayValues(Map<Day, double> values)
     : _days = values.keys.toList()..sort(),
@@ -71,13 +80,8 @@ extension BodyWeights on AppState {
 }
 
 DayValues sevenDayAverage(DayValues daily) => DayValues({
-  for (final d in daily.keys) d: _mean(daily.between(d.minusDays(6), d)),
+  for (final d in daily.keys) d: exactMean(daily.between(d.minusDays(6), d)),
 });
-
-double _mean(List<double> xs) => xs.every((x) => x.isFinite)
-    ? (xs.map(Exact.of).reduce((a, b) => a + b) / Exact.int(xs.length))
-          .toDouble()
-    : average(xs);
 
 List<Ratio> ratios(List<SessionBest> bests, DayValues daily) => [
   for (final b in bests)
