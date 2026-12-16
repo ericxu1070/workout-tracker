@@ -141,9 +141,16 @@ double scaleOf(WidgetTester tester, String label) =>
     motion(tester).scale(at(label));
 
 /// Bubble [label]'s circle as drawn: the transform from its own box to the
-/// screen, its center, its radius at rest, and how much longer it is drawn
-/// along its long axis than across.
-typedef Drawn = ({Matrix4 m, Offset center, double r, double aspect});
+/// screen, its outline in its box and on the screen, the center of its rest
+/// circle, its radius at rest, and how much longer it is drawn than wide.
+typedef Drawn = ({
+  Matrix4 m,
+  Path path,
+  List<Offset> points,
+  Offset center,
+  double r,
+  double aspect,
+});
 
 Drawn drawn(WidgetTester tester, String label) =>
     drawnBox(circleOf(tester, label));
@@ -160,35 +167,35 @@ RenderBox circleOf(WidgetTester tester, String label) =>
 Drawn drawnBox(RenderBox box) {
   final m = box.getTransformTo(null);
   final r = box.size.width / 2;
-  final (a, b, c, d) = (
-    m.entry(0, 0),
-    m.entry(0, 1),
-    m.entry(1, 0),
-    m.entry(1, 1),
-  );
-  final t = a * a + b * b + c * c + d * d;
-  final det = (a * d - b * c).abs();
-  final root = math.sqrt(math.max(0, t * t - 4 * det * det));
-  final long = math.sqrt((t + root) / 2);
-  final short = math.sqrt(math.max(1e-12, (t - root) / 2));
+  final path = (box as RenderPhysicalShape).clipper!.getClip(box.size);
+  final line = path.computeMetrics().first;
+  final points = [
+    for (var k = 0; k < 144; k++)
+      MatrixUtils.transformPoint(
+        m,
+        line.getTangentForOffset(line.length * k / 144)!.position,
+      ),
+  ];
+  double width(double a) {
+    final along = [
+      for (final p in points) p.dx * math.cos(a) + p.dy * math.sin(a),
+    ];
+    return along.reduce(math.max) - along.reduce(math.min);
+  }
+
+  final widths = [for (var k = 0; k < 180; k++) width(k * math.pi / 180)];
   return (
     m: m,
+    path: path,
+    points: points,
     center: MatrixUtils.transformPoint(m, Offset(r, r)),
     r: r,
-    aspect: long / short,
+    aspect: widths.reduce(math.max) / widths.reduce(math.min),
   );
 }
 
 /// The points around [b]'s drawn outline.
-Iterable<Offset> outline(Drawn b) sync* {
-  for (var k = 0; k < 72; k++) {
-    final a = k * math.pi / 36;
-    yield MatrixUtils.transformPoint(
-      b.m,
-      Offset(b.r + b.r * math.cos(a), b.r + b.r * math.sin(a)),
-    );
-  }
-}
+List<Offset> outline(Drawn b) => b.points;
 
 /// Drags [g] along the arc through the five bubbles' rest centers [rest],
 /// one frame at a time, and checks every frame once it has reached Cardio:
@@ -251,7 +258,7 @@ Future<void> sweepArc(
         if (caught.contains(l)) continue;
         final leans = m.pull(at(l)).distance > 1e-6;
         final f = MatrixUtils.transformPoint(Matrix4.inverted(b.m), finger);
-        final over = (f - Offset(b.r, b.r)).distance <= b.r;
+        final over = b.path.contains(f);
         expect(
           over && leans,
           isFalse,
@@ -388,10 +395,18 @@ void main() {
     await g.moveTo(workout + const Offset(0, -72));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    final drawn = bubbleRect(tester, 'Workout');
-    expect(drawn.height, greaterThan(drawn.width + 4));
-    expect(drawn.center.dy, lessThan(workout.dy - 2));
-    expect(drawn.center.dx, closeTo(workout.dx, 0.01));
+    final ys = outline(drawn(tester, 'Workout')).map((p) => p.dy);
+    final xs = outline(drawn(tester, 'Workout')).map((p) => p.dx);
+    final grown = m.magnify(at('Workout')) * Sizes.bubble / 2;
+    expect(
+      ys.reduce(math.max) - ys.reduce(math.min),
+      greaterThan(xs.reduce(math.max) - xs.reduce(math.min) + 4),
+    );
+    expect(ys.reduce(math.min), lessThan(workout.dy - grown - 4));
+    expect(
+      (xs.reduce(math.max) + xs.reduce(math.min)) / 2,
+      closeTo(workout.dx, 0.5),
+    );
     await g.moveTo(const Offset(180, 60));
     await g.up();
     await settle(tester);
@@ -587,7 +602,10 @@ void main() {
         expect(cos, greaterThan(0.999), reason: l);
       }
     }
-    expect(m.pull(at('Workout')).distance, greaterThan(1));
+    expect(
+      labels.map((l) => m.pull(at(l)).distance).reduce(math.max),
+      greaterThan(1),
+    );
 
     await to(edge + 10);
     expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));

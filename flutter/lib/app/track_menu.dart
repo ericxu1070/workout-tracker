@@ -94,7 +94,14 @@ int _ring(int i) => _middle - (i - _middle).abs();
 
 /// A bubble's circle as drawn, from its rest center: its center, the unit
 /// line it leans along, and its half lengths along that line and across.
-typedef _Ellipse = ({Offset at, Offset dir, double a, double b, Offset glyph});
+typedef _Egg = ({
+  Offset at,
+  Offset dir,
+  double back,
+  double front,
+  double b,
+  Offset glyph,
+});
 
 /// A bubble at rest: its center in the menu's layer, its diameter, and the
 /// caption under it as laid out within [wrap].
@@ -983,26 +990,28 @@ final class TrackMotion {
   Offset _leant(int i) => Offset(_xy[i].$1.value, _xy[i].$2.value) * _left(i);
 
   /// Bubble [i]'s circle magnified [m] and leaning [l] along [dir], from its
-  /// rest center: its center, its half lengths along [dir] and across, and
-  /// where its glyph sits. Only the end toward [dir] reaches out: the far
-  /// edge stays on the circle's, and the glyph moves by the lean. It grows
-  /// about its center while its caption has room to move down by the
-  /// growth, and rises by the rest.
-  _Ellipse _ellipse(int i, double m, Offset dir, double l) {
+  /// rest center, as an egg: its widest line, its half lengths behind that
+  /// line and toward [dir], its half width, and where its glyph sits. Only
+  /// the end toward [dir] reaches out: the back half keeps the circle's
+  /// length and the front half takes the whole stretch. It grows about its
+  /// center while its caption has room to move down by the growth, and
+  /// rises by the rest.
+  _Egg _ellipse(int i, double m, Offset dir, double l) {
     final r = _radii[i];
     final u = l / _lean;
     final sink = Offset(0, -math.max(0.0, (m - 1) * r - _below[i]));
     return (
-      at: sink + dir * (m * r * _long * u),
+      at: sink,
       dir: dir,
-      a: m * r * (1 + _long * u),
+      back: m * r,
+      front: m * r * (1 + 2 * _long * u),
       b: m * r * math.max(0.5, 1 - _thin * u),
       glyph: sink + dir * (m * l),
     );
   }
 
   /// Bubble [i]'s circle as drawn this frame.
-  _Ellipse _drawn(int i) {
+  _Egg _drawn(int i) {
     final p = pull(i);
     final l = p.distance;
     final dir = l > 0 ? p / l : const Offset(0, 1);
@@ -1011,11 +1020,12 @@ final class TrackMotion {
 
   /// How far below bubble [i]'s rest circle the ellipse [e] reaches, which
   /// its caption moves down by.
-  double _drop(int i, _Ellipse e) => math.max(
+  double _drop(int i, _Egg e) => math.max(
     0.0,
     e.at.dy +
         math.sqrt(
-          e.a * e.a * e.dir.dy * e.dir.dy + e.b * e.b * e.dir.dx * e.dir.dx,
+          math.pow(e.dir.dy < 0 ? e.back : e.front, 2) * e.dir.dy * e.dir.dy +
+              e.b * e.b * e.dir.dx * e.dir.dx,
         ) -
         _radii[i],
   );
@@ -1065,7 +1075,8 @@ final class TrackMotion {
       final e = _ellipse(i, m, dir, l);
       double clear(Offset q, double gap) {
         final v = q - e.at;
-        final x = (v.dx * dir.dx + v.dy * dir.dy) / (e.a + gap);
+        final along = v.dx * dir.dx + v.dy * dir.dy;
+        final x = along / ((along < 0 ? e.back : e.front) + gap);
         final y = (v.dx * across.dx + v.dy * across.dy) / (e.b + gap);
         return x * x + y * y;
       }
@@ -1075,8 +1086,8 @@ final class TrackMotion {
           if (finger != null) (finger, _clear),
           if (round != null)
             switch (_centers[by!] - at + round.at) {
-              final c when (c - e.at).distance > round.a => (
-                c - (c - e.at) / (c - e.at).distance * round.a,
+              final c when (c - e.at).distance > round.front => (
+                c - (c - e.at) / (c - e.at).distance * round.front,
                 Space.xs,
               ),
               _ => (null, 0.0),
@@ -1126,8 +1137,27 @@ final class TrackMotion {
     final r = _radii[i];
     return Matrix4.translationValues(e.at.dx, e.at.dy, 0)
       ..rotateZ(e.dir.direction)
-      ..scaleByDouble(e.a / r, e.b / r, 1, 1)
+      ..scaleByDouble(e.back / r, e.b / r, 1, 1)
       ..rotateZ(-e.dir.direction);
+  }
+
+  /// Bubble [i]'s outline in its own box of [size], before [stretch]: the
+  /// circle's back half, and a front half longer by the whole stretch.
+  Path egg(int i, Size size) {
+    final e = _drawn(i);
+    final r = size.width / 2;
+    final f = r * e.front / e.back;
+    return (Path()
+          ..addArc(Rect.fromLTRB(-r, -r, r, r), math.pi / 2, math.pi)
+          ..arcTo(Rect.fromLTRB(-f, -r, f, r), -math.pi / 2, math.pi, false)
+          ..close())
+        .transform(
+          (Matrix4.translationValues(
+            r,
+            r,
+            0,
+          )..rotateZ(e.dir.direction)).storage,
+        );
   }
 
   /// The inverse of [stretch]'s shape, so the glyph in the circle stays
@@ -1135,10 +1165,10 @@ final class TrackMotion {
   Matrix4 unstretch(int i) {
     final e = _drawn(i);
     final m = magnify(i);
-    final to = (e.glyph - e.at) * (_radii[i] / e.a);
+    final to = (e.glyph - e.at) * (_radii[i] / e.back);
     return Matrix4.translationValues(to.dx, to.dy, 0)
       ..rotateZ(e.dir.direction)
-      ..scaleByDouble(m * _radii[i] / e.a, m * _radii[i] / e.b, 1, 1)
+      ..scaleByDouble(1, m * _radii[i] / e.b, 1, 1)
       ..rotateZ(-e.dir.direction);
   }
 
@@ -1215,7 +1245,7 @@ class _Bubble extends StatelessWidget {
             moved(
               motion.stretch,
               PhysicalShape(
-                clipper: const ShapeBorderClipper(shape: CircleBorder()),
+                clipper: _EggClip(motion, index),
                 elevation: Elevation.bar,
                 color: fill,
                 shadowColor: Shades.black,
@@ -1323,4 +1353,17 @@ class TrackScrim extends CustomPainter {
   @override
   bool shouldRepaint(TrackScrim old) =>
       old.motion != motion || old.blurred != blurred || old.color != color;
+}
+
+class _EggClip extends CustomClipper<Path> {
+  _EggClip(this.motion, this.index) : super(reclip: motion.tick);
+
+  final TrackMotion motion;
+  final int index;
+
+  @override
+  Path getClip(Size size) => motion.egg(index, size);
+
+  @override
+  bool shouldReclip(_EggClip old) => old.motion != motion || old.index != index;
 }
