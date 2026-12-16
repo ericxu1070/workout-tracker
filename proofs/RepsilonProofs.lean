@@ -37,3 +37,6 @@ import RepsilonProofs.Motion.Cases
 import RepsilonProofs.Scroll.PagePhysics
 import RepsilonProofs.Scroll.Settle
 import RepsilonProofs.Scroll.Clamping
+import RepsilonProofs.Float.Sites2
+import RepsilonProofs.Float.Cases
+import RepsilonProofs.Font.Fit

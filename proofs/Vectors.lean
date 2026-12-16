@@ -14,6 +14,7 @@ import RepsilonProofs.Design.TwoUp
 import RepsilonProofs.Daily.Cup
 import RepsilonProofs.Scroll.Pages
 import RepsilonProofs.Motion.Cases
+import RepsilonProofs.Float.Cases
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -543,3 +544,4 @@ def main : IO Unit := do
   write "motion_thumb" Repsilon.Motion.Cases.thumbCases
   write "motion_springs" Repsilon.Motion.Cases.springCases
   write "motion_settle" Repsilon.Motion.Cases.settleCases
+  write "rounding" Repsilon.Float.Cases.vectors
