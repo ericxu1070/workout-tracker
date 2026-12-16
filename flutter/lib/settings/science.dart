@@ -31,8 +31,9 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
     rule:
-        'Estimated 1RM uses the Epley formula, within a few percent of the '
-        'average across 269 studies.',
+        'Estimated 1RM uses the Epley formula, which lands within about 5% of '
+        'the average reps at each %1RM across 269 studies (the leg press runs '
+        'higher).',
     source: 'Nuzzo et al., Sports Med 2024',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10933212/',
     sections: [1],
@@ -41,7 +42,7 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.strength,
     rule:
         'A set of more than 12 reps counts as 12, since long sets predict '
-        'a max poorly.',
+        "a max poorly (the study advises at most 10; 12 is the app's cap).",
     source: 'Reynolds et al., J Strength Cond Res 2006',
     url: 'https://pubmed.ncbi.nlm.nih.gov/16937972/',
     sections: [1],
@@ -66,8 +67,9 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.strength,
     rule:
         'Suggested weights aim to leave 2 reps in reserve on main lifts and 3 on '
-        'accessories.',
-    source: 'Currier et al., ACSM position stand, 2026',
+        'accessories, inside the 2 to 3 ACSM advises; which lifts get 2 is '
+        "the app's own choice.",
+    source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
     sections: [2],
   ),
@@ -85,7 +87,8 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.strength,
     rule:
         'Standings compare you with lifters of your sex, age and body weight '
-        'at their first raw, drug-tested meet.',
+        "at their first raw, drug-tested meet, the app's own cut of the meet "
+        'results van den Hoek et al. used for their norms.',
     source: 'van den Hoek et al., J Sci Med Sport 2024',
     url: 'https://pubmed.ncbi.nlm.nih.gov/39060209/',
     sections: [3],
@@ -111,9 +114,10 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
     rule:
-        "GZCLP's stages, resets and starting weights follow the program as "
-        'its author wrote it: a stage passes when its reps add up to its '
-        'sets × reps.',
+        "GZCLP's stages and resets follow the program as its author wrote it: "
+        'a stage passes when its reps add up to its sets × reps. Starting '
+        "weights of 85% and 65% of a 5RM come from the same post's reset and "
+        'T2 guidance.',
     source: 'Lefever, GZCL Applications & Adaptations, 2016',
     url: 'https://swoleateveryheight.blogspot.com/2016/02/gzcl-applications-adaptations.html',
     sections: [13],
@@ -122,7 +126,7 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.strength,
     rule:
         'Weight goes up 5 lb for the upper body and 10 lb for the lower, '
-        'inside the 2 to 10% steps ACSM advises.',
+        'about the 2 to 10% steps ACSM advises at typical loads.',
     source: 'ACSM position stand, Med Sci Sports Exerc 2009',
     url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
     sections: [13],
@@ -133,7 +137,7 @@ const List<ScienceRule> scienceRules = [
         'Preset programs run 3 sets of 12, 10, then 8 reps as the weight rises. '
         "The numbers are the app's own; how you progress matters less than "
         'progressing.',
-    source: 'Currier et al., ACSM position stand, 2026',
+    source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
     sections: [14],
   ),
@@ -141,7 +145,8 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.strength,
     rule:
         'Warm-ups before a main lift: 5 reps at 40%, 5 at 60% and 3 at 80% '
-        'of the work weight, after the standard max-test warm-up.',
+        'of the work weight, modeled on the standard 1RM-test warm-up (5 to 10 '
+        'reps at 40 to 60% of max, then 3 to 5 at 60 to 80%).',
     source: 'Parpa et al., Muscles 2025',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12550948/',
     sections: [15],
@@ -149,8 +154,8 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
     rule:
-        'A push-up counts as 65% of body weight and a knee push-up 49%, as '
-        'measured on a force plate.',
+        'A push-up counts as 64% of body weight and a knee push-up 49%, the '
+        'peak force measured on a force plate.',
     source: 'Wurm, Ebben et al., ISBS 2010',
     url: 'https://ojs.ub.uni-konstanz.de/cpa/article/view/4457/4146',
     sections: [16],
@@ -158,8 +163,9 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
     rule:
-        'A squat moves 88% of body weight and a dip 95%: all of you but the '
-        'parts that stay still.',
+        'A squat moves about 88% of body weight and a dip about 96%: all of '
+        'you but the shanks and feet, or the forearms and hands, by measured '
+        'segment masses.',
     source: 'de Leva, J Biomech 1996',
     url: 'https://doi.org/10.1016/0021-9290(95)00178-6',
     sections: [16],
@@ -168,7 +174,8 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.strength,
     rule:
         "A new exercise's first weight comes from your last workout, by the "
-        'Epley formula run backwards.',
+        'Epley formula run backwards, which sits close to the average reps at '
+        'each %1RM across 269 studies.',
     source: 'Nuzzo et al., Sports Med 2024',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10933212/',
     sections: [19],
@@ -178,15 +185,16 @@ const List<ScienceRule> scienceRules = [
     rule:
         'Each preset trains every muscle; full body reaches twice a week at '
         'three workouts a week, upper, lower and GZCLP at four.',
-    source: 'Currier et al., ACSM position stand, 2026',
+    source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
     sections: [22],
   ),
   (
     group: ScienceGroup.strength,
     rule:
-        'Workouts with no clock count each set as 3 minutes: the set and its '
-        'rest.',
+        'Workouts with no clock count each set as 3 minutes, the set and its '
+        "rest: the app's own estimate, inside the 1 to 5 minute rests ACSM "
+        'advises.',
     source: 'ACSM position stand, Med Sci Sports Exerc 2009',
     url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
     sections: [26],
@@ -203,7 +211,7 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.volume,
     rule: 'Ten sets a week fills a muscle on the Sets view.',
-    source: 'ACSM position stand, Med Sci Sports Exerc 2026',
+    source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
     sections: [4],
   ),
@@ -211,7 +219,7 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.volume,
     rule:
         'The Sets view counts a set once for the muscles it trains and half '
-        'for the muscles that help, the count that fit growth best.',
+        'for the muscles that help, the count that fit the data best.',
     source: 'Pelland et al., Sports Med 2026',
     url: 'https://pubmed.ncbi.nlm.nih.gov/41343037/',
     sections: [4],
@@ -221,8 +229,8 @@ const List<ScienceRule> scienceRules = [
     rule:
         "Progress' week view aims at 10 sets per muscle group, a helping "
         "muscle's set counting half.",
-    source: 'Schoenfeld et al., J Sports Sci 2017',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/27433992/',
+    source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
     sections: [5],
   ),
   (
@@ -248,18 +256,20 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.volume,
     rule:
         'Untrained shades a muscle fully after 14 days without training, a '
-        'nudge the app chose. Muscles grow best trained twice a week.',
-    source: 'Schoenfeld et al., Sports Med 2016',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/27102172/',
+        'nudge the app chose. ACSM advises training every major muscle at '
+        'least twice a week.',
+    source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
     sections: [7],
   ),
   (
     group: ScienceGroup.volume,
     rule:
-        'Train at home suggests muscles rested 2 days or more, with 3 sets of '
-        '10 to 15 bodyweight reps.',
-    source: 'ACSM position stand, Med Sci Sports Exerc 2009',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
+        'Train at home suggests muscles rested 2 days or more, the 48 hours '
+        'ACSM advises between sessions for a muscle, with 3 sets of 10 to 15 '
+        "bodyweight reps, the app's own choice.",
+    source: 'Garber et al., ACSM position stand, Med Sci Sports Exerc 2011',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
     sections: [23],
   ),
   (
@@ -284,7 +294,7 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.cardio,
     rule:
         'The weekly cardio goal starts at 150 minutes, the bottom of the '
-        'WHO range.',
+        'WHO range for moderate activity.',
     source: 'Bull et al., WHO guidelines, Br J Sports Med 2020',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/',
     sections: [24],
@@ -301,9 +311,10 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.stretching,
     rule:
-        'One-sided library stretches hold 60 seconds, 30 a side, as ACSM '
-        'advises. Two-sided ones hold 25 to 45 seconds.',
-    source: 'Garber et al., ACSM position stand, 2011',
+        "One-sided library stretches hold 30 seconds a side, the top of ACSM's "
+        "10 to 30 second hold; ACSM's 60 seconds per exercise takes two holds "
+        'a side. Two-sided ones hold 25 to 45 seconds.',
+    source: 'Garber et al., ACSM position stand, Med Sci Sports Exerc 2011',
     url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
     sections: [11],
   ),
@@ -340,7 +351,7 @@ const List<ScienceRule> scienceRules = [
     rule:
         'A meal photo shows a calorie range, since a photo shows no portion '
         'size; plain foods come from USDA values.',
-    source: 'USDA FoodData Central',
+    source: 'USDA FoodData Central (SR Legacy, 2018)',
     url: 'https://fdc.nal.usda.gov/',
     sections: [17],
   ),

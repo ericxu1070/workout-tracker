@@ -191,7 +191,7 @@ void main() {
     expect(lifts, hasLength(4));
     expect(
       _find(lifts, (l) => l.id == 'push_up').latest,
-      closeTo(181.4 * 0.65 * (1 + 12 / 30), 1e-9),
+      closeTo(181.4 * 0.64 * (1 + 12 / 30), 1e-9),
     );
     expect(lifts.any((l) => l.id == 'pull_up'), isFalse);
     expect(_find(lifts, (l) => l.id == 'squat').latest, 215 * (1 + 3 / 30));
@@ -326,7 +326,7 @@ void main() {
     expect(pullUp.latest, 200.0 * (1 + 10 / 30));
     expect(pullUp.ratio, pullUp.latest / 180);
     final dip = lift(lines, 'dip');
-    expect(dip.latest, 171.0 * (1 + 10 / 30));
+    expect(dip.latest, 0.96 * 180 * (1 + 10 / 30));
     expect(dip.ratio, dip.latest / 180);
   });
 
@@ -345,7 +345,7 @@ void main() {
     ];
     expect(lift(lines, 'squat').latest, 300.0);
     expect(lift(lines, 'bench').latest, 160.0 * (1 + 10 / 30));
-    expect(lift(lines, 'push_up').latest, 0.65 * 180 * (1 + 12 / 30));
+    expect(lift(lines, 'push_up').latest, 0.64 * 180 * (1 + 12 / 30));
     expect(lift(lines, 'assisted_pull_up').latest, 140.0 * (1 + 8 / 30));
     expect(hasLift(lines, 'pull_up'), isFalse);
   });
@@ -356,7 +356,7 @@ void main() {
         '{"v":2,"seq":1,"ts":"2026-12-06T09:30:00-08:00","type":"set","session_id":"s1","exercise":"pistol_squat","tier":"custom","stage":"1x10","set_index":1,"target_reps":8,"actual_reps":8,"target_weight":0,"weight":25,"amrap":false,"added_lb":25.0,"bodyweight_lb":180.0,"left":10,"right":8}',
         '{"v":2,"seq":2,"ts":"2026-12-06T09:30:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2026-12-06T09:25:00-08:00","duration_sec":300}',
       ], 'pistol_squat').latest,
-      (0.8 * 180 + 25) * (1 + 8 / 30),
+      (0.94 * 180 + 25) * (1 + 8 / 30),
     );
   });
 

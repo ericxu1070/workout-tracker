@@ -678,12 +678,14 @@ class _LoggedState extends State<_Logged> {
                 }),
                 children: [
                   Expanded(
-                    child: Txt('Bodyweight factor', TextStyles.headline),
-                  ),
-                  Txt(
-                    '$pct%',
-                    TextStyles.tabularOf(TextStyles.subhead),
-                    color: p.fg2,
+                    child: BesideOrUnder(
+                      lead: Txt('Bodyweight factor', TextStyles.headline),
+                      trail: Txt(
+                        '$pct%',
+                        TextStyles.tabularOf(TextStyles.subhead),
+                        color: p.fg2,
+                      ),
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsetsDirectional.only(start: Space.xs),

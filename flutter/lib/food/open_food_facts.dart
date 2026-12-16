@@ -80,7 +80,7 @@ abstract final class OpenFoodFacts {
   static const _timeout = Duration(seconds: 10);
   static const _maxPer100g = 950.0;
   static const _maxPerServing = 3000.0;
-  static const _kjPerKcal = 4.184;
+  static const kjPerKcal = 4.184;
 
   /// A product's answer is a few kB; one past this is never read whole.
   static const maxBody = 1 << 20;
@@ -258,6 +258,6 @@ abstract final class OpenFoodFacts {
     final kcal = _number(n, 'energy-kcal$suffix');
     if (kcal != null) return kcal;
     final kj = _number(n, 'energy-kj$suffix') ?? _number(n, 'energy$suffix');
-    return kj == null ? null : kj / _kjPerKcal;
+    return kj == null ? null : kj / kjPerKcal;
   }
 }

@@ -41,7 +41,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 3. Workout tab and its three parts | 55 | 35 | 17 | 3 | 0 |
 | 4. Workout in progress | 23 | 18 | 5 | 0 | 0 |
 | 5. History | 26 | 18 | 8 | 0 | 0 |
-| 6. Exercises, a lift's page, body weight and Strength | 35 | 20 | 14 | 0 | 1 |
+| 6. Exercises, a lift's page, body weight and Strength | 35 | 19 | 15 | 0 | 1 |
 | 7. Food and water | 30 | 15 | 13 | 2 | 0 |
 | 8. Social | 31 | 29 | 2 | 0 | 0 |
 | 9. Settings and every sub-page | 52 | 43 | 6 | 3 | 0 |
@@ -51,7 +51,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 1 | 3 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **410** | **297** | **88** | **23** | **2** |
+| **All** | **410** | **296** | **89** | **23** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -338,7 +338,7 @@ A lifting workout once started, in either mode: sets and reps, or top sets. Card
 | lift.percentile-view | Percentile view: "72nd percentile", "Estimated 1RM N lb, more than 72% of PEERS", the peers' curve (tap or drag reads any percentile's weight and body-weight multiple; 10th, median, 90th marked; "You N lb"), a Strength row ("Set your birth year, and see all three lifts" / "All three lifts and your total") and the OpenPowerlifting source footer; without body weight "Log your body weight to see percentiles." | control | `ui/Standing.kt` `LiftStanding`, `StandingBlock`, `StandingCurve`, `normsSource` | golden | `flutter/test/exercises/exercises_test.dart` |
 | lift.hold-progress | A hold: "45 s" "longest hold last workout, at N lb" and a chart of the longest hold per workout ("Held"). | control | `ui/Exercises.kt` `HoldProgress` | golden | `flutter/test/exercises/exercises_test.dart` |
 | lift.hold-legacy | A hold logged before the move was a hold (reps and no seconds, such as an old plank) shows its reps as seconds in History, the lift's page and the Exercises list; only sets with seconds count toward the longest hold. | background | `log/Stats.kt` `SetLogged.count`, `longestHold` | golden | `flutter/test/exercises/exercises_test.dart` |
-| lift.bodyweight-factor | A bodyweight move (not a hold): "Bodyweight factor N%" row; tapping edits "Factor (%)" ("Default N%") with "Save factor". | setting | `ui/Exercises.kt` `Logged` (`editingFactor`) | widget | `flutter/test/exercises/exercises_test.dart` |
+| lift.bodyweight-factor | A bodyweight move (not a hold): "Bodyweight factor N%" row; tapping edits "Factor (%)" ("Default N%") with "Save factor". | setting | `ui/Exercises.kt` `Logged` (`editingFactor`) | widget | `flutter/test/exercises/exercises_test.dart`. changed (Eric 2026-12-15): the default factors derived from a source take the value it gives (ADR 70): pistol squat 94% (was 80%), dip and ring dip 96% (95%), push-up 64% (65%), decline push-up 72% (75%); `flutter/test/proofs/lean_constants_test.dart`, `proofs/RepsilonProofs/Bodyweight.lean` |
 | lift.next-time | "Next time": GZCLP T1, T2, T3 "5×3+ at N lb", a split's wave or the cycle's "Week N of 3, 3×10 at N lb", and for a bodyweight move "Progression". | control | `ui/Exercises.kt` `nextTime` | widget | `flutter/test/exercises/exercises_golden_test.dart` (golden lift-squat) |
 | lift.last-workout | "Last workout · TITLE, DATE" with its sets (folded when alike), or "Top set" and "Sets" for a top-sets day. | control | `ui/Exercises.kt` `Logged`; `ui/History.kt` `SetList` | widget | `flutter/test/exercises/exercises_golden_test.dart` (golden lift-squat) |
 | body-weight.screen | Body weight page: Back, "Body weight", "N lb" "7-day average, up N lb since DATE", the chart of Day (thin) and Avg lines, "Weigh-ins" newest first ("Later that day, not counted" for a second one); bottom "Log weight". | screen | `ui/Exercises.kt` `BodyWeightScreen` | golden | `flutter/test/exercises/exercises_golden_test.dart` (golden body-weight) |
