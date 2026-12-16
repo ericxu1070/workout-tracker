@@ -78,7 +78,16 @@ Widget bodyWeightOf(Recorder r) => Live(
 );
 
 Future<void> tapSegment(WidgetTester tester, String label) async {
-  await tester.tapAt(tester.getCenter(find.text(label).first));
+  await tester.tapAt(
+    tester.getCenter(
+      find
+          .descendant(
+            of: find.byType(Segmented),
+            matching: find.bySemanticsLabel(label),
+          )
+          .first,
+    ),
+  );
   await tester.pumpAndSettle();
 }
 

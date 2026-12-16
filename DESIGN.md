@@ -62,3 +62,5 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 ## When a label does not fit
 
 Render it at 320 dp and 200% text before choosing the wording. If the better wording is cut there, fix the layout so it fits (stack, wrap at a word) before falling back to a shorter word. #181 tracks the places where the shorter word was kept.
+
+The shared controls already fall back, in this order: `fitLabels` and `FitTxt` shrink text to its box, never below its 100% size; a `Segmented` label too wide for its segment wraps at a word to two lines; `BesideOrUnder`, `TwoUp` and `BottomBar` stack their halves where they would not fit side by side; a `Segmented` with glyphs drops its words. A name the user typed ends in an ellipsis on one line. `proofs/RepsilonProofs/Font/` proves each of these at 320 dp (ADR 74).
