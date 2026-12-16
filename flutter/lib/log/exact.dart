@@ -89,3 +89,8 @@ double exactMean(List<double> xs) =>
 /// 180.0 is 0.15.
 double exactMinus(double a, double b) =>
     a.isFinite && b.isFinite ? (Exact.of(a) - Exact.of(b)).toDouble() : a - b;
+
+/// The decimal a chart's float [f] stands for, its shortest float digits,
+/// as a double: 180.15 stored as a float reads 180.15, not 180.1499939.
+double floatDecimal(double f) =>
+    f.isFinite ? double.parse(floatToString(f)) : f;

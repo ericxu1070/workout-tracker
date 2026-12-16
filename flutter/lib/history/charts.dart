@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../log/exact.dart';
 import '../log/kotlin.dart';
 import '../log/time.dart';
 import '../ui/format.dart';
@@ -376,7 +377,7 @@ class LineChart extends StatelessWidget {
   final List<double> widths;
 
   String _value(double f) {
-    final v = f.isFinite ? double.parse(floatToString(f)) : f;
+    final v = floatDecimal(f);
     return value?.call(v) ?? '${roundToInt(v)}';
   }
 
