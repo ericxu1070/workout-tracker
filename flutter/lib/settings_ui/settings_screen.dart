@@ -17,6 +17,7 @@ import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'appearance.dart';
+import 'body_goal.dart';
 import 'program_screens.dart';
 import 'rows.dart';
 import 'science_rows.dart';
@@ -112,7 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsPage.lifting => _lifting(),
           SettingsPage.goals => [
             const SizedBox(height: Space.xxl),
-            BodyGoalRows(prefs.bodyGoal, (g) => _set((p) => p.bodyGoal = g)),
+            BodyGoalTiles(prefs.bodyGoal, (g) => _set((p) => p.bodyGoal = g)),
             const SizedBox(height: Space.xxl),
             GoalRows(
               cardioGoalMin: prefs.cardioGoalMin,
@@ -698,49 +699,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final sec = millis ~/ 1000;
     final t = Stamp.ofEpochSecond(sec, nav.model.offsetOf(sec));
     return '${Fmt.date(t.date)}, ${Fmt.time(t)}';
-  }
-}
-
-/// What the user trains for. It is saved and shown, and changes nothing
-/// else in the app yet (ADR 78).
-enum BodyGoal {
-  stronger('Get stronger', 'Lift heavier', Glyph.trophy),
-  loseWeight('Lose weight', 'A cut: lose fat, keep muscle', Glyph.flame),
-  recomp('Recomp', 'Lose fat and gain muscle', Glyph.repeat),
-  bulk('Bulk', 'Gain muscle and weight', Glyph.utensils);
-
-  const BodyGoal(this.label, this.detail, this.glyph);
-
-  final String label;
-  final String detail;
-  final Glyph glyph;
-}
-
-/// One row per [BodyGoal], its picture leading, a check on [selected]; the
-/// first-run setup's Goals step shows these same rows.
-class BodyGoalRows extends StatelessWidget {
-  const BodyGoalRows(this.selected, this.onSelect, {super.key});
-
-  final String? selected;
-  final ValueChanged<String> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    return Group(
-      children: [
-        for (final (i, g) in BodyGoal.values.indexed)
-          CheckRow(
-            g.label,
-            g.name == selected,
-            () => onSelect(g.name),
-            first: i == 0,
-            detail: g.detail,
-            lead: GlyphIcon(g.glyph, color: p.accent, size: Sizes.tabIcon),
-            inset: Space.lg + Sizes.tabIcon + Space.sm,
-          ),
-      ],
-    );
   }
 }
 

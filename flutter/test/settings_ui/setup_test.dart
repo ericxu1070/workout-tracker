@@ -8,7 +8,6 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/main.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
 import 'package:repsilon/settings/store.dart';
-import 'package:repsilon/settings_ui/rows.dart' show DayStrip, ProgramPicker;
 import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/ui/components.dart' show Segmented;
 import 'package:repsilon/ui/celebration.dart';
@@ -71,13 +70,12 @@ void main() {
     ) async {
       final host = Host(build: []);
       await setup(tester, host);
-      expect(text('First workout'), findsOneWidget);
+      expect(text('Starting weights'), findsOneWidget);
       expect(text('Enter a recent 5RM for each lift.'), findsOneWidget);
       expect(text('Enter all four 5RMs to start.'), findsOneWidget);
       expect(text('Restore log'), findsOneWidget);
-      expect(text('GZCLP'), findsOneWidget);
-      expect(find.byType(DayStrip), findsOneWidget);
-      expect(find.byType(ProgramPicker), findsNothing);
+      expect(text('GZCLP').hitTestable(), findsOneWidget);
+      expect(text('Bro split').hitTestable(), findsNothing);
       expect(text('5RM'), findsNWidgets(4));
       await tapText(tester, 'Start program');
       expect(host.written(), isEmpty);
@@ -114,7 +112,7 @@ void main() {
       final host = Host(build: []);
       await host.model.apply(Commands.chooseProgram(host.model.state, 'bro'));
       await setup(tester, host);
-      expect(text('Bro split'), findsOneWidget);
+      expect(text('Bro split').hitTestable(), findsOneWidget);
       await type(tester, 'Squat 5-rep max', '225');
       expect(text('Week 1 at 145 lb'), findsOneWidget);
     });

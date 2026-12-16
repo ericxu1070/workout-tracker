@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../app/app_model.dart';
@@ -7,6 +9,7 @@ import '../engine/programs.dart';
 import '../log/commands.dart';
 import '../platform/features.dart';
 import '../ui/components.dart';
+import '../ui/icons.dart';
 import '../ui/theme.dart';
 import '../workout/format.dart';
 import 'rows.dart';
@@ -21,11 +24,11 @@ Map<Lift, int?> parseFiveRms(Map<Lift, String> values) => {
     },
 };
 
-/// The first workout's starting weights: a recent 5RM for each lift, shown
-/// while the log has no program start, under the program already chosen
-/// (onboarding or Settings), never asking it again. Start program writes
-/// `Commands.setup`, then calls [onDone]; Restore log reads the sync folder,
-/// where there is one.
+/// Starting weights, asked as the first workout starts: a recent 5RM for
+/// each lift, shown while the log has no program start, then the program
+/// already chosen, which a tap opens to change rather than asking it again
+/// (ADR 78). Start program writes `Commands.setup`, then calls [onDone];
+/// Restore log reads the sync folder, where there is one.
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key, required this.model, this.onBack, this.onDone});
 
@@ -39,6 +42,7 @@ class SetupScreen extends StatefulWidget {
 
 class _SetupScreenState extends State<SetupScreen> {
   final _values = <Lift, String>{};
+  var _picking = false;
 
   Future<void> _start(Map<Lift, int> fiveRm) async {
     final model = widget.model;
@@ -80,19 +84,11 @@ class _SetupScreenState extends State<SetupScreen> {
           const SizedBox(height: Space.x4),
         Semantics(
           header: true,
-          child: Txt('First workout', TextStyles.largeTitle),
+          child: Txt('Starting weights', TextStyles.largeTitle),
         ),
         const SizedBox(height: Space.sm),
         Txt('Enter a recent 5RM for each lift.', TextStyles.body, color: p.fg2),
-        const SizedBox(height: Space.lg),
-        Row(
-          spacing: Space.md,
-          children: [
-            Flexible(child: Txt(program.name, TextStyles.headline)),
-            DayStrip(program),
-          ],
-        ),
-        const SizedBox(height: Space.lg),
+        const SizedBox(height: Space.xxl),
         FiveRmRows(
           values: _values,
           program: program.id,
@@ -102,6 +98,47 @@ class _SetupScreenState extends State<SetupScreen> {
           GroupFooter(message, color: p.red)
         else if (!ready)
           const GroupFooter('Enter all four 5RMs to start.'),
+        const GroupHeader('Program'),
+        Group(
+          children: [
+            GroupRow(
+              first: true,
+              onTap: () => setState(() => _picking = !_picking),
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.xs,
+                    children: [
+                      Txt(program.name, TextStyles.headline),
+                      DayStrip(program),
+                    ],
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _picking ? 0.5 : 0,
+                  duration: Motion.of(context, Motion.chevron),
+                  curve: Motion.easeOutQuart,
+                  child: GlyphIcon(Glyph.chevronDown, color: p.accent),
+                ),
+              ],
+            ),
+          ],
+        ),
+        Disclosed(
+          open: _picking,
+          child: Padding(
+            padding: const EdgeInsets.only(top: Space.md),
+            child: ProgramPicker(program.id, (id) {
+              setState(() => _picking = false);
+              unawaited(
+                widget.model.apply(
+                  Commands.chooseProgram(widget.model.state, id),
+                ),
+              );
+            }),
+          ),
+        ),
       ],
     );
   }

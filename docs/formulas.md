@@ -13,7 +13,7 @@ Line references are to commit `4beec58` of `kotlintodart`, except sections 22 to
 
 A quote marked *(abstract)* was read from the PubMed abstract only (through Europe PMC where PubMed refused automated reads); *(full text)* means the article itself was read. A source that could not be opened is not cited.
 
-**Scope.** A rule is in this file when it turns logged data into advice, a goal or a default the user sees: a formula, a threshold, a target or a suggestion. Layout, animation, sync and reminder-learning constants (`remind/habit.dart`) are left out, and so are display choices that give no advice: the lift chart's best of the last 14 days (`recentDays`, `log/stats.dart:167`), the Past year chart's shades (`yearMinutes`, `home/year_activity.dart:37`), the three hours after which a workout counts as left open (`stillLiftingAfterSec`, `app/app_model.dart:25`), the 30 minutes a new cardio session starts at (`cardio/cardio_math.dart:180`) and the weigh-in picker's ranges (`onboarding/onboarding.dart:116`). Each section has a row on Settings, The science behind Repsilon (`flutter/lib/settings/science.dart`, ADR 61), and a test fails when one does not.
+**Scope.** A rule is in this file when it turns logged data into advice, a goal or a default the user sees: a formula, a threshold, a target or a suggestion. Layout, animation, sync and reminder-learning constants (`remind/habit.dart`) are left out, and so are display choices that give no advice: the lift chart's best of the last 14 days (`recentDays`, `log/stats.dart:167`), the Past year chart's shades (`yearMinutes`, `home/year_activity.dart:37`), the three hours after which a workout counts as left open (`stillLiftingAfterSec`, `app/app_model.dart:25`), the 30 minutes a new cardio session starts at (`cardio/cardio_math.dart:180`) and the weigh-in picker's ranges (`onboarding/onboarding.dart:119`). Each section has a row on Settings, The science behind Repsilon (`flutter/lib/settings/science.dart`, ADR 61), and a test fails when one does not.
 
 ## Summary
 
@@ -529,7 +529,7 @@ These turn numbers into other numbers without a claim to check, so they were not
 
 ## 24. Cardio weekly goal
 
-**Code.** `settings/prefs.dart:211` (Kotlin `Prefs.kt:105`): the weekly cardio goal starts at 150 minutes, which the user can change in Settings, Goals. Cardio's week bars (`cardio/week_bars.dart`) measure every logged cardio minute against it.
+**Code.** `settings/prefs.dart:219` (Kotlin `Prefs.kt:105`): the weekly cardio goal starts at 150 minutes, which the user can change in Settings, Goals. Cardio's week bars (`cardio/week_bars.dart`) measure every logged cardio minute against it.
 
 **Sources.**
 

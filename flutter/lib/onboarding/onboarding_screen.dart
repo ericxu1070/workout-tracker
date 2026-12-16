@@ -10,6 +10,7 @@ import '../form_ui/form_view.dart' show FormView;
 import '../log/body_weight.dart';
 import '../log/commands.dart';
 import '../platform/features.dart';
+import '../settings_ui/body_goal.dart';
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
 import '../settings_ui/settings_screen.dart';
@@ -183,9 +184,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             state.programId,
             (id) => model.apply(Commands.chooseProgram(model.state, id)),
           ),
-          const GroupFooter(
-            'You can build your own program once you have started.',
-          ),
+          if (!state.started)
+            const GroupFooter(
+              'You can build your own program once you have started.',
+            ),
         ],
       ),
       OnboardingStep.startingWeights => _startingWeights(p),
@@ -239,7 +241,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         why: 'What you train for.',
         actions: [go()],
         children: [
-          BodyGoalRows(
+          BodyGoalTiles(
             prefs.bodyGoal,
             (g) => model.changeSettings((p) => p.bodyGoal = g),
           ),
@@ -532,6 +534,7 @@ class _AccountStepState extends State<_AccountStep> {
 
 /// A first weigh-in between Lighter and Heavier, on a step slider; it edits
 /// today's weigh-in when there is one, read once as the step opens (ADR 29).
+/// With none, Save waits for a move: 170 lb is a guess, not a weight (ADR 78).
 class _BodyWeightStep extends StatefulWidget {
   const _BodyWeightStep({required this.model, required this.onNext});
 
@@ -549,6 +552,12 @@ class _BodyWeightStepState extends State<_BodyWeightStep> {
   );
   late final _scale = weighInScale(_last, widget.model.now().date);
   late var _stop = _scale.start;
+  late var _set = _scale.centered;
+
+  void _to(int stop) => setState(() {
+    _stop = stop;
+    _set = true;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -575,6 +584,7 @@ class _BodyWeightStepState extends State<_BodyWeightStep> {
             widget.onNext();
           },
           primary: true,
+          enabled: _set,
           writes: true,
         ),
       ],
@@ -585,14 +595,14 @@ class _BodyWeightStepState extends State<_BodyWeightStep> {
             MiniStep(
               Glyph.minus,
               'Lighter',
-              () => setState(() => _stop--),
+              () => _to(_stop - 1),
               enabled: _stop > 0,
             ),
             Expanded(child: Center(child: FitTxt(shown, TextStyles.display))),
             MiniStep(
               Glyph.plus,
               'Heavier',
-              () => setState(() => _stop++),
+              () => _to(_stop + 1),
               enabled: _stop < _scale.count,
             ),
           ],
@@ -602,7 +612,7 @@ class _BodyWeightStepState extends State<_BodyWeightStep> {
         StepSlider(
           _stop,
           _scale.count,
-          (s) => setState(() => _stop = s),
+          _to,
           description: 'Weight',
           say: (stop) => '${_scale.lb(stop).toStringAsFixed(1)} lb',
           from: _scale.centered ? _scale.start : null,

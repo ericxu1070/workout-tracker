@@ -313,13 +313,26 @@ class BirthYear extends StatefulWidget {
 
 class _BirthYearState extends State<BirthYear> {
   late var _text = _saved;
+  late var _year = widget.birthYear;
 
   String get _saved => widget.birthYear?.toString() ?? '';
 
   @override
   void didUpdateWidget(BirthYear old) {
     super.didUpdateWidget(old);
-    if (old.birthYear != widget.birthYear) _text = _saved;
+    if (old.birthYear != widget.birthYear) {
+      _text = _saved;
+      _year = widget.birthYear;
+    }
+  }
+
+  void _step(int by) {
+    final y = switch (_year) {
+      null => widget.max - 17,
+      final y => (y + by).clamp(widget.min, widget.max),
+    };
+    _year = y;
+    widget.onBirthYear(y);
   }
 
   void _typed(String v) {
@@ -334,7 +347,7 @@ class _BirthYearState extends State<BirthYear> {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final year = widget.birthYear ?? widget.max - 17;
+    final year = _year ?? widget.max - 17;
     final bad = _text != _saved;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -348,9 +361,7 @@ class _BirthYearState extends State<BirthYear> {
               MiniStep(
                 Glyph.minus,
                 'Earlier birth year',
-                () => widget.onBirthYear(
-                  widget.birthYear == null ? year : year - 1,
-                ),
+                () => _step(-1),
                 enabled: year > widget.min,
                 repeat: true,
               ),
@@ -364,9 +375,7 @@ class _BirthYearState extends State<BirthYear> {
               MiniStep(
                 Glyph.plus,
                 'Later birth year',
-                () => widget.onBirthYear(
-                  widget.birthYear == null ? year : year + 1,
-                ),
+                () => _step(1),
                 enabled: year < widget.max,
                 repeat: true,
               ),

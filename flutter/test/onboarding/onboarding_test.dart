@@ -12,7 +12,6 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
 import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
-import 'package:repsilon/settings_ui/rows.dart' show ProgramPicker;
 import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/strength_ui/strength_screen.dart' show BirthYear;
 import 'package:repsilon/ui/theme.dart';
@@ -375,12 +374,11 @@ void main() {
       await tapLabel(tester, 'Leave setup');
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.byType(SetupScreen), findsNothing);
-      expect(find.byType(ProgramPicker), findsNothing);
 
       await tapText(tester, 'Start workout');
-      expect(find.byType(ProgramPicker), findsNothing);
-      expect(title('First workout'), findsOneWidget);
-      expect(find.text(program.name), findsOneWidget);
+      expect(find.text('GZCLP').hitTestable(), findsNothing);
+      expect(title('Starting weights'), findsOneWidget);
+      expect(find.text(program.name).hitTestable(), findsOneWidget);
       await typeFiveRms(tester);
       await tapText(tester, 'Start program');
       expect(find.byType(WorkoutFlow), findsOneWidget);
@@ -425,9 +423,7 @@ void main() {
     await tester.ensureVisible(earlier);
     await tester.pump();
     final g = await tester.startGesture(tester.getCenter(earlier));
-    for (var t = 0; t < 400 + 70 * 13 + 35 * 10; t += 5) {
-      await tester.pump(const Duration(milliseconds: 5));
-    }
+    await tester.pump(const Duration(milliseconds: 400 + 70 * 13 + 35 * 10));
     await g.up();
     await settle(tester);
     expect(rig.prefs.birthYear, now.date.year - 30 - 23);
@@ -456,6 +452,40 @@ void main() {
     await settle(tester);
     expect(find.text(plain), findsNothing);
     expect(find.text('1985'), findsOneWidget);
+  });
+
+  testWidgets('onboarding.body-weight.guess: with no weigh-in, Save waits '
+      'for a move off the 170 lb guess', (tester) async {
+    final rig = await at(tester, OnboardingStep.bodyWeight);
+    await tapText(tester, 'Save 170.0 lb');
+    expect(title('Body weight'), findsOneWidget);
+    expect(rig.lines, isEmpty);
+    await tapLabel(tester, 'Heavier');
+    await tapLabel(tester, 'Lighter');
+    await tapText(tester, 'Save 170.0 lb');
+    expect(rig.model.state.bodyWeights.values.single.lb, 170);
+    expect(title('Goals'), findsOneWidget);
+  });
+
+  testWidgets('onboarding.program-later: setup left before Program, the '
+      'first workout shows GZCLP and a tap changes it', (tester) async {
+    final rig = await at(tester, OnboardingStep.account);
+    await tapLabel(tester, 'Leave setup');
+    await tapText(tester, 'Start workout');
+    final upperLower = find.text('Upper, lower');
+    expect(upperLower.hitTestable(), findsNothing);
+    await tester.ensureVisible(find.text('GZCLP').first);
+    await tester.tap(find.text('GZCLP').first);
+    await settle(tester);
+    await tester.ensureVisible(upperLower);
+    await settle(tester);
+    expect(upperLower.hitTestable(), findsOneWidget);
+    await tapText(tester, 'Upper, lower');
+    expect(rig.model.state.programId, 'upper_lower');
+    await typeFiveRms(tester);
+    await tapText(tester, 'Start program');
+    expect(find.byType(WorkoutFlow), findsOneWidget);
+    expect(rig.model.state.programId, 'upper_lower');
   });
 
   testWidgets('onboarding.body-weight: today\'s weigh-in is edited, not '

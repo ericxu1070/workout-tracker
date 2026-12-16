@@ -1153,7 +1153,8 @@ class GroupRow extends StatelessWidget {
 
 /// A picture that opens a page, on a card: [picture] rounded 8 dp inside
 /// it over a short [label]. A screen reader hears [said], or the label, and
-/// offers [onLongPress] as [longPressLabel].
+/// offers [onLongPress] as [longPressLabel]. A tile that is one of a choice
+/// has [selected], ringed in the accent when true.
 class VisualTile extends StatelessWidget {
   const VisualTile({
     super.key,
@@ -1163,6 +1164,7 @@ class VisualTile extends StatelessWidget {
     this.said,
     this.onLongPress,
     this.longPressLabel,
+    this.selected,
   });
 
   final String label;
@@ -1171,6 +1173,7 @@ class VisualTile extends StatelessWidget {
   final String? said;
   final VoidCallback? onLongPress;
   final String? longPressLabel;
+  final bool? selected;
 
   static const pictureHeight = 96.0;
 
@@ -1179,6 +1182,8 @@ class VisualTile extends StatelessWidget {
     onTap: onTap,
     onLongPress: onLongPress,
     fill: _groupFill(context),
+    border: selected == true ? RepsilonTheme.of(context).accent : null,
+    selected: selected,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
     ),
