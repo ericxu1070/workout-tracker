@@ -18,6 +18,7 @@ def Event.json : Event → Json
   | .down t => Json.arr #["down", t.json]
   | .move t => Json.arr #["move", t.json]
   | .up => Json.arr #["up"]
+  | .liftAt t => Json.arr #["liftAt", t.json]
   | .wait => Json.arr #["wait"]
 
 def Haptic.name : Haptic → String
@@ -34,7 +35,8 @@ def legal (m : Track) : List Event :=
   match m.finger with
   | .none => if m.isOpen then .plus :: .wait :: downs.map .down else [.plus, .hold, .wait]
   | .press p => [.up, .up, .up, .up, .up, .up] ++ (targets.filter (· ≠ p)).map .move
-  | _ => [.up, .up, .up, .up, .wait, .wait] ++ (targets.filter (· ≠ m.pos)).map .move
+  | _ => [.up, .up, .up, .up, .wait, .wait] ++ (targets.filter (· ≠ m.pos)).map .move ++
+    ((targets.filter (· ≠ m.pos)).take 9).map .liftAt
 
 def lcg (s : ℕ) : ℕ := (s * 1103515245 + 12345) % 2147483648
 
@@ -59,7 +61,9 @@ def named : List (Bool × List Event) := [
   (true, [.hold, .move (.on 2), .wait, .move .off, .move (.on 2), .wait, .up]),
   (false, [.plus, .wait, .down .off, .move (.on 3), .up]),
   (false, [.hold, .move (.on 3), .move (.near 3), .up]),
-  (false, [.hold, .move (.near 3), .up])]
+  (false, [.hold, .move (.near 3), .up]),
+  (false, [.hold, .move .off, .liftAt (.on 3)]),
+  (false, [.hold, .move (.on 2), .wait, .liftAt (.on 6)])]
 
 def menuCases : List (Bool × List Event) :=
   named ++ ((List.range 360).map fun n => (false, walk false (n * 7919 + 1) (3 + n % 9))) ++
@@ -148,8 +152,10 @@ def mostVectors : Json := Json.arr <| Array.mk <| Id.run do
       for m in ([1, 6/5, 29/20] : List ℚ) do
         for (dx, dy) in [(1, 0), (0, 1), (0, -1), (3/5, 4/5), (-4/5, -3/5), (5/13, 12/13)] do
           for len in ([12, 5/2] : List ℚ) do
-            for f in (none :: ([30, 40, 45, 50, 60, 80] : List ℚ).flatMap fun d =>
-                [some (dx * d, dy * d), some (dx * d - dy * 5, dy * d + dx * 5)]) do
+            for f in (none :: (([30, 40, 45, 50, 60, 80] : List ℚ).flatMap fun d =>
+                [some (dx * d, dy * d), some (dx * d - dy * 5, dy * d + dx * 5)]) ++
+                ([20, 25] : List ℚ).flatMap fun d => ([-30, -20, 20, 30] : List ℚ).map fun p =>
+                  some (dx * d - dy * p, dy * d + dx * p)) do
               let fits := mostFits r below m dx dy f
               let ms := (tried fits len).flatMap (margins r below m dx dy f)
               if ms.all fun x => 1 / 1000000000 < |x| then

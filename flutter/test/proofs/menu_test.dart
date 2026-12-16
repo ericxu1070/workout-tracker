@@ -230,19 +230,20 @@ void main() {
       final open = (c['open'] as List).cast<bool>();
       final sub = (c['sub'] as List).cast<bool>();
       TestGesture? g;
+      var finger = 1;
       for (final (k, e) in events.indexed) {
         switch (e) {
           case ['plus']:
             await tester.tapAt(s.plus);
             await rest(tester);
           case ['hold']:
-            g = await tester.startGesture(s.plus);
+            g = await tester.startGesture(s.plus, pointer: ++finger);
             await tester.pump(
               Motion.longPress + const Duration(milliseconds: 20),
             );
             await rest(tester);
           case ['down', final List t]:
-            g = await tester.startGesture(s.at(t));
+            g = await tester.startGesture(s.at(t), pointer: ++finger);
             await tester.pump(const Duration(milliseconds: 16));
           case ['move', final List t]:
             await g!.moveTo(s.at(t));
@@ -251,6 +252,12 @@ void main() {
             }
           case ['up']:
             await g!.up();
+            g = null;
+            await rest(tester);
+          case ['liftAt', final List t]:
+            await g!.updateWithCustomEvent(
+              PointerUpEvent(pointer: finger, position: s.at(t)),
+            );
             g = null;
             await rest(tester);
           case ['wait']:
