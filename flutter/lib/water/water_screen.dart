@@ -398,7 +398,7 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
 
   void _end() {
     final from = _fill;
-    final logged = from >= 0.10;
+    final ml = loggedPour(from, widget.cupMl);
     setState(() {
       _dragging = false;
       _fill = 0;
@@ -406,9 +406,9 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
     });
     widget.onPouring?.call(null);
     _settle.value = Motion.on(context) ? from : 0;
-    if (logged) {
+    if (ml != null) {
       HapticFeedback.vibrate();
-      widget.onLog((from * widget.cupMl).round(), true);
+      widget.onLog(ml, true);
     } else if (Motion.on(context)) {
       _settle.animateTo(
         0,
@@ -471,6 +471,9 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
     );
   }
 }
+
+int? loggedPour(double fill, int cupMl) =>
+    fill >= 0.10 ? (fill * cupMl).round() : null;
 
 /// The cup's level rising from [from] to full over [fill], then falling to
 /// empty over [Motion.drain], both on [Motion.easeOutQuart].
