@@ -8,10 +8,8 @@ import 'dart:ui' as ui;
 import 'package:camera/camera.dart';
 import 'package:flutter/widgets.dart';
 
-import '../exercises/library.dart' show filterSheet;
 import '../ui/components.dart';
 import '../ui/icons.dart';
-import '../ui/sheets.dart';
 import '../ui/theme.dart';
 
 /// The camera behind the progress photo guide: a live [preview] [aspect]
@@ -202,7 +200,6 @@ class CameraView extends StatefulWidget {
 class _CameraViewState extends State<CameraView> {
   var _front = false;
   var _flips = false;
-  var _timing = false;
   var _ready = false;
   var _failed = false;
   var _timer = 0;
@@ -296,12 +293,9 @@ class _CameraViewState extends State<CameraView> {
     }
   }
 
-  void _pickTimer(int? seconds) {
+  void _pickTimer(int seconds) {
     _stop();
-    setState(() {
-      _timer = seconds ?? 0;
-      _timing = false;
-    });
+    setState(() => _timer = seconds);
   }
 
   @override
@@ -410,17 +404,15 @@ class _CameraViewState extends State<CameraView> {
                 ),
                 child: NavRow(
                   onBack: widget.onBack,
-                  trailing: Semantics(
-                    label: 'Self-timer: ${_timer == 0 ? 'Off' : '$_timer s'}',
-                    excludeSemantics: true,
-                    button: true,
-                    onTap: () => setState(() => _timing = true),
-                    child: FilterChip(
-                      timer,
-                      _timer != 0,
-                      () => setState(() => _timing = true),
-                      glyph: Glyph.chevronDown,
-                    ),
+                  trailing: Dropdown(
+                    label: 'Self-timer',
+                    text: timer,
+                    options: [
+                      for (final s in selfTimers) (s, s == 0 ? 'Off' : '$s s'),
+                    ],
+                    selected: _timer,
+                    onPick: _pickTimer,
+                    active: _timer != 0,
                   ),
                 ),
               ),
@@ -481,23 +473,6 @@ class _CameraViewState extends State<CameraView> {
                           );
                   },
                 ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: Sheet(
-              visible: _timing,
-              onDismiss: () => setState(() => _timing = false),
-              children: filterSheet<int>(
-                context,
-                title: 'Self-timer',
-                all: 'Off',
-                choices: [
-                  for (final s in selfTimers)
-                    if (s > 0) (s, '$s s'),
-                ],
-                set: _timer == 0 ? null : _timer,
-                onPick: _pickTimer,
               ),
             ),
           ),

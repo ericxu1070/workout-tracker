@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show SemanticsRole, Tristate;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,15 +172,17 @@ void main() {
   Future<void> pickTimer(WidgetTester tester, String from, String to) async {
     await tester.tap(find.text(from));
     await settle(tester);
+    final chip = tester.getRect(find.text(from));
     for (final t in ['Off', '3 s', '5 s', '10 s']) {
-      expect(find.text(t), findsOneWidget);
+      expect(tester.getRect(find.text(t)).top, greaterThan(chip.bottom));
     }
     await tester.tap(find.text(to));
     await settle(tester);
+    expect(find.text('Off'), findsNothing);
   }
 
-  testWidgets('the self-timer is a list of Off, 3, 5 and 10 seconds; it '
-      'counts down and can be stopped', (tester) async {
+  testWidgets('the self-timer is a menu dropped from its chip, Off, 3, 5 '
+      'and 10 seconds; it counts down and can be stopped', (tester) async {
     await screen(tester);
     final shelf = Shelf();
     final lens = FakeLens(shelf);
@@ -187,6 +190,22 @@ void main() {
     await settle(tester);
     await _openCamera(tester);
     expect(find.bySemanticsLabel('Self-timer: Off'), findsOneWidget);
+    await tester.tap(find.text('Timer off'));
+    await settle(tester);
+    final menu = tester.getSemantics(find.bySemanticsLabel('Self-timer'));
+    expect(menu.getSemanticsData().role, SemanticsRole.menu);
+    final off = tester.getSemantics(find.bySemanticsLabel('Off'));
+    expect(off.getSemanticsData().role, SemanticsRole.menuItem);
+    expect(off.flagsCollection.isSelected, Tristate.isTrue);
+    expect(
+      find.byWidgetPredicate((w) => w is GlyphIcon && w.glyph == Glyph.check),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(180, 400));
+    await settle(tester);
+    expect(find.text('5 s'), findsNothing);
+    expect(lens.shots, 0);
+    expect(find.text('Take photo'), findsOneWidget);
     await pickTimer(tester, 'Timer off', '5 s');
     expect(find.text('5 s timer'), findsOneWidget);
     expect(find.bySemanticsLabel('Self-timer: 5 s'), findsOneWidget);

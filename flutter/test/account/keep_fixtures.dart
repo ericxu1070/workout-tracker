@@ -141,7 +141,7 @@ Widget host(Widget child, {Palette? palette, double scale = 1}) {
         palette: p,
         child: DefaultTextStyle(
           style: TextStyles.body.copyWith(color: p.fg),
-          child: child,
+          child: Overlay.wrap(child: child),
         ),
       ),
     ),

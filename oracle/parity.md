@@ -46,12 +46,12 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 8. Social | 31 | 29 | 2 | 0 | 0 |
 | 9. Settings and every sub-page | 52 | 44 | 5 | 3 | 0 |
 | 10. Sheets | 33 | 28 | 3 | 2 | 0 |
-| 11. Menus | 2 | 2 | 0 | 0 | 0 |
+| 11. Menus | 2 | 1 | 1 | 0 | 0 |
 | 12. Notifications | 14 | 11 | 1 | 2 | 0 |
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 3 | 1 | 0 | 0 |
 | 15. Background behavior | 16 | 14 | 0 | 2 | 0 |
-| **All** | **410** | **303** | **82** | **23** | **2** |
+| **All** | **410** | **302** | **83** | **23** | **2** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -523,7 +523,7 @@ The app has one menu. Chart point pickers are listed with their charts (`charts.
 
 | ID | Item | Kind | Where in Kotlin | Check | Status |
 |---|---|---|---|---|---|
-| menus.none-else | No other menu, dropdown or popup exists: every other choice is a sheet, a segmented control or a page. The Flutter shell adds one, the Track bubbles (`tabs.track`), drawn by the app, not a platform menu. | control | `ui/StartMenu.kt` (the only menu); `ui/Components.kt` `Segmented` | oracle | `flutter/test/app/static_parity_test.dart` |
+| menus.none-else | No other menu, dropdown or popup exists: every other choice is a sheet, a segmented control or a page. The Flutter shell adds one, the Track bubbles (`tabs.track`), drawn by the app, not a platform menu. | control | `ui/StartMenu.kt` (the only menu); `ui/Components.kt` `Segmented` | oracle | `flutter/test/app/static_parity_test.dart`; changed (Eric 2026-12-15, ADR 71): the progress photo camera's self-timer is a dropdown, the app's own `Dropdown` (a chip whose menu drops from it), still no platform menu; `flutter/test/ui/dropdown_test.dart`, `flutter/test/account/progress_camera_test.dart` |
 | menus.start-or-log | The Start or log menu on the Workout tab is the only menu; its rows are `workout.start-menu`, `workout.start-menu.options` and `workout.start-menu.dismiss`. In Flutter the Track bubbles are a second menu (`tabs.track`). | control | `ui/StartMenu.kt` `StartMenuButton`, `StartMenuOptions`, `Pane` | widget | `flutter/test/workout/golden_test.dart` (golden start menu) |
 
 ## 12. Notifications

@@ -56,7 +56,7 @@ const _card = RoundedRectangleBorder(
 );
 
 /// What a [Pressable] is to a screen reader.
-enum PressRole { button, toggle, tab, plain }
+enum PressRole { button, toggle, tab, menuItem, plain }
 
 /// The one press surface (DESIGN rule 6, no ripple): gives to [scale] within
 /// 80 ms and steps its fill, eases back over 200 ms, shows a 2 dp accent ring
@@ -203,7 +203,11 @@ class _PressableState extends State<Pressable>
     return MergeSemantics(
       child: Semantics(
         button: widget.role == PressRole.button,
-        role: widget.role == PressRole.tab ? SemanticsRole.tab : null,
+        role: switch (widget.role) {
+          PressRole.tab => SemanticsRole.tab,
+          PressRole.menuItem => SemanticsRole.menuItem,
+          _ => null,
+        },
         toggled: widget.toggled,
         selected: widget.selected,
         enabled: widget.enabled,
@@ -748,6 +752,231 @@ class ChipRows extends StatelessWidget {
       );
     },
   );
+}
+
+/// DESIGN rule 12: a dropdown. A [FilterChip] reading [text] with a chevron
+/// opens a menu of [options] dropped from the chip itself, below it or above
+/// where there is no room below, the [selected] one checked. A pick or a tap
+/// outside closes it. The menu is solid like the Track menu: the elevated
+/// surface, [Radii.lg] corners and a callout shadow. A screen reader hears
+/// the chip as "[label]: OPTION", collapsed or expanded, and the list as a
+/// menu named [label] of menu items.
+class Dropdown<T> extends StatefulWidget {
+  const Dropdown({
+    super.key,
+    required this.label,
+    required this.text,
+    required this.options,
+    required this.selected,
+    required this.onPick,
+    this.active = false,
+  });
+
+  final String label;
+  final String text;
+  final List<(T, String)> options;
+  final T selected;
+  final ValueChanged<T> onPick;
+
+  /// The chip in the accent, for a choice away from the default.
+  final bool active;
+
+  @override
+  State<Dropdown<T>> createState() => _DropdownState<T>();
+}
+
+class _DropdownState<T> extends State<Dropdown<T>> {
+  final _menu = OverlayPortalController();
+
+  void _open() => setState(_menu.show);
+
+  void _close() {
+    if (_menu.isShowing) setState(_menu.hide);
+  }
+
+  void _pick(T value) {
+    _close();
+    widget.onPick(value);
+  }
+
+  Rect _anchor(BuildContext overlay) {
+    final chip = context.findRenderObject()! as RenderBox;
+    final over = overlay.findRenderObject()! as RenderBox;
+    return chip.localToGlobal(Offset.zero, ancestor: over) & chip.size;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Dropdown(:label, :options, :selected) = widget;
+    final current = [
+      for (final (v, l) in options)
+        if (v == selected) l,
+    ].firstOrNull;
+    return OverlayPortal(
+      controller: _menu,
+      overlayChildBuilder: (overlay) => _DropMenu(
+        anchor: _anchor(Overlay.of(context).context),
+        label: label,
+        options: options,
+        selected: selected,
+        onPick: _pick,
+        onClose: _close,
+      ),
+      child: Semantics(
+        label: current == null ? label : '$label: $current',
+        button: true,
+        expanded: _menu.isShowing,
+        excludeSemantics: true,
+        onTap: _open,
+        child: FilterChip(
+          widget.text,
+          widget.active,
+          _open,
+          glyph: Glyph.chevronDown,
+        ),
+      ),
+    );
+  }
+}
+
+class _DropMenu<T> extends StatelessWidget {
+  const _DropMenu({
+    required this.anchor,
+    required this.label,
+    required this.options,
+    required this.selected,
+    required this.onPick,
+    required this.onClose,
+  });
+
+  final Rect anchor;
+  final String label;
+  final List<(T, String)> options;
+  final T selected;
+  final ValueChanged<T> onPick;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
+    );
+    final menu = Semantics(
+      role: SemanticsRole.menu,
+      label: label,
+      scopesRoute: true,
+      namesRoute: true,
+      explicitChildNodes: true,
+      child: PhysicalShape(
+        clipper: const ShapeBorderClipper(shape: shape),
+        elevation: Elevation.callout,
+        color: p.elevated,
+        shadowColor: Shades.black,
+        child: IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, (value, text)) in options.indexed) ...[
+                if (i > 0) const Hairline(start: Space.lg),
+                Pressable(
+                  onTap: () => onPick(value),
+                  shape: const RoundedRectangleBorder(),
+                  scale: 1,
+                  pressedFill: p.fillPressed,
+                  role: PressRole.menuItem,
+                  selected: value == selected,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Sizes.tapTarget,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.lg,
+                        vertical: Space.sm,
+                      ),
+                      child: Row(
+                        spacing: Space.lg,
+                        children: [
+                          Expanded(child: Txt(text, TextStyles.body)),
+                          SizedBox.square(
+                            dimension: Sizes.icon,
+                            child: value == selected
+                                ? GlyphIcon(Glyph.check, color: p.accent)
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: onClose,
+          ),
+        ),
+        CustomSingleChildLayout(
+          delegate: _DropPlace(anchor, MediaQuery.paddingOf(context)),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: Motion.of(context, Motion.fadeIn),
+            builder: (context, t, child) => Opacity(opacity: t, child: child),
+            child: menu,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Where a dropdown's menu goes: [Space.xs] under [anchor], or over it when
+/// it would not fit below; its edge on the anchor's nearer side, kept
+/// [Space.lg] inside the screen.
+class _DropPlace extends SingleChildLayoutDelegate {
+  _DropPlace(this.anchor, this.pad);
+
+  final Rect anchor;
+  final EdgeInsets pad;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints c) => BoxConstraints(
+    minWidth: math.min(math.max(anchor.width, 180), c.maxWidth - 2 * Space.lg),
+    maxWidth: c.maxWidth - 2 * Space.lg,
+    maxHeight: c.maxHeight - pad.vertical - 2 * Space.lg,
+  );
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    final below = anchor.bottom + Space.xs;
+    final fits = below + child.height <= size.height - pad.bottom - Space.lg;
+    final y = fits
+        ? below
+        : math.max(anchor.top - Space.xs - child.height, pad.top + Space.lg);
+    final x = anchor.center.dx > size.width / 2
+        ? anchor.right - child.width
+        : anchor.left;
+    return Offset(
+      x.clamp(
+        Space.lg,
+        math.max(Space.lg, size.width - Space.lg - child.width),
+      ),
+      y,
+    );
+  }
+
+  @override
+  bool shouldRelayout(_DropPlace old) => old.anchor != anchor || old.pad != pad;
 }
 
 class Hairline extends StatelessWidget {
