@@ -74,3 +74,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [75. Meal and body photos live in the phone's gallery, and the app reads them from there](0075-photos-live-in-the-gallery.md)
 - [76. Animation timing and scroll physics are proved in Lean and replayed against Flutter](0076-motion-and-scroll-proved-in-lean.md)
 - [77. A value worked out from decimals is worked out exactly, and a double is read as its shortest decimal](0077-exact-rounding.md)
+- [79. One Haptics switch turns every haptic off, and Settings' root is three short groups](0079-haptics-setting-and-simpler-settings.md)

@@ -6,10 +6,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../ui/components.dart';
+import '../ui/haptics.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 
@@ -599,7 +599,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void _moved() {
     final on = Motion.on(context);
     if (widget.open.value) {
-      HapticFeedback.mediumImpact();
+      Haptics.mediumImpact();
       _motion
         .._plan = _held ? _bloom : _tap
         .._kept = null;
@@ -713,7 +713,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
 
   void _tapped(int i) {
     if (!widget.open.value) return;
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     if (i == _middle && _more.isNotEmpty && !_bloomed.value) {
       _bloomSubs(focus: true);
     } else {
@@ -724,7 +724,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void _bloomSubs({bool focus = false, bool tick = false}) {
     if (_more.isEmpty || _bloomed.value || !widget.open.value) return;
     _bloomed.value = true;
-    if (tick) HapticFeedback.lightImpact();
+    if (tick) Haptics.lightImpact();
     _sub.aim(1, Motion.bloom, on: Motion.on(context));
     if (!focus) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -800,7 +800,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       return;
     }
     _resting?.cancel();
-    if (caught != null && !lift) HapticFeedback.lightImpact();
+    if (caught != null && !lift) Haptics.lightImpact();
     if (caught != _middle) return;
     _sub.value > 0 ? _bloomSubs() : _rest(local);
   }
@@ -866,7 +866,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
         final over = _motion._over;
         _held = false;
         if (over != null) {
-          HapticFeedback.mediumImpact();
+          Haptics.vibrate();
           _pick(over);
         } else {
           _close();

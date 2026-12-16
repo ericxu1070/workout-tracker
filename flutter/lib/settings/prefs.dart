@@ -259,6 +259,11 @@ final class Prefs {
   String get stretchRoutine => _get(_p, 'stretch_routine', 'after_workout');
   set stretchRoutine(String v) => _set(_p, 'stretch_routine', v);
 
+  /// Whether the app plays haptics at all. The Flutter app's own setting:
+  /// the Kotlin app has none (ADR 79).
+  bool get haptics => _get(_p, 'haptics', true);
+  set haptics(bool v) => _set(_p, 'haptics', v);
+
   /// Whether the Quick log notification shows. The Flutter app's own
   /// setting: the Kotlin app has none (ADR 56).
   bool get quickLog => _get(_p, 'quick_log', false);

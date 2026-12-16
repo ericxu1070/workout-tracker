@@ -7,7 +7,13 @@ import 'package:repsilon/ui/icons.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import '../app/shell_test.dart'
-    show bubbleRect, haptics, platformCalls, tapHaptic, tickHaptic;
+    show
+        bubbleRect,
+        haptics,
+        platformCalls,
+        releaseHaptic,
+        tapHaptic,
+        tickHaptic;
 import 'vectors.dart';
 
 const labels = ['Cardio', 'Stretch', 'Workout', 'Food', 'Weight'];
@@ -290,7 +296,12 @@ void main() {
       }
       expect(haptics(r.calls), [
         for (final h in (c['haptics'] as List).cast<String>())
-          h == 'tap' ? tapHaptic : tickHaptic,
+          switch (h) {
+            'tap' => tapHaptic,
+            'tick' => tickHaptic,
+            'release' => releaseHaptic,
+            _ => throw ArgumentError(h),
+          },
       ], reason: 'case $n: $events');
       expect(r.picked, [
         for (final i in (c['picks'] as List).cast<int>()) all[i],
@@ -301,7 +312,7 @@ void main() {
   });
 
   testWidgets('F4: a press on a bubble that moves past the screen\'s touch '
-      'slop but not 18 dp before the lift opens it with one tap haptic', (
+      'slop but not 18 dp before the lift opens it with one release click', (
     tester,
   ) async {
     final r = await rig(tester, slop: Spots.phoneSlop);
@@ -315,16 +326,21 @@ void main() {
     await g.up();
     await rest(tester);
     expect(r.picked, ['Food']);
-    expect(haptics(r.calls).where((h) => h == tapHaptic).length, 2);
+    expect(haptics(r.calls).where((h) => h == tapHaptic).length, 1);
+    expect(haptics(r.calls).where((h) => h == releaseHaptic).length, 1);
   });
 
-  test('every case is replayed, at least once with a pick, a tick, still '
+  test('every case is replayed, at least once with a pick, a tick, a '
+      'release, still '
       'and a nudge', () {
     expect(cases.where((c) => (c['picks'] as List).isNotEmpty), isNotEmpty);
-    expect(
-      cases.where((c) => (c['haptics'] as List).contains('tick')),
-      isNotEmpty,
-    );
+    for (final h in ['tick', 'release']) {
+      expect(
+        cases.where((c) => (c['haptics'] as List).contains(h)),
+        isNotEmpty,
+        reason: h,
+      );
+    }
     expect(cases.where((c) => c['still'] as bool), isNotEmpty);
     expect(
       cases.where(

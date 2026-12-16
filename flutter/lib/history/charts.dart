@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../log/exact.dart';
 import '../log/kotlin.dart';
 import '../log/time.dart';
 import '../ui/format.dart';
+import '../ui/haptics.dart';
 import '../ui/theme.dart';
 import 'history_math.dart';
 
@@ -223,7 +223,7 @@ class _ChartPickState extends State<ChartPick> {
   void _scrub(double x) {
     final i = _nearest(x);
     if (i == _pick) return;
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     setState(() => _pick = i);
   }
 
@@ -252,7 +252,7 @@ class _ChartPickState extends State<ChartPick> {
             behavior: HitTestBehavior.opaque,
             onTapUp: (d) {
               final i = _nearest(d.localPosition.dx, 24);
-              if (i != null) HapticFeedback.selectionClick();
+              if (i != null) Haptics.selectionClick();
               setState(() => _pick = i == _pick ? null : i);
             },
             onHorizontalDragStart: (d) => _scrub(d.localPosition.dx),

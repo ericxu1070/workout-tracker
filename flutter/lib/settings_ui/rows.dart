@@ -251,6 +251,7 @@ class ToggleRow extends StatelessWidget {
     super.key,
     required this.first,
     String? spoken,
+    this.glyph,
   }) : spoken = spoken ?? label;
 
   final String label;
@@ -258,10 +259,12 @@ class ToggleRow extends StatelessWidget {
   final ValueChanged<bool> onChange;
   final bool first;
   final String spoken;
+  final Glyph? glyph;
 
   @override
   Widget build(BuildContext context) => GroupRow(
     first: first,
+    glyph: glyph,
     children: [
       Expanded(child: Txt(label, TextStyles.body)),
       const SizedBox(width: Space.sm),
