@@ -712,6 +712,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   }
 
   void _tapped(int i) {
+    if (!widget.open.value) return;
     HapticFeedback.mediumImpact();
     if (i == _middle && _more.isNotEmpty && !_bloomed.value) {
       _bloomSubs(focus: true);
