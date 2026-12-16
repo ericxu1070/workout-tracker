@@ -8,6 +8,7 @@ import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import '../vectors.dart';
+import 'curves_test.dart' show leanRatio;
 
 final springs = <String, SpringDescription>{
   'highlight': Motion.highlight,
@@ -113,6 +114,86 @@ void main() {
         inInclusiveRange(_q(dlo) - _q(fdx), _q(dhi) + _q(fdx)),
         reason: 'dx $why',
       );
+    }
+  });
+
+  final proofs = File('../proofs/RepsilonProofs/Motion/Springs.lean')
+      .readAsStringSync();
+
+  test('every spring from rest is done from the time Lean proves on', () {
+    final bounds = {
+      for (final m in RegExp(r'\("(\w+)", (\d+)\)').allMatches(
+        RegExp(r'def settleBoundMs[^=]+:=\s+(\[[\s\S]+?\])\n\n')
+            .firstMatch(proofs)![1]!,
+      ))
+        m[1]!: int.parse(m[2]!),
+    };
+    expect(bounds.keys, springs.keys);
+    for (final MapEntry(:key, value: ms) in bounds.entries) {
+      final sim = SpringSimulation(springs[key]!, 0, 1, 0);
+      for (var t = ms; t <= ms + 3000; t++) {
+        expect(sim.isDone(t / 1000), isTrue, reason: '$key at $t ms');
+      }
+    }
+  });
+
+  test('every spring overshoots from rest as far as Lean proves', () {
+    final swings = {
+      for (final m in RegExp(
+        r'theorem (\w+)_overshoots_by_\w+ :\s+([\d.]+) < \w+\.roots\.swing ∧ '
+        r'\w+\.roots\.swing < ([\d.]+)',
+      ).allMatches(proofs))
+        m[1]!: (double.parse(m[2]!), double.parse(m[3]!)),
+    };
+    expect(swings.keys, {'land', 'bloom', 'follow', 'magnify', 'pages'});
+    for (final MapEntry(:key, value: s) in springs.entries) {
+      final sim = SpringSimulation(s, 0, 1, 0);
+      final peak = [for (var t = 0; t <= 3000; t++) sim.x(t / 1000)]
+          .reduce(math.max);
+      final (_, roots) = _roots(s);
+      if (swings[key] case (final lo, final hi)) {
+        final half = sim.x(math.pi / roots.first) - 1;
+        expect(half, inExclusiveRange(lo, hi), reason: key);
+        expect(peak - 1, lessThanOrEqualTo(half + 1e-12), reason: key);
+      } else {
+        expect(peak, lessThanOrEqualTo(1 + 1e-12), reason: key);
+      }
+    }
+  });
+
+  test('the springs rounded past critical run within a millionth of an '
+      'exact critical spring', () {
+    for (final s in [Motion.highlight, Motion.swell, Motion.zoom]) {
+      final sim = SpringSimulation(s, 0, 1, 0);
+      final rho = math.sqrt(s.stiffness);
+      for (var t = 0; t <= 3000; t++) {
+        final exact = 1 + (-1 - rho * t / 1000) * math.exp(-rho * t / 1000);
+        expect(sim.x(t / 1000), moreOrLessEquals(exact, epsilon: 1e-6));
+      }
+    }
+  });
+
+  test('every SpringCurve ends as close to 1 as Lean proves', () {
+    final jumps = {
+      for (final m in RegExp(
+        r'theorem \w+_curve_jumps_at_its_end_by_at_most_\w+ :\s+'
+        r'\|(\w+)\.endJump \(([\d /]+)\)\| ≤ ([\d /]+) :=',
+      ).allMatches(proofs))
+        m[1]!: (leanRatio(m[2]!), leanRatio(m[3]!)),
+    };
+    final apps = {
+      'pages': (Motion.pagesSettle, Motion.pagesCurve),
+      'land': (Motion.landSettle, SpringCurve(Motion.land, Motion.landSettle)),
+      'follow': (
+        const Duration(milliseconds: 350),
+        SpringCurve(Motion.follow, const Duration(milliseconds: 350)),
+      ),
+    };
+    expect(jumps.keys, apps.keys);
+    for (final MapEntry(:key, value: (at, bound)) in jumps.entries) {
+      final (settle, curve) = apps[key]!;
+      expect(settle.inMicroseconds / 1e6, at, reason: key);
+      expect((1 - curve.transform(1 - 1e-12)).abs(), lessThanOrEqualTo(bound));
     }
   });
 
