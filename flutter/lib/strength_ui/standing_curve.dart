@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../engine/norms.dart';
+import '../history/history_math.dart';
 import '../log/kotlin.dart';
 import '../log/standing.dart';
 import '../ui/components.dart';
@@ -42,7 +43,7 @@ class _StandingCurveState extends State<StandingCurve> {
     final s = widget.standing;
     final peer = s.peer;
     final norm = Norms.of(peer.female, s.lift);
-    final bodyLb = peer.bodyKg / Norms.kgPerLb;
+    final bodyLb = peer.bodyLb;
     final stops = [
       for (var i = 0; i < 99; i++)
         toFloat(norm.liftAt((i + 1) / 100.0, peer) / Norms.kgPerLb),

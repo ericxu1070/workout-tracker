@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../log/app_state.dart';
 import '../log/day_mix.dart';
 import '../log/events.dart';
+import '../log/exact.dart';
 import '../log/kotlin.dart';
 import '../log/muscles.dart';
 import '../log/stats.dart';
@@ -13,25 +14,8 @@ import '../log/builtins.dart';
 
 /// [v] with [places] decimals as Java's `%.Nf` prints it: its shortest
 /// digits rounded half up, so 0.15 is 0.2 and 1.005 is 1.01.
-String javaFixed(double v, int places) {
-  final s = doubleToString(v.abs());
-  final e = s.indexOf('E');
-  final mantissa = e < 0 ? s : s.substring(0, e);
-  final exp = e < 0 ? 0 : int.parse(s.substring(e + 1));
-  final dot = mantissa.indexOf('.');
-  final digits = mantissa.replaceAll('.', '');
-  final point = dot + exp;
-  final keep = point + places;
-  final padded = digits.padRight(math.max(keep + 1, digits.length), '0');
-  var whole = keep <= 0 ? BigInt.zero : BigInt.parse(padded.substring(0, keep));
-  if (keep >= 0 && padded.codeUnitAt(keep) >= 0x35) whole += BigInt.one;
-  final text = whole.toString().padLeft(places + 1, '0');
-  final cut = text.length - places;
-  final body = places == 0
-      ? text
-      : '${text.substring(0, cut)}.${text.substring(cut)}';
-  return v < 0 || (v == 0 && v.isNegative) ? '-$body' : body;
-}
+String javaFixed(double v, int places) =>
+    '${v.isNegative ? '-' : ''}${Exact.of(v.abs()).fixed(places)}';
 
 /// Body weight's one decimal: 182.4, 181.0.
 String tenths(double v) => javaFixed(v, 1);
