@@ -13,7 +13,7 @@ import 'keep_fixtures.dart' show Shelf, today;
 
 void main() {
   testWidgets(
-    'Account: a gym pass is added by scan, shows on its tile, opens bright full screen and is edited by a long press; the photos tile opens Progress photos and shows the newest',
+    'Account: the first gym pass is added by scan from its tile, which then opens the list; a second is typed, a tap shows it bright full screen, a swipe shows the first, and Edit changes the one showing; the photos tile opens Progress photos and shows the newest',
     (tester) async {
       final shelf = Shelf();
       final bright = <bool>[];
@@ -46,24 +46,43 @@ void main() {
         ['code128', 'code39', 'ean13', 'qr', 'pdf417'],
       ]);
       await tapText(tester, 'Save pass');
-      expect(passes.pass, (
-        gym: 'Northside Barbell Club',
-        number: 'NB-0420-1337',
-        format: PassFormat.code128,
-      ));
+      expect(passes.passes.map((p) => (p.gym, p.number, p.format)), [
+        ('Northside Barbell Club', 'NB-0420-1337', PassFormat.code128),
+      ]);
       expect(find.byType(PassMark), findsOneWidget);
 
       await tapText(tester, 'Gym pass');
+      expect(find.byType(PassListScreen), findsOneWidget);
+      await tapText(tester, 'Add gym pass');
+      final fields = find.byType(EditableText);
+      await tester.enterText(fields.first, 'Harbor Pool');
+      await tester.enterText(fields.last, '400638133393');
+      await tapText(tester, 'EAN-13');
+      await tester.ensureVisible(find.text('Save pass'));
+      await tapText(tester, 'Save pass');
+      expect(find.byType(PassListScreen), findsOneWidget);
+      expect(passes.passes.map((p) => p.gym), [
+        'Northside Barbell Club',
+        'Harbor Pool',
+      ]);
+
+      await tapText(tester, 'Harbor Pool');
       expect(find.byType(PassScreen), findsOneWidget);
+      expect(find.text('2 of 2'), findsOneWidget);
       expect(bright, [true]);
+      await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+      await settle(tester);
+      expect(find.text('1 of 2'), findsOneWidget);
+      expect(passes.last?.gym, 'Northside Barbell Club');
+      await tapText(tester, 'Edit');
+      expect(find.byType(PassEditScreen), findsOneWidget);
+      expect(find.text('Northside Barbell Club'), findsWidgets);
+      await tapLabel(tester, 'Back');
       await tapLabel(tester, 'Back');
       expect(find.byType(PassScreen), findsNothing);
       expect(bright, [true, false]);
-
-      await tester.longPress(find.text('Gym pass'));
-      await settle(tester);
-      expect(find.byType(PassEditScreen), findsOneWidget);
       await tapLabel(tester, 'Back');
+      expect(find.bySemanticsLabel('Gym passes, 2 passes'), findsOneWidget);
 
       expect(
         find.bySemanticsLabel('Progress photos, none yet'),

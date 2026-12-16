@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food/food_log.dart';
 import 'package:repsilon/food/open_food_facts.dart';
 import 'package:repsilon/food/scanner.dart';
+import 'package:repsilon/food_ui/food_camera.dart';
 import 'package:repsilon/food_ui/meal_sheet.dart';
 import 'package:repsilon/food_ui/scan_sheet.dart';
 import 'package:repsilon/log/events.dart';
@@ -93,15 +94,21 @@ void main() {
     expect(find.text('12:40 PM · 2 photos · 450–620 kcal'), findsOneWidget);
   });
 
-  testWidgets('food.meal-rows: no food confirmed shows the time', (
+  testWidgets('food.meal-rows: no food confirmed reads Meal, time below', (
     tester,
   ) async {
     final kit = Kit()
+      ..meal(oatmeal, 0xc9b79c)
       ..meal(lunch, 0x6aa84f)
       ..meal(lunch, 0x6aa84f, 2);
     await open(tester, kit, seed: const []);
-    expect(find.text('12:40 PM'), findsOneWidget);
-    expect(find.text('2 photos'), findsOneWidget);
+    expect(find.text('Meal'), findsNWidgets(2));
+    expect(find.text('8:12 AM'), findsOneWidget);
+    expect(find.text('12:40 PM · 2 photos'), findsOneWidget);
+    final title = tester.getTopLeft(find.text('Meal').first);
+    final time = tester.getTopLeft(find.text('8:12 AM'));
+    expect(time.dx, title.dx);
+    expect(time.dy, greaterThan(title.dy));
     expect(find.text('Lunch'), findsOneWidget);
   });
 
@@ -557,53 +564,6 @@ void main() {
       expect(find.byType(MealPhoto), findsNWidgets(3));
     });
 
-    testWidgets('three camera shots in one trip save as three meals', (
-      tester,
-    ) async {
-      final kit = Kit();
-      kit.photos.shots.addAll([
-        kit.photo(0x6aa84f, at(today, 12, 1)),
-        kit.photo(0xe69138, at(today, 12, 3)),
-        kit.photo(0xcc4125),
-      ]);
-      await open(tester, kit, seed: const []);
-      await tapText(tester, 'Take photo');
-      expect(kit.photos.opened, 4, reason: 'the camera reopens until closed');
-      expect(find.text('Add 3 meals'), findsOneWidget);
-      expect(
-        find.text(
-          'This photo does not say when it was taken. Set when you ate it.',
-        ),
-        findsNothing,
-        reason: 'a shot without a time is timed when it came back',
-      );
-      await tapText(tester, 'Save 3 meals');
-      expect(mealFiles(kit), [
-        FoodLog.name(at(today, 12, 1)),
-        FoodLog.name(at(today, 12, 3)),
-        FoodLog.name(now),
-      ]);
-      expect(find.text('Lunch'), findsOneWidget);
-      expect(find.text('Dinner'), findsNothing);
-    });
-
-    testWidgets('shots minutes apart all save: none reads as in the future', (
-      tester,
-    ) async {
-      final kit = Kit();
-      kit.photos
-        ..shots.addAll([kit.photo(0x6aa84f), kit.photo(0xe69138)])
-        ..onCamera = () => kit.clock = kit.clock.plusSeconds(120);
-      await open(tester, kit, seed: const []);
-      await tapText(tester, 'Take photo');
-      expect(find.text('Choose an earlier time'), findsNothing);
-      await tapText(tester, 'Save 2 meals');
-      expect(mealFiles(kit), [
-        FoodLog.name(now.plusSeconds(120)),
-        FoodLog.name(now.plusSeconds(240)),
-      ]);
-    });
-
     testWidgets('a tap selects a photo, and its day and time change alone', (
       tester,
     ) async {
@@ -695,10 +655,12 @@ void main() {
         },
       );
       await tapText(tester, 'Take photo');
-      expect(find.text('Add 2 meals'), findsOneWidget);
+      expect(find.text('Add meal'), findsOneWidget);
+      expect(kit.photos.opened, 1, reason: 'the system camera takes one');
       expect(find.text('Today'), findsWidgets);
-      expect(find.byType(MealPhoto), findsNWidgets(2));
       await tapText(tester, 'Add another photo');
+      expect(kit.photos.opened, 2);
+      expect(find.text('Add 2 meals'), findsOneWidget);
       expect(find.byType(MealPhoto), findsNWidgets(2));
       await tapText(tester, '3:07 PM');
       expect(asked, (hour: 15, minute: 7));
@@ -753,6 +715,159 @@ void main() {
       await tester.tap(find.text('Save meal'), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(mealFiles(kit), [FoodLog.name(at(today, 9, 0))]);
+    });
+  });
+
+  group('food.camera', () {
+    Future<void> shoot(WidgetTester tester, Kit kit, int n) async {
+      for (var i = 0; i < n; i++) {
+        await tapText(tester, 'Take photo');
+        kit.clock = kit.clock.plusSeconds(60);
+      }
+    }
+
+    Future<Recorder> openCamera(WidgetTester tester, Kit kit) async {
+      final log = await open(tester, kit, seed: const []);
+      await tapText(tester, 'Take photo');
+      expect(find.byType(FoodCamera), findsOneWidget);
+      return log;
+    }
+
+    testWidgets('three shots, then Done, are three meals under Lunch', (
+      tester,
+    ) async {
+      final kit = Kit().withCamera();
+      await openCamera(tester, kit);
+      await shoot(tester, kit, 3);
+      expect(find.byType(FoodCamera), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^3 photos taken')), findsOneWidget);
+      expect(kit.camera!.opened, 1, reason: 'one camera session for all');
+      expect(kit.photos.opened, 0, reason: 'the system camera stays shut');
+      await tapText(tester, 'Done');
+      expect(find.byType(FoodCamera), findsNothing);
+      expect(mealFiles(kit), [
+        FoodLog.name(now),
+        FoodLog.name(now.plusSeconds(60)),
+        FoodLog.name(now.plusSeconds(120)),
+      ]);
+      expect(kit.meals.last, hasLength(3));
+      expect(find.text('Lunch'), findsOneWidget);
+      expect(find.text('Meal'), findsNWidgets(3));
+      expect(kit.camera!.closed, greaterThan(0));
+    });
+
+    testWidgets('a photo removed from the row is deleted and not saved', (
+      tester,
+    ) async {
+      final kit = Kit().withCamera();
+      await openCamera(tester, kit);
+      await shoot(tester, kit, 3);
+      await tester.tap(find.bySemanticsLabel('Remove photo 2'));
+      await tester.pumpAndSettle();
+      expect(kit.camera!.shots[1].existsSync(), isFalse);
+      expect(find.bySemanticsLabel(RegExp('^2 photos taken')), findsOneWidget);
+      await tapText(tester, 'Done');
+      expect(mealFiles(kit), [
+        FoodLog.name(now),
+        FoodLog.name(now.plusSeconds(120)),
+      ]);
+    });
+
+    testWidgets('Back with photos asks first; Discard deletes them', (
+      tester,
+    ) async {
+      final kit = Kit().withCamera();
+      await openCamera(tester, kit);
+      await shoot(tester, kit, 2);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep these 2 photos?'), findsOneWidget);
+      expect(find.byType(FoodCamera), findsOneWidget);
+      await tapText(tester, 'Discard');
+      expect(find.byType(FoodCamera), findsNothing);
+      expect(mealFiles(kit), isEmpty);
+      expect(kit.camera!.shots.any((f) => f.existsSync()), isFalse);
+      expect(find.text('No meals yet today'), findsOneWidget);
+    });
+
+    testWidgets('Back with a photo asks first; Keep saves it', (tester) async {
+      final kit = Kit().withCamera();
+      await openCamera(tester, kit);
+      await shoot(tester, kit, 1);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep this photo?'), findsOneWidget);
+      await tapText(tester, 'Keep photo');
+      expect(find.byType(FoodCamera), findsNothing);
+      expect(mealFiles(kit), [FoodLog.name(now)]);
+    });
+
+    testWidgets('the phone\'s Back asks too, and again closes the question', (
+      tester,
+    ) async {
+      final kit = Kit().withCamera();
+      surface(tester, 360, 1600);
+      final log = Recorder(() => now, const []);
+      await tester.pumpWidget(
+        app(
+          Navigator(
+            onGenerateRoute: (_) => PageRouteBuilder<void>(
+              pageBuilder: (_, _, _) => food(kit, log),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Take photo');
+      await shoot(tester, kit, 2);
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).last);
+      await nav.maybePop();
+      await tester.pumpAndSettle();
+      expect(find.text('Keep these 2 photos?'), findsOneWidget);
+      await nav.maybePop();
+      await tester.pumpAndSettle();
+      expect(find.text('Keep these 2 photos?'), findsNothing);
+      expect(find.byType(FoodCamera), findsOneWidget);
+      expect(mealFiles(kit), isEmpty);
+      await nav.maybePop();
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Keep 2 photos');
+      expect(mealFiles(kit), hasLength(2));
+    });
+
+    testWidgets('Back with no photos leaves at once', (tester) async {
+      final kit = Kit().withCamera();
+      await openCamera(tester, kit);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FoodCamera), findsNothing);
+      expect(find.textContaining('Keep'), findsNothing);
+      expect(kit.camera!.closed, greaterThan(0));
+    });
+
+    testWidgets('a camera that cannot start says so and shoots nothing', (
+      tester,
+    ) async {
+      final kit = Kit().withCamera();
+      kit.camera!.fail = true;
+      await openCamera(tester, kit);
+      expect(
+        find.textContaining('The camera could not start.'),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Take photo');
+      expect(kit.camera!.shots, isEmpty);
+    });
+
+    testWidgets('the scan sheet\'s Take photo opens the camera', (
+      tester,
+    ) async {
+      final kit = Kit().withCamera();
+      kit.scans.add(const ScanCannotStart());
+      await open(tester, kit, seed: const []);
+      await tapText(tester, 'Scan barcode');
+      await tapText(tester, 'Take photo');
+      expect(find.byType(FoodCamera), findsOneWidget);
     });
   });
 

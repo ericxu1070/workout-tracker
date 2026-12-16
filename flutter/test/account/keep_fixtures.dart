@@ -22,9 +22,24 @@ Stamp day(Day d) => Stamp(d, 8 * 3600, -7 * 3600);
 
 /// A made-up pass: no real gym, no real member number.
 const pass = (
+  id: firstPass,
   gym: 'Northside Barbell Club',
   number: '0420 1337 9001',
   format: PassFormat.code128,
+);
+
+/// Two more made-up passes, a QR and an EAN-13.
+const climbing = (
+  id: 'k2',
+  gym: 'Granite Climbing Hall',
+  number: 'https://example.com/climb/7731',
+  format: PassFormat.qr,
+);
+const pool = (
+  id: 'k3',
+  gym: 'Harbor Pool',
+  number: '400638133393',
+  format: PassFormat.ean13,
 );
 
 /// A 24-bit BMP of a plain mannequin outline on a backdrop, [waist] its

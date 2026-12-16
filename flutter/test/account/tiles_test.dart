@@ -13,13 +13,12 @@ import 'keep_fixtures.dart' as keep;
 final class _Taps {
   final said = <String>[];
   void pass() => said.add('pass');
-  void edit() => said.add('edit');
   void photos() => said.add('photos');
 }
 
 Widget _tiles(
   _Taps taps, {
-  GymPass? pass,
+  List<GymPass> passes = const [],
   List<Meal> photos = const [],
   double width = 360,
   double scale = 1,
@@ -29,10 +28,9 @@ Widget _tiles(
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.lg),
       child: AccountTiles(
-        pass: pass,
+        passes: passes,
         photos: photos,
         onPass: taps.pass,
-        onEditPass: taps.edit,
         onPhotos: taps.photos,
       ),
     ),
@@ -49,37 +47,50 @@ List<String?> _actions(SemanticsNode n) => [
 ];
 
 void main() {
-  testWidgets('with a pass and photos: the pass tile shows the pass, a hold '
-      'or the spoken Edit gym pass changes it, and the photos tile opens '
-      'Progress photos', (tester) async {
+  testWidgets('with one pass and photos: the pass tile shows the pass and '
+      'opens the passes, and the photos tile opens Progress photos', (
+    tester,
+  ) async {
     final semantics = tester.ensureSemantics();
     final shelf = keep.Shelf().seeded();
     final taps = _Taps();
     await tester.pumpWidget(
-      _tiles(taps, pass: keep.pass, photos: shelf.photos.meals()),
+      _tiles(taps, passes: [keep.pass], photos: shelf.photos.meals()),
     );
     expect(find.byType(PassMark), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-
-    final pass = _node(
-      tester,
-      'Gym pass, Northside Barbell Club, show full '
-      'screen',
-    );
-    expect(_actions(pass), ['Edit gym pass']);
+    expect(find.text('Gym pass'), findsOneWidget);
+    final pass = _node(tester, 'Gym pass, Northside Barbell Club');
+    expect(_actions(pass), isEmpty);
     expect(_node(tester, 'Progress photos, 3 photos'), isNotNull);
 
     await tester.tap(find.text('Gym pass'));
-    await tester.longPress(find.text('Gym pass'));
     await tester.tap(find.text('Progress photos'));
-    final id = pass.getSemanticsData().customSemanticsActionIds!.single;
-    pass.owner!.performAction(pass.id, SemanticsAction.customAction, id);
-    expect(taps.said, ['pass', 'edit', 'photos', 'edit']);
+    expect(taps.said, ['pass', 'photos']);
     semantics.dispose();
   });
 
-  testWidgets('without a pass or photos: a tap or a hold adds a pass, and '
-      'each tile says it is empty', (tester) async {
+  testWidgets('with several passes the tile shows the first with the count '
+      'at its corner, as the photos tile does, and says how many', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final taps = _Taps();
+    await tester.pumpWidget(
+      _tiles(taps, passes: [keep.climbing, keep.pass, keep.pool]),
+    );
+    final mark = tester.widget<PassMark>(find.byType(PassMark));
+    expect(mark.pass, keep.climbing);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Gym passes'), findsOneWidget);
+    expect(_node(tester, 'Gym passes, 3 passes'), isNotNull);
+    await tester.tap(find.text('Gym passes'));
+    expect(taps.said, ['pass']);
+    semantics.dispose();
+  });
+
+  testWidgets('without a pass or photos: a tap adds a pass, and each tile '
+      'says it is empty', (tester) async {
     final semantics = tester.ensureSemantics();
     final taps = _Taps();
     await tester.pumpWidget(_tiles(taps));
@@ -87,9 +98,8 @@ void main() {
     expect(_actions(_node(tester, 'Add gym pass')), isEmpty);
     expect(_node(tester, 'Progress photos, none yet'), isNotNull);
     await tester.tap(find.text('Gym pass'));
-    await tester.longPress(find.text('Gym pass'));
     await tester.tap(find.text('Progress photos'));
-    expect(taps.said, ['edit', 'edit', 'photos']);
+    expect(taps.said, ['pass', 'photos']);
     semantics.dispose();
   });
 
@@ -101,7 +111,12 @@ void main() {
     for (final scale in const [1.0, 2.0]) {
       for (var width = 320.0; width <= 440; width++) {
         await tester.pumpWidget(
-          _tiles(taps, pass: keep.pass, width: width, scale: scale),
+          _tiles(
+            taps,
+            passes: [keep.pass, keep.climbing],
+            width: width,
+            scale: scale,
+          ),
         );
         expect(tester.takeException(), isNull, reason: '$width at $scale');
         final tiles = find.byType(VisualTile);
@@ -112,7 +127,7 @@ void main() {
         expect(a.left, Space.lg);
         expect(beside ? b.right : a.right, width - Space.lg);
         if (beside) expect(a.height, b.height);
-        for (final (i, label) in ['Gym pass', 'Progress photos'].indexed) {
+        for (final (i, label) in ['Gym passes', 'Progress photos'].indexed) {
           final tile = tester.getRect(tiles.at(i));
           final text = tester.getRect(find.text(label));
           expect(text.right, lessThanOrEqualTo(tile.right - Space.sm));
