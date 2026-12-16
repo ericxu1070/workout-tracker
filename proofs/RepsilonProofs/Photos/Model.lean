@@ -14,6 +14,37 @@ theorem the_guide_is_a_photo_of_the_category {α : Type} (shots : List α) (x : 
     (h : guide shots = some x) : x ∈ shots := by
   simpa [guide] using List.mem_of_getLast? h
 
+def guideIn {α : Type} (shots : List (α × Option ℕ)) (g : Option ℕ) : Option α :=
+  guide ((shots.filter (·.2 == g)).map (·.1))
+
+theorem a_new_group_has_no_guide {α : Type} (shots : List (α × Option ℕ)) (g : Option ℕ)
+    (h : ∀ s ∈ shots, s.2 ≠ g) : guideIn shots g = none := by
+  have : shots.filter (·.2 == g) = [] := List.filter_eq_nil_iff.mpr (by simpa using h)
+  simp [guideIn, this, guide]
+
+theorem the_guide_is_the_last_photo_of_its_group {α : Type} (shots : List (α × Option ℕ))
+    (x : α) (g : Option ℕ) : guideIn (shots ++ [(x, g)]) g = some x := by
+  simp [guideIn, guide]
+
+theorem another_groups_photo_never_guides {α : Type} (shots : List (α × Option ℕ))
+    (x : α) (g h : Option ℕ) (hg : h ≠ g) : guideIn (shots ++ [(x, h)]) g = guideIn shots g := by
+  simp [guideIn, hg]
+
+theorem an_ungrouped_photo_never_guides_a_group {α : Type} (shots : List (α × Option ℕ))
+    (x : α) (g : ℕ) : guideIn (shots ++ [(x, none)]) (some g) = guideIn shots (some g) :=
+  another_groups_photo_never_guides shots x (some g) none (by simp)
+
+def thumb {α : Type} (chosen : Option α) (shots : List α) : Option α := chosen.or (guide shots)
+
+theorem a_chosen_thumbnail_shows_whatever_it_is {α : Type} (c : α) (shots : List α) :
+    thumb (some c) shots = some c := rfl
+
+theorem without_a_choice_the_newest_photo_shows {α : Type} (shots : List α) (x : α) :
+    thumb none (shots ++ [x]) = some x := by
+  simp [thumb, guide]
+
+theorem no_photo_and_no_choice_show_nothing {α : Type} : thumb (none : Option α) [] = none := rfl
+
 def ghostOpacity : ℚ := 3 / 20
 def outlineOpacity : ℚ := 1 / 2
 
@@ -179,7 +210,7 @@ theorem a_category_keeps_its_own_name (names : List (ℕ × List Char)) (id : �
   · simp [hi, h c hc hi]
 
 structure Album where
-  cats : List (ℕ × List Char) := [(1, "Body".toList)]
+  cats : List (ℕ × List Char) := []
 deriving DecidableEq, Repr
 
 inductive Op where
@@ -190,13 +221,15 @@ def Album.next (a : Album) : ℕ := (a.cats.map (·.1)).foldr max 0 + 1
 
 def Album.step (a : Album) : Op → Album
   | .create n => { cats := a.cats ++ [(a.next, trim n)] }
-  | .delete id => if a.cats.length < 2 then a else { cats := a.cats.filter (·.1 != id) }
+  | .delete id => { cats := a.cats.filter (·.1 != id) }
   | .move s d => { cats := (a.cats.eraseIdx s).insertIdx d (a.cats.getD s (0, [])) }
   | .rename id n => { cats := a.cats.map fun c => if c.1 = id then (id, trim n) else c }
 
-theorem the_last_category_stays (a : Album) (id : ℕ) (h : a.cats.length = 1) :
-    a.step (.delete id) = a := by
-  simp [Album.step, h]
+theorem an_album_starts_with_no_group : ({} : Album).cats = [] := rfl
+
+theorem a_deleted_group_is_gone (a : Album) (id : ℕ) :
+    id ∉ (a.step (.delete id)).cats.map (·.1) := by
+  simp [Album.step]
 
 theorem le_foldr_max (l : List ℕ) (x : ℕ) (h : x ∈ l) : x ≤ l.foldr max 0 := by
   induction l with
@@ -207,7 +240,7 @@ theorem le_foldr_max (l : List ℕ) (x : ℕ) (h : x ∈ l) : x ≤ l.foldr max 
     · exact le_max_left _ _
     · exact le_trans (ih h) (le_max_right _ _)
 
-def Album.good (a : Album) : Prop := a.cats ≠ [] ∧ (a.cats.map (·.1)).Nodup
+def Album.good (a : Album) : Prop := (a.cats.map (·.1)).Nodup
 
 theorem a_new_category_gets_a_new_id (a : Album) : a.next ∉ a.cats.map (·.1) := by
   intro h
@@ -215,40 +248,56 @@ theorem a_new_category_gets_a_new_id (a : Album) : a.next ∉ a.cats.map (·.1) 
   simp only [Album.next] at this
   omega
 
-theorem there_is_always_a_category_and_no_two_share_an_id (a : Album) (o : Op) (h : a.good)
+theorem no_two_groups_share_an_id (a : Album) (o : Op) (h : a.good)
     (hm : ∀ s d, o = .move s d → False) : (a.step o).good := by
-  obtain ⟨hne, hd⟩ := h
   cases o with
   | create n =>
-    refine ⟨by simp [Album.step], ?_⟩
-    simp only [Album.step, List.map_append, List.map_cons, List.map_nil]
-    exact List.nodup_append.mpr ⟨hd, List.nodup_singleton _,
+    simp only [Album.good, Album.step, List.map_append, List.map_cons, List.map_nil]
+    exact List.nodup_append.mpr ⟨h, List.nodup_singleton _,
       fun x hx y hy => by simp at hy; subst hy; rintro rfl; exact a_new_category_gets_a_new_id a hx⟩
   | delete id =>
-    simp only [Album.step]
-    split_ifs with hl
-    · exact ⟨hne, hd⟩
-    · refine ⟨?_, ?_⟩
-      · obtain ⟨x, y, rest, hxy⟩ : ∃ x y rest, a.cats = x :: y :: rest := by
-          match hc : a.cats, hl with
-          | x :: y :: rest, _ => exact ⟨x, y, rest, rfl⟩
-          | [], h => simp at h
-          | [_], h => simp at h
-        rw [hxy] at hd ⊢
-        simp only [List.map_cons, List.nodup_cons, List.mem_cons, not_or] at hd
-        intro he
-        have hx := List.filter_eq_nil_iff.mp he x (by simp)
-        have hy := List.filter_eq_nil_iff.mp he y (by simp)
-        simp at hx hy
-        exact hd.1.1 (hx.trans hy.symm)
-      · exact (List.Nodup.sublist (List.Sublist.map _ List.filter_sublist) hd)
+    exact List.Nodup.sublist (List.Sublist.map _ List.filter_sublist) h
   | move s d => exact absurd rfl (hm s d)
   | rename id n =>
-    refine ⟨by simpa [Album.step] using hne, ?_⟩
-    simp only [Album.step, List.map_map]
-    convert hd using 2
+    simp only [Album.good, Album.step, List.map_map] at h ⊢
+    convert h using 2
     funext c
     simp only [Function.comp]
     split_ifs with hc <;> simp [hc]
+
+def version : ℕ := 2
+
+def oldBody : ℕ × List Char := (1, "Body".toList)
+
+def migrate (v : ℕ) (cats : List (ℕ × List Char)) (photos : ℕ → ℕ) : List (ℕ × List Char) :=
+  if v < version then cats.filter fun c => !(c == oldBody && photos c.1 == 0) else cats
+
+theorem a_group_with_photos_stays (v : ℕ) (cats : List (ℕ × List Char)) (photos : ℕ → ℕ)
+    (c : ℕ × List Char) (hc : c ∈ cats) (hp : 0 < photos c.1) : c ∈ migrate v cats photos := by
+  unfold migrate
+  split_ifs
+  · simp only [List.mem_filter]
+    exact ⟨hc, by simp [Nat.pos_iff_ne_zero.mp hp]⟩
+  · exact hc
+
+theorem a_saved_album_is_untouched (v : ℕ) (hv : version ≤ v) (cats : List (ℕ × List Char))
+    (photos : ℕ → ℕ) : migrate v cats photos = cats := by
+  simp [migrate, show ¬ v < version by omega]
+
+theorem only_the_old_empty_body_goes (v : ℕ) (cats : List (ℕ × List Char)) (photos : ℕ → ℕ)
+    (c : ℕ × List Char) (hc : c ∈ cats) (hg : c ∉ migrate v cats photos) :
+    v < version ∧ c = oldBody ∧ photos 1 = 0 := by
+  unfold migrate at hg
+  split_ifs at hg with hv
+  · refine ⟨hv, ?_⟩
+    by_contra hne
+    apply hg
+    simp only [List.mem_filter, hc, true_and]
+    by_cases h1 : c = oldBody
+    · subst h1
+      have : photos 1 ≠ 0 := fun h0 => hne ⟨rfl, h0⟩
+      simp [oldBody, this]
+    · simp [h1]
+  · exact absurd hc hg
 
 end Repsilon.Photos

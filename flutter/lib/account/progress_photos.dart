@@ -15,11 +15,12 @@ import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
+import 'account_tab.dart' show LatestPhoto, TileOutline;
 import 'progress_camera.dart';
 import 'timelapse.dart';
 
-/// The folder under the app's files that holds [categoriesFile], and on
-/// a phone without a gallery the progress photos too.
+/// The folder under the app's files that holds [categoriesFile], and on a
+/// phone without a gallery the progress photos too.
 const progressFolder = 'progress';
 
 /// [d] as a progress photo is dated: Nov 8, with the year when it is not
@@ -27,84 +28,93 @@ const progressFolder = 'progress';
 String photoDate(Day d, Day today) =>
     d.year == today.year ? Fmt.shortDate(d) : '${Fmt.shortDate(d)}, ${d.year}';
 
-/// The file that names the progress photos' categories in their order
-/// (ADR 71); a photo's category is the folder it is in (ADR 75).
+/// The file that names the progress photos' groups in their order (ADR
+/// 71); a photo's group is the folder it is in (ADR 75).
 const categoriesFile = 'categories.json';
 
-/// The category every photo goes into until the user makes others.
+/// The category every photo went into before groups were the user's to
+/// add (ADR 71); one that still has photos stays a group (ADR 80).
 const firstCategory = 'Body';
 
-typedef PhotoCategory = ({int id, String name});
+/// A group's chosen thumbnail, in the group's own folder; not a progress
+/// photo, as its name holds no time (ADR 80).
+const thumbnailName = 'thumbnail.jpg';
 
-/// Whether a category other than [id] is already named [name], case and
-/// the spaces around [name] ignored.
-bool categoryNameTaken(List<PhotoCategory> categories, int? id, String name) =>
-    categories.any(
-      (c) => c.id != id && c.name.toLowerCase() == name.trim().toLowerCase(),
+typedef PhotoGroup = ({int id, String name});
+
+/// Whether a group other than [id] is already named [name], case and the
+/// spaces around [name] ignored.
+bool groupNameTaken(List<PhotoGroup> groups, int? id, String name) =>
+    groups.any(
+      (g) => g.id != id && g.name.toLowerCase() == name.trim().toLowerCase(),
     );
 
-/// Whether [name] can be saved for the category [id], or a new one: not
-/// blank and not [categoryNameTaken].
-bool categoryNameOk(List<PhotoCategory> categories, int? id, String name) =>
-    name.trim().isNotEmpty && !categoryNameTaken(categories, id, name);
+/// Whether [name] can be saved for the group [id], or a new one: not blank
+/// and not [groupNameTaken].
+bool groupNameOk(List<PhotoGroup> groups, int? id, String name) =>
+    name.trim().isNotEmpty && !groupNameTaken(groups, id, name);
 
-/// The progress photos in [photos] sorted into categories the user names
-/// and orders: [file] holds the categories in order. A photo's category is
-/// the folder it is in, named for it ([folderName], ADR 75), and a folder
-/// no category names becomes a category at the end, so a reinstall finds
-/// every one. A photo in no folder, as every one was before, keeps the
-/// category [file] gives it by file name (ADR 71), or the first one, so
-/// none is lost. There is always at least one category. Nothing is written
-/// until [sync], which the page runs as it opens.
+/// The progress photos in [photos]: ungrouped, or sorted into groups the
+/// user names and orders, which [file] holds in order. Ungrouped photos sit
+/// in the top folder. A grouped photo is in its group's folder, named for
+/// it ([folderName], ADR 75), and a folder no group names becomes a group
+/// at the end, so a reinstall finds every one. A photo in the top folder
+/// that [file] names by file name keeps that group (ADR 71). A group's
+/// thumbnail is the [thumbnailName] photo in its folder, else its newest
+/// photo. Nothing is written until [sync], which the page runs as it opens.
 final class PhotoAlbum {
   PhotoAlbum(this.photos, this.file) {
     try {
       final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+      _version = json['version'] as int? ?? 1;
       for (final c in json['categories']! as List<Object?>) {
         final m = c! as Map<String, Object?>;
-        _categories.add((id: m['id']! as int, name: m['name']! as String));
+        _groups.add((id: m['id']! as int, name: m['name']! as String));
       }
       for (final MapEntry(:key, :value)
           in (json['photos']! as Map<String, Object?>).entries) {
         _of[key] = value! as int;
       }
     } on Object {
-      _categories.clear();
+      _groups.clear();
       _of.clear();
     }
-    if (_categories.isEmpty) _categories.add((id: 1, name: firstCategory));
   }
+
+  static const version = 2;
 
   final FoodLog photos;
   final File file;
-  final _categories = <PhotoCategory>[];
+  final _groups = <PhotoGroup>[];
   final _of = <String, int>{};
+  var _version = version;
   var _renaming = false;
 
-  static String _name(Meal shot) => shot.file.uri.pathSegments.last;
+  static String _name(File f) => f.uri.pathSegments.last;
 
   static String _key(String folder) => folder.toLowerCase();
 
   String _folderOf(Meal shot) => photos.folderOf(shot.file);
 
-  /// Files each photo in no folder under the first category when [file]
-  /// names none for it, adds a category for each folder no category names,
-  /// and saves the list when it changed or was never saved. It waits while
-  /// [rename] moves photos, whose new folder no category names yet.
+  /// Drops the "Body" every album had before groups (id 1) when it holds
+  /// no photo, adds a group for each folder no group names, and saves the
+  /// list when it changed or was never saved. It waits while [rename]
+  /// moves photos, whose new folder no group names yet.
   void sync() {
     if (_renaming) return;
-    final ids = {for (final c in _categories) c.id};
-    final named = {for (final c in _categories) _key(folderName(c.name))};
     var changed = !file.existsSync();
+    if (_version < version) {
+      _groups.removeWhere(
+        (g) => g == (id: 1, name: firstCategory) && of(g.id).isEmpty,
+      );
+      _version = version;
+      changed = true;
+    }
+    final named = {for (final g in _groups) _key(folderName(g.name))};
     for (final shot in photos.meals()) {
       final f = _folderOf(shot);
-      if (f.isEmpty) {
-        if (!ids.contains(_of[_name(shot)])) {
-          _of[_name(shot)] = _categories.first.id;
-          changed = true;
-        }
-      } else if (!named.contains(_key(f))) {
-        _categories.add((id: _next, name: f));
+      if (f.isNotEmpty && !named.contains(_key(f))) {
+        _groups.add((id: _next, name: f));
         named.add(_key(f));
         changed = true;
       }
@@ -112,54 +122,108 @@ final class PhotoAlbum {
     if (changed) _save();
   }
 
-  int get _next => _categories.map((c) => c.id).reduce(math.max) + 1;
+  int get _next => _groups.fold(0, (m, g) => math.max(m, g.id)) + 1;
 
-  List<PhotoCategory> get categories => List.unmodifiable(_categories);
+  List<PhotoGroup> get groups => List.unmodifiable(_groups);
 
-  PhotoCategory _category(int id) => _categories.firstWhere((c) => c.id == id);
+  PhotoGroup _group(int id) => _groups.firstWhere((g) => g.id == id);
 
-  /// [category]'s photos, oldest first.
-  List<Meal> of(int category) {
-    final key = _key(folderName(_category(category).name));
+  String _folder(int? group) =>
+      group == null ? '' : folderName(_group(group).name);
+
+  int? _looseGroup(Meal shot) => switch (_of[_name(shot.file)]) {
+    final id? when _groups.any((g) => g.id == id) => id,
+    _ => null,
+  };
+
+  /// [group]'s photos, or with null the ungrouped ones, oldest first.
+  List<Meal> of(int? group) {
+    final key = _key(_folder(group));
     return [
       for (final shot in photos.meals())
         if (_folderOf(shot) case final f
-            when f.isEmpty ? _of[_name(shot)] == category : _key(f) == key)
+            when f.isEmpty
+                ? _looseGroup(shot) == group
+                : group != null && _key(f) == key)
           shot,
     ];
   }
 
-  /// Saves [photo] at [at] into [category].
-  Future<void> add(int category, File photo, Stamp at) =>
-      photos.add([photo], at, folderName(_category(category).name));
-
-  /// A new category named [name], last in the order.
-  PhotoCategory create(String name) {
-    final c = (id: _next, name: name.trim());
-    _categories.add(c);
-    _save();
-    return c;
+  /// The thumbnail chosen for [group], or null.
+  File? chosen(int group) {
+    final key = _key(_folder(group));
+    return photos.shelf.items
+        .where((s) => _key(s.folder) == key && _name(s.file) == thumbnailName)
+        .firstOrNull
+        ?.file;
   }
 
-  /// Renames [id] and moves its photos into the new name's folder; false,
-  /// with the old name kept, when they could not all move.
+  /// What [group]'s tile shows: its chosen thumbnail, else its newest photo.
+  File? thumbnail(int group) => chosen(group) ?? of(group).lastOrNull?.file;
+
+  /// Makes [photo], any photo at all, [group]'s thumbnail in its folder,
+  /// after deleting the one chosen before.
+  Future<void> choose(int group, File photo, Stamp at) async {
+    if (!await clear(group)) throw StateError('The old thumbnail stayed');
+    final tmp = photos.shelf.scratch(thumbnailName);
+    try {
+      await photos.writer.write(photo, tmp, at);
+      await photos.shelf.put(tmp, thumbnailName, _folder(group), at);
+      if (photo.existsSync()) photo.deleteSync();
+    } finally {
+      if (tmp.existsSync()) tmp.deleteSync();
+      await photos.load();
+    }
+  }
+
+  /// Deletes [group]'s chosen thumbnail, so its newest photo shows; true
+  /// when there is none left.
+  Future<bool> clear(int group) async {
+    final old = chosen(group);
+    if (old == null) return true;
+    try {
+      return await photos.shelf.remove([old]);
+    } on Object {
+      return false;
+    } finally {
+      await photos.load();
+    }
+  }
+
+  /// Saves [photo] at [at] into [group], or with null ungrouped.
+  Future<void> add(int? group, File photo, Stamp at) =>
+      photos.add([photo], at, _folder(group));
+
+  /// A new group named [name], last in the order.
+  PhotoGroup create(String name) {
+    final g = (id: _next, name: name.trim());
+    _groups.add(g);
+    _save();
+    return g;
+  }
+
+  /// Renames [id] and moves its photos and thumbnail into the new name's
+  /// folder; false, with the old name kept, when they could not all move.
   Future<bool> rename(int id, String name) async {
-    final shots = of(id);
     final to = folderName(name);
     final moving = [
-      for (final s in shots)
-        if (_folderOf(s) != to) s,
+      for (final s in of(id))
+        if (_folderOf(s) != to) ...s.photos,
+      if (chosen(id) case final t? when _folder(id) != to) t,
     ];
     _renaming = true;
-    final bool moved;
+    var moved = false;
     try {
-      moved = moving.isEmpty || await photos.move(moving, to);
+      moved = moving.isEmpty || await photos.shelf.move(moving, to);
+    } on Object {
+      moved = false;
     } finally {
+      if (moving.isNotEmpty) await photos.load();
       _renaming = false;
     }
     if (moved) {
-      final i = _categories.indexWhere((c) => c.id == id);
-      _categories[i] = (id: id, name: name.trim());
+      final i = _groups.indexWhere((g) => g.id == id);
+      _groups[i] = (id: id, name: name.trim());
       _save();
     }
     sync();
@@ -167,16 +231,15 @@ final class PhotoAlbum {
   }
 
   void move(int from, int to) {
-    _categories.insert(to, _categories.removeAt(from));
+    _groups.insert(to, _groups.removeAt(from));
     _save();
   }
 
-  /// Deletes [id] and its photos; the last category stays, and so does one
-  /// whose photos could not all be deleted.
+  /// Deletes [id] with its photos and thumbnail; one whose photos could not
+  /// all be deleted stays.
   Future<bool> delete(int id) async {
-    if (_categories.length < 2) return false;
-    if (!await photos.deleteAll(of(id))) return false;
-    _categories.removeWhere((c) => c.id == id);
+    if (!await photos.deleteAll(of(id)) || !await clear(id)) return false;
+    _groups.removeWhere((g) => g.id == id);
     _save();
     return true;
   }
@@ -184,14 +247,15 @@ final class PhotoAlbum {
   void _save() {
     final loose = {
       for (final s in photos.meals())
-        if (_folderOf(s).isEmpty) _name(s),
+        if (_folderOf(s).isEmpty) _name(s.file),
     };
     file.parent.createSync(recursive: true);
     final tmp = File('${file.path}.tmp')
       ..writeAsStringSync(
         jsonEncode({
+          'version': version,
           'categories': [
-            for (final c in _categories) {'id': c.id, 'name': c.name},
+            for (final g in _groups) {'id': g.id, 'name': g.name},
           ],
           'photos': {
             for (final MapEntry(:key, :value) in _of.entries)
@@ -205,14 +269,16 @@ final class PhotoAlbum {
 }
 
 /// The progress photos of [album], each named for its time (as meal photos
-/// are) in its category's folder of the phone's gallery (ADR 75), never in
-/// the log or a sync. Edit adds, renames, reorders and deletes the
-/// categories. The chosen category's photos show newest first, each opens
-/// full screen to swipe between or delete with undo; Compare sets two side
-/// by side, and Play timelapse shows them in order. Take photo opens [lens]
-/// with the category's last photo over it as a guide, or the system camera
-/// where there is no [lens]. With a [gallery], an empty album says how to
-/// show photos an earlier install saved.
+/// are) in the phone's gallery (ADR 75), never in the log or a sync. They
+/// start ungrouped; Add group, and Edit, add groups, which show as tiles,
+/// each with its thumbnail, and open to their own photos. Edit also
+/// renames, reorders and deletes them. The photos show newest first, each
+/// opens full screen to swipe between or delete with undo; Compare sets
+/// two side by side, and Play timelapse shows them in order. Take photo
+/// opens [lens] with the last photo of the same group, or the last
+/// ungrouped one, over it as a guide, or the system camera where there is
+/// no [lens]. With a [gallery], an empty album says how to show photos an
+/// earlier install saved.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({
     super.key,
@@ -243,15 +309,17 @@ class ProgressScreen extends StatefulWidget {
 
 class _ProgressScreenState extends State<ProgressScreen> {
   PhotoAlbum get _album => widget.album;
-  late var _category = _album.categories.first.id;
+  int? _group;
   late List<Meal> _shots = _list();
   var _adding = false;
   var _editing = false;
+  var _thumbing = false;
   ({int? id, String name})? _naming;
   int? _viewing;
   List<Meal>? _picked;
   var _comparing = false;
   var _shooting = false;
+  var _forThumbnail = false;
   var _playing = false;
   String? _note;
   var _noteBad = false;
@@ -277,9 +345,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   void _changed() {
     _album.sync();
-    if (!_album.categories.any((c) => c.id == _category)) {
-      _category = _album.categories.first.id;
-    }
+    if (!_album.groups.any((g) => g.id == _group)) _group = null;
     setState(() {
       _shots = _list();
       if (_shots.isEmpty) {
@@ -291,15 +357,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   List<Meal> _list() => [
-    for (final s in _album.of(_category).reversed)
+    for (final s in _album.of(_group).reversed)
       if (s != _deleted) s,
   ];
 
-  String get _categoryName =>
-      _album.categories.firstWhere((c) => c.id == _category).name;
+  String? get _groupName => switch (_group) {
+    final id? => _album.groups.firstWhere((g) => g.id == id).name,
+    null => null,
+  };
 
-  void _pickCategory(int id) => setState(() {
-    _category = id;
+  void _openGroup(int? id) => setState(() {
+    _group = id;
     _shots = _list();
     _picked = null;
     _note = null;
@@ -309,26 +377,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
     setState(() => _naming = null);
     if (n.id case final id?) {
       if (!await _album.rename(id, n.name) && mounted) {
-        _say('Category not renamed: its photos could not move.', bad: true);
+        _say('Group not renamed: its photos could not move.', bad: true);
       }
     } else {
-      _category = _album.create(n.name).id;
+      final made = _album.create(n.name);
+      if (!_editing) return _openGroup(made.id);
     }
     if (mounted) setState(() => _shots = _list());
   }
 
-  Future<void> _deleteCategory(int index) async {
-    final id = _album.categories[index].id;
+  Future<void> _deleteGroup(int index) async {
+    final id = _album.groups[index].id;
     _forget();
     final done = await _album.delete(id);
     if (!mounted) return;
-    if (!done) _say('Category not deleted: its photos are still there.');
-    setState(() {
-      if (!_album.categories.any((c) => c.id == _category)) {
-        _category = _album.categories.first.id;
-      }
-      _shots = _list();
-    });
+    if (!done) _say('Group not deleted: its photos are still there.');
+    setState(() => _shots = _list());
   }
 
   void _say(String? note, {bool bad = false}) => setState(() {
@@ -336,30 +400,41 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _noteBad = bad;
   });
 
-  Future<void> _add(bool camera) async {
-    setState(() {
-      _adding = false;
-      _shooting = camera && widget.lens != null;
-    });
-    _say(null);
-    if (_shooting) return;
-    final List<File> picked;
+  Future<List<File>?> _take(bool camera) async {
     try {
-      picked = camera
+      return camera
           ? [?await widget.source.camera()]
           : await widget.source.gallery();
     } on Object {
       if (mounted) {
         _say(camera ? 'No camera app found.' : 'Photo not added.', bad: true);
       }
-      return;
+      return null;
     }
+  }
+
+  void _openCamera({required bool thumbnail}) {
+    setState(() {
+      _adding = false;
+      _thumbing = false;
+      _shooting = widget.lens != null;
+      _forThumbnail = thumbnail;
+    });
+    _say(null);
+  }
+
+  Future<void> _add(bool camera) async {
+    _openCamera(thumbnail: false);
+    if (camera && _shooting) return;
+    setState(() => _shooting = false);
+    final picked = await _take(camera);
+    if (picked == null) return;
     final now = widget.now();
     try {
       for (final f in picked) {
         final taken = camera ? null : await widget.takenAt(f);
         await _album.add(
-          _category,
+          _group,
           f,
           taken == null || taken.isAfter(now) ? now : taken,
         );
@@ -370,10 +445,43 @@ class _ProgressScreenState extends State<ProgressScreen> {
     if (mounted) setState(() => _shots = _list());
   }
 
-  Future<void> _shot(File shot) async {
+  Future<void> _thumbnail(bool camera) async {
+    _openCamera(thumbnail: true);
+    if (camera && _shooting) return;
     setState(() => _shooting = false);
+    final picked = await _take(camera);
+    if (picked case [final f, ...final rest]) {
+      for (final r in rest) {
+        if (r.existsSync()) r.deleteSync();
+      }
+      await _choose(f);
+    }
+  }
+
+  Future<void> _choose(File photo) async {
     try {
-      await _album.add(_category, shot, widget.now());
+      await _album.choose(_group!, photo, widget.now());
+    } on Object {
+      if (mounted) _say('Thumbnail not saved.', bad: true);
+    }
+  }
+
+  Future<void> _useNewest() async {
+    setState(() => _thumbing = false);
+    if (!await _album.clear(_group!) && mounted) {
+      _say('Thumbnail not changed.', bad: true);
+    }
+  }
+
+  Future<void> _shot(File shot) async {
+    final thumbnail = _forThumbnail;
+    setState(() {
+      _shooting = false;
+      _forThumbnail = false;
+    });
+    if (thumbnail) return _choose(shot);
+    try {
+      await _album.add(_group, shot, widget.now());
     } on Object {
       if (mounted) _say('Photo not saved.', bad: true);
     }
@@ -435,28 +543,40 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   bool get _covered =>
       _editing ||
+      _group != null ||
       _viewing != null ||
       _comparing ||
       _picked != null ||
       _shooting ||
       _playing;
 
-  void _back() => setState(() {
-    if (_shooting) {
-      _shooting = false;
-    } else if (_playing) {
-      _playing = false;
-    } else if (_comparing) {
-      _comparing = false;
-    } else if (_viewing != null) {
-      _viewing = null;
-      _note = null;
-    } else if (_editing) {
-      _editing = false;
-    } else {
-      _picked = null;
+  void _back() {
+    if (_picked == null &&
+        !_shooting &&
+        !_playing &&
+        !_comparing &&
+        _viewing == null &&
+        !_editing) {
+      return _openGroup(null);
     }
-  });
+    setState(() {
+      if (_shooting) {
+        _shooting = false;
+        _forThumbnail = false;
+      } else if (_playing) {
+        _playing = false;
+      } else if (_comparing) {
+        _comparing = false;
+      } else if (_viewing != null) {
+        _viewing = null;
+        _note = null;
+      } else if (_editing) {
+        _editing = false;
+      } else {
+        _picked = null;
+      }
+    });
+  }
 
   Widget _undoBar({required bool viewer}) => UndoBar(
     _deleted == null || viewer != (_viewing != null) ? null : 'Photo deleted',
@@ -467,11 +587,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final today = widget.now().date;
+    final name = _groupName;
     return PopScope(
-      canPop: !_covered && !_adding && _naming == null,
+      canPop: !_covered && !_adding && !_thumbing && _naming == null,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (_adding) return setState(() => _adding = false);
+        if (_thumbing) return setState(() => _thumbing = false);
         if (_naming != null) return setState(() => _naming = null);
         _back();
       },
@@ -497,7 +619,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               Positioned.fill(
                 child: CameraView(
                   lens: lens,
-                  ghost: _shots.firstOrNull?.file,
+                  ghost: _forThumbnail ? null : _shots.firstOrNull?.file,
                   onShot: _shot,
                   onBack: _back,
                 ),
@@ -508,13 +630,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
               onDismiss: () => setState(() => _adding = false),
               children: [
                 SheetTitle(
-                  'Add to $_categoryName',
+                  name == null ? 'Add photo' : 'Add to $name',
                   body: widget.lens == null || _shots.isEmpty
                       ? 'Stand in the same spot and light each time, so the '
                             'photos compare.'
                       : 'Stand in the same spot and light each time. The '
-                            'camera shows your last $_categoryName photo '
-                            'faintly, so the next one lines up.',
+                            'camera shows your last ${name ?? 'ungrouped'} '
+                            'photo faintly, so the next one lines up.',
                 ),
                 PillPair(
                   'Choose photo',
@@ -527,28 +649,53 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ),
           Positioned.fill(
             child: Sheet(
+              visible: _thumbing,
+              onDismiss: () => setState(() => _thumbing = false),
+              children: [
+                if ((_group, name) case (final g?, final n?)) ...[
+                  SheetTitle(
+                    'Thumbnail',
+                    body:
+                        'Any photo can stand for $n on its tile: one from '
+                        'your gallery, or a new one. With none chosen, the '
+                        'tile shows the newest $n photo.',
+                  ),
+                  PillPair(
+                    'Choose photo',
+                    () => _thumbnail(false),
+                    'Take photo',
+                    () => _thumbnail(true),
+                  ),
+                  if (_album.chosen(g) != null)
+                    PillButton('Use newest photo', _useNewest),
+                ],
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: Sheet(
               visible: _naming != null,
               onDismiss: () => setState(() => _naming = null),
               children: [
                 if (_naming case final n?) ...[
-                  SheetTitle(n.id == null ? 'Add category' : 'Rename category'),
+                  SheetTitle(n.id == null ? 'Add group' : 'Rename group'),
                   NameField(
                     n.name,
                     (v) => setState(() => _naming = (id: n.id, name: v)),
                     placeholder: 'Name, e.g. Biceps',
                     max: 24,
                   ),
-                  if (categoryNameTaken(_album.categories, n.id, n.name))
+                  if (groupNameTaken(_album.groups, n.id, n.name))
                     Txt(
-                      'A category has that name.',
+                      'A group has that name.',
                       TextStyles.footnote,
                       color: RepsilonTheme.of(context).red,
                     ),
                   PillButton(
-                    n.id == null ? 'Add category' : 'Save name',
+                    n.id == null ? 'Add group' : 'Save name',
                     () => _saveName(n),
                     primary: true,
-                    enabled: categoryNameOk(_album.categories, n.id, n.name),
+                    enabled: groupNameOk(_album.groups, n.id, n.name),
                   ),
                 ],
               ],
@@ -559,38 +706,73 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
   }
 
+  void _name(int? id, String name) =>
+      setState(() => _naming = (id: id, name: name));
+
   Widget _editor(BuildContext context) {
-    final categories = _album.categories;
+    final groups = _album.groups;
     return Group(
       children: [
-        EditRows(
-          names: [for (final c in categories) c.name],
-          keys: [for (final c in categories) '${c.id}'],
-          trailing: (i) => switch (_album.of(categories[i].id).length) {
-            0 => null,
-            1 => '1 photo',
-            final n => '$n photos',
-          },
-          removable: categories.length > 1,
-          onMove: (from, to) => setState(() => _album.move(from, to)),
-          onRemove: _deleteCategory,
-          onTap: (i) => setState(
-            () => _naming = (id: categories[i].id, name: categories[i].name),
+        if (groups.isNotEmpty)
+          EditRows(
+            names: [for (final g in groups) g.name],
+            keys: [for (final g in groups) '${g.id}'],
+            trailing: (i) => _count(_album.of(groups[i].id).length),
+            onMove: (from, to) => setState(() => _album.move(from, to)),
+            onRemove: _deleteGroup,
+            onTap: (i) => _name(groups[i].id, groups[i].name),
+            tapLabel: (name) => 'Rename $name',
           ),
-          tapLabel: (name) => 'Rename $name',
-        ),
-        AddRow(
-          'Add category',
-          () => setState(() => _naming = (id: null, name: '')),
-          first: false,
-        ),
+        AddRow('Add group', () => _name(null, ''), first: groups.isEmpty),
       ],
     );
   }
 
+  static String? _count(int n) => switch (n) {
+    0 => null,
+    1 => '1 photo',
+    _ => '$n photos',
+  };
+
+  Widget _groups(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final columns = MediaQuery.textScalerOf(context).scale(10) > 13 ? 1 : 2;
+      final w = (c.maxWidth - Space.md * (columns - 1)) / columns;
+      return Wrap(
+        spacing: Space.md,
+        runSpacing: Space.md,
+        children: [
+          for (final g in _album.groups)
+            if (_album.of(g.id).length case final n)
+              SizedBox(
+                width: w,
+                child: VisualTile(
+                  label: g.name,
+                  said: '${g.name}, ${_count(n) ?? 'no photos yet'}',
+                  picture: switch (_album.thumbnail(g.id)) {
+                    final f? => LatestPhoto(f, n),
+                    null => TileOutline(
+                      (color) => GlyphIcon(
+                        Glyph.camera,
+                        color: color,
+                        size: Sizes.tileGlyph,
+                      ),
+                    ),
+                  },
+                  onTap: () => _openGroup(g.id),
+                ),
+              ),
+        ],
+      );
+    },
+  );
+
   Widget _grid(BuildContext context, Day today) {
     final p = RepsilonTheme.of(context);
     final picked = _picked;
+    final name = _groupName;
+    final top = name == null;
+    final groups = _album.groups;
     return PageFrame(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -630,8 +812,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
       ),
       children: [
         NavRow(
-          onBack: picked == null && !_editing ? widget.onBack : _back,
-          trailing: picked == null
+          onBack: picked == null && !_editing && top ? widget.onBack : _back,
+          trailing: picked == null && top
               ? Pressable(
                   onTap: () => setState(() => _editing = !_editing),
                   child: Padding(
@@ -645,14 +827,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 )
               : null,
         ),
-        Txt('Progress photos', TextStyles.largeTitle),
-        const SizedBox(height: Space.sm),
-        Txt(
-          'They are in your gallery under Pictures/Repsilon/Body, a folder '
-          'for each category, and back up wherever your gallery does.',
-          TextStyles.footnote,
-          color: p.fg2,
-        ),
+        Txt(name ?? 'Progress photos', TextStyles.largeTitle),
+        if (top) ...[
+          const SizedBox(height: Space.sm),
+          Txt(
+            'They are in your gallery under Pictures/Repsilon/Body, with a '
+            'folder for each group, and back up wherever your gallery does.',
+            TextStyles.footnote,
+            color: p.fg2,
+          ),
+        ],
         if (_note case final n? when _viewing == null) ...[
           const SizedBox(height: Space.sm),
           Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
@@ -661,20 +845,34 @@ class _ProgressScreenState extends State<ProgressScreen> {
         if (_editing)
           _editor(context)
         else ...[
-          if (picked == null) ...[
-            ChipRows(
-              [for (final c in _album.categories) c.name],
-              _album.categories.indexWhere((c) => c.id == _category),
-              (i) => _pickCategory(_album.categories[i].id),
+          if (picked == null && top) ...[
+            if (groups.isNotEmpty) ...[
+              _groups(context),
+              const SizedBox(height: Space.md),
+            ],
+            PillButton('Add group', () => _name(null, ''), glyph: Glyph.plus),
+            const SizedBox(height: Space.xxl),
+            if (groups.isNotEmpty && _shots.isNotEmpty) ...[
+              Txt('Ungrouped', TextStyles.title3),
+              const SizedBox(height: Space.md),
+            ],
+          ],
+          if (picked == null && !top) ...[
+            PillButton(
+              'Thumbnail',
+              () => setState(() => _thumbing = true),
+              glyph: Glyph.image,
             ),
             const SizedBox(height: Space.lg),
           ],
           if (_shots.isEmpty) ...[
-            EmptyState(
-              'No $_categoryName photos yet',
-              'Add one every few weeks and compare them side by side.',
-            ),
-            if (widget.gallery case final g? when _album.photos.meals().isEmpty)
+            if (!top || groups.isEmpty)
+              EmptyState(
+                'No ${name ?? 'progress'} photos yet',
+                'Add one every few weeks and compare them side by side.',
+              ),
+            if (widget.gallery case final g?
+                when top && _album.photos.meals().isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: Space.xxl),
                 child: picker.GalleryAccessNote(

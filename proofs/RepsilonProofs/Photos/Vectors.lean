@@ -102,6 +102,70 @@ def albumVectors : Json :=
       (({} : Album), #[])).2
     Json.mkObj [("ops", Json.arr (ops.toArray.map Op.json)), ("after", Json.arr after)])
 
+inductive PEv where
+  | add (g : Option ℕ) | choose (g : ℕ) | clear (g : ℕ)
+deriving DecidableEq, Repr
+
+instance : Inhabited PEv := ⟨.add none⟩
+
+structure Shelf where
+  shots : List (ℕ × Option ℕ) := []
+  chosen : List ℕ := []
+
+def Shelf.step (s : Shelf) : PEv → Shelf
+  | .add g => { s with shots := s.shots ++ [(s.shots.length, g)] }
+  | .choose g => { s with chosen := if g ∈ s.chosen then s.chosen else s.chosen ++ [g] }
+  | .clear g => { s with chosen := s.chosen.erase g }
+
+def PEv.json : PEv → Json
+  | .add g => Json.arr #["add", (g.map toJson).getD Json.null]
+  | .choose g => Json.arr #["choose", toJson g]
+  | .clear g => Json.arr #["clear", toJson g]
+
+def groupIds : List ℕ := [1, 2]
+
+def pevs : List PEv :=
+  [.add none, .add none, .add (some 1), .add (some 2), .choose 1, .choose 2, .clear 1, .clear 2]
+
+def shelfAfter (s : Shelf) : Json :=
+  Json.mkObj [
+    ("guide", Json.arr (((none :: groupIds.map some).map fun g =>
+      ((guideIn s.shots g).map toJson).getD Json.null).toArray)),
+    ("thumb", Json.arr ((groupIds.map fun g =>
+      ((thumb (if g ∈ s.chosen then some "chosen" else none)
+        (((s.shots.filter (·.2 == some g)).map (·.1)).map fun k => s!"{k}")).map toJson).getD
+        Json.null).toArray))]
+
+def shelfVectors : Json :=
+  let named : List (List PEv) := [
+    [.add none, .add (some 1), .add none],
+    [.add (some 1), .choose 1, .add (some 1), .clear 1],
+    [.choose 2, .add none, .add (some 2), .choose 2, .clear 2]]
+  let walks := (List.range 60).map fun n =>
+    walk (fun _ => pevs) Shelf.step ({} : Shelf) (n * 6151 + 5) (2 + n % 12)
+  Json.arr ((named ++ walks).toArray.map fun es =>
+    let after := (es.foldl (fun (p : Shelf × Array Json) e =>
+      let b := p.1.step e
+      (b, p.2.push (shelfAfter b))) (({} : Shelf), #[])).2
+    Json.mkObj [("events", Json.arr (es.toArray.map PEv.json)), ("after", Json.arr after)])
+
+def catJson (c : ℕ × List Char) : Json := Json.arr #[toJson c.1, toJson (str c.2)]
+
+def migrateVectors : Json := Id.run do
+  let lists : List (List (ℕ × List Char)) := [
+    [oldBody], [oldBody, (2, "Arms".toList)], [(1, "Front".toList), (2, "Body".toList)],
+    [(2, "Arms".toList), oldBody], []]
+  let mut cs : Array Json := #[]
+  for v in [1, 2] do
+    for cats in lists do
+      for counts in [[0, 0, 0], [2, 0, 0], [0, 1, 0], [3, 2, 1]] do
+        let photos := fun (id : ℕ) => counts.getD (id - 1) 0
+        cs := cs.push (Json.mkObj [("version", toJson v),
+          ("groups", Json.arr (cats.toArray.map fun c =>
+            Json.arr #[toJson c.1, toJson (str c.2), toJson (photos c.1)])),
+          ("after", Json.arr ((migrate v cats photos).toArray.map catJson))])
+  return Json.arr cs
+
 def photosVectors : List (String × Json) := [
   ("photos", Json.mkObj [
     ("ghostOpacity", toJson (ghostOpacity.num, ghostOpacity.den)),
@@ -110,6 +174,8 @@ def photosVectors : List (String × Json) := [
     ("timer", camVectors),
     ("slots", slotVectors),
     ("names", nameVectors),
-    ("albums", albumVectors)])]
+    ("albums", albumVectors),
+    ("shelves", shelfVectors),
+    ("migrations", migrateVectors)])]
 
 end Repsilon.Photos

@@ -225,7 +225,7 @@ class AccountTiles extends StatelessWidget {
         _ => 'Gym passes, ${passes.length} passes',
       },
       picture: switch (passes) {
-        [] => _Outline(
+        [] => TileOutline(
           (color) =>
               GlyphIcon(Glyph.barcode, color: color, size: Sizes.tileGlyph),
         ),
@@ -245,8 +245,8 @@ class AccountTiles extends StatelessWidget {
         final n => 'Progress photos, $n photos',
       },
       picture: switch (photos) {
-        [..., final last] => _Latest(last.file, photos.length),
-        [] => _Outline(
+        [..., final last] => LatestPhoto(last.file, photos.length),
+        [] => TileOutline(
           (color) =>
               GlyphIcon(Glyph.camera, color: color, size: Sizes.tileGlyph),
         ),
@@ -312,8 +312,8 @@ class _Modules extends CustomPainter {
 
 /// What a tile shows before there is anything of yours: an outline drawn
 /// in the accent, centered on the fill.
-class _Outline extends StatelessWidget {
-  const _Outline(this.outline);
+class TileOutline extends StatelessWidget {
+  const TileOutline(this.outline, {super.key});
 
   final Widget Function(Color color) outline;
 
@@ -327,9 +327,10 @@ class _Outline extends StatelessWidget {
   }
 }
 
-/// The newest progress photo, cropped to fill, with [count] at its corner.
-class _Latest extends StatelessWidget {
-  const _Latest(this.file, this.count);
+/// A progress photo, cropped to fill, with [count] at its corner: the
+/// newest on Account, a group's thumbnail on its tile.
+class LatestPhoto extends StatelessWidget {
+  const LatestPhoto(this.file, this.count, {super.key});
 
   final File file;
   final int count;
