@@ -42,6 +42,8 @@ void main() {
       expect(tester.getSize(labels).width, view);
       final last = scroll.position.maxScrollExtent;
       expect(last, greaterThan(0));
+      expect(scroll.position.pixels, 0);
+      expect(scroll.widget.axisDirection, AxisDirection.left);
       var steps = 0;
       for (var at = 0.0; ; at = (at + painter.pitch).clamp(0, last)) {
         scroll.position.jumpTo(at);

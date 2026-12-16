@@ -24,3 +24,5 @@ import RepsilonProofs.Daily.Water
 import RepsilonProofs.Daily.Reminders
 import RepsilonProofs.Scroll.Desk
 import RepsilonProofs.Design.TwoUp
+import RepsilonProofs.Daily.Cup
+import RepsilonProofs.Scroll.Pages

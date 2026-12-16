@@ -50,4 +50,24 @@ void main() {
       );
     }
   });
+
+  test(
+    'the water expected by now is the exact share of the goal at every '
+    'minute and every goal',
+    () {
+      for (var goal = 500; goal <= 8000; goal += 100) {
+        for (var m = 0; m <= 14 * 60; m++) {
+          expect(
+            WaterLog.expectedIntakeMl(25200 + m * 60, goalMl: goal),
+            m * goal ~/ (14 * 60),
+            reason: '$m minutes after waking, goal $goal',
+          );
+        }
+      }
+    },
+    skip:
+        'Finding F3: the pace divides in doubles and truncates, so a share '
+        'that is a whole number can come out 1 ml low (77 minutes after '
+        'waking with a 600 ml goal gives 54, not 55); Kotlin does the same',
+  );
 }

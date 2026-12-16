@@ -11,6 +11,8 @@ import RepsilonProofs.Daily.Water
 import RepsilonProofs.Daily.Reminders
 import RepsilonProofs.Scroll.Desk
 import RepsilonProofs.Design.TwoUp
+import RepsilonProofs.Daily.Cup
+import RepsilonProofs.Scroll.Pages
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -483,6 +485,17 @@ def twoUpVectors : Json :=
 
 end TwoUp
 
+def cupVectors : Json :=
+  Json.mkObj [("pour", Json.arr (([150, 250, 330, 500] : List ℕ).toArray.flatMap fun c =>
+    (((List.range 65).map fun (k : ℕ) => (k : ℚ) / 64) ++ [1 / 10, 99 / 1000]).toArray.map fun f =>
+      Json.arr #[ratJson f, toJson c, ((Repsilon.Daily.loggedPour f c).map toJson).getD Json.null]))]
+
+def pageVectors : Json :=
+  let starts : List (Option String) := [none, some "a", some "b", some "c", some "d"]
+  Json.mkObj [("pass", Json.arr (((upTo ["a", "b", "c"] 4).filter (· ≠ [])).toArray.flatMap fun ids =>
+    starts.toArray.map fun st =>
+      Json.arr #[toJson ids, (st.map toJson).getD Json.null, toJson (Repsilon.Scroll.passPage ids st)]))]
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -502,3 +515,5 @@ def main : IO Unit := do
   write "reminders" reminderVectors
   write "scroll" scrollVectors
   write "twoup" twoUpVectors
+  write "cup" cupVectors
+  write "pages" pageVectors

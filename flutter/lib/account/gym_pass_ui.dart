@@ -156,11 +156,11 @@ class PassScreen extends StatefulWidget {
   State<PassScreen> createState() => _PassScreenState();
 }
 
+int passPage(List<GymPass> passes, String? start) =>
+    math.max(0, passes.indexWhere((p) => p.id == start));
+
 class _PassScreenState extends State<PassScreen> {
-  late var _at = math.max(
-    0,
-    widget.passes.indexWhere((p) => p.id == widget.start),
-  );
+  late var _at = passPage(widget.passes, widget.start);
   late final _pages = PageController(initialPage: _at);
 
   @override

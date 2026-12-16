@@ -93,4 +93,8 @@ theorem under_sits_a_gap_below (gap w minH aw ah bw bh : ℚ) (h : ¬aw + min bw
     l.b.y = l.a.y + l.a.h + gap := by
   intro l; simp only [l, twoUp, ite_eq_right h, ite_eq_right hb]; ring
 
+theorem beside_may_touch : let l := twoUp .besideOrUnder 4 100 0 60 20 40 20
+    l.a.x + l.a.w = l.b.x := by
+  norm_num [twoUp]
+
 end Repsilon.Design
