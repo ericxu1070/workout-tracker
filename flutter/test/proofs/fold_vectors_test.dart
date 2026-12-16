@@ -155,6 +155,31 @@ void main() {
       }
     },
   );
+
+  test('a line whose seq does not read counts for nothing and opens', () {
+    const water =
+        '{"v":2,"seq":1,"ts":"2026-01-05T08:01:00-08:00","type":"water",'
+        '"id":"w1","at":"2026-01-05T08:01:00-08:00","ml":250}';
+    for (final seq in [
+      '"x"',
+      '1.5',
+      'null',
+      '[2]',
+      '{}',
+      'true',
+      '99999999999999999999999',
+      '-5',
+    ]) {
+      final bad =
+          '{"v":2,"seq":$seq,"ts":"2026-01-05T08:02:00-08:00",'
+          '"type":"future_type"}';
+      expect(
+        project(Store(utf8.encode('$water\n$bad\n')).state),
+        project(Store(utf8.encode('$water\n')).state),
+        reason: bad,
+      );
+    }
+  });
 }
 
 /// Whether a session restarts after it ended, or a line names a session

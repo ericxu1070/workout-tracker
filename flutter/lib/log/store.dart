@@ -47,7 +47,15 @@ final class Store {
 
   AppState _load() {
     final lines = logLines(_bytes);
-    final entries = [for (final l in lines) ?LogCodec.decode(l)];
+    final entries = <Entry>[];
+    var top = 0;
+    for (final l in lines) {
+      final e = LogCodec.decode(l);
+      if (e != null) entries.add(e);
+      if ((e?.seq ?? LogCodec.seqOf(l)) case final seq? when seq > top) {
+        top = seq;
+      }
+    }
     if (lines.isNotEmpty && entries.isEmpty) _bytes.clear();
     _ended
       ..clear()
@@ -56,14 +64,7 @@ final class Store {
           if (e.event case SessionEnd(:final sessionId)) sessionId,
       ]);
     final folded = AppState.fold(entries);
-    return entries.isEmpty
-        ? folded
-        : folded.copyWith(
-            lastSeq: lines
-                .map(LogCodec.seqOf)
-                .nonNulls
-                .fold<int>(folded.lastSeq, (a, b) => a > b ? a : b),
-          );
+    return entries.isEmpty ? folded : folded.copyWith(lastSeq: top);
   }
 
   static List<int> _dropTornTail(List<int> bytes) => [

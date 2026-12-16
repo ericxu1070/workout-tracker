@@ -111,7 +111,7 @@ class LeanFoldVectorsTest {
             if (got["lastSeq"] != want["lastSeq"]) lastSeqDiffers++
         }
         println("Kotlin threw on $threw cases; lastSeq differs on $lastSeqDiffers of ${cases.size}")
-        assertTrue(threw > 0)
+        assertEquals(1, threw)
         assertTrue(cases.size > 10000)
     }
 }
