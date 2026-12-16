@@ -11,7 +11,7 @@ import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../ui/format.dart';
 import '../workout/pickers.dart' show OnQuickLog;
-import 'hold_timer.dart';
+import 'home_log.dart';
 import 'train_at_home.dart';
 
 /// Days without training at which a muscle is shaded fully on Untrained.
@@ -122,8 +122,8 @@ MuscleShade untrainedShade(List<Hit> hits, Day today) {
 /// scale, or by recovery or days since each muscle was trained on the heat
 /// scale, chosen on a segmented control; a switch eases the map's colors.
 /// Untrained lists Train at home under the map: a move's name opens its
-/// page, and Log logs its suggestion at once, or opens [HoldTimer] for a
-/// hold, voiced by [coach].
+/// page, and Log opens [HomeLog] on its suggestion, its timer for a hold
+/// voiced by [coach].
 class MusclesCard extends StatefulWidget {
   const MusclesCard({
     super.key,
@@ -150,30 +150,17 @@ class MusclesCard extends StatefulWidget {
 
 class _MusclesCardState extends State<MusclesCard> {
   late var _view = widget.initial;
-  HomeMove? _hold;
-  var _holding = false;
+  HomeMove? _move;
+  var _open = false;
   var _opened = 0;
 
-  void _log(HomeMove m) {
-    final b = widget.state.builtins;
-    if (b.hold(m.id)) {
-      setState(() {
-        _hold = m;
-        _holding = true;
-        _opened++;
-      });
-    } else {
-      widget.onQuickLog(
-        widget.state.name(m.id),
-        m.sets,
-        m.reps,
-        null,
-        b.oneSided(m.id) ? m.reps : null,
-      );
-    }
-  }
+  void _log(HomeMove m) => setState(() {
+    _move = m;
+    _open = true;
+    _opened++;
+  });
 
-  void _close() => setState(() => _holding = false);
+  void _close() => setState(() => _open = false);
 
   @override
   Widget build(BuildContext context) {
@@ -189,7 +176,7 @@ class _MusclesCardState extends State<MusclesCard> {
     final home = _view == MuscleView.untrained && widget.state.started
         ? trainAtHome(widget.state.builtins, hits, widget.now)
         : const <HomeMove>[];
-    final hold = _hold;
+    final move = _move;
     final card = Group(
       children: [
         Padding(
@@ -265,24 +252,22 @@ class _MusclesCardState extends State<MusclesCard> {
       children: [
         card,
         Sheet(
-          visible: _holding,
+          visible: _open,
           onDismiss: _close,
           children: [
-            if (hold != null)
-              HoldTimer(
+            if (move != null)
+              HomeLog(
                 key: ValueKey(_opened),
-                name: widget.state.name(hold.id),
-                seconds: hold.reps,
-                oneSided: widget.state.builtins.oneSided(hold.id),
+                state: widget.state,
+                move: move,
                 coach: widget.coach,
-                running: _holding,
-                onCancel: _close,
-                onHeld: (left, right) {
+                running: _open,
+                onLog: (sets, count, right) {
                   _close();
                   widget.onQuickLog(
-                    widget.state.name(hold.id),
-                    1,
-                    left,
+                    widget.state.name(move.id),
+                    sets,
+                    count,
                     null,
                     right,
                   );

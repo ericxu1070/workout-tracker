@@ -5,6 +5,10 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -35,6 +39,7 @@ object Files {
                 "readLog" -> read(context, Uri.parse(call.argument<String>("uri")!!), call.argument<Boolean>("create")!!)
                 "appendLog" -> append(context, Uri.parse(call.argument<String>("uri")!!), call.argument<ByteArray>("bytes")!!, call.argument<Number>("at")!!.toLong())
                 "saveToGallery" -> saveToGallery(context, File(call.arguments as String))
+                "shrinkPhoto" -> shrinkPhoto(File(call.argument<String>("source")!!), File(call.argument<String>("out")!!)).path
                 "saveTimelapse" -> saveTimelapse(context, call.argument<List<String>>("photos")!!.map(::File), call.argument<List<String>>("dates")!!, call.argument<Number>("slotMs")!!.toInt())
                 else -> return result.notImplemented()
             }
@@ -45,6 +50,43 @@ object Files {
     }
 
     fun pickIntent() = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+
+    /** A meal photo's longest edge, as `image_picker` capped it. */
+    const val PHOTO_LONG = 1440
+
+    /** A meal photo's JPEG quality, as `image_picker` wrote it. */
+    const val PHOTO_QUALITY = 82
+
+    /**
+     * [source] written to [out] as a meal photo: copied as it is when its longest edge is at most [PHOTO_LONG], else upright as its EXIF
+     * says, scaled to [PHOTO_LONG] on that edge and saved as a JPEG at [PHOTO_QUALITY], keeping when it was taken.
+     */
+    fun shrinkPhoto(source: File, out: File): File {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(source.path, bounds)
+        val long = maxOf(bounds.outWidth, bounds.outHeight)
+        if (long <= 0) error("Cannot read ${source.name}")
+        if (long <= PHOTO_LONG) return source.copyTo(out, overwrite = true)
+        var sample = 1
+        while (long / (sample * 2) >= PHOTO_LONG) sample *= 2
+        val raw = BitmapFactory.decodeFile(source.path, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: error("Cannot read ${source.name}")
+        val exif = ExifInterface(source.path)
+        val turn = when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> 0f
+        }
+        val scale = PHOTO_LONG.toFloat() / maxOf(raw.width, raw.height)
+        val upright = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postScale(scale, scale); postRotate(turn) }, true)
+        out.outputStream().use { if (!upright.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY, it)) error("Cannot write ${out.name}") }
+        ExifInterface(out.path).apply {
+            setAttribute(ExifInterface.TAG_ORIENTATION, "${ExifInterface.ORIENTATION_NORMAL}")
+            for (tag in listOf(ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_OFFSET_TIME_ORIGINAL)) exif.getAttribute(tag)?.let { setAttribute(tag, it) }
+        }.saveAttributes()
+        return out
+    }
 
     /** The tree the picker returned, with its grant kept across restarts, as the Kotlin app keeps it; null when nothing was picked. */
     fun picked(context: Context, resultCode: Int, data: Intent?): String? {

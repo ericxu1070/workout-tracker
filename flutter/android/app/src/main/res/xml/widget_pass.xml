@@ -11,4 +11,6 @@
     android:targetCellWidth="2"
     android:targetCellHeight="1"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen|keyguard" />
+    android:widgetCategory="home_screen|keyguard"
+    android:configure="dev.gzclp.tracker.pass.PassPickActivity"
+    android:widgetFeatures="reconfigurable" />

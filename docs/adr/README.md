@@ -67,3 +67,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [67. A picture says it where a word was slower: Account tiles and row glyphs](0067-visual-tiles-and-row-glyphs.md)
 - [68. The Flutter app's corners are the Kotlin app's again](0068-corners-back-to-kotlin.md)
 - [69. The stretch coach speaks in recorded ElevenLabs voices, Brian or Lily](0069-coach-speaks-in-recorded-voices.md)
+- [72. As many gym passes as you want, each widget showing its own](0072-many-gym-passes.md)

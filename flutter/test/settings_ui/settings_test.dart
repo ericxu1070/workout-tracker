@@ -150,8 +150,20 @@ void main() {
       final host = Host();
       await page(tester, host, SettingsPage.program);
       expect(text('Your programs'), findsOneWidget);
-      expect(text('3 days · 3-week cycle'), findsWidgets);
-      expect(text('4 days · T1, T2, T3 progression'), findsOneWidget);
+      expect(text('3-week cycle'), findsWidgets);
+      expect(text('T1, T2, T3 progression'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          RegExp('4 days: full body, full body, full body, full body'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          RegExp('4 days: upper body, lower body, upper body, lower body'),
+        ),
+        findsOneWidget,
+      );
       for (final name in [
         'Bro split',
         'Push, pull, legs',

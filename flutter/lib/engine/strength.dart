@@ -2,6 +2,8 @@ import 'program.dart';
 
 const e1rmMaxReps = 12;
 
+const manualAlpha = 0.6;
+
 double e1rm(double loadLb, int reps, [double rir = 0.0]) {
   if (reps > e1rmMaxReps || reps <= 0 || loadLb <= 0.0) return 0.0;
   if (reps + rir <= 1.0) return loadLb;

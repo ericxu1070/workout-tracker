@@ -18,15 +18,15 @@ import dev.gzclp.tracker.pass.PassWidgets
 import dev.gzclp.tracker.remind.Reminders
 
 /**
- * Log weight and Log food from outside the app (ADR 56): a silent ongoing notification, while Settings' "Quick log in
+ * Log weight and Log food from outside the app (ADR 56): a quiet ongoing notification, while Settings' "Quick log in
  * notifications" is on, and a home-screen widget. Each only opens the app on that sheet; the Dart app writes the log.
  * With a gym pass saved, the notification's body and its Gym pass action open [PassActivity], the body over the lock
  * screen without an unlock (ADR 66).
  */
 object QuickLog {
     const val ACTION_FOOD = "dev.gzclp.tracker.LOG_FOOD"
-    const val CHANNEL = "quick_log_low"
-    const val OLD_CHANNEL = "quick_log"
+    const val CHANNEL = "quick_log_quiet"
+    val OLD_CHANNELS = listOf("quick_log", "quick_log_low")
 
     /** Keeps [on] in [AlarmStore], so a reboot can put the notification back, and shows or clears it. */
     fun sync(context: Context, on: Boolean) {
@@ -38,9 +38,9 @@ object QuickLog {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (!AlarmStore.read(context).optBoolean("quickLog")) return nm.cancel(Notice.QUICK_LOG.id)
         if (!nm.areNotificationsEnabled()) return
-        nm.deleteNotificationChannel(OLD_CHANNEL)
+        OLD_CHANNELS.forEach(nm::deleteNotificationChannel)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Quick log", NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(CHANNEL, "Quick log", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)

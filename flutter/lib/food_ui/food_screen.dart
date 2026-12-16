@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../account/progress_camera.dart' show Lens;
+
 import '../ui/pick_time.dart';
 import '../food/food_log.dart';
 import '../food/open_food_facts.dart';
@@ -22,6 +24,7 @@ import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../water/water_screen.dart';
+import 'food_camera.dart';
 import 'meal_sheet.dart';
 import 'photos.dart';
 import 'scan_sheet.dart';
@@ -96,6 +99,7 @@ class FoodScreen extends StatefulWidget {
     required this.guesses,
     required this.pickTime,
     required this.lookup,
+    this.lens,
     this.learn,
     this.forget,
     this.onMeals,
@@ -119,6 +123,10 @@ class FoodScreen extends StatefulWidget {
   final Guesses guesses;
   final PickTime pickTime;
   final Future<Lookup> Function(String barcode) lookup;
+
+  /// The in-app camera that takes several meal photos in a row; where there
+  /// is none, Take photo opens the system camera for one.
+  final Lens? lens;
 
   /// Teaches the food memory what a confirmed photo looks like.
   final void Function(File photo, FoodEstimate est)? learn;
@@ -152,6 +160,7 @@ class _FoodScreenState extends State<FoodScreen> {
   Day? _day;
   String? _error;
   var _water = false;
+  var _shooting = false;
   _Sheet? _sheet;
   _Sheet? _last;
   late var _noticeSeen = widget.scanNoticeSeen;
@@ -245,42 +254,46 @@ class _FoodScreenState extends State<FoodScreen> {
 
   Future<void> _addPhoto(bool camera) async {
     if (_sheet is! _AddMeal) _day = null;
-    setState(() => _error = null);
-    while (true) {
-      final List<File> picked;
-      try {
-        picked = camera
-            ? [?await widget.photos.camera()]
-            : await widget.photos.gallery();
-      } on Object catch (e) {
-        if (mounted) {
-          setState(
-            () => _error = camera
-                ? 'No camera app found.'
-                : 'Photo not added: ${_reason(e)}',
-          );
-        }
-        return;
-      }
-      if (picked.isEmpty || !mounted) return;
-      final now = widget.now();
-      final shots = <Shot>[
-        for (final f in picked)
-          if (shotTime(await widget.photoTime(f), now) case (final at, final n))
-            (file: f, at: at, note: camera ? null : n),
-      ];
-      if (!mounted) return;
-      final first = math.max(0, shots.indexWhere((s) => s.note != null));
-      _open(switch (_sheet) {
-        final _AddMeal c => c.copyWith(
-          shots: [...c.shots, ...shots],
-          selected: c.shots.length + first,
-          now: now,
-        ),
-        _ => _AddMeal(shots, now, camera: camera, selected: first),
+    if (camera && widget.lens != null) {
+      return setState(() {
+        _error = null;
+        _sheet = null;
+        _shooting = true;
       });
-      if (!camera) return;
     }
+    setState(() => _error = null);
+    final List<File> picked;
+    try {
+      picked = camera
+          ? [?await widget.photos.camera()]
+          : await widget.photos.gallery();
+    } on Object catch (e) {
+      if (mounted) {
+        setState(
+          () => _error = camera
+              ? 'No camera app found.'
+              : 'Photo not added: ${_reason(e)}',
+        );
+      }
+      return;
+    }
+    if (picked.isEmpty || !mounted) return;
+    final now = widget.now();
+    final shots = <Shot>[
+      for (final f in picked)
+        if (shotTime(await widget.photoTime(f), now) case (final at, final n))
+          (file: f, at: at, note: camera ? null : n),
+    ];
+    if (!mounted) return;
+    final first = math.max(0, shots.indexWhere((s) => s.note != null));
+    _open(switch (_sheet) {
+      final _AddMeal c => c.copyWith(
+        shots: [...c.shots, ...shots],
+        selected: c.shots.length + first,
+        now: now,
+      ),
+      _ => _AddMeal(shots, now, camera: camera, selected: first),
+    });
   }
 
   Future<void> _pickMealTime(_AddMeal s) async {
@@ -295,11 +308,13 @@ class _FoodScreenState extends State<FoodScreen> {
 
   void _saveMeals(_AddMeal s) {
     if (!identical(_sheet, s)) return;
-    final left = sortedBy<Shot, Stamp>(s.shots, (x) => x.at);
-    setState(() {
-      _sheet = null;
-      _land(foodDay(left.last.at));
-    });
+    setState(() => _sheet = null);
+    _saveShots(s.shots);
+  }
+
+  void _saveShots(List<Shot> shots) {
+    final left = sortedBy<Shot, Stamp>(shots, (x) => x.at);
+    setState(() => _land(foodDay(left.last.at)));
     _save(() async {
       try {
         while (left.isNotEmpty) {
@@ -420,6 +435,17 @@ class _FoodScreenState extends State<FoodScreen> {
           pace: widget.pace,
           wakeSec: widget.wakeSec,
         ),
+      );
+    }
+    if (widget.lens case final lens? when _shooting) {
+      return FoodCamera(
+        lens: lens,
+        now: widget.now,
+        onDone: (shots) {
+          setState(() => _shooting = false);
+          _saveShots(shots);
+        },
+        onCancel: () => setState(() => _shooting = false),
       );
     }
     final shown = _sheet ?? _last;
@@ -880,8 +906,12 @@ class _MealText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: labels.isEmpty
           ? [
-              Txt(Fmt.time(meal.at), TextStyles.tabularOf(TextStyles.body)),
-              if (count != null) Txt(count, TextStyles.footnote, color: p.fg2),
+              Txt('Meal', TextStyles.body),
+              Txt(
+                [Fmt.time(meal.at), ?count].join(' · '),
+                footnote,
+                color: p.fg2,
+              ),
             ]
           : [
               Txt(labels.join(', '), TextStyles.body),

@@ -32,13 +32,13 @@ final class Bout {
   final bool oneOff;
 }
 
-const _full = {
+const fullLoad = {
   Kind.lift: 75 * 60.0,
   Kind.cardio: 60 * 60.0 * 7,
   Kind.stretch: 30 * 60.0,
 };
 
-const _defaultRpe = 6.0;
+const defaultRpe = 6.0;
 
 extension Bouts on AppState {
   List<Bout> bouts() => [
@@ -56,7 +56,7 @@ extension Bouts on AppState {
         Kind.cardio,
         c.startedAt.toLocalDate(),
         c.durationSec,
-        c.durationSec * (c.rpe ?? _defaultRpe),
+        c.durationSec * (c.rpe ?? defaultRpe),
       ),
     for (final s in stretches.values)
       if (Stamp.tryParse(s.at) case final at?)
@@ -103,7 +103,7 @@ Segment _segment(Kind kind, List<Bout> bs, double total, int kinds) {
   final share = total > 0
       ? toFloat(longToFloat(sec) / total)
       : toFloat(1.0 / toFloat(kinds.toDouble()));
-  return Segment(kind, sec, share, toFloat(_coerce01(load / _full[kind]!)));
+  return Segment(kind, sec, share, toFloat(_coerce01(load / fullLoad[kind]!)));
 }
 
 double _coerce01(double x) => x < 0.0

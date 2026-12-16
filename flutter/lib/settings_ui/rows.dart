@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../engine/programs.dart';
+import '../log/builtins.dart';
+import '../log/muscles.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
@@ -179,6 +181,9 @@ class CheckRow extends StatelessWidget {
     super.key,
     required this.first,
     this.detail,
+    this.picture,
+    this.lead,
+    this.inset,
   });
 
   final String text;
@@ -187,20 +192,43 @@ class CheckRow extends StatelessWidget {
   final bool first;
   final String? detail;
 
+  /// Shown before [detail] on its line, or above it where both do not fit.
+  final Widget? picture;
+
+  /// Shown before the text, which with [inset] starts after it.
+  final Widget? lead;
+  final double? inset;
+
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final detailText = switch (detail) {
+      final d? => Txt(d, TextStyles.footnote, color: p.fg2),
+      null => null,
+    };
     return GroupRow(
       first: first,
       onTap: onTap,
+      inset: inset,
       children: [
+        if (lead case final l?) ...[l, const SizedBox(width: Space.sm)],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Txt(text, TextStyles.body),
-              if (detail case final d?)
-                Txt(d, TextStyles.footnote, color: p.fg2),
+              if (picture case final pic?)
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.xs),
+                  child: Wrap(
+                    spacing: Space.sm,
+                    runSpacing: Space.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [pic, ?detailText],
+                  ),
+                )
+              else
+                ?detailText,
             ],
           ),
         ),
@@ -240,7 +268,8 @@ class ToggleRow extends StatelessWidget {
 /// A setting stepper: [label], then minus and plus around [value], which
 /// is centered at [valueWidth] or wider. Where the label does not fit on one
 /// line beside the stepper, or one of the [alike] rows' labels would not,
-/// the stepper goes under the label, at the end, so those rows match.
+/// the stepper goes under the label, at the end, so those rows match. A
+/// [glyph] leads the label in the accent; a stepper under it spans the row.
 class StepRow extends StatelessWidget {
   const StepRow(
     this.label,
@@ -253,6 +282,7 @@ class StepRow extends StatelessWidget {
     required this.onLess,
     required this.onMore,
     this.alike = const [],
+    this.glyph,
   });
 
   final String label;
@@ -264,6 +294,7 @@ class StepRow extends StatelessWidget {
   final VoidCallback onLess;
   final VoidCallback onMore;
   final List<String> alike;
+  final Glyph? glyph;
 
   @override
   Widget build(BuildContext context) {
@@ -283,15 +314,31 @@ class StepRow extends StatelessWidget {
         MiniStep(Glyph.plus, more, onMore),
       ],
     );
-    final text = Txt(label, TextStyles.body);
+    final lead = glyph == null ? 0.0 : Sizes.icon + Space.sm;
+    final text = switch (glyph) {
+      null => Txt(label, TextStyles.body),
+      final g => Row(
+        spacing: Space.sm,
+        children: [
+          GlyphIcon(g, color: RepsilonTheme.of(context).accent),
+          Expanded(child: Txt(label, TextStyles.body)),
+        ],
+      ),
+    };
     return GroupRow(
       first: first,
+      inset: Space.lg + lead,
       children: [
         Expanded(
           child: LayoutBuilder(
             builder: (context, box) {
               final room =
-                  box.maxWidth - shown - Sizes.tapTarget * 2 - Space.sm - 1;
+                  box.maxWidth -
+                  lead -
+                  shown -
+                  Sizes.tapTarget * 2 -
+                  Space.sm -
+                  1;
               final fits = [
                 label,
                 ...alike,
@@ -364,12 +411,77 @@ class ProgramPicker extends StatelessWidget {
           prog.id == selected,
           () => onSelect(prog.id),
           first: i == 0,
-          detail:
-              '${prog.days.length} days · '
-              '${prog.gzclp ? 'T1, T2, T3 progression' : '3-week cycle'}',
+          picture: DayStrip(prog),
+          detail: prog.gzclp ? 'T1, T2, T3 progression' : '3-week cycle',
         ),
     ],
   );
+}
+
+/// What a program day trains, by the primary muscles of all its lifts: the
+/// trunk counts for neither half, so a deadlift is a lower-body lift.
+enum DayFocus {
+  upper('upper body', Glyph.bodyUpper),
+  lower('lower body', Glyph.bodyLower),
+  full('full body', Glyph.body);
+
+  const DayFocus(this.label, this.glyph);
+
+  final String label;
+  final Glyph glyph;
+
+  static const _lower = {
+    Muscle.glutes,
+    Muscle.quads,
+    Muscle.hamstrings,
+    Muscle.adductors,
+    Muscle.calves,
+  };
+  static const _trunk = {Muscle.abs, Muscle.obliques, Muscle.lowerBack};
+
+  static DayFocus of(ProgramDay day) {
+    final muscles = {
+      for (final s in day.slots) ...?const Builtins().targets(s.ex)?.primary,
+    }.difference(_trunk);
+    final legs = muscles.where(_lower.contains).length;
+    return switch ((legs, muscles.length - legs)) {
+      (0, > 0) => upper,
+      (> 0, 0) => lower,
+      _ => full,
+    };
+  }
+}
+
+/// [program]'s rotation, a figure a day, the half each day trains in the
+/// accent.
+class DayStrip extends StatelessWidget {
+  const DayStrip(this.program, {super.key});
+
+  final Program program;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final days = [for (final d in program.days) DayFocus.of(d)];
+    return Semantics(
+      label:
+          '${plural(days.length, 'day').replaceAll(nb, ' ')}: '
+          '${days.map((d) => d.label).join(', ')}',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Space.xs,
+        children: [
+          for (final d in days)
+            Stack(
+              children: [
+                GlyphIcon(Glyph.body, color: p.muscle, size: Sizes.tabIcon),
+                GlyphIcon(d.glyph, color: p.accent, size: Sizes.tabIcon),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// "N days · 3-week cycle" for a split.

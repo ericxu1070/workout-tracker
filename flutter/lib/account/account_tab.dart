@@ -36,9 +36,8 @@ class AccountTab extends StatelessWidget {
     required this.friends,
     required this.onFriend,
     required this.onCompare,
-    this.pass,
+    this.passes = const [],
     required this.onPass,
-    required this.onEditPass,
     this.photos = const [],
     required this.onPhotos,
   });
@@ -58,11 +57,9 @@ class AccountTab extends StatelessWidget {
   /// Signs in, or opens Social to add friends.
   final VoidCallback onCompare;
 
-  /// The gym pass, which [onPass] shows full screen; [onEditPass] adds or
-  /// changes it.
-  final GymPass? pass;
+  /// The gym passes, which [onPass] lists, or adds the first of.
+  final List<GymPass> passes;
   final VoidCallback onPass;
-  final VoidCallback onEditPass;
 
   /// The progress photos, oldest first, which [onPhotos] opens.
   final List<Meal> photos;
@@ -86,10 +83,9 @@ class AccountTab extends StatelessWidget {
           ...account,
           const SizedBox(height: Space.xxl),
           AccountTiles(
-            pass: pass,
+            passes: passes,
             photos: photos,
             onPass: onPass,
-            onEditPass: onEditPass,
             onPhotos: onPhotos,
           ),
           const GroupHeader('Strength'),
@@ -105,6 +101,7 @@ class AccountTab extends StatelessWidget {
             children: [
               _Link(
                 'Strength',
+                glyph: Glyph.trophy,
                 peer?.age == null
                     ? 'Who you are compared with, and your birth year'
                     : 'Who you are compared with',
@@ -114,6 +111,7 @@ class AccountTab extends StatelessWidget {
               if (friends?.isEmpty ?? false)
                 _Link(
                   'Compare with friends',
+                  glyph: Glyph.users,
                   'Add friends by code and compare your best sets',
                   onCompare,
                   first: false,
@@ -138,6 +136,8 @@ class AccountTab extends StatelessWidget {
                   ),
                 _Link(
                   'Add a friend',
+                  glyph: Glyph.users,
+                  inset: Space.lg,
                   'Friends, requests and your friend code',
                   onCompare,
                   first: false,
@@ -158,6 +158,8 @@ class _Link extends StatelessWidget {
     this.onTap, {
     required this.first,
     this.quiet = false,
+    this.glyph,
+    this.inset,
   });
 
   final String title;
@@ -165,6 +167,8 @@ class _Link extends StatelessWidget {
   final VoidCallback onTap;
   final bool first;
   final bool quiet;
+  final Glyph? glyph;
+  final double? inset;
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +176,8 @@ class _Link extends StatelessWidget {
     return GroupRow(
       first: first,
       onTap: onTap,
+      glyph: glyph,
+      inset: inset,
       children: [
         Expanded(
           child: Column(
@@ -191,45 +197,46 @@ class _Link extends StatelessWidget {
   }
 }
 
-/// The gym pass and the progress photos as two tiles: the pass's barcode,
-/// or a barcode's outline until there is one, and the newest photo with the
-/// count, or a figure's outline until there is one. The pass tile shows the
-/// pass ([onPass]) and, held, changes it ([onEditPass]); without a pass a
-/// tap adds one.
+/// The gym passes and the progress photos as two tiles: the first pass's
+/// barcode with the count when there are more, or a barcode's outline until
+/// there is one, and the newest photo with the count, or a figure's outline
+/// until there is one. The pass tile opens the passes, or adds the first
+/// ([onPass]).
 class AccountTiles extends StatelessWidget {
   const AccountTiles({
     super.key,
-    required this.pass,
+    required this.passes,
     required this.photos,
     required this.onPass,
-    required this.onEditPass,
     required this.onPhotos,
   });
 
-  final GymPass? pass;
+  final List<GymPass> passes;
   final List<Meal> photos;
   final VoidCallback onPass;
-  final VoidCallback onEditPass;
   final VoidCallback onPhotos;
 
   @override
   Widget build(BuildContext context) => TileRow([
     VisualTile(
-      label: 'Gym pass',
-      said: switch (pass) {
-        final p? => 'Gym pass, ${p.gym}, show full screen',
-        null => 'Add gym pass',
+      label: passes.length > 1 ? 'Gym passes' : 'Gym pass',
+      said: switch (passes) {
+        [] => 'Add gym pass',
+        [final p] => 'Gym pass, ${p.gym}',
+        _ => 'Gym passes, ${passes.length} passes',
       },
-      picture: switch (pass) {
-        final p? => PassMark(p),
-        null => _Outline(
+      picture: switch (passes) {
+        [] => _Outline(
           (color) =>
               GlyphIcon(Glyph.barcode, color: color, size: Sizes.tileGlyph),
         ),
+        [final p] => PassMark(p),
+        [final p, ...] => Stack(
+          fit: StackFit.expand,
+          children: [PassMark(p), _Count(passes.length)],
+        ),
       },
-      onTap: pass == null ? onEditPass : onPass,
-      onLongPress: pass == null ? null : onEditPass,
-      longPressLabel: 'Edit gym pass',
+      onTap: onPass,
     ),
     VisualTile(
       label: 'Progress photos',
@@ -367,5 +374,36 @@ class _Latest extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+/// [count] in a dark pill at the pass tile picture's bottom corner, as the
+/// photos tile shows its count.
+class _Count extends StatelessWidget {
+  const _Count(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => PositionedDirectional(
+    end: Space.sm,
+    bottom: Space.sm,
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: withAlpha(Shades.black, 0.6),
+        shape: const StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.sm,
+          vertical: Space.xs / 2,
+        ),
+        child: Txt(
+          '$count',
+          TextStyles.tabularOf(TextStyles.weighted(TextStyles.caption, 600)),
+          color: Shades.white,
+        ),
+      ),
+    ),
   );
 }

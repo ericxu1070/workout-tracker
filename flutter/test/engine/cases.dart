@@ -29,7 +29,11 @@ void replay(
       Platform.environment['CHANGED_CASES'] == 'write') {
     final lines = [
       for (final c in read(changedFile))
-        jsonEncode({'in': c['in'], 'out': run(c['in'] as Input)}),
+        jsonEncode(
+          {'in': c['in'], 'out': run(c['in'] as Input)},
+          toEncodable: (o) =>
+              o is double ? '$o' : throw JsonUnsupportedObjectError(o),
+        ),
     ];
     changedFile.writeAsStringSync('[\n${lines.join(',\n')}\n]\n');
   }
