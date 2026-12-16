@@ -1033,7 +1033,7 @@ final class TrackMotion {
   /// stretched and magnified as drawn, stays [_clear] from the held finger
   /// and [Space.xs] from the captured bubble and from every other caption
   /// shown, or no nearer than with no lean where its size alone comes
-  /// nearer, but never over the finger, and its own caption, moved down under it, stays in its room; a
+  /// nearer, but never over any of them, and its own caption, moved down under it, stays in its room; a
   /// bubble not free to lean keeps only the last.
   double _most(int i, Offset dir, double len) {
     final finger = _fingers[i];
@@ -1063,28 +1063,30 @@ final class TrackMotion {
       }
 
       return [
-        if (finger != null) ...[clear(finger, _clear), clear(finger, 0)],
-        if (round != null)
-          switch (_centers[by!] - at + round.at) {
-            final center when (center - e.at).distance > round.a => clear(
-              center - (center - e.at) / (center - e.at).distance * round.a,
-              Space.xs,
-            ),
-            _ => 0,
-          },
-        for (final k in captions)
-          switch (Offset(
-            e.at.dx.clamp(k.left, k.right),
-            e.at.dy.clamp(k.top, k.bottom),
-          )) {
-            final q when q != e.at => clear(q, Space.xs),
-            _ => 0,
-          },
+        for (final (q, gap) in [
+          if (finger != null) (finger, _clear),
+          if (round != null)
+            switch (_centers[by!] - at + round.at) {
+              final c when (c - e.at).distance > round.a => (
+                c - (c - e.at) / (c - e.at).distance * round.a,
+                Space.xs,
+              ),
+              _ => (null, 0.0),
+            },
+          for (final k in captions)
+            switch (Offset(
+              e.at.dx.clamp(k.left, k.right),
+              e.at.dy.clamp(k.top, k.bottom),
+            )) {
+              final q when q != e.at => (q, Space.xs),
+              _ => (null, 0.0),
+            },
+        ])
+          ...q == null ? [0.0, 0.0] : [clear(q, gap), clear(q, 0)],
       ];
     }
 
-    final rest = gaps(0);
-    if (finger != null) rest[1] = 1;
+    final rest = [for (final (k, g) in gaps(0).indexed) k.isOdd ? 1.0 : g];
     bool fits(double l) {
       if (_drop(i, _ellipse(i, m, dir, l)) > _below[i]) return false;
       final now = gaps(l);

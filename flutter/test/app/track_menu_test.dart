@@ -1097,9 +1097,7 @@ void main() {
 
   testWidgets('Track at 360 dp: the arc as the table draws it, lifted as one '
       'piece until Cardio and Weight clear the bar by 4 dp past a capture\'s '
-      'growth, Workout\'s three over it', (
-    tester,
-  ) async {
+      'growth, Workout\'s three over it', (tester) async {
     await launch(tester, weighed());
     await tapTrack(tester);
     await settle(tester);
