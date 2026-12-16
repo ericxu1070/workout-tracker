@@ -36,7 +36,6 @@ Widget _tab(Palette palette, double scale, List<FriendCompare> friends) =>
             onFriend: (_) {},
             onCompare: () {},
             onPass: () {},
-            onEditPass: () {},
             onPhotos: () {},
           ),
         ),
