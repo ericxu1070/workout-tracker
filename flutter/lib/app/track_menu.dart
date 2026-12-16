@@ -76,11 +76,11 @@ const _catch = 16.0;
 const _letGo = 12.0;
 const _finger = 40.0;
 const _still = 12.0;
-const _pullSpread = 70.0;
-const _pullFade = 32.0;
+const _pullSpread = 110.0;
+const _clear = Space.sm;
 const _lean = 12.0;
-const _long = 0.3;
-const _thin = 0.12;
+const _long = 0.5;
+const _thin = 0.18;
 const _dim = 0.4;
 const _blur = 2.0;
 
@@ -91,6 +91,17 @@ const _falls = [(at: 50, ms: 150), (at: 25, ms: 150), (at: 0, ms: 150)];
 final _caption = TextStyles.weighted(TextStyles.footnote, 500);
 
 int _ring(int i) => _middle - (i - _middle).abs();
+
+/// A bubble's circle as drawn, from its rest center: its center, the unit
+/// line it leans along, and its half lengths along that line and across.
+typedef _Egg = ({
+  Offset at,
+  Offset dir,
+  double back,
+  double front,
+  double b,
+  Offset glyph,
+});
 
 /// A bubble at rest: its center in the menu's layer, its diameter, and the
 /// caption under it as laid out within [wrap].
@@ -287,27 +298,59 @@ bool _near(Offset p, List<Offset> points, double pad) {
 }
 
 /// A value that follows its target on a spring, from wherever it is and as
-/// fast as it moves, or jumps there with animations off.
-final class _Aimed {
-  _Aimed(TickerProvider vsync, this._to)
-    : c = AnimationController.unbounded(vsync: vsync, value: _to);
+/// fast as it moves, or jumps there with animations off. Each frame steps
+/// the spring by the time since the last, so a target moved on every frame
+/// is still followed.
+final class _Aimed extends ValueNotifier<double> {
+  _Aimed(TickerProvider vsync, this._to) : super(_to) {
+    _ticker = vsync.createTicker(_tick);
+  }
 
-  final AnimationController c;
+  late final Ticker _ticker;
   double _to;
+  double _velocity = 0;
+  SpringDescription? _spring;
+  Duration _last = Duration.zero;
 
   void aim(double to, SpringDescription spring, {required bool on}) {
     if (!on) {
       rest(to);
       return;
     }
-    if ((_to - to).abs() < 1e-4) return;
     _to = to;
-    c.animateWith(
-      SpringSimulation(spring, c.value, to, c.velocity, snapToEnd: true),
-    );
+    _spring = spring;
+    if (!_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
   }
 
-  void rest(double at) => c.value = _to = at;
+  void rest(double at) {
+    _ticker.stop();
+    _spring = null;
+    _velocity = 0;
+    value = _to = at;
+  }
+
+  void _tick(Duration elapsed) {
+    final spring = _spring;
+    if (spring == null) return;
+    final t = (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
+    _last = elapsed;
+    final sim = SpringSimulation(spring, value, _to, _velocity);
+    if (sim.isDone(t)) {
+      rest(_to);
+      return;
+    }
+    _velocity = sim.dx(t);
+    value = sim.x(t);
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
 }
 
 /// The Track button's menu: five bubbles on an arc over the button, Workout
@@ -353,13 +396,9 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   late final _mags = [for (final _ in _all) _Aimed(this, 1)];
   late final _xs = [for (final _ in _all) _Aimed(this, 0)];
   late final _ys = [for (final _ in _all) _Aimed(this, 0)];
-  late final _motion = TrackMotion._(
-    _t,
-    _shut,
-    _sub.c,
-    [for (final m in _mags) m.c],
-    [for (final (i, x) in _xs.indexed) (x.c, _ys[i].c)],
-  );
+  late final _motion = TrackMotion._(_t, _shut, _sub, _mags, [
+    for (final (i, x) in _xs.indexed) (x, _ys[i]),
+  ]);
   final _bloomed = ValueNotifier(false);
   final _shown = ValueNotifier(false);
   final _page = GlobalKey();
@@ -372,7 +411,6 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   PointerDownEvent? _press;
   var _dragging = false;
   var _snapping = false;
-  int? _over;
   Timer? _resting;
   Offset _restAt = Offset.zero;
 
@@ -400,8 +438,10 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void dispose() {
     widget.open.removeListener(_moved);
     _resting?.cancel();
-    for (final c in [_t, _shut, _sub.c, ..._motion._mags, ..._motion._pulls]) {
-      c.dispose();
+    _t.dispose();
+    _shut.dispose();
+    for (final a in [_sub, ..._mags, ..._xs, ..._ys]) {
+      a.dispose();
     }
     _bloomed.dispose();
     _shown.dispose();
@@ -413,12 +453,14 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void _moved() {
     final on = Motion.on(context);
     if (widget.open.value) {
+      HapticFeedback.mediumImpact();
       _motion
         .._plan = _held ? _bloom : _tap
         .._kept = null;
       _t.duration = Duration(milliseconds: _motion._plan.ms);
       _shut.value = 0;
       _sub.rest(0);
+      _restAll();
       _bloomed.value = false;
       if (_blurred.value == null) _snapNext();
       _shown.value = true;
@@ -433,13 +475,17 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _press = null;
     _dragging = false;
     _resting?.cancel();
-    _over = null;
+    _motion._over = null;
     _t.stop();
     final kept = _motion._kept;
     for (var i = 0; i < _all.length; i++) {
       if (i == kept) continue;
-      _aimAt(i, 1, Offset.zero, on);
+      final p = on ? _motion.pull(i) : Offset.zero;
+      _mags[i].aim(1, Motion.magnify, on: on);
+      _xs[i].rest(p.dx);
+      _ys[i].rest(p.dy);
     }
+    _motion._fingers.fillRange(0, _all.length, null);
     if ((kept ?? 0) < _arc.length) _sub.aim(0, Motion.collapse, on: on);
     _bloomed.value = false;
     if (on) {
@@ -458,13 +504,18 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _bloomed.value = false;
     _motion._kept = null;
     _sub.rest(0);
+    _restAll();
+    _blurred.value?.dispose();
+    _blurred.value = null;
+  }
+
+  void _restAll() {
     for (var i = 0; i < _all.length; i++) {
       _mags[i].rest(1);
       _xs[i].rest(0);
       _ys[i].rest(0);
     }
-    _blurred.value?.dispose();
-    _blurred.value = null;
+    _motion._fingers.fillRange(0, _all.length, null);
   }
 
   void _snapNext() {
@@ -515,6 +566,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   }
 
   void _tapped(int i) {
+    HapticFeedback.mediumImpact();
     if (i == _middle && _more.isNotEmpty && !_bloomed.value) {
       _bloomSubs(focus: true);
     } else {
@@ -522,9 +574,10 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     }
   }
 
-  void _bloomSubs({bool focus = false}) {
+  void _bloomSubs({bool focus = false, bool tick = false}) {
     if (_more.isEmpty || _bloomed.value || !widget.open.value) return;
     _bloomed.value = true;
+    if (tick) HapticFeedback.lightImpact();
     _sub.aim(1, Motion.bloom, on: Motion.on(context));
     if (!focus) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -553,7 +606,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
         best = i;
       }
     }
-    final held = _over;
+    final held = _motion._over;
     if (held != null &&
         _visible(held) &&
         d(held) < _edge(held) + _letGo &&
@@ -574,7 +627,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _ys[i].aim(pull.dy, Motion.magnify, on: on);
   }
 
-  void _follow(Offset local) {
+  void _follow(Offset local, {bool lift = false}) {
     final on = Motion.on(context);
     if (_bloomed.value && !_inCorridor(local)) _collapse();
     final caught = _caught(local);
@@ -582,44 +635,46 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       (((local - _plus).distance - Sizes.trackButton / 2) / Sizes.trackButton)
           .clamp(0.0, 1.0),
     );
+    final drawn = [for (var i = 0; i < _spots.length; i++) _motion.pull(i)];
+    final changed = caught != _motion._over;
+    _motion._over = caught;
+    bool free(int i) => on && i != caught && _visible(i);
+    for (final (i, s) in _spots.indexed) {
+      _motion._fingers[i] = free(i) ? local - s.at : null;
+      _xs[i].value = drawn[i].dx;
+      _ys[i].value = drawn[i].dy;
+    }
     for (final (i, s) in _spots.indexed) {
       final v = local - s.at;
       final d = v.distance;
-      final free = on && caught == null && _visible(i);
       final mag = i == caught
           ? _capture
-          : free
+          : free(i) && caught == null
           ? 1 + _swell * reach * _gauss(d, _spread)
           : 1.0;
-      final pull = free && d > 0
+      final pull = free(i) && d > 0
           ? v /
                 d *
-                (_lean *
-                    reach *
-                    _gauss(d, _pullSpread) *
-                    Curves.easeInOut.transform(
-                      ((d - _edge(i)) / _pullFade).clamp(0.0, 1.0),
-                    ))
+                _motion._most(i, v / d, _lean * reach * _gauss(d, _pullSpread))
           : Offset.zero;
       _aimAt(i, mag, pull, on);
     }
-    if (caught == _over) {
+    if (!changed) {
       if (caught == _middle && (local - _restAt).distance > _still) {
         _rest(local);
       }
       return;
     }
-    _over = caught;
     _resting?.cancel();
-    if (caught != null) HapticFeedback.selectionClick();
+    if (caught != null && !lift) HapticFeedback.lightImpact();
     if (caught != _middle) return;
-    _sub.c.value > 0 ? _bloomSubs() : _rest(local);
+    _sub.value > 0 ? _bloomSubs() : _rest(local);
   }
 
   void _rest(Offset local) {
     _restAt = local;
     _resting?.cancel();
-    _resting = Timer(_dwell, _bloomSubs);
+    _resting = Timer(_dwell, () => _bloomSubs(tick: true));
   }
 
   void _hold() {
@@ -673,10 +728,11 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       case PointerMoveEvent():
         _follow(_local(e.position));
       case PointerUpEvent():
-        _follow(_local(e.position));
-        final over = _over;
+        _follow(_local(e.position), lift: true);
+        final over = _motion._over;
         _held = false;
         if (over != null) {
+          HapticFeedback.mediumImpact();
           _pick(over);
         } else {
           _close();
@@ -699,12 +755,45 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _spots = _arrange(
       width: size.width,
       plus: _plus,
-      floor: size.height - space - Space.sm - widget.lift,
+      floor:
+          size.height -
+          space -
+          widget.lift -
+          Space.xs -
+          (_capture - 1) * Sizes.bubble / 2,
       ceiling: MediaQuery.paddingOf(context).top + Space.sm,
       text: MediaQuery.textScalerOf(context),
       labels: [for (final o in widget.options) o.label],
       subLabels: [for (final o in _more) o.label],
     );
+    final line = size.height - space - widget.lift - Space.xs;
+    final plus = Rect.fromCircle(center: _plus, radius: Sizes.trackButton / 2);
+    double below(int i) {
+      final c = _shapes(_spots[i])[1];
+      var room = line - c.bottom;
+      for (final (j, o) in _spots.indexed) {
+        for (final r in [
+          if (j != i) ...[
+            Rect.fromCircle(center: o.at, radius: _capture * o.bubble / 2),
+            _shapes(o)[1],
+          ],
+          plus,
+        ]) {
+          if (r.bottom > c.bottom &&
+              r.left < c.right + Space.xs &&
+              c.left < r.right + Space.xs) {
+            room = math.min(room, r.top - Space.xs - c.bottom);
+          }
+        }
+      }
+      return math.max(0, room);
+    }
+
+    _motion
+      .._centers = [for (final s in _spots) s.at]
+      .._captions = [for (final s in _spots) _shapes(s)[1]]
+      .._radii = [for (final s in _spots) s.bubble / 2]
+      .._below = [for (var i = 0; i < _spots.length; i++) below(i)];
     Widget bubble(int i) {
       final s = _spots[i];
       final slot = math.max(s.bubble, s.caption.width + 1);
@@ -813,17 +902,24 @@ final class TrackMotion {
 
   final AnimationController _t;
   final AnimationController _shut;
-  final AnimationController _sub;
-  final List<AnimationController> _mags;
-  final List<(AnimationController, AnimationController)> _xy;
-
-  Iterable<AnimationController> get _pulls => _xy.expand((p) => [p.$1, p.$2]);
+  final _Aimed _sub;
+  final List<_Aimed> _mags;
+  final List<(_Aimed, _Aimed)> _xy;
 
   /// What moves the scrim, and what moves any bubble.
   final Listenable fade;
   final Listenable tick;
   _Plan _plan = _tap;
   int? _kept;
+  int? _over;
+
+  /// The bubble a held finger has captured, if any.
+  int? get captured => _over;
+  late final _fingers = List<Offset?>.filled(_mags.length, null);
+  List<Offset> _centers = const [];
+  List<Rect> _captions = const [];
+  List<double> _radii = const [];
+  List<double> _below = const [];
 
   /// Whether the menu opened on a hold, as a quick bloom.
   bool get held => _plan.held;
@@ -880,37 +976,205 @@ final class TrackMotion {
   /// Bubble [i]'s magnify under a held finger.
   double magnify(int i) => _mags[i].value;
 
-  /// How far bubble [i] leans toward a held finger, in dp; it stretches
-  /// along that line in step.
-  Offset pull(int i) => Offset(_xy[i].$1.value, _xy[i].$2.value);
+  /// How far bubble [i] leans toward a held finger, in dp, never so far
+  /// that its circle reaches the finger even while its spring lags behind
+  /// it; it stretches along that line in step, and both shrink away as it
+  /// falls.
+  Offset pull(int i) {
+    final p = _leant(i);
+    final len = p.distance;
+    return len > 0 ? p / len * _most(i, p / len, len) : p;
+  }
 
-  double _stretch(int i) => pull(i).distance / _lean;
+  /// Bubble [i]'s lean as its springs have it, before [_most] bounds it.
+  Offset _leant(int i) => Offset(_xy[i].$1.value, _xy[i].$2.value) * _left(i);
 
-  /// Bubble [i]'s circle leaning and stretched toward the finger: longer
-  /// along the line to it and narrower across, about the circle's center.
-  Matrix4 stretch(int i) {
+  /// Bubble [i]'s circle magnified [m] and leaning [l] along [dir], from its
+  /// rest center, as an egg: its widest line, its half lengths behind that
+  /// line and toward [dir], its half width, and where its glyph sits. Only
+  /// the end toward [dir] reaches out: the back half keeps the circle's
+  /// length and the front half takes the whole stretch. It grows about its
+  /// center while its caption has room to move down by the growth, and
+  /// rises by the rest.
+  _Egg _ellipse(int i, double m, Offset dir, double l) {
+    final r = _radii[i];
+    final u = l / _lean;
+    final sink = Offset(0, -math.max(0.0, (m - 1) * r - _below[i]));
+    return (
+      at: sink,
+      dir: dir,
+      back: m * r,
+      front: m * r * (1 + 2 * _long * u),
+      b: m * r * math.max(0.5, 1 - _thin * u),
+      glyph: sink + dir * (m * l),
+    );
+  }
+
+  /// Bubble [i]'s circle as drawn this frame.
+  _Egg _drawn(int i) {
     final p = pull(i);
-    final u = _stretch(i);
-    return Matrix4.translationValues(p.dx, p.dy, 0)
-      ..rotateZ(p.direction)
-      ..scaleByDouble(1 + _long * u, math.max(0.5, 1 - _thin * u), 1, 1)
-      ..rotateZ(-p.direction);
+    final l = p.distance;
+    final dir = l > 0 ? p / l : const Offset(0, 1);
+    return _ellipse(i, magnify(i), dir, l);
+  }
+
+  /// How far below bubble [i]'s rest circle the ellipse [e] reaches, which
+  /// its caption moves down by.
+  double _drop(int i, _Egg e) => math.max(
+    0.0,
+    e.at.dy +
+        math.sqrt(
+          math.pow(e.dir.dy < 0 ? e.back : e.front, 2) * e.dir.dy * e.dir.dy +
+              e.b * e.b * e.dir.dx * e.dir.dx,
+        ) -
+        _radii[i],
+  );
+
+  /// The furthest bubble [j]'s caption can move down this frame: its drop
+  /// at no lean or at the whole lean its springs have, as the drop between
+  /// is never more than at either end, and never past its room.
+  double _sag(int j) {
+    final p = _leant(j);
+    final l = p.distance;
+    final dir = l > 0 ? p / l : const Offset(0, 1);
+    final m = magnify(j);
+    return math.min(
+      _below[j],
+      math.max(
+        _drop(j, _ellipse(j, m, dir, 0)),
+        _drop(j, _ellipse(j, m, dir, l)),
+      ),
+    );
+  }
+
+  /// The longest lean up to [len] along [dir] at which bubble [i]'s circle,
+  /// stretched and magnified as drawn, stays [_clear] from the held finger
+  /// and [Space.xs] from the captured bubble and from every other caption
+  /// shown, or no nearer than with no lean where its size alone comes
+  /// nearer, but never over any of them, and its own caption, moved down under it, stays in its room; a
+  /// bubble not free to lean keeps only the last.
+  double _most(int i, Offset dir, double len) {
+    final finger = _fingers[i];
+    final m = magnify(i);
+    final across = Offset(-dir.dy, dir.dx);
+    final by = _over;
+    final round = finger == null || by == null ? null : _drawn(by);
+    final at = _centers[i];
+    final captions = [
+      if (finger != null)
+        for (var j = 0; j < _captions.length; j++)
+          if (j != i && (j < _arc.length || bloom > 0))
+            Rect.fromLTRB(
+              _captions[j].left,
+              _captions[j].top,
+              _captions[j].right,
+              _captions[j].bottom + _sag(j),
+            ).shift(-at),
+    ];
+    List<double> gaps(double l) {
+      final e = _ellipse(i, m, dir, l);
+      double clear(Offset q, double gap) {
+        final v = q - e.at;
+        final along = v.dx * dir.dx + v.dy * dir.dy;
+        final x = along / ((along < 0 ? e.back : e.front) + gap);
+        final y = (v.dx * across.dx + v.dy * across.dy) / (e.b + gap);
+        return x * x + y * y;
+      }
+
+      return [
+        for (final (q, gap) in [
+          if (finger != null) (finger, _clear),
+          if (round != null)
+            switch (_centers[by!] - at + round.at) {
+              final c when (c - e.at).distance > round.front => (
+                c - (c - e.at) / (c - e.at).distance * round.front,
+                Space.xs,
+              ),
+              _ => (null, 0.0),
+            },
+          for (final k in captions)
+            switch (Offset(
+              e.at.dx.clamp(k.left, k.right),
+              e.at.dy.clamp(k.top, k.bottom),
+            )) {
+              final q when q != e.at => (q, Space.xs),
+              _ => (null, 0.0),
+            },
+        ])
+          ...q == null ? [0.0, 0.0] : [clear(q, gap), clear(q, 0)],
+      ];
+    }
+
+    final rest = [for (final (k, g) in gaps(0).indexed) k.isOdd ? 1.0 : g];
+    bool fits(double l) {
+      if (_drop(i, _ellipse(i, m, dir, l)) > _below[i]) return false;
+      final now = gaps(l);
+      for (var k = 0; k < now.length; k++) {
+        if (now[k] < math.min(1, rest[k])) return false;
+      }
+      return true;
+    }
+
+    if (fits(len)) return len;
+    var lo = 0.0;
+    var hi = len;
+    for (var k = 0; k < 12; k++) {
+      final mid = (lo + hi) / 2;
+      if (fits(mid)) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+
+  /// Bubble [i]'s circle magnified and stretched toward the finger: longer
+  /// along the line to it and narrower across, its far edge kept, and
+  /// risen as far as its caption has no room to move down.
+  Matrix4 stretch(int i) {
+    final e = _drawn(i);
+    final r = _radii[i];
+    return Matrix4.translationValues(e.at.dx, e.at.dy, 0)
+      ..rotateZ(e.dir.direction)
+      ..scaleByDouble(e.back / r, e.b / r, 1, 1)
+      ..rotateZ(-e.dir.direction);
+  }
+
+  /// Bubble [i]'s outline in its own box of [size], before [stretch]: the
+  /// circle's back half, and a front half longer by the whole stretch.
+  Path egg(int i, Size size) {
+    final e = _drawn(i);
+    final r = size.width / 2;
+    final f = r * e.front / e.back;
+    return (Path()
+          ..addArc(Rect.fromLTRB(-r, -r, r, r), math.pi / 2, math.pi)
+          ..arcTo(Rect.fromLTRB(-f, -r, f, r), -math.pi / 2, math.pi, false)
+          ..close())
+        .transform(
+          (Matrix4.translationValues(
+            r,
+            r,
+            0,
+          )..rotateZ(e.dir.direction)).storage,
+        );
   }
 
   /// The inverse of [stretch]'s shape, so the glyph in the circle stays
-  /// upright and true.
+  /// upright and true, moved to where its lean puts it.
   Matrix4 unstretch(int i) {
-    final p = pull(i);
-    final u = _stretch(i);
-    return Matrix4.rotationZ(p.direction)
-      ..scaleByDouble(
-        1 / (1 + _long * u),
-        1 / math.max(0.5, 1 - _thin * u),
-        1,
-        1,
-      )
-      ..rotateZ(-p.direction);
+    final e = _drawn(i);
+    final m = magnify(i);
+    final to = (e.glyph - e.at) * (_radii[i] / e.back);
+    return Matrix4.translationValues(to.dx, to.dy, 0)
+      ..rotateZ(e.dir.direction)
+      ..scaleByDouble(1, m * _radii[i] / e.b, 1, 1)
+      ..rotateZ(-e.dir.direction);
   }
+
+  /// Bubble [i]'s caption moved down as far as its circle reaches below its
+  /// rest bottom, so the circle never passes over it.
+  Matrix4 lower(int i) => Matrix4.translationValues(0, _drop(i, _drawn(i)), 0);
 
   double opacity(int i) {
     final shown = i < _arc.length
@@ -923,7 +1187,7 @@ final class TrackMotion {
     return shown * left * dim;
   }
 
-  /// Bubble [i]'s whole scale.
+  /// Bubble [i]'s circle's whole scale.
   double scale(int i) => grow(i) * magnify(i);
 }
 
@@ -981,7 +1245,7 @@ class _Bubble extends StatelessWidget {
             moved(
               motion.stretch,
               PhysicalShape(
-                clipper: const ShapeBorderClipper(shape: CircleBorder()),
+                clipper: _EggClip(motion, index),
                 elevation: Elevation.bar,
                 color: fill,
                 shadowColor: Shades.black,
@@ -1015,13 +1279,20 @@ class _Bubble extends StatelessWidget {
                 ),
               ),
             ),
-            RepaintBoundary(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: slot),
-                child: ExcludeSemantics(
-                  child: DefaultTextStyle.merge(
-                    textWidthBasis: TextWidthBasis.longestLine,
-                    child: Txt(option.label, _caption, align: TextAlign.center),
+            moved(
+              motion.lower,
+              RepaintBoundary(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: slot),
+                  child: ExcludeSemantics(
+                    child: DefaultTextStyle.merge(
+                      textWidthBasis: TextWidthBasis.longestLine,
+                      child: Txt(
+                        option.label,
+                        _caption,
+                        align: TextAlign.center,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1036,7 +1307,7 @@ class _Bubble extends StatelessWidget {
       builder: (context, child) {
         final t =
             from * (1 - motion.travel(index)) + ride * motion.ride(index) + o;
-        final s = motion.scale(index);
+        final s = motion.grow(index);
         return Transform(
           transform: Matrix4.translationValues(t.dx, t.dy, 0)
             ..scaleByDouble(s, s, 1, 1)
@@ -1082,4 +1353,17 @@ class TrackScrim extends CustomPainter {
   @override
   bool shouldRepaint(TrackScrim old) =>
       old.motion != motion || old.blurred != blurred || old.color != color;
+}
+
+class _EggClip extends CustomClipper<Path> {
+  _EggClip(this.motion, this.index) : super(reclip: motion.tick);
+
+  final TrackMotion motion;
+  final int index;
+
+  @override
+  Path getClip(Size size) => motion.egg(index, size);
+
+  @override
+  bool shouldReclip(_EggClip old) => old.motion != motion || old.index != index;
 }

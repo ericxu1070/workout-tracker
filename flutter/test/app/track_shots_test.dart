@@ -68,6 +68,31 @@ void main() {
       await settle(tester);
       await _shot(tester, 'bloom-$name');
     }, skip: skip != null);
+
+    testWidgets('track menu held: Workout leaning down, its caption under it, '
+        'and Weight captured $name', (tester) async {
+      await _app(tester, dark: dark, width: width, text: text);
+      var from = trackCenter(tester);
+      final g = await tester.startGesture(from);
+      await tester.pump(Motion.longPress);
+      await settle(tester);
+      final workout = bubbleRect(tester, 'Workout');
+      final weight = bubbleRect(tester, 'Weight').center;
+      for (final (shot, to) in [
+        ('lean', workout.bottomCenter + const Offset(0, 40)),
+        ('weight', weight),
+      ]) {
+        for (var k = 1; k <= 20; k++) {
+          await g.moveTo(Offset.lerp(from, to, k / 20)!);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        from = to;
+        await tester.pump(const Duration(milliseconds: 400));
+        await _shot(tester, '$shot-$name');
+      }
+      await g.up();
+      await settle(tester);
+    }, skip: skip != null);
   }
 
   testWidgets('track menu tap strip', (tester) async {
