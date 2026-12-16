@@ -93,9 +93,11 @@ Future<void> rest(WidgetTester tester, [int ms = 600]) async {
 }
 
 /// Where each of the model's targets lies at 360 by 800 dp: the + button,
-/// a spot far from every bubble, each bubble's rest center, and the spot
-/// 6 dp past its catching edge: down from Workout, out to the side from
-/// the other four, and away from Workout for its three.
+/// a spot far from every bubble, each bubble's rest center, the spot
+/// 6 dp past its catching edge and the spot 10 dp from its center, past
+/// a phone's 8 dp touch slop but within a tap's 18: down from Workout,
+/// out to the side from the other four, and away from Workout for its
+/// three.
 final class Spots {
   Spots(this.plus, this.centers, this.radii);
 
@@ -104,22 +106,23 @@ final class Spots {
   final List<double> radii;
   static const off = Offset(24, 120);
 
+  static const nudge = 10.0;
+  static const phoneSlop = 8.0;
+
   double edge(int i) => radii[i] + 16;
 
-  Offset near(int i) {
-    final out = switch (i) {
-      2 => const Offset(0, 1),
-      < 5 => Offset((centers[i].dx - plus.dx).sign, 0),
-      _ => (centers[i] - centers[2]) / (centers[i] - centers[2]).distance,
-    };
-    return centers[i] + out * (edge(i) + 6);
-  }
+  Offset out(int i) => switch (i) {
+    2 => const Offset(0, 1),
+    < 5 => Offset((centers[i].dx - plus.dx).sign, 0),
+    _ => (centers[i] - centers[2]) / (centers[i] - centers[2]).distance,
+  };
 
   Offset at(List<Object?> t) => switch (t) {
     ['plus'] => plus,
     ['off'] => off,
     ['on', final int i] => centers[i],
-    ['near', final int i] => near(i),
+    ['near', final int i] => centers[i] + out(i) * (edge(i) + 6),
+    ['nudged', final int i] => centers[i] + out(i) * nudge,
     _ => throw ArgumentError('$t'),
   };
 
@@ -129,6 +132,7 @@ final class Spots {
     for (var i = 0; i < all.length; i++) ...[
       ['on', i],
       ['near', i],
+      ['nudged', i],
     ],
   ];
 }
@@ -169,8 +173,8 @@ void main() {
 
   testWidgets('the model\'s targets hold at 360 by 800 dp: each catches '
       'what the model says, sits apart from the others by more than a '
-      'touch slop, and lies in Workout\'s corridor exactly when the model '
-      'says', (tester) async {
+      'touch slop but its own nudge, and lies in Workout\'s corridor exactly '
+      'when the model says', (tester) async {
     final s = await spots(tester);
     final hull = [
       for (var i = 2; i < all.length; i++)
@@ -191,20 +195,30 @@ void main() {
     }
 
     final ts = s.targets;
+    int? bubble(List<Object?> t) => switch (t) {
+      ['on', final int i] || ['nudged', final int i] => i,
+      _ => null,
+    };
     for (final t in ts) {
       final p = s.at(t);
       for (final u in ts) {
-        if (u != t) {
-          expect(
-            (s.at(u) - p).distance,
-            greaterThan(kTouchSlop),
-            reason: '$t $u',
-          );
+        if (u == t) continue;
+        final d = (s.at(u) - p).distance;
+        if (bubble(t) != null && bubble(t) == bubble(u)) {
+          expect(d, closeTo(Spots.nudge, 1e-9), reason: '$t $u');
+          expect(d, greaterThan(Spots.phoneSlop), reason: '$t $u');
+          expect(d, lessThan(kTouchSlop), reason: '$t $u');
+        } else {
+          expect(d, greaterThan(kTouchSlop), reason: '$t $u');
         }
       }
       for (var j = 0; j < all.length; j++) {
         final d = (p - s.centers[j]).distance;
         if (t case ['on', final int i] when i == j) continue;
+        if (t case ['nudged', final int i] when i == j) {
+          expect(d, lessThan(s.radii[j]), reason: '$t');
+          continue;
+        }
         if (t case ['near', final int i] when i == j) {
           expect(d, closeTo(s.edge(j) + 6, 1e-9));
           continue;
@@ -212,7 +226,9 @@ void main() {
         expect(d, greaterThanOrEqualTo(s.edge(j) + 12), reason: '$t $j');
       }
       final inCorridor = switch (t) {
-        ['on', final int i] || ['near', final int i] => i == 2 || i >= 5,
+        ['on', final int i] ||
+        ['near', final int i] ||
+        ['nudged', final int i] => i == 2 || i >= 5,
         _ => false,
       };
       expect(corridor(p), inCorridor, reason: '$t');
@@ -225,7 +241,11 @@ void main() {
   ) async {
     final s = await spots(tester);
     for (final (n, c) in cases.indexed) {
-      final r = await rig(tester, still: c['still'] as bool);
+      final r = await rig(
+        tester,
+        still: c['still'] as bool,
+        slop: Spots.phoneSlop,
+      );
       final events = (c['events'] as List).cast<List>();
       final open = (c['open'] as List).cast<bool>();
       final sub = (c['sub'] as List).cast<bool>();
@@ -284,7 +304,7 @@ void main() {
       'slop but not 18 dp before the lift opens it with one tap haptic', (
     tester,
   ) async {
-    final r = await rig(tester, slop: 8);
+    final r = await rig(tester, slop: Spots.phoneSlop);
     await tester.tapAt(r.plus);
     await rest(tester);
     final food = bubbleRect(tester, 'Food').center;
@@ -296,18 +316,27 @@ void main() {
     await rest(tester);
     expect(r.picked, ['Food']);
     expect(haptics(r.calls).where((h) => h == tapHaptic).length, 2);
-  }, skip: true);
+  });
 
-  test(
-    'every case is replayed at least once with a pick, a tick and still',
-    () {
-      expect(cases.where((c) => (c['picks'] as List).isNotEmpty), isNotEmpty);
-      expect(
-        cases.where((c) => (c['haptics'] as List).contains('tick')),
-        isNotEmpty,
-      );
-      expect(cases.where((c) => c['still'] as bool), isNotEmpty);
-      expect(cases.length, greaterThan(400));
-    },
-  );
+  test('every case is replayed, at least once with a pick, a tick, still '
+      'and a nudge', () {
+    expect(cases.where((c) => (c['picks'] as List).isNotEmpty), isNotEmpty);
+    expect(
+      cases.where((c) => (c['haptics'] as List).contains('tick')),
+      isNotEmpty,
+    );
+    expect(cases.where((c) => c['still'] as bool), isNotEmpty);
+    expect(
+      cases.where(
+        (c) => (c['events'] as List).any(
+          (e) => switch (e) {
+            ['move', ['nudged', _]] => true,
+            _ => false,
+          },
+        ),
+      ),
+      isNotEmpty,
+    );
+    expect(cases.length, greaterThan(400));
+  });
 }
