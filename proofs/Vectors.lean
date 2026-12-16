@@ -16,6 +16,7 @@ import RepsilonProofs.Scroll.Pages
 import RepsilonProofs.Motion.Cases
 import RepsilonProofs.Float.Cases
 import RepsilonProofs.Menu.Vectors
+import RepsilonProofs.Photos.Vectors
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -547,3 +548,4 @@ def main : IO Unit := do
   write "motion_settle" Repsilon.Motion.Cases.settleCases
   write "rounding" Repsilon.Float.Cases.vectors
   for (n, j) in Repsilon.Menu.menuVectors do write n j
+  for (n, j) in Repsilon.Photos.photosVectors do write n j
