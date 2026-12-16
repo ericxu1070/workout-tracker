@@ -375,7 +375,10 @@ class LineChart extends StatelessWidget {
   final String? Function(Stamp)? note;
   final List<double> widths;
 
-  String _value(double v) => value?.call(v) ?? '${roundToInt(v)}';
+  String _value(double f) {
+    final v = f.isFinite ? double.parse(floatToString(f)) : f;
+    return value?.call(v) ?? '${roundToInt(v)}';
+  }
 
   String _withUnit(double v) {
     final s = _value(v);
