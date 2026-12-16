@@ -5,6 +5,7 @@ import RepsilonProofs.Daily.Meals
 import RepsilonProofs.Overlay.Sheets
 import RepsilonProofs.Nav.Shell
 import RepsilonProofs.Stretch.Schedule
+import RepsilonProofs.Overlay.Celebrations
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -333,6 +334,46 @@ def stretchVectors : Json := Id.run do
 
 end Stretch
 
+section Celebrate
+open Repsilon.Overlay
+
+inductive POp where
+  | record | streak (t d : ℕ) | start | finish
+
+def POp.json : POp → Json
+  | .record => toJson "record"
+  | .streak t d => Json.arr #[toJson t, toJson d]
+  | .start => toJson "start"
+  | .finish => toJson "finish"
+
+def POp.run (p : Parties) : POp → Parties
+  | .record => p.record
+  | .streak t d => p.streak t d
+  | .start => p.started
+  | .finish => p.finished
+
+def partyJson : Party → Json
+  | .record => toJson "record"
+  | .milestone t d => Json.arr #[toJson t, toJson d]
+
+def pairJson : Option (ℕ × ℕ) → Json
+  | some (t, d) => Json.arr #[toJson t, toJson d]
+  | none => Json.null
+
+def celebrationVectors : Json :=
+  let ops : List POp := [.record, .streak 20 7, .streak 20 14, .streak 21 7, .streak 40 7, .streak 20 6,
+    .start, .finish]
+  let seeds : List (Option (ℕ × ℕ)) := [none, some (20, 14)]
+  Json.mkObj [
+    ("step", Json.arr ((List.range 1001).toArray.map fun d =>
+      Json.arr #[toJson d, ((milestoneStep d).map toJson).getD Json.null])),
+    ("runs", Json.arr (seeds.toArray.flatMap fun seed => (upTo ops 4).toArray.map fun w =>
+      let p := w.foldl POp.run ⟨[], seed⟩
+      Json.arr #[pairJson seed, Json.arr (w.toArray.map POp.json),
+        Json.arr (p.queue.toArray.map partyJson), pairJson p.seen]))]
+
+end Celebrate
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -346,3 +387,4 @@ def main : IO Unit := do
   write "sheets" sheetVectors
   write "nav" navVectors
   write "stretch" stretchVectors
+  write "celebrations" celebrationVectors

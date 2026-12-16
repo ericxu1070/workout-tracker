@@ -18,3 +18,4 @@ import RepsilonProofs.Daily.Notices
 import RepsilonProofs.Overlay.Sheets
 import RepsilonProofs.Nav.Shell
 import RepsilonProofs.Stretch.Schedule
+import RepsilonProofs.Overlay.Celebrations
