@@ -105,7 +105,7 @@ class _DeskAppState extends State<DeskApp> {
     final s = scrolls[tab.index];
     if (!s.hasClients) return;
     final p = s.position;
-    s.jumpTo((p.pixels + dy).clamp(0, p.maxScrollExtent));
+    s.jumpTo(scrollTarget(p.pixels, dy, p.maxScrollExtent));
   }
 
   KeyEventResult _key(FocusNode _, KeyEvent e) {
@@ -131,22 +131,8 @@ class _DeskAppState extends State<DeskApp> {
       _glass(!glass);
     } else if (k == LogicalKeyboardKey.keyQ) {
       (widget.onQuit ?? SystemNavigator.pop)();
-    } else if (k == LogicalKeyboardKey.arrowDown ||
-        k == LogicalKeyboardKey.keyJ) {
-      _scrollBy(64);
-    } else if (k == LogicalKeyboardKey.arrowUp ||
-        k == LogicalKeyboardKey.keyK) {
-      _scrollBy(-64);
-    } else if (k == LogicalKeyboardKey.pageDown ||
-        (k == LogicalKeyboardKey.space && !shift)) {
-      _scrollBy(page);
-    } else if (k == LogicalKeyboardKey.pageUp ||
-        k == LogicalKeyboardKey.space) {
-      _scrollBy(-page);
-    } else if (k == LogicalKeyboardKey.home) {
-      _scrollBy(-double.infinity);
-    } else if (k == LogicalKeyboardKey.end) {
-      _scrollBy(double.infinity);
+    } else if (deskScroll(k, shift: shift, page: page) case final dy?) {
+      _scrollBy(dy);
     } else {
       return KeyEventResult.ignored;
     }
@@ -1204,3 +1190,21 @@ class _SegmentedState<T> extends State<Segmented<T>> {
     );
   }
 }
+
+double scrollTarget(double pixels, double dy, double max) =>
+    (pixels + dy).clamp(0, max);
+
+double? deskScroll(
+  LogicalKeyboardKey k, {
+  required bool shift,
+  required double page,
+}) => switch (k) {
+  LogicalKeyboardKey.arrowDown || LogicalKeyboardKey.keyJ => 64,
+  LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.keyK => -64,
+  LogicalKeyboardKey.pageDown => page,
+  LogicalKeyboardKey.space => shift ? -page : page,
+  LogicalKeyboardKey.pageUp => -page,
+  LogicalKeyboardKey.home => -double.infinity,
+  LogicalKeyboardKey.end => double.infinity,
+  _ => null,
+};
