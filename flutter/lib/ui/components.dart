@@ -1618,10 +1618,32 @@ class Segmented extends StatelessWidget {
         final cell =
             (box.maxWidth - Space.xs * 2) / options.length - Space.md * 2;
         final room = glyphs == null ? cell : cell - Sizes.smallGlyph - Space.xs;
-        final label = fitLabels(context, options, TextStyles.subhead, room);
+        final edge = cell + (Space.md - Space.xs) * 2;
+        final one = fitLabels(context, options, TextStyles.subhead, room);
+        final lines = glyphs == null
+            ? [
+                for (final o in options)
+                  textWidth(context, o, TextStyles.weighted(one, 600)) <= edge
+                      ? o
+                      : twoLines(context, o, TextStyles.weighted(one, 600)),
+              ]
+            : options;
+        final label = lines.any((l) => l.contains('\n'))
+            ? fitLabels(
+                context,
+                [for (final l in lines) ...l.split('\n')],
+                TextStyles.subhead,
+                room,
+              )
+            : one;
         final worded = options.every(
           (o) => textWidth(context, o, TextStyles.weighted(label, 600)) <= room,
         );
+        final wraps = lines.any((l) => l.contains('\n'));
+        final tall = [
+          for (final l in lines)
+            textHeight(context, l, TextStyles.weighted(label, 600)),
+        ].reduce(math.max);
         return ThumbRow(
           count: options.length,
           selected: selected,
@@ -1634,13 +1656,16 @@ class Segmented extends StatelessWidget {
               : DecoratedBox(
                   decoration: ShapeDecoration(color: p.fill, shape: _stadium),
                 ),
-          cellHeight: Sizes.segment,
+          cellHeight: wraps
+              ? math.max(Sizes.segment, tall + Space.sm * 2)
+              : Sizes.segment,
           labels: said ?? options,
           segment: (i, thumb) {
             final text = Txt(
-              options[i],
+              lines[i],
               thumb ? TextStyles.weighted(label, 600) : label,
-              maxLines: 1,
+              maxLines: wraps ? 2 : 1,
+              align: TextAlign.center,
             );
             return switch (glyphs) {
               null => text,
@@ -2002,7 +2027,8 @@ class _InTab extends InheritedWidget {
 }
 
 /// Two equal pills pinned to a screen's bottom over a hairline; above 130%
-/// text they stack, one a row, so each keeps its whole label.
+/// text, or where a word of a label would break in its half, they stack, one
+/// a row, so each keeps its whole label.
 class BottomBar extends StatelessWidget {
   const BottomBar({super.key, required this.children});
 
@@ -2011,7 +2037,6 @@ class BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final stack = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2026,16 +2051,36 @@ class BottomBar extends StatelessWidget {
               Space.lg,
               Space.lg + MediaQuery.paddingOf(context).bottom,
             ),
-            child: stack
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: Space.sm,
-                    children: children,
-                  )
-                : Row(
-                    spacing: Space.md,
-                    children: [for (final c in children) Expanded(child: c)],
-                  ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final share =
+                    (box.maxWidth - Space.md * (children.length - 1)) /
+                        children.length -
+                    Space.xl * 2;
+                final stack =
+                    MediaQuery.textScalerOf(context).scale(10) > 13 ||
+                    children.whereType<PillButton>().any(
+                      (b) =>
+                          widestWord(context, b.text, TextStyles.headline) +
+                              (b.glyph == null
+                                  ? 0
+                                  : Sizes.smallGlyph + Space.sm) >
+                          share,
+                    );
+                return stack
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: Space.sm,
+                        children: children,
+                      )
+                    : Row(
+                        spacing: Space.md,
+                        children: [
+                          for (final c in children) Expanded(child: c),
+                        ],
+                      );
+              },
+            ),
           ),
         ),
       ],
@@ -2506,6 +2551,30 @@ class FitTxt extends StatelessWidget {
     },
   );
 }
+
+/// [text] broken at the space that leaves its wider line narrowest in
+/// [style], or whole when it has no space.
+String twoLines(BuildContext context, String text, TextStyle style) {
+  final cuts = [
+    for (var i = 0; i < text.length; i++)
+      if (text[i] == ' ') i,
+  ];
+  if (cuts.isEmpty) return text;
+  double wider(int i) => math.max(
+    textWidth(context, text.substring(0, i), style),
+    textWidth(context, text.substring(i + 1), style),
+  );
+  final at = cuts.reduce((a, b) => wider(b) < wider(a) ? b : a);
+  return '${text.substring(0, at)}\n${text.substring(at + 1)}';
+}
+
+double textHeight(BuildContext context, String text, TextStyle style) =>
+    (TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      textHeightBehavior: TextStyles.trim,
+    )..layout()).height;
 
 double textWidth(BuildContext context, String text, TextStyle style) =>
     (TextPainter(

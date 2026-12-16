@@ -140,11 +140,7 @@ void main() {
 
   for (final id in ['squat', 'push_up', 'face_pull']) {
     testWidgets('the $id page fits every width and text size', (tester) async {
-      await sweep(
-        tester,
-        liftOf(recorder(), id),
-        mayCut: {'Per body weight', 'Percentile'},
-      );
+      await sweep(tester, liftOf(recorder(), id));
     });
   }
 

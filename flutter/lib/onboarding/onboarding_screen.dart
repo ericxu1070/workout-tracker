@@ -589,14 +589,7 @@ class _BodyWeightStepState extends State<_BodyWeightStep> {
               () => setState(() => _stop--),
               enabled: _stop > 0,
             ),
-            Expanded(
-              child: Txt(
-                shown,
-                TextStyles.display,
-                align: TextAlign.center,
-                maxLines: 1,
-              ),
-            ),
+            Expanded(child: Center(child: FitTxt(shown, TextStyles.display))),
             MiniStep(
               Glyph.plus,
               'Heavier',
