@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:repsilon/account/backup.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/store.dart';
@@ -87,48 +88,51 @@ void main() {
     expect(checked, greaterThan(10000));
   });
 
-  List<(int, List<String>, List<Entry>)> appended(bool reused) => [
-    for (final (i, c) in cases.cast<List>().indexed)
-      if ([for (final l in (c[0] as List).cast<int>()) lines[l]]
-          case final text)
-        if ([for (final l in text) ?LogCodec.decode(l)] case final entries
-            when entries.length == text.length &&
-                !entries.indexed.any((e) => e.$2.seq != e.$1 + 1) &&
-                reusesDeleted(entries) == reused)
-          (i, text, entries),
+  final appended = [
+    for (final [i as int, want as int] in (v['appended']! as List).cast<List>())
+      (
+        [for (final l in ((cases[i] as List)[0] as List).cast<int>()) lines[l]],
+        expects[want],
+      ),
   ];
 
-  void replay(List<(int, List<String>, List<Entry>)> from) {
-    for (final (i, text, entries) in from) {
+  void replay(bool reused) {
+    var checked = 0;
+    for (final (text, want) in appended) {
+      final entries = [for (final l in text) LogCodec.decode(l)!];
+      if (reusesDeleted(entries) != reused) continue;
       final store = Store();
       for (final e in entries) {
         store.dispatch(e.ts, (_) => [e.event]);
       }
+      final reason = text.join('\n');
+      expect(project(store.state), want, reason: reason);
       expect(
         project(store.state),
-        expects[(cases[i] as List)[1] as int],
-        reason: 'case $i:\n${text.join('\n')}',
+        project(Store(store.bytes).state),
+        reason: reason,
       );
+      store.dispatch(
+        entries.last.ts,
+        (_) => [WaterLogged(id: 'more', at: entries.last.ts.format(), ml: 1)],
+      );
+      for (final (i, l) in Backup.lines(store.bytes).indexed) {
+        expect(Backup.sendable(i + 1, l), isTrue, reason: '$reason\n$l');
+      }
+      checked++;
     }
+    expect(checked, greaterThan(reused ? 100 : 9000));
   }
 
-  test('appending each line as the app does folds to the same history', () {
-    final from = appended(false);
-    expect(from.length, greaterThan(9000));
-    replay(from);
-  });
+  test(
+    'appending each line as the app does folds to what Lean appends, '
+    'the reload of what it wrote',
+    () => replay(false),
+  );
 
   test(
     'appending folds to the reloaded history after a session id comes back',
-    () {
-      final from = appended(true);
-      expect(from, isNotEmpty);
-      replay(from);
-    },
-    skip:
-        'Finding F1: once a finished session has a set deleted, a later line '
-        'naming the same session id (a restart, a set, a progression) folds '
-        'one way as it is appended and another on the next launch',
+    () => replay(true),
   );
 
   test(
@@ -150,11 +154,6 @@ void main() {
         );
       }
     },
-    skip:
-        'Finding F2: a line that decodes but holds an unreadable time '
-        '(body_weight at, cardio started_at, session_end started_at of a '
-        'top or quick session, session_edit started_at) makes the whole fold '
-        'throw, in Kotlin too, so the log does not open',
   );
 }
 

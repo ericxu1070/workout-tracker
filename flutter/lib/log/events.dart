@@ -1196,6 +1196,17 @@ abstract final class LogCodec {
     }
   }
 
+  static int? seqOf(String line) {
+    try {
+      return switch (parseJson(line)) {
+        JsonObject(fields: {'seq': final seq}) => _Fields._long(seq),
+        _ => null,
+      };
+    } on JsonReject {
+      return null;
+    }
+  }
+
   static String encode(Entry entry) {
     final out = StringBuffer('{"v":$version,"seq":${entry.seq},"ts":')
       ..write(quote(entry.ts.format()))

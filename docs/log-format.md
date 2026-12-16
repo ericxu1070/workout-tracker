@@ -54,6 +54,8 @@ One-off sets were added within version 2: the `one_off`, `one_off_clear` and `se
 - Skip a line whose `v` is not `2`.
 - Skip a line whose `type` you do not know. Ignore fields you do not know. New fields and new types may be added without a version bump. A version bump means an existing field changed meaning.
 - Order lines by `seq`. File order equals `seq` order.
+- Skip a line whose time the fold needs and cannot read: a `body_weight` `at`, a `cardio` `started_at`, a `session_edit` `started_at`, or the `started_at` of a `session_end` that closes a top-sets or quick session. A clock-timed session's `session_end` never reads its `started_at`. Neither app writes such a line; the Kotlin app throws on one, so it opens no log that holds one.
+- The next line's `seq` is one more than the highest `seq` of any line whose `seq` reads, including lines skipped or dropped by a later delete. The Kotlin app counts only the lines that remain after late deletes, so on a log where a dropped line holds the highest `seq` (a session id used again after one of its sets was deleted from History) its next `seq` can repeat one; the folded history is the same in both apps.
 
 ## Common fields
 

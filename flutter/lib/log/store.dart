@@ -13,6 +13,7 @@ final class Store {
   }
 
   final List<int> _bytes;
+  final _ended = <String>{};
   late AppState state;
 
   List<int> get bytes => List.unmodifiable(_bytes);
@@ -25,17 +26,19 @@ final class Store {
     _bytes.addAll(
       javaUtf8([for (final e in entries) '${LogCodec.encode(e)}\n'].join()),
     );
-    final before = state;
-    state =
-        entries.any(
-          (e) => switch (e.event) {
-            ExerciseRemap() => true,
-            SetCleared(:final sessionId) => sessionId != before.active?.id,
-            _ => false,
-          },
-        )
-        ? _load()
-        : entries.fold(before, (s, e) => s.apply(e));
+    var reload = false;
+    for (final e in entries) {
+      final named = switch (e.event) {
+        SetLogged(:final sessionId) ||
+        SetCleared(:final sessionId) ||
+        SessionEnd(:final sessionId) => sessionId,
+        ProgressionEvent(:final sessionId) => sessionId,
+        _ => null,
+      };
+      reload |= e.event is ExerciseRemap || _ended.contains(named);
+      if (e.event case SessionEnd(:final sessionId)) _ended.add(sessionId);
+    }
+    state = reload ? _load() : entries.fold(state, (s, e) => s.apply(e));
     return entries;
   }
 
@@ -46,7 +49,21 @@ final class Store {
     final lines = logLines(_bytes);
     final entries = [for (final l in lines) ?LogCodec.decode(l)];
     if (lines.isNotEmpty && entries.isEmpty) _bytes.clear();
-    return AppState.fold(entries);
+    _ended
+      ..clear()
+      ..addAll([
+        for (final e in entries)
+          if (e.event case SessionEnd(:final sessionId)) sessionId,
+      ]);
+    final folded = AppState.fold(entries);
+    return entries.isEmpty
+        ? folded
+        : folded.copyWith(
+            lastSeq: lines
+                .map(LogCodec.seqOf)
+                .nonNulls
+                .fold<int>(folded.lastSeq, (a, b) => a > b ? a : b),
+          );
   }
 
   static List<int> _dropTornTail(List<int> bytes) => [

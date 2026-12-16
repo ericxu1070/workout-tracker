@@ -93,13 +93,25 @@ class LeanFoldVectorsTest {
         val lines = v.getValue("lines").jsonArray.map { it.jsonPrimitive.content }
         val expects = v.getValue("expects").jsonArray
         val cases = v.getValue("cases").jsonArray
+        var threw = 0
+        var lastSeqDiffers = 0
         cases.forEachIndexed { i, c ->
             val parts = c.jsonArray
             val text = parts[0].jsonArray.joinToString("") { lines[it.jsonPrimitive.int] + "\n" }
             val torn = if (parts.size > 2) parts[2].jsonPrimitive.content else ""
             val entries = readLog((text + torn).toByteArray()).filter { it.isNotBlank() }.mapNotNull { LogCodec.decode(it) }
-            assertEquals("case $i:\n$text$torn", expects[parts[1].jsonPrimitive.int], project(AppState.fold(entries)))
+            val want = expects[parts[1].jsonPrimitive.int].jsonObject
+            val got = runCatching { project(AppState.fold(entries)).jsonObject }.getOrNull()
+            if (got == null) {
+                assertTrue("case $i:\n$text$torn", text.contains("\"started_at\":\"nope\""))
+                threw++
+                return@forEachIndexed
+            }
+            assertEquals("case $i:\n$text$torn", JsonObject(want - "lastSeq"), JsonObject(got - "lastSeq"))
+            if (got["lastSeq"] != want["lastSeq"]) lastSeqDiffers++
         }
+        println("Kotlin threw on $threw cases; lastSeq differs on $lastSeqDiffers of ${cases.size}")
+        assertTrue(threw > 0)
         assertTrue(cases.size > 10000)
     }
 }
