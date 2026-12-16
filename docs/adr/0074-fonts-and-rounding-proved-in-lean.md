@@ -12,7 +12,8 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
 
   | Area | Flipped in Dart | The tie's failure |
   |---|---|---|
-  | Fonts | `TextStyles.subhead` size 15 to 15.5 (`ui/theme.dart`) | `font_test.dart:234` "Expected: <15.0> Actual: <15.5>", and `:263` a width of 48.41 outside Lean's 46.79 to 46.91 |
+  | Fonts | `TextStyles.subhead` size 15 to 15.5 (`ui/theme.dart`) | `font_test.dart:250` "Expected: <15.0> Actual: <15.5>", and `:279` a width of 48.41 outside Lean's 46.79 to 46.91 |
+  | Segment wrap | `twoLines` splits at the first space, not the one that balances the lines (`ui/components.dart`) | `font_test.dart:381` at seg.lift: the shown lines do not contain "Per body\nweight" |
   | Rounding | `epley`'s `roundToInt` to `floor` (`log/stats.dart`) | `rounding_test.dart:64` epleyWhole `[3, 5, 4, 4]`: "Expected: <4> Actual: <3>" |
 
 ### Fonts (`proofs/RepsilonProofs/Font/`, `flutter/test/proofs/font_test.dart`)
@@ -36,7 +37,7 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
   | Numerals | A number's width depends only on its length (tabular digits, no kerns between digits) | `numerals_depend_only_on_their_length` | V |
   | Program values | 1 to 50 fit the 56 dp box at 200% | `every_program_value_fits_its_56_dp_box` | V |
 
-- **Left out.** Labels that end in an ellipsis are out: the ellipsis is their intended behavior. So are labels made of user data (a `BesideOrUnder` lead the user typed; a friend's name in its 56 and 64 dp boxes is fitted by `fitLabels`, so `fit_labels_within` keeps a name that fits at 100% whole at any scale, and a longer one ends in an ellipsis on one line), `SettingsRow` titles, the water "Log VOLUME" label, three-line pills, and Android 14's nonlinear text scaler (the model scales linearly).
+- **Left out.** Labels that end in an ellipsis are out: the ellipsis is their intended behavior. So are labels made of user data (a `BesideOrUnder` lead the user typed; a friend's name in the lead bars' 64 dp header box is fitted by `fitLabels`, so `fit_labels_within` keeps a name that fits at 100% whole at any scale, and a longer one ends in an ellipsis on one line), `SettingsRow` titles, the water "Log VOLUME" label, three-line pills, and Android 14's nonlinear text scaler (the model scales linearly).
 
 ### Rounding (`proofs/RepsilonProofs/Float/`, `flutter/test/proofs/rounding_test.dart`)
 
@@ -73,7 +74,7 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
 - A change to a tied label, style, glyph table or rounding fails its test until Lean agrees, and `font_data.py` must be rerun for a new label.
 - **Rounding findings.** Ten sites showed a value one step from the exact result at some ties: the five ADR 77 names (7-day average, kJ to kcal, bodyweight Epley, `weightFieldFor`, peer lb), and five found here (`suggestLoad`, the parent ratio, `suggestFromMargin`, the strength screen's peer tenths, kJ per 100 g). W9-R fixes them by computing on the shortest decimals in exact rational or integer arithmetic. Until it merges, one list in `rounding_test.dart` (`_w9r`) skips the exact test at these ten sites and instead checks that the code shows what Lean computes in doubles; the PR that merges second removes the list.
 - **Font findings, fixed.** Each was first a skipped failing test in `font_test.dart`, then a live test that failed on the base, then passed with its fix:
-  - Lift's "Per body weight" (108.3 dp in an 85.3 dp segment at 320 dp) wraps at a word to "Per body" over "weight", and the switch grows to hold two lines. `fitLabels` never shrinks a label below its 100% size, so a label wider than its segment at 100% was cut, not shrunk.
+  - Lift's "Per body weight" (108.3 dp in an 85.3 dp segment at 320 dp) wraps at a word to "Per body" over "weight", and the switch grows to hold two lines. It wraps on any screen narrower than about 389 dp, so at 360 dp and 100% text too. `fitLabels` never shrinks a label below its 100% size, so a label wider than its segment at 100% was cut, not shrunk.
   - The Past year card's "Lifting", "Stretch" and "Cardio", the Muscles card's "Recovery" and "Untrained", and onboarding's "Bodybuilder" were wrongly flagged: Lean's box was the text room inside the thumb (a segment's width minus 24 dp), where a label is laid out in its whole segment (its width minus 8 dp). With the box corrected they fit, at the same width the code wraps at. No visible change.
   - Food's bottom bar at 130% stacks "Take photo" over "Choose photo": `BottomBar` stacks above 130% text, or where a word of a label and its glyph would not fit its half.
   - Onboarding's display weight is a `FitTxt`: under linear text scaling (iOS) it shrinks to its box instead of cutting "80.0" past 160%. Android 14's nonlinear scaler barely grows 64 pt text, so it did not cut there.
