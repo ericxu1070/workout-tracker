@@ -37,6 +37,7 @@ object Files {
                 "readLog" -> read(context, Uri.parse(call.argument<String>("uri")!!), call.argument<Boolean>("create")!!)
                 "appendLog" -> append(context, Uri.parse(call.argument<String>("uri")!!), call.argument<ByteArray>("bytes")!!, call.argument<Number>("at")!!.toLong())
                 "shrinkPhoto" -> shrinkPhoto(File(call.argument<String>("source")!!), File(call.argument<String>("out")!!), call.argument<String>("taken"), call.argument<String>("offset")).path
+                "timedCopy" -> timedCopy(File(call.argument<String>("source")!!), File(call.argument<String>("out")!!), call.argument<String>("taken")!!, call.argument<String>("offset")).path
                 "galleryList" -> Gallery.list(context, call.argument<String>("folder")!!, call.argument<Boolean>("deep")!!)
                 "galleryInsert" -> Gallery.insert(context, File(call.argument<String>("source")!!), call.argument<String>("name")!!, call.argument<String>("folder")!!, call.argument<Number>("takenMs")!!.toLong())
                 "galleryAccess" -> Gallery.access(context)
@@ -91,6 +92,23 @@ object Files {
             if (taken != null) stamp(this, taken, offset)
             else for (tag in listOf(ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_OFFSET_TIME_ORIGINAL)) exif.getAttribute(tag)?.let { setAttribute(tag, it) }
         }.saveAttributes()
+        return out
+    }
+
+    /**
+     * [source] copied to [out], with [taken] and [offset] written as its EXIF time when it is a JPEG that has none: MediaStore dates a
+     * photo only by its EXIF, and ignores an app's own `DATE_TAKEN`.
+     */
+    fun timedCopy(source: File, out: File, taken: String, offset: String?): File {
+        source.copyTo(out, overwrite = true)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(out.path, bounds)
+        if (bounds.outMimeType != "image/jpeg") return out
+        val exif = ExifInterface(out.path)
+        if (exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) == null) {
+            stamp(exif, taken, offset)
+            exif.saveAttributes()
+        }
         return out
     }
 

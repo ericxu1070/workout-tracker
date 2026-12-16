@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../log/streak.dart';
 import '../log/time.dart';
+import 'exif.dart';
 import 'food_log.dart';
 
 /// The gallery folder every Repsilon photo lives under (ADR 75).
@@ -77,6 +78,19 @@ final class Gallery {
       'takenMs': at.epochSecond * 1000,
     }),
   );
+
+  /// [source] copied to [out], with [at] as its EXIF time when it is a JPEG
+  /// with none, since MediaStore dates a photo only by its EXIF
+  /// (`Files.kt` `timedCopy`).
+  Future<File> timedCopy(File source, File out, Stamp at) async {
+    out.parent.createSync(recursive: true);
+    await channel.invokeMethod<String>('timedCopy', {
+      'source': source.path,
+      'out': out.path,
+      ...exifTime(at),
+    });
+    return out;
+  }
 
   /// Deletes [uris], asking the user for those an earlier install wrote;
   /// true when every one is gone.
@@ -197,9 +211,11 @@ typedef Moved = ({int moved, int kept, int folded});
 /// Moves every photo the app kept in its own storage into the gallery
 /// (ADR 75): meals in [food] into [mealsFolder], progress photos in
 /// [progress] into their category's folder under [bodyFolder], by the
-/// categories in [categories]. An app file is deleted only once its gallery
-/// item is inserted and read back with its name and length; on any failure
-/// it stays for the next start. A meal the Kotlin app also saved to
+/// categories in [categories]. Each goes in as a copy in [scratch] with its
+/// name's time as its EXIF time when it has none ([Gallery.timedCopy]). An
+/// app file is deleted only once its gallery item is inserted and read back
+/// with its name and that copy's length; on any failure it stays for the
+/// next start. A meal the Kotlin app also saved to
 /// [oldMealsFolder] is moved from there instead of copied, or that copy is
 /// deleted once the meal is in, so a meal is never in the gallery twice.
 Future<Moved> moveIntoGallery(
@@ -207,39 +223,46 @@ Future<Moved> moveIntoGallery(
   required Directory food,
   required Directory progress,
   required String firstCategory,
+  required Directory scratch,
 }) async {
   var (moved, kept, folded) = (0, 0, 0);
   Future<void> one(File f, String folder, GalleryItem? old) async {
     final name = f.uri.pathSegments.last;
     final at = mealTime(name)!;
     final size = f.lengthSync();
-    final there = (await gallery.list(folder))
-        .where((i) => i.name == name)
-        .firstOrNull;
-    if (there != null && there.size != size) {
-      kept++;
-      return;
-    }
-    if (there == null) {
-      if (old != null && old.owned && old.size == size) {
-        if (!await gallery.move([old.uri], folder)) throw StateError('move');
-        final back = (await gallery.list(folder))
-            .where((i) => i.uri == old.uri)
-            .firstOrNull;
-        if (back == null || back.name != name || back.size != size) {
-          throw StateError('moved $name');
-        }
-        folded++;
-      } else {
-        final item = await gallery.insert(f, name, folder, at);
-        if (item.name != name || item.size != size) {
-          await gallery.delete([item.uri]);
-          throw StateError('inserted $name');
-        }
-        if (old != null && old.owned && await gallery.delete([old.uri])) {
+    final copy = await gallery.timedCopy(f, File('${scratch.path}/$name'), at);
+    try {
+      final timed = copy.lengthSync();
+      final there = (await gallery.list(folder))
+          .where((i) => i.name == name)
+          .firstOrNull;
+      if (there != null && there.size != timed) {
+        kept++;
+        return;
+      }
+      if (there == null) {
+        if (old != null && old.owned && old.size == size) {
+          if (!await gallery.move([old.uri], folder)) throw StateError('move');
+          final back = (await gallery.list(folder))
+              .where((i) => i.uri == old.uri)
+              .firstOrNull;
+          if (back == null || back.name != name || back.size != size) {
+            throw StateError('moved $name');
+          }
           folded++;
+        } else {
+          final item = await gallery.insert(copy, name, folder, at);
+          if (item.name != name || item.size != timed) {
+            await gallery.delete([item.uri]);
+            throw StateError('inserted $name');
+          }
+          if (old != null && old.owned && await gallery.delete([old.uri])) {
+            folded++;
+          }
         }
       }
+    } finally {
+      if (copy.existsSync()) copy.deleteSync();
     }
     f.deleteSync();
     if (File('${f.path}.uri') case final sidecar when sidecar.existsSync()) {

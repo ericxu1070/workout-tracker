@@ -112,4 +112,43 @@ class ShrinkPhotoTest {
         val source = tmp.newFile("note.jpg").apply { writeText("not a photo") }
         assertEquals("error Cannot read note.jpg", shrink(source, File(tmp.root, "meal.jpg.tmp")))
     }
+
+    private fun timed(source: File, out: File): Any? {
+        var reply: Any? = null
+        Files.handle(
+            RuntimeEnvironment.getApplication(),
+            MethodCall("timedCopy", mapOf("source" to source.path, "out" to out.path, "taken" to "2030:03:14 08:00:00", "offset" to "-07:00")),
+            object : MethodChannel.Result {
+                override fun success(result: Any?) { reply = result }
+                override fun error(code: String, message: String?, details: Any?) { reply = "error $message" }
+                override fun notImplemented() { reply = "not implemented" }
+            },
+        )
+        return reply
+    }
+
+    @Test fun aTimedCopyGivesAJpegWithNoTimeTheNamesTimeAndKeepsAnyOther() {
+        val bare = tmp.newFile("bare.jpg")
+        bare.outputStream().use { Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        val before = bare.readBytes()
+        val out = File(tmp.root, "bare-out.jpg")
+        assertEquals(out.path, timed(bare, out))
+        assertArrayEquals(before, bare.readBytes())
+        ExifInterface(out.path).apply {
+            assertEquals("2030:03:14 08:00:00", getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+            assertEquals("-07:00", getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL))
+        }
+        assertEquals(40, BitmapFactory.decodeFile(out.path).width)
+
+        val dated = shot("dated.jpg", 40, 30, ExifInterface.ORIENTATION_NORMAL)
+        val kept = File(tmp.root, "dated-out.jpg")
+        timed(dated, kept)
+        assertArrayEquals(dated.readBytes(), kept.readBytes())
+
+        val png = tmp.newFile("photo.png")
+        png.outputStream().use { Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val copied = File(tmp.root, "png-out.jpg")
+        timed(png, copied)
+        assertArrayEquals(png.readBytes(), copied.readBytes())
+    }
 }

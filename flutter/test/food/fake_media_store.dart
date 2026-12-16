@@ -56,6 +56,10 @@ final class FakeMediaStore {
   final shortInsert = <String>{};
   var _id = 0;
 
+  /// The byte `timedCopy` adds for an EXIF time; a photo ending in it has
+  /// one already and is copied as it is.
+  static const timeMark = 0xE1;
+
   Gallery get gallery => const Gallery(filesChannel);
 
   /// An image already in the gallery, by this install unless [owned] is
@@ -154,6 +158,14 @@ final class FakeMediaStore {
           }
         }
         return others.isEmpty || consent;
+      case 'timedCopy':
+        final bytes = File(args['source']! as String).readAsBytesSync();
+        File(args['out']! as String).writeAsBytesSync(
+          bytes.isNotEmpty && bytes.last == timeMark
+              ? bytes
+              : [...bytes, timeMark],
+        );
+        return args['out'];
       case 'galleryAccess':
         return access.name;
       case 'askGalleryAccess':

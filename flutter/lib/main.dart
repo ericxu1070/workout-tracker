@@ -64,6 +64,7 @@ Future<void> main(List<String> args) async {
       food: Directory('${dir.path}/food'),
       progress: Directory('${dir.path}/$progressFolder'),
       firstCategory: firstCategory,
+      scratch: _scratch,
     ).onError((_, _) => (moved: 0, kept: 0, folded: 0));
   }
   final foods = deviceFoods(dir, gallery);

@@ -188,11 +188,10 @@ void main() {
       ..consent = false;
     await p.album.photos.load();
     expect(await p.album.rename(arms.id, 'Arms'), isFalse);
-    expect([for (final c in p.album.categories) c.name], [
-      'Body',
-      'Biceps',
-      'Arms',
-    ]);
+    expect(
+      [for (final c in p.album.categories) c.name],
+      ['Body', 'Biceps', 'Arms'],
+    );
     expect(p.album.of(arms.id), hasLength(1));
     expect(await p.album.delete(arms.id), isFalse);
     expect(p.album.categories, hasLength(3));

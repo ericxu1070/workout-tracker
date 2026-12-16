@@ -198,6 +198,7 @@ void main() {
       food: food,
       progress: progress,
       firstCategory: 'Body',
+      scratch: Directory('${dir.path}/scratch'),
     );
 
     test('meals into Meals and progress photos into their category, each '
@@ -229,7 +230,7 @@ void main() {
             .firstWhere((i) => i.name == '$_base.jpg')
             .file
             .readAsBytesSync(),
-        [1, 2, 3],
+        [1, 2, 3, FakeMediaStore.timeMark],
       );
       expect(
         [for (final f in food.listSync()) f.uri.pathSegments.last],
@@ -241,6 +242,22 @@ void main() {
       );
       expect(await move(), (moved: 0, kept: 0, folded: 0));
       expect(media.images, hasLength(4));
+      expect(Directory('${dir.path}/scratch').listSync(), isEmpty);
+    });
+
+    test('each goes in with its name\'s time as its EXIF time when it has '
+        'none; one with a time goes in as it is', () async {
+      const t = FakeMediaStore.timeMark;
+      appPhoto(food, '$_base.jpg', [1, 2]);
+      appPhoto(food, '20300315T080000-0700.jpg', [3, t]);
+      expect(await move(), (moved: 2, kept: 0, folded: 0));
+      expect(
+        {for (final i in media.images) i.name: i.file.readAsBytesSync()},
+        {
+          '$_base.jpg': [1, 2, t],
+          '20300315T080000-0700.jpg': [3, t],
+        },
+      );
     });
 
     test('a failed insert keeps that app file for the next start and moves '
@@ -273,7 +290,7 @@ void main() {
       appPhoto(food, '$_base.jpg', [1, 2]);
       appPhoto(food, '20300315T080000-0700.jpg', [3, 4]);
       media
-        ..add(mealsFolder, '$_base.jpg', [1, 2])
+        ..add(mealsFolder, '$_base.jpg', [1, 2, FakeMediaStore.timeMark])
         ..add(mealsFolder, '20300315T080000-0700.jpg', [9]);
       expect(await move(), (moved: 1, kept: 1, folded: 0));
       expect(media.namesIn(mealsFolder), hasLength(2));
