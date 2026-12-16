@@ -277,21 +277,23 @@ class FilterRow extends StatelessWidget {
   }
 }
 
-/// A filter's list under its [title] and [body]: [all] first, then each
-/// choice, the one set checked; a tap picks it.
+/// A filter's list under its [title]: [all] first, then each choice, led
+/// by its [glyph] and told by its [hint] to a screen reader, the one set
+/// checked; a tap picks it.
 List<Widget> filterSheet<T>(
   BuildContext context, {
   required String title,
-  String? body,
   required String all,
   required List<(T, String)> choices,
   required T? set,
   required ValueChanged<T?> onPick,
+  Glyph Function(T)? glyph,
+  String Function(T)? hint,
 }) {
   final p = RepsilonTheme.of(context);
   final rows = <(T?, String)>[(null, all), ...choices];
   return [
-    SheetTitle(title, body: body),
+    SheetTitle(title),
     Flexible(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 460),
@@ -301,10 +303,20 @@ List<Widget> filterSheet<T>(
               for (final (i, (value, label)) in rows.indexed)
                 Semantics(
                   selected: value == set,
+                  hint: switch ((value, hint)) {
+                    (final v?, final h?) => h(v),
+                    _ => null,
+                  },
                   child: GroupRow(
                     first: i == 0,
                     onTap: () => onPick(value),
+                    glyph: switch ((value, glyph)) {
+                      (final v?, final g?) => g(v),
+                      _ => null,
+                    },
                     children: [
+                      if (glyph != null && value == null)
+                        const SizedBox(width: Sizes.icon + Space.sm),
                       Expanded(child: Txt(label, TextStyles.body)),
                       if (value == set) GlyphIcon(Glyph.check, color: p.accent),
                     ],

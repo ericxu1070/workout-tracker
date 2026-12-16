@@ -15,6 +15,7 @@ import 'package:repsilon/log/events.dart';
 import 'package:repsilon/workout/format.dart';
 import 'package:repsilon/workout/pickers.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/icons.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/ui/muscle_map.dart';
 
@@ -212,6 +213,26 @@ void main() {
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
     expect(find.text('All muscles'), findsOneWidget);
+  });
+
+  testWidgets('W9-G: the Type sheet leads each type with its glyph in place '
+      'of the sentence, which TalkBack hears as the hint', (tester) async {
+    await show(tester, exercisesOf(recorder()));
+    await tester.tap(find.text('All types'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('holds you time'), findsNothing);
+    for (final (label, glyph, hint) in [
+      ('Isometric', Glyph.hold, 'Holds you time, like a plank'),
+      ('Dynamic', Glyph.repeat, 'Moves you count in reps'),
+    ]) {
+      final row = find.ancestor(
+        of: find.text(label).last,
+        matching: find.byType(GroupRow),
+      );
+      expect(row, findsOneWidget, reason: label);
+      expect(tester.widget<GroupRow>(row).glyph, glyph, reason: label);
+      expect(tester.getSemantics(row).hint, hint, reason: label);
+    }
   });
 
   testWidgets('the type filter keeps the isometric holds or the dynamic '

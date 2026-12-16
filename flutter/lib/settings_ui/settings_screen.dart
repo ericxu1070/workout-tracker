@@ -11,6 +11,7 @@ import '../platform/features.dart';
 import '../settings/prefs.dart' hide Mode, Tint, Theme;
 import '../stretch/coach_lines.dart';
 import '../stretch/stretch_routine.dart';
+import '../stretch_ui/parts.dart' show RoutineFigure;
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
@@ -118,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onWaterGoal: nav.setWaterGoal,
             ),
           ],
-          SettingsPage.stretching => _stretching(),
+          SettingsPage.stretching => _stretching(context),
           SettingsPage.reminders => [
             const SizedBox(height: Space.xxl),
             ValueListenableBuilder(
@@ -520,18 +521,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
   }
 
-  List<Widget> _stretching() {
+  List<Widget> _stretching(BuildContext context) {
     final current = _routines
         .firstWhere(
           (r) => r.$1 == prefs.stretchRoutine,
           orElse: () => _routines.first,
         )
         .$1;
+    final lead = RoutineFigure.lead(
+      context,
+      _routines.map((r) => r.$2),
+      Sizes.icon,
+    );
+    final today = nav.model.now().date;
     Widget row((String, String) r, bool first) => CheckRow(
       r.$2,
       r.$1 == current,
       () => _set((p) => p.stretchRoutine = r.$1),
       first: first,
+      inset: Space.lg + lead,
+      lead: lead > 0
+          ? RoutineFigure(StretchRoutines.of(r.$1, nav.model.state, today))
+          : null,
     );
     return [
       const GroupHeader('Guidance'),
@@ -573,6 +584,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ShowMoreRow(
             _moreShown,
             () => setState(() => _moreShown = !_moreShown),
+            lead: lead,
           ),
           Disclosed(
             open: _moreShown,
@@ -738,6 +750,7 @@ class GoalRows extends StatelessWidget {
         StepRow(
           'Cardio each week',
           alike: const ['Water each day'],
+          glyph: Glyph.cardio,
           Fmt.minutes(cardioGoalMin * 60),
           first: true,
           valueWidth: 120,
@@ -753,6 +766,7 @@ class GoalRows extends StatelessWidget {
         StepRow(
           'Water each day',
           alike: const ['Cardio each week'],
+          glyph: Glyph.droplet,
           WaterLog.formatVolume(waterGoalMl),
           first: false,
           valueWidth: 120,
@@ -880,6 +894,14 @@ class ThemeControls extends StatelessWidget {
           [for (final m in Mode.values) m.label],
           theme.mode.index,
           (i) => onTheme(Appearance(Mode.values[i], theme.tint)),
+          glyphs: [
+            for (final m in Mode.values)
+              switch (m) {
+                Mode.light => Glyph.sun,
+                Mode.dark => Glyph.moon,
+                Mode.system => Glyph.contrast,
+              },
+          ],
         ),
         const SizedBox(height: Space.md),
         Group(

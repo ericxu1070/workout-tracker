@@ -317,13 +317,18 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               FilterFacet.type => filterSheet<MoveType>(
                 context,
                 title: 'Type',
-                body:
-                    'Isometric exercises are holds you time, like a plank. '
-                    'Dynamic ones are reps.',
                 all: 'All types',
                 choices: [for (final t in MoveType.values) (t, t.label)],
                 set: _filter.type,
                 onPick: (t) => _setFilter(_filter.withType(t)),
+                glyph: (t) => switch (t) {
+                  MoveType.hold => Glyph.hold,
+                  MoveType.reps => Glyph.repeat,
+                },
+                hint: (t) => switch (t) {
+                  MoveType.hold => 'Holds you time, like a plank',
+                  MoveType.reps => 'Moves you count in reps',
+                },
               ),
             },
           ),
