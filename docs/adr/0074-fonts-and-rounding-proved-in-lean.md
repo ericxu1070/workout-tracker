@@ -40,9 +40,9 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
 ### Rounding (`proofs/RepsilonProofs/Float/`, `flutter/test/proofs/rounding_test.dart`)
 
 - **Model.** `fl` rounds a rational to binary64, to nearest with ties to even (`Binary64.lean`; |fl x - x| <= u|x|, u = 2^-53). An expression tree of decimal constants, sums, products and quotients carries proved bounds lo x exact <= double <= hi x exact (`Expr.lean`). The app's roundings are modeled as the code does them: Dart's `roundToInt` and `mathRound` half up, `round5` as `roundToInt(lb / 5.0) * 5`, and `javaFixed` as half up on the shortest round-trip decimal.
-- **Reading a double.** A stored or computed double means its shortest round-trip decimal, the digits Kotlin prints and the log stores, never its binary value (lead, 2026-12-16). The exact column of every vector reads its inputs that way.
-- **The claim.** At each site, the displayed value equals the exact result rounded the same way, except where the exact value lies within a proved distance of a rounding boundary. Where the exact value lies on a lattice (1/D)Z, the distance is the lattice gap 1/(2D), and only exact ties remain (`halfUp_agrees`). Otherwise the theorem states the distance (`halfUp_agrees_far`). The vectors enumerate every exact tie, and the doubles one and two units in the last place either side of a boundary.
-- **Hypotheses.** `H_shortest`: Dart's shortest decimal S of a double c has |S - c| <= u|c| (`shown_agrees`). Tied: every site's vector replays Lean's shown column through the real code. `H_libm`: `exp`, `log` and `pow` are not modeled.
+- **Reading a double.** A stored or computed double means its shortest round-trip decimal, the digits Kotlin prints and the log stores, never its binary value (lead, 2026-12-16). The exact column of every vector reads its inputs that way. The four theorems whose input is a double (the peer weight and tenths, `suggestLoad`, the margin) compare with its binary value; off their band the two readings round alike, since |S - a| <= u|a| lies far inside the band (`shown_agrees` with no expression error), but that step is not stated as a theorem per site.
+- **The claim.** At each site, the displayed value equals the exact result rounded the same way, except where the exact value lies within a proved distance of a rounding boundary. Where the exact value lies on a lattice (1/D)Z, the distance is the lattice gap 1/(2D), and only exact ties remain (`halfUp_agrees`). Otherwise the theorem states the distance (`halfUp_agrees_far`). The vectors enumerate every exact tie and, where the input is itself a double, its neighbors one unit in the last place either side (four for the peer weight).
+- **Hypotheses.** `H_shortest`: Dart's shortest decimal S of a double c has |S - c| <= u|c| (`shown_agrees`). Tied: on every vector the code shows what Lean computes in doubles (at the ten W9-R sites by a test of its own until W9-R merges). `H_libm`: `exp`, `log` and `pow` are not modeled.
 
   | Site (code) | Claim | Proved | Tie | Flips |
   |---|---|---|---|---|
@@ -56,12 +56,12 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
   | Parent ratio (`Commands.suggestWeight`) | Exact | `a_parent_ratio_rounds_exactly_off_ties` | V: 1,560 | 54 (W9-R) |
   | `suggestFromMargin` (`log/strength_state.dart`) | Exact off a 2^-38 band | `a_margin_rounds_exactly_off_ties` | V: 22,950 | 3,595 (W9-R) |
   | 5RM to T1 and T2, warm-ups (`engine/program.dart`, `engine/warmup.dart`) | Exact for every 5RM to 2,000 and work weight to 2,000 | `five_rm_and_warm_up_round_exactly_off_ties` | V: 2,001 and 6,003 | 0 |
-  | Sessions per week (`log/day_mix.dart`) | Exact for every count and span to 30 days | exhaustive through the code | V: 527 | 0 |
-  | Ratio to body weight (`ratioText`) | Exact at every tie | vectors only | V: 745 | 0 |
-  | A typed weight's tenths (`exercises/weigh_in.dart`) | Exact for every weight 50.05 to 1,000.05 that ends in 5 hundredths | exhaustive through the code | V: 9,501 | 0 |
-  | Shade alpha, 8 bits (`ui/theme.dart` `withAlpha`) | Exact for every thousandth | exhaustive through the code | V: 1,001 | 0 |
-  | Water goal (`log/water.dart` `recommendedMl`) | Exact | vectors only | V: 1,285 | 0 |
-  | Cardio kcal (`engine/mets.dart`) | Exact | vectors only; the lattice is too fine for the gap argument | V: 1,488 | 0 |
+  | Sessions per week (`log/day_mix.dart`) | Exact for every count and span to 30 days | no; the vectors cover every input | V: 527 | 0 |
+  | Ratio to body weight (`ratioText`) | Exact at every tie | no; vectors only | V: 745 | 0 |
+  | A typed weight's tenths (`exercises/weigh_in.dart`) | Exact for every weight 50.05 to 1,000.05 that ends in 5 hundredths | no; the vectors cover every such input | V: 9,501 | 0 |
+  | Shade alpha, 8 bits (`ui/theme.dart` `withAlpha`) | Exact for every thousandth | no; vectors only | V: 1,001 | 0 |
+  | Water goal (`log/water.dart` `recommendedMl`) | Exact | no; vectors only | V: 1,285 | 0 |
+  | Cardio kcal (`engine/mets.dart`) | Exact | no; vectors only, as the lattice is too fine for the gap argument | V: 1,488 | 0 |
 
 - **No rounding to check.** Plates, a scanned food's kcal (read as whole tenths), the year chart's steps, the water ring and the water pace (whole numbers since #321) compute in integers. The muscles key's `round()` cannot meet a tie: 10d/7 is never a half integer.
 - **Not covered.** Sites through `exp`, `log` or `pow` (recovery percent, hours until back, a percentile rank) are left out under `H_libm`.
@@ -70,7 +70,7 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
 ## Consequences
 
 - A change to a tied label, style, glyph table or rounding fails its test until Lean agrees, and `font_data.py` must be rerun for a new label.
-- **Rounding findings.** Ten sites showed a value one step from the exact result at some ties: the five ADR 77 names (7-day average, kJ to kcal, bodyweight Epley, `weightFieldFor`, peer lb), and five found here (`suggestLoad`, the parent ratio, `suggestFromMargin`, the strength screen's peer tenths, kJ per 100 g). W9-R fixes them by computing on the shortest decimals in exact rational or integer arithmetic. Until it merges, every vector at these ten sites is skipped by one list in `rounding_test.dart` (`_w9r`), and the PR that merges second removes the list.
+- **Rounding findings.** Ten sites showed a value one step from the exact result at some ties: the five ADR 77 names (7-day average, kJ to kcal, bodyweight Epley, `weightFieldFor`, peer lb), and five found here (`suggestLoad`, the parent ratio, `suggestFromMargin`, the strength screen's peer tenths, kJ per 100 g). W9-R fixes them by computing on the shortest decimals in exact rational or integer arithmetic. Until it merges, one list in `rounding_test.dart` (`_w9r`) skips the exact test at these ten sites and instead checks that the code shows what Lean computes in doubles; the PR that merges second removes the list.
 - **Font findings** (each a skipped failing test in `font_test.dart`, behavior unchanged):
   - At 100% text on a 320 dp screen, these segmented labels shrink below the subhead size: "Per body weight" on Lift (108.3 dp in a 69.3 dp segment); "Lifting", "Stretch" and "Cardio" on the Past year card (up to 48.8 in 38.0); "Recovery" and "Untrained" on the Muscles card (65.3 in 58.7); "Bodybuilder" in onboarding (80.4 in 69.3). Settings' "System" with its glyph (50.5 in 47.3) falls back to glyphs, as designed.
   - Food's bottom bar "Choose photo" at 130%: "Choose" and its glyph take 74.5 dp of 72, so the word breaks mid-word.

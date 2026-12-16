@@ -44,16 +44,16 @@ String _kj(int hundredths) =>
     '${hundredths ~/ 100}.${(hundredths % 100).toString().padLeft(2, '0')}';
 
 const _w9r = {
-  'epleyBodyweight',
-  'weightField',
-  'average',
-  'kjServing',
-  'kjGrams',
-  'peer',
-  'suggest',
-  'margin',
-  'parentRatio',
-  'peerTenths',
+  'epleyBodyweight': 3,
+  'weightField': 4,
+  'average': 1,
+  'kjServing': 1,
+  'kjGrams': 2,
+  'peer': 1,
+  'suggest': 3,
+  'margin': 2,
+  'parentRatio': 2,
+  'peerTenths': 1,
 };
 
 void _exact(String name, Object? Function(List<Object?> row) dart, int exact) {
@@ -61,7 +61,14 @@ void _exact(String name, Object? Function(List<Object?> row) dart, int exact) {
     for (final row in _rows(name)) {
       expect(dart(row), row[exact], reason: '$row');
     }
-  }, skip: _w9r.contains(name) ? 'fixed by W9-R (ADR 77)' : false);
+  }, skip: _w9r.containsKey(name) ? 'fixed by W9-R (ADR 77)' : false);
+  if (_w9r[name] case final shown?) {
+    test('$name: until W9-R, the code shows what Lean computes in doubles', () {
+      for (final row in _rows(name)) {
+        expect(dart(row), row[shown], reason: '$row');
+      }
+    });
+  }
 }
 
 void main() {
