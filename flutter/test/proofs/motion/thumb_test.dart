@@ -24,9 +24,8 @@ int? _framesToRest(double k, double d, double x, double to, double dt) {
 
 void main() {
   test('the thumb springs and their damping are the ones Lean states', () {
-    final lean = File(
-      '../proofs/RepsilonProofs/Motion/Thumb.lean',
-    ).readAsStringSync();
+    final lean = File('../proofs/RepsilonProofs/Motion/Thumb.lean')
+        .readAsStringSync();
     final list = RegExp(
       r'def thumbSprings : List \(ℚ × ℚ × ℚ\) :=([\s\S]+?)\n\n',
     ).firstMatch(lean)![1]!;

@@ -3,19 +3,52 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 const _timed = [
-  'highlight', 'follow', 'lift', 'swell', 'appear', 'zoom', 'pages',
-  'pagesSettle', 'pour', 'pourLand', 'pourGoal', 'land', 'landSettle',
-  'cupFill', 'drain', 'pagesCurve', 'sheetSettle', 'fadeIn', 'fadeOut',
-  'blurIn', 'blurOut', 'recolor', 'pressIn', 'pressOut', 'sheetIn',
-  'sheetOut', 'scrimIn', 'scrimOut', 'undoFadeIn', 'undoFadeOut', 'toggle',
-  'discloseIn', 'discloseOut', 'discloseFadeOut', 'chevron', 'trackGrow',
-  'trackClose', 'magnify', 'bloom', 'collapse', 'rippleIn', 'rippleOut',
+  'highlight',
+  'follow',
+  'lift',
+  'swell',
+  'appear',
+  'zoom',
+  'pages',
+  'pagesSettle',
+  'pour',
+  'pourLand',
+  'pourGoal',
+  'land',
+  'landSettle',
+  'cupFill',
+  'drain',
+  'pagesCurve',
+  'sheetSettle',
+  'fadeIn',
+  'fadeOut',
+  'blurIn',
+  'blurOut',
+  'recolor',
+  'pressIn',
+  'pressOut',
+  'sheetIn',
+  'sheetOut',
+  'scrimIn',
+  'scrimOut',
+  'undoFadeIn',
+  'undoFadeOut',
+  'toggle',
+  'discloseIn',
+  'discloseOut',
+  'discloseFadeOut',
+  'chevron',
+  'trackGrow',
+  'trackClose',
+  'magnify',
+  'bloom',
+  'collapse',
+  'rippleIn',
+  'rippleOut',
 ];
 
-String _code(String source) => source
-    .split('\n')
-    .where((l) => !l.trimLeft().startsWith('//'))
-    .join('\n');
+String _code(String source) =>
+    source.split('\n').where((l) => !l.trimLeft().startsWith('//')).join('\n');
 
 String _withoutGuarded(String code) {
   final out = StringBuffer();
@@ -112,7 +145,8 @@ void main() {
 
   test(
     'with animations off nothing moves',
-    skip: 'Finding: the desktop tab thumb and the library figure zoom run '
+    skip:
+        'Finding: the desktop tab thumb and the library figure zoom run '
         'their springs with Remove animations on',
     () {
       expect([

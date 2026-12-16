@@ -18,12 +18,14 @@ List<int> _ints(String s) => [
 ];
 
 List<int> _spans(String dart, String name) {
-  final block = RegExp(
-    'const $name = [^;]*;',
-  ).firstMatch(dart)![0]!.replaceAll(RegExp(r'held: \w+,'), '');
+  final block = RegExp('const $name = [^;]*;')
+      .firstMatch(dart)![0]!
+      .replaceAll(RegExp(r'held: \w+,'), '');
   return [
-    for (final m in RegExp(r'\(at: (\d+), ms: (\d+)\)').allMatches(block))
-      ...[int.parse(m[1]!), int.parse(m[2]!)],
+    for (final m in RegExp(r'\(at: (\d+), ms: (\d+)\)').allMatches(block)) ...[
+      int.parse(m[1]!),
+      int.parse(m[2]!),
+    ],
   ];
 }
 
@@ -62,15 +64,12 @@ void main() {
   });
 
   test('the literal fades in the app are the ones Lean states', () {
-    final player = File(
-      'lib/stretch_ui/player_screen.dart',
-    ).readAsStringSync();
+    final player = File('lib/stretch_ui/player_screen.dart').readAsStringSync();
     final slide = RegExp(
       r'Motion\.of\(context, const Duration\(milliseconds: (\d+)\)\)',
     ).firstMatch(player)!;
-    final fade = RegExp(
-      r'incoming \? (\d+) / (\d+) : (\d+) / (\d+);',
-    ).firstMatch(player)!;
+    final fade = RegExp(r'incoming \? (\d+) / (\d+) : (\d+) / (\d+);')
+        .firstMatch(player)!;
     expect(_ints(lean['digitSlideMs']!), [int.parse(slide[1]!)]);
     expect(fade[2], slide[1]);
     expect(fade[4], slide[1]);

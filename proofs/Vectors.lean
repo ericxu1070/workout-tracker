@@ -541,3 +541,4 @@ def main : IO Unit := do
   write "motion_curves" Repsilon.Motion.Cases.curveCases
   write "motion_pages" Repsilon.Motion.Cases.pageCases
   write "motion_thumb" Repsilon.Motion.Cases.thumbCases
+  write "motion_springs" Repsilon.Motion.Cases.springCases

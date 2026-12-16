@@ -20,10 +20,8 @@ double _q(Object? v) {
   return n / d;
 }
 
-double leanRatio(String s) => s
-    .split('/')
-    .map((p) => double.parse(p.trim()))
-    .reduce((n, d) => n / d);
+double leanRatio(String s) =>
+    s.split('/').map((p) => double.parse(p.trim())).reduce((n, d) => n / d);
 
 Map<String, List<double>> leanCubics(String source) => {
   for (final m in RegExp(
@@ -34,9 +32,8 @@ Map<String, List<double>> leanCubics(String source) => {
 };
 
 void main() {
-  final lean = File(
-    '../proofs/RepsilonProofs/Motion/Curves.lean',
-  ).readAsStringSync();
+  final lean = File('../proofs/RepsilonProofs/Motion/Curves.lean')
+      .readAsStringSync();
 
   test('every curve the app moves on has the control points Lean states', () {
     expect(leanCubics(lean), {
@@ -47,9 +44,8 @@ void main() {
 
   test('the grow clamp is the one Lean proves the overshoot stays under', () {
     final menu = File('lib/app/track_menu.dart').readAsStringSync();
-    final clamp = RegExp(
-      r'_spring\(i\)\.clamp\(0\.0, ([\d.]+)\)',
-    ).firstMatch(menu)![1]!;
+    final clamp = RegExp(r'_spring\(i\)\.clamp\(0\.0, ([\d.]+)\)')
+        .firstMatch(menu)![1]!;
     final leanClamp = RegExp(
       r'^def growClamp : ℚ := (.+)$',
       multiLine: true,

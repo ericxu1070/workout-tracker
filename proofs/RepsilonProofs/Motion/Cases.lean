@@ -3,6 +3,7 @@ import RepsilonProofs.Motion.Curves
 import RepsilonProofs.Motion.Staggers
 import RepsilonProofs.Scroll.PagePhysics
 import RepsilonProofs.Motion.Thumb
+import RepsilonProofs.Motion.Enclose
 
 namespace Repsilon.Motion.Cases
 
@@ -49,5 +50,18 @@ def thumbCases : Json :=
       ([(0, 1), (2, 0), (0, 4)] : List (ℚ × ℚ)).toArray.map fun (x, target) =>
         Json.arr #[exact k, exact d, exact dt, exact x, exact target,
           ((framesToRest k c target dt 400 (x, 0) 0).map toJson).getD Json.null]))]
+
+def below (q : ℚ) : Json := Json.arr #[toJson ⌊q * 2 ^ 40⌋, toJson ((2 : ℕ) ^ 40)]
+def above (q : ℚ) : Json := Json.arr #[toJson ⌈q * 2 ^ 40⌉, toJson ((2 : ℕ) ^ 40)]
+
+def springCases : Json :=
+  let runs : List (ℚ × ℚ × ℚ) := [(0, 1, 0), (1, 0, 0), (0, 1, 4), (3 / 10, 0, -3), (300, 360, -1500)]
+  let times : List ℚ := ((List.range 121).map fun (k : ℕ) => (k : ℚ) / 120) ++ [3 / 2, 2, 3]
+  Json.mkObj [("x", Json.arr (springs.toArray.flatMap fun (name, s) => runs.toArray.flatMap
+    fun (start, stop, v) => times.toArray.map fun t =>
+      let (bx, bdx) := s.roots.box (start - stop) v t
+      let (fx, fdx) := s.roots.floatSlack (start - stop) v stop
+      Json.arr #[toJson name, exact start, exact stop, exact v, exact t, below (stop + bx.lo),
+        above (stop + bx.hi), below bdx.lo, above bdx.hi, above fx, above fdx]))]
 
 end Repsilon.Motion.Cases
