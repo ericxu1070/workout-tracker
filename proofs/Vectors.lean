@@ -10,6 +10,7 @@ import RepsilonProofs.Overlay.Undo
 import RepsilonProofs.Daily.Water
 import RepsilonProofs.Daily.Reminders
 import RepsilonProofs.Scroll.Desk
+import RepsilonProofs.Design.TwoUp
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -464,6 +465,24 @@ def scrollVectors : Json :=
 
 end Scroll
 
+section TwoUp
+open Repsilon.Design
+
+def rectJson (r : Rect) : Json := Json.arr #[ratJson r.x, ratJson r.y, ratJson r.w, ratJson r.h]
+
+def twoUpVectors : Json :=
+  let sizes : List ℚ := [0, 30, 48, 96, 150, 400]
+  let heights : List (ℚ × ℚ) := [(20, 44), (44, 20), (20, 0)]
+  Json.mkObj [("cases", Json.arr (([Fit.besideOrUnder, .halvesOrStacked].flatMap fun fit =>
+    ([100, 333] : List ℚ).flatMap fun w => ([4, 8] : List ℚ).flatMap fun gap =>
+    sizes.flatMap fun aw => sizes.flatMap fun bw => heights.flatMap fun (ah, bh) =>
+    ([0, 50] : List ℚ).map fun minH =>
+      let l := twoUp fit gap w minH aw ah bw bh
+      Json.arr #[toJson (fit == .besideOrUnder), ratJson gap, ratJson w, ratJson minH, ratJson aw, ratJson ah,
+        ratJson bw, ratJson bh, rectJson l.a, rectJson l.b, ratJson l.w, ratJson l.h]).toArray))]
+
+end TwoUp
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -482,3 +501,4 @@ def main : IO Unit := do
   write "water" waterVectors
   write "reminders" reminderVectors
   write "scroll" scrollVectors
+  write "twoup" twoUpVectors
