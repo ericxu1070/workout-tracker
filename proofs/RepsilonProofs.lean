@@ -21,3 +21,4 @@ import RepsilonProofs.Stretch.Schedule
 import RepsilonProofs.Overlay.Celebrations
 import RepsilonProofs.Overlay.Undo
 import RepsilonProofs.Daily.Water
+import RepsilonProofs.Daily.Reminders

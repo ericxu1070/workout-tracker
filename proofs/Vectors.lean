@@ -8,6 +8,7 @@ import RepsilonProofs.Stretch.Schedule
 import RepsilonProofs.Overlay.Celebrations
 import RepsilonProofs.Overlay.Undo
 import RepsilonProofs.Daily.Water
+import RepsilonProofs.Daily.Reminders
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -434,6 +435,16 @@ def waterVectors : Json :=
 
 end Water
 
+def reminderVectors : Json :=
+  let minutes : List ℕ := [0, 150, 239, 240, 420, 1439]
+  let dones : List (List ℤ) := [[], [0], [1], [0, 1], [2]]
+  Json.mkObj [("fixed", Json.arr ((minutes.flatMap fun m => [0, 1].flatMap fun (day : ℕ) =>
+    (([0, 239, 240, m, m + 1, 1439] ++ (if m = 0 then [] else [m - 1])).eraseDups).flatMap fun (nm : ℕ) =>
+      dones.map fun done =>
+        let now : ℤ := day * 1440 + nm
+        Json.arr #[toJson m, toJson now, toJson done,
+          toJson (Repsilon.Daily.fixedTimes now m done)]).toArray))]
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -450,3 +461,4 @@ def main : IO Unit := do
   write "celebrations" celebrationVectors
   write "undo" undoVectors
   write "water" waterVectors
+  write "reminders" reminderVectors
