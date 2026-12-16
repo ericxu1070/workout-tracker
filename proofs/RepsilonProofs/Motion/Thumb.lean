@@ -55,21 +55,21 @@ theorem a_root_of_a_jury_stable_quadratic_lies_in_the_unit_disc (T D : ℝ) (h1 
   nlinarith [norm_nonneg z]
 
 theorem a_substep_is_jury_stable (k c h : ℚ) (hk : 0 < k) (hk1 : k ≤ 1600) (hc : 0 < c) (hc1 : c ≤ 80)
-    (hh : 0 < h) (hh1 : h ≤ 1 / 120) :
+    (hh : 0 < h) (hh1 : h ≤ 1 / 80) :
     0 < 1 - (2 - h * c - h ^ 2 * k) + (1 - h * c) ∧ 0 < 1 + (2 - h * c - h ^ 2 * k) + (1 - h * c) ∧
       1 - h * c < 1 := by
   refine ⟨by nlinarith [mul_pos (mul_pos hh hh) hk], ?_, by nlinarith⟩
-  have : h * c ≤ 2 / 3 := by nlinarith
-  have : h ^ 2 * k ≤ 1 / 9 := by nlinarith [mul_le_mul hh1 hh1 hh.le (by norm_num)]
+  have : h * c ≤ 1 := by nlinarith
+  have : h ^ 2 * k ≤ 1 / 4 := by nlinarith [mul_le_mul hh1 hh1 hh.le (by norm_num)]
   linarith
 
-theorem every_thumb_spring_is_jury_stable_up_to_30_hz :
+theorem every_thumb_spring_is_jury_stable_at_20_hz_and_up :
     ∀ s ∈ thumbSprings, 0 < s.1 ∧ s.1 ≤ 1600 ∧ 0 < s.2.2 ∧ s.2.2 ≤ 80 := by
   simp only [thumbSprings, List.mem_cons, List.not_mem_nil, or_false]
   rintro s (rfl | rfl | rfl | rfl) <;> norm_num
 
 theorem a_thumb_substep_never_blows_up (k c h : ℚ) (hk : 0 < k) (hk1 : k ≤ 1600) (hc : 0 < c)
-    (hc1 : c ≤ 80) (hh : 0 < h) (hh1 : h ≤ 1 / 120) (z : ℂ)
+    (hc1 : c ≤ 80) (hh : 0 < h) (hh1 : h ≤ 1 / 80) (z : ℂ)
     (hz : z ^ 2 - ((2 - h * c - h ^ 2 * k : ℚ) : ℝ) * z + ((1 - h * c : ℚ) : ℝ) = 0) : ‖z‖ < 1 := by
   obtain ⟨a, b, d⟩ := a_substep_is_jury_stable k c h hk hk1 hc hc1 hh hh1
   exact a_root_of_a_jury_stable_quadratic_lies_in_the_unit_disc _ _ (by exact_mod_cast a)

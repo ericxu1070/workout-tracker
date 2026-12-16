@@ -38,7 +38,7 @@ def pageCases : Json :=
           ballisticJson (Repsilon.Scroll.springPages vp px v (20 / dpr) m)]))]
 
 def thumbCases : Json :=
-  let dts : List ℚ := [1 / 144, 1 / 120, 1 / 60, 1 / 30]
+  let dts : List ℚ := [1 / 144, 1 / 120, 1 / 60, 1 / 30, 1 / 20]
   Json.mkObj [
     ("step", Json.arr (thumbSprings.toArray.flatMap fun (k, d, c) => dts.toArray.flatMap fun dt =>
       ([0, 3 / 10, 2] : List ℚ).toArray.flatMap fun x => ([-5, 0, 7] : List ℚ).toArray.flatMap fun v =>

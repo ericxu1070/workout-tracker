@@ -11,8 +11,8 @@ final _curves = <String, Cubic>{
   'overshoot': Motion.overshoot,
   'trackFall': Motion.trackFall,
   'easeOutQuart': Motion.easeOutQuart,
-  'standard': Motion.standard as Cubic,
-  'rippleEase': Motion.rippleEase as Cubic,
+  'standard': Motion.standard,
+  'rippleEase': Motion.rippleEase,
 };
 
 double _q(Object? v) {

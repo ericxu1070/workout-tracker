@@ -224,4 +224,23 @@ void main() {
       );
     },
   );
+
+  test(
+    'the + menu springs stay done once they are first done',
+    skip:
+        'Finding: magnify and bloom pass isDone, then swing back out of it, '
+        'and _Aimed stops at the first pass',
+    () {
+      for (final s in [Motion.magnify, Motion.bloom]) {
+        final sim = SpringSimulation(s, 0, 1, 0);
+        var first = 0;
+        while (!sim.isDone(first / 1000)) {
+          first++;
+        }
+        for (var t = first; t <= 3000; t++) {
+          expect(sim.isDone(t / 1000), isTrue, reason: '$s at $t ms');
+        }
+      }
+    },
+  );
 }

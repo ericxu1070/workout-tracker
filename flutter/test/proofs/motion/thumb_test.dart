@@ -44,10 +44,22 @@ void main() {
     ]);
   });
 
+  test('the longest frame the thumb steps keeps a substep inside the one '
+      'Lean proves stable', () {
+    final lean = File('../proofs/RepsilonProofs/Motion/Thumb.lean')
+        .readAsStringSync();
+    final h = leanRatio(RegExp(r'hh1 : h ≤ ([\d /]+)\)').firstMatch(lean)![1]!);
+    final dart = File('lib/ui/thumb.dart').readAsStringSync();
+    final dt = leanRatio(
+      RegExp(r'inMicroseconds / 1e6, ([\d /]+)\)').firstMatch(dart)![1]!,
+    );
+    expect(dt / 4, lessThanOrEqualTo(h));
+  });
+
   test('springStep is the substep map Lean runs over the rationals', () {
     final rows = (leanVectors('motion_thumb')['step']! as List)
         .cast<List<Object?>>();
-    expect(rows, hasLength(4 * 4 * 3 * 3 * 3));
+    expect(rows, hasLength(4 * 5 * 3 * 3 * 3));
     for (final [k, d, dt, x, v, to, nx, nv] in rows) {
       final (gx, gv) = springStep(_q(x), _q(v), _q(to), _q(dt), _q(k), _q(d));
       final why = 'k ${_q(k)} d ${_q(d)} dt ${_q(dt)} x ${_q(x)} v ${_q(v)}';
@@ -59,7 +71,7 @@ void main() {
   test('the thumb comes to rest on the frame Lean counts', () {
     final rows = (leanVectors('motion_thumb')['rest']! as List)
         .cast<List<Object?>>();
-    expect(rows, hasLength(4 * 4 * 3));
+    expect(rows, hasLength(4 * 5 * 3));
     for (final [k, d, dt, x, to, frames] in rows) {
       final why = 'k ${_q(k)} d ${_q(d)} dt ${_q(dt)} from ${_q(x)}';
       expect(
