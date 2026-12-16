@@ -1,6 +1,6 @@
 # 66. The gym pass opens over the lock screen, and progress photos line up with the last one
 
-Status: Accepted. New in the Flutter port (Eric, 2026-12-14); the Kotlin app has neither. Changes parts of ADR 55 and ADR 56, named below.
+Status: Accepted. New in the Flutter port (Eric, 2026-12-14); the Kotlin app has neither. Changes parts of ADR 55 and ADR 56, named below. ADR 71 supersedes its progress photo guide (the standing figure, the guide's strengths, the camera's layout and timer), "No pose tag" and the timelapse's three speeds.
 
 ## Context
 

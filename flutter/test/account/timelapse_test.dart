@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/account/timelapse.dart';
 import 'package:repsilon/food/food_log.dart';
+import 'package:repsilon/ui/components.dart';
 
 import 'keep_fixtures.dart';
 
@@ -81,18 +83,60 @@ void main() {
     expect(_showing(tester), 'Progress photo, Jan 13');
   });
 
-  testWidgets('the speed picks how long each photo holds, from where it is', (
+  Future<void> nudge(WidgetTester tester, SemanticsAction a, int times) async {
+    for (var i = 0; i < times; i++) {
+      final node = tester.semantics.find(
+        find.bySemanticsLabel('Timelapse speed'),
+      );
+      node.owner!.performAction(node.id, a);
+      await tester.pump();
+    }
+  }
+
+  testWidgets('the speed is a slider under the timelapse that starts in the '
+      'middle, at 0.4 s each', (tester) async {
+    final shelf = Shelf().seeded();
+    await _play(tester, shelf, []);
+    final slider = tester.widget<StepSlider>(find.byType(StepSlider));
+    expect(slider.stop, timelapseStops ~/ 2);
+    expect(slider.from, timelapseStops ~/ 2);
+    final track = tester.getRect(find.byType(StepSlider));
+    final thumb = tester.getRect(find.byType(SliderThumb));
+    expect(thumb.center.dx, closeTo(track.center.dx, 0.5));
+    expect(track.center.dx, closeTo(180, 0.5));
+    expect(
+      track.top,
+      greaterThan(tester.getRect(_inView(find.byType(AspectRatio))).bottom),
+    );
+    expect(find.text('0.4 s each'), findsOneWidget);
+    expect(
+      [for (var s = 0; s <= timelapseStops; s++) timelapseSlot(s)],
+      [
+        1600,
+        1131,
+        800,
+        566,
+        400,
+        283,
+        200,
+        141,
+        100,
+      ].map((ms) => Duration(milliseconds: ms)),
+    );
+  });
+
+  testWidgets('the slider sets how long each photo holds, from where it is', (
     tester,
   ) async {
     final shelf = Shelf().seeded();
     await _play(tester, shelf, []);
-    await tester.tap(find.text('Fast'));
-    await tester.pump();
+    await nudge(tester, SemanticsAction.increase, 2);
+    expect(find.text('0.2 s each'), findsOneWidget);
     expect(_showing(tester), 'Progress photo, Jan 13');
     await tester.pump(const Duration(milliseconds: 210));
     expect(_showing(tester), 'Progress photo, Feb 12');
-    await tester.tap(find.text('Slow'));
-    await tester.pump();
+    await nudge(tester, SemanticsAction.decrease, 4);
+    expect(find.text('0.8 s each'), findsOneWidget);
     expect(_showing(tester), 'Progress photo, Feb 12');
     await tester.pump(const Duration(milliseconds: 700));
     expect(_showing(tester), 'Progress photo, Feb 12');
