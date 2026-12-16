@@ -64,4 +64,10 @@ def springCases : Json :=
       Json.arr #[toJson name, exact start, exact stop, exact v, exact t, below (stop + bx.lo),
         above (stop + bx.hi), below bdx.lo, above bdx.hi, above fx, above fdx]))]
 
+def settleCases : Json :=
+  let downs : List ℚ := [0, 1 / 20, 1 / 10, 3 / 10, 1 / 2]
+  let speeds : List ℚ := [-6, -3, -2, -1, -1 / 2, -1 / 10, 0, 1, 3]
+  Json.mkObj [("sheet", Json.arr (downs.toArray.flatMap fun d => speeds.toArray.map fun v =>
+    Json.arr #[exact d, exact v, toJson (decide (v < -20 * d))]))]
+
 end Repsilon.Motion.Cases

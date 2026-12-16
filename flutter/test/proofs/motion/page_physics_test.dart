@@ -50,4 +50,34 @@ void main() {
       );
     }
   });
+
+  test(
+    'a page settle stays inside the scroll range',
+    skip:
+        'Finding: a hard fling onto the last page asks its spring for up '
+        'to 8 px past the edge at 2000 px/s, which the clamp stops dead',
+    () {
+      final physics = const PageScrollPhysics()
+          .applyTo(const SpringPages())
+          .applyTo(
+            const ClampingScrollPhysics(
+              parent: RangeMaintainingScrollPhysics(),
+            ),
+          );
+      final sim = physics.createBallisticSimulation(
+        const FixedScrollMetrics(
+          minScrollExtent: 0,
+          maxScrollExtent: 720,
+          pixels: 700,
+          viewportDimension: 360,
+          axisDirection: AxisDirection.right,
+          devicePixelRatio: 3,
+        ),
+        2000,
+      )!;
+      for (var ms = 0; ms <= 1000; ms++) {
+        expect(sim.x(ms / 1000), lessThanOrEqualTo(720), reason: '$ms ms');
+      }
+    },
+  );
 }
