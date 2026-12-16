@@ -96,9 +96,9 @@ final class Shelf {
 
   Directory get folder => Directory('${dir.path}/$progressFolder');
 
-  /// The album over [photos], read afresh.
+  /// The album over [photos], read afresh and synced, as its page does.
   PhotoAlbum get album =>
-      PhotoAlbum(photos, File('${folder.path}/$categoriesFile'));
+      PhotoAlbum(photos, File('${folder.path}/$categoriesFile'))..sync();
 
   /// A photo already on the shelf, taken on [d], in no folder, as every
   /// photo was before categories.

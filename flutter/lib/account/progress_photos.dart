@@ -42,7 +42,8 @@ typedef PhotoCategory = ({int id, String name});
 /// no category names becomes a category at the end, so a reinstall finds
 /// every one. A photo in no folder, as every one was before, keeps the
 /// category [file] gives it by file name (ADR 71), or the first one, so
-/// none is lost. There is always at least one category.
+/// none is lost. There is always at least one category. Nothing is written
+/// until [sync], which the page runs as it opens.
 final class PhotoAlbum {
   PhotoAlbum(this.photos, this.file) {
     try {
@@ -60,7 +61,6 @@ final class PhotoAlbum {
       _of.clear();
     }
     if (_categories.isEmpty) _categories.add((id: 1, name: firstCategory));
-    sync();
   }
 
   final FoodLog photos;

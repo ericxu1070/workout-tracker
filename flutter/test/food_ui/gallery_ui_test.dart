@@ -197,6 +197,12 @@ void main() {
     expect(p.album.categories, hasLength(3));
   });
 
+  test('an album writes nothing until its page opens, so apps built at '
+      'once share no file', () {
+    _progress(FakeMediaStore(), dir);
+    expect(File('${dir.path}/$categoriesFile').existsSync(), isFalse);
+  });
+
   testWidgets('renaming a category in Edit leaves one category of that name, '
       'though the move shows its folder first', (tester) async {
     final media = FakeMediaStore()
