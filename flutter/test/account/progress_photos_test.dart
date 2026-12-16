@@ -10,10 +10,9 @@ import 'keep_fixtures.dart';
 
 Widget _page(Shelf shelf, {List<String>? backs}) => host(
   ProgressScreen(
-    photos: shelf.photos,
+    album: shelf.album,
     source: shelf.source,
     now: () => now,
-    saveToGallery: shelf.save,
     takenAt: (_) async => null,
     onBack: () => backs?.add('back'),
   ),
@@ -26,7 +25,7 @@ List<String> _tiles(WidgetTester tester) => [
 ];
 
 void main() {
-  testWidgets('with no photos the page says so, and why they are private', (
+  testWidgets('with no photos the page says so, and where they are kept', (
     tester,
   ) async {
     await screen(tester);
@@ -34,9 +33,13 @@ void main() {
     await settle(tester);
     expect(find.text('No Body photos yet'), findsOneWidget);
     expect(
-      find.textContaining('go when the app is uninstalled'),
+      find.text(
+        'They are in your gallery under Pictures/Repsilon/Body, a folder '
+        'for each category, and back up wherever your gallery does.',
+      ),
       findsOneWidget,
     );
+    expect(find.textContaining('uninstalled'), findsNothing);
     expect(find.text('Add photo'), findsOneWidget);
     expect(find.text('Compare'), findsNothing);
   });
@@ -59,7 +62,7 @@ void main() {
   });
 
   testWidgets(
-    'Add offers the camera or the picker and keeps the shot in the private folder',
+    'Add offers the camera or the picker and keeps the shot in the category\'s folder',
     (tester) async {
       await screen(tester);
       final shelf = Shelf();
@@ -95,7 +98,7 @@ void main() {
       expect(find.text('2 of 2'), findsOneWidget);
       expect(shelf.files, [
         '20300113T080000-0700.jpg',
-        '20300212T080000-0700.jpg.deleted',
+        '20300212T080000-0700.jpg',
         '20300314T080000-0700.jpg',
       ]);
       await tester.tap(find.text('Undo'));
@@ -118,9 +121,8 @@ void main() {
     },
   );
 
-  testWidgets('the viewer swipes between photos and saves one to the gallery', (
-    tester,
-  ) async {
+  testWidgets('the viewer swipes between photos, with no Save to gallery: '
+      'each is in the gallery already', (tester) async {
     await screen(tester);
     final shelf = Shelf().seeded();
     await tester.pumpWidget(_page(shelf));
@@ -132,10 +134,8 @@ void main() {
     await settle(tester);
     expect(find.text('2 of 3'), findsOneWidget);
     expect(find.text('Feb\u00a012'), findsWidgets);
-    await tester.tap(find.text('Save to gallery'));
-    await settle(tester);
-    expect(shelf.saved, ['20300212T080000-0700.jpg']);
-    expect(find.text('Saved to the gallery.'), findsOneWidget);
+    expect(find.text('Save to gallery'), findsNothing);
+    expect(find.text('Delete'), findsOneWidget);
   });
 
   testWidgets(
@@ -171,12 +171,12 @@ void main() {
       'and stay there whatever the categories do', () async {
     final shelf = Shelf().seeded();
     final before = shelf.files;
-    final album = PhotoAlbum(shelf.photos);
+    final album = shelf.album;
     expect(album.categories, [(id: 1, name: 'Body')]);
     expect(names(album, 1), before);
     expect(shelf.files, before);
     final kept = jsonDecode(
-      File('${shelf.photos.dir.path}/$categoriesFile').readAsStringSync(),
+      File('${shelf.folder.path}/$categoriesFile').readAsStringSync(),
     );
     expect(kept, {
       'categories': [
@@ -187,24 +187,22 @@ void main() {
 
     final back = album.create('Back');
     album.move(1, 0);
-    final again = PhotoAlbum(shelf.photos);
+    final again = shelf.album;
     expect(again.categories, [back, (id: 1, name: 'Body')]);
     expect(names(again, 1), before);
     expect(again.of(back.id), isEmpty);
 
     final shot = shelf.picked();
     await again.add(back.id, shot, now);
-    expect(names(PhotoAlbum(shelf.photos), back.id), [
-      '20300314T150700-0700.jpg',
-    ]);
-    expect(names(PhotoAlbum(shelf.photos), 1), before);
+    expect(names(shelf.album, back.id), ['20300314T150700-0700.jpg']);
+    expect(names(shelf.album, 1), before);
   });
 
   test('an unreadable categories file loses no photo: they all land in '
       'Body', () {
     final shelf = Shelf().seeded();
-    File('${shelf.photos.dir.path}/$categoriesFile').writeAsStringSync('{');
-    final album = PhotoAlbum(shelf.photos);
+    File('${shelf.folder.path}/$categoriesFile').writeAsStringSync('{');
+    final album = shelf.album;
     expect(album.categories, [(id: 1, name: 'Body')]);
     expect(album.of(1), hasLength(3));
   });
@@ -255,7 +253,7 @@ void main() {
     );
     await settle(tester);
     expect(
-      [for (final c in PhotoAlbum(shelf.photos).categories) c.name],
+      [for (final c in shelf.album.categories) c.name],
       ['Body', 'Selfie', 'Chest'],
     );
 
@@ -278,7 +276,7 @@ void main() {
       await tester.tap(find.text('Delete'));
       await settle(tester);
     }
-    expect(PhotoAlbum(shelf.photos).categories, [(id: 1, name: 'Body')]);
+    expect(shelf.album.categories, [(id: 1, name: 'Body')]);
     await tester.tap(find.bySemanticsLabel('Remove Body'));
     await tester.pump();
     expect(find.text('Delete'), findsNothing);
@@ -289,7 +287,7 @@ void main() {
 
   test('deleting a category deletes its photos and leaves the rest', () async {
     final shelf = Shelf().seeded();
-    final album = PhotoAlbum(shelf.photos);
+    final album = shelf.album;
     final arms = album.create('Arms');
     await album.add(arms.id, shelf.picked(), now);
     expect(shelf.files, hasLength(4));

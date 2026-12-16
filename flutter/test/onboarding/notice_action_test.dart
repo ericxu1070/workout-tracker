@@ -174,10 +174,10 @@ void main() {
     final temp = tempAccountKit();
     final kit = (
       pass: temp.pass,
-      progress: temp.progress,
+      album: temp.album,
+      gallery: null,
       photos: temp.photos,
       scan: temp.scan,
-      saveToGallery: temp.saveToGallery,
       saveVideo: null,
       lens: null,
       brighten: (bool on) async => bright.add(on),

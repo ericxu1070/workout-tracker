@@ -14,11 +14,15 @@ final _cases = (jsonDecode(
   File('../oracle/cases/prefs.json').readAsStringSync(),
 ) as List<Object?>).cast<Json>();
 
+/// The Kotlin getters' answers without Save to gallery, which the app no
+/// longer has: every meal photo lives in the gallery (ADR 75).
+String _kotlin(Object? out) =>
+    jsonEncode({...out! as Json}..remove('saveToGallery'));
+
 Json _out(String kind) =>
     _cases.singleWhere((c) => (c['in'] as Json)['kind'] == kind)['out'] as Json;
 
 Json values(Prefs p) => {
-  'saveToGallery': p.saveToGallery,
   'theme': {'mode': p.theme.mode.id, 'tint': p.theme.tint.id},
   'rest': {for (final t in Prefs.restDefaults.keys) t: p.rest(t)},
   'folderUri': p.folderUri,
@@ -112,7 +116,6 @@ final _setters = <String, void Function(Prefs, Json)>{
   'stretchHaptics': (p, o) => p.stretchHaptics = o['stretchHaptics'] as bool,
   'stretchRoutine': (p, o) => p.stretchRoutine = o['stretchRoutine'] as String,
   'onboarding': (p, o) => p.onboarding = o['onboarding'] as String?,
-  'saveToGallery': (p, o) => p.saveToGallery = o['saveToGallery'] as bool,
 };
 
 void main() {
@@ -136,8 +139,7 @@ void main() {
           for (final k in file.keys)
             if (!gzclpTypes.containsKey(k)) 'gzclp/$k',
         ];
-        if (!listEquals(done!.skipped, unknown) ||
-            got != jsonEncode(c['out'])) {
+        if (!listEquals(done!.skipped, unknown) || got != _kotlin(c['out'])) {
           failed.add('${jsonEncode(file)}: got $got, skipped ${done.skipped}');
         }
       }
@@ -150,7 +152,7 @@ void main() {
     final empty = carries.firstWhere(
       (c) => ((c['in'] as Json)['gzclp'] as Json).isEmpty,
     );
-    expect(jsonEncode(values(Prefs(MemoryStore()))), jsonEncode(empty['out']));
+    expect(jsonEncode(values(Prefs(MemoryStore()))), _kotlin(empty['out']));
   });
 
   test('every key a Kotlin setter writes has its Kotlin type here', () {
@@ -175,7 +177,8 @@ void main() {
   test('a Dart setter writes what the Kotlin setter wrote', () async {
     final probes = [
       for (final c in carries)
-        if ((c['in'] as Json)['setting'] case final String s when s != 'legacy')
+        if ((c['in'] as Json)['setting'] case final String s
+            when s != 'legacy' && s != 'saveToGallery')
           (s, (c['in'] as Json)['gzclp'] as Json, c['out'] as Json),
     ];
     expect(probes.map((p) => p.$1).toSet(), _setters.keys.toSet());

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import '../log/streak.dart';
+import '../food/food_log.dart';
 import '../log/time.dart';
 import '../platform/alarms.dart';
 import '../remind/habit.dart';
@@ -43,30 +43,22 @@ Future<Directory> filesDir() async {
   ).create(recursive: true);
 }
 
-/// The times of the meal photos in [food], one per meal.
-Future<List<Stamp>> readMeals(Directory food) async {
-  if (!await food.exists()) return [];
-  final times = {
-    await for (final f in food.list()) ?mealTime(f.uri.pathSegments.last),
-  };
-  return times.toList()..sort();
-}
-
 /// Opens the app as `AppModel.kt` does: the Kotlin app's settings carried
 /// over before anything reads them, then the log in [dir] loaded and
-/// folded, the reminders and the cardio notification set from it, and the
-/// sync folder synced.
+/// folded, the reminders and the cardio notification set from it and from
+/// [food]'s meals, and the sync folder synced.
 Future<AppModel> startApp({
   required Stores stores,
   required Directory dir,
   required Alarms alarms,
   SyncFolder? folder,
+  FoodLog? food,
   LegacyRead read = readLegacy,
   Stamp Function() clock = wallClock,
   OffsetOf offsetOf = zoneOffset,
 }) async {
   await carryOver(stores, read);
-  final prefs = Prefs(stores.gzclp)..saveToGallery;
+  final prefs = Prefs(stores.gzclp);
   final log = LogFile(File('${dir.path}/$logName'));
   final model = AppModel(
     await log.open(),
@@ -76,7 +68,7 @@ Future<AppModel> startApp({
     folder: folder,
     clock: clock,
     offsetOf: offsetOf,
-    meals: await readMeals(Directory('${dir.path}/food')),
+    meals: [for (final m in food?.meals() ?? const <Meal>[]) m.at],
   );
   await model.open();
   return model;

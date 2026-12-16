@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../log/time.dart';
+
 /// The EXIF orientation of a JPEG (1 to 8), or 1 when it has none.
 int exifOrientation(Uint8List jpeg) {
   try {
@@ -76,4 +78,19 @@ int? _entry(ByteData tiff, int ifd, int tag, Endian endian) {
     if (tiff.getUint16(e, endian) == tag) return e;
   }
   return null;
+}
+
+/// [at] as EXIF writes a capture time: `taken` as "2026:11:10 12:30:05"
+/// and `offset` as "-08:00".
+Map<String, String> exifTime(Stamp at) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final o = at.offset.abs();
+  return {
+    'taken':
+        '${at.date.year.toString().padLeft(4, '0')}:${two(at.date.month)}:'
+        '${two(at.date.day)} ${two(at.hour)}:${two(at.minute)}:'
+        '${two(at.second)}',
+    'offset':
+        '${at.offset < 0 ? '-' : '+'}${two(o ~/ 3600)}:${two(o ~/ 60 % 60)}',
+  };
 }

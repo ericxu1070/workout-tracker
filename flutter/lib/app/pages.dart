@@ -22,6 +22,7 @@ import '../exercises/lift_screen.dart';
 import '../strength_ui/strength_screen.dart';
 import '../food/classifier.dart';
 import '../food/food_log.dart';
+import '../food/gallery.dart';
 import '../food/open_food_facts.dart';
 import '../food/scanner.dart';
 import '../food_ui/food_screen.dart';
@@ -71,10 +72,12 @@ StretchCoach deviceCoach(Prefs prefs) => DeviceCoach(
 
 /// What the food page needs beyond the log: the meal photos, the camera and
 /// picker, the photo guesses, the barcode lookup, the in-app camera (null
-/// where there is none), and the food memory that [learn] teaches and
-/// [forget] trims.
+/// where there is none), the food memory that [learn] teaches and [forget]
+/// trims, and the gallery the photos live in (null where they live in the
+/// app).
 typedef FoodKit = ({
   FoodLog food,
+  Gallery? gallery,
   PhotoSource photos,
   Guesses guesses,
   Future<Lookup> Function(String barcode) lookup,
@@ -88,9 +91,10 @@ typedef FoodKit = ({
 /// tests that bring no kit.
 FoodKit tempFoods() => (
   food: FoodLog(
-    Directory('${Directory.systemTemp.path}/repsilon-food'),
+    DirShelf(Directory('${Directory.systemTemp.path}/repsilon-food')),
     const CopyPhotoWriter(),
   ),
+  gallery: null,
   photos: PickerPhotos(),
   guesses: (_) async => const <Prediction>[],
   lookup: (_) async => const Offline(),
@@ -100,16 +104,17 @@ FoodKit tempFoods() => (
 );
 
 /// What Account keeps on this phone beside the log (ADR 55): the gym pass,
-/// the progress photos' private folder, the camera and picker, the in-app
-/// camera that lines a progress photo up with the last (null where there is
-/// none), the scanner, the gallery a photo or a timelapse is saved to (null
-/// where there is none), and the screen held bright while the pass shows.
+/// the progress photos' album, the gallery they live in (null where they
+/// live in the app, ADR 75), the camera and picker, the in-app camera that
+/// lines a progress photo up with the last (null where there is none), the
+/// scanner, the gallery a timelapse is saved to (null where there is none),
+/// and the screen held bright while the pass shows.
 typedef AccountKit = ({
   PassStore pass,
-  FoodLog progress,
+  PhotoAlbum album,
+  Gallery? gallery,
   PhotoSource photos,
   Future<ScanResult> Function(List<String> formats) scan,
-  Future<void> Function(File photo)? saveToGallery,
   Future<void> Function(TimelapseVideo video)? saveVideo,
   Lens? lens,
   Future<void> Function(bool on) brighten,
@@ -120,13 +125,16 @@ typedef AccountKit = ({
 /// no kit.
 AccountKit tempAccountKit() => (
   pass: PassStore(MemoryStore()),
-  progress: FoodLog(
-    Directory('${Directory.systemTemp.path}/repsilon-progress'),
-    const CopyPhotoWriter(),
+  album: PhotoAlbum(
+    FoodLog(
+      DirShelf(Directory('${Directory.systemTemp.path}/repsilon-progress')),
+      const CopyPhotoWriter(),
+    ),
+    File('${Directory.systemTemp.path}/repsilon-progress/$categoriesFile'),
   ),
+  gallery: null,
   photos: PickerPhotos(),
   scan: Scanner.scan,
-  saveToGallery: null,
   saveVideo: null,
   lens: null,
   brighten: (_) async {},
@@ -160,12 +168,10 @@ final class Pages {
     account: account == null ? null : _slot(account!),
   );
 
-  late final _photos = ValueNotifier(kept.progress.meals());
-
   late final Listenable _changes = Listenable.merge([
     model,
     kept.pass,
-    _photos,
+    kept.album.photos,
     ?account,
     ?account?.social,
   ]);
@@ -253,7 +259,7 @@ final class Pages {
           passes: kept.pass.passes,
           onPass: () =>
               kept.pass.passes.isEmpty ? editPass(context) : passes(context),
-          photos: _photos.value,
+          photos: kept.album.photos.meals(),
           onPhotos: () => progress(context),
         ),
       );
@@ -318,20 +324,19 @@ final class Pages {
         );
       });
 
-  /// Progress photos, from the Account tab, whose tile shows the newest
-  /// once they close.
+  /// Progress photos, from the Account tab, whose tile shows the newest.
   Future<void> progress(BuildContext context) => _push(
     context,
     (context) => ProgressScreen(
-      photos: kept.progress,
+      album: kept.album,
+      gallery: kept.gallery,
       source: kept.photos,
       now: model.now,
-      saveToGallery: kept.saveToGallery,
       saveVideo: kept.saveVideo,
       lens: kept.lens,
       onBack: () => Navigator.of(context).maybePop(),
     ),
-  ).whenComplete(() => _photos.value = kept.progress.meals());
+  );
 
   /// Social, pushed from the Account tab with a Back over its title row.
   Future<void> social(BuildContext context) => _push(context, (context) {
@@ -576,6 +581,7 @@ final class Pages {
           now: model.now,
           apply: model.apply,
           food: kit.food,
+          gallery: kit.gallery,
           photos: kit.photos,
           guesses: kit.guesses,
           pickTime: (at) => pickTime(context, at),
