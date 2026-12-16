@@ -65,7 +65,7 @@ void main() {
             ),
           );
       final sim = physics.createBallisticSimulation(
-        const FixedScrollMetrics(
+        FixedScrollMetrics(
           minScrollExtent: 0,
           maxScrollExtent: 720,
           pixels: 700,
