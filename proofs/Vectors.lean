@@ -420,8 +420,8 @@ def waterVectors : Json :=
     some (2204 / 10), some 600, some 900]
   let lifts : List ℕ := [0, 360, 1800, 3600, 7200, 20000]
   let cardios : List ℕ := [0, 900, 3600, 7300]
-  let goals := weights.flatMap fun w => lifts.flatMap fun l => cardios.map fun c =>
-    Json.arr #[(w.map ratJson).getD Json.null, toJson l, toJson c, toJson (recommendedMl w l c)]
+  let goals := weights.flatMap fun w => lifts.flatMap fun (l : ℕ) => cardios.map fun (c : ℕ) =>
+    Json.arr #[(w.map ratJson).getD Json.null, toJson l, toJson c, toJson (Repsilon.waterGoal w (l : ℚ) (c : ℚ))]
   let wakes : List ℕ := [0, 5 * 3600, 7 * 3600, 7 * 3600 + 45, 20 * 3600, 23 * 3600 + 59 * 60]
   let nows (wake : ℕ) : List ℕ := ((List.range 144).flatMap fun k => [k * 600, k * 600 + 29, k * 600 + 31]) ++
     ([0, 1, 30, 59, 60, 61, 90, 50400, 50459, 50460, 50461].flatMap fun d => [wake + d, wake - d]).filter (· < 86400)
