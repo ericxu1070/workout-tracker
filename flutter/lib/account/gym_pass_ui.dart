@@ -4,7 +4,7 @@ import 'package:barcode/barcode.dart';
 import 'package:flutter/widgets.dart';
 
 import '../food/scanner.dart';
-import '../settings_ui/rows.dart' show EditButton;
+import '../settings_ui/rows.dart' show EditButton, PageRow;
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
@@ -129,28 +129,40 @@ class _Bars extends CustomPainter {
       old.data != data || old.format != format || old.ratio != ratio;
 }
 
-/// The pass held up to the desk's scanner: the screen at full brightness and
-/// kept on while it shows ([brighten] true), both given back when it closes.
-/// Edit opens the pass's setup.
+/// The passes held up to the desk's scanner, one page each, opening on
+/// [start] (an id) and swiped between: the screen at full brightness and
+/// kept on while it shows ([brighten] true), both given back when it
+/// closes. Each page turned to is told to [onShown]; Edit opens the pass
+/// showing.
 class PassScreen extends StatefulWidget {
   const PassScreen(
-    this.pass, {
+    this.passes, {
     super.key,
+    required this.start,
     required this.brighten,
+    required this.onShown,
     required this.onBack,
     required this.onEdit,
   });
 
-  final GymPass pass;
+  final List<GymPass> passes;
+  final String? start;
   final Future<void> Function(bool on) brighten;
+  final ValueChanged<String> onShown;
   final VoidCallback onBack;
-  final VoidCallback onEdit;
+  final ValueChanged<GymPass> onEdit;
 
   @override
   State<PassScreen> createState() => _PassScreenState();
 }
 
 class _PassScreenState extends State<PassScreen> {
+  late var _at = math.max(
+    0,
+    widget.passes.indexWhere((p) => p.id == widget.start),
+  );
+  late final _pages = PageController(initialPage: _at);
+
   @override
   void initState() {
     super.initState();
@@ -159,22 +171,151 @@ class _PassScreenState extends State<PassScreen> {
 
   @override
   void dispose() {
+    _pages.dispose();
     widget.brighten(false);
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => PageFrame(
-    children: [
-      NavRow(onBack: widget.onBack, trailing: EditButton(false, widget.onEdit)),
-      Txt(widget.pass.gym, TextStyles.title1),
-      const SizedBox(height: Space.xxl),
-      BarcodeView(widget.pass),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final passes = widget.passes;
+    final at = math.min(_at, passes.length - 1);
+    return ColoredBox(
+      color: p.bg,
+      child: Padding(
+        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+              child: NavRow(
+                onBack: widget.onBack,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (passes.length > 1)
+                      Txt(
+                        '${at + 1} of ${passes.length}',
+                        TextStyles.tabularOf(TextStyles.footnote),
+                        color: p.fg2,
+                      ),
+                    EditButton(false, () => widget.onEdit(passes[at])),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: PageView.builder(
+                controller: _pages,
+                physics: const SpringPages(),
+                itemCount: passes.length,
+                onPageChanged: (i) {
+                  setState(() => _at = i);
+                  widget.onShown(passes[i].id);
+                },
+                itemBuilder: (context, i) => ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    Space.lg,
+                    0,
+                    Space.lg,
+                    Space.x3 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  children: [
+                    Txt(passes[i].gym, TextStyles.title1),
+                    const SizedBox(height: Space.xxl),
+                    BarcodeView(passes[i]),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-/// Adding or changing the gym pass: the gym's name, and its barcode,
+/// Every gym pass, in the user's order: a tap shows one full screen
+/// ([onShow]), Add gym pass adds one, and Edit lets them be moved and
+/// deleted.
+class PassListScreen extends StatefulWidget {
+  const PassListScreen({
+    super.key,
+    required this.passes,
+    required this.onShow,
+    required this.onAdd,
+    required this.onMove,
+    required this.onRemove,
+    required this.onBack,
+  });
+
+  final List<GymPass> passes;
+  final ValueChanged<GymPass> onShow;
+  final VoidCallback onAdd;
+  final void Function(int from, int to) onMove;
+  final ValueChanged<GymPass> onRemove;
+  final VoidCallback onBack;
+
+  @override
+  State<PassListScreen> createState() => _PassListScreenState();
+}
+
+class _PassListScreenState extends State<PassListScreen> {
+  var _editing = false;
+
+  @override
+  void didUpdateWidget(PassListScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.passes.isEmpty) _editing = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final passes = widget.passes;
+    final editing = _editing;
+    return PageFrame(
+      children: [
+        NavRow(
+          onBack: widget.onBack,
+          trailing: passes.isEmpty
+              ? null
+              : EditButton(editing, () => setState(() => _editing = !editing)),
+        ),
+        Semantics(
+          header: true,
+          child: Txt('Gym passes', TextStyles.largeTitle),
+        ),
+        const SizedBox(height: Space.lg),
+        Group(
+          children: [
+            if (editing)
+              EditRows(
+                names: [for (final p in passes) p.gym],
+                keys: [for (final p in passes) p.id],
+                trailing: (i) => passes[i].format.label,
+                onRemove: (i) => widget.onRemove(passes[i]),
+                onMove: widget.onMove,
+              )
+            else ...[
+              for (final (i, p) in passes.indexed)
+                PageRow(
+                  p.gym,
+                  () => widget.onShow(p),
+                  first: i == 0,
+                  value: p.format.label,
+                ),
+              AddRow('Add gym pass', widget.onAdd, first: passes.isEmpty),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Adding or changing a gym pass: its name, and its barcode,
 /// scanned with [scan] (null where there is no scanner) or typed with its
 /// format picked. Save waits for a name and a number the format can draw.
 class PassEditScreen extends StatefulWidget {
@@ -227,7 +368,12 @@ class _PassEditScreenState extends State<PassEditScreen> {
     final gym = _gym.trim();
     final number = _number.trim();
     final fits = _format.fits(number);
-    final pass = (gym: gym, number: number, format: _format);
+    final pass = (
+      id: widget.pass?.id ?? newPass,
+      gym: gym,
+      number: number,
+      format: _format,
+    );
     return PageFrame(
       bottom: BottomBar(
         children: [
