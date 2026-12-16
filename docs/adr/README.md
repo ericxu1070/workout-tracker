@@ -70,3 +70,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [71. Progress photos sort into your own categories, and the guide is the category's last photo](0071-photo-categories-and-last-photo-guide.md)
 - [72. As many gym passes as you want, each widget showing its own](0072-many-gym-passes.md)
 - [73. The app's logic is proved in Lean and replayed against the code](0073-app-logic-proved-in-lean.md)
+- [74. Label widths and displayed rounding are proved in Lean](0074-fonts-and-rounding-proved-in-lean.md)
