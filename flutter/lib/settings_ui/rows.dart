@@ -189,6 +189,7 @@ class CheckRow extends StatelessWidget {
     this.picture,
     this.lead,
     this.inset,
+    this.trailing = const [],
   });
 
   final String text;
@@ -203,6 +204,7 @@ class CheckRow extends StatelessWidget {
   /// Shown before the text, which with [inset] starts after it.
   final Widget? lead;
   final double? inset;
+  final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -238,6 +240,7 @@ class CheckRow extends StatelessWidget {
           ),
         ),
         if (on) GlyphIcon(Glyph.check, color: p.accent),
+        ...trailing,
       ],
     );
   }
@@ -424,16 +427,18 @@ class ProgramPicker extends StatelessWidget {
 }
 
 /// What a program day trains, by the primary muscles of all its lifts: the
-/// trunk counts for neither half, so a deadlift is a lower-body lift.
+/// trunk counts for neither half, so a deadlift is a lower-body lift. A day
+/// with no lift whose muscles are known trains [none].
 enum DayFocus {
   upper('upper body', Glyph.bodyUpper),
   lower('lower body', Glyph.bodyLower),
-  full('full body', Glyph.body);
+  full('full body', Glyph.body),
+  none('muscles not known', null);
 
   const DayFocus(this.label, this.glyph);
 
   final String label;
-  final Glyph glyph;
+  final Glyph? glyph;
 
   static const _lower = {
     Muscle.glutes,
@@ -444,43 +449,47 @@ enum DayFocus {
   };
   static const _trunk = {Muscle.abs, Muscle.obliques, Muscle.lowerBack};
 
-  static DayFocus of(ProgramDay day) {
+  static DayFocus of(ProgramDay day, [Builtins builtins = const Builtins()]) {
     final muscles = {
-      for (final s in day.slots) ...?const Builtins().targets(s.ex)?.primary,
+      for (final s in day.slots) ...?builtins.targets(s.ex)?.primary,
     }.difference(_trunk);
     final legs = muscles.where(_lower.contains).length;
     return switch ((legs, muscles.length - legs)) {
-      (0, > 0) => upper,
-      (> 0, 0) => lower,
+      (0, 0) => none,
+      (0, _) => upper,
+      (_, 0) => lower,
       _ => full,
     };
   }
 }
 
 /// [program]'s rotation, a figure a day, the half each day trains in the
-/// accent.
+/// accent; a day with nothing known to train stays plain. A custom
+/// program's lifts resolve through its log's [builtins].
 class DayStrip extends StatelessWidget {
-  const DayStrip(this.program, {super.key});
+  const DayStrip(this.program, {super.key, this.builtins = const Builtins()});
 
   final Program program;
+  final Builtins builtins;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final days = [for (final d in program.days) DayFocus.of(d)];
+    final days = [for (final d in program.days) (d, DayFocus.of(d, builtins))];
     return Semantics(
       label:
           '${plural(days.length, 'day').replaceAll(nb, ' ')}: '
-          '${days.map((d) => d.label).join(', ')}',
+          '${days.map((d) => d.$1.slots.isEmpty ? 'no exercises' : d.$2.label).join(', ')}',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: Space.xs,
         children: [
-          for (final d in days)
+          for (final (_, f) in days)
             Stack(
               children: [
                 GlyphIcon(Glyph.body, color: p.muscle, size: Sizes.tabIcon),
-                GlyphIcon(d.glyph, color: p.accent, size: Sizes.tabIcon),
+                if (f.glyph case final g?)
+                  GlyphIcon(g, color: p.accent, size: Sizes.tabIcon),
               ],
             ),
         ],
@@ -488,7 +497,3 @@ class DayStrip extends StatelessWidget {
     );
   }
 }
-
-/// "N days · 3-week cycle" for a split.
-String splitDetail(Program split) =>
-    '${plural(split.days.length, 'day').replaceAll(nb, ' ')} · 3-week cycle';

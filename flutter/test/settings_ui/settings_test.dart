@@ -177,6 +177,53 @@ void main() {
       expect(host.model.state.programId, 'bro');
     });
 
+    testWidgets('a split shows a figure a day by its exercises, and follows '
+        'them as they change', (tester) async {
+      final host = Host();
+      await page(tester, host, SettingsPage.program);
+      Finder strip(String days) =>
+          find.bySemanticsLabel(RegExp(RegExp.escape('6 days: $days')));
+      expect(
+        strip(
+          'upper body, full body, lower body, upper body, upper body, '
+          'lower body',
+        ),
+        findsNWidgets(2),
+      );
+      final split = host.model.state.customPrograms.values.single;
+      final push = split.days.first;
+      await host.model.apply(
+        Commands.addSplitExercise(host.model.state, split.id, push.id, 'Squat'),
+      );
+      await settle(tester);
+      expect(
+        strip(
+          'full body, full body, lower body, upper body, upper body, '
+          'lower body',
+        ),
+        findsOneWidget,
+      );
+      for (final s
+          in host.model.state.customPrograms[split.id]!.days.first.slots) {
+        await host.model.apply(
+          Commands.removeSplitExercise(
+            host.model.state,
+            split.id,
+            push.id,
+            s.ex,
+          ),
+        );
+      }
+      await settle(tester);
+      expect(
+        strip(
+          'no exercises, full body, lower body, upper body, upper body, '
+          'lower body',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a split row makes it current; its chevron opens it', (
       tester,
     ) async {

@@ -326,21 +326,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       Group(
         children: [
           for (final (i, s) in splits.indexed)
-            GroupRow(
+            CheckRow(
+              s.name,
+              s.id == state.programId,
+              () => choose(s.id),
               first: i == 0,
-              onTap: () => choose(s.id),
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Txt(s.name, TextStyles.body),
-                      Txt(splitDetail(s), TextStyles.footnote, color: p.fg2),
-                    ],
-                  ),
-                ),
-                if (s.id == state.programId)
-                  GlyphIcon(Glyph.check, color: p.accent),
+              picture: DayStrip(s, builtins: state.builtins),
+              detail: '3-week cycle',
+              trailing: [
                 const SizedBox(width: Space.md),
                 Pressable(
                   onTap: () => nav.split(context, s.id),
