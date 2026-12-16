@@ -10,7 +10,6 @@ import '../form_ui/form_view.dart' show FormView;
 import '../log/body_weight.dart';
 import '../log/commands.dart';
 import '../platform/features.dart';
-import '../settings_ui/appearance.dart';
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
 import '../settings_ui/settings_screen.dart';
@@ -56,8 +55,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     widget.nav.refreshAllowed();
   }
 
-  void _next() {
-    flow.next();
+  void _next(OnboardingStep from) {
+    if (flow.step != from) return;
+    flow.next(from);
     if (flow.step == null) widget.onDone();
   }
 
@@ -166,12 +166,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final today = model.now().date;
     final nav = widget.nav;
     Widget go([String text = 'Continue']) =>
-        PillButton(text, _next, primary: true);
+        PillButton(text, () => _next(step), primary: true);
     return switch (step) {
       OnboardingStep.account => _AccountStep(
         model: model,
         account: widget.account,
-        onNext: _next,
+        onNext: () => _next(step),
         onRestored: _leave,
       ),
       OnboardingStep.program => StepFrame(
@@ -191,7 +191,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       OnboardingStep.startingWeights => _startingWeights(p),
       OnboardingStep.body => StepFrame(
         title: 'Your body',
-        why: 'The figure that shows each exercise, and who your lifts are compared with.',
+        why: 'Your exercise figure, and who you are compared with.',
         actions: [go()],
         children: [
           Container(
@@ -230,12 +230,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         ],
       ),
-      OnboardingStep.bodyWeight => _BodyWeightStep(model: model, onNext: _next),
+      OnboardingStep.bodyWeight => _BodyWeightStep(
+        model: model,
+        onNext: () => _next(step),
+      ),
       OnboardingStep.goals => StepFrame(
         title: 'Goals',
-        why: 'What your week and your day count toward.',
+        why: 'What you train for.',
         actions: [go()],
         children: [
+          BodyGoalRows(
+            prefs.bodyGoal,
+            (g) => model.changeSettings((p) => p.bodyGoal = g),
+          ),
+          const SizedBox(height: Space.xxl),
           GoalRows(
             cardioGoalMin: prefs.cardioGoalMin,
             onCardioGoal: (v) =>
@@ -251,7 +259,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       OnboardingStep.reminders => StepFrame(
         title: 'Reminders',
         why: 'A notification when it is time.',
-        actions: [go()],
+        actions: [go('Finish setup')],
         children: [
           ValueListenableBuilder(
             valueListenable: nav.allowed,
@@ -266,18 +274,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const GroupFooter('Turning one on asks to allow notifications.'),
         ],
       ),
-      OnboardingStep.look => StepFrame(
-        title: 'Appearance',
-        why: 'You can change it later in Settings.',
-        actions: [go('Finish setup')],
-        children: [
-          const GroupHeader('Theme'),
-          ThemeControls(
-            theme: appearanceOf(prefs),
-            onTheme: (a) => model.changeSettings((p) => saveAppearance(p, a)),
-          ),
-        ],
-      ),
     };
   }
 
@@ -289,15 +285,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _startingWeights(Palette p) {
     final state = model.state;
+    void next() => _next(OnboardingStep.startingWeights);
     final parsed = parseFiveRms(_fiveRms);
     final ready = parsed.values.every((v) => v != null);
     return StepFrame(
       title: 'Starting weights',
-      why: 'A recent 5RM for each lift. Your first workouts start from these.',
+      why: 'A recent 5RM for each lift.',
       actions: state.started
-          ? [PillButton('Continue', _next, primary: true)]
+          ? [PillButton('Continue', next, primary: true)]
           : [
-              PillButton('Skip', _next),
+              PillButton('Skip', next),
               PillButton(
                 'Continue',
                 () async {
@@ -310,7 +307,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               key: value!,
                           }, st.programId),
                   );
-                  _next();
+                  next();
                 },
                 primary: true,
                 enabled: ready,
@@ -346,8 +343,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 program: state.programId,
                 onChanged: (lift, v) => setState(() => _fiveRms[lift] = v),
               ),
-              const GroupFooter(
-                'Skip, and the app asks for them before your first workout.',
+              GroupFooter(
+                ready || _fiveRms.values.every((v) => v.isEmpty)
+                    ? 'Skip, and your first workout asks for them.'
+                    : 'Enter all four 5RMs to continue.',
               ),
             ],
     );
@@ -473,7 +472,7 @@ class _AccountStepState extends State<_AccountStep> {
     final said = _asked ? model.notice : null;
     return StepFrame(
       title: 'Have a log already?',
-      why: 'Sign in to restore your backup and pick up where you left off, or skip to start fresh.',
+      why: 'Sign in to restore your backup, or skip to start fresh.',
       actions: accountStepActions(
         ui: ui,
         started: started,
@@ -559,7 +558,7 @@ class _BodyWeightStepState extends State<_BodyWeightStep> {
     final shown = lb.toStringAsFixed(1);
     return StepFrame(
       title: 'Body weight',
-      why: 'A first weigh-in, for your strength percentiles and water goal.',
+      why: 'For your strength percentiles and water goal.',
       actions: [
         PillButton('Skip', widget.onNext),
         PillButton(

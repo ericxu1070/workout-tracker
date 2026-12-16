@@ -12,7 +12,11 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
 import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/settings_ui/rows.dart' show ProgramPicker;
+import 'package:repsilon/settings_ui/setup_screen.dart';
+import 'package:repsilon/strength_ui/strength_screen.dart' show BirthYear;
 import 'package:repsilon/ui/theme.dart';
+import 'package:repsilon/workout/flow.dart';
 
 import '../account/account_model_test.dart' show Server;
 import 'harness.dart';
@@ -152,8 +156,6 @@ void main() {
     step('Goals');
     await tapText(tester, 'Continue');
     step('Reminders');
-    await tapText(tester, 'Continue');
-    step('Appearance');
     await tapText(tester, 'Finish setup');
 
     expect(steps, [for (final s in OnboardingStep.values) s.saved]);
@@ -162,11 +164,11 @@ void main() {
     expect(rig.model.state.programId, program.id);
   });
 
-  testWidgets('onboarding.step-meter.label: one node "Step N of 8", a heading '
+  testWidgets('onboarding.step-meter.label: one node "Step N of 7", a heading '
       'title, and Back and Leave setup', (tester) async {
     final semantics = tester.ensureSemantics();
     await at(tester, OnboardingStep.goals);
-    expect(find.bySemanticsLabel('Step 6 of 8'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 6 of 7'), findsOneWidget);
     expect(find.bySemanticsLabel('Back'), findsOneWidget);
     expect(find.bySemanticsLabel('Leave setup'), findsOneWidget);
     expect(
@@ -332,19 +334,58 @@ void main() {
   });
 
   group('onboarding.starting-weights', () {
-    testWidgets('Continue waits for every 5RM; Skip writes nothing', (
+    testWidgets('Continue waits for every 5RM, saying so; a decimal is kept '
+        'as typed, never read as whole pounds; Skip writes nothing', (
       tester,
     ) async {
       final rig = await at(tester, OnboardingStep.startingWeights);
       expect(
-        find.text('Skip, and the app asks for them before your first workout.'),
+        find.text('Skip, and your first workout asks for them.'),
         findsOneWidget,
       );
       await tapText(tester, 'Continue');
       expect(title('Starting weights'), findsOneWidget);
+      final squat = find.descendant(
+        of: find.bySemanticsLabel('Squat 5-rep max'),
+        matching: find.byType(EditableText),
+      );
+      await tester.enterText(squat, '22.5');
+      await tester.pump();
+      expect(find.text('22.5'), findsOneWidget);
+      expect(find.text('Enter all four 5RMs to continue.'), findsOneWidget);
+      await tapText(tester, 'Continue');
+      expect(title('Starting weights'), findsOneWidget);
+      await tester.enterText(squat, '');
+      await tester.pump();
+      expect(find.text('Enter all four 5RMs to continue.'), findsNothing);
       await tapText(tester, 'Skip');
       expect(title('Your body'), findsOneWidget);
       expect(rig.lines, isEmpty);
+    });
+
+    testWidgets('onboarding.starting-weights.first-workout: skipped weights '
+        'are asked when the first workout starts, without the program '
+        'again', (tester) async {
+      final rig = await at(tester, OnboardingStep.program);
+      final program = Programs.all[2];
+      await tapText(tester, program.name);
+      await tapText(tester, 'Continue');
+      await tapText(tester, 'Skip');
+      expect(title('Your body'), findsOneWidget);
+      await tapLabel(tester, 'Leave setup');
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(SetupScreen), findsNothing);
+      expect(find.byType(ProgramPicker), findsNothing);
+
+      await tapText(tester, 'Start workout');
+      expect(find.byType(ProgramPicker), findsNothing);
+      expect(title('First workout'), findsOneWidget);
+      expect(find.text(program.name), findsOneWidget);
+      await typeFiveRms(tester);
+      await tapText(tester, 'Start program');
+      expect(find.byType(WorkoutFlow), findsOneWidget);
+      expect(rig.model.state.started, isTrue);
+      expect(rig.model.state.programId, program.id);
     });
 
     testWidgets('onboarding.starting-weights.started: a restored log lists '
@@ -375,6 +416,48 @@ void main() {
     );
   });
 
+  testWidgets('onboarding.birth-year: held steppers repeat and speed up; '
+      'the year types, and a year out of range or none cannot be saved', (
+    tester,
+  ) async {
+    final rig = await at(tester, OnboardingStep.body);
+    final earlier = find.bySemanticsLabel('Earlier birth year').last;
+    await tester.ensureVisible(earlier);
+    await tester.pump();
+    final g = await tester.startGesture(tester.getCenter(earlier));
+    for (var t = 0; t < 400 + 70 * 13 + 35 * 10; t += 5) {
+      await tester.pump(const Duration(milliseconds: 5));
+    }
+    await g.up();
+    await settle(tester);
+    expect(rig.prefs.birthYear, now.date.year - 30 - 23);
+
+    Future<void> typeYear(String v) async {
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(BirthYear),
+          matching: find.byType(EditableText),
+        ),
+        v,
+      );
+      await tester.pump();
+    }
+
+    const plain = 'Enter a year from 1940 to 2017.';
+    await typeYear('1985');
+    expect(rig.prefs.birthYear, 1985);
+    expect(find.text(plain), findsNothing);
+    for (final bad in ['1900', '2020', '19', '']) {
+      await typeYear(bad);
+      expect(rig.prefs.birthYear, 1985, reason: bad);
+      expect(find.text(plain), findsOneWidget, reason: bad);
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    expect(find.text(plain), findsNothing);
+    expect(find.text('1985'), findsOneWidget);
+  });
+
   testWidgets('onboarding.body-weight: today\'s weigh-in is edited, not '
       'doubled', (tester) async {
     final log = Store(started())
@@ -387,13 +470,21 @@ void main() {
     expect(title('Goals'), findsOneWidget);
   });
 
-  testWidgets('onboarding.goals: the cardio goal steps through Settings', (
-    tester,
-  ) async {
+  testWidgets('onboarding.goals: the body goal and the cardio goal write as '
+      'Settings writes them', (tester) async {
     final rig = await at(tester, OnboardingStep.goals);
     final before = rig.prefs.cardioGoalMin;
     await tapLabel(tester, 'Larger weekly cardio goal');
     expect(rig.prefs.cardioGoalMin, greaterThan(before));
+    expect(rig.prefs.bodyGoal, isNull);
+    for (final g in ['Get stronger', 'Lose weight', 'Recomp', 'Bulk']) {
+      expect(find.text(g), findsOneWidget);
+    }
+    await tapText(tester, 'Lose weight');
+    expect(rig.prefs.bodyGoal, 'loseWeight');
+    await tapText(tester, 'Bulk');
+    expect(rig.prefs.bodyGoal, 'bulk');
+    expect(rig.lines, isEmpty);
   });
 
   testWidgets('onboarding.reminders: turning one on asks for notifications', (
@@ -409,17 +500,43 @@ void main() {
     );
   });
 
-  testWidgets(
-    'onboarding.look: a theme applies at once; Finish setup ends it',
-    (tester) async {
-      final rig = await at(tester, OnboardingStep.look);
-      expect(find.text('You can change it later in Settings.'), findsOneWidget);
-      await tapText(tester, 'Light');
-      expect(rig.prefs.theme.mode.name, 'light');
-      final p = RepsilonTheme.of(tester.element(find.byType(OnboardingScreen)));
-      expect(p.dark, isFalse);
-      await tapText(tester, 'Finish setup');
-      expect(find.byType(HomeScreen), findsOneWidget);
-    },
-  );
+  testWidgets('onboarding.look: the cut Appearance step resumes as done, '
+      'and Reminders finishes setup', (tester) async {
+    final store = MemoryStore();
+    Prefs(store).onboarding = 'Look';
+    final rig = Rig(prefStore: store);
+    await launch(tester, rig);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(rig.prefs.onboarding, Onboarding.done);
+
+    await at(tester, OnboardingStep.reminders);
+    await tapText(tester, 'Finish setup');
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('onboarding.next-once: a second tap on a step that already '
+      'slid away does not skip the next step', (tester) async {
+    for (final (step, button, then) in [
+      (OnboardingStep.account, 'Skip', 'Program'),
+      (OnboardingStep.startingWeights, 'Skip', 'Your body'),
+      (OnboardingStep.goals, 'Continue', 'Reminders'),
+    ]) {
+      final rig = await at(tester, step);
+      final at0 = tester.getCenter(find.text(button).last);
+      await tester.tapAt(at0);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(at0);
+      await settle(tester);
+      expect(title(then), findsOneWidget, reason: step.name);
+      expect(rig.lines, isEmpty);
+    }
+    final rig = await at(tester, OnboardingStep.reminders);
+    final end = tester.getCenter(find.text('Finish setup'));
+    await tester.tapAt(end);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(end);
+    await settle(tester);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(rig.prefs.onboarding, Onboarding.done);
+  });
 }

@@ -268,52 +268,121 @@ List<Widget> birthYearRows({
   required bool first,
   required ValueChanged<int?> onBirthYear,
   required Color accent,
-}) {
-  final year = birthYear ?? today.year - 30;
-  return [
+}) => [
+  GroupRow(
+    first: first,
+    children: [
+      Expanded(
+        child: BirthYear(
+          birthYear: birthYear,
+          min: today.year - 90,
+          max: today.year - 13,
+          onBirthYear: onBirthYear,
+        ),
+      ),
+    ],
+  ),
+  if (birthYear != null)
     GroupRow(
-      first: first,
+      first: false,
+      onTap: () => onBirthYear(null),
+      children: [Txt('Clear birth year', TextStyles.body, color: accent)],
+    ),
+];
+
+/// The birth year in a field between steppers that repeat while held. A
+/// typed year saves once it lies in [min] to [max]; until then a plain
+/// message says so, and leaving the field puts the saved year back.
+class BirthYear extends StatefulWidget {
+  const BirthYear({
+    super.key,
+    required this.birthYear,
+    required this.min,
+    required this.max,
+    required this.onBirthYear,
+  });
+
+  final int? birthYear;
+  final int min;
+  final int max;
+  final ValueChanged<int?> onBirthYear;
+
+  @override
+  State<BirthYear> createState() => _BirthYearState();
+}
+
+class _BirthYearState extends State<BirthYear> {
+  late var _text = _saved;
+
+  String get _saved => widget.birthYear?.toString() ?? '';
+
+  @override
+  void didUpdateWidget(BirthYear old) {
+    super.didUpdateWidget(old);
+    if (old.birthYear != widget.birthYear) _text = _saved;
+  }
+
+  void _typed(String v) {
+    final digits = v.replaceAll(RegExp('[^0-9]'), '');
+    setState(() => _text = digits.length > 4 ? digits.substring(0, 4) : digits);
+    if (int.tryParse(_text) case final y?
+        when y >= widget.min && y <= widget.max) {
+      widget.onBirthYear(y);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final year = widget.birthYear ?? widget.max - 17;
+    final bad = _text != _saved;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: BesideOrUnder(
-            lead: Txt('Birth year', TextStyles.body),
-            trail: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                MiniStep(
-                  Glyph.minus,
-                  'Earlier birth year',
-                  () => onBirthYear(birthYear == null ? year : year - 1),
-                  enabled: year > today.year - 90,
+        BesideOrUnder(
+          lead: Txt('Birth year', TextStyles.body),
+          trail: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Space.sm,
+            children: [
+              MiniStep(
+                Glyph.minus,
+                'Earlier birth year',
+                () => widget.onBirthYear(
+                  widget.birthYear == null ? year : year - 1,
                 ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 80),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                    child: Txt(
-                      birthYear?.toString() ?? 'Not set',
-                      TextStyles.tabularOf(TextStyles.body),
-                      align: TextAlign.center,
-                    ),
-                  ),
+                enabled: year > widget.min,
+                repeat: true,
+              ),
+              NumberField(
+                _text,
+                _typed,
+                label: 'Birth year',
+                placeholder: 'Not set',
+                onCommit: () => setState(() => _text = _saved),
+              ),
+              MiniStep(
+                Glyph.plus,
+                'Later birth year',
+                () => widget.onBirthYear(
+                  widget.birthYear == null ? year : year + 1,
                 ),
-                MiniStep(
-                  Glyph.plus,
-                  'Later birth year',
-                  () => onBirthYear(birthYear == null ? year : year + 1),
-                  enabled: year < today.year - 13,
-                ),
-              ],
-            ),
+                enabled: year < widget.max,
+                repeat: true,
+              ),
+            ],
           ),
         ),
+        if (bad)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Txt(
+              'Enter a year from ${widget.min} to ${widget.max}.',
+              TextStyles.footnote,
+              color: p.fg2,
+            ),
+          ),
       ],
-    ),
-    if (birthYear != null)
-      GroupRow(
-        first: false,
-        onTap: () => onBirthYear(null),
-        children: [Txt('Clear birth year', TextStyles.body, color: accent)],
-      ),
-  ];
+    );
+  }
 }

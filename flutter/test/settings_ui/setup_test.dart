@@ -8,6 +8,7 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/main.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
 import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/settings_ui/rows.dart' show DayStrip, ProgramPicker;
 import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/ui/components.dart' show Segmented;
 import 'package:repsilon/ui/celebration.dart';
@@ -70,11 +71,13 @@ void main() {
     ) async {
       final host = Host(build: []);
       await setup(tester, host);
-      expect(text('Starting weights'), findsOneWidget);
+      expect(text('First workout'), findsOneWidget);
       expect(text('Enter a recent 5RM for each lift.'), findsOneWidget);
       expect(text('Enter all four 5RMs to start.'), findsOneWidget);
       expect(text('Restore log'), findsOneWidget);
-      expect(text('Program'), findsOneWidget);
+      expect(text('GZCLP'), findsOneWidget);
+      expect(find.byType(DayStrip), findsOneWidget);
+      expect(find.byType(ProgramPicker), findsNothing);
       expect(text('5RM'), findsNWidgets(4));
       await tapText(tester, 'Start program');
       expect(host.written(), isEmpty);
@@ -83,11 +86,11 @@ void main() {
       expect(text('2256'), findsOneWidget);
       await type(tester, 'Squat 5-rep max', '10');
       expect(text('T1 10 lb · T2 5 lb'), findsNothing);
+      await type(tester, 'Squat 5-rep max', '22.5');
+      expect(text('22.5'), findsOneWidget);
+      expect(text('T1 15 lb · T2 15 lb'), findsNothing);
       await type(tester, 'Squat 5-rep max', '225');
       expect(text('T1 190 lb · T2 145 lb'), findsOneWidget);
-      await tapText(tester, 'Bro split');
-      expect(text('Week 1 at 145 lb'), findsOneWidget);
-      await tapText(tester, 'GZCLP');
 
       for (final MapEntry(:key, :value) in fiveRms.entries) {
         await type(tester, '${key.label} 5-rep max', value);
@@ -104,6 +107,16 @@ void main() {
       await tester.tap(start, warnIfMissed: false);
       await settle(tester);
       expect(host.written(), want);
+    });
+
+    testWidgets('the program chosen before stays: its name and days, and '
+        'each row its first week', (tester) async {
+      final host = Host(build: []);
+      await host.model.apply(Commands.chooseProgram(host.model.state, 'bro'));
+      await setup(tester, host);
+      expect(text('Bro split'), findsOneWidget);
+      await type(tester, 'Squat 5-rep max', '225');
+      expect(text('Week 1 at 145 lb'), findsOneWidget);
     });
 
     testWidgets('a restore message replaces the footer in red', (tester) async {

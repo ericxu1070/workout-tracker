@@ -63,7 +63,8 @@ enum PressRole { button, toggle, tab, menuItem, plain }
 /// on keyboard focus, and fades to 40% when disabled. Its hit and
 /// screen-reader area is at least [hit] square, centered on what it paints.
 /// [writes] drops a second tap within [Motion.once], for controls that write
-/// to the log; [repeat] fires again every [Motion.repeatEvery] once held.
+/// to the log; [repeat] fires again every [Motion.repeatEvery] once held,
+/// and every [Motion.repeatFast] after [Motion.repeatFaster] repeats.
 class Pressable extends StatefulWidget {
   const Pressable({
     super.key,
@@ -145,11 +146,19 @@ class _PressableState extends State<Pressable>
   void _longStart(Object _) {
     if (widget.repeat) {
       _tap();
-      _repeat = Timer.periodic(Motion.repeatEvery, (_) => _tap());
+      _hold(1);
     } else {
       widget.onLongPress?.call();
     }
   }
+
+  void _hold(int n) => _repeat = Timer(
+    n < Motion.repeatFaster ? Motion.repeatEvery : Motion.repeatFast,
+    () {
+      _tap();
+      _hold(n + 1);
+    },
+  );
 
   void _longEnd(Object _) {
     _repeat?.cancel();
@@ -489,12 +498,14 @@ class MiniStep extends StatelessWidget {
     this.onTap, {
     super.key,
     this.enabled = true,
+    this.repeat = false,
   });
 
   final Glyph glyph;
   final String label;
   final VoidCallback onTap;
   final bool enabled;
+  final bool repeat;
 
   @override
   Widget build(BuildContext context) {
@@ -504,6 +515,7 @@ class MiniStep extends StatelessWidget {
       shape: _circle,
       fill: p.fill,
       enabled: enabled,
+      repeat: repeat,
       label: label,
       scale: Motion.smallPressScale,
       child: SizedBox.square(

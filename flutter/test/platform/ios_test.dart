@@ -37,7 +37,7 @@ void main() {
     expect(Onboarding.steps.first, OnboardingStep.program);
     expect(rig.prefs.onboarding, OnboardingStep.program.saved);
     expect(find.text('Have a log already?'), findsNothing);
-    expect(find.bySemanticsLabel('Step 1 of 7'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 1 of 6'), findsOneWidget);
   }, variant: ios);
 
   testWidgets('ios.settings: no Advanced row for the sync folder, and the '

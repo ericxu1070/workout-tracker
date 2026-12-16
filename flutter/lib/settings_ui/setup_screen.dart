@@ -21,9 +21,11 @@ Map<Lift, int?> parseFiveRms(Map<Lift, String> values) => {
     },
 };
 
-/// Starting weights: a recent 5RM for each lift and the program, shown while
-/// the log has no program start. Start program writes `Commands.setup`, then
-/// calls [onDone]; Restore log reads the sync folder, where there is one.
+/// The first workout's starting weights: a recent 5RM for each lift, shown
+/// while the log has no program start, under the program already chosen
+/// (onboarding or Settings), never asking it again. Start program writes
+/// `Commands.setup`, then calls [onDone]; Restore log reads the sync folder,
+/// where there is one.
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key, required this.model, this.onBack, this.onDone});
 
@@ -37,13 +39,14 @@ class SetupScreen extends StatefulWidget {
 
 class _SetupScreenState extends State<SetupScreen> {
   final _values = <Lift, String>{};
-  late var _program = widget.model.state.programId;
 
   Future<void> _start(Map<Lift, int> fiveRm) async {
     final model = widget.model;
     final done = widget.onDone;
     await model.apply(
-      model.state.started ? const [] : Commands.setup(fiveRm, _program),
+      model.state.started
+          ? const []
+          : Commands.setup(fiveRm, model.state.programId),
     );
     done?.call();
   }
@@ -54,6 +57,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final parsed = parseFiveRms(_values);
     final ready = parsed.values.every((v) => v != null);
     final message = widget.model.notice;
+    final program = widget.model.state.program;
     return PageFrame(
       bottom: BottomBar(
         children: [
@@ -76,22 +80,28 @@ class _SetupScreenState extends State<SetupScreen> {
           const SizedBox(height: Space.x4),
         Semantics(
           header: true,
-          child: Txt('Starting weights', TextStyles.largeTitle),
+          child: Txt('First workout', TextStyles.largeTitle),
         ),
         const SizedBox(height: Space.sm),
         Txt('Enter a recent 5RM for each lift.', TextStyles.body, color: p.fg2),
-        const SizedBox(height: Space.xxl),
+        const SizedBox(height: Space.lg),
+        Row(
+          spacing: Space.md,
+          children: [
+            Flexible(child: Txt(program.name, TextStyles.headline)),
+            DayStrip(program),
+          ],
+        ),
+        const SizedBox(height: Space.lg),
         FiveRmRows(
           values: _values,
-          program: _program,
+          program: program.id,
           onChanged: (lift, v) => setState(() => _values[lift] = v),
         ),
         if (message != null)
           GroupFooter(message, color: p.red)
         else if (!ready)
           const GroupFooter('Enter all four 5RMs to start.'),
-        const GroupHeader('Program'),
-        ProgramPicker(_program, (id) => setState(() => _program = id)),
       ],
     );
   }
@@ -150,7 +160,7 @@ class FiveRmRows extends StatelessWidget {
               NumberField(
                 values[lift] ?? '',
                 (v) {
-                  final digits = v.replaceAll(RegExp('[^0-9]'), '');
+                  final digits = v.replaceAll(RegExp('[^0-9.,]'), '');
                   onChanged(
                     lift,
                     digits.length > 4 ? digits.substring(0, 4) : digits,
