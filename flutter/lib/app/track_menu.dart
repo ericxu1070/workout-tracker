@@ -94,7 +94,7 @@ int _ring(int i) => _middle - (i - _middle).abs();
 
 /// A bubble's circle as drawn, from its rest center: its center, the unit
 /// line it leans along, and its half lengths along that line and across.
-typedef _Egg = ({
+typedef TrackEgg = ({
   Offset at,
   Offset dir,
   double back,
@@ -353,6 +353,155 @@ final class _Aimed extends ValueNotifier<double> {
   }
 }
 
+/// The bubble a finger at [p] captures: of the bubbles [shown], centered
+/// [at], the nearest within its [edges], or the one already [held] until
+/// the finger is [_letGo] further out or nearer another.
+int? trackCaught(
+  List<Offset> at,
+  List<double> edges,
+  List<bool> shown,
+  int? held,
+  Offset p,
+) {
+  double d(int i) => (p - at[i]).distance;
+  int? best;
+  for (var i = 0; i < at.length; i++) {
+    if (shown[i] && d(i) < edges[i] && (best == null || d(i) < d(best))) {
+      best = i;
+    }
+  }
+  if (held != null &&
+      shown[held] &&
+      d(held) < edges[held] + _letGo &&
+      (best == null || d(held) <= d(best))) {
+    return held;
+  }
+  return best;
+}
+
+/// A circle of radius [r] magnified [m] and leaning [l] along [dir], from its
+/// rest center, as an egg: its widest line, its half lengths behind that
+/// line and toward [dir], its half width, and where its glyph sits. Only
+/// the end toward [dir] reaches out: the back half keeps the circle's
+/// length and the front half takes the whole stretch. It grows about its
+/// center while its caption has [below] to move down by the growth, and
+/// rises by the rest.
+TrackEgg trackEgg(double r, double below, double m, Offset dir, double l) {
+  final u = l / _lean;
+  final sink = Offset(0, -math.max(0.0, (m - 1) * r - below));
+  return (
+    at: sink,
+    dir: dir,
+    back: m * r,
+    front: m * r * (1 + 2 * _long * u),
+    b: m * r * math.max(0.5, 1 - _thin * u),
+    glyph: sink + dir * (m * l),
+  );
+}
+
+/// How far below its rest circle of radius [r] the egg [e] reaches, which
+/// its caption moves down by.
+double trackDrop(double r, TrackEgg e) => math.max(
+  0.0,
+  e.at.dy +
+      math.sqrt(
+        math.pow(e.dir.dy < 0 ? e.back : e.front, 2) * e.dir.dy * e.dir.dy +
+            e.b * e.b * e.dir.dx * e.dir.dx,
+      ) -
+      r,
+);
+
+/// The longest lean up to [len] along [dir] at which a circle of radius [r],
+/// stretched and magnified [m] as drawn, stays [_clear] from the held
+/// [finger] and [Space.xs] from the [round] captured bubble's front and from
+/// every caption in [captions], all from its rest center, or no nearer than
+/// with no lean where its size alone comes nearer, but never over any of
+/// them, and its own caption, moved down under it, stays in [below]; a
+/// bubble not free to lean keeps only the last.
+double trackMost({
+  required double r,
+  required double below,
+  required double m,
+  required Offset dir,
+  required double len,
+  Offset? finger,
+  ({Offset at, double front})? round,
+  List<Rect> captions = const [],
+}) {
+  final across = Offset(-dir.dy, dir.dx);
+  List<double> gaps(double l) {
+    final e = trackEgg(r, below, m, dir, l);
+    double clear(Offset q, double gap) {
+      final v = q - e.at;
+      final along = v.dx * dir.dx + v.dy * dir.dy;
+      final x = along / ((along < 0 ? e.back : e.front) + gap);
+      final y = (v.dx * across.dx + v.dy * across.dy) / (e.b + gap);
+      return x * x + y * y;
+    }
+
+    return [
+      for (final (q, gap) in [
+        if (finger != null) (finger, _clear),
+        if (round != null)
+          switch (round.at) {
+            final c when (c - e.at).distance > round.front => (
+              c - (c - e.at) / (c - e.at).distance * round.front,
+              Space.xs,
+            ),
+            _ => (null, 0.0),
+          },
+        for (final k in captions)
+          switch (Offset(
+            e.at.dx.clamp(k.left, k.right),
+            e.at.dy.clamp(k.top, k.bottom),
+          )) {
+            final q when q != e.at => (q, Space.xs),
+            _ => (null, 0.0),
+          },
+      ])
+        ...q == null ? [0.0, 0.0] : [clear(q, gap), clear(q, 0)],
+    ];
+  }
+
+  final rest = [for (final (k, g) in gaps(0).indexed) k.isOdd ? 1.0 : g];
+  bool fits(double l) {
+    if (trackDrop(r, trackEgg(r, below, m, dir, l)) > below) return false;
+    final now = gaps(l);
+    for (var k = 0; k < now.length; k++) {
+      if (now[k] < math.min(1, rest[k])) return false;
+    }
+    return true;
+  }
+
+  if (fits(len)) return len;
+  var lo = 0.0;
+  var hi = len;
+  for (var k = 0; k < 12; k++) {
+    final mid = (lo + hi) / 2;
+    if (fits(mid)) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo;
+}
+
+/// How far a caption [c] can move down: to [line], and to [Space.xs] over
+/// anything in [under] that reaches lower and lies within [Space.xs] of it
+/// across, and never less than none.
+double trackRoom(Rect c, double line, Iterable<Rect> under) {
+  var room = line - c.bottom;
+  for (final r in under) {
+    if (r.bottom > c.bottom &&
+        r.left < c.right + Space.xs &&
+        c.left < r.right + Space.xs) {
+      room = math.min(room, r.top - Space.xs - c.bottom);
+    }
+  }
+  return math.max(0, room);
+}
+
 /// The Track button's menu: five bubbles on an arc over the button, Workout
 /// in the middle in the accent, each captioned. A tap on the button pops
 /// them out one ring after another, the outer pair first; a hold blooms them
@@ -595,26 +744,13 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
 
   double _edge(int i) => _spots[i].bubble / 2 + _catch;
 
-  /// The bubble a finger at [local] captures: the nearest within its edge
-  /// plus [_catch], or the one already captured until the finger is
-  /// [_letGo] further out or nearer another.
-  int? _caught(Offset local) {
-    double d(int i) => (local - _spots[i].at).distance;
-    int? best;
-    for (var i = 0; i < _spots.length; i++) {
-      if (_visible(i) && d(i) < _edge(i) && (best == null || d(i) < d(best))) {
-        best = i;
-      }
-    }
-    final held = _motion._over;
-    if (held != null &&
-        _visible(held) &&
-        d(held) < _edge(held) + _letGo &&
-        (best == null || d(held) <= d(best))) {
-      return held;
-    }
-    return best;
-  }
+  int? _caught(Offset local) => trackCaught(
+    [for (final s in _spots) s.at],
+    [for (var i = 0; i < _spots.length; i++) _edge(i)],
+    [for (var i = 0; i < _spots.length; i++) _visible(i)],
+    _motion._over,
+    local,
+  );
 
   bool _inCorridor(Offset local) => _near(local, [
     for (var i = _middle; i < _spots.length; i++)
@@ -768,26 +904,14 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     );
     final line = size.height - space - widget.lift - Space.xs;
     final plus = Rect.fromCircle(center: _plus, radius: Sizes.trackButton / 2);
-    double below(int i) {
-      final c = _shapes(_spots[i])[1];
-      var room = line - c.bottom;
-      for (final (j, o) in _spots.indexed) {
-        for (final r in [
-          if (j != i) ...[
-            Rect.fromCircle(center: o.at, radius: _capture * o.bubble / 2),
-            _shapes(o)[1],
-          ],
-          plus,
-        ]) {
-          if (r.bottom > c.bottom &&
-              r.left < c.right + Space.xs &&
-              c.left < r.right + Space.xs) {
-            room = math.min(room, r.top - Space.xs - c.bottom);
-          }
-        }
-      }
-      return math.max(0, room);
-    }
+    double below(int i) => trackRoom(_shapes(_spots[i])[1], line, [
+      for (final (j, o) in _spots.indexed)
+        if (j != i) ...[
+          Rect.fromCircle(center: o.at, radius: _capture * o.bubble / 2),
+          _shapes(o)[1],
+        ],
+      plus,
+    ]);
 
     _motion
       .._centers = [for (final s in _spots) s.at]
@@ -989,46 +1113,18 @@ final class TrackMotion {
   /// Bubble [i]'s lean as its springs have it, before [_most] bounds it.
   Offset _leant(int i) => Offset(_xy[i].$1.value, _xy[i].$2.value) * _left(i);
 
-  /// Bubble [i]'s circle magnified [m] and leaning [l] along [dir], from its
-  /// rest center, as an egg: its widest line, its half lengths behind that
-  /// line and toward [dir], its half width, and where its glyph sits. Only
-  /// the end toward [dir] reaches out: the back half keeps the circle's
-  /// length and the front half takes the whole stretch. It grows about its
-  /// center while its caption has room to move down by the growth, and
-  /// rises by the rest.
-  _Egg _ellipse(int i, double m, Offset dir, double l) {
-    final r = _radii[i];
-    final u = l / _lean;
-    final sink = Offset(0, -math.max(0.0, (m - 1) * r - _below[i]));
-    return (
-      at: sink,
-      dir: dir,
-      back: m * r,
-      front: m * r * (1 + 2 * _long * u),
-      b: m * r * math.max(0.5, 1 - _thin * u),
-      glyph: sink + dir * (m * l),
-    );
-  }
+  TrackEgg _ellipse(int i, double m, Offset dir, double l) =>
+      trackEgg(_radii[i], _below[i], m, dir, l);
 
   /// Bubble [i]'s circle as drawn this frame.
-  _Egg _drawn(int i) {
+  TrackEgg _drawn(int i) {
     final p = pull(i);
     final l = p.distance;
     final dir = l > 0 ? p / l : const Offset(0, 1);
     return _ellipse(i, magnify(i), dir, l);
   }
 
-  /// How far below bubble [i]'s rest circle the ellipse [e] reaches, which
-  /// its caption moves down by.
-  double _drop(int i, _Egg e) => math.max(
-    0.0,
-    e.at.dy +
-        math.sqrt(
-          math.pow(e.dir.dy < 0 ? e.back : e.front, 2) * e.dir.dy * e.dir.dy +
-              e.b * e.b * e.dir.dx * e.dir.dx,
-        ) -
-        _radii[i],
-  );
+  double _drop(int i, TrackEgg e) => trackDrop(_radii[i], e);
 
   /// The furthest bubble [j]'s caption can move down this frame: its drop
   /// at no lean or at the whole lean its springs have, as the drop between
@@ -1047,86 +1143,33 @@ final class TrackMotion {
     );
   }
 
-  /// The longest lean up to [len] along [dir] at which bubble [i]'s circle,
-  /// stretched and magnified as drawn, stays [_clear] from the held finger
-  /// and [Space.xs] from the captured bubble and from every other caption
-  /// shown, or no nearer than with no lean where its size alone comes
-  /// nearer, but never over any of them, and its own caption, moved down under it, stays in its room; a
-  /// bubble not free to lean keeps only the last.
   double _most(int i, Offset dir, double len) {
     final finger = _fingers[i];
-    final m = magnify(i);
-    final across = Offset(-dir.dy, dir.dx);
     final by = _over;
     final round = finger == null || by == null ? null : _drawn(by);
     final at = _centers[i];
-    final captions = [
-      if (finger != null)
-        for (var j = 0; j < _captions.length; j++)
-          if (j != i && (j < _arc.length || bloom > 0))
-            Rect.fromLTRB(
-              _captions[j].left,
-              _captions[j].top,
-              _captions[j].right,
-              _captions[j].bottom + _sag(j),
-            ).shift(-at),
-    ];
-    List<double> gaps(double l) {
-      final e = _ellipse(i, m, dir, l);
-      double clear(Offset q, double gap) {
-        final v = q - e.at;
-        final along = v.dx * dir.dx + v.dy * dir.dy;
-        final x = along / ((along < 0 ? e.back : e.front) + gap);
-        final y = (v.dx * across.dx + v.dy * across.dy) / (e.b + gap);
-        return x * x + y * y;
-      }
-
-      return [
-        for (final (q, gap) in [
-          if (finger != null) (finger, _clear),
-          if (round != null)
-            switch (_centers[by!] - at + round.at) {
-              final c when (c - e.at).distance > round.front => (
-                c - (c - e.at) / (c - e.at).distance * round.front,
-                Space.xs,
-              ),
-              _ => (null, 0.0),
-            },
-          for (final k in captions)
-            switch (Offset(
-              e.at.dx.clamp(k.left, k.right),
-              e.at.dy.clamp(k.top, k.bottom),
-            )) {
-              final q when q != e.at => (q, Space.xs),
-              _ => (null, 0.0),
-            },
-        ])
-          ...q == null ? [0.0, 0.0] : [clear(q, gap), clear(q, 0)],
-      ];
-    }
-
-    final rest = [for (final (k, g) in gaps(0).indexed) k.isOdd ? 1.0 : g];
-    bool fits(double l) {
-      if (_drop(i, _ellipse(i, m, dir, l)) > _below[i]) return false;
-      final now = gaps(l);
-      for (var k = 0; k < now.length; k++) {
-        if (now[k] < math.min(1, rest[k])) return false;
-      }
-      return true;
-    }
-
-    if (fits(len)) return len;
-    var lo = 0.0;
-    var hi = len;
-    for (var k = 0; k < 12; k++) {
-      final mid = (lo + hi) / 2;
-      if (fits(mid)) {
-        lo = mid;
-      } else {
-        hi = mid;
-      }
-    }
-    return lo;
+    return trackMost(
+      r: _radii[i],
+      below: _below[i],
+      m: magnify(i),
+      dir: dir,
+      len: len,
+      finger: finger,
+      round: round == null
+          ? null
+          : (at: _centers[by!] - at + round.at, front: round.front),
+      captions: [
+        if (finger != null)
+          for (var j = 0; j < _captions.length; j++)
+            if (j != i && (j < _arc.length || bloom > 0))
+              Rect.fromLTRB(
+                _captions[j].left,
+                _captions[j].top,
+                _captions[j].right,
+                _captions[j].bottom + _sag(j),
+              ).shift(-at),
+      ],
+    );
   }
 
   /// Bubble [i]'s circle magnified and stretched toward the finger: longer
