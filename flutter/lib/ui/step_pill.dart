@@ -4,8 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'theme.dart';
 
 /// Draws one accent-tinted pill behind whichever [StepPill] inside it is
-/// `on`, springing to the next current row on [Motion.highlight] (about
-/// 210 ms, no overshoot) and fading out where it was when none is. [surface]
+/// `on`, springing to the next current row on [Motion.highlight] (no
+/// overshoot, settled in about 450 ms) and fading out where it was when none is. [surface]
 /// is what the host sits on, so controls on the pill can be filled opaque
 /// ([StepPill.fillOf]). [bleed] is how far the pill runs past the row each
 /// side.

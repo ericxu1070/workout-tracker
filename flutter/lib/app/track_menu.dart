@@ -338,12 +338,9 @@ final class _Aimed extends ValueNotifier<double> {
     final t = (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
     _last = elapsed;
     final sim = SpringSimulation(spring, value, _to, _velocity);
-    if (sim.isDone(t)) {
-      rest(_to);
-      return;
-    }
     _velocity = sim.dx(t);
     value = sim.x(t);
+    if (springRests(spring, value - _to, _velocity, sim.tolerance)) rest(_to);
   }
 
   @override

@@ -10,7 +10,7 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 2. **A rare or advanced feature moves behind Advanced. It is not deleted.** The main lists hold what most people use each week.
    Why: asked whether to remove the sync folder once accounts existed, the owner chose "keep it, hide it" (#153).
 
-3. **Anything seen many times a day moves for about 210 ms with no overshoot.** Use `spring(dampingRatio = 1f, stiffness = 800f)` for a highlight or a thumb that follows a tap. The app carries no decorative motion.
+3. **Anything seen many times a day moves with no overshoot: 98% of the way in about 210 ms, settled in about 450 ms.** Use `spring(dampingRatio = 1f, stiffness = 800f)` for a highlight or a thumb that follows a tap. The app carries no decorative motion.
    Why: the owner accepted the motion pass's values in #147. The current-set highlight and the tab and segmented thumbs follow it (`ui/StepPill.kt`, `ui/Thumb.kt`). A thumb moved by a finger (a drag, or a swipe of the pages it switches) follows on a stiffer spring with a small overshoot and stretches with its speed, as in the Kotlin app; with Remove animations it does neither (ADR 43).
 
 4. **Two controls that swap in one place fade. They never cut.** In over 120 ms, out over 80 ms, as the rest bar and "End workout" do. A page that replaces itself in place is not two controls, and it cuts: tapping a step under "Learn in this order" swaps the figure and the text where they are, and the row that was tapped stays where it was on screen.

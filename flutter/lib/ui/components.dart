@@ -3174,6 +3174,39 @@ class SpringPages extends PageScrollPhysics {
 
   @override
   SpringDescription get spring => Motion.pages;
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final sim = super.createBallisticSimulation(position, velocity);
+    if (sim is! ScrollSpringSimulation ||
+        (velocity <= 0 && position.pixels <= position.minScrollExtent) ||
+        (velocity >= 0 && position.pixels >= position.maxScrollExtent)) {
+      return sim;
+    }
+    final tolerance = toleranceFor(position);
+    final page =
+        position.pixels / position.viewportDimension +
+        (velocity < -tolerance.velocity
+            ? -0.5
+            : velocity > tolerance.velocity
+            ? 0.5
+            : 0);
+    final target = page.roundToDouble() * position.viewportDimension;
+    if (target > position.minScrollExtent &&
+        target < position.maxScrollExtent) {
+      return sim;
+    }
+    return ScrollSpringSimulation(
+      Motion.pagesEdge,
+      position.pixels,
+      target,
+      landingSpeed(Motion.pagesEdge, position.pixels - target, velocity),
+      tolerance: tolerance,
+    );
+  }
 }
 
 /// A horizontal drag that a closed row claims only when it heads left, so a

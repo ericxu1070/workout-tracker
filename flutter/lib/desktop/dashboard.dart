@@ -1063,13 +1063,13 @@ class _SegmentedState<T> extends State<Segmented<T>> {
           height: height,
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: held ? 1 : 0),
-            duration: const Duration(milliseconds: 220),
+            duration: Motion.of(context, const Duration(milliseconds: 220)),
             curve: Curves.easeOutCubic,
             builder: (context, lift, _) => TweenAnimationBuilder<double>(
               tween: Tween(end: target),
               duration: dragging
                   ? Duration.zero
-                  : const Duration(milliseconds: 350),
+                  : Motion.of(context, const Duration(milliseconds: 350)),
               curve: SpringCurve(
                 Motion.follow,
                 const Duration(milliseconds: 350),

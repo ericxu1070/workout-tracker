@@ -209,6 +209,7 @@ class _PassScreenState extends State<PassScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _pages,
+                pageSnapping: false,
                 physics: const SpringPages(),
                 itemCount: passes.length,
                 onPageChanged: (i) {

@@ -4,6 +4,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/sheets.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import '../vectors.dart';
@@ -38,18 +39,54 @@ void main() {
     }
   });
 
-  test(
-    'a let-go sheet springs back to open without passing it',
-    skip:
-        'Finding: a sheet flicked up faster than 20 heights a second per '
-        'height down rises past open before it settles',
-    () {
-      for (final (d, v) in _sheetCases()) {
-        final sim = SpringSimulation(Motion.sheetSettle, d, 0, v);
-        expect(_lowest(sim), greaterThanOrEqualTo(0), reason: '$d $v');
+  testWidgets('a let-go sheet springs back to open without passing it, '
+      'and never rises past where it was let go', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => RepsilonTheme(
+          palette: Palettes.darkBlue,
+          child: Stack(
+            children: [
+              Sheet(
+                visible: true,
+                onDismiss: () {},
+                children: const [SheetTitle('Sheet', body: 'Synthetic')],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double top() => tester.getTopLeft(find.text('Sheet')).dy;
+    final open = top();
+    for (final moves in const [
+      [20.0, 60.0, -10.0, -10.0, -10.0],
+      [-20.0, -30.0, -30.0, -30.0],
+    ]) {
+      var at8 = Duration.zero;
+      final g = await tester.startGesture(tester.getCenter(find.text('Sheet')));
+      for (final dy in moves) {
+        at8 += const Duration(milliseconds: 8);
+        await g.moveBy(Offset(0, dy), timeStamp: at8);
+        await tester.pump(const Duration(milliseconds: 8));
       }
-    },
-  );
+      final at = top();
+      await g.up(timeStamp: at8);
+      final tops = [at];
+      for (var i = 0; i < 90; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        tops.add(top());
+      }
+      expect(tops.reduce(math.min), greaterThan(math.min(at, open) - 0.5));
+      expect(tops.last, closeTo(open, 0.5));
+    }
+  });
 
   test('the undo bar springs back from any drag without rising past its '
       'place', () {

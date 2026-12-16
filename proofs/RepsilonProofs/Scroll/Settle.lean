@@ -118,4 +118,76 @@ theorem a_critical_spring_comes_to_rest (r : ℚ) (hr : r < 0) (d v tolX tolV : 
   · rw [a_critical_offset]; exact h₁ t (le_of_max_le_left ht)
   · rw [a_critical_velocity]; exact h₂ t (le_of_max_le_right ht)
 
+def landingSpeed (r d v : ℚ) : ℚ :=
+  if 0 < d then max (r * d) (min v 0) else if d < 0 then min (r * d) (max v 0) else 0
+
+theorem a_landing_spring_never_passes_its_end (r d v : ℚ) (t : ℝ) (ht : 0 ≤ t) :
+    0 ≤ d * ((Roots.critical r).solution d (landingSpeed r d v) t).1 := by
+  rw [a_critical_offset]
+  unfold landingSpeed
+  rcases lt_trichotomy 0 d with hd | hd | hd
+  · simp only [hd, ↓reduceIte]
+    have : (0 : ℝ) ≤ (max (r * d) (min v 0) : ℚ) - r * d := by
+      exact_mod_cast sub_nonneg.2 (le_max_left _ _)
+    have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+    exact mul_nonneg hd'.le (mul_nonneg (by nlinarith) (exp_pos _).le)
+  · subst hd; simp
+  · simp only [not_lt.2 hd.le, hd, ↓reduceIte]
+    have : ((min (r * d) (max v 0) : ℚ) : ℝ) - r * d ≤ 0 := by
+      exact_mod_cast sub_nonpos.2 (min_le_left _ _)
+    have hd' : (d : ℝ) < 0 := by exact_mod_cast hd
+    have : (d : ℝ) + (((min (r * d) (max v 0) : ℚ) : ℝ) - r * d) * t ≤ 0 := by nlinarith
+    exact mul_nonneg_of_nonpos_of_nonpos hd'.le (mul_nonpos_of_nonpos_of_nonneg this (exp_pos _).le)
+
+theorem a_landing_spring_never_heads_away (r d v : ℚ) (hr : r ≤ 0) (t : ℝ) (ht : 0 ≤ t) :
+    d * ((Roots.critical r).solution d (landingSpeed r d v) t).1 ≤ d ^ 2 := by
+  rw [a_critical_offset]
+  have hu : (0 : ℝ) ≤ -r * t := mul_nonneg (by exact_mod_cast neg_nonneg.2 hr) ht
+  have hdecay : (1 + -r * t) * exp (r * t) ≤ 1 := by
+    have h1 := add_one_le_exp (-r * t)
+    have h2 : exp (-r * t) * exp (r * t) = 1 := by rw [← exp_add]; ring_nf; simp
+    nlinarith [exp_pos (r * t)]
+  unfold landingSpeed
+  rcases lt_trichotomy 0 d with hd | hd | hd
+  · simp only [hd, ↓reduceIte]
+    have hv : ((max (r * d) (min v 0) : ℚ) : ℝ) ≤ 0 := by
+      exact_mod_cast max_le (mul_nonpos_of_nonpos_of_nonneg hr hd.le) (min_le_right _ _)
+    have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+    have hx : ((d : ℝ) + (((max (r * d) (min v 0) : ℚ) : ℝ) - r * d) * t) ≤ d * (1 + -r * t) := by
+      nlinarith
+    have := mul_le_mul_of_nonneg_right hx (exp_pos (r * t)).le
+    nlinarith [mul_le_mul_of_nonneg_left hdecay hd'.le, exp_pos (r * t)]
+  · subst hd; simp
+  · simp only [not_lt.2 hd.le, hd, ↓reduceIte]
+    have hv : 0 ≤ ((min (r * d) (max v 0) : ℚ) : ℝ) := by
+      exact_mod_cast le_min (mul_nonneg_of_nonpos_of_nonpos hr hd.le) (le_max_right _ _)
+    have hd' : (d : ℝ) < 0 := by exact_mod_cast hd
+    have hx : d * (1 + -r * t) ≤ ((d : ℝ) + (((min (r * d) (max v 0) : ℚ) : ℝ) - r * d) * t) := by
+      nlinarith
+    have := mul_le_mul_of_nonneg_right hx (exp_pos (r * t)).le
+    nlinarith [mul_le_mul_of_nonneg_left hdecay (neg_nonneg.2 hd'.le), exp_pos (r * t)]
+
+theorem a_let_go_sheet_never_passes_open_or_rises (down speed : ℚ) (t : ℝ) (ht : 0 ≤ t) :
+    0 ≤ down * sheetSettle.x down 0 (landingSpeed (-20) down speed) t ∧
+      down * sheetSettle.x down 0 (landingSpeed (-20) down speed) t ≤ down ^ 2 := by
+  unfold FlutterSpring.x
+  have a := a_landing_spring_never_passes_its_end (-20) down speed t ht
+  have b := a_landing_spring_never_heads_away (-20) down speed (by norm_num) t ht
+  simp only [sheetSettle, sub_zero, Rat.cast_zero, zero_add] at a b ⊢
+  exact ⟨a, b⟩
+
+def pagesEdge : FlutterSpring :=
+  ⟨1, 1600, 1, 80, 0, .critical (-40)⟩
+
+theorem pages_edge_is_critical_at_40 :
+    pagesEdge.damping = 2 * pagesEdge.ratio * pagesEdge.mass * 40 ∧
+      pagesEdge.cmk = pagesEdge.damping ^ 2 - 4 * pagesEdge.mass * pagesEdge.stiffness ∧
+      pagesEdge.roots = .critical (-pagesEdge.damping / (2 * pagesEdge.mass)) := by
+  norm_num [pagesEdge]
+
+theorem a_fling_onto_an_edge_page_lands_without_passing_it (px edge v : ℚ) (t : ℝ) (ht : 0 ≤ t) :
+    0 ≤ (px - edge) * (pagesEdge.x px edge (landingSpeed (-40) (px - edge) v) t - edge) := by
+  unfold FlutterSpring.x
+  simpa [pagesEdge] using a_landing_spring_never_passes_its_end (-40) (px - edge) v t ht
+
 end Repsilon.Scroll

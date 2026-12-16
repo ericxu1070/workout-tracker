@@ -11,6 +11,7 @@ const _timed = [
   'zoom',
   'pages',
   'pagesSettle',
+  'pagesEdge',
   'pour',
   'pourLand',
   'pourGoal',
@@ -92,8 +93,8 @@ const _reviewed = <String, (int, Use)>{
   'app/track_menu.dart collapse': (2, Use.guarded),
   'app/track_menu.dart magnify': (4, Use.guarded),
   'app/track_menu.dart trackClose': (2, Use.guarded),
-  'desktop/dashboard.dart follow': (1, Use.finding),
-  'exercises/library.dart zoom': (1, Use.finding),
+  'desktop/dashboard.dart follow': (1, Use.guarded),
+  'exercises/library.dart zoom': (1, Use.guarded),
   'food_ui/meal_sheet.dart pages': (1, Use.guarded),
   'food_ui/meal_sheet.dart sheetIn': (1, Use.guarded),
   'history/history_screen.dart pagesCurve': (1, Use.guarded),
@@ -104,6 +105,7 @@ const _reviewed = <String, (int, Use)>{
   'ui/components.dart discloseIn': (1, Use.guarded),
   'ui/components.dart discloseOut': (2, Use.guarded),
   'ui/components.dart pages': (1, Use.scroll),
+  'ui/components.dart pagesEdge': (2, Use.scroll),
   'ui/components.dart sheetIn': (2, Use.guarded),
   'ui/components.dart sheetOut': (2, Use.guarded),
   'ui/components.dart sheetSettle': (1, Use.guarded),
@@ -113,7 +115,7 @@ const _reviewed = <String, (int, Use)>{
   'ui/sheets.dart scrimOut': (1, Use.guarded),
   'ui/sheets.dart sheetIn': (1, Use.guarded),
   'ui/sheets.dart sheetOut': (1, Use.guarded),
-  'ui/sheets.dart sheetSettle': (1, Use.guarded),
+  'ui/sheets.dart sheetSettle': (2, Use.guarded),
   'ui/step_pill.dart appear': (1, Use.guarded),
   'ui/step_pill.dart highlight': (1, Use.guarded),
   'ui/thumb.dart follow': (1, Use.guarded),
@@ -139,20 +141,18 @@ void main() {
     for (final MapEntry(:key, value: (_, use)) in _reviewed.entries) {
       if (use != Use.guarded) continue;
       final file = File('lib/${key.split(' ').first}').readAsStringSync();
-      expect(file, contains('Motion.on('), reason: key);
+      expect(
+        file,
+        anyOf(contains('Motion.on('), contains('Motion.of(')),
+        reason: key,
+      );
     }
   });
 
-  test(
-    'with animations off nothing moves',
-    skip:
-        'Finding: the desktop tab thumb and the library figure zoom run '
-        'their springs with Remove animations on',
-    () {
-      expect([
-        for (final MapEntry(:key, value: (_, use)) in _reviewed.entries)
-          if (use == Use.finding) key,
-      ], isEmpty);
-    },
-  );
+  test('with animations off nothing moves', () {
+    expect([
+      for (final MapEntry(:key, value: (_, use)) in _reviewed.entries)
+        if (use == Use.finding) key,
+    ], isEmpty);
+  });
 }

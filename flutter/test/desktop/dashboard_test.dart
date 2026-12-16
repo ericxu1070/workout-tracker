@@ -99,6 +99,22 @@ void main() {
     expect(prefs['tab'], 'body');
   });
 
+  testWidgets('with Remove animations the tab thumb jumps to its tab', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _show(tester);
+    await tester.tap(find.text('Cardio'));
+    await tester.pump();
+    final tweens = tester.widgetList<TweenAnimationBuilder<double>>(
+      find.byType(TweenAnimationBuilder<double>),
+    );
+    expect(tweens, isNotEmpty);
+    expect({for (final t in tweens) t.duration}, {Duration.zero});
+  });
+
   testWidgets('clicking a tab picks it', (tester) async {
     final prefs = await _show(tester);
     await tester.tap(find.text('Cardio'));
