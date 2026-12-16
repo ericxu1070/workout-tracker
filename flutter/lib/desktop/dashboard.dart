@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../log/exact.dart';
 import '../settings/store.dart';
 import '../ui/theme.dart' show Motion, Radii, Space, SpringCurve, withAlpha;
 import 'charts.dart';
@@ -415,7 +416,7 @@ class _DeskAppState extends State<DeskApp> {
           'Body weight',
           d.bodyWeight,
           ' lb',
-          (v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1),
+          (v) => v == v.roundToDouble() ? '${v.round()}' : Exact.of(v).fixed(1),
           'No weigh-ins yet.',
           'Weigh-in',
         ),
@@ -531,7 +532,7 @@ class _LiftingState extends State<_Lifting> {
                       l.points,
                       end:
                           '${_short[l.id] ?? l.name} ${l.latest.round()}'
-                          '${l.ratio > 0 ? ' · ${l.ratio.toStringAsFixed(2)}×' : ''}',
+                          '${l.ratio > 0 ? ' · ${Exact.of(l.ratio).fixed(2)}×' : ''}',
                     ),
                 ],
               ),

@@ -19,8 +19,10 @@ enum NormLift {
       lifts.where((l) => l.id == exercise).firstOrNull;
 }
 
-/// With no age, the peers are the prime years, 24 to 34.
-typedef Peer = ({bool female, double bodyKg, double? age});
+/// With no age, the peers are the prime years, 24 to 34. [bodyLb] is the
+/// 7-day average the peers are found at, shown as it is; [bodyKg] is it
+/// converted for the norms.
+typedef Peer = ({bool female, double bodyKg, double bodyLb, double? age});
 
 /// One sex and lift from strength-norms.txt: ln(lift kg) = m(body weight) +
 /// a(age) + c(age, body weight) + s(age) × z, with z's quantiles [_q] at

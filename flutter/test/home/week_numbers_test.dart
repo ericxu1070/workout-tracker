@@ -18,6 +18,7 @@ SetLogged set(
   int reps, {
   int setIndex = 0,
   int? sets,
+  double? bodyweightLb,
 }) => SetLogged(
   sessionId: id,
   exercise: exercise,
@@ -30,6 +31,7 @@ SetLogged set(
   weight: weight,
   amrap: false,
   sets: sets,
+  bodyweightLb: bodyweightLb,
 );
 
 SessionRecord workout(String id, int day, List<SetLogged> sets) =>
@@ -54,6 +56,15 @@ void main() {
     expect(n.sets, 5);
     expect(n.volume, 200 * 5 + 100 * 10 * 3 + 205 * 5);
     expect(n.days, {Day(2030, 3, 11), Day(2030, 3, 13)});
+  });
+
+  test("a bodyweight set's volume is its exact load times its reps", () {
+    final state = AppState(
+      sessions: [
+        workout('mon', 11, [set('mon', 'crunch', 0, 15, bodyweightLb: 51.0)]),
+      ],
+    );
+    expect(state.weekNumbers(thursday).volume.round(), 230);
   });
 
   test('a record beats the best estimate of earlier workouts and of the '

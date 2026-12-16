@@ -40,3 +40,4 @@ import RepsilonProofs.Scroll.Clamping
 import RepsilonProofs.Float.Sites2
 import RepsilonProofs.Float.Cases
 import RepsilonProofs.Font.Fit
+import RepsilonProofs.Menu.Vectors

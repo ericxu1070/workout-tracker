@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import '../log/exact.dart';
 import '../log/json.dart';
 import '../log/kotlin.dart';
 
@@ -168,20 +169,23 @@ abstract final class OpenFoodFacts {
     final n = product.fields['nutriments'];
     if (n is! JsonObject) return const NoCalories();
     final per100 = switch (_kcal(n, '_100g')) {
-      final v? when v >= 0 && v <= _maxPer100g => v,
+      final v? when v.toDouble() >= 0 && v.toDouble() <= _maxPer100g => v,
       _ => null,
     };
     final grams = switch (_number(product, 'serving_quantity')) {
       final g? when g > 0 && g <= 2000 => g,
       _ => null,
     };
+    final fromGrams = per100 == null || grams == null
+        ? null
+        : per100 * Exact.of(grams) / Exact.int(100);
     final perServing = switch (_kcal(n, '_serving')) {
       final s?
-          when s >= 0 &&
-              s <= _maxPerServing &&
-              (per100 == null ||
-                  grams == null ||
-                  (s - per100 * grams / 100).abs() <= math.max(20.0, s / 2)) =>
+          when s.toDouble() >= 0 &&
+              s.toDouble() <= _maxPerServing &&
+              (fromGrams == null ||
+                  (s - fromGrams).toDouble().abs() <=
+                      math.max(20.0, s.toDouble() / 2)) =>
         s,
       _ => null,
     };
@@ -192,26 +196,26 @@ abstract final class OpenFoodFacts {
           barcode,
           name,
           brand,
-          roundToInt(perServing),
+          perServing.round(),
           serving ?? (grams == null ? '1 serving' : '${_grams(grams)} g'),
         ),
       );
     }
-    if (per100 != null &&
+    if (fromGrams != null &&
         grams != null &&
-        per100 * grams / 100 <= _maxPerServing) {
+        fromGrams.toDouble() <= _maxPerServing) {
       return Found(
         Product(
           barcode,
           name,
           brand,
-          roundToInt(per100 * grams / 100),
+          fromGrams.round(),
           serving ?? '${_grams(grams)} g',
         ),
       );
     }
     if (per100 != null) {
-      return Found(Product(barcode, name, brand, roundToInt(per100), '100 g'));
+      return Found(Product(barcode, name, brand, per100.round(), '100 g'));
     }
     return const NoCalories();
   }
@@ -254,10 +258,10 @@ abstract final class OpenFoodFacts {
     }
   }
 
-  static double? _kcal(JsonObject n, String suffix) {
+  static Exact? _kcal(JsonObject n, String suffix) {
     final kcal = _number(n, 'energy-kcal$suffix');
-    if (kcal != null) return kcal;
+    if (kcal != null) return Exact.of(kcal);
     final kj = _number(n, 'energy-kj$suffix') ?? _number(n, 'energy$suffix');
-    return kj == null ? null : kj / kjPerKcal;
+    return kj == null ? null : Exact.of(kj) / Exact.of(kjPerKcal);
   }
 }

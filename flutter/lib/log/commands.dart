@@ -811,7 +811,7 @@ abstract final class Commands {
     if (parent != null && ratio != null) {
       final parentWeight = model.suggest(parent, reps, 2.0);
       if (parentWeight != null && parentWeight > 0) {
-        return _atLeast0(round5(parentWeight * ratio));
+        return _atLeast0(round5Times(parentWeight, ratio));
       }
     }
     for (final s in state.records.reversed) {

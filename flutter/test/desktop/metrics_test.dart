@@ -154,6 +154,10 @@ T _find<T>(Iterable<T> rows, bool Function(T) test) => rows.firstWhere(test);
 String _line(String json) => '$json\n';
 
 void main() {
+  test('Epley on 0.5 x 85 lb for 12 is the exact 59.5, rounded to 60', () {
+    expect(epley(0.5 * 85, 12).round(), 60);
+  });
+
   test('the fixture gives the Qt dashboard field for field', () {
     final log = parseLog(
       File('test/desktop/fixtures/fixture.jsonl').readAsStringSync(),
@@ -194,7 +198,7 @@ void main() {
       closeTo(181.4 * 0.64 * (1 + 12 / 30), 1e-9),
     );
     expect(lifts.any((l) => l.id == 'pull_up'), isFalse);
-    expect(_find(lifts, (l) => l.id == 'squat').latest, 215 * (1 + 3 / 30));
+    expect(_find(lifts, (l) => l.id == 'squat').latest, 215 * 33 / 30);
     expect(lifts.any((l) => l.id == 'handstand_press'), isTrue);
     final squat = _find(d.volume, (v) => v.lift == 'squat');
     expect(squat.reps, 6);
@@ -323,10 +327,10 @@ void main() {
       '{"v":2,"seq":6,"ts":"2026-11-20T17:30:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2026-11-20T17:01:00-08:00","duration_sec":1800}',
     ];
     final pullUp = lift(lines, 'pull_up');
-    expect(pullUp.latest, 200.0 * (1 + 10 / 30));
+    expect(pullUp.latest, 200 * 40 / 30);
     expect(pullUp.ratio, pullUp.latest / 180);
     final dip = lift(lines, 'dip');
-    expect(dip.latest, 0.96 * 180 * (1 + 10 / 30));
+    expect(dip.latest, 230.4);
     expect(dip.ratio, dip.latest / 180);
   });
 
@@ -344,9 +348,9 @@ void main() {
       '{"v":2,"seq":10,"ts":"2026-11-23T17:30:00-08:00","type":"session_end","session_id":"s3","program":"ppl","day":"push","started_at":"2026-11-23T17:00:00-08:00","duration_sec":1800}',
     ];
     expect(lift(lines, 'squat').latest, 300.0);
-    expect(lift(lines, 'bench').latest, 160.0 * (1 + 10 / 30));
-    expect(lift(lines, 'push_up').latest, 0.64 * 180 * (1 + 12 / 30));
-    expect(lift(lines, 'assisted_pull_up').latest, 140.0 * (1 + 8 / 30));
+    expect(lift(lines, 'bench').latest, 160 * 40 / 30);
+    expect(lift(lines, 'push_up').latest, 161.28);
+    expect(lift(lines, 'assisted_pull_up').latest, 140 * 38 / 30);
     expect(hasLift(lines, 'pull_up'), isFalse);
   });
 
@@ -356,7 +360,7 @@ void main() {
         '{"v":2,"seq":1,"ts":"2026-12-06T09:30:00-08:00","type":"set","session_id":"s1","exercise":"pistol_squat","tier":"custom","stage":"1x10","set_index":1,"target_reps":8,"actual_reps":8,"target_weight":0,"weight":25,"amrap":false,"added_lb":25.0,"bodyweight_lb":180.0,"left":10,"right":8}',
         '{"v":2,"seq":2,"ts":"2026-12-06T09:30:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2026-12-06T09:25:00-08:00","duration_sec":300}',
       ], 'pistol_squat').latest,
-      (0.94 * 180 + 25) * (1 + 8 / 30),
+      73796 / 300,
     );
   });
 
@@ -394,8 +398,8 @@ void main() {
       '{"v":2,"seq":3,"ts":"2026-11-21T17:10:00-08:00","type":"set","session_id":"s1","exercise":"assisted_pull_up","tier":"t3","stage":"3x8","set_index":1,"target_reps":8,"actual_reps":8,"weight":40,"added_lb":40.0,"bodyweight_lb":180.0}',
       '{"v":2,"seq":4,"ts":"2026-11-21T17:30:00-08:00","type":"session_end","session_id":"s1","program":"ppl","day":"pull","started_at":"2026-11-21T17:00:00-08:00","duration_sec":1800}',
     ];
-    expect(lift(lines, 'band_pull').latest, 140.0 * (1 + 8 / 30));
-    expect(lift(lines, 'assisted_pull_up').latest, 140.0 * (1 + 8 / 30));
+    expect(lift(lines, 'band_pull').latest, 140 * 38 / 30);
+    expect(lift(lines, 'assisted_pull_up').latest, 140 * 38 / 30);
   });
 
   test('a remap merges earlier lines into the built-in', () {
@@ -417,7 +421,7 @@ void main() {
     expect(log.name('pull_ups'), 'Pull ups');
     expect(
       _find(dashboard(log).strength.lifts, (l) => l.id == 'pull_up').latest,
-      180.0 * (1 + 10 / 30),
+      180 * 40 / 30,
     );
   });
 
@@ -449,7 +453,7 @@ void main() {
     expect(d.sessions, hasLength(1));
     expect(
       _find(d.strength.lifts, (l) => l.id == 'squat').latest,
-      220.0 * (1 + 5 / 30),
+      220 * 35 / 30,
     );
     final custom = _find(
       d.volume,

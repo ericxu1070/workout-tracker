@@ -992,7 +992,7 @@ class _RelativeStrength extends StatelessWidget {
     }
     final first = rs.first;
     final last = rs.last;
-    final delta = last.ratio - first.ratio;
+    final delta = ratioChange(first, last);
     final since = Fmt.shortDate(first.at.date);
     final left = bests.length - rs.length;
     return Column(

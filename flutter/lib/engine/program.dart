@@ -1,3 +1,4 @@
+import '../log/exact.dart';
 import '../log/kotlin.dart';
 import 'cycle.dart';
 
@@ -99,6 +100,14 @@ abstract final class Schemes {
 }
 
 int round5(double lb) => i32(roundToInt(lb / 5.0) * 5);
+
+/// [lb] to the nearest 5, a tie rounding up, worked out exactly (ADR 77).
+int round5Of(Exact lb) => i32((lb / Exact.int(5)).round() * 5);
+
+/// [weight] times [factor], worked out exactly, to the nearest 5 (ADR 77).
+int round5Times(int weight, double factor) => factor.isFinite
+    ? round5Of(Exact.int(weight) * Exact.of(factor))
+    : round5(weight * factor);
 
 final class LiftState {
   const LiftState(this.weight, [this.stage = 0, int? cycleStart])

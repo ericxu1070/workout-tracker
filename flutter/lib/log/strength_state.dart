@@ -32,7 +32,7 @@ final class StrengthState {
   ) {
     final m = margin(exercise, tier);
     if (m == null) return null;
-    final supported = round5(currentWeight * m);
+    final supported = round5Times(currentWeight, m);
     final s = suggest(exercise, reps, targetRir);
     return s == null ? null : (s < supported ? s : supported);
   }
@@ -128,7 +128,15 @@ final class StrengthState {
     for (final MapEntry(key: ex, value: list) in groups.entries) {
       final bodyweight = builtins.factor(ex, meta[ex]) != null;
       double done(SetLogged set) => e1rm(
-        set.load(builtins, meta, bodyweight ? day() : null) ?? 0.0,
+        foldLoad(
+              builtins,
+              ex,
+              set.weight.toDouble(),
+              set.addedLb,
+              set.bodyweightLb ?? (bodyweight ? day() : null),
+              meta[ex],
+            ) ??
+            0.0,
         set.actualReps,
         rirForSet(set.rpe, set.amrap, set.actualReps < set.targetReps),
       );
@@ -137,7 +145,7 @@ final class StrengthState {
           maxOfDoubleOrNull(
             list.map((set) {
               final plan =
-                  effectiveLoad(
+                  foldLoad(
                     builtins,
                     ex,
                     set.targetWeight.toDouble(),
