@@ -14,6 +14,14 @@ import '../ui/theme.dart';
 /// Opens [content] in the page's sheet, or closes it for null.
 typedef ShowSheet = void Function(WidgetBuilder? content);
 
+/// What a [SheetHost] holds: the sheet open, if any, and the content shown,
+/// which stays while the sheet leaves.
+typedef SheetSlot<T> = ({T? open, T? shown});
+
+/// [slot] with [content] opened in it, or its sheet closed for null.
+SheetSlot<T> showInSlot<T>(SheetSlot<T> slot, T? content) =>
+    (open: content, shown: content ?? slot.shown);
+
 /// A page under one [Sheet]: [builder] lays the page out and opens sheets
 /// through its [ShowSheet]. The sheet keeps its last content while it
 /// leaves.
@@ -27,13 +35,10 @@ class SheetHost extends StatefulWidget {
 }
 
 class _SheetHostState extends State<SheetHost> {
-  WidgetBuilder? _open;
-  WidgetBuilder? _shown;
+  SheetSlot<WidgetBuilder> _slot = (open: null, shown: null);
 
-  void _show(WidgetBuilder? content) => setState(() {
-    _open = content;
-    if (content != null) _shown = content;
-  });
+  void _show(WidgetBuilder? content) =>
+      setState(() => _slot = showInSlot(_slot, content));
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -41,12 +46,12 @@ class _SheetHostState extends State<SheetHost> {
       Positioned.fill(child: widget.builder(context, _show)),
       Positioned.fill(
         child: Sheet(
-          visible: _open != null,
+          visible: _slot.open != null,
           onDismiss: () => _show(null),
           children: [
-            if (_shown case final s?)
+            if (_slot.shown case final s?)
               IgnorePointer(
-                ignoring: _open == null,
+                ignoring: _slot.open == null,
                 child: Builder(builder: s),
               ),
           ],

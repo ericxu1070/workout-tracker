@@ -35,3 +35,9 @@ jobs:
           lake-package-directory: proofs
           use-mathlib-cache: true
           axiom-audit: true
+      - name: The committed vectors are what the Lean models compute
+        working-directory: proofs
+        run: |
+          lake env lean --run Vectors.lean
+          git diff --exit-code vectors
+          [ -z "$(git status --porcelain vectors)" ]
