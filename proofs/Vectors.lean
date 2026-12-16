@@ -2,6 +2,7 @@ import RepsilonProofs.Fold.Render
 import RepsilonProofs.Program.Model
 import RepsilonProofs.Design.Contrast
 import RepsilonProofs.Daily.Meals
+import RepsilonProofs.Overlay.Sheets
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -244,6 +245,25 @@ def mealVectors : Json := Json.mkObj [("hours",
     Json.arr #[toJson h, toJson m, toJson (Repsilon.Daily.mealGroup h).name,
       toJson (Repsilon.Daily.foodDaysBack h)]))]
 
+def ratJson (q : ℚ) : Json := Json.arr #[toJson q.num, toJson q.den]
+
+def sheetVectors : Json := Id.run do
+  let mut closes : Array Json := #[]
+  for i in List.range 25 do
+    for j in List.range 33 do
+      let d : ℚ := ((i : ℚ) - 8) / 8
+      let v : ℚ := ((j : ℚ) - 16) / 4
+      closes := closes.push (Json.arr #[ratJson d, ratJson v, toJson (Repsilon.Overlay.sheetCloses d v)])
+  let bands := (List.range 41).toArray.map fun (i : ℕ) =>
+    let p : ℚ := ((i : ℚ) - 20) / 8
+    Json.arr #[ratJson p, ratJson (Repsilon.Overlay.sheetBand p)]
+  let slotJson (s : Repsilon.Overlay.Slot String) : Json :=
+    Json.arr #[(s.opened.map toJson).getD Json.null, (s.shown.map toJson).getD Json.null]
+  let runs := (upTo [some "a", some "b", none] 5).toArray.map fun cs =>
+    Json.arr #[Json.arr (cs.toArray.map fun c => (c.map toJson).getD Json.null),
+      slotJson ((⟨none, none⟩ : Repsilon.Overlay.Slot String).run cs)]
+  return Json.mkObj [("closes", Json.arr closes), ("band", Json.arr bands), ("slot", Json.arr runs)]
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -254,3 +274,4 @@ def main : IO Unit := do
   write "program" programVectors
   write "contrast" chanVectors
   write "meals" mealVectors
+  write "sheets" sheetVectors
