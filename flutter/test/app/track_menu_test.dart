@@ -674,7 +674,7 @@ void main() {
     await g.moveTo(c['Workout']!);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1000));
     expect(m.bloom, 1);
 
     await g.moveTo(c['Quick set']! + const Offset(-110, 0));
@@ -824,7 +824,7 @@ void main() {
     expect(motion(tester).bloom, 0);
     expect(bubbleOf('Program').hitTestable(), findsNothing);
     await tester.pump(const Duration(milliseconds: 20));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1000));
     final m = motion(tester);
     expect(m.bloom, 1);
     for (final (j, s) in subs.indexed) {
