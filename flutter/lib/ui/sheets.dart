@@ -119,7 +119,12 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     final to = closes ? 1.0 : 0.0;
     if (Motion.on(context)) {
       _down.animateWith(
-        SpringSimulation(Motion.sheetSettle, _down.value, to, speed),
+        SpringSimulation(
+          Motion.sheetSettle,
+          _down.value,
+          to,
+          closes ? speed : landingSpeed(Motion.sheetSettle, _down.value, speed),
+        ),
       );
     } else {
       _down.value = to;

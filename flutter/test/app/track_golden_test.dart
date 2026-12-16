@@ -68,7 +68,7 @@ void main() {
     await g.moveTo(workout);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1000));
     await g.moveTo(const Offset(40, 300));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 64));

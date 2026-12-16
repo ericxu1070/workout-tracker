@@ -101,6 +101,27 @@ void main() {
     expect((f.still, f.glow, f.moving), (1, 1, false));
   });
 
+  testWidgets('with Remove animations a playing figure skips its zoom', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: const SizedBox(
+              height: 200,
+              child: FigureWell('squat', playing: true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(well(tester).glow, 1);
+  });
+
   testWidgets('tapping the figure opens it in 3D in step with the page, '
       'and Close shuts it', (tester) async {
     surface(tester, 360, 2400);

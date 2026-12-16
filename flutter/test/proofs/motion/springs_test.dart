@@ -173,10 +173,12 @@ void main() {
     }
   });
 
-  test('every SpringCurve ends as close to 1 as Lean proves', () {
-    final jumps = {
+  test('every SpringCurve lands on exactly 1, dividing by a spring end '
+      'Lean bounds', () {
+    expect(proofs, contains('theorem every_spring_curve_ends_on_one'));
+    final ends = {
       for (final m in RegExp(
-        r'theorem \w+_curve_jumps_at_its_end_by_at_most_\w+ :\s+'
+        r'theorem \w+_spring_ends_its_curve_within_\w+ :\s+'
         r'\|(\w+)\.endJump \(([\d /]+)\)\| ≤ ([\d /]+) :=',
       ).allMatches(proofs))
         m[1]!: (leanRatio(m[2]!), leanRatio(m[3]!)),
@@ -189,11 +191,17 @@ void main() {
         SpringCurve(Motion.follow, const Duration(milliseconds: 350)),
       ),
     };
-    expect(jumps.keys, apps.keys);
-    for (final MapEntry(:key, value: (at, bound)) in jumps.entries) {
+    expect(ends.keys, apps.keys);
+    for (final MapEntry(:key, value: (at, bound)) in ends.entries) {
       final (settle, curve) = apps[key]!;
       expect(settle.inMicroseconds / 1e6, at, reason: key);
-      expect((1 - curve.transform(1 - 1e-12)).abs(), lessThanOrEqualTo(bound));
+      final end = SpringSimulation(springs[key]!, 0, 1, 0).x(at);
+      expect((1 - end).abs(), lessThanOrEqualTo(bound), reason: key);
+      expect(
+        curve.transform(1 - 1e-12),
+        moreOrLessEquals(1, epsilon: 1e-9),
+        reason: key,
+      );
     }
   });
 
@@ -203,7 +211,7 @@ void main() {
     'desk thumb': SpringCurve(Motion.follow, const Duration(milliseconds: 350)),
   };
 
-  for (final name in ['water land', 'desk thumb']) {
+  for (final name in curves.keys) {
     test('$name ends within a thousandth of where it lands', () {
       expect(
         curves[name]!.transform(1 - 1e-9),
@@ -212,35 +220,21 @@ void main() {
     });
   }
 
-  test(
-    'pagesCurve ends within a thousandth of where it lands',
-    skip:
-        'Finding: pagesCurve stops its spring at 200 ms, still 0.00136 '
-        'past the page, then jumps back to 1',
-    () {
-      expect(
-        curves['pagesCurve']!.transform(1 - 1e-9),
-        moreOrLessEquals(1, epsilon: Tolerance.defaultTolerance.distance),
-      );
-    },
-  );
-
-  test(
-    'the + menu springs stay done once they are first done',
-    skip:
-        'Finding: magnify and bloom pass isDone, then swing back out of it, '
-        'and _Aimed stops at the first pass',
-    () {
-      for (final s in [Motion.magnify, Motion.bloom]) {
-        final sim = SpringSimulation(s, 0, 1, 0);
-        var first = 0;
-        while (!sim.isDone(first / 1000)) {
-          first++;
-        }
-        for (var t = first; t <= 3000; t++) {
-          expect(sim.isDone(t / 1000), isTrue, reason: '$s at $t ms');
-        }
+  test('the + menu springs, stepped frame by frame, stop only once they '
+      'stay done', () {
+    for (final s in [Motion.magnify, Motion.bloom, Motion.collapse]) {
+      var (value, velocity, frames) = (0.0, 0.0, 0);
+      while (true) {
+        final sim = SpringSimulation(s, value, 1, velocity);
+        velocity = sim.dx(1 / 60);
+        value = sim.x(1 / 60);
+        frames++;
+        if (springRests(s, value - 1, velocity, sim.tolerance)) break;
       }
-    },
-  );
+      final exact = SpringSimulation(s, 0, 1, 0);
+      for (var t = (frames * 1000 / 60).ceil(); t <= 3000; t++) {
+        expect(exact.isDone(t / 1000), isTrue, reason: '$s at $t ms');
+      }
+    }
+  });
 }
