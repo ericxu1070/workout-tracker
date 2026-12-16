@@ -3,6 +3,7 @@ import RepsilonProofs.Program.Model
 import RepsilonProofs.Design.Contrast
 import RepsilonProofs.Daily.Meals
 import RepsilonProofs.Overlay.Sheets
+import RepsilonProofs.Nav.Shell
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -264,6 +265,37 @@ def sheetVectors : Json := Id.run do
       slotJson ((⟨none, none⟩ : Repsilon.Overlay.Slot String).run cs)]
   return Json.mkObj [("closes", Json.arr closes), ("band", Json.arr bands), ("slot", Json.arr runs)]
 
+section Nav
+open Repsilon.Nav
+
+inductive Step where
+  | select (t : Tab) | track | back
+
+def Step.name : Step → String
+  | .select t => t.name
+  | .track => "track"
+  | .back => "back"
+
+def Step.run (s : Shell) : Step → Shell
+  | .select t => s.select t
+  | .track => s.toggleTrack
+  | .back => s.back
+
+def shellJson (s : Shell) : Json :=
+  Json.mkObj [("tab", s.tab.name), ("track", s.track),
+    ("opened", Json.arr ((Tab.all.filter (· ∈ s.opened)).toArray.map fun t => toJson t.name)),
+    ("claimsBack", s.claimsBack)]
+
+def navVectors : Json :=
+  let steps : List Step := (Tab.all.map .select) ++ [.track, .back]
+  Json.mkObj [
+    ("shell", Json.arr ((upTo steps 4).toArray.map fun w =>
+      Json.arr #[Json.arr (w.toArray.map fun st => toJson st.name), shellJson (w.foldl Step.run Shell.start)])),
+    ("notice", Json.arr (Action.all.toArray.map fun a =>
+      Json.arr #[toJson a.name, ((noticeTab a).map fun t => toJson t.name).getD Json.null]))]
+
+end Nav
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -275,3 +307,4 @@ def main : IO Unit := do
   write "contrast" chanVectors
   write "meals" mealVectors
   write "sheets" sheetVectors
+  write "nav" navVectors
