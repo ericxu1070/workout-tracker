@@ -10,7 +10,6 @@ import 'app_state.dart';
 import 'body_weight.dart';
 import 'builtins.dart';
 import 'events.dart';
-import 'exact.dart';
 import 'kotlin.dart';
 import 'load.dart';
 import 'stats.dart';
@@ -812,11 +811,7 @@ abstract final class Commands {
     if (parent != null && ratio != null) {
       final parentWeight = model.suggest(parent, reps, 2.0);
       if (parentWeight != null && parentWeight > 0) {
-        return _atLeast0(
-          ratio.isFinite
-              ? round5Of(Exact.int(parentWeight) * Exact.of(ratio))
-              : round5(parentWeight * ratio),
-        );
+        return _atLeast0(round5Times(parentWeight, ratio));
       }
     }
     for (final s in state.records.reversed) {
