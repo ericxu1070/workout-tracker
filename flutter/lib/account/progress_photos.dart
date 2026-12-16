@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../food/food_log.dart';
+import '../food/gallery.dart' show Gallery, folderName;
 import '../food_ui/meal_sheet.dart' show MealPhoto;
 import '../food_ui/photos.dart' as picker;
 import '../log/time.dart';
@@ -17,8 +18,8 @@ import '../ui/theme.dart';
 import 'progress_camera.dart';
 import 'timelapse.dart';
 
-/// The progress photos' folder under the app's files, which
-/// `data_extraction_rules.xml` keeps out of every backup and transfer.
+/// The folder under the app's files that holds [categoriesFile], and on
+/// a phone without a gallery the progress photos too.
 const progressFolder = 'progress';
 
 /// [d] as a progress photo is dated: Nov 8, with the year when it is not
@@ -26,8 +27,8 @@ const progressFolder = 'progress';
 String photoDate(Day d, Day today) =>
     d.year == today.year ? Fmt.shortDate(d) : '${Fmt.shortDate(d)}, ${d.year}';
 
-/// The file beside the progress photos that names their categories and
-/// files each photo under one (ADR 71).
+/// The file that names the progress photos' categories in their order
+/// (ADR 71); a photo's category is the folder it is in (ADR 75).
 const categoriesFile = 'categories.json';
 
 /// The category every photo goes into until the user makes others.
@@ -36,14 +37,16 @@ const firstCategory = 'Body';
 typedef PhotoCategory = ({int id, String name});
 
 /// The progress photos in [photos] sorted into categories the user names
-/// and orders: [categoriesFile] holds the categories in order and, by file
-/// name, each photo's. A photo it does not name (every photo from before
-/// categories) goes into the first category, so none is lost; there is
-/// always at least one.
+/// and orders: [file] holds the categories in order. A photo's category is
+/// the folder it is in, named for it ([folderName], ADR 75), and a folder
+/// no category names becomes a category at the end, so a reinstall finds
+/// every one. A photo in no folder, as every one was before, keeps the
+/// category [file] gives it by file name (ADR 71), or the first one, so
+/// none is lost. There is always at least one category.
 final class PhotoAlbum {
-  PhotoAlbum(this.photos) {
+  PhotoAlbum(this.photos, this.file) {
     try {
-      final json = jsonDecode(_file.readAsStringSync()) as Map<String, Object?>;
+      final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
       for (final c in json['categories']! as List<Object?>) {
         final m = c! as Map<String, Object?>;
         _categories.add((id: m['id']! as int, name: m['name']! as String));
@@ -57,55 +60,86 @@ final class PhotoAlbum {
       _of.clear();
     }
     if (_categories.isEmpty) _categories.add((id: 1, name: firstCategory));
+    sync();
+  }
+
+  final FoodLog photos;
+  final File file;
+  final _categories = <PhotoCategory>[];
+  final _of = <String, int>{};
+
+  static String _name(Meal shot) => shot.file.uri.pathSegments.last;
+
+  static String _key(String folder) => folder.toLowerCase();
+
+  String _folderOf(Meal shot) => photos.folderOf(shot.file);
+
+  /// Files each photo in no folder under the first category when [file]
+  /// names none for it, adds a category for each folder no category names,
+  /// and saves the list when it changed or was never saved.
+  void sync() {
     final ids = {for (final c in _categories) c.id};
-    var changed = !_file.existsSync();
+    final named = {for (final c in _categories) _key(folderName(c.name))};
+    var changed = !file.existsSync();
     for (final shot in photos.meals()) {
-      if (!ids.contains(_of[_key(shot)])) {
-        _of[_key(shot)] = _categories.first.id;
+      final f = _folderOf(shot);
+      if (f.isEmpty) {
+        if (!ids.contains(_of[_name(shot)])) {
+          _of[_name(shot)] = _categories.first.id;
+          changed = true;
+        }
+      } else if (!named.contains(_key(f))) {
+        _categories.add((id: _next, name: f));
+        named.add(_key(f));
         changed = true;
       }
     }
     if (changed) _save();
   }
 
-  final FoodLog photos;
-  final _categories = <PhotoCategory>[];
-  final _of = <String, int>{};
-
-  File get _file => File('${photos.dir.path}/$categoriesFile');
-
-  static String _key(Meal shot) => shot.file.uri.pathSegments.last;
+  int get _next => _categories.map((c) => c.id).reduce(math.max) + 1;
 
   List<PhotoCategory> get categories => List.unmodifiable(_categories);
 
+  PhotoCategory _category(int id) => _categories.firstWhere((c) => c.id == id);
+
   /// [category]'s photos, oldest first.
-  List<Meal> of(int category) => [
-    for (final shot in photos.meals())
-      if ((_of[_key(shot)] ?? _categories.first.id) == category) shot,
-  ];
+  List<Meal> of(int category) {
+    final key = _key(folderName(_category(category).name));
+    return [
+      for (final shot in photos.meals())
+        if (_folderOf(shot) case final f
+            when f.isEmpty ? _of[_name(shot)] == category : _key(f) == key)
+          shot,
+    ];
+  }
 
   /// Saves [photo] at [at] into [category].
-  Future<void> add(int category, File photo, Stamp at) async {
-    final shot = await photos.add([photo], at);
-    _of[_key(shot)] = category;
-    _save();
-  }
+  Future<void> add(int category, File photo, Stamp at) =>
+      photos.add([photo], at, folderName(_category(category).name));
 
   /// A new category named [name], last in the order.
   PhotoCategory create(String name) {
-    final c = (
-      id: _categories.map((c) => c.id).reduce(math.max) + 1,
-      name: name.trim(),
-    );
+    final c = (id: _next, name: name.trim());
     _categories.add(c);
     _save();
     return c;
   }
 
-  void rename(int id, String name) {
+  /// Renames [id] and moves its photos into the new name's folder; false,
+  /// with the old name kept, when they could not all move.
+  Future<bool> rename(int id, String name) async {
+    final shots = of(id);
+    final to = folderName(name);
+    final moving = [
+      for (final s in shots)
+        if (_folderOf(s) != to) s,
+    ];
+    if (moving.isNotEmpty && !await photos.move(moving, to)) return false;
     final i = _categories.indexWhere((c) => c.id == id);
     _categories[i] = (id: id, name: name.trim());
     _save();
+    return true;
   }
 
   void move(int from, int to) {
@@ -113,21 +147,23 @@ final class PhotoAlbum {
     _save();
   }
 
-  /// Deletes [id] and its photos; the last category stays.
-  Future<void> delete(int id) async {
-    if (_categories.length < 2) return;
-    for (final shot in of(id)) {
-      await photos.delete(shot);
-      _of.remove(_key(shot));
-    }
+  /// Deletes [id] and its photos; the last category stays, and so does one
+  /// whose photos could not all be deleted.
+  Future<bool> delete(int id) async {
+    if (_categories.length < 2) return false;
+    if (!await photos.deleteAll(of(id))) return false;
     _categories.removeWhere((c) => c.id == id);
     _save();
+    return true;
   }
 
   void _save() {
-    final names = {for (final s in photos.meals()) _key(s)};
-    photos.dir.createSync(recursive: true);
-    final tmp = File('${_file.path}.tmp')
+    final loose = {
+      for (final s in photos.meals())
+        if (_folderOf(s).isEmpty) _name(s),
+    };
+    file.parent.createSync(recursive: true);
+    final tmp = File('${file.path}.tmp')
       ..writeAsStringSync(
         jsonEncode({
           'categories': [
@@ -135,46 +171,42 @@ final class PhotoAlbum {
           ],
           'photos': {
             for (final MapEntry(:key, :value) in _of.entries)
-              if (names.contains(key) ||
-                  File('${photos.dir.path}/$key.deleted').existsSync())
-                key: value,
+              if (loose.contains(key)) key: value,
           },
         }),
         flush: true,
       );
-    tmp.renameSync(_file.path);
+    tmp.renameSync(file.path);
   }
 }
 
-/// The progress photos in [photos], a folder in the app's private storage
-/// named for each photo's time (as meal photos are), so the folder is their
-/// only record: never the log, the gallery, a backup or a sync. They sort
-/// into the categories of a [PhotoAlbum], which Edit adds, renames,
-/// reorders and deletes. The chosen category's photos show newest first,
-/// each opens full screen to swipe between, save to the gallery or delete
-/// with undo; Compare sets two side by side, and Play timelapse shows them
-/// in order. Take photo opens [lens] with the category's last photo over it
-/// as a guide, or the system camera where there is no [lens].
+/// The progress photos of [album], each named for its time (as meal photos
+/// are) in its category's folder of the phone's gallery (ADR 75), never in
+/// the log or a sync. Edit adds, renames, reorders and deletes the
+/// categories. The chosen category's photos show newest first, each opens
+/// full screen to swipe between or delete with undo; Compare sets two side
+/// by side, and Play timelapse shows them in order. Take photo opens [lens]
+/// with the category's last photo over it as a guide, or the system camera
+/// where there is no [lens]. With a [gallery], an empty album says how to
+/// show photos an earlier install saved.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({
     super.key,
-    required this.photos,
+    required this.album,
     required this.source,
     required this.now,
     required this.onBack,
-    this.saveToGallery,
+    this.gallery,
     this.saveVideo,
     this.lens,
     this.takenAt = picker.takenAt,
   });
 
-  final FoodLog photos;
+  final PhotoAlbum album;
   final picker.PhotoSource source;
   final Stamp Function() now;
   final VoidCallback onBack;
-
-  /// Null where the phone has no gallery to save to.
-  final Future<void> Function(File photo)? saveToGallery;
+  final Gallery? gallery;
 
   /// Null where the phone has no gallery to save to.
   final Future<void> Function(TimelapseVideo video)? saveVideo;
@@ -186,7 +218,7 @@ class ProgressScreen extends StatefulWidget {
 }
 
 class _ProgressScreenState extends State<ProgressScreen> {
-  late final _album = PhotoAlbum(widget.photos);
+  PhotoAlbum get _album => widget.album;
   late var _category = _album.categories.first.id;
   late List<Meal> _shots = _list();
   var _adding = false;
@@ -206,18 +238,38 @@ class _ProgressScreenState extends State<ProgressScreen> {
   @override
   void initState() {
     super.initState();
-    _purge();
+    _album.sync();
+    _album.photos.addListener(_changed);
+    unawaited(_album.photos.load());
   }
 
   @override
   void dispose() {
-    _undoTimer?.cancel();
-    _purge();
+    _album.photos.removeListener(_changed);
+    _forget();
     _pages.dispose();
     super.dispose();
   }
 
-  List<Meal> _list() => _album.of(_category).reversed.toList();
+  void _changed() {
+    _album.sync();
+    if (!_album.categories.any((c) => c.id == _category)) {
+      _category = _album.categories.first.id;
+    }
+    setState(() {
+      _shots = _list();
+      if (_shots.isEmpty) {
+        _viewing = null;
+      } else if (_viewing case final v?) {
+        _viewing = v.clamp(0, _shots.length - 1);
+      }
+    });
+  }
+
+  List<Meal> _list() => [
+    for (final s in _album.of(_category).reversed)
+      if (s != _deleted) s,
+  ];
 
   String get _categoryName =>
       _album.categories.firstWhere((c) => c.id == _category).name;
@@ -233,35 +285,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
     (c) => c.id != n.id && c.name.toLowerCase() == n.name.trim().toLowerCase(),
   );
 
-  void _saveName(({int? id, String name}) n) => setState(() {
+  Future<void> _saveName(({int? id, String name}) n) async {
+    setState(() => _naming = null);
     if (n.id case final id?) {
-      _album.rename(id, n.name);
+      if (!await _album.rename(id, n.name) && mounted) {
+        _say('Category not renamed: its photos could not move.', bad: true);
+      }
     } else {
       _category = _album.create(n.name).id;
-      _shots = _list();
     }
-    _naming = null;
-  });
+    if (mounted) setState(() => _shots = _list());
+  }
 
   Future<void> _deleteCategory(int index) async {
     final id = _album.categories[index].id;
     _forget();
-    await _album.delete(id);
+    final done = await _album.delete(id);
     if (!mounted) return;
+    if (!done) _say('Category not deleted: its photos are still there.');
     setState(() {
-      if (_category == id) _category = _album.categories.first.id;
+      if (!_album.categories.any((c) => c.id == _category)) {
+        _category = _album.categories.first.id;
+      }
       _shots = _list();
     });
-  }
-
-  static File _bin(File f) => File('${f.path}.deleted');
-
-  void _purge() {
-    final dir = widget.photos.dir;
-    if (!dir.existsSync()) return;
-    for (final f in dir.listSync().whereType<File>()) {
-      if (f.path.endsWith('.deleted')) f.deleteSync();
-    }
   }
 
   void _say(String? note, {bool bad = false}) => setState(() {
@@ -315,7 +362,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   void _delete(Meal shot) {
     _forget();
-    shot.file.renameSync(_bin(shot.file).path);
     _undoTimer = Timer(const Duration(seconds: 8), _forget);
     setState(() {
       _deleted = shot;
@@ -329,33 +375,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   void _undo() {
-    final shot = _deleted;
     _undoTimer?.cancel();
-    if (shot == null) return;
-    final bin = _bin(shot.file);
-    if (bin.existsSync()) bin.renameSync(shot.file.path);
+    if (_deleted == null) return;
     setState(() {
       _deleted = null;
       _shots = _list();
     });
   }
 
+  /// Deletes the photo the undo bar holds back.
   void _forget() {
     _undoTimer?.cancel();
     final shot = _deleted;
     if (shot == null) return;
-    final bin = _bin(shot.file);
-    if (bin.existsSync()) bin.deleteSync();
-    if (mounted) setState(() => _deleted = null);
-  }
-
-  Future<void> _save(Meal shot) async {
-    try {
-      await widget.saveToGallery!(shot.file);
-      if (mounted) _say('Saved to the gallery.');
-    } on Object {
-      if (mounted) _say('Photo not saved to the gallery.', bad: true);
-    }
+    _deleted = null;
+    unawaited(_album.photos.delete(shot));
   }
 
   void _open(int i) {
@@ -594,9 +628,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
         Txt('Progress photos', TextStyles.largeTitle),
         const SizedBox(height: Space.sm),
         Txt(
-          'They stay in the app, out of the gallery and every backup, and '
-          'go when the app is uninstalled. Save one to the gallery to keep '
-          'it.',
+          'They are in your gallery under Pictures/Repsilon/Body, a folder '
+          'for each category, and back up wherever your gallery does.',
           TextStyles.footnote,
           color: p.fg2,
         ),
@@ -616,12 +649,20 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ),
             const SizedBox(height: Space.lg),
           ],
-          if (_shots.isEmpty)
+          if (_shots.isEmpty) ...[
             EmptyState(
               'No $_categoryName photos yet',
               'Add one every few weeks and compare them side by side.',
-            )
-          else ...[
+            ),
+            if (widget.gallery case final g? when _album.photos.meals().isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.xxl),
+                child: picker.GalleryAccessNote(
+                  g,
+                  onChanged: _album.photos.load,
+                ),
+              ),
+          ] else ...[
             if (picked == null && _shots.length >= 2) ...[
               PillButton(
                 'Play timelapse',
@@ -672,7 +713,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Widget _viewer(BuildContext context, int at, Day today) {
     final p = RepsilonTheme.of(context);
     final shot = _shots[at];
-    final save = widget.saveToGallery;
     return ColoredBox(
       color: p.bg,
       child: Padding(
@@ -743,12 +783,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
             _undoBar(viewer: true),
             BottomBar(
               children: [
-                if (save != null)
-                  PillButton(
-                    'Save to gallery',
-                    () => _save(shot),
-                    glyph: Glyph.image,
-                  ),
                 PillButton(
                   'Delete',
                   () => _delete(shot),

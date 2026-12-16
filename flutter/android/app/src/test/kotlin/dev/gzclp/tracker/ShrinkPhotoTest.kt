@@ -45,10 +45,10 @@ class ShrinkPhotoTest {
         return file
     }
 
-    private fun shrink(source: File, out: File): Any? {
+    private fun shrink(source: File, out: File, vararg taken: Pair<String, String>): Any? {
         var reply: Any? = null
         Files.handle(
-            RuntimeEnvironment.getApplication(), MethodCall("shrinkPhoto", mapOf("source" to source.path, "out" to out.path)),
+            RuntimeEnvironment.getApplication(), MethodCall("shrinkPhoto", mapOf("source" to source.path, "out" to out.path, *taken)),
             object : MethodChannel.Result {
                 override fun success(result: Any?) { reply = result }
                 override fun error(code: String, message: String?, details: Any?) { reply = "error $message" }
@@ -84,6 +84,28 @@ class ShrinkPhotoTest {
         val out = File(tmp.root, "meal.jpg.tmp")
         assertEquals(out.path, shrink(source, out))
         assertArrayEquals(source.readBytes(), out.readBytes())
+    }
+
+    @Test fun thePhotoTakesItsMealsTimeInExifWhetherShrunkOrCopied() {
+        for ((name, width) in listOf("big.jpg" to 4000, "small.jpg" to 1440)) {
+            val out = File(tmp.root, "$name.tmp")
+            assertEquals(out.path, shrink(shot(name, width, 1080, ExifInterface.ORIENTATION_NORMAL), out, "taken" to "2030:03:14 08:00:00", "offset" to "-07:00"))
+            val exif = ExifInterface(out.path)
+            assertEquals(name, "2030:03:14 08:00:00", exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+            assertEquals(name, "-07:00", exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL))
+        }
+    }
+
+    @Test fun aSmallPhotoThatIsNoJpegIsWrittenAsOne() {
+        val bitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
+        val source = tmp.newFile("synthetic.png").apply { outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val out = File(tmp.root, "meal.jpg.tmp")
+        assertEquals(out.path, shrink(source, out, "taken" to "2030:03:14 08:00:00", "offset" to "-07:00"))
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(out.path, bounds)
+        assertEquals("image/jpeg", bounds.outMimeType)
+        assertEquals(320, bounds.outWidth)
+        assertEquals("2030:03:14 08:00:00", ExifInterface(out.path).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
     }
 
     @Test fun aFileThatIsNoPhotoIsRefused() {

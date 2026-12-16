@@ -81,27 +81,30 @@ Uint8List silhouette(
   return b.buffer.asUint8List();
 }
 
-/// A private folder of progress photos, the camera and picker, and what was
-/// saved to the gallery.
+/// A folder of progress photos in the app, as on a phone without a
+/// gallery, and the camera and picker.
 final class Shelf {
   Shelf() : dir = Directory.systemTemp.createTempSync('progress') {
-    photos = FoodLog(
-      Directory('${dir.path}/$progressFolder'),
-      const SyncWriter(),
-    );
+    photos = FoodLog(DirShelf(folder), const SyncWriter());
     addTearDown(() => dir.deleteSync(recursive: true));
   }
 
   final Directory dir;
   late final FoodLog photos;
   final source = FakePhotos();
-  final saved = <String>[];
   var _n = 0;
 
-  /// A photo already on the shelf, taken on [d].
+  Directory get folder => Directory('${dir.path}/$progressFolder');
+
+  /// The album over [photos], read afresh.
+  PhotoAlbum get album =>
+      PhotoAlbum(photos, File('${folder.path}/$categoriesFile'));
+
+  /// A photo already on the shelf, taken on [d], in no folder, as every
+  /// photo was before categories.
   File shot(Day d, double waist) {
-    photos.dir.createSync(recursive: true);
-    return File('${photos.dir.path}/${FoodLog.name(day(d))}')
+    folder.createSync(recursive: true);
+    return File('${folder.path}/${FoodLog.name(day(d))}')
       ..writeAsBytesSync(silhouette(0x2f3b4c, 0xc8b8a6, waist));
   }
 
@@ -118,18 +121,20 @@ final class Shelf {
       File('${dir.path}/pick${++_n}.jpg')
         ..writeAsBytesSync(silhouette(0x3d4b5c, 0xb5a690, 60));
 
-  Future<void> save(File f) async => saved.add(f.uri.pathSegments.last);
+  List<File> get _jpegs => [
+    if (folder.existsSync())
+      for (final f in folder.listSync(recursive: true).whereType<File>())
+        if (f.path.endsWith('.jpg')) f,
+  ];
 
-  List<String> get files => [
-    for (final f in photos.dir.listSync().whereType<File>())
-      if (!f.path.contains(categoriesFile)) f.uri.pathSegments.last,
-  ]..sort();
+  /// Every photo's file name, in any folder.
+  List<String> get files =>
+      [for (final f in _jpegs) f.uri.pathSegments.last]..sort();
 
   /// Decodes every photo into the image cache, so they show in the first
   /// frame.
   Future<void> precache(WidgetTester tester) => tester.runAsync(() async {
-    for (final f in photos.dir.listSync().whereType<File>()) {
-      if (!f.path.endsWith('.jpg')) continue;
+    for (final f in _jpegs) {
       final done = Completer<void>();
       final stream = FileImage(f).resolve(ImageConfiguration.empty);
       late final ImageStreamListener l;

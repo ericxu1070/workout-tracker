@@ -19,6 +19,7 @@ import 'exercises/exercises_ahead.dart';
 import 'exercises/weigh_in.dart';
 import 'food/classifier.dart';
 import 'food/food_log.dart';
+import 'food/gallery.dart';
 import 'food/food_memory.dart';
 import 'food/open_food_facts.dart';
 import 'food/scanner.dart';
@@ -56,7 +57,19 @@ Future<void> main(List<String> args) async {
   final android = Platform.isAndroid;
   final stores = await openStores();
   final dir = await filesDir();
+  final gallery = android ? const Gallery(filesChannel) : null;
+  if (gallery != null) {
+    await moveIntoGallery(
+      gallery,
+      food: Directory('${dir.path}/food'),
+      progress: Directory('${dir.path}/$progressFolder'),
+      firstCategory: firstCategory,
+    ).onError((_, _) => (moved: 0, kept: 0, folded: 0));
+  }
+  final foods = deviceFoods(dir, gallery);
   final pass = PassStore(await openFile(passFile));
+  final kept = deviceAccountKit(dir, pass, gallery);
+  await Future.wait([foods.food.load(), kept.album.photos.load()]);
   if (android) {
     void widgets() => unawaited(showPassesOnWidgets(pass.passes));
     pass.addListener(widgets);
@@ -67,6 +80,7 @@ Future<void> main(List<String> args) async {
     dir: dir,
     alarms: android || Platform.isIOS ? const ChannelAlarms() : FakeAlarms(),
     folder: android ? const ChannelSyncFolder() : null,
+    food: foods.food,
   );
   ExercisesAhead.on = true;
   runApp(
@@ -74,59 +88,72 @@ Future<void> main(List<String> args) async {
       model: model,
       account: accountOf(model, stores.account, httpTransport),
       celebrations: Celebrations(CelebrationPrefs(stores.celebrations)),
-      foods: deviceFoods(dir),
-      kept: deviceAccountKit(dir, pass),
+      foods: foods,
+      kept: kept,
     ),
   );
 }
 
 /// Account's own things on the phone (ADR 55): [pass], the progress photos
-/// in [dir]'s `progress` folder, which the backup rules leave out, the
-/// camera and picker, the in-app camera on Android, the scanner, the
-/// gallery, where a timelapse is encoded to an mp4 (`Timelapse.kt`), and
-/// the screen's brightness.
-AccountKit deviceAccountKit(Directory dir, PassStore pass) => (
-  pass: pass,
-  progress: FoodLog(
-    Directory('${dir.path}/$progressFolder'),
-    const CopyPhotoWriter(),
-  ),
-  photos: PickerPhotos(),
-  scan: Scanner.scan,
-  saveToGallery: hasGallerySave
-      ? (photo) =>
-            filesChannel.invokeMethod<String>('saveToGallery', photo.path)
-      : null,
-  saveVideo: hasGallerySave
-      ? (v) => filesChannel.invokeMethod<String>('saveTimelapse', {
-          'photos': [for (final f in v.photos) f.path],
-          'dates': v.dates,
-          'slotMs': v.slot.inMilliseconds,
-        })
-      : null,
-  lens: Platform.isAndroid ? PluginLens() : null,
-  brighten: brighten,
-);
+/// in [gallery]'s [bodyFolder], a folder per category, or without one in
+/// [dir]'s `progress` folder (ADR 75), with their categories' order in
+/// [dir]'s `progress` folder, the camera and picker, the in-app camera on
+/// Android, the scanner, the gallery, where a timelapse is encoded to an
+/// mp4 (`Timelapse.kt`), and the screen's brightness.
+AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
+    (
+      pass: pass,
+      album: PhotoAlbum(
+        FoodLog(
+          gallery == null
+              ? DirShelf(Directory('${dir.path}/$progressFolder'))
+              : GalleryShelf(gallery, bodyFolder, _scratch, deep: true),
+          Platform.isAndroid
+              ? const ShrinkPhotoWriter(filesChannel)
+              : const CopyPhotoWriter(),
+        ),
+        File('${dir.path}/$progressFolder/$categoriesFile'),
+      ),
+      gallery: gallery,
+      photos: PickerPhotos(),
+      scan: Scanner.scan,
+      saveVideo: hasGallerySave
+          ? (v) => filesChannel.invokeMethod<String>('saveTimelapse', {
+              'photos': [for (final f in v.photos) f.path],
+              'dates': v.dates,
+              'slotMs': v.slot.inMilliseconds,
+            })
+          : null,
+      lens: Platform.isAndroid ? PluginLens() : null,
+      brighten: brighten,
+    );
 
 /// The app's version, as the Kotlin build's `VERSION_NAME`.
 const appVersion = String.fromEnvironment('VERSION_NAME', defaultValue: '2.0');
 
-/// The food page on the phone (`AppModel.kt`): meal photos in [dir]'s `food`
-/// folder, the camera and picker, the in-app camera on Android, the model's
+/// Where a photo is written before it goes into the gallery.
+Directory get _scratch => Directory('${Directory.systemTemp.path}/gallery');
+
+/// The food page on the phone (`AppModel.kt`): meal photos in [gallery]'s
+/// [mealsFolder], or without one in [dir]'s `food` folder, the camera and
+/// picker, the in-app camera on Android, the model's
 /// guesses after the food
 /// memory's, which a confirmed photo teaches, and Open Food Facts. The model
 /// loads the first time a photo needs it.
-FoodKit deviceFoods(Directory dir) {
+FoodKit deviceFoods(Directory dir, Gallery? gallery) {
   final memory = FoodMemory(File('${dir.path}/food-memory.bin'));
   Future<Classifier?>? model;
   Future<Classifier?> loaded() => model ??= Classifier.load();
   return (
     food: FoodLog(
-      Directory('${dir.path}/food'),
+      gallery == null
+          ? DirShelf(Directory('${dir.path}/food'))
+          : GalleryShelf(gallery, mealsFolder, _scratch),
       Platform.isAndroid
           ? const ShrinkPhotoWriter(filesChannel)
           : const CopyPhotoWriter(),
     ),
+    gallery: gallery,
     photos: PickerPhotos(),
     guesses: (photo) async =>
         await (await loaded())?.guesses(photo, memory) ?? const [],
@@ -385,6 +412,8 @@ class _RepsilonState extends State<Repsilon>
       onResume: () {
         model.resumed();
         account.refresh();
+        unawaited(pages.foods.food.load());
+        unawaited(pages.kept.album.photos.load());
         pages.settings.refreshAllowed();
         _milestone();
         unawaited(_takeAction());

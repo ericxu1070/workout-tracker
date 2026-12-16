@@ -1,10 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../food/exif.dart';
 import '../food/food_log.dart';
+import '../food/gallery.dart';
+import '../ui/components.dart';
 import '../log/time.dart';
 import '../ui/format.dart';
 
@@ -63,11 +66,11 @@ final class CopyPhotoWriter implements MealPhotoWriter {
   }
 }
 
-/// Writes each meal photo through the phone's `shrinkPhoto` on [channel]:
-/// one longer than 1,440 px is turned upright and saved at 1,440 px on its
-/// longest edge as a JPEG at quality 82, as [PickerPhotos] gets them, keeping
-/// its capture time; a smaller one is copied as it is. So an in-app camera
-/// shot takes no more room than a picked photo.
+/// Writes each meal or progress photo through the phone's `shrinkPhoto` on
+/// [channel]: one longer than 1,440 px, or no JPEG, is turned upright and
+/// saved at most 1,440 px on its longest edge as a JPEG at quality 82, as
+/// [PickerPhotos] gets them; a smaller JPEG is copied as it is. Either way
+/// its EXIF capture time becomes the photo's time.
 final class ShrinkPhotoWriter implements MealPhotoWriter {
   const ShrinkPhotoWriter(this.channel);
 
@@ -78,7 +81,23 @@ final class ShrinkPhotoWriter implements MealPhotoWriter {
       channel.invokeMethod<String>('shrinkPhoto', {
         'source': source.path,
         'out': out.path,
+        ...exifTime(at),
       });
+}
+
+/// [at] as EXIF writes a capture time: `taken` as "2026:11:10 12:30:05"
+/// and `offset` as "-08:00".
+Map<String, String> exifTime(Stamp at) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final o = at.offset.abs();
+  return {
+    'taken':
+        '${at.date.year.toString().padLeft(4, '0')}:${two(at.date.month)}:'
+        '${two(at.date.day)} ${two(at.hour)}:${two(at.minute)}:'
+        '${two(at.second)}',
+    'offset':
+        '${at.offset < 0 ? '-' : '+'}${two(o ~/ 3600)}:${two(o ~/ 60 % 60)}',
+  };
 }
 
 /// How old a photo's time may be and still be its meal's.
@@ -136,4 +155,68 @@ Stamp? takenFrom(String? dateTime, String? offset, OffsetAt offsetAt) {
       : (o[1] == '-' ? -1 : 1) *
             (int.parse(o[2]!) * 3600 + int.parse(o[3]!) * 60);
   return Stamp(Day(y, mo, d), h * 3600 + mi * 60 + s, seconds);
+}
+
+/// Why photos an earlier install saved do not show, and Allow access, which
+/// asks Android for them and then calls [onChanged] (ADR 75). Nothing shows
+/// while the app may read every photo. After a refusal it says what that
+/// means; with only some photos allowed, Choose more photos asks again.
+class GalleryAccessNote extends StatefulWidget {
+  const GalleryAccessNote(this.gallery, {super.key, required this.onChanged});
+
+  final Gallery gallery;
+  final VoidCallback onChanged;
+
+  @override
+  State<GalleryAccessNote> createState() => _GalleryAccessNoteState();
+}
+
+class _GalleryAccessNoteState extends State<GalleryAccessNote> {
+  GalleryAccess? _access;
+  var _refused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.gallery.access().then(
+      (a) => mounted ? setState(() => _access = a) : null,
+      onError: (_) {},
+    );
+  }
+
+  Future<void> _ask() async {
+    final GalleryAccess a;
+    try {
+      a = await widget.gallery.ask();
+    } on Object {
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _refused = a == GalleryAccess.none;
+      _access = a;
+    });
+    if (a != GalleryAccess.none) widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) => switch (_access) {
+    null || GalleryAccess.full => const SizedBox.shrink(),
+    GalleryAccess.none when _refused => const EmptyState(
+      'No access to your photos',
+      'Repsilon shows only the photos it saved since it was installed. To '
+          'see the rest, allow Photos for Repsilon in Android Settings.',
+    ),
+    GalleryAccess.none => EmptyState(
+      'Photos from before?',
+      'Photos an earlier install of Repsilon saved show once you allow '
+          'access to your photos.',
+      action: PillButton('Allow access', _ask),
+    ),
+    GalleryAccess.partial => EmptyState(
+      'Some photos may not show',
+      'Repsilon sees only the photos you picked.',
+      action: PillButton('Choose more photos', _ask),
+    ),
+  };
 }
