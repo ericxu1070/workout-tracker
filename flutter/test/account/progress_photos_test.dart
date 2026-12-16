@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_tab.dart' show LatestPhoto;
 import 'package:repsilon/account/progress_photos.dart';
+import 'package:repsilon/ui/components.dart' show VisualTile, widestWord;
+import 'package:repsilon/ui/theme.dart' show TextStyles;
 
 import 'keep_fixtures.dart';
 
@@ -495,5 +497,44 @@ void main() {
     expect(shelf.files, hasLength(3));
     expect(album.groups, isEmpty);
     expect(album.of(null), hasLength(3));
+  });
+
+  testWidgets('no word of a group\'s name breaks on its tile, from 320 to '
+      '440 dp at 100%, 130% and 200% text', (tester) async {
+    final shelf = Shelf().seeded();
+    for (final n in ['Biceps', 'Quadriceps', 'Upper back and shoulders']) {
+      shelf.album.create(n);
+    }
+    for (final width in [320.0, 360.0, 400.0, 440.0]) {
+      for (final scale in [1.0, 1.3, 2.0]) {
+        await screen(tester, width: width);
+        await tester.pumpWidget(
+          host(
+            ProgressScreen(
+              album: shelf.album,
+              source: shelf.source,
+              now: () => now,
+              takenAt: (_) async => null,
+              onBack: () {},
+            ),
+            scale: scale,
+          ),
+        );
+        await settle(tester);
+        for (final g in shelf.album.groups) {
+          final label = find.descendant(
+            of: find.byType(VisualTile),
+            matching: find.text(g.name),
+          );
+          final box = tester.renderObject<RenderParagraph>(label);
+          final context = tester.element(label);
+          expect(
+            widestWord(context, g.name, TextStyles.headline),
+            lessThanOrEqualTo(box.constraints.maxWidth),
+            reason: '${g.name} at $width dp, ${scale * 100}%',
+          );
+        }
+      }
+    }
   });
 }

@@ -225,6 +225,29 @@ void main() {
     expect(again.chosen(arms.id)?.path, endsWith(thumbnailName));
   });
 
+  test('an album from before groups keeps Body while its gallery folder '
+      'has a photo, and drops it once, when it has none', () async {
+    for (final photos in [1, 0]) {
+      final media = FakeMediaStore();
+      if (photos > 0) {
+        media.add('$bodyFolder/Body', '20300212T080000-0700.jpg', [1]);
+      }
+      final file = File('${dir.path}/$categoriesFile')
+        ..writeAsStringSync(
+          '{"categories":[{"id":1,"name":"Body"},{"id":2,"name":"Arms"}],'
+          '"photos":{}}',
+        );
+      final p = _progress(media, dir);
+      await p.album.photos.load();
+      p.album.sync();
+      expect([
+        for (final g in p.album.groups) g.name,
+      ], photos > 0 ? ['Body', 'Arms'] : ['Arms']);
+      expect(p.album.of(null), isEmpty);
+      expect(file.readAsStringSync(), contains('"version":2'));
+    }
+  });
+
   test('an album writes nothing until its page opens, so apps built at '
       'once share no file', () {
     _progress(FakeMediaStore(), dir);

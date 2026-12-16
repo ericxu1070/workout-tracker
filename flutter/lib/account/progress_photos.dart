@@ -736,7 +736,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   Widget _groups(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      final columns = MediaQuery.textScalerOf(context).scale(10) > 13 ? 1 : 2;
+      final room = (c.maxWidth - Space.md) / 2 - Space.sm * 4;
+      final columns =
+          _album.groups.every(
+            (g) => widestWord(context, g.name, TextStyles.headline) <= room,
+          )
+          ? 2
+          : 1;
       final w = (c.maxWidth - Space.md * (columns - 1)) / columns;
       return Wrap(
         spacing: Space.md,
