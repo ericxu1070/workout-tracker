@@ -363,7 +363,7 @@ Metadata for an exercise, such as calisthenics factor or progression parent.
 | Field | Type | Meaning |
 |---|---|---|
 | `exercise` | string | Exercise id. |
-| `bodyweight_factor` | number, optional | Bodyweight multiplier for effective load (e.g. 1.0 for pull-ups, 0.65 for push-ups). |
+| `bodyweight_factor` | number, optional | Bodyweight multiplier for effective load (e.g. 1.0 for pull-ups, 0.64 for push-ups). |
 | `parent` | string, optional | Exercise id of the parent exercise for weight prefill. |
 | `parent_ratio` | number, optional | Ratio applied to parent's weight for prefill. |
 

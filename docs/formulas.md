@@ -1,6 +1,6 @@
 # Formulas and their sources
 
-Every formula the app uses to turn logged numbers into advice, checked against published research. This file changes no code. Where a formula looks wrong, it gives the corrected formula and what would change on screen, so each change can be decided on its own. Eric decided sections 4, 5, 6, 11 and 13 on 2026-12-14: ADR 60 made those changes in the Flutter app, and each of those sections says what it changed.
+Every formula the app uses to turn logged numbers into advice, checked against published research. This file changes no code. Where a formula looks wrong, it gives the corrected formula and what would change on screen, so each change can be decided on its own. Eric decided sections 4, 5, 6, 11 and 13 on 2026-12-14: ADR 60 made those changes in the Flutter app, and each of those sections says what it changed. Since ADR 70 (2026-12-15) every formula here is stated in Lean in `proofs/`, its math is proved there, and a test ties each constant the proofs use to the Dart code ("Proofs", at the end).
 
 Line references are to commit `4beec58` of `kotlintodart`, except sections 22 to 26 and the code lines added on 2026-12-14, which are to commit `d2d20ec3`. Dart paths are under `flutter/lib/`, Kotlin paths under `app/src/main/java/dev/gzclp/tracker/`. The Kotlin app is the oracle: a change to any formula here must land in both, except where a section says it has no Kotlin counterpart.
 
@@ -27,21 +27,21 @@ A quote marked *(abstract)* was read from the PubMed abstract only (through Euro
 | 6 | Recovery view | matches the failure order (changed, ADR 60); time constants are the app's estimate | Done: a set to failure weighs 3; τ 24 h and 18 h |
 | 7 | Untrained view | still no source | None proposed |
 | 8 | Cardio calories (MET) | matches | None |
-| 9 | Daily water goal | simplification; 30 ml/kg and the lifting rate still no source | None proposed |
+| 9 | Daily water goal | simplification; 30 ml/kg still no source; the lifting rate under the one measured rate | None proposed |
 | 10 | Water pace and reminders | still no source | None proposed |
-| 11 | Stretch hold times | matches for one-sided library stretches (changed, ADR 60) | Done: one-sided stretches 60 s, 30 s a side |
+| 11 | Stretch hold times | simplification for one-sided library stretches (changed, ADR 60) | Done: one-sided stretches 60 s, 30 s a side |
 | 12 | Rest timers | matches | None |
 | 13 | GZCLP progression | matches (changed, ADR 60) | Done: a stage is judged by its total reps |
 | 14 | Preset cycle and hold waves | still no source | None proposed |
 | 15 | Warm-up sets | simplification of the 1RM-test warm-up | None proposed |
-| 16 | Bodyweight load factors | push-up, squat and dip factors match; pistol squat mismatch; others still no source | Pistol squat 0.8 to 0.94 |
+| 16 | Bodyweight load factors | push-up, knee, incline, decline, squat, dip and pistol factors match (changed, ADR 70); inverted row and split squat contradicted; others still no source | Done: pistol 0.94, dip and ring dip 0.96, push-up 0.64, decline push-up 0.72. Proposed: inverted row 0.5 to 0.7, split squat 0.84 to 0.6 |
 | 17 | Food calorie ranges | partly sourced; dish ranges still no source | None proposed |
 | 18 | Body weight seven-day average | matches | None |
 | 19 | Starting weight from past sets | simplification (the inverse of section 1) | None |
 | 20 | Calendar day intensity | session RPE matches; default RPE and full levels still no source | None proposed |
 | 21 | Plain arithmetic | not judged | None |
 | 22 | Preset programs and frequency | full body matches at 3 a week, upper/lower and GZCLP at 4; splits simplification | None proposed |
-| 23 | Train at home | simplification; 2 days still no source | None proposed |
+| 23 | Train at home | simplification; 2 days matches ACSM 2011 | None proposed |
 | 24 | Cardio weekly goal | simplification | None proposed |
 | 25 | Daily streak | simplification | None proposed |
 | 26 | Minutes of a set with no clock | simplification | None proposed |
@@ -63,7 +63,7 @@ e1RM = round(load × (1 + min(reps, 12) / 30)) when reps > 1
 - Nuzzo JL, Pinto MD, Nosaka K, Steele J. Maximal Number of Repetitions at Percentages of the One Repetition Maximum: A Meta-Regression and Moderator Analysis of Sex, Age, Training Status, and Exercise. *Sports Med* 2024;54(2):303-321. <https://pmc.ncbi.nlm.nih.gov/articles/PMC10933212/> *(full text; its tables are images, so only numbers stated in the text are used)*. 952 tests to failure from 269 studies. "estimates at 90% and 70% 1RM are ~ 5 and ~ 15 repetitions, respectively"; for the bench press, "~ 4, ~ 9, and ~ 14 repetitions" at 90, 80 and 70%. At 80% 1RM "the estimate for the SD about the point estimate is 2.51 repetitions".
 - Reynolds JM, Gordon TJ, Robergs RA. Prediction of one repetition maximum strength from multiple repetition maximum testing and anthropometry. *J Strength Cond Res* 2006;20(3):584-592. <https://pubmed.ncbi.nlm.nih.gov/16937972/> *(abstract)*: "Regression analyses of mean data revealed a nonlinear decrease in load with increasing repetition number", "the 5RM data produced the greatest prediction accuracy", and "no more than 10 repetitions should be used in linear equations to estimate 1RM".
 
-**Check.** Epley's own prediction of reps at a given %1RM is `reps = 30 × (1/p - 1)`: 3.3 at 90%, 7.5 at 80%, 12.9 at 70%. Nuzzo's averages are higher (5, about 9, 14 to 15), so for a set to failure Epley puts the 1RM about 2 to 5% above the meta-regression's mean: 5 reps at 90% gives +5%, 8.8 reps at 80% on the bench gives +3.5%, 4 reps at 90% on the bench gives +2%. That is well inside the spread between people (SD of 2.5 reps at 80%).
+**Check.** Epley's own prediction of reps at a given %1RM is `reps = 30 × (1/p - 1)`: 3.3 at 90%, 7.5 at 80%, 12.9 at 70%. Nuzzo's averages are higher (5, about 9, 14 to 15), so for a set to failure Epley puts the 1RM about 2 to 5% above the meta-regression's mean: 5 reps at 90% gives +5%, about 9 reps at 80% on the bench gives +4%, 4 reps at 90% on the bench gives +2%. That is well inside the spread between people (SD of 2.5 reps at 80%).
 
 **Verdict.** Simplification. Epley is a linear rule standing in for a curve that differs by lift and person; its error on the mean is a few percent. Reynolds says linear equations should not use sets of more than 10 reps; the app uses sets up to 12 and counts a longer set as 12, which clamps rather than drops it.
 
@@ -98,6 +98,8 @@ The margin is an EMA of each session's best e1RM over the e1RM the plan called f
 - Halperin I et al. Accuracy in Predicting Repetitions to Task Failure in Resistance Exercise: A Scoping Review and Exploratory Meta-analysis. *Sports Med* 2022;52(2):377-390. <https://pubmed.ncbi.nlm.nih.gov/34542869/> *(abstract)*: "participants tended to underpredict the number of repetitions to task failure by 0.95 repetitions (95% confidence interval [CI] 0.17-1.73), but with considerable heterogeneity".
 - Greig L et al. Autoregulation in Resistance Training: Addressing the Inconsistencies. *Sports Med* 2020;50(11):1873-1887. <https://pubmed.ncbi.nlm.nih.gov/32813181/> *(abstract)*: autoregulation manipulates training "based primarily on the measurement of an individual's performance or their perceived capability to perform", and "there has been limited systematic research investigating its broad utility". Helms ER et al. (*Front Physiol* 2018;9:247, <https://pubmed.ncbi.nlm.nih.gov/29628895/>, *abstract*): "Both loading-types are effective. However, RPE-based loading may provide a small 1RM strength advantage in a majority of individuals." Neither gives smoothing rates.
 
+**Searched again (2026-12-15).** Glass SC, Stanton DR. Self-selected resistance training intensity in novice weightlifters. *J Strength Cond Res* 2004;18(2):324-327. <https://pubmed.ncbi.nlm.nih.gov/15142014/> *(abstract)*: "self-selected loads were all below 60% 1RM", "range = 42-57% 1RM". It reports load, not reps in reserve, so it only suggests novices left with no target stop well short of failure: RIR 2 then reads the estimate low, the safe side. Nothing was found for the EMA rates (searches on moving averages, Kalman filters and Bayesian updating of a 1RM or load-velocity estimate).
+
 **Verdict.**
 
 - Treating `reps + RIR` as the reps a set could have reached, then applying Epley: **simplification**. It is the equivalence Helms describes, which Helms also says is approximate.
@@ -131,6 +133,8 @@ The peers are lifters of the same sex at the lifter's seven-day average body wei
 
 The seven-day body-weight average is sourced in section 18. The 90-day window is **still no source**: Mujika I, Padilla S. Detraining: loss of training-induced physiological and performance adaptations. Part II: Long term insufficient training stimulus. *Sports Med* 2000;30(3):145-154. <https://pubmed.ncbi.nlm.nih.gov/10999420/> *(abstract)* finds "Force production declines slowly, and usually remains above control values for very long periods", which supports a window of months over weeks but gives no length. The body-weight ratio shown on the curve (`ratioText`) is lift ÷ body weight, the same relative measure van den Hoek reports.
 
+Searched again (2026-12-15): McMaster DT, Gill N, Cronin J, McGuigan M. The development, retention and decay rates of strength and power in elite rugby union, rugby league and American football: a systematic review. *Sports Med* 2013;43(5):367-384. <https://pubmed.ncbi.nlm.nih.gov/23529287/> *(abstract)*: "Mean decreases of 14.5% (ES = -0.64) and 0.4 (ES = -0.10) were observed in strength and power across mean detraining periods of 7.2 ± 5.8 and 7.6 ± 5.1 weeks". So in elite athletes who stop training, a best from 90 days ago can overstate today's strength; the window stays the app's choice.
+
 **Proposed change.** None.
 
 ## 4. Weekly sets per muscle: Muscles card, Sets view
@@ -140,7 +144,7 @@ The seven-day body-weight average is sourced in section 18. The 90-day window is
 ```
 for each done set of exercise E, with n = the line's set count (1 for one set):
   every primary muscle of E:     sets += n,  load += n
-  every secondary muscle of E:   sets += n,  load += 0.5 × n
+  every secondary muscle of E:   sets += n,  load += 0.5 × n   (not when it is also primary)
 ```
 
 The Sets view (`home/muscles_card.dart:37`) shades and lists each muscle by `sets`, and shades a muscle fully at `max(most sets of any muscle, 10 × days / 7)` (`log/muscles.dart:469-482`, Kotlin `log/Muscles.kt:158-171`). `load` is not shown anywhere (`log/digest.dart:301` only). Showing sets rather than load was deliberate: the comment at Kotlin `log/Muscles.kt:163` says "Sets, not load, so a shade agrees with the map's scale and the count a tap shows".
@@ -200,6 +204,14 @@ For a small muscle (τ = 36 h), 8 sets reads back at 83 h.
 - González-Badillo JJ et al. Short-term Recovery Following Resistance Exercise Leading or not to Failure. *Int J Sports Med* 2016;37(4):295-304. <https://pubmed.ncbi.nlm.nih.gov/26667923/> *(full text, from the authors' repository, rio.upo.es)*: jump height after 3 × 8(8) to failure was 91.5%, 93.9% and 95.6% of before at 6, 24 and 48 h; after 3 × 4(8), 99.3%, 99.5% and 101.9% (Table 2).
 - Pareja-Blanco F et al. Time Course of Recovery Following Resistance Exercise with Different Loading Magnitudes and Velocity Loss in the Set. *Sports* 2019;7(3):59. <https://pmc.ncbi.nlm.nih.gov/articles/PMC6473797/> *(full text)*: jump height at 6, 24 and 48 h after squat sets stopped at 20% or 40% velocity loss (Table 3); ADR 60 lists the values.
 
+**Searched again (2026-12-15).**
+
+- Jamurtas AZ et al. Comparison between leg and arm eccentric exercises of the same relative intensity on indices of muscle damage. *Eur J Appl Physiol* 2005;95(2-3):179-185. <https://pubmed.ncbi.nlm.nih.gov/16007451/> *(abstract)*: "the magnitude of muscle damage is greater and the recovery of muscle function was slower after eccentric exercise of arm elbow flexors than the knee extensors."
+- Chen TC et al. Damage and the repeated bout effect of arm, leg, and trunk muscles induced by eccentric resistance exercises. *Scand J Med Sci Sports* 2019;29(5):725-735. <https://pubmed.ncbi.nlm.nih.gov/30663816/> *(abstract)*: "muscle damage was greater for arm than leg muscles".
+- Bartolomei S et al. Comparison of the recovery response from high-intensity and high-volume resistance exercise in trained men. *Eur J Appl Physiol* 2017;117(7):1287-1298. <https://pubmed.ncbi.nlm.nih.gov/28447186/> *(abstract)*: after "8 sets of 10 repetitions", "MVIC was still impaired at P-72 h following the HV protocol".
+
+Both damage studies contradict the split that gives big muscles the longer time constant: in untrained men after eccentric work, arm muscles recovered more slowly than leg muscles. They used eccentric protocols, not ordinary sets, so the split stays the app's choice, now with evidence against it. Bartolomei found 8 sets of 10 still costing strength at 72 h, where the model reads 8 sets short of failure back at 56 h.
+
 **Verdict, before ADR 60.** Mismatch, on two points Morán-Navarro measured:
 
 - **Failure is ignored.** The model counts sets only. Morán-Navarro found 3 × 10 to failure recovered more slowly than 6 × 5 not to failure, at the same volume. The model says the opposite: 6 sets read back in about 97 h and 3 sets in about 64 h, whether or not they went to failure.
@@ -234,6 +246,8 @@ The code is now at `home/muscles_card.dart:20` (`untrainedFull`, commit `d2d20ec
 
 - Schoenfeld BJ, Ogborn D, Krieger JW. Effects of Resistance Training Frequency on Measures of Muscle Hypertrophy: A Systematic Review and Meta-Analysis. *Sports Med* 2016;46(11):1689-1697. <https://pubmed.ncbi.nlm.nih.gov/27102172/> *(abstract)*: "It can therefore be inferred that the major muscle groups should be trained at least twice a week to maximize muscle growth". ACSM 2026 (section 4, *full text*) also asks for training "at least twice weekly, with all major muscle groups being engaged".
 - Ogasawara R et al. Comparison of muscle hypertrophy following 6-month of continuous and periodic strength training. *Eur J Appl Physiol* 2013;113(4):975-985. <https://pubmed.ncbi.nlm.nih.gov/23053130/> *(abstract)*: "3-week detraining/6-week retraining cycles result in muscle hypertrophy similar to that occurring with continuous resistance training after 24 weeks."
+
+**Searched again (2026-12-15).** Hortobágyi T et al. The effects of detraining on power athletes. *Med Sci Sports Exerc* 1993;25(8):929-935. <https://pubmed.ncbi.nlm.nih.gov/8371654/> *(abstract)*: after "14 d of resistive exercise detraining", "no significant (P > 0.05) changes in free weight bench press (-1.7%), parallel squat (-0.9%)", while "Type II fiber area decreased significantly by -6.4%". So 14 days is when a first loss (fiber size) was measured, with strength unchanged. Schoenfeld BJ, Grgic J, Krieger J 2019 (section 22) and ACSM 2026 find frequency does not change growth at equal weekly volume, which is why the science page cites ACSM's twice a week as advice rather than Schoenfeld 2016's growth claim.
 
 **Verdict.** Still no source. Fourteen days is a habit nudge, not a physiological line. Twice a week puts about 3.5 days between sessions for a muscle, so the shade is well past the guideline's gap by 14 days; Ogasawara and Mujika show little is lost within three weeks, so the full shade is not a sign of loss either.
 
@@ -286,7 +300,12 @@ The goal counts only what is logged as drunk.
 - Gandy J. Water intake: validity of population assessment and recommendations. *Eur J Nutr* 2015;54 Suppl 2:11-16. <https://pmc.ncbi.nlm.nih.gov/articles/PMC4473081/> *(full text)*: "The European Food Safety Authority (EFSA) estimated that 20-30 % of total daily water intake in Europe comes from food".
 - Popkin BM, D'Anci KE, Rosenberg IH. Water, hydration and health. *Nutr Rev* 2010;68(8):439-458. <https://pmc.ncbi.nlm.nih.gov/articles/PMC2908954/> *(full text)*: "in the clinical setting it has long been practice to supply 1 ml per kcal administered by tube". A rule per kcal, not per kilogram.
 - Baker LB. Sweating rate and sweat sodium concentration in athletes: a review of methodology and intra/interindividual variability. *Sports Med* 2017;47 Suppl 1:111-128. <https://pmc.ncbi.nlm.nih.gov/articles/PMC5371639/> *(full text)*: "WBSR typically ranges from approximately 0.5 to approximately 2.0 L/h". The review reports no rate for resistance training.
-- No paper was found that measures sweat during lifting alone. Cosgrove SD et al. (*J Strength Cond Res* 2014;28(2):520-527, <https://pubmed.ncbi.nlm.nih.gov/23669819/>, *abstract*) compared a rugby resistance session with an aerobic one but gives no rate in litres per hour.
+- Cosgrove SD et al. (*J Strength Cond Res* 2014;28(2):520-527, <https://pubmed.ncbi.nlm.nih.gov/23669819/>, *abstract*) compared a rugby resistance session with an aerobic one but gives no rate in litres per hour.
+
+**Searched again (2026-12-15).**
+
+- Gordon NF, Russell HM, Krüger PE, Cilliers JF. Thermoregulatory responses to weight training. *Int J Sports Med* 1985;6(3):145-150. <https://pubmed.ncbi.nlm.nih.gov/4030189/> *(abstract)*: in eight men lifting 3 × 15 on nine exercises, "only moderate sweat rates (0.69 +/- 0.18 l.h-1)". This is the one measured rate for lifting found.
+- NICE. Intravenous fluid therapy in adults in hospital (CG174), 2013, updated 2017. <https://www.nice.org.uk/guidance/cg174/chapter/Recommendations> *(full text)*: "restrict the initial prescription to: 25 to 30 ml/kg/day of water". It is total water for hospital patients on a drip, not a drinking goal for healthy adults, so it brackets the 30 ml/kg rather than supporting it.
 
 **Check, with food water.** If food supplies 20 to 30% of total water, EFSA's 2.5 L for men leaves 1.75 to 2.0 L to drink. The app's 30 ml/kg asks a 180 lb man for 2.45 L of drinks and a 220 lb man for 3.0 L, so for heavier lifters it sits above EFSA's drink share. EFSA's intakes are not set per kilogram, so this is not a mismatch with a number, only a sign the goal leans generous.
 
@@ -294,15 +313,22 @@ The goal counts only what is logged as drunk.
 
 - The base: **simplification**. It lands between the two official intakes for typical weights. The 30 ml/kg rule itself is **still no source**: no guideline found sets adult water per kilogram; the one per-kilogram figure found is a trial's protocol.
 - 1 L per hour of cardio: **matches** Barnes's sweat rates (0.8 to 1.5 L/h) and Baker's typical range (0.5 to 2.0 L/h) for vigorous sport and endurance work, with ACSM's caveat that people differ. The app adds it for every cardio activity, walking, yoga, golf and stretching included; for those, **no source** (Barnes measured team-sport and endurance athletes).
-- 0.5 L per hour of lifting and the 2 L cap: **still no source**. It sits at the bottom of Baker's range, but no study measured lifting. The Kotlin comment cites ACSM 2007 for both activity rates; its abstract gives no rates, so that basis was not confirmed.
+- 0.5 L per hour of lifting: **simplification**, about one SD under the one measured rate (Gordon 1985, 0.69 ± 0.18 L/h, eight men). The 2 L cap: **still no source**. The Kotlin comment cites ACSM 2007 for both activity rates; its abstract gives no rates, so that basis was not confirmed.
 
 **Proposed change.** None. A goal that could be personalized from before-and-after weigh-ins would follow ACSM's advice, but that is a feature, not a fix.
 
 ## 10. Water pace and reminders
 
-**Code.** `log/water.dart:77-125` (Kotlin `log/Water.kt:104` on): expected intake rises linearly from the wake time to the goal over 14 hours; a reminder fires when the shortfall reaches 500 ml, at most every 90 minutes.
+**Code.** `log/water.dart:77-125` (Kotlin `log/Water.kt:104` on): expected intake rises linearly from the wake time to the goal over 14 hours; a reminder fires when the shortfall passes 500 ml (at exactly 500 it does not), at most every 90 minutes.
 
 **Searched again (2026-12-14).** McDermott BP et al. National Athletic Trainers' Association position statement: fluid replacement for the physically active. *J Athl Train* 2017;52(9):877-895. <https://pmc.ncbi.nlm.nih.gov/articles/PMC5634236/> *(full text)*: "sweat rate, thirst, and fluid intake during exercise vary greatly. Therefore, individualized fluid-maintenance recommendations need to be considered for physically active people." (reference numbers dropped). It gives no schedule for drinking across the day.
+
+**Searched again (2026-12-15).** Two studies of when people drink contradict an even pace:
+
+- Athanasatou A et al. Fluctuation of Water Intake and of Hydration Indices during the Day in a Sample of Healthy Greek Adults. *Nutrients* 2019;11(4):793. <https://pubmed.ncbi.nlm.nih.gov/30959872/> *(abstract)*: "Water intake from all beverages, with the exception of alcoholic beverages, was greater in the first 6h period (morning period) and decreased throughout the day."
+- Vieux F et al. The Timing of Water and Beverage Consumption During the Day Among Children and Adults in the United States: Analyses of NHANES 2011-2016 Data. *Nutrients* 2019;11(11):2707. <https://pubmed.ncbi.nlm.nih.gov/31717290/> *(abstract)*: "Plain water was consumed in the morning, mostly in the course of a morning snack and between 06:00 and 12:00."
+
+People drink more in the morning, so an even pace nudges less in the morning and more in the evening than their habit.
 
 **Verdict.** Still no source. These are reminder settings, not physiology: no source found sets an even pace, a 500 ml shortfall or a 90-minute gap. No change proposed.
 
@@ -320,7 +346,7 @@ The goal counts only what is logged as drunk.
 **Verdict.**
 
 - Before training: **matches** Behm. The warm-up presets keep static stretching under 60 s a muscle and lean on dynamic moves.
-- One-sided library stretches after training or for flexibility: **matches**, since ADR 60. ACSM's abstract asks for "a total of 60 s per exercise"; each one-sided library stretch now holds 60 s, 30 s a side, where it held 12 to 20 s a side. The abstract does not say whether a one-sided stretch means 60 s a side, and the full text was not readable. Two-sided moves at 25 to 45 s are short of 60 s, and were left as they are.
+- One-sided library stretches after training or for flexibility: **simplification**, since ADR 60. The full text of Garber 2011 (Table 1, read 2026-12-15 from a course copy, <https://acikders.ankara.edu.tr/mod/resource/view.php?id=4289>) says "Holding a static stretch for 10–30 s is recommended for most adults" and "A reasonable target is to perform 60 s of total stretching time for each flexibility exercise". It says nothing about sides. Each one-sided library stretch now holds 30 s a side, the top of the 10 to 30 s hold, where it held 12 to 20 s a side; ACSM's 60 s per exercise would take two such holds a side. Two-sided moves at 25 to 45 s are one hold, short of 60 s, and were left as they are.
 
 **Change made (ADR 60).** The split per side stays, so routines that set their own times ("two minutes a side") are unchanged, and a custom routine already in the log keeps the hold its line wrote. Presets that list library moves take longer. After workout still fills 8 to 10 minutes, with fewer, longer stretches.
 
@@ -366,10 +392,11 @@ The goal counts only what is logged as drunk.
 
 **Searched again (2026-12-14).**
 
+- Neves RP et al. Effect of different training frequencies on maximal strength performance and muscle hypertrophy in trained individuals: a within-subject design. *PLoS One* 2022;17(10):e0276154. <https://pmc.ncbi.nlm.nih.gov/articles/PMC9560172/> *(full text, read 2026-12-15)*: "weeks 1–3 = 12RM; weeks 4–6 = 10RM, and weeks 7–9 = 8RM". The same 12, 10, 8 order, three weeks a step where the app takes one.
 - Williams TD et al. Comparison of Periodized and Non-Periodized Resistance Training on Maximal Strength: A Meta-Analysis. *Sports Med* 2017;47(10):2083-2100. <https://pubmed.ncbi.nlm.nih.gov/28497285/> *(abstract)*: periodized training gave more 1RM gain than non-periodized ("ES = 0.43"), and "undulating programs were more favorable for strength gains."
 - ACSM 2026 (section 4, *full text*): "With appropriate progressive overload, periodization is not significantly superior to nonperiodized programs; thus, periodization is less important than previously hypothesized".
 
-**Verdict.** Still no source for the numbers. The wave sits inside ACSM 2009's hypertrophy zone (6-12 RM) and its 2 to 10% load steps (section 12, 13), and ACSM 2026 finds the shape of the progression matters less than progressing at all. The 65% start, 12-10-8 and the hold wave of 30, 40 and 50 s have no paper behind them. No change proposed.
+**Verdict.** Still no source for the numbers (Neves 2022 used the same order over nine weeks). The wave sits inside ACSM 2009's hypertrophy zone (6-12 RM) and its 2 to 10% load steps (section 12, 13), and ACSM 2026 finds the shape of the progression matters less than progressing at all. The 65% start, 12-10-8 and the hold wave of 30, 40 and 50 s have no paper behind them. No change proposed.
 
 ## 15. Warm-up sets
 
@@ -377,34 +404,40 @@ The goal counts only what is logged as drunk.
 
 **Sources.**
 
-- The one-rep-max test warm-up of Kraemer WJ and Ratamess NA (2004, not read), known only second-hand as restated in open methods sections, for example: Parpa K et al. An Exploratory Study of Biceps Brachii Electromyographic Activity During Traditional Dumbbell Versus Bayesian Cable Curls. *Muscles* 2025;4(4):45. <https://pmc.ncbi.nlm.nih.gov/articles/PMC12550948/> *(full text)*: "a light warm-up consisting of 5-10 repetitions at approximately 40-60% of their perceived maximum effort. After a one-minute rest period, they performed 3-5 repetitions at 60-80% of their perceived maximum."
+- The one-rep-max test warm-up of ACSM's Guidelines for Exercise Testing and Prescription (not read), which Parpa cites for it, known only second-hand as restated in open methods sections: Parpa K et al. An Exploratory Study of Biceps Brachii Electromyographic Activity During Traditional Dumbbell Versus Bayesian Cable Curls. *Muscles* 2025;4(4):45. <https://pmc.ncbi.nlm.nih.gov/articles/PMC12550948/> *(full text)*: "a light warm-up consisting of 5-10 repetitions at approximately 40-60% of their perceived maximum effort. After a one-minute rest period, they performed 3-5 repetitions at 60-80% of their perceived maximum."
 - Ribeiro AS et al. Effect of different warm-up procedures on the performance of resistance training exercises. *Percept Mot Skills* 2014;119(1):133-145. <https://pubmed.ncbi.nlm.nih.gov/25153744/> *(abstract)*: "Performance in the resistance training exercises was not influenced by warm-up."
 
 **Verdict.** Simplification, on a second-hand source. Five reps at 40%, five at 60% and three at 80% is the test protocol's shape as restated (5 to 10 reps at 40 to 60%, then 3 to 5 at 60 to 80%) split into three steps. That protocol warms up for a max, not for work sets, and Ribeiro found warm-up did not change work-set performance at 80% 1RM, so the scheme is reasonable rather than required. No change proposed.
 
 ## 16. Bodyweight load factors
 
-**Code.** `log/load.dart:11` (Kotlin `log/Load.kt:19`): the share of body weight a bodyweight move counts as load, for its estimated 1RM and the strength model. Examples: pull-up 1.0, dip 0.95, push-up 0.65, knee push-up 0.49, incline push-up 0.48, inverted row 0.5, pistol squat 0.8, bodyweight squat 0.88.
+**Code.** `log/load.dart:11` (Kotlin `log/Load.kt:19`): the share of body weight a bodyweight move counts as load, for its estimated 1RM and the strength model. Examples: pull-up 1.0, dip 0.96, push-up 0.64, knee push-up 0.49, incline push-up 0.48, decline push-up 0.72, inverted row 0.5, pistol squat 0.94, bodyweight squat 0.88. Before ADR 70 the dip and ring dip were 0.95, the push-up 0.65, the decline push-up 0.75 and the pistol squat 0.8.
 
 **Sources.**
 
 - Wurm B, VanderZanden TL, Spadavecchia M, Durocher J, Bickham C, Petushek EJ, Ebben WP. Kinetic analysis of several variations of push-ups. *ISBS Conference Proceedings* 2010;28. <https://ojs.ub.uni-konstanz.de/cpa/article/view/4457/4146> *(full text)*, the open conference version of Ebben WP et al. (*J Strength Cond Res* 2011;25(10):2891-2894, <https://pubmed.ncbi.nlm.nih.gov/21873902/>, paywalled, not read). Its Table 1 gives peak ground reaction force as a share of body weight: feet elevated 60.96 cm 0.74, feet elevated 30.48 cm 0.70, regular 0.64, hands elevated 30.48 cm 0.55, bent knee 0.49, hands elevated 60.96 cm 0.41. "Results of this study demonstrated GRFs of approximately 64% and 49% of body weight in the regular and bent knee push-up conditions, respectively."
 - San Juan JG, Suprak DN, Roach SM, Lyda M. The effects of exercise type and elbow angle on vertical ground reaction force and muscle activity during a push-up plus exercise. *BMC Musculoskelet Disord* 2015;16:23. <https://pmc.ncbi.nlm.nih.gov/articles/PMC4327800/> *(full text)* measured "In the traditional variant, vGRF ranged from 70.18% - 75.99% body weight, while in the modified variant, vGRF ranged from 52.95% - 57.95%", and says these "compare well" with Suprak DN et al. (*J Strength Cond Res* 2011;25(2):497-503, <https://pubmed.ncbi.nlm.nih.gov/20179649/>, paywalled).
-- de Leva P. Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. *J Biomech* 1996;29(9):1223-1230. <https://doi.org/10.1016/0021-9290(95)00178-6>, copy read at <https://ebm.ufabc.edu.br/wp-content/uploads/2013/12/Leva-1996.pdf> *(full text)*. Table 4, "Segment masses are relative to body mass", per segment, female and male: forearm 1.38 and 1.62%, hand 0.56 and 0.61%, shank 4.81 and 4.33%, foot 1.29 and 1.37%.
+- de Leva P. Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. *J Biomech* 1996;29(9):1223-1230. <https://doi.org/10.1016/0021-9290(95)00178-6>, copy read at <https://ebm.ufabc.edu.br/wp-content/uploads/2013/12/Leva-1996.pdf> *(full text)*. Table 4, "Segment masses are relative to body mass", per segment, female and male (rechecked against the PDF on 2026-12-15): head 6.68 and 6.94%, trunk 42.57 and 43.46%, upper arm 2.55 and 2.71%, forearm 1.38 and 1.62%, hand 0.56 and 0.61%, thigh 14.78 and 14.16%, shank 4.81 and 4.33%, foot 1.29 and 1.37%. With two of each limb segment the male masses sum to 100.00% and the female to 99.99%.
+- Vural F et al. Can different variations of suspension exercises provide adequate loads and muscle activations for upper body training? *PLoS One* 2023;18(9):e0291608. <https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0291608> *(full text, read 2026-12-15)*. Table 4 gives the force on the straps of a TRX inverted row, feet on the ground, as 69.49 ± 2.97 and 73.38 ± 1.85% of body weight (isometric and moving) with the body "parallel to the ground", and the discussion cites 58% at a body angle of 20.8° to the ground.
+- Arakawa H et al. Rear Leg-derived Moment Contributes to Resistance Against Hip Extension in Bulgarian Split Squats. *Int J Exerc Sci* 2025;18(7):881-894. <https://pmc.ncbi.nlm.nih.gov/articles/PMC12408075/> *(full text, read 2026-12-15)*. Its table gives the front foot's vertical force at the bottom as 364 to 427 N across stances, in lifters of 67.9 kg (666 N), which is 0.55 to 0.64 of body weight; that share is this file's arithmetic, not a number the paper states, and the rear foot carries 169 to 234 N more.
 
-**Check.** From de Leva, the share of body mass above the knees (both shanks and feet stay put in a squat) is 1 - 2 × (4.33 + 1.37)% = 0.886 for men and 0.878 for women; the share above the hands and forearms (which stay put on dip bars) is 0.955 for men and 0.961 for women. On one leg (pistol squat) only one shank and foot stay put: 1 - 0.057 = 0.943 for men, 0.939 for women. This is arithmetic on segment masses, not a measurement, and it ignores the free leg's lever in a pistol.
+**Check.** From de Leva, the share of body mass above the knees (both shanks and feet stay put in a squat) is 1 - 2 × (4.33 + 1.37)% = 0.886 for men and 0.878 for women; the share above the hands and forearms (which stay put on dip bars) is 0.9554 for men and 0.9612 for women. On one leg (pistol squat) only one shank and foot stay put: 1 - 0.057 = 0.943 for men, 0.939 for women. Each factor is the mean of the two sexes rounded to the nearest hundredth: pistol 0.941 to 0.94, squat 0.882 to 0.88, dip 0.9583 to 0.96, and each lies between the two sexes' values. `proofs/RepsilonProofs/Bodyweight.lean` proves all of this from the table. This is arithmetic on segment masses, not a measurement, and it ignores the free leg's lever in a pistol. The dip's old 0.95 sat below both sexes (0.9554 and 0.9612), and the pistol's old 0.8 below both (0.939 and 0.943).
 
 **Verdict.**
 
-- Push-up 0.65, knee push-up 0.49 and decline push-up 0.75: **matches** Wurm 2010 (0.64, 0.49, 0.70 to 0.74), with the regular push-up below Suprak's and San Juan's 0.70 to 0.76 (they measured a held position, Wurm the peak of a rep).
-- Incline push-up 0.48: **simplification**. It depends on the bench height: 0.55 at 30 cm, 0.41 at 60 cm; 0.48 is the midpoint.
+- Push-up 0.64 and knee push-up 0.49: **matches** Wurm 2010 (0.64, 0.49), since ADR 70 (the push-up was 0.65), with the regular push-up below Suprak's and San Juan's 0.70 to 0.76 (they measured a held position, Wurm the peak of a rep).
+- Incline push-up 0.48 and decline push-up 0.72: **simplification**. Each depends on the height: hands up 0.55 at 30 cm and 0.41 at 60 cm, so 0.48 is the midpoint; feet up 0.70 at 30 cm and 0.74 at 60 cm, so 0.72 is the midpoint, since ADR 70 (it was 0.75, above both measured heights).
 - Bodyweight squat, wall sit and jump squat 0.88, Nordic curl 0.88: **matches** de Leva's arithmetic for the squat (0.88 to 0.89). The Nordic curl pivots at the knee too, so the same share moves.
-- Dip and ring dip 0.95: **matches** de Leva's arithmetic (0.955 to 0.961). Pull-ups, chin-ups and hangs 1.0: the whole body hangs from the hands, by definition.
-- Pistol squat 0.8: **mismatch**, derived rather than measured. The Kotlin comment calls every factor an approximation "per spec" with no source (`log/Load.kt:11`). De Leva's segment masses give 0.94; no force-plate study of the pistol squat was found.
+- Dip and ring dip 0.96: **matches** de Leva's arithmetic (0.9554 to 0.9612), since ADR 70 (they were 0.95). Pull-ups, chin-ups and hangs 1.0: the whole body hangs from the hands, by definition.
+- Pistol squat 0.94: **matches** de Leva's arithmetic (0.939 to 0.943), since ADR 70 (it was 0.8, which the Kotlin comment calls an approximation "per spec" with no source, `log/Load.kt:11`). No force-plate study of the pistol squat was found.
 - Diamond, archer and one-arm push-ups 0.65: **still no source**. Wurm did not measure them; they reuse the push-up's factor.
-- Pike push-up 0.74, inverted row 0.5, bench dip 0.6, Bulgarian split squat 0.84, and the core holds (plank 0.65, crunch 0.3 and the rest): **still no source**. No force-plate study of these was found. The inverted row's share depends on body angle (Giancotti GF et al., *J Strength Cond Res* 2021;35(8):2151-2157, <https://pubmed.ncbi.nlm.nih.gov/30893278/>, *abstract*: "When the length of the straps increased, ground reaction force and body inclination decreased"), so any single number is a simplification.
+- Inverted row 0.5: **contradicted**. Vural 2023 measured 0.69 to 0.73 with the body near parallel to the ground and cites 0.58 at 20.8°; the share depends on body angle (Giancotti GF et al., *J Strength Cond Res* 2021;35(8):2151-2157, <https://pubmed.ncbi.nlm.nih.gov/30893278/>, *abstract*: "When the length of the straps increased, ground reaction force and body inclination decreased"), so no single number is a drop-in; 0.5 sits under every measured angle.
+- Bulgarian split squat 0.84: **contradicted**. Arakawa 2025's front-foot force is 0.55 to 0.64 of body weight at the bottom. That is the front leg's share only, by this file's arithmetic, and the rear leg also works, so it is not a drop-in either.
+- Pike push-up 0.74, bench dip 0.6, and the core holds (plank 0.65, crunch 0.3 and the rest): **still no source**. No force-plate study of these was found in either search.
 
-**Proposed change.** Pistol squat 0.8 to 0.94 (Kotlin `log/Load.kt` and Dart `log/load.dart`), for Eric to decide, knowing it is arithmetic on segment masses and not a measurement. It raises a logged pistol squat's estimated 1RM by about 18%.
+**Change made (ADR 70, Dart only; the Kotlin app keeps its factors).** Eric approved the pistol squat at 0.94 on 2026-12-15, and the lead applied the same rule to every factor derived from a source: it takes the value the source gives, rounded to the nearest hundredth. Pistol squat 0.8 to 0.94 (a logged pistol's estimated 1RM rises about 18%), dip and ring dip 0.95 to 0.96, push-up 0.65 to 0.64, decline push-up 0.75 to 0.72. A factor already logged on an exercise (`ExerciseMeta.bodyweightFactor`) is kept.
+
+**Proposed, not made.** Inverted row 0.5 to 0.7 and Bulgarian split squat 0.84 to 0.6, for Eric to decide, knowing neither study measured the app's exact move.
 
 ## 17. Food calorie ranges
 
@@ -415,13 +448,14 @@ The goal counts only what is logged as drunk.
 **Searched again (2026-12-14).**
 
 - USDA Food and Nutrient Database for Dietary Studies 2021-2023, documentation. <https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/fndds/2021_2023_FNDDS_Doc.pdf> *(full text)*: FNDDS "converts food and beverage portions reported in the survey into gram amounts and determines their nutrient values". It is the official source for mixed dishes and their portions, and the place to check each dish bucket against; no bucket was checked against it here.
+- Urban LE et al. *J Acad Nutr Diet* 2016;116(4):590-598.e6. <https://pubmed.ncbi.nlm.nih.gov/26803805/> *(abstract, read 2026-12-15)*: "Meals from non-chain restaurants contained 1,205±465 kcal/meal". Roberts SB et al. *BMJ* 2018;363:k4864. <https://pubmed.ncbi.nlm.nih.gov/30541752/> *(abstract)*: "Ninety four per cent of full service meals and 72% of fast food meals contained at least 600 kcal." Both measured whole restaurant meals, not one dish, so they sit above the 400 to 650 default only for a full restaurant meal.
 - A study often cited for how far people misjudge meal calories (Wansink B, Chandon P, *Ann Intern Med* 2006;145(5):326-332) was retracted in 2019 (*Ann Intern Med* 2019;170(2):138), so it is not used here.
 
 **Verdict.** Partly sourced. The plain foods follow USDA by the ADR's account, but were not rechecked item by item here. The dish buckets (for example "Pizza" 500 to 800) and the 400 to 650 default are **still no source**; a photo shows no portion size, so a range is the honest output. No change proposed; the next step would be to check each dish bucket against its FNDDS food codes.
 
 ## 18. Body weight seven-day average
 
-**Code.** `log/body_weight.dart:72` (Kotlin `log/BodyWeight.kt:20`): each day's value is the mean of the weigh-ins on that day and the six before it. It sets the peer body weight for standings (section 3) and the weight trend.
+**Code.** `log/body_weight.dart:72` (Kotlin `log/BodyWeight.kt:20`): each day's value is the mean of the days in that day's window of seven (it and the six before it) that have a weigh-in, each day counting its first weigh-in. It sets the peer body weight for standings (section 3) and the weight trend.
 
 **Sources.**
 
@@ -470,7 +504,7 @@ These turn numbers into other numbers without a claim to check, so they were not
 
 - Full body at three or more workouts a week, and Upper, lower and GZCLP at four or more: **matches** ACSM 2026's twice a week; Full body also matches ACSM 2009's 2 to 3 full-body days for novices. Upper, lower and GZCLP at three workouts a week reach 1.5 sessions a muscle, a simplification.
 - Push, pull, legs, the two three-day splits and the Bro split: **simplification**. They reach twice a week per muscle only at six or more workouts a week (ten for the Bro split). At fewer, the muscle gets its week's sets in one session; ACSM 2026 and Schoenfeld 2019 find that costs no growth at equal volume, but ACSM 2026 finds strength gains more at two days or more.
-- The choice of exercises in each preset: **still no source**. They are common gym splits; none was tested as a program.
+- The choice of exercises in each preset: **still no source**. They are common gym splits, and none of these lists was tested as a program. Splitting the week at all is supported (searched 2026-12-15): Ramos-Campo DJ et al., *J Strength Cond Res* 2024;38(7):1330-1340, <https://pubmed.ncbi.nlm.nih.gov/38595233/> *(abstract)*, a meta-analysis of 14 studies, finds split or full-body routines do "not significantly impact either strength gains or muscle hypertrophy when volume is equated".
 
 **Proposed change.** None. A preset's description could say how many workouts a week reach twice a week per muscle, but that is a feature.
 
@@ -488,7 +522,7 @@ These turn numbers into other numbers without a claim to check, so they were not
 
 - 3 × 10 to 15 bodyweight reps: **simplification**. Body weight is a light load for most of these moves; Schoenfeld 2017 finds light loads build muscle when sets go near failure, and the suggestion does not ask for that.
 - The Nordic curl's 2 × 6: **matches** Mjølsnes's first week.
-- Two days since a muscle was trained: **still no source** for the number. It sits inside twice-a-week training (about 3.5 days between sessions); the ACSM 2009 text on 48 hours between sessions for a muscle was not readable.
+- Two days since a muscle was trained: **matches** ACSM 2011. Garber 2011 (section 11), Table 1 *(full text, read 2026-12-15)*: "A rest of ≥48 h between sessions for any single muscle group is recommended." (The 48 hours is not in ACSM 2009, whose full text gives "two to three alternating days per week".)
 - 3 × 30 s holds: **still no source**.
 
 **Proposed change.** None.
@@ -523,7 +557,7 @@ These turn numbers into other numbers without a claim to check, so they were not
 
 **Source.** Rest timers, section 12 (ACSM 2009): 1 to 3 minutes of rest by load.
 
-**Verdict.** Simplification. About 40 s of work and 2 minutes of rest (the custom tier's default) make 3 minutes. No change proposed.
+**Verdict.** Simplification. About 40 s of work and 2 minutes of rest (the custom tier's default) make 2 minutes 40 s, which rounds to 3 minutes; the rounding adds 20 s a set. No change proposed.
 
 ## 27. Learn in this order (progression ladders)
 
@@ -531,5 +565,33 @@ These turn numbers into other numbers without a claim to check, so they were not
 
 **Source.** Wurm, Ebben et al. 2010 (section 16) *(full text)*: hands elevated 60.96 cm 0.41, bent knee 0.49, hands elevated 30.48 cm 0.55, regular 0.64 of body weight.
 
-**Verdict.** The push-up ladder's first three steps: **simplification**. Incline and knee push-ups both sit well under the regular push-up, as Wurm measured, but which of the two is easier depends on the bench height (a high bench under the knee push-up, a low one above it). The steps past the push-up, and the other five ladders: **still no source**. They follow load where section 16 has a factor (bench dip 0.6 under dip 0.95, bodyweight squat 0.88 per two legs under the pistol on one), and otherwise common coaching order. No change proposed.
+Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kinematics and Muscle Activity Differ? *Int J Environ Res Public Health* 2022;19(20):13211. <https://pmc.ncbi.nlm.nih.gov/articles/PMC9603242/> *(full text)*: "The bar dip is an appropriate progression from the bench dip due to the higher peak muscle activations. The ring dip had similar peak activations to the bar dip". Vural 2023 (section 16) measured an inverted row at 69 to 76% of body weight, under a pull-up's whole body.
 
+**Verdict.** The dip ladder's first step (bench dip, then dip) **matches** McKenzie; dip to ring dip is a simplification (similar activation). The push-up ladder's first three steps: **simplification**. Incline and knee push-ups both sit well under the regular push-up, as Wurm measured, but which of the two is easier depends on the bench height (a high bench under the knee push-up, a low one above it). The steps past the push-up, and the other five ladders: **still no source**. They follow load where section 16 has a factor (bench dip 0.6 under dip 0.96, bodyweight squat 0.88 per two legs under the pistol on one), and otherwise common coaching order. No change proposed.
+
+
+## Proofs (ADR 70)
+
+`proofs/` is a Lean 4 project (Lean 4.37.0, Mathlib v4.37.0). `RepsilonProofs/Constants.lean` states every constant below as a plain definition, and every theorem uses those definitions. `flutter/test/proofs/lean_constants_test.dart` reads that file and checks each constant against the Dart code, both ways: a constant in Lean with no Dart match fails, and so does one in the test's list with no Lean definition. The CI job `Proofs` builds the project and audits it for `sorry` and new axioms; every theorem rests only on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+The proofs work over the rationals (and the reals where a section uses `exp` or `ln`); the app computes in doubles, so floating-point error is outside them. Lean proves the arithmetic of a rule, never that its constant is right: that part is the source's job, or the app's own choice.
+
+| # | Lean file | What is proved |
+|---|---|---|
+| 1, 19 | `Epley.lean` | More reps never lower the estimate (`epley_mono_reps`), and past 12 they change nothing (`epleyExact_capped`). Epley run backwards gives the load back exactly over the rationals (`epleyLoad_epleyExact`), within 0.5 lb after the estimate is rounded (`epleyLoad_rounded_near`), and exactly after rounding to 5 lb plates (`starting_weight_gives_back_plates`). Epley's reps at 90, 80 and 70% and the +5%, +4% and +2% of section 1. |
+| 2, 3 | `Strength.lean` | The RPE to reps-in-reserve table, `RPE + RIR = 10`, a fixed set with no RPE at RIR 2 and a set to failure at 0. `e1rm` with reserve rises with reps from 1 to 12 and is 0 past 12; the suggested load inverts it. The moving average stays between the old estimate and the new set and moves toward the set; its rates are weights in [0, 1]. The rank stays in 1 to 99. |
+| 4, 5, 12, 13, 22 | `Volume.lean` | A muscle's credit is 1, 0.5 or 0, and 1 when it is listed as both primary and secondary; a set's credits add up to `primary + secondary / 2`; a group's credit is the largest of its muscles' and at most 1. A stage passes exactly when the reps' surplus over the target adds up to 0 or more; every set at target passes; 3, 3, 3, 2, 4 passes at 5 × 3 with a set short; more reps never fail a passing stage. The rest buckets cover every rep count exactly once and fall as reps rise. Sessions a week per muscle for each preset. |
+| 6, 7, 23 | `Recovery.lean` | Recovered stays in [0, 1] and falls as fatigue rises; fatigue fades; at "back in" the fatigue is exactly the 0.8 that reads 90%; "back in" grows with fatigue and is positive until then. A set to failure weighs 3, three of them outweigh six sets short of failure, and that order needs a factor above 2. Untrained's shade stays in [0, 1], rises with days and is full from 14. |
+| 9, 10 | `Water.lean` | The goal stays in 500 to 8,000 ml, rises with weight and activity, and the activity part is at most 2 L; 180 lb gives 2,400 ml and no weigh-in 2,500. The expected intake stays between 0 and the goal, rises through the day and reaches the goal at 14 hours. A shortfall of exactly 500 ml does not remind. |
+| 16, 21, 27 | `Bodyweight.lean` | de Leva's Table 4 as data: the male masses sum to 1 and the female to 0.9999; the pistol, squat and dip shares of each sex; each factor is the two sexes' mean rounded to a hundredth and lies between them. Wurm's push-up values; incline and decline as midpoints. The push-up and dip ladders never fall; a pistol loads one leg more than a squat does. Added weight comes back from the effective load. |
+| 8, 11, 14, 15, 17, 18, 20, 21, 24 to 26 | `Misc.lean` | kJ to kcal round-trips; cardio kcal rises with each factor. An average lies between the least and the most value, a constant averages to itself, and any 7 consecutive days of a weekly cycle sum to the same total. Calendar shades stay in [0, 1]. The warm-up and cycle shapes, GZCLP's base volumes and starts, the ACSM step check, the 2 min 40 s behind 3 minutes a set, the WHO floor, the stretch split, the streak's three needs. |
+
+**Where the doc and the code disagreed (the code ships; the doc above now follows it):**
+
+- Section 7: the Untrained level is `days / 14` with no upper bound (28 days gives 2); the muscle map clamps it to 1 when it draws (`ui/muscle_map.dart:91`). The [0, 1] bound holds for the shade drawn, not for the level.
+- Section 10: a reminder needs a shortfall of more than 500 ml, not 500.
+- Section 18: each day counts its first weigh-in, and the average is over the days in the window that have one.
+- Section 4: a muscle listed both as primary and secondary counts 1, not 1.5.
+- Section 26: 40 s and 2 minutes make 2 minutes 40 s; the 3 minutes rounds up.
+
+**What stays the app's own choice.** Of the 17 rules that had no published source before this check, the Lean files prove each one's math. Which numbers a source now backs, and which stay the app's choice, is ADR 70's table.

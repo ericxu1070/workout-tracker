@@ -85,7 +85,7 @@ final class StrengthState {
     if (obs <= 0.0) return this;
     return _withEstimate(
       exercise,
-      updateEma(estimates[exercise], obs, 0.6, 0.6),
+      updateEma(estimates[exercise], obs, manualAlpha, manualAlpha),
     );
   }
 
@@ -174,7 +174,7 @@ final class StrengthState {
         ? e.toWeight.toDouble() / from
         : null;
     final edited = e.kindId == ChangeKind.manualEdit.id && raise != null
-        ? observeMargin(e.exercise, raise, 0.6, 0.6)
+        ? observeMargin(e.exercise, raise, manualAlpha, manualAlpha)
         : this;
     return (raise != null && raise > 1.0
             ? edited.observeRaise(e.exercise, e.tier, raise)

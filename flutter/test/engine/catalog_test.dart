@@ -82,14 +82,28 @@ void main() {
               .trim(),
     ], rows);
     final load = _read('log/Load.kt');
+    const sourced = {
+      'pistol_squat': (0.8, 0.94),
+      'dip': (0.95, 0.96),
+      'ring_dip': (0.95, 0.96),
+      'push_up': (0.65, 0.64),
+      'decline_push_up': (0.75, 0.72),
+    };
     expect(
       defaultBodyweightFactors.entries
           .where((e) => !Catalog.addedIds.contains(e.key))
-          .map((e) => '${e.key} ${e.value}'),
+          .map((e) => '${e.key} ${sourced[e.key]?.$1 ?? e.value}'),
       RegExp(r'"(\w+)" to ([0-9.]+),')
           .allMatches(load)
           .map((m) => '${m[1]} ${double.parse(m[2]!)}'),
     );
+    for (final MapEntry(:key, value: (_, now)) in sourced.entries) {
+      expect(
+        defaultBodyweightFactors[key],
+        now,
+        reason: '$key takes its source\'s value (ADR 70)',
+      );
+    }
   }, skip: withoutKotlin);
 
   test('stretch moves and built-in routine ids are the Kotlin ones', () {

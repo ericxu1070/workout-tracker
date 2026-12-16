@@ -143,7 +143,7 @@ void main() {
       await sweep(
         tester,
         liftOf(recorder(), id),
-        mayCut: {'Per body weight', 'Percentile', 'Bodyweight factor'},
+        mayCut: {'Per body weight', 'Percentile'},
       );
     });
   }
