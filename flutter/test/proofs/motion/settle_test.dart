@@ -27,7 +27,7 @@ void main() {
       'faster than 20 heights a second per height down', () {
     final rows = (leanVectors('motion_settle')['sheet']! as List)
         .cast<List<Object?>>();
-    expect(rows, hasLength(5 * 9));
+    expect(rows, hasLength(5 * 11));
     for (final [d, v, crosses as bool] in rows) {
       final sim = SpringSimulation(Motion.sheetSettle, _q(d), 0, _q(v));
       final low = _lowest(sim);

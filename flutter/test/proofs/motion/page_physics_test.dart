@@ -2,6 +2,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/theme.dart';
 
 import '../vectors.dart';
 
@@ -25,6 +26,7 @@ void main() {
         .applyTo(
           const ClampingScrollPhysics(parent: RangeMaintainingScrollPhysics()),
         );
+    expect(physics.spring, same(Motion.pages));
     final rows = (leanVectors('motion_pages')['ballistic']! as List)
         .cast<List<Object?>>();
     expect(rows, hasLength(2 * 4 * 12 * 9 * 3));
