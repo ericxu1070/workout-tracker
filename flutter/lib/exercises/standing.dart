@@ -28,7 +28,7 @@ class StandingCurve extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final peer = standing.peer;
     final norm = Norms.of(peer.female, standing.lift);
-    final bodyLb = peer.bodyKg / Norms.kgPerLb;
+    final bodyLb = peer.bodyLb;
     final stops = [
       for (var i = 0; i < 99; i++)
         toFloat(norm.liftAt((i + 1) / 100.0, peer) / Norms.kgPerLb),

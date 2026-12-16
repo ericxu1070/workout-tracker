@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../engine/norms.dart';
+import '../history/history_math.dart';
 import '../log/app_state.dart';
 import '../log/standing.dart';
 import '../log/time.dart';
@@ -146,9 +147,7 @@ class StrengthScreen extends StatelessWidget {
               children: [
                 Expanded(child: Txt('Body weight', TextStyles.body)),
                 Txt(
-                  peer == null
-                      ? 'None'
-                      : '${javaFixed(peer.bodyKg / Norms.kgPerLb, 1)} lb',
+                  peer == null ? 'None' : '${tenths(peer.bodyLb)} lb',
                   TextStyles.tabularOf(TextStyles.body),
                   color: p.fg2,
                 ),

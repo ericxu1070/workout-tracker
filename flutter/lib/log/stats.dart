@@ -4,14 +4,15 @@ import 'body_weight.dart';
 import 'builtins.dart';
 import 'events.dart';
 import 'kotlin.dart';
+import 'exact.dart';
 import 'load.dart';
 import 'time.dart';
 
 int epley(double load, int reps) {
   if (reps <= 0 || load <= 0.0) return 0;
-  if (reps == 1) return roundToInt(load);
+  if (reps == 1 || !load.isFinite) return roundToInt(load);
   final r = reps < e1rmMaxReps ? reps : e1rmMaxReps;
-  return roundToInt(load * (1 + r / 30.0));
+  return (Exact.of(load) * Exact.int(30 + r) / Exact.int(30)).round();
 }
 
 int epleyInt(int weight, int reps) => epley(weight.toDouble(), reps);
@@ -19,7 +20,7 @@ int epleyInt(int weight, int reps) => epley(weight.toDouble(), reps);
 double epleyLoad(int e1rm, int reps) {
   if (reps <= 1) return e1rm.toDouble();
   final r = reps < e1rmMaxReps ? reps : e1rmMaxReps;
-  return e1rm / (1 + r / 30.0);
+  return (Exact.int(30 * e1rm) / Exact.int(30 + r)).toDouble();
 }
 
 final class SessionBest {

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../engine/activities.dart';
 import '../log/app_state.dart';
 import '../log/day_mix.dart';
+import '../log/exact.dart';
 import '../log/kotlin.dart';
 import '../log/stats.dart';
 import '../food/food_log.dart' show foodDay;
@@ -238,7 +239,9 @@ class WeekView extends StatelessWidget {
                   value: lbTenths(bw),
                   change: switch (w.prevBodyWeight) {
                     null => null,
-                    final prev => vsWeekBefore('${signedTenths(bw - prev)} lb'),
+                    final prev => vsWeekBefore(
+                      '${signedTenths(exactMinus(bw, prev))} lb',
+                    ),
                   },
                 ),
               if (mealCount > 0)

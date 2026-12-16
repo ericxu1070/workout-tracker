@@ -67,6 +67,7 @@ final Map<String, List<num>> dartConstants = {
     Standing(NormLift.squat, 0, 0.0, (
       female: false,
       bodyKg: 80,
+      bodyLb: 80 / Norms.kgPerLb,
       age: null,
     )).rank,
   ],
@@ -74,6 +75,7 @@ final Map<String, List<num>> dartConstants = {
     Standing(NormLift.squat, 0, 1.0, (
       female: false,
       bodyKg: 80,
+      bodyLb: 80 / Norms.kgPerLb,
       age: null,
     )).rank,
   ],

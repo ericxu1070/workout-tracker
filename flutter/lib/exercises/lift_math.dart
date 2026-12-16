@@ -150,7 +150,7 @@ String ordinal(int n) =>
 String describePeer(Peer peer, [String space = ' ']) {
   final age = peer.age;
   return '${peer.female ? 'women' : 'men'} at '
-      '${roundToInt(peer.bodyKg / Norms.kgPerLb)} lb, '
+      '${roundToInt(peer.bodyLb)} lb, '
       '${age == null ? 'ages${space}24${space}to${space}34' : 'age$space${roundToInt(age)}'}';
 }
 

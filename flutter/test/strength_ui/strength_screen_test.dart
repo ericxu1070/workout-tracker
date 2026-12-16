@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/norms.dart';
+import 'package:repsilon/history/history_math.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/standing.dart';
 import 'package:repsilon/log/time.dart';
@@ -65,10 +66,7 @@ void main() {
         );
       }
       expect(find.text('Male'), findsOneWidget);
-      expect(
-        find.text('${javaFixed(peer.bodyKg / Norms.kgPerLb, 1)} lb'),
-        findsOneWidget,
-      );
+      expect(find.text('${tenths(peer.bodyLb)} lb'), findsOneWidget);
       expect(
         find.text(
           'Body weight is your 7-day average; height is not used. Change gender in Settings, Appearance.',
@@ -183,5 +181,22 @@ void main() {
     );
     expect(find.text('Log weight'), findsNothing);
     handle.dispose();
+  });
+
+  testWidgets('strength.screen: weigh-ins of 180.1 and 180.2 lb compare at '
+      'their exact 180.15, shown as 180.2 lb', (tester) async {
+    String weighIn(int seq, String day, String lb) =>
+        '{"v":2,"seq":$seq,"ts":"${day}T07:05:00-08:00","type":"body_weight",'
+        '"entry_id":"w$seq","at":"${day}T07:05:00-08:00","weight":$lb}';
+    await show(
+      tester,
+      strength(
+        fold([
+          weighIn(1, '2026-11-28', '180.1'),
+          weighIn(2, '2026-11-29', '180.2'),
+        ]),
+      ),
+    );
+    expect(find.text('180.2 lb'), findsOneWidget);
   });
 }

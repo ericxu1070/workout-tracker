@@ -22,9 +22,11 @@ extension Peers on AppState {
   Peer? peer(bool female, int? birthYear, Day today) {
     final average = sevenDayAverage(dailyBodyWeight());
     if (average.isEmpty) return null;
+    final lb = average.values.last;
     return (
       female: female,
-      bodyKg: average.values.last * Norms.kgPerLb,
+      bodyKg: lb * Norms.kgPerLb,
+      bodyLb: lb,
       age: birthYear == null ? null : i32(today.year - birthYear).toDouble(),
     );
   }
