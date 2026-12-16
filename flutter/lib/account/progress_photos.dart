@@ -36,9 +36,6 @@ const firstCategory = 'Body';
 
 typedef PhotoCategory = ({int id, String name});
 
-/// The most characters a category's name takes.
-const categoryNameMax = 24;
-
 /// Whether a category other than [id] is already named [name], case and
 /// the spaces around [name] ignored.
 bool categoryNameTaken(List<PhotoCategory> categories, int? id, String name) =>
@@ -539,7 +536,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     n.name,
                     (v) => setState(() => _naming = (id: n.id, name: v)),
                     placeholder: 'Name, e.g. Biceps',
-                    max: categoryNameMax,
+                    max: 24,
                   ),
                   if (categoryNameTaken(_album.categories, n.id, n.name))
                     Txt(

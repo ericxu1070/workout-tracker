@@ -21,9 +21,37 @@ void main() {
   final v = leanVectors('photos');
   final timer = v['timer']! as Map<String, Object?>;
 
-  test('the name limit and the self-timer\'s choices are the model\'s', () {
-    expect(categoryNameMax, v['nameMax']);
+  test('the self-timer\'s choices are the model\'s', () {
     expect(selfTimers, timer['timers']);
+  });
+
+  testWidgets('a category\'s name stops at the model\'s length', (
+    tester,
+  ) async {
+    await screen(tester);
+    final shelf = Shelf();
+    await tester.pumpWidget(
+      host(
+        ProgressScreen(
+          album: shelf.album,
+          source: shelf.source,
+          now: () => now,
+          takenAt: (_) async => null,
+          onBack: () {},
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Edit'));
+    await settle(tester);
+    await tester.tap(find.text('Add category'));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText), 'Abcdefghij' * 3);
+    await tester.pump();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      ('Abcdefghij' * 3).substring(0, v['nameMax']! as int),
+    );
   });
 
   testWidgets('the camera draws the last photo and its outline at the '

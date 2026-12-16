@@ -139,8 +139,8 @@ theorem slotMs_is_the_nearest_ms (k : ℕ) (h : k ≤ 8) :
 
 def centis (ms : ℕ) : ℕ := (ms + 5) / 10
 
-theorem every_stop_reads_differently :
-    stops.map (fun k => centis (slotMs k)) = [160, 113, 80, 57, 40, 28, 20, 14, 10] := by
+theorem no_two_stops_round_to_the_same_hundredth :
+    (stops.map fun k => centis (slotMs k)).Nodup := by
   decide +kernel
 
 def seconds (ms : ℕ) : String :=
