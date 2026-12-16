@@ -40,7 +40,7 @@ theorem the_newest_undo_shows (b : UndoBar) (id : ℕ) : (b.step (.put id)).text
 theorem the_bar_lasts_eight_seconds (b : UndoBar) (id ms : ℕ) :
     ((b.step (.put id)).step (.wait ms)).text = if ms < undoMs then some id else none := by
   simp only [UndoBar.step, UndoBar.text, Option.filter]
-  by_cases h : ms < undoMs <;> simp [h] <;> omega
+  by_cases h : ms < undoMs <;> simp [h]
 
 theorem waiting_never_brings_a_bar_back (b : UndoBar) (ms : ℕ) (h : b.text = none) :
     (b.step (.wait ms)).text = none := by

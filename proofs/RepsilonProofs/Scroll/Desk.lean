@@ -39,7 +39,7 @@ theorem home_and_end_reach_the_ends (p m : ℚ) :
 
 theorem a_step_inside_moves_exactly (p m dy : ℚ) (h0 : 0 ≤ p + dy) (h1 : p + dy ≤ m) :
     scrollTarget p m (.by dy) = p + dy := by
-  simp only [scrollTarget, scrollTarget.max_]; split <;> simp [min_eq_left, *] <;> linarith
+  simp only [scrollTarget, scrollTarget.max_]; split <;> simp [*]
 
 theorem down_then_up_comes_back (p m : ℚ) (h0 : 0 ≤ p) (h1 : p + 64 ≤ m) :
     scrollTarget (scrollTarget p m (.by 64)) m (.by (-64)) = p := by

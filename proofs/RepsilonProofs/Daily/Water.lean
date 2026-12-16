@@ -47,7 +47,7 @@ theorem minutes_from_wake_in_a_day (now wake : ℕ) (hn : now < 86400) (hw : wak
   rw [tdiv_of_sub]
   split <;> split <;> omega
 
-theorem expected_lies_between_nothing_and_the_goal (now wake goal : ℕ) (hn : now < 86400) (hw : wake < 86400) :
+theorem expected_lies_between_nothing_and_the_goal (now wake goal : ℕ) :
     0 ≤ expectedIntakeMl now wake goal ∧ expectedIntakeMl now wake goal ≤ goal := by
   unfold expectedIntakeMl
   dsimp only
@@ -61,13 +61,13 @@ theorem no_reminder_before_waking (i now wake goal : ℕ) (l : Option ℕ) (h : 
 
 theorem no_reminder_within_the_threshold (i now wake goal : ℕ) (l : Option ℕ)
     (h : intakeDeficitMl i now wake goal ≤ deficitThresholdMl) : shouldRemind i now wake goal l = false := by
-  unfold shouldRemind; split <;> simp [h]
+  simp [shouldRemind, h]
 
 theorem no_reminder_within_ninety_minutes (i now wake goal last : ℕ) (hl : last ≤ now)
     (h : now < last + 90 * 60) : shouldRemind i now wake goal (some last) = false := by
   have ht := tdiv_of_sub now last
-  rw [if_pos hl] at ht
+  rw [ite_eq_left hl] at ht
   simp only [shouldRemind, ht, minReminderIntervalMinutes]
-  split_ifs <;> simp <;> omega
+  split_ifs <;> simp; omega
 
 end Repsilon.Daily

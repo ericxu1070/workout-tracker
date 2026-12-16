@@ -49,23 +49,14 @@ theorem two_up_keeps_both_inside (fit : Fit) (gap w minH aw ah bw bh : ℚ)
   cases fit <;> simp only [l, twoUp] <;> split <;>
     simp only [Rect.inside] <;> (try split) <;>
     refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩ <;>
-    first
-    | linarith [le_max_left (max ah bh) minH, le_max_left ah bh, le_max_right ah bh, min_le_left bw w,
+    (try linarith [le_max_left (max ah bh) minH, le_max_left ah bh, le_max_right ah bh, min_le_left bw w,
         min_le_right bw w, le_max_left (ah + bh) minH, le_max_left (ah + gap + bh) minH,
-        le_max_left (bh + gap + ah) minH, le_max_left (ah + 0 + bh) minH]
-    | (apply le_min <;> linarith)
-    | skip
-  all_goals first
-    | linarith [min_le_left aw (w - min bw w), min_le_right aw (w - min bw w), min_le_left bw w,
-        min_le_right bw w, min_le_left aw w, min_le_right aw w, le_min hb (by linarith : (0 : ℚ) ≤ w)]
-    | (simp_all; linarith [le_max_left (ah + bh) minH, le_max_left (ah + gap + bh) minH])
-    | (have := le_max_left (max ah bh) minH; have := le_max_left ah bh; have := le_max_right ah bh
-       apply div_nonneg <;> linarith)
-    | (have := le_max_left (max ah bh) minH; have := le_max_left ah bh; have := le_max_right ah bh
-       linarith)
+        le_max_left (bh + gap + ah) minH, le_max_left (ah + 0 + bh) minH])
+  all_goals linarith [min_le_left aw (w - min bw w), min_le_right aw (w - min bw w), min_le_left bw w,
+    min_le_right bw w, min_le_left aw w, min_le_right aw w, le_min hb (by linarith : (0 : ℚ) ≤ w)]
 
 theorem two_up_never_overlaps (fit : Fit) (gap w minH aw ah bw bh : ℚ)
-    (hg : 0 ≤ gap) (ha : 0 ≤ aw) (hb : 0 ≤ bw) (hw : gap ≤ w) :
+    (hg : 0 ≤ gap) :
     let l := twoUp fit gap w minH aw ah bw bh
     apart l.a l.b := by
   intro l
@@ -80,12 +71,12 @@ theorem halves_are_equal (gap w minH aw ah bw bh : ℚ)
     (h : aw ≤ (w - gap) / 2 ∧ bw ≤ (w - gap) / 2) :
     let l := twoUp .halvesOrStacked gap w minH aw ah bw bh
     l.a.w = l.b.w ∧ l.b.x - (l.a.x + l.a.w) = gap := by
-  intro l; simp only [l, twoUp, if_pos h]; constructor <;> ring
+  intro l; simp only [l, twoUp, ite_eq_left h]; constructor <;> ring
 
 theorem stacked_puts_the_primary_on_top (gap w minH aw ah bw bh : ℚ)
     (h : ¬(aw ≤ (w - gap) / 2 ∧ bw ≤ (w - gap) / 2)) :
     (twoUp .halvesOrStacked gap w minH aw ah bw bh).b.y = 0 := by
-  simp only [twoUp, if_neg h]
+  simp only [twoUp, ite_eq_right h]
 
 theorem trail_sits_at_the_end (gap w minH aw ah bw bh : ℚ) :
     let l := twoUp .besideOrUnder gap w minH aw ah bw bh
@@ -95,11 +86,11 @@ theorem trail_sits_at_the_end (gap w minH aw ah bw bh : ℚ) :
 theorem beside_shares_a_centre_line (gap w minH aw ah bw bh : ℚ) (h : aw + min bw w ≤ w) :
     let l := twoUp .besideOrUnder gap w minH aw ah bw bh
     l.a.y + l.a.h / 2 = l.b.y + l.b.h / 2 := by
-  intro l; simp only [l, twoUp, if_pos h]; ring
+  intro l; simp only [l, twoUp, ite_eq_left h]; ring
 
 theorem under_sits_a_gap_below (gap w minH aw ah bw bh : ℚ) (h : ¬aw + min bw w ≤ w) (hb : bh ≠ 0) :
     let l := twoUp .besideOrUnder gap w minH aw ah bw bh
     l.b.y = l.a.y + l.a.h + gap := by
-  intro l; simp only [l, twoUp, if_neg h, if_neg hb]; ring
+  intro l; simp only [l, twoUp, ite_eq_right h, ite_eq_right hb]; ring
 
 end Repsilon.Design

@@ -1,9 +1,10 @@
 import Mathlib.Tactic
+import RepsilonProofs.Daily.Meals
 
 namespace Repsilon.Daily
 
 def reminderDays : ℕ := 14
-def dayStartMin : ℤ := 4 * 60
+def dayStartMin : ℤ := dayStartHour * 60
 def dayMin : ℤ := 24 * 60
 
 def logicalDay (now : ℤ) : ℤ := now / dayMin - if now % dayMin < dayStartMin then 1 else 0
@@ -21,26 +22,26 @@ theorem slot_eq_some {now : ℤ} {m : ℕ} {done : List ℤ} {i : ℕ} {t : ℤ}
     t = fireAt (logicalDay now + i) m ∧ now < t ∧ t / dayMin ∉ done := by
   unfold slot at h
   by_cases hc : now < fireAt (logicalDay now + i) m ∧ fireAt (logicalDay now + i) m / dayMin ∉ done
-  · rw [if_pos hc, Option.some.injEq] at h
+  · rw [ite_eq_left hc, Option.some.injEq] at h
     subst h; exact ⟨rfl, hc⟩
-  · rw [if_neg hc] at h; exact absurd h (by simp)
+  · rw [ite_eq_right hc] at h; exact absurd h (by simp)
 
 theorem fire_at_steps_a_day (d : ℤ) (m : ℕ) : fireAt (d + 1) m = fireAt d m + dayMin := by
   unfold fireAt; split <;> ring
 
 theorem a_time_before_four_fires_the_next_date (d : ℤ) (m : ℕ) (h : m < 240) :
     fireAt d m / dayMin = d + 1 := by
-  unfold fireAt dayStartMin dayMin; rw [if_pos (by omega)]; omega
+  unfold fireAt dayStartMin dayStartHour dayMin; split <;> omega
 
 theorem a_time_from_four_fires_that_date (d : ℤ) (m : ℕ) (h : 240 ≤ m) (h' : m < 1440) :
     fireAt d m / dayMin = d := by
-  unfold fireAt dayStartMin dayMin; rw [if_neg (by omega)]; omega
+  unfold fireAt dayStartMin dayStartHour dayMin; split <;> omega
 
 theorem three_fifty_nine_is_yesterday (d : ℤ) : logicalDay (d * dayMin + 239) = d - 1 := by
-  unfold logicalDay dayMin dayStartMin; omega
+  unfold logicalDay dayMin dayStartMin dayStartHour; omega
 
 theorem four_is_today (d : ℤ) : logicalDay (d * dayMin + 240) = d := by
-  unfold logicalDay dayMin dayStartMin; omega
+  unfold logicalDay dayMin dayStartMin dayStartHour; omega
 
 theorem every_time_is_ahead (now : ℤ) (m : ℕ) (done : List ℤ) : ∀ t ∈ fixedTimes now m done, now < t := by
   intro t ht
@@ -78,7 +79,7 @@ theorem no_date_done_leaves_a_time_each_day (now : ℤ) (m : ℕ) (i : ℕ) (h1 
   refine List.mem_filterMap.2 ⟨i, List.mem_range.2 (by simp [reminderDays]; omega), ?_⟩
   suffices hlt : now < fireAt (logicalDay now + i) m by simp [slot, hlt]
   rw [fire_at_days_on]
-  unfold fireAt logicalDay dayMin dayStartMin
+  unfold fireAt logicalDay dayMin dayStartMin dayStartHour
   have : (1 : ℤ) ≤ i := by exact_mod_cast h1
   split <;> split <;> omega
 
