@@ -7,6 +7,7 @@ import RepsilonProofs.Nav.Shell
 import RepsilonProofs.Stretch.Schedule
 import RepsilonProofs.Overlay.Celebrations
 import RepsilonProofs.Overlay.Undo
+import RepsilonProofs.Daily.Water
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -408,6 +409,31 @@ def undoVectors : Json :=
 
 end Undo
 
+section Water
+open Repsilon.Daily
+
+def waterVectors : Json :=
+  let weights : List (Option ℚ) := [none, some 0, some 30, some 100, some (1505 / 10), some (1802 / 10),
+    some (2204 / 10), some 600, some 900]
+  let lifts : List ℕ := [0, 360, 1800, 3600, 7200, 20000]
+  let cardios : List ℕ := [0, 900, 3600, 7300]
+  let goals := weights.flatMap fun w => lifts.flatMap fun l => cardios.map fun c =>
+    Json.arr #[(w.map ratJson).getD Json.null, toJson l, toJson c, toJson (recommendedMl w l c)]
+  let wakes : List ℕ := [0, 5 * 3600, 7 * 3600, 7 * 3600 + 45, 20 * 3600, 23 * 3600 + 59 * 60]
+  let nows (wake : ℕ) : List ℕ := ((List.range 144).flatMap fun k => [k * 600, k * 600 + 29, k * 600 + 31]) ++
+    ([0, 1, 30, 59, 60, 61, 90, 50400, 50459, 50460, 50461].flatMap fun d => [wake + d, wake - d]).filter (· < 86400)
+  let expected := wakes.flatMap fun wake => (nows wake).flatMap fun now => [2500, 3100].map fun goal =>
+    Json.arr #[toJson now, toJson wake, toJson goal, toJson (expectedIntakeMl now wake goal)]
+  let remind := [7 * 3600, 20 * 3600].flatMap fun wake => (List.range 48).flatMap fun k =>
+    let now := k * 1800 + 17
+    [0, 600, 1500].flatMap fun i => [none, some (now - 5340), some (now - 5400), some (now + 60)].map fun l =>
+      Json.arr #[toJson i, toJson now, toJson wake, (l.map toJson).getD Json.null,
+        toJson (shouldRemind i now wake 2500 l)]
+  Json.mkObj [("goal", Json.arr goals.toArray), ("expected", Json.arr expected.toArray),
+    ("remind", Json.arr remind.toArray)]
+
+end Water
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -423,3 +449,4 @@ def main : IO Unit := do
   write "stretch" stretchVectors
   write "celebrations" celebrationVectors
   write "undo" undoVectors
+  write "water" waterVectors
