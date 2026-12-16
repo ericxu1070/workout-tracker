@@ -5,7 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/icons.dart';
 import 'package:repsilon/ui/theme.dart';
+
+import '../ui/controls_test.dart' show host, size;
 
 final _q = RegExp(r'\((-?\d+) : ℚ\) / (\d+)');
 
@@ -40,6 +43,8 @@ class _Lean {
   final findings = <(String, String, double)>[];
   final stacked = <(String, double)>[];
   final borderline = <(String, double)>[];
+  final fallbacks = <(String, String, double)>[];
+  final barStacks = <(String, double)>[];
   final labels = <(String, String)>[];
 
   _Lean(String source) {
@@ -99,16 +104,22 @@ class _Lean {
               ),
             );
           }
-        case 'findings':
+        case 'findings' || 'fallbacks':
           if (tri.firstMatch(line) case final t?) {
-            findings.add((t[1]!, t[2]!, _rat(t[3]!)));
-          }
-        case 'stacked' || 'borderline':
-          if (duo.firstMatch(line) case final d?) {
-            (section == 'stacked' ? stacked : borderline).add((
-              d[1]!,
-              _rat(d[2]!),
+            (section == 'findings' ? findings : fallbacks).add((
+              t[1]!,
+              t[2]!,
+              _rat(t[3]!),
             ));
+          }
+        case 'stacked' || 'borderline' || 'barStacks':
+          if (duo.firstMatch(line) case final d?) {
+            final list = switch (section) {
+              'stacked' => stacked,
+              'borderline' => borderline,
+              _ => barStacks,
+            };
+            list.add((d[1]!, _rat(d[2]!)));
           }
         case 'labels':
           if (label.firstMatch(line) case final l?) labels.add((l[1]!, l[2]!));
@@ -129,8 +140,11 @@ class _Lean {
     return u * px / 2048 + t.length * st.em * st.size;
   }
 
-  List<String> parts(_Item i) =>
-      i.kind == 'track' ? i.text.split(' ') : [i.text];
+  List<String> parts(_Item i) => switch (i.kind) {
+    'track' => i.text.split(' '),
+    'wrap' => i.text.split('|'),
+    _ => [i.text],
+  };
 }
 
 TextStyle _real(String name) => switch (name) {
@@ -186,7 +200,9 @@ void main() {
     expect(lean.kerns.keys, [400, 500, 600, 700]);
     expect(lean.styles, hasLength(11));
     expect(lean.items.length, greaterThan(800));
-    expect(lean.findings, isNotEmpty);
+    expect(lean.findings, isEmpty);
+    expect(lean.fallbacks, [('seg.theme', 'System', 1.0)]);
+    expect(lean.barStacks, [('bar.food', 1.3)]);
   });
 
   test('every label Lean fits is a string the app shows', () {
@@ -272,6 +288,8 @@ void main() {
 
   test('a box holds what Lean says it holds, and a finding overflows', () {
     final found = lean.findings.toSet();
+    final fallbacks = lean.fallbacks.toSet();
+    final stacks = <(String, double)>{};
     for (final i in lean.items.where((i) => i.kind != 'line')) {
       final style = _styleOf(i);
       final widths = [
@@ -281,12 +299,19 @@ void main() {
           ? math.max(i.box(320), widths.reduce(math.max))
           : i.box(320);
       final fits = widths.every((w) => w <= room);
-      expect(
-        fits,
-        !found.contains(i.key),
-        reason: '${i.site} "${i.text}" x${i.scale}',
-      );
+      final reason = '${i.site} "${i.text}" x${i.scale} ${i.kind}';
+      switch (i.kind) {
+        case 'oneline':
+          expect(fits, isFalse, reason: reason);
+        case 'glyph':
+          expect(fits, !fallbacks.contains(i.key), reason: reason);
+        case 'half':
+          if (!fits) stacks.add((i.site, i.scale));
+        default:
+          expect(fits, !found.contains(i.key), reason: reason);
+      }
     }
+    expect(stacks, lean.barStacks.toSet());
   });
 
   test('the halves pairs stack exactly where Lean says', () {
@@ -301,53 +326,105 @@ void main() {
     expect({...lean.stacked, ...lean.borderline}.containsAll(stacks), isTrue);
   });
 
-  for (final label in [
-    ('seg.lift', 'subhead'),
-    ('seg.lift2', 'subhead'),
-    ('seg.span', 'subhead'),
-    ('seg.year', 'subhead'),
-    ('seg.muscles', 'subhead'),
-    ('seg.gender', 'subhead'),
-    ('seg.build', 'subhead'),
-    ('seg.history', 'subhead'),
-    ('seg.theme', 'subhead'),
-    ('tab.bar', 'tabLabel'),
-  ]) {
-    testWidgets('fitLabels at ${label.$1} holds or gives up as Lean says', (
-      tester,
-    ) async {
-      final cells = lean.items.where((i) => i.site == label.$1).toList();
-      final room = cells.first.box(320);
-      final broken = lean.findings.any((f) => f.$1 == label.$1);
+  for (final site in {
+    for (final i in lean.items)
+      if (i.site.startsWith('seg.')) i.site,
+  }) {
+    testWidgets('the real Segmented at $site wraps, fits or drops its words '
+        'as Lean says, at 320 dp', (tester) async {
+      final cells = lean.items.where((i) => i.site == site).toList();
+      final glyph = cells.first.kind == 'glyph';
+      final options = [
+        for (final c in cells)
+          if (c.kind != 'wrap') c.text,
+      ];
+      final n = options.length;
+      final inset = -(cells.first.c + (glyph ? 46 : 8)) * n - 8;
+      final shown = {
+        for (final c in cells)
+          if (c.kind != 'oneline')
+            c.kind == 'wrap' ? c.text.replaceAll('|', ' ') : c.text: c.text
+                .replaceAll('|', '\n'),
+      };
+      final box = cells.first.box(320);
       for (final s in [1.0, 1.3, 2.0]) {
-        late TextStyle fitted;
+        await size(tester, 320, 400);
         await tester.pumpWidget(
-          MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(s)),
-            child: Builder(
-              builder: (context) {
-                fitted = fitLabels(
-                  context,
-                  [for (final c in cells) c.text],
-                  _real(label.$2),
-                  room,
-                );
-                return const SizedBox();
-              },
+          host(
+            SizedBox(
+              width: 320 - inset,
+              child: Segmented(
+                options,
+                0,
+                (_) {},
+                glyphs: glyph ? [for (final _ in options) Glyph.sun] : null,
+              ),
             ),
+            scale: s,
           ),
         );
-        final widest = cells
-            .map((c) => _measure(c.text, TextStyles.weighted(fitted, 600), s))
-            .reduce(math.max);
+        final reason = '$site x$s';
+        expect(tester.takeException(), isNull, reason: reason);
+        final texts = tester
+            .widgetList<RichText>(
+              find.descendant(
+                of: find.byType(Segmented),
+                matching: find.byType(RichText),
+              ),
+            )
+            .toList();
+        if (glyph) {
+          final dropped = lean.fallbacks.any((f) => f.$1 == site);
+          expect(texts.isEmpty, dropped, reason: reason);
+          continue;
+        }
         expect(
-          widest <= room,
-          !broken,
-          reason: '${label.$1} x$s: widest $widest, room $room',
+          {for (final t in texts) t.text.toPlainText()},
+          {for (final o in options) shown[o]!},
+          reason: reason,
         );
+        for (final t in texts) {
+          for (final part in t.text.toPlainText().split('\n')) {
+            final w = (TextPainter(
+              text: TextSpan(text: part, style: t.text.style),
+              textDirection: TextDirection.ltr,
+              textScaler: t.textScaler,
+              maxLines: 1,
+            )..layout()).width;
+            expect(w, lessThanOrEqualTo(box), reason: '$reason "$part"');
+          }
+        }
       }
     });
   }
+
+  testWidgets('fitLabels at tab.bar holds as Lean says', (tester) async {
+    final cells = lean.items.where((i) => i.site == 'tab.bar').toList();
+    final room = cells.first.box(320);
+    for (final s in [1.0, 1.3, 2.0]) {
+      late TextStyle fitted;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(s)),
+          child: Builder(
+            builder: (context) {
+              fitted = fitLabels(
+                context,
+                [for (final c in cells) c.text],
+                TextStyles.tabLabel,
+                room,
+              );
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      final widest = cells
+          .map((c) => _measure(c.text, TextStyles.weighted(fitted, 600), s))
+          .reduce(math.max);
+      expect(widest, lessThanOrEqualTo(room), reason: 'tab.bar x$s');
+    }
+  });
 
   for (final f in lean.findings) {
     final site = f.$1;

@@ -9,8 +9,8 @@ import 'harness.dart';
 const scales = [1.0, 1.2, 1.4, 1.6, 1.8, 2.0];
 const densities = [2.0, 3.0];
 
-/// Lays [screen] out at every width from 320 to 440 dp at each text scale
-/// and density, after [prepare], and fails on any overflow or as
+/// Lays [screen] out at every width from 320 to 440 dp at each of [at] text
+/// scales and density, after [prepare], and fails on any overflow or as
 /// [expectWhole] does. Text in [mayCut] is laid out as Kotlin lays it out,
 /// and may be cut or broken there too.
 Future<void> sweep(
@@ -18,12 +18,13 @@ Future<void> sweep(
   Widget screen, {
   Future<void> Function()? prepare,
   Set<String> mayCut = const {},
+  List<double> at = scales,
 }) async {
   addTearDown(tester.view.reset);
   var first = true;
   for (final density in densities) {
     for (var width = 320; width <= 440; width++) {
-      for (final scale in scales) {
+      for (final scale in at) {
         final at = '$width dp, ${scale}x text, ${density}x density';
         tester.view
           ..devicePixelRatio = density

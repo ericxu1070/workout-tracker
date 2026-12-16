@@ -48,7 +48,12 @@ void main() {
           final at = scroll.position.pixels;
           await tester.tapAt(
             tester.getCenter(
-              find.descendant(of: switcher, matching: find.text(label)).first,
+              find
+                  .descendant(
+                    of: switcher,
+                    matching: find.bySemanticsLabel(label),
+                  )
+                  .first,
             ),
           );
           await settle(tester);
