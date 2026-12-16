@@ -11,7 +11,6 @@ open Lean (Json toJson)
 
 def exact (q : ℚ) : Json := Json.arr #[toJson q.num, toJson q.den]
 
-/-- `q` to the nearest 2⁻⁵⁰, as a numerator over 2⁵⁰, so a double reads it to within 2⁻⁵⁰. -/
 def near (q : ℚ) : Json := Json.arr #[toJson ⌊q * 2 ^ 50 + 1 / 2⌋, toJson ((2 : ℕ) ^ 50)]
 
 def curveCases : Json :=

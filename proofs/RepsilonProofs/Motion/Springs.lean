@@ -52,7 +52,6 @@ def underdampedCurve (w r d v t : ℝ) : ℝ × ℝ :=
     exp (r * t) * ((v - r * d) / w * w * cos (w * t) - d * w * sin (w * t)) +
       r * exp (r * t) * ((v - r * d) / w * sin (w * t) + d * cos (w * t)))
 
-/-- `Roots.solution` with a real start and velocity, so it can restart from any state. -/
 def Roots.solutionR : Roots → ℝ → ℝ → ℝ → ℝ × ℝ
   | .over r₁ r₂, d, v, t => overdampedCurve r₁ r₂ d v t
   | .critical r, d, v, t => criticalCurve r d v t
@@ -843,8 +842,6 @@ theorem zoom_runs_within_a_millionth_of_an_exact_critical_spring (t : ℝ) (ht :
     (by norm_num) 300 17 (1 / 10 ^ 6) _ (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) t ht
 
-/-- `SpringCurve(spring, T)` returns `x(t T)` from 0 to 1 at rest and exactly 1 at `t = 1`, so it
-jumps by `1 - x(T)` at its end. -/
 def FlutterSpring.endJump (s : FlutterSpring) (T : ℝ) : ℝ := 1 - s.x 0 1 0 T
 
 theorem an_underdamped_curve_jumps_at_its_end_by_at_most_its_envelope (s : FlutterSpring)

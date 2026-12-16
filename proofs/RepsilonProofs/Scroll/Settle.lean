@@ -14,7 +14,6 @@ theorem a_critical_velocity (r : ℚ) (d v : ℚ) (t : ℝ) :
     ((Roots.critical r).solution d v t).2 = (v + r * (v - r * d) * t) * exp (r * t) := by
   simp only [Roots.solution, Roots.coeffs]; push_cast; ring
 
-/-- `SpringSimulation(sheetSettle, down, 0, speed)` and `SwipeToDelete._settle` run this critical spring. -/
 theorem sheet_and_swipe_springs_are_critical_at_20 :
     sheetSettle.roots = .critical (-20) ∧ swipe.roots = .critical (-20) := ⟨rfl, rfl⟩
 
@@ -46,16 +45,12 @@ theorem a_critical_spring_crosses_its_end_at_most_once (r : ℚ) (d v : ℚ) (hd
     rw [h] at a; exact hd (by exact_mod_cast (by linarith : (d : ℝ) = 0))
   exact mul_left_cancel₀ hb (by linarith)
 
-/-- The undo bar's drag springs back from where it was let go with no speed: it never rises past
-its place. -/
 theorem the_undo_bar_never_rises_past_its_place (drag : ℚ) (h : 0 ≤ drag) (t : ℝ) (ht : 0 ≤ t) :
     0 ≤ sheetSettle.x drag 0 0 t := by
   unfold FlutterSpring.x
   have := a_critical_spring_stays_on_its_side (-20) (drag - 0) 0 (by linarith) (by linarith) t ht
   simpa [sheetSettle] using this
 
-/-- A sheet let go `down` heights below open with `speed` heights a second springs past open
-exactly when it is flicked up faster than 20 times `down` a second. -/
 theorem a_sheet_springs_past_open_only_when_flicked_up_hard (down speed : ℚ) (h : 0 ≤ down) :
     (speed < -20 * down → ∃ t : ℝ, 0 < t ∧ sheetSettle.x down 0 speed t < 0) ∧
       (-20 * down ≤ speed → ∀ t : ℝ, 0 ≤ t → 0 ≤ sheetSettle.x down 0 speed t) := by

@@ -3,15 +3,12 @@ import Mathlib.Tactic
 
 namespace Repsilon.Motion
 
-/-- One semi-implicit Euler substep of `springStep` (ui/thumb.dart): velocity first, then position. -/
 def substep (k c target h : ℚ) (p : ℚ × ℚ) : ℚ × ℚ :=
   let nv := p.2 + (-k * (p.1 - target) - c * p.2) * h
   (p.1 + nv * h, nv)
 
-/-- `springStep(x, v, to, dt, k, d)`: four substeps of `dt / 4`, with `c = 2 d √k` as Dart holds it. -/
 def springStep (k c target dt : ℚ) (x v : ℚ) : ℚ × ℚ := (substep k c target (dt / 4))^[4] (x, v)
 
-/-- The stiffness, the damping ratio and `2 * d * sqrt(k)` as the double `springStep` computes. -/
 def thumbSprings : List (ℚ × ℚ × ℚ) :=
   [(800, 1, 124395540479019 / 2199023255552), (1600, 7 / 10, 56),
     (1500, 4 / 10, 4360591588697965 / 140737488355328), (1500, 1, 681342435734057 / 8796093022208)]
@@ -78,7 +75,6 @@ theorem a_thumb_substep_never_blows_up (k c h : ℚ) (hk : 0 < k) (hk1 : k ≤ 1
   exact a_root_of_a_jury_stable_quadratic_lies_in_the_unit_disc _ _ (by exact_mod_cast a)
     (by exact_mod_cast b) (by exact_mod_cast d) z hz
 
-/-- `ThumbMotion.step` with no momentum and no stretch: frames of `dt` until the rest test holds. -/
 def framesToRest (k c target dt : ℚ) : ℕ → ℚ × ℚ → ℕ → Option ℕ
   | 0, _, _ => none
   | fuel + 1, (x, v), n =>

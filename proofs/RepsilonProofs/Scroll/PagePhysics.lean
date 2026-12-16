@@ -2,10 +2,8 @@ import Mathlib.Tactic
 
 namespace Repsilon.Scroll
 
-/-- Dart's `roundToDouble`: to the nearest whole number, half away from zero. -/
 def roundAway (q : ℚ) : ℤ := if 0 ≤ q then ⌊q + 1 / 2⌋ else -⌊-q + 1 / 2⌋
 
-/-- What a let-go hands back, as `createBallisticSimulation` decides it. -/
 inductive Ballistic where
   | rest
   | page (k : ℤ)
@@ -13,7 +11,6 @@ inductive Ballistic where
   | fling
   deriving DecidableEq, Repr
 
-/-- `ClampingScrollPhysics.createBallisticSimulation`, the Android parent. -/
 def clamping (px v tolV maxE : ℚ) : Ballistic :=
   if maxE < px then .edge maxE
   else if px < 0 then .edge 0
@@ -22,12 +19,9 @@ def clamping (px v tolV maxE : ℚ) : Ballistic :=
   else if v < 0 ∧ px ≤ 0 then .rest
   else .fling
 
-/-- `PageScrollPhysics._getTargetPixels` as a page number. -/
 def pageAim (vp px v tolV : ℚ) : ℤ :=
   roundAway (if v < -tolV then px / vp - 1 / 2 else if tolV < v then px / vp + 1 / 2 else px / vp)
 
-/-- `SpringPages` over the Android default: `PageScrollPhysics.createBallisticSimulation`, which
-hands an edge it heads out of to its parent. -/
 def springPages (vp px v tolV maxE : ℚ) : Ballistic :=
   if (v ≤ 0 ∧ px ≤ 0) ∨ (0 ≤ v ∧ maxE ≤ px) then clamping px v tolV maxE
   else if (pageAim vp px v tolV : ℚ) * vp ≠ px then .page (pageAim vp px v tolV)

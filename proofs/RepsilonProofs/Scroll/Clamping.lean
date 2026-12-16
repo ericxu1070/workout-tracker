@@ -5,16 +5,12 @@ namespace Repsilon.Scroll
 
 open Real
 
-/-- `ClampingScrollSimulation._kDecelerationRate`. -/
 noncomputable def decel : ℝ := log 0.78 / log 0.9
 
-/-- The share of its run a fling has used at `t`, clamped as `ClampingScrollSimulation` clamps it. -/
 noncomputable def flingShare (dur t : ℝ) : ℝ := max 0 (min 1 (t / dur))
 
-/-- `ClampingScrollSimulation.x`: a fling from `p` that travels `dist` over `dur`. -/
 noncomputable def flingX (p dist dur t : ℝ) : ℝ := p + dist * (1 - (1 - flingShare dur t) ^ decel)
 
-/-- `ClampingScrollSimulation.dx`. -/
 noncomputable def flingDx (v dur t : ℝ) : ℝ := v * (1 - flingShare dur t) ^ (decel - 1)
 
 theorem decel_is_past_one : 1 < decel := by
@@ -71,7 +67,6 @@ theorem a_fling_ends_where_it_said (p dist dur t : ℝ) (hdur : 0 < dur) (ht : d
     zero_rpow (by linarith [decel_is_past_one])]
   simp
 
-/-- `ScrollPosition` clamps what the fling asks for to the scroll range. -/
 theorem a_clamped_position_stays_in_range (x maxE : ℝ) (h : 0 ≤ maxE) :
     0 ≤ max 0 (min maxE x) ∧ max 0 (min maxE x) ≤ maxE :=
   ⟨le_max_left _ _, max_le h (min_le_left _ _)⟩

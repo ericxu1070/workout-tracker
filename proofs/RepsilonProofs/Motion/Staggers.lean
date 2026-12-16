@@ -17,10 +17,8 @@ def trackCloseMs : ℕ := 200
 
 def lastStop (spans : List Span) : ℕ := (spans.map Span.stop).foldl max 0
 
-/-- `_Plan.ms`: the latest end of the scrim and the rings. -/
 def planMs (rings : List Span) : ℕ := lastStop (scrimSpan :: rings)
 
-/-- `TrackMotion._at`: a span's share of its run at `now` ms, clamped to [0, 1]. -/
 def share (s : Span) (now : ℚ) : ℚ := max 0 (min 1 ((now - s.start) / s.ms))
 
 theorem the_tap_plan_lasts_510_ms : planMs tapRings = 510 := by decide
@@ -95,8 +93,6 @@ def landSettleMs : ℕ := 500
 def cupFillMs : ℕ := 200
 def drainMs : ℕ := 420
 
-/-- `Pour.burst(lead)`: the drops, the ring and the goal's ring, on a controller of
-`lead + pourLand + pourGoal`. -/
 def pourRun (lead : ℕ) : ℕ := lead + (pourLandMs + pourGoalMs)
 def drops (lead : ℕ) : Span := ⟨lead, pourMs⟩
 def ringMove (lead : ℕ) : Span := ⟨lead + pourLandMs, landSettleMs⟩
@@ -135,7 +131,6 @@ def digitInMs : ℕ := 180
 def digitOutMs : ℕ := 120
 def routeFadeEnd : ℚ := 2 / 3
 
-/-- Every `Interval` the app builds, by where it sits: begin and end as shares of its controller. -/
 def intervals : List (String × ℚ × ℚ) :=
   [("undoIn", 0, (undoFadeInMs : ℚ) / sheetInMs),
     ("undoOut", 1 - (undoFadeOutMs : ℚ) / sheetOutMs, 1),
@@ -156,7 +151,6 @@ theorem the_undo_fade_ends_with_its_slide :
       (1 - (1 - (undoFadeOutMs : ℚ) / sheetOutMs)) * sheetOutMs = undoFadeOutMs := by
   norm_num [undoFadeInMs, sheetInMs, undoFadeOutMs, sheetOutMs]
 
-/-- `Motion.of`: with animations off a duration is zero; `_Aimed.aim` with `on` false rests at once. -/
 def motionOf (on : Bool) (ms : ℕ) : ℕ := if on then ms else 0
 
 theorem with_animations_off_every_duration_is_zero (ms : ℕ) : motionOf false ms = 0 := rfl

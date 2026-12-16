@@ -7,7 +7,6 @@ namespace Repsilon.Motion
 
 open Real
 
-/-- A closed interval with rational ends. -/
 structure Box where
   lo : ℚ
   hi : ℚ
@@ -90,7 +89,6 @@ theorem expSum_cast (x : ℚ) (n : ℕ) :
 
 def expTerms : ℕ := 20
 
-/-- `exp y` for `0 ≤ y ≤ 1`, from its Taylor sum and Lagrange's remainder. -/
 def expSmall (y : ℚ) : Box :=
   ⟨down (expSum y expTerms), up (expSum y expTerms + y ^ expTerms * (expTerms + 1) / (expTerms.factorial * expTerms))⟩
 
@@ -250,7 +248,6 @@ theorem pi_near_piQ : |π - piQ| ≤ 1 / 10 ^ 20 := by
   have h2 := Real.pi_lt_d20
   rw [abs_le]; unfold piQ; push_cast; constructor <;> norm_num at h1 h2 ⊢ <;> linarith
 
-/-- The turns to take off `θ` before its Taylor sums, and the error that leaves. -/
 def turns (θ : ℚ) : ℤ := round (θ / (2 * piQ))
 def reduced (θ : ℚ) : ℚ := down (θ - turns θ * (2 * piQ))
 def reduceError (θ : ℚ) : ℚ := 2 * |(turns θ : ℚ)| / 10 ^ 20 + 1 / 2 ^ 64
@@ -299,7 +296,6 @@ theorem cosBox_has (θ : ℚ) : (cosBox θ).has (cos θ) := by
   rw [← cos_sub_int_mul_two_pi (θ : ℝ) (turns θ)]
   exact (abs_cos_sub_cos_le _ _).trans (reduced_near θ)
 
-/-- Boxes around `Roots.solution`'s x and dx, by the same formulas. -/
 def Roots.box (s : Roots) (d v t : ℚ) : Box × Box :=
   let c := s.coeffs d v
   match s with
@@ -366,9 +362,6 @@ def Roots.rates : Roots → ℚ
   | .critical r => |r|
   | .under w r => |r| + |w|
 
-/-- A hypothesis, not proved here: Flutter's double evaluation of `SpringSimulation.x` lies within
-`2⁻⁴⁶ (|end| + |c₁| + |c₂| + |d|)` of the exact value of the same formula, and `dx` within
-`2⁻⁴⁶ (|c₁| + |c₂| + |d|) (1 + rates)`. -/
 def Roots.floatSlack (s : Roots) (d v stop : ℚ) : ℚ × ℚ :=
   let amp := |(s.coeffs d v).1| + |(s.coeffs d v).2| + |d|
   ((|stop| + amp) / 2 ^ 46, amp * (1 + s.rates) / 2 ^ 46)

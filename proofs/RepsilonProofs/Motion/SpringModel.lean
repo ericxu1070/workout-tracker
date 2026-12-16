@@ -52,7 +52,6 @@ def springs : List (String × FlutterSpring) :=
     ("sheetSettle", sheetSettle), ("magnify", magnify), ("bloom", bloom),
     ("collapse", collapse), ("swipe", swipe), ("scrollDefault", scrollDefault)]
 
-/-- Flutter's `_SpringSolution` coefficients for a start `d` from the end and a velocity `v`. -/
 def Roots.coeffs : Roots → ℚ → ℚ → ℚ × ℚ
   | .over r₁ r₂, d, v => (d - (v - r₁ * d) / (r₂ - r₁), (v - r₁ * d) / (r₂ - r₁))
   | .critical r, d, v => (d, v - r * d)
@@ -62,7 +61,6 @@ noncomputable section
 
 open Real
 
-/-- Flutter's `_SpringSolution.x` and `.dx`, evaluated exactly over the reals. -/
 def Roots.solution (s : Roots) (d v : ℚ) (t : ℝ) : ℝ × ℝ :=
   let (c₁, c₂) := s.coeffs d v
   match s with
@@ -75,15 +73,12 @@ def Roots.solution (s : Roots) (d v : ℚ) (t : ℝ) : ℝ × ℝ :=
       exp (r * t) * (c₂ * w * cos (w * t) - c₁ * w * sin (w * t)) +
         r * exp (r * t) * (c₂ * sin (w * t) + c₁ * cos (w * t)))
 
-/-- `SpringSimulation(spring, start, end, v).x(t)`. -/
 def FlutterSpring.x (s : FlutterSpring) (start stop v : ℚ) (t : ℝ) : ℝ :=
   stop + (s.roots.solution (start - stop) v t).1
 
-/-- `SpringSimulation(spring, start, end, v).dx(t)`. -/
 def FlutterSpring.dx (s : FlutterSpring) (start stop v : ℚ) (t : ℝ) : ℝ :=
   (s.roots.solution (start - stop) v t).2
 
-/-- `SpringSimulation.isDone` under a tolerance of `tolX` in distance and `tolV` in velocity. -/
 def FlutterSpring.isDone (s : FlutterSpring) (tolX tolV start stop v : ℚ) (t : ℝ) : Prop :=
   |(s.roots.solution (start - stop) v t).1| < tolX ∧ |(s.roots.solution (start - stop) v t).2| < tolV
 
