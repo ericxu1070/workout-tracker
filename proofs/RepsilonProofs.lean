@@ -27,4 +27,7 @@ import RepsilonProofs.Design.TwoUp
 import RepsilonProofs.Daily.Cup
 import RepsilonProofs.Scroll.Pages
 import RepsilonProofs.Fold.Append
+import RepsilonProofs.Float.Sites2
+import RepsilonProofs.Float.Cases
+import RepsilonProofs.Font.Fit
 import RepsilonProofs.Menu.Vectors

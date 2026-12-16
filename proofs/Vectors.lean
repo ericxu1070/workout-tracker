@@ -13,6 +13,7 @@ import RepsilonProofs.Scroll.Desk
 import RepsilonProofs.Design.TwoUp
 import RepsilonProofs.Daily.Cup
 import RepsilonProofs.Scroll.Pages
+import RepsilonProofs.Float.Cases
 import RepsilonProofs.Menu.Vectors
 import Std.Data.HashMap
 
@@ -538,4 +539,5 @@ def main : IO Unit := do
   write "twoup" twoUpVectors
   write "cup" cupVectors
   write "pages" pageVectors
+  write "rounding" Repsilon.Float.Cases.vectors
   for (n, j) in Repsilon.Menu.menuVectors do write n j
