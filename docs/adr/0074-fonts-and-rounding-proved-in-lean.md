@@ -1,6 +1,6 @@
 # 74. Label widths and displayed rounding are proved in Lean
 
-Status: Accepted. Flutter port. Behavior unchanged; the rounding flips are fixed by W9-R (ADR 77).
+Status: Accepted. Flutter port. The rounding flips are fixed by W9-R (ADR 77); the font findings are fixed by W9 font fixes (below).
 
 ## Context
 
@@ -20,22 +20,23 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
 - **Data.** `proofs/tools/font_data.py` reads Roboto's advances and pair kerns at weights 400, 500, 600 and 700 (the wght instances Flutter draws) with HarfBuzz, checks them against fontTools' instancer and a HarfBuzz shaping of each whole string, and writes `Font/Data.lean`. Rerun it when the font, a label, a style or a box changes.
 - **Model.** A label's width is (sum of advances + sum of pair kerns) x (size x text scale) / 2048 + characters x letter spacing, with the size cut to 1/64 px. Letter spacing does not scale with the text, and no label contains Roboto's one ligature, `fi`. Each width is bounded by giving every glyph and pair a slack of 1/64 unit either way, and the size 1/64 px either way.
 - **Hypotheses.**
-  - `H_measure`: Flutter lays a label out at the model's width. Tied: the test measures all 837 label and word widths with `TextPainter` at text scales 1, 1.3 and 2 and checks each lies in Lean's interval; the largest gap to the model is 6.6e-4 dp.
+  - `H_measure`: Flutter lays a label out at the model's width. Tied: the test measures all 857 label and word widths with `TextPainter` at text scales 1, 1.3 and 2 and checks each lies in Lean's interval; the largest gap to the model is 6.6e-4 dp.
   - `H_box`: each box is `m x screen width + c`, read from the layout code by hand; `font_data.py` names the file and line of each. Tied only for the strings: each of the 154 labels is a literal in `flutter/lib`, or for four of them a template filled with its widest value ("Keep 99 photos", "Save 1000.0 lb", "7-day average 1000.0 lb", "Total 99999 lb among lifters like you"). The box widths themselves are model only.
 
   | Strings | Claim | Proved | Tie |
   |---|---|---|---|
-  | All | Every glyph and pair is in the tables; the slack never decides a verdict | `every_glyph_and_pair_is_in_the_tables`, `the_slack_never_decides_a_verdict` | V: 837 widths |
+  | All | Every glyph and pair is in the tables; the slack never decides a verdict | `every_glyph_and_pair_is_in_the_tables`, `the_slack_never_decides_a_verdict` | V: 857 widths |
   | Any screen width | A fit at 320 dp holds to 440 dp, since every box grows with the screen | `a_fit_at_320_holds_to_440`, `every_box_is_monotone` | the boxes are Lean data |
-  | Segmented controls (9 sites, `fitLabels`) and the tab bar | Each label fits at 100% or is a finding; `fitLabels` shrinks the text to the box at any text scale | `everything_fits_but_the_findings`, `fit_labels_stays_inside`, `a_fitting_label_survives_any_text_scale`, `the_tab_bar_labels_fit_at_100_percent` | V: `fitLabels` at scales 1, 1.3, 2 |
-  | Settings' theme control | Falls back to its glyphs, as the code does | `the_theme_control_falls_back_to_glyphs` | V |
+  | Segmented controls (9 sites, `fitLabels`) and the tab bar | Each label fits its segment on one line, or wraps at a word to two lines that fit; `fitLabels` keeps a label that fits at 100% inside the segment at any text scale | `everything_fits_but_the_findings`, `a_wrapped_label_does_not_fit_one_line`, `fit_labels_stays_inside`, `fit_labels_within`, `a_fitting_label_survives_any_text_scale`, `the_tab_bar_labels_fit_at_100_percent` | V: the real `Segmented` at each site at scales 1, 1.3, 2 shows the lines Lean wraps, each no wider than Lean's box |
+  | Settings' theme control | "System" beside its glyph is the one label that does not fit, so the control shows its glyphs alone, as the code does | `the_theme_control_falls_back_to_glyphs` | V: the real `Segmented` drops its words exactly where `fallbacks` says |
   | The + menu (Track) | No word is wider than its line after wrap | `track_words_fit_their_wrap` | V |
   | Pill pairs (`BesideOrUnder`, 37 sites) | No word is wider than its row; a pair stacks exactly where Lean says, and every other pair keeps its halves | `no_pill_label_has_a_word_wider_than_its_line`, `the_stacked_pairs_really_stack`, `every_other_pair_keeps_its_halves_or_is_borderline` | V |
-  | Bottom bars | Each label fits at 320 dp or is a finding | `everything_fits_but_the_findings`, `the_foods_choose_photo_breaks_a_word_at_130_percent` | V |
+  | Bottom bars (`BottomBar`) | A bar stacks its pills exactly where a word and its glyph would not fit a half: Food's at 130% | `a_bar_stacks_exactly_where_a_word_would_break_its_half`, `the_foods_photo_pills_stack_at_130_percent` | V; E: `fit_food_test.dart` at 130% |
+  | Onboarding's display weight (`FitTxt`) | Shrinks to its box at any text scale, never below its 100% size, and "1000.0" fits at 100% | `fit_text_within`, `a_fitting_label_survives_any_text_scale` | E: `onboarding_fit_test.dart`, linear scaling 100% to 200% |
   | Numerals | A number's width depends only on its length (tabular digits, no kerns between digits) | `numerals_depend_only_on_their_length` | V |
   | Program values | 1 to 50 fit the 56 dp box at 200% | `every_program_value_fits_its_56_dp_box` | V |
 
-- **Left out.** Labels that end in an ellipsis are out: the ellipsis is their intended behavior. So are labels made of user data (a friend's name in its 56 and 64 dp boxes, a `BesideOrUnder` lead the user typed), `SettingsRow` titles, the water "Log VOLUME" label, three-line pills, and Android 14's nonlinear text scaler (the model scales linearly).
+- **Left out.** Labels that end in an ellipsis are out: the ellipsis is their intended behavior. So are labels made of user data (a `BesideOrUnder` lead the user typed; a friend's name in its 56 and 64 dp boxes is fitted by `fitLabels`, so `fit_labels_within` keeps a name that fits at 100% whole at any scale, and a longer one ends in an ellipsis on one line), `SettingsRow` titles, the water "Log VOLUME" label, three-line pills, and Android 14's nonlinear text scaler (the model scales linearly).
 
 ### Rounding (`proofs/RepsilonProofs/Float/`, `flutter/test/proofs/rounding_test.dart`)
 
@@ -71,11 +72,14 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
 
 - A change to a tied label, style, glyph table or rounding fails its test until Lean agrees, and `font_data.py` must be rerun for a new label.
 - **Rounding findings.** Ten sites showed a value one step from the exact result at some ties: the five ADR 77 names (7-day average, kJ to kcal, bodyweight Epley, `weightFieldFor`, peer lb), and five found here (`suggestLoad`, the parent ratio, `suggestFromMargin`, the strength screen's peer tenths, kJ per 100 g). W9-R fixes them by computing on the shortest decimals in exact rational or integer arithmetic. Until it merges, one list in `rounding_test.dart` (`_w9r`) skips the exact test at these ten sites and instead checks that the code shows what Lean computes in doubles; the PR that merges second removes the list.
-- **Font findings** (each a skipped failing test in `font_test.dart`, behavior unchanged):
-  - At 100% text on a 320 dp screen, these segmented labels shrink below the subhead size: "Per body weight" on Lift (108.3 dp in a 69.3 dp segment); "Lifting", "Stretch" and "Cardio" on the Past year card (up to 48.8 in 38.0); "Recovery" and "Untrained" on the Muscles card (65.3 in 58.7); "Bodybuilder" in onboarding (80.4 in 69.3). Settings' "System" with its glyph (50.5 in 47.3) falls back to glyphs, as designed.
-  - Food's bottom bar "Choose photo" at 130%: "Choose" and its glyph take 74.5 dp of 72, so the word breaks mid-word.
-  - Onboarding's 64 pt display weight fits "80.0" up to 160% text, "400.0" to 126% and "1000.0" to 103%.
-  - A friend's name in its 56 and 64 dp boxes is user data with no bound.
+- **Font findings, fixed.** Each was first a skipped failing test in `font_test.dart`, then a live test that failed on the base, then passed with its fix:
+  - Lift's "Per body weight" (108.3 dp in an 85.3 dp segment at 320 dp) wraps at a word to "Per body" over "weight", and the switch grows to hold two lines. `fitLabels` never shrinks a label below its 100% size, so a label wider than its segment at 100% was cut, not shrunk.
+  - The Past year card's "Lifting", "Stretch" and "Cardio", the Muscles card's "Recovery" and "Untrained", and onboarding's "Bodybuilder" were wrongly flagged: Lean's box was the text room inside the thumb (a segment's width minus 24 dp), where a label is laid out in its whole segment (its width minus 8 dp). With the box corrected they fit, at the same width the code wraps at. No visible change.
+  - Food's bottom bar at 130% stacks "Take photo" over "Choose photo": `BottomBar` stacks above 130% text, or where a word of a label and its glyph would not fit its half.
+  - Onboarding's display weight is a `FitTxt`: under linear text scaling (iOS) it shrinks to its box instead of cutting "80.0" past 160%. Android 14's nonlinear scaler barely grows 64 pt text, so it did not cut there.
+  - A friend's name in the lead bars' header is fitted with `fitLabels`, then ends in an ellipsis on one line; it never breaks mid-word.
+  - Settings' "System" with its glyph (50.5 in 47.3) falls back to glyphs, as designed; `fallbacks` in `Data.lean` names it and `the_theme_control_falls_back_to_glyphs` proves it is the only one.
+- **Limit.** At 13 to 14 pt and 130%, Android 14's nonlinear scaler draws text up to 3% larger than linear; the model is linear.
 
 ## Code paths
 
