@@ -17,12 +17,6 @@ double _q(Object? v) {
 double _lowest(Simulation sim) =>
     [for (var ms = 0; ms <= 2000; ms++) sim.x(ms / 1000)].reduce(math.min);
 
-List<(double, double)> _sheetCases() => [
-  for (final [d, v, _]
-      in (leanVectors('motion_settle')['sheet']! as List).cast<List<Object?>>())
-    (_q(d), _q(v)),
-];
-
 void main() {
   test('a let-go sheet passes open only when Lean says it is flicked up '
       'faster than 20 heights a second per height down', () {
