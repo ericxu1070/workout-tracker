@@ -36,6 +36,18 @@ const firstCategory = 'Body';
 
 typedef PhotoCategory = ({int id, String name});
 
+/// Whether a category other than [id] is already named [name], case and
+/// the spaces around [name] ignored.
+bool categoryNameTaken(List<PhotoCategory> categories, int? id, String name) =>
+    categories.any(
+      (c) => c.id != id && c.name.toLowerCase() == name.trim().toLowerCase(),
+    );
+
+/// Whether [name] can be saved for the category [id], or a new one: not
+/// blank and not [categoryNameTaken].
+bool categoryNameOk(List<PhotoCategory> categories, int? id, String name) =>
+    name.trim().isNotEmpty && !categoryNameTaken(categories, id, name);
+
 /// The progress photos in [photos] sorted into categories the user names
 /// and orders: [file] holds the categories in order. A photo's category is
 /// the folder it is in, named for it ([folderName], ADR 75), and a folder
@@ -293,10 +305,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _note = null;
   });
 
-  bool _nameTaken(({int? id, String name}) n) => _album.categories.any(
-    (c) => c.id != n.id && c.name.toLowerCase() == n.name.trim().toLowerCase(),
-  );
-
   Future<void> _saveName(({int? id, String name}) n) async {
     setState(() => _naming = null);
     if (n.id case final id?) {
@@ -530,7 +538,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     placeholder: 'Name, e.g. Biceps',
                     max: 24,
                   ),
-                  if (_nameTaken(n))
+                  if (categoryNameTaken(_album.categories, n.id, n.name))
                     Txt(
                       'A category has that name.',
                       TextStyles.footnote,
@@ -540,7 +548,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     n.id == null ? 'Add category' : 'Save name',
                     () => _saveName(n),
                     primary: true,
-                    enabled: n.name.trim().isNotEmpty && !_nameTaken(n),
+                    enabled: categoryNameOk(_album.categories, n.id, n.name),
                   ),
                 ],
               ],
