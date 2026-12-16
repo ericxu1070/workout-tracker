@@ -16,7 +16,7 @@ String ordinal(int n) =>
 /// "men at 181 lb, age 34", or "ages 24 to 34" with no birth year; [space]
 /// keeps the age from breaking across lines on screen.
 String describe(Peer peer, [String space = ' ']) =>
-    '${peer.female ? 'women' : 'men'} at ${roundToInt(peer.bodyKg / Norms.kgPerLb)} lb, '
+    '${peer.female ? 'women' : 'men'} at ${roundToInt(peer.bodyLb)} lb, '
     '${peer.age == null ? 'ages${space}24${space}to${space}34' : 'age$space${roundToInt(peer.age!)}'}';
 
 String normsSource() =>
@@ -70,26 +70,3 @@ Map<NormLift, Rated> ratedLifts(AppState state) {
       if (logs[l.id] case final log?) l: ?rated(log),
   };
 }
-
-/// [v] as Java's `"%.Nf"` prints it: the shortest decimal of [v] rounded
-/// half up to [places].
-String javaFixed(double v, int places) {
-  final s = doubleToString(v.abs());
-  if (s.contains('E')) return v.toStringAsFixed(places);
-  final [whole, frac] = s.split('.');
-  final digits = BigInt.parse(
-    whole + frac.padRight(places + 1, '0').substring(0, places),
-  );
-  final up = frac.length > places && frac.codeUnitAt(places) >= 0x35;
-  final n = (digits + (up ? BigInt.one : BigInt.zero)).toString().padLeft(
-    places + 1,
-    '0',
-  );
-  final text = places == 0
-      ? n
-      : '${n.substring(0, n.length - places)}.${n.substring(n.length - places)}';
-  return v < 0 && n.runes.any((c) => c != 0x30) ? '-$text' : text;
-}
-
-/// "1.45×".
-String ratioText(double r) => '${javaFixed(r, 2)}×';

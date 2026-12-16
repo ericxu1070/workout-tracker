@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../log/exact.dart';
 import '../log/time.dart';
 import 'log.dart';
 
@@ -105,7 +106,11 @@ int dayMs(Day d) => (d.epochDay * 86400 + 43200) * 1000;
 
 double epley(double load, int reps) {
   if (reps <= 0 || load <= 0) return 0;
-  return reps == 1 ? load : load * (1 + math.min(reps, 12) / 30);
+  if (reps == 1) return load;
+  final r = math.min(reps, 12);
+  return load.isFinite
+      ? (Exact.of(load) * Exact.int(30 + r) / Exact.int(30)).toDouble()
+      : load * (1 + r / 30);
 }
 
 double _factor(String exercise, DeskLog log, [bool own = true]) {
@@ -158,7 +163,13 @@ Strength _strength(DeskLog log) {
       final assisted =
           s.exercise.startsWith('assisted_') ||
           (log.meta[s.exercise]?.parent.startsWith('assisted_') ?? false);
-      estimate = epley(factor * bw + (assisted ? -added.abs() : added), s.reps);
+      final extra = assisted ? -added.abs() : added;
+      estimate = epley(
+        [factor, bw, extra].every((v) => v.isFinite)
+            ? (Exact.of(factor) * Exact.of(bw) + Exact.of(extra)).toDouble()
+            : factor * bw + extra,
+        s.reps,
+      );
     }
     at[start.epochSecond] = start;
     final byStart = best.putIfAbsent(s.exercise, () => {});
@@ -184,7 +195,11 @@ Strength _strength(DeskLog log) {
                 for (final k in keys) (t: wallMs(at[k]!), v: byStart[k]!),
               ],
               latest: latest,
-              ratio: weight > 0 ? latest / weight : 0.0,
+              ratio: weight > 0 && latest.isFinite && weight.isFinite
+                  ? (Exact.of(latest) / Exact.of(weight)).toDouble()
+                  : weight > 0
+                  ? latest / weight
+                  : 0.0,
             );
           }(),
     ],
@@ -203,11 +218,7 @@ List<AvgPoint> _sevenDay(Map<Day, double> byDay) {
           for (final o in days)
             if (o.compareTo(d) <= 0 && o.isAfter(d.minusDays(7))) byDay[o]!,
         ];
-        return (
-          t: dayMs(d),
-          v: byDay[d]!,
-          avg: window.reduce((a, b) => a + b) / window.length,
-        );
+        return (t: dayMs(d), v: byDay[d]!, avg: exactMean(window));
       }(),
   ];
 }

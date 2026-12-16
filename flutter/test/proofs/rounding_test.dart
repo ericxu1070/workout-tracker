@@ -6,10 +6,12 @@ import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/strength.dart';
 import 'package:repsilon/food/open_food_facts.dart';
 import 'package:repsilon/history/history_math.dart';
+import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/builtins.dart';
 import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/load.dart';
 import 'package:repsilon/log/stats.dart';
+import 'package:repsilon/log/time.dart';
 import 'package:repsilon/log/water.dart';
 import 'package:repsilon/engine/mets.dart';
 import 'package:repsilon/strength_ui/rated.dart' show describe;
@@ -43,32 +45,12 @@ int _kcal(String nutriments) {
 String _kj(int hundredths) =>
     '${hundredths ~/ 100}.${(hundredths % 100).toString().padLeft(2, '0')}';
 
-const _w9r = {
-  'epleyBodyweight': 3,
-  'weightField': 4,
-  'average': 1,
-  'kjServing': 1,
-  'kjGrams': 2,
-  'peer': 1,
-  'suggest': 3,
-  'margin': 2,
-  'parentRatio': 2,
-  'peerTenths': 1,
-};
-
 void _exact(String name, Object? Function(List<Object?> row) dart, int exact) {
   test('$name: the code shows the exact result at every tie', () {
     for (final row in _rows(name)) {
       expect(dart(row), row[exact], reason: '$row');
     }
-  }, skip: _w9r.containsKey(name) ? 'fixed by W9-R (ADR 77)' : false);
-  if (_w9r[name] case final shown?) {
-    test('$name: until W9-R, the code shows what Lean computes in doubles', () {
-      for (final row in _rows(name)) {
-        expect(dart(row), row[shown], reason: '$row');
-      }
-    });
-  }
+  });
 }
 
 void main() {
@@ -105,7 +87,10 @@ void main() {
   }, 5);
   _exact('average', (r) {
     final bs = (r[0]! as List).cast<int>();
-    return tenths(average([for (final b in bs) b / 10]));
+    final days = {
+      for (final (i, b) in bs.indexed) Day(2030, 3, 1).plusDays(i): b / 10,
+    };
+    return tenths(sevenDayAverage(DayValues(days)).values.last);
   }, 2);
   _exact(
     'kjServing',
@@ -124,6 +109,7 @@ void main() {
     final text = describe((
       female: false,
       bodyKg: _bits(r[0]) * Norms.kgPerLb,
+      bodyLb: _bits(r[0]),
       age: null,
     ));
     return int.parse(RegExp(r'at (\d+) lb').firstMatch(text)![1]!);
@@ -178,15 +164,11 @@ void main() {
     (r) => suggestLoad(_bits(r[0]), r[1]! as int, (r[2]! as int).toDouble()),
     4,
   );
-  _exact('margin', (r) => round5((r[0]! as int) * _bits(r[1])), 3);
+  _exact('margin', (r) => round5Times(r[0]! as int, _bits(r[1])), 3);
   _exact(
     'parentRatio',
-    (r) => round5((r[0]! as int) * ((r[1]! as int) / 100)),
+    (r) => round5Times(r[0]! as int, (r[1]! as int) / 100),
     3,
   );
-  _exact(
-    'peerTenths',
-    (r) => javaFixed(_bits(r[0]) * Norms.kgPerLb / Norms.kgPerLb, 1),
-    2,
-  );
+  _exact('peerTenths', (r) => tenths(_bits(r[0])), 2);
 }

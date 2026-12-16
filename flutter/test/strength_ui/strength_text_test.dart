@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/norms.dart';
+import 'package:repsilon/history/history_math.dart';
 import 'package:repsilon/log/standing.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/strength_ui/rated.dart';
@@ -25,13 +26,14 @@ void main() {
   });
 
   test('peers described, with and without the screen space', () {
-    final Peer last = (female: false, bodyKg: 100.5 * Norms.kgPerLb, age: 24.5);
+    Peer kg(bool female, double kg, double? age) =>
+        (female: female, bodyKg: kg, bodyLb: kg / Norms.kgPerLb, age: age);
     final peers = <Peer>[
-      (female: false, bodyKg: 82.1, age: null),
-      (female: true, bodyKg: 60.0, age: 34.0),
-      (female: false, bodyKg: 81.9, age: 19.5),
-      (female: true, bodyKg: 52.16, age: 61.49),
-      last,
+      kg(false, 82.1, null),
+      kg(true, 60.0, 34.0),
+      kg(false, 81.9, 19.5),
+      kg(true, 52.16, 61.49),
+      (female: false, bodyKg: 100.5 * Norms.kgPerLb, bodyLb: 100.5, age: 24.5),
     ];
     expect([
       for (final p in peers) [describe(p), describe(p, '\u00a0')],

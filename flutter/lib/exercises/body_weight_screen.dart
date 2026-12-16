@@ -6,6 +6,7 @@ import '../history/history_math.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/commands.dart';
+import '../log/exact.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
@@ -74,7 +75,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
       final firstDay = avg.keys.first;
       final first = avg[firstDay]!;
       final last = avg.values.last;
-      final delta = last - first;
+      final delta = exactMinus(last, first);
       final since = Fmt.shortDate(dayAt[firstDay]!.date);
       children.addAll([
         const SizedBox(height: Space.lg),

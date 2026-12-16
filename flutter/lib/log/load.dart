@@ -5,6 +5,7 @@ import 'app_state.dart';
 import 'body_weight.dart';
 import 'builtins.dart';
 import 'events.dart';
+import 'exact.dart';
 import 'kotlin.dart';
 import 'time.dart';
 
@@ -125,13 +126,36 @@ double? effectiveLoad(
   double? addedLb,
   double? bodyweightLb, [
   ExerciseMeta? meta,
-]) {
+]) => _load(builtins, exercise, weightLb, addedLb, bodyweightLb, meta, true);
+
+double? foldLoad(
+  Builtins builtins,
+  String exercise,
+  double weightLb,
+  double? addedLb,
+  double? bodyweightLb, [
+  ExerciseMeta? meta,
+]) => _load(builtins, exercise, weightLb, addedLb, bodyweightLb, meta, false);
+
+double? _load(
+  Builtins builtins,
+  String exercise,
+  double weightLb,
+  double? addedLb,
+  double? bodyweightLb,
+  ExerciseMeta? meta,
+  bool exact,
+) {
   final factor = builtins.factor(exercise, meta);
   if (factor == null) return weightLb;
   final added = addedLb ?? weightLb;
   if (bodyweightLb == null) return null;
-  return factor * bodyweightLb +
-      (isAssisted(exercise, meta) ? -added.abs() : added);
+  final extra = isAssisted(exercise, meta) ? -added.abs() : added;
+  if (!exact || !factor.isFinite || !bodyweightLb.isFinite || !extra.isFinite) {
+    return factor * bodyweightLb + extra;
+  }
+  return (Exact.of(factor) * Exact.of(bodyweightLb) + Exact.of(extra))
+      .toDouble();
 }
 
 extension SetLoad on SetLogged {
@@ -159,7 +183,13 @@ int? weightFieldFor(
   final factor = builtins.factor(exercise, meta);
   if (factor == null) return round5(load);
   if (bodyweightLb == null) return null;
-  final w = round5(signedAdded(exercise, load - factor * bodyweightLb, meta));
+  final int w;
+  if (!load.isFinite || !factor.isFinite || !bodyweightLb.isFinite) {
+    w = round5(signedAdded(exercise, load - factor * bodyweightLb, meta));
+  } else {
+    final rest = Exact.of(load) - Exact.of(factor) * Exact.of(bodyweightLb);
+    w = round5Of(isAssisted(exercise, meta) ? -rest : rest);
+  }
   return w < 0 ? 0 : w;
 }
 
