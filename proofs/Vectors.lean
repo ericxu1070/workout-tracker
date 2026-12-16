@@ -4,6 +4,7 @@ import RepsilonProofs.Design.Contrast
 import RepsilonProofs.Daily.Meals
 import RepsilonProofs.Overlay.Sheets
 import RepsilonProofs.Nav.Shell
+import RepsilonProofs.Stretch.Schedule
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -296,6 +297,42 @@ def navVectors : Json :=
 
 end Nav
 
+section Stretch
+open Repsilon.Stretch
+
+def Repsilon.Stretch.Stage.name : Stage → String
+  | .ready => "ready"
+  | .hold => "hold"
+  | .switchSides => "switchSides"
+
+def spanJson (s : Span) : Json :=
+  Json.arr #[toJson s.stage.name, toJson s.side, toJson s.start, toJson s.length]
+
+def Repsilon.Stretch.Word.text : Word → String
+  | .name => "M"
+  | .switch => "Switch"
+  | .start => "Start"
+  | .count n => toString n
+
+def stretchVectors : Json := Id.run do
+  let mut moves : Array Json := #[]
+  for h in List.range 121 do
+    for b in [false, true] do
+      let ss := spans h b
+      let probes := (ss.flatMap fun s => [s.start, s.start + 1, s.stop - 1, s.stop]) ++ [totalMs h b + 1000]
+      moves := moves.push (Json.mkObj [
+        ("holdSec", toJson h), ("oneSided", toJson b),
+        ("spans", Json.arr (ss.toArray.map spanJson)),
+        ("total", toJson (totalMs h b)),
+        ("at", Json.arr (probes.toArray.map fun ms => Json.arr #[toJson ms, spanJson (spanAt h b ms)])),
+        ("cues", Json.arr ((spoken h b).toArray.map fun (t, w) => Json.arr #[toJson t, toJson w.text]))])
+  let periods : List ℚ := [4, 5 / 2, 5, 3 / 2]
+  let reps := periods.toArray.flatMap fun p => (List.range 121).toArray.map fun i =>
+    Json.arr #[ratJson p, toJson (i * 500), toJson (Repsilon.Stretch.reps p (i * 500))]
+  return Json.mkObj [("moves", Json.arr moves), ("reps", Json.arr reps)]
+
+end Stretch
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -308,3 +345,4 @@ def main : IO Unit := do
   write "meals" mealVectors
   write "sheets" sheetVectors
   write "nav" navVectors
+  write "stretch" stretchVectors
