@@ -1,0 +1,158 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+const _timed = [
+  'highlight',
+  'follow',
+  'lift',
+  'swell',
+  'appear',
+  'zoom',
+  'pages',
+  'pagesSettle',
+  'pour',
+  'pourLand',
+  'pourGoal',
+  'land',
+  'landSettle',
+  'cupFill',
+  'drain',
+  'pagesCurve',
+  'sheetSettle',
+  'fadeIn',
+  'fadeOut',
+  'blurIn',
+  'blurOut',
+  'recolor',
+  'pressIn',
+  'pressOut',
+  'sheetIn',
+  'sheetOut',
+  'scrimIn',
+  'scrimOut',
+  'undoFadeIn',
+  'undoFadeOut',
+  'toggle',
+  'discloseIn',
+  'discloseOut',
+  'discloseFadeOut',
+  'chevron',
+  'trackGrow',
+  'trackClose',
+  'magnify',
+  'bloom',
+  'collapse',
+  'rippleIn',
+  'rippleOut',
+];
+
+String _code(String source) =>
+    source.split('\n').where((l) => !l.trimLeft().startsWith('//')).join('\n');
+
+String _withoutGuarded(String code) {
+  final out = StringBuffer();
+  var i = 0;
+  while (i < code.length) {
+    final at = code.indexOf('Motion.of(', i);
+    if (at < 0) break;
+    out.write(code.substring(i, at));
+    var depth = 0;
+    var j = at + 'Motion.of'.length;
+    do {
+      if (code[j] == '(') depth++;
+      if (code[j] == ')') depth--;
+      j++;
+    } while (depth > 0);
+    i = j;
+  }
+  out.write(code.substring(i));
+  return out.toString();
+}
+
+Map<String, int> motionUses() {
+  final uses = <String, int>{};
+  final word = RegExp('Motion\\.(${_timed.join('|')})\\b');
+  for (final f in Directory('lib').listSync(recursive: true)) {
+    if (f is! File || !f.path.endsWith('.dart')) continue;
+    if (f.path.endsWith('ui/theme.dart')) continue;
+    final code = _withoutGuarded(_code(f.readAsStringSync()));
+    for (final m in word.allMatches(code)) {
+      final key = '${f.path.substring(4)} ${m[1]}';
+      uses[key] = (uses[key] ?? 0) + 1;
+    }
+  }
+  return uses;
+}
+
+enum Use { guarded, share, scroll, finding }
+
+const _reviewed = <String, (int, Use)>{
+  'app/track_menu.dart bloom': (1, Use.guarded),
+  'app/track_menu.dart collapse': (2, Use.guarded),
+  'app/track_menu.dart magnify': (4, Use.guarded),
+  'app/track_menu.dart trackClose': (2, Use.guarded),
+  'desktop/dashboard.dart follow': (1, Use.finding),
+  'exercises/library.dart zoom': (1, Use.finding),
+  'food_ui/meal_sheet.dart pages': (1, Use.guarded),
+  'food_ui/meal_sheet.dart sheetIn': (1, Use.guarded),
+  'history/history_screen.dart pagesCurve': (1, Use.guarded),
+  'history/history_screen.dart pagesSettle': (1, Use.guarded),
+  'ui/components.dart blurIn': (1, Use.share),
+  'ui/components.dart blurOut': (1, Use.share),
+  'ui/components.dart discloseFadeOut': (1, Use.share),
+  'ui/components.dart discloseIn': (1, Use.guarded),
+  'ui/components.dart discloseOut': (2, Use.guarded),
+  'ui/components.dart pages': (1, Use.scroll),
+  'ui/components.dart sheetIn': (2, Use.guarded),
+  'ui/components.dart sheetOut': (2, Use.guarded),
+  'ui/components.dart sheetSettle': (1, Use.guarded),
+  'ui/components.dart undoFadeIn': (1, Use.share),
+  'ui/components.dart undoFadeOut': (1, Use.share),
+  'ui/sheets.dart scrimIn': (1, Use.guarded),
+  'ui/sheets.dart scrimOut': (1, Use.guarded),
+  'ui/sheets.dart sheetIn': (1, Use.guarded),
+  'ui/sheets.dart sheetOut': (1, Use.guarded),
+  'ui/sheets.dart sheetSettle': (1, Use.guarded),
+  'ui/step_pill.dart appear': (1, Use.guarded),
+  'ui/step_pill.dart highlight': (1, Use.guarded),
+  'ui/thumb.dart follow': (1, Use.guarded),
+  'ui/thumb.dart highlight': (1, Use.guarded),
+  'ui/thumb.dart lift': (1, Use.guarded),
+  'ui/thumb.dart swell': (1, Use.guarded),
+  'water/water_screen.dart cupFill': (2, Use.guarded),
+  'water/water_screen.dart drain': (1, Use.guarded),
+  'water/water_screen.dart land': (1, Use.guarded),
+  'water/water_screen.dart landSettle': (2, Use.guarded),
+  'water/water_screen.dart pour': (2, Use.guarded),
+  'water/water_screen.dart pourGoal': (3, Use.guarded),
+  'water/water_screen.dart pourLand': (2, Use.guarded),
+  'workout/lifting.dart scrimIn': (2, Use.guarded),
+  'workout/lifting.dart scrimOut': (1, Use.guarded),
+};
+
+void main() {
+  test('every Motion duration and spring outside Motion.of was reviewed', () {
+    expect(motionUses(), {
+      for (final MapEntry(:key, value: (n, _)) in _reviewed.entries) key: n,
+    });
+    for (final MapEntry(:key, value: (_, use)) in _reviewed.entries) {
+      if (use != Use.guarded) continue;
+      final file = File('lib/${key.split(' ').first}').readAsStringSync();
+      expect(file, contains('Motion.on('), reason: key);
+    }
+  });
+
+  test(
+    'with animations off nothing moves',
+    skip:
+        'Finding: the desktop tab thumb and the library figure zoom run '
+        'their springs with Remove animations on',
+    () {
+      expect([
+        for (final MapEntry(:key, value: (_, use)) in _reviewed.entries)
+          if (use == Use.finding) key,
+      ], isEmpty);
+    },
+  );
+}
