@@ -539,3 +539,4 @@ def main : IO Unit := do
   write "cup" cupVectors
   write "pages" pageVectors
   write "motion_curves" Repsilon.Motion.Cases.curveCases
+  write "motion_pages" Repsilon.Motion.Cases.pageCases
