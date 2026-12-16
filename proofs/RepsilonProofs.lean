@@ -6,3 +6,6 @@ import RepsilonProofs.Recovery
 import RepsilonProofs.Water
 import RepsilonProofs.Bodyweight
 import RepsilonProofs.Misc
+import RepsilonProofs.Fold.Model
+import RepsilonProofs.Fold.Render
+import RepsilonProofs.Fold.Theorems
