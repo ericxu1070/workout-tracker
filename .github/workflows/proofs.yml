@@ -35,4 +35,3 @@ jobs:
           lake-package-directory: proofs
           use-mathlib-cache: true
           axiom-audit: true
-          axiom-audit-root: Repsilon
