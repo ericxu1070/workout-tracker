@@ -93,7 +93,9 @@ class _FigureWellState extends State<FigureWell>
     setState(() {
       cam
         ..sec += dt
-        ..k = _zoom!.isDone(t) ? 0 : toFloat(_zoom!.x(t));
+        ..k = !Motion.on(context) || _zoom!.isDone(t)
+            ? 0
+            : toFloat(_zoom!.x(t));
       cam.orbit.spin(dt);
     });
   }

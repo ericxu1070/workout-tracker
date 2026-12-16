@@ -861,7 +861,7 @@ theorem an_underdamped_curve_jumps_at_its_end_by_at_most_its_envelope (s : Flutt
     _ ≤ q ^ 2 * A := mul_le_mul e2 hA hA0 (sq_nonneg _)
     _ ≤ e ^ 2 := by linarith
 
-theorem pages_curve_jumps_at_its_end_by_at_most_22_ten_thousandths :
+theorem pages_spring_ends_its_curve_within_22_ten_thousandths_of_one :
     |pages.endJump (1 / 5)| ≤ 22 / 10000 :=
   an_underdamped_curve_jumps_at_its_end_by_at_most_its_envelope pages _ _ rfl (1 / 5) (348568501 / 10000000)
     (1173 / 1250000) (52632 / 10000) _ (by norm_num) (by norm_num)
@@ -870,7 +870,7 @@ theorem pages_curve_jumps_at_its_end_by_at_most_22_ten_thousandths :
       (by norm_num [sum_range_succ, Nat.factorial]))
     (by norm_num) (by norm_num) (by norm_num)
 
-theorem land_curve_jumps_at_its_end_by_at_most_16_ten_thousandths :
+theorem land_spring_ends_its_curve_within_16_ten_thousandths_of_one :
     |land.endJump (1 / 2)| ≤ 16 / 10000 :=
   an_underdamped_curve_jumps_at_its_end_by_at_most_its_envelope land _ _ rfl (1 / 2) (67082039 / 5000000)
     (1221 / 1000000) (15626 / 10000) _ (by norm_num) (by norm_num)
@@ -879,7 +879,7 @@ theorem land_curve_jumps_at_its_end_by_at_most_16_ten_thousandths :
       (by norm_num [sum_range_succ, Nat.factorial]))
     (by norm_num) (by norm_num) (by norm_num)
 
-theorem follow_curve_jumps_at_its_end_by_at_most_8_hundred_thousandths :
+theorem follow_spring_ends_its_curve_within_8_hundred_thousandths_of_one :
     |follow.endJump (35 / 100)| ≤ 8 / 100000 :=
   an_underdamped_curve_jumps_at_its_end_by_at_most_its_envelope follow _ _ rfl (35 / 100) 28
     (2773 / 50000000) (19608 / 10000) _ (by norm_num) (by norm_num)
@@ -925,7 +925,7 @@ theorem a_curve_past_half_a_turn_jumps_down_at_its_end (w r T q φlo φhi alo to
         mul_le_mul_of_nonneg_right hq.le hL
     _ ≤ _ := mul_le_mul_of_nonneg_left hL' hE.le
 
-theorem pages_curve_jumps_down_by_more_than_a_thousandth_at_its_end :
+theorem pages_spring_is_more_than_a_thousandth_past_one_at_200_ms :
     pages.endJump (1 / 5) < -(1 / 1000) := by
   rw [FlutterSpring.endJump, FlutterSpring.x, pages, the_unit_step_starts_one_below]
   simp only [Roots.solutionR]
@@ -947,5 +947,21 @@ theorem pages_curve_jumps_down_by_more_than_a_thousandth_at_its_end :
     rwa [neg_mul, neg_neg] at this
 
 end
+
+noncomputable def FlutterSpring.curve (s : FlutterSpring) (T u : ℝ) : ℝ := s.x 0 1 0 (u * T) / s.x 0 1 0 T
+
+theorem a_spring_curve_ends_on_one (s : FlutterSpring) (T : ℝ) (h : |s.endJump T| < 1) :
+    s.curve T 1 = 1 := by
+  have : s.x 0 1 0 T ≠ 0 := fun h0 => by
+    simp only [FlutterSpring.endJump, h0, sub_zero, abs_one, lt_self_iff_false] at h
+  simp [FlutterSpring.curve, this]
+
+theorem every_spring_curve_ends_on_one :
+    pages.curve (1 / 5) 1 = 1 ∧ land.curve (1 / 2) 1 = 1 ∧ follow.curve (35 / 100) 1 = 1 := by
+  refine ⟨a_spring_curve_ends_on_one _ _ ?_, a_spring_curve_ends_on_one _ _ ?_,
+    a_spring_curve_ends_on_one _ _ ?_⟩
+  · linarith [pages_spring_ends_its_curve_within_22_ten_thousandths_of_one]
+  · linarith [land_spring_ends_its_curve_within_16_ten_thousandths_of_one]
+  · linarith [follow_spring_ends_its_curve_within_8_hundred_thousandths_of_one]
 
 end Repsilon.Motion

@@ -42,3 +42,4 @@ import RepsilonProofs.Float.Cases
 import RepsilonProofs.Font.Fit
 import RepsilonProofs.Menu.Vectors
 import RepsilonProofs.Photos.Vectors
+import RepsilonProofs.Motion.Rest

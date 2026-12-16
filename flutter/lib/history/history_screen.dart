@@ -253,6 +253,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                       valueListenable: _holds,
                       builder: (context, holds, _) => PageView(
                         controller: _pages,
+                        pageSnapping: false,
                         physics: holds > 0
                             ? const NeverScrollableScrollPhysics()
                             : const SpringPages(),

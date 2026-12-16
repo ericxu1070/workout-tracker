@@ -26,6 +26,10 @@ def ballisticJson : Ballistic → Json
   | .edge e => Json.arr #["edge", exact e]
   | .fling => Json.arr #["fling", Json.null]
 
+def pageJson (n : ℕ) : Repsilon.Scroll.Ballistic → Json
+  | .page k => Json.arr #[if k ≤ 0 ∨ n ≤ k then "land" else "page", toJson k]
+  | b => ballisticJson b
+
 def pageCases : Json :=
   let vps : List ℚ := [360, 412]
   let dprs : List ℚ := [1, 21 / 8, 3]
@@ -35,7 +39,7 @@ def pageCases : Json :=
       let pxs : List ℚ := [-40, 0, 1 / 2, vp / 4, vp / 2 - 1, vp / 2, vp / 2 + 1, vp, 3 * vp / 2, m - 1, m, m + 30]
       pxs.toArray.flatMap fun px => vs.toArray.flatMap fun v => dprs.toArray.map fun dpr =>
         Json.arr #[exact vp, toJson n, exact px, exact v, exact dpr,
-          ballisticJson (Repsilon.Scroll.springPages vp px v (20 / dpr) m)]))]
+          pageJson n (Repsilon.Scroll.springPages vp px v (20 / dpr) m)]))]
 
 def thumbCases : Json :=
   let dts : List ℚ := [1 / 144, 1 / 120, 1 / 60, 1 / 30, 1 / 20]
