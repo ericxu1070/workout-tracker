@@ -1,4 +1,5 @@
 import RepsilonProofs.Fold.Render
+import RepsilonProofs.Program.Model
 import Std.Data.HashMap
 
 open Lean (Json ToJson toJson)
@@ -160,6 +161,78 @@ def foldVectors : Json := Id.run do
     ("expects", Json.arr (expects.items.map fun s => (Json.parse s).toOption.getD Json.null)),
     ("cases", Json.arr cases)]
 
+
+section Program
+open Repsilon.Program
+
+def optJson : Option ℕ → Json
+  | some n => toJson n
+  | none => Json.null
+
+def repsJson (rs : List (Option ℕ)) : Json := Json.arr (rs.toArray.map optJson)
+
+def outcomeJson : Outcome → Json
+  | .unchanged => Json.arr #["unchanged"]
+  | .change k l => Json.arr #[k, toJson l.weight, toJson l.stage, toJson l.cycleStart]
+  | .needsFiveRm => Json.arr #["five_rm"]
+
+def repLists (sets reps : ℕ) : List (List (Option ℕ)) :=
+  let values : List (Option ℕ) := [none, some 0, some (reps - 1), some reps, some (reps + 1), some 24,
+    some 25, some 30]
+  let flat := (List.range (sets + 2)).flatMap fun n => values.map fun v => List.replicate n v
+  let one := (List.range (sets + 1)).flatMap fun i =>
+    [none, some 0, some (reps - 1), some (reps + 5)].map fun v => (List.replicate sets (some reps)).set i v
+  let extra := [List.replicate sets (some (reps - 1)) ++ [some 50], List.replicate sets (some reps) ++ [none]]
+  flat ++ one ++ extra
+
+def programVectors : Json := Id.run do
+  let mut progress' : Array Json := #[]
+  for tier in [Tier.t1, Tier.t2, Tier.t3] do
+    for stage in List.range tier.stages.length do
+      let (sets, reps) := tier.stages.getD stage (0, 0)
+      for rs in repLists sets reps do
+        for (w, c) in [((100 : ℤ), (90 : ℤ)), (0, 0)] do
+          for (inc, bump) in [((5 : ℤ), (15 : ℤ)), (10, 20)] do
+            let s : Lift := ⟨w, stage, c⟩
+            progress' := progress'.push (Json.arr #[tier.id, toJson w, toJson stage, toJson c, repsJson rs,
+              toJson inc, toJson bump, outcomeJson (progress tier s rs inc bump)])
+  let mut edits : Array Json := #[]
+  for w in (List.range 300).map (fun i => (i : ℤ) - 30) do
+    for (weight, stage, c) in [((100 : ℤ), 0, (100 : ℤ)), (100, 1, 100), (100, 0, 90)] do
+      let r := manualEdit ⟨weight, stage, c⟩ w
+      edits := edits.push (Json.arr #[toJson weight, toJson stage, toJson c, toJson w, toJson r.weight,
+        toJson r.stage, toJson r.cycleStart])
+  let waves : List (ℕ × List ℕ) := [(3, [12, 10, 8]), (5, [6, 6, 6]), (1, [50, 1, 20]), (10, [1, 2, 3])]
+  let mut advances : Array Json := #[]
+  for (sets, wreps) in waves do
+    let weeks := wreps.map (sets, ·)
+    for week in List.range 3 do
+      for rs in repLists sets (wreps.getLastD 0) do
+        for (base, bump) in [((100 : ℤ), (5 : ℤ)), (0, -10), (40, 0)] do
+          let r := advance ⟨base, week⟩ rs bump weeks
+          advances := advances.push (Json.arr #[toJson sets, toJson wreps, toJson base, toJson week,
+            repsJson rs, toJson bump, match r with
+              | some (k, c) => Json.arr #[k, toJson c.base, toJson c.week]
+              | none => Json.null])
+  let mut weights : Array Json := #[]
+  for base in [(0 : ℤ), 5, 100, 2000] do
+    for week in List.range 3 do
+      for step in [(-60 : ℤ), -5, 0, 5, 10] do
+        weights := weights.push (Json.arr #[toJson base, toJson week, toJson step,
+          toJson (cycleWeight ⟨base, week⟩ step)])
+        for w in [(-7 : ℤ), 0, 3, 42, 43, 101, 1000] do
+          let r := cycleManualEdit ⟨base, week⟩ w step
+          weights := weights.push (Json.arr #[toJson base, toJson week, toJson step, toJson w,
+            toJson r.base, toJson r.week])
+  return Json.mkObj [
+    ("progress", Json.arr progress'),
+    ("manualEdit", Json.arr edits),
+    ("advance", Json.arr advances),
+    ("cycleWeight", Json.arr weights),
+    ("restSec", Json.arr ((List.range 61).toArray.map fun r => Json.arr #[toJson r, toJson (restSec r)]))]
+
+end Program
+
 def write (name : String) (j : Json) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.json" (j.compress ++ "\n")
   IO.println s!"vectors/{name}.json"
@@ -167,3 +240,4 @@ def write (name : String) (j : Json) : IO Unit := do
 def main : IO Unit := do
   IO.FS.createDirAll "vectors"
   write "fold" foldVectors
+  write "program" programVectors

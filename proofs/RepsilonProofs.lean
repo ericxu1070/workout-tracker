@@ -9,3 +9,4 @@ import RepsilonProofs.Misc
 import RepsilonProofs.Fold.Model
 import RepsilonProofs.Fold.Render
 import RepsilonProofs.Fold.Theorems
+import RepsilonProofs.Program.Theorems
