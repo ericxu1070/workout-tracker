@@ -14,6 +14,50 @@ String routineMeta(StretchRoutine r) =>
 String moveMeta(StretchMove m) =>
     '${m.targetArea.displayName} · ${m.holdSec}\u00a0sec';
 
+/// [routine]'s first move's figure in a [size] square, or the stretch glyph
+/// on the fill while it has no move.
+class RoutineFigure extends StatelessWidget {
+  const RoutineFigure(this.routine, {super.key});
+
+  final StretchRoutine routine;
+
+  static const size = 44.0;
+
+  /// The room figures take before the names in a list of routines, 0 where
+  /// a word of one of [names] would not fit beside a figure with [trailing]
+  /// after it.
+  static double lead(
+    BuildContext context,
+    Iterable<String> names,
+    double trailing,
+  ) {
+    final room =
+        MediaQuery.sizeOf(context).width -
+        Space.lg * 4 -
+        size -
+        Space.sm -
+        trailing;
+    return names.every((n) => widestWord(context, n, TextStyles.body) <= room)
+        ? size + Space.sm
+        : 0;
+  }
+
+  @override
+  Widget build(BuildContext context) => switch (routine.moves) {
+    [final m, ...] => FigureSlot(m, height: size, width: size),
+    [] => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: RepsilonTheme.of(context).fill,
+        borderRadius: BorderRadius.circular(Radii.sm),
+      ),
+      alignment: Alignment.center,
+      child: GlyphIcon(Glyph.stretch, color: RepsilonTheme.of(context).fg3),
+    ),
+  };
+}
+
 /// A move's form figure, [height] tall, on [fill], clipped to [radius] and
 /// inset by [padding]: still at the far end of its stretch, or [playing] at
 /// [time] when given and on its other side when [mirror]. A still one is

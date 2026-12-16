@@ -1588,6 +1588,8 @@ TextStyle fitLabels(
 /// labels, which shrink together to fit, and follows a swipe of [pager]'s
 /// pages. On [glass] its track is the tab bar's muted glass, for a control
 /// that floats over content. A screen reader hears [said], or the [options].
+/// Each of [glyphs] leads its label, or stands alone where a label would not
+/// fit beside it.
 class Segmented extends StatelessWidget {
   const Segmented(
     this.options,
@@ -1597,6 +1599,7 @@ class Segmented extends StatelessWidget {
     this.pager,
     this.glass = false,
     this.said,
+    this.glyphs,
   });
 
   final List<String> options;
@@ -1605,17 +1608,19 @@ class Segmented extends StatelessWidget {
   final PageController? pager;
   final bool glass;
   final List<String>? said;
+  final List<Glyph>? glyphs;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     return LayoutBuilder(
       builder: (context, box) {
-        final label = fitLabels(
-          context,
-          options,
-          TextStyles.subhead,
-          (box.maxWidth - Space.xs * 2) / options.length - Space.md * 2,
+        final cell =
+            (box.maxWidth - Space.xs * 2) / options.length - Space.md * 2;
+        final room = glyphs == null ? cell : cell - Sizes.smallGlyph - Space.xs;
+        final label = fitLabels(context, options, TextStyles.subhead, room);
+        final worded = options.every(
+          (o) => textWidth(context, o, TextStyles.weighted(label, 600)) <= room,
         );
         return ThumbRow(
           count: options.length,
@@ -1631,11 +1636,24 @@ class Segmented extends StatelessWidget {
                 ),
           cellHeight: Sizes.segment,
           labels: said ?? options,
-          segment: (i, thumb) => Txt(
-            options[i],
-            thumb ? TextStyles.weighted(label, 600) : label,
-            maxLines: 1,
-          ),
+          segment: (i, thumb) {
+            final text = Txt(
+              options[i],
+              thumb ? TextStyles.weighted(label, 600) : label,
+              maxLines: 1,
+            );
+            return switch (glyphs) {
+              null => text,
+              final g => Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: Space.xs,
+                children: [
+                  GlyphIcon(g[i], color: p.fg, size: Sizes.smallGlyph),
+                  if (worded) text,
+                ],
+              ),
+            };
+          },
         );
       },
     );

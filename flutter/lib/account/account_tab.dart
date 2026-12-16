@@ -100,6 +100,7 @@ class AccountTab extends StatelessWidget {
             children: [
               _Link(
                 'Strength',
+                glyph: Glyph.trophy,
                 peer?.age == null
                     ? 'Who you are compared with, and your birth year'
                     : 'Who you are compared with',
@@ -109,6 +110,7 @@ class AccountTab extends StatelessWidget {
               if (friends?.isEmpty ?? false)
                 _Link(
                   'Compare with friends',
+                  glyph: Glyph.users,
                   'Add friends by code and compare your best sets',
                   onCompare,
                   first: false,
@@ -133,6 +135,8 @@ class AccountTab extends StatelessWidget {
                   ),
                 _Link(
                   'Add a friend',
+                  glyph: Glyph.users,
+                  inset: Space.lg,
                   'Friends, requests and your friend code',
                   onCompare,
                   first: false,
@@ -153,6 +157,8 @@ class _Link extends StatelessWidget {
     this.onTap, {
     required this.first,
     this.quiet = false,
+    this.glyph,
+    this.inset,
   });
 
   final String title;
@@ -160,6 +166,8 @@ class _Link extends StatelessWidget {
   final VoidCallback onTap;
   final bool first;
   final bool quiet;
+  final Glyph? glyph;
+  final double? inset;
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +175,8 @@ class _Link extends StatelessWidget {
     return GroupRow(
       first: first,
       onTap: onTap,
+      glyph: glyph,
+      inset: inset,
       children: [
         Expanded(
           child: Column(
