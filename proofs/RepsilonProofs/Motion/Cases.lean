@@ -2,6 +2,7 @@ import Lean.Data.Json
 import RepsilonProofs.Motion.Curves
 import RepsilonProofs.Motion.Staggers
 import RepsilonProofs.Scroll.PagePhysics
+import RepsilonProofs.Motion.Thumb
 
 namespace Repsilon.Motion.Cases
 
@@ -35,5 +36,18 @@ def pageCases : Json :=
       pxs.toArray.flatMap fun px => vs.toArray.flatMap fun v => dprs.toArray.map fun dpr =>
         Json.arr #[exact vp, toJson n, exact px, exact v, exact dpr,
           ballisticJson (Repsilon.Scroll.springPages vp px v (20 / dpr) m)]))]
+
+def thumbCases : Json :=
+  let dts : List ℚ := [1 / 144, 1 / 120, 1 / 60, 1 / 30]
+  Json.mkObj [
+    ("step", Json.arr (thumbSprings.toArray.flatMap fun (k, d, c) => dts.toArray.flatMap fun dt =>
+      ([0, 3 / 10, 2] : List ℚ).toArray.flatMap fun x => ([-5, 0, 7] : List ℚ).toArray.flatMap fun v =>
+        ([0, 1, 3] : List ℚ).toArray.map fun target =>
+          let (nx, nv) := springStep k c target dt x v
+          Json.arr #[exact k, exact d, exact dt, exact x, exact v, exact target, near nx, near nv])),
+    ("rest", Json.arr (thumbSprings.toArray.flatMap fun (k, d, c) => dts.toArray.flatMap fun dt =>
+      ([(0, 1), (2, 0), (0, 4)] : List (ℚ × ℚ)).toArray.map fun (x, target) =>
+        Json.arr #[exact k, exact d, exact dt, exact x, exact target,
+          ((framesToRest k c target dt 400 (x, 0) 0).map toJson).getD Json.null]))]
 
 end Repsilon.Motion.Cases
