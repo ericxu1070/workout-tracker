@@ -22,7 +22,11 @@ void main() {
     final name = log.uri.pathSegments.last.replaceAll('.jsonl', '');
     test(name.replaceAll('_', ' '), () {
       final lines = logLines(log.readAsBytesSync());
-      final expected = File('$_traps/$name.kotlin-digest').readAsStringSync();
+      final changed = File('$_traps/$name.changed-digest');
+      final kotlin = File('$_traps/$name.kotlin-digest');
+      expect(kotlin.existsSync(), isTrue);
+      final expected = (changed.existsSync() ? changed : kotlin)
+          .readAsStringSync();
       expect(digest(lines, Day(2030, 3, 15)), expected);
     });
   }

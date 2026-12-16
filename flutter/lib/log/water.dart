@@ -83,7 +83,9 @@ abstract final class WaterLog {
     final total = activeHours * 60;
     final minutes = _minutesFromWake(nowSec, wakeSec);
     if (minutes > total) return nowSec < wakeSec ? 0 : goalMl;
-    return doubleToInt(minutes.toDouble() / total * goalMl);
+    if (total <= 0) return 0;
+    final twice = 2 * minutes * goalMl + total;
+    return (twice - twice % (2 * total)) ~/ (2 * total);
   }
 
   static int intakeDeficitMl(

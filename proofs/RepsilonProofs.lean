@@ -26,3 +26,4 @@ import RepsilonProofs.Scroll.Desk
 import RepsilonProofs.Design.TwoUp
 import RepsilonProofs.Daily.Cup
 import RepsilonProofs.Scroll.Pages
+import RepsilonProofs.Fold.Append
