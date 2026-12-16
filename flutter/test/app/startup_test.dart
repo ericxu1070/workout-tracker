@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/app/log_file.dart';
 import 'package:repsilon/app/startup.dart';
+import 'package:repsilon/food/food_log.dart';
+import 'package:repsilon/food_ui/photos.dart' show CopyPhotoWriter;
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/home/home_screen.dart';
@@ -74,7 +76,6 @@ void main() {
     expect(stores.carryover['migrated'], isTrue);
     expect(model.prefs.weighInMinutes, 6 * 60 + 30);
     expect(model.prefs.folderUri, tree);
-    expect(model.prefs.saveToGallery, isFalse, reason: 'not a fresh install');
     expect(model.state.started, isTrue);
     expect(model.state.cardioActive?.id, 'c1');
     expect(alarms.cardio?.id, 'c1');
@@ -99,12 +100,11 @@ void main() {
       offsetOf: (_) => now.offset,
     );
     expect(model.state.started, isFalse);
-    expect(model.prefs.saveToGallery, isTrue, reason: 'a fresh install');
     expect(alarms.reminders.keys, [HabitKind.weighIn]);
     expect(File('${dir.path}/$logName').existsSync(), isFalse);
   });
 
-  test('the meal photos in files/food teach the meal reminder', () async {
+  test('the meal photos teach the meal reminder', () async {
     final food = await Directory('${dir.path}/food').create();
     for (final name in [
       '20300225T120000-0800.jpg',
@@ -120,6 +120,7 @@ void main() {
       stores: memoryStores(),
       dir: dir,
       alarms: FakeAlarms(),
+      food: FoodLog(DirShelf(food), const CopyPhotoWriter()),
       read: kotlinFiles({}),
       clock: () => now,
       offsetOf: (_) => now.offset,

@@ -162,30 +162,30 @@ void main() {
     );
   });
 
-  test(
-    'ShrinkPhotoWriter asks the phone to shrink the photo into out',
-    () async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      const channel = MethodChannel('test/files');
-      final calls = <MethodCall>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-            calls.add(call);
-            return (call.arguments as Map)['out'];
-          });
-      addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null),
-      );
-      await const ShrinkPhotoWriter(channel)
-          .write(File('/cache/shot.jpg'), File('/food/meal.jpg.tmp'), now);
-      expect(calls.single.method, 'shrinkPhoto');
-      expect(calls.single.arguments, {
-        'source': '/cache/shot.jpg',
-        'out': '/food/meal.jpg.tmp',
-      });
-    },
-  );
+  test('ShrinkPhotoWriter asks the phone to shrink the photo into out, '
+      'with the photo\'s time for its EXIF', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('test/files');
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return (call.arguments as Map)['out'];
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    await const ShrinkPhotoWriter(channel)
+        .write(File('/cache/shot.jpg'), File('/food/meal.jpg.tmp'), now);
+    expect(calls.single.method, 'shrinkPhoto');
+    expect(calls.single.arguments, {
+      'source': '/cache/shot.jpg',
+      'out': '/food/meal.jpg.tmp',
+      'taken': '2030:03:14 15:07:00',
+      'offset': '-07:00',
+    });
+  });
 
   group('estimates', () {
     test('editedRange keeps low at 0 or more and high above it', () {

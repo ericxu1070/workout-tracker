@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../account/progress_camera.dart' show Lens;
 
 import '../ui/pick_time.dart';
 import '../food/food_log.dart';
+import '../food/gallery.dart';
 import '../food/open_food_facts.dart';
 import '../food/scanner.dart';
 import '../log/app_state.dart';
@@ -99,6 +101,7 @@ class FoodScreen extends StatefulWidget {
     required this.guesses,
     required this.pickTime,
     required this.lookup,
+    this.gallery,
     this.lens,
     this.learn,
     this.forget,
@@ -123,6 +126,11 @@ class FoodScreen extends StatefulWidget {
   final Guesses guesses;
   final PickTime pickTime;
   final Future<Lookup> Function(String barcode) lookup;
+
+  /// The gallery the meal photos live in, which asks for photos an earlier
+  /// install saved when the shown day's log names some it cannot see; null
+  /// where the photos live in the app.
+  final Gallery? gallery;
 
   /// The in-app camera that takes several meal photos in a row; where there
   /// is none, Take photo opens the system camera for one.
@@ -171,10 +179,20 @@ class _FoodScreenState extends State<FoodScreen> {
   Day get _shownDay => _day ?? _today;
 
   @override
+  void initState() {
+    super.initState();
+    widget.food.addListener(_changed);
+    unawaited(widget.food.load());
+  }
+
+  @override
   void dispose() {
+    widget.food.removeListener(_changed);
     _undoTimer?.cancel();
     super.dispose();
   }
+
+  void _changed() => _refresh(_error);
 
   void _open(_Sheet s) => setState(() {
     _sheet = s;
@@ -235,11 +253,12 @@ class _FoodScreenState extends State<FoodScreen> {
 
   void _refresh(String? error) {
     final meals = widget.food.meals();
+    final changed = !listEquals(meals, _meals);
     setState(() {
       _meals = meals;
       _error = error;
     });
-    widget.onMeals?.call(meals);
+    if (changed) widget.onMeals?.call(meals);
   }
 
   Future<void> _save(Future<void> Function() run) async {
@@ -363,6 +382,20 @@ class _FoodScreenState extends State<FoodScreen> {
     if (mounted) _refresh(_error);
   }
 
+  /// Whether the log names a meal photo of [day] that is not listed.
+  bool _missing(Day day) {
+    final listed = {
+      for (final m in _meals)
+        for (final f in m.photos) photoName(f),
+    };
+    return widget.state.foodEstimates.keys.any(
+      (n) => switch (FoodLog.parse(n)) {
+        final at? => foodDay(at) == day && !listed.contains(n),
+        null => false,
+      },
+    );
+  }
+
   Meal _fresh(Meal meal) =>
       _meals
           .where((m) => m.at.epochSecond == meal.at.epochSecond)
@@ -458,6 +491,13 @@ class _FoodScreenState extends State<FoodScreen> {
             day: day,
             today: _today,
             error: _error,
+            access: switch (widget.gallery) {
+              final g? when _missing(day) => GalleryAccessNote(
+                g,
+                onChanged: widget.food.load,
+              ),
+              _ => null,
+            },
             goalMl: WaterLog.goalMl(
               widget.state,
               day,
@@ -629,6 +669,7 @@ class FoodPage extends StatelessWidget {
     this.onBack,
     this.undo,
     this.error,
+    this.access,
   });
 
   final AppState state;
@@ -650,6 +691,9 @@ class FoodPage extends StatelessWidget {
 
   /// The undo bar, laid above the photo buttons so it never covers them.
   final Widget? undo;
+
+  /// Under the meals: how to show the day's photos the app cannot see.
+  final Widget? access;
 
   @override
   Widget build(BuildContext context) {
@@ -833,6 +877,11 @@ class FoodPage extends StatelessWidget {
         ],
         if (shown.isEmpty)
           GroupHeader(day == today ? 'No meals yet today' : 'No meals logged'),
+        if (access case final a?)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.lg),
+            child: a,
+          ),
         for (final (g, ms) in groups) ...[
           GroupHeader(
             [
