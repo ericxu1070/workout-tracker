@@ -7,15 +7,21 @@ def arcCount : ℕ := 5
 def count : ℕ := 8
 
 inductive Target where
-  | plus | off | on (i : ℕ) | near (i : ℕ)
+  | plus | off | on (i : ℕ) | near (i : ℕ) | nudged (i : ℕ)
 deriving DecidableEq, Repr
+
+def Target.bubble : Target → Option ℕ
+  | .on i | .nudged i => some i
+  | _ => none
+
+def Target.keeps (p t : Target) : Bool := t == p || (p.bubble.isSome && t.bubble == p.bubble)
 
 inductive Haptic where
   | tap | tick
 deriving DecidableEq, Repr
 
 inductive Finger where
-  | none | held | press (t : Target) | drag
+  | none | held | press (t : Target) | nudge (t : Target) | drag
 deriving DecidableEq, Repr
 
 inductive Event where
@@ -37,11 +43,11 @@ deriving DecidableEq, Repr
 def Track.visible (m : Track) (i : ℕ) : Bool := i < arcCount || (m.bloomed && i < count)
 
 def corridor : Target → Bool
-  | .on i | .near i => i == middle || (arcCount ≤ i && i < count)
+  | .on i | .near i | .nudged i => i == middle || (arcCount ≤ i && i < count)
   | _ => false
 
 def Track.caught (m : Track) : Target → Option ℕ
-  | .on i => if m.visible i then some i else none
+  | .on i | .nudged i => if m.visible i then some i else none
   | .near i => if m.captured == some i && m.visible i then some i else none
   | _ => none
 
@@ -78,19 +84,24 @@ def Track.pick (i : ℕ) (m : Track) : Track × List ℕ :=
   if m.isOpen then (m.close, [i]) else (m, [])
 
 def Track.tapAt (t : Target) (m : Track) : Track × List Haptic × List ℕ :=
-  match t with
-  | .on i =>
+  if !m.isOpen then (m, [], []) else
+  match t.bubble with
+  | some i =>
     if m.visible i then
       if i == middle && !m.bloomed then ((m.bloomSubs false).1, [.tap], [])
       else ((m.pick i).1, [.tap], (m.pick i).2)
     else (m.close, [], [])
-  | _ => (m.close, [], [])
+  | none => (m.close, [], [])
 
 def Track.liftAt (t : Target) (m : Track) : Track × List Haptic × List ℕ :=
   match (m.follow true t).1.captured with
   | some i => (((m.follow true t).1.pick i).1, (m.follow true t).2 ++ [.tap],
       ((m.follow true t).1.pick i).2)
   | none => ((m.follow true t).1.close, (m.follow true t).2, [])
+
+def Track.liftTapping (p t : Target) (m : Track) : Track × List Haptic × List ℕ :=
+  (((m.liftAt t).1.tapAt p).1, (m.liftAt t).2.1 ++ ((m.liftAt t).1.tapAt p).2.1,
+    (m.liftAt t).2.2 ++ ((m.liftAt t).1.tapAt p).2.2)
 
 def Track.onPlus (m : Track) : Track × List Haptic × List ℕ :=
   match m.finger with
@@ -112,18 +123,25 @@ def Track.onMove (t : Target) (m : Track) : Track × List Haptic × List ℕ :=
   | .none => (m, [], [])
   | .press p =>
     if t = p then (m, [], [])
-    else (({ m with finger := .drag }.follow false t).1, ({ m with finger := .drag }.follow false t).2, [])
+    else
+      let f := if p.keeps t then Finger.nudge p else .drag
+      (({ m with finger := f }.follow false t).1, ({ m with finger := f }.follow false t).2, [])
+  | .nudge p =>
+    let f := if p.keeps t then Finger.nudge p else .drag
+    (({ m with finger := f }.follow false t).1, ({ m with finger := f }.follow false t).2, [])
   | _ => ((m.follow false t).1, (m.follow false t).2, [])
 
 def Track.onUp (m : Track) : Track × List Haptic × List ℕ :=
   match m.finger with
   | .none => (m, [], [])
   | .press t => { m with finger := .none }.tapAt t
+  | .nudge p => m.liftTapping p m.pos
   | _ => m.liftAt m.pos
 
 def Track.onLiftAt (t : Target) (m : Track) : Track × List Haptic × List ℕ :=
   match m.finger with
   | .held | .drag => m.liftAt t
+  | .nudge p => m.liftTapping p t
   | _ => (m, [], [])
 
 def Track.onWait (m : Track) : Track × List Haptic × List ℕ :=
@@ -195,6 +213,10 @@ theorem caught_visible (m : Track) (t : Target) (i : ℕ) (h : m.caught t = some
     simp only [Track.caught] at h
     split_ifs at h with hv
     · cases h; exact hv
+  | nudged j =>
+    simp only [Track.caught] at h
+    split_ifs at h with hv
+    · cases h; exact hv
   | near j =>
     simp only [Track.caught] at h
     split_ifs at h with hv
@@ -219,13 +241,60 @@ theorem lift_follow_quiet (t : Target) (m : Track) : (m.follow true t).2 = [] :=
 
 theorem tapAt_at_most_one (t : Target) (m : Track) : (m.tapAt t).2.1.length ≤ 1 := by
   unfold Track.tapAt
-  split
-  · split_ifs <;> simp
+  split_ifs
   · simp
+  · split
+    · split_ifs <;> simp
+    · simp
+
+theorem tapAt_picks_visible (t : Target) (m : Track) (i : ℕ) (h : i ∈ (m.tapAt t).2.2) :
+    m.visible i = true := by
+  unfold Track.tapAt at h
+  split_ifs at h
+  · simp at h
+  · split at h
+    · split_ifs at h with hv
+      · simp at h
+      · simp only [Track.pick] at h
+        split_ifs at h
+        · simp at h; subst h; exact hv
+        · simp at h
+      · simp at h
+    · simp at h
+
+theorem tapAt_pick_closes (t : Target) (m : Track) (h : (m.tapAt t).2.2 ≠ []) :
+    (m.tapAt t).1.isOpen = false := by
+  unfold Track.tapAt at h ⊢
+  cases ho : m.isOpen
+  · simp [ho] at h
+  · cases hb : t.bubble
+    · simp [Track.close]
+    · simp only [ho, hb] at h ⊢
+      split_ifs at h ⊢ <;> simp_all [Track.pick, Track.close]
 
 theorem lift_at_most_one (t : Target) (m : Track) : (m.liftAt t).2.1.length ≤ 1 := by
   unfold Track.liftAt
   split <;> simp [lift_follow_quiet]
+
+theorem liftAt_closes (t : Target) (m : Track) : (m.liftAt t).1.isOpen = false := by
+  unfold Track.liftAt
+  split
+  · simp only [Track.pick]; split_ifs <;> simp_all [Track.close]
+  · simp [Track.close]
+
+theorem tapAt_closed (t : Target) (m : Track) (h : m.isOpen = false) :
+    m.tapAt t = (m, [], []) := by
+  simp [Track.tapAt, h]
+
+theorem a_moved_press_lifts_as_a_drag (p t : Target) (m : Track) :
+    m.liftTapping p t = m.liftAt t := by
+  simp [Track.liftTapping, tapAt_closed _ _ (liftAt_closes t m)]
+
+theorem a_press_moved_within_the_tap_slop_opens_once_with_one_tap :
+    let r := run false [.plus, .wait, .down (.on 1), .move (.nudged 1), .up]
+    let w := run false [.plus, .wait, .down (.on 2), .move (.nudged 2), .move (.on 2), .up]
+    r.haptics = [.tap, .tick, .tap] ∧ r.picks = [1] ∧
+      w.haptics = [.tap, .tick, .tap] ∧ w.picks = [2] := by decide +kernel
 
 theorem one_haptic_per_action (m : Track) (e : Event) : (m.step e).2.1.length ≤ 1 := by
   cases e with
@@ -234,24 +303,13 @@ theorem one_haptic_per_action (m : Track) (e : Event) : (m.step e).2.1.length �
   | down t => simp only [Track.step, Track.onDown]; split <;> simp
   | move t =>
     simp only [Track.step, Track.onMove]
-    split
-    · simp
-    · split_ifs
-      · simp
-      · exact follow_at_most_one _ _ _
-    · exact follow_at_most_one _ _ _
+    split <;> (try split_ifs) <;> first | exact follow_at_most_one _ _ _ | simp
   | up =>
-    simp only [Track.step, Track.onUp]
-    split
-    · simp
-    · exact tapAt_at_most_one _ _
-    · exact lift_at_most_one _ _
+    simp only [Track.step, Track.onUp, a_moved_press_lifts_as_a_drag]
+    split <;> first | exact tapAt_at_most_one _ _ | exact lift_at_most_one _ _ | simp
   | liftAt t =>
-    simp only [Track.step, Track.onLiftAt]
-    split
-    · exact lift_at_most_one _ _
-    · exact lift_at_most_one _ _
-    · simp
+    simp only [Track.step, Track.onLiftAt, a_moved_press_lifts_as_a_drag]
+    split <;> first | exact lift_at_most_one _ _ | simp
   | wait =>
     simp only [Track.step, Track.onWait]
     split_ifs
@@ -272,13 +330,13 @@ theorem follow_open (lift : Bool) (t : Target) (m : Track) :
   unfold Track.follow; simp only [Track.collapse, Track.rest, Track.bloomSubs]
   split_ifs <;> simp_all
 
-theorem lift_picks_what_the_finger_caught (m : Track) (hf : m.finger = .held ∨ m.finger = .drag)
-    (ho : m.isOpen = true) :
+theorem lift_picks_what_the_finger_caught (m : Track)
+    (hf : m.finger = .held ∨ m.finger = .drag ∨ ∃ p, m.finger = .nudge p) (ho : m.isOpen = true) :
     (m.step .up).1.isOpen = false ∧ (m.step .up).1.finger = .none ∧
       (m.step .up).2.1 = ((m.follow true m.pos).1.captured.map fun _ => Haptic.tap).toList ∧
       (m.step .up).2.2 = (m.follow true m.pos).1.captured.toList := by
   have hm : (m.step .up) = m.liftAt m.pos := by
-    rcases hf with hf | hf <;> simp [Track.step, Track.onUp, hf]
+    rcases hf with hf | hf | ⟨p, hf⟩ <;> simp [Track.step, Track.onUp, hf, a_moved_press_lifts_as_a_drag]
   rw [hm]
   unfold Track.liftAt
   have := follow_open true m.pos m
@@ -314,12 +372,6 @@ theorem liftAt_picks_visible (t : Target) (m : Track) (i : ℕ) (h : i ∈ (m.li
     exact follow_captured_visible _ _ _ _ hj
   · simp at h
 
-theorem liftAt_closes (t : Target) (m : Track) : (m.liftAt t).1.isOpen = false := by
-  unfold Track.liftAt
-  split
-  · simp only [Track.pick]; split_ifs <;> simp_all [Track.close]
-  · simp [Track.close]
-
 theorem a_lift_never_ticks (t : Target) (m : Track) : Haptic.tick ∉ (m.liftAt t).2.1 := by
   unfold Track.liftAt
   split <;> simp [lift_follow_quiet]
@@ -332,31 +384,17 @@ theorem picks_only_what_shows (m : Track) (e : Event) (i : ℕ) (h : i ∈ (m.st
   | down t => simp only [Track.step, Track.onDown] at h; split at h <;> simp_all
   | move t =>
     simp only [Track.step, Track.onMove] at h
-    split at h
-    · simp_all
-    · split_ifs at h <;> simp_all
-    · simp_all
+    split at h <;> (try split_ifs at h) <;> simp_all
   | up =>
-    simp only [Track.step, Track.onUp] at h
+    simp only [Track.step, Track.onUp, a_moved_press_lifts_as_a_drag] at h
     split at h
-    · simp_all
-    · unfold Track.tapAt at h
-      split at h
-      · split_ifs at h with hv hm
-        · simp_all
-        · simp only [Track.pick] at h
-          split_ifs at h
-          · simp at h; subst h; simpa [Track.visible] using hv
-          · simp at h
-        · simp_all
-      · simp_all
+    · simp at h
+    · simpa [Track.visible] using tapAt_picks_visible _ _ _ h
+    · exact liftAt_picks_visible _ _ _ h
     · exact liftAt_picks_visible _ _ _ h
   | liftAt t =>
-    simp only [Track.step, Track.onLiftAt] at h
-    split at h
-    · exact liftAt_picks_visible _ _ _ h
-    · exact liftAt_picks_visible _ _ _ h
-    · simp at h
+    simp only [Track.step, Track.onLiftAt, a_moved_press_lifts_as_a_drag] at h
+    split at h <;> first | exact liftAt_picks_visible _ _ _ h | simp at h
   | wait =>
     simp only [Track.step, Track.onWait] at h
     simp at h
@@ -373,25 +411,18 @@ theorem a_pick_closes (m : Track) (e : Event) (h : (m.step e).2.2 ≠ []) :
   | down t => simp only [Track.step, Track.onDown] at h ⊢; split at h <;> simp_all
   | move t =>
     simp only [Track.step, Track.onMove] at h ⊢
-    split at h
-    · simp_all
-    · split_ifs at h <;> simp_all
-    · simp_all
+    split at h <;> (try split_ifs at h) <;> simp_all
   | up =>
-    simp only [Track.step, Track.onUp] at h ⊢
-    split
-    · simp_all
-    · unfold Track.tapAt at h ⊢
-      split
-      · split_ifs <;> simp_all [Track.pick, Track.bloomSubs]; split_ifs at h ⊢ <;> simp_all [Track.close]
-      · simp [Track.close]
+    simp only [Track.step, Track.onUp, a_moved_press_lifts_as_a_drag] at h ⊢
+    cases hf : m.finger <;> simp only [hf] at h ⊢
+    · simp at h
+    · exact liftAt_closes _ _
+    · exact tapAt_pick_closes _ _ h
+    · exact liftAt_closes _ _
     · exact liftAt_closes _ _
   | liftAt t =>
-    simp only [Track.step, Track.onLiftAt] at h ⊢
-    split
-    · exact liftAt_closes _ _
-    · exact liftAt_closes _ _
-    · simp_all
+    simp only [Track.step, Track.onLiftAt, a_moved_press_lifts_as_a_drag] at h ⊢
+    split <;> first | simp_all; done | exact liftAt_closes _ _
   | wait => simp [Track.step, Track.onWait] at h
 
 theorem follow_tick (lift : Bool) (t : Target) (m : Track) (h : (m.follow lift t).2 = [.tick]) :
@@ -412,6 +443,7 @@ theorem a_tick_on_a_move_is_a_new_catch (m : Track) (t : Target)
     · simp [hp] at h
     · simp only [hp, ↓reduceIte] at h ⊢
       exact follow_tick _ _ _ h
+  · exact follow_tick _ _ _ h
   · exact follow_tick _ _ _ h
 
 theorem a_rest_blooms_with_one_tick (m : Track) (h : m.timer = true) (ho : m.isOpen = true)

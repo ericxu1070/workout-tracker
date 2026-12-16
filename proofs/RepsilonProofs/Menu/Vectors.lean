@@ -11,6 +11,7 @@ def Target.json : Target → Json
   | .off => Json.arr #["off"]
   | .on i => Json.arr #["on", toJson i]
   | .near i => Json.arr #["near", toJson i]
+  | .nudged i => Json.arr #["nudged", toJson i]
 
 def Event.json : Event → Json
   | .plus => Json.arr #["plus"]
@@ -31,10 +32,17 @@ def targets : List Target :=
 
 def downs : List Target := .off :: (List.range count).map .on ++ [.on 2, .on 5, .on 6, .on 7]
 
+def nudges : Target → List Event
+  | .on i => [.move (.nudged i), .move (.nudged i), .move (.nudged i)]
+  | _ => []
+
 def legal (m : Track) : List Event :=
   match m.finger with
   | .none => if m.isOpen then .plus :: .wait :: downs.map .down else [.plus, .hold, .wait]
-  | .press p => [.up, .up, .up, .up, .up, .up] ++ (targets.filter (· ≠ p)).map .move
+  | .press p => [.up, .up, .up, .up, .up, .up] ++ nudges p ++ (targets.filter (· ≠ p)).map .move
+  | .nudge p => [.up, .up, .up, .up, .wait, .wait] ++ (nudges p ++ [Event.move p, .move p]).filter (· ≠ Event.move m.pos) ++
+    (targets.filter (· ≠ m.pos)).map .move ++
+    ((targets.filter (· ≠ m.pos)).take 9).map .liftAt
   | _ => [.up, .up, .up, .up, .wait, .wait] ++ (targets.filter (· ≠ m.pos)).map .move ++
     ((targets.filter (· ≠ m.pos)).take 9).map .liftAt
 
@@ -63,7 +71,12 @@ def named : List (Bool × List Event) := [
   (false, [.hold, .move (.on 3), .move (.near 3), .up]),
   (false, [.hold, .move (.near 3), .up]),
   (false, [.hold, .move .off, .liftAt (.on 3)]),
-  (false, [.hold, .move (.on 2), .wait, .liftAt (.on 6)])]
+  (false, [.hold, .move (.on 2), .wait, .liftAt (.on 6)]),
+  (false, [.plus, .wait, .down (.on 1), .move (.nudged 1), .up]),
+  (false, [.plus, .wait, .down (.on 2), .move (.nudged 2), .move (.on 2), .up]),
+  (false, [.plus, .wait, .plus, .wait, .down (.on 2), .up, .down (.on 6), .move (.nudged 6), .up]),
+  (true, [.plus, .wait, .down (.on 4), .move (.nudged 4), .move .off, .move (.on 0), .up]),
+  (false, [.plus, .wait, .down (.on 3), .move (.nudged 3), .liftAt (.on 3)])]
 
 def menuCases : List (Bool × List Event) :=
   named ++ ((List.range 360).map fun n => (false, walk false (n * 7919 + 1) (3 + n % 9))) ++
