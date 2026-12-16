@@ -828,7 +828,9 @@ final class SpringCurve extends Curve {
 /// Every duration, curve and spring the app moves by. Read durations through
 /// [Motion.of] so Android's Remove animations cuts them.
 abstract final class Motion {
-  /// DESIGN rule 3: about 210 ms with no overshoot.
+  /// DESIGN rule 3's spring. Its damping rounds just past critical, so
+  /// Flutter runs it overdamped: no overshoot, settled in about 450 ms from
+  /// rest (ADR 76).
   static final highlight = SpringDescription.withDampingRatio(
     mass: 1,
     stiffness: 800,
