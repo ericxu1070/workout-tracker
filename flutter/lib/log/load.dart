@@ -126,13 +126,32 @@ double? effectiveLoad(
   double? addedLb,
   double? bodyweightLb, [
   ExerciseMeta? meta,
-]) {
+]) => _load(builtins, exercise, weightLb, addedLb, bodyweightLb, meta, true);
+
+double? foldLoad(
+  Builtins builtins,
+  String exercise,
+  double weightLb,
+  double? addedLb,
+  double? bodyweightLb, [
+  ExerciseMeta? meta,
+]) => _load(builtins, exercise, weightLb, addedLb, bodyweightLb, meta, false);
+
+double? _load(
+  Builtins builtins,
+  String exercise,
+  double weightLb,
+  double? addedLb,
+  double? bodyweightLb,
+  ExerciseMeta? meta,
+  bool exact,
+) {
   final factor = builtins.factor(exercise, meta);
   if (factor == null) return weightLb;
   final added = addedLb ?? weightLb;
   if (bodyweightLb == null) return null;
   final extra = isAssisted(exercise, meta) ? -added.abs() : added;
-  if (!factor.isFinite || !bodyweightLb.isFinite || !extra.isFinite) {
+  if (!exact || !factor.isFinite || !bodyweightLb.isFinite || !extra.isFinite) {
     return factor * bodyweightLb + extra;
   }
   return (Exact.of(factor) * Exact.of(bodyweightLb) + Exact.of(extra))

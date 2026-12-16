@@ -6,6 +6,7 @@ import 'package:repsilon/food/open_food_facts.dart';
 import 'package:repsilon/history/history_math.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/body_weight.dart';
+import 'package:repsilon/log/digest.dart';
 import 'package:repsilon/log/builtins.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/exact.dart';
@@ -49,6 +50,22 @@ final _factors = {
   for (final MapEntry(:key, :value) in defaultBodyweightFactors.entries)
     if (const Builtins().factor(key) == value) (value * 100).round(): key,
 };
+
+List<String> _pushUps(double bodyweightLb, double addedLb, int reps) {
+  const at = '2030-03-08T18';
+  return [
+    '{"v":2,"seq":1,"ts":"$at:00:00-08:00","type":"session_start",'
+        '"session_id":"s1","program":"gzclp","day":"A2","mode":"open"}',
+    '{"v":2,"seq":2,"ts":"$at:05:00-08:00","type":"set","session_id":"s1",'
+        '"exercise":"push_up","tier":"t3","stage":"3x15+","set_index":0,'
+        '"target_reps":$reps,"actual_reps":$reps,"target_weight":0,'
+        '"weight":0,"amrap":true,"added_lb":$addedLb,'
+        '"bodyweight_lb":$bodyweightLb}',
+    '{"v":2,"seq":3,"ts":"$at:20:00-08:00","type":"session_end",'
+        '"session_id":"s1","program":"gzclp","day":"A2",'
+        '"started_at":"$at:00:00-08:00","duration_sec":1200}',
+  ];
+}
 
 void main() {
   group('the 7-day average to tenths', () {
@@ -241,6 +258,27 @@ void main() {
 
     test('20,955 m in 2:05:00 is 6.25 mph, shown 6.3', () {
       expect(cardioPace('cycling', DistanceUnit.mi, 20955, 7500), '6.3 mph');
+    });
+  });
+
+  group('the fold', () {
+    test('82.5 lb of push-ups for 12 is a record of 116, 115.5 up', () {
+      expect(
+        digest(_pushUps(125.0, 2.5, 12), Day(2030, 3, 15)),
+        contains(' e1rm=116 '),
+      );
+    });
+
+    test("an estimate keeps Kotlin's double sum, so no history changes", () {
+      final sum = 0.64 * 100.5 + 10.0;
+      expect(sum, isNot(74.32));
+      final state = AppState.fold([
+        for (final l in _pushUps(100.5, 10.0, 10)) ?LogCodec.decode(l),
+      ]);
+      expect(
+        state.strength.estimates['push_up'],
+        e1rm(sum, 10, rirForSet(null, true)),
+      );
     });
   });
 }
