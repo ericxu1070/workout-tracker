@@ -21,13 +21,15 @@ Eric asked for one-off suggestions on the Muscles card's Untrained view: the top
 - **Sets × reps.** 3 × 10 to 15 for rep moves (3 × 8 for the harder pike and diamond push-ups), 3 × 30 s for holds (Quick log's own default for a hold, `quickDefaults`), 2 × 6 for the Nordic curl. A one-sided move logs its count a side.
 - **The row** (Eric, 2026-12-14, after #290). Two lines, the move's name and the muscle it is listed for in fg2, with a primary Log pill on the same line at any width and text size: the name wraps within its column, and the pill keeps its size, centered on the two lines. The row shows no sets, reps or seconds; the suggestion shows where it is logged.
 - **How to.** A tap on the name and muscle opens the move's lift page, the page Exercises opens, with its figure and steps; they press like a tappable row and read "Crunch, how to". Only Log logs.
-- **Log, for reps.** One tap writes the suggestion through `Commands.quickLog`, the one-off sets of #230, with no weight and the same count on each side of a one-sided move, through the same `apply` the lift page uses. The undo bar is the confirmation, and it names what was written ("Saved Crunch · 3 × 15", with Undo). Log ignores a second tap within `Motion.once`, as every button that writes does. The move's sets are meant for a few quick minutes at home, so the Quick log sheet would be a second tap per move.
-- **Log, for a hold** (any id the catalog marks as a hold, `Builtins.hold`). Log opens a hold timer in a sheet (`flutter/lib/home/hold_timer.dart`) instead of logging:
-  - The suggested seconds on a `Stepper`, 5 s a tap, each side's for a one-sided hold, until Start.
+- **Log** (Eric, 2026-12-15: "the log button should still bring up the options to choose time per side or sets and reps, give greyed out default options which are overwriteable"). Log opens a sheet (`flutter/lib/home/home_log.dart`) titled with the move and its muscle, holding the fields that fit the move: Sets, then Reps, or Seconds for a hold; a one-sided move has an L and an R field for each side. Every field starts empty with the suggestion greyed in it, as a `NumberField` placeholder. Typing replaces it; a field left empty logs its suggestion, and an empty R logs what L logs, as Quick log's R does. A count out of Quick log's ranges dims Log until it is fixed or cleared. Log writes through `Commands.quickLog`, the one-off sets of #230, with no weight, and its label says what it writes ("Log 3 × 15"). The undo bar confirms it ("Saved Crunch · 3 × 15", with Undo). Log ignores a second tap within `Motion.once`, as every button that writes does.
+  - No switch between time and reps. The log reads a set's count as seconds or reps by its exercise, not its line: a hold's count is always seconds (`asHold` in both apps) and every reader keys that off `Builtins.hold`. Reps on a hold has no shape, and seconds on a rep move would need a timed-set shape that both apps read, so each move shows only the fields its log holds (the lead's call, 2026-12-15).
+  - No weight field: a weight goes through Quick log on the move's page, as before.
+- **The hold timer** (any id the catalog marks as a hold, `Builtins.hold`). A hold's sheet has Timer beside Log, which turns the sheet into a hold timer (`flutter/lib/home/hold_timer.dart`) starting from the seconds in the L (or only) field:
+  - The seconds on a `Stepper`, 5 s a tap, each side's for a one-sided hold, until Start.
   - Start runs the stretch player (`StretchPlayerState`, ADR 15) over one move built from the hold: its get-ready, the hold, and for a one-sided hold the switch and the second side, with its `CountdownRing` and its cues (the move's name, Start, 3, 2, 1, Switch) through the stretch coach, so the voice and taps follow the Stretching settings. Not a second timer.
   - The end writes one set: `Commands.quickLog` with one set of the seconds held on the left (or only) side, and on the right. One hold is one set; Log again for the next.
   - Stop logs what was held so far. On a one-sided hold's first side it reads Next side and ends that side, so both sides are held before Stop logs; `quickLog` takes no 0 for a side. Stop is dimmed while getting ready, switching sides, and the first half second of a side, so each side logs at least 1 s, and it hands on once.
-  - Cancel, dismissing the sheet, or Back stops the timer and logs nothing.
+  - Cancel stops the timer and logs nothing, and comes back to the fields as they were typed. Dismissing the sheet, or Back, stops it and closes the sheet.
   - The screen stays on from Start until the timer ends, stops or leaves, through `keepOn` on the screen channel (`flutter/lib/platform/screen.dart`, `Screen.kt`), the hold the stretch player takes too, as the Kotlin player's `keepScreenOn` does. The gym pass's brightness and this hold are separate: the screen stays on while either holds it. A paused app keeps the hold, as Kotlin's does; the window's flag does nothing while it is out of sight.
   - No new event shape: what a hold writes is a quick log's one-off sets, as a Quick log of the same seconds writes.
 
@@ -56,6 +58,7 @@ The rest of the list (push-up, pike push-up, glute bridge, bodyweight squat, sup
 - `flutter/lib/home/train_at_home.dart`
 - `flutter/lib/home/muscles_card.dart`
 - `flutter/lib/home/home_screen.dart`
+- `flutter/lib/home/home_log.dart`
 - `flutter/lib/home/hold_timer.dart`
 - `flutter/lib/platform/screen.dart`
 - `flutter/android/app/src/main/kotlin/dev/gzclp/tracker/Screen.kt`
