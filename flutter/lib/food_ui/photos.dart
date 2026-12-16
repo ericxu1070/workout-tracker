@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../food/exif.dart';
@@ -60,6 +61,24 @@ final class CopyPhotoWriter implements MealPhotoWriter {
     if (bytes.isEmpty) throw const FormatException('Empty photo');
     await out.writeAsBytes(bytes, flush: true);
   }
+}
+
+/// Writes each meal photo through the phone's `shrinkPhoto` on [channel]:
+/// one longer than 1,440 px is turned upright and saved at 1,440 px on its
+/// longest edge as a JPEG at quality 82, as [PickerPhotos] gets them, keeping
+/// its capture time; a smaller one is copied as it is. So an in-app camera
+/// shot takes no more room than a picked photo.
+final class ShrinkPhotoWriter implements MealPhotoWriter {
+  const ShrinkPhotoWriter(this.channel);
+
+  final MethodChannel channel;
+
+  @override
+  Future<void> write(File source, File out, Stamp at) =>
+      channel.invokeMethod<String>('shrinkPhoto', {
+        'source': source.path,
+        'out': out.path,
+      });
 }
 
 /// How old a photo's time may be and still be its meal's.
