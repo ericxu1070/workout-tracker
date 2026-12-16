@@ -21,13 +21,13 @@ void main() {
       final passes = PassStore(MemoryStore());
       final AccountKit kit = (
         pass: passes,
-        progress: shelf.photos,
+        album: shelf.album,
+        gallery: null,
         photos: shelf.source,
         scan: (List<String> formats) async {
           asked.add(formats);
           return const ScanCode('NB-0420-1337', 'code128');
         },
-        saveToGallery: shelf.save,
         saveVideo: null,
         lens: null,
         brighten: (bool on) async => bright.add(on),

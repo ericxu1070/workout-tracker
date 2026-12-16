@@ -1,6 +1,6 @@
 # 55. Progress photos and the gym pass stay on the phone, outside the log
 
-Status: Accepted. New in the Flutter port (Eric, 2026-12-14); the Kotlin app has neither.
+Status: Accepted. New in the Flutter port (Eric, 2026-12-14); the Kotlin app has neither. Where progress photos are stored is superseded by ADR 75: they live in the gallery.
 
 ## Context
 

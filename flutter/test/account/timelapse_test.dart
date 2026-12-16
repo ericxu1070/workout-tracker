@@ -12,7 +12,7 @@ import 'keep_fixtures.dart';
 
 Widget _page(Shelf shelf, List<TimelapseVideo> saved) => host(
   ProgressScreen(
-    photos: shelf.photos,
+    album: shelf.album,
     source: shelf.source,
     now: () => now,
     takenAt: (_) async => null,
@@ -174,7 +174,7 @@ void main() {
   testWidgets('every photo fills a 3 by 4 frame as the camera guide framed '
       'it, whatever its own shape', (tester) async {
     final shelf = Shelf().seeded();
-    File('${shelf.photos.dir.path}/${FoodLog.name(day(today.minusDays(90)))}')
+    File('${shelf.folder.path}/${FoodLog.name(day(today.minusDays(90)))}')
         .writeAsBytesSync(
           silhouette(0x2f3b4c, 0xc8b8a6, 60, width: 160, height: 90),
         );
