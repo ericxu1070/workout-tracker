@@ -189,6 +189,9 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Log').first);
     await settle(tester);
+    expect(rig.store.state.oneOffs, isEmpty);
+    await tester.tap(find.textContaining(RegExp(r'^Log \d')));
+    await settle(tester);
     final written = rig.store.state.oneOffs.keys.single;
     expect(find.textContaining(RegExp(r'^Saved .+ · \d+ × ')), findsOneWidget);
     await tester.tap(find.text('Undo'));
