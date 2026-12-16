@@ -84,7 +84,7 @@ void main() {
       expect(Haptics.on, isTrue);
       expect(
         tester.getSemantics(find.bySemanticsLabel('Haptics').last),
-        containsSemantics(
+        isSemantics(
           label: 'Haptics',
           hasToggledState: true,
           isToggled: true,
