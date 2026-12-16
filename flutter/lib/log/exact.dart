@@ -12,6 +12,9 @@ final class Exact {
   /// The decimal Kotlin prints for the finite [v]: its shortest digits.
   factory Exact.of(double v) {
     if (!v.isFinite) throw ArgumentError.value(v, 'v', 'not finite');
+    if (v == v.truncateToDouble() && v.abs() <= 9007199254740992) {
+      return Exact._(BigInt.from(v), BigInt.one);
+    }
     final s = doubleToString(v);
     final e = s.indexOf('E');
     final mantissa = e < 0 ? s : s.substring(0, e);
@@ -31,9 +34,16 @@ final class Exact {
   final BigInt _n;
   final BigInt _d;
 
-  Exact operator +(Exact o) => Exact._(_n * o._d + o._n * _d, _d * o._d);
+  Exact operator +(Exact o) => _d == o._d
+      ? Exact._(_n + o._n, _d)
+      : Exact._reduced(_n * o._d + o._n * _d, _d * o._d);
 
-  Exact operator -(Exact o) => Exact._(_n * o._d - o._n * _d, _d * o._d);
+  Exact operator -(Exact o) => this + -o;
+
+  static Exact _reduced(BigInt n, BigInt d) {
+    final g = n.gcd(d);
+    return g > BigInt.one ? Exact._(n ~/ g, d ~/ g) : Exact._(n, d);
+  }
 
   Exact operator *(Exact o) => Exact._(_n * o._n, _d * o._d);
 
