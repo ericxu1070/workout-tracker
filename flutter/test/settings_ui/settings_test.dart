@@ -46,8 +46,6 @@ void main() {
         'Goals',
         'Stretching',
         'Reminders',
-        'Save meal photos',
-        'Pictures/Food',
         'Appearance',
         'The science behind Repsilon',
         'Advanced',
@@ -112,12 +110,11 @@ void main() {
       expect(colorOf(tester, 'Sync failed'), Palettes.darkBlue.red);
     });
 
-    testWidgets('Save meal photos switches the setting', (tester) async {
-      final host = Host();
-      await root(tester, host);
-      expect(host.model.prefs.saveToGallery, isTrue);
-      await tapLabel(tester, 'Save meal photos to Pictures/Food');
-      expect(host.model.prefs.saveToGallery, isFalse);
+    testWidgets('Settings has no Save meal photos row: every meal photo '
+        'is in the gallery', (tester) async {
+      await root(tester, Host());
+      expect(find.text('Save meal photos'), findsNothing);
+      expect(find.text('Pictures/Food'), findsNothing);
     });
 
     testWidgets('Allow notifications shows while they are off and asks', (
@@ -140,7 +137,7 @@ void main() {
       expect(text('Bar and plates'), findsOneWidget);
       await tapLabel(tester, 'Back');
       expect(text('Bar and plates'), findsNothing);
-      expect(text('Save meal photos'), findsOneWidget);
+      expect(text('Appearance'), findsOneWidget);
     });
   });
 

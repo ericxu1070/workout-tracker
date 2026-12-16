@@ -239,32 +239,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SizedBox(height: Space.xxl),
       Group(
         children: [
-          GroupRow(
-            first: true,
-            glyph: Glyph.image,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Txt('Save meal photos', TextStyles.body),
-                    Txt('Pictures/Food', TextStyles.footnote, color: p.fg2),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Space.sm),
-              Toggle(
-                prefs.saveToGallery,
-                'Save meal photos to Pictures/Food',
-                (on) => _set((p) => p.saveToGallery = on),
-              ),
-            ],
-          ),
-        ],
-      ),
-      const SizedBox(height: Space.xxl),
-      Group(
-        children: [
           PageRow(
             'Appearance',
             () => open(SettingsPage.appearance),

@@ -8,6 +8,7 @@ import 'package:repsilon/account/progress_camera.dart';
 import 'package:repsilon/ui/pick_time.dart';
 import 'package:repsilon/food/classifier.dart';
 import 'package:repsilon/food/food_log.dart';
+import 'package:repsilon/food/gallery.dart';
 import 'package:repsilon/food/nutrition.dart';
 import 'package:repsilon/food/open_food_facts.dart';
 import 'package:repsilon/food/scanner.dart';
@@ -180,15 +181,24 @@ final guesses = [
   Prediction('Pancakes', 0.29, KcalRange(400, 650)),
 ];
 
-/// A folder of meal photos and the fakes the Food tab talks to.
+/// A folder of meal photos, or with a [gallery] the gallery's Meals, and
+/// the fakes the Food tab talks to.
 final class Kit {
-  Kit({bool failWrites = false})
+  Kit({bool failWrites = false, this.gallery})
     : dir = Directory.systemTemp.createTempSync('food_ui') {
-    food = FoodLog(Directory('${dir.path}/food'), SyncWriter(fail: failWrites));
+    food = FoodLog(switch (gallery) {
+      final g? => GalleryShelf(
+        g,
+        mealsFolder,
+        Directory('${dir.path}/scratch'),
+      ),
+      null => DirShelf(Directory('${dir.path}/food')),
+    }, SyncWriter(fail: failWrites));
     addTearDown(() => dir.deleteSync(recursive: true));
   }
 
   final Directory dir;
+  final Gallery? gallery;
   late final FoodLog food;
   final photos = FakePhotos();
   FakeCamera? camera;
@@ -248,6 +258,7 @@ final class Kit {
     now: () => clock,
     apply: log.apply,
     food: food,
+    gallery: gallery,
     photos: photos,
     guesses: (f) async => guesses,
     pickTime: pickTime ?? (t) async => null,
