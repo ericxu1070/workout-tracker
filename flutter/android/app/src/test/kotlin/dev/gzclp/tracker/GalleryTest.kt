@@ -130,7 +130,10 @@ class GalleryTest {
         assertArrayEquals(arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED), Gallery.wanted())
     }
 
-    /** MediaStore's images: rows in memory, each file under [dir] by its id, owned by this app unless added with another owner. */
+    /**
+     * MediaStore's images: rows in memory, each file under [dir] by its id, owned by this app unless added with another owner. Publishing
+     * clears `DATE_TAKEN`, as a Galaxy S21's scan of a JPEG with no EXIF time did.
+     */
     class Store : ContentProvider() {
         companion object {
             lateinit var dir: File
@@ -172,6 +175,7 @@ class GalleryTest {
             val row = row(uri) ?: throw SecurityException("not found")
             if (row.getAsString(OWNER) != context!!.packageName) throw SecurityException("not yours")
             row.putAll(values)
+            if (values?.getAsInteger(MediaColumns.IS_PENDING) == 0) row.putNull(MediaStore.Images.Media.DATE_TAKEN)
             if (cutOnPublish && values?.getAsInteger(MediaColumns.IS_PENDING) == 0) File(dir, "${row.getAsInteger(MediaColumns._ID)}").writeBytes(byteArrayOf(1))
             return 1
         }

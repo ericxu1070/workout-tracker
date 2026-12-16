@@ -60,12 +60,12 @@ object Gallery {
             put(MediaColumns.MIME_TYPE, "image/jpeg")
             put(MediaColumns.RELATIVE_PATH, "$folder/")
             put(MediaColumns.IS_PENDING, 1)
-            put(Images.Media.DATE_TAKEN, takenMs)
         }
         val uri = resolver.insert(images, values) ?: error("Could not save to the gallery")
         try {
             resolver.openOutputStream(uri)?.use { out -> source.inputStream().use { it.copyTo(out) } } ?: error("Could not save to the gallery")
             resolver.update(uri, ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }, null, null)
+            resolver.update(uri, ContentValues().apply { put(Images.Media.DATE_TAKEN, takenMs) }, null, null)
             val back = read(context, uri) ?: error("The gallery lost $name")
             check(back["name"] == name && back["folder"] == folder && back["size"] == source.length()) { "The gallery changed $name" }
             return back

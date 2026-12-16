@@ -67,6 +67,7 @@ final class PhotoAlbum {
   final File file;
   final _categories = <PhotoCategory>[];
   final _of = <String, int>{};
+  var _renaming = false;
 
   static String _name(Meal shot) => shot.file.uri.pathSegments.last;
 
@@ -76,8 +77,10 @@ final class PhotoAlbum {
 
   /// Files each photo in no folder under the first category when [file]
   /// names none for it, adds a category for each folder no category names,
-  /// and saves the list when it changed or was never saved.
+  /// and saves the list when it changed or was never saved. It waits while
+  /// [rename] moves photos, whose new folder no category names yet.
   void sync() {
+    if (_renaming) return;
     final ids = {for (final c in _categories) c.id};
     final named = {for (final c in _categories) _key(folderName(c.name))};
     var changed = !file.existsSync();
@@ -135,11 +138,20 @@ final class PhotoAlbum {
       for (final s in shots)
         if (_folderOf(s) != to) s,
     ];
-    if (moving.isNotEmpty && !await photos.move(moving, to)) return false;
-    final i = _categories.indexWhere((c) => c.id == id);
-    _categories[i] = (id: id, name: name.trim());
-    _save();
-    return true;
+    _renaming = true;
+    final bool moved;
+    try {
+      moved = moving.isEmpty || await photos.move(moving, to);
+    } finally {
+      _renaming = false;
+    }
+    if (moved) {
+      final i = _categories.indexWhere((c) => c.id == id);
+      _categories[i] = (id: id, name: name.trim());
+      _save();
+    }
+    sync();
+    return moved;
   }
 
   void move(int from, int to) {

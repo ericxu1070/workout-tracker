@@ -188,9 +188,35 @@ void main() {
       ..consent = false;
     await p.album.photos.load();
     expect(await p.album.rename(arms.id, 'Arms'), isFalse);
-    expect(p.album.categories.last.name, 'Biceps');
+    expect([for (final c in p.album.categories) c.name], [
+      'Body',
+      'Biceps',
+      'Arms',
+    ]);
+    expect(p.album.of(arms.id), hasLength(1));
     expect(await p.album.delete(arms.id), isFalse);
-    expect(p.album.categories, hasLength(2));
+    expect(p.album.categories, hasLength(3));
+  });
+
+  testWidgets('renaming a category in Edit leaves one category of that name, '
+      'though the move shows its folder first', (tester) async {
+    final media = FakeMediaStore()
+      ..add('$bodyFolder/Body', '20300211T080000-0700.jpg', [1])
+      ..add('$bodyFolder/Side', '20300212T080000-0700.jpg', [2]);
+    final p = _progress(media, dir);
+    await keep.screen(tester);
+    await tester.pumpWidget(p.page);
+    await keep.settle(tester);
+    await tester.tap(find.text('Edit'));
+    await keep.settle(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Rename Side')));
+    await keep.settle(tester);
+    await tester.enterText(find.byType(EditableText), 'Arms');
+    await keep.settle(tester);
+    await tester.tap(find.text('Save name'));
+    await keep.settle(tester);
+    expect(media.namesIn('$bodyFolder/Arms'), ['20300212T080000-0700.jpg']);
+    expect([for (final c in p.album.categories) c.name], ['Body', 'Arms']);
   });
 
   group('meals from an earlier install', () {
