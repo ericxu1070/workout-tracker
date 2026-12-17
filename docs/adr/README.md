@@ -82,3 +82,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [83. Quick log and Top sets open over the tab; a workout bar and one workout notification follow an open workout](0083-log-over-the-tab-and-the-workout-bar.md)
 - [84. Test builds can load a made-up year of play data](0084-play-data-for-test-builds.md)
 - [85. No line under a label explains it](0085-no-explainer-text.md)
+- [86. The setup's steps and the back stack are proved in Lean and replayed against the code](0086-onboarding-navigation-proved.md)

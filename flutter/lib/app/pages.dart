@@ -19,6 +19,7 @@ import '../engine/norms.dart';
 import '../exercises/body_weight_screen.dart';
 import '../exercises/exercises_screen.dart';
 import '../exercises/lift_screen.dart';
+import '../onboarding/profile.dart';
 import '../strength_ui/strength_screen.dart';
 import '../food/classifier.dart';
 import '../food/food_log.dart';
@@ -661,6 +662,9 @@ final class Pages {
       initialView: fromStrength && NormLift.of(id) != null ? 2 : 0,
       onBack: () => Navigator.of(context).maybePop(),
       onStrength: () => strength(context),
+      onBody: model.prefs.profileBody || !model.prefs.profileDue
+          ? null
+          : () => settings.push(context, (_) => ProfileBodyPage(model: model)),
     ),
   );
 

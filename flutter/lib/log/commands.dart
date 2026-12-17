@@ -923,7 +923,7 @@ abstract final class Commands {
       sec = i32(
         sec +
             i32(
-              i32((x.sets ?? 1) * (_topSetSec + Wave.restSec(x.count))) +
+              i32((x.sets ?? 1) * (topSetSec + Wave.restSec(x.count))) +
                   _topChangeoverSec,
             ),
       );
@@ -1798,7 +1798,7 @@ abstract final class Commands {
   static const Range quickSets = (first: 1, last: 10);
   static const Range quickReps = (first: 1, last: 100);
   static const Range quickSeconds = (first: 1, last: 600);
-  static const _topSetSec = 40;
+  static const topSetSec = 40;
   static const _topChangeoverSec = 120;
   static const topDurationStepSec = 300;
   static const Range cardioDistanceM = (first: 1, last: 1000000);

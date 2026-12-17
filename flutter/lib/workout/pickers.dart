@@ -3,8 +3,10 @@ import 'package:flutter/widgets.dart';
 import '../history/history_math.dart' show MuscleGroup, setsLine;
 import '../log/app_state.dart';
 import '../log/commands.dart';
+import '../engine/programs.dart' show Slot;
 import '../log/events.dart';
 import '../log/load.dart';
+import '../log/muscles.dart' show Muscle;
 import '../log/stats.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
@@ -91,14 +93,33 @@ const quickSetsDefault = 1;
   return (hold ? 30 : 10, null);
 }
 
+/// The muscle groups a swap of [ex] opens filtered to: those of its primary
+/// muscles, else those of the day it is in (ADR 86).
+Set<MuscleGroup> swapGroups(AppState state, Exercise ex) {
+  Set<MuscleGroup> of(String id) => {
+    for (final m in state.builtins.targets(id)?.primary ?? const <Muscle>[])
+      MuscleGroup.ofMuscle(m),
+  };
+  final own = of(ex.swappedFrom ?? ex.id);
+  if (own.isNotEmpty) return own;
+  return {
+    for (final s in state.active?.day.slots ?? const <Slot>[]) ...of(s.ex),
+  };
+}
+
 /// The Swap sheet: a search for what replaces [ex] in this workout, or, with
-/// [create], whether to make the typed name a new exercise.
+/// [create], whether to make the typed name a new exercise. With nothing
+/// typed it lists the exercises of the muscle groups in [filter], at first
+/// [swapGroups]; a chip adds or drops a group, and Show all exercises clears
+/// them ([onFilter]).
 List<Widget> swapSheet(
   AppState state,
   Exercise ex,
   String name,
   bool create,
+  Set<MuscleGroup>? filter,
   void Function(String name, bool create) update,
+  ValueChanged<Set<MuscleGroup>> onFilter,
   ValueChanged<String> confirm,
 ) {
   final q = name.trim();
@@ -118,9 +139,23 @@ List<Widget> swapSheet(
           Commands.swap(state, ex, m.name).isNotEmpty)
         m.name,
   ];
+  final groups = filter ?? swapGroups(state, ex);
+  final listed = q.isNotEmpty
+      ? const <String>[]
+      : ([
+          for (final m in state.moves.values)
+            if (m.id != ex.id &&
+                (groups.isEmpty ||
+                    (state.builtins.targets(m.id)?.primary ?? const []).any(
+                      (x) => groups.contains(MuscleGroup.ofMuscle(x)),
+                    )) &&
+                Commands.swap(state, ex, m.name).isNotEmpty)
+              m.name,
+        ]..sort());
   final picks = [
     if (ex.swappedFrom != null && q.isEmpty) ('Back to $original', original),
     for (final m in found.take(4)) (m, m),
+    for (final m in listed) (m, m),
   ];
   final events = Commands.swap(state, ex, q);
   final creates = events.any((e) => e is ExerciseDefine);
@@ -130,6 +165,23 @@ List<Widget> swapSheet(
       name,
       (v) => update(v.length > 40 ? v.substring(0, 40) : v, false),
     ),
+    if (q.isEmpty)
+      Wrap(
+        spacing: Space.sm,
+        runSpacing: Space.sm,
+        children: [
+          for (final g in MuscleGroup.values)
+            FilterChip(
+              g.label,
+              groups.contains(g),
+              () => onFilter(
+                groups.contains(g) ? ({...groups}..remove(g)) : {...groups, g},
+              ),
+            ),
+          if (groups.isNotEmpty)
+            SmallPill('Show all exercises', () => onFilter(const {})),
+        ],
+      ),
     Suggestions(picks, confirm),
     PillButton(
       q.isEmpty

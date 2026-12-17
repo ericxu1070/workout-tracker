@@ -574,28 +574,47 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 **Verdict.** The dip ladder's first step (bench dip, then dip) **matches** McKenzie; dip to ring dip is a simplification (similar activation). The push-up ladder's first three steps: **simplification**. Incline and knee push-ups both sit well under the regular push-up, as Wurm measured, but which of the two is easier depends on the bench height (a high bench under the knee push-up, a low one above it). The steps past the push-up, and the other five ladders: **still no source**. They follow load where section 16 has a factor (bench dip 0.6 under dip 0.96; bodyweight squat 0.88 per two legs, 0.44 a leg, under the split squat's 0.6 on its front leg and the pistol's 0.94 on one; inverted row 0.7 under the pull-up's 1.0), and otherwise common coaching order. No change proposed.
 
 
-## 28. First weights with no 5RM, and programs suggested for a goal
+## 28. First weights with no 5RM, and the plan suggested for a goal and a week
 
 **Code.**
 
 - `log/commands.dart:206` `firstWeight` (Dart only, ADR 78): with no 5RM typed, `setupLight` (line 107) starts every exercise of the program light, so no workout asks for a weight: 45 lb (the empty bar) on a barbell lift, 95 lb on the deadlift, no added weight on a bodyweight move, and 10 lb on a dumbbell, cable, machine or other lift. The four main lifts' first weights also stand in their 5RMs in the `program_start` line, so the log starts as it does in Kotlin.
 - `log/commands.dart:123` `startProgram` (Dart only, ADR 78, Eric 2026-12-16): any of the program's lifts may get a 5RM. An exercise on a typed lift starts from it (`fromFiveRm`: T1 85% and T2 65% as in section 13, a 3-week cycle's week 1 at 65% as in section 14, and a built program's exercise at `suggestLoad(e1rm(5RM, 5), reps, 3 RIR)`, section 2); every other exercise starts at its first weight. A lift left empty writes its first weight as its 5RM in `program_start`.
 - `log/commands.dart:169` `nextWeight` (Dart only): the weight a lift is done at next, the same on the workout page's weight sheet and Top sets: its own weight, else the strength model's estimate from its last workout (section 2), else its first weight.
-- `settings_ui/body_goal.dart:10` (Dart only, ADR 78): the setup's Program step suggests two presets for the body goal, best first. Get stronger: GZCLP, Full body. Lose weight and Recomp: Full body, Upper, lower. Bulk: Upper, lower, then Push, pull, legs. No goal: Full body, GZCLP. Each shows one reason (`programReasons`, line 46).
+- `onboarding/onboarding.dart:109` `planFor` (Dart only, ADR 78): the setup's Your plan step suggests one preset and a number of workouts a week for the goal and the time a week (Less, 2 to 3 days; Normal, 3 to 4; More, 5 to 6). No goal plans as Bigger.
+
+  | | Less | Normal | More |
+  |---|---|---|---|
+  | Stronger | GZCLP, 3 a week | GZCLP, 4 | GZCLP, 5 |
+  | Bigger, or no goal | Full body, 3 | Upper, lower, 4 | Push, pull, legs, 6 |
+  | Leaner | Full body, 3 | Full body, 3, and the cardio goal | Upper, lower, 4, and the cardio goal |
+
+  The second choice listed under it is the first preset of the goal's two (`settings_ui/body_goal.dart:10`) that is not the plan's: Stronger, Full body; Leaner, Upper, lower, or Full body where the plan is Upper, lower; Bigger, Upper, lower, or Push, pull, legs where the plan is Upper, lower; no goal, GZCLP, or Full body where the plan is not Full body.
+- `timesAWeek` (line 153): a muscle group's sessions a week are the workouts a week divided by the program's days, times the days that train it (section 22). The plan shows the least and the most over the groups, core left out.
+- `workoutMinutes` (line 197): a workout's minutes are its sets times 40 s of work (`Commands.topSetSec`, section 26) plus each set's rest (T1 180 s, T2 120 s, T3 60 s; a preset cycle slot by its reps, section 4), averaged over the program's days and rounded to the minute. Warm-up sets and the walk between exercises are left out. The time cards multiply it by their days and round to the half hour (`onboarding_screen.dart`, `timeLine`).
 
 **Sources.**
 
 - Lefever's GZCLP post (section 13) *(full text)*: "Take the last weight from previous LP program (or start new with GZCLP!)". It names no starting load for someone new.
 - ACSM 2009 (section 13) *(abstract)*: "it is recommended that 2-10% increase in load be applied when the individual can perform the current workload for one to two repetitions over the desired number."
-- ACSM 2009 (section 22) *(abstract)*: "The recommendation for training frequency is 2-3 d x wk(-1) for novice training".
+- ACSM 2009 (section 22) *(abstract)*: "The recommendation for training frequency is 2-3 d x wk(-1) for novice training, 3-4 d x wk(-1) for intermediate training, and 4-5 d x wk(-1) for advanced training."
+- Currier BS et al., ACSM 2026 (section 22) *(full text)*: "at least twice weekly, with all major muscle groups being engaged", and "strength was enhanced by RT performed with higher frequency (≥2 d/wk".
 - Schoenfeld BJ, Grgic J, Ogborn D, Krieger JW 2017 (section 23) *(abstract, read 2026-12-16 through Europe PMC)*: "Gains in 1RM strength were significantly greater in favor of high- vs. low-load training", and "The findings indicate that maximal strength benefits are obtained from the use of heavy loads".
 - Ramos-Campo 2024 (section 22) *(abstract)*: split or full-body routines do "not significantly impact either strength gains or muscle hypertrophy when volume is equated".
+- WHO 2020 (section 24): the cardio goal's 150 minutes a week.
+
+**Check.** Sessions a week per muscle group at the plan's workouts a week: GZCLP 1.5 to 3 at 3, 2 to 4 at 4, 2.5 to 5 at 5; Full body 1 to 3 at 3 (shoulders once: the overhead press is on one day); Upper, lower 2 to 3 at 4; Push, pull, legs 2 to 4 at 6. Minutes a workout: GZCLP 31, Full body 26, Upper, lower 29, Push, pull, legs 27.
 
 **Verdict.**
 
 - First weights: **still no source** for the numbers. They are a light start the program raises: GZCLP adds 5 or 10 lb a session that reaches its target (section 13), and the presets add a step a week (section 14), so an easy first weight climbs to a working one within a few sessions. A load that is too light costs a few easy sessions; one that is too heavy for someone new costs a failed first workout. The deadlift starts one step above the bar because it is the strongest of the four lifts for most lifters, and 10 lb is the lightest common dumbbell pair and a low stack setting. Someone who knows their numbers still types a 5RM, and the program starts from it as before (section 13).
-- Reasons: **simplification**. Each restates section 22's sessions a week per muscle at the workouts a week named (Full body two or three times from three, Upper, lower twice from four, Push, pull, legs twice from six). GZCLP's reason, that heavy loads build the most strength, is Schoenfeld 2017's finding for 1RM; its T1 sets of 1 to 3 reps are its heaviest.
-- Which goal gets which program: **still no source**. Ramos-Campo 2024 finds the split matters little at equal volume, so any preset serves any goal; the suggestion only orders the presets. A cut or a recomp gets Full body first, the fewest workouts a week (three) that train each muscle twice. A bulk gets the presets that reach twice a week per muscle with the most sets: with each day trained once a week, Push, pull, legs gives 75 sets a week and Upper, lower 54, against Full body's 36 (3 sets a slot; the Bro split's 60 sets come once a week per muscle). A body goal changes nothing else (ADR 78).
+- Days a week per time: **simplification** of ACSM 2009. Less (2 to 3) is its novice range and Normal (3 to 4) its intermediate one; More (5 to 6) is one day past its advanced 4 to 5, so that Push, pull, legs can run each day once a week.
+- Every cell but Stronger at Less and Full body at 3 reaches ACSM 2026's twice a week for every group: **matches**. Stronger at Less (GZCLP at 3, a main lift 1.5 times a week) and Full body at 3 (shoulders once) are a **simplification**.
+- Stronger gets GZCLP at every time: its T1 sets of 1 to 3 reps are the heaviest of the presets, Schoenfeld 2017's finding for 1RM. Its workouts a week follow the time. A heavy-T1 Upper, lower has no preset, so More stays GZCLP at 5: **no source** for that choice.
+- Bigger gets the preset with the most sets a week that still reaches twice a week per muscle at the days given (section 22's set counts). Ramos-Campo 2024 finds the split matters little at equal volume, so which split is **no source**; the choice is volume.
+- Leaner adds the cardio goal at Normal and More and lifts as Bigger does a step down (Full body at Less and Normal, Upper, lower at More), leaving room for the cardio: **no source**. The 150 minutes are the WHO floor (section 24).
+- No goal plans as Bigger: **no source**, the app's choice.
+- Minutes a workout: **simplification**. 40 s a set has no source (section 26), and leaving out warm-ups and moving between exercises makes the estimate short of a real session by about 10 to 20 minutes.
 
 **Proposed change.** None.
 

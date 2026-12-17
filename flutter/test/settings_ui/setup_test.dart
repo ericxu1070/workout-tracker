@@ -75,10 +75,6 @@ void main() {
       final host = Host(build: []);
       await setup(tester, host);
       expect(text('Starting weights'), findsOneWidget);
-      expect(
-        text('A recent 5RM for each lift, if you know it.'),
-        findsOneWidget,
-      );
       expect(text(light), findsOneWidget);
       expect(text('Restore log'), findsOneWidget);
       expect(text('GZCLP').hitTestable(), findsOneWidget);

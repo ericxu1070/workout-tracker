@@ -1,6 +1,6 @@
 # 78. Onboarding asks less and once, goals come first, and no numbers are needed to start
 
-Status: Accepted. Flutter port (Eric, 2026-12-16). Amends ADR 29 (a saved step this version no longer has) and the Kotlin first-run setup.
+Status: Accepted. Flutter port (Eric, 2026-12-16). Amends ADR 29 (saved steps this version no longer has) and the Kotlin first-run setup. Amended in place by W11-E (Eric, 2026-12-16): level, goal and time questions, one suggested plan, the profile asked when it matters, and a step log.
 
 ## Context
 
@@ -29,20 +29,22 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
   - The rows are only the lifts the program's days use: a built program of squat, bench press and deadlift asks three, a program with none of the four main lifts asks none. Under each typed row the weights it gives each of its exercises: "T1 190 lb · T2 145 lb" on GZCLP, "3×5 at 205 lb" for a built program's exercise, "Week 1 at 145 lb" on a 3-week cycle. Before, a built program's rows said nothing, and its workout asked each weight again at 45 lb.
   - Setup left before Starting weights still meets Starting weights at the first workout. Start program there now also works with every field empty, as a light start.
   - A program picked on the Program step after the start (Back from a later step) writes `Commands.chooseLight`, which gives the new program's exercises their first weights too.
-- **Goals come before Program.**
-  - The steps run Account, Goals, Program, Starting weights, Your body, Body weight, Reminders. Saved step names are unchanged, so a carried-over setup resumes where it stood.
-  - Before the start, a body goal picked on Goals chooses that goal's first suggested program, so the Program step opens on it.
-- **The Program step suggests.**
-  - Two presets for the goal, each with its day figures and a one-line reason: Get stronger, GZCLP and Full body; Lose weight and Recomp, Full body and Upper, lower; Bulk, Upper, lower and Push, pull, legs; no goal, Full body and GZCLP. The reasons restate how often each trains a muscle (`docs/formulas.md` sections 22 and 28); which goal gets which program has no source and is a choice for Eric.
-  - "Show all programs" opens the full picker in place.
-  - "Build your own program" opens the program builder before the start, through `SettingsNav.buildProgram`, which completes with the program made, now the one in use. W10-E replaces what is behind it and keeps that signature.
-  - Programs of the user's own are listed first.
+- **One question a screen (W11-E).**
+  - The steps run Account (only where sign-in or a sync folder exists), Level, Goal, Time a week, Your plan, Your days, Starting weights, Finish. Back returns to the step before with every answer kept, and each step keeps its own scroll (`PageStorageKey` of the step and its screen; ADR 86). A setup killed on any step resumes on it (ADR 29).
+  - **Level**: Noob · Lv 0, Regular · Lv 50, Hacker · Lv 99, each with its one-line meaning. It changes defaults only: Hacker meets the 5RM rows first on Starting weights. Saved as the device setting `level`.
+  - **Goal**: Stronger, Bigger, Leaner, written to `body_goal` as `stronger`, `bulk` and `loseWeight`; a saved `recomp` shows as Leaner. "No goal" is a text link that clears the goal and moves on.
+  - **Time a week**: Less (2 to 3 days), Normal (3 to 4), More (5 to 6), each with its hours a week from the plan's minutes a workout. Saved as `week_time`.
+  - **Your plan**: the preset `planFor` picks for the goal and the time (`docs/formulas.md` section 28), its facts (how often each muscle is trained a week, the minutes a workout, and the cardio minutes where the plan has the cardio goal) and its week as days, each with a figure and muscle chips. Below it the user's own programs and the goal's other preset; "See other programs" opens the full picker in place, and "Build your own" opens the program builder.
+  - **Your days**: the plan's workouts one screen each, its muscles and then each muscle's exercises, on the program builder's screens (`DayPlanner`, `DayPage`, ADR 82). Hacker may leave a workout with no muscles; Noob and Regular get the builder's regular mode, which starts from the plan's exercises. Untouched, the preset stays in use. Changed, the last screen's Continue (or Leave) saves the workouts as a program of the user's own, named "My" and the preset's name, and puts it in use; walking the step again saves it in place and writes nothing when nothing changed.
+  - **Starting weights**: Noob and Regular see the light start's weights and "I know my 5RMs", which opens the 5RM rows; Hacker sees the rows first, with Skip for the light start.
+  - **Finish**: the first workout's name and weights, "Start first workout", which opens it with nothing asked, and "Later".
+- **The profile is asked when it matters (W11-E).** Your body, Body weight and Reminders left the setup. Your body is asked on a lift's Percentile, as a "Your body" row above Strength; Body weight by the weigh-in sheet that already asks it (Track, Home, the weigh-in reminder); Reminders on Home's one optional "Finish your profile" card. The card lists the three still open, each opening its page, and "Not now" hides it. The card and the row show only for a setup finished in this version (`profile_due`), so an install set up before sees nothing new. A setup killed on Body, BodyWeight or Reminders resumes as done.
+- **Each step is logged once, beside the log (W11-E).** Every step shown, finished, skipped or left appends one JSON line (`at`, `step`, `mark`, and `level` once chosen) to `onboarding_steps.jsonl` beside the log file. Past 300 lines the oldest are dropped. It is not a log event: Kotlin reads any new log type as undecodable, and the log format stays unchanged.
 - **Setup left early meets Starting weights once, without the program asked again.** While the log has no program start, Start still opens Starting weights: the four 5RM rows, then the program already chosen as one row (its name and `DayStrip`). A tap on the row opens the picker in place. The program is shown, not asked again.
 - **A step moves on once.** `Onboarding.next(from)` moves only from the step its button belongs to. A second tap on a button already sliding away used to skip the next step, and on the last step it ended setup.
 - **Appearance is cut.**
-  - The app does not need a theme to start, and Settings, Appearance keeps it. Reminders now ends setup with "Finish setup".
-  - A saved "Look" (setup killed on Appearance) resumes as done, since Appearance was the last step. Any other unknown name still restarts setup (ADR 29).
-  - Reminders stays: the weigh-in and meal reminders are on by default, and this step is where a new user sees that.
+  - The app does not need a theme to start, and Settings, Appearance keeps it.
+  - A saved "Look" (setup killed on Appearance) resumes as done. Any other unknown name still restarts setup (ADR 29).
 - **Birth year.**
   - The year is a field between steppers. A typed year saves as soon as it lies 13 to 90 years back.
   - Until then, "Enter a year from FIRST to LAST." shows under it. Leaving the field puts the saved year back.
@@ -50,32 +52,32 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
   - Each step counts from the year it set last, not the one last drawn, so a held stepper never repeats a year when frames come slower than its repeats. Onboarding and the Strength page share the row.
 - **Held steppers speed up.** A held repeating stepper fires every 70 ms after a 400 ms hold, as in Kotlin. After 13 repeats it fires every 35 ms (`Motion.repeatFaster`, `Motion.repeatFast`), so 60 years takes about 3 s.
 - **Body goal.**
-  - One optional choice of four big picture tiles (`VisualTile`, now with `selected`): "Get stronger", "Lose weight" (a cut), "Recomp" and "Bulk".
-  - It is saved as a device setting, `body_goal` (empty until chosen), not as a log event, so the log format is unchanged. Settings, Goals shows the same tiles.
-  - Apart from the programs the setup suggests for it, it changes nothing in the app yet. The app has no calorie or protein target, and `docs/formulas.md` has no other rule a goal would change. A goal that changes advice needs its own sourced formula first.
-- **The first weigh-in is a weight, not a guess.** With no weigh-in today, the scale starts at 170 lb. "Save 170.0 lb" now waits until the weight is moved. One tap on the primary button used to log the guess.
+  - Settings, Goals offers four big picture tiles (`VisualTile`, with `selected`): "Get stronger", "Lose weight" (a cut), "Recomp" and "Bulk". The setup asks the three of its Goal step.
+  - It is saved as a device setting, `body_goal` (empty until chosen), not as a log event, so the log format is unchanged.
+  - Apart from the plan the setup suggests for it, it changes nothing in the app yet. The app has no calorie or protein target, and `docs/formulas.md` has no other rule a goal would change. A goal that changes advice needs its own sourced formula first.
+- **The first weigh-in is a weight, not a guess.** With no weigh-in today, the weigh-in sheet's scale starts at 170 lb. "Save 170.0 lb" now waits until the weight is moved. One tap on the primary button used to log the guess.
 - **5RM fields keep a decimal as typed.**
   - The fields used to drop every non-digit, so "22.5" read as 225 and could start the program ten times too heavy.
   - A "." or "," now stays in the field, the row does not parse, and Continue and Start program wait.
   - A typed field that does not parse says "A 5RM is 20 to 1500 lb." (Eric 2026-12-16; it said "Enter all four 5RMs to continue.").
-- **Fewer words.**
-  - Each step's line is one short clause.
-  - Program's "You can build your own program once you have started." is gone: the step offers it.
+- **Fewer words.** No step has a line under its title (ADR 85); the level cards keep their meanings and the plan its facts.
 
 ## Consequences
 
 - The Kotlin app still needs four 5RMs to start, and asks every one of them whatever the program, still asks for the program again on its Starting weights screen, still has the Appearance step and still saves a guessed weigh-in. Parity marks each as changed. It reads a light start's log as Dart does.
 - A light start's `program_start` holds first weights where a 5RM would be. Nothing reads them but `started`, the digest and Starting weights' read-only list, which shows them as the weights the lifts started at.
-- A body goal is stored and used only to order the setup's program suggestions. A later change that uses it must name its source in `docs/formulas.md`.
+- A body goal is stored and used only to pick the setup's plan. A later change that uses it must name its source in `docs/formulas.md`.
 - Below 320 dp (280 dp at 200% text), the Goals rows and "Bodybuilder" do not fit. 320 dp is the floor (`DESIGN.md`).
 
 ## Code paths
 
-- `flutter/lib/onboarding/onboarding.dart`, `onboarding_screen.dart`
-- `flutter/lib/log/commands.dart` (`setupLight`, `startProgram`, `fromFiveRm`, `chooseLight`, `lightWeights`, `firstWeight`), `flutter/lib/settings_ui/setup_screen.dart` (`programLifts`, `typedFiveRms`, `FiveRmRows`)
-- `flutter/lib/settings_ui/setup_screen.dart` (`SetupScreen`, `FiveRmRows`), `body_goal.dart` (`BodyGoal`, `BodyGoalTiles`, `programReasons`), `settings_nav.dart` (`buildProgram`), `settings_screen.dart` (Goals page)
+- `flutter/lib/onboarding/onboarding.dart` (`Onboarding`, `Level`, `Aim`, `WeekTime`, `planFor`, `StepLog`), `onboarding_screen.dart`, `profile.dart` (`ProfileCard`, `ProfileBodyPage`)
+- `flutter/lib/settings_ui/day_planner.dart` (`DayPlanner`, `DayPage`, W11-A's)
+- `flutter/lib/home/home_screen.dart` (`profile`), `flutter/lib/exercises/standing.dart` (`onBody`), `flutter/lib/main.dart`
+- `flutter/lib/log/commands.dart` (`setupLight`, `startProgram`, `fromFiveRm`, `chooseLight`, `lightWeights`, `firstWeight`)
+- `flutter/lib/settings_ui/setup_screen.dart` (`SetupScreen`, `FiveRmRows`, `programLifts`, `typedFiveRms`), `body_goal.dart` (`BodyGoal`, `BodyGoalTiles`, `programReasons`), `settings_nav.dart` (`buildProgram`), `settings_screen.dart` (Goals page)
 - `flutter/lib/settings/science.dart`, `docs/formulas.md` section 28
 - `flutter/lib/strength_ui/strength_screen.dart` (`birthYearRows`, `BirthYear`)
 - `flutter/lib/ui/components.dart` (`Pressable`, `MiniStep`, `VisualTile`), `flutter/lib/ui/theme.dart` (`Motion`)
-- `flutter/lib/settings/prefs.dart` (`bodyGoal`)
-- `flutter/test/log/setup_light_test.dart`, `flutter/test/onboarding/onboarding_test.dart`, `onboarding_golden_test.dart`, `flutter/test/settings_ui/setup_test.dart`, `flutter/test/strength_ui/strength_screen_test.dart`, `flutter/test/ui/controls_test.dart`, `flutter/test/platform/ios_test.dart`
+- `flutter/lib/settings/prefs.dart` (`bodyGoal`, `level`, `weekTime`, `profileBody`, `profileReminders`, `profileDue`, `profileClosed`)
+- `flutter/test/log/setup_light_test.dart`, `flutter/test/onboarding/onboarding_test.dart`, `onboarding_golden_test.dart`, `profile_test.dart`, `flutter/test/settings_ui/setup_test.dart`, `flutter/test/strength_ui/strength_screen_test.dart`, `flutter/test/ui/controls_test.dart`, `flutter/test/platform/ios_test.dart`

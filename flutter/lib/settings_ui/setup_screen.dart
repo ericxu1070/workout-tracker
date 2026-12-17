@@ -108,12 +108,6 @@ class _SetupScreenState extends State<SetupScreen> {
           header: true,
           child: Txt('Starting weights', TextStyles.largeTitle),
         ),
-        const SizedBox(height: Space.sm),
-        Txt(
-          'A recent 5RM for each lift, if you know it.',
-          TextStyles.body,
-          color: p.fg2,
-        ),
         const SizedBox(height: Space.xxl),
         FiveRmRows(
           values: _values,
