@@ -86,7 +86,8 @@ Future<bool> loadPlayData(
     }
   }
   if (album != null) {
-    await album.rename(album.categories.first.id, 'Front');
+    album.sync();
+    final front = album.create('Front');
     final side = album.create('Side');
     for (var week = 10; week >= 0; week -= 2) {
       final at = Stamp(
@@ -94,10 +95,9 @@ Future<bool> loadPlayData(
         7 * 3600 + 30 * 60,
         now.offset,
       );
-      await album.add(album.categories.first.id, await painted(true), at);
+      await album.add(front.id, await painted(true), at);
       await album.add(side.id, await painted(true), at.plusSeconds(60));
     }
-    album.sync();
   }
   return true;
 }

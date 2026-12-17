@@ -182,8 +182,8 @@ void main() {
       expect(pass.passes.map((p) => p.gym), [
         for (final p in playPasses) p.gym,
       ]);
-      expect(album.categories.map((c) => c.name), ['Front', 'Side']);
-      for (final c in album.categories) {
+      expect(album.groups.map((g) => g.name), ['Front', 'Side']);
+      for (final c in album.groups) {
         expect(album.of(c.id), hasLength(6));
       }
       final shot = meals.meals();

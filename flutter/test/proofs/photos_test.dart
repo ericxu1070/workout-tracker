@@ -1,8 +1,13 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/progress_camera.dart';
 import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/account/timelapse.dart';
+import 'package:repsilon/food/food_log.dart';
+import 'package:repsilon/food/gallery.dart' show folderName;
 
 import '../account/keep_fixtures.dart';
 import 'vectors.dart';
@@ -12,7 +17,7 @@ double ratio(Object? q) {
   return n / d;
 }
 
-List<PhotoCategory> album(Object? a) => [
+List<PhotoGroup> album(Object? a) => [
   for (final c in (a! as List).cast<List>())
     (id: c[0] as int, name: c[1] as String),
 ];
@@ -25,9 +30,7 @@ void main() {
     expect(selfTimers, timer['timers']);
   });
 
-  testWidgets('a category\'s name stops at the model\'s length', (
-    tester,
-  ) async {
+  testWidgets('a group\'s name stops at the model\'s length', (tester) async {
     await screen(tester);
     final shelf = Shelf();
     await tester.pumpWidget(
@@ -42,9 +45,7 @@ void main() {
       ),
     );
     await settle(tester);
-    await tester.tap(find.text('Edit'));
-    await settle(tester);
-    await tester.tap(find.text('Add category'));
+    await tester.tap(find.text('Add group'));
     await settle(tester);
     await tester.enterText(find.byType(EditableText), 'Abcdefghij' * 3);
     await tester.pump();
@@ -103,18 +104,18 @@ void main() {
     }
   });
 
-  test('a category name is taken, and can be saved, exactly when the '
+  test('a group name is taken, and can be saved, exactly when the '
       'model says', () {
     for (final c in (v['names']! as List).cast<Map>()) {
       final a = album(c['album']);
       final id = c['id'] as int?;
       final name = c['name'] as String;
-      expect(categoryNameTaken(a, id, name), c['taken'], reason: '$c');
-      expect(categoryNameOk(a, id, name), c['save'], reason: '$c');
+      expect(groupNameTaken(a, id, name), c['taken'], reason: '$c');
+      expect(groupNameOk(a, id, name), c['save'], reason: '$c');
     }
   });
 
-  test('adding, deleting, moving and renaming categories gives the '
+  test('adding, deleting, moving and renaming groups gives the '
       'model\'s list after every step, read back from the file too', () async {
     for (final c in (v['albums']! as List).cast<Map>()) {
       final shelf = Shelf();
@@ -133,9 +134,90 @@ void main() {
             await a.rename(id, n);
         }
         final why = '${ops.take(k + 1).toList()}';
-        expect(a.categories, after[k], reason: why);
-        expect(shelf.album.categories, after[k], reason: why);
+        expect(a.groups, after[k], reason: why);
+        expect(shelf.album.groups, after[k], reason: why);
       }
+    }
+  });
+
+  test('the guide and each group\'s thumbnail are the model\'s after '
+      'every photo added, thumbnail chosen and choice cleared', () async {
+    for (final c in (v['shelves']! as List).cast<Map>()) {
+      final shelf = Shelf();
+      final a = shelf.album;
+      a
+        ..create('Arms')
+        ..create('Back');
+      final events = (c['events'] as List).cast<List>();
+      final after = (c['after'] as List).cast<Map>();
+      var added = 0;
+      String photo(Object? k) =>
+          FoodLog.name(now.plusSeconds(60 * int.parse('$k')));
+      for (final (k, e) in events.indexed) {
+        switch (e) {
+          case ['add', final int? g]:
+            await a.add(g, shelf.picked(), now.plusSeconds(60 * added++));
+          case ['choose', final int g]:
+            await a.choose(g, shelf.picked(), now);
+          case ['clear', final int g]:
+            await a.clear(g);
+        }
+        final why = '${events.take(k + 1).toList()}';
+        final want = after[k];
+        expect(
+          [
+            for (final g in [null, 1, 2])
+              a.of(g).lastOrNull?.file.uri.pathSegments.last,
+          ],
+          [for (final i in want['guide'] as List) i == null ? null : photo(i)],
+          reason: why,
+        );
+        expect(
+          [
+            for (final g in [1, 2]) a.thumbnail(g)?.uri.pathSegments.last,
+          ],
+          [
+            for (final t in want['thumb'] as List)
+              switch (t) {
+                null => null,
+                'chosen' => thumbnailName,
+                final k => photo(k),
+              },
+          ],
+          reason: why,
+        );
+      }
+    }
+  });
+
+  test('photos from before groups: an old Body with no photo goes and '
+      'every other group stays, as the model migrates them', () async {
+    for (final c in (v['migrations']! as List).cast<Map>()) {
+      final shelf = Shelf();
+      final groups = (c['groups'] as List).cast<List>();
+      var at = 0;
+      for (final [_, String name, int n] in groups) {
+        for (var i = 0; i < n; i++) {
+          await shelf.photos.add(
+            [shelf.picked()],
+            now.plusSeconds(60 * at++),
+            folderName(name),
+          );
+        }
+      }
+      File('${shelf.folder.path}/$categoriesFile')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(
+          jsonEncode({
+            if (c['version'] != 1) 'version': c['version'],
+            'categories': [
+              for (final [id, name, _] in groups) {'id': id, 'name': name},
+            ],
+            'photos': <String, Object?>{},
+          }),
+        );
+      expect(shelf.album.groups, album(c['after']), reason: '$c');
+      expect(shelf.album.groups, album(c['after']), reason: 'again: $c');
     }
   });
 

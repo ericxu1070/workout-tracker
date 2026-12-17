@@ -1,6 +1,6 @@
 # 75. Meal and body photos live in the phone's gallery, and the app reads them from there
 
-Status: Accepted (Eric, 2026-12-15). Android only; iOS keeps app storage for now (issue #318). Supersedes where photos are stored in ADR 55 (progress photos private, out of the gallery and every backup, with a one-photo Save to gallery), in ADR 65 (meal photos in the app's `food` folder, with the optional `Pictures/Food` copy behind the Save to gallery setting), and in ADR 71 (each photo's category kept in `categories.json` by file name).
+Status: Accepted (Eric, 2026-12-15). Android only; iOS keeps app storage for now (issue #318). Supersedes where photos are stored in ADR 55 (progress photos private, out of the gallery and every backup, with a one-photo Save to gallery), in ADR 65 (meal photos in the app's `food` folder, with the optional `Pictures/Food` copy behind the Save to gallery setting), and in ADR 71 (each photo's category kept in `categories.json` by file name). Since ADR 80 an ungrouped progress photo lives right in `Pictures/Repsilon/Body`, and a group's chosen thumbnail is `thumbnail.jpg` in its folder.
 
 ## Context
 
