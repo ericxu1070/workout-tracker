@@ -32,7 +32,7 @@ def bits (c : ℚ) : Json :=
     let e := Int.log 2 |c| - 52
     Json.arr #[toJson (roundEven (c / 2 ^ e)), toJson e]
 
-def factors : List ℕ := [30, 32, 40, 48, 49, 50, 60, 64, 65, 72, 74, 80, 84, 88, 90, 94, 96, 100]
+def factors : List ℕ := [30, 32, 40, 48, 49, 50, 60, 64, 65, 70, 72, 74, 80, 88, 90, 94, 96, 100]
 
 def round5 (x : ℚ) : ℤ := roundHalfUp (fl (x / 5)) * 5
 

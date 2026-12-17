@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/log/load.dart';
 import 'package:repsilon/platform/links.dart';
 import 'package:repsilon/settings/science.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
@@ -35,6 +36,26 @@ void main() {
     expect(doc, isNotEmpty);
     expect(doc.difference(rows), isEmpty, reason: 'sections with no row');
     expect(rows.difference(doc), isEmpty, reason: 'rows naming no section');
+  });
+
+  test('each bodyweight factor row states the factor the code uses', () {
+    for (final (id, source) in [
+      ('push_up', 'Wurm'),
+      ('knee_push_up', 'Wurm'),
+      ('bodyweight_squat', 'de Leva'),
+      ('dip', 'de Leva'),
+      ('inverted_row', 'Vural'),
+      ('bulgarian_split_squat', 'Arakawa'),
+    ]) {
+      final percent = '${(defaultBodyweightFactors[id]! * 100).round()}%';
+      expect(
+        scienceRules.where(
+          (r) => r.source.startsWith(source) && r.rule.contains(percent),
+        ),
+        isNotEmpty,
+        reason: '$id at $percent, from $source',
+      );
+    }
   });
 
   test('every group has a rule', () {

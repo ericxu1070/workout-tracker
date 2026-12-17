@@ -83,6 +83,8 @@ def diamondPushUpFactor : ℚ := 0.65
 def archerPushUpFactor : ℚ := 0.65
 def oneArmPushUpFactor : ℚ := 0.65
 def pullUpFactor : ℚ := 1
+def invertedRowFactor : ℚ := 0.7
+def bulgarianSplitSquatFactor : ℚ := 0.6
 
 def oneSidedHoldSec : ℕ := 60
 def kcalDefault : ℕ × ℕ := (400, 650)
