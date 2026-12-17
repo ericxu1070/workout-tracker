@@ -113,14 +113,14 @@ void main() {
       expect(find.text('Clear birth year'), findsNothing);
       await tap(tester, find.bySemanticsLabel('Earlier birth year'));
       await tap(tester, find.bySemanticsLabel('Later birth year'));
-      expect(calls, [1996, 1996]);
+      expect(calls, [1996, 1997]);
 
       await show(tester, strength(lifting, birthYear: 1990));
       expect(find.text('1990'), findsOneWidget);
       await tap(tester, find.bySemanticsLabel('Earlier birth year'));
       await tap(tester, find.bySemanticsLabel('Later birth year'));
       await tap(tester, find.text('Clear birth year'));
-      expect(calls, [1989, 1991, null]);
+      expect(calls, [1989, 1990, null]);
 
       await show(tester, strength(lifting, birthYear: 1936));
       await tap(tester, find.bySemanticsLabel('Earlier birth year'));

@@ -17,6 +17,10 @@ import 'package:repsilon/workout/flow.dart';
 import '../stretch_ui/harness.dart' show FakeCoach;
 import 'harness.dart';
 
+const light =
+    'Leave them empty to start light: the empty bar, 95 lb on the deadlift. '
+    'The program adds weight as you go.';
+
 Finder text(String s) => find.text(s, findRichText: true);
 
 Future<void> setup(WidgetTester tester, Host host) => open(
@@ -71,23 +75,27 @@ void main() {
       final host = Host(build: []);
       await setup(tester, host);
       expect(text('Starting weights'), findsOneWidget);
-      expect(text('Enter a recent 5RM for each lift.'), findsOneWidget);
-      expect(text('Enter all four 5RMs to start.'), findsOneWidget);
+      expect(
+        text('A recent 5RM for each lift, if you know it.'),
+        findsOneWidget,
+      );
+      expect(text(light), findsOneWidget);
       expect(text('Restore log'), findsOneWidget);
-      expect(text('Program'), findsOneWidget);
+      expect(text('GZCLP').hitTestable(), findsOneWidget);
+      expect(text('Bro split').hitTestable(), findsNothing);
       expect(text('5RM'), findsNWidgets(4));
-      await tapText(tester, 'Start program');
-      expect(host.written(), isEmpty);
-
       await type(tester, 'Squat 5-rep max', 'a22567');
       expect(text('2256'), findsOneWidget);
       await type(tester, 'Squat 5-rep max', '10');
       expect(text('T1 10 lb · T2 5 lb'), findsNothing);
+      await type(tester, 'Squat 5-rep max', '22.5');
+      expect(text('22.5'), findsOneWidget);
+      expect(text('T1 15 lb · T2 15 lb'), findsNothing);
       await type(tester, 'Squat 5-rep max', '225');
       expect(text('T1 190 lb · T2 145 lb'), findsOneWidget);
-      await tapText(tester, 'Bro split');
-      expect(text('Week 1 at 145 lb'), findsOneWidget);
-      await tapText(tester, 'GZCLP');
+      expect(text('Enter all four 5RMs to start.'), findsOneWidget);
+      await tapText(tester, 'Start program');
+      expect(host.written(), isEmpty);
 
       for (final MapEntry(:key, :value) in fiveRms.entries) {
         await type(tester, '${key.label} 5-rep max', value);
@@ -106,11 +114,30 @@ void main() {
       expect(host.written(), want);
     });
 
+    testWidgets('setup.light: with every 5RM left empty, Start program starts '
+        'light', (tester) async {
+      final host = Host(build: []);
+      await setup(tester, host);
+      final want = lines(Commands.setupLight(host.model.state));
+      await tapText(tester, 'Start program');
+      expect(host.written(), want);
+    });
+
+    testWidgets('the program chosen before stays: its name and days, and '
+        'each row its first week', (tester) async {
+      final host = Host(build: []);
+      await host.model.apply(Commands.chooseProgram(host.model.state, 'bro'));
+      await setup(tester, host);
+      expect(text('Bro split').hitTestable(), findsOneWidget);
+      await type(tester, 'Squat 5-rep max', '225');
+      expect(text('Week 1 at 145 lb'), findsOneWidget);
+    });
+
     testWidgets('a restore message replaces the footer in red', (tester) async {
       final host = Host(build: []);
       host.model.notice = 'No gzclp-log.jsonl in that folder';
       await setup(tester, host);
-      expect(text('Enter all four 5RMs to start.'), findsNothing);
+      expect(text(light), findsNothing);
       final color = tester
           .widget<RichText>(text('No gzclp-log.jsonl in that folder'))
           .text

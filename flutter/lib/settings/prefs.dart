@@ -200,6 +200,13 @@ final class Prefs {
   String get bodyBuild => _get(_p, 'body_build', 'athletic');
   set bodyBuild(String v) => _set(_p, 'body_build', v);
 
+  /// What the user trains for, a `BodyGoal` id; null until chosen (ADR 78).
+  String? get bodyGoal => switch (_get(_p, 'body_goal', '')) {
+    '' => null,
+    final g => g,
+  };
+  set bodyGoal(String? v) => _set(_p, 'body_goal', v ?? '');
+
   bool get weighInReminder => _get(_p, 'weigh_in_reminder', true);
   set weighInReminder(bool v) => _set(_p, 'weigh_in_reminder', v);
 

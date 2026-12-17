@@ -134,6 +134,19 @@ final class SettingsNav {
     }
   }
 
+  /// A program of the user's own, made the one in use: completes with its
+  /// id once its page is left, or null when none was made.
+  Future<String?> buildProgram(BuildContext context) async {
+    final before = model.state.customPrograms.keys.toSet();
+    final from = model.state.program;
+    await newSplit(context, from.gzclp ? 'full_body' : from.id);
+    final id = model.state.customPrograms.keys
+        .where((k) => !before.contains(k))
+        .firstOrNull;
+    if (id != null) await model.apply(Commands.chooseProgram(model.state, id));
+    return id;
+  }
+
   static String _lowerFirst(String s) =>
       s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
 }
