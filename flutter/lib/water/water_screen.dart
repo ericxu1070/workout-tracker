@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../log/app_state.dart';
@@ -11,6 +10,7 @@ import '../log/time.dart';
 import '../log/water.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
+import '../ui/haptics.dart';
 import '../ui/theme.dart';
 import 'vessel.dart';
 
@@ -139,7 +139,7 @@ class _WaterScreenState extends State<WaterScreen>
           PillButton(
             'Log ${WaterLog.formatVolume(_cup)}',
             () {
-              HapticFeedback.vibrate();
+              Haptics.vibrate();
               _log(_cup);
             },
             primary: true,
@@ -372,7 +372,7 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
     _since
       ..reset()
       ..start();
-    HapticFeedback.vibrate();
+    Haptics.vibrate();
     widget.onLog(widget.cupMl, false);
   }
 
@@ -384,7 +384,7 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
     widget.onPouring?.call(frac > 0.05 ? ml : null);
     if (ml ~/ 50 != _tick) {
       _tick = ml ~/ 50;
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
     }
   }
 
@@ -407,7 +407,7 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
     widget.onPouring?.call(null);
     _settle.value = Motion.on(context) ? from : 0;
     if (ml != null) {
-      HapticFeedback.vibrate();
+      Haptics.vibrate();
       widget.onLog(ml, true);
     } else if (Motion.on(context)) {
       _settle.animateTo(
