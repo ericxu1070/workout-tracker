@@ -738,6 +738,9 @@ abstract final class Radii {
 /// Fixed sizes the shared controls are built to.
 abstract final class Sizes {
   static const tapTarget = 44.0;
+
+  /// Android's least touch target, for controls a first run meets.
+  static const touchTarget = 48.0;
   static const row = 52.0;
   static const pill = 52.0;
   static const smallPill = 44.0;

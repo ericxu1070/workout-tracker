@@ -23,30 +23,38 @@ void main() {
   ];
   for (final (step, blank) in shots) {
     final name = '${kebab(step.name)}${blank ? '-unselected' : ''}';
-    for (final (look, appearance, width, scale) in looks) {
-      testWidgets('$name $look', (tester) async {
-        final host = Host(build: [])
-          ..model.changeSettings((p) => saveAppearance(p, appearance));
-        tester.view
-          ..devicePixelRatio = 1
-          ..physicalSize = Size(width, 800);
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(
-          app(
-            host,
-            width: width,
-            scale: scale,
-            palette: Palettes.of(appearance.mode == Mode.dark, appearance.tint),
-            page: stepPage(host, step, blank: blank),
-          ),
-        );
-        await settle(tester);
-        await whole(tester, width);
-        await expectLater(
-          find.byType(WidgetsApp),
-          matchesGoldenFile('goldens/$name-$look.png'),
-        );
-      });
-    }
+    shoot(name, (host) => stepPage(host, step, blank: blank));
+  }
+  shoot(
+    'goals-no-goal',
+    (host) => stepPage(host, OnboardingStep.goals, goal: Aim.none),
+  );
+}
+
+void shoot(String name, WidgetBuilder Function(Host) page) {
+  for (final (look, appearance, width, scale) in looks) {
+    testWidgets('$name $look', (tester) async {
+      final host = Host(build: [])
+        ..model.changeSettings((p) => saveAppearance(p, appearance));
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        app(
+          host,
+          width: width,
+          scale: scale,
+          palette: Palettes.of(appearance.mode == Mode.dark, appearance.tint),
+          page: page(host),
+        ),
+      );
+      await settle(tester);
+      await whole(tester, width);
+      await expectLater(
+        find.byType(WidgetsApp),
+        matchesGoldenFile('goldens/$name-$look.png'),
+      );
+    });
   }
 }

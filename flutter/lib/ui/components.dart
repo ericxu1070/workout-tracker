@@ -465,12 +465,20 @@ class SmallPill extends StatelessWidget {
 
 /// A round 44 dp icon button, always with a spoken [label].
 class IconButton extends StatelessWidget {
-  const IconButton(this.glyph, this.label, this.onTap, {super.key, this.tint});
+  const IconButton(
+    this.glyph,
+    this.label,
+    this.onTap, {
+    super.key,
+    this.tint,
+    this.hit = Sizes.tapTarget,
+  });
 
   final Glyph glyph;
   final String label;
   final VoidCallback onTap;
   final Color? tint;
+  final double hit;
 
   @override
   Widget build(BuildContext context) => Pressable(
@@ -478,6 +486,7 @@ class IconButton extends StatelessWidget {
     shape: _circle,
     label: label,
     scale: Motion.smallPressScale,
+    hit: hit,
     child: SizedBox.square(
       dimension: Sizes.iconButton,
       child: Center(

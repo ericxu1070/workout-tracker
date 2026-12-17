@@ -1,10 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/form_ui/form_view.dart' show FormView;
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
+import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
+import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/ui/components.dart' show VisualTile;
+import 'package:repsilon/ui/icons.dart';
+import 'package:repsilon/ui/theme.dart' show Sizes;
 
 import 'harness.dart';
 import 'onboarding_test.dart' show at, goBack;
@@ -111,6 +116,94 @@ void main() {
     expect(calls, hasLength(1));
     await tapText(tester, 'Leaner');
     expect(calls, hasLength(2));
+  });
+
+  testWidgets('onboarding.no-goal: No goal is a choice like the tiles: a tap '
+      'checks it and stays, Continue moves on and marks the step skipped, and '
+      'Back and a killed app find it still chosen', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final rig = await at(tester, OnboardingStep.goals);
+    await tapText(tester, 'Stronger');
+    await tapText(tester, 'No goal');
+    expect(title('Your goal'), findsOneWidget);
+    expect(rig.prefs.bodyGoal, Aim.none);
+    expect(selected(tester), isEmpty);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('No goal')),
+      isSemantics(hasSelectedState: true, isSelected: true, isButton: true),
+    );
+    final log = tester
+        .widget<OnboardingScreen>(find.byType(OnboardingScreen))
+        .flow
+        .log;
+    await tapText(tester, 'Continue');
+    expect(title('Time a week'), findsOneWidget);
+    expect(
+      log.lines.where((l) => l.contains('"step":"Goals"')).last,
+      contains('"mark":"skipped"'),
+    );
+    await goBack(tester);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('No goal')),
+      isSemantics(isSelected: true),
+    );
+
+    final store = MemoryStore();
+    Prefs(store)
+      ..onboarding = OnboardingStep.goals.saved
+      ..bodyGoal = Aim.none;
+    await launch(tester, Rig(prefStore: store));
+    expect(title('Your goal'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('No goal')),
+      isSemantics(isSelected: true),
+    );
+    await tapText(tester, 'Continue');
+    expect(title('Time a week'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('onboarding.targets: Back, Leave setup and No goal take at '
+      'least 48 dp each way', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await at(tester, OnboardingStep.goals);
+    for (final label in ['Back', 'Leave setup', 'No goal']) {
+      final size = tester.getSemantics(find.bySemanticsLabel(label)).rect.size;
+      expect(
+        size.width,
+        greaterThanOrEqualTo(Sizes.touchTarget),
+        reason: label,
+      );
+      expect(
+        size.height,
+        greaterThanOrEqualTo(Sizes.touchTarget),
+        reason: label,
+      );
+      expect(
+        tester.getSize(find.bySemanticsLabel(label)).shortestSide,
+        greaterThanOrEqualTo(Sizes.touchTarget),
+        reason: label,
+      );
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('onboarding.goals.pictures: each goal tile shows a figure, and '
+      'no fork and knife', (tester) async {
+    await at(tester, OnboardingStep.goals);
+    for (final a in Aim.values) {
+      expect(
+        find.descendant(of: tile(a.label), matching: find.byType(FormView)),
+        findsOneWidget,
+        reason: a.label,
+      );
+    }
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is GlyphIcon && w.glyph == Glyph.utensils,
+      ),
+      findsNothing,
+    );
   });
 
   for (final step in choices.keys) {

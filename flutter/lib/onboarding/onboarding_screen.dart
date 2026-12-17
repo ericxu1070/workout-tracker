@@ -17,6 +17,7 @@ import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
 import '../settings_ui/setup_screen.dart';
 import '../ui/components.dart';
+import '../ui/haptics.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'onboarding.dart';
@@ -168,10 +169,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Row(
                   children: [
                     SizedBox.square(
-                      dimension: Sizes.iconButton,
+                      dimension: Sizes.touchTarget,
                       child: first
                           ? null
-                          : IconButton(Glyph.chevronLeft, 'Back', flow.back),
+                          : IconButton(
+                              Glyph.chevronLeft,
+                              'Back',
+                              flow.back,
+                              hit: Sizes.touchTarget,
+                            ),
                     ),
                     Expanded(
                       child: Padding(
@@ -181,7 +187,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: StepMeter(step),
                       ),
                     ),
-                    IconButton(Glyph.x, 'Leave setup', _leave),
+                    IconButton(
+                      Glyph.x,
+                      'Leave setup',
+                      _leave,
+                      hit: Sizes.touchTarget,
+                    ),
                   ],
                 ),
               ),
@@ -261,7 +272,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ]),
         ],
       ),
-      OnboardingStep.goals => _goal(go),
+      OnboardingStep.goals => _goal(),
       OnboardingStep.time => _time(go),
       OnboardingStep.program => _program(context, go()),
       OnboardingStep.days => _daysStep(),
@@ -315,11 +326,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _goal(Widget Function({bool enabled}) go) {
-    final aim = Aim.of(model.prefs.bodyGoal);
+  Widget _goal() {
+    final goal = model.prefs.bodyGoal;
+    final aim = Aim.of(goal);
     return StepFrame(
       title: 'Your goal',
-      actions: [go(enabled: aim != null)],
+      actions: [
+        PillButton(
+          'Continue',
+          () => _next(OnboardingStep.goals, skipped: goal == Aim.none),
+          primary: true,
+          enabled: goal != null,
+        ),
+      ],
       children: [
         _Tiles([
           for (final a in Aim.values)
@@ -334,12 +353,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               picture: ChoicePicture.aim(a),
             ),
         ]),
-        const SizedBox(height: Space.lg),
+        const SizedBox(height: Space.md),
         TextLink('No goal', () {
-          model.changeSettings((p) => p.bodyGoal = null);
+          model.changeSettings((p) => p.bodyGoal = Aim.none);
           _choosePlan();
-          _next(OnboardingStep.goals, skipped: true);
-        }),
+        }, selected: goal == Aim.none),
       ],
     );
   }
@@ -658,36 +676,44 @@ class StepMeter extends StatelessWidget {
   }
 }
 
-/// A plain accent link on its own line, at least a tap target tall.
+/// A plain accent link on its own line, at least a touch target tall. One
+/// that is a choice has [selected], led by a check when true.
 class TextLink extends StatelessWidget {
-  const TextLink(this.text, this.onTap, {super.key, this.enabled = true});
+  const TextLink(this.text, this.onTap, {super.key, this.selected});
 
   final String text;
   final VoidCallback onTap;
-  final bool enabled;
+  final bool? selected;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: Pressable(
-      onTap: onTap,
-      enabled: enabled,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-          child: Align(
-            widthFactor: 1,
-            child: Txt(
-              text,
-              TextStyles.body,
-              color: RepsilonTheme.of(context).accent,
+  Widget build(BuildContext context) {
+    final accent = RepsilonTheme.of(context).accent;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Pressable(
+        onTap: () {
+          if (selected == false) Haptics.selectionClick();
+          onTap();
+        },
+        selected: selected,
+        hit: Sizes.touchTarget,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Sizes.touchTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.xs,
+              children: [
+                if (selected == true) GlyphIcon(Glyph.check, color: accent),
+                Txt(text, TextStyles.body, color: accent),
+              ],
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// [time]'s days a week and the hours they take for the plan of [aim].

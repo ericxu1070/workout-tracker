@@ -599,7 +599,7 @@ void main() {
   });
 
   testWidgets('onboarding.goals: Stronger, Bigger and Leaner write the body '
-      'goal; a Recomp shows as Leaner; No goal clears it and moves on', (
+      'goal; a Recomp shows as Leaner; No goal is chosen in their place', (
     tester,
   ) async {
     final rig = await at(tester, OnboardingStep.goals);
@@ -622,7 +622,8 @@ void main() {
       'Leaner',
     );
     await tapText(tester, 'No goal');
-    expect(rig.prefs.bodyGoal, isNull);
+    expect(rig.prefs.bodyGoal, Aim.none);
+    await tapText(tester, 'Continue');
     expect(title('Time a week'), findsOneWidget);
     expect(rig.model.state.started, isFalse);
   });
