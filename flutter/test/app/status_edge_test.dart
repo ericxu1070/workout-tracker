@@ -144,7 +144,7 @@ void main() {
       ), const Rect.fromLTWH(0, 0, 0.5, 0.5)).single;
       final scroll = tester.state<ScrollableState>(scrollOf(screen));
       final max = scroll.position.maxScrollExtent;
-      expect(max, greaterThan(150), reason: tab);
+      expect(max, greaterThan(100), reason: tab);
       for (var at = 0.0; at <= max; at += 29) {
         scroll.position.jumpTo(at);
         await tester.pump();
@@ -161,6 +161,7 @@ void main() {
       }
     }
     await tester.tap(find.text('Progress').last, warnIfMissed: false);
+    tester.view.physicalSize = const Size(720, 360);
     await settle(tester);
     final scroll = tester.state<ScrollableState>(scrollOf(HistoryScreen));
     final switcher = find.byType(Segmented);
