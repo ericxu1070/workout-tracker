@@ -288,10 +288,40 @@ void main() {
           );
           expect(id, isNot(startsWith('weighted_')));
           expect(id, isNot(startsWith('assisted_')));
+          expect(needsApparatus, isNot(contains(id)));
           expect(trains(id, part), isTrue, reason: '$id for $part');
         }
       }
     }
+  });
+
+  test('a bar, rings or a wheel needs Other beside the body', () {
+    final state = Host().model.state;
+    for (final id in needsApparatus) {
+      expect(state.moves[id], isNotNull, reason: id);
+      expect(fitsGear(state.builtins, id, {Equipment.bodyweight}), isFalse);
+      expect(
+        fitsGear(state.builtins, id, {Equipment.bodyweight, Equipment.other}),
+        isTrue,
+        reason: id,
+      );
+    }
+    expect(
+      fitsGear(state.builtins, 'weighted_pull_up', {
+        Equipment.bodyweight,
+        Equipment.dumbbell,
+      }),
+      isFalse,
+    );
+    expect(
+      fitsGear(state.builtins, 'weighted_pull_up', {
+        Equipment.bodyweight,
+        Equipment.dumbbell,
+        Equipment.other,
+      }),
+      isTrue,
+    );
+    expect(fitsGear(state.builtins, 'push_up', {Equipment.bodyweight}), isTrue);
   });
 
   test('the gym offers every exercise that trains the muscle, and every '
@@ -466,6 +496,8 @@ void main() {
     await toReview(tester);
     expect(text('Monday'), findsOneWidget);
     await tapText(tester, 'Monday');
+    await typeIn(tester, find.byType(EditableText).last, 'Tue');
+    expect(fieldText(tester), 'Tue');
     await tester.enterText(find.byType(EditableText).last, '');
     await tester.pump();
     while (text('Your program').evaluate().isEmpty) {
@@ -714,6 +746,32 @@ void main() {
     await settle(tester);
     expect(host.model.state.customPrograms, isEmpty);
     expect(host.model.state.programId, 'gzclp');
+  });
+
+  testWidgets('a changed count of workouts drops the old weekdays, and a '
+      'hold kept then set to add seconds adds no weight', (tester) async {
+    final host = Host(build: fixture(split: false));
+    await saved(host, ['plank']);
+    final id = host.model.state.programId;
+    host.written();
+    await open(tester, host, (c, nav) => nav.editProgram(c, id), height: 2400);
+    await tapText(tester, 'Plank');
+    await tapText(tester, 'Keep the weight');
+    await tapText(tester, 'Add reps, then weight');
+    await tapText(tester, 'Done');
+    expect(find.textContaining('Seconds up to 45'), findsOneWidget);
+    await tapText(tester, 'Workouts a week');
+    await tapText(tester, '2');
+    while (text('Your program').evaluate().isEmpty) {
+      await tapText(tester, text('Done').evaluate().isEmpty ? 'Next' : 'Done');
+    }
+    await tapText(tester, 'Save program');
+    await guard(tester);
+    await settle(tester);
+    expect(host.written().join(), isNot(contains('weekdays')));
+    final plank = host.model.state.program.days.first.slots.single;
+    expect(plank.ex, 'plank');
+    expect((plank.plan as RepsPlan?)?.lb, 0);
   });
 
   testWidgets('an edit saved unchanged writes nothing, and a removed '

@@ -173,16 +173,41 @@ const _variants = [
 
 final _catalogAt = {for (final (i, m) in Catalog.all.indexed) m.id: i};
 
-/// Whether [gear] lets the user do [id]: its equipment is there, a weighted
-/// or assisted move also needs something besides the body, and the one-leg
-/// calf raise Train at home logs with no weight needs only the body.
+/// The bodyweight moves that hang from a bar, push on bars or rings, or
+/// roll a wheel, so need [Equipment.other] beside the body; a weighted or
+/// assisted one counts as its plain move.
+const needsApparatus = {
+  'pull_up',
+  'chin_up',
+  'muscle_up',
+  'scapular_pull_up',
+  'negative_pull_up',
+  'l_sit_pull_up',
+  'archer_pull_up',
+  'one_arm_pull_up',
+  'inverted_row',
+  'dip',
+  'ring_dip',
+  'hanging_knee_raise',
+  'hanging_leg_raise',
+  'toes_to_bar',
+  'dead_hang',
+  'flexed_arm_hang',
+  'ab_wheel_rollout',
+};
+
+/// Whether [gear] lets the user do [id]: its equipment is there, a move on
+/// a bar, rings or a wheel also needs Other, a weighted or assisted move
+/// something besides the body, and the one-leg calf raise Train at home
+/// logs with no weight needs only the body.
 bool fitsGear(Builtins builtins, String id, Set<Equipment> gear) {
   if (id == homeGearException && gear.contains(Equipment.bodyweight)) {
     return true;
   }
   if (!gear.contains(builtins.gear(id))) return false;
-  return !(id.startsWith('weighted_') || id.startsWith('assisted_')) ||
-      gear.any((e) => e != Equipment.bodyweight);
+  final plain = id.replaceFirst(RegExp('^(weighted|assisted)_'), '');
+  return (!needsApparatus.contains(plain) || gear.contains(Equipment.other)) &&
+      (plain == id || gear.any((e) => e != Equipment.bodyweight));
 }
 
 /// The exercises that train [part] first or among their main muscles and
@@ -487,7 +512,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
         if (d.slots.isNotEmpty) d,
     ],
     widget.draft.from,
-    widget.draft.weekdays,
+    _workouts.length == widget.draft.days.length ? widget.draft.weekdays : null,
   );
 
   bool get _ready => switch (_at.step) {
@@ -858,6 +883,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
         w.title,
         (v) => _edit(() => w.title = v),
         placeholder: _derived(i),
+        selectAll: true,
         max: Commands.splitNameMax,
       ),
     ]);
@@ -1187,6 +1213,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     final bottom = s.plan == null ? w.reps.last : w.reps.first;
     final lb = switch (s.plan) {
       WeightPlan(:final lb) || RepsPlan(:final lb) => lb,
+      _ when hold => 0,
       _ => _state.increments.step(_state.moves[s.ex]?.lower ?? false),
     };
     final flat = Wave(w.sets, [bottom, bottom, bottom]);

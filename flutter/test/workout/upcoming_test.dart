@@ -52,26 +52,23 @@ AppState lifted(List<Day> days, {bool open = false}) {
 List<Day> back(List<int> ago) => [for (final n in ago) today.minusDays(n)];
 
 void main() {
-  test('upcoming.likely-days: two days apart with fewer than two days', () {
-    expect(likelyDays(lifted([]), today, 3), [
+  test('upcoming.likely-days: a preset spaces its workouts by the workouts '
+      'a week it shows, from the last lifting day', () {
+    expect(workoutsAWeek(Programs.of(Programs.gzclp)), 4);
+    expect(likelyDays(lifted([]), today, 5), [
       today,
       today.plusDays(2),
       today.plusDays(4),
+      today.plusDays(5),
+      today.plusDays(7),
     ]);
-    expect(likelyDays(lifted(back([1])), today, 2), [
+    expect(likelyDays(lifted(back([12, 10, 8, 5, 3, 1])), today, 5), [
       today.plusDays(1),
       today.plusDays(3),
+      today.plusDays(5),
+      today.plusDays(6),
+      today.plusDays(8),
     ]);
-  });
-
-  test('upcoming.likely-days: the median gap of the last nine days, counted '
-      'on from the last one', () {
-    final s = lifted(back([10, 7, 4, 1]));
-    expect(likelyDays(s, today, 2), [today.plusDays(2), today.plusDays(5)]);
-    final old = lifted(back([60, 50, 40, 24, 21, 18, 15, 12, 9, 6, 3]));
-    expect(likelyDays(old, today, 1), [today]);
-    final ten = lifted(back([23, 21, 19, 17, 15, 13, 10, 7, 4, 1]));
-    expect(likelyDays(ten, today, 2), [today.plusDays(2), today.plusDays(5)]);
   });
 
   test('upcoming.likely-days: never before today, and today while a workout '
@@ -79,7 +76,7 @@ void main() {
     expect(likelyDays(lifted(back([20, 18])), today, 1), [today]);
     expect(likelyDays(lifted(back([6, 3, 0]), open: true), today, 2), [
       today,
-      today.plusDays(3),
+      today.plusDays(2),
     ]);
   });
 
@@ -116,6 +113,7 @@ void main() {
       today.plusDays(7),
     ]);
     expect(likelyDays(own(1), today, 2), [today, today.plusDays(7)]);
+    expect(likelyDays(own(9), today, 2), [today, today.plusDays(1)]);
     expect(likelyDays(own(2, [1, 3, 5, 6]), today, 3), [
       today,
       today.plusDays(2),
