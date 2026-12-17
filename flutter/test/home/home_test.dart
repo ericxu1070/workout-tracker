@@ -171,7 +171,7 @@ void main() {
   });
 
   testWidgets('this week\'s numbers: sets, volume, PRs and days against the '
-      'plan', (tester) async {
+      'plan, GZCLP 3 a week', (tester) async {
     final semantics = tester.ensureSemantics();
     await show(tester, demo);
     final n = demo.weekNumbers(now.toLocalDate());
@@ -182,8 +182,8 @@ void main() {
       findsOneWidget,
     );
     expect(said('PRs: ${n.records}'), findsOneWidget);
-    expect(demo.program.days.length, 4);
-    expect(said('Days trained: 2 of\u00a04'), findsOneWidget);
+    expect(demo.program.id, 'gzclp');
+    expect(said('Days trained: 2 of\u00a03'), findsOneWidget);
     semantics.dispose();
   });
 

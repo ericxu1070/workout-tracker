@@ -388,7 +388,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         model.apply(Commands.chooseLight(model.state, id));
     int perWeek(Program prog) => prog.id == plan.program
         ? plan.perWeek
-        : prog.days.length.clamp(time.fewest, time.most);
+        : prog.workoutsAWeek.clamp(time.fewest, time.most);
     final suggested = [plan.program, otherProgram(aim, plan)];
     final rows = [
       for (final s in state.customPrograms.values) s,

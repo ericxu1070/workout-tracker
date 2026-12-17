@@ -360,13 +360,16 @@ void main() {
       expect(host.written(), isEmpty);
     });
 
-    testWidgets('New program offers scratch first, and a preset opens the '
-        'guide at its review on a copy with no name yet', (tester) async {
+    testWidgets('New program offers scratch first, then each preset with its '
+        'workouts a week, and a preset opens the guide at its review on a '
+        'copy with no name yet', (tester) async {
       final host = Host(build: fixture(split: false));
       await page(tester, host, SettingsPage.program);
       await tapText(tester, 'New program');
       expect(text('Start from scratch'), findsOneWidget);
       expect(text('GZCLP'), findsOneWidget);
+      expect(text('6\u00a0a week'), findsWidgets);
+      expect(find.textContaining('workouts'), findsNothing);
       await tapText(tester, 'Upper, lower');
       expect(text('Your program'), findsOneWidget);
       expect(

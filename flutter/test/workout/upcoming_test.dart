@@ -52,22 +52,22 @@ AppState lifted(List<Day> days, {bool open = false}) {
 List<Day> back(List<int> ago) => [for (final n in ago) today.minusDays(n)];
 
 void main() {
-  test('upcoming.likely-days: a preset spaces its workouts by the workouts '
-      'a week it shows, from the last lifting day', () {
-    expect(workoutsAWeek(Programs.of(Programs.gzclp)), 4);
+  test('upcoming.likely-days: GZCLP plans 3 workouts a week, as on Monday, '
+      'Wednesday and Friday, and spaces them by that from the last lifting '
+      'day', () {
     expect(likelyDays(lifted([]), today, 5), [
       today,
       today.plusDays(2),
-      today.plusDays(4),
       today.plusDays(5),
       today.plusDays(7),
+      today.plusDays(9),
     ]);
     expect(likelyDays(lifted(back([12, 10, 8, 5, 3, 1])), today, 5), [
       today.plusDays(1),
       today.plusDays(3),
-      today.plusDays(5),
       today.plusDays(6),
       today.plusDays(8),
+      today.plusDays(10),
     ]);
   });
 
