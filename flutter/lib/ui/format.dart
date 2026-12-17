@@ -71,12 +71,19 @@ abstract final class Fmt {
 
   static String time(Stamp t) => clockTime(t.hour, t.minute);
 
-  /// Sun, Nov 8.
-  static String date(Day d) =>
-      '${_weekdays[d.dayOfWeek - 1]}, ${_months[d.month - 1]} ${d.day}';
+  /// Sun, Nov 8; with its year when that is not [today]'s, so a date over
+  /// a year back, or one last year that would read as later than today,
+  /// says when it was: Sun, Dec 21, 2025.
+  static String date(Day d, Day today) =>
+      '${_weekdays[d.dayOfWeek - 1]}, ${_months[d.month - 1]} ${d.day}'
+      '${_year(d, today)}';
 
-  /// Nov 8, never split.
-  static String shortDate(Day d) => '${_months[d.month - 1]}$nb${d.day}';
+  /// Nov 8, never split; Dec 21, 2025 in another year than [today]'s.
+  static String shortDate(Day d, Day today) =>
+      '${_months[d.month - 1]}$nb${d.day}${_year(d, today)}';
+
+  static String _year(Day d, Day today) =>
+      d.year == today.year ? '' : ',$nb${d.year}';
 
   /// Today, Yesterday, Tomorrow, or Sun, Nov 8.
   static String day(Day d, Day today) => d == today
@@ -85,7 +92,7 @@ abstract final class Fmt {
       ? 'Yesterday'
       : d == today.plusDays(1)
       ? 'Tomorrow'
-      : date(d);
+      : date(d, today);
 
   /// Today, 7:02 AM; Sun, Nov 8, 7:02 AM.
   static String weighInTime(Stamp t, Day today) =>
@@ -99,10 +106,14 @@ abstract final class Fmt {
     return h > 0 ? '$h:${_two(m)}:${_two(s % 60)}' : '$m:${_two(s % 60)}';
   }
 
+  /// The whole minutes [minutes] shows for [totalSec], to the nearest.
+  static int wholeMinutes(int totalSec) =>
+      ((totalSec < 0 ? 0 : totalSec) + 30) ~/ 60;
+
   /// <1 min, 52 min, 1 hr 20 min, 3 hr; never negative.
   static String minutes(int totalSec) {
     final s = totalSec < 0 ? 0 : totalSec;
-    final m = (s + 30) ~/ 60;
+    final m = wholeMinutes(s);
     return m == 0 && s > 0
         ? '<1 min'
         : m < 60

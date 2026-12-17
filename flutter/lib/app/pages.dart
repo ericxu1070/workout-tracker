@@ -628,6 +628,7 @@ final class Pages {
           pickTime: pickTime,
           onBack: () => Navigator.of(context).maybePop(),
           onExercise: (ex) => lift(context, ex),
+          today: model.now().date,
         );
       });
 

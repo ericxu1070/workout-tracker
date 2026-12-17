@@ -248,6 +248,23 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('stretch.player.rolling-number: the digit going out rolls down '
+      'ahead of the one coming in, so the two never overlap', (tester) async {
+    await size(tester, 200, 200);
+    Widget number(int n) => host(RollingNumber(n, TextStyles.title1));
+    await tester.pumpWidget(number(6));
+    await tester.pumpWidget(number(5));
+    for (var ms = 0; ms < 260; ms += 10) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.text('6').evaluate().isEmpty) break;
+      expect(
+        tester.getRect(find.text('5')).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text('6')).top + 0.5),
+        reason: '$ms ms',
+      );
+    }
+  });
+
   testWidgets('shell.push: a pushed screen slides in over 300 ms as the one '
       'under fades out in 200 ms; Back reverses both in 200 ms; a swap at its '
       'own depth cuts', (tester) async {
