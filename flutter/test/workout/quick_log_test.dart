@@ -118,8 +118,8 @@ void main() {
     expect(h.batches.single, want);
   });
 
-  testWidgets('workout.quick-log.bodyweight-footer: the load, with or '
-      'without a weigh-in', (tester) async {
+  testWidgets('workout.quick-log.bodyweight-footer: the load after a weigh-in, '
+      'none before', (tester) async {
     final h = gzclp();
     await sheet(tester, h, exercise: 'push_up');
     expect(
@@ -127,7 +127,7 @@ void main() {
         'Log a weigh-in and your body weight counts as the load.',
         findRichText: true,
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.bySemanticsLabel(RegExp('Added weight, lb')), findsWidgets);
     h.seed(Commands.logBodyWeight(h.state, null, h.clock, 172.4));

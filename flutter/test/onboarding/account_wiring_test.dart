@@ -143,7 +143,7 @@ void main() {
       find.text(
         'Log your body weight with the + in the tab bar to see percentiles.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Log weight'), findsNothing);
     await rig.model.apply(

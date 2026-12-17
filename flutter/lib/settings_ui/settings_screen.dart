@@ -146,10 +146,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
-              const GroupFooter(
-                'A silent notification with Log weight and Log food. With a gym '
-                'pass saved, tapping it shows the pass, on the lock screen too.',
-              ),
             ],
           ],
           SettingsPage.appearance => _appearance(),
@@ -328,9 +324,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               () => choose(s.id),
               first: i == 0,
               picture: DayStrip(s, builtins: state.builtins),
-              detail: s.days.any((d) => d.slots.any((x) => x.plan != null))
-                  ? 'Your own progression'
-                  : '3-week cycle',
               trailing: [
                 const SizedBox(width: Space.md),
                 Pressable(
@@ -679,10 +672,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               first: false,
             ),
         ],
-      ),
-      const GroupFooter(
-        'Copies the log to a folder you share with Syncthing, for the '
-        'desktop app.',
       ),
     ];
   }

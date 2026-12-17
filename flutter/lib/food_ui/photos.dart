@@ -189,18 +189,20 @@ class _GalleryAccessNoteState extends State<GalleryAccessNote> {
     null || GalleryAccess.full => const SizedBox.shrink(),
     GalleryAccess.none when _refused => const EmptyState(
       'No access to your photos',
-      'Repsilon shows only the photos it saved since it was installed. To '
+      body:
+          'Repsilon shows only the photos it saved since it was installed. To '
           'see the rest, allow Photos for Repsilon in Android Settings.',
     ),
     GalleryAccess.none => EmptyState(
       'Photos from before?',
-      'Photos an earlier install of Repsilon saved show once you allow '
+      body:
+          'Photos an earlier install of Repsilon saved show once you allow '
           'access to your photos.',
       action: PillButton('Allow access', _ask),
     ),
     GalleryAccess.partial => EmptyState(
       'Some photos may not show',
-      'Repsilon sees only the photos you picked.',
+      body: 'Repsilon sees only the photos you picked.',
       action: PillButton('Choose more photos', _ask),
     ),
   };

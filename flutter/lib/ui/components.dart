@@ -1549,13 +1549,13 @@ class BlurSwap extends StatelessWidget {
   );
 }
 
-/// An empty list's message: "No X yet" in headline, what fills it in fg2,
-/// and an optional [action] under them.
+/// An empty list's message: "No X yet" in headline, a [body] line under it
+/// only where that shows a value, and an optional [action] under them.
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.title, this.body, {super.key, this.action});
+  const EmptyState(this.title, {super.key, this.body, this.action});
 
   final String title;
-  final String body;
+  final String? body;
   final Widget? action;
 
   @override
@@ -1563,14 +1563,15 @@ class EmptyState extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Txt(title, TextStyles.headline),
-      Padding(
-        padding: const EdgeInsets.only(top: Space.xs),
-        child: Txt(
-          body,
-          TextStyles.subhead,
-          color: RepsilonTheme.of(context).fg2,
+      if (body case final b?)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.xs),
+          child: Txt(
+            b,
+            TextStyles.subhead,
+            color: RepsilonTheme.of(context).fg2,
+          ),
         ),
-      ),
       if (action case final a?) ...[const SizedBox(height: Space.lg), a],
     ],
   );

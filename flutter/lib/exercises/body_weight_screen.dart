@@ -66,10 +66,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
     if (entries.isEmpty) {
       children.addAll(const [
         SizedBox(height: Space.lg),
-        EmptyState(
-          'No weigh-ins yet',
-          'Log your first weigh-in with the + in the tab bar to see your trend.',
-        ),
+        EmptyState('No weigh-ins yet'),
       ]);
     } else {
       final firstDay = avg.keys.first;

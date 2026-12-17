@@ -596,10 +596,7 @@ class AllHistory extends StatelessWidget {
     if (all.isEmpty) {
       head.addAll(const [
         SizedBox(height: Space.xxl),
-        EmptyState(
-          'No workouts yet',
-          'Workouts and cardio show up here once you finish them.',
-        ),
+        EmptyState('No workouts yet'),
       ]);
     } else {
       final workouts = state.workouts;

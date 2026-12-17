@@ -104,10 +104,7 @@ List<Widget> swapSheet(
   final q = name.trim();
   if (create) {
     return [
-      SheetTitle(
-        'Create “$q”?',
-        body: 'Adds it as a new exercise and swaps it in for this workout.',
-      ),
+      SheetTitle('Create “$q”?'),
       CancelOr('Create', () => update(name, false), () => confirm(q)),
     ];
   }
@@ -128,7 +125,7 @@ List<Widget> swapSheet(
   final events = Commands.swap(state, ex, q);
   final creates = events.any((e) => e is ExerciseDefine);
   return [
-    SheetTitle('Swap ${ex.name.toLowerCase()}', body: 'For this workout only'),
+    SheetTitle('Swap ${ex.name.toLowerCase()}'),
     SearchField(
       name,
       (v) => update(v.length > 40 ? v.substring(0, 40) : v, false),
@@ -484,10 +481,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SheetTitle(
-          'Quick log',
-          body: 'Counts toward your stats, never your program.',
-        ),
+        const SheetTitle('Quick log'),
         const SizedBox(height: Space.lg),
         Group(
           children: [
@@ -582,12 +576,10 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
             ),
           ],
         ),
-        if (bodyweight && !hold)
+        if (bw != null && bodyweight && !hold)
           GroupFooter(
-            bw != null
-                ? 'Your body weight, ${bw.toStringAsFixed(1)} lb, counts as the load, '
-                      'plus anything added.'
-                : 'Log a weigh-in and your body weight counts as the load.',
+            'Your body weight, ${bw.toStringAsFixed(1)} lb, counts as the load, '
+            'plus anything added.',
           ),
         const SizedBox(height: Space.lg),
         PillButton(

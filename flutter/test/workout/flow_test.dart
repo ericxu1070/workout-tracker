@@ -494,7 +494,7 @@ void main() {
         'Adds it as a new exercise and swaps it in for this workout.',
         findRichText: true,
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(h.batches, hasLength(before));
     await tapText(tester, 'Cancel');
