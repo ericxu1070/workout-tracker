@@ -33,12 +33,14 @@ class OnboardingScreen extends StatefulWidget {
     required this.nav,
     required this.account,
     required this.onDone,
+    this.loadPlayData,
   });
 
   final Onboarding flow;
   final SettingsNav nav;
   final AccountModel account;
   final VoidCallback onDone;
+  final Future<bool> Function()? loadPlayData;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -173,6 +175,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         account: widget.account,
         onNext: _next,
         onRestored: _leave,
+        loadPlayData: widget.loadPlayData,
       ),
       OnboardingStep.program => StepFrame(
         title: 'Program',
@@ -428,12 +431,14 @@ class _AccountStep extends StatefulWidget {
     required this.account,
     required this.onNext,
     required this.onRestored,
+    this.loadPlayData,
   });
 
   final AppModel model;
   final AccountModel account;
   final VoidCallback onNext;
   final VoidCallback onRestored;
+  final Future<bool> Function()? loadPlayData;
 
   @override
   State<_AccountStep> createState() => _AccountStepState();
@@ -471,6 +476,23 @@ class _AccountStepState extends State<_AccountStep> {
     final started = model.state.started;
     final reading = model.restoring;
     final said = _asked ? model.notice : null;
+    Widget link(String text, VoidCallback onTap) => Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Pressable(
+        onTap: onTap,
+        enabled: !reading,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+            child: Align(
+              widthFactor: 1,
+              child: Txt(text, TextStyles.body, color: p.accent),
+            ),
+          ),
+        ),
+      ),
+    );
     return StepFrame(
       title: 'Have a log already?',
       why: 'Sign in to restore your backup and pick up where you left off, or skip to start fresh.',
@@ -489,30 +511,10 @@ class _AccountStepState extends State<_AccountStep> {
         AccountStepRows(ui: ui, started: started),
         if (!started && hasSyncFolder) ...[
           const SizedBox(height: Space.xxl),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Pressable(
-              onTap: () {
-                setState(() => _asked = _restoring = true);
-                model.restore();
-              },
-              enabled: !reading,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-                  child: Align(
-                    widthFactor: 1,
-                    child: Txt(
-                      'Restore from a sync folder',
-                      TextStyles.body,
-                      color: p.accent,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          link('Restore from a sync folder', () {
+            setState(() => _asked = _restoring = true);
+            model.restore();
+          }),
           if (reading && model.folderName != null)
             Txt(
               'Restoring from ${model.folderName}.',
@@ -525,6 +527,18 @@ class _AccountStepState extends State<_AccountStep> {
               TextStyles.footnote,
               color: model.restoreFailed ? p.red : p.fg2,
             ),
+        ],
+        if (widget.loadPlayData case final load? when !started) ...[
+          const SizedBox(height: Space.xxl),
+          link('Load play data', () {
+            _restoring = true;
+            load();
+          }),
+          Txt(
+            'A made-up year of use, for testing.',
+            TextStyles.footnote,
+            color: p.fg2,
+          ),
         ],
       ],
     );

@@ -46,11 +46,30 @@ GalleryItem _item(Object? raw) {
 /// wrote: all of it, the photos the user picked (Android 14), or none.
 enum GalleryAccess { full, partial, none }
 
-/// The phone's gallery through `Gallery.kt` on [channel].
+/// The builds whose photos live under [galleryRoot], the app in use.
+const releasePackages = {'dev.gzclp.tracker', 'dev.gzclp.tracker.flutter'};
+
+/// Where every other build keeps its photos, so a test build never lists,
+/// writes or moves the photos of the app in use (ADR 75).
+const playtestRoot = 'Pictures/Repsilon Playtest';
+
+/// The gallery folder the build [package] keeps its photos under.
+String galleryRootOf(String? package) =>
+    releasePackages.contains(package) ? galleryRoot : playtestRoot;
+
+/// The phone's gallery through `Gallery.kt` on [channel], with this build's
+/// photos under [root].
 final class Gallery {
-  const Gallery(this.channel);
+  const Gallery(this.channel, [this.root = galleryRoot]);
 
   final MethodChannel channel;
+  final String root;
+
+  /// Meal photos' folder: [mealsFolder] for the app in use.
+  String get meals => '$root/Meals';
+
+  /// Progress photos' folder: [bodyFolder] for the app in use.
+  String get body => '$root/Body';
 
   /// The photos right in [folder], or with [deep] in the folders under it.
   Future<List<GalleryItem>> list(String folder, {bool deep = false}) async => [
@@ -209,8 +228,8 @@ String folderName(String category) {
 typedef Moved = ({int moved, int kept, int folded});
 
 /// Moves every photo the app kept in its own storage into the gallery
-/// (ADR 75): meals in [food] into [mealsFolder], progress photos in
-/// [progress] into their category's folder under [bodyFolder], by the
+/// (ADR 75): meals in [food] into [Gallery.meals], progress photos in
+/// [progress] into their category's folder under [Gallery.body], by the
 /// categories in [categories]. Each goes in as a copy in [scratch] with its
 /// name's time as its EXIF time when it has none ([Gallery.timedCopy]). An
 /// app file is deleted only once its gallery item is inserted and read back
@@ -285,7 +304,7 @@ Future<Moved> moveIntoGallery(
       for (final i in await _listOr(gallery, oldMealsFolder)) i.name: i,
     };
     for (final f in meals) {
-      await each(f, mealsFolder, old[f.uri.pathSegments.last]);
+      await each(f, gallery.meals, old[f.uri.pathSegments.last]);
     }
   }
   if (progress.existsSync()) {
@@ -298,7 +317,7 @@ Future<Moved> moveIntoGallery(
     final names = _categoryNames(progress, firstCategory);
     for (final f in shots) {
       final c = names.of[f.uri.pathSegments.last] ?? names.first;
-      await each(f, '$bodyFolder/${folderName(c)}', null);
+      await each(f, '${gallery.body}/${folderName(c)}', null);
     }
   }
   return (moved: moved, kept: kept, folded: folded);

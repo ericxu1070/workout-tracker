@@ -106,7 +106,7 @@ List<String> demoLog(Stamp now, {int weeks = 4, bool trainedToday = false}) {
       events.add((
         meal,
         FoodEstimate(
-          meal: '${_photo(meal)}.jpg',
+          meal: '${photoName(meal)}.jpg',
           label: label,
           kcalLow: low,
           kcalHigh: high,
@@ -156,7 +156,7 @@ List<String> demoLog(Stamp now, {int weeks = 4, bool trainedToday = false}) {
 String _two(int n) => '$n'.padLeft(2, '0');
 
 /// A meal photo's name for [at], as the camera writes it.
-String _photo(Stamp at) {
+String photoName(Stamp at) {
   final d = at.toLocalDate();
   final o = at.offset.abs() ~/ 60;
   return '${d.year}${_two(d.month)}${_two(d.day)}T'

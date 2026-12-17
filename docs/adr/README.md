@@ -75,3 +75,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [76. Animation timing and scroll physics are proved in Lean and replayed against Flutter](0076-motion-and-scroll-proved-in-lean.md)
 - [77. A value worked out from decimals is worked out exactly, and a double is read as its shortest decimal](0077-exact-rounding.md)
 - [81. Flutter is final: kotlintodart replaces the Kotlin app](0081-flutter-is-final.md)
+- [84. Test builds can load a made-up year of play data](0084-play-data-for-test-builds.md)
