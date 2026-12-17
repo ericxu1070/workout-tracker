@@ -33,6 +33,7 @@ object Files {
         val reply = try {
             when (call.method) {
                 "filesDir" -> context.filesDir.path
+                "packageName" -> context.packageName
                 "folderName" -> name(context, Uri.parse(call.arguments as String))
                 "readLog" -> read(context, Uri.parse(call.argument<String>("uri")!!), call.argument<Boolean>("create")!!)
                 "appendLog" -> append(context, Uri.parse(call.argument<String>("uri")!!), call.argument<ByteArray>("bytes")!!, call.argument<Number>("at")!!.toLong())

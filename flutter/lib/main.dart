@@ -15,6 +15,7 @@ import 'app/pages.dart';
 import 'app/shell_nav.dart';
 import 'app/startup.dart';
 import 'app/track_menu.dart';
+import 'demo/play_data.dart';
 import 'desktop/desk_main.dart';
 import 'exercises/exercises_ahead.dart';
 import 'exercises/weigh_in.dart';
@@ -58,7 +59,12 @@ Future<void> main(List<String> args) async {
   final android = Platform.isAndroid;
   final stores = await openStores();
   final dir = await filesDir();
-  final gallery = android ? const Gallery(filesChannel) : null;
+  final package = android
+      ? await filesChannel.invokeMethod<String>('packageName')
+      : null;
+  final gallery = android
+      ? Gallery(filesChannel, galleryRootOf(package))
+      : null;
   if (gallery != null) {
     await moveIntoGallery(
       gallery,
@@ -92,12 +98,20 @@ Future<void> main(List<String> args) async {
       celebrations: Celebrations(CelebrationPrefs(stores.celebrations)),
       foods: foods,
       kept: kept,
+      loadPlayData: playDataAllowed(package)
+          ? () => loadPlayData(
+              model,
+              meals: foods.food,
+              album: kept.album,
+              pass: pass,
+            )
+          : null,
     ),
   );
 }
 
 /// Account's own things on the phone (ADR 55): [pass], the progress photos
-/// in [gallery]'s [bodyFolder], a folder per category, or without one in
+/// in [gallery]'s [Gallery.body], a folder per category, or without one in
 /// [dir]'s `progress` folder (ADR 75), with their categories' order in
 /// [dir]'s `progress` folder, the camera and picker, the in-app camera on
 /// Android, the scanner, the gallery, where a timelapse is encoded to an
@@ -109,7 +123,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
         FoodLog(
           gallery == null
               ? DirShelf(Directory('${dir.path}/$progressFolder'))
-              : GalleryShelf(gallery, bodyFolder, _scratch, deep: true),
+              : GalleryShelf(gallery, gallery.body, _scratch, deep: true),
           Platform.isAndroid
               ? const ShrinkPhotoWriter(filesChannel)
               : const CopyPhotoWriter(),
@@ -137,7 +151,7 @@ const appVersion = String.fromEnvironment('VERSION_NAME', defaultValue: '2.0');
 Directory get _scratch => Directory('${Directory.systemTemp.path}/gallery');
 
 /// The food page on the phone (`AppModel.kt`): meal photos in [gallery]'s
-/// [mealsFolder], or without one in [dir]'s `food` folder, the camera and
+/// [Gallery.meals], or without one in [dir]'s `food` folder, the camera and
 /// picker, the in-app camera on Android, the model's
 /// guesses after the food
 /// memory's, which a confirmed photo teaches, and Open Food Facts. The model
@@ -150,7 +164,7 @@ FoodKit deviceFoods(Directory dir, Gallery? gallery) {
     food: FoodLog(
       gallery == null
           ? DirShelf(Directory('${dir.path}/food'))
-          : GalleryShelf(gallery, mealsFolder, _scratch),
+          : GalleryShelf(gallery, gallery.meals, _scratch),
       Platform.isAndroid
           ? const ShrinkPhotoWriter(filesChannel)
           : const CopyPhotoWriter(),
@@ -202,7 +216,8 @@ const networkChannel = MethodChannel('dev.gzclp.tracker/network');
 /// [lines], or the demo log, at [now]; without an [account], signed out
 /// over settings held in memory; without [foods], over [tempFoods].
 /// Celebrations play over every screen, and [coachOf] voices the stretch
-/// player.
+/// player. [loadPlayData], in a debug or playtest build only, offers the
+/// play history on the first setup step (ADR 84).
 class Repsilon extends StatefulWidget {
   const Repsilon({
     super.key,
@@ -214,6 +229,7 @@ class Repsilon extends StatefulWidget {
     this.coachOf = deviceCoach,
     this.foods,
     this.kept,
+    this.loadPlayData,
   });
 
   final AppModel? model;
@@ -224,6 +240,7 @@ class Repsilon extends StatefulWidget {
   final CoachOf coachOf;
   final FoodKit? foods;
   final AccountKit? kept;
+  final Future<bool> Function()? loadPlayData;
 
   @override
   State<Repsilon> createState() => _RepsilonState();
@@ -648,6 +665,7 @@ class _RepsilonState extends State<Repsilon>
                       flow: onboarding,
                       nav: pages.settings,
                       account: account,
+                      loadPlayData: widget.loadPlayData,
                       onDone: () {
                         setState(() => _tab = Tab.home);
                         _act();
