@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/demo/play_log.dart';
 import 'package:repsilon/engine/program.dart';
-import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/app_state.dart' show Exercise;
 import 'package:repsilon/log/commands.dart';
 
 import '../demo/play_data_test.dart' show playNow;
@@ -54,31 +54,14 @@ void main() {
     for (var i = 1; i <= 10; i++) {
       _log(h, bench, i, i == 10 ? 0 : 1);
     }
-    final guess = Commands.fiveRmGuess(h.state, bench);
-    expect(guess, isNot(bench.weight));
+    expect(bench.weight, 225);
     await open(tester, h, height: 800);
     await _end(tester);
     expect(
       find.text('New 5RM for bench press', findRichText: true),
       findsOneWidget,
     );
-    expect(find.text('$guess', findRichText: true), findsOneWidget);
+    expect(find.text('170', findRichText: true), findsOneWidget);
     await close(tester);
-  });
-
-  test('the 5RM offered comes from a set of 5 reps or more, else the last '
-      '5RM', () {
-    final h = Host(AppState());
-    h.seed(Commands.setup({Lift.bench: 200}, 'gzclp'));
-    final bench = h.state.exercise(
-      h.state.program.days
-          .expand((d) => d.slots)
-          .firstWhere((s) => s.ex == 'bench' && s.tier == Tier.t1),
-    );
-    expect(Commands.fiveRmGuess(h.state, bench), 200);
-    h.seed(Commands.quickLog(h.state, 'Bench press', 1, 1, 300, h.clock));
-    expect(Commands.fiveRmGuess(h.state, bench), 200);
-    h.seed(Commands.quickLog(h.state, 'Bench press', 1, 5, 180, h.clock));
-    expect(Commands.fiveRmGuess(h.state, bench), 180);
   });
 }

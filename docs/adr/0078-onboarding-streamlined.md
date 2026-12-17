@@ -25,7 +25,8 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
   - The first weights (`Commands.firstWeight`): 45 lb, the empty bar, on a barbell lift; 95 lb on the deadlift; no added weight on a bodyweight move; 10 lb on anything else. They are a light start the program raises, not a measured load (`docs/formulas.md` section 28).
   - `started` is `fiveRm.isNotEmpty` on both sides, so the four main lifts' first weights stand in their 5RMs in `program_start`. An oracle run over a light start of every preset and a copied program, each followed by `session_start`, found 0 differences, with `started=true` and the workout active in Kotlin too.
   - The first workout then opens with nothing asked: no 5RM, and no starting-weight sheet, since every exercise has a weight.
-  - Someone who knows their numbers types four 5RMs, and Continue writes `Commands.setup` as before. Its accessories still ask their weight as each workout starts.
+  - Someone who knows their numbers types their 5RMs, any of them (Eric 2026-12-16). Continue and Start program write `Commands.startProgram`: `Commands.setup`'s lines for the lifts typed, then a `progression` `initial` line for every exercise of the program, from its lift's 5RM where one was typed (`Commands.fromFiveRm`) and its first weight otherwise. So no workout asks a weight, accessories included, and the workout starts at the weights the rows showed. A lift left empty writes its first weight as its 5RM in `program_start`, as a light start does. With four 5RMs typed this writes `Commands.setup`'s lines plus the accessories' `initial` lines.
+  - The rows are only the lifts the program's days use: a built program of squat, bench press and deadlift asks three, a program with none of the four main lifts asks none. Under each typed row the weights it gives each of its exercises: "T1 190 lb · T2 145 lb" on GZCLP, "3×5 at 205 lb" for a built program's exercise, "Week 1 at 145 lb" on a 3-week cycle. Before, a built program's rows said nothing, and its workout asked each weight again at 45 lb.
   - Setup left before Starting weights still meets Starting weights at the first workout. Start program there now also works with every field empty, as a light start.
   - A program picked on the Program step after the start (Back from a later step) writes `Commands.chooseLight`, which gives the new program's exercises their first weights too.
 - **Goals come before Program.**
@@ -56,14 +57,14 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
 - **5RM fields keep a decimal as typed.**
   - The fields used to drop every non-digit, so "22.5" read as 225 and could start the program ten times too heavy.
   - A "." or "," now stays in the field, the row does not parse, and Continue and Start program wait.
-  - Onboarding says "Enter all four 5RMs to continue." once a field is typed and not every one parses.
+  - A typed field that does not parse says "A 5RM is 20 to 1500 lb." (Eric 2026-12-16; it said "Enter all four 5RMs to continue.").
 - **Fewer words.**
   - Each step's line is one short clause.
   - Program's "You can build your own program once you have started." is gone: the step offers it.
 
 ## Consequences
 
-- The Kotlin app still needs four 5RMs to start, still asks for the program again on its Starting weights screen, still has the Appearance step and still saves a guessed weigh-in. Parity marks each as changed. It reads a light start's log as Dart does.
+- The Kotlin app still needs four 5RMs to start, and asks every one of them whatever the program, still asks for the program again on its Starting weights screen, still has the Appearance step and still saves a guessed weigh-in. Parity marks each as changed. It reads a light start's log as Dart does.
 - A light start's `program_start` holds first weights where a 5RM would be. Nothing reads them but `started`, the digest and Starting weights' read-only list, which shows them as the weights the lifts started at.
 - A body goal is stored and used only to order the setup's program suggestions. A later change that uses it must name its source in `docs/formulas.md`.
 - Below 320 dp (280 dp at 200% text), the Goals rows and "Bodybuilder" do not fit. 320 dp is the floor (`DESIGN.md`).
@@ -71,7 +72,7 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
 ## Code paths
 
 - `flutter/lib/onboarding/onboarding.dart`, `onboarding_screen.dart`
-- `flutter/lib/log/commands.dart` (`setupLight`, `chooseLight`, `lightWeights`, `firstWeight`)
+- `flutter/lib/log/commands.dart` (`setupLight`, `startProgram`, `fromFiveRm`, `chooseLight`, `lightWeights`, `firstWeight`), `flutter/lib/settings_ui/setup_screen.dart` (`programLifts`, `typedFiveRms`, `FiveRmRows`)
 - `flutter/lib/settings_ui/setup_screen.dart` (`SetupScreen`, `FiveRmRows`), `body_goal.dart` (`BodyGoal`, `BodyGoalTiles`, `programReasons`), `settings_nav.dart` (`buildProgram`), `settings_screen.dart` (Goals page)
 - `flutter/lib/settings/science.dart`, `docs/formulas.md` section 28
 - `flutter/lib/strength_ui/strength_screen.dart` (`birthYearRows`, `BirthYear`)

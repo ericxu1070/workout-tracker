@@ -189,6 +189,7 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
   - each step's `n` and `expect`, then the whole log, byte for byte;
   - every Kotlin line to encode back to itself;
   - a restart a third of the way in, and a switch there to Kotlin's log (Dart appends to a Kotlin log), to write what Kotlin writes restarted.
+  - except in a script the port changes on purpose (ADR 60): `oracle/scripts/changed/NNNN.json` keeps Dart's `lines` by Kotlin line number, the Kotlin line numbers Dart does not write under `dropped`, Dart's `steps` results, and the `rules` that explain each difference; `CHANGED_SCRIPTS=write` rewrites them.
 - **Full run.**
 
   ```bash

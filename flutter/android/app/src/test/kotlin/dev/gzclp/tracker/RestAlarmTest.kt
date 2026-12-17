@@ -108,6 +108,7 @@ class RestAlarmTest {
         val resting = shown.single()
         assertEquals(RestAlarm.CHANNEL_WORKOUT, resting.notification.channelId)
         assertEquals("Rest after bench press set 1", resting.notification.title())
+        assertFalse(resting.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
         assertTrue(resting.notification.alertsOnce())
 
         RestAlarmReceiver().onReceive(context, shadowOf(alarm.operation).savedIntent)
@@ -123,6 +124,8 @@ class RestAlarmTest {
         assertEquals("Bench press · 225 lb × 3", v.findViewById<TextView>(R.id.next).text)
         assertEquals(View.VISIBLE, v.findViewById<View>(R.id.next).visibility)
         assertEquals(View.GONE, v.findViewById<View>(R.id.rest).visibility)
+        assertTrue(over.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertEquals(started, over.notification.`when`)
         assertFalse(over.notification.alertsOnce())
         assertTrue(over.isOngoing)
         assertEquals(RestAlarm.ACTION_OPEN, Alarms.take(shadowOf(over.notification.contentIntent).savedIntent))

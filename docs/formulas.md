@@ -371,6 +371,8 @@ People drink more in the morning, so an even pace nudges less in the morning and
 **Code.** `engine/program.dart` (Kotlin `engine/Program.kt`):
 
 - A T1 or T2 stage passes when its sets' reps add up to its base volume, sets × reps (since ADR 60; Kotlin still needs every set to reach its target). A set not logged counts 0.
+- A T1 or T2 stage drops or resets only when every one of its sets is logged (Dart only, ADR 60, Eric 2026-12-16): a workout ended early keeps an unfinished lift's weight and stage, unless the reps logged already reach base volume.
+- The 5RM sheet after a missed 10×1+ offers `round5(epleyLoad(e1rm, 5))` (section 1) of the latest workout with a set of 5 or more reps of that lift, else the last 5RM (`log/commands.dart` `fiveRmGuess`, Dart only). Kotlin offers the T1's weight, which reads a single as a 5RM.
 - T1 stages 5×3+, 6×2+, 10×1+ (`program.dart:74`); on failing 10×1+, test a 5RM and restart at `round5(0.85 × 5RM)` (`program.dart:169`).
 - T2 stages 3×10, 3×8, 3×6; after 3×6 fails, restart 3×10 at the last 3×10 start weight + 15 lb (upper) or + 20 lb (lower) (`program.dart:17, 211`).
 - T3 3×15+; add 5 lb once the last set reaches 25 reps (`program.dart:84-86`).
@@ -577,6 +579,8 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 **Code.**
 
 - `log/commands.dart:149` `firstWeight` (Dart only, ADR 78): with no 5RM typed, `setupLight` (line 106) starts every exercise of the program light, so no workout asks for a weight: 45 lb (the empty bar) on a barbell lift, 95 lb on the deadlift, no added weight on a bodyweight move, and 10 lb on a dumbbell, cable, machine or other lift. The four main lifts' first weights also stand in their 5RMs in the `program_start` line, so the log starts as it does in Kotlin.
+- `log/commands.dart:123` `startProgram` (Dart only, ADR 78, Eric 2026-12-16): any of the program's lifts may get a 5RM. An exercise on a typed lift starts from it (`fromFiveRm`: T1 85% and T2 65% as in section 13, a 3-week cycle's week 1 at 65% as in section 14, and a built program's exercise at `suggestLoad(e1rm(5RM, 5), reps, 3 RIR)`, section 2); every other exercise starts at its first weight. A lift left empty writes its first weight as its 5RM in `program_start`.
+- `log/commands.dart:169` `nextWeight` (Dart only): the weight a lift is done at next, the same on the workout page's weight sheet and Top sets: its own weight, else the strength model's estimate from its last workout (section 2), else its first weight.
 - `settings_ui/body_goal.dart:10` (Dart only, ADR 78): the setup's Program step suggests two presets for the body goal, best first. Get stronger: GZCLP, Full body. Lose weight and Recomp: Full body, Upper, lower. Bulk: Upper, lower, then Push, pull, legs. No goal: Full body, GZCLP. Each shows one reason (`programReasons`, line 46).
 
 **Sources.**

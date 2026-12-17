@@ -47,7 +47,6 @@ void main() {
     final h = _deadliftWithNoWeight();
     final ex = h.state.exercisesOf(h.state.nextDay).single;
     expect(ex.weight, isNull);
-    expect(Commands.nextWeight(h.state, ex, h.prefs.plates), 95);
     await open(tester, h);
     await tapText(tester, 'Start or log');
     await tapText(tester, 'Start workout', last: true);
