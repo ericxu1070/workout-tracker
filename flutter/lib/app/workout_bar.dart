@@ -78,10 +78,11 @@ WorkoutBarText? workoutBarText(AppState state, Prefs prefs, Stamp now) {
 }
 
 /// The next set as the workout notification gives it under the elapsed
-/// time: "Bench press · 225 lb × 3+", or null with no workout open.
+/// time: "Bench press · 225 lb × 3+", or null with no workout on a clock.
 String? noticeNext(AppState state, Prefs prefs, Stamp now) {
-  final t = workoutBarText(state, prefs, now);
-  return t == null ? null : [t.next, ?t.detail].join(' · ');
+  if (state.active?.clock != true) return null;
+  final t = workoutBarText(state, prefs, now)!;
+  return [t.next, ?t.detail].join(' · ');
 }
 
 /// The open workout, on a bar over the tab bar as wide and as tall as it,

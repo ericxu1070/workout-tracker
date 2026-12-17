@@ -57,6 +57,7 @@ void main() {
       final h = gzclp();
       h.seed(Commands.start(h.state, h.clock));
       await alarms.syncWorkout(h.state.active);
+      await alarms.syncWorkout(h.state.active, 'Squat · 190 lb × 3');
       await alarms.syncWorkout(null);
       final t = gzclp();
       t.seed(Commands.startTop(t.state, t.clock));
@@ -113,6 +114,14 @@ void main() {
             {
               'title': h.state.active!.day.title,
               'start': h.clock.epochSecond * 1000,
+            },
+          ],
+          [
+            'syncWorkout',
+            {
+              'title': h.state.active!.day.title,
+              'start': h.clock.epochSecond * 1000,
+              'next': 'Squat · 190 lb × 3',
             },
           ],
           ['syncWorkout', <String, Object?>{}],

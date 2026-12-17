@@ -238,6 +238,7 @@ void main() {
     await rig.model.apply(Commands.startTop(rig.model.state, now));
     expect(rig.model.state.active?.clock, isFalse);
     expect(rig.alarms.workout, isNull);
+    expect(noticeNext(rig.model.state, rig.prefs, now), isNull);
     await rig.model.apply(Commands.endTop(rig.model.state, now, 0));
     for (var m = Commands.missingWeight(rig.model.state); m != null;) {
       await rig.model.apply(Commands.startingWeight(rig.model.state, m, 60));

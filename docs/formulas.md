@@ -470,7 +470,7 @@ People drink more in the morning, so an even pace nudges less in the morning and
 
 ## 19. Starting weight from past sets
 
-**Code.** `log/commands.dart:1174-1195` (Kotlin `log/Commands.kt:511`), used by the weight sheet when an exercise has no planned weight (`workout/flow.dart:240`): the best Epley e1RM of the most recent workout with that exercise, turned back into a load for the scheme's reps with `epleyLoad` (`log/stats.dart:19`, Kotlin `log/Stats.kt:26`), `e1RM / (1 + reps / 30)`, then rounded to the plates.
+**Code.** `log/commands.dart:1426` `estimate` (Kotlin `log/Commands.kt:511`), used through `nextWeight` by the weight sheet and Top sets when an exercise has no planned weight: the best Epley e1RM of the most recent workout with that exercise, turned back into a load for the scheme's reps with `epleyLoad` (`log/stats.dart:19`, Kotlin `log/Stats.kt:26`), `e1RM / (1 + reps / 30)`, then rounded to the plates.
 
 **Source.** Section 1.
 
@@ -578,7 +578,7 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 
 **Code.**
 
-- `log/commands.dart:149` `firstWeight` (Dart only, ADR 78): with no 5RM typed, `setupLight` (line 106) starts every exercise of the program light, so no workout asks for a weight: 45 lb (the empty bar) on a barbell lift, 95 lb on the deadlift, no added weight on a bodyweight move, and 10 lb on a dumbbell, cable, machine or other lift. The four main lifts' first weights also stand in their 5RMs in the `program_start` line, so the log starts as it does in Kotlin.
+- `log/commands.dart:206` `firstWeight` (Dart only, ADR 78): with no 5RM typed, `setupLight` (line 107) starts every exercise of the program light, so no workout asks for a weight: 45 lb (the empty bar) on a barbell lift, 95 lb on the deadlift, no added weight on a bodyweight move, and 10 lb on a dumbbell, cable, machine or other lift. The four main lifts' first weights also stand in their 5RMs in the `program_start` line, so the log starts as it does in Kotlin.
 - `log/commands.dart:123` `startProgram` (Dart only, ADR 78, Eric 2026-12-16): any of the program's lifts may get a 5RM. An exercise on a typed lift starts from it (`fromFiveRm`: T1 85% and T2 65% as in section 13, a 3-week cycle's week 1 at 65% as in section 14, and a built program's exercise at `suggestLoad(e1rm(5RM, 5), reps, 3 RIR)`, section 2); every other exercise starts at its first weight. A lift left empty writes its first weight as its 5RM in `program_start`.
 - `log/commands.dart:169` `nextWeight` (Dart only): the weight a lift is done at next, the same on the workout page's weight sheet and Top sets: its own weight, else the strength model's estimate from its last workout (section 2), else its first weight.
 - `settings_ui/body_goal.dart:10` (Dart only, ADR 78): the setup's Program step suggests two presets for the body goal, best first. Get stronger: GZCLP, Full body. Lose weight and Recomp: Full body, Upper, lower. Bulk: Upper, lower, then Push, pull, legs. No goal: Full body, GZCLP. Each shows one reason (`programReasons`, line 46).
@@ -601,7 +601,7 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 
 ## 29. Built programs: suggested sets, reps and rules
 
-**Code.** `log/commands.dart:1155` (Dart only: ADR 81 adds no Kotlin features; Kotlin reads a built program's exercises as flat 3-week cycles, `docs/log-format.md`). The guided builder suggests, for each exercise added:
+**Code.** `log/commands.dart:1212` (Dart only: ADR 81 adds no Kotlin features; Kotlin reads a built program's exercises as flat 3-week cycles, `docs/log-format.md`). The guided builder suggests, for each exercise added:
 
 - A barbell lift: 3 sets of 5, adding the lift's step (5 lb upper, 10 lb lower, section 13) after every workout where each set reaches 5.
 - Any other exercise: 3 sets of 8, a rep more each workout up to 10, then the step with the reps back at 8 (double progression).
