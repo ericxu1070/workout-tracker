@@ -1,37 +1,225 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
-import '../log/body_weight.dart';
+import '../engine/program.dart';
+import '../engine/programs.dart';
+import '../history/history_math.dart' show MuscleGroup;
+import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/kotlin.dart';
-import '../log/time.dart';
 import '../platform/features.dart';
 import '../settings/prefs.dart';
+import '../settings_ui/body_goal.dart';
 
-/// The first-run setup's steps in the order they are asked: those of
-/// `OnboardingStep` in `ui/Onboarding.kt` less its last, Appearance, with
-/// Goals moved up to come before Program (ADR 78);
-/// each is saved under the Kotlin enum's name ([saved]) so a carried-over
-/// setup resumes where it stood.
+/// The first-run setup's steps in the order they are asked (ADR 78, 86):
+/// each is saved under its name ([saved]) so a setup killed part way
+/// resumes where it stood. Account, Goals, Program and Starting weights keep
+/// the Kotlin enum's names.
 enum OnboardingStep {
   account,
+  level,
   goals,
+  time,
   program,
+  days,
   startingWeights,
-  body,
-  bodyWeight,
-  reminders;
+  finish;
 
   String get saved => name[0].toUpperCase() + name.substring(1);
 }
 
+/// How much the user has trained; it changes defaults only, never which
+/// steps are asked (Eric 2026-12-16).
+enum Level {
+  noob(
+    'Noob',
+    0,
+    'New to lifting, or back after a long break. We pick everything and '
+        'show you how.',
+  ),
+  regular(
+    'Regular',
+    50,
+    'You have trained for a few months and know the main lifts.',
+  ),
+  hacker(
+    'Hacker',
+    99,
+    'Years of training. You know what you want, and we stay out of the way.',
+  );
+
+  const Level(this.label, this.lv, this.meaning);
+
+  final String label;
+  final int lv;
+  final String meaning;
+
+  /// Whether Starting weights leads with the 5RM rows.
+  bool get fiveRmsFirst => this == hacker;
+
+  static Level? of(String? name) =>
+      values.where((l) => l.name == name).firstOrNull;
+}
+
+/// How much time a week the user has for lifting: a span of workouts.
+enum WeekTime {
+  less('Less', 2, 3),
+  normal('Normal', 3, 4),
+  more('More', 5, 6);
+
+  const WeekTime(this.label, this.fewest, this.most);
+
+  final String label;
+  final int fewest;
+  final int most;
+
+  static WeekTime? of(String? name) =>
+      values.where((t) => t.name == name).firstOrNull;
+}
+
+/// The setup's three goals, each saved as a [BodyGoal]; Leaner is a cut,
+/// and a Recomp chosen in Settings shows as Leaner too.
+enum Aim {
+  stronger('Stronger', BodyGoal.stronger),
+  bigger('Bigger', BodyGoal.bulk),
+  leaner('Leaner', BodyGoal.loseWeight);
+
+  const Aim(this.label, this.goal);
+
+  final String label;
+  final BodyGoal goal;
+
+  static Aim? of(String? goal) => switch (BodyGoal.of(goal)) {
+    BodyGoal.stronger => stronger,
+    BodyGoal.bulk => bigger,
+    BodyGoal.loseWeight || BodyGoal.recomp => leaner,
+    null => null,
+  };
+}
+
+/// The preset suggested for a goal and time, the workouts a week it runs
+/// at, and whether the week holds the cardio goal too.
+typedef WeekPlan = ({String program, int perWeek, bool cardio});
+
+/// The plan for [aim] (none: as Bigger) and [time], by sessions a week per
+/// muscle (`docs/formulas.md` sections 22 and 28).
+WeekPlan planFor(Aim? aim, WeekTime time) => switch ((aim, time)) {
+  (Aim.stronger, WeekTime.less) => (
+    program: 'gzclp',
+    perWeek: 3,
+    cardio: false,
+  ),
+  (Aim.stronger, WeekTime.normal) => (
+    program: 'gzclp',
+    perWeek: 4,
+    cardio: false,
+  ),
+  (Aim.stronger, WeekTime.more) => (
+    program: 'gzclp',
+    perWeek: 5,
+    cardio: false,
+  ),
+  (Aim.leaner, WeekTime.less) => (
+    program: 'full_body',
+    perWeek: 3,
+    cardio: false,
+  ),
+  (Aim.leaner, WeekTime.normal) => (
+    program: 'full_body',
+    perWeek: 3,
+    cardio: true,
+  ),
+  (Aim.leaner, WeekTime.more) => (
+    program: 'upper_lower',
+    perWeek: 4,
+    cardio: true,
+  ),
+  (_, WeekTime.less) => (program: 'full_body', perWeek: 3, cardio: false),
+  (_, WeekTime.normal) => (program: 'upper_lower', perWeek: 4, cardio: false),
+  (_, WeekTime.more) => (program: 'ppl', perWeek: 6, cardio: false),
+};
+
+/// The plan's other choice: the goal's first suggested preset that is not
+/// [plan]'s (`BodyGoal.suggested`).
+String otherProgram(Aim? aim, WeekPlan plan) =>
+    BodyGoal.suggested(aim?.goal.name).firstWhere((id) => id != plan.program);
+
+/// How many times a week [program] at [perWeek] workouts trains each muscle
+/// group it trains: the workouts a week divided by its days, times the days
+/// that train the group (`docs/formulas.md` section 22).
+Map<MuscleGroup, double> timesAWeek(
+  AppState state,
+  Program program,
+  int perWeek,
+) {
+  final days = <MuscleGroup, int>{};
+  for (final d in program.days) {
+    final groups = {
+      for (final s in state.slots(program, d))
+        for (final m in state.builtins.targets(s.ex)?.primary ?? const [])
+          MuscleGroup.ofMuscle(m),
+    };
+    for (final g in groups) {
+      days[g] = (days[g] ?? 0) + 1;
+    }
+  }
+  return {
+    for (final MapEntry(:key, :value) in days.entries)
+      key: perWeek * value / program.days.length,
+  };
+}
+
+/// [timesAWeek]'s fact for the plan: the fewest and the most times a week
+/// any muscle group but the core is trained.
+String timesAWeekLine(AppState state, Program program, int perWeek) {
+  final times = [
+    for (final MapEntry(:key, :value) in timesAWeek(
+      state,
+      program,
+      perWeek,
+    ).entries)
+      if (key != MuscleGroup.core) value,
+  ]..sort();
+  String n(double x) =>
+      x == x.roundToDouble() ? '${x.toInt()}' : x.toStringAsFixed(1);
+  final (lo, hi) = (n(times.first), n(times.last));
+  return lo == hi
+      ? 'Each muscle $lo ${lo == '1' ? 'time' : 'times'} a week'
+      : 'Each muscle $lo to $hi times a week';
+}
+
+/// The minutes a workout of [program] takes on average: each set's work
+/// (`Commands.topSetSec`) and the rest after it (`Commands.restSec`), warm-up
+/// sets left out (`docs/formulas.md` section 28).
+int workoutMinutes(AppState state, Program program) {
+  var sec = 0;
+  for (final d in program.days) {
+    for (final s in state.slots(program, d)) {
+      final scheme = Schemes.of(s.tier).first;
+      final sets = s.wave?.sets ?? scheme.sets;
+      final reps = s.wave?.reps.first ?? scheme.reps;
+      final rest =
+          Commands.restSec(s.tier, reps, const {}) ?? s.tier.defaultRestSec;
+      sec += sets * (Commands.topSetSec + rest);
+    }
+  }
+  return mathRound(sec / program.days.length / 60);
+}
+
 /// Where the first-run setup stands, kept in [prefs] as it changes, as
 /// `Onboarding` in `ui/Onboarding.kt`: only an install whose log has no
-/// program start is shown it, and the first launch decides.
+/// program start is shown it, and the first launch decides. A step may hold
+/// several screens ([screens]); [sub] is the one shown. Each step shown,
+/// finished, skipped or left is a line in [log].
 final class Onboarding extends ChangeNotifier {
-  Onboarding(this.prefs, {required bool hasLog})
-    : _step = resume(prefs, hasLog: hasLog);
+  Onboarding(this.prefs, {required bool hasLog, StepLog? log})
+    : log = log ?? StepLog(null),
+      _step = resume(prefs, hasLog: hasLog) {
+    if (_step case final s?) this.log.add(s, StepMark.shown, prefs);
+  }
 
   /// [Prefs.onboarding] once the setup is over.
   static const done = 'done';
@@ -44,98 +232,134 @@ final class Onboarding extends ChangeNotifier {
   ];
 
   final Prefs prefs;
+  final StepLog log;
   OnboardingStep? _step;
+  var _sub = 0;
 
-  /// Whether the last move went forward, so the next step slides in from
+  /// How many screens [step] holds, at least one; the Your days step sets
+  /// it to its planner's.
+  int Function(OnboardingStep step) screens = (_) => 1;
+
+  /// Whether the last move went forward, so the next screen slides in from
   /// the side it lies on.
   var forward = true;
 
   /// The step on screen; null once the setup is over.
   OnboardingStep? get step => _step;
 
-  void _go(OnboardingStep? to) {
+  /// The screen of [step] shown, from 0.
+  int get sub => _sub;
+
+  void _go(OnboardingStep? to, int sub, {required bool ahead}) {
     final from = _step;
-    forward = to == null || from == null || to.index > from.index;
+    forward = ahead;
     _step = to;
+    _sub = sub;
     prefs.onboarding = to?.saved ?? done;
+    if (to != null && to != from) log.add(to, StepMark.shown, prefs);
     notifyListeners();
   }
 
-  /// Moves on from [from], once: a second tap on a step that already slid
-  /// away does nothing.
-  void next(OnboardingStep from) {
-    if (_step != from) return;
+  int _screens(OnboardingStep s) => max(1, screens(s));
+
+  /// Moves on from screen [sub] of [from], once: a second tap on a screen
+  /// that already slid away does nothing. Past a step's last screen it is
+  /// marked finished, or [skipped].
+  void next(OnboardingStep from, {int sub = 0, bool skipped = false}) {
+    if (_step != from || _sub != sub) return;
+    if (sub + 1 < _screens(from)) return _go(from, sub + 1, ahead: true);
+    log.add(from, skipped ? StepMark.skipped : StepMark.finished, prefs);
     final i = steps.indexOf(from) + 1;
-    _go(i < steps.length ? steps[i] : null);
+    _go(i < steps.length ? steps[i] : null, 0, ahead: true);
   }
 
+  /// The screen before: the step's previous screen, else the last screen of
+  /// the step before. Nothing on the first.
   void back() {
-    if (_step case final s? when steps.indexOf(s) > 0) {
-      _go(steps[steps.indexOf(s) - 1]);
-    }
+    final s = _step;
+    if (s == null) return;
+    if (_sub > 0) return _go(s, _sub - 1, ahead: false);
+    final i = steps.indexOf(s);
+    if (i > 0) _go(steps[i - 1], _screens(steps[i - 1]) - 1, ahead: false);
   }
 
-  /// Ends the setup for good, finished or left part way.
-  void leave() => _go(null);
+  /// Ends the setup for good, finished or left part way; every answer
+  /// already given stays.
+  void leave() {
+    if (_step case final s?) log.add(s, StepMark.left, prefs);
+    _go(null, 0, ahead: true);
+  }
 
   /// The saved step, deciding on the first launch: an install with a log
-  /// is done for good, a new one starts at the first step. The cut
-  /// Appearance step was the last, so it resumes as done (ADR 78); any other
-  /// name this version no longer has restarts the setup (ADR 29).
+  /// is done for good, a new one starts at the first step. Steps that
+  /// came after Starting weights and left setup (Your body, Body weight,
+  /// Reminders, Appearance) resume as done (ADR 78, 86); any other name this
+  /// version no longer has restarts the setup (ADR 29). A step resumes at
+  /// its first screen.
   static OnboardingStep? resume(Prefs prefs, {required bool hasLog}) {
     final saved =
         prefs.onboarding ??
         (prefs.onboarding = hasLog ? done : steps.first.saved);
-    if (saved == 'Look') prefs.onboarding = done;
-    if (saved == done || saved == 'Look') return null;
+    if (cut.contains(saved)) prefs.onboarding = done;
+    if (saved == done || cut.contains(saved)) return null;
     return steps.where((s) => s.saved == saved).firstOrNull ?? steps.first;
   }
+
+  /// Saved names of steps that left setup and resume as done.
+  static const cut = {'Look', 'Body', 'BodyWeight', 'Reminders'};
 }
 
-/// The weigh-in slider's stops: [count] + 1 weights from [min] in [step]
-/// lb, starting at stop [start], the reference weight when there is one
-/// ([centered]), as `WeighInScale` in `log/BodyWeight.kt`.
-final class WeighInScale {
-  const WeighInScale(
-    this.min,
-    this.step,
-    this.count,
-    this.start, {
-    required this.centered,
-  });
+/// What happened to a step: shown, finished, skipped, or left (Leave setup).
+enum StepMark { shown, finished, skipped, left }
 
-  final double min;
-  final double step;
-  final int count;
-  final int start;
-  final bool centered;
+/// One line per onboarding step shown, finished, skipped or left, so drop-off
+/// by step can be read back (ADR 86). It lives in [file], beside the log and
+/// not in it: the Kotlin app reads any new log type as undecodable. Past
+/// [cap] lines the oldest go. With no file the lines stay in memory.
+final class StepLog {
+  StepLog(this.file, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
-  double lb(int stop) =>
-      mathRound((min + stop.clamp(0, count) * step) * 10) / 10.0;
+  static const name = 'onboarding_steps.jsonl';
+  static const cap = 300;
+
+  final File? file;
+  final DateTime Function() _clock;
+  final _lines = <String>[];
+  var _read = false;
+
+  /// The lines written so far, oldest first.
+  List<String> get lines => List.unmodifiable(_lines);
+
+  void add(OnboardingStep step, StepMark mark, Prefs prefs) {
+    final line = jsonEncode({
+      'at': _clock().toUtc().toIso8601String(),
+      'step': step.saved,
+      'mark': mark.name,
+      'level': ?prefs.level,
+    });
+    _write = _write.then((_) => _append(line));
+  }
+
+  Future<void> _write = Future.value();
+
+  /// Every line written so far is on disk.
+  Future<void> get flushed => _write;
+
+  Future<void> _append(String line) async {
+    final f = file;
+    if (!_read && f != null && await f.exists()) {
+      _lines.insertAll(0, await f.readAsLines());
+    }
+    _read = true;
+    _lines.add(line);
+    final over = _lines.length - cap;
+    if (over > 0) _lines.removeRange(0, over);
+    if (f == null) return;
+    if (over > 0) {
+      await f.writeAsString('${_lines.join('\n')}\n', flush: true);
+    } else {
+      await f.writeAsString('$line\n', mode: FileMode.append, flush: true);
+    }
+  }
 }
-
-/// Stops around [last]: 5 lb either side in tenths when it was weighed
-/// within 3 days of [today], 25 lb in halves when older, and 80 to 400 lb
-/// in whole pounds from 170 with no weigh-in at all.
-WeighInScale weighInScale(BodyWeight? last, Day today) {
-  if (last == null) return const WeighInScale(80, 1, 320, 90, centered: false);
-  final recent = last.at.toLocalDate().compareTo(today.minusDays(3)) >= 0;
-  final (span, step) = recent ? (5.0, 0.1) : (25.0, 0.5);
-  final half = doubleToInt(span / step);
-  final below = min(
-    half,
-    mathRound((last.lb - Commands.bodyWeightMin) * 10) ~/ mathRound(step * 10),
-  );
-  return WeighInScale(
-    last.lb - below * step,
-    step,
-    below + half,
-    below,
-    centered: true,
-  );
-}
-
-/// Today's weigh-in, which the Body weight step edits rather than adding a
-/// second; null when none was logged today.
-BodyWeight? todaysWeighIn(List<BodyWeight> weighIns, Day today) =>
-    weighIns.lastOrNull?.at.toLocalDate() == today ? weighIns.last : null;

@@ -303,12 +303,17 @@ class LiftStanding extends StatelessWidget {
     required this.rated,
     required this.peer,
     required this.onStrength,
+    this.onBody,
   });
 
   final NormLift lift;
   final Rated rated;
   final Peer? peer;
   final VoidCallback? onStrength;
+
+  /// Opens Your body, while it has not been asked: the first percentile
+  /// is where who the lifter is compared with first matters (ADR 86).
+  final VoidCallback? onBody;
 
   @override
   Widget build(BuildContext context) {
@@ -328,35 +333,53 @@ class LiftStanding extends StatelessWidget {
       children: [
         const SizedBox(height: Space.lg),
         StandingBlock(standing(lift, rated.lb, peer), rated.what),
-        if (onStrength != null) ...[
+        if (onBody != null || onStrength != null) ...[
           const SizedBox(height: Space.lg),
           Group(
             children: [
-              GroupRow(
-                first: true,
-                onTap: onStrength,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt('Strength', TextStyles.headline),
-                        Txt(
-                          peer.age == null
-                              ? 'Set your birth year, and see all three lifts'
-                              : 'All three lifts and your total',
-                          TextStyles.footnote,
-                          color: p.fg2,
-                        ),
-                      ],
+              if (onBody case final open?)
+                GroupRow(
+                  first: true,
+                  onTap: open,
+                  children: [
+                    Expanded(child: Txt('Your body', TextStyles.headline)),
+                    Txt('Not set', TextStyles.body, color: p.fg2),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: Space.xs,
+                      ),
+                      child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: Space.xs),
-                    child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              if (onStrength != null)
+                GroupRow(
+                  first: onBody == null,
+                  onTap: onStrength,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Txt('Strength', TextStyles.headline),
+                          Txt(
+                            peer.age == null
+                                ? 'Set your birth year, and see all three lifts'
+                                : 'All three lifts and your total',
+                            TextStyles.footnote,
+                            color: p.fg2,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: Space.xs,
+                      ),
+                      child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
+                    ),
+                  ],
+                ),
             ],
           ),
         ],

@@ -7,16 +7,14 @@ import '../account/account_rows.dart';
 import '../app/app_model.dart';
 import '../engine/program.dart';
 import '../engine/programs.dart';
-import '../form_ui/form_view.dart' show FormView;
-import '../log/body_weight.dart';
+import '../history/history_math.dart' show MuscleGroup;
+import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../platform/features.dart';
-import '../settings_ui/body_goal.dart';
+import '../settings_ui/program_builder.dart' show weekdaysFor;
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
-import '../settings_ui/settings_screen.dart';
 import '../settings_ui/setup_screen.dart';
-import '../strength_ui/strength_screen.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
@@ -26,7 +24,8 @@ import 'onboarding.dart';
 /// `ui/Onboarding.kt`. Each step writes through the same code its Settings
 /// control does the moment it is answered, so Back finds the answer kept
 /// and leaving keeps every answer given. [onDone] runs once it is finished
-/// or left.
+/// or left, then [onStart] when the last step asked to start the first
+/// workout.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
@@ -34,6 +33,7 @@ class OnboardingScreen extends StatefulWidget {
     required this.nav,
     required this.account,
     required this.onDone,
+    this.onStart,
     this.loadPlayData,
   });
 
@@ -41,6 +41,7 @@ class OnboardingScreen extends StatefulWidget {
   final SettingsNav nav;
   final AccountModel account;
   final VoidCallback onDone;
+  final VoidCallback? onStart;
   final Future<bool> Function()? loadPlayData;
 
   @override
@@ -50,6 +51,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _fiveRms = <Lift, String>{};
   var _allPrograms = false;
+  var _knowFiveRms = false;
 
   Onboarding get flow => widget.flow;
   AppModel get model => widget.nav.model;
@@ -60,9 +62,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     widget.nav.refreshAllowed();
   }
 
-  void _next(OnboardingStep from) {
+  void _next(OnboardingStep from, {bool skipped = false}) {
     if (flow.step != from) return;
-    flow.next(from);
+    flow.next(from, sub: flow.sub, skipped: skipped);
     if (flow.step == null) widget.onDone();
   }
 
@@ -79,12 +81,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (step == null) return const SizedBox.expand();
       final p = RepsilonTheme.of(context);
       final sign = flow.forward ? 1.0 : -1.0;
-      final page = KeyedSubtree(
-        key: ValueKey(step),
-        child: _step(context, step),
-      );
+      final at = PageStorageKey((step, flow.sub));
+      final page = KeyedSubtree(key: at, child: _step(context, step));
+      final first = step == Onboarding.steps.first && flow.sub == 0;
       return PopScope(
-        canPop: step == Onboarding.steps.first,
+        canPop: first,
         onPopInvokedWithResult: (popped, _) {
           if (!popped) flow.back();
         },
@@ -105,9 +106,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     SizedBox.square(
                       dimension: Sizes.iconButton,
-                      child: step != Onboarding.steps.first
-                          ? IconButton(Glyph.chevronLeft, 'Back', flow.back)
-                          : null,
+                      child: first
+                          ? null
+                          : IconButton(Glyph.chevronLeft, 'Back', flow.back),
                     ),
                     Expanded(
                       child: Padding(
@@ -131,7 +132,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         : AnimatedSwitcher(
                             duration: _slide,
                             transitionBuilder: (child, animation) {
-                              final shown = child.key == ValueKey(step);
+                              final shown = child.key == at;
                               return SlideTransition(
                                 position:
                                     Tween(
@@ -165,12 +166,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _slide = Duration(milliseconds: 300);
 
   Widget _step(BuildContext context, OnboardingStep step) {
-    final p = RepsilonTheme.of(context);
+    Widget go({bool enabled = true}) => PillButton(
+      'Continue',
+      () => _next(step),
+      primary: true,
+      enabled: enabled,
+    );
     final prefs = model.prefs;
-    final today = model.now().date;
-    final nav = widget.nav;
-    Widget go([String text = 'Continue']) =>
-        PillButton(text, () => _next(step), primary: true);
     return switch (step) {
       OnboardingStep.account => _AccountStep(
         model: model,
@@ -179,137 +181,160 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         onRestored: _leave,
         loadPlayData: widget.loadPlayData,
       ),
-      OnboardingStep.program => _program(context, go()),
-      OnboardingStep.startingWeights => _startingWeights(p),
-      OnboardingStep.body => StepFrame(
-        title: 'Your body',
-        why: 'Your exercise figure, and who you are compared with.',
-        actions: [go()],
+      OnboardingStep.level => StepFrame(
+        title: 'Your level',
+        actions: [go(enabled: Level.of(prefs.level) != null)],
         children: [
-          Container(
-            height: 280,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: p.elevated,
-              borderRadius: BorderRadius.circular(Radii.lg),
-            ),
-            child: FormView('squat', still: Motion.on(context) ? null : 0),
-          ),
-          const GroupHeader('Gender'),
-          Segmented(
-            const ['Male', 'Female'],
-            prefs.bodyFemale ? 1 : 0,
-            (i) => model.changeSettings((p) => p.bodyFemale = i == 1),
-          ),
-          const GroupHeader('Build'),
-          Segmented(
-            [for (final (_, name) in _builds) name],
-            _builds.indexWhere((b) => b.$1 == prefs.bodyBuild).clamp(0, 2),
-            (i) => model.changeSettings((p) => p.bodyBuild = _builds[i].$1),
-          ),
-          const SizedBox(height: Space.xxl),
           Group(
-            children: birthYearRows(
-              birthYear: prefs.birthYear,
-              today: today,
-              first: true,
-              onBirthYear: (y) => model.changeSettings((p) => p.birthYear = y),
-              accent: p.accent,
-            ),
-          ),
-          const GroupFooter(
-            'Optional: compares your lifts with lifters your age.',
-          ),
-        ],
-      ),
-      OnboardingStep.bodyWeight => _BodyWeightStep(
-        model: model,
-        onNext: () => _next(step),
-      ),
-      OnboardingStep.goals => StepFrame(
-        title: 'Goals',
-        why: 'What you train for.',
-        actions: [go()],
-        children: [
-          BodyGoalTiles(prefs.bodyGoal, (g) {
-            model.changeSettings((p) => p.bodyGoal = g);
-            if (!model.state.started) {
-              model.apply(
-                Commands.chooseProgram(
-                  model.state,
-                  BodyGoal.suggested(g).first,
+            children: [
+              for (final (i, l) in Level.values.indexed)
+                CheckRow(
+                  '${l.label} · Lv ${l.lv}',
+                  l.name == prefs.level,
+                  () => model.changeSettings((p) => p.level = l.name),
+                  first: i == 0,
+                  detail: l.meaning,
                 ),
-              );
-            }
-          }),
-          const SizedBox(height: Space.xxl),
-          GoalRows(
-            cardioGoalMin: prefs.cardioGoalMin,
-            onCardioGoal: (v) =>
-                model.changeSettings((p) => p.cardioGoalMin = v),
-            waterGoalMl: nav.waterGoalMl,
-            onWaterGoal: nav.setWaterGoal,
-          ),
-          const GroupFooter(
-            'The water goal follows your body weight and activity until you change it.',
+            ],
           ),
         ],
       ),
-      OnboardingStep.reminders => StepFrame(
-        title: 'Reminders',
-        why: 'A notification when it is time.',
-        actions: [go('Finish setup')],
-        children: [
-          ValueListenableBuilder(
-            valueListenable: nav.allowed,
-            builder: (context, allowed, _) => ReminderRows(
-              prefs: prefs,
-              allowed: allowed,
-              onReminder: nav.reminder,
-              onTime: (set, minutes) => nav.time(context, set, minutes),
-              onAllow: nav.allowNotifications,
-            ),
-          ),
-          const GroupFooter('Turning one on asks to allow notifications.'),
-        ],
+      OnboardingStep.goals => _goal(context, go),
+      OnboardingStep.time => _time(go),
+      OnboardingStep.program => _program(context, go()),
+      OnboardingStep.days => StepFrame(
+        title: 'Your days',
+        actions: [go()],
+        children: const [],
       ),
+      OnboardingStep.startingWeights => _startingWeights(context),
+      OnboardingStep.finish => _finish(context),
     };
   }
 
-  static const _builds = [
-    ('athletic', 'Athletic'),
-    ('bodybuilder', 'Bodybuilder'),
-    ('normal', 'Normal'),
-  ];
+  /// Puts the suggested program for the goal and time in use, once a time
+  /// is chosen; after the start, with its first weights (ADR 78).
+  void _choosePlan() {
+    final time = WeekTime.of(model.prefs.weekTime);
+    if (time == null) return;
+    final id = planFor(Aim.of(model.prefs.bodyGoal), time).program;
+    final st = model.state;
+    if (id == st.programId) return;
+    model.apply(
+      st.started
+          ? Commands.chooseLight(st, id)
+          : Commands.chooseProgram(st, id),
+    );
+  }
+
+  Widget _goal(BuildContext context, Widget Function({bool enabled}) go) {
+    final p = RepsilonTheme.of(context);
+    final aim = Aim.of(model.prefs.bodyGoal);
+    return StepFrame(
+      title: 'Your goal',
+      actions: [go(enabled: aim != null)],
+      children: [
+        Group(
+          children: [
+            for (final (i, a) in Aim.values.indexed)
+              CheckRow(
+                a.label,
+                a == aim,
+                () {
+                  model.changeSettings((p) => p.bodyGoal = a.goal.name);
+                  _choosePlan();
+                },
+                first: i == 0,
+                lead: GlyphIcon(
+                  a.goal.glyph,
+                  color: a == aim ? p.accent : p.fg2,
+                ),
+                inset: Sizes.icon + Space.sm,
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.lg),
+        TextLink('No goal', () {
+          model.changeSettings((p) => p.bodyGoal = null);
+          _choosePlan();
+          _next(OnboardingStep.goals, skipped: true);
+        }),
+      ],
+    );
+  }
+
+  Widget _time(Widget Function({bool enabled}) go) {
+    final prefs = model.prefs;
+    final aim = Aim.of(prefs.bodyGoal);
+    final time = WeekTime.of(prefs.weekTime);
+    return StepFrame(
+      title: 'Time a week',
+      actions: [go(enabled: time != null)],
+      children: [
+        Group(
+          children: [
+            for (final (i, t) in WeekTime.values.indexed)
+              CheckRow(
+                t.label,
+                t == time,
+                () {
+                  model.changeSettings((p) => p.weekTime = t.name);
+                  _choosePlan();
+                },
+                first: i == 0,
+                detail: timeLine(model.state, aim, t),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _program(BuildContext context, Widget go) {
     final p = RepsilonTheme.of(context);
     final state = model.state;
-    final goal = BodyGoal.of(model.prefs.bodyGoal);
+    final aim = Aim.of(model.prefs.bodyGoal);
+    final time = WeekTime.of(model.prefs.weekTime) ?? WeekTime.normal;
+    final plan = planFor(aim, time);
     void choose(String id) =>
         model.apply(Commands.chooseLight(model.state, id));
+    int perWeek(Program prog) => prog.id == plan.program
+        ? plan.perWeek
+        : prog.days.length.clamp(time.fewest, time.most);
+    final suggested = [plan.program, otherProgram(aim, plan)];
     final rows = [
-      for (final s in state.customPrograms.values) (s, 'Your own program'),
-      for (final id in BodyGoal.suggested(goal?.name))
-        (Programs.of(id), programReasons[id]),
+      for (final s in state.customPrograms.values) s,
+      for (final id in suggested) Programs.of(id),
     ];
+    final shown = state.program;
     return StepFrame(
-      title: 'Program',
-      why: goal == null
-          ? 'Two good places to start.'
-          : 'Suggested for your goal: ${goal.label.toLowerCase()}.',
+      title: 'Your plan',
       actions: [go],
       children: [
+        Txt(shown.name, TextStyles.title2),
+        const SizedBox(height: Space.xs),
+        Txt(
+          [
+            timesAWeekLine(state, shown, perWeek(shown)),
+            'About ${workoutMinutes(state, shown)} min a workout',
+            if (plan.cardio && shown.id == plan.program)
+              'Cardio ${model.prefs.cardioGoalMin} min a week',
+          ].join('\n'),
+          TextStyles.subhead,
+          color: p.fg2,
+        ),
+        const SizedBox(height: Space.lg),
+        WeekDays(state, shown, perWeek(shown)),
+        const SizedBox(height: Space.xxl),
         Group(
           children: [
-            for (final (i, (prog, why)) in rows.indexed)
+            for (final (i, prog) in rows.indexed)
               CheckRow(
                 prog.name,
                 prog.id == state.programId,
                 () => choose(prog.id),
                 first: i == 0,
                 picture: DayStrip(prog, builtins: state.builtins),
-                detail: why,
               ),
           ],
         ),
@@ -322,7 +347,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 Expanded(
                   child: Txt(
-                    'Show all programs',
+                    'See other programs',
                     TextStyles.body,
                     color: p.accent,
                   ),
@@ -335,7 +360,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ],
             ),
-            AddRow('Build your own program', () async {
+            AddRow('Build your own', () async {
               final id = await widget.nav.buildProgram(context);
               if (id != null && model.state.started) {
                 await model.apply(Commands.lightWeights(model.state));
@@ -354,24 +379,56 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _startingWeights(Palette p) {
+  Widget _startingWeights(BuildContext context) {
+    final p = RepsilonTheme.of(context);
     final state = model.state;
     void next() => _next(OnboardingStep.startingWeights);
+    final level = Level.of(model.prefs.level) ?? Level.regular;
+    final open = level.fiveRmsFirst || _knowFiveRms;
     final parsed = parseFiveRms(_fiveRms);
     final ready = parsed.values.every((v) => v != null);
+    final light = PillButton(
+      open ? 'Skip' : 'Continue',
+      () async {
+        final st = model.state;
+        await model.apply(st.started ? const [] : Commands.setupLight(st));
+        next();
+      },
+      primary: !open,
+      writes: true,
+    );
+    if (state.started) {
+      return StepFrame(
+        title: 'Starting weights',
+        actions: [PillButton('Continue', next, primary: true)],
+        children: [
+          Group(
+            children: [
+              for (final (i, lift) in Lift.values.indexed)
+                GroupRow(
+                  first: i == 0,
+                  children: [
+                    Expanded(child: Txt(lift.label, TextStyles.body)),
+                    Txt(
+                      switch (state.fiveRm[lift.id]) {
+                        final w? => '$w lb',
+                        null => '',
+                      },
+                      TextStyles.tabularOf(TextStyles.body),
+                      color: p.fg2,
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      );
+    }
     return StepFrame(
       title: 'Starting weights',
-      why: 'A recent 5RM for each lift, if you know it.',
-      actions: state.started
-          ? [PillButton('Continue', next, primary: true)]
-          : [
-              PillButton('Skip', () async {
-                final st = model.state;
-                await model.apply(
-                  st.started ? const [] : Commands.setupLight(st),
-                );
-                next();
-              }, writes: true),
+      actions: open
+          ? [
+              light,
               PillButton(
                 'Continue',
                 () async {
@@ -390,60 +447,75 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 enabled: ready,
                 writes: true,
               ),
-            ],
-      children: state.started
-          ? [
-              Group(
-                children: [
-                  for (final (i, lift) in Lift.values.indexed)
-                    GroupRow(
-                      first: i == 0,
-                      children: [
-                        Expanded(child: Txt(lift.label, TextStyles.body)),
-                        Txt(
-                          switch (state.fiveRm[lift.id]) {
-                            final w? => '$w lb',
-                            null => '',
-                          },
-                          TextStyles.tabularOf(TextStyles.body),
-                          color: p.fg2,
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-              const GroupFooter("Change a lift's weight from the Workout tab."),
             ]
-          : [
+          : [light],
+      children: open
+          ? [
               FiveRmRows(
                 values: _fiveRms,
                 program: state.programId,
                 onChanged: (lift, v) => setState(() => _fiveRms[lift] = v),
               ),
-              GroupFooter(
-                ready || _fiveRms.values.every((v) => v.isEmpty)
-                    ? 'Skip to start light: the empty bar, 95 lb on the '
-                          'deadlift. The program adds weight as you go.'
-                    : 'Enter all four 5RMs to continue.',
+              if (!ready && _fiveRms.values.any((v) => v.isNotEmpty))
+                const GroupFooter('Enter all four 5RMs to continue.'),
+            ]
+          : [
+              FirstWeights(state),
+              const SizedBox(height: Space.xxl),
+              Group(
+                children: [
+                  GroupRow(
+                    first: true,
+                    onTap: () => setState(() => _knowFiveRms = true),
+                    children: [
+                      Expanded(
+                        child: Txt(
+                          'I know my 5RMs',
+                          TextStyles.body,
+                          color: p.accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
     );
   }
+
+  Widget _finish(BuildContext context) {
+    void finish(bool start) {
+      _next(OnboardingStep.finish);
+      if (start && flow.step == null) widget.onStart?.call();
+    }
+
+    final state = model.state;
+    final day = state.nextDay;
+    return StepFrame(
+      title: day.title,
+      actions: [
+        PillButton('Later', () => finish(false)),
+        PillButton('Start first workout', () => finish(true), primary: true),
+      ],
+      children: [FirstWeights(state, day: day)],
+    );
+  }
 }
 
-/// One step's screen: its question as a heading, a line of why, its
-/// controls, and its [actions] in the bottom bar.
+/// One step's screen: its question as a heading, its controls, and its
+/// [actions] in the bottom bar; [why], where a screen has one, under the
+/// heading.
 class StepFrame extends StatelessWidget {
   const StepFrame({
     super.key,
     required this.title,
-    required this.why,
+    this.why,
     required this.actions,
     required this.children,
   });
 
   final String title;
-  final String why;
+  final String? why;
   final List<Widget> actions;
   final List<Widget> children;
 
@@ -453,8 +525,10 @@ class StepFrame extends StatelessWidget {
     children: [
       const SizedBox(height: Space.sm),
       Semantics(header: true, child: Txt(title, TextStyles.largeTitle)),
-      const SizedBox(height: Space.sm),
-      Txt(why, TextStyles.body, color: RepsilonTheme.of(context).fg2),
+      if (why case final why?) ...[
+        const SizedBox(height: Space.sm),
+        Txt(why, TextStyles.body, color: RepsilonTheme.of(context).fg2),
+      ],
       const SizedBox(height: Space.xxl),
       ...children,
     ],
@@ -493,6 +567,207 @@ class StepMeter extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A plain accent link on its own line, at least a tap target tall.
+class TextLink extends StatelessWidget {
+  const TextLink(this.text, this.onTap, {super.key, this.enabled = true});
+
+  final String text;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Pressable(
+      onTap: onTap,
+      enabled: enabled,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+          child: Align(
+            widthFactor: 1,
+            child: Txt(
+              text,
+              TextStyles.body,
+              color: RepsilonTheme.of(context).accent,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// [time]'s days a week and the hours they take for the plan of [aim].
+String timeLine(AppState state, Aim? aim, WeekTime time) {
+  final min = workoutMinutes(state, Programs.of(planFor(aim, time).program));
+  String hours(int workouts) {
+    final h = (workouts * min / 30).round() / 2;
+    return h == h.roundToDouble() ? '${h.toInt()}' : '$h';
+  }
+
+  final (lo, hi) = (hours(time.fewest), hours(time.most));
+  return '${time.fewest} to ${time.most} days, about '
+      '${lo == hi ? lo : '$lo to $hi'} ${hi == '1' ? 'hour' : 'hours'} a week';
+}
+
+/// The muscle groups [day] trains, in [MuscleGroup] order.
+List<MuscleGroup> dayGroups(AppState state, Program program, ProgramDay day) {
+  final groups = {
+    for (final s in state.slots(program, day))
+      for (final m in state.builtins.targets(s.ex)?.primary ?? const [])
+        MuscleGroup.ofMuscle(m),
+  };
+  return [
+    for (final g in MuscleGroup.values)
+      if (groups.contains(g)) g,
+  ];
+}
+
+/// The first week of [program] at [perWeek] workouts: each training
+/// weekday, the workout it runs, its figure and the muscles it trains.
+class WeekDays extends StatelessWidget {
+  const WeekDays(this.state, this.program, this.perWeek, {super.key});
+
+  final AppState state;
+  final Program program;
+  final int perWeek;
+
+  static const _names = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final weekdays = weekdaysFor(perWeek);
+    final days = program.days;
+    return Group(
+      children: [
+        for (final (i, wd) in weekdays.indexed)
+          if (days.isNotEmpty)
+            GroupRow(
+              first: i == 0,
+              children: [
+                ExcludeSemantics(
+                  child: Stack(
+                    children: [
+                      GlyphIcon(
+                        Glyph.body,
+                        color: p.muscle,
+                        size: Sizes.tileGlyph,
+                      ),
+                      GlyphIcon(
+                        DayFocus.of(
+                          days[i % days.length],
+                          state.builtins,
+                        ).glyph,
+                        color: p.accent,
+                        size: Sizes.tileGlyph,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.xs,
+                    children: [
+                      Txt(
+                        '${_names[wd - 1]}: ${days[i % days.length].title}',
+                        TextStyles.body,
+                      ),
+                      Wrap(
+                        spacing: Space.xs,
+                        runSpacing: Space.xs,
+                        children: [
+                          for (final g in dayGroups(
+                            state,
+                            program,
+                            days[i % days.length],
+                          ))
+                            Tag(g.label),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+      ],
+    );
+  }
+}
+
+/// A solid small-radius label that is not a control (DESIGN rule 8's shape).
+class Tag extends StatelessWidget {
+  const Tag(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.fill,
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.sm,
+          vertical: Space.xs,
+        ),
+        child: Txt(text, TextStyles.footnote, color: p.fg2),
+      ),
+    );
+  }
+}
+
+/// The weights [day] starts at with no 5RM typed (`Commands.firstWeight`):
+/// each exercise and its first weight, or its kept weight once started.
+class FirstWeights extends StatelessWidget {
+  const FirstWeights(this.state, {super.key, this.day});
+
+  final AppState state;
+  final ProgramDay? day;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final program = state.program;
+    final d = day ?? program.days.first;
+    final slots = state.slots(program, d);
+    return Group(
+      children: [
+        for (final (i, s) in slots.indexed)
+          GroupRow(
+            first: i == 0,
+            children: [
+              Expanded(child: Txt(state.name(s.ex), TextStyles.body)),
+              Txt(
+                switch (Commands.firstWeight(state.builtins, s.ex)) {
+                  0 => 'Body weight',
+                  final w => '$w lb',
+                },
+                TextStyles.tabularOf(TextStyles.body),
+                color: p.fg2,
+              ),
+            ],
+          ),
+      ],
     );
   }
 }
@@ -614,96 +889,6 @@ class _AccountStepState extends State<_AccountStep> {
             color: p.fg2,
           ),
         ],
-      ],
-    );
-  }
-}
-
-/// A first weigh-in between Lighter and Heavier, on a step slider; it edits
-/// today's weigh-in when there is one, read once as the step opens (ADR 29).
-/// With none, Save waits for a move: 170 lb is a guess, not a weight (ADR 78).
-class _BodyWeightStep extends StatefulWidget {
-  const _BodyWeightStep({required this.model, required this.onNext});
-
-  final AppModel model;
-  final VoidCallback onNext;
-
-  @override
-  State<_BodyWeightStep> createState() => _BodyWeightStepState();
-}
-
-class _BodyWeightStepState extends State<_BodyWeightStep> {
-  late final _last = todaysWeighIn(
-    widget.model.state.weighIns(),
-    widget.model.now().date,
-  );
-  late final _scale = weighInScale(_last, widget.model.now().date);
-  late var _stop = _scale.start;
-  late var _set = _scale.centered;
-
-  void _to(int stop) => setState(() {
-    _stop = stop;
-    _set = true;
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final model = widget.model;
-    final lb = _scale.lb(_stop);
-    final shown = lb.toStringAsFixed(1);
-    return StepFrame(
-      title: 'Body weight',
-      why: 'For your strength percentiles and water goal.',
-      actions: [
-        PillButton('Skip', widget.onNext),
-        PillButton(
-          'Save $shown lb',
-          () async {
-            await model.apply(
-              Commands.logBodyWeight(
-                model.state,
-                _last?.id,
-                _last?.at ?? model.now(),
-                lb,
-              ),
-            );
-            widget.onNext();
-          },
-          primary: true,
-          enabled: _set,
-          writes: true,
-        ),
-      ],
-      children: [
-        const SizedBox(height: Space.x3),
-        Row(
-          children: [
-            MiniStep(
-              Glyph.minus,
-              'Lighter',
-              () => _to(_stop - 1),
-              enabled: _stop > 0,
-            ),
-            Expanded(child: Center(child: FitTxt(shown, TextStyles.display))),
-            MiniStep(
-              Glyph.plus,
-              'Heavier',
-              () => _to(_stop + 1),
-              enabled: _stop < _scale.count,
-            ),
-          ],
-        ),
-        Txt('lb', TextStyles.body, color: p.fg2, align: TextAlign.center),
-        const SizedBox(height: Space.xxl),
-        StepSlider(
-          _stop,
-          _scale.count,
-          _to,
-          description: 'Weight',
-          say: (stop) => '${_scale.lb(stop).toStringAsFixed(1)} lb',
-          from: _scale.centered ? _scale.start : null,
-        ),
       ],
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -70,6 +71,10 @@ final class AppModel extends ChangeNotifier {
   var _writing = 0;
   Future<void>? _queued;
   String? _keptOpen;
+
+  /// A file named [name] beside the log; none for a log held in memory.
+  File? beside(String name) =>
+      _log == null ? null : File('${_log.file.parent.path}/$name');
 
   /// The fold of every line on disk; a line counts once it is synced.
   AppState get state => _state;

@@ -37,6 +37,7 @@ import 'log/time.dart';
 import 'log/water.dart';
 import 'onboarding/onboarding.dart';
 import 'onboarding/onboarding_screen.dart';
+import 'onboarding/profile.dart';
 import 'platform/alarms.dart';
 import 'platform/fake_alarms.dart';
 import 'platform/features.dart';
@@ -266,7 +267,11 @@ class _RepsilonState extends State<Repsilon>
     foods: widget.foods,
     kept: widget.kept,
   );
-  late final onboarding = Onboarding(model.prefs, hasLog: model.state.started);
+  late final onboarding = Onboarding(
+    model.prefs,
+    hasLog: model.state.started,
+    log: StepLog(model.beside(StepLog.name)),
+  );
   late final AppLifecycleListener _lifecycle;
   var _tab = Tab.home;
   final _opened = {Tab.home};
@@ -572,6 +577,17 @@ class _RepsilonState extends State<Repsilon>
     );
   }
 
+  /// Home's "Finish your profile" card while any of it is open (ADR 86).
+  Widget? _profile(BuildContext context) {
+    final items = ProfileItem.open(model);
+    if (items.isEmpty || model.prefs.profileClosed) return null;
+    return ProfileCard(
+      items: items,
+      onOpen: (item) => openProfile(context, pages.settings, item, openWeighIn),
+      onClose: () => model.changeSettings((p) => p.profileClosed = true),
+    );
+  }
+
   Widget _screen(BuildContext context, Tab t, Stamp now) => switch (t) {
     Tab.home => HomeScreen(
       state: model.state,
@@ -588,6 +604,7 @@ class _RepsilonState extends State<Repsilon>
       onYearView: (v) => model.prefs.yearView = v.name,
       onStart: () => pages.workout(context),
       onWeighIn: openWeighIn,
+      profile: _profile(context),
       onWater: () => pages.water(context),
       onMeals: () => pages.food(context),
       onStretching: () => pages.stretching(context),
@@ -758,6 +775,12 @@ class _RepsilonState extends State<Repsilon>
                         setState(() => _tab = Tab.home);
                         _act();
                       },
+                      onStart: () =>
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (_nav.currentContext case final c?) {
+                              unawaited(pages.workout(c, start: true));
+                            }
+                          }),
                     )
                   : ExercisesAhead(
                       state: model.state,

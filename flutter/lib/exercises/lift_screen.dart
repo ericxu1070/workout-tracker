@@ -49,6 +49,7 @@ class LiftScreen extends StatefulWidget {
     required this.apply,
     required this.onBack,
     this.onStrength,
+    this.onBody,
     this.onNewSplit,
     this.female = false,
     this.birthYear,
@@ -61,6 +62,9 @@ class LiftScreen extends StatefulWidget {
   final Apply apply;
   final VoidCallback onBack;
   final VoidCallback? onStrength;
+
+  /// Opens Your body, while it has not been asked (ADR 86).
+  final VoidCallback? onBody;
   final VoidCallback? onNewSplit;
   final bool female;
   final int? birthYear;
@@ -230,6 +234,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                         birthYear: widget.birthYear,
                         today: widget.now().date,
                         onStrength: widget.onStrength,
+                        onBody: widget.onBody,
                         onSaveMeta: (m) => widget.apply([m]),
                         onRecordMax: () => _quickLog(true),
                       ),
@@ -541,6 +546,7 @@ class _Logged extends StatefulWidget {
     required this.birthYear,
     required this.today,
     required this.onStrength,
+    required this.onBody,
     required this.onSaveMeta,
     required this.onRecordMax,
   });
@@ -553,6 +559,7 @@ class _Logged extends StatefulWidget {
   final int? birthYear;
   final Day today;
   final VoidCallback? onStrength;
+  final VoidCallback? onBody;
   final ValueChanged<ExerciseMeta> onSaveMeta;
   final VoidCallback onRecordMax;
 
@@ -611,6 +618,7 @@ class _LoggedState extends State<_Logged> {
         rated: current,
         peer: state.peer(widget.female, widget.birthYear, widget.today),
         onStrength: widget.onStrength,
+        onBody: widget.onBody,
       ),
       1 when bests.isNotEmpty => _RelativeStrength(state, bests, own),
       _ when bests.isNotEmpty => Column(

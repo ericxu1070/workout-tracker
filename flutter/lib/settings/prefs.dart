@@ -207,6 +207,32 @@ final class Prefs {
   };
   set bodyGoal(String? v) => _set(_p, 'body_goal', v ?? '');
 
+  /// The setup's level, a `Level` name; null until chosen (ADR 86).
+  String? get level => switch (_get(_p, 'level', '')) {
+    '' => null,
+    final l => l,
+  };
+  set level(String? v) => _set(_p, 'level', v ?? '');
+
+  /// The setup's time a week, a `WeekTime` name; null until chosen (ADR 86).
+  String? get weekTime => switch (_get(_p, 'week_time', '')) {
+    '' => null,
+    final t => t,
+  };
+  set weekTime(String? v) => _set(_p, 'week_time', v ?? '');
+
+  /// Whether Your body, which left the setup, was asked (ADR 86).
+  bool get profileBody => _get(_p, 'profile_body', false);
+  set profileBody(bool v) => _set(_p, 'profile_body', v);
+
+  /// Whether Reminders, which left the setup, was asked (ADR 86).
+  bool get profileReminders => _get(_p, 'profile_reminders', false);
+  set profileReminders(bool v) => _set(_p, 'profile_reminders', v);
+
+  /// Whether Home's "Finish your profile" card was put away (ADR 86).
+  bool get profileClosed => _get(_p, 'profile_closed', false);
+  set profileClosed(bool v) => _set(_p, 'profile_closed', v);
+
   bool get weighInReminder => _get(_p, 'weigh_in_reminder', true);
   set weighInReminder(bool v) => _set(_p, 'weigh_in_reminder', v);
 
