@@ -624,8 +624,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
                   'Still lifting?',
                   body:
                       '${a?.sets.isNotEmpty ?? true ? 'Last set' : 'Started, no sets logged'}: '
-                      '${dayTimeText(last, _now.toLocalDate())}. '
-                      'Finish the workout there, or keep going.',
+                      '${dayTimeText(last, _now.toLocalDate())}.',
                 ),
                 TwoUp(
                   fit: TwoUpFit.halvesOrStacked,

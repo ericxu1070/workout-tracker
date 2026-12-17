@@ -324,12 +324,7 @@ void main() {
       await tapText(tester, 'Greek yogurt');
       await tapText(tester, 'Remove food');
       expect(find.text('Remove this food?'), findsOneWidget);
-      expect(
-        find.text(
-          "It comes off this day's food. Scan it again to add it back.",
-        ),
-        findsOneWidget,
-      );
+      expect(find.text("It comes off this day's food."), findsOneWidget);
       await tapText(tester, 'Cancel');
       expect(find.text('Calories'), findsOneWidget);
       expect(log.calls, isEmpty);

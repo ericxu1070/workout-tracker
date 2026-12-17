@@ -163,7 +163,7 @@ void main() {
     expect(find.text('No exercises match “zzz”'), findsOneWidget);
     expect(
       find.text('Check the spelling, or try part of the name.'),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
@@ -217,7 +217,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text('Clear the filters to search every exercise.'),
-      findsOneWidget,
+      findsNothing,
     );
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
@@ -413,7 +413,7 @@ void main() {
       find.text(
         'Log your first weigh-in with the + in the tab bar to see your trend.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
@@ -484,7 +484,7 @@ void main() {
   });
 
   testWidgets('lift.relative-view and lift.percentile-view with no weigh-in: '
-      'the empty states point at the + button, with no Log weight', (
+      'the empty states say No body weight yet, with no Log weight', (
     tester,
   ) async {
     await show(tester, liftOf(unweighed(), 'squat'));
@@ -495,7 +495,7 @@ void main() {
         'Log your body weight with the + in the tab bar to see this lift per body '
         'weight.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Log weight'), findsNothing);
     await tapSegment(tester, 'Percentile');
@@ -504,7 +504,7 @@ void main() {
       find.text(
         'Log your body weight with the + in the tab bar to see percentiles.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Log weight'), findsNothing);
   });
@@ -548,10 +548,7 @@ void main() {
     await show(tester, liftOf(recorder(), 'squat'));
     await tester.tap(find.text('Add to program'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Make a program first, then add Squat to one of its days.'),
-      findsOneWidget,
-    );
+    expect(find.text('No programs yet'), findsOneWidget);
   });
 
   testWidgets('lift.quick-log opens on this exercise', (tester) async {
@@ -629,7 +626,7 @@ void main() {
       find.text(
         'Log your first weigh-in with the + in the tab bar to see your trend.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
   });
 

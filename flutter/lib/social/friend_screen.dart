@@ -123,11 +123,7 @@ class _FriendScreenState extends State<FriendScreen> {
       Txt(friend.name, TextStyles.largeTitle),
       const SizedBox(height: Space.lg),
       if (list.isEmpty)
-        Txt(
-          'You and ${iso(friend.name)} have no lifts in common yet. Lifts pair up when you both log the same exercise.',
-          TextStyles.body,
-          color: p.fg2,
-        )
+        Txt('No lifts in common yet', TextStyles.body, color: p.fg2)
       else ...[
         Row(
           children: [
@@ -165,21 +161,11 @@ class _FriendScreenState extends State<FriendScreen> {
                 Space.lg,
                 Space.md,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TrendChart(
-                    mine: a,
-                    theirs: b,
-                    them: short(friend.name),
-                    title: m.name,
-                  ),
-                  Txt(
-                    'Each point is the best of a week, over the last $trendWeeks weeks at most.',
-                    TextStyles.footnote,
-                    color: p.fg2,
-                  ),
-                ],
+              child: TrendChart(
+                mine: a,
+                theirs: b,
+                them: short(friend.name),
+                title: m.name,
               ),
             );
           },
@@ -195,7 +181,6 @@ class _FriendScreenState extends State<FriendScreen> {
           ),
         ],
       ),
-      const GroupFooter("You stop seeing each other's lifts at once."),
     ];
   }
 }

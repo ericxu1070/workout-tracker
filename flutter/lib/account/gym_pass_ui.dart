@@ -398,9 +398,6 @@ class _PassEditScreenState extends State<PassEditScreen> {
         const GroupHeader('Barcode'),
         if (widget.scan != null) ...[
           PillButton('Scan barcode', _scan, glyph: Glyph.camera),
-          const GroupFooter(
-            'Or type the number on the pass and pick its kind.',
-          ),
           const SizedBox(height: Space.md),
         ],
         NameField(

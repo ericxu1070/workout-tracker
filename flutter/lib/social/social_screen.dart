@@ -117,12 +117,6 @@ class _SocialScreenState extends State<SocialScreen> {
         const SizedBox(height: Sizes.row),
         Semantics(header: true, child: Txt('Social', TextStyles.largeTitle)),
         if (!account.signedIn) ...[
-          const SizedBox(height: Space.sm),
-          Txt(
-            "Add friends by code to see each other's lifts and compare your best sets.",
-            TextStyles.body,
-            color: p.fg2,
-          ),
           const SizedBox(height: Space.xxl),
           PillButton(
             account.busy == AccountBusy.signingIn
@@ -340,9 +334,6 @@ class _SocialScreenState extends State<SocialScreen> {
           ),
         ],
       ),
-      const GroupFooter(
-        'Give your code to a friend so they can send you a request.',
-      ),
       if (sharingLine(widget.account) case final line?) GroupFooter(line),
     ];
   }
@@ -441,7 +432,7 @@ class _NameStepState extends State<_NameStep> {
       children: [
         const SizedBox(height: Space.sm),
         Txt(
-          'Choose the name friends see beside your lifts. Saving it gives you a friend code to share.',
+          'Friends see this name beside your lifts.',
           TextStyles.body,
           color: p.fg2,
         ),
