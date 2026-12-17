@@ -9,18 +9,19 @@ import '../log/time.dart';
 import '../platform/features.dart';
 import '../settings/prefs.dart';
 
-/// The first-run setup's steps in the order they are asked, as
-/// `OnboardingStep` in `ui/Onboarding.kt`; each is saved under the Kotlin
-/// enum's name ([saved]) so a carried-over setup resumes where it stood.
+/// The first-run setup's steps in the order they are asked: those of
+/// `OnboardingStep` in `ui/Onboarding.kt` less its last, Appearance, with
+/// Goals moved up to come before Program (ADR 78);
+/// each is saved under the Kotlin enum's name ([saved]) so a carried-over
+/// setup resumes where it stood.
 enum OnboardingStep {
   account,
+  goals,
   program,
   startingWeights,
   body,
   bodyWeight,
-  goals,
-  reminders,
-  look;
+  reminders;
 
   String get saved => name[0].toUpperCase() + name.substring(1);
 }
@@ -60,11 +61,12 @@ final class Onboarding extends ChangeNotifier {
     notifyListeners();
   }
 
-  void next() {
-    if (_step case final s?) {
-      final i = steps.indexOf(s) + 1;
-      _go(i < steps.length ? steps[i] : null);
-    }
+  /// Moves on from [from], once: a second tap on a step that already slid
+  /// away does nothing.
+  void next(OnboardingStep from) {
+    if (_step != from) return;
+    final i = steps.indexOf(from) + 1;
+    _go(i < steps.length ? steps[i] : null);
   }
 
   void back() {
@@ -77,13 +79,15 @@ final class Onboarding extends ChangeNotifier {
   void leave() => _go(null);
 
   /// The saved step, deciding on the first launch: an install with a log
-  /// is done for good, a new one starts at the first step. A name this
-  /// version no longer has restarts the setup (ADR 29).
+  /// is done for good, a new one starts at the first step. The cut
+  /// Appearance step was the last, so it resumes as done (ADR 78); any other
+  /// name this version no longer has restarts the setup (ADR 29).
   static OnboardingStep? resume(Prefs prefs, {required bool hasLog}) {
     final saved =
         prefs.onboarding ??
         (prefs.onboarding = hasLog ? done : steps.first.saved);
-    if (saved == done) return null;
+    if (saved == 'Look') prefs.onboarding = done;
+    if (saved == done || saved == 'Look') return null;
     return steps.where((s) => s.saved == saved).firstOrNull ?? steps.first;
   }
 }
