@@ -529,6 +529,32 @@ void main() {
       expect(rig.model.state.started, isTrue);
     });
 
+    testWidgets('onboarding.starting-weights.partial: one 5RM typed starts '
+        'its lift from it and every other light', (tester) async {
+      final store = MemoryStore();
+      Prefs(store)
+        ..onboarding = 'StartingWeights'
+        ..level = 'hacker';
+      final rig = Rig(prefStore: store);
+      await launch(tester, rig);
+      await tapText(tester, 'Continue');
+      await tester.enterText(
+        find.descendant(
+          of: find.bySemanticsLabel('Squat 5-rep max'),
+          matching: find.byType(EditableText),
+        ),
+        '225',
+      );
+      await tester.pump();
+      await tapText(tester, 'Continue');
+      expect(title('Workout A1'), findsOneWidget);
+      final want = Store()
+        ..dispatch(now, (s) => Commands.startProgram(s, {Lift.squat: 225}));
+      expect(rig.lines, logLines(want.bytes));
+      expect(rig.model.state.fiveRm['squat'], 225);
+      expect(rig.model.state.fiveRm['bench'], 45);
+    });
+
     testWidgets('onboarding.starting-weights.started: a restored log lists '
         'each 5RM read-only', (tester) async {
       await at(tester, OnboardingStep.startingWeights, log: started());
