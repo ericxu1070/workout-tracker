@@ -56,10 +56,15 @@ String timeText(Stamp t) {
 String dayTimeText(Stamp t, Day today) =>
     '${dayText(t.toLocalDate(), today)}, ${timeText(t)}';
 
-/// "T1 · 5×3+" or "Week 2 of 3 · 3×10".
-String detail(Exercise ex) => ex.tier.cyclic
-    ? 'Week ${(ex.week ?? 0) + 1} of ${ex.weeks.length} · ${ex.scheme.display}'
-    : '${ex.tier.label} · ${ex.scheme.display}';
+/// "T1 · 5×3+", "Week 2 of 3 · 3×10" or "3×9 · Reps to 10, then +5 lb".
+String detail(Exercise ex) => switch (ex.plan) {
+  final plan? =>
+    '${ex.scheme.display} · '
+        '${planText(plan, hold: const Builtins().hold(ex.id))}',
+  null when ex.tier.cyclic =>
+    'Week ${(ex.week ?? 0) + 1} of ${ex.weeks.length} · ${ex.scheme.display}',
+  null => '${ex.tier.label} · ${ex.scheme.display}',
+};
 
 /// Warm-ups go before a GZCLP T1 lift and before a split's barbell lift on a
 /// week of 6 reps or fewer.

@@ -279,6 +279,16 @@ final class KeepPlan extends Plan {
   int get hashCode => 0;
 }
 
+/// [plan] in a few words: "+5 lb every 2 weeks", "Reps to 10, then +5 lb".
+String planText(Plan plan, {bool hold = false}) => switch (plan) {
+  WeightPlan(weeks: 0, :final lb) => '+$lb lb each workout',
+  WeightPlan(weeks: 1, :final lb) => '+$lb lb each week',
+  WeightPlan(:final weeks, :final lb) => '+$lb lb every $weeks weeks',
+  RepsPlan(:final top, :final lb) =>
+    '${hold ? 'Seconds' : 'Reps'} to $top, then +$lb lb',
+  KeepPlan() => 'Same weight',
+};
+
 /// An exercise under a [Plan]: its weight, the reps it aims for, and the
 /// week its weight last changed.
 typedef PlanState = ({int weight, int reps, int week});
