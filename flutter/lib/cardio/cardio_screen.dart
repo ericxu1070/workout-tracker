@@ -396,11 +396,7 @@ class CardioPage extends StatelessWidget {
           ),
         ] else if (state.cardio.isEmpty) ...[
           const SizedBox(height: Space.lg),
-          Txt(
-            'Log your first session to see your weeks add up.',
-            TextStyles.subhead,
-            color: p.fg2,
-          ),
+          Txt('No sessions yet', TextStyles.subhead, color: p.fg2),
         ],
         if (recent.isNotEmpty) ...[
           const GroupHeader('Quick start'),

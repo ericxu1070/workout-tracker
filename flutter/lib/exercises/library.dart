@@ -413,13 +413,12 @@ class FigureRow extends StatelessWidget {
   }
 }
 
-/// Picks the split and day [name] goes on; a day that already has it is
-/// checked and cannot take it twice.
+/// Picks the split and day exercise [id] goes on; a day that already has it
+/// is checked and cannot take it twice.
 List<Widget> addToSplitSheet(
   BuildContext context, {
   required List<Program> splits,
   required String id,
-  required String name,
   required void Function(Program split, String day) onPick,
   required VoidCallback? onNewSplit,
 }) {
@@ -427,9 +426,7 @@ List<Widget> addToSplitSheet(
   return [
     SheetTitle(
       'Add to program',
-      body: splits.isEmpty
-          ? 'Make a program first, then add $name to one of its days.'
-          : 'Pick the day $name goes on.',
+      body: splits.isEmpty ? 'No programs yet' : null,
     ),
     if (splits.isEmpty)
       if (onNewSplit != null)

@@ -55,18 +55,20 @@ void main() {
     ) async {
       await days(tester, Host());
       expect(text('GZCLP'), findsOneWidget);
-      expect(text('T3 lifts per workout'), findsOneWidget);
+      expect(text('T3 lifts per workout'), findsNothing);
       expect(text('Workout A1, Squat T1, Bench press T2'), findsOneWidget);
       expect(text('Lat pulldown'), findsWidgets);
       expect(text('60 lb'), findsWidgets);
       expect(text('Add exercise'), findsNWidgets(4));
     });
 
-    testWidgets('a cycle preset reads Exercises per workout', (tester) async {
+    testWidgets('a cycle preset lists its days, no line under its name', (
+      tester,
+    ) async {
       final host = Host();
       await host.model.apply(Commands.chooseProgram(host.model.state, 'bro'));
       await days(tester, host);
-      expect(text('Exercises per workout'), findsOneWidget);
+      expect(text('Exercises per workout'), findsNothing);
       expect(text('Chest'), findsOneWidget);
       expect(text('No weight yet'), findsWidgets);
     });

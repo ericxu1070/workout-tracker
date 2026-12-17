@@ -871,8 +871,9 @@ void main() {
     ]);
   });
 
-  testWidgets('Your programs reads Your own progression for a built '
-      'program, and only for it', (tester) async {
+  testWidgets('Your programs shows a built program with no line under it', (
+    tester,
+  ) async {
     final host = Host();
     await saved(host, ['bench'], false);
     await open(
@@ -881,7 +882,8 @@ void main() {
       (c, nav) => nav.page(c, SettingsPage.program),
       height: 2000,
     );
-    expect(text('Your own progression'), findsOneWidget);
+    expect(text('Mine'), findsOneWidget);
+    expect(text('Your own progression'), findsNothing);
   });
 
   testWidgets('New program puts Start from scratch first, alone, above the '

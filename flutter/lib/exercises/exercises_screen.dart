@@ -186,19 +186,6 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                   TextStyles.headline,
                   align: TextAlign.center,
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.xs),
-                  child: Txt(
-                    !_filter.any
-                        ? 'Check the spelling, or try part of the name.'
-                        : searching
-                        ? 'Clear the filters to search every exercise.'
-                        : 'Clear them to see every exercise.',
-                    TextStyles.subhead,
-                    color: p.fg2,
-                    align: TextAlign.center,
-                  ),
-                ),
                 if (_filter.any) ...[
                   const SizedBox(height: Space.lg),
                   PillButton(
@@ -534,13 +521,12 @@ class _BodyAndStrength extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Txt('Strength', TextStyles.headline),
-                      Txt(
-                        total == null
-                            ? 'Your lifts among lifters like you'
-                            : 'Total ${total.lb} lb among lifters like you',
-                        TextStyles.footnote,
-                        color: p.fg2,
-                      ),
+                      if (total != null)
+                        Txt(
+                          'Total ${total.lb} lb among lifters like you',
+                          TextStyles.footnote,
+                          color: p.fg2,
+                        ),
                     ],
                   ),
                   trail: total == null

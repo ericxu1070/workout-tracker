@@ -51,12 +51,6 @@ class _DaysScreenState extends State<DaysScreen> {
             header: true,
             child: Txt(program.name, TextStyles.largeTitle),
           ),
-          const SizedBox(height: Space.xs),
-          Txt(
-            program.gzclp ? 'T3 lifts per workout' : 'Exercises per workout',
-            TextStyles.subhead,
-            color: p.fg2,
-          ),
           for (final day in program.days)
             ...() {
               final fixed = [

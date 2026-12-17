@@ -184,7 +184,6 @@ class _GalleryState extends State<Gallery> {
                   ShowMoreRow(_more, () => setState(() => _more = !_more)),
                 ],
               ),
-              const GroupFooter('Rows stack their value under a long label.'),
             ]),
             _section('Current set', [
               Group(
@@ -231,7 +230,6 @@ class _GalleryState extends State<Gallery> {
             _section('Empty state', [
               EmptyState(
                 'No workouts yet',
-                'Workouts and cardio show up here once you finish them.',
                 action: PillButton('Log weight', noop, glyph: Glyph.plus),
               ),
             ]),

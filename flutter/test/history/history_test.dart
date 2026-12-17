@@ -159,7 +159,7 @@ void main() {
     expect(find.text('No workouts yet'), findsOneWidget);
     expect(
       find.text('Workouts and cardio show up here once you finish them.'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Search workouts'), findsNothing);
   });
