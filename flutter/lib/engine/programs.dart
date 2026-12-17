@@ -495,13 +495,31 @@ final class ProgramDay {
 }
 
 final class Program {
-  const Program(this.id, this.name, this.days, [this.from, this.weekdays]);
+  const Program(
+    this.id,
+    this.name,
+    this.days, [
+    this.from,
+    this.weekdays,
+    this.perWeek,
+  ]);
 
   final String id;
   final String name;
   final List<ProgramDay> days;
   final String? from;
   final List<int>? weekdays;
+  final int? perWeek;
+
+  /// The workouts a week it plans: its weekdays, else a program of the
+  /// user's own its workouts with exercises, a preset its [perWeek] or its
+  /// days; 1 to 7.
+  int get workoutsAWeek =>
+      (weekdays?.length ??
+              (custom
+                  ? days.where((d) => d.slots.isNotEmpty).length
+                  : perWeek ?? days.length))
+          .clamp(1, 7);
 
   bool get gzclp => id == Programs.gzclp;
   bool get custom => from != null;
@@ -547,12 +565,19 @@ abstract final class Programs {
       ProgramDay(id, title, [for (final e in ex) Slot(e, Tier.cycle)]);
 
   static final all = [
-    Program(gzclp, 'GZCLP', [
-      _gz('A1', 'squat', 'bench', 'lat_pulldown'),
-      _gz('B1', 'ohp', 'deadlift', 'dumbbell_row'),
-      _gz('A2', 'bench', 'squat', 'lat_pulldown'),
-      _gz('B2', 'deadlift', 'ohp', 'dumbbell_row'),
-    ]),
+    Program(
+      gzclp,
+      'GZCLP',
+      [
+        _gz('A1', 'squat', 'bench', 'lat_pulldown'),
+        _gz('B1', 'ohp', 'deadlift', 'dumbbell_row'),
+        _gz('A2', 'bench', 'squat', 'lat_pulldown'),
+        _gz('B2', 'deadlift', 'ohp', 'dumbbell_row'),
+      ],
+      null,
+      null,
+      3,
+    ),
     Program('bro', 'Bro split', [
       _day('chest', 'Chest', ['bench', 'incline_db_press', 'chest_fly']),
       _day('back', 'Back', [

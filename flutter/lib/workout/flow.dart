@@ -261,8 +261,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     ex,
     ex.weight ??
         _swapWeights[(ex.id, ex.tier)] ??
-        Commands.estimate(s, ex, _prefs.plates) ??
-        (s.builtins.factor(ex.id, s.exerciseMeta[ex.id]) != null ? 0 : 45),
+        Commands.nextWeight(s, ex, _prefs.plates),
     ex.weight == null && ex.swappedFrom == null,
   );
 
@@ -352,7 +351,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
 
   void _endFlow() {
     if (Commands.pendingFiveRm(_state) case final pending?) {
-      _open(_FiveRm(pending, pending.weight ?? 0));
+      _open(_FiveRm(pending, Commands.fiveRmGuess(_state, pending)));
     } else {
       _finish(null);
     }

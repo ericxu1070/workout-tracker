@@ -600,7 +600,7 @@ class NewSplitSheet extends StatelessWidget {
                       ),
                       const SizedBox(width: Space.sm),
                       Txt(
-                        plural(prog.days.length, 'workout'),
+                        '${prog.workoutsAWeek}${nb}a week',
                         TextStyles.body,
                         color: p.fg2,
                       ),

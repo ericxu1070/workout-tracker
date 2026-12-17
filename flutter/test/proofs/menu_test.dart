@@ -17,7 +17,7 @@ import '../app/shell_test.dart'
 import 'vectors.dart';
 
 const labels = ['Cardio', 'Stretch', 'Workout', 'Food', 'Weight'];
-const subs = ['Quick set', 'Program', 'Top sets'];
+const subs = ['Quick log', 'Program', 'Top sets'];
 const all = [...labels, ...subs];
 
 /// The Track menu alone over a tab bar at 360 by 800 dp, its bubbles

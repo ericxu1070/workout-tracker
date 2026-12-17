@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../app/app_model.dart';
-import '../engine/cycle.dart';
 import '../engine/program.dart';
-import '../engine/programs.dart';
+import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../platform/features.dart';
 import '../ui/components.dart';
@@ -23,6 +22,31 @@ Map<Lift, int?> parseFiveRms(Map<Lift, String> values) => {
       _ => null,
     },
 };
+
+/// The main lifts [state]'s program does, in [Lift] order.
+List<Lift> programLifts(AppState state) => [
+  for (final lift in Lift.values)
+    if (state.program.days.any(
+      (d) => d.slots.any((slot) => slot.ex == lift.id),
+    ))
+      lift,
+];
+
+/// The 5RMs typed for [lifts] that parse; null while one typed does not.
+Map<Lift, int>? typedFiveRms(Map<Lift, String> values, List<Lift> lifts) {
+  final parsed = parseFiveRms(values);
+  final typed = <Lift, int>{};
+  for (final lift in lifts) {
+    if ((values[lift] ?? '').isEmpty) continue;
+    final rm = parsed[lift];
+    if (rm == null) return null;
+    typed[lift] = rm;
+  }
+  return typed;
+}
+
+/// Shown under the 5RM rows while one typed does not parse.
+const fiveRmRange = 'A 5RM is 20 to 1500 lb.';
 
 /// Starting weights, asked as the first workout starts: a recent 5RM for
 /// each lift, shown while the log has no program start, then the program
@@ -50,11 +74,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final done = widget.onDone;
     final state = model.state;
     await model.apply(
-      state.started
-          ? const []
-          : fiveRm.isEmpty
-          ? Commands.setupLight(state)
-          : Commands.setup(fiveRm, state.programId),
+      state.started ? const [] : Commands.startProgram(state, fiveRm),
     );
     done?.call();
   }
@@ -62,24 +82,19 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final parsed = parseFiveRms(_values);
-    final ready = parsed.values.every((v) => v != null);
-    final empty = _values.values.every((v) => v.isEmpty);
+    final state = widget.model.state;
+    final typed = typedFiveRms(_values, programLifts(state));
     final message = widget.model.notice;
-    final program = widget.model.state.program;
+    final program = state.program;
     return PageFrame(
       bottom: BottomBar(
         children: [
           if (hasSyncFolder) PillButton('Restore log', widget.model.restore),
           PillButton(
             'Start program',
-            () => _start({
-              if (!empty)
-                for (final MapEntry(:key, :value) in parsed.entries)
-                  key: value!,
-            }),
+            () => _start(typed ?? const {}),
             primary: true,
-            enabled: ready || empty,
+            enabled: typed != null,
             writes: true,
           ),
         ],
@@ -96,18 +111,18 @@ class _SetupScreenState extends State<SetupScreen> {
         const SizedBox(height: Space.xxl),
         FiveRmRows(
           values: _values,
-          program: program.id,
+          state: state,
           onChanged: (lift, v) => setState(() => _values[lift] = v),
         ),
         if (message != null)
           GroupFooter(message, color: p.red)
-        else if (empty)
+        else if (typed == null)
+          const GroupFooter(fiveRmRange)
+        else
           const GroupFooter(
             'Leave them empty to start light: the empty bar, 95 lb on the '
             'deadlift. The program adds weight as you go.',
-          )
-        else if (!ready)
-          const GroupFooter('Enter all four 5RMs to start.'),
+          ),
         const GroupHeader('Program'),
         Group(
           children: [
@@ -154,31 +169,48 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 }
 
-/// A recent 5-rep max typed for each lift, each row showing what [program]
-/// starts that lift at.
+/// A recent 5-rep max typed for each main lift [state]'s program does, each
+/// row showing what the program starts that lift at, the weights Start
+/// writes ([Commands.fromFiveRm]).
 class FiveRmRows extends StatelessWidget {
   const FiveRmRows({
     super.key,
     required this.values,
-    required this.program,
+    required this.state,
     required this.onChanged,
   });
 
   final Map<Lift, String> values;
-  final String program;
+  final AppState state;
   final void Function(Lift lift, String value) onChanged;
+
+  static String _label(Exercise ex) => switch (ex.tier) {
+    Tier.t1 || Tier.t2 => ex.tier.label,
+    _ when ex.plan != null => '${ex.scheme.display} at',
+    _ => 'Week 1 at',
+  };
+
+  String _starts(Lift lift, int rm) {
+    final seen = <(String, Tier, String?)>{};
+    return [
+      for (final day in state.program.days)
+        for (final ex in state.exercisesOf(day))
+          if (ex.id == lift.id && seen.add((ex.id, ex.tier, ex.stateKey)))
+            '${_label(ex)} ${lb(Commands.fromFiveRm(ex, rm))}',
+    ].join(' · ');
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final parsed = parseFiveRms(values);
-    final gzclp = Programs.of(program).gzclp;
+    final lifts = programLifts(state);
     final scaler = MediaQuery.textScalerOf(context);
     double line(TextStyle s) => scaler.scale(s.fontSize!) * s.height!;
     final twoLines = line(TextStyles.headline) + line(TextStyles.footnote);
     return Group(
       children: [
-        for (final (i, lift) in Lift.values.indexed)
+        for (final (i, lift) in lifts.indexed)
           GroupRow(
             first: i == 0,
             children: [
@@ -192,10 +224,7 @@ class FiveRmRows extends StatelessWidget {
                       Txt(lift.label, TextStyles.headline),
                       if (parsed[lift] case final rm?)
                         Txt(
-                          gzclp
-                              ? 'T1 ${lb(Progression.t1FromFiveRm(rm))} · '
-                                    'T2 ${lb(Progression.t2FromFiveRm(rm))}'
-                              : 'Week 1 at ${lb(Cycle.baseFromFiveRm(rm))}',
+                          _starts(lift, rm),
                           TextStyles.footnote,
                           color: p.fg2,
                         ),
@@ -215,7 +244,7 @@ class FiveRmRows extends StatelessWidget {
                 },
                 label: '${lift.label} 5-rep max',
                 placeholder: '5RM',
-                last: i == Lift.values.length - 1,
+                last: i == lifts.length - 1,
               ),
               Txt(' lb', TextStyles.body, color: p.fg2),
             ],

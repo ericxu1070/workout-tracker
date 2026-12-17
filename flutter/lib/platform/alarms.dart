@@ -21,9 +21,9 @@ abstract interface class Alarms {
   Future<void> cancelRest([String? label]);
 
   /// Shows the silent workout notification for [workout] while it runs on
-  /// a clock, its time so far and any rest counting down; clears it, and
-  /// its rest, for null or a top-sets session (ADR 83).
-  Future<void> syncWorkout(ActiveSession? workout);
+  /// a clock, its time so far, its [next] set and any rest counting down;
+  /// clears it, and its rest, for null or a top-sets session (ADR 83).
+  Future<void> syncWorkout(ActiveSession? workout, [String? next]);
 
   /// Replaces the times [kind]'s reminder posts at, each within a 10 minute
   /// window: local date-times, read in the phone's zone when armed, so a
@@ -92,15 +92,17 @@ final class ChannelAlarms implements Alarms {
       channel.invokeMethod('cancelRest', {'label': label});
 
   @override
-  Future<void> syncWorkout(ActiveSession? workout) => channel.invokeMethod(
-    'syncWorkout',
-    workout == null || !workout.clock
-        ? <String, Object?>{}
-        : {
-            'title': workout.day.title,
-            'start': workout.startedAt.epochSecond * 1000,
-          },
-  );
+  Future<void> syncWorkout(ActiveSession? workout, [String? next]) =>
+      channel.invokeMethod(
+        'syncWorkout',
+        workout == null || !workout.clock
+            ? <String, Object?>{}
+            : {
+                'title': workout.day.title,
+                'start': workout.startedAt.epochSecond * 1000,
+                'next': ?next,
+              },
+      );
 
   @override
   Future<void> scheduleReminder(HabitKind kind, List<DateTime> times) =>

@@ -238,6 +238,7 @@ void main() {
     await rig.model.apply(Commands.startTop(rig.model.state, now));
     expect(rig.model.state.active?.clock, isFalse);
     expect(rig.alarms.workout, isNull);
+    expect(noticeNext(rig.model.state, rig.prefs, now), isNull);
     await rig.model.apply(Commands.endTop(rig.model.state, now, 0));
     for (var m = Commands.missingWeight(rig.model.state); m != null;) {
       await rig.model.apply(Commands.startingWeight(rig.model.state, m, 60));
@@ -245,6 +246,28 @@ void main() {
     }
     await rig.model.apply(Commands.start(rig.model.state, now));
     expect(rig.alarms.workout?.id, rig.model.state.active!.id);
+  });
+
+  test('the workout notification gives the next set under the time, and '
+      'moves on as a set is logged', () async {
+    final rig = lifting((mode: Mode.dark, tint: Tint.blue), restLeft: null);
+    await rig.model.resumed();
+    final a = rig.model.state.active!;
+    final ex = rig.model.state.sessionExercises().first;
+    expect(rig.alarms.next, '${ex.name} · ${setDetail(ex, 2, hold: false)}');
+    await rig.model.apply(
+      Commands.logSet(
+        rig.model.state,
+        ex,
+        2,
+        ex.scheme.reps,
+        ex.weight!,
+        now,
+        {},
+      ),
+    );
+    expect(rig.alarms.workout?.id, a.id);
+    expect(rig.alarms.next, '${ex.name} · ${setDetail(ex, 3, hold: false)}');
   });
 
   final shots = [

@@ -497,8 +497,8 @@ void main() {
   });
 
   group('onboarding.starting-weights', () {
-    testWidgets('Continue waits for every 5RM, saying so; a decimal is kept '
-        'as typed, never read as whole pounds; Skip starts light', (
+    testWidgets('Continue waits for a 5RM that parses, saying so; a decimal '
+        'is kept as typed, never read as whole pounds; Skip starts light', (
       tester,
     ) async {
       final store = MemoryStore();
@@ -516,17 +516,43 @@ void main() {
       await tester.enterText(squat, '22.5');
       await tester.pump();
       expect(find.text('22.5'), findsOneWidget);
-      expect(find.text('Enter all four 5RMs to continue.'), findsOneWidget);
+      expect(find.text('A 5RM is 20 to 1500 lb.'), findsOneWidget);
       await tapText(tester, 'Continue');
       expect(title('Starting weights'), findsOneWidget);
       await tester.enterText(squat, '');
       await tester.pump();
-      expect(find.text('Enter all four 5RMs to continue.'), findsNothing);
+      expect(find.text('A 5RM is 20 to 1500 lb.'), findsNothing);
       await tapText(tester, 'Skip');
       expect(title('Workout A1'), findsOneWidget);
       final want = Store()..dispatch(now, Commands.setupLight);
       expect(rig.lines, logLines(want.bytes));
       expect(rig.model.state.started, isTrue);
+    });
+
+    testWidgets('onboarding.starting-weights.partial: one 5RM typed starts '
+        'its lift from it and every other light', (tester) async {
+      final store = MemoryStore();
+      Prefs(store)
+        ..onboarding = 'StartingWeights'
+        ..level = 'hacker';
+      final rig = Rig(prefStore: store);
+      await launch(tester, rig);
+      await tapText(tester, 'Continue');
+      await tester.enterText(
+        find.descendant(
+          of: find.bySemanticsLabel('Squat 5-rep max'),
+          matching: find.byType(EditableText),
+        ),
+        '225',
+      );
+      await tester.pump();
+      await tapText(tester, 'Continue');
+      expect(title('Workout A1'), findsOneWidget);
+      final want = Store()
+        ..dispatch(now, (s) => Commands.startProgram(s, {Lift.squat: 225}));
+      expect(rig.lines, logLines(want.bytes));
+      expect(rig.model.state.fiveRm['squat'], 225);
+      expect(rig.model.state.fiveRm['bench'], 45);
     });
 
     testWidgets('onboarding.starting-weights.started: a restored log lists '

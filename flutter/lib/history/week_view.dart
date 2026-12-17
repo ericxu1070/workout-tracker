@@ -45,6 +45,7 @@ class WeekView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final state = withOpenWorkout(this.state);
     final w = state.week(monday);
     final thisWeek = today.monday;
     final firstMeal = meals

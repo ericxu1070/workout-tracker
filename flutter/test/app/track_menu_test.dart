@@ -40,7 +40,7 @@ import 'shell_test.dart'
         weighed;
 
 const labels = ['Cardio', 'Stretch', 'Workout', 'Food', 'Weight'];
-const subs = ['Quick set', 'Program', 'Top sets'];
+const subs = ['Quick log', 'Program', 'Top sets'];
 
 TrackMotion motion(WidgetTester tester) =>
     (tester
@@ -476,7 +476,7 @@ void main() {
     await settle(tester);
     await tester.tap(bubbleOf('Workout'));
     await settle(tester);
-    await tester.tap(bubbleOf('Quick set'));
+    await tester.tap(bubbleOf('Quick log'));
     await settle(tester);
     expect(find.byType(WorkoutFlow), findsNothing);
     expect(find.byType(QuickLogSheet).hitTestable(), findsOneWidget);
@@ -497,7 +497,7 @@ void main() {
     await tapTrack(tester);
     await settle(tester);
     final g = await holdOn(tester, 'Workout');
-    await g.moveTo(bubbleRect(tester, 'Quick set').center);
+    await g.moveTo(bubbleRect(tester, 'Quick log').center);
     await tester.pump(const Duration(milliseconds: 16));
     await g.up();
     await settle(tester);
@@ -512,7 +512,7 @@ void main() {
     await launch(tester, weighed());
     final g = await holdOn(tester, 'Workout');
     expect(haptics(calls), [tapHaptic, tickHaptic, tickHaptic]);
-    await g.moveTo(bubbleRect(tester, 'Quick set').center);
+    await g.moveTo(bubbleRect(tester, 'Quick log').center);
     await tester.pump(const Duration(milliseconds: 16));
     await g.moveTo(const Offset(180, 40));
     await tester.pump();
@@ -672,10 +672,10 @@ void main() {
     };
     for (final (from, to) in [
       ('Workout', 'Top sets'),
-      ('Top sets', 'Quick set'),
-      ('Quick set', 'Program'),
+      ('Top sets', 'Quick log'),
+      ('Quick log', 'Program'),
       ('Program', 'Workout'),
-      ('Workout', 'Quick set'),
+      ('Workout', 'Quick log'),
     ]) {
       for (var k = 1; k <= 8; k++) {
         await g.moveTo(Offset.lerp(c[from], c[to], k / 8)!);
@@ -684,7 +684,7 @@ void main() {
       }
     }
 
-    await g.moveTo(c['Quick set']! + const Offset(-110, 0));
+    await g.moveTo(c['Quick log']! + const Offset(-110, 0));
     await tester.pump();
     final program = <double>[];
     final shown = <double>[];
@@ -713,7 +713,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1000));
     expect(m.bloom, 1);
 
-    await g.moveTo(c['Quick set']! + const Offset(-110, 0));
+    await g.moveTo(c['Quick log']! + const Offset(-110, 0));
     await tester.pump();
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 16));
@@ -842,7 +842,7 @@ void main() {
     expect(rig.model.state.active!.clock, isTrue);
   });
 
-  testWidgets('Track: a finger resting 180 ms on Workout blooms Quick set, '
+  testWidgets('Track: a finger resting 180 ms on Workout blooms Quick log, '
       'Program and Top sets over it, and dims the rest; one passing over it '
       'blooms nothing', (tester) async {
     await launch(tester, weighed());
@@ -878,14 +878,14 @@ void main() {
     await settle(tester);
   });
 
-  testWidgets('Track: a finger lifted on Quick set opens Quick log over the '
+  testWidgets('Track: a finger lifted on Quick log opens Quick log over the '
       'tab shown, never the workout page; Log writes one set and returns '
       'to the tab (Eric 2026-12-16)', (tester) async {
     final rig = weighed();
     await launch(tester, rig);
     final lines = rig.lines.length;
     final g = await holdOn(tester, 'Workout');
-    await g.moveTo(bubbleRect(tester, 'Quick set').center);
+    await g.moveTo(bubbleRect(tester, 'Quick log').center);
     await tester.pump();
     await g.up();
     await settle(tester);
@@ -1082,7 +1082,7 @@ void main() {
     final plus = trackCenter(tester);
     final between = Offset.lerp(
       bubbleRect(tester, 'Workout').center,
-      bubbleRect(tester, 'Quick set').center,
+      bubbleRect(tester, 'Quick log').center,
       0.58,
     )!;
     await g.moveTo(between);
@@ -1292,7 +1292,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Track: TalkBack reaches Quick set and Top sets, and each '
+  testWidgets('Track: TalkBack reaches Quick log and Top sets, and each '
       'opens its flow', (tester) async {
     final semantics = tester.ensureSemantics();
     final rig = weighed();
@@ -1342,7 +1342,7 @@ void main() {
       closeTo(Space.xs + 0.45 * Sizes.bubble / 2, 0.01),
     );
     for (final (s, dx, dy) in [
-      ('Quick set', -88.0, -222.0),
+      ('Quick log', -88.0, -222.0),
       ('Program', 0.0, -256.0),
       ('Top sets', 88.0, -222.0),
     ]) {
@@ -1352,7 +1352,7 @@ void main() {
     }
   });
 
-  testWidgets('Track at 320 dp and 200% text on a short screen: Quick set and '
+  testWidgets('Track at 320 dp and 200% text on a short screen: Quick log and '
       'Top sets keep one line while it fits under the status bar, then wrap '
       'and still keep 4 dp', (tester) async {
     await launch(tester, weighed());
@@ -1371,7 +1371,7 @@ void main() {
           ..physicalSize = Size(320 * dpr, h * dpr);
         await tester.pump();
         final at = '$h dp tall, ${dpr}x';
-        for (final l in ['Quick set', 'Top sets']) {
+        for (final l in ['Quick log', 'Top sets']) {
           expect(
             tester.getSize(captionText(l)).height >
                 tester.getSize(captionText('Program')).height,
