@@ -1,0 +1,324 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/engine/program.dart';
+import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/events.dart';
+import 'package:repsilon/onboarding/onboarding.dart';
+import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/sheets.dart';
+import 'package:repsilon/workout/flow.dart';
+import 'package:repsilon/workout/lifting.dart';
+import 'package:repsilon/workout/session.dart';
+
+import '../onboarding/harness.dart' as app;
+import 'flow_test.dart' show named, start;
+import 'harness.dart';
+
+/// A log started light, as setup left with no 5RM writes it.
+Host light({bool allowed = true}) {
+  final h = Host(AppState())..alarms.allowed = allowed;
+  h.seed(Commands.setupLight(h.state));
+  return h;
+}
+
+String weightBox(WidgetTester tester, String label) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.bySemanticsLabel(label),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .controller
+    .text;
+
+Finder sheetText(String text) => find.descendant(
+  of: find.byType(Sheet),
+  matching: find.text(text, findRichText: true),
+);
+
+List<String> chips(WidgetTester tester, {bool selected = false}) => [
+  for (final c in tester.widgetList<FilterChip>(find.byType(FilterChip)))
+    if (!selected || c.selected) c.text,
+];
+
+List<String> listed(WidgetTester tester) => [
+  for (final t in tester.widgetList<Txt>(
+    find.descendant(of: find.byType(Suggestions), matching: find.byType(Txt)),
+  ))
+    t.text,
+];
+
+Finder inBlock(Exercise ex, String text) => find.descendant(
+  of: find.byKey(ValueKey((ex.id, ex.tier))),
+  matching: find.text(text, findRichText: true),
+);
+
+Future<void> tapIn(WidgetTester tester, Exercise ex, String text) async {
+  await tester.ensureVisible(inBlock(ex, text));
+  await tester.pump();
+  await tester.tap(inBlock(ex, text));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+Future<void> logFirst(WidgetTester tester, Host h, String name) async {
+  h.wait(60);
+  await tapWrite(tester, 'Log $name set 1');
+}
+
+void main() {
+  group('the first workout from Home', () {
+    testWidgets('with setup left early, Start workout opens the first set in '
+        'one tap: a light start, no 5RM screen, no notification ask', (
+      tester,
+    ) async {
+      final rig = app.Rig(allowed: false)..prefs.onboarding = Onboarding.done;
+      await app.launch(tester, rig);
+      await app.tapText(tester, 'Start workout');
+      expect(find.byType(SessionScreen), findsOneWidget);
+      expect(find.text('Starting weights'), findsNothing);
+      expect(rig.alarms.prompts, 0);
+      final types = [
+        for (final l in rig.lines) RegExp('"type":"(\\w+)"').firstMatch(l)![1],
+      ];
+      expect(types, containsAllInOrder(['program_start', 'session_start']));
+      expect(weightBox(tester, 'Squat set 1 weight'), '45');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a started program with an exercise that has no weight still '
+        'opens the first set in one tap, the exercise started light', (
+      tester,
+    ) async {
+      final rig = app.Rig(log: app.started())
+        ..prefs.onboarding = Onboarding.done;
+      await app.launch(tester, rig);
+      await app.tapText(tester, 'Start workout');
+      expect(find.byType(SessionScreen), findsOneWidget);
+      final ex = rig.model.state.sessionExercises();
+      expect(ex.every((e) => e.weight != null), isTrue);
+      final t3 = ex.firstWhere((e) => e.tier == Tier.t3);
+      expect(t3.weight, Commands.firstWeight(rig.model.state.builtins, t3.id));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('Train again, a real choice, still opens Start or log', (
+      tester,
+    ) async {
+      final rig = app.Rig(log: app.started())
+        ..prefs.onboarding = Onboarding.done;
+      await rig.model.apply(Commands.lightWeights(rig.model.state));
+      await rig.model.apply(Commands.start(rig.model.state, app.now));
+      final ex = rig.model.state.sessionExercises().first;
+      await rig.model.apply(
+        Commands.logSet(rig.model.state, ex, 1, 3, ex.weight!, app.now, {}),
+      );
+      await rig.model.apply(Commands.end(rig.model.state, app.now, null));
+      await app.launch(tester, rig);
+      await app.tapText(tester, 'Train again');
+      expect(find.byType(LiftingScreen), findsOneWidget);
+      expect(find.text(startOrLog), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  testWidgets('a lift never logged opens its weight as its starting weight, '
+      'the one editor, and the new weight fills its sets', (tester) async {
+    final h = light();
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    await tapLabel(tester, 'Change Squat weight');
+    expect(sheetText('Starting weight for squat'), findsOneWidget);
+    await tapLabel(tester, 'Increase squat weight');
+    final want = lines(Commands.editWeight(h.state, squat, squat.weight! + 5));
+    await guard(tester);
+    await tapText(tester, 'Save 50 lb');
+    expect(h.batches.last, want);
+    expect(weightBox(tester, 'Squat set 1 weight'), '50');
+    await close(tester);
+  });
+
+  group('the effort check', () {
+    testWidgets('after the first set of a new lift: Easy adds one step to the '
+        'next set, asked once for that lift', (tester) async {
+      final h = light();
+      await open(tester, h);
+      await start(tester, h);
+      final squat = named(h, 'Squat');
+      final batches = h.batches.length;
+      await logFirst(tester, h, 'Squat');
+      for (final t in ['Easy', 'Good', 'Hard']) {
+        expect(sheetText(t), findsOneWidget);
+      }
+      await tapText(tester, 'Easy');
+      expect(h.batches.length, batches + 1);
+      expect(
+        weightBox(tester, 'Squat set 2 weight'),
+        '${squat.weight! + h.state.step('squat')}',
+      );
+      await tapWrite(tester, 'Log Squat set 2');
+      expect(sheetText('Easy'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('Hard takes one step off, Good keeps the weight, and a '
+        'dismissed check is not asked again', (tester) async {
+      final h = light();
+      await open(tester, h);
+      await start(tester, h);
+      final squat = named(h, 'Squat');
+      await logFirst(tester, h, 'Squat');
+      await tapText(tester, 'Hard');
+      expect(
+        weightBox(tester, 'Squat set 2 weight'),
+        '${squat.weight! - h.state.step('squat')}',
+      );
+      await logFirst(tester, h, 'Bench press');
+      await tapText(tester, 'Good');
+      expect(weightBox(tester, 'Bench press set 2 weight'), '45');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await close(tester);
+    });
+
+    testWidgets('a lift with history is not asked', (tester) async {
+      final h = gzclp();
+      await open(tester, h);
+      await start(tester, h);
+      final squat = named(h, 'Squat');
+      h.seed(Commands.logSet(h.state, squat, 1, 3, squat.weight!, h.clock, {}));
+      h.seed(Commands.end(h.state, h.clock, null));
+      h.wait(3 * 86400);
+      await close(tester);
+      await open(tester, h);
+      await start(tester, h);
+      await logFirst(tester, h, h.state.sessionExercises().first.name);
+      expect(sheetText('Easy'), findsNothing);
+      await close(tester);
+    });
+  });
+
+  group('the notification ask', () {
+    testWidgets('waits for the first rest, warms up, and Not now is final', (
+      tester,
+    ) async {
+      final h = light(allowed: false);
+      await open(tester, h);
+      await start(tester, h);
+      expect(h.alarms.prompts, 0);
+      await logFirst(tester, h, 'Squat');
+      await tapText(tester, 'Good');
+      expect(sheetText('Get a buzz when rest is over'), findsOneWidget);
+      await tapText(tester, 'Not now');
+      expect(h.alarms.prompts, 0);
+      h.wait(200);
+      await tapWrite(tester, 'Log Squat set 2');
+      expect(sheetText('Get a buzz when rest is over'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('Allow asks the phone', (tester) async {
+      final h = light(allowed: false);
+      await open(tester, h);
+      await start(tester, h);
+      await logFirst(tester, h, 'Squat');
+      await tapText(tester, 'Good');
+      await tapText(tester, 'Allow');
+      expect(h.alarms.prompts, 1);
+      expect(h.alarms.allowed, isTrue);
+      await close(tester);
+    });
+
+    testWidgets('not asked once notifications are allowed', (tester) async {
+      final h = light();
+      await open(tester, h);
+      await start(tester, h);
+      await logFirst(tester, h, 'Squat');
+      await tapText(tester, 'Good');
+      expect(sheetText('Get a buzz when rest is over'), findsNothing);
+      await close(tester);
+    });
+  });
+
+  group('Swap', () {
+    testWidgets('opens on the muscles of the exercise and the day as chips, '
+        'the best fits first', (tester) async {
+      final h = gzclp();
+      await open(tester, h);
+      await start(tester, h);
+      final squat = named(h, 'Squat');
+      await tapIn(tester, squat, 'Swap');
+      final own = h.state.builtins.targets('squat')!.primary;
+      expect(chips(tester, selected: true), [for (final m in own) m.label]);
+      final day = {
+        for (final e in h.state.sessionExercises())
+          ...h.state.builtins.targets(e.id)!.primary,
+      };
+      expect(chips(tester), [
+        for (final m in own) m.label,
+        for (final m in day)
+          if (!own.contains(m)) m.label,
+      ]);
+      expect(chips(tester), isNot(contains('Core')));
+      final shown = listed(tester);
+      expect(shown.first, isNot('Archer push-up'));
+      final first = h.state.moves.values.firstWhere(
+        (m) => m.name == shown.first,
+      );
+      expect(
+        h.state.builtins.targets(first.id)!.primary.any(own.contains),
+        isTrue,
+      );
+      await tapText(tester, 'Show all exercises');
+      expect(chips(tester, selected: true), isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('stays after a set is logged; the logged set stays and the '
+        'rest change', (tester) async {
+      final h = gzclp();
+      await open(tester, h);
+      await start(tester, h);
+      final squat = named(h, 'Squat');
+      await logFirst(tester, h, 'Squat');
+      final logged = h.state.active!.sets.length;
+      expect(inBlock(squat, 'Swap'), findsOneWidget);
+      await tapIn(tester, squat, 'Swap');
+      await guard(tester);
+      await tapText(tester, 'Leg press');
+      expect(h.state.active!.swaps[squat.key], 'leg_press');
+      expect(h.state.active!.sets.length, logged);
+      expect(find.bySemanticsLabel('Clear Leg press set 1'), findsOneWidget);
+      expect(find.bySemanticsLabel('Log Leg press set 2'), findsOneWidget);
+      expect(
+        unloggedSets(h.state),
+        h.state.sessionExercises().fold<int>(0, (n, e) => n + e.scheme.sets) -
+            1,
+      );
+      await close(tester);
+    });
+  });
+
+  test('a swap after a logged set leaves the swapped lift\'s progression '
+      'alone at the end', () {
+    final h = gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    final squat = h.state.sessionExercises().first;
+    h.seed(Commands.logSet(h.state, squat, 1, 3, squat.weight!, h.clock, {}));
+    final swap = Commands.swap(h.state, squat, 'Leg press');
+    expect(swap, isNotEmpty);
+    h.seed(swap);
+    final end = Commands.end(h.state, h.clock, null);
+    expect(
+      end.whereType<ProgressionEvent>().where((e) => e.exercise == 'squat'),
+      isEmpty,
+    );
+    h.seed(end);
+    expect(
+      h.state.records.last.sets.where((s) => s.exercise == 'squat'),
+      hasLength(1),
+    );
+  });
+}
