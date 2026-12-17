@@ -6,6 +6,7 @@ import '../account/account_model.dart';
 import '../account/account_rows.dart';
 import '../app/app_model.dart';
 import '../engine/program.dart';
+import '../engine/programs.dart';
 import '../form_ui/form_view.dart' show FormView;
 import '../log/body_weight.dart';
 import '../log/commands.dart';
@@ -46,6 +47,7 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _fiveRms = <Lift, String>{};
+  var _allPrograms = false;
 
   Onboarding get flow => widget.flow;
   AppModel get model => widget.nav.model;
@@ -162,7 +164,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _step(BuildContext context, OnboardingStep step) {
     final p = RepsilonTheme.of(context);
-    final state = model.state;
     final prefs = model.prefs;
     final today = model.now().date;
     final nav = widget.nav;
@@ -175,21 +176,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         onNext: () => _next(step),
         onRestored: _leave,
       ),
-      OnboardingStep.program => StepFrame(
-        title: 'Program',
-        why: 'Choose how your lifts progress.',
-        actions: [go()],
-        children: [
-          ProgramPicker(
-            state.programId,
-            (id) => model.apply(Commands.chooseProgram(model.state, id)),
-          ),
-          if (!state.started)
-            const GroupFooter(
-              'You can build your own program once you have started.',
-            ),
-        ],
-      ),
+      OnboardingStep.program => _program(context, go()),
       OnboardingStep.startingWeights => _startingWeights(p),
       OnboardingStep.body => StepFrame(
         title: 'Your body',
@@ -241,10 +228,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         why: 'What you train for.',
         actions: [go()],
         children: [
-          BodyGoalTiles(
-            prefs.bodyGoal,
-            (g) => model.changeSettings((p) => p.bodyGoal = g),
-          ),
+          BodyGoalTiles(prefs.bodyGoal, (g) {
+            model.changeSettings((p) => p.bodyGoal = g);
+            if (!model.state.started) {
+              model.apply(
+                Commands.chooseProgram(
+                  model.state,
+                  BodyGoal.suggested(g).first,
+                ),
+              );
+            }
+          }),
           const SizedBox(height: Space.xxl),
           GoalRows(
             cardioGoalMin: prefs.cardioGoalMin,
@@ -285,6 +279,78 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ('normal', 'Normal'),
   ];
 
+  Widget _program(BuildContext context, Widget go) {
+    final p = RepsilonTheme.of(context);
+    final state = model.state;
+    final goal = BodyGoal.of(model.prefs.bodyGoal);
+    void choose(String id) =>
+        model.apply(Commands.chooseLight(model.state, id));
+    final rows = [
+      for (final s in state.customPrograms.values) (s, 'Your own program'),
+      for (final id in BodyGoal.suggested(goal?.name))
+        (Programs.of(id), programReasons[id]),
+    ];
+    return StepFrame(
+      title: 'Program',
+      why: goal == null
+          ? 'Two good places to start.'
+          : 'Suggested for your goal: ${goal.label.toLowerCase()}.',
+      actions: [go],
+      children: [
+        Group(
+          children: [
+            for (final (i, (prog, why)) in rows.indexed)
+              CheckRow(
+                prog.name,
+                prog.id == state.programId,
+                () => choose(prog.id),
+                first: i == 0,
+                picture: DayStrip(prog, builtins: state.builtins),
+                detail: why,
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.xxl),
+        Group(
+          children: [
+            GroupRow(
+              first: true,
+              onTap: () => setState(() => _allPrograms = !_allPrograms),
+              children: [
+                Expanded(
+                  child: Txt(
+                    'Show all programs',
+                    TextStyles.body,
+                    color: p.accent,
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _allPrograms ? 0.5 : 0,
+                  duration: Motion.of(context, Motion.chevron),
+                  curve: Motion.easeOutQuart,
+                  child: GlyphIcon(Glyph.chevronDown, color: p.accent),
+                ),
+              ],
+            ),
+            AddRow('Build your own program', () async {
+              final id = await widget.nav.buildProgram(context);
+              if (id != null && model.state.started) {
+                await model.apply(Commands.lightWeights(model.state));
+              }
+            }, first: false),
+          ],
+        ),
+        Disclosed(
+          open: _allPrograms,
+          child: Padding(
+            padding: const EdgeInsets.only(top: Space.xxl),
+            child: ProgramPicker(state.programId, choose),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _startingWeights(Palette p) {
     final state = model.state;
     void next() => _next(OnboardingStep.startingWeights);
@@ -296,7 +362,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       actions: state.started
           ? [PillButton('Continue', next, primary: true)]
           : [
-              PillButton('Skip', next),
+              PillButton('Skip', () async {
+                final st = model.state;
+                await model.apply(
+                  st.started ? const [] : Commands.setupLight(st),
+                );
+                next();
+              }, writes: true),
               PillButton(
                 'Continue',
                 () async {
@@ -347,7 +419,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               GroupFooter(
                 ready || _fiveRms.values.every((v) => v.isEmpty)
-                    ? 'Skip, and your first workout asks for them.'
+                    ? 'Skip to start light: the empty bar, 95 lb on the '
+                          'deadlift. The program adds weight as you go.'
                     : 'Enter all four 5RMs to continue.',
               ),
             ],

@@ -27,8 +27,9 @@ Map<Lift, int?> parseFiveRms(Map<Lift, String> values) => {
 /// Starting weights, asked as the first workout starts: a recent 5RM for
 /// each lift, shown while the log has no program start, then the program
 /// already chosen, which a tap opens to change rather than asking it again
-/// (ADR 78). Start program writes `Commands.setup`, then calls [onDone];
-/// Restore log reads the sync folder, where there is one.
+/// (ADR 78). Start program writes `Commands.setup`, or `Commands.setupLight`
+/// with every 5RM left empty, then calls [onDone]; Restore log reads the
+/// sync folder, where there is one.
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key, required this.model, this.onBack, this.onDone});
 
@@ -47,10 +48,13 @@ class _SetupScreenState extends State<SetupScreen> {
   Future<void> _start(Map<Lift, int> fiveRm) async {
     final model = widget.model;
     final done = widget.onDone;
+    final state = model.state;
     await model.apply(
-      model.state.started
+      state.started
           ? const []
-          : Commands.setup(fiveRm, model.state.programId),
+          : fiveRm.isEmpty
+          ? Commands.setupLight(state)
+          : Commands.setup(fiveRm, state.programId),
     );
     done?.call();
   }
@@ -60,6 +64,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final p = RepsilonTheme.of(context);
     final parsed = parseFiveRms(_values);
     final ready = parsed.values.every((v) => v != null);
+    final empty = _values.values.every((v) => v.isEmpty);
     final message = widget.model.notice;
     final program = widget.model.state.program;
     return PageFrame(
@@ -69,10 +74,12 @@ class _SetupScreenState extends State<SetupScreen> {
           PillButton(
             'Start program',
             () => _start({
-              for (final MapEntry(:key, :value) in parsed.entries) key: value!,
+              if (!empty)
+                for (final MapEntry(:key, :value) in parsed.entries)
+                  key: value!,
             }),
             primary: true,
-            enabled: ready,
+            enabled: ready || empty,
             writes: true,
           ),
         ],
@@ -87,7 +94,11 @@ class _SetupScreenState extends State<SetupScreen> {
           child: Txt('Starting weights', TextStyles.largeTitle),
         ),
         const SizedBox(height: Space.sm),
-        Txt('Enter a recent 5RM for each lift.', TextStyles.body, color: p.fg2),
+        Txt(
+          'A recent 5RM for each lift, if you know it.',
+          TextStyles.body,
+          color: p.fg2,
+        ),
         const SizedBox(height: Space.xxl),
         FiveRmRows(
           values: _values,
@@ -96,6 +107,11 @@ class _SetupScreenState extends State<SetupScreen> {
         ),
         if (message != null)
           GroupFooter(message, color: p.red)
+        else if (empty)
+          const GroupFooter(
+            'Leave them empty to start light: the empty bar, 95 lb on the '
+            'deadlift. The program adds weight as you go.',
+          )
         else if (!ready)
           const GroupFooter('Enter all four 5RMs to start.'),
         const GroupHeader('Program'),

@@ -30,12 +30,12 @@ void main() {
     expect(find.text('Quick log in notifications'), findsNothing);
   }, variant: ios);
 
-  testWidgets('ios.onboarding: a new install starts at Program, as the '
+  testWidgets('ios.onboarding: a new install starts at Goals, as the '
       'Account step would offer nothing', (tester) async {
     final rig = Rig(log: const []);
     await launch(tester, rig);
-    expect(Onboarding.steps.first, OnboardingStep.program);
-    expect(rig.prefs.onboarding, OnboardingStep.program.saved);
+    expect(Onboarding.steps.first, OnboardingStep.goals);
+    expect(rig.prefs.onboarding, OnboardingStep.goals.saved);
     expect(find.text('Have a log already?'), findsNothing);
     expect(find.bySemanticsLabel('Step 1 of 6'), findsOneWidget);
   }, variant: ios);

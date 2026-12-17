@@ -100,6 +100,60 @@ abstract final class Commands {
     ];
   }
 
+  /// Starts [state]'s program with no numbers typed: each main lift's first
+  /// weight stands in its 5RM, and every exercise starts at [firstWeight],
+  /// so no workout asks for one (ADR 78).
+  static List<Event> setupLight(AppState state) {
+    final start = [
+      ProgramStart(
+        fiveRm: {
+          for (final l in Lift.values) l.id: firstWeight(state.builtins, l.id),
+        },
+        program: state.programId,
+      ),
+      ...setup(const {}, state.programId).skip(1),
+    ];
+    return [...start, ...lightWeights(_fold(state, start))];
+  }
+
+  /// Chooses program [id] and, once started, gives each of its exercises
+  /// with no weight its [firstWeight].
+  static List<Event> chooseLight(AppState state, String id) {
+    final chosen = chooseProgram(state, id);
+    return state.started && chosen.isNotEmpty
+        ? [...chosen, ...lightWeights(_fold(state, chosen))]
+        : chosen;
+  }
+
+  /// [firstWeight] for every exercise of every day of [state]'s program
+  /// that has no weight yet.
+  static List<Event> lightWeights(AppState state) {
+    var s = state;
+    final events = <Event>[];
+    for (final day in s.program.days) {
+      for (final ex in s.exercisesOf(day)) {
+        final e = startingWeight(s, ex, firstWeight(s.builtins, ex.id));
+        events.addAll(e);
+        s = _fold(s, e);
+      }
+    }
+    return events;
+  }
+
+  static AppState _fold(AppState s, List<Event> events) =>
+      events.fold(s, (s, e) => s.apply(Entry(0, _anyTime, e)));
+
+  /// A first weight for someone who has never lifted: the empty bar, 95 lb
+  /// on the deadlift, no added weight on a bodyweight move, and 10 lb on
+  /// anything else (`docs/formulas.md` section 28).
+  static int firstWeight(Builtins builtins, String id) => id == 'deadlift'
+      ? 95
+      : switch (builtins.gear(id)) {
+          Equipment.barbell => 45,
+          Equipment.bodyweight => 0,
+          _ => 10,
+        };
+
   static ProgressionEvent _cycleEvent(
     String id,
     ChangeKind kind,

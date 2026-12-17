@@ -46,6 +46,7 @@ A quote marked *(abstract)* was read from the PubMed abstract only (through Euro
 | 25 | Daily streak | simplification | None proposed |
 | 26 | Minutes of a set with no clock | simplification | None proposed |
 | 27 | Learn in this order (progression ladders) | push-up ladder simplification; the rest still no source | None proposed |
+| 28 | First weights with no 5RM, and programs suggested for a goal | first weights still no source (a light start the program raises); reasons restate section 22 and Schoenfeld 2017; which goal gets which program still no source | None proposed |
 
 ## 1. Estimated one-rep max (Epley)
 
@@ -569,6 +570,29 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 
 **Verdict.** The dip ladder's first step (bench dip, then dip) **matches** McKenzie; dip to ring dip is a simplification (similar activation). The push-up ladder's first three steps: **simplification**. Incline and knee push-ups both sit well under the regular push-up, as Wurm measured, but which of the two is easier depends on the bench height (a high bench under the knee push-up, a low one above it). The steps past the push-up, and the other five ladders: **still no source**. They follow load where section 16 has a factor (bench dip 0.6 under dip 0.96; bodyweight squat 0.88 per two legs, 0.44 a leg, under the split squat's 0.6 on its front leg and the pistol's 0.94 on one; inverted row 0.7 under the pull-up's 1.0), and otherwise common coaching order. No change proposed.
 
+
+## 28. First weights with no 5RM, and programs suggested for a goal
+
+**Code.**
+
+- `log/commands.dart:149` `firstWeight` (Dart only, ADR 78): with no 5RM typed, `setupLight` (line 106) starts every exercise of the program light, so no workout asks for a weight: 45 lb (the empty bar) on a barbell lift, 95 lb on the deadlift, no added weight on a bodyweight move, and 10 lb on a dumbbell, cable, machine or other lift. The four main lifts' first weights also stand in their 5RMs in the `program_start` line, so the log starts as it does in Kotlin.
+- `settings_ui/body_goal.dart:10` (Dart only, ADR 78): the setup's Program step suggests two presets for the body goal, best first. Get stronger: GZCLP, Full body. Lose weight and Recomp: Full body, Upper, lower. Bulk: Upper, lower, then Push, pull, legs. No goal: Full body, GZCLP. Each shows one reason (`programReasons`, line 46).
+
+**Sources.**
+
+- Lefever's GZCLP post (section 13) *(full text)*: "Take the last weight from previous LP program (or start new with GZCLP!)". It names no starting load for someone new.
+- ACSM 2009 (section 13) *(abstract)*: "it is recommended that 2-10% increase in load be applied when the individual can perform the current workload for one to two repetitions over the desired number."
+- ACSM 2009 (section 22) *(abstract)*: "The recommendation for training frequency is 2-3 d x wk(-1) for novice training".
+- Schoenfeld BJ, Grgic J, Ogborn D, Krieger JW 2017 (section 23) *(abstract, read 2026-12-16 through Europe PMC)*: "Gains in 1RM strength were significantly greater in favor of high- vs. low-load training", and "The findings indicate that maximal strength benefits are obtained from the use of heavy loads".
+- Ramos-Campo 2024 (section 22) *(abstract)*: split or full-body routines do "not significantly impact either strength gains or muscle hypertrophy when volume is equated".
+
+**Verdict.**
+
+- First weights: **still no source** for the numbers. They are a light start the program raises: GZCLP adds 5 or 10 lb a session that reaches its target (section 13), and the presets add a step a week (section 14), so an easy first weight climbs to a working one within a few sessions. A load that is too light costs a few easy sessions; one that is too heavy for someone new costs a failed first workout. The deadlift starts one step above the bar because it is the strongest of the four lifts for most lifters, and 10 lb is the lightest common dumbbell pair and a low stack setting. Someone who knows their numbers still types a 5RM, and the program starts from it as before (section 13).
+- Reasons: **simplification**. Each restates section 22's sessions a week per muscle at the workouts a week named (Full body two or three times from three, Upper, lower twice from four, Push, pull, legs twice from six). GZCLP's reason, that heavy loads build the most strength, is Schoenfeld 2017's finding for 1RM; its T1 sets of 1 to 3 reps are its heaviest.
+- Which goal gets which program: **still no source**. Ramos-Campo 2024 finds the split matters little at equal volume, so any preset serves any goal; the suggestion only orders the presets. A cut or a recomp gets Full body first, the fewest workouts a week (three) that train each muscle twice. A bulk gets the presets that reach twice a week per muscle with the most sets: with each day trained once a week, Push, pull, legs gives 75 sets a week and Upper, lower 54, against Full body's 36 (3 sets a slot; the Bro split's 60 sets come once a week per muscle). A body goal changes nothing else (ADR 78).
+
+**Proposed change.** None.
 
 ## Proofs (ADR 70)
 

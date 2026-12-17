@@ -9,17 +9,18 @@ import '../log/time.dart';
 import '../platform/features.dart';
 import '../settings/prefs.dart';
 
-/// The first-run setup's steps in the order they are asked, as
-/// `OnboardingStep` in `ui/Onboarding.kt` less its last, Appearance (ADR 78);
+/// The first-run setup's steps in the order they are asked: those of
+/// `OnboardingStep` in `ui/Onboarding.kt` less its last, Appearance, with
+/// Goals moved up to come before Program (ADR 78);
 /// each is saved under the Kotlin enum's name ([saved]) so a carried-over
 /// setup resumes where it stood.
 enum OnboardingStep {
   account,
+  goals,
   program,
   startingWeights,
   body,
   bodyWeight,
-  goals,
   reminders;
 
   String get saved => name[0].toUpperCase() + name.substring(1);
