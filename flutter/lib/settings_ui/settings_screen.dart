@@ -332,7 +332,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               () => choose(s.id),
               first: i == 0,
               picture: DayStrip(s, builtins: state.builtins),
-              detail: '3-week cycle',
+              detail: s.days.any((d) => d.slots.any((x) => x.plan != null))
+                  ? 'Your own progression'
+                  : '3-week cycle',
               trailing: [
                 const SizedBox(width: Space.md),
                 Pressable(

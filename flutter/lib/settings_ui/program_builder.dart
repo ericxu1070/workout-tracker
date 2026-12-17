@@ -63,7 +63,9 @@ const _dayNames = [
 
 /// A new program's draft: empty from scratch, or a copy of preset [from].
 Program programDraft(AppState state, [String? from]) {
-  if (from == null) return const Program('', 'My program', [], null, null);
+  if (from == null) {
+    return Program('', 'My program', const [], null, weekdaysFor(3));
+  }
   final preset = Programs.of(from);
   return Program(
     '',
@@ -189,6 +191,12 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
   void _go(BuildStep to) {
     if (_step == BuildStep.sets) _bake();
     if (_step == BuildStep.days && to.index > _step.index) _fitDays();
+    if (_step == BuildStep.exercises && to.index > _step.index) {
+      _days = [
+        for (final d in _days)
+          if (d.slots.isNotEmpty) d,
+      ];
+    }
     setState(() {
       _forward = to.index > _step.index;
       _step = to;
@@ -264,7 +272,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
         events.whereType<ProgramDefine>().firstOrNull?.program ??
         (_editing ? widget.draft.id : null);
     if (id != null) widget.onSaved?.call(id);
-    if (mounted) Navigator.of(context).maybePop();
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -309,7 +317,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
                     IconButton(
                       Glyph.x,
                       'Leave without saving',
-                      () => Navigator.of(context).maybePop(),
+                      () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
