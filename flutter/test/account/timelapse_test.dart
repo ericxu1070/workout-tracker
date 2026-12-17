@@ -179,7 +179,7 @@ void main() {
           silhouette(0x2f3b4c, 0xc8b8a6, 60, width: 160, height: 90),
         );
     await _play(tester, shelf, []);
-    expect(_showing(tester), 'Progress photo, Dec 14, 2029');
+    expect(_showing(tester), 'Progress photo, Dec 14, 2029');
     final frame = tester.getSize(_inView(find.byType(AspectRatio)));
     expect(frame.width / frame.height, closeTo(3 / 4, 0.01));
     final images = tester.widgetList<Image>(_inView(find.byType(Image)));

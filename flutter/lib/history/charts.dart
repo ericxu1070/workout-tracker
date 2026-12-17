@@ -358,6 +358,7 @@ class LineChart extends StatelessWidget {
     required this.series,
     required this.names,
     required this.title,
+    required this.today,
     this.unit = ' lb',
     this.minSpan = 15,
     this.value,
@@ -369,6 +370,7 @@ class LineChart extends StatelessWidget {
   final List<(List<Pt>, Color)> series;
   final List<String> names;
   final String title;
+  final Day today;
   final String unit;
   final double minSpan;
   final String Function(double)? value;
@@ -441,18 +443,21 @@ class LineChart extends StatelessWidget {
     ];
     ReadoutText readout(int i) {
       final d = dateOf[times[i]]!;
-      return ReadoutText(Fmt.shortDate(d.date), at(i), note?.call(d));
+      return ReadoutText(Fmt.shortDate(d.date, today), at(i), note?.call(d));
     }
 
     String read(int i) {
       final d = dateOf[times[i]]!;
-      return '${Fmt.shortDate(d.date)}, '
+      return '${Fmt.shortDate(d.date, today)}, '
           '${[...at(i).map((a) => a.$1), ?note?.call(d)].join(', ')}';
     }
 
-    final describe = lineSummary(title, [
-      for (final (i, (pts, _)) in series.indexed) (names[i], pts),
-    ], _withUnit);
+    final describe = lineSummary(
+      title,
+      [for (final (i, (pts, _)) in series.indexed) (names[i], pts)],
+      _withUnit,
+      today,
+    );
     return LayoutBuilder(
       builder: (context, box) {
         final band = readoutBand(scaler, p, box.maxWidth, [
@@ -547,7 +552,7 @@ class _LinePainter extends CustomPainter {
       drawLabel(
         canvas,
         scaler,
-        Fmt.shortDate(all.first.t.date),
+        Fmt.shortDate(all.first.t.date, chart.today),
         Offset(x(times.first), bottom + 6),
         p.fg2,
         alignX: 0.5,
@@ -555,9 +560,11 @@ class _LinePainter extends CustomPainter {
     } else {
       final first = Fmt.shortDate(
         all.map((pt) => pt.t).reduce((a, b) => b.compareTo(a) < 0 ? b : a).date,
+        chart.today,
       );
       final last = Fmt.shortDate(
         all.map((pt) => pt.t).reduce((a, b) => b.compareTo(a) > 0 ? b : a).date,
+        chart.today,
       );
       double wide(String s) => _text(s, _caption, scaler).width;
       if (left + wide(first) + 4 <= right - wide(last)) {
@@ -668,12 +675,16 @@ class _LinePainter extends CustomPainter {
   List<Day> dates,
   double step,
   double hi,
+  Day today,
 ) => (
   ticks: [
     for (var g = 0.0; g <= hi + 0.1; g = toFloat(g + step))
       g == 0 ? '0' : '${g.toInt()} min',
   ],
-  ends: {Fmt.shortDate(dates.first), Fmt.shortDate(dates.last)}.toList(),
+  ends: {
+    Fmt.shortDate(dates.first, today),
+    Fmt.shortDate(dates.last, today),
+  }.toList(),
 );
 
 /// Bars of workout minutes over the last workouts, all in the accent, under
@@ -683,11 +694,13 @@ class BarChart extends StatelessWidget {
     super.key,
     required this.dates,
     required this.secs,
+    required this.today,
     this.averageSec,
   });
 
   final List<Day> dates;
   final List<int> secs;
+  final Day today;
   final int? averageSec;
 
   @override
@@ -698,13 +711,13 @@ class BarChart extends StatelessWidget {
     final most = mins.reduce(math.max);
     final step = niceStep(math.max(most, 30));
     final hi = toFloat((toFloat(most / step)).ceilToDouble() * step);
-    final labels = barLabels(dates, step, hi);
+    final labels = barLabels(dates, step, hi, today);
     final left = math.max(
       48.0,
       [for (final t in labels.ticks) _text(t, _caption, scaler).width + 8]
           .reduce(math.max),
     );
-    ReadoutText readout(int i) => ReadoutText(Fmt.shortDate(dates[i]), [
+    ReadoutText readout(int i) => ReadoutText(Fmt.shortDate(dates[i], today), [
       (Fmt.minutes(secs[i]), p.accent),
     ]);
     double xAt(int i, double w) => left + (w - left) / secs.length * (i + 0.5);
@@ -720,8 +733,10 @@ class BarChart extends StatelessWidget {
             dates.first,
             dates.last,
             secs,
+            today,
           ),
-          read: (i) => '${Fmt.shortDate(dates[i])}, ${Fmt.minutes(secs[i])}',
+          read: (i) =>
+              '${Fmt.shortDate(dates[i], today)}, ${Fmt.minutes(secs[i])}',
           xAt: xAt,
           builder: (context, pick) => CustomPaint(
             size: Size(box.maxWidth, 160 + band),

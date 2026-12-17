@@ -121,19 +121,19 @@ cycle "ohp" base=60 week=0
 cycle "squat" base=120 week=0
 custom "barbell_curl" "3x12,10,8" base=55 week=2
 custom "barbell_row" "3x12,10,8" base=95 week=2
-custom "bench" "5x8,6,5" base=95 week=2
+custom "bench" "5x8,6,5" base=155 week=2
 custom "calf_raise" "3x12,10,8" base=75 week=1
-custom "deadlift" "3x12,10,8" base=145 week=2
-custom "hammer_curl" "3x12,10,8" base=15 week=2
+custom "deadlift" "3x12,10,8" base=215 week=2
+custom "hammer_curl" "3x12,10,8" base=30 week=2
 custom "incline_db_press" "3x12,10,8" base=40 week=2
 custom "lat_pulldown" "3x12,10,8" base=95 week=2
 custom "lateral_raise" "3x12,10,8" base=15 week=2
 custom "leg_curl" "3x12,10,8" base=75 week=2
 custom "leg_press" "3x12,10,8" base=190 week=2
-custom "ohp" "3x12,10,8" base=65 week=2
+custom "ohp" "3x12,10,8" base=105 week=2
 custom "romanian_deadlift" "3x12,10,8" base=140 week=2
 custom "seated_cable_row" "3x12,10,8" base=95 week=2
-custom "squat" "3x12,10,8" base=120 week=2
+custom "squat" "3x12,10,8" base=190 week=2
 custom "tricep_pushdown" "3x12,10,8" base=35 week=2
 program "upper_lower_4x" name="Upper lower 4x" from="upper_lower"
  day "upper_a" title="Upper A"
@@ -1337,17 +1337,17 @@ session "s1786410000" program="gzclp" programName="GZCLP" day="A2" title="Workou
  set "lat_pulldown" "t3" "3x15+" #2 reps=15/15 weight=85/85 amrap=false rest=134/60 at=2026-08-10T18:50:46-07:00 gap=134
  set "lat_pulldown" "t3" "3x15+" #3 reps=23/15 weight=85/85 amrap=true rest=166/60 at=2026-08-10T18:53:32-07:00 gap=166
 session "s1786669200" program="upper_lower_4x" programName="Upper lower 4x" day="upper_a" title="Upper A" started=2026-08-13T18:00:00-07:00 durationSec=2525 clock=true top=false quick=false afterLastSet=240
- set "bench" "custom" "5x8" #1 reps=8/8 weight=85/85 amrap=false at=2026-08-13T18:02:30-07:00 gap=150
- set "bench" "custom" "5x8" #2 reps=8/8 weight=85/85 amrap=false rest=158/120 at=2026-08-13T18:05:08-07:00 gap=158
- set "bench" "custom" "5x8" #3 reps=8/8 weight=85/85 amrap=false rest=137/120 at=2026-08-13T18:07:25-07:00 gap=137
- set "bench" "custom" "5x8" #4 reps=8/8 weight=85/85 amrap=false rest=133/120 at=2026-08-13T18:09:38-07:00 gap=133
- set "bench" "custom" "5x8" #5 reps=8/8 weight=85/85 amrap=false rest=134/120 at=2026-08-13T18:11:52-07:00 gap=134
+ set "bench" "custom" "5x8" #1 reps=8/8 weight=145/145 amrap=false at=2026-08-13T18:02:30-07:00 gap=150
+ set "bench" "custom" "5x8" #2 reps=8/8 weight=145/145 amrap=false rest=158/120 at=2026-08-13T18:05:08-07:00 gap=158
+ set "bench" "custom" "5x8" #3 reps=8/8 weight=145/145 amrap=false rest=137/120 at=2026-08-13T18:07:25-07:00 gap=137
+ set "bench" "custom" "5x8" #4 reps=8/8 weight=145/145 amrap=false rest=133/120 at=2026-08-13T18:09:38-07:00 gap=133
+ set "bench" "custom" "5x8" #5 reps=8/8 weight=145/145 amrap=false rest=134/120 at=2026-08-13T18:11:52-07:00 gap=134
  set "barbell_row" "custom" "3x12" #1 reps=12/12 weight=85/85 amrap=false rest=108/120 at=2026-08-13T18:13:40-07:00 gap=108
  set "barbell_row" "custom" "3x12" #2 reps=12/12 weight=85/85 amrap=false rest=143/90 at=2026-08-13T18:16:03-07:00 gap=143
  set "barbell_row" "custom" "3x12" #3 reps=12/12 weight=85/85 amrap=false rest=142/90 at=2026-08-13T18:18:25-07:00 gap=142
- set "ohp" "custom" "3x12" #1 reps=12/12 weight=55/55 amrap=false rest=174/90 at=2026-08-13T18:21:19-07:00 gap=174
- set "ohp" "custom" "3x12" #2 reps=12/12 weight=55/55 amrap=false rest=130/90 at=2026-08-13T18:23:29-07:00 gap=130
- set "ohp" "custom" "3x12" #3 reps=12/12 weight=55/55 amrap=false rest=92/90 at=2026-08-13T18:25:01-07:00 gap=92
+ set "ohp" "custom" "3x12" #1 reps=9/12 weight=105/105 amrap=false rest=174/90 at=2026-08-13T18:21:19-07:00 gap=174
+ set "ohp" "custom" "3x12" #2 reps=6/12 weight=105/105 amrap=false rest=130/90 at=2026-08-13T18:23:29-07:00 gap=130
+ set "ohp" "custom" "3x12" #3 reps=8/12 weight=105/105 amrap=false rest=92/90 at=2026-08-13T18:25:01-07:00 gap=92
  set "lat_pulldown" "custom" "3x12" #1 reps=12/12 weight=85/85 amrap=false rest=91/90 at=2026-08-13T18:26:32-07:00 gap=91
  set "lat_pulldown" "custom" "3x12" #2 reps=12/12 weight=85/85 amrap=false rest=177/90 at=2026-08-13T18:29:29-07:00 gap=177
  set "lat_pulldown" "custom" "3x12" #3 reps=12/12 weight=85/85 amrap=false rest=97/90 at=2026-08-13T18:31:06-07:00 gap=97
@@ -1355,9 +1355,9 @@ session "s1786669200" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "barbell_curl" "custom" "3x12" #2 reps=12/12 weight=50/50 amrap=false rest=157/90 at=2026-08-13T18:35:57-07:00 gap=157
  set "barbell_curl" "custom" "3x12" #3 reps=12/12 weight=50/50 amrap=false rest=128/90 at=2026-08-13T18:38:05-07:00 gap=128
 session "s1786755600" program="upper_lower_4x" programName="Upper lower 4x" day="lower_a" title="Lower A" started=2026-08-14T18:00:00-07:00 durationSec=1912 clock=true top=false quick=false afterLastSet=240
- set "squat" "custom" "3x12" #1 reps=12/12 weight=110/110 amrap=false at=2026-08-14T18:02:40-07:00 gap=160
- set "squat" "custom" "3x12" #2 reps=12/12 weight=110/110 amrap=false rest=164/90 at=2026-08-14T18:05:24-07:00 gap=164
- set "squat" "custom" "3x12" #3 reps=12/12 weight=110/110 amrap=false rest=171/90 at=2026-08-14T18:08:15-07:00 gap=171
+ set "squat" "custom" "3x12" #1 reps=12/12 weight=180/180 amrap=false at=2026-08-14T18:02:40-07:00 gap=160
+ set "squat" "custom" "3x12" #2 reps=12/12 weight=180/180 amrap=false rest=164/90 at=2026-08-14T18:05:24-07:00 gap=164
+ set "squat" "custom" "3x12" #3 reps=11/12 weight=180/180 amrap=false rest=171/90 at=2026-08-14T18:08:15-07:00 gap=171
  set "romanian_deadlift" "custom" "3x12" #1 reps=12/12 weight=135/135 amrap=false rest=178/90 at=2026-08-14T18:11:13-07:00 gap=178
  set "romanian_deadlift" "custom" "3x12" #2 reps=12/12 weight=135/135 amrap=false rest=158/90 at=2026-08-14T18:13:51-07:00 gap=158
  set "romanian_deadlift" "custom" "3x12" #3 reps=12/12 weight=135/135 amrap=false rest=161/90 at=2026-08-14T18:16:32-07:00 gap=161
@@ -1380,13 +1380,13 @@ session "s1787014800" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "tricep_pushdown" "custom" "3x12" #1 reps=12/12 weight=35/35 amrap=false rest=141/90 at=2026-08-17T18:21:13-07:00 gap=141
  set "tricep_pushdown" "custom" "3x12" #2 reps=12/12 weight=35/35 amrap=false rest=139/90 at=2026-08-17T18:23:32-07:00 gap=139
  set "tricep_pushdown" "custom" "3x12" #3 reps=12/12 weight=35/35 amrap=false rest=146/90 at=2026-08-17T18:25:58-07:00 gap=146
- set "hammer_curl" "custom" "3x12" #1 reps=12/12 weight=15/15 amrap=false rest=121/90 at=2026-08-17T18:27:59-07:00 gap=121
- set "hammer_curl" "custom" "3x12" #2 reps=12/12 weight=15/15 amrap=false rest=118/90 at=2026-08-17T18:29:57-07:00 gap=118
- set "hammer_curl" "custom" "3x12" #3 reps=12/12 weight=15/15 amrap=false rest=92/90 at=2026-08-17T18:31:29-07:00 gap=92
+ set "hammer_curl" "custom" "3x12" #1 reps=12/12 weight=30/30 amrap=false rest=121/90 at=2026-08-17T18:27:59-07:00 gap=121
+ set "hammer_curl" "custom" "3x12" #2 reps=12/12 weight=30/30 amrap=false rest=118/90 at=2026-08-17T18:29:57-07:00 gap=118
+ set "hammer_curl" "custom" "3x12" #3 reps=12/12 weight=30/30 amrap=false rest=92/90 at=2026-08-17T18:31:29-07:00 gap=92
 session "s1787101200" program="upper_lower_4x" programName="Upper lower 4x" day="lower_b" title="Lower B" started=2026-08-18T18:00:00-07:00 durationSec=1471 clock=true top=false quick=false afterLastSet=240
- set "deadlift" "custom" "3x12" #1 reps=12/12 weight=135/135 amrap=false at=2026-08-18T18:02:32-07:00 gap=152
- set "deadlift" "custom" "3x12" #2 reps=12/12 weight=135/135 amrap=false rest=98/90 at=2026-08-18T18:04:10-07:00 gap=98
- set "deadlift" "custom" "3x12" #3 reps=12/12 weight=135/135 amrap=false rest=102/90 at=2026-08-18T18:05:52-07:00 gap=102
+ set "deadlift" "custom" "3x12" #1 reps=12/12 weight=205/205 amrap=false at=2026-08-18T18:02:32-07:00 gap=152
+ set "deadlift" "custom" "3x12" #2 reps=12/12 weight=205/205 amrap=false rest=98/90 at=2026-08-18T18:04:10-07:00 gap=98
+ set "deadlift" "custom" "3x12" #3 reps=12/12 weight=205/205 amrap=false rest=102/90 at=2026-08-18T18:05:52-07:00 gap=102
  set "leg_press" "custom" "3x12" #1 reps=12/12 weight=180/180 amrap=false rest=162/90 at=2026-08-18T18:08:34-07:00 gap=162
  set "leg_press" "custom" "3x12" #2 reps=12/12 weight=180/180 amrap=false rest=165/90 at=2026-08-18T18:11:19-07:00 gap=165
  set "leg_press" "custom" "3x12" #3 reps=12/12 weight=180/180 amrap=false rest=167/90 at=2026-08-18T18:14:06-07:00 gap=167
@@ -1394,17 +1394,17 @@ session "s1787101200" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "calf_raise" "custom" "3x10" #2 reps=10/10 weight=75/75 amrap=false rest=111/120 at=2026-08-18T18:18:05-07:00 gap=111
  set "calf_raise" "custom" "3x10" #3 reps=10/10 weight=75/75 amrap=false rest=146/120 at=2026-08-18T18:20:31-07:00 gap=146
 session "s1787274000" program="upper_lower_4x" programName="Upper lower 4x" day="upper_a" title="Upper A" started=2026-08-20T18:00:00-07:00 durationSec=2527 clock=true top=false quick=false afterLastSet=240
- set "bench" "custom" "5x6" #1 reps=6/6 weight=90/90 amrap=false at=2026-08-20T18:02:18-07:00 gap=138
- set "bench" "custom" "5x6" #2 reps=6/6 weight=90/90 amrap=false rest=124/120 at=2026-08-20T18:04:22-07:00 gap=124
- set "bench" "custom" "5x6" #3 reps=6/6 weight=90/90 amrap=false rest=175/120 at=2026-08-20T18:07:17-07:00 gap=175
- set "bench" "custom" "5x6" #4 reps=6/6 weight=90/90 amrap=false rest=149/120 at=2026-08-20T18:09:46-07:00 gap=149
- set "bench" "custom" "5x6" #5 reps=6/6 weight=90/90 amrap=false rest=107/120 at=2026-08-20T18:11:33-07:00 gap=107
+ set "bench" "custom" "5x6" #1 reps=6/6 weight=150/150 amrap=false at=2026-08-20T18:02:18-07:00 gap=138
+ set "bench" "custom" "5x6" #2 reps=6/6 weight=150/150 amrap=false rest=124/120 at=2026-08-20T18:04:22-07:00 gap=124
+ set "bench" "custom" "5x6" #3 reps=6/6 weight=150/150 amrap=false rest=175/120 at=2026-08-20T18:07:17-07:00 gap=175
+ set "bench" "custom" "5x6" #4 reps=6/6 weight=150/150 amrap=false rest=149/120 at=2026-08-20T18:09:46-07:00 gap=149
+ set "bench" "custom" "5x6" #5 reps=6/6 weight=150/150 amrap=false rest=107/120 at=2026-08-20T18:11:33-07:00 gap=107
  set "barbell_row" "custom" "3x10" #1 reps=10/10 weight=90/90 amrap=false rest=134/120 at=2026-08-20T18:13:47-07:00 gap=134
  set "barbell_row" "custom" "3x10" #2 reps=10/10 weight=90/90 amrap=false rest=142/120 at=2026-08-20T18:16:09-07:00 gap=142
  set "barbell_row" "custom" "3x10" #3 reps=10/10 weight=90/90 amrap=false rest=137/120 at=2026-08-20T18:18:26-07:00 gap=137
- set "ohp" "custom" "3x10" #1 reps=10/10 weight=60/60 amrap=false rest=155/120 at=2026-08-20T18:21:01-07:00 gap=155
- set "ohp" "custom" "3x10" #2 reps=10/10 weight=60/60 amrap=false rest=114/120 at=2026-08-20T18:22:55-07:00 gap=114
- set "ohp" "custom" "3x10" #3 reps=10/10 weight=60/60 amrap=false rest=141/120 at=2026-08-20T18:25:16-07:00 gap=141
+ set "ohp" "custom" "3x10" #1 reps=5/10 weight=110/110 amrap=false rest=155/120 at=2026-08-20T18:21:01-07:00 gap=155
+ set "ohp" "custom" "3x10" #2 reps=5/10 weight=110/110 amrap=false rest=114/120 at=2026-08-20T18:22:55-07:00 gap=114
+ set "ohp" "custom" "3x10" #3 reps=7/10 weight=110/110 amrap=false rest=141/120 at=2026-08-20T18:25:16-07:00 gap=141
  set "lat_pulldown" "custom" "3x10" #1 reps=10/10 weight=90/90 amrap=false rest=175/120 at=2026-08-20T18:28:11-07:00 gap=175
  set "lat_pulldown" "custom" "3x10" #2 reps=10/10 weight=90/90 amrap=false rest=92/120 at=2026-08-20T18:29:43-07:00 gap=92
  set "lat_pulldown" "custom" "3x10" #3 reps=10/10 weight=90/90 amrap=false rest=103/120 at=2026-08-20T18:31:26-07:00 gap=103
@@ -1412,9 +1412,9 @@ session "s1787274000" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "barbell_curl" "custom" "3x10" #2 reps=10/10 weight=55/55 amrap=false rest=98/120 at=2026-08-20T18:35:58-07:00 gap=98
  set "barbell_curl" "custom" "3x10" #3 reps=10/10 weight=55/55 amrap=false rest=129/120 at=2026-08-20T18:38:07-07:00 gap=129
 session "s1787360400" program="upper_lower_4x" programName="Upper lower 4x" day="lower_a" title="Lower A" started=2026-08-21T18:00:00-07:00 durationSec=1866 clock=true top=false quick=false afterLastSet=240
- set "squat" "custom" "3x10" #1 reps=10/10 weight=120/120 amrap=false at=2026-08-21T18:02:05-07:00 gap=125
- set "squat" "custom" "3x10" #2 reps=10/10 weight=120/120 amrap=false rest=120/120 at=2026-08-21T18:04:05-07:00 gap=120
- set "squat" "custom" "3x10" #3 reps=10/10 weight=120/120 amrap=false rest=105/120 at=2026-08-21T18:05:50-07:00 gap=105
+ set "squat" "custom" "3x10" #1 reps=10/10 weight=190/190 amrap=false at=2026-08-21T18:02:05-07:00 gap=125
+ set "squat" "custom" "3x10" #2 reps=10/10 weight=190/190 amrap=false rest=120/120 at=2026-08-21T18:04:05-07:00 gap=120
+ set "squat" "custom" "3x10" #3 reps=9/10 weight=190/190 amrap=false rest=105/120 at=2026-08-21T18:05:50-07:00 gap=105
  set "romanian_deadlift" "custom" "3x10" #1 reps=10/10 weight=145/145 amrap=false rest=170/120 at=2026-08-21T18:08:40-07:00 gap=170
  set "romanian_deadlift" "custom" "3x10" #2 reps=10/10 weight=145/145 amrap=false rest=146/120 at=2026-08-21T18:11:06-07:00 gap=146
  set "romanian_deadlift" "custom" "3x10" #3 reps=10/10 weight=145/145 amrap=false rest=104/120 at=2026-08-21T18:12:50-07:00 gap=104
@@ -1437,13 +1437,13 @@ session "s1787619600" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "tricep_pushdown" "custom" "3x10" #1 reps=10/10 weight=40/40 amrap=false rest=106/120 at=2026-08-24T18:21:31-07:00 gap=106
  set "tricep_pushdown" "custom" "3x10" #2 reps=10/10 weight=40/40 amrap=false rest=117/120 at=2026-08-24T18:23:28-07:00 gap=117
  set "tricep_pushdown" "custom" "3x10" #3 reps=8/10 weight=40/40 amrap=false rest=156/120 at=2026-08-24T18:26:04-07:00 gap=156
- set "hammer_curl" "custom" "3x10" #1 reps=4/10 weight=20/20 amrap=false rest=101/120 at=2026-08-24T18:27:45-07:00 gap=101
- set "hammer_curl" "custom" "3x10" #2 reps=5/10 weight=20/20 amrap=false rest=157/120 at=2026-08-24T18:30:22-07:00 gap=157
- set "hammer_curl" "custom" "3x10" #3 reps=3/10 weight=20/20 amrap=false rest=91/120 at=2026-08-24T18:31:53-07:00 gap=91
+ set "hammer_curl" "custom" "3x10" #1 reps=9/10 weight=35/35 amrap=false rest=101/120 at=2026-08-24T18:27:45-07:00 gap=101
+ set "hammer_curl" "custom" "3x10" #2 reps=10/10 weight=35/35 amrap=false rest=157/120 at=2026-08-24T18:30:22-07:00 gap=157
+ set "hammer_curl" "custom" "3x10" #3 reps=7/10 weight=35/35 amrap=false rest=91/120 at=2026-08-24T18:31:53-07:00 gap=91
 session "s1787706000" program="upper_lower_4x" programName="Upper lower 4x" day="lower_b" title="Lower B" started=2026-08-25T18:00:00-07:00 durationSec=1531 clock=true top=false quick=false afterLastSet=240
- set "deadlift" "custom" "3x10" #1 reps=10/10 weight=145/145 amrap=false at=2026-08-25T18:02:57-07:00 gap=177
- set "deadlift" "custom" "3x10" #2 reps=10/10 weight=145/145 amrap=false rest=127/120 at=2026-08-25T18:05:04-07:00 gap=127
- set "deadlift" "custom" "3x10" #3 reps=10/10 weight=145/145 amrap=false rest=99/120 at=2026-08-25T18:06:43-07:00 gap=99
+ set "deadlift" "custom" "3x10" #1 reps=10/10 weight=215/215 amrap=false at=2026-08-25T18:02:57-07:00 gap=177
+ set "deadlift" "custom" "3x10" #2 reps=10/10 weight=215/215 amrap=false rest=127/120 at=2026-08-25T18:05:04-07:00 gap=127
+ set "deadlift" "custom" "3x10" #3 reps=10/10 weight=215/215 amrap=false rest=99/120 at=2026-08-25T18:06:43-07:00 gap=99
  set "leg_press" "custom" "3x10" #1 reps=10/10 weight=190/190 amrap=false rest=148/120 at=2026-08-25T18:09:11-07:00 gap=148
  set "leg_press" "custom" "3x10" #2 reps=10/10 weight=190/190 amrap=false rest=91/120 at=2026-08-25T18:10:42-07:00 gap=91
  set "leg_press" "custom" "3x10" #3 reps=10/10 weight=190/190 amrap=false rest=141/120 at=2026-08-25T18:13:03-07:00 gap=141
@@ -1451,17 +1451,17 @@ session "s1787706000" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "calf_raise" "custom" "3x12" #2 reps=12/12 weight=75/75 amrap=false rest=161/90 at=2026-08-25T18:18:34-07:00 gap=161
  set "calf_raise" "custom" "3x12" #3 reps=11/12 weight=75/75 amrap=false rest=177/90 at=2026-08-25T18:21:31-07:00 gap=177
 session "s1787878800" program="upper_lower_4x" programName="Upper lower 4x" day="upper_a" title="Upper A" started=2026-08-27T18:00:00-07:00 durationSec=2534 clock=true top=false quick=false afterLastSet=240
- set "bench" "custom" "5x5" #1 reps=5/5 weight=95/95 amrap=false at=2026-08-27T18:02:53-07:00 gap=173
- set "bench" "custom" "5x5" #2 reps=5/5 weight=95/95 amrap=false rest=143/180 at=2026-08-27T18:05:16-07:00 gap=143
- set "bench" "custom" "5x5" #3 reps=5/5 weight=95/95 amrap=false rest=139/180 at=2026-08-27T18:07:35-07:00 gap=139
- set "bench" "custom" "5x5" #4 reps=5/5 weight=95/95 amrap=false rest=143/180 at=2026-08-27T18:09:58-07:00 gap=143
- set "bench" "custom" "5x5" #5 reps=5/5 weight=95/95 amrap=false rest=165/180 at=2026-08-27T18:12:43-07:00 gap=165
+ set "bench" "custom" "5x5" #1 reps=5/5 weight=155/155 amrap=false at=2026-08-27T18:02:53-07:00 gap=173
+ set "bench" "custom" "5x5" #2 reps=5/5 weight=155/155 amrap=false rest=143/180 at=2026-08-27T18:05:16-07:00 gap=143
+ set "bench" "custom" "5x5" #3 reps=5/5 weight=155/155 amrap=false rest=139/180 at=2026-08-27T18:07:35-07:00 gap=139
+ set "bench" "custom" "5x5" #4 reps=5/5 weight=155/155 amrap=false rest=143/180 at=2026-08-27T18:09:58-07:00 gap=143
+ set "bench" "custom" "5x5" #5 reps=5/5 weight=155/155 amrap=false rest=165/180 at=2026-08-27T18:12:43-07:00 gap=165
  set "barbell_row" "custom" "3x8" #1 reps=8/8 weight=95/95 amrap=false rest=103/180 at=2026-08-27T18:14:26-07:00 gap=103
  set "barbell_row" "custom" "3x8" #2 reps=8/8 weight=95/95 amrap=false rest=129/120 at=2026-08-27T18:16:35-07:00 gap=129
  set "barbell_row" "custom" "3x8" #3 reps=8/8 weight=95/95 amrap=false rest=95/120 at=2026-08-27T18:18:10-07:00 gap=95
- set "ohp" "custom" "3x8" #1 reps=8/8 weight=65/65 amrap=false rest=97/120 at=2026-08-27T18:19:47-07:00 gap=97
- set "ohp" "custom" "3x8" #2 reps=8/8 weight=65/65 amrap=false rest=161/120 at=2026-08-27T18:22:28-07:00 gap=161
- set "ohp" "custom" "3x8" #3 reps=8/8 weight=65/65 amrap=false rest=138/120 at=2026-08-27T18:24:46-07:00 gap=138
+ set "ohp" "custom" "3x8" #1 reps=5/8 weight=115/115 amrap=false rest=97/120 at=2026-08-27T18:19:47-07:00 gap=97
+ set "ohp" "custom" "3x8" #2 reps=4/8 weight=115/115 amrap=false rest=161/120 at=2026-08-27T18:22:28-07:00 gap=161
+ set "ohp" "custom" "3x8" #3 reps=5/8 weight=115/115 amrap=false rest=138/120 at=2026-08-27T18:24:46-07:00 gap=138
  set "lat_pulldown" "custom" "3x8" #1 reps=8/8 weight=95/95 amrap=false rest=165/120 at=2026-08-27T18:27:31-07:00 gap=165
  set "lat_pulldown" "custom" "3x8" #2 reps=8/8 weight=95/95 amrap=false rest=114/120 at=2026-08-27T18:29:25-07:00 gap=114
  set "lat_pulldown" "custom" "3x8" #3 reps=8/8 weight=95/95 amrap=false rest=153/120 at=2026-08-27T18:31:58-07:00 gap=153
@@ -1469,9 +1469,9 @@ session "s1787878800" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "barbell_curl" "custom" "3x8" #2 reps=7/8 weight=60/60 amrap=false rest=179/120 at=2026-08-27T18:36:40-07:00 gap=179
  set "barbell_curl" "custom" "3x8" #3 reps=8/8 weight=60/60 amrap=false rest=94/120 at=2026-08-27T18:38:14-07:00 gap=94
 session "s1787965200" program="upper_lower_4x" programName="Upper lower 4x" day="lower_a" title="Lower A" started=2026-08-28T18:00:00-07:00 durationSec=1831 clock=true top=false quick=false afterLastSet=240
- set "squat" "custom" "3x8" #1 reps=8/8 weight=130/130 amrap=false at=2026-08-28T18:02:35-07:00 gap=155
- set "squat" "custom" "3x8" #2 reps=8/8 weight=130/130 amrap=false rest=113/120 at=2026-08-28T18:04:28-07:00 gap=113
- set "squat" "custom" "3x8" #3 reps=8/8 weight=130/130 amrap=false rest=95/120 at=2026-08-28T18:06:03-07:00 gap=95
+ set "squat" "custom" "3x8" #1 reps=8/8 weight=200/200 amrap=false at=2026-08-28T18:02:35-07:00 gap=155
+ set "squat" "custom" "3x8" #2 reps=8/8 weight=200/200 amrap=false rest=113/120 at=2026-08-28T18:04:28-07:00 gap=113
+ set "squat" "custom" "3x8" #3 reps=8/8 weight=200/200 amrap=false rest=95/120 at=2026-08-28T18:06:03-07:00 gap=95
  set "romanian_deadlift" "custom" "3x8" #1 reps=8/8 weight=155/155 amrap=false rest=156/120 at=2026-08-28T18:08:39-07:00 gap=156
  set "romanian_deadlift" "custom" "3x8" #2 reps=8/8 weight=155/155 amrap=false rest=162/120 at=2026-08-28T18:11:21-07:00 gap=162
  set "romanian_deadlift" "custom" "3x8" #3 reps=8/8 weight=155/155 amrap=false rest=162/120 at=2026-08-28T18:14:03-07:00 gap=162
@@ -1494,13 +1494,13 @@ session "s1788224400" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "tricep_pushdown" "custom" "3x8" #1 reps=5/8 weight=45/45 amrap=false rest=135/120 at=2026-08-31T18:23:04-07:00 gap=135
  set "tricep_pushdown" "custom" "3x8" #2 reps=6/8 weight=45/45 amrap=false rest=106/120 at=2026-08-31T18:24:50-07:00 gap=106
  set "tricep_pushdown" "custom" "3x8" #3 reps=4/8 weight=45/45 amrap=false rest=94/120 at=2026-08-31T18:26:24-07:00 gap=94
- set "hammer_curl" "custom" "3x8" #1 reps=1/8 weight=25/25 amrap=false rest=125/120 at=2026-08-31T18:28:29-07:00 gap=125
- set "hammer_curl" "custom" "3x8" #2 reps=1/8 weight=25/25 amrap=false rest=179/120 at=2026-08-31T18:31:28-07:00 gap=179
- set "hammer_curl" "custom" "3x8" #3 reps=1/8 weight=25/25 amrap=false rest=139/120 at=2026-08-31T18:33:47-07:00 gap=139
+ set "hammer_curl" "custom" "3x8" #1 reps=4/8 weight=40/40 amrap=false rest=125/120 at=2026-08-31T18:28:29-07:00 gap=125
+ set "hammer_curl" "custom" "3x8" #2 reps=3/8 weight=40/40 amrap=false rest=179/120 at=2026-08-31T18:31:28-07:00 gap=179
+ set "hammer_curl" "custom" "3x8" #3 reps=4/8 weight=40/40 amrap=false rest=139/120 at=2026-08-31T18:33:47-07:00 gap=139
 session "s1788310800" program="upper_lower_4x" programName="Upper lower 4x" day="lower_b" title="Lower B" started=2026-09-01T18:00:00-07:00 durationSec=1480 clock=true top=false quick=false afterLastSet=240
- set "deadlift" "custom" "3x8" #1 reps=8/8 weight=155/155 amrap=false at=2026-09-01T18:01:40-07:00 gap=100
- set "deadlift" "custom" "3x8" #2 reps=8/8 weight=155/155 amrap=false rest=179/120 at=2026-09-01T18:04:39-07:00 gap=179
- set "deadlift" "custom" "3x8" #3 reps=8/8 weight=155/155 amrap=false rest=121/120 at=2026-09-01T18:06:40-07:00 gap=121
+ set "deadlift" "custom" "3x8" #1 reps=8/8 weight=225/225 amrap=false at=2026-09-01T18:01:40-07:00 gap=100
+ set "deadlift" "custom" "3x8" #2 reps=8/8 weight=225/225 amrap=false rest=179/120 at=2026-09-01T18:04:39-07:00 gap=179
+ set "deadlift" "custom" "3x8" #3 reps=8/8 weight=225/225 amrap=false rest=121/120 at=2026-09-01T18:06:40-07:00 gap=121
  set "leg_press" "custom" "3x8" #1 reps=8/8 weight=200/200 amrap=false rest=117/120 at=2026-09-01T18:08:37-07:00 gap=117
  set "leg_press" "custom" "3x8" #2 reps=8/8 weight=200/200 amrap=false rest=112/120 at=2026-09-01T18:10:29-07:00 gap=112
  set "leg_press" "custom" "3x8" #3 reps=8/8 weight=200/200 amrap=false rest=164/120 at=2026-09-01T18:13:13-07:00 gap=164
@@ -1508,17 +1508,17 @@ session "s1788310800" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "calf_raise" "custom" "3x8" #2 reps=7/8 weight=85/85 amrap=false rest=178/120 at=2026-09-01T18:17:58-07:00 gap=178
  set "calf_raise" "custom" "3x8" #3 reps=8/8 weight=85/85 amrap=false rest=162/120 at=2026-09-01T18:20:40-07:00 gap=162
 session "s1788483600" program="upper_lower_4x" programName="Upper lower 4x" day="upper_a" title="Upper A" started=2026-09-03T18:00:00-07:00 durationSec=2592 clock=true top=false quick=false afterLastSet=240
- set "bench" "custom" "5x8" #1 reps=8/8 weight=90/90 amrap=false at=2026-09-03T18:01:51-07:00 gap=111
- set "bench" "custom" "5x8" #2 reps=8/8 weight=90/90 amrap=false rest=141/120 at=2026-09-03T18:04:12-07:00 gap=141
- set "bench" "custom" "5x8" #3 reps=8/8 weight=90/90 amrap=false rest=129/120 at=2026-09-03T18:06:21-07:00 gap=129
- set "bench" "custom" "5x8" #4 reps=8/8 weight=90/90 amrap=false rest=140/120 at=2026-09-03T18:08:41-07:00 gap=140
- set "bench" "custom" "5x8" #5 reps=8/8 weight=90/90 amrap=false rest=111/120 at=2026-09-03T18:10:32-07:00 gap=111
+ set "bench" "custom" "5x8" #1 reps=8/8 weight=150/150 amrap=false at=2026-09-03T18:01:51-07:00 gap=111
+ set "bench" "custom" "5x8" #2 reps=8/8 weight=150/150 amrap=false rest=141/120 at=2026-09-03T18:04:12-07:00 gap=141
+ set "bench" "custom" "5x8" #3 reps=8/8 weight=150/150 amrap=false rest=129/120 at=2026-09-03T18:06:21-07:00 gap=129
+ set "bench" "custom" "5x8" #4 reps=8/8 weight=150/150 amrap=false rest=140/120 at=2026-09-03T18:08:41-07:00 gap=140
+ set "bench" "custom" "5x8" #5 reps=8/8 weight=150/150 amrap=false rest=111/120 at=2026-09-03T18:10:32-07:00 gap=111
  set "barbell_row" "custom" "3x12" #1 reps=12/12 weight=90/90 amrap=false rest=158/120 at=2026-09-03T18:13:10-07:00 gap=158
  set "barbell_row" "custom" "3x12" #2 reps=12/12 weight=90/90 amrap=false rest=173/90 at=2026-09-03T18:16:03-07:00 gap=173
  set "barbell_row" "custom" "3x12" #3 reps=11/12 weight=90/90 amrap=false rest=156/90 at=2026-09-03T18:18:39-07:00 gap=156
- set "ohp" "custom" "3x12" #1 reps=12/12 weight=60/60 amrap=false rest=169/90 at=2026-09-03T18:21:28-07:00 gap=169
- set "ohp" "custom" "3x12" #2 reps=12/12 weight=60/60 amrap=false rest=162/90 at=2026-09-03T18:24:10-07:00 gap=162
- set "ohp" "custom" "3x12" #3 reps=12/12 weight=60/60 amrap=false rest=146/90 at=2026-09-03T18:26:36-07:00 gap=146
+ set "ohp" "custom" "3x12" #1 reps=8/12 weight=105/105 amrap=false rest=169/90 at=2026-09-03T18:21:28-07:00 gap=169
+ set "ohp" "custom" "3x12" #2 reps=8/12 weight=105/105 amrap=false rest=162/90 at=2026-09-03T18:24:10-07:00 gap=162
+ set "ohp" "custom" "3x12" #3 reps=8/12 weight=105/105 amrap=false rest=146/90 at=2026-09-03T18:26:36-07:00 gap=146
  set "lat_pulldown" "custom" "3x12" #1 reps=12/12 weight=90/90 amrap=false rest=105/90 at=2026-09-03T18:28:21-07:00 gap=105
  set "lat_pulldown" "custom" "3x12" #2 reps=12/12 weight=90/90 amrap=false rest=132/90 at=2026-09-03T18:30:33-07:00 gap=132
  set "lat_pulldown" "custom" "3x12" #3 reps=12/12 weight=90/90 amrap=false rest=157/90 at=2026-09-03T18:33:10-07:00 gap=157
@@ -1526,9 +1526,9 @@ session "s1788483600" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "barbell_curl" "custom" "3x12" #2 reps=12/12 weight=50/50 amrap=false rest=126/90 at=2026-09-03T18:37:00-07:00 gap=126
  set "barbell_curl" "custom" "3x12" #3 reps=12/12 weight=50/50 amrap=false rest=132/90 at=2026-09-03T18:39:12-07:00 gap=132
 session "s1788570000" program="upper_lower_4x" programName="Upper lower 4x" day="lower_a" title="Lower A" started=2026-09-04T18:00:00-07:00 durationSec=1897 clock=true top=false quick=false afterLastSet=240
- set "squat" "custom" "3x12" #1 reps=12/12 weight=115/115 amrap=false at=2026-09-04T18:02:23-07:00 gap=143
- set "squat" "custom" "3x12" #2 reps=12/12 weight=115/115 amrap=false rest=117/90 at=2026-09-04T18:04:20-07:00 gap=117
- set "squat" "custom" "3x12" #3 reps=12/12 weight=115/115 amrap=false rest=178/90 at=2026-09-04T18:07:18-07:00 gap=178
+ set "squat" "custom" "3x12" #1 reps=12/12 weight=185/185 amrap=false at=2026-09-04T18:02:23-07:00 gap=143
+ set "squat" "custom" "3x12" #2 reps=12/12 weight=185/185 amrap=false rest=117/90 at=2026-09-04T18:04:20-07:00 gap=117
+ set "squat" "custom" "3x12" #3 reps=11/12 weight=185/185 amrap=false rest=178/90 at=2026-09-04T18:07:18-07:00 gap=178
  set "romanian_deadlift" "custom" "3x12" #1 reps=12/12 weight=140/140 amrap=false rest=179/90 at=2026-09-04T18:10:17-07:00 gap=179
  set "romanian_deadlift" "custom" "3x12" #2 reps=12/12 weight=140/140 amrap=false rest=96/90 at=2026-09-04T18:11:53-07:00 gap=96
  set "romanian_deadlift" "custom" "3x12" #3 reps=12/12 weight=140/140 amrap=false rest=92/90 at=2026-09-04T18:13:25-07:00 gap=92
@@ -1551,13 +1551,13 @@ session "s1788829200" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "tricep_pushdown" "custom" "3x12" #1 reps=12/12 weight=35/35 amrap=false rest=129/90 at=2026-09-07T18:23:56-07:00 gap=129
  set "tricep_pushdown" "custom" "3x12" #2 reps=12/12 weight=35/35 amrap=false rest=111/90 at=2026-09-07T18:25:47-07:00 gap=111
  set "tricep_pushdown" "custom" "3x12" #3 reps=12/12 weight=35/35 amrap=false rest=174/90 at=2026-09-07T18:28:41-07:00 gap=174
- set "hammer_curl" "custom" "3x12" #1 reps=12/12 weight=15/15 amrap=false rest=139/90 at=2026-09-07T18:31:00-07:00 gap=139
- set "hammer_curl" "custom" "3x12" #2 reps=12/12 weight=15/15 amrap=false rest=157/90 at=2026-09-07T18:33:37-07:00 gap=157
- set "hammer_curl" "custom" "3x12" #3 reps=12/12 weight=15/15 amrap=false rest=120/90 at=2026-09-07T18:35:37-07:00 gap=120
+ set "hammer_curl" "custom" "3x12" #1 reps=12/12 weight=30/30 amrap=false rest=139/90 at=2026-09-07T18:31:00-07:00 gap=139
+ set "hammer_curl" "custom" "3x12" #2 reps=12/12 weight=30/30 amrap=false rest=157/90 at=2026-09-07T18:33:37-07:00 gap=157
+ set "hammer_curl" "custom" "3x12" #3 reps=12/12 weight=30/30 amrap=false rest=120/90 at=2026-09-07T18:35:37-07:00 gap=120
 session "s1788915600" program="upper_lower_4x" programName="Upper lower 4x" day="lower_b" title="Lower B" started=2026-09-08T18:00:00-07:00 durationSec=1599 clock=true top=false quick=false afterLastSet=240
- set "deadlift" "custom" "3x12" #1 reps=12/12 weight=140/140 amrap=false at=2026-09-08T18:02:07-07:00 gap=127
- set "deadlift" "custom" "3x12" #2 reps=12/12 weight=140/140 amrap=false rest=174/90 at=2026-09-08T18:05:01-07:00 gap=174
- set "deadlift" "custom" "3x12" #3 reps=12/12 weight=140/140 amrap=false rest=179/90 at=2026-09-08T18:08:00-07:00 gap=179
+ set "deadlift" "custom" "3x12" #1 reps=12/12 weight=210/210 amrap=false at=2026-09-08T18:02:07-07:00 gap=127
+ set "deadlift" "custom" "3x12" #2 reps=12/12 weight=210/210 amrap=false rest=174/90 at=2026-09-08T18:05:01-07:00 gap=174
+ set "deadlift" "custom" "3x12" #3 reps=12/12 weight=210/210 amrap=false rest=179/90 at=2026-09-08T18:08:00-07:00 gap=179
  set "leg_press" "custom" "3x12" #1 reps=12/12 weight=185/185 amrap=false rest=168/90 at=2026-09-08T18:10:48-07:00 gap=168
  set "leg_press" "custom" "3x12" #2 reps=12/12 weight=185/185 amrap=false rest=144/90 at=2026-09-08T18:13:12-07:00 gap=144
  set "leg_press" "custom" "3x12" #3 reps=12/12 weight=185/185 amrap=false rest=148/90 at=2026-09-08T18:15:40-07:00 gap=148
@@ -1565,17 +1565,17 @@ session "s1788915600" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "calf_raise" "custom" "3x10" #2 reps=10/10 weight=80/80 amrap=false rest=147/120 at=2026-09-08T18:20:49-07:00 gap=147
  set "calf_raise" "custom" "3x10" #3 reps=10/10 weight=80/80 amrap=false rest=110/120 at=2026-09-08T18:22:39-07:00 gap=110
 session "s1789088400" program="upper_lower_4x" programName="Upper lower 4x" day="upper_a" title="Upper A" started=2026-09-10T18:00:00-07:00 durationSec=2731 clock=true top=false quick=false afterLastSet=240
- set "bench" "custom" "5x6" #1 reps=6/6 weight=95/95 amrap=false at=2026-09-10T18:02:45-07:00 gap=165
- set "bench" "custom" "5x6" #2 reps=6/6 weight=95/95 amrap=false rest=171/120 at=2026-09-10T18:05:36-07:00 gap=171
- set "bench" "custom" "5x6" #3 reps=6/6 weight=95/95 amrap=false rest=139/120 at=2026-09-10T18:07:55-07:00 gap=139
- set "bench" "custom" "5x6" #4 reps=6/6 weight=95/95 amrap=false rest=170/120 at=2026-09-10T18:10:45-07:00 gap=170
- set "bench" "custom" "5x6" #5 reps=6/6 weight=95/95 amrap=false rest=95/120 at=2026-09-10T18:12:20-07:00 gap=95
+ set "bench" "custom" "5x6" #1 reps=6/6 weight=155/155 amrap=false at=2026-09-10T18:02:45-07:00 gap=165
+ set "bench" "custom" "5x6" #2 reps=6/6 weight=155/155 amrap=false rest=171/120 at=2026-09-10T18:05:36-07:00 gap=171
+ set "bench" "custom" "5x6" #3 reps=6/6 weight=155/155 amrap=false rest=139/120 at=2026-09-10T18:07:55-07:00 gap=139
+ set "bench" "custom" "5x6" #4 reps=6/6 weight=155/155 amrap=false rest=170/120 at=2026-09-10T18:10:45-07:00 gap=170
+ set "bench" "custom" "5x6" #5 reps=6/6 weight=155/155 amrap=false rest=95/120 at=2026-09-10T18:12:20-07:00 gap=95
  set "barbell_row" "custom" "3x10" #1 reps=10/10 weight=95/95 amrap=false rest=151/120 at=2026-09-10T18:14:51-07:00 gap=151
  set "barbell_row" "custom" "3x10" #2 reps=10/10 weight=95/95 amrap=false rest=137/120 at=2026-09-10T18:17:08-07:00 gap=137
  set "barbell_row" "custom" "3x10" #3 reps=10/10 weight=95/95 amrap=false rest=107/120 at=2026-09-10T18:18:55-07:00 gap=107
- set "ohp" "custom" "3x10" #1 reps=10/10 weight=65/65 amrap=false rest=154/120 at=2026-09-10T18:21:29-07:00 gap=154
- set "ohp" "custom" "3x10" #2 reps=10/10 weight=65/65 amrap=false rest=178/120 at=2026-09-10T18:24:27-07:00 gap=178
- set "ohp" "custom" "3x10" #3 reps=10/10 weight=65/65 amrap=false rest=118/120 at=2026-09-10T18:26:25-07:00 gap=118
+ set "ohp" "custom" "3x10" #1 reps=6/10 weight=110/110 amrap=false rest=154/120 at=2026-09-10T18:21:29-07:00 gap=154
+ set "ohp" "custom" "3x10" #2 reps=6/10 weight=110/110 amrap=false rest=178/120 at=2026-09-10T18:24:27-07:00 gap=178
+ set "ohp" "custom" "3x10" #3 reps=5/10 weight=110/110 amrap=false rest=118/120 at=2026-09-10T18:26:25-07:00 gap=118
  set "lat_pulldown" "custom" "3x10" #1 reps=10/10 weight=95/95 amrap=false rest=162/120 at=2026-09-10T18:29:07-07:00 gap=162
  set "lat_pulldown" "custom" "3x10" #2 reps=10/10 weight=95/95 amrap=false rest=144/120 at=2026-09-10T18:31:31-07:00 gap=144
  set "lat_pulldown" "custom" "3x10" #3 reps=10/10 weight=95/95 amrap=false rest=138/120 at=2026-09-10T18:33:49-07:00 gap=138
@@ -1583,9 +1583,9 @@ session "s1789088400" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "barbell_curl" "custom" "3x10" #2 reps=10/10 weight=55/55 amrap=false rest=178/120 at=2026-09-10T18:38:34-07:00 gap=178
  set "barbell_curl" "custom" "3x10" #3 reps=10/10 weight=55/55 amrap=false rest=177/120 at=2026-09-10T18:41:31-07:00 gap=177
 session "s1789174800" program="upper_lower_4x" programName="Upper lower 4x" day="lower_a" title="Lower A" started=2026-09-11T18:00:00-07:00 durationSec=1752 clock=true top=false quick=false afterLastSet=240
- set "squat" "custom" "3x10" #1 reps=10/10 weight=125/125 amrap=false at=2026-09-11T18:02:13-07:00 gap=133
- set "squat" "custom" "3x10" #2 reps=10/10 weight=125/125 amrap=false rest=149/120 at=2026-09-11T18:04:42-07:00 gap=149
- set "squat" "custom" "3x10" #3 reps=10/10 weight=125/125 amrap=false rest=95/120 at=2026-09-11T18:06:17-07:00 gap=95
+ set "squat" "custom" "3x10" #1 reps=9/10 weight=195/195 amrap=false at=2026-09-11T18:02:13-07:00 gap=133
+ set "squat" "custom" "3x10" #2 reps=9/10 weight=195/195 amrap=false rest=149/120 at=2026-09-11T18:04:42-07:00 gap=149
+ set "squat" "custom" "3x10" #3 reps=10/10 weight=195/195 amrap=false rest=95/120 at=2026-09-11T18:06:17-07:00 gap=95
  set "romanian_deadlift" "custom" "3x10" #1 reps=10/10 weight=150/150 amrap=false rest=131/120 at=2026-09-11T18:08:28-07:00 gap=131
  set "romanian_deadlift" "custom" "3x10" #2 reps=10/10 weight=150/150 amrap=false rest=103/120 at=2026-09-11T18:10:11-07:00 gap=103
  set "romanian_deadlift" "custom" "3x10" #3 reps=10/10 weight=150/150 amrap=false rest=129/120 at=2026-09-11T18:12:20-07:00 gap=129
@@ -1608,13 +1608,13 @@ session "s1789434000" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "tricep_pushdown" "custom" "3x10" #1 reps=10/10 weight=40/40 amrap=false rest=127/120 at=2026-09-14T18:22:01-07:00 gap=127
  set "tricep_pushdown" "custom" "3x10" #2 reps=10/10 weight=40/40 amrap=false rest=142/120 at=2026-09-14T18:24:23-07:00 gap=142
  set "tricep_pushdown" "custom" "3x10" #3 reps=10/10 weight=40/40 amrap=false rest=120/120 at=2026-09-14T18:26:23-07:00 gap=120
- set "hammer_curl" "custom" "3x10" #1 reps=5/10 weight=20/20 amrap=false rest=111/120 at=2026-09-14T18:28:14-07:00 gap=111
- set "hammer_curl" "custom" "3x10" #2 reps=5/10 weight=20/20 amrap=false rest=113/120 at=2026-09-14T18:30:07-07:00 gap=113
- set "hammer_curl" "custom" "3x10" #3 reps=4/10 weight=20/20 amrap=false rest=172/120 at=2026-09-14T18:32:59-07:00 gap=172
+ set "hammer_curl" "custom" "3x10" #1 reps=10/10 weight=35/35 amrap=false rest=111/120 at=2026-09-14T18:28:14-07:00 gap=111
+ set "hammer_curl" "custom" "3x10" #2 reps=9/10 weight=35/35 amrap=false rest=113/120 at=2026-09-14T18:30:07-07:00 gap=113
+ set "hammer_curl" "custom" "3x10" #3 reps=9/10 weight=35/35 amrap=false rest=172/120 at=2026-09-14T18:32:59-07:00 gap=172
 session "s1789520400" program="upper_lower_4x" programName="Upper lower 4x" day="lower_b" title="Lower B" started=2026-09-15T18:00:00-07:00 durationSec=1534 clock=true top=false quick=false afterLastSet=240
- set "deadlift" "custom" "3x10" #1 reps=10/10 weight=150/150 amrap=false at=2026-09-15T18:02:19-07:00 gap=139
- set "deadlift" "custom" "3x10" #2 reps=10/10 weight=150/150 amrap=false rest=140/120 at=2026-09-15T18:04:39-07:00 gap=140
- set "deadlift" "custom" "3x10" #3 reps=10/10 weight=150/150 amrap=false rest=178/120 at=2026-09-15T18:07:37-07:00 gap=178
+ set "deadlift" "custom" "3x10" #1 reps=10/10 weight=220/220 amrap=false at=2026-09-15T18:02:19-07:00 gap=139
+ set "deadlift" "custom" "3x10" #2 reps=10/10 weight=220/220 amrap=false rest=140/120 at=2026-09-15T18:04:39-07:00 gap=140
+ set "deadlift" "custom" "3x10" #3 reps=10/10 weight=220/220 amrap=false rest=178/120 at=2026-09-15T18:07:37-07:00 gap=178
  set "leg_press" "custom" "3x10" #1 reps=10/10 weight=195/195 amrap=false rest=150/120 at=2026-09-15T18:10:07-07:00 gap=150
  set "leg_press" "custom" "3x10" #2 reps=10/10 weight=195/195 amrap=false rest=147/120 at=2026-09-15T18:12:34-07:00 gap=147
  set "leg_press" "custom" "3x10" #3 reps=10/10 weight=195/195 amrap=false rest=174/120 at=2026-09-15T18:15:28-07:00 gap=174
@@ -1622,17 +1622,17 @@ session "s1789520400" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "calf_raise" "custom" "3x12" #2 reps=12/12 weight=75/75 amrap=false rest=121/90 at=2026-09-15T18:19:51-07:00 gap=121
  set "calf_raise" "custom" "3x12" #3 reps=12/12 weight=75/75 amrap=false rest=103/90 at=2026-09-15T18:21:34-07:00 gap=103
 session "s1789693200" program="upper_lower_4x" programName="Upper lower 4x" day="upper_a" title="Upper A" started=2026-09-17T18:00:00-07:00 durationSec=2610 clock=true top=false quick=false afterLastSet=240
- set "bench" "custom" "5x5" #1 reps=5/5 weight=100/100 amrap=false at=2026-09-17T18:02:08-07:00 gap=128
- set "bench" "custom" "5x5" #2 reps=5/5 weight=100/100 amrap=false rest=170/180 at=2026-09-17T18:04:58-07:00 gap=170
- set "bench" "custom" "5x5" #3 reps=5/5 weight=100/100 amrap=false rest=157/180 at=2026-09-17T18:07:35-07:00 gap=157
- set "bench" "custom" "5x5" #4 reps=5/5 weight=100/100 amrap=false rest=150/180 at=2026-09-17T18:10:05-07:00 gap=150
- set "bench" "custom" "5x5" #5 reps=5/5 weight=100/100 amrap=false rest=163/180 at=2026-09-17T18:12:48-07:00 gap=163
+ set "bench" "custom" "5x5" #1 reps=5/5 weight=160/160 amrap=false at=2026-09-17T18:02:08-07:00 gap=128
+ set "bench" "custom" "5x5" #2 reps=5/5 weight=160/160 amrap=false rest=170/180 at=2026-09-17T18:04:58-07:00 gap=170
+ set "bench" "custom" "5x5" #3 reps=5/5 weight=160/160 amrap=false rest=157/180 at=2026-09-17T18:07:35-07:00 gap=157
+ set "bench" "custom" "5x5" #4 reps=5/5 weight=160/160 amrap=false rest=150/180 at=2026-09-17T18:10:05-07:00 gap=150
+ set "bench" "custom" "5x5" #5 reps=5/5 weight=160/160 amrap=false rest=163/180 at=2026-09-17T18:12:48-07:00 gap=163
  set "barbell_row" "custom" "3x8" #1 reps=8/8 weight=100/100 amrap=false rest=95/180 at=2026-09-17T18:14:23-07:00 gap=95
  set "barbell_row" "custom" "3x8" #2 reps=8/8 weight=100/100 amrap=false rest=147/120 at=2026-09-17T18:16:50-07:00 gap=147
  set "barbell_row" "custom" "3x8" #3 reps=8/8 weight=100/100 amrap=false rest=179/120 at=2026-09-17T18:19:49-07:00 gap=179
- set "ohp" "custom" "3x8" #1 reps=8/8 weight=70/70 amrap=false rest=116/120 at=2026-09-17T18:21:45-07:00 gap=116
- set "ohp" "custom" "3x8" #2 reps=8/8 weight=70/70 amrap=false rest=137/120 at=2026-09-17T18:24:02-07:00 gap=137
- set "ohp" "custom" "3x8" #3 reps=8/8 weight=70/70 amrap=false rest=116/120 at=2026-09-17T18:25:58-07:00 gap=116
+ set "ohp" "custom" "3x8" #1 reps=6/8 weight=115/115 amrap=false rest=116/120 at=2026-09-17T18:21:45-07:00 gap=116
+ set "ohp" "custom" "3x8" #2 reps=4/8 weight=115/115 amrap=false rest=137/120 at=2026-09-17T18:24:02-07:00 gap=137
+ set "ohp" "custom" "3x8" #3 reps=4/8 weight=115/115 amrap=false rest=116/120 at=2026-09-17T18:25:58-07:00 gap=116
  set "lat_pulldown" "custom" "3x8" #1 reps=8/8 weight=100/100 amrap=false rest=144/120 at=2026-09-17T18:28:22-07:00 gap=144
  set "lat_pulldown" "custom" "3x8" #2 reps=8/8 weight=100/100 amrap=false rest=115/120 at=2026-09-17T18:30:17-07:00 gap=115
  set "lat_pulldown" "custom" "3x8" #3 reps=8/8 weight=100/100 amrap=false rest=161/120 at=2026-09-17T18:32:58-07:00 gap=161
@@ -1640,9 +1640,9 @@ session "s1789693200" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "barbell_curl" "custom" "3x8" #2 reps=8/8 weight=60/60 amrap=false rest=100/120 at=2026-09-17T18:37:11-07:00 gap=100
  set "barbell_curl" "custom" "3x8" #3 reps=8/8 weight=60/60 amrap=false rest=139/120 at=2026-09-17T18:39:30-07:00 gap=139
 session "s1789779600" program="upper_lower_4x" programName="Upper lower 4x" day="lower_a" title="Lower A" started=2026-09-18T18:00:00-07:00 durationSec=1825 clock=true top=false quick=false afterLastSet=240
- set "squat" "custom" "3x8" #1 reps=8/8 weight=135/135 amrap=false at=2026-09-18T18:02:51-07:00 gap=171
- set "squat" "custom" "3x8" #2 reps=8/8 weight=135/135 amrap=false rest=168/120 at=2026-09-18T18:05:39-07:00 gap=168
- set "squat" "custom" "3x8" #3 reps=8/8 weight=135/135 amrap=false rest=95/120 at=2026-09-18T18:07:14-07:00 gap=95
+ set "squat" "custom" "3x8" #1 reps=8/8 weight=205/205 amrap=false at=2026-09-18T18:02:51-07:00 gap=171
+ set "squat" "custom" "3x8" #2 reps=8/8 weight=205/205 amrap=false rest=168/120 at=2026-09-18T18:05:39-07:00 gap=168
+ set "squat" "custom" "3x8" #3 reps=8/8 weight=205/205 amrap=false rest=95/120 at=2026-09-18T18:07:14-07:00 gap=95
  set "romanian_deadlift" "custom" "3x8" #1 reps=8/8 weight=160/160 amrap=false rest=170/120 at=2026-09-18T18:10:04-07:00 gap=170
  set "romanian_deadlift" "custom" "3x8" #2 reps=8/8 weight=160/160 amrap=false rest=103/120 at=2026-09-18T18:11:47-07:00 gap=103
  set "romanian_deadlift" "custom" "3x8" #3 reps=7/8 weight=160/160 amrap=false rest=114/120 at=2026-09-18T18:13:41-07:00 gap=114
@@ -1665,13 +1665,13 @@ session "s1790038800" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "tricep_pushdown" "custom" "3x8" #1 reps=7/8 weight=45/45 amrap=false rest=128/120 at=2026-09-21T18:22:26-07:00 gap=128
  set "tricep_pushdown" "custom" "3x8" #2 reps=7/8 weight=45/45 amrap=false rest=178/120 at=2026-09-21T18:25:24-07:00 gap=178
  set "tricep_pushdown" "custom" "3x8" #3 reps=6/8 weight=45/45 amrap=false rest=147/120 at=2026-09-21T18:27:51-07:00 gap=147
- set "hammer_curl" "custom" "3x8" #1 reps=1/8 weight=25/25 amrap=false rest=112/120 at=2026-09-21T18:29:43-07:00 gap=112
- set "hammer_curl" "custom" "3x8" #2 reps=1/8 weight=25/25 amrap=false rest=96/120 at=2026-09-21T18:31:19-07:00 gap=96
- set "hammer_curl" "custom" "3x8" #3 reps=1/8 weight=25/25 amrap=false rest=155/120 at=2026-09-21T18:33:54-07:00 gap=155
+ set "hammer_curl" "custom" "3x8" #1 reps=6/8 weight=40/40 amrap=false rest=112/120 at=2026-09-21T18:29:43-07:00 gap=112
+ set "hammer_curl" "custom" "3x8" #2 reps=6/8 weight=40/40 amrap=false rest=96/120 at=2026-09-21T18:31:19-07:00 gap=96
+ set "hammer_curl" "custom" "3x8" #3 reps=3/8 weight=40/40 amrap=false rest=155/120 at=2026-09-21T18:33:54-07:00 gap=155
 session "s1790125200" program="upper_lower_4x" programName="Upper lower 4x" day="lower_b" title="Lower B" started=2026-09-22T18:00:00-07:00 durationSec=1497 clock=true top=false quick=false afterLastSet=240
- set "deadlift" "custom" "3x8" #1 reps=8/8 weight=160/160 amrap=false at=2026-09-22T18:02:56-07:00 gap=176
- set "deadlift" "custom" "3x8" #2 reps=8/8 weight=160/160 amrap=false rest=109/120 at=2026-09-22T18:04:45-07:00 gap=109
- set "deadlift" "custom" "3x8" #3 reps=8/8 weight=160/160 amrap=false rest=143/120 at=2026-09-22T18:07:08-07:00 gap=143
+ set "deadlift" "custom" "3x8" #1 reps=8/8 weight=230/230 amrap=false at=2026-09-22T18:02:56-07:00 gap=176
+ set "deadlift" "custom" "3x8" #2 reps=8/8 weight=230/230 amrap=false rest=109/120 at=2026-09-22T18:04:45-07:00 gap=109
+ set "deadlift" "custom" "3x8" #3 reps=8/8 weight=230/230 amrap=false rest=143/120 at=2026-09-22T18:07:08-07:00 gap=143
  set "leg_press" "custom" "3x8" #1 reps=8/8 weight=205/205 amrap=false rest=147/120 at=2026-09-22T18:09:35-07:00 gap=147
  set "leg_press" "custom" "3x8" #2 reps=8/8 weight=205/205 amrap=false rest=178/120 at=2026-09-22T18:12:33-07:00 gap=178
  set "leg_press" "custom" "3x8" #3 reps=8/8 weight=205/205 amrap=false rest=121/120 at=2026-09-22T18:14:34-07:00 gap=121
@@ -1679,17 +1679,17 @@ session "s1790125200" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "calf_raise" "custom" "3x8" #2 reps=7/8 weight=85/85 amrap=false rest=143/120 at=2026-09-22T18:18:55-07:00 gap=143
  set "calf_raise" "custom" "3x8" #3 reps=8/8 weight=85/85 amrap=false rest=122/120 at=2026-09-22T18:20:57-07:00 gap=122
 session "s1790298000" program="upper_lower_4x" programName="Upper lower 4x" day="upper_a" title="Upper A" started=2026-09-24T18:00:00-07:00 durationSec=2564 clock=true top=false quick=false afterLastSet=240
- set "bench" "custom" "5x8" #1 reps=8/8 weight=95/95 amrap=false at=2026-09-24T18:02:47-07:00 gap=167
- set "bench" "custom" "5x8" #2 reps=8/8 weight=95/95 amrap=false rest=96/120 at=2026-09-24T18:04:23-07:00 gap=96
- set "bench" "custom" "5x8" #3 reps=8/8 weight=95/95 amrap=false rest=145/120 at=2026-09-24T18:06:48-07:00 gap=145
- set "bench" "custom" "5x8" #4 reps=8/8 weight=95/95 amrap=false rest=96/120 at=2026-09-24T18:08:24-07:00 gap=96
- set "bench" "custom" "5x8" #5 reps=8/8 weight=95/95 amrap=false rest=90/120 at=2026-09-24T18:09:54-07:00 gap=90
+ set "bench" "custom" "5x8" #1 reps=8/8 weight=155/155 amrap=false at=2026-09-24T18:02:47-07:00 gap=167
+ set "bench" "custom" "5x8" #2 reps=8/8 weight=155/155 amrap=false rest=96/120 at=2026-09-24T18:04:23-07:00 gap=96
+ set "bench" "custom" "5x8" #3 reps=8/8 weight=155/155 amrap=false rest=145/120 at=2026-09-24T18:06:48-07:00 gap=145
+ set "bench" "custom" "5x8" #4 reps=8/8 weight=155/155 amrap=false rest=96/120 at=2026-09-24T18:08:24-07:00 gap=96
+ set "bench" "custom" "5x8" #5 reps=8/8 weight=155/155 amrap=false rest=90/120 at=2026-09-24T18:09:54-07:00 gap=90
  set "barbell_row" "custom" "3x12" #1 reps=11/12 weight=95/95 amrap=false rest=177/120 at=2026-09-24T18:12:51-07:00 gap=177
  set "barbell_row" "custom" "3x12" #2 reps=11/12 weight=95/95 amrap=false rest=178/90 at=2026-09-24T18:15:49-07:00 gap=178
  set "barbell_row" "custom" "3x12" #3 reps=10/12 weight=95/95 amrap=false rest=165/90 at=2026-09-24T18:18:34-07:00 gap=165
- set "ohp" "custom" "3x12" #1 reps=12/12 weight=65/65 amrap=false rest=151/90 at=2026-09-24T18:21:05-07:00 gap=151
- set "ohp" "custom" "3x12" #2 reps=12/12 weight=65/65 amrap=false rest=175/90 at=2026-09-24T18:24:00-07:00 gap=175
- set "ohp" "custom" "3x12" #3 reps=12/12 weight=65/65 amrap=false rest=122/90 at=2026-09-24T18:26:02-07:00 gap=122
+ set "ohp" "custom" "3x12" #1 reps=9/12 weight=105/105 amrap=false rest=151/90 at=2026-09-24T18:21:05-07:00 gap=151
+ set "ohp" "custom" "3x12" #2 reps=8/12 weight=105/105 amrap=false rest=175/90 at=2026-09-24T18:24:00-07:00 gap=175
+ set "ohp" "custom" "3x12" #3 reps=9/12 weight=105/105 amrap=false rest=122/90 at=2026-09-24T18:26:02-07:00 gap=122
  set "lat_pulldown" "custom" "3x12" #1 reps=12/12 weight=95/95 amrap=false rest=111/90 at=2026-09-24T18:27:53-07:00 gap=111
  set "lat_pulldown" "custom" "3x12" #2 reps=12/12 weight=95/95 amrap=false rest=126/90 at=2026-09-24T18:29:59-07:00 gap=126
  set "lat_pulldown" "custom" "3x12" #3 reps=12/12 weight=95/95 amrap=false rest=103/90 at=2026-09-24T18:31:42-07:00 gap=103
@@ -1697,9 +1697,9 @@ session "s1790298000" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "barbell_curl" "custom" "3x12" #2 reps=11/12 weight=55/55 amrap=false rest=176/90 at=2026-09-24T18:36:14-07:00 gap=176
  set "barbell_curl" "custom" "3x12" #3 reps=11/12 weight=55/55 amrap=false rest=150/90 at=2026-09-24T18:38:44-07:00 gap=150
 session "s1790384400" program="upper_lower_4x" programName="Upper lower 4x" day="lower_a" title="Lower A" started=2026-09-25T18:00:00-07:00 durationSec=1967 clock=true top=false quick=false afterLastSet=240
- set "squat" "custom" "3x12" #1 reps=12/12 weight=120/120 amrap=false at=2026-09-25T18:02:20-07:00 gap=140
- set "squat" "custom" "3x12" #2 reps=12/12 weight=120/120 amrap=false rest=129/90 at=2026-09-25T18:04:29-07:00 gap=129
- set "squat" "custom" "3x12" #3 reps=12/12 weight=120/120 amrap=false rest=90/90 at=2026-09-25T18:05:59-07:00 gap=90
+ set "squat" "custom" "3x12" #1 reps=12/12 weight=190/190 amrap=false at=2026-09-25T18:02:20-07:00 gap=140
+ set "squat" "custom" "3x12" #2 reps=11/12 weight=190/190 amrap=false rest=129/90 at=2026-09-25T18:04:29-07:00 gap=129
+ set "squat" "custom" "3x12" #3 reps=12/12 weight=190/190 amrap=false rest=90/90 at=2026-09-25T18:05:59-07:00 gap=90
  set "romanian_deadlift" "custom" "3x12" #1 reps=12/12 weight=140/140 amrap=false rest=123/90 at=2026-09-25T18:08:02-07:00 gap=123
  set "romanian_deadlift" "custom" "3x12" #2 reps=12/12 weight=140/140 amrap=false rest=106/90 at=2026-09-25T18:09:48-07:00 gap=106
  set "romanian_deadlift" "custom" "3x12" #3 reps=12/12 weight=140/140 amrap=false rest=142/90 at=2026-09-25T18:12:10-07:00 gap=142
@@ -1722,13 +1722,13 @@ session "s1790643600" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "tricep_pushdown" "custom" "3x12" #1 reps=12/12 weight=35/35 amrap=false rest=176/90 at=2026-09-28T18:22:56-07:00 gap=176
  set "tricep_pushdown" "custom" "3x12" #2 reps=12/12 weight=35/35 amrap=false rest=97/90 at=2026-09-28T18:24:33-07:00 gap=97
  set "tricep_pushdown" "custom" "3x12" #3 reps=12/12 weight=35/35 amrap=false rest=174/90 at=2026-09-28T18:27:27-07:00 gap=174
- set "hammer_curl" "custom" "3x12" #1 reps=12/12 weight=15/15 amrap=false rest=109/90 at=2026-09-28T18:29:16-07:00 gap=109
- set "hammer_curl" "custom" "3x12" #2 reps=12/12 weight=15/15 amrap=false rest=91/90 at=2026-09-28T18:30:47-07:00 gap=91
- set "hammer_curl" "custom" "3x12" #3 reps=12/12 weight=15/15 amrap=false rest=161/90 at=2026-09-28T18:33:28-07:00 gap=161
+ set "hammer_curl" "custom" "3x12" #1 reps=12/12 weight=30/30 amrap=false rest=109/90 at=2026-09-28T18:29:16-07:00 gap=109
+ set "hammer_curl" "custom" "3x12" #2 reps=12/12 weight=30/30 amrap=false rest=91/90 at=2026-09-28T18:30:47-07:00 gap=91
+ set "hammer_curl" "custom" "3x12" #3 reps=12/12 weight=30/30 amrap=false rest=161/90 at=2026-09-28T18:33:28-07:00 gap=161
 session "s1790730000" program="upper_lower_4x" programName="Upper lower 4x" day="lower_b" title="Lower B" started=2026-09-29T18:00:00-07:00 durationSec=1503 clock=true top=false quick=false afterLastSet=240
- set "deadlift" "custom" "3x12" #1 reps=12/12 weight=145/145 amrap=false at=2026-09-29T18:02:25-07:00 gap=145
- set "deadlift" "custom" "3x12" #2 reps=12/12 weight=145/145 amrap=false rest=98/90 at=2026-09-29T18:04:03-07:00 gap=98
- set "deadlift" "custom" "3x12" #3 reps=12/12 weight=145/145 amrap=false rest=141/90 at=2026-09-29T18:06:24-07:00 gap=141
+ set "deadlift" "custom" "3x12" #1 reps=12/12 weight=215/215 amrap=false at=2026-09-29T18:02:25-07:00 gap=145
+ set "deadlift" "custom" "3x12" #2 reps=12/12 weight=215/215 amrap=false rest=98/90 at=2026-09-29T18:04:03-07:00 gap=98
+ set "deadlift" "custom" "3x12" #3 reps=12/12 weight=215/215 amrap=false rest=141/90 at=2026-09-29T18:06:24-07:00 gap=141
  set "leg_press" "custom" "3x12" #1 reps=12/12 weight=190/190 amrap=false rest=144/90 at=2026-09-29T18:08:48-07:00 gap=144
  set "leg_press" "custom" "3x12" #2 reps=12/12 weight=190/190 amrap=false rest=135/90 at=2026-09-29T18:11:03-07:00 gap=135
  set "leg_press" "custom" "3x12" #3 reps=12/12 weight=190/190 amrap=false rest=136/90 at=2026-09-29T18:13:19-07:00 gap=136
@@ -1736,17 +1736,17 @@ session "s1790730000" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "calf_raise" "custom" "3x10" #2 reps=10/10 weight=80/80 amrap=false rest=160/120 at=2026-09-29T18:18:33-07:00 gap=160
  set "calf_raise" "custom" "3x10" #3 reps=10/10 weight=80/80 amrap=false rest=150/120 at=2026-09-29T18:21:03-07:00 gap=150
 session "s1790902800" program="upper_lower_4x" programName="Upper lower 4x" day="upper_a" title="Upper A" started=2026-10-01T18:00:00-07:00 durationSec=2474 clock=true top=false quick=false afterLastSet=240
- set "bench" "custom" "5x6" #1 reps=6/6 weight=100/100 amrap=false at=2026-10-01T18:01:40-07:00 gap=100
- set "bench" "custom" "5x6" #2 reps=6/6 weight=100/100 amrap=false rest=179/120 at=2026-10-01T18:04:39-07:00 gap=179
- set "bench" "custom" "5x6" #3 reps=6/6 weight=100/100 amrap=false rest=131/120 at=2026-10-01T18:06:50-07:00 gap=131
- set "bench" "custom" "5x6" #4 reps=6/6 weight=100/100 amrap=false rest=98/120 at=2026-10-01T18:08:28-07:00 gap=98
- set "bench" "custom" "5x6" #5 reps=6/6 weight=100/100 amrap=false rest=137/120 at=2026-10-01T18:10:45-07:00 gap=137
+ set "bench" "custom" "5x6" #1 reps=6/6 weight=160/160 amrap=false at=2026-10-01T18:01:40-07:00 gap=100
+ set "bench" "custom" "5x6" #2 reps=6/6 weight=160/160 amrap=false rest=179/120 at=2026-10-01T18:04:39-07:00 gap=179
+ set "bench" "custom" "5x6" #3 reps=6/6 weight=160/160 amrap=false rest=131/120 at=2026-10-01T18:06:50-07:00 gap=131
+ set "bench" "custom" "5x6" #4 reps=6/6 weight=160/160 amrap=false rest=98/120 at=2026-10-01T18:08:28-07:00 gap=98
+ set "bench" "custom" "5x6" #5 reps=6/6 weight=160/160 amrap=false rest=137/120 at=2026-10-01T18:10:45-07:00 gap=137
  set "barbell_row" "custom" "3x10" #1 reps=10/10 weight=100/100 amrap=false rest=105/120 at=2026-10-01T18:12:30-07:00 gap=105
  set "barbell_row" "custom" "3x10" #2 reps=8/10 weight=100/100 amrap=false rest=146/120 at=2026-10-01T18:14:56-07:00 gap=146
  set "barbell_row" "custom" "3x10" #3 reps=9/10 weight=100/100 amrap=false rest=116/120 at=2026-10-01T18:16:52-07:00 gap=116
- set "ohp" "custom" "3x10" #1 reps=10/10 weight=70/70 amrap=false rest=95/120 at=2026-10-01T18:18:27-07:00 gap=95
- set "ohp" "custom" "3x10" #2 reps=10/10 weight=70/70 amrap=false rest=155/120 at=2026-10-01T18:21:02-07:00 gap=155
- set "ohp" "custom" "3x10" #3 reps=10/10 weight=70/70 amrap=false rest=157/120 at=2026-10-01T18:23:39-07:00 gap=157
+ set "ohp" "custom" "3x10" #1 reps=8/10 weight=110/110 amrap=false rest=95/120 at=2026-10-01T18:18:27-07:00 gap=95
+ set "ohp" "custom" "3x10" #2 reps=6/10 weight=110/110 amrap=false rest=155/120 at=2026-10-01T18:21:02-07:00 gap=155
+ set "ohp" "custom" "3x10" #3 reps=5/10 weight=110/110 amrap=false rest=157/120 at=2026-10-01T18:23:39-07:00 gap=157
  set "lat_pulldown" "custom" "3x10" #1 reps=10/10 weight=100/100 amrap=false rest=123/120 at=2026-10-01T18:25:42-07:00 gap=123
  set "lat_pulldown" "custom" "3x10" #2 reps=10/10 weight=100/100 amrap=false rest=150/120 at=2026-10-01T18:28:12-07:00 gap=150
  set "lat_pulldown" "custom" "3x10" #3 reps=10/10 weight=100/100 amrap=false rest=145/120 at=2026-10-01T18:30:37-07:00 gap=145
@@ -1754,9 +1754,9 @@ session "s1790902800" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "barbell_curl" "custom" "3x10" #2 reps=10/10 weight=60/60 amrap=false rest=118/120 at=2026-10-01T18:34:42-07:00 gap=118
  set "barbell_curl" "custom" "3x10" #3 reps=8/10 weight=60/60 amrap=false rest=152/120 at=2026-10-01T18:37:14-07:00 gap=152
 session "s1790989200" program="upper_lower_4x" programName="Upper lower 4x" day="lower_a" title="Lower A" started=2026-10-02T18:00:00-07:00 durationSec=1983 clock=true top=false quick=false afterLastSet=240
- set "squat" "custom" "3x10" #1 reps=10/10 weight=130/130 amrap=false at=2026-10-02T18:02:31-07:00 gap=151
- set "squat" "custom" "3x10" #2 reps=10/10 weight=130/130 amrap=false rest=136/120 at=2026-10-02T18:04:47-07:00 gap=136
- set "squat" "custom" "3x10" #3 reps=10/10 weight=130/130 amrap=false rest=153/120 at=2026-10-02T18:07:20-07:00 gap=153
+ set "squat" "custom" "3x10" #1 reps=9/10 weight=200/200 amrap=false at=2026-10-02T18:02:31-07:00 gap=151
+ set "squat" "custom" "3x10" #2 reps=8/10 weight=200/200 amrap=false rest=136/120 at=2026-10-02T18:04:47-07:00 gap=136
+ set "squat" "custom" "3x10" #3 reps=10/10 weight=200/200 amrap=false rest=153/120 at=2026-10-02T18:07:20-07:00 gap=153
  set "romanian_deadlift" "custom" "3x10" #1 reps=10/10 weight=150/150 amrap=false rest=131/120 at=2026-10-02T18:09:31-07:00 gap=131
  set "romanian_deadlift" "custom" "3x10" #2 reps=10/10 weight=150/150 amrap=false rest=106/120 at=2026-10-02T18:11:17-07:00 gap=106
  set "romanian_deadlift" "custom" "3x10" #3 reps=10/10 weight=150/150 amrap=false rest=113/120 at=2026-10-02T18:13:10-07:00 gap=113
@@ -1779,13 +1779,13 @@ session "s1791248400" program="upper_lower_4x" programName="Upper lower 4x" day=
  set "tricep_pushdown" "custom" "3x10" #1 reps=10/10 weight=40/40 amrap=false rest=110/120 at=2026-10-05T18:21:30-07:00 gap=110
  set "tricep_pushdown" "custom" "3x10" #2 reps=9/10 weight=40/40 amrap=false rest=94/120 at=2026-10-05T18:23:04-07:00 gap=94
  set "tricep_pushdown" "custom" "3x10" #3 reps=10/10 weight=40/40 amrap=false rest=113/120 at=2026-10-05T18:24:57-07:00 gap=113
- set "hammer_curl" "custom" "3x10" #1 reps=6/10 weight=20/20 amrap=false rest=132/120 at=2026-10-05T18:27:09-07:00 gap=132
- set "hammer_curl" "custom" "3x10" #2 reps=6/10 weight=20/20 amrap=false rest=168/120 at=2026-10-05T18:29:57-07:00 gap=168
- set "hammer_curl" "custom" "3x10" #3 reps=4/10 weight=20/20 amrap=false rest=90/120 at=2026-10-05T18:31:27-07:00 gap=90
+ set "hammer_curl" "custom" "3x10" #1 reps=10/10 weight=35/35 amrap=false rest=132/120 at=2026-10-05T18:27:09-07:00 gap=132
+ set "hammer_curl" "custom" "3x10" #2 reps=10/10 weight=35/35 amrap=false rest=168/120 at=2026-10-05T18:29:57-07:00 gap=168
+ set "hammer_curl" "custom" "3x10" #3 reps=9/10 weight=35/35 amrap=false rest=90/120 at=2026-10-05T18:31:27-07:00 gap=90
 session "s1791334800" program="upper_lower_4x" programName="Upper lower 4x" day="lower_b" title="Lower B" started=2026-10-06T18:00:00-07:00 durationSec=1371 clock=true top=false quick=false afterLastSet=240
- set "deadlift" "custom" "3x10" #1 reps=10/10 weight=155/155 amrap=false at=2026-10-06T18:02:55-07:00 gap=175
- set "deadlift" "custom" "3x10" #2 reps=10/10 weight=155/155 amrap=false rest=109/120 at=2026-10-06T18:04:44-07:00 gap=109
- set "deadlift" "custom" "3x10" #3 reps=10/10 weight=155/155 amrap=false rest=115/120 at=2026-10-06T18:06:39-07:00 gap=115
+ set "deadlift" "custom" "3x10" #1 reps=10/10 weight=225/225 amrap=false at=2026-10-06T18:02:55-07:00 gap=175
+ set "deadlift" "custom" "3x10" #2 reps=10/10 weight=225/225 amrap=false rest=109/120 at=2026-10-06T18:04:44-07:00 gap=109
+ set "deadlift" "custom" "3x10" #3 reps=10/10 weight=225/225 amrap=false rest=115/120 at=2026-10-06T18:06:39-07:00 gap=115
  set "leg_press" "custom" "3x10" #1 reps=10/10 weight=200/200 amrap=false rest=142/120 at=2026-10-06T18:09:01-07:00 gap=142
  set "leg_press" "custom" "3x10" #2 reps=10/10 weight=200/200 amrap=false rest=121/120 at=2026-10-06T18:11:02-07:00 gap=121
  set "leg_press" "custom" "3x10" #3 reps=10/10 weight=200/200 amrap=false rest=93/120 at=2026-10-06T18:12:35-07:00 gap=93
@@ -4987,37 +4987,37 @@ food "20261216T083900-0800.jpg" label="oatmeal with banana" kcalLow=320 kcalHigh
 food "20261216T123800-0800.jpg" label="burrito" kcalLow=700 kcalHigh=950 confirmed=true barcode=null brand=null servings=null
 estimate "barbell_curl"=80.127293
 estimate "barbell_row"=134.714939
-estimate "bench"=225.681001
+estimate "bench"=226.100349
 estimate "calf_raise"=112.182971
-estimate "deadlift"=393.079189
-estimate "hammer_curl"=23.812411
+estimate "deadlift"=393.379427
+estimate "hammer_curl"=47.724514
 estimate "incline_db_press"=62.1908
 estimate "lat_pulldown"=136.755251
 estimate "lateral_raise"=23.894011
 estimate "leg_curl"=111.154906
 estimate "leg_press"=276.542029
-estimate "ohp"=185.718334
+estimate "ohp"=185.826243
 estimate "pull_up"=231.8
 estimate "romanian_deadlift"=209.10944
 estimate "seated_cable_row"=133.903273
-estimate "squat"=367.302596
+estimate "squat"=367.628414
 estimate "tricep_pushdown"=54.962451
 margin "barbell_curl" "*"=0.993864
 margin "barbell_curl" "custom"=0.894782
 margin "barbell_row" "*"=0.993864
 margin "barbell_row" "custom"=0.928121
 margin "bench" "*"=1.009326
-margin "bench" "custom"=1.008453
+margin "bench" "custom"=1.008768
 margin "bench" "t1"=0.987907
 margin "bench" "t2"=0.97007
 margin "calf_raise" "*"=1
 margin "calf_raise" "custom"=0.938968
 margin "deadlift" "*"=1.000334
-margin "deadlift" "custom"=0.99998
+margin "deadlift" "custom"=0.999986
 margin "deadlift" "t1"=0.985941
 margin "deadlift" "t2"=0.973905
-margin "hammer_curl" "*"=0.93562
-margin "hammer_curl" "custom"=0.690243
+margin "hammer_curl" "*"=0.992121
+margin "hammer_curl" "custom"=0.845987
 margin "incline_db_press" "*"=0.9946
 margin "incline_db_press" "custom"=0.8741
 margin "lat_pulldown" "*"=1
@@ -5029,17 +5029,17 @@ margin "leg_curl" "*"=1
 margin "leg_curl" "custom"=0.931405
 margin "leg_press" "*"=1
 margin "leg_press" "custom"=0.943991
-margin "ohp" "*"=0.998772
-margin "ohp" "custom"=0.99874
-margin "ohp" "t1"=0.973728
-margin "ohp" "t2"=0.973145
+margin "ohp" "*"=0.998738
+margin "ohp" "custom"=0.998712
+margin "ohp" "t1"=0.973699
+margin "ohp" "t2"=0.973117
 margin "pull_up" "*"=1
 margin "romanian_deadlift" "*"=1
 margin "romanian_deadlift" "custom"=0.927277
 margin "seated_cable_row" "*"=0.989286
 margin "seated_cable_row" "custom"=0.915134
 margin "squat" "*"=1
-margin "squat" "custom"=0.99996
+margin "squat" "custom"=0.999973
 margin "squat" "t1"=0.975336
 margin "squat" "t2"=0.972033
 margin "tricep_pushdown" "*"=0.994298
@@ -6826,13 +6826,13 @@ week 2026-08-10 gymSec=7889/9801 workouts=3 cardioSec=3000/2903 cardioSessions=1
   now at=2026-08-10T18:00:00-07:00 weight=85 reps=23 e1rm=119 topOnly=false sides=null/null hold=false
   prev at=2026-08-05T18:00:00-07:00 weight=85 reps=24 e1rm=119 topOnly=false sides=null/null hold=false
  lift "bench" "custom" stage="5x8" first=false
-  now at=2026-08-13T18:00:00-07:00 weight=85 reps=8 e1rm=108 topOnly=false sides=null/null hold=false
+  now at=2026-08-13T18:00:00-07:00 weight=145 reps=8 e1rm=184 topOnly=false sides=null/null hold=false
   prev null
  lift "barbell_row" "custom" stage="3x12" first=true
   now at=2026-08-13T18:00:00-07:00 weight=85 reps=12 e1rm=119 topOnly=false sides=null/null hold=false
   prev null
  lift "ohp" "custom" stage="3x12" first=false
-  now at=2026-08-13T18:00:00-07:00 weight=55 reps=12 e1rm=77 topOnly=false sides=null/null hold=false
+  now at=2026-08-13T18:00:00-07:00 weight=105 reps=9 e1rm=137 topOnly=false sides=null/null hold=false
   prev null
  lift "lat_pulldown" "custom" stage="3x12" first=false
   now at=2026-08-13T18:00:00-07:00 weight=85 reps=12 e1rm=119 topOnly=false sides=null/null hold=false
@@ -6841,7 +6841,7 @@ week 2026-08-10 gymSec=7889/9801 workouts=3 cardioSec=3000/2903 cardioSessions=1
   now at=2026-08-13T18:00:00-07:00 weight=50 reps=12 e1rm=70 topOnly=false sides=null/null hold=false
   prev null
  lift "squat" "custom" stage="3x12" first=false
-  now at=2026-08-14T18:00:00-07:00 weight=110 reps=12 e1rm=154 topOnly=false sides=null/null hold=false
+  now at=2026-08-14T18:00:00-07:00 weight=180 reps=12 e1rm=252 topOnly=false sides=null/null hold=false
   prev null
  lift "romanian_deadlift" "custom" stage="3x12" first=true
   now at=2026-08-14T18:00:00-07:00 weight=135 reps=12 e1rm=189 topOnly=false sides=null/null hold=false
@@ -6883,10 +6883,10 @@ week 2026-08-17 gymSec=7993/7889 workouts=4 cardioSec=6278/3000 cardioSessions=2
   now at=2026-08-17T18:00:00-07:00 weight=35 reps=12 e1rm=49 topOnly=false sides=null/null hold=false
   prev null
  lift "hammer_curl" "custom" stage="3x12" first=false
-  now at=2026-08-17T18:00:00-07:00 weight=15 reps=12 e1rm=21 topOnly=false sides=null/null hold=false
+  now at=2026-08-17T18:00:00-07:00 weight=30 reps=12 e1rm=42 topOnly=false sides=null/null hold=false
   prev at=2026-07-29T12:30:00-07:00 weight=30 reps=12 e1rm=42 topOnly=false sides=null/null hold=false
  lift "deadlift" "custom" stage="3x12" first=false
-  now at=2026-08-18T18:00:00-07:00 weight=135 reps=12 e1rm=189 topOnly=false sides=null/null hold=false
+  now at=2026-08-18T18:00:00-07:00 weight=205 reps=12 e1rm=287 topOnly=false sides=null/null hold=false
   prev null
  lift "leg_press" "custom" stage="3x12" first=true
   now at=2026-08-18T18:00:00-07:00 weight=180 reps=12 e1rm=252 topOnly=false sides=null/null hold=false
@@ -6895,13 +6895,13 @@ week 2026-08-17 gymSec=7993/7889 workouts=4 cardioSec=6278/3000 cardioSessions=2
   now at=2026-08-18T18:00:00-07:00 weight=75 reps=10 e1rm=100 topOnly=false sides=null/null hold=false
   prev null
  lift "bench" "custom" stage="5x6" first=false
-  now at=2026-08-20T18:00:00-07:00 weight=90 reps=6 e1rm=108 topOnly=false sides=null/null hold=false
+  now at=2026-08-20T18:00:00-07:00 weight=150 reps=6 e1rm=180 topOnly=false sides=null/null hold=false
   prev null
  lift "barbell_row" "custom" stage="3x10" first=false
   now at=2026-08-20T18:00:00-07:00 weight=90 reps=10 e1rm=120 topOnly=false sides=null/null hold=false
   prev null
  lift "ohp" "custom" stage="3x10" first=false
-  now at=2026-08-20T18:00:00-07:00 weight=60 reps=10 e1rm=80 topOnly=false sides=null/null hold=false
+  now at=2026-08-20T18:00:00-07:00 weight=110 reps=7 e1rm=136 topOnly=false sides=null/null hold=false
   prev null
  lift "lat_pulldown" "custom" stage="3x10" first=false
   now at=2026-08-20T18:00:00-07:00 weight=90 reps=10 e1rm=120 topOnly=false sides=null/null hold=false
@@ -6910,7 +6910,7 @@ week 2026-08-17 gymSec=7993/7889 workouts=4 cardioSec=6278/3000 cardioSessions=2
   now at=2026-08-20T18:00:00-07:00 weight=55 reps=10 e1rm=73 topOnly=false sides=null/null hold=false
   prev at=2026-08-03T12:30:00-07:00 weight=55 reps=10 e1rm=73 topOnly=false sides=null/null hold=false
  lift "squat" "custom" stage="3x10" first=false
-  now at=2026-08-21T18:00:00-07:00 weight=120 reps=10 e1rm=160 topOnly=false sides=null/null hold=false
+  now at=2026-08-21T18:00:00-07:00 weight=190 reps=10 e1rm=253 topOnly=false sides=null/null hold=false
   prev null
  lift "romanian_deadlift" "custom" stage="3x10" first=false
   now at=2026-08-21T18:00:00-07:00 weight=145 reps=10 e1rm=193 topOnly=false sides=null/null hold=false
@@ -6945,10 +6945,10 @@ week 2026-08-24 gymSec=8049/7993 workouts=4 cardioSec=3292/6278 cardioSessions=1
   now at=2026-08-24T18:00:00-07:00 weight=40 reps=10 e1rm=53 topOnly=false sides=null/null hold=false
   prev null
  lift "hammer_curl" "custom" stage="3x10" first=false
-  now at=2026-08-24T18:00:00-07:00 weight=20 reps=5 e1rm=23 topOnly=false sides=null/null hold=false
+  now at=2026-08-24T18:00:00-07:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
   prev null
  lift "deadlift" "custom" stage="3x10" first=false
-  now at=2026-08-25T18:00:00-07:00 weight=145 reps=10 e1rm=193 topOnly=false sides=null/null hold=false
+  now at=2026-08-25T18:00:00-07:00 weight=215 reps=10 e1rm=287 topOnly=false sides=null/null hold=false
   prev null
  lift "leg_press" "custom" stage="3x10" first=false
   now at=2026-08-25T18:00:00-07:00 weight=190 reps=10 e1rm=253 topOnly=false sides=null/null hold=false
@@ -6957,13 +6957,13 @@ week 2026-08-24 gymSec=8049/7993 workouts=4 cardioSec=3292/6278 cardioSessions=1
   now at=2026-08-25T18:00:00-07:00 weight=75 reps=12 e1rm=105 topOnly=false sides=null/null hold=false
   prev at=2026-08-14T18:00:00-07:00 weight=70 reps=12 e1rm=98 topOnly=false sides=null/null hold=false
  lift "bench" "custom" stage="5x5" first=false
-  now at=2026-08-27T18:00:00-07:00 weight=95 reps=5 e1rm=111 topOnly=false sides=null/null hold=false
+  now at=2026-08-27T18:00:00-07:00 weight=155 reps=5 e1rm=181 topOnly=false sides=null/null hold=false
   prev null
  lift "barbell_row" "custom" stage="3x8" first=false
   now at=2026-08-27T18:00:00-07:00 weight=95 reps=8 e1rm=120 topOnly=false sides=null/null hold=false
   prev null
  lift "ohp" "custom" stage="3x8" first=false
-  now at=2026-08-27T18:00:00-07:00 weight=65 reps=8 e1rm=82 topOnly=false sides=null/null hold=false
+  now at=2026-08-27T18:00:00-07:00 weight=115 reps=5 e1rm=134 topOnly=false sides=null/null hold=false
   prev null
  lift "lat_pulldown" "custom" stage="3x8" first=false
   now at=2026-08-27T18:00:00-07:00 weight=95 reps=8 e1rm=120 topOnly=false sides=null/null hold=false
@@ -6975,7 +6975,7 @@ week 2026-08-24 gymSec=8049/7993 workouts=4 cardioSec=3292/6278 cardioSessions=1
   now at=2026-08-28T12:30:00-07:00 weight=55 reps=10 e1rm=73 topOnly=false sides=null/null hold=false
   prev at=2026-08-20T18:00:00-07:00 weight=55 reps=10 e1rm=73 topOnly=false sides=null/null hold=false
  lift "squat" "custom" stage="3x8" first=false
-  now at=2026-08-28T18:00:00-07:00 weight=130 reps=8 e1rm=165 topOnly=false sides=null/null hold=false
+  now at=2026-08-28T18:00:00-07:00 weight=200 reps=8 e1rm=253 topOnly=false sides=null/null hold=false
   prev null
  lift "romanian_deadlift" "custom" stage="3x8" first=false
   now at=2026-08-28T18:00:00-07:00 weight=155 reps=8 e1rm=196 topOnly=false sides=null/null hold=false
@@ -7020,10 +7020,10 @@ week 2026-08-31 gymSec=8236/8049 workouts=4 cardioSec=0/3292 cardioSessions=0 st
   now at=2026-08-31T18:00:00-07:00 weight=45 reps=6 e1rm=54 topOnly=false sides=null/null hold=false
   prev null
  lift "hammer_curl" "custom" stage="3x8" first=false
-  now at=2026-08-31T18:00:00-07:00 weight=25 reps=1 e1rm=25 topOnly=false sides=null/null hold=false
+  now at=2026-08-31T18:00:00-07:00 weight=40 reps=4 e1rm=45 topOnly=false sides=null/null hold=false
   prev null
  lift "deadlift" "custom" stage="3x8" first=false
-  now at=2026-09-01T18:00:00-07:00 weight=155 reps=8 e1rm=196 topOnly=false sides=null/null hold=false
+  now at=2026-09-01T18:00:00-07:00 weight=225 reps=8 e1rm=285 topOnly=false sides=null/null hold=false
   prev null
  lift "leg_press" "custom" stage="3x8" first=false
   now at=2026-09-01T18:00:00-07:00 weight=200 reps=8 e1rm=253 topOnly=false sides=null/null hold=false
@@ -7032,14 +7032,14 @@ week 2026-08-31 gymSec=8236/8049 workouts=4 cardioSec=0/3292 cardioSessions=0 st
   now at=2026-09-01T18:00:00-07:00 weight=85 reps=8 e1rm=108 topOnly=false sides=null/null hold=false
   prev at=2026-08-21T18:00:00-07:00 weight=80 reps=8 e1rm=101 topOnly=false sides=null/null hold=false
  lift "bench" "custom" stage="5x8" first=false
-  now at=2026-09-03T18:00:00-07:00 weight=90 reps=8 e1rm=114 topOnly=false sides=null/null hold=false
-  prev at=2026-08-13T18:00:00-07:00 weight=85 reps=8 e1rm=108 topOnly=false sides=null/null hold=false
+  now at=2026-09-03T18:00:00-07:00 weight=150 reps=8 e1rm=190 topOnly=false sides=null/null hold=false
+  prev at=2026-08-13T18:00:00-07:00 weight=145 reps=8 e1rm=184 topOnly=false sides=null/null hold=false
  lift "barbell_row" "custom" stage="3x12" first=false
   now at=2026-09-03T18:00:00-07:00 weight=90 reps=12 e1rm=126 topOnly=false sides=null/null hold=false
   prev at=2026-08-13T18:00:00-07:00 weight=85 reps=12 e1rm=119 topOnly=false sides=null/null hold=false
  lift "ohp" "custom" stage="3x12" first=false
-  now at=2026-09-03T18:00:00-07:00 weight=60 reps=12 e1rm=84 topOnly=false sides=null/null hold=false
-  prev at=2026-08-13T18:00:00-07:00 weight=55 reps=12 e1rm=77 topOnly=false sides=null/null hold=false
+  now at=2026-09-03T18:00:00-07:00 weight=105 reps=8 e1rm=133 topOnly=false sides=null/null hold=false
+  prev at=2026-08-13T18:00:00-07:00 weight=105 reps=9 e1rm=137 topOnly=false sides=null/null hold=false
  lift "lat_pulldown" "custom" stage="3x12" first=false
   now at=2026-09-03T18:00:00-07:00 weight=90 reps=12 e1rm=126 topOnly=false sides=null/null hold=false
   prev at=2026-08-13T18:00:00-07:00 weight=85 reps=12 e1rm=119 topOnly=false sides=null/null hold=false
@@ -7047,8 +7047,8 @@ week 2026-08-31 gymSec=8236/8049 workouts=4 cardioSec=0/3292 cardioSessions=0 st
   now at=2026-09-03T18:00:00-07:00 weight=50 reps=12 e1rm=70 topOnly=false sides=null/null hold=false
   prev at=2026-08-13T18:00:00-07:00 weight=50 reps=12 e1rm=70 topOnly=false sides=null/null hold=false
  lift "squat" "custom" stage="3x12" first=false
-  now at=2026-09-04T18:00:00-07:00 weight=115 reps=12 e1rm=161 topOnly=false sides=null/null hold=false
-  prev at=2026-08-14T18:00:00-07:00 weight=110 reps=12 e1rm=154 topOnly=false sides=null/null hold=false
+  now at=2026-09-04T18:00:00-07:00 weight=185 reps=12 e1rm=259 topOnly=false sides=null/null hold=false
+  prev at=2026-08-14T18:00:00-07:00 weight=180 reps=12 e1rm=252 topOnly=false sides=null/null hold=false
  lift "romanian_deadlift" "custom" stage="3x12" first=false
   now at=2026-09-04T18:00:00-07:00 weight=140 reps=12 e1rm=196 topOnly=false sides=null/null hold=false
   prev at=2026-08-14T18:00:00-07:00 weight=135 reps=12 e1rm=189 topOnly=false sides=null/null hold=false
@@ -7086,8 +7086,8 @@ week 2026-09-07 gymSec=8459/8236 workouts=4 cardioSec=3220/0 cardioSessions=1 st
   now at=2026-09-10T12:30:00-07:00 weight=30 reps=12 e1rm=42 topOnly=false sides=null/null hold=false
   prev at=2026-09-09T12:30:00-07:00 weight=30 reps=12 e1rm=42 topOnly=false sides=null/null hold=false
  lift "deadlift" "custom" stage="3x12" first=false
-  now at=2026-09-08T18:00:00-07:00 weight=140 reps=12 e1rm=196 topOnly=false sides=null/null hold=false
-  prev at=2026-08-18T18:00:00-07:00 weight=135 reps=12 e1rm=189 topOnly=false sides=null/null hold=false
+  now at=2026-09-08T18:00:00-07:00 weight=210 reps=12 e1rm=294 topOnly=false sides=null/null hold=false
+  prev at=2026-08-18T18:00:00-07:00 weight=205 reps=12 e1rm=287 topOnly=false sides=null/null hold=false
  lift "leg_press" "custom" stage="3x12" first=false
   now at=2026-09-08T18:00:00-07:00 weight=185 reps=12 e1rm=259 topOnly=false sides=null/null hold=false
   prev at=2026-08-18T18:00:00-07:00 weight=180 reps=12 e1rm=252 topOnly=false sides=null/null hold=false
@@ -7095,14 +7095,14 @@ week 2026-09-07 gymSec=8459/8236 workouts=4 cardioSec=3220/0 cardioSessions=1 st
   now at=2026-09-08T18:00:00-07:00 weight=80 reps=10 e1rm=107 topOnly=false sides=null/null hold=false
   prev at=2026-08-28T18:00:00-07:00 weight=80 reps=10 e1rm=107 topOnly=false sides=null/null hold=false
  lift "bench" "custom" stage="5x6" first=false
-  now at=2026-09-10T18:00:00-07:00 weight=95 reps=6 e1rm=114 topOnly=false sides=null/null hold=false
-  prev at=2026-08-20T18:00:00-07:00 weight=90 reps=6 e1rm=108 topOnly=false sides=null/null hold=false
+  now at=2026-09-10T18:00:00-07:00 weight=155 reps=6 e1rm=186 topOnly=false sides=null/null hold=false
+  prev at=2026-08-20T18:00:00-07:00 weight=150 reps=6 e1rm=180 topOnly=false sides=null/null hold=false
  lift "barbell_row" "custom" stage="3x10" first=false
   now at=2026-09-10T18:00:00-07:00 weight=95 reps=10 e1rm=127 topOnly=false sides=null/null hold=false
   prev at=2026-08-20T18:00:00-07:00 weight=90 reps=10 e1rm=120 topOnly=false sides=null/null hold=false
  lift "ohp" "custom" stage="3x10" first=false
-  now at=2026-09-10T18:00:00-07:00 weight=65 reps=10 e1rm=87 topOnly=false sides=null/null hold=false
-  prev at=2026-08-20T18:00:00-07:00 weight=60 reps=10 e1rm=80 topOnly=false sides=null/null hold=false
+  now at=2026-09-10T18:00:00-07:00 weight=110 reps=6 e1rm=132 topOnly=false sides=null/null hold=false
+  prev at=2026-08-20T18:00:00-07:00 weight=110 reps=7 e1rm=136 topOnly=false sides=null/null hold=false
  lift "lat_pulldown" "custom" stage="3x10" first=false
   now at=2026-09-10T18:00:00-07:00 weight=95 reps=10 e1rm=127 topOnly=false sides=null/null hold=false
   prev at=2026-08-20T18:00:00-07:00 weight=90 reps=10 e1rm=120 topOnly=false sides=null/null hold=false
@@ -7110,8 +7110,8 @@ week 2026-09-07 gymSec=8459/8236 workouts=4 cardioSec=3220/0 cardioSessions=1 st
   now at=2026-09-10T18:00:00-07:00 weight=55 reps=10 e1rm=73 topOnly=false sides=null/null hold=false
   prev at=2026-08-28T12:30:00-07:00 weight=55 reps=10 e1rm=73 topOnly=false sides=null/null hold=false
  lift "squat" "custom" stage="3x10" first=false
-  now at=2026-09-11T18:00:00-07:00 weight=125 reps=10 e1rm=167 topOnly=false sides=null/null hold=false
-  prev at=2026-08-21T18:00:00-07:00 weight=120 reps=10 e1rm=160 topOnly=false sides=null/null hold=false
+  now at=2026-09-11T18:00:00-07:00 weight=195 reps=10 e1rm=260 topOnly=false sides=null/null hold=false
+  prev at=2026-08-21T18:00:00-07:00 weight=190 reps=10 e1rm=253 topOnly=false sides=null/null hold=false
  lift "romanian_deadlift" "custom" stage="3x10" first=false
   now at=2026-09-11T18:00:00-07:00 weight=150 reps=10 e1rm=200 topOnly=false sides=null/null hold=false
   prev at=2026-08-21T18:00:00-07:00 weight=145 reps=10 e1rm=193 topOnly=false sides=null/null hold=false
@@ -7161,11 +7161,11 @@ week 2026-09-14 gymSec=8188/8459 workouts=4 cardioSec=2400/3220 cardioSessions=1
   now at=2026-09-14T18:00:00-07:00 weight=40 reps=10 e1rm=53 topOnly=false sides=null/null hold=false
   prev at=2026-08-24T18:00:00-07:00 weight=40 reps=10 e1rm=53 topOnly=false sides=null/null hold=false
  lift "hammer_curl" "custom" stage="3x10" first=false
-  now at=2026-09-14T18:00:00-07:00 weight=20 reps=5 e1rm=23 topOnly=false sides=null/null hold=false
-  prev at=2026-08-24T18:00:00-07:00 weight=20 reps=5 e1rm=23 topOnly=false sides=null/null hold=false
+  now at=2026-09-14T18:00:00-07:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2026-08-24T18:00:00-07:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
  lift "deadlift" "custom" stage="3x10" first=false
-  now at=2026-09-15T18:00:00-07:00 weight=150 reps=10 e1rm=200 topOnly=false sides=null/null hold=false
-  prev at=2026-08-25T18:00:00-07:00 weight=145 reps=10 e1rm=193 topOnly=false sides=null/null hold=false
+  now at=2026-09-15T18:00:00-07:00 weight=220 reps=10 e1rm=293 topOnly=false sides=null/null hold=false
+  prev at=2026-08-25T18:00:00-07:00 weight=215 reps=10 e1rm=287 topOnly=false sides=null/null hold=false
  lift "leg_press" "custom" stage="3x10" first=false
   now at=2026-09-15T18:00:00-07:00 weight=195 reps=10 e1rm=260 topOnly=false sides=null/null hold=false
   prev at=2026-08-25T18:00:00-07:00 weight=190 reps=10 e1rm=253 topOnly=false sides=null/null hold=false
@@ -7176,14 +7176,14 @@ week 2026-09-14 gymSec=8188/8459 workouts=4 cardioSec=2400/3220 cardioSessions=1
   now at=2026-09-16T12:30:00-07:00 weight=178 reps=6 e1rm=213 topOnly=false sides=null/null hold=false
   prev at=2026-08-31T12:30:00-07:00 weight=178 reps=6 e1rm=214 topOnly=false sides=null/null hold=false
  lift "bench" "custom" stage="5x5" first=false
-  now at=2026-09-17T18:00:00-07:00 weight=100 reps=5 e1rm=117 topOnly=false sides=null/null hold=false
-  prev at=2026-08-27T18:00:00-07:00 weight=95 reps=5 e1rm=111 topOnly=false sides=null/null hold=false
+  now at=2026-09-17T18:00:00-07:00 weight=160 reps=5 e1rm=187 topOnly=false sides=null/null hold=false
+  prev at=2026-08-27T18:00:00-07:00 weight=155 reps=5 e1rm=181 topOnly=false sides=null/null hold=false
  lift "barbell_row" "custom" stage="3x8" first=false
   now at=2026-09-17T18:00:00-07:00 weight=100 reps=8 e1rm=127 topOnly=false sides=null/null hold=false
   prev at=2026-08-27T18:00:00-07:00 weight=95 reps=8 e1rm=120 topOnly=false sides=null/null hold=false
  lift "ohp" "custom" stage="3x8" first=false
-  now at=2026-09-17T18:00:00-07:00 weight=70 reps=8 e1rm=89 topOnly=false sides=null/null hold=false
-  prev at=2026-08-27T18:00:00-07:00 weight=65 reps=8 e1rm=82 topOnly=false sides=null/null hold=false
+  now at=2026-09-17T18:00:00-07:00 weight=115 reps=6 e1rm=138 topOnly=false sides=null/null hold=false
+  prev at=2026-08-27T18:00:00-07:00 weight=115 reps=5 e1rm=134 topOnly=false sides=null/null hold=false
  lift "lat_pulldown" "custom" stage="3x8" first=false
   now at=2026-09-17T18:00:00-07:00 weight=100 reps=8 e1rm=127 topOnly=false sides=null/null hold=false
   prev at=2026-08-27T18:00:00-07:00 weight=95 reps=8 e1rm=120 topOnly=false sides=null/null hold=false
@@ -7191,8 +7191,8 @@ week 2026-09-14 gymSec=8188/8459 workouts=4 cardioSec=2400/3220 cardioSessions=1
   now at=2026-09-17T18:00:00-07:00 weight=60 reps=8 e1rm=76 topOnly=false sides=null/null hold=false
   prev at=2026-08-27T18:00:00-07:00 weight=60 reps=8 e1rm=76 topOnly=false sides=null/null hold=false
  lift "squat" "custom" stage="3x8" first=false
-  now at=2026-09-18T18:00:00-07:00 weight=135 reps=8 e1rm=171 topOnly=false sides=null/null hold=false
-  prev at=2026-08-28T18:00:00-07:00 weight=130 reps=8 e1rm=165 topOnly=false sides=null/null hold=false
+  now at=2026-09-18T18:00:00-07:00 weight=205 reps=8 e1rm=260 topOnly=false sides=null/null hold=false
+  prev at=2026-08-28T18:00:00-07:00 weight=200 reps=8 e1rm=253 topOnly=false sides=null/null hold=false
  lift "romanian_deadlift" "custom" stage="3x8" first=false
   now at=2026-09-18T18:00:00-07:00 weight=160 reps=8 e1rm=203 topOnly=false sides=null/null hold=false
   prev at=2026-08-28T18:00:00-07:00 weight=155 reps=8 e1rm=196 topOnly=false sides=null/null hold=false
@@ -7224,11 +7224,11 @@ week 2026-09-21 gymSec=8302/8188 workouts=4 cardioSec=3000/2400 cardioSessions=1
   now at=2026-09-21T18:00:00-07:00 weight=45 reps=7 e1rm=56 topOnly=false sides=null/null hold=false
   prev at=2026-08-31T18:00:00-07:00 weight=45 reps=6 e1rm=54 topOnly=false sides=null/null hold=false
  lift "hammer_curl" "custom" stage="3x8" first=false
-  now at=2026-09-21T18:00:00-07:00 weight=25 reps=1 e1rm=25 topOnly=false sides=null/null hold=false
-  prev at=2026-08-31T18:00:00-07:00 weight=25 reps=1 e1rm=25 topOnly=false sides=null/null hold=false
+  now at=2026-09-21T18:00:00-07:00 weight=40 reps=6 e1rm=48 topOnly=false sides=null/null hold=false
+  prev at=2026-08-31T18:00:00-07:00 weight=40 reps=4 e1rm=45 topOnly=false sides=null/null hold=false
  lift "deadlift" "custom" stage="3x8" first=false
-  now at=2026-09-22T18:00:00-07:00 weight=160 reps=8 e1rm=203 topOnly=false sides=null/null hold=false
-  prev at=2026-09-01T18:00:00-07:00 weight=155 reps=8 e1rm=196 topOnly=false sides=null/null hold=false
+  now at=2026-09-22T18:00:00-07:00 weight=230 reps=8 e1rm=291 topOnly=false sides=null/null hold=false
+  prev at=2026-09-01T18:00:00-07:00 weight=225 reps=8 e1rm=285 topOnly=false sides=null/null hold=false
  lift "leg_press" "custom" stage="3x8" first=false
   now at=2026-09-22T18:00:00-07:00 weight=205 reps=8 e1rm=260 topOnly=false sides=null/null hold=false
   prev at=2026-09-01T18:00:00-07:00 weight=200 reps=8 e1rm=253 topOnly=false sides=null/null hold=false
@@ -7236,14 +7236,14 @@ week 2026-09-21 gymSec=8302/8188 workouts=4 cardioSec=3000/2400 cardioSessions=1
   now at=2026-09-22T18:00:00-07:00 weight=85 reps=8 e1rm=108 topOnly=false sides=null/null hold=false
   prev at=2026-09-11T18:00:00-07:00 weight=85 reps=8 e1rm=108 topOnly=false sides=null/null hold=false
  lift "bench" "custom" stage="5x8" first=false
-  now at=2026-09-24T18:00:00-07:00 weight=95 reps=8 e1rm=120 topOnly=false sides=null/null hold=false
-  prev at=2026-09-03T18:00:00-07:00 weight=90 reps=8 e1rm=114 topOnly=false sides=null/null hold=false
+  now at=2026-09-24T18:00:00-07:00 weight=155 reps=8 e1rm=196 topOnly=false sides=null/null hold=false
+  prev at=2026-09-03T18:00:00-07:00 weight=150 reps=8 e1rm=190 topOnly=false sides=null/null hold=false
  lift "barbell_row" "custom" stage="3x12" first=false
   now at=2026-09-24T18:00:00-07:00 weight=95 reps=11 e1rm=130 topOnly=false sides=null/null hold=false
   prev at=2026-09-03T18:00:00-07:00 weight=90 reps=12 e1rm=126 topOnly=false sides=null/null hold=false
  lift "ohp" "custom" stage="3x12" first=false
-  now at=2026-09-24T18:00:00-07:00 weight=65 reps=12 e1rm=91 topOnly=false sides=null/null hold=false
-  prev at=2026-09-03T18:00:00-07:00 weight=60 reps=12 e1rm=84 topOnly=false sides=null/null hold=false
+  now at=2026-09-24T18:00:00-07:00 weight=105 reps=9 e1rm=137 topOnly=false sides=null/null hold=false
+  prev at=2026-09-03T18:00:00-07:00 weight=105 reps=8 e1rm=133 topOnly=false sides=null/null hold=false
  lift "lat_pulldown" "custom" stage="3x12" first=false
   now at=2026-09-24T18:00:00-07:00 weight=95 reps=12 e1rm=133 topOnly=false sides=null/null hold=false
   prev at=2026-09-03T18:00:00-07:00 weight=90 reps=12 e1rm=126 topOnly=false sides=null/null hold=false
@@ -7251,8 +7251,8 @@ week 2026-09-21 gymSec=8302/8188 workouts=4 cardioSec=3000/2400 cardioSessions=1
   now at=2026-09-24T18:00:00-07:00 weight=55 reps=11 e1rm=75 topOnly=false sides=null/null hold=false
   prev at=2026-09-03T18:00:00-07:00 weight=50 reps=12 e1rm=70 topOnly=false sides=null/null hold=false
  lift "squat" "custom" stage="3x12" first=false
-  now at=2026-09-25T18:00:00-07:00 weight=120 reps=12 e1rm=168 topOnly=false sides=null/null hold=false
-  prev at=2026-09-04T18:00:00-07:00 weight=115 reps=12 e1rm=161 topOnly=false sides=null/null hold=false
+  now at=2026-09-25T18:00:00-07:00 weight=190 reps=12 e1rm=266 topOnly=false sides=null/null hold=false
+  prev at=2026-09-04T18:00:00-07:00 weight=185 reps=12 e1rm=259 topOnly=false sides=null/null hold=false
  lift "romanian_deadlift" "custom" stage="3x12" first=false
   now at=2026-09-25T18:00:00-07:00 weight=140 reps=12 e1rm=196 topOnly=false sides=null/null hold=false
   prev at=2026-09-04T18:00:00-07:00 weight=140 reps=12 e1rm=196 topOnly=false sides=null/null hold=false
@@ -7297,10 +7297,10 @@ week 2026-09-28 gymSec=8208/8302 workouts=4 cardioSec=2943/3000 cardioSessions=1
   prev at=2026-09-07T18:00:00-07:00 weight=35 reps=12 e1rm=49 topOnly=false sides=null/null hold=false
  lift "hammer_curl" "custom" stage="3x12" first=false
   now at=2026-10-02T12:30:00-07:00 weight=30 reps=12 e1rm=42 topOnly=false sides=null/null hold=false
-  prev at=2026-09-28T18:00:00-07:00 weight=15 reps=12 e1rm=21 topOnly=false sides=null/null hold=false
+  prev at=2026-09-28T18:00:00-07:00 weight=30 reps=12 e1rm=42 topOnly=false sides=null/null hold=false
  lift "deadlift" "custom" stage="3x12" first=false
-  now at=2026-09-29T18:00:00-07:00 weight=145 reps=12 e1rm=203 topOnly=false sides=null/null hold=false
-  prev at=2026-09-08T18:00:00-07:00 weight=140 reps=12 e1rm=196 topOnly=false sides=null/null hold=false
+  now at=2026-09-29T18:00:00-07:00 weight=215 reps=12 e1rm=301 topOnly=false sides=null/null hold=false
+  prev at=2026-09-08T18:00:00-07:00 weight=210 reps=12 e1rm=294 topOnly=false sides=null/null hold=false
  lift "leg_press" "custom" stage="3x12" first=false
   now at=2026-09-29T18:00:00-07:00 weight=190 reps=12 e1rm=266 topOnly=false sides=null/null hold=false
   prev at=2026-09-08T18:00:00-07:00 weight=185 reps=12 e1rm=259 topOnly=false sides=null/null hold=false
@@ -7308,14 +7308,14 @@ week 2026-09-28 gymSec=8208/8302 workouts=4 cardioSec=2943/3000 cardioSessions=1
   now at=2026-09-29T18:00:00-07:00 weight=80 reps=10 e1rm=107 topOnly=false sides=null/null hold=false
   prev at=2026-09-18T18:00:00-07:00 weight=80 reps=10 e1rm=107 topOnly=false sides=null/null hold=false
  lift "bench" "custom" stage="5x6" first=false
-  now at=2026-10-01T18:00:00-07:00 weight=100 reps=6 e1rm=120 topOnly=false sides=null/null hold=false
-  prev at=2026-09-10T18:00:00-07:00 weight=95 reps=6 e1rm=114 topOnly=false sides=null/null hold=false
+  now at=2026-10-01T18:00:00-07:00 weight=160 reps=6 e1rm=192 topOnly=false sides=null/null hold=false
+  prev at=2026-09-10T18:00:00-07:00 weight=155 reps=6 e1rm=186 topOnly=false sides=null/null hold=false
  lift "barbell_row" "custom" stage="3x10" first=false
   now at=2026-10-01T18:00:00-07:00 weight=100 reps=10 e1rm=133 topOnly=false sides=null/null hold=false
   prev at=2026-09-10T18:00:00-07:00 weight=95 reps=10 e1rm=127 topOnly=false sides=null/null hold=false
  lift "ohp" "custom" stage="3x10" first=false
-  now at=2026-10-01T18:00:00-07:00 weight=70 reps=10 e1rm=93 topOnly=false sides=null/null hold=false
-  prev at=2026-09-10T18:00:00-07:00 weight=65 reps=10 e1rm=87 topOnly=false sides=null/null hold=false
+  now at=2026-10-01T18:00:00-07:00 weight=110 reps=8 e1rm=139 topOnly=false sides=null/null hold=false
+  prev at=2026-09-10T18:00:00-07:00 weight=110 reps=6 e1rm=132 topOnly=false sides=null/null hold=false
  lift "lat_pulldown" "custom" stage="3x10" first=false
   now at=2026-10-01T18:00:00-07:00 weight=100 reps=10 e1rm=133 topOnly=false sides=null/null hold=false
   prev at=2026-09-10T18:00:00-07:00 weight=95 reps=10 e1rm=127 topOnly=false sides=null/null hold=false
@@ -7323,8 +7323,8 @@ week 2026-09-28 gymSec=8208/8302 workouts=4 cardioSec=2943/3000 cardioSessions=1
   now at=2026-10-01T18:00:00-07:00 weight=60 reps=10 e1rm=80 topOnly=false sides=null/null hold=false
   prev at=2026-09-10T18:00:00-07:00 weight=55 reps=10 e1rm=73 topOnly=false sides=null/null hold=false
  lift "squat" "custom" stage="3x10" first=false
-  now at=2026-10-02T18:00:00-07:00 weight=130 reps=10 e1rm=173 topOnly=false sides=null/null hold=false
-  prev at=2026-09-11T18:00:00-07:00 weight=125 reps=10 e1rm=167 topOnly=false sides=null/null hold=false
+  now at=2026-10-02T18:00:00-07:00 weight=200 reps=10 e1rm=267 topOnly=false sides=null/null hold=false
+  prev at=2026-09-11T18:00:00-07:00 weight=195 reps=10 e1rm=260 topOnly=false sides=null/null hold=false
  lift "romanian_deadlift" "custom" stage="3x10" first=false
   now at=2026-10-02T18:00:00-07:00 weight=150 reps=10 e1rm=200 topOnly=false sides=null/null hold=false
   prev at=2026-09-11T18:00:00-07:00 weight=150 reps=10 e1rm=200 topOnly=false sides=null/null hold=false
@@ -7362,11 +7362,11 @@ week 2026-10-05 gymSec=10058/8208 workouts=4 cardioSec=6174/2943 cardioSessions=
   now at=2026-10-05T18:00:00-07:00 weight=40 reps=10 e1rm=53 topOnly=false sides=null/null hold=false
   prev at=2026-09-14T18:00:00-07:00 weight=40 reps=10 e1rm=53 topOnly=false sides=null/null hold=false
  lift "hammer_curl" "custom" stage="3x10" first=false
-  now at=2026-10-05T18:00:00-07:00 weight=20 reps=6 e1rm=24 topOnly=false sides=null/null hold=false
-  prev at=2026-09-14T18:00:00-07:00 weight=20 reps=5 e1rm=23 topOnly=false sides=null/null hold=false
+  now at=2026-10-05T18:00:00-07:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
+  prev at=2026-09-14T18:00:00-07:00 weight=35 reps=10 e1rm=47 topOnly=false sides=null/null hold=false
  lift "deadlift" "custom" stage="3x10" first=false
-  now at=2026-10-06T18:00:00-07:00 weight=155 reps=10 e1rm=207 topOnly=false sides=null/null hold=false
-  prev at=2026-09-15T18:00:00-07:00 weight=150 reps=10 e1rm=200 topOnly=false sides=null/null hold=false
+  now at=2026-10-06T18:00:00-07:00 weight=225 reps=10 e1rm=300 topOnly=false sides=null/null hold=false
+  prev at=2026-09-15T18:00:00-07:00 weight=220 reps=10 e1rm=293 topOnly=false sides=null/null hold=false
  lift "leg_press" "custom" stage="3x10" first=false
   now at=2026-10-06T18:00:00-07:00 weight=200 reps=10 e1rm=267 topOnly=false sides=null/null hold=false
   prev at=2026-09-15T18:00:00-07:00 weight=195 reps=10 e1rm=260 topOnly=false sides=null/null hold=false

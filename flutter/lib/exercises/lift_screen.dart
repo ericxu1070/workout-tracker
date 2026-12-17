@@ -594,13 +594,16 @@ class _LoggedState extends State<_Logged> {
     final log = widget.log;
     final isBodyweight = state.builtins.calisthenics(log.id);
     final hold = state.builtins.hold(log.id);
-    final own = log.bests;
+    final own = [
+      for (final b in log.bests)
+        if (b.e1rm > 0) b,
+    ];
     final bests = recentBests(own);
     final normLift = NormLift.of(log.id);
     final view = widget.view;
     final current = rated(log);
     final out = <Widget>[];
-    if (hold) out.add(_HoldProgress(log));
+    if (hold) out.add(_HoldProgress(log, widget.today));
     if (bests.isNotEmpty) {
       out.addAll([
         const GroupHeader('Progress', inset: 0),
@@ -619,7 +622,12 @@ class _LoggedState extends State<_Logged> {
         onStrength: widget.onStrength,
         onBody: widget.onBody,
       ),
-      1 when bests.isNotEmpty => _RelativeStrength(state, bests, own),
+      1 when bests.isNotEmpty => _RelativeStrength(
+        state,
+        bests,
+        own,
+        widget.today,
+      ),
       _ when bests.isNotEmpty => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: _weight(context, log, bests, own, isBodyweight),
@@ -748,7 +756,7 @@ class _LoggedState extends State<_Logged> {
     out.add(
       GroupHeader(
         'Last workout · ${session.title}, '
-        '${Fmt.date(session.startedAt.date)}',
+        '${Fmt.date(session.startedAt.date, widget.today)}',
       ),
     );
     if (top == null) {
@@ -771,11 +779,7 @@ class _LoggedState extends State<_Logged> {
               first: true,
               children: [
                 Expanded(child: Txt('Top set', TextStyles.body)),
-                Txt(
-                  '${lb(top.weight)} × ${repsDrawn(top.reps)}',
-                  tab,
-                  color: p.fg2,
-                ),
+                Txt(loadTimes(top.weight, top.reps), tab, color: p.fg2),
               ],
             ),
             GroupRow(
@@ -806,7 +810,7 @@ class _LoggedState extends State<_Logged> {
     final first = bests.first;
     final last = bests.last;
     final delta = last.e1rm - first.e1rm;
-    final since = Fmt.shortDate(first.at.date);
+    final since = Fmt.shortDate(first.at.date, widget.today);
     final change = bests.length == 1
         ? null
         : delta > 0
@@ -843,13 +847,14 @@ class _LoggedState extends State<_Logged> {
               child: _MaxStat(
                 lb(tested.lb),
                 'Tested 1RM',
-                'Heaviest single, ${Fmt.shortDate(tested.at.date)}',
+                'Heaviest single, ${Fmt.shortDate(tested.at.date, widget.today)}',
               ),
             ),
           ],
         ),
       const SizedBox(height: Space.md),
       LineChart(
+        today: widget.today,
         series: [
           ([for (final b in bests) Pt(b.at, b.e1rm.toDouble())], p.accent),
           ([for (final b in bests) Pt(b.at, b.topWeight.toDouble())], p.fg2),
@@ -882,9 +887,10 @@ class _LoggedState extends State<_Logged> {
 /// A hold's progress: its longest hold of each workout in seconds, the
 /// weight held in each point's readout.
 class _HoldProgress extends StatelessWidget {
-  const _HoldProgress(this.log);
+  const _HoldProgress(this.log, this.today);
 
   final ExerciseLog log;
+  final Day today;
 
   @override
   Widget build(BuildContext context) {
@@ -905,7 +911,7 @@ class _HoldProgress extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Txt(
-                'longest hold last workout, at ${lb(last.topWeight)}',
+                'longest hold last workout${atLoad(last.topWeight)}',
                 TextStyles.subhead,
                 color: p.fg2,
               ),
@@ -914,6 +920,7 @@ class _HoldProgress extends StatelessWidget {
         ),
         const SizedBox(height: Space.md),
         LineChart(
+          today: today,
           series: [
             ([for (final h in holds) Pt(h.at, h.topReps.toDouble())], p.accent),
           ],
@@ -927,7 +934,9 @@ class _HoldProgress extends StatelessWidget {
           },
           note: (t) {
             for (final h in holds) {
-              if (h.at == t) return 'At ${lb(h.topWeight)}';
+              if (h.at == t) {
+                return h.topWeight == 0 ? null : 'At ${lb(h.topWeight)}';
+              }
             }
             return null;
           },
@@ -966,16 +975,17 @@ class _MaxStat extends StatelessWidget {
 
 /// The lift's estimated 1RM as a multiple of body weight over time.
 class _RelativeStrength extends StatelessWidget {
-  const _RelativeStrength(this.state, this.bests, this.own);
+  const _RelativeStrength(this.state, this.bests, this.own, this.today);
 
   final AppState state;
   final List<SessionBest> bests;
   final List<SessionBest> own;
+  final Day today;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final daily = state.dailyBodyWeight();
+    final daily = state.averageBodyWeight();
     final rs = ratios(bests, daily);
     final owns = {for (final o in ratios(own, daily)) o.at: o};
     if (rs.isEmpty) {
@@ -986,14 +996,14 @@ class _RelativeStrength extends StatelessWidget {
           body: daily.isEmpty
               ? null
               : 'All before your first weigh-in on '
-                    '${Fmt.shortDate(state.weighIns().first.at.date)}',
+                    '${Fmt.shortDate(state.weighIns().first.at.date, today)}',
         ),
       );
     }
     final first = rs.first;
     final last = rs.last;
     final delta = ratioChange(first, last);
-    final since = Fmt.shortDate(first.at.date);
+    final since = Fmt.shortDate(first.at.date, today);
     final left = bests.length - rs.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1012,6 +1022,7 @@ class _RelativeStrength extends StatelessWidget {
         ),
         const SizedBox(height: Space.md),
         LineChart(
+          today: today,
           series: [
             ([for (final r in rs) Pt(r.at, r.ratio)], p.accent),
           ],
@@ -1031,7 +1042,7 @@ class _RelativeStrength extends StatelessWidget {
         ),
         GroupFooter(
           'Estimated 1RM ${lb(last.e1rm)} at ${lbTenths(last.bodyWeight)} '
-          'body weight',
+          '7-day average body weight',
         ),
         if (left > 0)
           GroupFooter(

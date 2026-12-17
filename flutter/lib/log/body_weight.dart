@@ -75,6 +75,9 @@ extension BodyWeights on AppState {
     return DayValues(daily);
   }
 
+  /// The body weight every number made from one uses (ADR 58).
+  DayValues averageBodyWeight() => sevenDayAverage(dailyBodyWeight());
+
   bool hasWeighIn(Day day) =>
       bodyWeights.values.any((w) => w.at.toLocalDate() == day);
 }

@@ -9,6 +9,7 @@ import '../account/progress_photos.dart';
 import '../app/app_model.dart';
 import '../food/food_log.dart';
 import '../log/time.dart';
+import '../settings_ui/body_goal.dart';
 import 'play_log.dart';
 
 /// The builds that offer the play history (ADR 84): the debug and playtest
@@ -79,6 +80,7 @@ Future<void> _load(
   await model.restoreText('${lines.join('\n')}\n');
   model.changeSettings(
     (p) => p
+      ..bodyGoal = BodyGoal.stronger.name
       ..cardioGoalMin = 120
       ..waterGoalOverrideMl = 3000
       ..waterReminder = true

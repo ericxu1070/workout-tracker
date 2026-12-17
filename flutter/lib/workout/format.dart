@@ -6,6 +6,14 @@ import '../log/builtins.dart';
 
 String lb(int w) => '$w lb';
 
+/// A set's load and reps, "225 lb × 5"; the reps alone, "20" or "57 s",
+/// when it held no weight.
+String loadTimes(int weight, String reps) =>
+    weight == 0 ? repsDrawn(reps) : '${lb(weight)} × ${repsDrawn(reps)}';
+
+/// " at 225 lb" after a count of sets; nothing when they held no weight.
+String atLoad(int weight) => weight == 0 ? '' : ' at ${lb(weight)}';
+
 String rpeText(double r) => r % 1 == 0 ? '${r.toInt()}' : '$r';
 
 /// Reps or seconds as `repsText` prints them, each number kept with its

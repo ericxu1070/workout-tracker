@@ -22,9 +22,9 @@ empty: No programs yet
 value: No exercises
 value: Added
 value: Added to $a.
-value: Estimated 1RM ${lb(last.e1rm)} at ${lbTenths(last.bodyWeight)} body weight
+value: Estimated 1RM ${lb(last.e1rm)} at ${lbTenths(last.bodyWeight)} 7-day average body weight
 value: $left earlier ${left == 1 ? 'workout' : 'workouts'} before your first weigh-in
-value: All before your first weigh-in on ${Fmt.shortDate(state.weighIns().first.at.date)}
+value: All before your first weigh-in on ${Fmt.shortDate(state.weighIns().first.at.date, today)}
 label:  lb
 warn: Discard deletes it.
 warn: Discard deletes them.

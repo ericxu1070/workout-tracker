@@ -9,10 +9,10 @@ void main() {
       'one day put that date under the axis once', () {
     const nb = '\u00a0';
     final day = Day(2030, 12, 14);
-    final same = barLabels([day, day], 20, 40);
+    final same = barLabels([day, day], 20, 40, day);
     expect(same.ticks, ['0', '20 min', '40 min']);
     expect(same.ends, ['Dec${nb}14']);
-    expect(barLabels([Day(2030, 12, 1), day], 50, 100).ends, [
+    expect(barLabels([Day(2030, 12, 1), day], 50, 100, day).ends, [
       'Dec${nb}1',
       'Dec${nb}14',
     ]);

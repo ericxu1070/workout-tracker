@@ -739,24 +739,35 @@ class _RepsilonState extends State<Repsilon>
                   MediaQuery.platformBrightnessOf(context) == Brightness.dark,
             ),
             child: Builder(
-              builder: (context) => DefaultTextStyle(
-                style: TextStyles.body.copyWith(
-                  color: RepsilonTheme.of(context).fg,
+              builder: (context) => AnnotatedRegion(
+                value: SystemUiOverlayStyle(
+                  statusBarColor: const Color(0x00000000),
+                  statusBarIconBrightness: RepsilonTheme.of(context).dark
+                      ? Brightness.light
+                      : Brightness.dark,
+                  statusBarBrightness: RepsilonTheme.of(context).dark
+                      ? Brightness.dark
+                      : Brightness.light,
                 ),
-                child: CelebrationScope(
-                  celebrations: celebrations,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      const ColoredBox(color: Shades.window),
-                      child!,
-                      Positioned.fill(
-                        child: CelebrationOverlay(
-                          celebrations: celebrations,
-                          still: !Motion.on(context),
+                child: DefaultTextStyle(
+                  style: TextStyles.body.copyWith(
+                    color: RepsilonTheme.of(context).fg,
+                  ),
+                  child: CelebrationScope(
+                    celebrations: celebrations,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const ColoredBox(color: Shades.window),
+                        child!,
+                        Positioned.fill(
+                          child: CelebrationOverlay(
+                            celebrations: celebrations,
+                            still: !Motion.on(context),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

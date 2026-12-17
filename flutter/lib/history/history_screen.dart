@@ -16,6 +16,7 @@ import '../log/events.dart';
 import '../log/kotlin.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
+import '../stretch/stretch_routine.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
@@ -36,7 +37,7 @@ enum HistoryView { week, month, all }
 /// History: a large title over a Week, Month, All switch and three
 /// swipeable pages, which keep their place while a page is pushed over
 /// them. The pages run to the top of the screen: the title scrolls away with
-/// the shown page and the switch stays at the top, on glass (ADR 43). A workout row opens [onOpen], a lift [onExercise], and a cardio
+/// the shown page and the switch stays at the top, on the page color (ADR 43). A workout row opens [onOpen], a lift [onExercise], and a cardio
 /// session its edit sheet here.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
@@ -79,6 +80,8 @@ class _HistoryScreenState extends State<HistoryScreen>
   CardioDraft? _draft;
   CardioDraft? _lastDraft;
   var _changing = false;
+  Day? _day;
+  Day? _lastDay;
 
   @override
   AppState get deleteState => widget.state;
@@ -108,6 +111,23 @@ class _HistoryScreenState extends State<HistoryScreen>
         curve: Motion.pagesCurve,
       );
     }
+  }
+
+  /// What was logged on [d]: its workout, else its quick log, else its
+  /// cardio session, else its stretches in a sheet.
+  void _openDay(Day d) {
+    final state = widget.state;
+    final records = [
+      for (final s in state.records)
+        if (s.startedAt.toLocalDate() == d) s,
+    ];
+    final s = records.where((s) => !s.quick).lastOrNull ?? records.lastOrNull;
+    if (s != null) return widget.onOpen(s.id);
+    final c = state.cardio.values
+        .where((c) => c.startedAt.toLocalDate() == d)
+        .lastOrNull;
+    if (c != null) return _openCardio(c);
+    setState(() => _day = _lastDay = d);
   }
 
   void _openCardio(Cardio c) => setState(() {
@@ -222,7 +242,7 @@ class _HistoryScreenState extends State<HistoryScreen>
     final a = at.floor().clamp(0, HistoryView.values.length - 1);
     final b = at.ceil().clamp(0, HistoryView.values.length - 1);
     final off = lerpDouble(_scrolled(a), _scrolled(b), at - a)!;
-    return off.clamp(0, math.max(0, _title - Space.sm));
+    return off.clamp(0, math.max(0, _title - Space.lg));
   }
 
   void _measured(double top, double title) {
@@ -273,6 +293,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                                     : null,
                               ),
                               onExercise: widget.onExercise,
+                              onDay: _openDay,
                             ),
                           ),
                           _page(
@@ -282,8 +303,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                               child: MonthGrid(
                                 state: widget.state,
                                 today: today,
-                                onOpen: widget.onOpen,
-                                onCardio: _openCardio,
+                                onDay: _openDay,
                               ),
                             ),
                           ),
@@ -296,6 +316,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                               onCardio: _openCardio,
                               deleting: deleting,
                               onDelete: askDelete,
+                              today: today,
                               controller: _scrolls[HistoryView.all.index],
                               top: _top,
                             ),
@@ -308,17 +329,6 @@ class _HistoryScreenState extends State<HistoryScreen>
                     left: 0,
                     right: 0,
                     top: 0,
-                    height:
-                        MediaQuery.paddingOf(context).top +
-                        Space.sm +
-                        Space.xs +
-                        Sizes.segment / 2,
-                    child: ScrollEdge.fade(p),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 0,
                     child: AnimatedBuilder(
                       animation: Listenable.merge([_pages, ..._scrolls]),
                       builder: (context, child) => Transform.translate(
@@ -326,53 +336,55 @@ class _HistoryScreenState extends State<HistoryScreen>
                         child: child,
                       ),
                       child: _dimmed(
-                        Measured(
-                          onHeight: (h) => _measured(h, _title),
-                          child: Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              Space.lg,
-                              MediaQuery.paddingOf(context).top,
-                              Space.lg,
-                              0,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Measured(
-                                  onHeight: (h) => _measured(_top, h),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      if (widget.onBack case final back?)
-                                        NavRow(onBack: back)
-                                      else
-                                        const SizedBox(height: 52),
-                                      Semantics(
-                                        header: true,
-                                        child: Txt(
-                                          'Progress',
-                                          TextStyles.largeTitle,
+                        ScrollEdge(
+                          child: Measured(
+                            onHeight: (h) => _measured(h, _title),
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                Space.lg,
+                                MediaQuery.paddingOf(context).top,
+                                Space.lg,
+                                0,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Measured(
+                                    onHeight: (h) => _measured(_top, h),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        if (widget.onBack case final back?)
+                                          NavRow(onBack: back)
+                                        else
+                                          const SizedBox(height: 52),
+                                        Semantics(
+                                          header: true,
+                                          child: Txt(
+                                            'Progress',
+                                            TextStyles.largeTitle,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: Space.lg),
-                                    ],
+                                        const SizedBox(height: Space.lg),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                Segmented(
-                                  const ['Week', 'Month', 'All'],
-                                  _view.index,
-                                  _select,
-                                  pager: _pages,
-                                  glass: true,
-                                ),
-                              ],
+                                  Segmented(
+                                    const ['Week', 'Month', 'All'],
+                                    _view.index,
+                                    _select,
+                                    pager: _pages,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
+                  const StatusEdge(),
                 ],
               ),
             ),
@@ -411,6 +423,16 @@ class _HistoryScreenState extends State<HistoryScreen>
               ],
             ),
           ),
+          Positioned.fill(
+            child: Sheet(
+              visible: _day != null,
+              onDismiss: () => setState(() => _day = null),
+              children: [
+                if (_lastDay case final d?)
+                  StretchDay(state: widget.state, day: d, today: today),
+              ],
+            ),
+          ),
           if (_changing)
             Positioned.fill(
               child: ActivitiesScreen(
@@ -429,6 +451,67 @@ class _HistoryScreenState extends State<HistoryScreen>
           ...deleteLayers(context),
         ],
       ),
+    );
+  }
+}
+
+/// A day's stretches under its date: each routine, when it started and how
+/// long it ran.
+class StretchDay extends StatelessWidget {
+  const StretchDay({
+    super.key,
+    required this.state,
+    required this.day,
+    required this.today,
+  });
+
+  final AppState state;
+  final Day day;
+  final Day today;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final done = sortedWith([
+      for (final s in state.stretches.values)
+        if (Stamp.tryParse(s.at) case final at? when at.toLocalDate() == day)
+          (s, at),
+    ], (a, b) => a.$2.compareTo(b.$2));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.lg,
+      children: [
+        SheetTitle(Fmt.day(day, today)),
+        Group(
+          children: [
+            for (final (i, (s, at)) in done.indexed)
+              GroupRow(
+                first: i == 0,
+                children: [
+                  Expanded(
+                    child: BesideOrUnder(
+                      lead: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Txt(
+                            StretchRoutines.of(s.routine, state, day).name,
+                            TextStyles.body,
+                          ),
+                          Txt(Fmt.time(at), TextStyles.footnote, color: p.fg2),
+                        ],
+                      ),
+                      trail: Txt(
+                        Fmt.minutes(s.durationSec),
+                        TextStyles.tabularOf(TextStyles.body),
+                        color: p.fg2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -468,11 +551,13 @@ class AllHistory extends StatelessWidget {
     required this.onCardio,
     required this.deleting,
     required this.onDelete,
+    required this.today,
     this.controller,
     this.top = 0,
   });
 
   final AppState state;
+  final Day today;
   final String query;
   final ValueChanged<String> onQuery;
   final ValueChanged<String> onOpen;
@@ -485,7 +570,7 @@ class AllHistory extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final daily = state.dailyBodyWeight();
+    final daily = state.averageBodyWeight();
     final all = sortedWith(<Object>[
       ...state.sessions,
       ...state.oneOffs.values,
@@ -544,6 +629,7 @@ class AllHistory extends StatelessWidget {
           BarChart(
             dates: [for (final w in recent) w.startedAt.date],
             secs: [for (final w in recent) w.durationSec],
+            today: today,
             averageSec: avg,
           ),
         ]);
@@ -614,10 +700,17 @@ class AllHistory extends StatelessWidget {
             confirming: _same(deleting, target),
             onDelete: () => onDelete(target),
             child: switch (s) {
-              Cardio c => _CardioRow(c, daily, k == 0, () => onCardio(c)),
+              Cardio c => _CardioRow(
+                c,
+                daily,
+                today,
+                k == 0,
+                () => onCardio(c),
+              ),
               SessionRecord w => _WorkoutRow(
                 state,
                 w,
+                today,
                 k == 0,
                 () => onOpen(w.id),
               ),
@@ -651,10 +744,11 @@ Widget _chevron(Palette p) => Padding(
 );
 
 class _CardioRow extends StatelessWidget {
-  const _CardioRow(this.c, this.daily, this.first, this.onTap);
+  const _CardioRow(this.c, this.daily, this.today, this.first, this.onTap);
 
   final Cardio c;
   final DayValues daily;
+  final Day today;
   final bool first;
   final VoidCallback onTap;
 
@@ -674,7 +768,7 @@ class _CardioRow extends StatelessWidget {
               Txt(c.name, TextStyles.headline, maxLines: 2),
               Txt(
                 [
-                  Fmt.date(c.startedAt.date),
+                  Fmt.date(c.startedAt.date, today),
                   Fmt.time(c.startedAt),
                   if (c.distanceM case final m?) ...[
                     distanceText(m, unit),
@@ -703,10 +797,11 @@ class _CardioRow extends StatelessWidget {
 }
 
 class _WorkoutRow extends StatelessWidget {
-  const _WorkoutRow(this.state, this.s, this.first, this.onTap);
+  const _WorkoutRow(this.state, this.s, this.today, this.first, this.onTap);
 
   final AppState state;
   final SessionRecord s;
+  final Day today;
   final bool first;
   final VoidCallback onTap;
 
@@ -723,7 +818,7 @@ class _WorkoutRow extends StatelessWidget {
             children: [
               Txt(s.title, TextStyles.headline, maxLines: 2),
               Txt(
-                '${Fmt.date(s.startedAt.date)} · ${setsLine(state, s)}',
+                '${Fmt.date(s.startedAt.date, today)} · ${setsLine(state, s)}',
                 TextStyles.footnote,
                 color: p.fg2,
               ),
@@ -807,10 +902,12 @@ class SessionScreen extends StatefulWidget {
     required this.pickTime,
     required this.onBack,
     required this.onExercise,
+    required this.today,
   });
 
   final AppState state;
   final SessionRecord session;
+  final Day today;
   final Apply apply;
   final PickTime pickTime;
   final VoidCallback onBack;
@@ -890,7 +987,11 @@ class _SessionScreenState extends State<SessionScreen>
                 child: Txt(s.title, TextStyles.largeTitle),
               ),
               const SizedBox(height: Space.xs),
-              Txt(Fmt.date(s.startedAt.date), TextStyles.subhead, color: p.fg2),
+              Txt(
+                Fmt.date(s.startedAt.date, widget.today),
+                TextStyles.subhead,
+                color: p.fg2,
+              ),
               const SizedBox(height: Space.lg),
               if (!state.oneOffs.containsKey(s.id))
                 Group(
@@ -980,11 +1081,12 @@ class _SessionScreenState extends State<SessionScreen>
                                 trail: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Txt(
-                                      '${set.weight} lb × ',
-                                      TextStyles.tabularOf(TextStyles.body),
-                                      color: p.fg2,
-                                    ),
+                                    if (set.weight != 0)
+                                      Txt(
+                                        '${lb(set.weight)} × ',
+                                        TextStyles.tabularOf(TextStyles.body),
+                                        color: p.fg2,
+                                      ),
                                     Txt(
                                       repsDrawn(set.reps),
                                       TextStyles.tabularOf(TextStyles.body),
@@ -1175,7 +1277,7 @@ class _SetListState extends State<SetList> {
               Expanded(
                 child: Txt(
                   '${sets.length} × ${repsDrawn(s0.reps)}'
-                  '${sets.any((x) => x.amrap) ? '+' : ''} at ${lb(s0.weight)}',
+                  '${sets.any((x) => x.amrap) ? '+' : ''}${atLoad(s0.weight)}',
                   tab,
                   maxLines: 2,
                 ),
@@ -1217,7 +1319,8 @@ class _SetListState extends State<SetList> {
                         trail: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Txt('${x.weight} lb × ', tab, color: p.fg2),
+                            if (x.weight != 0)
+                              Txt('${lb(x.weight)} × ', tab, color: p.fg2),
                             Txt(
                               repsDrawn(x.reps) + (x.amrap ? '+' : ''),
                               tab,

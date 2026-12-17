@@ -12,7 +12,6 @@ import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/events.dart';
-import 'package:repsilon/workout/format.dart';
 import 'package:repsilon/workout/pickers.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/icons.dart';
@@ -715,13 +714,13 @@ void main() {
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     await show(tester, liftOf(recorder(s), 'plank'));
     await tester.scrollUntilVisible(
-      find.text('longest hold last workout, at ${lb(0)}'),
+      find.text('longest hold last workout'),
       300,
     );
     expect(find.text('52\u00a0s'), findsWidgets);
     expect(find.text('51\u00a0s'), findsOneWidget);
-    expect(find.text('longest hold last workout, at ${lb(0)}'), findsOneWidget);
-    expect(find.text('Progress'), findsWidgets);
+    expect(find.text('longest hold last workout'), findsOneWidget);
+    expect(find.text('Per body weight'), findsNothing);
   });
 
   testWidgets('charts.pick and charts.readout: a tap pins the nearest point '
