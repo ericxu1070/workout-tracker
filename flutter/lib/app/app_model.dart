@@ -15,6 +15,7 @@ import '../platform/fake_alarms.dart';
 import '../remind/habit.dart';
 import '../settings/prefs.dart';
 import '../settings/store.dart';
+import '../ui/haptics.dart';
 import 'log_file.dart';
 import 'mirror.dart';
 import 'reminders.dart';
@@ -40,7 +41,7 @@ final class AppModel extends ChangeNotifier {
     this._meals = const [],
   }) : _mirror = _folder == null ? null : Mirror(_folder, prefs, clock),
        _state = _store.state {
-    _shape();
+    _readPrefs();
   }
 
   /// Over [lines], or the demo log, held in memory at [now]: for the demo,
@@ -115,13 +116,15 @@ final class AppModel extends ChangeNotifier {
   /// Changes settings, then sets the reminders from them.
   void changeSettings(void Function(Prefs) change) {
     change(prefs);
-    _shape();
+    _readPrefs();
     notifyListeners();
     unawaited(_remind());
   }
 
-  void _shape() =>
-      Figure.shape = Figure.body(prefs.bodyFemale, prefs.bodyBuild);
+  void _readPrefs() {
+    Figure.shape = Figure.body(prefs.bodyFemale, prefs.bodyBuild);
+    Haptics.on = prefs.haptics;
+  }
 
   /// When the open workout was left open, its newest set's time or its start
   /// while it has none, unless [keepGoing] answered for it: Still lifting?

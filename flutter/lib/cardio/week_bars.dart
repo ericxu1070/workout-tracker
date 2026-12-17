@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../ui/format.dart';
+import '../ui/haptics.dart';
 import '../ui/theme.dart';
 
 /// Minutes per week as bars, the last one (this week) in the accent, under a
@@ -48,7 +48,7 @@ class _WeekBarsState extends State<WeekBars> {
   void _scrub(int? i) {
     if (i == _pick) return;
     setState(() => _pick = i);
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
   }
 
   int _step(int by) {
@@ -103,7 +103,7 @@ class _WeekBarsState extends State<WeekBars> {
                   24,
                 );
                 setState(() => _pick = i == _pick ? null : i);
-                if (i != null) HapticFeedback.selectionClick();
+                if (i != null) Haptics.selectionClick();
               },
               onHorizontalDragStart: (d) => _scrub(
                 _nearest(d.localPosition.dx, chart.left, box.maxWidth),

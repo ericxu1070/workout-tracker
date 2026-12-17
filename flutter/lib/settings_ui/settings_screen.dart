@@ -22,8 +22,7 @@ import 'rows.dart';
 import 'science_rows.dart';
 import 'settings_nav.dart';
 
-/// A page under Settings' short root list, as in iOS Settings. Program
-/// needs a started log.
+/// A page under Settings' short root list, as in iOS Settings.
 enum SettingsPage {
   account('Account'),
   program('Program'),
@@ -173,47 +172,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final failed = prefs.folderUri != null && prefs.lastSyncError != null;
     void open(SettingsPage to) => nav.page(context, to);
     return [
-      const SizedBox(height: Space.xxl),
+      const GroupHeader('Training'),
       Group(
         children: [
           PageRow(
-            'Account',
-            () => open(SettingsPage.account),
-            glyph: Glyph.user,
+            'Program',
+            () => open(SettingsPage.program),
+            glyph: Glyph.calendar,
             first: true,
-            value: account?.value() ?? 'Signed out',
-            valueColor: problem ? p.red : null,
+            value: state.program.name,
           ),
-        ],
-      ),
-      if (state.started) ...[
-        const SizedBox(height: Space.xxl),
-        Group(
-          children: [
-            PageRow(
-              'Program',
-              () => open(SettingsPage.program),
-              glyph: Glyph.calendar,
-              first: true,
-              value: state.program.name,
-            ),
-          ],
-        ),
-      ],
-      const SizedBox(height: Space.xxl),
-      Group(
-        children: [
           PageRow(
             'Lifting',
             () => open(SettingsPage.lifting),
-            first: true,
             glyph: Glyph.dumbbell,
-          ),
-          PageRow(
-            'Goals',
-            () => open(SettingsPage.goals),
             first: false,
-            glyph: Glyph.target,
           ),
           PageRow(
             'Stretching',
@@ -228,34 +201,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 .$2,
           ),
           PageRow(
-            'Reminders',
-            () => open(SettingsPage.reminders),
-            glyph: Glyph.bell,
+            'Goals',
+            () => open(SettingsPage.goals),
+            glyph: Glyph.target,
             first: false,
-            value: reminders == 0 ? 'Off' : '$reminders on',
           ),
         ],
       ),
-      const SizedBox(height: Space.xxl),
+      const GroupHeader('App'),
       Group(
         children: [
+          PageRow(
+            'Reminders',
+            () => open(SettingsPage.reminders),
+            glyph: Glyph.bell,
+            first: true,
+            value: reminders == 0 ? 'Off' : '$reminders on',
+          ),
           PageRow(
             'Appearance',
             () => open(SettingsPage.appearance),
             glyph: Glyph.contrast,
-            first: true,
+            first: false,
             value: appearanceOf(prefs).label,
           ),
-        ],
-      ),
-      const SizedBox(height: Space.xxl),
-      Group(
-        children: [
-          PageRow(
-            SettingsPage.science.title,
-            () => open(SettingsPage.science),
-            first: true,
-            glyph: Glyph.book,
+          ToggleRow(
+            'Haptics',
+            prefs.haptics,
+            (on) => _set((p) => p.haptics = on),
+            first: false,
+            glyph: Glyph.vibrate,
           ),
         ],
       ),
@@ -276,21 +251,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
       ),
-      if (hasSyncFolder) ...[
-        const SizedBox(height: Space.xxl),
-        Group(
-          children: [
+      const GroupHeader('Backup and sync'),
+      Group(
+        children: [
+          PageRow(
+            'Account',
+            () => open(SettingsPage.account),
+            glyph: Glyph.user,
+            first: true,
+            value: account?.value() ?? 'Signed out',
+            valueColor: problem ? p.red : null,
+          ),
+          if (hasSyncFolder)
             PageRow(
               'Advanced',
               () => open(SettingsPage.advanced),
               glyph: Glyph.sliders,
-              first: true,
+              first: false,
               value: failed ? 'Sync failed' : null,
               valueColor: failed ? p.red : null,
             ),
-          ],
-        ),
-      ],
+        ],
+      ),
+      const SizedBox(height: Space.xxl),
+      Group(
+        children: [
+          PageRow(
+            SettingsPage.science.title,
+            () => open(SettingsPage.science),
+            glyph: Glyph.book,
+            first: true,
+          ),
+        ],
+      ),
     ];
   }
 
@@ -403,6 +396,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
     void setPlates(Plates v) => _set((p) => p.plates = v);
     final rests = [Tier.t1, Tier.t2, Tier.t3, Tier.cycle];
     return [
+      const GroupHeader('Rest timer'),
+      Group(
+        children: [
+          for (final (i, tier) in rests.indexed)
+            () {
+              final v = prefs.rest(tier.id);
+              return StepRow(
+                tier.label,
+                Fmt.clock(v),
+                first: i == 0,
+                valueWidth: 96,
+                less: 'Shorter ${tier.label} rest',
+                more: 'Longer ${tier.label} rest',
+                onLess: () =>
+                    _set((p) => p.setRest(tier.id, (v - 15).clamp(15, 600))),
+                onMore: () =>
+                    _set((p) => p.setRest(tier.id, (v + 15).clamp(15, 600))),
+              );
+            }(),
+        ],
+      ),
+      const SizedBox(height: Space.xxl),
+      Group(
+        children: [
+          ToggleRow(
+            'Warm-up sets',
+            prefs.warmups,
+            (on) => _set((p) => p.warmups = on),
+            first: true,
+          ),
+          ToggleRow(
+            'Auto-adapt weights',
+            prefs.autoAdaptWeights,
+            (on) => _set((p) => p.autoAdaptWeights = on),
+            first: false,
+          ),
+        ],
+      ),
       const GroupHeader('Bar and plates'),
       Group(
         children: [
@@ -445,44 +476,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onMore: () => setPlates(withPairs(n + 1)),
               );
             }(),
-        ],
-      ),
-      const GroupHeader('Rest timer'),
-      Group(
-        children: [
-          for (final (i, tier) in rests.indexed)
-            () {
-              final v = prefs.rest(tier.id);
-              return StepRow(
-                tier.label,
-                Fmt.clock(v),
-                first: i == 0,
-                valueWidth: 96,
-                less: 'Shorter ${tier.label} rest',
-                more: 'Longer ${tier.label} rest',
-                onLess: () =>
-                    _set((p) => p.setRest(tier.id, (v - 15).clamp(15, 600))),
-                onMore: () =>
-                    _set((p) => p.setRest(tier.id, (v + 15).clamp(15, 600))),
-              );
-            }(),
-        ],
-      ),
-      const SizedBox(height: Space.xxl),
-      Group(
-        children: [
-          ToggleRow(
-            'Warm-up sets',
-            prefs.warmups,
-            (on) => _set((p) => p.warmups = on),
-            first: true,
-          ),
-          ToggleRow(
-            'Auto-adapt weights',
-            prefs.autoAdaptWeights,
-            (on) => _set((p) => p.autoAdaptWeights = on),
-            first: false,
-          ),
         ],
       ),
     ];

@@ -15,6 +15,7 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/stretch_ui/stretch_screen.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/haptics.dart';
 import 'package:repsilon/ui/icons.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
@@ -31,6 +32,7 @@ import 'shell_test.dart'
         hold,
         nav,
         platformCalls,
+        releaseHaptic,
         tapHaptic,
         tickHaptic,
         trackCenter,
@@ -479,6 +481,28 @@ void main() {
     expect(find.byType(WorkoutFlow), findsNothing);
     expect(find.byType(QuickLogSheet).hitTestable(), findsOneWidget);
     expect(haptics(calls), [tapHaptic, tapHaptic, tapHaptic, tapHaptic]);
+  });
+
+  testWidgets('Track with Haptics off: opening, catching, the bloom and the '
+      'release play no haptic, and the pick still opens its page (ADR 79)', (
+    tester,
+  ) async {
+    addTearDown(() => Haptics.on = true);
+    final calls = platformCalls(tester);
+    final rig = weighed();
+    await launch(tester, rig);
+    rig.model.changeSettings((p) => p.haptics = false);
+    await tapTrack(tester);
+    await settle(tester);
+    await tapTrack(tester);
+    await settle(tester);
+    final g = await holdOn(tester, 'Workout');
+    await g.moveTo(bubbleRect(tester, 'Quick set').center);
+    await tester.pump(const Duration(milliseconds: 16));
+    await g.up();
+    await settle(tester);
+    expect(find.byType(QuickLogSheet).hitTestable(), findsOneWidget);
+    expect(haptics(calls), isEmpty);
   });
 
   testWidgets('Track, held: a tick when a resting finger blooms Workout\'s '
@@ -1157,7 +1181,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(FoodScreen).hitTestable(), findsWidgets);
-    expect(haptics(calls), [tapHaptic, tickHaptic, tapHaptic]);
+    expect(haptics(calls), [tapHaptic, tickHaptic, releaseHaptic]);
   });
 
   testWidgets('Track with a workout in progress: Workout opens it, and '
