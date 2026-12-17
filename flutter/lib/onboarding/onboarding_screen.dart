@@ -84,8 +84,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return _planner = DayPlanner(
       () => model.state,
       state.customPrograms[id] ?? programDraft(state, id),
-      level:
-          DayLevel.values[(Level.of(model.prefs.level) ?? Level.regular).index],
+      level: Level.of(model.prefs.level) == Level.hacker
+          ? DayLevel.hacker
+          : DayLevel.regular,
     );
   }
 

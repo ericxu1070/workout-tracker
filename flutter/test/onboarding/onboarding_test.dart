@@ -188,8 +188,10 @@ void main() {
     expect(find.text('GZCLP'), findsWidgets);
     await tapText(tester, 'Continue');
 
-    step('Your days');
-    await tapText(tester, 'Continue');
+    step('What should Workout A train?');
+    while (rig.prefs.onboarding == 'Days') {
+      await tapText(tester, 'Continue');
+    }
 
     step('Starting weights');
     await tapText(tester, 'Continue');
@@ -236,7 +238,9 @@ void main() {
     final planScroll = scrolled(tester);
     expect(planScroll, greaterThan(0));
     await tapText(tester, 'Continue');
-    await tapText(tester, 'Continue');
+    while (rig.prefs.onboarding == 'Days') {
+      await tapText(tester, 'Continue');
+    }
     expect(title('Starting weights'), findsOneWidget);
     await tester.enterText(
       find.descendant(
@@ -256,6 +260,9 @@ void main() {
       ('Level', 'Hacker · Lv 99'),
     ]) {
       await tapLabel(tester, 'Back');
+      while (back == 'Program' && rig.prefs.onboarding == 'Days') {
+        await tapLabel(tester, 'Back');
+      }
       expect(rig.prefs.onboarding, back);
       if (back == 'Program') expect(scrolled(tester), planScroll);
       if (check != null) {
@@ -266,7 +273,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tapText(tester, 'Continue');
     }
-    expect(title('Your days'), findsOneWidget);
+    expect(rig.prefs.onboarding, 'Days');
     await tapLabel(tester, 'Back');
     expect(rig.prefs.onboarding, 'Program');
     expect(scrolled(tester), planScroll);
@@ -276,14 +283,20 @@ void main() {
       const Offset(0, -200),
     );
     await tapText(tester, 'Continue');
-    await tapText(tester, 'Continue');
+    while (rig.prefs.onboarding == 'Days') {
+      await tapText(tester, 'Continue');
+    }
     expect(find.text('225'), findsOneWidget);
     expect(rig.lines, hasLength(lines));
 
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(title('Your days'), findsOneWidget);
-    for (var i = 0; i < 5; i++) {
+    expect(rig.prefs.onboarding, 'Days');
+    while (rig.prefs.onboarding == 'Days') {
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+    }
+    for (var i = 0; i < 4; i++) {
       await tester.binding.handlePopRoute();
       await settle(tester);
     }
@@ -605,6 +618,50 @@ void main() {
     expect(rig.model.state.started, isFalse);
   });
 
+  testWidgets('onboarding.days: Your days walks each workout; untouched it '
+      'keeps the preset, a change makes one program of your own, a second '
+      'walk writes nothing, and Leave keeps a later change', (tester) async {
+    final rig = await at(tester, OnboardingStep.days);
+    final preset = rig.model.state.programId;
+    expect(title('What should Workout A train?'), findsOneWidget);
+    Future<void> walk() async {
+      while (rig.prefs.onboarding == 'Days') {
+        await tapText(tester, 'Continue');
+      }
+    }
+
+    Future<void> backToFirst() async {
+      while (find.text('What should Workout A train?').evaluate().isEmpty) {
+        await tapLabel(tester, 'Back');
+      }
+    }
+
+    await walk();
+    expect(rig.model.state.programId, preset);
+    expect(rig.lines, isEmpty);
+
+    await tapLabel(tester, 'Back');
+    await backToFirst();
+    await tapText(tester, 'Calves');
+    await walk();
+    final own = rig.model.state.customPrograms.keys.single;
+    expect(rig.model.state.programId, own);
+    final lines = rig.lines.length;
+
+    await tapLabel(tester, 'Back');
+    await backToFirst();
+    await walk();
+    expect(rig.lines, hasLength(lines));
+
+    await tapLabel(tester, 'Back');
+    await backToFirst();
+    await tapText(tester, 'Calves');
+    await tapLabel(tester, 'Leave setup');
+    expect(rig.prefs.onboarding, Onboarding.done);
+    expect(rig.model.state.customPrograms.keys.single, own);
+    expect(rig.lines.length, greaterThan(lines));
+  });
+
   testWidgets('onboarding.program.suggested: the plan\'s week, each day with '
       'its muscles; the goal\'s two programs; See other programs lists every '
       'preset in place', (tester) async {
@@ -618,13 +675,7 @@ void main() {
     await launch(tester, rig);
     expect(title('Your plan'), findsOneWidget);
     expect(find.textContaining('Each muscle 2 to 3 times a week'), findsOne);
-    for (final d in [
-      'Monday: Upper A',
-      'Tuesday: Lower A',
-      'Thursday: '
-          'Upper B',
-      'Friday: Lower B',
-    ]) {
+    for (final d in ['Upper A', 'Lower A', 'Upper B', 'Lower B']) {
       expect(find.text(d), findsOneWidget, reason: d);
     }
     expect(find.text('Chest'), findsWidgets);
@@ -686,9 +737,9 @@ void main() {
     expect(rig.prefs.onboarding, 'Program');
     expect(rig.model.state.programId, made);
     expect(rig.model.state.started, isFalse);
-    await tapText(tester, 'Continue');
-    await tapText(tester, 'Continue');
-    await tapText(tester, 'Continue');
+    while (rig.prefs.onboarding != 'Finish') {
+      await tapText(tester, 'Continue');
+    }
     expect(rig.model.state.started, isTrue);
     for (final day in rig.model.state.program.days) {
       expect(Commands.missingWeight(rig.model.state, day), isNull);
