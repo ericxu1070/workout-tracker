@@ -44,7 +44,12 @@ final Map<String, SheetShot> sheets = {
   'delete-split': (go: _split, taps: ['Edit', 'Delete program']),
   'add-exercise': (go: _day, taps: ['Add exercise']),
   'split-wave': (go: _day, taps: ['Bench press']),
+  'build-rule': (go: _guide, taps: ['Progression', 'Bench press']),
+  'build-workout': (go: _guide, taps: ['Exercises', 'Rename']),
 };
+
+Future<void> _guide(BuildContext c, SettingsNav n) =>
+    n.editProgram(c, n.model.state.customPrograms.keys.single);
 
 Future<void> _split(BuildContext c, SettingsNav n) =>
     n.split(c, n.model.state.customPrograms.keys.single);

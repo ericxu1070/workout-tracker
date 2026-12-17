@@ -1,6 +1,10 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/engine/programs.dart';
+import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/settings_ui/program_builder.dart';
 import 'package:repsilon/settings_ui/program_screens.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
 import 'package:repsilon/settings_ui/setup_screen.dart';
@@ -10,8 +14,8 @@ import 'harness.dart';
 const scales = [1.0, 1.15, 1.3, 1.5, 1.8, 2.0];
 const densities = [2.0, 3.0];
 
-/// Every Settings page, the Days, split and split day pages, and Starting
-/// weights, over the fixture log.
+/// Every Settings page, the Days, split and split day pages, Starting
+/// weights, and each step of the guided builder, over the fixture log.
 Map<String, WidgetBuilder> screens(Host host) {
   final split = host.model.state.customPrograms.values.single;
   return {
@@ -33,7 +37,37 @@ Map<String, WidgetBuilder> screens(Host host) {
       editing: true,
     ),
     'Starting weights': (_) => SetupScreen(model: host.model),
+    for (final step in BuildStep.values)
+      'Build ${step.name}': (_) => ProgramBuilder(
+        nav: host.nav,
+        draft: builtDraft(host.model.state),
+        start: step,
+      ),
+    'Build pick': (_) => ExercisePickPage(
+      state: host.model.state,
+      title: 'Add to Upper A',
+      exclude: const {},
+      onPick: (_) {},
+    ),
   };
+}
+
+/// Upper, lower rebuilt in the guide, each exercise at its suggestion.
+Program builtDraft(AppState state) {
+  final preset = Programs.of('upper_lower');
+  return Program(
+    '',
+    'My upper, lower',
+    [
+      for (final d in preset.days)
+        ProgramDay(d.id, d.title, [
+          for (final s in state.slots(preset, d))
+            Commands.suggestedSlot(state, s.ex),
+        ]),
+    ],
+    'upper_lower',
+    weekdaysFor(preset.days.length),
+  );
 }
 
 /// Lays [page] out at every width from 320 to 440 dp at each text scale and
