@@ -577,7 +577,7 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 **Code.**
 
 - `log/commands.dart:149` `firstWeight` (Dart only, ADR 78): with no 5RM typed, `setupLight` (line 106) starts every exercise of the program light, so no workout asks for a weight: 45 lb (the empty bar) on a barbell lift, 95 lb on the deadlift, no added weight on a bodyweight move, and 10 lb on a dumbbell, cable, machine or other lift. The four main lifts' first weights also stand in their 5RMs in the `program_start` line, so the log starts as it does in Kotlin.
-- `settings_ui/body_goal.dart:10` (Dart only, ADR 78): the setup's Program step suggests two presets for the body goal, best first. Get stronger: GZCLP, Full body. Lose weight and Recomp: Full body, Upper, lower. Bulk: Upper, lower, then Push, pull, legs. No goal: Full body, GZCLP. None shows a reason (ADR 85).
+- `settings_ui/body_goal.dart:10` (Dart only, ADR 78): the setup's Program step suggests two presets for the body goal, best first. Get stronger: GZCLP, Full body. Lose weight and Recomp: Full body, Upper, lower. Bulk: Upper, lower, then Push, pull, legs. No goal: Full body, GZCLP. Each shows one reason (`programReasons`, line 46).
 
 **Sources.**
 

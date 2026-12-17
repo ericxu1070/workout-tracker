@@ -12,6 +12,7 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
 import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/settings_ui/body_goal.dart' show programReasons;
 import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/strength_ui/strength_screen.dart' show BirthYear;
 import 'package:repsilon/ui/theme.dart';
@@ -355,7 +356,7 @@ void main() {
       const light =
           'Skip to start light: the empty bar, 95 lb on the deadlift. The '
           'program adds weight as you go.';
-      expect(find.text(light), findsNothing);
+      expect(find.text(light), findsOneWidget);
       await tapText(tester, 'Continue');
       expect(title('Starting weights'), findsOneWidget);
       final squat = find.descendant(
@@ -413,7 +414,7 @@ void main() {
       expect(find.text('105 lb'), findsOneWidget);
       expect(
         find.text("Change a lift's weight from the Workout tab."),
-        findsNothing,
+        findsOneWidget,
       );
       expect(find.text('Skip'), findsNothing);
       expect(find.byType(EditableText), findsNothing);
@@ -430,7 +431,7 @@ void main() {
     expect(rig.prefs.birthYear, now.date.year - 30);
     expect(
       find.text('Optional: compares your lifts with lifters your age.'),
-      findsNothing,
+      findsOneWidget,
     );
   });
 
@@ -550,7 +551,7 @@ void main() {
     expect(rig.alarms.prompts, 1);
     expect(
       find.text('Turning one on asks to allow notifications.'),
-      findsNothing,
+      findsOneWidget,
     );
   });
 
@@ -600,19 +601,20 @@ void main() {
   });
 
   testWidgets('onboarding.program.suggested: the programs for the goal first, '
-      'with no line under them; Show all programs lists every preset', (
+      'each with its reason; Show all programs lists every preset', (
     tester,
   ) async {
     final rig = await at(tester, OnboardingStep.goals);
     await tapText(tester, 'Bulk');
     await tapText(tester, 'Continue');
-    expect(find.text('Suggested for your goal: bulk.'), findsNothing);
+    expect(find.text('Suggested for your goal: bulk.'), findsOneWidget);
     for (final id in ['upper_lower', 'ppl']) {
       expect(
         find.text(Programs.of(id).name).hitTestable(),
         findsOneWidget,
         reason: id,
       );
+      expect(find.text(programReasons[id]!), findsOneWidget, reason: id);
     }
     final bro = find.text('Bro split');
     expect(bro.hitTestable(), findsNothing);
@@ -650,11 +652,7 @@ void main() {
     expect(title('Program'), findsOneWidget);
     expect(rig.model.state.programId, made);
     expect(rig.model.state.started, isFalse);
-    expect(
-      find.text(rig.model.state.customPrograms[made]!.name),
-      findsOneWidget,
-    );
-    expect(find.text('Your own program'), findsNothing);
+    expect(find.text('Your own program'), findsOneWidget);
     await tapText(tester, 'Continue');
     await tapText(tester, 'Skip');
     expect(rig.model.state.started, isTrue);

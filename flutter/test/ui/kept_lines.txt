@@ -3,7 +3,8 @@
 # cannot be undone), value (a number, date or state the label cannot show),
 # required (a permission, privacy statement or source), empty (the only line
 # of an empty state), label (a label, unit or heading, not a line under one),
-# W11-A (the program builder's, which W11-A owns).
+# W11-A (the program builder's, which W11-A owns), W11-E (onboarding and
+# setup, which W11-E rewrites).
 
 warn: Replaces everything logged on this phone.
 warn: Deletes the backup and backs up this phone\'s log.
@@ -45,7 +46,7 @@ label: average workout
 value: Workout in progress
 label: Next workout
 label: Train at home
-value: Enter all four 5RMs to continue.
+W11-E: Enter all four 5RMs to continue.
 label: lb
 W11-A: Workouts run in order, so a missed day moves to the next one.
 W11-A: Your exercises use different rules. Tap one to use it for all.
@@ -54,7 +55,7 @@ value: No weight yet
 W11-A: Choose your days, exercises and how each one progresses.
 required: Voice by ElevenLabs.
 label: Choose
-value: Enter all four 5RMs to start.
+W11-E: Enter all four 5RMs to start.
 value: You no longer share lifts with this person.
 value: Loading lifts…
 label: You
@@ -98,3 +99,18 @@ value: Stop cardio to log top sets.
 label: Top sets
 label: Seconds
 value: In progress
+W11-E: A made-up year of use, for testing.
+W11-E: A notification when it is time.
+W11-E: A recent 5RM for each lift, if you know it.
+W11-E: Change a lift's weight from the Workout tab.
+W11-E: For your strength percentiles and water goal.
+W11-E: Leave them empty to start light: the empty bar, 95 lb on the deadlift. The program adds weight as you go.
+W11-E: Optional: compares your lifts with lifters your age.
+W11-E: Sign in to restore your backup, or skip to start fresh.
+W11-E: Skip to start light: the empty bar, 95 lb on the deadlift. The program adds weight as you go.
+W11-E: Suggested for your goal: ${goal.label.toLowerCase()}.
+W11-E: The water goal follows your body weight and activity until you change it.
+W11-E: Turning one on asks to allow notifications.
+W11-E: Two good places to start.
+W11-E: What you train for.
+W11-E: Your exercise figure, and who you are compared with.

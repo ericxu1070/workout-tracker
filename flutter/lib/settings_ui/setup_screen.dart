@@ -93,6 +93,12 @@ class _SetupScreenState extends State<SetupScreen> {
           header: true,
           child: Txt('Starting weights', TextStyles.largeTitle),
         ),
+        const SizedBox(height: Space.sm),
+        Txt(
+          'A recent 5RM for each lift, if you know it.',
+          TextStyles.body,
+          color: p.fg2,
+        ),
         const SizedBox(height: Space.xxl),
         FiveRmRows(
           values: _values,
@@ -101,7 +107,12 @@ class _SetupScreenState extends State<SetupScreen> {
         ),
         if (message != null)
           GroupFooter(message, color: p.red)
-        else if (!empty && !ready)
+        else if (empty)
+          const GroupFooter(
+            'Leave them empty to start light: the empty bar, 95 lb on the '
+            'deadlift. The program adds weight as you go.',
+          )
+        else if (!ready)
           const GroupFooter('Enter all four 5RMs to start.'),
         const GroupHeader('Program'),
         Group(
