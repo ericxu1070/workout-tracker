@@ -309,3 +309,27 @@ Map<MuscleGroup, (double, double)> volumeBars(
       g: (frac(n), frac(targets[g] ?? g.targetSets)),
   };
 }
+
+/// [state] with the open workout's logged sets counted as a workout that
+/// ended at its last set, as Home counts them; [state] itself with none.
+AppState withOpenWorkout(AppState state) {
+  final a = state.active;
+  if (a == null || a.sets.isEmpty) return state;
+  final last = a.sets.values
+      .map((s) => s.ts)
+      .reduce((x, y) => x.isAfter(y) ? x : y);
+  final start = a.clock ? a.startedAt : last;
+  return state.apply(
+    Entry(
+      0,
+      last,
+      SessionEnd(
+        sessionId: a.id,
+        program: a.program.id,
+        day: a.day.id,
+        startedAt: start.format(),
+        durationSec: math.max(0, Stamp.secondsBetween(start, last)),
+      ),
+    ),
+  );
+}

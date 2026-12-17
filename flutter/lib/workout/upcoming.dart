@@ -12,22 +12,13 @@ import '../ui/theme.dart';
 import 'format.dart';
 import 'parts.dart';
 
-/// The workouts a week [program] plans: its weekdays, else a program of
-/// the user's own its workouts with exercises, a preset its days; 1 to 7.
-int workoutsAWeek(Program program) =>
-    (program.weekdays?.length ??
-            (program.custom
-                ? program.days.where((d) => d.slots.isNotEmpty).length
-                : program.days.length))
-        .clamp(1, 7);
-
 /// The day each of the next [n] workouts likely falls on: 7 / the program's
-/// [workoutsAWeek] days apart, rounded, counted on from the last lifting
+/// [Program.workoutsAWeek] days apart, rounded, counted on from the last lifting
 /// day, never before today. A workout in progress is today's.
 List<Day> likelyDays(AppState state, Day today, int n) {
   final last = [for (final s in state.workouts) s.startedAt.toLocalDate()]
       .fold<Day?>(null, (a, d) => a == null || d.isAfter(a) ? d : a);
-  final gap = 7 / workoutsAWeek(state.program);
+  final gap = 7 / state.program.workoutsAWeek;
   var first = today;
   if (state.active == null && last != null) {
     final next = last.plusDays(gap.round());

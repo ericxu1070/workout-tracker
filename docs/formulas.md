@@ -371,6 +371,8 @@ People drink more in the morning, so an even pace nudges less in the morning and
 **Code.** `engine/program.dart` (Kotlin `engine/Program.kt`):
 
 - A T1 or T2 stage passes when its sets' reps add up to its base volume, sets × reps (since ADR 60; Kotlin still needs every set to reach its target). A set not logged counts 0.
+- A T1 or T2 stage drops or resets only when every one of its sets is logged (Dart only, ADR 60, Eric 2026-12-16): a workout ended early keeps an unfinished lift's weight and stage, unless the reps logged already reach base volume.
+- The 5RM sheet after a missed 10×1+ offers `round5(epleyLoad(e1rm, 5))` (section 1) of the latest workout with a set of 5 or more reps of that lift, else the last 5RM (`log/commands.dart` `fiveRmGuess`, Dart only). Kotlin offers the T1's weight, which reads a single as a 5RM.
 - T1 stages 5×3+, 6×2+, 10×1+ (`program.dart:74`); on failing 10×1+, test a 5RM and restart at `round5(0.85 × 5RM)` (`program.dart:169`).
 - T2 stages 3×10, 3×8, 3×6; after 3×6 fails, restart 3×10 at the last 3×10 start weight + 15 lb (upper) or + 20 lb (lower) (`program.dart:17, 211`).
 - T3 3×15+; add 5 lb once the last set reaches 25 reps (`program.dart:84-86`).
@@ -468,7 +470,7 @@ People drink more in the morning, so an even pace nudges less in the morning and
 
 ## 19. Starting weight from past sets
 
-**Code.** `log/commands.dart:1174-1195` (Kotlin `log/Commands.kt:511`), used by the weight sheet when an exercise has no planned weight (`workout/flow.dart:240`): the best Epley e1RM of the most recent workout with that exercise, turned back into a load for the scheme's reps with `epleyLoad` (`log/stats.dart:19`, Kotlin `log/Stats.kt:26`), `e1RM / (1 + reps / 30)`, then rounded to the plates.
+**Code.** `log/commands.dart:1434` `estimate` (Kotlin `log/Commands.kt:511`), used through `nextWeight` by the weight sheet and Top sets when an exercise has no planned weight: the best Epley e1RM of the most recent workout with that exercise, turned back into a load for the scheme's reps with `epleyLoad` (`log/stats.dart:19`, Kotlin `log/Stats.kt:26`), `e1RM / (1 + reps / 30)`, then rounded to the plates.
 
 **Source.** Section 1.
 
@@ -492,10 +494,12 @@ These turn numbers into other numbers without a claim to check, so they were not
 
 ## 22. Preset programs and how often they train each muscle
 
-**Code.** `engine/programs.dart:534` (Kotlin `engine/Programs.kt:163` on): GZCLP (four workouts, A1, B1, A2, B2, each with a T1, T2 and T3), Bro split (five days: chest, back, shoulders, legs, arms), Push, pull, legs (six), Upper, lower (four), Full body (three), Chest, back, legs (three) and Chest and back, arms, legs (three). Every slot outside GZCLP runs the preset cycle (section 14), 3 sets a slot. A program's days run in order, one per workout, not on set weekdays, so how often a muscle is trained depends on how often the lifter trains.
+**Code.** `engine/programs.dart:554` (Kotlin `engine/Programs.kt:163` on): GZCLP (four workouts, A1, B1, A2, B2, each with a T1, T2 and T3, planned 3 a week, so its four workouts rotate over Monday, Wednesday and Friday: `Program.perWeek` and `workoutsAWeek`, line 517, Dart only, Eric 2026-12-17), Bro split (five days: chest, back, shoulders, legs, arms), Push, pull, legs (six), Upper, lower (four), Full body (three), Chest, back, legs (three) and Chest and back, arms, legs (three). Every slot outside GZCLP runs the preset cycle (section 14), 3 sets a slot. A program's days run in order, one per workout, not on set weekdays, so how often a muscle is trained depends on how often the lifter trains.
 
 **Sources.**
 
+- Lefever 2016 (section 13) *(full text, read 2026-12-17)*: the only schedule it gives is an "Example Monthly Schedule for 3x Per Week": "Week 1: A1, B1, A2 Week 2: B2, A1, B1 Week 3: A2, B2, A1 Week 4: B1, A2, B2".
+- The Fitness Wiki, GZCLP. <https://thefitness.wiki/routines/gzclp/> *(full text, read 2026-12-17)*: "This was laid out originally as a three day routine to be done on Mon/Wed/Fri. Since there are four different workouts, this means that you will not always be doing the same workout on the same day of the week."
 - ACSM. Progression models in resistance training for healthy adults. *Med Sci Sports Exerc* 2009;41(3):687-708. <https://pubmed.ncbi.nlm.nih.gov/19204579/> *(abstract)*: "The recommendation for training frequency is 2-3 d x wk(-1) for novice training, 3-4 d x wk(-1) for intermediate training, and 4-5 d x wk(-1) for advanced training."
 - Currier BS et al., ACSM 2026 (section 4) *(full text)*: "Our primary recommendation is that healthy adults perform RT with high effort ... at least twice weekly, with all major muscle groups being engaged", and "healthy adults are advised to complete at least two sets per exercise". On frequency at equal volume, "RT did not influence hypertrophy performed with low (1 d/wk) versus high (>5 d/wk) frequency when total volume was equated", while "strength was enhanced by RT performed with higher frequency (≥2 d/wk".
 - Schoenfeld BJ, Grgic J, Krieger J. How many times per week should a muscle be trained to maximize muscle hypertrophy? A systematic review and meta-analysis of studies examining the effects of resistance training frequency. *J Sports Sci* 2019;37(11):1286-1295. <https://pubmed.ncbi.nlm.nih.gov/30558493/> *(abstract)*: "there is strong evidence that resistance training frequency does not significantly or meaningfully impact muscle hypertrophy when volume is equated."
@@ -576,7 +580,9 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 
 **Code.**
 
-- `log/commands.dart:149` `firstWeight` (Dart only, ADR 78): with no 5RM typed, `setupLight` (line 106) starts every exercise of the program light, so no workout asks for a weight: 45 lb (the empty bar) on a barbell lift, 95 lb on the deadlift, no added weight on a bodyweight move, and 10 lb on a dumbbell, cable, machine or other lift. The four main lifts' first weights also stand in their 5RMs in the `program_start` line, so the log starts as it does in Kotlin.
+- `log/commands.dart:206` `firstWeight` (Dart only, ADR 78): with no 5RM typed, `setupLight` (line 107) starts every exercise of the program light, so no workout asks for a weight: 45 lb (the empty bar) on a barbell lift, 95 lb on the deadlift, no added weight on a bodyweight move, and 10 lb on a dumbbell, cable, machine or other lift. The four main lifts' first weights also stand in their 5RMs in the `program_start` line, so the log starts as it does in Kotlin.
+- `log/commands.dart:123` `startProgram` (Dart only, ADR 78, Eric 2026-12-16): any of the program's lifts may get a 5RM. An exercise on a typed lift starts from it (`fromFiveRm`: T1 85% and T2 65% as in section 13, a 3-week cycle's week 1 at 65% as in section 14, and a built program's exercise at `suggestLoad(e1rm(5RM, 5), reps, 3 RIR)`, section 2); every other exercise starts at its first weight. A lift left empty writes its first weight as its 5RM in `program_start`.
+- `log/commands.dart:169` `nextWeight` (Dart only): the weight a lift is done at next, the same on the workout page's weight sheet and Top sets: its own weight, else the strength model's estimate from its last workout (section 2), else its first weight.
 - `onboarding/onboarding.dart:109` `planFor` (Dart only, ADR 78): the setup's Your plan step suggests one preset and a number of workouts a week for the goal and the time a week (Less, 2 to 3 days; Normal, 3 to 4; More, 5 to 6). No goal plans as Bigger.
 
   | | Less | Normal | More |
@@ -616,12 +622,12 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 
 ## 29. Built programs: suggested sets, reps and rules
 
-**Code.** `log/commands.dart:1160` (Dart only: ADR 81 adds no Kotlin features; Kotlin reads a built program's exercises as flat 3-week cycles, `docs/log-format.md`). The guided builder suggests, for each exercise added:
+**Code.** `log/commands.dart:1217` (Dart only: ADR 81 adds no Kotlin features; Kotlin reads a built program's exercises as flat 3-week cycles, `docs/log-format.md`). The guided builder suggests, for each exercise added:
 
 - A compound barbell lift (one that works three muscles or more, first or helping, `Commands.compoundMuscles`): 3 sets of 5, adding the lift's step (5 lb upper, 10 lb lower, section 13) after every workout where each set reaches 5.
 - Any other exercise, a barbell curl or skullcrusher included: 3 sets of 8, a rep more each workout up to 10, then the step with the reps back at 8 (double progression).
 - A hold: 3 sets of 30 s, 5 s more each workout up to 45 s, where it stays: it adds no weight (`RepsPlan(45, 0)`). Double progression with nothing to add holds at its top (`Plans.advance`).
-- A new program from scratch: 3 workouts a week, each full body (`settings_ui/day_planner.dart`, `suggestedParts`). Upcoming spaces every program's workouts 7 / N days apart, rounded, N its workouts a week (its weekdays, its workouts with exercises, or a preset's workouts; `workout/upcoming.dart`, `workoutsAWeek`): at 4, the next five fall 0, 2, 4, 5 and 7 days on.
+- A new program from scratch: 3 workouts a week, each full body (`settings_ui/day_planner.dart`, `suggestedParts`). Upcoming spaces every program's workouts 7 / N days apart, rounded, N its workouts a week (its weekdays, its workouts with exercises, or a preset's workouts a week: GZCLP 3, section 22, every other preset its workouts; `engine/programs.dart`, `Program.workoutsAWeek`, read by `workout/upcoming.dart` `likelyDays`, the setup's Your plan, Home's Days trained and the New program sheet): at 3, the next five fall 0, 2, 5, 7 and 9 days on; at 4, 0, 2, 4, 5 and 7.
 
 Every number can be changed. The rules the user can pick (`engine/program.dart`, `Plans.advance`): add weight after every workout or once every 1 to 4 calendar weeks when each set reaches its reps; double progression; or keep the weight. A short workout keeps the weight; nothing deloads.
 

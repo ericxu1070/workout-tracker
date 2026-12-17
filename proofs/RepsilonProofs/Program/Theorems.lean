@@ -22,6 +22,7 @@ theorem pass_iff_reps_reach_the_scheme {tier : Tier} (ht : tier ≠ .t3) (s : Li
 
 theorem fail_moves_one_stage {tier : Tier} (ht : tier ≠ .t3) (s : Lift) (reps : List (Option ℕ))
     (inc bump : ℤ) (hsome : reps.all (·.isNone) = false)
+    (hall : logged reps (tier.stages.getD s.stage (0, 0)).1 = true)
     (hfail : total reps (tier.stages.getD s.stage (0, 0)).1 <
       (tier.stages.getD s.stage (0, 0)).1 * (tier.stages.getD s.stage (0, 0)).2)
     (hnext : s.stage + 1 < tier.stages.length) :
@@ -30,21 +31,35 @@ theorem fail_moves_one_stage {tier : Tier} (ht : tier ≠ .t3) (s : Lift) (reps 
   all_goals try exact absurd rfl ht
   all_goals
     unfold progress
-    simpa [hsome, hnext, List.getD_eq_getElem?_getD] using hfail
+    simp only [List.getD_eq_getElem?_getD] at hall hfail
+    simpa [hsome, hnext, hall, List.getD_eq_getElem?_getD] using hfail
 
 theorem t1_fail_at_last_stage_asks_for_a_5rm (s : Lift) (reps : List (Option ℕ)) (inc bump : ℤ)
-    (hsome : reps.all (·.isNone) = false) (hs : s.stage = 2)
+    (hsome : reps.all (·.isNone) = false) (hs : s.stage = 2) (hall : logged reps 10 = true)
     (hfail : total reps 10 < 10) : progress .t1 s reps inc bump = .needsFiveRm := by
   unfold progress
-  simp [hsome, hs, Tier.stages, t1Stages]
+  simp [hsome, hs, hall, Tier.stages, t1Stages]
   omega
 
 theorem t2_fail_at_last_stage_resets (s : Lift) (reps : List (Option ℕ)) (inc bump : ℤ)
-    (hsome : reps.all (·.isNone) = false) (hs : s.stage = 2) (hfail : total reps 3 < 18) :
+    (hsome : reps.all (·.isNone) = false) (hs : s.stage = 2) (hall : logged reps 3 = true)
+    (hfail : total reps 3 < 18) :
     progress .t2 s reps inc bump = .change "reset" ⟨s.cycleStart + bump, 0, s.cycleStart + bump⟩ := by
   unfold progress
-  simp [hsome, hs, Tier.stages, t2Stages]
+  simp [hsome, hs, hall, Tier.stages, t2Stages]
   omega
+
+theorem an_unlogged_set_fails_no_stage {tier : Tier} (ht : tier ≠ .t3) (s : Lift)
+    (reps : List (Option ℕ)) (inc bump : ℤ)
+    (hun : logged reps (tier.stages.getD s.stage (0, 0)).1 = false) :
+    progress tier s reps inc bump = .unchanged ∨
+      progress tier s reps inc bump = .change "weight_increase" { s with weight := s.weight + inc } := by
+  cases tier
+  all_goals try exact absurd rfl ht
+  all_goals
+    unfold progress
+    simp only [hun, Bool.not_false, ↓reduceIte]
+    split_ifs <;> simp_all
 
 theorem t3_bumps_iff_last_set_reaches_25 (s : Lift) (reps : List (Option ℕ)) (inc bump : ℤ)
     (hsome : reps.all (·.isNone) = false) (hs : s.stage = 0) (last : ℕ) (hl : reps[2]? = some (some last)) :

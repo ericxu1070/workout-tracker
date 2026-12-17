@@ -89,7 +89,7 @@ cells("tab.bar", ["Home", "Progress", "Exercises", "Account"], "tabLabel", F(1, 
 TRACK_ROOM = F(88, 360)
 for site, labels, src in (
     ("track.main", ["Cardio", "Stretch", "Workout", "Food", "Weight"], "app/track_menu.dart:124"),
-    ("track.sub", ["Quick set", "Program", "Top sets"], "app/track_menu.dart:262"),
+    ("track.sub", ["Quick log", "Program", "Top sets"], "app/track_menu.dart:262"),
 ):
     for l in labels:
         label(site, l, src)

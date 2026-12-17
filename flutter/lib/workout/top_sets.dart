@@ -154,6 +154,7 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
             const SizedBox(height: Space.x3),
             TopTable(
               state: state,
+              plates: widget.plates,
               lines: lines,
               surface: p.bg,
               onLog: widget.onLog,
@@ -194,6 +195,7 @@ class TopTable extends StatelessWidget {
   const TopTable({
     super.key,
     required this.state,
+    required this.plates,
     required this.lines,
     required this.surface,
     required this.onLog,
@@ -201,6 +203,7 @@ class TopTable extends StatelessWidget {
   });
 
   final AppState state;
+  final Plates plates;
   final List<Exercise> lines;
   final Color surface;
   final OnTopLog onLog;
@@ -256,10 +259,7 @@ class TopTable extends StatelessWidget {
                   ex: ex,
                   builtins: state.builtins,
                   logged: a.sets[topKey(ex)]?.event,
-                  defaultWeight:
-                      ex.weight ??
-                      Commands.lastTop(state, ex.id)?.weight ??
-                      Commands.suggestWeight(state, ex.id, ex.scheme.reps),
+                  defaultWeight: Commands.nextWeight(state, ex, plates),
                   current: identical(ex, next),
                   cols: cols,
                   onLog: (w, r, n, right) => onLog(
@@ -342,12 +342,14 @@ class TopSetsSheet extends StatefulWidget {
   const TopSetsSheet({
     super.key,
     required this.state,
+    required this.plates,
     required this.now,
     required this.apply,
     required this.onClose,
   });
 
   final AppState state;
+  final Plates plates;
   final Stamp Function() now;
   final Future<List<Entry>> Function(List<Event> events) apply;
   final VoidCallback onClose;
@@ -442,6 +444,7 @@ class _TopSetsSheetState extends State<TopSetsSheet> {
         const SizedBox(height: Space.lg),
         TopTable(
           state: shown,
+          plates: widget.plates,
           lines: lines,
           surface: RepsilonTheme.of(context).elevated,
           onLog: (ex, w, r, n, right) => _log(shown, ex, w, r, n, right),

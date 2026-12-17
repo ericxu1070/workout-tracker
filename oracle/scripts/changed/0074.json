@@ -1,9 +1,15 @@
 {
   "rules": [
-    "gzclp_total_reps"
+    "gzclp_total_reps",
+    "unlogged_not_failed"
   ],
   "lines": {
-    "162": "{\"v\":2,\"seq\":162,\"ts\":\"2024-04-03T22:43:49-04:00\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t1\",\"kind\":\"weight_increase\",\"from_weight\":80,\"to_weight\":85,\"from_stage\":\"5x3+\",\"to_stage\":\"5x3+\",\"session_id\":\"s1712163830\"}"
+    "162": "{\"v\":2,\"seq\":161,\"ts\":\"2024-04-03T22:43:49-04:00\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t1\",\"kind\":\"weight_increase\",\"from_weight\":80,\"to_weight\":85,\"from_stage\":\"5x3+\",\"to_stage\":\"5x3+\",\"session_id\":\"s1712163830\"}"
   },
-  "steps": {}
+  "dropped": [
+    157
+  ],
+  "steps": {
+    "40": 1
+  }
 }

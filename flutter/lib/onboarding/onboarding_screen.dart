@@ -388,7 +388,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         model.apply(Commands.chooseLight(model.state, id));
     int perWeek(Program prog) => prog.id == plan.program
         ? plan.perWeek
-        : prog.days.length.clamp(time.fewest, time.most);
+        : prog.workoutsAWeek.clamp(time.fewest, time.most);
     final suggested = [plan.program, otherProgram(aim, plan)];
     final rows = [
       for (final s in state.customPrograms.values) s,
@@ -473,8 +473,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     void next() => _next(OnboardingStep.startingWeights);
     final level = Level.of(model.prefs.level) ?? Level.regular;
     final open = level.fiveRmsFirst || _knowFiveRms;
-    final parsed = parseFiveRms(_fiveRms);
-    final ready = parsed.values.every((v) => v != null);
+    final typed = typedFiveRms(_fiveRms, programLifts(state));
     final light = PillButton(
       open ? 'Skip' : 'Continue',
       () async {
@@ -522,17 +521,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 () async {
                   final st = model.state;
                   await model.apply(
-                    st.started
-                        ? const []
-                        : Commands.setup({
-                            for (final MapEntry(:key, :value) in parsed.entries)
-                              key: value!,
-                          }, st.programId),
+                    st.started ? const [] : Commands.startProgram(st, typed!),
                   );
                   next();
                 },
                 primary: true,
-                enabled: ready,
+                enabled: typed?.isNotEmpty ?? false,
                 writes: true,
               ),
             ]
@@ -541,11 +535,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ? [
               FiveRmRows(
                 values: _fiveRms,
-                program: state.programId,
+                state: state,
                 onChanged: (lift, v) => setState(() => _fiveRms[lift] = v),
               ),
-              if (!ready && _fiveRms.values.any((v) => v.isNotEmpty))
-                const GroupFooter('Enter all four 5RMs to continue.'),
+              if (typed == null) const GroupFooter(fiveRmRange),
             ]
           : [
               FirstWeights(state),

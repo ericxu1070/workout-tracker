@@ -169,14 +169,14 @@ void main() {
       ]);
       h.seed(Commands.start(h.state, h.clock));
       final squat = h.state.sessionExercises().first;
-      for (var i = 1; i <= 9; i++) {
+      for (var i = 1; i <= 10; i++) {
         h.wait(90);
         h.seed(
           Commands.logSet(
             h.state,
             squat,
             i,
-            1,
+            i == 10 ? 0 : 1,
             squat.weight!,
             h.clock,
             h.restTargets,

@@ -11,6 +11,7 @@ final class FakeAlarms implements Alarms {
   final dismissed = <HabitKind>[];
   CardioRun? cardio;
   ActiveSession? workout;
+  String? next;
   bool quickLog = false;
   bool allowed;
 
@@ -30,8 +31,9 @@ final class FakeAlarms implements Alarms {
   }
 
   @override
-  Future<void> syncWorkout(ActiveSession? workout) async {
+  Future<void> syncWorkout(ActiveSession? workout, [String? next]) async {
     this.workout = workout?.clock == true ? workout : null;
+    this.next = this.workout == null ? null : next;
     if (this.workout == null) rest = null;
   }
 

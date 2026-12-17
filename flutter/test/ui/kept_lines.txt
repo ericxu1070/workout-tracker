@@ -44,13 +44,11 @@ label: average workout
 value: Workout in progress
 label: Next workout
 label: Train at home
-value: Enter all four 5RMs to continue.
 label: lb
 value: No weight yet
 value: Suggested
 required: Voice by ElevenLabs.
 label: Choose
-value: Enter all four 5RMs to start.
 value: You no longer share lifts with this person.
 value: Loading lifts…
 label: You

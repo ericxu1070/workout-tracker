@@ -3,6 +3,7 @@ import '../engine/cycle.dart';
 import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../engine/programs.dart';
+import '../engine/strength.dart';
 import '../stretch/stretch_move.dart';
 import '../stretch/stretch_moves.dart';
 import '../stretch/stretch_routine.dart';
@@ -115,6 +116,62 @@ abstract final class Commands {
     ];
     return [...start, ...lightWeights(_fold(state, start))];
   }
+
+  /// Starts [state]'s program from the 5RMs typed, any of them or none:
+  /// each of its exercises on a typed lift starts at [fromFiveRm], and every
+  /// other one light, at [firstWeight], so no workout asks for a weight.
+  static List<Event> startProgram(AppState state, Map<Lift, int> fiveRm) {
+    if (fiveRm.isEmpty) return setupLight(state);
+    final start = [
+      ProgramStart(
+        fiveRm: {
+          for (final l in Lift.values)
+            l.id: fiveRm[l] ?? firstWeight(state.builtins, l.id),
+        },
+        program: state.programId,
+      ),
+      ...setup(fiveRm, state.programId).skip(1),
+    ];
+    var s = _fold(state, start);
+    final events = [...start];
+    for (final day in s.program.days) {
+      for (final ex in s.exercisesOf(day)) {
+        final rm = fiveRm[Lift.of(ex.id)];
+        final e = startingWeight(
+          s,
+          ex,
+          rm == null ? firstWeight(s.builtins, ex.id) : fromFiveRm(ex, rm),
+        );
+        events.addAll(e);
+        s = _fold(s, e);
+      }
+    }
+    return events;
+  }
+
+  /// What [ex] starts at from its lift's 5RM [rm]: GZCLP's 85% at T1 and
+  /// 65% at T2, a 3-week cycle's week 1 at 65%, and under a [Plan] the load
+  /// for its reps that leaves the custom tier's reps in reserve.
+  static int fromFiveRm(Exercise ex, int rm) => switch (ex.tier) {
+    Tier.t1 => Progression.t1FromFiveRm(rm),
+    Tier.t2 => Progression.t2FromFiveRm(rm),
+    _ when ex.plan != null => suggestLoad(
+      e1rm(rm.toDouble(), 5),
+      ex.scheme.reps,
+      targetRir(ex.tier),
+    ),
+    _ => Cycle.baseFromFiveRm(rm),
+  };
+
+  /// The weight [ex] is done at next, the one every screen shows and
+  /// prefills: its own, else an estimate from its last workout, else a
+  /// light first weight.
+  static int nextWeight(AppState state, Exercise ex, Plates plates) =>
+      ex.weight ??
+      estimate(state, ex, plates) ??
+      (state.builtins.factor(ex.id, state.exerciseMeta[ex.id]) != null
+          ? 0
+          : firstWeight(state.builtins, ex.id));
 
   /// Chooses program [id] and, once started, gives each of its exercises
   /// with no weight its [firstWeight].
@@ -794,7 +851,7 @@ abstract final class Commands {
             ),
           );
         case NeedsFiveRm():
-          final rm = round5((newFiveRm ?? from).toDouble());
+          final rm = round5((newFiveRm ?? fiveRmGuess(state, ex)).toDouble());
           final to = Progression.t1Reset(rm);
           out.add(
             ProgressionEvent(
@@ -1401,6 +1458,27 @@ abstract final class Commands {
             );
     }
     return null;
+  }
+
+  /// The 5RM to offer for [ex]: from its latest workout with a set of 5
+  /// reps or more, else the 5RM it last started from; never read off a set
+  /// of fewer than 5 reps.
+  static int fiveRmGuess(AppState state, Exercise ex) {
+    final daily = state.dailyBodyWeight();
+    for (final s in state.records.reversed) {
+      final b = best(
+        s.startedAt,
+        [
+          for (final x in s.sets)
+            if (x.exercise == ex.id && x.actualReps >= 5) x,
+        ],
+        state.builtins,
+        state.exerciseMeta,
+        daily.inEffect(s.startedAt.toLocalDate()),
+      );
+      if (b != null && b.e1rm > 0) return round5(epleyLoad(b.e1rm, 5));
+    }
+    return state.fiveRm[ex.id] ?? 0;
   }
 
   static const splitNameMax = 40;
