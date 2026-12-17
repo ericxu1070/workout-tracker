@@ -157,7 +157,6 @@ BARS = [
     ("bar.setup", ["Restore log", "Start program"], "settings_ui/setup_screen.dart:66"),
     ("bar.skip", ["Skip", "Save 1000.0 lb"], "onboarding/onboarding_screen.dart:571"),
     ("bar.skip2", ["Skip", "Continue"], "onboarding/onboarding_screen.dart:297"),
-    ("bar.finish", ["Finish setup"], "onboarding/onboarding_screen.dart:264"),
     ("bar.gym", ["Save pass"], "account/gym_pass_ui.dart:378"),
     ("bar.routine", ["Start routine"], "stretch_ui/routine_screen.dart:84"),
     ("bar.player", ["Log routine"], "stretch_ui/player_screen.dart:140"),
