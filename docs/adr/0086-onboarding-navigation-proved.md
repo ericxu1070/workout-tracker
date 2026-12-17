@@ -26,7 +26,7 @@ W11-E made the first-run setup one question a screen (ADR 78), with a step that 
   | Back at every setup step keeps its answers and its scroll | E: `flutter/test/onboarding/onboarding_test.dart` (onboarding.back, onboarding.leave, the resume test) | | |
 
 - **Each setup screen keeps its scroll by key.** The setup shows one step at a time, so a step's scrollable leaves the tree when the next one slides in. Its page carries `PageStorageKey((step, screen))`, and Back restores the scroll the step had. This is the one `PageStorageKey` in the app; every other scrollable still keeps its place by staying alive (ADR 73).
-- **Model only.** The slide between steps, the account step's network calls and W11-A's Your days screens (the model counts their screens; their content is W11-A's) are not modeled. Your days' edits made before a kill are lost: the setup resumes on its first screen.
+- **Model only.** The slide between steps, the account step's network calls and what Your days' screens hold are not modeled: the model counts a step's screens, and the app counts Your days' as `DayPlanner.screens`, which grows and shrinks as muscles are picked. Your days' edits made before a kill are lost: the setup resumes on its first screen.
 
 ## Consequences
 

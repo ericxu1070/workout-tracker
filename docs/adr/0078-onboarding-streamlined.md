@@ -34,7 +34,7 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
   - **Goal**: Stronger, Bigger, Leaner, written to `body_goal` as `stronger`, `bulk` and `loseWeight`; a saved `recomp` shows as Leaner. "No goal" is a text link that clears the goal and moves on.
   - **Time a week**: Less (2 to 3 days), Normal (3 to 4), More (5 to 6), each with its hours a week from the plan's minutes a workout. Saved as `week_time`.
   - **Your plan**: the preset `planFor` picks for the goal and the time (`docs/formulas.md` section 28), its facts (how often each muscle is trained a week, the minutes a workout, and the cardio minutes where the plan has the cardio goal) and its week as days, each with a figure and muscle chips. Below it the user's own programs and the goal's other preset; "See other programs" opens the full picker in place, and "Build your own" opens the program builder.
-  - **Your days**: the program's days, from W11-A's shared screen once it lands.
+  - **Your days**: the plan's workouts one screen each, its muscles and then each muscle's exercises, on the program builder's screens (`DayPlanner`, `DayPage`, ADR 82). Hacker may leave a workout with no muscles; Noob and Regular get the builder's regular mode, which starts from the plan's exercises. Untouched, the preset stays in use. Changed, the last screen's Continue (or Leave) saves the workouts as a program of the user's own, named "My" and the preset's name, and puts it in use; walking the step again saves it in place and writes nothing when nothing changed.
   - **Starting weights**: Noob and Regular see the light start's weights and "I know my 5RMs", which opens the 5RM rows; Hacker sees the rows first, with Skip for the light start.
   - **Finish**: the first workout's name and weights, "Start first workout", which opens it with nothing asked, and "Later".
 - **The profile is asked when it matters (W11-E).** Your body, Body weight and Reminders left the setup. Your body is asked on a lift's Percentile, as a "Your body" row above Strength; Body weight by the weigh-in sheet that already asks it (Track, Home, the weigh-in reminder); Reminders on Home's one optional "Finish your profile" card. The card lists the three still open, each opening its page, and "Not now" hides it. The card and the row show only for a setup finished in this version (`profile_due`), so an install set up before sees nothing new. A setup killed on Body, BodyWeight or Reminders resumes as done.
@@ -71,6 +71,7 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
 ## Code paths
 
 - `flutter/lib/onboarding/onboarding.dart` (`Onboarding`, `Level`, `Aim`, `WeekTime`, `planFor`, `StepLog`), `onboarding_screen.dart`, `profile.dart` (`ProfileCard`, `ProfileBodyPage`)
+- `flutter/lib/settings_ui/day_planner.dart` (`DayPlanner`, `DayPage`, W11-A's)
 - `flutter/lib/home/home_screen.dart` (`profile`), `flutter/lib/exercises/standing.dart` (`onBody`), `flutter/lib/main.dart`
 - `flutter/lib/log/commands.dart` (`setupLight`, `chooseLight`, `lightWeights`, `firstWeight`)
 - `flutter/lib/settings_ui/setup_screen.dart` (`SetupScreen`, `FiveRmRows`), `body_goal.dart` (`BodyGoal`, `BodyGoalTiles`, `programReasons`), `settings_nav.dart` (`buildProgram`), `settings_screen.dart` (Goals page)

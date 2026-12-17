@@ -61,6 +61,12 @@ Future<Rig> at(
   return rig;
 }
 
+/// Taps the top bar's Back, not a "Back" muscle on Your days.
+Future<void> goBack(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('Back').first);
+  await settle(tester);
+}
+
 /// Taps the first [text] on screen, past copies a closed list still holds.
 Future<void> tapShown(WidgetTester tester, String text) async {
   await tester.tap(find.text(text).hitTestable().first);
@@ -128,10 +134,10 @@ void main() {
       final rig = Rig(prefStore: store);
       await launch(tester, rig);
       expect(title('Time a week'), findsOneWidget);
-      await tapLabel(tester, 'Back');
+      await goBack(tester);
       expect(title('Your goal'), findsOneWidget);
       expect(checked(tester, 'Bigger'), isTrue);
-      await tapLabel(tester, 'Back');
+      await goBack(tester);
       expect(checked(tester, 'Noob · Lv 0'), isTrue);
       expect(rig.prefs.level, 'noob');
 
@@ -259,9 +265,9 @@ void main() {
       ('Goals', 'Bigger'),
       ('Level', 'Hacker · Lv 99'),
     ]) {
-      await tapLabel(tester, 'Back');
+      await goBack(tester);
       while (back == 'Program' && rig.prefs.onboarding == 'Days') {
-        await tapLabel(tester, 'Back');
+        await goBack(tester);
       }
       expect(rig.prefs.onboarding, back);
       if (back == 'Program') expect(scrolled(tester), planScroll);
@@ -274,7 +280,7 @@ void main() {
       await tapText(tester, 'Continue');
     }
     expect(rig.prefs.onboarding, 'Days');
-    await tapLabel(tester, 'Back');
+    await goBack(tester);
     expect(rig.prefs.onboarding, 'Program');
     expect(scrolled(tester), planScroll);
     await tester.dragUntilVisible(
@@ -632,7 +638,7 @@ void main() {
 
     Future<void> backToFirst() async {
       while (find.text('What should Workout A train?').evaluate().isEmpty) {
-        await tapLabel(tester, 'Back');
+        await goBack(tester);
       }
     }
 
@@ -640,7 +646,7 @@ void main() {
     expect(rig.model.state.programId, preset);
     expect(rig.lines, isEmpty);
 
-    await tapLabel(tester, 'Back');
+    await goBack(tester);
     await backToFirst();
     await tapText(tester, 'Calves');
     await walk();
@@ -648,12 +654,12 @@ void main() {
     expect(rig.model.state.programId, own);
     final lines = rig.lines.length;
 
-    await tapLabel(tester, 'Back');
+    await goBack(tester);
     await backToFirst();
     await walk();
     expect(rig.lines, hasLength(lines));
 
-    await tapLabel(tester, 'Back');
+    await goBack(tester);
     await backToFirst();
     await tapText(tester, 'Calves');
     await tapLabel(tester, 'Leave setup');
