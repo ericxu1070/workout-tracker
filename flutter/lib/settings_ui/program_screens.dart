@@ -596,7 +596,7 @@ class NewSplitSheet extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Txt(prog.name, TextStyles.body, maxLines: 2),
+                            Txt(prog.name, TextStyles.body),
                             Padding(
                               padding: const EdgeInsets.only(top: Space.xs),
                               child: DayStrip(prog),
