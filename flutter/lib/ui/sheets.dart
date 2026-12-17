@@ -302,7 +302,9 @@ class SheetTitle extends StatelessWidget {
 }
 
 /// A one-line text field on a filled 52 dp box, an exercise name by default:
-/// sentence capitals, cut at [max] characters.
+/// sentence capitals, cut at [max] characters, the count against [max]
+/// showing from ten short of it. With [selectAll], focus selects the whole
+/// name, so typing replaces it.
 class NameField extends StatefulWidget {
   const NameField(
     this.value,
@@ -310,12 +312,14 @@ class NameField extends StatefulWidget {
     super.key,
     this.placeholder = 'Name, e.g. Face pull',
     this.max = 40,
+    this.selectAll = false,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
   final String placeholder;
   final int max;
+  final bool selectAll;
 
   @override
   State<NameField> createState() => _NameFieldState();
@@ -324,6 +328,19 @@ class NameField extends StatefulWidget {
 class _NameFieldState extends State<NameField> {
   late final _text = TextEditingController(text: widget.value);
   final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (_focus.hasFocus && widget.selectAll) {
+        _text.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _text.text.length,
+        );
+      }
+    });
+  }
 
   @override
   void didUpdateWidget(NameField old) {
@@ -354,29 +371,52 @@ class _NameFieldState extends State<NameField> {
             color: p.fill,
             borderRadius: BorderRadius.circular(Radii.md),
           ),
-          child: Stack(
-            alignment: AlignmentDirectional.centerStart,
+          child: Row(
             children: [
-              if (widget.value.isEmpty)
-                ExcludeSemantics(
-                  child: Txt(
-                    widget.placeholder,
-                    TextStyles.body,
-                    color: p.fg3,
-                    maxLines: 1,
-                  ),
+              Expanded(
+                child: Stack(
+                  alignment: AlignmentDirectional.centerStart,
+                  children: [
+                    if (widget.value.isEmpty)
+                      ExcludeSemantics(
+                        child: Txt(
+                          widget.placeholder,
+                          TextStyles.body,
+                          color: p.fg3,
+                          maxLines: 1,
+                        ),
+                      ),
+                    EditableText(
+                      controller: _text,
+                      focusNode: _focus,
+                      style: TextStyles.body.copyWith(color: p.fg),
+                      textHeightBehavior: TextStyles.trim,
+                      cursorColor: p.accent,
+                      backgroundCursorColor: p.fg3,
+                      maxLines: 1,
+                      textCapitalization: TextCapitalization.sentences,
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(widget.max),
+                      ],
+                      onChanged: widget.onChanged,
+                    ),
+                  ],
                 ),
-              EditableText(
-                controller: _text,
-                focusNode: _focus,
-                style: TextStyles.body.copyWith(color: p.fg),
-                textHeightBehavior: TextStyles.trim,
-                cursorColor: p.accent,
-                backgroundCursorColor: p.fg3,
-                maxLines: 1,
-                textCapitalization: TextCapitalization.sentences,
-                inputFormatters: [LengthLimitingTextInputFormatter(widget.max)],
-                onChanged: widget.onChanged,
+              ),
+              ListenableBuilder(
+                listenable: _text,
+                builder: (context, _) => _text.text.length < widget.max - 10
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: Space.sm,
+                        ),
+                        child: Txt(
+                          '${_text.text.length}/${widget.max}',
+                          TextStyles.tabularOf(TextStyles.footnote),
+                          color: p.fg2,
+                        ),
+                      ),
               ),
             ],
           ),

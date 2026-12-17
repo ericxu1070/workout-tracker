@@ -107,8 +107,10 @@ def planAdvance (p : Plan) (s : PlanSt) (reps : List (Option ℕ)) (sets bottom 
         some ("weight_increase", ⟨max 0 (s.weight + delta), s.reps, week⟩)
       else none
   | .reps top =>
-      if earned reps (sets, top) then some ("weight_increase", ⟨max 0 (s.weight + delta), bottom, week⟩)
-      else if earned reps (sets, s.reps) then some ("stage_change", ⟨s.weight, min top (s.reps + step), s.week⟩)
+      if earned reps (sets, top) ∧ delta ≠ 0 then
+        some ("weight_increase", ⟨max 0 (s.weight + delta), bottom, week⟩)
+      else if s.reps < top ∧ earned reps (sets, s.reps) then
+        some ("stage_change", ⟨s.weight, min top (s.reps + step), s.week⟩)
       else none
   | .keep => none
 

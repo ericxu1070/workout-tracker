@@ -24,11 +24,12 @@ SheetSlot<T> showInSlot<T>(SheetSlot<T> slot, T? content) =>
 
 /// A page under one [Sheet]: [builder] lays the page out and opens sheets
 /// through its [ShowSheet]. The sheet keeps its last content while it
-/// leaves.
+/// leaves. [onOpen] hears each time it opens or closes.
 class SheetHost extends StatefulWidget {
-  const SheetHost({super.key, required this.builder});
+  const SheetHost({super.key, required this.builder, this.onOpen});
 
   final Widget Function(BuildContext context, ShowSheet show) builder;
+  final ValueChanged<bool>? onOpen;
 
   @override
   State<SheetHost> createState() => _SheetHostState();
@@ -37,8 +38,10 @@ class SheetHost extends StatefulWidget {
 class _SheetHostState extends State<SheetHost> {
   SheetSlot<WidgetBuilder> _slot = (open: null, shown: null);
 
-  void _show(WidgetBuilder? content) =>
-      setState(() => _slot = showInSlot(_slot, content));
+  void _show(WidgetBuilder? content) {
+    setState(() => _slot = showInSlot(_slot, content));
+    widget.onOpen?.call(content != null);
+  }
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -489,7 +492,7 @@ class DayStrip extends StatelessWidget {
         f?.label ?? (d.slots.isEmpty ? 'no exercises' : 'muscles not known');
     return Semantics(
       label:
-          '${plural(days.length, 'day').replaceAll(nb, ' ')}: '
+          '${plural(days.length, 'workout').replaceAll(nb, ' ')}: '
           '${days.map((d) => said(d.$1, d.$2)).join(', ')}',
       child: Wrap(
         spacing: Space.xs,
