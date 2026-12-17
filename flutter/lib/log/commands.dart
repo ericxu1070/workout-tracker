@@ -122,6 +122,25 @@ abstract final class Commands {
     scheme: wave?.key,
   );
 
+  static ProgressionEvent _planEvent(
+    Exercise ex,
+    ChangeKind kind,
+    PlanState to,
+    String? sessionId,
+  ) => ProgressionEvent(
+    exercise: ex.id,
+    tier: Tier.custom.id,
+    kindId: kind.id,
+    fromWeight: ex.weight,
+    toWeight: to.weight,
+    fromStage: ex.weight == null ? null : ex.scheme.label,
+    toStage: Scheme(ex.scheme.sets, to.reps, false).label,
+    sessionId: sessionId,
+    cycleWeek: 1,
+    cycleBase: to.weight,
+    scheme: ex.stateKey,
+  );
+
   static ProgressionEvent _cycleEventOf(
     AppState state,
     Exercise ex,
@@ -309,7 +328,13 @@ abstract final class Commands {
     if (ex.weight != null) return const [];
     final w = _atLeast0(round5(weight.toDouble()));
     return [
-      if (ex.tier.cyclic)
+      if (ex.plan != null)
+        _planEvent(ex, ChangeKind.initial, (
+          weight: w,
+          reps: ex.scheme.reps,
+          week: 0,
+        ), null)
+      else if (ex.tier.cyclic)
         _cycleEvent(
           ex.id,
           ChangeKind.initial,
@@ -578,6 +603,18 @@ abstract final class Commands {
     if (ex.swappedFrom != null) return const [];
     final from = ex.weight;
     if (from == null) return startingWeight(state, ex, weight);
+    if (ex.plan != null) {
+      final to = _atLeast0(round5(weight.toDouble()));
+      return to == from
+          ? const []
+          : [
+              _planEvent(ex, ChangeKind.manualEdit, (
+                weight: to,
+                reps: ex.scheme.reps,
+                week: 0,
+              ), null),
+            ];
+    }
     if (ex.tier.cyclic) {
       final c = state.cycleState(ex.id, ex.wave);
       if (c == null) return const [];
@@ -643,6 +680,7 @@ abstract final class Commands {
     String? sessionId,
     int? newFiveRm,
     List<int?> Function(Exercise) repsOf,
+    Day today,
   ) {
     final seen = <(String, Tier)>{};
     final out = <ProgressionEvent>[];
@@ -651,6 +689,32 @@ abstract final class Commands {
       final from = ex.weight;
       if (from == null) continue;
       final reps = repsOf(ex);
+      if ((ex.plan, ex.wave, ex.stateKey) case (
+        final plan?,
+        final wave?,
+        final key?,
+      )) {
+        final step = Plans.advance(
+          plan,
+          (
+            weight: from,
+            reps: ex.scheme.reps,
+            week:
+                state.planMarks[(ex.id, key)]?.week ??
+                Plans.weekOf(today.epochDay),
+          ),
+          reps,
+          sets: ex.scheme.sets,
+          bottom: wave.reps.first,
+          week: Plans.weekOf(today.epochDay),
+          delta: state.planDelta(ex.id, plan),
+          repStep: state.builtins.hold(ex.id) ? Plans.holdStep : 1,
+        );
+        if (step != null) {
+          out.add(_planEvent(ex, step.$1, step.$2, sessionId));
+        }
+        continue;
+      }
       if (ex.tier.cyclic) {
         final c = state.cycleState(ex.id, ex.wave);
         if (c == null) continue;
@@ -709,6 +773,7 @@ abstract final class Commands {
         a.id,
         newFiveRm,
         (ex) => reps(state, ex),
+        now.date,
       ),
       SessionEnd(
         sessionId: a.id,
@@ -781,6 +846,7 @@ abstract final class Commands {
         a.id,
         null,
         (ex) => _topReps(a, ex),
+        now.date,
       ),
       SessionEnd(
         sessionId: a.id,
@@ -873,6 +939,7 @@ abstract final class Commands {
         null,
         null,
         (ex) => List.filled(ex.scheme.sets, ex.scheme.reps),
+        _anyTime.date,
       )) {
         s = s.apply(Entry(0, _anyTime, e));
       }
@@ -1052,7 +1119,7 @@ abstract final class Commands {
   }
 
   static Program _withDays(Program p, List<ProgramDay> days) =>
-      Program(p.id, p.name, days, p.from);
+      Program(p.id, p.name, days, p.from, p.weekdays);
 
   static ProgramDay _withSlots(ProgramDay d, List<Slot> slots) =>
       ProgramDay(d.id, d.title, slots);
@@ -1063,7 +1130,11 @@ abstract final class Commands {
       : const [];
 
   static List<Event> renameSplit(AppState state, String id, String name) =>
-      _editSplit(state, id, (p) => Program(p.id, _label(name), p.days, p.from));
+      _editSplit(
+        state,
+        id,
+        (p) => Program(p.id, _label(name), p.days, p.from, p.weekdays),
+      );
 
   static List<Event> addDay(AppState state, String id, String title) =>
       _editSplit(state, id, (p) {
@@ -1589,6 +1660,12 @@ bool _sameProgram(Program a, Program b) =>
     a.name == b.name &&
     a.from == b.from &&
     _sameList(
+      a.weekdays ?? const [],
+      b.weekdays ?? const [],
+      (x, y) => x == y,
+    ) &&
+    (a.weekdays == null) == (b.weekdays == null) &&
+    _sameList(
       a.days,
       b.days,
       (x, y) =>
@@ -1598,7 +1675,10 @@ bool _sameProgram(Program a, Program b) =>
             x.slots,
             y.slots,
             (s, t) =>
-                s.ex == t.ex && s.tier == t.tier && _sameWave(s.wave, t.wave),
+                s.ex == t.ex &&
+                s.tier == t.tier &&
+                _sameWave(s.wave, t.wave) &&
+                s.plan == t.plan,
           ),
     );
 

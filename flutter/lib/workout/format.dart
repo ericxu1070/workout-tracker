@@ -82,6 +82,7 @@ extension Prescribe on Plates {
       week: ex.week,
       swappedFrom: ex.swappedFrom,
       wave: ex.wave,
+      plan: ex.plan,
     ),
     _ => ex,
   };

@@ -231,3 +231,110 @@ abstract final class Progression {
 }
 
 int _atLeast0(int x) => x < 0 ? 0 : x;
+
+/// How a custom program's exercise moves on, when it is not the 3-week wave.
+sealed class Plan {
+  const Plan();
+}
+
+/// Adds [lb] once every [weeks] weeks, or every workout at 0, after a workout
+/// where every set reached its reps.
+final class WeightPlan extends Plan {
+  const WeightPlan(this.weeks, this.lb);
+
+  final int weeks;
+  final int lb;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WeightPlan && other.weeks == weeks && other.lb == lb;
+
+  @override
+  int get hashCode => Object.hash(weeks, lb);
+}
+
+/// Double progression: more reps each workout up to [top], then [lb] more
+/// and back to the bottom of the range.
+final class RepsPlan extends Plan {
+  const RepsPlan(this.top, this.lb);
+
+  final int top;
+  final int lb;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RepsPlan && other.top == top && other.lb == lb;
+
+  @override
+  int get hashCode => Object.hash(top, lb);
+}
+
+final class KeepPlan extends Plan {
+  const KeepPlan();
+
+  @override
+  bool operator ==(Object other) => other is KeepPlan;
+
+  @override
+  int get hashCode => 0;
+}
+
+/// An exercise under a [Plan]: its weight, the reps it aims for, and the
+/// week its weight last changed.
+typedef PlanState = ({int weight, int reps, int week});
+
+abstract final class Plans {
+  static const weeksMax = 4;
+  static const lbMax = 50;
+  static const holdStep = 5;
+
+  static bool valid(Plan plan, int bottom, int repsMax) => switch (plan) {
+    WeightPlan(:final weeks, :final lb) =>
+      weeks >= 0 && weeks <= weeksMax && lb >= 0 && lb <= lbMax,
+    RepsPlan(:final top, :final lb) =>
+      top >= bottom && top <= repsMax && lb >= 0 && lb <= lbMax,
+    KeepPlan() => true,
+  };
+
+  /// Monday-based week number of [epochDay], counted from 1970-01-05.
+  static int weekOf(int epochDay) {
+    final d = epochDay + 3;
+    return (d - d % 7) ~/ 7;
+  }
+
+  static (ChangeKind, PlanState)? advance(
+    Plan plan,
+    PlanState s,
+    List<int?> reps, {
+    required int sets,
+    required int bottom,
+    required int week,
+    required int delta,
+    required int repStep,
+  }) {
+    if (reps.every((r) => r == null)) return null;
+    bool hit(int target) =>
+        reps.length >= sets &&
+        reps.take(sets).every((r) => r != null && r >= target);
+    PlanState up(int r) =>
+        (weight: _atLeast0(i32(s.weight + delta)), reps: r, week: week);
+    return switch (plan) {
+      WeightPlan(:final weeks)
+          when hit(s.reps) && (weeks == 0 || week - s.week >= weeks) =>
+        (ChangeKind.weightIncrease, up(s.reps)),
+      RepsPlan(:final top) when hit(top) => (
+        ChangeKind.weightIncrease,
+        up(bottom),
+      ),
+      RepsPlan(:final top) when hit(s.reps) => (
+        ChangeKind.stageChange,
+        (
+          weight: s.weight,
+          reps: s.reps + repStep > top ? top : s.reps + repStep,
+          week: s.week,
+        ),
+      ),
+      _ => null,
+    };
+  }
+}
