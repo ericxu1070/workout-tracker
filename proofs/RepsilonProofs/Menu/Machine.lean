@@ -17,7 +17,7 @@ def Target.bubble : Target → Option ℕ
 def Target.keeps (p t : Target) : Bool := t == p || (p.bubble.isSome && t.bubble == p.bubble)
 
 inductive Haptic where
-  | tap | tick
+  | tap | tick | release
 deriving DecidableEq, Repr
 
 inductive Finger where
@@ -95,7 +95,7 @@ def Track.tapAt (t : Target) (m : Track) : Track × List Haptic × List ℕ :=
 
 def Track.liftAt (t : Target) (m : Track) : Track × List Haptic × List ℕ :=
   match (m.follow true t).1.captured with
-  | some i => (((m.follow true t).1.pick i).1, (m.follow true t).2 ++ [.tap],
+  | some i => (((m.follow true t).1.pick i).1, (m.follow true t).2 ++ [.release],
       ((m.follow true t).1.pick i).2)
   | none => ((m.follow true t).1.close, (m.follow true t).2, [])
 
@@ -183,15 +183,15 @@ theorem a_rest_on_workout_ticks_once_as_it_catches_and_once_as_it_blooms :
 
 theorem still_a_lift_on_a_caught_bubble_opens_it :
     let r := run true [.hold, .move .off, .move (.on 3), .up]
-    r.haptics = [.tap, .tick, .tap] ∧ r.picks = [3] := by decide +kernel
+    r.haptics = [.tap, .tick, .release] ∧ r.picks = [3] := by decide +kernel
 
 theorem workout_s_three_bloom_again_at_once_while_they_still_fall :
     let r := run false [.hold, .move (.on 2), .wait, .move .off, .move (.on 2), .wait, .up]
-    r.haptics = [.tap, .tick, .tick, .tick, .tap] ∧ r.picks = [2] := by decide +kernel
+    r.haptics = [.tap, .tick, .tick, .tick, .release] ∧ r.picks = [2] := by decide +kernel
 
 theorem still_they_wait_for_a_rest_again :
     let r := run true [.hold, .move (.on 2), .wait, .move .off, .move (.on 2), .wait, .up]
-    r.haptics = [.tap, .tick, .tick, .tick, .tick, .tap] ∧ r.picks = [2] := by decide +kernel
+    r.haptics = [.tap, .tick, .tick, .tick, .tick, .release] ∧ r.picks = [2] := by decide +kernel
 
 theorem a_catch_holds_past_its_edge_until_it_lets_go :
     (run false [.hold, .move (.on 3), .move (.near 3), .up]).picks = [3] ∧
@@ -290,11 +290,11 @@ theorem a_moved_press_lifts_as_a_drag (p t : Target) (m : Track) :
     m.liftTapping p t = m.liftAt t := by
   simp [Track.liftTapping, tapAt_closed _ _ (liftAt_closes t m)]
 
-theorem a_press_moved_within_the_tap_slop_opens_once_with_one_tap :
+theorem a_press_moved_within_the_tap_slop_opens_once_with_one_release :
     let r := run false [.plus, .wait, .down (.on 1), .move (.nudged 1), .up]
     let w := run false [.plus, .wait, .down (.on 2), .move (.nudged 2), .move (.on 2), .up]
-    r.haptics = [.tap, .tick, .tap] ∧ r.picks = [1] ∧
-      w.haptics = [.tap, .tick, .tap] ∧ w.picks = [2] := by decide +kernel
+    r.haptics = [.tap, .tick, .release] ∧ r.picks = [1] ∧
+      w.haptics = [.tap, .tick, .release] ∧ w.picks = [2] := by decide +kernel
 
 theorem one_haptic_per_action (m : Track) (e : Event) : (m.step e).2.1.length ≤ 1 := by
   cases e with
@@ -333,7 +333,7 @@ theorem follow_open (lift : Bool) (t : Target) (m : Track) :
 theorem lift_picks_what_the_finger_caught (m : Track)
     (hf : m.finger = .held ∨ m.finger = .drag ∨ ∃ p, m.finger = .nudge p) (ho : m.isOpen = true) :
     (m.step .up).1.isOpen = false ∧ (m.step .up).1.finger = .none ∧
-      (m.step .up).2.1 = ((m.follow true m.pos).1.captured.map fun _ => Haptic.tap).toList ∧
+      (m.step .up).2.1 = ((m.follow true m.pos).1.captured.map fun _ => Haptic.release).toList ∧
       (m.step .up).2.2 = (m.follow true m.pos).1.captured.toList := by
   have hm : (m.step .up) = m.liftAt m.pos := by
     rcases hf with hf | hf | ⟨p, hf⟩ <;> simp [Track.step, Track.onUp, hf, a_moved_press_lifts_as_a_drag]
@@ -375,6 +375,14 @@ theorem liftAt_picks_visible (t : Target) (m : Track) (i : ℕ) (h : i ∈ (m.li
 theorem a_lift_never_ticks (t : Target) (m : Track) : Haptic.tick ∉ (m.liftAt t).2.1 := by
   unfold Track.liftAt
   split <;> simp [lift_follow_quiet]
+
+theorem a_tap_never_releases (t : Target) (m : Track) : Haptic.release ∉ (m.tapAt t).2.1 := by
+  unfold Track.tapAt
+  split_ifs
+  · simp
+  · split
+    · split_ifs <;> simp
+    · simp
 
 theorem picks_only_what_shows (m : Track) (e : Event) (i : ℕ) (h : i ∈ (m.step e).2.2) :
     m.visible i = true := by

@@ -90,6 +90,7 @@ List<String> haptics(List<String> calls) => [
 
 const tapHaptic = 'HapticFeedback.vibrate HapticFeedbackType.mediumImpact';
 const tickHaptic = 'HapticFeedback.vibrate HapticFeedbackType.lightImpact';
+const releaseHaptic = 'HapticFeedback.vibrate';
 
 Future<void> back(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
@@ -487,9 +488,8 @@ void main() {
 
   testWidgets('Track: press, drag onto a bubble and lift opens its page; a '
       'tap as the menu opens, a tick each time the finger catches a bubble '
-      'and none while it stays on one, and one tap for the pick', (
-    tester,
-  ) async {
+      'and none while it stays on one, and one heavier release click for '
+      'the pick', (tester) async {
     final calls = platformCalls(tester);
     await launch(tester, weighed());
     final g = await hold(tester);
@@ -510,7 +510,7 @@ void main() {
       tickHaptic,
       tickHaptic,
       tickHaptic,
-      tapHaptic,
+      releaseHaptic,
     ]);
   });
 

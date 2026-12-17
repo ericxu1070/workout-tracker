@@ -10,6 +10,7 @@ import '../stretch/coach_lines.dart';
 import '../stretch/stretch_coach.dart';
 import '../stretch/stretch_schedule.dart';
 import '../stretch/voice_pick.dart';
+import '../ui/haptics.dart';
 
 /// Plays a recorded clip from the app's assets. [play] fails when the clip
 /// cannot be loaded or played.
@@ -158,9 +159,7 @@ final class DeviceCoach implements StretchCoach {
   @override
   void play(Cue cue) {
     if (haptics) {
-      cue.words == null
-          ? HapticFeedback.selectionClick()
-          : HapticFeedback.lightImpact();
+      cue.words == null ? Haptics.selectionClick() : Haptics.lightImpact();
     }
     if (!sound) return;
     final cued = ++_cued;

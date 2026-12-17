@@ -11,6 +11,7 @@ import 'package:repsilon/stretch/coach_lines.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
 import 'package:repsilon/ui/components.dart' show GroupRow;
 import 'package:repsilon/ui/format.dart';
+import 'package:repsilon/ui/haptics.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import 'harness.dart';
@@ -33,25 +34,30 @@ Color colorOf(WidgetTester tester, String s) =>
 
 void main() {
   group('Settings root', () {
-    testWidgets('lists every page with its value, Program once started', (
-      tester,
-    ) async {
+    testWidgets('lists every page with its value, in order', (tester) async {
       final host = Host();
       await root(tester, host);
-      for (final row in [
+      const order = [
         'Settings',
-        'Account',
+        'Training',
         'Program',
         'Lifting',
-        'Goals',
         'Stretching',
+        'Goals',
+        'App',
         'Reminders',
         'Appearance',
-        'The science behind Repsilon',
+        'Haptics',
+        'Backup and sync',
+        'Account',
         'Advanced',
-      ]) {
+        'The science behind Repsilon',
+      ];
+      for (final row in order) {
         expect(text(row), findsOneWidget, reason: row);
       }
+      final tops = [for (final row in order) tester.getTopLeft(text(row)).dy];
+      expect(tops, [...tops]..sort(), reason: 'top to bottom: $order');
       expect(text('Signed out'), findsOneWidget);
       expect(text('GZCLP'), findsOneWidget);
       expect(text('After workout'), findsOneWidget);
@@ -61,10 +67,53 @@ void main() {
       expect(text('Sync failed'), findsNothing);
     });
 
-    testWidgets('before the start, Program is not listed', (tester) async {
-      await root(tester, Host(build: []));
-      expect(text('Program'), findsNothing);
-      expect(text('Lifting'), findsOneWidget);
+    testWidgets('before any workout, as after a skipped onboarding, Program '
+        'is listed and opens: a preset chosen writes chooseProgram, and '
+        'Exercises per workout opens its days', (tester) async {
+      final host = Host(build: []);
+      expect(host.model.state.started, isFalse);
+      await root(tester, host);
+      expect(text('GZCLP'), findsOneWidget);
+      await tapText(tester, 'Program');
+      expect(text('Presets'), findsOneWidget);
+      final want = lines(Commands.chooseProgram(host.model.state, 'ppl'));
+      expect(want, isNotEmpty);
+      await tapText(tester, 'Push, pull, legs');
+      expect(host.written(), want);
+      expect(host.model.state.programId, 'ppl');
+      await tapText(tester, 'Exercises per workout');
+      expect(text('Push A'), findsOneWidget);
+      expect(text('No weight yet'), findsWidgets);
+      for (var i = 0; i < 2; i++) {
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+      }
+      expect(text('Push, pull, legs'), findsOneWidget);
+    });
+
+    testWidgets('Haptics is one switch on the root, on by default; off, it '
+        'is saved and silences every haptic (ADR 79)', (tester) async {
+      addTearDown(() => Haptics.on = true);
+      final host = Host();
+      await root(tester, host);
+      expect(host.model.prefs.haptics, isTrue);
+      expect(Haptics.on, isTrue);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Haptics').last),
+        isSemantics(
+          label: 'Haptics',
+          hasToggledState: true,
+          isToggled: true,
+          hasTapAction: true,
+        ),
+      );
+      await tapLabel(tester, 'Haptics');
+      expect(host.model.prefs.haptics, isFalse);
+      expect(host.prefStore['haptics'], false);
+      expect(Haptics.on, isFalse);
+      await tapLabel(tester, 'Haptics');
+      expect(host.model.prefs.haptics, isTrue);
+      expect(Haptics.on, isTrue);
     });
 
     testWidgets("the Account slot's value, red on a problem", (tester) async {
@@ -123,6 +172,14 @@ void main() {
       final host = Host(allowed: false);
       await root(tester, host);
       expect(text('Allow notifications'), findsOneWidget);
+      expect(
+        tester.getTopLeft(text('Allow notifications')).dy,
+        greaterThan(tester.getTopLeft(text('Haptics')).dy),
+      );
+      expect(
+        tester.getTopLeft(text('Allow notifications')).dy,
+        lessThan(tester.getTopLeft(text('Backup and sync')).dy),
+      );
       expect(colorOf(tester, 'Allow notifications'), Palettes.darkBlue.accent);
       await tapText(tester, 'Allow notifications');
       expect(host.alarms.prompts, 1);
@@ -321,6 +378,14 @@ void main() {
   });
 
   group('Lifting', () {
+    testWidgets('the rest timer comes first, then the workout switches, '
+        'then the bar and plates', (tester) async {
+      await page(tester, Host(), SettingsPage.lifting);
+      final order = ['Rest timer', 'Warm-up sets', 'Bar and plates'];
+      final tops = [for (final t in order) tester.getTopLeft(text(t)).dy];
+      expect(tops, [...tops]..sort(), reason: '$order');
+    });
+
     testWidgets('bar, plates, rests and switches save to settings', (
       tester,
     ) async {

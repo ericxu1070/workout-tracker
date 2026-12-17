@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../engine/program.dart';
@@ -13,6 +12,7 @@ import '../platform/alarms.dart';
 import '../settings/prefs.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
+import '../ui/haptics.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'format.dart';
@@ -539,7 +539,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
             s.maxSec ~/ step - 1,
             (i) {
               if ((i + 1) * step != s.durationSec) {
-                HapticFeedback.selectionClick();
+                Haptics.selectionClick();
               }
               _open(_TopFinish(s.estimateSec, (i + 1) * step, s.unlogged));
             },
