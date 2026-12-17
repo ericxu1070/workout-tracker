@@ -90,7 +90,7 @@ A ` set` line on a session also prints `at=` (the set's time, or `null`) and `ga
 
 ## Inputs
 
-1. `oracle/fixtures/golden-log.jsonl`, with its digest in `golden-log.digest.txt`. The Dart tests read the same two files.
+1. `oracle/fixtures/golden-log.jsonl`, with its digest in `golden-log.digest.txt`. The Dart tests read the same two files, except that where the port changes the digest on purpose, `golden-log.changed-digest.txt` holds the digest the Dart code prints, written by it and never by hand, and the Dart tests read it instead (`flutter/test/log/golden_test.dart` `goldenDigest`), as a trap log's `.changed-digest` replaces its `.kotlin-digest`. Kotlin's `GoldenLogTest` still reads `golden-log.digest.txt`. A test fails when the changed digest differs from Kotlin's on any line outside the inverted row and the Bulgarian split squat, whose load factors are the port's own (ADR 70, Eric 2026-12-16).
 2. A corpus of generated logs, written by the seeded Kotlin generator into a folder, one `NNNNN.jsonl` per log.
 3. The owner's real log, run by the lead only, from a folder outside the repository.
 

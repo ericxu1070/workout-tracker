@@ -114,7 +114,7 @@ void main() {
       expect(epley(0.5 * 85, 12), 60);
       final load = effectiveLoad(
         const Builtins(),
-        'inverted_row',
+        'ab_wheel_rollout',
         0,
         null,
         85.0,
@@ -142,7 +142,7 @@ void main() {
       expect(
         weightFieldFor(
           const Builtins(),
-          'inverted_row',
+          'ab_wheel_rollout',
           epleyLoad(70, 5),
           85.0,
         ),
