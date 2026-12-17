@@ -17,6 +17,7 @@ import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'appearance.dart';
+import 'body_goal.dart';
 import 'program_screens.dart';
 import 'rows.dart';
 import 'science_rows.dart';
@@ -110,6 +111,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsPage.program => _program(context),
           SettingsPage.lifting => _lifting(),
           SettingsPage.goals => [
+            const SizedBox(height: Space.xxl),
+            BodyGoalTiles(prefs.bodyGoal, (g) => _set((p) => p.bodyGoal = g)),
             const SizedBox(height: Space.xxl),
             GoalRows(
               cardioGoalMin: prefs.cardioGoalMin,

@@ -340,9 +340,8 @@ void main() {
     );
   });
 
-  testWidgets('a held repeating stepper fires every 70 ms after 400 ms', (
-    tester,
-  ) async {
+  testWidgets('a held repeating stepper fires every 70 ms after 400 ms, and '
+      'every 35 ms after 13 repeats', (tester) async {
     var plus = 0;
     await tester.pumpWidget(
       host(
@@ -367,9 +366,15 @@ void main() {
     expect(plus, 1);
     await tester.pump(const Duration(milliseconds: 70 * 5));
     expect(plus, 6);
+    await tester.pump(const Duration(milliseconds: 70 * 8 - 1));
+    expect(plus, 13);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(plus, 14);
+    await tester.pump(const Duration(milliseconds: 35 * 4));
+    expect(plus, 18);
     await g.up();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(plus, 6);
+    expect(plus, 18);
   });
 
   testWidgets('a control that writes drops a second tap within 400 ms', (

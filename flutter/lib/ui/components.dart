@@ -64,7 +64,8 @@ enum PressRole { button, toggle, tab, menuItem, plain }
 /// on keyboard focus, and fades to 40% when disabled. Its hit and
 /// screen-reader area is at least [hit] square, centered on what it paints.
 /// [writes] drops a second tap within [Motion.once], for controls that write
-/// to the log; [repeat] fires again every [Motion.repeatEvery] once held.
+/// to the log; [repeat] fires again every [Motion.repeatEvery] once held,
+/// and every [Motion.repeatFast] after [Motion.repeatFaster] repeats.
 class Pressable extends StatefulWidget {
   const Pressable({
     super.key,
@@ -146,11 +147,19 @@ class _PressableState extends State<Pressable>
   void _longStart(Object _) {
     if (widget.repeat) {
       _tap();
-      _repeat = Timer.periodic(Motion.repeatEvery, (_) => _tap());
+      _hold(1);
     } else {
       widget.onLongPress?.call();
     }
   }
+
+  void _hold(int n) => _repeat = Timer(
+    n < Motion.repeatFaster ? Motion.repeatEvery : Motion.repeatFast,
+    () {
+      _tap();
+      _hold(n + 1);
+    },
+  );
 
   void _longEnd(Object _) {
     _repeat?.cancel();
@@ -490,12 +499,14 @@ class MiniStep extends StatelessWidget {
     this.onTap, {
     super.key,
     this.enabled = true,
+    this.repeat = false,
   });
 
   final Glyph glyph;
   final String label;
   final VoidCallback onTap;
   final bool enabled;
+  final bool repeat;
 
   @override
   Widget build(BuildContext context) {
@@ -505,6 +516,7 @@ class MiniStep extends StatelessWidget {
       shape: _circle,
       fill: p.fill,
       enabled: enabled,
+      repeat: repeat,
       label: label,
       scale: Motion.smallPressScale,
       child: SizedBox.square(
@@ -1142,7 +1154,8 @@ class GroupRow extends StatelessWidget {
 
 /// A picture that opens a page, on a card: [picture] rounded 8 dp inside
 /// it over a short [label]. A screen reader hears [said], or the label, and
-/// offers [onLongPress] as [longPressLabel].
+/// offers [onLongPress] as [longPressLabel]. A tile that is one of a choice
+/// has [selected], ringed in the accent when true.
 class VisualTile extends StatelessWidget {
   const VisualTile({
     super.key,
@@ -1152,6 +1165,7 @@ class VisualTile extends StatelessWidget {
     this.said,
     this.onLongPress,
     this.longPressLabel,
+    this.selected,
   });
 
   final String label;
@@ -1160,6 +1174,7 @@ class VisualTile extends StatelessWidget {
   final String? said;
   final VoidCallback? onLongPress;
   final String? longPressLabel;
+  final bool? selected;
 
   static const pictureHeight = 96.0;
 
@@ -1168,6 +1183,8 @@ class VisualTile extends StatelessWidget {
     onTap: onTap,
     onLongPress: onLongPress,
     fill: _groupFill(context),
+    border: selected == true ? RepsilonTheme.of(context).accent : null,
+    selected: selected,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
     ),
