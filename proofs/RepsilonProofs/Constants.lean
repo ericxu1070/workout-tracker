@@ -68,6 +68,8 @@ def cycleWave : List (ℕ × ℕ) := [(3, 12), (3, 10), (3, 8)]
 def cycleFromFiveRm : ℚ := 0.65
 def cycleBump : ℕ := 5
 def holdWave : List ℕ := [30, 40, 50]
+def planWeeksMax : ℕ := 4
+def planHoldStep : ℕ := 5
 def warmupScheme : List (ℚ × ℕ) := [(0.4, 5), (0.6, 5), (0.8, 3)]
 
 def pistolFactor : ℚ := 0.94

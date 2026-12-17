@@ -93,4 +93,78 @@ theorem rest_falls_as_reps_rise {a b : ℕ} (h : a ≤ b) : restSec b ≤ restSe
     simp [restSec, waveHeavyUpTo, waveMidUpTo, waveRestHeavy, waveRestMid, waveRestLight, h1, h2, h3, h4] <;>
     omega
 
+theorem plan_keep_never_moves (s : PlanSt) (reps : List (Option ℕ)) (sets bottom : ℕ) (week delta : ℤ)
+    (step : ℕ) : planAdvance .keep s reps sets bottom week delta step = none := by
+  unfold planAdvance; split_ifs <;> rfl
+
+theorem plan_nothing_logged_moves_nothing (p : Plan) (s : PlanSt) (n sets bottom : ℕ) (week delta : ℤ)
+    (step : ℕ) : planAdvance p s (List.replicate n none) sets bottom week delta step = none := by
+  simp [planAdvance, List.all_replicate]
+
+theorem plan_load_never_drops {p : Plan} {s s' : PlanSt} {reps : List (Option ℕ)} {sets bottom step : ℕ}
+    {week delta : ℤ} {k : String} (hw : 0 ≤ s.weight) (hd : 0 ≤ delta)
+    (h : planAdvance p s reps sets bottom week delta step = some (k, s')) : s.weight ≤ s'.weight := by
+  unfold planAdvance at h
+  split_ifs at h <;> cases p <;> simp only at h <;> (repeat' split_ifs at h) <;> simp at h <;>
+    obtain ⟨-, rfl⟩ := h <;> simp <;> omega
+
+theorem plan_load_rises_only_at_full_reps {p : Plan} {s s' : PlanSt} {reps : List (Option ℕ)}
+    {sets bottom step : ℕ} {week delta : ℤ} {k : String}
+    (h : planAdvance p s reps sets bottom week delta step = some (k, s')) (hr : s'.weight ≠ s.weight) :
+    earned reps (sets, s.reps) = true ∨ ∃ top, p = .reps top ∧ earned reps (sets, top) = true := by
+  unfold planAdvance at h
+  split_ifs at h <;> cases p <;> simp only at h <;> (repeat' split_ifs at h) <;> simp at h <;>
+    obtain ⟨-, rfl⟩ := h <;> simp_all
+
+theorem every_n_weeks_waits_n_weeks {n : ℕ} {s s' : PlanSt} {reps : List (Option ℕ)}
+    {sets bottom step : ℕ} {week delta : ℤ} {k : String} (hn : 0 < n)
+    (h : planAdvance (.weight n) s reps sets bottom week delta step = some (k, s')) :
+    s.week + n ≤ week ∧ s'.week = week := by
+  simp only [planAdvance] at h
+  split_ifs at h with h1 h2
+  all_goals simp only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at h
+  obtain ⟨-, rfl⟩ := h
+  exact ⟨h2.2.resolve_left (by omega), rfl⟩
+
+theorem every_n_weeks_adds_once_its_n_weeks_pass {n : ℕ} (s : PlanSt) (reps : List (Option ℕ))
+    (sets bottom step : ℕ) (week delta : ℤ) (hsome : reps.all (·.isNone) = false)
+    (he : earned reps (sets, s.reps) = true) (hw : s.week + n ≤ week) :
+    planAdvance (.weight n) s reps sets bottom week delta step =
+      some ("weight_increase", ⟨max 0 (s.weight + delta), s.reps, week⟩) := by
+  simp [planAdvance, hsome, he, hw]
+
+theorem two_increases_are_n_weeks_apart {n : ℕ} {s s₁ s₂ : PlanSt} {r₁ r₂ : List (Option ℕ)}
+    {sets bottom step : ℕ} {w₁ w₂ delta : ℤ} {k₁ k₂ : String} (hn : 0 < n)
+    (h₁ : planAdvance (.weight n) s r₁ sets bottom w₁ delta step = some (k₁, s₁))
+    (h₂ : planAdvance (.weight n) s₁ r₂ sets bottom w₂ delta step = some (k₂, s₂)) : w₁ + n ≤ w₂ := by
+  have a := every_n_weeks_waits_n_weeks hn h₁
+  have b := every_n_weeks_waits_n_weeks hn h₂
+  rw [a.2] at b
+  exact b.1
+
+theorem double_adds_weight_only_at_the_top {top : ℕ} {s s' : PlanSt} {reps : List (Option ℕ)}
+    {sets bottom step : ℕ} {week delta : ℤ} {k : String}
+    (h : planAdvance (.reps top) s reps sets bottom week delta step = some (k, s'))
+    (hr : s'.weight ≠ s.weight) : earned reps (sets, top) = true := by
+  simp only [planAdvance] at h
+  split_ifs at h with h1 h2 h3
+  all_goals simp only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at h
+  · exact h2
+  · obtain ⟨-, rfl⟩ := h; exact absurd rfl hr
+
+theorem double_keeps_reps_in_range {top : ℕ} {s s' : PlanSt} {reps : List (Option ℕ)}
+    {sets bottom step : ℕ} {week delta : ℤ} {k : String} (hb : bottom ≤ top)
+    (hs : bottom ≤ s.reps ∧ s.reps ≤ top)
+    (h : planAdvance (.reps top) s reps sets bottom week delta step = some (k, s')) :
+    bottom ≤ s'.reps ∧ s'.reps ≤ top := by
+  simp only [planAdvance] at h
+  split_ifs at h
+  all_goals simp only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at h
+  all_goals obtain ⟨-, rfl⟩ := h
+  · exact ⟨le_refl _, hb⟩
+  · exact ⟨le_min (by omega) (by omega), min_le_left _ _⟩
+
+theorem week_of_a_monday_starts_its_week (k : ℤ) : weekOf (4 + 7 * k) = k + 1 ∧ weekOf (3 + 7 * k) = k := by
+  unfold weekOf; omega
+
 end Repsilon.Program

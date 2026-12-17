@@ -390,9 +390,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _showNewSplit(BuildContext context) => _show(
     (_) => NewSplitSheet(
+      onScratch: () {
+        _show(null);
+        nav.buildProgram(context);
+      },
       onPick: (from) {
         _show(null);
-        nav.newSplit(context, from);
+        nav.copyProgram(context, from);
       },
       onCancel: () => _show(null),
     ),

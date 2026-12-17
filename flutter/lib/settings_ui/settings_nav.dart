@@ -4,12 +4,11 @@ import 'package:flutter/widgets.dart';
 
 import '../app/app_model.dart';
 import '../engine/programs.dart';
-import '../log/commands.dart';
-import '../log/events.dart';
 import '../log/water.dart';
 import '../settings/prefs.dart';
 import '../ui/pick_time.dart';
 import '../ui/pick_time.dart' as clock show pickTime;
+import 'program_builder.dart';
 import 'program_screens.dart';
 import 'rows.dart';
 import 'settings_screen.dart';
@@ -123,19 +122,38 @@ final class SettingsNav {
             : SplitDayScreen(nav: this, split: s, day: d);
       });
 
-  /// Copies preset [from] as "My name" and opens the new split.
-  Future<void> newSplit(BuildContext context, String from) async {
-    final name = 'My ${_lowerFirst(Programs.of(from).name)}';
-    final events = Commands.copySplit(model.state, from, name);
-    final id = events.whereType<ProgramDefine>().firstOrNull?.program;
-    final written = await model.apply(events);
-    if (id != null && written.isNotEmpty && context.mounted) {
-      await split(context, id);
-    }
+  /// The guided builder from scratch, the entry point onboarding opens:
+  /// completes with the saved program's id, now in use, or null if left.
+  Future<String?> buildProgram(BuildContext context) =>
+      _builder(context, programDraft(model.state));
+
+  /// The guided builder on a copy of preset [from].
+  Future<String?> copyProgram(BuildContext context, String from) =>
+      _builder(context, programDraft(model.state, from));
+
+  /// The guided builder on split [id], opened at its review.
+  Future<String?> editProgram(BuildContext context, String id) async {
+    final p = model.state.customPrograms[id];
+    return p == null ? null : _builder(context, p, BuildStep.review);
   }
 
-  static String _lowerFirst(String s) =>
-      s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
+  Future<String?> _builder(
+    BuildContext context,
+    Program draft, [
+    BuildStep start = BuildStep.name,
+  ]) async {
+    String? saved;
+    await push(
+      context,
+      (_) => ProgramBuilder(
+        nav: this,
+        draft: draft,
+        start: start,
+        onSaved: (id) => saved = id,
+      ),
+    );
+    return saved;
+  }
 }
 
 /// A page whose split or day is gone: it leaves as soon as it shows.
