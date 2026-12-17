@@ -1089,6 +1089,76 @@ abstract final class Commands {
     return p.validSplit ? [p.toDefine()] : const [];
   }
 
+  /// [id] made from [name], unused by [taken].
+  static String slugId(
+    String name,
+    String fallback,
+    bool Function(String) taken,
+  ) => _newId(_clean(name), fallback, taken);
+
+  /// What a program built from scratch starts [id] at: barbell lifts 3 × 5,
+  /// adding weight each workout; holds 3 × 30 to 45 s; the rest 3 × 8 to 10.
+  static Slot suggestedSlot(AppState state, String id) {
+    final by = state.increments.step(state.moves[id]?.lower ?? false);
+    final (sets, reps, plan) = state.builtins.hold(id)
+        ? (3, 30, RepsPlan(45, by) as Plan)
+        : state.builtins.barbell(id)
+        ? (3, 5, WeightPlan(0, by))
+        : (3, 8, RepsPlan(10, by));
+    return Slot(id, Tier.custom, Wave(sets, [reps, reps, reps]), plan);
+  }
+
+  /// Saves [draft], a new program when [draft]'s id is not a custom one,
+  /// and puts it in use when [use]. An exercise whose sets, reps or rule
+  /// changed keeps the weight it had in the program before.
+  static List<Event> saveProgram(
+    AppState state,
+    Program draft, {
+    required bool use,
+  }) {
+    final old = state.customPrograms[draft.id];
+    final taken = {
+      for (final p in Programs.all) p.id,
+      ...state.customPrograms.keys,
+      for (final s in state.sessions) s.program.id,
+    };
+    final p = Program(
+      old?.id ?? _newId(_clean(draft.name), 'split', taken.contains),
+      _label(draft.name),
+      draft.days,
+      old?.from ?? draft.from ?? state.program.from ?? state.programId,
+      draft.weekdays,
+    );
+    if (!p.validSplit) return const [];
+    final carried = <(String, String)>{};
+    final kept = [
+      if (old != null)
+        for (final d in p.days)
+          for (final s in d.slots)
+            if (s.stateKey case final key?
+                when state.custom[(s.ex, key)] == null &&
+                    carried.add((s.ex, key)))
+              if (_weightIn(state, old, s.ex) case final w?)
+                startingWeight(state, state.exercise(s), w),
+    ];
+    return [
+      if (old == null || !_sameProgram(p, old)) p.toDefine(),
+      if (use && state.programId != p.id) ProgramChosen(program: p.id),
+      for (final k in kept) ...k,
+    ];
+  }
+
+  static int? _weightIn(AppState state, Program p, String ex) {
+    for (final d in p.days) {
+      for (final s in d.slots) {
+        if (s.ex == ex) {
+          if (state.exercise(s).weight case final w?) return w;
+        }
+      }
+    }
+    return null;
+  }
+
   static List<Event> _editSplit(
     AppState state,
     String id,
