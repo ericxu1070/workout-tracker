@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart'
-    show EditableText, ListView, Offset, PageView;
+    show EditableText, ListView, Offset, PageView, Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/gym_pass.dart';
 import 'package:repsilon/app/pages.dart';
@@ -82,17 +82,30 @@ void main() {
       await tapLabel(tester, 'Back');
       await tapText(tester, 'Progress photos');
       await _shot(tester, 'photos-$name');
+      await tapText(tester, 'Add group');
+      await tester.enterText(find.byType(EditableText), 'Biceps');
+      await tester.pump();
+      await _shot(tester, 'photos-add-group-$name');
+      await tapText(tester, 'Add group');
+      await _shot(tester, 'photos-group-$name');
+      await tapText(tester, 'Thumbnail');
+      await _shot(tester, 'photos-thumbnail-$name');
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tapLabel(tester, 'Back');
+      await _shot(tester, 'photos-groups-$name');
       await tapText(tester, 'Edit');
-      for (final category in ['Biceps', 'Selfie']) {
-        await tapText(tester, 'Add category');
-        await tester.enterText(find.byType(EditableText), category);
-        await tester.pump();
-        await tapText(tester, 'Add category');
-      }
+      await tapText(tester, 'Add group');
+      await tester.enterText(find.byType(EditableText), 'Selfie');
+      await tester.pump();
+      await tapText(tester, 'Add group');
       await _shot(tester, 'photos-edit-$name');
       await tapText(tester, 'Done');
-      await tapText(tester, 'Body');
-      await _shot(tester, 'photos-categories-$name');
+      await tester.scrollUntilVisible(
+        find.text('Feb 12'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tapText(tester, 'Feb 12');
       await _shot(tester, 'photos-viewer-$name');
       await tapLabel(tester, 'Back');
