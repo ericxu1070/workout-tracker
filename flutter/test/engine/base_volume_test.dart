@@ -32,9 +32,28 @@ void main() {
     },
   );
 
-  test('a set not logged counts 0 reps, and extra sets do not count', () {
-    expect(_kind(Tier.t1, 0, [3, 3, 3, 3, null]), 'stage_change');
+  test('a set not logged fails no stage, base volume still passes one, and '
+      'extra sets do not count', () {
+    expect(_kind(Tier.t1, 0, [3, 3, 3, 3, null]), 'unchanged');
+    expect(_kind(Tier.t1, 0, [3, 3, 3, 3, 0]), 'stage_change');
     expect(_kind(Tier.t1, 0, [3, 3, 3, null, 6]), 'weight_increase');
+    expect(
+      _kind(Tier.t1, 2, [
+        1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ]),
+      'unchanged',
+    );
+    expect(_kind(Tier.t1, 2, [1, 1, 1, 1, 1, 1, 1, 1, 1, null]), 'unchanged');
+    expect(_kind(Tier.t2, 2, [6, 6, null]), 'unchanged');
     expect(_kind(Tier.t2, 0, [10, 10, 9, 5]), 'stage_change');
     expect(_kind(Tier.t2, 0, [null, null, null]), 'unchanged');
   });

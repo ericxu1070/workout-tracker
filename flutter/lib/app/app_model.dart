@@ -19,6 +19,7 @@ import '../ui/haptics.dart';
 import 'log_file.dart';
 import 'mirror.dart';
 import 'reminders.dart';
+import 'workout_bar.dart';
 
 /// A workout whose newest set, or its start before any set, is longer ago
 /// than this was left open (ADR 35): the longest rest the app times is
@@ -232,7 +233,7 @@ final class AppModel extends ChangeNotifier {
   /// The app came to the front: time has passed since the reminders were set.
   Future<void> resumed() async {
     await alarms.syncCardio(_state.cardioActive);
-    await alarms.syncWorkout(_state.active);
+    await _syncWorkout();
     await syncQuickLog();
     await _remind();
     unawaited(syncLater());
@@ -297,9 +298,7 @@ final class AppModel extends ChangeNotifier {
     if (_run(_state.cardioActive) != _run(before.cardioActive)) {
       unawaited(alarms.syncCardio(_state.cardioActive));
     }
-    if (_workout(_state.active) != _workout(before.active)) {
-      unawaited(alarms.syncWorkout(_state.active));
-    }
+    if (_workout(_state) != _workout(before)) unawaited(_syncWorkout());
     if (entries.any((e) => e.event is BodyWeightLogged) &&
         _state.hasWeighIn(now().date)) {
       unawaited(alarms.dismissReminder(HabitKind.weighIn));
@@ -326,8 +325,20 @@ final class AppModel extends ChangeNotifier {
   static (String, String, Stamp)? _run(CardioRun? r) =>
       r == null ? null : (r.id, r.name, r.startedAt);
 
-  static (String, String, Stamp, bool)? _workout(ActiveSession? a) =>
-      a == null ? null : (a.id, a.day.title, a.startedAt, a.clock);
+  Future<void> _syncWorkout() =>
+      alarms.syncWorkout(_state.active, noticeNext(_state, prefs, now()));
+
+  (String, String, Stamp, bool, String?)? _workout(AppState s) =>
+      switch (s.active) {
+        null => null,
+        final a => (
+          a.id,
+          a.day.title,
+          a.startedAt,
+          a.clock,
+          noticeNext(s, prefs, now()),
+        ),
+      };
 }
 
 /// Runs jobs one after another, in the order they were queued.

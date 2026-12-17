@@ -247,6 +247,28 @@ void main() {
     expect(rig.alarms.workout?.id, rig.model.state.active!.id);
   });
 
+  test('the workout notification gives the next set under the time, and '
+      'moves on as a set is logged', () async {
+    final rig = lifting((mode: Mode.dark, tint: Tint.blue), restLeft: null);
+    await rig.model.resumed();
+    final a = rig.model.state.active!;
+    final ex = rig.model.state.sessionExercises().first;
+    expect(rig.alarms.next, '${ex.name} · ${setDetail(ex, 2, hold: false)}');
+    await rig.model.apply(
+      Commands.logSet(
+        rig.model.state,
+        ex,
+        2,
+        ex.scheme.reps,
+        ex.weight!,
+        now,
+        {},
+      ),
+    );
+    expect(rig.alarms.workout?.id, a.id);
+    expect(rig.alarms.next, '${ex.name} · ${setDetail(ex, 3, hold: false)}');
+  });
+
   final shots = [
     ('dark-blue-360', (mode: Mode.dark, tint: Tint.blue), 360.0, 1.0),
     ('light-graphite-360', (mode: Mode.light, tint: Tint.graphite), 360.0, 1.0),

@@ -357,8 +357,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _startingWeights(Palette p) {
     final state = model.state;
     void next() => _next(OnboardingStep.startingWeights);
-    final parsed = parseFiveRms(_fiveRms);
-    final ready = parsed.values.every((v) => v != null);
+    final typed = typedFiveRms(_fiveRms, programLifts(state));
     return StepFrame(
       title: 'Starting weights',
       why: 'A recent 5RM for each lift, if you know it.',
@@ -379,15 +378,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   await model.apply(
                     st.started
                         ? const []
-                        : Commands.setup({
-                            for (final MapEntry(:key, :value) in parsed.entries)
-                              key: value!,
-                          }, st.programId),
+                        : Commands.startProgram(st, typed ?? const {}),
                   );
                   next();
                 },
                 primary: true,
-                enabled: ready,
+                enabled: typed != null,
                 writes: true,
               ),
             ],
@@ -417,14 +413,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           : [
               FiveRmRows(
                 values: _fiveRms,
-                program: state.programId,
+                state: state,
                 onChanged: (lift, v) => setState(() => _fiveRms[lift] = v),
               ),
               GroupFooter(
-                ready || _fiveRms.values.every((v) => v.isEmpty)
-                    ? 'Skip to start light: the empty bar, 95 lb on the '
-                          'deadlift. The program adds weight as you go.'
-                    : 'Enter all four 5RMs to continue.',
+                typed == null
+                    ? fiveRmRange
+                    : 'Skip to start light: the empty bar, 95 lb on the '
+                          'deadlift. The program adds weight as you go.',
               ),
             ],
     );

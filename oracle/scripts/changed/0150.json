@@ -1,14 +1,22 @@
 {
   "rules": [
     "gzclp_total_reps",
-    "one_sided_hold"
+    "one_sided_hold",
+    "unlogged_not_failed"
   ],
   "lines": {
     "152": "{\"v\":2,\"seq\":152,\"ts\":\"2028-04-15T07:10:28-02:30\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t1\",\"kind\":\"weight_increase\",\"from_weight\":270,\"to_weight\":280,\"from_stage\":\"5x3+\",\"to_stage\":\"5x3+\",\"session_id\":\"s1839389747\"}",
-    "212": "{\"v\":2,\"seq\":212,\"ts\":\"2028-04-23T19:05:20-02:30\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t1\",\"kind\":\"stage_change\",\"from_weight\":280,\"to_weight\":280,\"from_stage\":\"5x3+\",\"to_stage\":\"6x2+\",\"session_id\":\"s1840115391\"}",
-    "268": "{\"v\":2,\"seq\":268,\"ts\":\"2028-05-05T17:57:04Z\",\"type\":\"stretch_routine_define\",\"routine\":\"bench_press\",\"name\":\"Bench press\",\"moves\":[{\"move\":\"chest_doorway\",\"hold_sec\":60},{\"move\":\"chest_behind_back_clasp\",\"hold_sec\":30},{\"move\":\"shoulders_cross_body\",\"hold_sec\":50},{\"move\":\"shoulders_overhead_triceps\",\"hold_sec\":50},{\"move\":\"lats_side_bend\",\"hold_sec\":50},{\"move\":\"spine_seated_twist\",\"hold_sec\":50},{\"move\":\"quads_standing\",\"hold_sec\":5},{\"move\":\"hamstrings_standing_fold\",\"hold_sec\":35},{\"move\":\"hamstrings_one_leg_pike\",\"hold_sec\":60}]}"
+    "215": "{\"v\":2,\"seq\":213,\"ts\":\"2028-04-24T20:14:32-02:30\",\"type\":\"progression\",\"exercise\":\"ohp\",\"tier\":\"t1\",\"kind\":\"manual_edit\",\"from_weight\":130,\"to_weight\":140,\"from_stage\":\"5x3+\",\"to_stage\":\"5x3+\"}",
+    "227": "{\"v\":2,\"seq\":225,\"ts\":\"2028-04-25T21:20:36-02:30\",\"type\":\"progression\",\"exercise\":\"ohp\",\"tier\":\"t1\",\"kind\":\"stage_change\",\"from_weight\":140,\"to_weight\":140,\"from_stage\":\"5x3+\",\"to_stage\":\"6x2+\",\"session_id\":\"s1840299343\"}",
+    "268": "{\"v\":2,\"seq\":265,\"ts\":\"2028-05-05T17:57:04Z\",\"type\":\"stretch_routine_define\",\"routine\":\"bench_press\",\"name\":\"Bench press\",\"moves\":[{\"move\":\"chest_doorway\",\"hold_sec\":60},{\"move\":\"chest_behind_back_clasp\",\"hold_sec\":30},{\"move\":\"shoulders_cross_body\",\"hold_sec\":50},{\"move\":\"shoulders_overhead_triceps\",\"hold_sec\":50},{\"move\":\"lats_side_bend\",\"hold_sec\":50},{\"move\":\"spine_seated_twist\",\"hold_sec\":50},{\"move\":\"quads_standing\",\"hold_sec\":5},{\"move\":\"hamstrings_standing_fold\",\"hold_sec\":35},{\"move\":\"hamstrings_one_leg_pike\",\"hold_sec\":60}]}"
   },
+  "dropped": [
+    161,
+    212,
+    234
+  ],
   "steps": {
+    "36": 1,
     "73": [
       {
         "day": "B2",
@@ -92,6 +100,8 @@
           }
         ]
       }
-    ]
+    ],
+    "95": 2,
+    "116": 1
   }
 }

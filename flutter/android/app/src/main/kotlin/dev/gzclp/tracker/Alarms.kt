@@ -25,7 +25,9 @@ object Alarms {
         when (call.method) {
             "startRest" -> RestAlarm.start(context, call.argument<Number>("end")!!.toLong(), call.argument<String>("label")!!)
             "cancelRest" -> RestAlarm.cancel(context, call.argument<String>("label"))
-            "syncWorkout" -> RestAlarm.sync(context, call.argument<String>("title"), call.argument<Number>("start")?.toLong())
+            "syncWorkout" -> RestAlarm.sync(
+                context, call.argument<String>("title"), call.argument<Number>("start")?.toLong(), call.argument<String>("next"),
+            )
             "scheduleReminder" -> Reminders.schedule(context, HabitKind.valueOf(call.argument<String>("kind")!!), call.argument<List<String>>("times")!!)
             "dismissReminder" -> Reminders.dismiss(context, HabitKind.valueOf(call.argument<String>("kind")!!))
             "syncCardio" -> CardioNotice.sync(

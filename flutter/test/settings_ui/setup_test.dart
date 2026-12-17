@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/program.dart';
+import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/home/year_chart.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
@@ -69,9 +70,8 @@ Palette paletteAt(WidgetTester tester, Type screen) =>
 
 void main() {
   group('Starting weights', () {
-    testWidgets('rows, footer and buttons until all four 5RMs parse', (
-      tester,
-    ) async {
+    testWidgets('rows, footer and buttons: any 5RMs that parse start the '
+        'program', (tester) async {
       final host = Host(build: []);
       await setup(tester, host);
       expect(text('Starting weights'), findsOneWidget);
@@ -88,30 +88,65 @@ void main() {
       expect(text('2256'), findsOneWidget);
       await type(tester, 'Squat 5-rep max', '10');
       expect(text('T1 10 lb · T2 5 lb'), findsNothing);
+      expect(text(fiveRmRange), findsOneWidget);
+      await tapText(tester, 'Start program');
+      expect(host.written(), isEmpty);
       await type(tester, 'Squat 5-rep max', '22.5');
       expect(text('22.5'), findsOneWidget);
       expect(text('T1 15 lb · T2 15 lb'), findsNothing);
       await type(tester, 'Squat 5-rep max', '225');
       expect(text('T1 190 lb · T2 145 lb'), findsOneWidget);
-      expect(text('Enter all four 5RMs to start.'), findsOneWidget);
-      await tapText(tester, 'Start program');
-      expect(host.written(), isEmpty);
-
-      for (final MapEntry(:key, :value) in fiveRms.entries) {
-        await type(tester, '${key.label} 5-rep max', value);
-      }
-      expect(text('Enter all four 5RMs to start.'), findsNothing);
+      expect(text(fiveRmRange), findsNothing);
+      expect(text(light), findsOneWidget);
       final want = lines(
-        Commands.setup({
-          for (final MapEntry(:key, :value) in fiveRms.entries)
-            key: int.parse(value),
-        }, 'gzclp'),
+        Commands.startProgram(host.model.state, {Lift.squat: 225}),
       );
       final start = text('Start program');
       await tester.tap(start);
       await tester.tap(start, warnIfMissed: false);
       await settle(tester);
       expect(host.written(), want);
+      final state = host.model.state;
+      expect([
+        for (final ex in state.exercisesOf(state.nextDay)) ex.weight,
+      ], everyElement(isNotNull));
+      expect(state.gz[('squat', Tier.t1)]!.weight, 190);
+      expect(state.gz[('bench', Tier.t2)]!.weight, 45);
+      expect(state.fiveRm, {
+        'squat': 225,
+        'bench': 45,
+        'deadlift': 95,
+        'ohp': 45,
+      });
+    });
+
+    testWidgets('a built program asks only its own lifts, any of them, and '
+        'the workout starts at the weights shown', (tester) async {
+      final host = Host(build: []);
+      final built = Program('mine', 'My program', [
+        ProgramDay('d1', 'Day 1', [
+          for (final id in ['squat', 'bench', 'deadlift'])
+            Commands.suggestedSlot(host.model.state, id),
+        ]),
+      ], null);
+      await host.model.apply(
+        Commands.saveProgram(host.model.state, built, use: true),
+      );
+      await setup(tester, host);
+      expect(text('5RM'), findsNWidgets(3));
+      expect(find.bySemanticsLabel('Overhead press 5-rep max'), findsNothing);
+      await type(tester, 'Squat 5-rep max', '225');
+      await type(tester, 'Deadlift 5-rep max', '275');
+      expect(text('3×5 at 205 lb'), findsOneWidget);
+      expect(text('3×5 at 255 lb'), findsOneWidget);
+      await tapText(tester, 'Start program');
+      final state = host.model.state;
+      expect(state.started, isTrue);
+      expect(
+        {for (final ex in state.exercisesOf(state.nextDay)) ex.id: ex.weight},
+        {'squat': 205, 'bench': 45, 'deadlift': 255},
+      );
+      expect(Commands.missingWeight(state), isNull);
     });
 
     testWidgets('setup.light: with every 5RM left empty, Start program starts '
@@ -216,9 +251,7 @@ void main() {
       await launch(tester, host);
       await tapText(tester, 'Start workout');
       expect(find.byType(SetupScreen), findsOneWidget);
-      for (final MapEntry(:key, :value) in fiveRms.entries) {
-        await type(tester, '${key.label} 5-rep max', value);
-      }
+      await type(tester, 'Squat 5-rep max', '225');
       await tapText(tester, 'Start program');
       expect(find.byType(SetupScreen), findsNothing);
       expect(find.byType(WorkoutFlow), findsOneWidget);

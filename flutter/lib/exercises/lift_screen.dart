@@ -878,17 +878,31 @@ class _LoggedState extends State<_Logged> {
   }
 }
 
-/// A hold's progress: its longest hold of each workout in seconds, the
-/// weight held in each point's readout.
+/// A hold's progress: its longest hold of each workout in seconds, a
+/// one-sided hold's longer side, the weight held in each point's readout.
 class _HoldProgress extends StatelessWidget {
   const _HoldProgress(this.log);
 
   final ExerciseLog log;
 
+  static int _longer(SetLogged s) =>
+      math.max(s.seconds ?? 0, math.max(s.left ?? 0, s.right ?? 0));
+
+  List<SessionBest> _holds() => [
+    for (final (s, sets) in log.sessions)
+      if (holdBest(s.startedAt, sets) case final h?)
+        if (maxWithOrNull(
+              sets,
+              compareBy<SetLogged>([_longer, (x) => x.weight]),
+            )
+            case final top?)
+          h.copyWith(topReps: _longer(top), topWeight: top.weight),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final holds = log.holds();
+    final holds = _holds();
     if (holds.isEmpty) return const SizedBox.shrink();
     final last = holds.last;
     return Column(

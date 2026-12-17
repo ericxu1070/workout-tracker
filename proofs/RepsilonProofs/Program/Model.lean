@@ -30,6 +30,9 @@ deriving DecidableEq, Repr
 
 def total (reps : List (Option ℕ)) (n : ℕ) : ℕ := ((reps.take n).map (·.getD 0)).sum
 
+def logged (reps : List (Option ℕ)) (n : ℕ) : Bool :=
+  (reps.take n).length == n && (reps.take n).all (·.isSome)
+
 def progress (tier : Tier) (s : Lift) (reps : List (Option ℕ)) (inc bump : ℤ) : Outcome :=
   if reps.all (·.isNone) then .unchanged else
   let scheme := tier.stages.getD s.stage (0, 0)
@@ -43,6 +46,7 @@ def progress (tier : Tier) (s : Lift) (reps : List (Option ℕ)) (inc bump : ℤ
   | _ =>
       if scheme.1 * scheme.2 ≤ total reps scheme.1 then
         .change "weight_increase" { s with weight := s.weight + inc }
+      else if !logged reps scheme.1 then .unchanged
       else if s.stage + 1 < tier.stages.length then
         .change "stage_change" { s with stage := s.stage + 1 }
       else if tier = .t1 then .needsFiveRm

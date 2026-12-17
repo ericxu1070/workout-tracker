@@ -32,14 +32,14 @@ object RestAlarm {
     const val ACTION_OPEN = "dev.gzclp.tracker.OPEN_WORKOUT"
     val pattern = longArrayOf(0, 450, 200, 450, 200, 450)
 
-    /** Keeps the open workout, its day's [title] and its [start] in epoch milliseconds, or with none ends it and its rest. */
-    fun sync(context: Context, title: String?, start: Long?) {
+    /** Keeps the open workout, its day's [title], its [start] in epoch milliseconds and its [next] set, or with none ends it and its rest. */
+    fun sync(context: Context, title: String?, start: Long?, next: String? = null) {
         AlarmStore.edit(context) {
             if (title == null || start == null) {
                 it.remove("workout")
                 it.remove("rest")
             } else {
-                it.put("workout", JSONObject().put("title", title).put("start", start))
+                it.put("workout", JSONObject().put("title", title).put("start", start).putOpt("next", next))
             }
         }
         if (title == null || start == null) context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context))
@@ -101,7 +101,7 @@ object RestAlarm {
         val n = Notification.Builder(context, if (over) CHANNEL_DONE else CHANNEL_WORKOUT)
             .setSmallIcon(R.drawable.ic_stat_rest)
             .setContentTitle(title)
-            .setContentText(if (over) "Start the next set." else null)
+            .setContentText(workout?.optString("next")?.ifEmpty { null } ?: if (over) "Start the next set." else null)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(if (over) Notification.CATEGORY_ALARM else Notification.CATEGORY_WORKOUT)
             .setContentIntent(Alarms.openApp(context, 0, ACTION_OPEN))
@@ -115,13 +115,16 @@ object RestAlarm {
         nm.notify(Notice.REST.id, n.build())
     }
 
-    /** The title, the time since [workout] started and the time left in [rest], on chronometers that count by themselves. */
+    /** The title, the time since [workout] started, its next set and the time left in [rest], on chronometers that count by themselves. */
     fun views(context: Context, title: String, workout: JSONObject?, rest: JSONObject?, now: Long) =
         RemoteViews(context.packageName, R.layout.notice_workout).apply {
             val clock = SystemClock.elapsedRealtime()
             setTextViewText(R.id.title, title)
             setViewVisibility(R.id.elapsed, if (workout == null) View.GONE else View.VISIBLE)
             if (workout != null) setChronometer(R.id.elapsed, clock - (now - workout.getLong("start")), "Elapsed %s", true)
+            val next = workout?.optString("next").orEmpty()
+            setViewVisibility(R.id.next, if (next.isEmpty()) View.GONE else View.VISIBLE)
+            setTextViewText(R.id.next, next)
             setViewVisibility(R.id.rest, if (rest == null) View.GONE else View.VISIBLE)
             if (rest != null) {
                 setChronometer(R.id.rest, clock + (rest.getLong("end") - now), null, true)

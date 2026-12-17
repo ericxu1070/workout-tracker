@@ -39,7 +39,9 @@ class RestAlarmTest {
 
     private fun start(label: String) = context.alarms("startRest", "end" to System.currentTimeMillis() + 90_000, "label" to label)
 
-    private fun open() = context.alarms("syncWorkout", "title" to "Workout B1", "start" to started)
+    private fun open() = context.alarms("syncWorkout", "title" to "Workout B1", "start" to started, "next" to "Bench press · 225 lb × 3")
+
+    private fun Notification.shows() = contentView.apply(context, FrameLayout(context))
 
     private fun Notification.title() = extras.getString(Notification.EXTRA_TITLE)
 
@@ -49,7 +51,7 @@ class RestAlarmTest {
         val now = System.currentTimeMillis()
         return RestAlarm.views(
             context, "t",
-            if (workout) JSONObject().put("title", "Workout B1").put("start", started) else null,
+            if (workout) JSONObject().put("title", "Workout B1").put("start", started).put("next", "Bench press · 225 lb × 3") else null,
             restEnd?.let { JSONObject().put("end", it).put("label", "l") },
             now,
         ).apply(context, FrameLayout(context))
@@ -88,6 +90,8 @@ class RestAlarmTest {
         assertTrue(rest.isCountDown)
         assertTrue(rest.base - SystemClock.elapsedRealtime() in 89_000L..91_000L)
         assertEquals("t", v.findViewById<TextView>(R.id.title).text)
+        assertEquals("Bench press · 225 lb × 3", v.findViewById<TextView>(R.id.next).text)
+        assertEquals(View.GONE, views(workout = false, restEnd = end).findViewById<View>(R.id.next).visibility)
         assertEquals(View.GONE, views(workout = true, restEnd = null).findViewById<View>(R.id.rest).visibility)
         assertEquals(View.GONE, views(workout = false, restEnd = end).findViewById<View>(R.id.elapsed).visibility)
     }
@@ -111,8 +115,14 @@ class RestAlarmTest {
         assertEquals(Notice.REST.id, over.id)
         assertEquals(RestAlarm.CHANNEL_DONE, over.notification.channelId)
         assertEquals("Rest over", over.notification.title())
-        assertEquals("Start the next set.", over.notification.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals("Bench press · 225 lb × 3", over.notification.extras.getString(Notification.EXTRA_TEXT))
         assertEquals(Notification.CATEGORY_ALARM, over.notification.category)
+        val v = over.notification.shows()
+        assertEquals("Rest over", v.findViewById<TextView>(R.id.title).text)
+        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.elapsed).visibility)
+        assertEquals("Bench press · 225 lb × 3", v.findViewById<TextView>(R.id.next).text)
+        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.next).visibility)
+        assertEquals(View.GONE, v.findViewById<View>(R.id.rest).visibility)
         assertFalse(over.notification.alertsOnce())
         assertTrue(over.isOngoing)
         assertEquals(RestAlarm.ACTION_OPEN, Alarms.take(shadowOf(over.notification.contentIntent).savedIntent))
@@ -135,6 +145,7 @@ class RestAlarmTest {
         RestAlarmReceiver().onReceive(context, shadowOf(alarms.single().operation).savedIntent)
         val over = shown.single()
         assertEquals("Rest over", over.notification.title())
+        assertEquals("Start the next set.", over.notification.extras.getString(Notification.EXTRA_TEXT))
         assertFalse(over.isOngoing)
         assertTrue(over.notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
     }

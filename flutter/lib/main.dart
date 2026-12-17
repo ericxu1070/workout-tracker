@@ -323,9 +323,9 @@ class _RepsilonState extends State<Repsilon>
   void _back() => _go(_place.back());
 
   /// The Track menu's bubbles, left to right: a swap is one line here.
-  /// Workout blooms Quick set, Program and Top sets while no workout runs
+  /// Workout blooms Quick log, Program and Top sets while no workout runs
   /// and the program has started; otherwise it opens the workout page.
-  /// Quick set and Top sets open their sheet over the tab shown.
+  /// Quick log and Top sets open their sheet over the tab shown.
   List<TrackOption> _trackOptions(BuildContext context) {
     final s = model.state;
     void workout(Offset at, {bool start = false}) =>
@@ -349,7 +349,7 @@ class _RepsilonState extends State<Repsilon>
         more: bloom
             ? [
                 TrackOption(
-                  'Quick set',
+                  'Quick log',
                   Glyph.zap,
                   (_) => _openLog(_Log.quick),
                   grows: false,
@@ -434,6 +434,7 @@ class _RepsilonState extends State<Repsilon>
           _Log.top => TopSetsSheet(
             key: ValueKey(_logs),
             state: model.state,
+            plates: model.prefs.plates,
             now: model.now,
             apply: model.apply,
             onClose: _closeLog,

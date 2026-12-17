@@ -579,10 +579,12 @@ List<String> play(
       }
     } else {
       final n = runner.state.lastSeq - before;
-      if (n != step['n']) wrong.add('step $i $cmd wrote $n, not ${step['n']}');
+      got?[i] = n;
+      final want = expect.containsKey(i) ? expect[i] : step['n'];
+      if (n != want) wrong.add('step $i $cmd wrote $n, not $want');
       lines += n;
     }
-    if (wrong.length > 3) break;
+    if (wrong.length > 3 && got == null) break;
   }
   final mine = runner.store.bytes;
   write?.call(mine);
@@ -607,14 +609,17 @@ List<String> play(
 
 /// The rules a script the port changes on purpose may be changed by
 /// (ADR 60).
-const rules = {'gzclp_total_reps', 'one_sided_hold'};
+const rules = {'gzclp_total_reps', 'one_sided_hold', 'unlogged_not_failed'};
 
 /// A script the port changes on purpose (ADR 60), from
-/// `changed/NNNN.json` beside it: the [rules] that change it, and the lines
-/// (1-based) and query results Dart writes in place of Kotlin's.
+/// `changed/NNNN.json` beside it: the [rules] that change it, the lines
+/// (1-based, Kotlin's numbering) Dart writes in place of Kotlin's, the
+/// Kotlin lines Dart does not write, and the query results and line counts
+/// of the steps that differ.
 typedef Changed = ({
   List<String> rules,
   Map<int, String> lines,
+  Set<int> dropped,
   Map<int, Object?> steps,
 });
 
@@ -631,6 +636,7 @@ Changed? changedOf(File script) {
       for (final MapEntry(:key, :value) in j.obj('lines').entries)
         int.parse(key): value! as String,
     },
+    dropped: {...?j['dropped'] as List<Object?>?}.cast<int>(),
     steps: {
       for (final MapEntry(:key, :value) in j.obj('steps').entries)
         int.parse(key): value,
@@ -638,25 +644,151 @@ Changed? changedOf(File script) {
   );
 }
 
-/// [kotlin] with [changed]'s lines in place of Kotlin's.
+/// [kotlin] with [changed]'s lines in place of Kotlin's, its dropped lines
+/// left out, and each later line's `seq` lowered by the lines dropped before.
 List<int> patched(List<int> kotlin, Changed? changed) {
-  if (changed == null || changed.lines.isEmpty) return kotlin;
+  if (changed == null || changed.lines.isEmpty && changed.dropped.isEmpty) {
+    return kotlin;
+  }
   final out = <int>[];
   var start = 0;
+  var drops = 0;
   for (var n = 1; start < kotlin.length; n++) {
     final end = kotlin.indexOf(0x0a, start);
     final stop = end < 0 ? kotlin.length : end + 1;
     final line = changed.lines[n];
-    out.addAll(
-      line == null ? kotlin.sublist(start, stop) : utf8.encode('$line\n'),
-    );
+    if (changed.dropped.contains(n)) {
+      drops++;
+    } else if (line != null) {
+      out.addAll(utf8.encode('$line\n'));
+    } else if (drops > 0) {
+      out.addAll(_reseq(kotlin.sublist(start, stop), drops));
+    } else {
+      out.addAll(kotlin.sublist(start, stop));
+    }
     start = stop;
   }
   return out;
 }
 
+final _seq = RegExp(r'^\{"v":2,"seq":(\d+),');
+
+List<int> _reseq(List<int> line, int drops) {
+  final text = utf8.decode(line, allowMalformed: true);
+  final m = _seq.firstMatch(text);
+  if (m == null) return line;
+  final head = utf8.encode(m[0]!);
+  return [
+    ...utf8.encode('{"v":2,"seq":${int.parse(m[1]!) - drops},'),
+    ...line.sublist(head.length),
+  ];
+}
+
+/// Kotlin's line numbers [mine] leaves out, when it writes Kotlin's lines
+/// less some, each kept one in place or changed: the ones that leave the
+/// most lines the same but for their `seq`.
+Set<int> droppedFrom(List<String> mine, List<String> kotlin) {
+  String key(String l) => l.replaceFirst(_seq, '');
+  final a = [for (final l in mine) key(l)];
+  final b = [for (final l in kotlin) key(l)];
+  final n = a.length, m = b.length;
+  if (n >= m) return const {};
+  const none = -1 << 30;
+  final best = List.generate(n + 1, (_) => List.filled(m + 1, none));
+  best[n][m] = 0;
+  for (var j = m - 1; j >= 0; j--) {
+    for (var i = n; i >= 0; i--) {
+      var v = none;
+      if (i < n && best[i + 1][j + 1] > none) {
+        v = best[i + 1][j + 1] + (a[i] == b[j] ? 1 : 0);
+      }
+      if (m - j > n - i && best[i][j + 1] > v) v = best[i][j + 1];
+      best[i][j] = v;
+    }
+  }
+  final dropped = <int>{};
+  var i = 0;
+  for (var j = 0; j < m; j++) {
+    final keep = i < n && best[i + 1][j + 1] > none
+        ? best[i + 1][j + 1] + (a[i] == b[j] ? 1 : 0)
+        : none;
+    if (keep == best[i][j] && keep > none) {
+      i++;
+    } else {
+      dropped.add(j + 1);
+    }
+  }
+  return dropped;
+}
+
+/// The sets logged in [log]'s session [session] of [exercise] at [tier],
+/// by set index, up to [sets].
+Map<int, int> _done(
+  List<Args> log,
+  Object? session,
+  Object? exercise,
+  Object? tier,
+  int sets,
+) => {
+  for (final l in log)
+    if (l['type'] == 'set' &&
+        l['session_id'] == session &&
+        l['exercise'] == exercise &&
+        l['tier'] == tier &&
+        l.integer('set_index') <= sets)
+      l.integer('set_index'): l.integer('actual_reps'),
+};
+
+/// A stage's sets and reps from its label, "5x3+" as (5, 3).
+(int, int) _stage(String label) {
+  final [sets, reps] = label
+      .replaceAll('+', '')
+      .split('x')
+      .map(int.parse)
+      .toList();
+  return (sets, reps);
+}
+
+/// Why Dart may leave out [kotlin], a line of Kotlin's that follows
+/// [before], under [rules]; null when no rule explains it. Kotlin dropped a
+/// stage or reset the lift for sets that were never logged, or its line
+/// follows such a change, in [moved], for the same exercise.
+String? explainedDrop(
+  Args kotlin,
+  List<String> rules,
+  List<Args> before,
+  Map<Object?, String> moved,
+) {
+  if (kotlin['type'] != 'progression') return null;
+  if (moved[kotlin['exercise']] case final rule?) return rule;
+  if (!rules.contains('unlogged_not_failed') ||
+      !{'stage_change', 'reset'}.contains(kotlin['kind'])) {
+    return null;
+  }
+  final (sets, reps) = _stage(kotlin.str('from_stage'));
+  final done = <int, int>{};
+  for (final l in before) {
+    if (l['session_id'] != kotlin['session_id'] ||
+        l['exercise'] != kotlin['exercise'] ||
+        l['tier'] != kotlin['tier'] ||
+        (l['set_index'] as int? ?? 0) > sets) {
+      continue;
+    }
+    switch (l['type']) {
+      case 'set':
+        done[l.integer('set_index')] = l.integer('actual_reps');
+      case 'set_clear':
+        done.remove(l.integer('set_index'));
+    }
+  }
+  final total = done.values.fold(0, (a, b) => a + b);
+  return done.length < sets && total < sets * reps
+      ? 'unlogged_not_failed'
+      : null;
+}
+
 /// Why [dart] may stand in for [kotlin] at the same place in [log] under
-/// [rules]; null when no rule explains it. A progression after one the rule
+/// [rules]; null when no rule explains it. A progression after one a rule
 /// changed for the same exercise, in [moved], starts from another
 /// prescription or strength estimate, so it may differ too.
 String? explained(
@@ -664,16 +796,15 @@ String? explained(
   Args kotlin,
   List<String> rules,
   List<Args> log,
-  Set<Object?> moved,
+  Map<Object?, String> moved,
 ) {
   if (dart['type'] != kotlin['type']) return null;
   switch (dart.str('type')) {
     case 'progression'
-        when rules.contains('gzclp_total_reps') &&
-            dart['exercise'] == kotlin['exercise'] &&
+        when dart['exercise'] == kotlin['exercise'] &&
             dart['tier'] == kotlin['tier'] &&
-            moved.contains(dart['exercise']):
-      return 'gzclp_total_reps';
+            moved.containsKey(dart['exercise']):
+      return moved[dart['exercise']];
     case 'progression' when rules.contains('gzclp_total_reps'):
       final same = ['exercise', 'tier', 'from_stage', 'from_weight'];
       if (same.any((k) => dart[k] != kotlin[k]) ||
@@ -681,29 +812,22 @@ String? explained(
           dart['kind'] != 'weight_increase') {
         return null;
       }
-      final stage = dart.str('from_stage');
-      final [sets, reps] = stage
-          .replaceAll('+', '')
-          .split('x')
-          .map(int.parse)
-          .toList();
-      final done = <int, int>{
-        for (final l in log)
-          if (l['type'] == 'set' &&
-              l['session_id'] == dart['session_id'] &&
-              l['exercise'] == dart['exercise'] &&
-              l['tier'] == dart['tier'] &&
-              l.integer('set_index') <= sets)
-            l.integer('set_index'): l.integer('actual_reps'),
-      };
+      final (sets, reps) = _stage(dart.str('from_stage'));
+      final done = _done(
+        log,
+        dart['session_id'],
+        dart['exercise'],
+        dart['tier'],
+        sets,
+      );
       final total = done.values.fold(0, (a, b) => a + b);
       final short = done.length < sets || done.values.any((r) => r < reps);
       return total >= sets * reps && short ? 'gzclp_total_reps' : null;
     case 'stretch_routine_define' when rules.contains('one_sided_hold'):
       final a = dart.list('moves').cast<Args>();
       final b = kotlin.list('moves').cast<Args>();
-      if (jsonEncode({...dart, 'moves': null}) !=
-              jsonEncode({...kotlin, 'moves': null}) ||
+      if (jsonEncode({...dart, 'moves': null, 'seq': null}) !=
+              jsonEncode({...kotlin, 'moves': null, 'seq': null}) ||
           a.length != b.length) {
         return null;
       }
@@ -755,22 +879,46 @@ void main() {
   if (Platform.environment['CHANGED_SCRIPTS'] == 'write') {
     for (final s in scripts) {
       final c = changedOf(s);
-      if (c == null) continue;
       late List<int> mine;
       final got = <int, Object?>{};
       play(s, kotlinOnly(s), write: (b) => mine = b, got: got);
+      final all = steps(s);
+      final changedSteps = {
+        for (final MapEntry(:key, :value) in got.entries)
+          if (jsonEncode(value) !=
+              jsonEncode(
+                all[key][queries.contains(all[key]['cmd']) ? 'expect' : 'n'],
+              ))
+            '$key': value,
+      };
+      if (c == null && _same(mine, kotlinOnly(s)) && changedSteps.isEmpty) {
+        continue;
+      }
       final a = logLines(mine);
       final b = logLines(kotlinOnly(s));
-      final all = steps(s);
-      _changedFile(s).writeAsStringSync(
-        '${const JsonEncoder.withIndent('  ').convert({
-          'rules': c.rules,
-          'lines': {for (var i = 0; i < a.length; i++)
-            if (i >= b.length || a[i] != b[i]) '${i + 1}': a[i]},
-          'steps': {for (final MapEntry(:key, :value) in got.entries)
-            if (jsonEncode(value) != jsonEncode(all[key]['expect'])) '$key': value},
-        })}\n',
-      );
+      final dropped = droppedFrom(a, b);
+      final lines = <String, String>{};
+      var i = 0;
+      var drops = 0;
+      for (var j = 0; j < b.length; j++) {
+        if (dropped.contains(j + 1)) {
+          drops++;
+          continue;
+        }
+        final k = utf8.decode(_reseq(utf8.encode(b[j]), drops));
+        if (i >= a.length || a[i] != k) lines['${j + 1}'] = a[i];
+        i++;
+      }
+      _changedFile(s)
+        ..parent.createSync()
+        ..writeAsStringSync(
+          '${const JsonEncoder.withIndent('  ').convert({
+            'rules': [...?c?.rules, if (dropped.isNotEmpty && !(c?.rules.contains('unlogged_not_failed') ?? false)) 'unlogged_not_failed'],
+            'lines': lines,
+            if (dropped.isNotEmpty) 'dropped': dropped.toList(),
+            'steps': changedSteps,
+          })}\n',
+        );
     }
   }
 
@@ -841,29 +989,40 @@ void main() {
       if (c.rules.isEmpty || !rules.containsAll(c.rules)) {
         wrong.add('$name: rules ${c.rules}');
       }
-      if (c.lines.isEmpty) wrong.add('$name: changes no line');
+      if (c.lines.isEmpty && c.dropped.isEmpty) {
+        wrong.add('$name: changes no line');
+      }
       final log = [for (final l in logLines(kotlin(s))) jsonDecode(l) as Args];
       final k = logLines(kotlinOnly(s));
       final used = <String>{};
-      final moved = <Object?>{};
-      for (final n in c.lines.keys.toList()..sort()) {
-        final line = jsonDecode(c.lines[n]!) as Args;
-        final why = n <= k.length
-            ? explained(line, jsonDecode(k[n - 1]) as Args, c.rules, log, moved)
-            : null;
+      final moved = <Object?, String>{};
+      for (final n in {...c.lines.keys, ...c.dropped}.toList()..sort()) {
+        final want = n <= k.length ? jsonDecode(k[n - 1]) as Args : null;
+        final line = c.dropped.contains(n)
+            ? null
+            : jsonDecode(c.lines[n]!) as Args;
+        final why = want == null
+            ? null
+            : line == null
+            ? explainedDrop(want, c.rules, [
+                for (final l in k.take(n - 1)) jsonDecode(l) as Args,
+              ], moved)
+            : explained(line, want, c.rules, log, moved);
         if (why == null) {
           wrong.add('$name line $n: no rule explains it');
         } else {
           used.add(why);
-          if (line['type'] == 'progression') {
-            moved.add(line['exercise']);
+          if (want!['type'] == 'progression') {
+            moved.putIfAbsent(want['exercise'], () => why);
           }
         }
       }
       if (used.length != c.rules.length) {
         wrong.add('$name: rules ${c.rules}, used $used');
       }
-      if (c.steps.isNotEmpty && !c.rules.contains('gzclp_total_reps')) {
+      if (c.steps.isNotEmpty &&
+          !c.rules.contains('gzclp_total_reps') &&
+          !c.rules.contains('unlogged_not_failed')) {
         wrong.add('$name: query results change with no progression change');
       }
     }

@@ -209,6 +209,10 @@ abstract final class Progression {
         state.copyWith(weight: i32(state.weight + increment)),
       );
     }
+    if (reps.take(scheme.sets).length < scheme.sets ||
+        reps.take(scheme.sets).contains(null)) {
+      return const Unchanged();
+    }
     if (state.stage < stages.length - 1) {
       return Change(
         ChangeKind.stageChange,
