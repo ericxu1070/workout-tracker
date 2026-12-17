@@ -50,6 +50,7 @@ class HomeScreen extends StatelessWidget {
     this.muscleView = MuscleView.sets,
     this.yearView = YearView.lifting,
     this.onYearView,
+    this.profile,
   });
 
   final AppState state;
@@ -71,6 +72,9 @@ class HomeScreen extends StatelessWidget {
   final YearView yearView;
   final ValueChanged<YearView>? onYearView;
 
+  /// The "Finish your profile" card under today's workout, while it shows.
+  final Widget? profile;
+
   @override
   Widget build(BuildContext context) {
     final today = now.toLocalDate();
@@ -91,6 +95,7 @@ class HomeScreen extends StatelessWidget {
               _Header(today, streak(state, meals, today), onSettings),
               const SizedBox(height: Space.xxl),
               _TodayCard(state, today, onStart),
+              ?profile,
               const GroupHeader('This week'),
               _Card(
                 children: [
