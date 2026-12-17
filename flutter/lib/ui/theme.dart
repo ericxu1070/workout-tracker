@@ -865,6 +865,8 @@ abstract final class Motion {
     stiffness: 800,
     ratio: 1,
   );
+  static const highlightSettle = Duration(milliseconds: 450);
+  static final highlightCurve = SpringCurve(highlight, highlightSettle);
   static final follow = SpringDescription.withDampingRatio(
     mass: 1,
     stiffness: 1600,

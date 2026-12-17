@@ -1153,58 +1153,107 @@ class GroupRow extends StatelessWidget {
 }
 
 /// A picture that opens a page, on a card: [picture] rounded 8 dp inside
-/// it over a short [label]. A screen reader hears [said], or the label, and
-/// offers [onLongPress] as [longPressLabel]. A tile that is one of a choice
-/// has [selected], ringed in the accent when true.
+/// it over a short [label] and its [detail]. A screen reader hears [said],
+/// or the label and detail, and offers [onLongPress] as [longPressLabel]. A
+/// tile that is one of a choice has [selected]: when true it is ringed and
+/// tinted in the accent, checked, and its picture springs forward. A
+/// [beside] tile shows its picture as a square beside the text while the
+/// label fits there on one line and no word of the detail breaks.
 class VisualTile extends StatelessWidget {
   const VisualTile({
     super.key,
     required this.label,
     required this.picture,
     required this.onTap,
+    this.detail,
     this.said,
     this.onLongPress,
     this.longPressLabel,
     this.selected,
+    this.beside = false,
   });
 
   final String label;
   final Widget picture;
   final VoidCallback onTap;
+  final String? detail;
   final String? said;
   final VoidCallback? onLongPress;
   final String? longPressLabel;
   final bool? selected;
+  final bool beside;
 
   static const pictureHeight = 96.0;
+  static const besideSide = 112.0;
+
+  bool _fitsBeside(BuildContext context, double width) {
+    final room = width - Space.sm * 4 - besideSide - Space.md;
+    return textWidth(context, label, TextStyles.headline) <= room &&
+        (detail == null ||
+            widestWord(context, detail!, TextStyles.footnote) <= room);
+  }
 
   @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    onLongPress: onLongPress,
-    fill: _groupFill(context),
-    border: selected == true ? RepsilonTheme.of(context).accent : null,
-    selected: selected,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
-    ),
-    label: said ?? label,
-    actions: {
-      if ((onLongPress, longPressLabel) case (final f?, final l?))
-        CustomSemanticsAction(label: l): f,
-    },
-    child: Padding(
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final on = selected == true;
+    final spring = Motion.of(context, Motion.highlightSettle);
+    final text = ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt(label, TextStyles.headline),
+          if (detail case final d?) Txt(d, TextStyles.footnote, color: p.fg2),
+        ],
+      ),
+    );
+    Widget shown(double? side) => Stack(
+      fit: StackFit.passthrough,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(Radii.sm),
+          child: SizedBox(
+            width: side,
+            height: side ?? pictureHeight,
+            child: AnimatedScale(
+              scale: on ? Motion.swellScale : 1,
+              duration: spring,
+              curve: Motion.highlightCurve,
+              child: ExcludeSemantics(child: picture),
+            ),
+          ),
+        ),
+        if (selected != null)
+          PositionedDirectional(
+            top: Space.xs,
+            end: Space.xs,
+            child: AnimatedScale(
+              scale: on ? 1 : 0,
+              duration: spring,
+              curve: Motion.highlightCurve,
+              child: Container(
+                width: Sizes.buttonGlyph,
+                height: Sizes.buttonGlyph,
+                decoration: ShapeDecoration(
+                  color: p.accent,
+                  shape: const CircleBorder(),
+                ),
+                child: GlyphIcon(
+                  Glyph.check,
+                  color: p.onAccent,
+                  size: Sizes.chevron,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+    final under = Padding(
       padding: const EdgeInsets.all(Space.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(Radii.sm),
-            child: SizedBox(
-              height: pictureHeight,
-              child: ExcludeSemantics(child: picture),
-            ),
-          ),
+          shown(null),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               Space.sm,
@@ -1212,12 +1261,53 @@ class VisualTile extends StatelessWidget {
               Space.sm,
               Space.xs,
             ),
-            child: ExcludeSemantics(child: Txt(label, TextStyles.headline)),
+            child: text,
           ),
         ],
       ),
-    ),
-  );
+    );
+    return Pressable(
+      onTap: () {
+        if (selected == false) Haptics.selectionClick();
+        onTap();
+      },
+      onLongPress: onLongPress,
+      fill: on ? over(p.stepPill, _groupFill(context)) : _groupFill(context),
+      border: on ? p.accent : null,
+      selected: selected,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
+      ),
+      label: said ?? [label, ?detail].join('\n'),
+      actions: {
+        if ((onLongPress, longPressLabel) case (final f?, final l?))
+          CustomSemanticsAction(label: l): f,
+      },
+      child: !beside
+          ? under
+          : LayoutBuilder(
+              builder: (context, c) => !_fitsBeside(context, c.maxWidth)
+                  ? under
+                  : Padding(
+                      padding: const EdgeInsets.all(Space.sm),
+                      child: Row(
+                        children: [
+                          shown(besideSide),
+                          const SizedBox(width: Space.md),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Space.sm,
+                              ),
+                              child: text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+    );
+  }
 }
 
 /// [tiles] side by side, as tall as the tallest, while no word of a label

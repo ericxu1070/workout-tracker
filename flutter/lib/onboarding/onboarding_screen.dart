@@ -20,6 +20,7 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'onboarding.dart';
+import 'pictures.dart';
 
 /// The first-run setup, one question a screen, as `OnboardingScreen` in
 /// `ui/Onboarding.kt`. Each step writes through the same code its Settings
@@ -247,21 +248,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         title: 'Your level',
         actions: [go(enabled: Level.of(prefs.level) != null)],
         children: [
-          Group(
-            children: [
-              for (final (i, l) in Level.values.indexed)
-                CheckRow(
-                  '${l.label} · Lv ${l.lv}',
-                  l.name == prefs.level,
-                  () => model.changeSettings((p) => p.level = l.name),
-                  first: i == 0,
-                  detail: l.meaning,
-                ),
-            ],
-          ),
+          _Tiles([
+            for (final l in Level.values)
+              VisualTile(
+                label: '${l.label} · Lv ${l.lv}',
+                detail: l.meaning,
+                selected: l.name == prefs.level,
+                beside: true,
+                onTap: () => model.changeSettings((p) => p.level = l.name),
+                picture: ChoicePicture.level(l, on: l.name == prefs.level),
+              ),
+          ]),
         ],
       ),
-      OnboardingStep.goals => _goal(context, go),
+      OnboardingStep.goals => _goal(go),
       OnboardingStep.time => _time(go),
       OnboardingStep.program => _program(context, go()),
       OnboardingStep.days => _daysStep(),
@@ -315,32 +315,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _goal(BuildContext context, Widget Function({bool enabled}) go) {
-    final p = RepsilonTheme.of(context);
+  Widget _goal(Widget Function({bool enabled}) go) {
     final aim = Aim.of(model.prefs.bodyGoal);
     return StepFrame(
       title: 'Your goal',
       actions: [go(enabled: aim != null)],
       children: [
-        Group(
-          children: [
-            for (final (i, a) in Aim.values.indexed)
-              CheckRow(
-                a.label,
-                a == aim,
-                () {
-                  model.changeSettings((p) => p.bodyGoal = a.goal.name);
-                  _choosePlan();
-                },
-                first: i == 0,
-                lead: GlyphIcon(
-                  a.goal.glyph,
-                  color: a == aim ? p.accent : p.fg2,
-                ),
-                inset: Sizes.icon + Space.sm,
-              ),
-          ],
-        ),
+        _Tiles([
+          for (final a in Aim.values)
+            VisualTile(
+              label: a.label,
+              selected: a == aim,
+              beside: true,
+              onTap: () {
+                model.changeSettings((p) => p.bodyGoal = a.goal.name);
+                _choosePlan();
+              },
+              picture: ChoicePicture.aim(a),
+            ),
+        ]),
         const SizedBox(height: Space.lg),
         TextLink('No goal', () {
           model.changeSettings((p) => p.bodyGoal = null);
@@ -359,21 +352,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       title: 'Time a week',
       actions: [go(enabled: time != null)],
       children: [
-        Group(
-          children: [
-            for (final (i, t) in WeekTime.values.indexed)
-              CheckRow(
-                t.label,
-                t == time,
-                () {
-                  model.changeSettings((p) => p.weekTime = t.name);
-                  _choosePlan();
-                },
-                first: i == 0,
-                detail: timeLine(model.state, aim, t),
-              ),
-          ],
-        ),
+        _Tiles([
+          for (final t in WeekTime.values)
+            VisualTile(
+              label: t.label,
+              detail: timeLine(model.state, aim, t),
+              selected: t == time,
+              beside: true,
+              onTap: () {
+                model.changeSettings((p) => p.weekTime = t.name);
+                _choosePlan();
+              },
+              picture: ChoicePicture.time(t, on: t == time),
+            ),
+        ]),
       ],
     );
   }
@@ -581,6 +573,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       children: [FirstWeights(state, day: day)],
     );
   }
+}
+
+/// A step's choices, one large tile a row with room between them.
+class _Tiles extends StatelessWidget {
+  const _Tiles(this.tiles);
+
+  final List<VisualTile> tiles;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.md,
+    children: tiles,
+  );
 }
 
 /// One step's screen: its question as a heading, its controls, and its

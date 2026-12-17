@@ -12,9 +12,19 @@ String kebab(String camel) =>
     camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '-${m[0]!.toLowerCase()}');
 
 void main() {
-  for (final step in OnboardingStep.values) {
+  final shots = [
+    for (final step in OnboardingStep.values) (step, false),
+    for (final step in [
+      OnboardingStep.level,
+      OnboardingStep.goals,
+      OnboardingStep.time,
+    ])
+      (step, true),
+  ];
+  for (final (step, blank) in shots) {
+    final name = '${kebab(step.name)}${blank ? '-unselected' : ''}';
     for (final (look, appearance, width, scale) in looks) {
-      testWidgets('${step.name} $look', (tester) async {
+      testWidgets('$name $look', (tester) async {
         final host = Host(build: [])
           ..model.changeSettings((p) => saveAppearance(p, appearance));
         tester.view
@@ -27,14 +37,14 @@ void main() {
             width: width,
             scale: scale,
             palette: Palettes.of(appearance.mode == Mode.dark, appearance.tint),
-            page: stepPage(host, step),
+            page: stepPage(host, step, blank: blank),
           ),
         );
         await settle(tester);
         await whole(tester, width);
         await expectLater(
           find.byType(WidgetsApp),
-          matchesGoldenFile('goldens/${kebab(step.name)}-$look.png'),
+          matchesGoldenFile('goldens/$name-$look.png'),
         );
       });
     }

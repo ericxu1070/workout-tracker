@@ -18,6 +18,11 @@ After the phone playtest, Eric asked on 2026-12-14 for the Account tab's "Edit g
   - Goals: the pulse leads Cardio each week and the droplet Water each day (`StepRow.glyph`); a stepper set under its label spans the row, glyph column included.
   - Appearance: a sun, a moon and a half circle lead Light, Dark and System (`Segmented.glyphs`). Where a label would not fit beside its glyph, even shrunk to its 100% size, every segment shows its glyph alone and TalkBack still reads the label.
   - The Account tab: a trophy leads Strength, and the people glyph Compare with friends and Add a friend; friend rows keep their text only.
+- On 2026-12-17 Eric asked for the setup's one-answer steps to stop reading as a list: "make them separate buttons to press not all part of one pill ... visually separate and large when pressed there is a visual selection then they can press continue". Your level, Your goal and Time a week show each choice as its own `VisualTile`, one a row with `Space.md` between them, and the tile grew for it:
+  - `detail` puts a footnote line under the label (the level's meaning, the time's days and hours); a screen reader hears the label and the line.
+  - `beside` sets the picture as a 112 dp square beside the text while the label fits there on one line and no word of the line breaks, else over it as before. At 112 dp the three goal tiles, "No goal" and Continue show at once on a 360 x 800 dp phone with a 24 dp status bar and a 48 dp button bar; at 128 dp the goal step scrolled 48 dp.
+  - A selected tile, besides the accent ring it had, is tinted in `Palette.stepPill` (proved to keep body text at 4.5:1), shows a check in an accent disc at its picture's corner, and springs its picture to `Motion.swellScale` on DESIGN rule 3's spring (`Motion.highlightCurve`), so the state does not rest on color alone. Tapping an unselected choice plays `Haptics.selectionClick`. This reaches every choice tile: the builder's "What do you want to train with?" and Settings' Goals tiles too.
+  - The pictures are the app's own: the form figures still at the far end of a squat (Stronger), a dumbbell curl (Bigger) and a jump squat (Leaner), each with its worked muscles lit (`Worked.of`); three rising bars for the levels, filled up to the level; a week of seven marks for the times, solid for the fewest days, outlined up to the most (`onboarding/pictures.dart`).
 - New glyphs are drawn here on Lucide's 24 grid at its stroke, never copied from another app's art. An activity maps to one of five families (`activityGlyph` in `cardio/cardio_screen.dart`), the pulse for the rest, rather than a glyph per activity.
 
 ## Consequences
@@ -28,7 +33,7 @@ After the phone playtest, Eric asked on 2026-12-14 for the Account tab's "Edit g
 
 ## Code paths
 
-- `flutter/lib/ui/components.dart` (`VisualTile`, `TileRow`, `GroupRow.glyph`, `AddRow.glyph`, `Pressable.actions`, `Segmented.glyphs`)
+- `flutter/lib/ui/components.dart` (`VisualTile`, `VisualTile.detail`, `VisualTile.beside`, `TileRow`, `GroupRow.glyph`, `AddRow.glyph`, `Pressable.actions`, `Segmented.glyphs`)
 - `flutter/lib/ui/icons.dart`
 - `flutter/lib/account/account_tab.dart` (`AccountTiles`, `PassMark`, `_Link.glyph`)
 - `flutter/lib/settings_ui/rows.dart` (`ProgramPicker`, `DayStrip`, `DayFocus`, `CheckRow.picture`, `CheckRow.lead`, `CheckRow.trailing`, `StepRow.glyph`); `flutter/lib/settings_ui/settings_screen.dart` ("Your programs")
@@ -36,5 +41,6 @@ After the phone playtest, Eric asked on 2026-12-14 for the Account tab's "Edit g
 - `flutter/lib/stretch_ui/parts.dart` (`RoutineFigure`)
 - `flutter/lib/exercises/library.dart` (`filterSheet`)
 - `flutter/lib/app/pages.dart`
-- `flutter/test/account/tiles_test.dart`, `flutter/test/account/link_rows_test.dart`
+- `flutter/lib/onboarding/onboarding_screen.dart`, `flutter/lib/onboarding/pictures.dart`
+- `flutter/test/account/tiles_test.dart`, `flutter/test/account/link_rows_test.dart`, `flutter/test/onboarding/choice_tiles_test.dart`
 - `flutter/test/settings_ui/day_focus_test.dart`, `flutter/test/ui/segmented_glyph_test.dart`
