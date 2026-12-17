@@ -205,7 +205,6 @@ class _MusclesCardState extends State<MusclesCard> {
                       _view == MuscleView.sets
                           ? 'No sets yet this week'
                           : 'No sets yet',
-                      'Muscles shade in as you log sets.',
                     )
                   else ...[
                     MuscleKey(shade.key.$1, to: shade.key.$2, heat: heat),

@@ -17,8 +17,8 @@ import 'format.dart';
 import 'parts.dart';
 import 'upcoming.dart';
 
-/// One way the Start or log menu offers, and the line that tells it apart.
-typedef StartOption = ({String title, String hint, VoidCallback go});
+/// One way the Start or log menu offers.
+typedef StartOption = ({String title, VoidCallback go});
 
 const startOrLog = 'Start or log';
 
@@ -68,16 +68,8 @@ class LiftingScreen extends StatelessWidget {
       primary: 'Start workout',
       onPrimary: onStart,
       options: [
-        (
-          title: 'Quick log',
-          hint: 'Counts toward your stats, never your program.',
-          go: onQuickLog,
-        ),
-        (
-          title: 'Log top sets',
-          hint: 'Your best set of each exercise, no clock.',
-          go: onStartTop,
-        ),
+        (title: 'Quick log', go: onQuickLog),
+        (title: 'Log top sets', go: onStartTop),
       ],
       page: (button) => WorkoutPage(
         overlay: undo,
@@ -365,18 +357,7 @@ class _StartMenuState extends State<StartMenu> with TickerProviderStateMixin {
                                   onTap: () => _pick(o.go),
                                   children: [
                                     Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Txt(o.title, TextStyles.headline),
-                                          Txt(
-                                            o.hint,
-                                            TextStyles.footnote,
-                                            color: p.fg2,
-                                          ),
-                                        ],
-                                      ),
+                                      child: Txt(o.title, TextStyles.headline),
                                     ),
                                   ],
                                 ),

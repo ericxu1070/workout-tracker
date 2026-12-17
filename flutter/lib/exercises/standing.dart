@@ -322,10 +322,7 @@ class LiftStanding extends StatelessWidget {
     if (peer == null) {
       return Padding(
         padding: const EdgeInsets.only(top: Space.lg),
-        child: EmptyState(
-          'No body weight yet',
-          'Log your body weight with the + in the tab bar to see percentiles.',
-        ),
+        child: const EmptyState('No body weight yet'),
       );
     }
     return Column(
@@ -357,21 +354,7 @@ class LiftStanding extends StatelessWidget {
                   first: onBody == null,
                   onTap: onStrength,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Txt('Strength', TextStyles.headline),
-                          Txt(
-                            peer.age == null
-                                ? 'Set your birth year, and see all three lifts'
-                                : 'All three lifts and your total',
-                            TextStyles.footnote,
-                            color: p.fg2,
-                          ),
-                        ],
-                      ),
-                    ),
+                    Expanded(child: Txt('Strength', TextStyles.headline)),
                     Padding(
                       padding: const EdgeInsetsDirectional.only(
                         start: Space.xs,

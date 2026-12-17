@@ -629,15 +629,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               visible: _adding,
               onDismiss: () => setState(() => _adding = false),
               children: [
-                SheetTitle(
-                  name == null ? 'Add photo' : 'Add to $name',
-                  body: widget.lens == null || _shots.isEmpty
-                      ? 'Stand in the same spot and light each time, so the '
-                            'photos compare.'
-                      : 'Stand in the same spot and light each time. The '
-                            'camera shows your last ${name ?? 'ungrouped'} '
-                            'photo faintly, so the next one lines up.',
-                ),
+                SheetTitle(name == null ? 'Add photo' : 'Add to $name'),
                 PillPair(
                   'Choose photo',
                   () => _add(false),
@@ -652,14 +644,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
               visible: _thumbing,
               onDismiss: () => setState(() => _thumbing = false),
               children: [
-                if ((_group, name) case (final g?, final n?)) ...[
-                  SheetTitle(
-                    'Thumbnail',
-                    body:
-                        'Any photo can stand for $n on its tile: one from '
-                        'your gallery, or a new one. With none chosen, the '
-                        'tile shows the newest $n photo.',
-                  ),
+                if ((_group, name) case (final g?, _?)) ...[
+                  const SheetTitle('Thumbnail'),
                   PillPair(
                     'Choose photo',
                     () => _thumbnail(false),
@@ -874,10 +860,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ],
           if (_shots.isEmpty) ...[
             if (!top || groups.isEmpty)
-              EmptyState(
-                'No ${name ?? 'progress'} photos yet',
-                'Add one every few weeks and compare them side by side.',
-              ),
+              EmptyState('No ${name ?? 'progress'} photos yet'),
             if (widget.gallery case final g?
                 when top && _album.photos.meals().isEmpty)
               Padding(

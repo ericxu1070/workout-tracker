@@ -455,10 +455,7 @@ class _Numbers extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     if (n.sets == 0) {
-      return const EmptyState(
-        'No workouts yet this week',
-        'Sets, volume and PRs show up here once you train.',
-      );
+      return const EmptyState('No workouts yet this week');
     }
     final stats = [
       ('Sets', thousands(n.sets)),

@@ -204,8 +204,8 @@ void main() {
       final host = Host();
       await page(tester, host, SettingsPage.program);
       expect(text('Your programs'), findsOneWidget);
-      expect(text('3-week cycle'), findsWidgets);
-      expect(text('T1, T2, T3 progression'), findsOneWidget);
+      expect(text('3-week cycle'), findsNothing);
+      expect(text('T1, T2, T3 progression'), findsNothing);
       expect(
         find.bySemanticsLabel(
           RegExp('4 days: full body, full body, full body, full body'),
@@ -327,7 +327,7 @@ void main() {
       final host = Host();
       await page(tester, host, SettingsPage.program);
       await tapText(tester, 'Exercises per workout');
-      expect(text('T3 lifts per workout'), findsOneWidget);
+      expect(text('Add exercise'), findsWidgets);
       await tapLabel(tester, 'Back');
       await host.model.apply(
         Commands.chooseProgram(
@@ -539,7 +539,7 @@ void main() {
           'A silent notification with Log weight and Log food. With a gym '
           'pass saved, tapping it shows the pass, on the lock screen too.',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       await tapLabel(tester, 'Quick log in notifications');
       expect(p.quickLog, isTrue);
@@ -614,7 +614,7 @@ void main() {
           'Copies the log to a folder you share with Syncthing, for the '
           'desktop app.',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       host.model.changeSettings((p) => p.folderUri = 'content://tree/sync');
       await settle(tester);

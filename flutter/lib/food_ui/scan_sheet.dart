@@ -212,9 +212,7 @@ class ScannedSheet extends StatelessWidget {
           ? [
               const SheetTitle(
                 'Remove this food?',
-                body:
-                    "It comes off this day's food. Scan it again to add it "
-                    'back.',
+                body: "It comes off this day's food.",
               ),
               CancelOr(
                 'Remove food',

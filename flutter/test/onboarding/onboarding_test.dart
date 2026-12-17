@@ -348,7 +348,7 @@ void main() {
         find.text(
           'Uses your Google account. You can sign in later in Settings.',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Restore from a sync folder'), findsOneWidget);
     });
@@ -358,7 +358,7 @@ void main() {
       final rig = await at(tester, OnboardingStep.account, signedIn: true);
       expect(find.text('Sam Lifter'), findsOneWidget);
       expect(find.text('sam@​example.​com'), findsOneWidget);
-      expect(find.text('Your log is backed up as you train.'), findsOneWidget);
+      expect(find.text('Your log is backed up as you train.'), findsNothing);
       await tapText(tester, 'Continue');
       expect(title('Your level'), findsOneWidget);
       expect(rig.account.ui.signedIn, isTrue);

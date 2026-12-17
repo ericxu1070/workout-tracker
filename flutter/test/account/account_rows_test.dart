@@ -43,7 +43,7 @@ Future<void> tap(WidgetTester tester, String text) async {
 final p = Palettes.darkBlue;
 
 void main() {
-  testWidgets('account.signed-out: sign in, the footer and the notice', (
+  testWidgets('account.signed-out: sign in and the notice, no footer', (
     tester,
   ) async {
     await show(
@@ -54,7 +54,7 @@ void main() {
       find.text(
         'Optional: signing in backs up your log and lets you add friends. Everything else works the same without it.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.text('No connection, so you are not signed in.'),
@@ -215,11 +215,11 @@ void main() {
     );
   });
 
-  testWidgets('account.sign-out: the row and its footer', (tester) async {
+  testWidgets('account.sign-out: the row, no footer', (tester) async {
     await show(tester, signedIn);
     expect(
       find.text('Signing out keeps your backup and your log on this phone.'),
-      findsOneWidget,
+      findsNothing,
     );
     await tap(tester, 'Sign out');
     expect(calls, ['signOut']);
@@ -337,7 +337,7 @@ void main() {
         find.text(
           'Uses your Google account. You can sign in later in Settings.',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       await tester.tap(find.text('Skip'));
       await tester.tap(find.text('Sign in'));
@@ -356,7 +356,7 @@ void main() {
       expect(find.text('Sam Lifter'), findsOneWidget);
       expect(find.text(breakable('sam@example.com')), findsOneWidget);
       expect(find.byType(GlyphIcon), findsOneWidget);
-      expect(find.text('Your log is backed up as you train.'), findsOneWidget);
+      expect(find.text('Your log is backed up as you train.'), findsNothing);
       await tester.tap(find.text('Continue'));
       expect(said, ['next']);
 

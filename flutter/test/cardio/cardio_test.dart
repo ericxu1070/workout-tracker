@@ -87,10 +87,7 @@ void main() {
 
   testWidgets('cardio.empty: no cardio ever', (tester) async {
     await open(tester, seed: const []);
-    expect(
-      find.text('Log your first session to see your weeks add up.'),
-      findsOneWidget,
-    );
+    expect(find.text('No sessions yet'), findsOneWidget);
     expect(find.text('Quick start'), findsNothing);
     expect(find.text('Sessions'), findsNothing);
     expect(find.text('Log past session'), findsOneWidget);
