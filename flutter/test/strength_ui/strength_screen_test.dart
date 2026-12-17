@@ -71,7 +71,7 @@ void main() {
         find.text(
           'Body weight is your 7-day average; height is not used. Change gender in Settings, Appearance.',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text(normsSource()), findsOneWidget);
       await tap(tester, find.text(NormLift.lifts.first.label));
@@ -99,7 +99,7 @@ void main() {
         find.text(
           'Log your body weight with the + in the tab bar to see percentiles.',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Log weight'), findsNothing);
     },
@@ -153,7 +153,7 @@ void main() {
     );
     expect(
       find.text('Set your birth year, and see all three lifts'),
-      findsOneWidget,
+      findsNothing,
     );
     final norm = Norms.of(false, lift);
     final median = (norm.liftAt(0.5, peer) / Norms.kgPerLb).round();
@@ -170,14 +170,14 @@ void main() {
     expect(calls, ['strength']);
 
     await show(tester, view(lifting.peer(false, 1990, day)));
-    expect(find.text('All three lifts and your total'), findsOneWidget);
+    expect(find.text('All three lifts and your total'), findsNothing);
 
     await show(tester, view(null));
     expect(
       find.text(
         'Log your body weight with the + in the tab bar to see percentiles.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Log weight'), findsNothing);
     handle.dispose();

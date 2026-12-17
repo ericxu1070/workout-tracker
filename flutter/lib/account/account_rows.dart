@@ -77,9 +77,6 @@ class _AccountRowsState extends State<AccountRows> {
               ),
             ],
           ),
-          const GroupFooter(
-            'Optional: signing in backs up your log and lets you add friends. Everything else works the same without it.',
-          ),
           if (ui.notice case final n?) GroupFooter(n),
         ],
       );
@@ -198,9 +195,6 @@ class _AccountRowsState extends State<AccountRows> {
             ),
           ],
         ),
-        const GroupFooter(
-          'Signing out keeps your backup and your log on this phone.',
-        ),
         const SizedBox(height: Space.xxl),
         Group(
           children: [
@@ -296,9 +290,8 @@ class AccountSheet extends StatelessWidget {
   );
 }
 
-/// Onboarding's "Have a log already?" step, its rows: who signed in, or the
-/// line about Google, and an account error in red. Its actions are
-/// [AccountStepActions].
+/// Onboarding's "Have a log already?" step, its rows: who signed in, and an
+/// account error in red. Its actions are [AccountStepActions].
 class AccountStepRows extends StatelessWidget {
   const AccountStepRows({super.key, required this.ui, required this.started});
 
@@ -338,17 +331,8 @@ class AccountStepRows extends StatelessWidget {
               ),
             ],
           ),
-          GroupFooter(
-            offers(ui, started)
-                ? backupLine(ui, started: false)
-                : 'Your log is backed up as you train.',
-          ),
-        ] else
-          Txt(
-            'Uses your Google account. You can sign in later in Settings.',
-            TextStyles.footnote,
-            color: p.fg2,
-          ),
+          if (offers(ui, started)) GroupFooter(backupLine(ui, started: false)),
+        ],
         if (ui.notice case final n?) ...[
           const SizedBox(height: Space.lg),
           Txt(n, TextStyles.body, color: p.red),

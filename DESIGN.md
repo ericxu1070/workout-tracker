@@ -59,6 +59,8 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 12. **A short choice made in place is a dropdown.** Use `Dropdown` in `flutter/lib/ui/components.dart`: a filter chip with a chevron, and a menu that drops from the chip itself, below it or above where there is no room, the current choice checked; a pick or a tap outside closes it. The menu is solid like the Track menu: the elevated surface, `Radii.lg`, a callout shadow. A screen reader hears the chip as "LABEL: CHOICE" with its expanded state and the list as a menu of menu items. A long list, or one with a search or a description per choice, stays a sheet that rises from the bottom (rule 6), as the exercise library's filters do.
    Why: the owner asked that the progress photo camera's self-timer "should be a dropdown", and a sheet was not one (2026-12-15, ADR 71).
 
+13. **No line under a label explains it.** A subtitle, helper line, caption or footer stays only to warn before data is lost, show a value the label cannot, meet a permission, privacy or source need, or be an empty state's one short line; `flutter/test/ui/no_explainers_test.dart` fails on any other not listed with its reason in `flutter/test/ui/kept_lines.txt` (ADR 85).
+
 ## When a label does not fit
 
 Render it at 320 dp and 200% text before choosing the wording. If the better wording is cut there, fix the layout so it fits (stack, wrap at a word) before falling back to a shorter word. #181 tracks the places where the shorter word was kept.

@@ -79,7 +79,7 @@ void main() {
       find.text(
         "Add friends by code to see each other's lifts and compare your best sets.",
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.text('No connection, so you are not signed in.'),
@@ -163,9 +163,7 @@ void main() {
       ),
     );
     expect(
-      find.text(
-        'Choose the name friends see beside your lifts. Saving it gives you a friend code to share.',
-      ),
+      find.text('Friends see this name beside your lifts.'),
       findsOneWidget,
     );
     expect(find.text('Sam Lifter'), findsOneWidget);
@@ -293,7 +291,7 @@ void main() {
     expect(find.text('7K3M-9QAZ'), findsOneWidget);
     expect(
       find.text('Give your code to a friend so they can send you a request.'),
-      findsOneWidget,
+      findsNothing,
     );
     await tap(tester, find.text('Share'));
     await tap(tester, find.text('Name'));

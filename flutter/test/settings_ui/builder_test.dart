@@ -299,8 +299,9 @@ void main() {
     expect(host.model.state.programId, 'gzclp');
   });
 
-  testWidgets('Your programs reads Your own progression for a built '
-      'program, and only for it', (tester) async {
+  testWidgets('Your programs shows a built program with no line under it', (
+    tester,
+  ) async {
     final host = Host();
     await host.model.apply(
       Commands.saveProgram(
@@ -325,7 +326,8 @@ void main() {
       (c, nav) => nav.page(c, SettingsPage.program),
       height: 2000,
     );
-    expect(text('Your own progression'), findsOneWidget);
+    expect(text('Mine'), findsOneWidget);
+    expect(text('Your own progression'), findsNothing);
   });
 
   testWidgets('New program puts Start from scratch first, above the presets', (

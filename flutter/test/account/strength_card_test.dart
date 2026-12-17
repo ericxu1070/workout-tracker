@@ -30,12 +30,13 @@ void main() {
       expect(card.right, width - Space.lg);
       expect(tester.getRect(total).left, card.left + Space.lg);
 
+      final link = find.text('Strength').last;
       await tester.scrollUntilVisible(
-        find.textContaining('Who you are compared with').hitTestable(),
+        link.hitTestable(),
         200,
         scrollable: scrollOf(AccountTab),
       );
-      await tester.tap(find.textContaining('Who you are compared with'));
+      await tester.tap(link);
       await settle(tester);
       expect(find.byType(StrengthScreen), findsOneWidget);
       expect(

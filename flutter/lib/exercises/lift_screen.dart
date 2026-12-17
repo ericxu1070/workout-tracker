@@ -245,7 +245,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
               visible: _viewing,
               onDismiss: () => setState(() => _viewing = false),
               children: [
-                SheetTitle(name, body: 'Drag to turn it, double-tap to reset.'),
+                SheetTitle(name),
                 const SizedBox(height: Space.md),
                 Container(
                   height: 380,
@@ -279,7 +279,6 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
               context,
               splits: state.customPrograms.values.toList(),
               id: id,
-              name: name,
               onPick: (split, day) {
                 widget.apply(
                   Commands.addSplitExercise(state, split.id, day, name),
@@ -864,15 +863,9 @@ class _LoggedState extends State<_Logged> {
               : 'That workout: Est. ${lb(o.e1rm)}, Top ${lb(o.topWeight)}';
         },
       ),
-      if (bests.length > 1)
-        const GroupFooter(
-          'Each point is your best of the two weeks up to it, so a light '
-          'day does not pull it down.',
-        ),
       if (!isBodyweight) ...[
         const SizedBox(height: Space.lg),
         PillButton('Record a max', widget.onRecordMax, glyph: Glyph.plus),
-        const GroupFooter('Log a single: your heaviest is your tested 1RM.'),
       ],
     ];
   }
@@ -996,9 +989,8 @@ class _RelativeStrength extends StatelessWidget {
         padding: const EdgeInsets.only(top: Space.lg),
         child: EmptyState(
           'No body weight yet',
-          daily.isEmpty
-              ? 'Log your body weight with the + in the tab bar to see this lift '
-                    'per body weight.'
+          body: daily.isEmpty
+              ? null
               : 'All before your first weigh-in on '
                     '${Fmt.shortDate(state.weighIns().first.at.date)}',
         ),

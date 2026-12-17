@@ -11,26 +11,6 @@ import '../ui/theme.dart';
 import 'rated.dart';
 import 'standing_curve.dart';
 
-class _NoBodyWeight extends StatelessWidget {
-  const _NoBodyWeight();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Txt('No body weight yet', TextStyles.headline),
-      Padding(
-        padding: const EdgeInsets.only(top: Space.xs),
-        child: Txt(
-          'Log your body weight with the + in the tab bar to see percentiles.',
-          TextStyles.subhead,
-          color: RepsilonTheme.of(context).fg2,
-        ),
-      ),
-    ],
-  );
-}
-
 /// The Percentile view of a competition lift's page, as `LiftStanding` in
 /// `ui/Standing.kt`.
 class LiftStanding extends StatelessWidget {
@@ -56,7 +36,7 @@ class LiftStanding extends StatelessWidget {
       children: [
         const SizedBox(height: Space.lg),
         if (peer == null)
-          const _NoBodyWeight()
+          const EmptyState('No body weight yet')
         else ...[
           StandingBlock(standing(lift, rated.lb, peer), rated.what),
           const SizedBox(height: Space.lg),
@@ -66,21 +46,7 @@ class LiftStanding extends StatelessWidget {
                 first: true,
                 onTap: onStrength,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt('Strength', TextStyles.headline),
-                        Txt(
-                          peer.age == null
-                              ? 'Set your birth year, and see all three lifts'
-                              : 'All three lifts and your total',
-                          TextStyles.footnote,
-                          color: p.fg2,
-                        ),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: Txt('Strength', TextStyles.headline)),
                   Padding(
                     padding: const EdgeInsets.only(left: Space.xs),
                     child: GlyphIcon(
@@ -162,9 +128,6 @@ class StrengthScreen extends StatelessWidget {
             ),
           ],
         ),
-        const GroupFooter(
-          'Body weight is your 7-day average; height is not used. Change gender in Settings, Appearance.',
-        ),
         GroupFooter(normsSource()),
       ],
     );
@@ -186,7 +149,7 @@ List<Widget> standingRows(
   final lifts = {for (final e in rated.entries) e.key: e.value.lb};
   final total = peer == null ? null : overall(lifts, peer);
   final head = switch ((peer, total)) {
-    (null, _) => const _NoBodyWeight(),
+    (null, _) => const EmptyState('No body weight yet'),
     (_, final t?) => StandingBlock(t, 'Total ${t.lb} lb'),
     _ => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

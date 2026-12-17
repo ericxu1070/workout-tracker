@@ -181,14 +181,7 @@ class _HoldTimerState extends State<HoldTimer>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SheetTitle(
-          widget.name,
-          body: switch ((player, side)) {
-            (null, null) => 'Hold, and the seconds held log as one set.',
-            (null, _) => 'Hold each side, and the seconds held log as one set.',
-            (_, final s) => s,
-          },
-        ),
+        SheetTitle(widget.name, body: player == null ? null : side),
         const SizedBox(height: Space.xxl),
         if (player == null)
           Stepper(
