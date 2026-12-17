@@ -4,7 +4,10 @@ import 'dart:io';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/account/account_tab.dart' show LatestPhoto;
 import 'package:repsilon/account/progress_photos.dart';
+import 'package:repsilon/ui/components.dart' show VisualTile, widestWord;
+import 'package:repsilon/ui/theme.dart' show TextStyles;
 
 import 'keep_fixtures.dart';
 
@@ -25,21 +28,25 @@ List<String> _tiles(WidgetTester tester) => [
 ];
 
 void main() {
-  testWidgets('with no photos the page says so, and where they are kept', (
-    tester,
-  ) async {
+  testWidgets('a first run has no groups: the page says so, where the '
+      'photos are kept, and shows Add group outside Edit', (tester) async {
     await screen(tester);
-    await tester.pumpWidget(_page(Shelf()));
+    final shelf = Shelf();
+    await tester.pumpWidget(_page(shelf));
     await settle(tester);
-    expect(find.text('No Body photos yet'), findsOneWidget);
+    expect(shelf.album.groups, isEmpty);
+    expect(find.text('No progress photos yet'), findsOneWidget);
+    expect(find.text('Body'), findsNothing);
     expect(
       find.text(
-        'They are in your gallery under Pictures/Repsilon/Body, a folder '
-        'for each category, and back up wherever your gallery does.',
+        'They are in your gallery under Pictures/Repsilon/Body, with a '
+        'folder for each group, and back up wherever your gallery does.',
       ),
       findsOneWidget,
     );
     expect(find.textContaining('uninstalled'), findsNothing);
+    expect(find.text('Add group'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Add photo'), findsOneWidget);
     expect(find.text('Compare'), findsNothing);
   });
@@ -50,7 +57,7 @@ void main() {
     await screen(tester);
     await tester.pumpWidget(_page(Shelf().seeded()));
     await settle(tester);
-    expect(find.text('No Body photos yet'), findsNothing);
+    expect(find.text('No progress photos yet'), findsNothing);
     expect(_tiles(tester), [
       'Progress photo, Mar\u00a014',
       'Progress photo, Feb\u00a012',
@@ -163,75 +170,276 @@ void main() {
     },
   );
 
-  List<String> names(PhotoAlbum a, int id) => [
+  List<String> names(PhotoAlbum a, int? id) => [
     for (final m in a.of(id)) m.file.uri.pathSegments.last,
   ];
 
-  test('photos from before categories all go into the first one, Body, '
-      'and stay there whatever the categories do', () async {
+  void oldFile(Shelf shelf, Map<String, int> photos) =>
+      File('${shelf.folder.path}/$categoriesFile')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(
+          jsonEncode({
+            'categories': [
+              {'id': 1, 'name': 'Body'},
+            ],
+            'photos': photos,
+          }),
+        );
+
+  test('photos with no group file are ungrouped, and stay so whatever the '
+      'groups do', () async {
     final shelf = Shelf().seeded();
     final before = shelf.files;
     final album = shelf.album;
-    expect(album.categories, [(id: 1, name: 'Body')]);
-    expect(names(album, 1), before);
-    expect(shelf.files, before);
-    final kept = jsonDecode(
-      File('${shelf.folder.path}/$categoriesFile').readAsStringSync(),
+    expect(album.groups, isEmpty);
+    expect(names(album, null), before);
+    expect(
+      jsonDecode(
+        File('${shelf.folder.path}/$categoriesFile').readAsStringSync(),
+      ),
+      {'version': 2, 'categories': <Object?>[], 'photos': <String, Object?>{}},
     );
-    expect(kept, {
-      'categories': [
-        {'id': 1, 'name': 'Body'},
-      ],
-      'photos': {for (final f in before) f: 1},
-    });
-
     final back = album.create('Back');
-    album.move(1, 0);
     final again = shelf.album;
-    expect(again.categories, [back, (id: 1, name: 'Body')]);
-    expect(names(again, 1), before);
+    expect(again.groups, [back]);
+    expect(names(again, null), before);
     expect(again.of(back.id), isEmpty);
-
-    final shot = shelf.picked();
-    await again.add(back.id, shot, now);
+    await again.add(back.id, shelf.picked(), now);
     expect(names(shelf.album, back.id), ['20300314T150700-0700.jpg']);
-    expect(names(shelf.album, 1), before);
+    expect(names(shelf.album, null), before);
   });
 
-  test('an unreadable categories file loses no photo: they all land in '
-      'Body', () {
+  test('the Body every album had before groups stays a group while it has '
+      'photos, in its folder or named in the old file', () async {
     final shelf = Shelf().seeded();
-    File('${shelf.folder.path}/$categoriesFile').writeAsStringSync('{');
+    final before = shelf.files;
+    oldFile(shelf, {for (final f in before.take(2)) f: 1});
     final album = shelf.album;
-    expect(album.categories, [(id: 1, name: 'Body')]);
-    expect(album.of(1), hasLength(3));
+    expect(album.groups, [(id: 1, name: 'Body')]);
+    expect(names(album, 1), before.take(2));
+    expect(names(album, null), [before.last]);
+
+    final gallery = Shelf();
+    gallery.shot(today, 60);
+    await gallery.photos.shelf.move(
+      gallery.photos.meals().first.photos,
+      'Body',
+    );
+    oldFile(gallery, {});
+    expect(gallery.album.groups, [(id: 1, name: 'Body')]);
+    expect(gallery.album.of(1), hasLength(1));
+    expect(gallery.album.of(null), isEmpty);
   });
 
-  testWidgets('Edit adds, renames, reorders and deletes categories; each '
-      'shows only its own photos, and the last cannot go', (tester) async {
+  test('an empty Body from before groups goes, once; one the user makes '
+      'later stays', () {
+    final shelf = Shelf().seeded();
+    oldFile(shelf, {});
+    expect(shelf.album.groups, isEmpty);
+    expect(shelf.album.of(null), hasLength(3));
+    final body = shelf.album.create('Body');
+    expect(body.id, 1);
+    expect(shelf.album.groups, [body]);
+  });
+
+  test('a reinstall with no group file finds every group by its folder, '
+      'and its chosen thumbnail', () async {
+    final shelf = Shelf().seeded();
+    final album = shelf.album;
+    final arms = album.create('Arms');
+    await album.add(arms.id, shelf.picked(), now);
+    await album.choose(arms.id, shelf.picked(), now);
+    File('${shelf.folder.path}/$categoriesFile').deleteSync();
+    final again = shelf.album;
+    expect(again.groups, [(id: 1, name: 'Arms')]);
+    expect(again.of(1), hasLength(1));
+    expect(again.of(null), hasLength(3));
+    expect(again.chosen(1)?.path, endsWith('/Arms/$thumbnailName'));
+  });
+
+  test('an unreadable group file loses no photo: they are all ungrouped', () {
+    final shelf = Shelf().seeded();
+    File('${shelf.folder.path}/$categoriesFile')
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('{');
+    final album = shelf.album;
+    expect(album.groups, isEmpty);
+    expect(album.of(null), hasLength(3));
+  });
+
+  test('a group\'s thumbnail is its newest photo until one is chosen from '
+      'anywhere; the choice moves with a rename, is never a progress photo, '
+      'and goes with the group', () async {
+    final shelf = Shelf().seeded();
+    final album = shelf.album;
+    final arms = album.create('Arms');
+    expect(album.thumbnail(arms.id), isNull);
+    await album.add(arms.id, shelf.picked(), day(today.minusDays(1)));
+    await album.add(arms.id, shelf.picked(), now);
+    expect(
+      album.thumbnail(arms.id)?.path,
+      endsWith('/Arms/20300314T150700-0700.jpg'),
+    );
+    await album.choose(arms.id, shelf.picked(), now);
+    expect(album.thumbnail(arms.id)?.path, endsWith('/Arms/$thumbnailName'));
+    expect(album.of(arms.id), hasLength(2));
+    expect(album.photos.meals(), hasLength(5));
+    await album.choose(arms.id, shelf.picked(), now);
+    expect([
+      for (final f in shelf.folder.listSync(recursive: true))
+        if (f.path.endsWith(thumbnailName)) f.path,
+    ], hasLength(1));
+    expect(await album.rename(arms.id, 'Biceps'), isTrue);
+    expect(album.chosen(arms.id)?.path, endsWith('/Biceps/$thumbnailName'));
+    expect(await album.clear(arms.id), isTrue);
+    expect(
+      album.thumbnail(arms.id)?.path,
+      endsWith('/Biceps/20300314T150700-0700.jpg'),
+    );
+    await album.choose(arms.id, shelf.picked(), now);
+    expect(await album.delete(arms.id), isTrue);
+    expect(album.groups, isEmpty);
+    expect(Directory('${shelf.folder.path}/Biceps').listSync(), isEmpty);
+    expect(shelf.files, hasLength(3));
+  });
+
+  testWidgets('Add group names a group and opens it; its tile shows its '
+      'newest photo, and Back returns to the ungrouped photos', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    final shot = shelf.picked();
+    shelf.source.shots.add(shot);
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    await tester.tap(find.text('Add group'));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText), 'Biceps');
+    await tester.pump();
+    await tester.tap(find.text('Add group').last);
+    await settle(tester);
+    expect(find.text('Biceps'), findsOneWidget);
+    expect(find.text('No Biceps photos yet'), findsOneWidget);
+    expect(find.text('Thumbnail'), findsOneWidget);
+    await tester.tap(find.text('Add photo'));
+    await settle(tester);
+    expect(find.text('Add to Biceps'), findsOneWidget);
+    await tester.tap(find.text('Take photo'));
+    await settle(tester);
+    expect(_tiles(tester), ['Progress photo, Mar 14']);
+
+    await tester.tap(find.bySemanticsLabel('Back').first);
+    await settle(tester);
+    expect(find.text('Progress photos'), findsOneWidget);
+    expect(find.text('Ungrouped'), findsOneWidget);
+    expect(_tiles(tester), hasLength(3));
+    expect(find.bySemanticsLabel('Biceps, 1 photo'), findsOneWidget);
+    final tile = tester.widget<LatestPhoto>(find.byType(LatestPhoto));
+    expect(tile.file.path, endsWith('/Biceps/20300314T150700-0700.jpg'));
+    expect(tile.count, 1);
+  });
+
+  Future<void> openThumbnail(WidgetTester tester, Shelf shelf) async {
+    shelf.album.create('Biceps');
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    await tester.tap(find.text('Biceps'));
+    await settle(tester);
+    await tester.tap(find.text('Thumbnail'));
+    await settle(tester);
+    expect(find.text('Use newest photo'), findsNothing);
+  }
+
+  testWidgets('a thumbnail picked from the gallery stands for the group on '
+      'its tile, until Use newest photo', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    await openThumbnail(tester, shelf);
+    final pick = shelf.picked();
+    shelf.source.picks.add([pick]);
+    await tester.tap(find.text('Choose photo').last);
+    await settle(tester);
+    expect(pick.existsSync(), isFalse);
+    expect(shelf.album.chosen(1)?.path, endsWith('/Biceps/$thumbnailName'));
+    expect(_tiles(tester), isEmpty);
+    await tester.tap(find.bySemanticsLabel('Back').first);
+    await settle(tester);
+    expect(
+      tester.widget<LatestPhoto>(find.byType(LatestPhoto)).file.path,
+      endsWith('/Biceps/$thumbnailName'),
+    );
+    expect(find.bySemanticsLabel('Biceps, no photos yet'), findsOneWidget);
+
+    await tester.tap(find.text('Biceps'));
+    await settle(tester);
+    await tester.tap(find.text('Thumbnail'));
+    await settle(tester);
+    await tester.tap(find.text('Use newest photo'));
+    await settle(tester);
+    expect(shelf.album.chosen(1), isNull);
+    await tester.tap(find.bySemanticsLabel('Back').first);
+    await settle(tester);
+    expect(find.byType(LatestPhoto), findsNothing);
+  });
+
+  testWidgets('a thumbnail shot with the camera has no guide over it and '
+      'adds no progress photo', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    final lens = FakeLens(shelf);
+    shelf.album.create('Biceps');
+    await tester.pumpWidget(
+      host(
+        ProgressScreen(
+          album: shelf.album,
+          source: shelf.source,
+          now: () => now,
+          takenAt: (_) async => null,
+          onBack: () {},
+          lens: lens,
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Biceps'));
+    await settle(tester);
+    await tester.tap(find.text('Thumbnail'));
+    await settle(tester);
+    await tester.tap(find.text('Take photo').last);
+    await settle(tester);
+    expect(find.bySemanticsLabel('Last progress photo'), findsNothing);
+    await tester.tap(find.text('Take photo'));
+    await settle(tester);
+    expect(lens.shots, 1);
+    expect(shelf.album.chosen(1)?.path, endsWith('/Biceps/$thumbnailName'));
+    expect(shelf.files, hasLength(4));
+    expect(shelf.album.photos.meals(), hasLength(3));
+    expect(find.text('No Biceps photos yet'), findsOneWidget);
+  });
+
+  testWidgets('Edit adds, renames, reorders and deletes groups; each shows '
+      'only its own photos, and the last can go too', (tester) async {
     await screen(tester);
     final shelf = Shelf().seeded();
     await tester.pumpWidget(_page(shelf));
     await settle(tester);
-    expect(find.text('Body'), findsOneWidget);
     await tester.tap(find.text('Edit'));
     await settle(tester);
-    expect(find.text('3 photos'), findsOneWidget);
     expect(find.text('Add photo'), findsNothing);
 
     for (final name in ['Biceps', 'Selfie']) {
-      await tester.tap(find.text('Add category'));
+      await tester.tap(find.text('Add group'));
       await settle(tester);
       await tester.enterText(find.byType(EditableText), name);
       await tester.pump();
-      await tester.tap(find.text('Add category').last);
+      await tester.tap(find.text('Add group').last);
       await settle(tester);
     }
-    await tester.tap(find.text('Add category'));
+    expect(find.text('Done'), findsOneWidget);
+    await tester.tap(find.text('Add group'));
     await settle(tester);
-    await tester.enterText(find.byType(EditableText), 'body');
+    await tester.enterText(find.byType(EditableText), 'selfie ');
     await tester.pump();
-    expect(find.text('A category has that name.'), findsOneWidget);
+    expect(find.text('A group has that name.'), findsOneWidget);
     await tester.tapAt(const Offset(180, 20));
     await settle(tester);
 
@@ -252,21 +460,17 @@ void main() {
       ),
     );
     await settle(tester);
-    expect(
-      [for (final c in shelf.album.categories) c.name],
-      ['Body', 'Selfie', 'Chest'],
-    );
+    expect([for (final g in shelf.album.groups) g.name], ['Selfie', 'Chest']);
 
     await tester.tap(find.text('Done'));
-    await settle(tester);
-    expect(find.text('No Selfie photos yet'), findsOneWidget);
-    await tester.tap(find.text('Body'));
     await settle(tester);
     expect(_tiles(tester), hasLength(3));
     await tester.tap(find.text('Chest'));
     await settle(tester);
     expect(find.text('No Chest photos yet'), findsOneWidget);
     expect(_tiles(tester), isEmpty);
+    await tester.tap(find.bySemanticsLabel('Back').first);
+    await settle(tester);
 
     await tester.tap(find.text('Edit'));
     await settle(tester);
@@ -276,16 +480,14 @@ void main() {
       await tester.tap(find.text('Delete'));
       await settle(tester);
     }
-    expect(shelf.album.categories, [(id: 1, name: 'Body')]);
-    await tester.tap(find.bySemanticsLabel('Remove Body'));
-    await tester.pump();
-    expect(find.text('Delete'), findsNothing);
+    expect(shelf.album.groups, isEmpty);
     await tester.tap(find.text('Done'));
     await settle(tester);
     expect(_tiles(tester), hasLength(3));
+    expect(find.text('Ungrouped'), findsNothing);
   });
 
-  test('deleting a category deletes its photos and leaves the rest', () async {
+  test('deleting a group deletes its photos and leaves the rest', () async {
     final shelf = Shelf().seeded();
     final album = shelf.album;
     final arms = album.create('Arms');
@@ -293,9 +495,46 @@ void main() {
     expect(shelf.files, hasLength(4));
     await album.delete(arms.id);
     expect(shelf.files, hasLength(3));
-    expect(album.categories, [(id: 1, name: 'Body')]);
-    await album.delete(1);
-    expect(album.categories, [(id: 1, name: 'Body')]);
-    expect(shelf.files, hasLength(3));
+    expect(album.groups, isEmpty);
+    expect(album.of(null), hasLength(3));
+  });
+
+  testWidgets('no word of a group\'s name breaks on its tile, from 320 to '
+      '440 dp at 100%, 130% and 200% text', (tester) async {
+    final shelf = Shelf().seeded();
+    for (final n in ['Biceps', 'Quadriceps', 'Upper back and shoulders']) {
+      shelf.album.create(n);
+    }
+    for (final width in [320.0, 360.0, 400.0, 440.0]) {
+      for (final scale in [1.0, 1.3, 2.0]) {
+        await screen(tester, width: width);
+        await tester.pumpWidget(
+          host(
+            ProgressScreen(
+              album: shelf.album,
+              source: shelf.source,
+              now: () => now,
+              takenAt: (_) async => null,
+              onBack: () {},
+            ),
+            scale: scale,
+          ),
+        );
+        await settle(tester);
+        for (final g in shelf.album.groups) {
+          final label = find.descendant(
+            of: find.byType(VisualTile),
+            matching: find.text(g.name),
+          );
+          final box = tester.renderObject<RenderParagraph>(label);
+          final context = tester.element(label);
+          expect(
+            widestWord(context, g.name, TextStyles.headline),
+            lessThanOrEqualTo(box.constraints.maxWidth),
+            reason: '${g.name} at $width dp, ${scale * 100}%',
+          );
+        }
+      }
+    }
   });
 }
