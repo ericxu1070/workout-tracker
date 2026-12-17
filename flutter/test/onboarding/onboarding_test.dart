@@ -12,7 +12,6 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
 import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
-import 'package:repsilon/settings_ui/body_goal.dart' show programReasons;
 import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/strength_ui/strength_screen.dart' show BirthYear;
 import 'package:repsilon/ui/theme.dart';
@@ -264,7 +263,7 @@ void main() {
         find.text(
           'Uses your Google account. You can sign in later in Settings.',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Restore from a sync folder'), findsOneWidget);
     });
@@ -274,7 +273,7 @@ void main() {
       final rig = await at(tester, OnboardingStep.account, signedIn: true);
       expect(find.text('Sam Lifter'), findsOneWidget);
       expect(find.text('sam@​example.​com'), findsOneWidget);
-      expect(find.text('Your log is backed up as you train.'), findsOneWidget);
+      expect(find.text('Your log is backed up as you train.'), findsNothing);
       await tapText(tester, 'Continue');
       expect(title('Goals'), findsOneWidget);
       expect(rig.account.ui.signedIn, isTrue);
@@ -356,7 +355,7 @@ void main() {
       const light =
           'Skip to start light: the empty bar, 95 lb on the deadlift. The '
           'program adds weight as you go.';
-      expect(find.text(light), findsOneWidget);
+      expect(find.text(light), findsNothing);
       await tapText(tester, 'Continue');
       expect(title('Starting weights'), findsOneWidget);
       final squat = find.descendant(
@@ -414,7 +413,7 @@ void main() {
       expect(find.text('105 lb'), findsOneWidget);
       expect(
         find.text("Change a lift's weight from the Workout tab."),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Skip'), findsNothing);
       expect(find.byType(EditableText), findsNothing);
@@ -431,7 +430,7 @@ void main() {
     expect(rig.prefs.birthYear, now.date.year - 30);
     expect(
       find.text('Optional: compares your lifts with lifters your age.'),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
@@ -551,7 +550,7 @@ void main() {
     expect(rig.alarms.prompts, 1);
     expect(
       find.text('Turning one on asks to allow notifications.'),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
@@ -601,20 +600,19 @@ void main() {
   });
 
   testWidgets('onboarding.program.suggested: the programs for the goal first, '
-      'each with its reason; Show all programs lists every preset', (
+      'with no line under them; Show all programs lists every preset', (
     tester,
   ) async {
     final rig = await at(tester, OnboardingStep.goals);
     await tapText(tester, 'Bulk');
     await tapText(tester, 'Continue');
-    expect(find.text('Suggested for your goal: bulk.'), findsOneWidget);
+    expect(find.text('Suggested for your goal: bulk.'), findsNothing);
     for (final id in ['upper_lower', 'ppl']) {
       expect(
         find.text(Programs.of(id).name).hitTestable(),
         findsOneWidget,
         reason: id,
       );
-      expect(find.text(programReasons[id]!), findsOneWidget, reason: id);
     }
     final bro = find.text('Bro split');
     expect(bro.hitTestable(), findsNothing);
@@ -652,7 +650,11 @@ void main() {
     expect(title('Program'), findsOneWidget);
     expect(rig.model.state.programId, made);
     expect(rig.model.state.started, isFalse);
-    expect(find.text('Your own program'), findsOneWidget);
+    expect(
+      find.text(rig.model.state.customPrograms[made]!.name),
+      findsOneWidget,
+    );
+    expect(find.text('Your own program'), findsNothing);
     await tapText(tester, 'Continue');
     await tapText(tester, 'Skip');
     expect(rig.model.state.started, isTrue);

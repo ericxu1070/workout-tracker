@@ -63,7 +63,7 @@ void main() {
     expect(find.text('Best estimated 1RM, lb'), findsOneWidget);
     expect(
       find.text("You stop seeing each other's lifts at once."),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       tester.widget<Text>(find.text('Remove friend')).style!.color,
@@ -124,12 +124,7 @@ void main() {
         friendLifts: [FriendLift('f1', 'x', 'yoga', 'Yoga', liftsNow, 10)],
       ),
     );
-    expect(
-      find.text(
-        'You and ${iso('Alex')} have no lifts in common yet. Lifts pair up when you both log the same exercise.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('No lifts in common yet'), findsOneWidget);
     expect(find.byType(LeadBars), findsNothing);
   });
 
@@ -164,13 +159,10 @@ void main() {
     tester,
   ) async {
     await show(tester, withAlex);
-    const foot =
-        'Each point is the best of a week, over the last 52 weeks at most.';
     expect(find.byType(TrendChart).hitTestable(), findsNothing);
     final first = matchups(mine, alexLifts).first;
     await tap(tester, find.text(first.name).first);
     expect(find.byType(TrendChart).hitTestable(), findsOneWidget);
-    expect(find.text(foot).hitTestable(), findsOneWidget);
     final chart = tester.widget<TrendChart>(find.byType(TrendChart).first);
     expect(chart.them, short('Alex'));
     expect(chart.title, first.name);

@@ -184,7 +184,6 @@ BESIDE = [
     ("beside.body", "No weigh-ins yet", "footnote", "exercises/exercises_screen.dart:486"),
     ("beside.strength", "Strength", "headline", "exercises/exercises_screen.dart:532"),
     ("beside.strength", "Total 99999 lb among lifters like you", "footnote", "exercises/exercises_screen.dart:532"),
-    ("beside.strength", "Your lifts among lifters like you", "footnote", "exercises/exercises_screen.dart:532"),
     ("beside.duration", "Duration", "body", "history/history_screen.dart:908"),
     ("beside.after", "After the last set", "body", "history/history_screen.dart:939"),
 ]

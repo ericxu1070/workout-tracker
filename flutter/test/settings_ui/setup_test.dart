@@ -69,17 +69,14 @@ Palette paletteAt(WidgetTester tester, Type screen) =>
 
 void main() {
   group('Starting weights', () {
-    testWidgets('rows, footer and buttons until all four 5RMs parse', (
+    testWidgets('rows, no explainer, and buttons until all four 5RMs parse', (
       tester,
     ) async {
       final host = Host(build: []);
       await setup(tester, host);
       expect(text('Starting weights'), findsOneWidget);
-      expect(
-        text('A recent 5RM for each lift, if you know it.'),
-        findsOneWidget,
-      );
-      expect(text(light), findsOneWidget);
+      expect(text('A recent 5RM for each lift, if you know it.'), findsNothing);
+      expect(text(light), findsNothing);
       expect(text('Restore log'), findsOneWidget);
       expect(text('GZCLP').hitTestable(), findsOneWidget);
       expect(text('Bro split').hitTestable(), findsNothing);

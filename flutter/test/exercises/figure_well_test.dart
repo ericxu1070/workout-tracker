@@ -128,7 +128,7 @@ void main() {
     await tester.pumpWidget(app(squat()));
     await tester.tap(find.bySemanticsLabel('Show Squat in 3D'));
     await run(tester, 500);
-    expect(find.text('Drag to turn it, double-tap to reset.'), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
     final big = tester.widget<FormView>(
       find.byWidgetPredicate((w) => w is FormView && w.still == null),
     );
@@ -137,6 +137,6 @@ void main() {
     expect(tester.getSize(find.byWidget(big)).height, 380);
     await tester.tap(find.text('Close'));
     await run(tester, 500);
-    expect(find.text('Drag to turn it, double-tap to reset.'), findsNothing);
+    expect(find.text('Close'), findsNothing);
   });
 }
