@@ -173,6 +173,25 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
     rule:
+        'An inverted row counts as 70% of body weight, between the 69% and '
+        '73% measured on the straps with the body near flat; a steeper body '
+        'carries less.',
+    source: 'Vural et al., PLoS One 2023',
+    url: 'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0291608',
+    sections: [16],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'A Bulgarian split squat counts as 60% of body weight, inside the 55 '
+        'to 64% the front foot carries at the bottom; the back leg helps too.',
+    source: 'Arakawa et al., Int J Exerc Sci 2025',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12408075/',
+    sections: [16],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
         "A new exercise's first weight comes from your last workout, by the "
         'Epley formula run backwards, which sits close to the average reps at '
         'each %1RM across 269 studies.',
