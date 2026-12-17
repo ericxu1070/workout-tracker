@@ -602,7 +602,7 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 - A compound barbell lift (one that works three muscles or more, first or helping, `Commands.compoundMuscles`): 3 sets of 5, adding the lift's step (5 lb upper, 10 lb lower, section 13) after every workout where each set reaches 5.
 - Any other exercise, a barbell curl or skullcrusher included: 3 sets of 8, a rep more each workout up to 10, then the step with the reps back at 8 (double progression).
 - A hold: 3 sets of 30 s, 5 s more each workout up to 45 s, where it stays: it adds no weight (`RepsPlan(45, 0)`). Double progression with nothing to add holds at its top (`Plans.advance`).
-- A new program from scratch: 3 workouts a week, each full body (`settings_ui/program_builder.dart`, `suggestedParts`); Upcoming spaces a program of your own's workouts 7 / N days apart (`workout/upcoming.dart`, `likelyDays`).
+- A new program from scratch: 3 workouts a week, each full body (`settings_ui/day_planner.dart`, `suggestedParts`). Upcoming spaces every program's workouts 7 / N days apart, rounded, N its workouts a week (its weekdays, its workouts with exercises, or a preset's workouts; `workout/upcoming.dart`, `workoutsAWeek`): at 4, the next five fall 0, 2, 4, 5 and 7 days on.
 
 Every number can be changed. The rules the user can pick (`engine/program.dart`, `Plans.advance`): add weight after every workout or once every 1 to 4 calendar weeks when each set reaches its reps; double progression; or keep the weight. A short workout keeps the weight; nothing deloads.
 

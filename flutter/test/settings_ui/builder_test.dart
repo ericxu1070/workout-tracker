@@ -8,6 +8,7 @@ import 'package:repsilon/home/train_at_home.dart';
 import 'package:repsilon/log/builtins.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/muscles.dart';
+import 'package:repsilon/settings_ui/day_planner.dart';
 import 'package:repsilon/settings_ui/program_builder.dart';
 import 'package:repsilon/settings_ui/rows.dart';
 import 'package:repsilon/settings_ui/settings_nav.dart';
@@ -772,6 +773,79 @@ void main() {
     final plank = host.model.state.program.days.first.slots.single;
     expect(plank.ex, 'plank');
     expect((plank.plan as RepsPlan?)?.lb, 0);
+  });
+
+  test('a noob gets 3 or 4 machine or dumbbell exercises a workout and '
+      'none of the preset\'s, a regular keeps the preset\'s, and only a '
+      'hacker may leave a workout without muscles', () {
+    final state = Host().model.state;
+    final draft = programDraft(state, Programs.gzclp);
+    final noob = DayPlanner(() => state, draft, level: DayLevel.noob);
+    final regular = DayPlanner(() => state, draft);
+    for (var i = 0; i < draft.days.length; i++) {
+      final picked = noob.exercisesOf(i);
+      expect(picked.length, inInclusiveRange(3, 4), reason: '$picked');
+      for (final id in picked) {
+        expect(
+          state.builtins.gear(id),
+          anyOf(Equipment.machine, Equipment.dumbbell),
+          reason: id,
+        );
+      }
+      expect(regular.exercisesOf(i), [
+        for (final s in draft.days[i].slots) s.ex,
+      ]);
+    }
+    const empty = Program('', '', [ProgramDay('a', 'A', [])]);
+    const muscles = (day: 0, part: null);
+    expect(DayPlanner(() => state, empty).ready(muscles), isFalse);
+    expect(
+      DayPlanner(() => state, empty, level: DayLevel.hacker).ready(muscles),
+      isTrue,
+    );
+    expect(
+      worksText(state.builtins, 'bench'),
+      'Works chest, front and side delts, triceps',
+    );
+  });
+
+  testWidgets('a workout\'s screens stand alone: a host walks them with its '
+      'own Next and reads the workouts they make', (tester) async {
+    final host = Host(build: fixture(split: false));
+    final planner = DayPlanner(
+      () => host.model.state,
+      const Program('', '', []),
+    )..count = 1;
+    var at = 0;
+    tester.view
+      ..devicePixelRatio = 2
+      ..physicalSize = const Size(720, 4800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      app(
+        host,
+        page: (_) => StatefulBuilder(
+          builder: (context, set) => DayPage(
+            planner,
+            planner.screens[at],
+            bottom: PillButton('Next', () => set(() => at++), primary: true),
+          ),
+        ),
+      ),
+    );
+    expect(text('What should Workout A train?'), findsOneWidget);
+    for (final p in suggestedParts(1).single) {
+      await chip(tester, p.label);
+    }
+    await chip(tester, 'Chest');
+    await next(tester);
+    expect(text('Which chest exercises?'), findsOneWidget);
+    expect(text('Works chest, front and side delts, triceps'), findsWidgets);
+    bool bench() => planner.days.single.slots.any((s) => s.ex == 'bench');
+    final had = bench();
+    await tapText(tester, 'Bench press');
+    expect(planner.days.single.title, 'Chest');
+    expect(bench(), !had);
   });
 
   testWidgets('an edit saved unchanged writes nothing, and a removed '
