@@ -131,9 +131,6 @@ List<(String, String)> nextTime(AppState state, String ex) {
           else if (planned[k.$2] case final slot?)
             (
               '${slot.wave!.sets} × ${slot.wave!.reps.first}',
-
-                ' × ${slot.wave!.reps.first}',
-              ),
               '${state.exercise(slot).scheme.display} at ${c.base} lb, '
                   '${planText(slot.plan!, hold: state.builtins.hold(ex))}',
             ),
