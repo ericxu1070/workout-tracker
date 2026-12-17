@@ -84,8 +84,6 @@ class WeekView extends StatelessWidget {
           const SizedBox(height: Space.xxl),
           EmptyState(
             'Nothing logged this week',
-            'Workouts, cardio, stretches, weigh-ins and meals show up here, '
-                'totaled for the week.',
             action: monday.isBefore(thisWeek)
                 ? PillButton('Go to this week', () => onWeek(thisWeek))
                 : null,

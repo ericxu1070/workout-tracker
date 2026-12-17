@@ -219,9 +219,8 @@ class _FoodCameraState extends State<FoodCamera> {
                 SheetTitle(
                   n == 1 ? 'Keep this photo?' : 'Keep these $n photos?',
                   body: n == 1
-                      ? 'Keep saves it as a meal. Discard deletes it.'
-                      : 'Keep saves each as its own meal. Discard deletes '
-                            'them.',
+                      ? 'Discard deletes it.'
+                      : 'Discard deletes them.',
                 ),
                 PillPair(
                   'Discard',
