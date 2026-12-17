@@ -40,6 +40,13 @@ String signedMinutes(int sec) {
       : '0 min';
 }
 
+/// [nowSec] against [beforeSec] as the two totals show, each rounded to its
+/// minute first, so the change is the shown totals apart: +1 min from
+/// 2 hr 44 min to 2 hr 45 min.
+String minutesChange(int nowSec, int beforeSec) => signedMinutes(
+  60 * (Fmt.wholeMinutes(nowSec) - Fmt.wholeMinutes(beforeSec)),
+);
+
 /// A week's change as Week's rows say it, signed even at zero and named:
 /// "+25 min vs week before", "±0 min vs week before", "−0.4 lb vs week before".
 String vsWeekBefore(String signed) =>
@@ -62,13 +69,16 @@ String signedTenths(double lb) {
       : '−$t';
 }
 
-/// This week, Last week, Nov 2–8, Oct 26–Nov 1.
-String weekLabel(Day monday, Day thisWeek) {
+/// This week, Last week, Nov 2–8, Oct 26–Nov 1; a week of another year
+/// than [today]'s ends with its year: Nov 3–9, 2025.
+String weekLabel(Day monday, Day today) {
   final sunday = monday.plusDays(6);
-  if (monday == thisWeek) return 'This week';
-  if (monday == thisWeek.minusDays(7)) return 'Last week';
-  return '${Fmt.shortDate(monday)}–'
-      '${sunday.month == monday.month ? '${sunday.day}' : Fmt.shortDate(sunday)}';
+  if (monday == today.monday) return 'This week';
+  if (monday == today.monday.minusDays(7)) return 'Last week';
+  final end = Fmt.shortDate(sunday, today);
+  return sunday.month == monday.month
+      ? '${Fmt.shortDate(monday, monday)}–${end.substring(end.indexOf(nb) + 1)}'
+      : '${Fmt.shortDate(monday, sunday)}–$end';
 }
 
 /// [s]'s exercises, and a quick log's or one-off's sets: "Push-up · 2 × 20".
@@ -153,6 +163,7 @@ String lineSummary(
   String title,
   List<(String, List<Pt>)> series,
   String Function(double) value,
+  Day today,
 ) {
   final all = [for (final (_, pts) in series) ...pts];
   final n = {for (final p in all) p.t.epochSecond}.length;
@@ -161,8 +172,9 @@ String lineSummary(
       .reduce((a, b) => b.compareTo(a) < 0 ? b : a);
   final last = all.map((p) => p.t).reduce((a, b) => b.compareTo(a) > 0 ? b : a);
   final span = n == 1
-      ? Fmt.shortDate(first.date)
-      : '${Fmt.shortDate(first.date)} to ${Fmt.shortDate(last.date)}';
+      ? Fmt.shortDate(first.date, today)
+      : '${Fmt.shortDate(first.date, today)} to '
+            '${Fmt.shortDate(last.date, today)}';
   final lines = [
     for (final (name, pts) in series)
       if (pts.isNotEmpty) _said(name, pts, value),
@@ -184,8 +196,14 @@ String _said(String name, List<Pt> pts, String Function(double) value) {
 }
 
 /// "16 workouts, Aug 1 to Nov 30, 45 min to 1 hr 20 min, latest 52 min".
-String barSummary(String what, Day first, Day last, List<int> secs) =>
-    '$what, ${Fmt.shortDate(first)} to ${Fmt.shortDate(last)}, '
+String barSummary(
+  String what,
+  Day first,
+  Day last,
+  List<int> secs,
+  Day today,
+) =>
+    '$what, ${Fmt.shortDate(first, today)} to ${Fmt.shortDate(last, today)}, '
     '${Fmt.minutes(secs.reduce(math.min))} to '
     '${Fmt.minutes(secs.reduce(math.max))}, latest ${Fmt.minutes(secs.last)}';
 

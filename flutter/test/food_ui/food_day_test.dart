@@ -57,6 +57,7 @@ void main() {
               today: today,
               onWeek: (_) {},
               onExercise: (_) {},
+              onDay: (_) {},
             ),
           ),
         ),

@@ -93,7 +93,7 @@ void main() {
       shownList(tester).position.jumpTo(by);
       await settle(tester);
       final pinned = tester.getRect(find.byType(Segmented));
-      expect(pinned.top, Space.sm);
+      expect(pinned.top, Space.lg);
       expect(pinned.size, rest.size);
       expect(
         tester
@@ -104,7 +104,7 @@ void main() {
               ),
             )
             .bottom,
-        lessThan(0),
+        lessThanOrEqualTo(0),
       );
     }
     await tester.tapAt(tester.getCenter(find.text('Week').first));

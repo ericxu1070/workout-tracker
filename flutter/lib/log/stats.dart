@@ -33,6 +33,7 @@ final class SessionBest {
     this.left,
     this.right,
     this.hold = false,
+    this.added,
   });
 
   final Stamp at;
@@ -44,9 +45,13 @@ final class SessionBest {
   final int? right;
   final bool hold;
 
+  /// A bodyweight move's top set's load beyond the body, in whole lb
+  /// (negative when assisted); null for any other move.
+  final int? added;
+
   String get reps => repsText(topReps, left, right, hold);
 
-  SessionBest copyWith({int? e1rm, int? topWeight, int? topReps}) =>
+  SessionBest copyWith({int? e1rm, int? topWeight, int? topReps, int? added}) =>
       SessionBest(
         at,
         topWeight ?? this.topWeight,
@@ -56,6 +61,7 @@ final class SessionBest {
         left: left,
         right: right,
         hold: hold,
+        added: added ?? this.added,
       );
 }
 
@@ -162,7 +168,14 @@ SessionBest? best(
     topOnly: done.every((d) => d.$1.sets != null),
     left: top.$1.left,
     right: top.$1.right,
+    added: _added(top.$1, builtins, meta[top.$1.exercise]),
   );
+}
+
+int? _added(SetLogged s, Builtins builtins, ExerciseMeta? meta) {
+  if (builtins.factor(s.exercise, meta) == null) return null;
+  final a = s.addedLb ?? s.weight.toDouble();
+  return roundToInt(isAssisted(s.exercise, meta) ? -a.abs() : a);
 }
 
 const recentDays = 14;
@@ -185,6 +198,7 @@ SessionBest _raised(List<SessionBest> bests, int i) {
     e1rm: e1rm,
     topWeight: top.topWeight,
     topReps: top.topReps,
+    added: top.added,
   );
 }
 

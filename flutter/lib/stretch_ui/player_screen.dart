@@ -523,6 +523,7 @@ class RollingNumber extends StatelessWidget {
                             CurvedAnimation(
                               parent: a,
                               curve: Motion.easeOutQuart,
+                              reverseCurve: Motion.easeOutQuart.flipped,
                             ),
                           ),
                       child: FadeTransition(

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,10 +15,13 @@ import 'package:repsilon/food_ui/photos.dart';
 import 'package:repsilon/log/digest.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/kotlin.dart';
+import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/stats.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/main.dart';
 import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/settings_ui/body_goal.dart';
 import 'package:repsilon/ui/celebration.dart';
 
 import '../account/keep_fixtures.dart' as keep;
@@ -145,6 +149,30 @@ void main() {
       expect(digest(playFixture(), playNow.date), kotlin);
     });
 
+    test('charts no main lift under 70% of its best of the 8 weeks before', () {
+      final state = AppState.fold([
+        for (final l in playFixture()) ?LogCodec.decode(l),
+      ]);
+      for (final id in ['squat', 'bench', 'deadlift', 'ohp']) {
+        final bests = recentBests(
+          state.exerciseLogs().firstWhere((l) => l.id == id).bests,
+        );
+        for (final (i, b) in bests.indexed) {
+          final since = b.at.date.minusDays(56);
+          final before = [
+            for (final p in bests.take(i))
+              if (!p.at.date.isBefore(since)) p.e1rm,
+          ];
+          if (before.isEmpty) continue;
+          expect(
+            b.e1rm * 10,
+            greaterThanOrEqualTo(before.reduce(math.max) * 7),
+            reason: '$id on ${b.at.date}',
+          );
+        }
+      }
+    });
+
     test('uses every feature the log holds', () {
       final text = playFixture().join('\n');
       int count(String s) => s.allMatches(text).length;
@@ -216,6 +244,7 @@ void main() {
       final bytes = await model.bytes();
       expect(model.state.started, isTrue);
       expect(model.prefs.cardioGoalMin, 120);
+      expect(model.prefs.bodyGoal, BodyGoal.stronger.name);
       expect(pass.passes.map((p) => p.gym), [
         for (final p in playPasses) p.gym,
       ]);

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import '../engine/activities.dart';
 import '../engine/cycle.dart';
+import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../engine/programs.dart';
 import '../log/app_state.dart';
@@ -411,7 +412,8 @@ final class _Play {
   void _ready(Stamp t) {
     for (Exercise? ex; (ex = Commands.missingWeight(s)) != null;) {
       final e = ex!;
-      tap(t, (s) => Commands.startingWeight(s, e, _guess(e)));
+      final w = Commands.estimate(s, e, Plates()) ?? _guess(e);
+      tap(t, (s) => Commands.startingWeight(s, e, w));
     }
   }
 

@@ -679,7 +679,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _when(int millis) {
     final sec = millis ~/ 1000;
     final t = Stamp.ofEpochSecond(sec, nav.model.offsetOf(sec));
-    return '${Fmt.date(t.date)}, ${Fmt.time(t)}';
+    return '${Fmt.date(t.date, nav.model.now().date)}, ${Fmt.time(t)}';
   }
 }
 
