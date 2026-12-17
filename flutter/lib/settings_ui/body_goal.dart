@@ -41,17 +41,6 @@ enum BodyGoal {
       of(goal)?.programs ?? const ['full_body', 'gzclp'];
 }
 
-/// Why a suggested preset suits, by how often it trains each muscle
-/// (`docs/formulas.md` section 28).
-const programReasons = {
-  'gzclp':
-      'Heavy sets of 1 to 3 reps on the main lifts: heavy loads build '
-      'the most strength.',
-  'full_body': 'Each muscle two or three times a week from three workouts.',
-  'upper_lower': 'Each muscle twice a week from four workouts.',
-  'ppl': 'Each muscle twice a week from six workouts.',
-};
-
 /// A big picture tile per [BodyGoal], two to a row, the one [selected]
 /// ringed in the accent; Settings' Goals page and the setup's Goals step
 /// show these same tiles.

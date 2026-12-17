@@ -101,9 +101,7 @@ class AccountTab extends StatelessWidget {
               _Link(
                 'Strength',
                 glyph: Glyph.trophy,
-                peer?.age == null
-                    ? 'Who you are compared with, and your birth year'
-                    : 'Who you are compared with',
+                null,
                 onStrength,
                 first: true,
               ),
@@ -111,7 +109,7 @@ class AccountTab extends StatelessWidget {
                 _Link(
                   'Compare with friends',
                   glyph: Glyph.users,
-                  'Add friends by code and compare your best sets',
+                  null,
                   onCompare,
                   first: false,
                 ),
@@ -137,7 +135,7 @@ class AccountTab extends StatelessWidget {
                   'Add a friend',
                   glyph: Glyph.users,
                   inset: Space.lg,
-                  'Friends, requests and your friend code',
+                  null,
                   onCompare,
                   first: false,
                 ),
@@ -162,7 +160,7 @@ class _Link extends StatelessWidget {
   });
 
   final String title;
-  final String line;
+  final String? line;
   final VoidCallback onTap;
   final bool first;
   final bool quiet;
@@ -183,7 +181,8 @@ class _Link extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Txt(title, TextStyles.headline),
-              Txt(line, TextStyles.footnote, color: quiet ? p.fg3 : p.fg2),
+              if (line case final l?)
+                Txt(l, TextStyles.footnote, color: quiet ? p.fg3 : p.fg2),
             ],
           ),
         ),

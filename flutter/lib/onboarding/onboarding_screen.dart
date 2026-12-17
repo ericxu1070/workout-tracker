@@ -183,7 +183,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       OnboardingStep.startingWeights => _startingWeights(p),
       OnboardingStep.body => StepFrame(
         title: 'Your body',
-        why: 'Your exercise figure, and who you are compared with.',
         actions: [go()],
         children: [
           Container(
@@ -217,9 +216,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               accent: p.accent,
             ),
           ),
-          const GroupFooter(
-            'Optional: compares your lifts with lifters your age.',
-          ),
         ],
       ),
       OnboardingStep.bodyWeight => _BodyWeightStep(
@@ -228,7 +224,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       OnboardingStep.goals => StepFrame(
         title: 'Goals',
-        why: 'What you train for.',
         actions: [go()],
         children: [
           BodyGoalTiles(prefs.bodyGoal, (g) {
@@ -250,14 +245,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             waterGoalMl: nav.waterGoalMl,
             onWaterGoal: nav.setWaterGoal,
           ),
-          const GroupFooter(
-            'The water goal follows your body weight and activity until you change it.',
-          ),
         ],
       ),
       OnboardingStep.reminders => StepFrame(
         title: 'Reminders',
-        why: 'A notification when it is time.',
         actions: [go('Finish setup')],
         children: [
           ValueListenableBuilder(
@@ -270,7 +261,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               onAllow: nav.allowNotifications,
             ),
           ),
-          const GroupFooter('Turning one on asks to allow notifications.'),
         ],
       ),
     };
@@ -285,31 +275,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _program(BuildContext context, Widget go) {
     final p = RepsilonTheme.of(context);
     final state = model.state;
-    final goal = BodyGoal.of(model.prefs.bodyGoal);
     void choose(String id) =>
         model.apply(Commands.chooseLight(model.state, id));
     final rows = [
-      for (final s in state.customPrograms.values) (s, 'Your own program'),
-      for (final id in BodyGoal.suggested(goal?.name))
-        (Programs.of(id), programReasons[id]),
+      ...state.customPrograms.values,
+      for (final id in BodyGoal.suggested(model.prefs.bodyGoal))
+        Programs.of(id),
     ];
     return StepFrame(
       title: 'Program',
-      why: goal == null
-          ? 'Two good places to start.'
-          : 'Suggested for your goal: ${goal.label.toLowerCase()}.',
       actions: [go],
       children: [
         Group(
           children: [
-            for (final (i, (prog, why)) in rows.indexed)
+            for (final (i, prog) in rows.indexed)
               CheckRow(
                 prog.name,
                 prog.id == state.programId,
                 () => choose(prog.id),
                 first: i == 0,
                 picture: DayStrip(prog, builtins: state.builtins),
-                detail: why,
               ),
           ],
         ),
@@ -361,7 +346,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final ready = parsed.values.every((v) => v != null);
     return StepFrame(
       title: 'Starting weights',
-      why: 'A recent 5RM for each lift, if you know it.',
       actions: state.started
           ? [PillButton('Continue', next, primary: true)]
           : [
@@ -412,7 +396,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                 ],
               ),
-              const GroupFooter("Change a lift's weight from the Workout tab."),
             ]
           : [
               FiveRmRows(
@@ -420,30 +403,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 program: state.programId,
                 onChanged: (lift, v) => setState(() => _fiveRms[lift] = v),
               ),
-              GroupFooter(
-                ready || _fiveRms.values.every((v) => v.isEmpty)
-                    ? 'Skip to start light: the empty bar, 95 lb on the '
-                          'deadlift. The program adds weight as you go.'
-                    : 'Enter all four 5RMs to continue.',
-              ),
+              if (!ready && _fiveRms.values.any((v) => v.isNotEmpty))
+                const GroupFooter('Enter all four 5RMs to continue.'),
             ],
     );
   }
 }
 
-/// One step's screen: its question as a heading, a line of why, its
-/// controls, and its [actions] in the bottom bar.
+/// One step's screen: its question as a heading, a [why] line under it only
+/// where that shows a value, its controls, and its [actions] in the bottom
+/// bar.
 class StepFrame extends StatelessWidget {
   const StepFrame({
     super.key,
     required this.title,
-    required this.why,
+    this.why,
     required this.actions,
     required this.children,
   });
 
   final String title;
-  final String why;
+  final String? why;
   final List<Widget> actions;
   final List<Widget> children;
 
@@ -453,8 +433,10 @@ class StepFrame extends StatelessWidget {
     children: [
       const SizedBox(height: Space.sm),
       Semantics(header: true, child: Txt(title, TextStyles.largeTitle)),
-      const SizedBox(height: Space.sm),
-      Txt(why, TextStyles.body, color: RepsilonTheme.of(context).fg2),
+      if (why case final w?) ...[
+        const SizedBox(height: Space.sm),
+        Txt(w, TextStyles.body, color: RepsilonTheme.of(context).fg2),
+      ],
       const SizedBox(height: Space.xxl),
       ...children,
     ],
@@ -569,7 +551,6 @@ class _AccountStepState extends State<_AccountStep> {
     );
     return StepFrame(
       title: 'Have a log already?',
-      why: 'Sign in to restore your backup, or skip to start fresh.',
       actions: accountStepActions(
         ui: ui,
         started: started,
@@ -608,11 +589,6 @@ class _AccountStepState extends State<_AccountStep> {
             _restoring = true;
             load();
           }),
-          Txt(
-            'A made-up year of use, for testing.',
-            TextStyles.footnote,
-            color: p.fg2,
-          ),
         ],
       ],
     );
@@ -654,7 +630,6 @@ class _BodyWeightStepState extends State<_BodyWeightStep> {
     final shown = lb.toStringAsFixed(1);
     return StepFrame(
       title: 'Body weight',
-      why: 'For your strength percentiles and water goal.',
       actions: [
         PillButton('Skip', widget.onNext),
         PillButton(

@@ -405,8 +405,7 @@ class TimeRow extends StatelessWidget {
   );
 }
 
-/// Every preset program, each with its days and how it progresses, a check
-/// on [selected].
+/// Every preset program, each with its days, a check on [selected].
 class ProgramPicker extends StatelessWidget {
   const ProgramPicker(this.selected, this.onSelect, {super.key});
 
@@ -423,7 +422,6 @@ class ProgramPicker extends StatelessWidget {
           () => onSelect(prog.id),
           first: i == 0,
           picture: DayStrip(prog),
-          detail: prog.gzclp ? 'T1, T2, T3 progression' : '3-week cycle',
         ),
     ],
   );
