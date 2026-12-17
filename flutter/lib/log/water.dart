@@ -30,7 +30,7 @@ abstract final class WaterLog {
   }
 
   static int recommendedMlOn(AppState state, Day day) => recommendedMl(
-    state.dailyBodyWeight().inEffect(day),
+    state.averageBodyWeight().inEffect(day),
     state.sessions
         .where((s) => s.startedAt.toLocalDate() == day)
         .fold(0, (sum, s) => sum + s.durationSec),

@@ -1605,8 +1605,7 @@ TextStyle fitLabels(
 
 /// A segmented control: one neutral thumb with a 3:1 ring slides under the
 /// labels, which shrink together to fit, and follows a swipe of [pager]'s
-/// pages. On [glass] its track is the tab bar's muted glass, for a control
-/// that floats over content. A screen reader hears [said], or the [options].
+/// pages. A screen reader hears [said], or the [options].
 /// Each of [glyphs] leads its label, or stands alone where a label would not
 /// fit beside it.
 class Segmented extends StatelessWidget {
@@ -1616,7 +1615,6 @@ class Segmented extends StatelessWidget {
     this.onSelect, {
     super.key,
     this.pager,
-    this.glass = false,
     this.said,
     this.glyphs,
   });
@@ -1625,7 +1623,6 @@ class Segmented extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelect;
   final PageController? pager;
-  final bool glass;
   final List<String>? said;
   final List<Glyph>? glyphs;
 
@@ -1670,11 +1667,9 @@ class Segmented extends StatelessWidget {
           thumb: p.pill,
           ring: p.thumbRing,
           pager: pager,
-          frame: glass
-              ? const GlassBar()
-              : DecoratedBox(
-                  decoration: ShapeDecoration(color: p.fill, shape: _stadium),
-                ),
+          frame: DecoratedBox(
+            decoration: ShapeDecoration(color: p.fill, shape: _stadium),
+          ),
           cellHeight: wraps
               ? math.max(Sizes.segment, tall + Space.sm * 2)
               : Sizes.segment,

@@ -33,14 +33,12 @@ class MonthGrid extends StatefulWidget {
     super.key,
     required this.state,
     required this.today,
-    required this.onOpen,
-    required this.onCardio,
+    required this.onDay,
   });
 
   final AppState state;
   final Day today;
-  final ValueChanged<String> onOpen;
-  final ValueChanged<Cardio> onCardio;
+  final ValueChanged<Day> onDay;
 
   @override
   State<MonthGrid> createState() => _MonthGridState();
@@ -61,16 +59,6 @@ class _MonthGridState extends State<MonthGrid> {
     final bouts = state.bouts();
     final mixes = dayMix(bouts);
     final oneOffs = oneOffLines(state);
-    final sessionOn = <Day, SessionRecord>{};
-    for (final s in [
-      ...state.records.where((s) => s.quick),
-      ...state.records.where((s) => !s.quick),
-    ]) {
-      sessionOn[s.startedAt.toLocalDate()] = s;
-    }
-    final cardioOn = {
-      for (final c in state.cardio.values) c.startedAt.toLocalDate(): c,
-    };
     final (year, month) = _month;
     final length = Day.lengthOfMonth(year, month);
     final lead = Day(year, month, 1).dayOfWeek - 1;
@@ -79,21 +67,13 @@ class _MonthGridState extends State<MonthGrid> {
     Widget cell(int d) {
       final date = Day(year, month, d);
       final mix = mixes[date];
-      final s = sessionOn[date];
-      final c = cardioOn[date];
       return DayCell(
         date: date,
         today: widget.today,
         mix: mix,
         sized: true,
         oneOffs: oneOffs[date],
-        onTap: mix == null
-            ? null
-            : s != null
-            ? () => widget.onOpen(s.id)
-            : c != null
-            ? () => widget.onCardio(c)
-            : null,
+        onTap: mix == null ? null : () => widget.onDay(date),
       );
     }
 

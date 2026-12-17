@@ -122,7 +122,7 @@ class DayCell extends StatelessWidget {
     final desc = [
       if (isToday) 'Today',
       if (mix case final m?)
-        '${dayLabel(m, oneOffs)} on ${Fmt.shortDate(date)}',
+        '${dayLabel(m, oneOffs)} on ${Fmt.shortDate(date, today)}',
     ].join(', ');
     final body = Column(
       mainAxisSize: MainAxisSize.min,

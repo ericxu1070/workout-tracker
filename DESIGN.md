@@ -37,7 +37,7 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
    Why: History's Week and All came back at the top after a lift was opened from them, and the owner asked for them to be where they were (#187, items 6 and 7; built in #190).
 
 8. **A filter chip is solid with a small radius. It is never a pill and never glass.** Use `Radius.md` and a solid fill, as the Stretching move chips do (`AreaChip` in `ui/Stretch.kt`). Liquid Glass stays on cards, buttons, controls and the bars.
-   Why: the owner asked for those chips to get a lower corner radius and to lose their frost, then chose to leave the rest of Liquid Glass as it is (#187, items 8, 9 and 11; built in #189). In the Flutter app the chip is `FilterChip` (`Radii.md`), and the only glass left is the muted tab bar and the pinned Progress switch (rule 10).
+   Why: the owner asked for those chips to get a lower corner radius and to lose their frost, then chose to leave the rest of Liquid Glass as it is (#187, items 8, 9 and 11; built in #189). In the Flutter app the chip is `FilterChip` (`Radii.md`), and the only glass left is the muted tab bar (rule 10).
 
 9. **Corners come from the ladder, by role, and match the Kotlin app.** Kotlin's corners are `Radius` in `ui/Theme.kt`; the Flutter app's are `Radii` in `flutter/lib/ui/theme.dart`, the same names and values plus `xs` for chart marks. `flutter/test/ui/radii_test.dart` fails on a number anywhere else. Only what Kotlin draws with `CircleShape` is fully round (`StadiumBorder`): pills, progress tracks, the tab bar, the Track button and its bubbles, the one-line undo bar. A row or a group is never a capsule (`flutter/test/ui/group_corners_test.dart`). A surface inside another takes the outer radius minus the padding when that lands on the ladder; where the Kotlin app has the surface, its radius wins.
    Why: the owner found the 26 dp GymMane-like corners of ADR 42 made single rows into pills and asked for the Kotlin app's corners back (2026-12-14, ADR 68).
@@ -50,7 +50,7 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 | `Radii.sm` | 6 | area tags and small figure thumbnails in rows, the picture inside a tile |
 | `Radii.xs` | 3 | chart bars and other data marks |
 
-10. **The tab bar is calm glass.** In the Flutter app it is the page blurred under the page color at 80% or more, edged by a hairline, with a low shadow; no sheen, no bright rim, no lens. The pinned Week, Month, All switch on Progress wears the same glass. The Track button and its menu are solid. A label on the bar reads at 4.5:1 over the page and over cards in every palette (`Palette.bar`).
+10. **The tab bar is calm glass.** In the Flutter app it is the page blurred under the page color at 80% or more, edged by a hairline, with a low shadow; no sheen, no bright rim, no lens. The pinned Week, Month, All switch on Progress sits on the page color like any pinned control (ADR 43). The Track button and its menu are solid. A label on the bar reads at 4.5:1 over the page and over cards in every palette (`Palette.bar`).
    Why: the owner found the Liquid Glass "may be too tacky, I think I outgrew it" (2026-12-13, ADR 42).
 
 11. **A page is one surface.** Rows scroll under a page's top and bottom controls with no hairline and no hard edge: bottom controls float (`OverBottom`, `BottomBar`) on a fade of the page color, pinned top controls fade out below themselves (`ScrollEdge`), and a page pads its end by the height of what floats over it.
