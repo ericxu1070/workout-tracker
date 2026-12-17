@@ -149,8 +149,18 @@ theorem double_adds_weight_only_at_the_top {top : ℕ} {s s' : PlanSt} {reps : L
   simp only [planAdvance] at h
   split_ifs at h with h1 h2 h3
   all_goals simp only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at h
-  · exact h2
+  · exact h2.1
   · obtain ⟨-, rfl⟩ := h; exact absurd rfl hr
+
+theorem double_with_nothing_to_add_holds_at_the_top {top : ℕ} {s s' : PlanSt}
+    {reps : List (Option ℕ)} {sets bottom step : ℕ} {week : ℤ} {k : String}
+    (h : planAdvance (.reps top) s reps sets bottom week 0 step = some (k, s')) :
+    s'.weight = s.weight ∧ s.reps ≤ s'.reps ∧ s'.reps ≤ top := by
+  simp only [planAdvance] at h
+  split_ifs at h with h1 h2 h3
+  all_goals simp only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at h
+  · exact absurd rfl h2.2
+  · obtain ⟨-, rfl⟩ := h; exact ⟨rfl, le_min h3.1.le (by omega), min_le_left _ _⟩
 
 theorem double_keeps_reps_in_range {top : ℕ} {s s' : PlanSt} {reps : List (Option ℕ)}
     {sets bottom step : ℕ} {week delta : ℤ} {k : String} (hb : bottom ≤ top)

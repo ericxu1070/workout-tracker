@@ -2,8 +2,7 @@
 # the Dart literal reads in lib/. Reasons: warn (before data is lost or
 # cannot be undone), value (a number, date or state the label cannot show),
 # required (a permission, privacy statement or source), empty (the only line
-# of an empty state), label (a label, unit or heading, not a line under one),
-# W11-A (the program builder's, which W11-A owns).
+# of an empty state), label (a label, unit or heading, not a line under one).
 
 warn: Replaces everything logged on this phone.
 warn: Deletes the backup and backs up this phone\'s log.
@@ -47,11 +46,8 @@ label: Next workout
 label: Train at home
 value: Enter all four 5RMs to continue.
 label: lb
-W11-A: Workouts run in order, so a missed day moves to the next one.
-W11-A: Your exercises use different rules. Tap one to use it for all.
-value: ${plural(_weekdays.length, 'day')} a week, ${plural(_days.length, 'workout')} in turn
 value: No weight yet
-W11-A: Choose your days, exercises and how each one progresses.
+value: Suggested
 required: Voice by ElevenLabs.
 label: Choose
 value: Enter all four 5RMs to start.

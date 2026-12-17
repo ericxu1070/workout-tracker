@@ -233,7 +233,7 @@ def planVectors : Json := Id.run do
   for p in [Plan.weight 0, .weight 1, .weight 2, .weight 4, .reps 10, .reps 8, .keep] do
     for (target, bottom) in [((8 : ℕ), (8 : ℕ)), (9, 8), (10, 8)] do
       for rs in repLists 3 target do
-        for (w, d) in [((100 : ℤ), (5 : ℤ)), (5, -10)] do
+        for (w, d) in [((100 : ℤ), (5 : ℤ)), (5, -10), (100, 0)] do
           for week in [(0 : ℤ), 1, 2, 4] do
             for step in [1, 5] do
               let s : PlanSt := ⟨w, target, 0⟩

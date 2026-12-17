@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
+import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/strength_state.dart';
@@ -11,26 +12,28 @@ import '../ui/theme.dart';
 import 'format.dart';
 import 'parts.dart';
 
-/// The day each of the next [n] workouts likely falls on: the median gap in
-/// days between the last nine lifting days (two days before there are two),
-/// counted on from the last one, never before today. A workout in progress
-/// is today's.
+/// The workouts a week [program] plans: its weekdays, else a program of
+/// the user's own its workouts with exercises, a preset its days; 1 to 7.
+int workoutsAWeek(Program program) =>
+    (program.weekdays?.length ??
+            (program.custom
+                ? program.days.where((d) => d.slots.isNotEmpty).length
+                : program.days.length))
+        .clamp(1, 7);
+
+/// The day each of the next [n] workouts likely falls on: 7 / the program's
+/// [workoutsAWeek] days apart, rounded, counted on from the last lifting
+/// day, never before today. A workout in progress is today's.
 List<Day> likelyDays(AppState state, Day today, int n) {
-  final days = {
-    for (final s in state.workouts) s.startedAt.toLocalDate(),
-  }.toList()..sort();
-  final last = days.skip(days.length > 9 ? days.length - 9 : 0).toList();
-  final gaps = [
-    for (var i = 1; i < last.length; i++)
-      last[i].epochDay - last[i - 1].epochDay,
-  ]..sort();
-  final gap = gaps.isEmpty ? 2 : gaps[gaps.length ~/ 2];
+  final last = [for (final s in state.workouts) s.startedAt.toLocalDate()]
+      .fold<Day?>(null, (a, d) => a == null || d.isAfter(a) ? d : a);
+  final gap = 7 / workoutsAWeek(state.program);
   var first = today;
-  if (state.active == null && days.isNotEmpty) {
-    final next = days.last.plusDays(gap);
+  if (state.active == null && last != null) {
+    final next = last.plusDays(gap.round());
     if (next.isAfter(today)) first = next;
   }
-  return [for (var i = 0; i < n; i++) first.plusDays(i * gap)];
+  return [for (var i = 0; i < n; i++) first.plusDays((i * gap).round())];
 }
 
 /// The way into [UpcomingScreen] under the day's exercises: the workout
