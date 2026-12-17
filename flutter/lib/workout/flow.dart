@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../engine/program.dart';
@@ -12,7 +11,6 @@ import '../log/time.dart';
 import '../platform/alarms.dart';
 import '../settings/prefs.dart';
 import '../ui/components.dart';
-import '../ui/format.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'format.dart';
@@ -51,6 +49,18 @@ String restLabel(Exercise ex, int setIndex) =>
 /// The rest running in the bottom bar.
 typedef Rest = ({int remainingSec, int totalSec, String label});
 
+/// The rest [prefs] hold at [now], or null when none was started.
+Rest? restOf(Prefs prefs, Stamp now) {
+  final end = prefs.restEndMillis;
+  if (end == 0) return null;
+  final left = (end - now.epochSecond * 1000 + 999) ~/ 1000;
+  return (
+    remainingSec: left < 0 ? 0 : left,
+    totalSec: prefs.restTotalSec,
+    label: prefs.restLabel,
+  );
+}
+
 sealed class _Ask {
   const _Ask();
 }
@@ -85,17 +95,12 @@ final class _TopFinish extends _Ask {
   final int estimateSec;
   final int durationSec;
   final String? unlogged;
-  int get maxSec => estimateSec * 2 > 3600 ? estimateSec * 2 : 3600;
 }
 
 final class _QuickLog extends _Ask {
   const _QuickLog(this.n);
   final int n;
 }
-
-/// What the workout page does as it opens from a Track sub-bubble: the
-/// same as its own Start workout, Quick log or Log top sets.
-enum WorkoutAction { program, quick, top }
 
 /// The lifting part of the Workout tab: the next workout and the ways to
 /// start or log one, or the workout in progress, with every sheet they ask.
@@ -112,7 +117,7 @@ class WorkoutFlow extends StatefulWidget {
     required this.stillLifting,
     required this.onKeepGoing,
     this.meals = const [],
-    this.action,
+    this.start = false,
     this.onBack,
   });
 
@@ -130,8 +135,9 @@ class WorkoutFlow extends StatefulWidget {
   /// The meal photos' times, for the streak line.
   final List<Stamp> meals;
 
-  /// Run once as the page opens.
-  final WorkoutAction? action;
+  /// Whether the page runs its Start workout once as it opens, as the Track
+  /// menu's Program does.
+  final bool start;
 
   /// Back to the page it was pushed over.
   final VoidCallback? onBack;
@@ -165,17 +171,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   void initState() {
     super.initState();
     _ticking();
-    if (widget.action case final a?) {
+    if (widget.start) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        switch (a) {
-          case WorkoutAction.program:
-            _startFlow(_state);
-          case WorkoutAction.quick:
-            _open(_QuickLog(++_quickLogs));
-          case WorkoutAction.top:
-            _startTop();
-        }
+        if (mounted) _startFlow(_state);
       });
     }
   }
@@ -214,17 +212,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
 
   Future<List<Entry>> _emit(List<Event> events, {Stamp? at}) =>
       events.isEmpty ? Future.value(const []) : widget.onEvents(events, at: at);
-
-  Rest? _rest() {
-    final end = _prefs.restEndMillis;
-    if (end == 0) return null;
-    final left = (end - _now.epochSecond * 1000 + 999) ~/ 1000;
-    return (
-      remainingSec: left < 0 ? 0 : left,
-      totalSec: _prefs.restTotalSec,
-      label: _prefs.restLabel,
-    );
-  }
 
   void _startRest(Exercise ex, int setIndex) {
     final sec =
@@ -525,46 +512,14 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     ],
   };
 
-  List<Widget> _topFinish(_TopFinish s) {
-    final p = RepsilonTheme.of(context);
-    const step = Commands.topDurationStepSec;
-    return [
-      SheetTitle('How long?', body: s.unlogged),
-      Txt(Fmt.minutes(s.durationSec), TextStyles.title1),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          StepSlider(
-            s.durationSec ~/ step - 1,
-            s.maxSec ~/ step - 1,
-            (i) {
-              if ((i + 1) * step != s.durationSec) {
-                HapticFeedback.selectionClick();
-              }
-              _open(_TopFinish(s.estimateSec, (i + 1) * step, s.unlogged));
-            },
-            description: 'Duration',
-            say: (i) => Fmt.minutes((i + 1) * step),
-            from: s.estimateSec ~/ step - 1,
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Txt(Fmt.minutes(step), TextStyles.caption, color: p.fg2),
-              ),
-              Txt(Fmt.minutes(s.maxSec), TextStyles.caption, color: p.fg2),
-            ],
-          ),
-        ],
-      ),
-      PillButton(
-        'Save workout',
-        () => _confirm(s),
-        primary: true,
-        writes: true,
-      ),
-    ];
-  }
+  List<Widget> _topFinish(_TopFinish s) => howLong(
+    context,
+    estimateSec: s.estimateSec,
+    durationSec: s.durationSec,
+    unlogged: s.unlogged,
+    onDuration: (sec) => _open(_TopFinish(s.estimateSec, sec, s.unlogged)),
+    onSave: () => _confirm(s),
+  );
 
   Widget _page() {
     final s = _state;
@@ -623,7 +578,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     return SessionScreen(
       state: s,
       now: _now,
-      rest: _rest(),
+      rest: restOf(_prefs, _now),
       plates: plates,
       showPlates: _prefs.showPlates,
       warmups: _prefs.warmups,

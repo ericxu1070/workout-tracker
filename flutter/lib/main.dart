@@ -15,6 +15,7 @@ import 'app/pages.dart';
 import 'app/shell_nav.dart';
 import 'app/startup.dart';
 import 'app/track_menu.dart';
+import 'app/workout_bar.dart';
 import 'desktop/desk_main.dart';
 import 'exercises/exercises_ahead.dart';
 import 'exercises/weigh_in.dart';
@@ -47,10 +48,11 @@ import 'ui/celebration.dart';
 import 'ui/components.dart';
 import 'ui/icons.dart';
 import 'ui/pick_time.dart';
+import 'ui/sheets.dart';
 import 'ui/theme.dart';
 import 'water/water_screen.dart' show Apply;
-import 'workout/flow.dart' show WorkoutAction;
-import 'workout/pickers.dart' show quickLogged;
+import 'workout/top_sets.dart' show TopSetsSheet;
+import 'workout/pickers.dart' show QuickLogSheet, quickLogged;
 
 Future<void> main(List<String> args) async {
   if (Platform.isLinux) return runDesk(args);
@@ -257,6 +259,9 @@ class _RepsilonState extends State<Repsilon>
   var _undoRoom = 0.0;
   final _nav = GlobalKey<NavigatorState>();
   NoticeAction? _action;
+  _Log? _log;
+  _Log? _lastLog;
+  var _logs = 0;
 
   ShellNav get _place => ShellNav(_tab, track: _track.value, opened: _opened);
 
@@ -303,10 +308,11 @@ class _RepsilonState extends State<Repsilon>
   /// The Track menu's bubbles, left to right: a swap is one line here.
   /// Workout blooms Quick set, Program and Top sets while no workout runs
   /// and the program has started; otherwise it opens the workout page.
+  /// Quick set and Top sets open their sheet over the tab shown.
   List<TrackOption> _trackOptions(BuildContext context) {
     final s = model.state;
-    void workout(Offset at, [WorkoutAction? action]) =>
-        pages.workout(context, from: at, action: action);
+    void workout(Offset at, {bool start = false}) =>
+        pages.workout(context, from: at, start: start);
     final bloom = s.started && s.active == null;
     return [
       TrackOption(
@@ -322,23 +328,25 @@ class _RepsilonState extends State<Repsilon>
       TrackOption(
         'Workout',
         Glyph.dumbbell,
-        (at) => workout(at, bloom ? WorkoutAction.program : null),
+        (at) => workout(at, start: bloom),
         more: bloom
             ? [
                 TrackOption(
                   'Quick set',
                   Glyph.zap,
-                  (at) => workout(at, WorkoutAction.quick),
+                  (_) => _openLog(_Log.quick),
+                  grows: false,
                 ),
                 TrackOption(
                   'Program',
                   Glyph.dumbbell,
-                  (at) => workout(at, WorkoutAction.program),
+                  (at) => workout(at, start: true),
                 ),
                 TrackOption(
                   'Top sets',
                   Glyph.trophy,
-                  (at) => workout(at, WorkoutAction.top),
+                  (_) => _openLog(_Log.top),
+                  grows: false,
                 ),
               ]
             : const [],
@@ -351,6 +359,73 @@ class _RepsilonState extends State<Repsilon>
       TrackOption('Weight', Glyph.weight, (_) => openWeighIn(), grows: false),
     ];
   }
+
+  void _openLog(_Log l) => setState(() {
+    _log = _lastLog = l;
+    _logs++;
+  });
+
+  /// Closes the Quick log or Top sets sheet; a top-sets session it left
+  /// with no line logged is discarded, as Cancel discards it.
+  void _closeLog() {
+    final a = model.state.active;
+    if (_log == _Log.top && a != null && !a.clock && a.sets.isEmpty) {
+      model.apply(Commands.endTop(model.state, model.now(), 0));
+    }
+    setState(() => _log = null);
+  }
+
+  Future<void> _quickLog(
+    String name,
+    int sets,
+    int reps,
+    int? weight,
+    int? right,
+  ) async {
+    final before = model.state;
+    final written = await model.apply(
+      Commands.quickLog(
+        before,
+        name,
+        sets,
+        reps,
+        weight,
+        model.now(),
+        right: right,
+      ),
+    );
+    if (!mounted) return;
+    if (quickLogged(before, written) case final saved?) showUndo(saved);
+  }
+
+  Widget _logLayer() => Positioned.fill(
+    child: Sheet(
+      visible: _log != null,
+      onDismiss: _closeLog,
+      children: [
+        switch (_log ?? _lastLog) {
+          _Log.quick => QuickLogSheet(
+            key: ValueKey(_logs),
+            state: model.state,
+            now: model.now(),
+            onClose: _closeLog,
+            onLog: (name, sets, reps, weight, right) {
+              _closeLog();
+              _quickLog(name, sets, reps, weight, right);
+            },
+          ),
+          _Log.top => TopSetsSheet(
+            key: ValueKey(_logs),
+            state: model.state,
+            now: model.now,
+            apply: model.apply,
+            onClose: _closeLog,
+          ),
+          null => const SizedBox.shrink(),
+        },
+      ],
+    ),
+  );
 
   @override
   AppState get deleteState => model.state;
@@ -448,12 +523,22 @@ class _RepsilonState extends State<Repsilon>
     super.dispose();
   }
 
-  /// [screen] with the undo bar's room added under it while the bar shows.
+  /// The room the workout bar takes over the tab bar: while a workout is
+  /// open and the keyboard is down.
+  double _barRoom(BuildContext context) =>
+      model.state.active != null && MediaQuery.viewInsetsOf(context).bottom == 0
+      ? Sizes.tabBar + Space.sm
+      : 0;
+
+  /// [screen] with the workout bar's and the undo bar's room added under it
+  /// while they show.
   Widget _aboveUndo(BuildContext context, Widget screen) {
     final m = MediaQuery.of(context);
     return MediaQuery(
       data: m.copyWith(
-        padding: m.padding.copyWith(bottom: m.padding.bottom + _undoRoom),
+        padding: m.padding.copyWith(
+          bottom: m.padding.bottom + _barRoom(context) + _undoRoom,
+        ),
       ),
       child: screen,
     );
@@ -491,22 +576,7 @@ class _RepsilonState extends State<Repsilon>
       onStretching: () => pages.stretching(context),
       onCardio: () => pages.cardio(context),
       onSettings: () => pages.settings.open(context),
-      onQuickLog: (name, sets, reps, weight, right) async {
-        final before = model.state;
-        final written = await model.apply(
-          Commands.quickLog(
-            before,
-            name,
-            sets,
-            reps,
-            weight,
-            model.now(),
-            right: right,
-          ),
-        );
-        if (!mounted) return;
-        if (quickLogged(before, written) case final saved?) showUndo(saved);
-      },
+      onQuickLog: _quickLog,
       onExercise: (id) => pages.lift(context, id),
       coach: () => widget.coachOf(model.prefs),
     ),
@@ -535,7 +605,7 @@ class _RepsilonState extends State<Repsilon>
         Positioned.fill(
           child: TrackMenu(
             open: _track,
-            lift: _undoRoom,
+            lift: _barRoom(context) + _undoRoom,
             options: _trackOptions(context),
             builder: (context, hold) => TabFrame(
               tab: _tab,
@@ -577,6 +647,23 @@ class _RepsilonState extends State<Repsilon>
                     left: 0,
                     right: 0,
                     bottom: Space.sm + TabFrame.space(context),
+                    child: SwapFade(
+                      child: _barRoom(context) == 0
+                          ? const SizedBox.shrink(key: ValueKey('no bar'))
+                          : WorkoutBar(
+                              key: const ValueKey('bar'),
+                              state: model.state,
+                              prefs: model.prefs,
+                              now: model.now,
+                              onOpen: () => pages.workout(context),
+                            ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom:
+                        Space.sm + TabFrame.space(context) + _barRoom(context),
                     child: NotificationListener<SizeChangedLayoutNotification>(
                       onNotification: (_) {
                         WidgetsBinding.instance.addPostFrameCallback(
@@ -595,6 +682,7 @@ class _RepsilonState extends State<Repsilon>
           ),
         ),
         weighInLayer(context),
+        _logLayer(),
         ...deleteLayers(context, undo: false),
       ],
     ),
@@ -667,6 +755,9 @@ class _RepsilonState extends State<Repsilon>
     );
   }
 }
+
+/// The sheets the Track menu opens over the shell.
+enum _Log { quick, top }
 
 /// Back on the shell's own route (`MainActivity.kt` `back`): while [claim],
 /// it runs [onBack], unless a sheet or another hold on the route takes this

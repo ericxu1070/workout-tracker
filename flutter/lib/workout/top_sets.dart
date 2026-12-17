@@ -10,6 +10,8 @@ import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/stats.dart';
+import '../log/time.dart';
+import '../ui/format.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
@@ -128,24 +130,6 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
       _added = const [];
     }
     final lines = topLines(state, _added);
-    final sided = lines.any((e) => state.builtins.oneSided(e.id));
-    final held = lines.any((e) => state.builtins.hold(e.id));
-    final next = lines.where((e) => !a.sets.containsKey(topKey(e))).firstOrNull;
-    final any = a.sets.isNotEmpty;
-    final cols = topCols(context, sided, held);
-    Widget head(String text, double width) => SizedBox(
-      width: width,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: Space.md),
-        child: Txt(
-          text,
-          TextStyles.caption,
-          color: p.fg2,
-          maxLines: 1,
-          align: TextAlign.end,
-        ),
-      ),
-    );
     return Stack(
       children: [
         WorkoutPage(
@@ -153,9 +137,9 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
           bottom: BottomBar(
             children: [
               PillButton(
-                any ? 'Finish' : 'Cancel',
+                a.sets.isNotEmpty ? 'Finish' : 'Cancel',
                 () => widget.onFinish(_added),
-                primary: any,
+                primary: a.sets.isNotEmpty,
               ),
             ],
           ),
@@ -168,59 +152,12 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
             const SizedBox(height: Space.xs),
             Txt('Top sets', TextStyles.subhead, color: p.fg2),
             const SizedBox(height: Space.x3),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.xs),
-              child: Row(
-                spacing: Space.sm,
-                children: [
-                  const Spacer(),
-                  head('lb', cols.weight),
-                  head('Reps', cols.reps),
-                  head('Sets', cols.rpe),
-                  const SizedBox(width: checkSize),
-                ],
-              ),
-            ),
-            StepPillHost(
+            TopTable(
+              state: state,
+              lines: lines,
               surface: p.bg,
-              bleed: Space.sm,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Space.sm,
-                children: [
-                  for (final ex in lines)
-                    TopRow(
-                      key: ValueKey((a.id, ex.id, ex.tier)),
-                      ex: ex,
-                      builtins: state.builtins,
-                      logged: a.sets[topKey(ex)]?.event,
-                      defaultWeight:
-                          ex.weight ??
-                          Commands.lastTop(state, ex.id)?.weight ??
-                          Commands.suggestWeight(state, ex.id, ex.scheme.reps),
-                      current: identical(ex, next),
-                      cols: cols,
-                      onLog: (w, r, n, right) => widget.onLog(
-                        ex.tier == Tier.custom && ex.wave == null
-                            ? Exercise(
-                                ex.id,
-                                ex.name,
-                                ex.tier,
-                                Scheme(n, math.min(r, right ?? r), false),
-                                ex.weight,
-                                week: ex.week,
-                                swappedFrom: ex.swappedFrom,
-                              )
-                            : ex,
-                        w,
-                        r,
-                        n,
-                        right,
-                      ),
-                      onClear: () => widget.onClear(ex),
-                    ),
-                ],
-              ),
+              onLog: widget.onLog,
+              onClear: widget.onClear,
             ),
             const SizedBox(height: Space.x3),
             PillButton(
@@ -244,6 +181,283 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
               onDismiss: () => setState(() => _adding = false),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The open top-sets session's [lines] under their lb, Reps and Sets heads,
+/// the first unlogged one highlighted on [surface]. A line off the program
+/// logs its sets and reps as its own prescription.
+class TopTable extends StatelessWidget {
+  const TopTable({
+    super.key,
+    required this.state,
+    required this.lines,
+    required this.surface,
+    required this.onLog,
+    required this.onClear,
+  });
+
+  final AppState state;
+  final List<Exercise> lines;
+  final Color surface;
+  final OnTopLog onLog;
+  final ValueChanged<Exercise> onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final a = state.active!;
+    final sided = lines.any((e) => state.builtins.oneSided(e.id));
+    final held = lines.any((e) => state.builtins.hold(e.id));
+    final next = lines.where((e) => !a.sets.containsKey(topKey(e))).firstOrNull;
+    final cols = topCols(context, sided, held);
+    Widget head(String text, double width) => SizedBox(
+      width: width,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: Space.md),
+        child: Txt(
+          text,
+          TextStyles.caption,
+          color: p.fg2,
+          maxLines: 1,
+          align: TextAlign.end,
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.xs),
+          child: Row(
+            spacing: Space.sm,
+            children: [
+              const Spacer(),
+              head('lb', cols.weight),
+              head('Reps', cols.reps),
+              head('Sets', cols.rpe),
+              const SizedBox(width: checkSize),
+            ],
+          ),
+        ),
+        StepPillHost(
+          surface: surface,
+          bleed: Space.sm,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.sm,
+            children: [
+              for (final ex in lines)
+                TopRow(
+                  key: ValueKey((a.id, ex.id, ex.tier)),
+                  ex: ex,
+                  builtins: state.builtins,
+                  logged: a.sets[topKey(ex)]?.event,
+                  defaultWeight:
+                      ex.weight ??
+                      Commands.lastTop(state, ex.id)?.weight ??
+                      Commands.suggestWeight(state, ex.id, ex.scheme.reps),
+                  current: identical(ex, next),
+                  cols: cols,
+                  onLog: (w, r, n, right) => onLog(
+                    ex.tier == Tier.custom && ex.wave == null
+                        ? Exercise(
+                            ex.id,
+                            ex.name,
+                            ex.tier,
+                            Scheme(n, math.min(r, right ?? r), false),
+                            ex.weight,
+                            week: ex.week,
+                            swappedFrom: ex.swappedFrom,
+                          )
+                        : ex,
+                    w,
+                    r,
+                    n,
+                    right,
+                  ),
+                  onClear: () => onClear(ex),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// How long? for a top-sets session: [durationSec] on a slider in 5 minute
+/// steps up to twice [estimateSec] or an hour, marked at the estimate, with
+/// [unlogged] said under the title, and Save workout.
+List<Widget> howLong(
+  BuildContext context, {
+  required int estimateSec,
+  required int durationSec,
+  required String? unlogged,
+  required ValueChanged<int> onDuration,
+  required VoidCallback onSave,
+}) {
+  final p = RepsilonTheme.of(context);
+  const step = Commands.topDurationStepSec;
+  final maxSec = estimateSec * 2 > 3600 ? estimateSec * 2 : 3600;
+  return [
+    SheetTitle('How long?', body: unlogged),
+    Txt(Fmt.minutes(durationSec), TextStyles.title1),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StepSlider(
+          durationSec ~/ step - 1,
+          maxSec ~/ step - 1,
+          (i) {
+            if ((i + 1) * step != durationSec) HapticFeedback.selectionClick();
+            onDuration((i + 1) * step);
+          },
+          description: 'Duration',
+          say: (i) => Fmt.minutes((i + 1) * step),
+          from: estimateSec ~/ step - 1,
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: Txt(Fmt.minutes(step), TextStyles.caption, color: p.fg2),
+            ),
+            Txt(Fmt.minutes(maxSec), TextStyles.caption, color: p.fg2),
+          ],
+        ),
+      ],
+    ),
+    PillButton('Save workout', onSave, primary: true, writes: true),
+  ];
+}
+
+/// Log top sets over the page it was opened on: the next program day's
+/// lines, Add exercise and Finish, then How long?, in one sheet. Nothing is
+/// written until the first line is logged, which writes the session's start
+/// with it; [onClose] closes the sheet.
+class TopSetsSheet extends StatefulWidget {
+  const TopSetsSheet({
+    super.key,
+    required this.state,
+    required this.now,
+    required this.apply,
+    required this.onClose,
+  });
+
+  final AppState state;
+  final Stamp Function() now;
+  final Future<List<Entry>> Function(List<Event> events) apply;
+  final VoidCallback onClose;
+
+  @override
+  State<TopSetsSheet> createState() => _TopSetsSheetState();
+}
+
+class _TopSetsSheetState extends State<TopSetsSheet> {
+  late final _start = widget.state.active == null
+      ? Commands.startTop(widget.state, widget.now())
+      : const <Event>[];
+  List<String> _added = const [];
+  bool _adding = false;
+  ({int estimateSec, int durationSec})? _finishing;
+
+  bool get _unstarted => widget.state.active == null;
+
+  AppState get _shown => _unstarted
+      ? _start.fold(widget.state, (s, e) => s.apply(Entry(0, widget.now(), e)))
+      : widget.state;
+
+  void _log(AppState shown, Exercise ex, int w, int r, int n, int? right) {
+    final set = Commands.logSet(
+      shown,
+      ex,
+      1,
+      r,
+      w,
+      widget.now(),
+      const {},
+      sets: n,
+      right: right,
+    );
+    if (set.isNotEmpty) widget.apply([if (_unstarted) ..._start, ...set]);
+  }
+
+  void _finish(AppState shown) {
+    final a = shown.active!;
+    if (_unstarted || a.sets.isEmpty) return widget.onClose();
+    final est = Commands.topDurationSec([
+      for (final s in a.sets.values) s.event,
+    ]);
+    setState(() => _finishing = (estimateSec: est, durationSec: est));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _shown;
+    final a = shown.active;
+    if (a == null || a.clock) {
+      return const SheetTitle('Top sets', body: 'Stop cardio to log top sets.');
+    }
+    final lines = topLines(shown, _added);
+    if (_adding) {
+      return AddExerciseSheet(
+        state: shown,
+        exclude: {for (final e in lines) e.id},
+        onSelect: (id) => setState(() {
+          _added = [..._added, id];
+          _adding = false;
+        }),
+        onDismiss: () => setState(() => _adding = false),
+      );
+    }
+    if (_finishing case (:final estimateSec, :final durationSec)) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.lg,
+        children: howLong(
+          context,
+          estimateSec: estimateSec,
+          durationSec: durationSec,
+          unlogged: topUnlogged(shown, _added),
+          onDuration: (sec) => setState(
+            () => _finishing = (estimateSec: estimateSec, durationSec: sec),
+          ),
+          onSave: () {
+            widget.apply(Commands.endTop(shown, widget.now(), durationSec));
+            widget.onClose();
+          },
+        ),
+      );
+    }
+    final any = a.sets.isNotEmpty;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetTitle(a.day.title, body: 'Top sets'),
+        const SizedBox(height: Space.lg),
+        TopTable(
+          state: shown,
+          lines: lines,
+          surface: RepsilonTheme.of(context).elevated,
+          onLog: (ex, w, r, n, right) => _log(shown, ex, w, r, n, right),
+          onClear: (ex) => widget.apply(Commands.clearSet(shown, ex, 1)),
+        ),
+        const SizedBox(height: Space.lg),
+        PillButton(
+          'Add exercise',
+          () => setState(() => _adding = true),
+          glyph: Glyph.plus,
+        ),
+        const SizedBox(height: Space.lg),
+        PillButton(
+          any ? 'Finish' : 'Cancel',
+          () => _finish(shown),
+          primary: any,
         ),
       ],
     );
