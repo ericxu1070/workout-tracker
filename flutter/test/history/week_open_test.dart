@@ -29,6 +29,7 @@ void main() {
           today: h.clock.date,
           onWeek: (_) {},
           onExercise: (_) {},
+          onDay: (_) {},
         ),
       ),
     );

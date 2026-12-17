@@ -17,7 +17,7 @@ void main() {
     expect(r.state.records, hasLength(1));
     await show(tester, liftOf(r, 'side_plank'));
     expect(
-      find.text('longest hold last workout, at 0 lb', findRichText: true),
+      find.text('longest hold last workout', findRichText: true),
       findsOneWidget,
     );
     Finder held(int sec) =>
