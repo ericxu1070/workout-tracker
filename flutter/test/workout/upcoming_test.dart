@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/programs.dart';
+import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/workout/upcoming.dart';
@@ -79,6 +81,46 @@ void main() {
     expect(likelyDays(lifted(back([6, 3, 0]), open: true), today, 2), [
       today,
       today.plusDays(3),
+    ]);
+  });
+
+  test('upcoming.likely-days: a program of your own spaces its workouts by '
+      'its workouts a week, not every other day', () {
+    AppState own(int workouts, [List<int>? weekdays]) {
+      var state = AppState();
+      final events = Commands.saveProgram(
+        state,
+        Program(
+          '',
+          'Mine',
+          [
+            for (var i = 0; i < workouts; i++)
+              ProgramDay('d$i', 'Day $i', [
+                Commands.suggestedSlot(state, 'bench'),
+              ]),
+          ],
+          null,
+          weekdays,
+        ),
+        use: true,
+      );
+      for (final (i, e) in events.indexed) {
+        state = state.apply(Entry(i + 1, Stamp(today, 0, 0), e));
+      }
+      return state;
+    }
+
+    expect(likelyDays(own(3), today, 4), [
+      today,
+      today.plusDays(2),
+      today.plusDays(5),
+      today.plusDays(7),
+    ]);
+    expect(likelyDays(own(1), today, 2), [today, today.plusDays(7)]);
+    expect(likelyDays(own(2, [1, 3, 5, 6]), today, 3), [
+      today,
+      today.plusDays(2),
+      today.plusDays(4),
     ]);
   });
 }

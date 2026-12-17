@@ -11,10 +11,12 @@ import '../ui/theme.dart';
 import 'format.dart';
 import 'parts.dart';
 
-/// The day each of the next [n] workouts likely falls on: the median gap in
-/// days between the last nine lifting days (two days before there are two),
-/// counted on from the last one, never before today. A workout in progress
-/// is today's.
+/// The day each of the next [n] workouts likely falls on, counted on from
+/// the last lifting day, never before today; a workout in progress is
+/// today's. A program of the user's own spaces them by its workouts a week
+/// (its weekdays, or its workouts with exercises); a preset by the median
+/// gap in days between the last nine lifting days (two days before there
+/// are two).
 List<Day> likelyDays(AppState state, Day today, int n) {
   final days = {
     for (final s in state.workouts) s.startedAt.toLocalDate(),
@@ -24,13 +26,22 @@ List<Day> likelyDays(AppState state, Day today, int n) {
     for (var i = 1; i < last.length; i++)
       last[i].epochDay - last[i - 1].epochDay,
   ]..sort();
-  final gap = gaps.isEmpty ? 2 : gaps[gaps.length ~/ 2];
+  final program = state.program;
+  final week = program.custom
+      ? program.weekdays?.length ??
+            program.days.where((d) => d.slots.isNotEmpty).length
+      : 0;
+  final gap = week > 0
+      ? 7 / week
+      : gaps.isEmpty
+      ? 2
+      : gaps[gaps.length ~/ 2];
   var first = today;
   if (state.active == null && days.isNotEmpty) {
-    final next = days.last.plusDays(gap);
+    final next = days.last.plusDays(gap.round());
     if (next.isAfter(today)) first = next;
   }
-  return [for (var i = 0; i < n; i++) first.plusDays(i * gap)];
+  return [for (var i = 0; i < n; i++) first.plusDays((i * gap).round())];
 }
 
 /// The way into [UpcomingScreen] under the day's exercises: the workout

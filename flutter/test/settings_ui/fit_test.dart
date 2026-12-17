@@ -49,18 +49,13 @@ Map<String, WidgetBuilder> screens(Host host) {
 /// Upper, lower rebuilt in the guide, each exercise at its suggestion.
 Program builtDraft(AppState state) {
   final preset = Programs.of('upper_lower');
-  return Program(
-    '',
-    'My upper, lower',
-    [
-      for (final d in preset.days)
-        ProgramDay(d.id, d.title, [
-          for (final s in state.slots(preset, d))
-            Commands.suggestedSlot(state, s.ex),
-        ]),
-    ],
-    'upper_lower',
-  );
+  return Program('', 'My upper, lower', [
+    for (final d in preset.days)
+      ProgramDay(d.id, d.title, [
+        for (final s in state.slots(preset, d))
+          Commands.suggestedSlot(state, s.ex),
+      ]),
+  ], 'upper_lower');
 }
 
 /// Lays [page] out at every width from 320 to 440 dp at each text scale and

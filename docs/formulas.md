@@ -597,12 +597,12 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 
 ## 29. Built programs: suggested sets, reps and rules
 
-**Code.** `log/commands.dart:1155` (Dart only: ADR 81 adds no Kotlin features; Kotlin reads a built program's exercises as flat 3-week cycles, `docs/log-format.md`). The guided builder suggests, for each exercise added:
+**Code.** `log/commands.dart:1160` (Dart only: ADR 81 adds no Kotlin features; Kotlin reads a built program's exercises as flat 3-week cycles, `docs/log-format.md`). The guided builder suggests, for each exercise added:
 
-- A barbell lift: 3 sets of 5, adding the lift's step (5 lb upper, 10 lb lower, section 13) after every workout where each set reaches 5.
-- Any other exercise: 3 sets of 8, a rep more each workout up to 10, then the step with the reps back at 8 (double progression).
-- A hold: 3 sets of 30 s, 5 s more each workout up to 45 s, then the step.
-- A new program from scratch: 3 days a week, Monday, Wednesday and Friday (`settings_ui/program_builder.dart:44`).
+- A compound barbell lift (one that works three muscles or more, first or helping, `Commands.compoundMuscles`): 3 sets of 5, adding the lift's step (5 lb upper, 10 lb lower, section 13) after every workout where each set reaches 5.
+- Any other exercise, a barbell curl or skullcrusher included: 3 sets of 8, a rep more each workout up to 10, then the step with the reps back at 8 (double progression).
+- A hold: 3 sets of 30 s, 5 s more each workout up to 45 s, where it stays: it adds no weight (`RepsPlan(45, 0)`). Double progression with nothing to add holds at its top (`Plans.advance`).
+- A new program from scratch: 3 workouts a week, each full body (`settings_ui/program_builder.dart`, `suggestedParts`); Upcoming spaces a program of your own's workouts 7 / N days apart (`workout/upcoming.dart`, `likelyDays`).
 
 Every number can be changed. The rules the user can pick (`engine/program.dart`, `Plans.advance`): add weight after every workout or once every 1 to 4 calendar weeks when each set reaches its reps; double progression; or keep the weight. A short workout keeps the weight; nothing deloads.
 
@@ -612,7 +612,7 @@ Every number can be changed. The rules the user can pick (`engine/program.dart`,
 - Plotkin D, Coleman M, Van Every D, et al. Progressive overload without progressing load? The effects of load or repetition progression on muscular adaptations. *PeerJ* 2022;10:e14142. <https://pmc.ncbi.nlm.nih.gov/articles/PMC9528903/> *(abstract and methods, read through Europe PMC 2026-12-16)*: one group "aimed to increase load while keeping repetitions constant", the other "aimed to increase repetitions while keeping load constant"; "Both progressions of repetitions and load appear to be viable strategies for enhancing muscular adaptations over an 8-week training cycle".
 - Lefever 2016 (section 13) *(full text)*: "no more than 5/2.5 to 10/4.5 (LB/KG) be added workout to workout for novices and early intermediates".
 
-**Verdict.** 3×5 for a barbell lift sits in ACSM's 1 to 6 RM strength range, and 3×8 to 10 in its 8 to 12 RM novice range. Double progression **matches** ACSM's rule of adding load once the lifter beats the target reps; Plotkin found adding reps and adding load both work, so both are offered. Adding weight every workout matches Lefever's novice step. Adding weight only every 1 to 4 weeks, the 45 s top and the 5 s step for holds have **no source**: they are the app's choices, there for lifters who stall when adding every workout. No deload on a miss is the app's choice too (GZCLP's stage changes are its own rules, section 13). Three days a week matches ACSM's 2 to 3 for novices.
+**Verdict.** 3×5 for a barbell lift sits in ACSM's 1 to 6 RM strength range, and 3×8 to 10 in its 8 to 12 RM novice range. Double progression **matches** ACSM's rule of adding load once the lifter beats the target reps; Plotkin found adding reps and adding load both work, so both are offered. Adding weight every workout matches Lefever's novice step. Adding weight only every 1 to 4 weeks, the 45 s top and the 5 s step for holds, and three muscles as the line between a compound and an isolation barbell lift have **no source**: they are the app's choices, there for lifters who stall when adding every workout. No deload on a miss is the app's choice too (GZCLP's stage changes are its own rules, section 13). Three days a week matches ACSM's 2 to 3 for novices.
 
 ## Proofs (ADR 70)
 

@@ -239,6 +239,8 @@ void main() {
       expect(title(), t);
     }
     await back(tester);
+    expect(text('Discard this program?'), findsOneWidget);
+    await tapText(tester, 'Discard');
     expect(text('Where do you train?'), findsNothing);
     expect(done, [null]);
     expect(host.written(), isEmpty);
@@ -466,21 +468,172 @@ void main() {
     await tapText(tester, 'Monday');
     await tester.enterText(find.byType(EditableText).last, '');
     await tester.pump();
-    await toReview(tester);
+    while (text('Your program').evaluate().isEmpty) {
+      await tapText(tester, text('Done').evaluate().isEmpty ? 'Next' : 'Done');
+    }
     expect(text('Full body'), findsOneWidget);
   });
 
-  testWidgets('the cross leaves from any screen and writes nothing', (
-    tester,
-  ) async {
+  testWidgets('the cross leaves at once before any choice, and after one '
+      'asks first, then writes nothing', (tester) async {
     final host = Host(build: fixture(split: false));
     final done = await builder(tester, host, (c, nav) => nav.buildProgram(c));
+    await tapLabel(tester, 'Leave without saving');
+    expect(text('Where do you train?'), findsNothing);
+    expect(done, [null]);
+
+    final again = await builder(tester, host, (c, nav) => nav.buildProgram(c));
     await next(tester);
     await next(tester);
     await tapLabel(tester, 'Leave without saving');
+    expect(text('Discard this program?'), findsOneWidget);
+    await tapText(tester, 'Keep editing');
+    expect(text('What do you want to train with?'), findsOneWidget);
+    await tapLabel(tester, 'Leave without saving');
+    await tapText(tester, 'Discard');
     expect(text('What do you want to train with?'), findsNothing);
-    expect(done, [null]);
+    expect(again, [null]);
     expect(host.written(), isEmpty);
+  });
+
+  testWidgets('system Back with a sheet open closes only the sheet', (
+    tester,
+  ) async {
+    final host = Host(build: fixture(split: false));
+    await saved(host);
+    final id = host.model.state.programId;
+    await open(tester, host, (c, nav) => nav.editProgram(c, id), height: 2400);
+    await tapText(tester, 'Bench press');
+    expect(text('Add reps, then weight'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(text('Add reps, then weight'), findsNothing);
+    expect(text('Your program'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(text('Your program'), findsNothing);
+  });
+
+  testWidgets('a part opened from the review comes back to it, by Back or '
+      'by Done', (tester) async {
+    final host = Host(build: fixture(split: false));
+    await saved(host);
+    final id = host.model.state.programId;
+    await open(tester, host, (c, nav) => nav.editProgram(c, id), height: 2400);
+    await tapText(tester, 'Equipment');
+    expect(text('What equipment can you use?'), findsOneWidget);
+    await back(tester);
+    expect(text('Your program'), findsOneWidget);
+    await tapText(tester, 'Where you train');
+    await tapText(tester, 'Home');
+    await next(tester);
+    expect(text('What do you have at home?'), findsOneWidget);
+    await tapText(tester, 'Done');
+    expect(text('Your program'), findsOneWidget);
+    await tapText(tester, 'Workout A');
+    expect(text('What should Workout A train?'), findsOneWidget);
+    await next(tester);
+    expect(text('Which chest exercises?'), findsOneWidget);
+    await tapText(tester, 'Done');
+    expect(text('Your program'), findsOneWidget);
+  });
+
+  testWidgets('a workout left empty is marked unsaved on the review, and '
+      'the saved ones are lettered in order', (tester) async {
+    final host = Host(build: fixture(split: false));
+    await builder(tester, host, (c, nav) => nav.buildProgram(c));
+    for (var i = 0; i < 4; i++) {
+      await next(tester);
+    }
+    for (var w = 0; w < 3; w++) {
+      await next(tester);
+      for (final p in suggestedParts(3)[w]) {
+        if (w == 1) {
+          for (final id in shown(tester)) {
+            final row = tester.widget<FigureRow>(
+              find.byWidgetPredicate((x) => x is FigureRow && x.id == id),
+            );
+            if (row.picked == true) {
+              await tester.tap(find.byWidget(row));
+              await settle(tester);
+            }
+          }
+        }
+        expect(
+          text('Which ${p.label.toLowerCase()} exercises?'),
+          findsOneWidget,
+        );
+        await next(tester);
+      }
+    }
+    expect(text('Your program'), findsOneWidget);
+    expect(text('No exercises, so not saved'), findsOneWidget);
+    await typeIn(tester, find.byType(EditableText).last, 'Two');
+    await tapText(tester, 'Save program');
+    await guard(tester);
+    await settle(tester);
+    expect(host.model.state.program.days.map((d) => d.title), [
+      'Full body A',
+      'Full body B',
+    ]);
+  });
+
+  testWidgets('a name shows its count against the limit as it nears it', (
+    tester,
+  ) async {
+    final host = Host(build: fixture(split: false));
+    await builder(tester, host, (c, nav) => nav.copyProgram(c, 'ppl'));
+    await typeIn(tester, find.byType(EditableText).last, 'A' * 25);
+    expect(find.textContaining('/40'), findsNothing);
+    await typeIn(tester, find.byType(EditableText).last, 'B' * 30);
+    expect(fieldText(tester), hasLength(40));
+    expect(text('40/40'), findsOneWidget);
+  });
+
+  testWidgets('the keyboard lifts Save above it, and the sheet names its '
+      'steppers', (tester) async {
+    final host = Host(build: fixture(split: false));
+    await builder(tester, host, (c, nav) => nav.copyProgram(c, 'ppl'));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    addTearDown(tester.view.resetViewInsets);
+    await settle(tester);
+    final screen =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(
+      tester.getBottomLeft(find.widgetWithText(PillButton, 'Save program')).dy,
+      lessThanOrEqualTo(screen - 300),
+    );
+    tester.view.resetViewInsets();
+    await settle(tester);
+    await tapText(tester, 'Bench press');
+    for (final l in ['Fewer sets', 'More sets', 'Fewer reps in week 1']) {
+      expect(find.bySemanticsLabel(l), findsOneWidget, reason: l);
+    }
+  });
+
+  test('a hold gains seconds and stays at its top, and an isolation lift '
+      'starts at 8 to 10 reps', () {
+    final state = Host().model.state;
+    final plank = Commands.suggestedSlot(state, 'plank');
+    expect(plank.plan, const RepsPlan(45, 0));
+    expect(planText(plank.plan!, hold: true), 'Seconds up to 45');
+    final curl = Commands.suggestedSlot(state, 'barbell_curl');
+    expect((curl.wave!.sets, curl.wave!.reps.first), (3, 8));
+    expect(curl.plan, isA<RepsPlan>());
+    final squat = Commands.suggestedSlot(state, 'squat');
+    expect((squat.wave!.reps.first, squat.plan), (5, const WeightPlan(0, 10)));
+    (ChangeKind, PlanState)? step(int at) => Plans.advance(
+      const RepsPlan(45, 0),
+      (weight: 0, reps: at, week: 0),
+      [45, 45, 45],
+      sets: 3,
+      bottom: 30,
+      week: 0,
+      delta: 0,
+      repStep: 5,
+    );
+    expect(step(45), isNull);
+    expect(step(40)?.$2.reps, 45);
   });
 
   testWidgets('a preset opens at the review on a copy that keeps its days '

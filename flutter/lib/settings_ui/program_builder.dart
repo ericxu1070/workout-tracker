@@ -317,6 +317,10 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     orElse: () => _screens.first,
   );
   late BuildAt _at = _start;
+  BuildAt? _detour;
+  var _touched = false;
+  var _sheetOpen = false;
+  ShowSheet? _show;
 
   AppState get _state => widget.nav.model.state;
   bool get _editing => _state.customPrograms.containsKey(widget.draft.id);
@@ -449,13 +453,15 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     final t => t,
   };
 
+  /// [i]'s name from its muscles, lettered in order among the saved
+  /// workouts that share it.
   String _derived(int i) {
     final base = partsName(_partsOf(i));
     final same = [
       for (var j = 0; j < _workouts.length; j++)
-        if (_baseName(j) == base) j,
+        if (_baseName(j) == base && (j == i || _exercisesOf(j).isNotEmpty)) j,
     ];
-    return same.length > 1 ? '$base ${_letter(i)}' : base;
+    return same.length > 1 ? '$base ${_letter(same.indexOf(i))}' : base;
   }
 
   String _titleOf(int i) => switch (_workouts[i].title.trim()) {
@@ -496,27 +502,80 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     setState(() {
       _forward = screens.indexOf(to) > screens.indexOf(_at);
       _at = to;
+      if (to.step == BuildStep.review) _detour = null;
     });
   }
 
-  bool get _leaves => _at == _start || _screens.indexOf(_at) <= 0;
+  static const _review = (step: BuildStep.review, day: 0, part: null);
+
+  /// Opens [to] from the review; Back from its first screen and Next from
+  /// its last come back to the review.
+  void _jump(BuildAt to) {
+    _go(to);
+    _detour = to;
+  }
+
+  Object _section(BuildAt a) => switch (a.step) {
+    BuildStep.where || BuildStep.home => BuildStep.where,
+    BuildStep.muscles || BuildStep.exercises => a.day,
+    final s => s,
+  };
+
+  bool _leavesDetour(int by) {
+    final screens = _screens;
+    final to = screens.indexOf(_at) + by;
+    return _detour != null &&
+        (to < 0 ||
+            to >= screens.length ||
+            _section(screens[to]) != _section(_at));
+  }
+
+  bool get _leaves =>
+      _detour == null && (_at == _start || _screens.indexOf(_at) <= 0);
 
   void _back() => _leaves
-      ? Navigator.of(context).maybePop()
+      ? _leave()
+      : _leavesDetour(-1)
+      ? _go(_review)
       : _go(_screens[_screens.indexOf(_at) - 1]);
 
   void _next() {
+    _touched = true;
+    if (_leavesDetour(1)) return _go(_review);
     final screens = _screens;
     _go(screens[screens.indexOf(_at) + 1]);
   }
 
-  void _setPlace(Place p) => setState(() {
+  void _leave() => !_touched
+      ? Navigator.of(context).pop()
+      : _show?.call((_) => _discardSheet());
+
+  Widget _discardSheet() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.lg,
+    children: [
+      SheetTitle(_editing ? 'Discard your changes?' : 'Discard this program?'),
+      PillButton('Discard', () {
+        _show?.call(null);
+        Navigator.of(context).pop();
+      }, danger: true),
+      PillButton('Keep editing', () => _show?.call(null), onSurface: true),
+    ],
+  );
+
+  void _edit(VoidCallback change) => setState(() {
+    _touched = true;
+    change();
+  });
+
+  void _setPlace(Place p) => _edit(() {
     _place = p;
     _ownGear = null;
     _ownFocus = null;
   });
 
-  void _setWeek(int n) => setState(() {
+  void _setWeek(int n) => _edit(() {
     while (_workouts.length < n) {
       _workouts.add(_newWorkout(_workouts.length, _workouts));
     }
@@ -525,7 +584,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     }
   });
 
-  void _togglePart(int i, BodyPart p) => setState(() {
+  void _togglePart(int i, BodyPart p) => _edit(() {
     final now = _partsOf(i);
     _workouts[i].parts = [
       for (final q in BodyPart.values)
@@ -533,7 +592,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     ];
   });
 
-  void _togglePick(int i, BodyPart p, String id) => setState(() {
+  void _togglePick(int i, BodyPart p, String id) => _edit(() {
     final now = _plan(i).firstWhere((m) => m.part == p).picked;
     _workouts[i].picks[p] = now.contains(id)
         ? [
@@ -543,7 +602,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
         : [...now, id];
   });
 
-  void _remove(int i, String id) => setState(() {
+  void _remove(int i, String id) => _edit(() {
     final w = _workouts[i];
     for (final m in _plan(i)) {
       w.picks[m.part] = [
@@ -555,7 +614,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
   });
 
   void _setSlot(String day, String ex, Slot Function(Slot) edit) =>
-      setState(() => _slots[(day, ex)] = edit(_slotOf(day, ex)));
+      _edit(() => _slots[(day, ex)] = edit(_slotOf(day, ex)));
 
   Future<void> _save() async {
     final model = widget.nav.model;
@@ -577,12 +636,19 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
       final screens = _screens;
       final page = KeyedSubtree(
         key: ValueKey(_at),
-        child: SheetHost(builder: (context, show) => _page(context, show)),
+        child: SheetHost(
+          onOpen: (open) => setState(() => _sheetOpen = open),
+          builder: (context, show) {
+            _show = show;
+            return _page(context, show);
+          },
+        ),
       );
       return PopScope(
-        canPop: _leaves,
+        canPop: _leaves && !_touched && !_sheetOpen,
         onPopInvokedWithResult: (popped, _) {
-          if (!popped) _back();
+          if (popped) return;
+          _sheetOpen ? _show?.call(null) : _back();
         },
         child: ColoredBox(
           color: p.bg,
@@ -608,48 +674,50 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
                         child: _Meter(screens.indexOf(_at), screens.length),
                       ),
                     ),
-                    IconButton(
-                      Glyph.x,
-                      'Leave without saving',
-                      () => Navigator.of(context).pop(),
-                    ),
+                    IconButton(Glyph.x, 'Leave without saving', _leave),
                   ],
                 ),
               ),
               Expanded(
                 child: ClipRect(
-                  child: MediaQuery.removePadding(
+                  child: MediaQuery.removeViewInsets(
                     context: context,
-                    removeTop: true,
-                    child: !Motion.on(context)
-                        ? page
-                        : AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
-                            transitionBuilder: (child, animation) {
-                              final shown = child.key == ValueKey(_at);
-                              return SlideTransition(
-                                position:
-                                    Tween(
-                                      begin: Offset(
-                                        shown ? sign : -sign / 3,
-                                        0,
+                    removeBottom: true,
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: !Motion.on(context)
+                          ? page
+                          : AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              transitionBuilder: (child, animation) {
+                                final shown = child.key == ValueKey(_at);
+                                return SlideTransition(
+                                  position:
+                                      Tween(
+                                        begin: Offset(
+                                          shown ? sign : -sign / 3,
+                                          0,
+                                        ),
+                                        end: Offset.zero,
+                                      ).animate(
+                                        CurvedAnimation(
+                                          parent: animation,
+                                          curve: Motion.sheetEase,
+                                          reverseCurve:
+                                              Motion.sheetEase.flipped,
+                                        ),
                                       ),
-                                      end: Offset.zero,
-                                    ).animate(
-                                      CurvedAnimation(
-                                        parent: animation,
-                                        curve: Motion.sheetEase,
-                                        reverseCurve: Motion.sheetEase.flipped,
-                                      ),
-                                    ),
-                                child: child,
-                              );
-                            },
-                            child: page,
-                          ),
+                                  child: child,
+                                );
+                              },
+                              child: page,
+                            ),
+                    ),
                   ),
                 ),
               ),
+              SizedBox(height: MediaQuery.viewInsetsOf(context).bottom),
             ],
           ),
         ),
@@ -665,7 +733,13 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
   }) => PageFrame(
     bottom: BottomBar(
       children: [
-        action ?? PillButton('Next', _next, primary: true, enabled: _ready),
+        action ??
+            PillButton(
+              _leavesDetour(1) ? 'Done' : 'Next',
+              _next,
+              primary: true,
+              enabled: _ready,
+            ),
       ],
     ),
     children: [
@@ -703,6 +777,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
               _gear.contains(e),
               () => setState(() {
                 final now = _gear;
+                _touched = true;
                 _ownGear = now.contains(e) ? (now..remove(e)) : (now..add(e));
               }),
               first: i == 0,
@@ -717,7 +792,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
             f.label,
             f.glyph,
             _focus == f,
-            () => setState(() => _ownFocus = f),
+            () => _edit(() => _ownFocus = f),
           ),
       ]),
     ]),
@@ -781,7 +856,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
       const GroupHeader('Name'),
       NameField(
         w.title,
-        (v) => setState(() => w.title = v),
+        (v) => _edit(() => w.title = v),
         placeholder: _derived(i),
         max: Commands.splitNameMax,
       ),
@@ -849,7 +924,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
       [
         NameField(
           _name,
-          (v) => setState(() => _name = v),
+          (v) => _edit(() => _name = v),
           placeholder: 'My program',
           max: Commands.splitNameMax,
           selectAll: true,
@@ -861,7 +936,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
             children: [
               GroupRow(
                 first: true,
-                onTap: () => _go(at(BuildStep.muscles, i)),
+                onTap: () => _jump(at(BuildStep.muscles, i)),
                 children: [
                   _Figure(day, builtins),
                   const SizedBox(width: Space.md),
@@ -874,7 +949,11 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
                   first: false,
                   children: [
                     Expanded(
-                      child: Txt('No exercises', TextStyles.body, color: p.fg2),
+                      child: Txt(
+                        'No exercises, so not saved',
+                        TextStyles.body,
+                        color: p.red,
+                      ),
                     ),
                   ],
                 ),
@@ -908,24 +987,24 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
           children: [
             PageRow(
               'Where you train',
-              () => _go(at(BuildStep.where)),
+              () => _jump(at(BuildStep.where)),
               first: true,
               value: _place.home ? _place.label : 'Gym',
             ),
             PageRow(
               'Equipment',
-              () => _go(at(BuildStep.equipment)),
+              () => _jump(at(BuildStep.equipment)),
               first: false,
             ),
             PageRow(
               'Focus',
-              () => _go(at(BuildStep.focus)),
+              () => _jump(at(BuildStep.focus)),
               first: false,
               value: _focus.label,
             ),
             PageRow(
               'Workouts a week',
-              () => _go(at(BuildStep.week)),
+              () => _jump(at(BuildStep.week)),
               first: false,
               value: '${_workouts.length}',
             ),
@@ -957,14 +1036,15 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
       int min,
       int max,
       Slot Function(Slot, int) to, {
+      required String what,
       bool first = false,
     }) => StepRow(
       label,
       text,
       first: first,
       valueWidth: 96,
-      less: 'Fewer for $label',
-      more: 'More for $label',
+      less: 'Fewer $what',
+      more: 'More $what',
       onLess: () => set((s) => to(s, (value - 1).clamp(min, max))),
       onMore: () => set((s) => to(s, (value + 1).clamp(min, max))),
     );
@@ -988,6 +1068,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
               Wave.setsMin,
               Wave.setsMax,
               (s, v) => Slot(s.ex, s.tier, Wave(v, s.wave!.reps), s.plan),
+              what: 'sets',
               first: true,
             ),
             if (plan == null)
@@ -1005,6 +1086,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
                       for (final (j, x) in s.wave!.reps.indexed) j == k ? v : x,
                     ]),
                   ),
+                  what: '${hold ? 'seconds' : 'reps'} in week ${k + 1}',
                 )
             else
               stepper(
@@ -1019,6 +1101,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
                   Wave(s.wave!.sets, [v, v, v]),
                   withTop(s.plan, v),
                 ),
+                what: hold ? 'seconds' : 'reps',
               ),
           ],
         ),
