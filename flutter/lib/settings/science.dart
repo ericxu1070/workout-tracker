@@ -211,6 +211,17 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
     rule:
+        'With no 5RM entered, every lift starts light (the empty bar, 95 lb on '
+        "the deadlift) and the program adds weight as you go. The numbers are "
+        "the app's own; the program picked for your goal follows how often "
+        'each preset trains a muscle.',
+    source: 'Schoenfeld et al., J Strength Cond Res 2017',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/28834797/',
+    sections: [28],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
         'Workouts with no clock count each set as 3 minutes, the set and its '
         "rest: the app's own estimate, inside the 1 to 5 minute rests ACSM "
         'advises.',

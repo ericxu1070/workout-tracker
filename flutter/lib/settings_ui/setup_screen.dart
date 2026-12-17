@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../app/app_model.dart';
@@ -7,6 +9,7 @@ import '../engine/programs.dart';
 import '../log/commands.dart';
 import '../platform/features.dart';
 import '../ui/components.dart';
+import '../ui/icons.dart';
 import '../ui/theme.dart';
 import '../workout/format.dart';
 import 'rows.dart';
@@ -21,9 +24,12 @@ Map<Lift, int?> parseFiveRms(Map<Lift, String> values) => {
     },
 };
 
-/// Starting weights: a recent 5RM for each lift and the program, shown while
-/// the log has no program start. Start program writes `Commands.setup`, then
-/// calls [onDone]; Restore log reads the sync folder, where there is one.
+/// Starting weights, asked as the first workout starts: a recent 5RM for
+/// each lift, shown while the log has no program start, then the program
+/// already chosen, which a tap opens to change rather than asking it again
+/// (ADR 78). Start program writes `Commands.setup`, or `Commands.setupLight`
+/// with every 5RM left empty, then calls [onDone]; Restore log reads the
+/// sync folder, where there is one.
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key, required this.model, this.onBack, this.onDone});
 
@@ -37,13 +43,18 @@ class SetupScreen extends StatefulWidget {
 
 class _SetupScreenState extends State<SetupScreen> {
   final _values = <Lift, String>{};
-  late var _program = widget.model.state.programId;
+  var _picking = false;
 
   Future<void> _start(Map<Lift, int> fiveRm) async {
     final model = widget.model;
     final done = widget.onDone;
+    final state = model.state;
     await model.apply(
-      model.state.started ? const [] : Commands.setup(fiveRm, _program),
+      state.started
+          ? const []
+          : fiveRm.isEmpty
+          ? Commands.setupLight(state)
+          : Commands.setup(fiveRm, state.programId),
     );
     done?.call();
   }
@@ -53,7 +64,9 @@ class _SetupScreenState extends State<SetupScreen> {
     final p = RepsilonTheme.of(context);
     final parsed = parseFiveRms(_values);
     final ready = parsed.values.every((v) => v != null);
+    final empty = _values.values.every((v) => v.isEmpty);
     final message = widget.model.notice;
+    final program = widget.model.state.program;
     return PageFrame(
       bottom: BottomBar(
         children: [
@@ -61,10 +74,12 @@ class _SetupScreenState extends State<SetupScreen> {
           PillButton(
             'Start program',
             () => _start({
-              for (final MapEntry(:key, :value) in parsed.entries) key: value!,
+              if (!empty)
+                for (final MapEntry(:key, :value) in parsed.entries)
+                  key: value!,
             }),
             primary: true,
-            enabled: ready,
+            enabled: ready || empty,
             writes: true,
           ),
         ],
@@ -79,19 +94,67 @@ class _SetupScreenState extends State<SetupScreen> {
           child: Txt('Starting weights', TextStyles.largeTitle),
         ),
         const SizedBox(height: Space.sm),
-        Txt('Enter a recent 5RM for each lift.', TextStyles.body, color: p.fg2),
+        Txt(
+          'A recent 5RM for each lift, if you know it.',
+          TextStyles.body,
+          color: p.fg2,
+        ),
         const SizedBox(height: Space.xxl),
         FiveRmRows(
           values: _values,
-          program: _program,
+          program: program.id,
           onChanged: (lift, v) => setState(() => _values[lift] = v),
         ),
         if (message != null)
           GroupFooter(message, color: p.red)
+        else if (empty)
+          const GroupFooter(
+            'Leave them empty to start light: the empty bar, 95 lb on the '
+            'deadlift. The program adds weight as you go.',
+          )
         else if (!ready)
           const GroupFooter('Enter all four 5RMs to start.'),
         const GroupHeader('Program'),
-        ProgramPicker(_program, (id) => setState(() => _program = id)),
+        Group(
+          children: [
+            GroupRow(
+              first: true,
+              onTap: () => setState(() => _picking = !_picking),
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.xs,
+                    children: [
+                      Txt(program.name, TextStyles.headline),
+                      DayStrip(program),
+                    ],
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _picking ? 0.5 : 0,
+                  duration: Motion.of(context, Motion.chevron),
+                  curve: Motion.easeOutQuart,
+                  child: GlyphIcon(Glyph.chevronDown, color: p.accent),
+                ),
+              ],
+            ),
+          ],
+        ),
+        Disclosed(
+          open: _picking,
+          child: Padding(
+            padding: const EdgeInsets.only(top: Space.md),
+            child: ProgramPicker(program.id, (id) {
+              setState(() => _picking = false);
+              unawaited(
+                widget.model.apply(
+                  Commands.chooseProgram(widget.model.state, id),
+                ),
+              );
+            }),
+          ),
+        ),
       ],
     );
   }
@@ -150,7 +213,7 @@ class FiveRmRows extends StatelessWidget {
               NumberField(
                 values[lift] ?? '',
                 (v) {
-                  final digits = v.replaceAll(RegExp('[^0-9]'), '');
+                  final digits = v.replaceAll(RegExp('[^0-9.,]'), '');
                   onChanged(
                     lift,
                     digits.length > 4 ? digits.substring(0, 4) : digits,

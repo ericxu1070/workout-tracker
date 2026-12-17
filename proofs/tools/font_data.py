@@ -80,8 +80,8 @@ seg("seg.lift2", ["Weight", "Per body weight"], 32, "exercises/lift_screen.dart:
 seg("seg.span", ["Day", "Week", "Month"], 32, "exercises/exercises_screen.dart:646")
 seg("seg.year", ["Lifting", "Stretch", "Cardio", "All"], 64, "home/year_chart.dart:65")
 seg("seg.muscles", ["Sets", "Recovery", "Untrained"], 64, "home/muscles_card.dart:188")
-seg("seg.gender", ["Male", "Female"], 32, "onboarding/onboarding_screen.dart:207")
-seg("seg.build", ["Athletic", "Bodybuilder", "Normal"], 32, "onboarding/onboarding_screen.dart:213")
+seg("seg.gender", ["Male", "Female"], 32, "onboarding/onboarding_screen.dart:209")
+seg("seg.build", ["Athletic", "Bodybuilder", "Normal"], 32, "onboarding/onboarding_screen.dart:215")
 seg("seg.history", ["Week", "Month", "All"], 32, "history/history_screen.dart:361")
 seg("seg.theme", ["Light", "Dark", "System"], 32, "settings_ui/settings_screen.dart:893", glyph=True)
 cells("tab.bar", ["Home", "Progress", "Exercises", "Account"], "tabLabel", F(1, 5), F(-16), "ui/components.dart:1844")
@@ -154,10 +154,10 @@ BARS = [
     ("bar.stop", ["Discard cardio", "Stop cardio"], "cardio/cardio_screen.dart:537"),
     ("bar.camera", ["Take photo+", "Done"], "food_ui/food_camera.dart:198"),
     ("bar.food", ["Take photo+", "Choose photo+"], "food_ui/food_screen.dart:691"),
-    ("bar.setup", ["Restore log", "Start program"], "settings_ui/setup_screen.dart:58"),
-    ("bar.skip", ["Skip", "Save 1000.0 lb"], "onboarding/onboarding_screen.dart:563"),
-    ("bar.skip2", ["Skip", "Continue"], "onboarding/onboarding_screen.dart:298"),
-    ("bar.finish", ["Finish setup"], "onboarding/onboarding_screen.dart:272"),
+    ("bar.setup", ["Restore log", "Start program"], "settings_ui/setup_screen.dart:66"),
+    ("bar.skip", ["Skip", "Save 1000.0 lb"], "onboarding/onboarding_screen.dart:571"),
+    ("bar.skip2", ["Skip", "Continue"], "onboarding/onboarding_screen.dart:297"),
+    ("bar.finish", ["Finish setup"], "onboarding/onboarding_screen.dart:264"),
     ("bar.gym", ["Save pass"], "account/gym_pass_ui.dart:378"),
     ("bar.routine", ["Start routine"], "stretch_ui/routine_screen.dart:84"),
     ("bar.player", ["Log routine"], "stretch_ui/player_screen.dart:140"),
@@ -204,7 +204,7 @@ for s in SCALES:
     item("fixed.value", "fixed", "50", "body", 400, s, 0, 56, "settings_ui/program_screens.dart:671")
     item("fixed.value", "fixed", "10", "body", 400, s, 0, 56, "settings_ui/program_screens.dart:671")
 for t in ("80.0", "400.0", "1000.0"):
-    item("fixed.display", "fit", t, "display", 600, 1, 1, -120, "onboarding/onboarding_screen.dart:593")
+    item("fixed.display", "fit", t, "display", 600, 1, 1, -120, "onboarding/onboarding_screen.dart:601")
 
 
 def chars_of(texts):
