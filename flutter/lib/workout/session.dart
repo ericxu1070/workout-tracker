@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
@@ -17,6 +16,7 @@ import '../log/time.dart';
 import '../ui/celebration.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
+import '../ui/haptics.dart';
 import '../ui/icons.dart';
 import '../ui/step_pill.dart';
 import '../ui/theme.dart';
@@ -909,7 +909,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     });
     if (!_buzzed && elapsed.inSeconds >= widget.targetReps) {
       _buzzed = true;
-      HapticFeedback.vibrate();
+      Haptics.vibrate();
     }
   }
 
@@ -942,7 +942,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
         rp != _loggedLeft ||
         _right() != l.right ||
         _rpe() != l.rpe) {
-      HapticFeedback.mediumImpact();
+      Haptics.mediumImpact();
     }
     widget.onLog(wt, rp, _rpe(), _right());
   }
@@ -951,7 +951,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     FocusManager.instance.primaryFocus?.unfocus();
     final wt = _weight();
     if (_logged != null) {
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
       widget.onClear();
     } else if (wt == null) {
       _weightFocus.requestFocus();
@@ -965,7 +965,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
         null => isRecord(widget.best, widget.loadOf(wt), low),
       };
       if (record) _celebrate(wt, reps, right);
-      HapticFeedback.mediumImpact();
+      Haptics.mediumImpact();
       widget.onLog(wt, reps, _rpe(), right);
     }
   }

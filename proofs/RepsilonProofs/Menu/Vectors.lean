@@ -25,6 +25,7 @@ def Event.json : Event → Json
 def Haptic.name : Haptic → String
   | .tap => "tap"
   | .tick => "tick"
+  | .release => "release"
 
 def targets : List Target :=
   [.plus, .off] ++ (List.range count).map .on ++ (List.range count).map .near ++
