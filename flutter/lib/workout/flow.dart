@@ -15,6 +15,7 @@ import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'format.dart';
 import 'lifting.dart';
+import '../history/history_math.dart' show MuscleGroup;
 import 'pickers.dart';
 import 'session.dart';
 import 'top_sets.dart';
@@ -84,10 +85,11 @@ final class _EndConfirm extends _Ask {
 }
 
 final class _Swap extends _Ask {
-  const _Swap(this.ex, this.name, {this.create = false});
+  const _Swap(this.ex, this.name, {this.create = false, this.filter});
   final Exercise ex;
   final String name;
   final bool create;
+  final Set<MuscleGroup>? filter;
 }
 
 final class _TopFinish extends _Ask {
@@ -479,7 +481,10 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       s.ex,
       s.name,
       s.create,
-      (name, create) => _open(_Swap(s.ex, name, create: create)),
+      s.filter,
+      (name, create) =>
+          _open(_Swap(s.ex, name, create: create, filter: s.filter)),
+      (filter) => _open(_Swap(s.ex, s.name, filter: filter)),
       (name) => _confirm(_Swap(s.ex, name)),
     ),
     _TopFinish() => _topFinish(s),
