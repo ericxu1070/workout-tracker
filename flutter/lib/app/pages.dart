@@ -661,7 +661,7 @@ final class Pages {
       initialView: fromStrength && NormLift.of(id) != null ? 2 : 0,
       onBack: () => Navigator.of(context).maybePop(),
       onStrength: () => strength(context),
-      onBody: model.prefs.profileBody
+      onBody: model.prefs.profileBody || !model.prefs.profileDue
           ? null
           : () => settings.push(context, (_) => ProfileBodyPage(model: model)),
     ),

@@ -256,6 +256,7 @@ final class Onboarding extends ChangeNotifier {
     _step = to;
     _sub = sub;
     prefs.onboarding = to?.saved ?? done;
+    if (to == null && from != null) prefs.profileDue = true;
     if (to != null && to != from) log.add(to, StepMark.shown, prefs);
     notifyListeners();
   }

@@ -22,12 +22,15 @@ enum ProfileItem {
 
   final String label;
 
-  /// The items [model] has not had answered yet.
-  static List<ProfileItem> open(AppModel model) => [
-    if (!model.prefs.profileBody) body,
-    if (model.state.weighIns().isEmpty) weight,
-    if (!model.prefs.profileReminders) reminders,
-  ];
+  /// The items [model] has not had answered yet; none on an install set
+  /// up before they left the setup.
+  static List<ProfileItem> open(AppModel model) => !model.prefs.profileDue
+      ? const []
+      : [
+          if (!model.prefs.profileBody) body,
+          if (model.state.weighIns().isEmpty) weight,
+          if (!model.prefs.profileReminders) reminders,
+        ];
 }
 
 /// Opens [item]'s page over [context]; Body weight is the weigh-in sheet,

@@ -229,6 +229,11 @@ final class Prefs {
   bool get profileReminders => _get(_p, 'profile_reminders', false);
   set profileReminders(bool v) => _set(_p, 'profile_reminders', v);
 
+  /// Whether this version's setup ended here, so what left it is still to
+  /// ask; an install set up before it answered them there (ADR 86).
+  bool get profileDue => _get(_p, 'profile_due', false);
+  set profileDue(bool v) => _set(_p, 'profile_due', v);
+
   /// Whether Home's "Finish your profile" card was put away (ADR 86).
   bool get profileClosed => _get(_p, 'profile_closed', false);
   set profileClosed(bool v) => _set(_p, 'profile_closed', v);
