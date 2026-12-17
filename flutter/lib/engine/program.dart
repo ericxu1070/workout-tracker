@@ -288,6 +288,7 @@ String planText(Plan plan, {bool hold = false}) => switch (plan) {
   WeightPlan(weeks: 0, :final lb) => '+$lb lb each workout',
   WeightPlan(weeks: 1, :final lb) => '+$lb lb each week',
   WeightPlan(:final weeks, :final lb) => '+$lb lb every $weeks weeks',
+  RepsPlan(:final top, lb: 0) => '${hold ? 'Seconds' : 'Reps'} up to $top',
   RepsPlan(:final top, :final lb) =>
     '${hold ? 'Seconds' : 'Reps'} to $top, then +$lb lb',
   KeepPlan() => 'Same weight',
@@ -336,11 +337,11 @@ abstract final class Plans {
       WeightPlan(:final weeks)
           when hit(s.reps) && (weeks == 0 || week - s.week >= weeks) =>
         (ChangeKind.weightIncrease, up(s.reps)),
-      RepsPlan(:final top) when hit(top) => (
+      RepsPlan(:final top) when hit(top) && delta != 0 => (
         ChangeKind.weightIncrease,
         up(bottom),
       ),
-      RepsPlan(:final top) when hit(s.reps) => (
+      RepsPlan(:final top) when s.reps < top && hit(s.reps) => (
         ChangeKind.stageChange,
         (
           weight: s.weight,

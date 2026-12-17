@@ -1207,13 +1207,21 @@ abstract final class Commands {
     bool Function(String) taken,
   ) => _newId(_clean(name), fallback, taken);
 
-  /// What a program built from scratch starts [id] at: barbell lifts 3 × 5,
-  /// adding weight each workout; holds 3 × 30 to 45 s; the rest 3 × 8 to 10.
+  /// The fewest muscles a barbell lift works, first or helping, to start
+  /// at 3 × 5 as a compound lift.
+  static const compoundMuscles = 3;
+
+  /// What a program built from scratch starts [id] at: compound barbell
+  /// lifts 3 × 5, adding weight each workout; holds 3 × 30 s, gaining
+  /// seconds up to 45; the rest 3 × 8 to 10.
   static Slot suggestedSlot(AppState state, String id) {
     final by = state.increments.step(state.moves[id]?.lower ?? false);
+    final t = state.builtins.targets(id);
+    final compound =
+        t != null && {...t.primary, ...t.secondary}.length >= compoundMuscles;
     final (sets, reps, plan) = state.builtins.hold(id)
-        ? (3, 30, RepsPlan(45, by) as Plan)
-        : state.builtins.barbell(id)
+        ? (3, 30, const RepsPlan(45, 0) as Plan)
+        : state.builtins.barbell(id) && compound
         ? (3, 5, WeightPlan(0, by))
         : (3, 8, RepsPlan(10, by));
     return Slot(id, Tier.custom, Wave(sets, [reps, reps, reps]), plan);
