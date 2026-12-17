@@ -1009,6 +1009,11 @@ abstract final class Motion {
   static const longPress = Duration(milliseconds: 400);
   static const repeatAfter = Duration(milliseconds: 400);
   static const repeatEvery = Duration(milliseconds: 70);
+
+  /// A held repeat speeds up to [repeatFast] after this many repeats, about
+  /// a second (ADR 78).
+  static const repeatFaster = 14;
+  static const repeatFast = Duration(milliseconds: 35);
   static const once = Duration(milliseconds: 400);
   static const touchSlop = 8.0;
 
