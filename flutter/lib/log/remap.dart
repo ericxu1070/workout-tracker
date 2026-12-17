@@ -50,6 +50,7 @@ Entry? _remap(Entry entry, ExerciseRemap r, Builtins builtins) {
           for (final d in e.days)
             SplitDay(day: d.day, title: d.title, exercises: _distinct(d, id)),
         ],
+        weekdays: e.weekdays,
       );
     case ProgressionEvent e:
       ev = e.withExercise(id(e.exercise));
@@ -84,8 +85,7 @@ List<SplitSlot> _distinct(SplitDay d, String Function(String) id) {
   final seen = <String>{};
   return [
     for (final s in d.exercises)
-      if (seen.add(id(s.exercise)))
-        SplitSlot(exercise: id(s.exercise), sets: s.sets, reps: s.reps),
+      if (seen.add(id(s.exercise))) s.withExercise(id(s.exercise)),
   ];
 }
 

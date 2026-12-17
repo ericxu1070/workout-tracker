@@ -185,6 +185,8 @@ final Map<String, List<num>> dartConstants = {
   'pplDays': [_days('ppl')],
   'upperLowerDays': [_days('upper_lower')],
   'fullBodyDays': [_days('full_body')],
+  'planWeeksMax': [Plans.weeksMax],
+  'planHoldStep': [Plans.holdStep],
 };
 
 void main() {

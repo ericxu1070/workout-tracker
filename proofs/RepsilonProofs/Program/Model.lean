@@ -80,4 +80,36 @@ def restSec (reps : ℕ) : ℕ :=
   else if reps ≤ waveMidUpTo then waveRestMid
   else waveRestLight
 
+inductive Plan where
+  | weight (weeks : ℕ)
+  | reps (top : ℕ)
+  | keep
+deriving DecidableEq, Repr
+
+structure PlanSt where
+  weight : ℤ
+  reps : ℕ
+  week : ℤ
+deriving DecidableEq, Repr
+
+def Plan.valid : Plan → Bool
+  | .weight weeks => weeks ≤ planWeeksMax
+  | _ => true
+
+def weekOf (epochDay : ℤ) : ℤ := (epochDay + 3) / 7
+
+def planAdvance (p : Plan) (s : PlanSt) (reps : List (Option ℕ)) (sets bottom : ℕ) (week delta : ℤ)
+    (step : ℕ) : Option (String × PlanSt) :=
+  if reps.all (·.isNone) then none else
+  match p with
+  | .weight weeks =>
+      if earned reps (sets, s.reps) ∧ (weeks = 0 ∨ s.week + weeks ≤ week) then
+        some ("weight_increase", ⟨max 0 (s.weight + delta), s.reps, week⟩)
+      else none
+  | .reps top =>
+      if earned reps (sets, top) then some ("weight_increase", ⟨max 0 (s.weight + delta), bottom, week⟩)
+      else if earned reps (sets, s.reps) then some ("stage_change", ⟨s.weight, min top (s.reps + step), s.week⟩)
+      else none
+  | .keep => none
+
 end Repsilon.Program

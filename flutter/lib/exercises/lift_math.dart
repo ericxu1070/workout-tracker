@@ -113,6 +113,11 @@ List<(String, String)> nextTime(AppState state, String ex) {
     ];
   }
   if (program.custom) {
+    final planned = {
+      for (final d in program.days)
+        for (final s in d.slots)
+          if (s.ex == ex && s.plan != null) s.stateKey: s,
+    };
     return [
       for (final MapEntry(key: k, value: c) in state.custom.entries)
         if (k.$1 == ex)
@@ -122,6 +127,12 @@ List<(String, String)> nextTime(AppState state, String ex) {
               'Week ${c.week + 1} of ${wave.weeks.length}, '
                   '${wave.weeks[c.week].display} at '
                   '${Cycle.weight(c, state.step(ex))} lb',
+            )
+          else if (planned[k.$2] case final slot?)
+            (
+              '${slot.wave!.sets} × ${slot.wave!.reps.first}',
+              '${state.exercise(slot).scheme.display} at ${c.base} lb, '
+                  '${planText(slot.plan!, hold: state.builtins.hold(ex))}',
             ),
     ];
   }

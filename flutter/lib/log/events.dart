@@ -1,3 +1,4 @@
+import '../engine/program.dart';
 import 'json.dart';
 import 'kotlin.dart';
 import 'time.dart';
@@ -117,12 +118,14 @@ final class ProgramDefine extends Event {
     required this.name,
     required this.from,
     required this.days,
+    this.weekdays,
   });
 
   final String program;
   final String name;
   final String from;
   final List<SplitDay> days;
+  final List<int>? weekdays;
 
   @override
   String get type => 'program_define';
@@ -134,6 +137,7 @@ final class ProgramDefine extends Event {
     ('name', name),
     ('from', from),
     ('days', [for (final d in days) d.fields]),
+    ('weekdays', weekdays),
   ];
 }
 
@@ -160,16 +164,38 @@ final class SplitSlot {
     required this.exercise,
     required this.sets,
     required this.reps,
+    this.plan,
   });
 
   final String exercise;
   final int sets;
   final List<int> reps;
+  final Plan? plan;
+
+  SplitSlot withExercise(String exercise) =>
+      SplitSlot(exercise: exercise, sets: sets, reps: reps, plan: plan);
 
   List<(String, Object?)> get fields => [
     ('exercise', exercise),
     ('sets', sets),
     ('reps', reps),
+    (
+      'progression',
+      switch (plan) {
+        null => null,
+        WeightPlan(:final weeks, :final lb) => [
+          ('kind', 'weight'),
+          ('weeks', weeks),
+          ('lb', lb),
+        ],
+        RepsPlan(:final top, :final lb) => [
+          ('kind', 'reps'),
+          ('top', top),
+          ('lb', lb),
+        ],
+        KeepPlan() => [('kind', 'none')],
+      },
+    ),
   ];
 }
 
@@ -957,6 +983,43 @@ final class _Fields {
 
   List<String> strings(String k) => list(k, _string);
 
+  Plan? plan(String k) {
+    final v = _get(k);
+    if (v is! JsonObject) return null;
+    final f = _Fields(v.fields);
+    int? n(String k) => f.intLoose(k);
+    return switch ((f.strOrNullLoose('kind'), n('weeks'), n('top'), n('lb'))) {
+      ('weight', final weeks?, _, final lb?) => WeightPlan(weeks, lb),
+      ('reps', _, final top?, final lb?) => RepsPlan(top, lb),
+      ('none', _, _, _) => const KeepPlan(),
+      _ => null,
+    };
+  }
+
+  int? intLoose(String k) => switch (_get(k)) {
+    JsonLiteral(isString: false, :final content) => toIntOrNull(content),
+    _ => null,
+  };
+
+  List<int>? intsLoose(String k) => switch (_get(k)) {
+    JsonArray(:final items) => switch ([
+      for (final x in items)
+        if (x case JsonLiteral(isString: false, :final content))
+          toIntOrNull(content),
+    ]) {
+      final xs when xs.length == items.length && !xs.contains(null) => [
+        for (final x in xs) x!,
+      ],
+      _ => null,
+    },
+    _ => null,
+  };
+
+  String? strOrNullLoose(String k) => switch (_get(k)) {
+    JsonLiteral(isString: true, :final content) => content,
+    _ => null,
+  };
+
   Map<String, int> intMap(String k) => _required(k, (v) {
     final o = _object(v);
     return {for (final e in o.json.entries) e.key: _int(e.value)};
@@ -990,6 +1053,7 @@ Event _decodeEvent(_Fields f, String type) => switch (type) {
     program: f.str('program'),
     name: f.str('name'),
     from: f.str('from'),
+    weekdays: f.intsLoose('weekdays'),
     days: f.list(
       'days',
       (d) => _Fields.objectOf(
@@ -1005,6 +1069,7 @@ Event _decodeEvent(_Fields f, String type) => switch (type) {
                 exercise: s.str('exercise'),
                 sets: s.int32('sets'),
                 reps: s.list('reps', _Fields._int),
+                plan: s.plan('progression'),
               ),
             ),
           ),

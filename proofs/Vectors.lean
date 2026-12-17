@@ -222,6 +222,26 @@ def repLists (sets reps : ℕ) : List (List (Option ℕ)) :=
   let extra := [List.replicate sets (some (reps - 1)) ++ [some 50], List.replicate sets (some reps) ++ [none]]
   flat ++ one ++ extra
 
+def planJson : Plan → Json
+  | .weight w => Json.arr #["weight", toJson w]
+  | .reps t => Json.arr #["reps", toJson t]
+  | .keep => Json.arr #["none"]
+
+def planVectors : Json := Id.run do
+  let mut out : Array Json := #[]
+  for p in [Plan.weight 0, .weight 1, .weight 2, .weight 4, .reps 10, .reps 8, .keep] do
+    for (target, bottom) in [((8 : ℕ), (8 : ℕ)), (9, 8), (10, 8)] do
+      for rs in repLists 3 target do
+        for (w, d) in [((100 : ℤ), (5 : ℤ)), (5, -10)] do
+          for week in [(0 : ℤ), 1, 2, 4] do
+            for step in [1, 5] do
+              let s : PlanSt := ⟨w, target, 0⟩
+              out := out.push (Json.arr #[planJson p, toJson w, toJson target, toJson bottom, repsJson rs,
+                toJson week, toJson d, toJson step, match planAdvance p s rs 3 bottom week d step with
+                  | some (k, s') => Json.arr #[k, toJson s'.weight, toJson s'.reps, toJson s'.week]
+                  | none => Json.null])
+  return Json.arr out
+
 def programVectors : Json := Id.run do
   let mut progress' : Array Json := #[]
   for tier in [Tier.t1, Tier.t2, Tier.t3] do
@@ -266,7 +286,10 @@ def programVectors : Json := Id.run do
     ("manualEdit", Json.arr edits),
     ("advance", Json.arr advances),
     ("cycleWeight", Json.arr weights),
-    ("restSec", Json.arr ((List.range 61).toArray.map fun r => Json.arr #[toJson r, toJson (restSec r)]))]
+    ("restSec", Json.arr ((List.range 61).toArray.map fun r => Json.arr #[toJson r, toJson (restSec r)])),
+    ("plan", planVectors),
+    ("weekOf", Json.arr (((List.range 61).map fun i => (i : ℤ) - 30).toArray.map fun d =>
+      Json.arr #[toJson d, toJson (weekOf d)]))]
 
 end Program
 
