@@ -360,24 +360,20 @@ void main() {
       expect(host.written(), isEmpty);
     });
 
-    testWidgets('New split copies a preset as My NAME and opens it; a '
-        'double tap writes once', (tester) async {
+    testWidgets('New program offers scratch first, and a preset opens the '
+        'guide on a copy named My NAME', (tester) async {
       final host = Host(build: fixture(split: false));
       await page(tester, host, SettingsPage.program);
       await tapText(tester, 'New program');
-      expect(text('Start from'), findsOneWidget);
+      expect(text('Start from scratch'), findsOneWidget);
       expect(text('GZCLP'), findsOneWidget);
-      final want = lines(
-        Commands.copySplit(host.model.state, 'upper_lower', 'My upper, lower'),
+      await tapText(tester, 'Upper, lower');
+      expect(text('Name your program'), findsOneWidget);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        'My upper, lower',
       );
-      final row = text('Upper, lower').last;
-      await tester.tap(row);
-      await tester.pump();
-      await tester.tap(row, warnIfMissed: false);
-      await settle(tester);
-      expect(host.written(), want);
-      expect(text('My upper, lower'), findsWidgets);
-      expect(text('Set all'), findsOneWidget);
+      expect(host.written(), isEmpty);
     });
   });
 

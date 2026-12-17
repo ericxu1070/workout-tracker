@@ -79,6 +79,40 @@ void main() {
     }
   });
 
+  test('a built program\'s rules advance as the Lean model on every case', () {
+    final all = cases('plan');
+    expect(all.length, greaterThan(10000));
+    for (final c in all) {
+      final rule = (c[0]! as List).cast<Object>();
+      final plan = switch (rule) {
+        ['weight', final int weeks] => WeightPlan(weeks, 0),
+        ['reps', final int top] => RepsPlan(top, 0),
+        _ => const KeepPlan(),
+      };
+      final r = Plans.advance(
+        plan,
+        (weight: c[1]! as int, reps: c[2]! as int, week: 0),
+        _reps(c[4]),
+        sets: 3,
+        bottom: c[3]! as int,
+        week: c[5]! as int,
+        delta: c[6]! as int,
+        repStep: c[7]! as int,
+      );
+      expect(
+        r == null ? null : [r.$1.id, r.$2.weight, r.$2.reps, r.$2.week],
+        c[8],
+        reason: '$c',
+      );
+    }
+  });
+
+  test('weeks start on Monday as in the Lean model', () {
+    for (final c in cases('weekOf')) {
+      expect(Plans.weekOf(c[0]! as int), c[1], reason: '$c');
+    }
+  });
+
   test('rest by reps is the Lean model from 0 to 60 reps', () {
     for (final c in cases('restSec')) {
       expect(Wave.restSec(c[0]! as int), c[1], reason: '$c');

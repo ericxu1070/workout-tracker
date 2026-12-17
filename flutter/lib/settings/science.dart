@@ -239,6 +239,26 @@ const List<ScienceRule> scienceRules = [
     sections: [27],
   ),
   (
+    group: ScienceGroup.strength,
+    rule:
+        'A program you build suggests 3 sets of 5 for a barbell lift and 3 '
+        'sets of 8 to 10 for the rest, adding weight once you beat the reps, '
+        'as ACSM advises for new lifters.',
+    source: 'ACSM position stand, Med Sci Sports Exerc 2009',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
+    sections: [29],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        'Adding reps and adding weight both build muscle, so a program you '
+        'build offers either. Adding weight only once every 1 to 4 weeks is the '
+        "app's own option.",
+    source: 'Plotkin et al., PeerJ 2022',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9528903/',
+    sections: [29],
+  ),
+  (
     group: ScienceGroup.volume,
     rule: 'Ten sets a week fills a muscle on the Sets view.',
     source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',

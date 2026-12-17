@@ -225,6 +225,7 @@ final class Exercise {
     this.week,
     this.swappedFrom,
     this.wave,
+    this.plan,
   });
 
   final String id;
@@ -235,19 +236,38 @@ final class Exercise {
   final int? week;
   final String? swappedFrom;
   final Wave? wave;
+  final Plan? plan;
 
   (String, Tier) get key => (id, tier);
+  String? get stateKey => Slot(id, tier, wave, plan).stateKey;
   List<Scheme> get weeks => wave?.weeks ?? Cycle.weeks;
 }
 
 extension ProgramOf on ProgramDefine {
-  Program toProgram() => Program(program, name, [
-    for (final d in days)
-      ProgramDay(d.day, d.title, [
-        for (final s in d.exercises)
-          Slot(s.exercise, Tier.custom, Wave(s.sets, s.reps)),
-      ]),
-  ], from);
+  Program toProgram() => Program(
+    program,
+    name,
+    [
+      for (final d in days)
+        ProgramDay(d.day, d.title, [
+          for (final s in d.exercises)
+            Slot(
+              s.exercise,
+              Tier.custom,
+              Wave(s.sets, s.reps),
+              switch (s.plan) {
+                final p?
+                    when s.reps.isNotEmpty &&
+                        Plans.valid(p, s.reps.first, Wave.repsMax) =>
+                  p,
+                _ => null,
+              },
+            ),
+        ]),
+    ],
+    from,
+    weekdays,
+  );
 }
 
 extension DefineOf on Program {
@@ -262,10 +282,16 @@ extension DefineOf on Program {
           title: d.title,
           exercises: [
             for (final s in d.slots)
-              SplitSlot(exercise: s.ex, sets: s.wave!.sets, reps: s.wave!.reps),
+              SplitSlot(
+                exercise: s.ex,
+                sets: s.wave!.sets,
+                reps: s.wave!.reps,
+                plan: s.plan,
+              ),
           ],
         ),
     ],
+    weekdays: weekdays,
   );
 }
 
@@ -292,6 +318,10 @@ const _keep = Object();
 
 final _catalogMoves = {for (final m in Catalog.all) m.id: m};
 
+/// Where a [Plan] exercise stands beyond its weight: the reps it aims for
+/// and the week its weight last changed.
+typedef PlanMark = ({int reps, int week});
+
 final class AppState {
   AppState({
     this.fiveRm = const {},
@@ -301,6 +331,7 @@ final class AppState {
     this.gz = const {},
     this.cycle = const {},
     this.custom = const {},
+    this.planMarks = const {},
     this.customPrograms = const {},
     this.dayLists = const {},
     this.next = const {},
@@ -328,6 +359,7 @@ final class AppState {
   final Map<(String, Tier), LiftState> gz;
   final Map<String, CycleState> cycle;
   final Map<(String, String), CycleState> custom;
+  final Map<(String, String), PlanMark> planMarks;
   final Map<String, Program> customPrograms;
   final Map<(String, String), List<String>> dayLists;
   final Map<String, String> next;
@@ -355,6 +387,7 @@ final class AppState {
     Map<(String, Tier), LiftState>? gz,
     Map<String, CycleState>? cycle,
     Map<(String, String), CycleState>? custom,
+    Map<(String, String), PlanMark>? planMarks,
     Map<String, Program>? customPrograms,
     Map<(String, String), List<String>>? dayLists,
     Map<String, String>? next,
@@ -381,6 +414,7 @@ final class AppState {
     gz: gz ?? this.gz,
     cycle: cycle ?? this.cycle,
     custom: custom ?? this.custom,
+    planMarks: planMarks ?? this.planMarks,
     customPrograms: customPrograms ?? this.customPrograms,
     dayLists: dayLists ?? this.dayLists,
     next: next ?? this.next,
@@ -445,6 +479,15 @@ final class AppState {
     return isAssisted(id, exerciseMeta[id]) ? i32(-s) : s;
   }
 
+  int planDelta(String id, Plan plan) {
+    final lb = switch (plan) {
+      WeightPlan(:final lb) => lb,
+      RepsPlan(:final lb) => lb,
+      KeepPlan() => 0,
+    };
+    return isAssisted(id, exerciseMeta[id]) ? i32(-lb) : lb;
+  }
+
   int bump(String id) {
     final b = increments.cycleBump;
     return isAssisted(id, exerciseMeta[id]) ? i32(-b) : b;
@@ -474,6 +517,29 @@ final class AppState {
   Exercise exercise(Slot slot) {
     final id = slot.ex;
     final tier = slot.tier;
+    if ((slot.wave, slot.plan, slot.stateKey) case (
+      final w?,
+      final plan?,
+      final key?,
+    )) {
+      final bottom = w.reps.first;
+      final reps = switch (plan) {
+        RepsPlan(:final top) => (planMarks[(id, key)]?.reps ?? bottom).clamp(
+          bottom,
+          top,
+        ),
+        _ => bottom,
+      };
+      return Exercise(
+        id,
+        name(id),
+        tier,
+        Scheme(w.sets, reps, false),
+        custom[(id, key)]?.base,
+        wave: w,
+        plan: plan,
+      );
+    }
     if (tier.cyclic) {
       final c = cycleState(id, slot.wave);
       final weeks = slot.wave?.weeks ?? Cycle.weeks;
@@ -523,6 +589,7 @@ final class AppState {
       week: ex.week,
       swappedFrom: ex.id,
       wave: ex.wave,
+      plan: ex.plan,
     );
   }
 
@@ -578,7 +645,7 @@ final class AppState {
         );
       case ProgressionEvent e:
         return s
-            ._progress(e)
+            ._progress(e, entry.ts)
             .copyWith(
               strength: strength.observeProgression(
                 e,
@@ -816,7 +883,7 @@ final class AppState {
         : {...next, updated.id: after.id};
   }
 
-  AppState _progress(ProgressionEvent e) {
+  AppState _progress(ProgressionEvent e, Stamp ts) {
     final tier = Tier.of(e.tier);
     if (tier == null) return this;
     if (tier.cyclic) {
@@ -826,7 +893,23 @@ final class AppState {
       if (tier == Tier.cycle) return copyWith(cycle: {...cycle, e.exercise: c});
       final scheme = e.scheme;
       if (scheme == null) return this;
-      return copyWith(custom: {...custom, (e.exercise, scheme): c});
+      final key = (e.exercise, scheme);
+      final reps = toIntOrNull(substringAfter(e.toStage, 'x', ''));
+      final week = Plans.weekOf(ts.date.epochDay);
+      return copyWith(
+        custom: {...custom, key: c},
+        planMarks: reps == null || scheme.contains(',')
+            ? null
+            : {
+                ...planMarks,
+                key: (
+                  reps: reps,
+                  week: e.kindId == ChangeKind.stageChange.id
+                      ? planMarks[key]?.week ?? week
+                      : week,
+                ),
+              },
+      );
     }
     final kind = ChangeKind.of(e.kindId);
     final stage = Schemes.stageIndex(tier, e.toStage);

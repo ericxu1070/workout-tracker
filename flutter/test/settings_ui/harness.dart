@@ -215,9 +215,17 @@ Future<void> tapLabel(WidgetTester tester, String label) async {
   await settle(tester);
 }
 
-/// Taps the text [text], the last one shown when several are.
+/// Taps the text [text], the last one shown when several are, scrolling a
+/// lazy list down to it first when it is not built yet.
 Future<void> tapText(WidgetTester tester, String text) async {
   final f = find.text(text, findRichText: true);
+  if (f.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      f,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(f.last);
   await tester.pump();
   await tester.tap(f.last, warnIfMissed: false);

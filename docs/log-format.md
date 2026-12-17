@@ -15,6 +15,8 @@ The `cardio_start`, `cardio`, and `cardio_clear` types were added within version
 
 Custom splits were added within version 2: the `program_define` and `program_remove` types, the `custom` tier, and the optional `scheme` field on `progression`. A reader that predates them skips the new types, and still reads `custom` sets and sessions as sets and sessions of an unknown tier and program.
 
+Built programs were added within version 2: the optional `weekdays` field on `program_define`, and the optional `progression` field on each of its exercises. A reader that predates them ignores both as unknown fields and runs every exercise of the program on the 3-week cycle with its `reps`, which a rule writes as the same number three times.
+
 Open sessions and session counting were added within version 2: the optional `mode` and `counts` fields on `session_start`, and the optional `counts` field on `session_end`. A reader that predates them ignores them as unknown fields.
 
 Top-sets sessions were added within version 2: the `"top"` value of `session_start.mode`, the optional `sets` field on `set`, and the optional `started_at` field on `session_edit`. A reader that predates them reads a top-sets session as a workout with one set per exercise, and keeps a session's first start.
@@ -100,6 +102,20 @@ Custom state is per (exercise, scheme). Bench press at `5x8,6,5` and bench press
 
 An edit applies from the next workout. A workout in progress keeps the days and schemes it started with, and its progression lines use its own scheme.
 
+### Progression rules
+
+An exercise of a custom split with a `progression` field runs that rule in place of the 3-week cycle. Its state is still per (exercise, scheme), and its scheme is `<sets>x<reps>`, such as `3x8`, with no commas, so it never names a cycle's state. Changing an exercise's rule keeps its weight; changing its sets or reps starts the new scheme at the weight the old version of the program had for that exercise.
+
+| `kind` | Fields | Rule |
+|---|---|---|
+| `weight` | `weeks` 0 to 4, `lb` 0 to 50 | After a workout where every set reaches its reps, add `lb`. With `weeks` 1 to 4, only once that many calendar weeks (Monday to Sunday) have started since the last change; 0 means every such workout. |
+| `reps` | `top` from `reps[0]` to 50, `lb` 0 to 50 | Double progression. The reps start at `reps[0]`. After a workout where every set reaches the current reps, the next workout asks one more (5 more seconds for a hold), up to `top`. After a workout where every set reaches `top`, add `lb` and go back to `reps[0]`. |
+| `none` | | The weight never moves by itself. |
+
+A short workout keeps the weight and reps; no rule lowers the weight. `lb` is 0 to 50. For an assisted exercise, where the weight is the help, the rule takes `lb` off the weight instead, since less help is harder, and the weight stops at 0. A rule that is not one of these, or whose numbers are out of range, is read as no rule: the exercise runs the 3-week cycle.
+
+Its progression lines have tier `custom`, `cycle_week` 1, `cycle_base` equal to `to_weight`, and `scheme` the `<sets>x<reps>` key. `to_stage` is `<sets>x<the reps asked next>`: a `stage_change` line raises the reps at the same weight, and a `weight_increase` line adds weight.
+
 ## Types
 
 ### `program_start`
@@ -141,8 +157,9 @@ Creates a custom split, or redefines one after an edit. The newest line per `pro
 | `name` | string | Display name, at most 40 characters. |
 | `from` | string | The built-in program it was copied from. When the split in use is deleted, this program takes over. |
 | `days` | array | The days in rotation order. Each is `{"day": id, "title": name, "exercises": [...]}`. A day can be empty while the user edits it; the rotation skips empty days. |
+| `weekdays` | array, optional | The days of the week the user plans to train, 1 (Monday) to 7 (Sunday), ascending. Shown only: the rotation still runs in `days` order, whatever the weekday. |
 
-Each exercise is `{"exercise": id, "sets": 1 to 10, "reps": [week 1, week 2, week 3]}`, each 1 to 50 reps.
+Each exercise is `{"exercise": id, "sets": 1 to 10, "reps": [week 1, week 2, week 3]}`, each 1 to 50 reps, with an optional `"progression"` rule (see "Progression rules"), such as `{"kind": "weight", "weeks": 2, "lb": 5}`, `{"kind": "reps", "top": 10, "lb": 5}`, or `{"kind": "none"}`. An exercise with a rule writes the same reps in all three weeks.
 
 The rotation is kept by day id. Renaming or moving a day keeps its place; when the day due next is deleted, the day after it is due.
 
@@ -199,6 +216,8 @@ Every change to an exercise's prescription. Apply them in order to get each exer
 | `weight_increase` | GZCLP | Success: T1 and T2 add 5 lb (bench, ohp) or 10 lb (squat, deadlift) at the same stage. T3 adds 5 lb when the last set reaches 25 reps. |
 | `stage_change` | GZCLP | Failure before the last stage: the next stage, same weight. A stall. |
 | `reset` | GZCLP | Failure at the last stage. T1: a new 5RM was entered (in `five_rm`) and `to_weight` is 85% of it at `5x3+`. T2: back to `3x10` at the weight the last `3x10` run started at, plus 15 lb (upper) or 20 lb (lower). |
+| `weight_increase` | custom, with a rule | The rule added weight (see "Progression rules"). |
+| `stage_change` | custom, with a rule | A `reps` rule asked more reps at the same weight. |
 | `week_advance` | cycle, custom | Week 1 or 2 was done: the next week. |
 | `cycle_up` | cycle, custom | Week 3 was done with every set at its target reps (8 for `cycle`) or more: week 1 at base + `cycle_bump`. |
 | `cycle_repeat` | cycle, custom | Week 3 was done with a set short of its target or not logged: week 1 again at the same base. |

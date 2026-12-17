@@ -344,6 +344,7 @@ class FigureRow extends StatelessWidget {
     required this.first,
     required this.onTap,
     this.trailing,
+    this.picked,
   });
 
   final String id;
@@ -352,6 +353,9 @@ class FigureRow extends StatelessWidget {
   final bool first;
   final VoidCallback onTap;
   final Widget? trailing;
+
+  /// Set when a tap checks the row rather than opening it.
+  final bool? picked;
 
   @override
   Widget build(BuildContext context) {
@@ -398,7 +402,11 @@ class FigureRow extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsetsDirectional.only(start: Space.xs),
-          child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
+          child: switch (picked) {
+            null => GlyphIcon(Glyph.chevronRight, color: p.fg3),
+            true => GlyphIcon(Glyph.check, color: p.accent),
+            false => const SizedBox.square(dimension: Sizes.icon),
+          },
         ),
       ],
     );

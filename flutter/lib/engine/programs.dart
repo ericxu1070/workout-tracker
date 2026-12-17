@@ -469,11 +469,21 @@ abstract final class Catalog {
 }
 
 final class Slot {
-  const Slot(this.ex, this.tier, [this.wave]);
+  const Slot(this.ex, this.tier, [this.wave, this.plan]);
 
   final String ex;
   final Tier tier;
   final Wave? wave;
+  final Plan? plan;
+
+  /// The key its state is kept under: the wave's, or sets × reps under a
+  /// [Plan], so a new rule keeps the weight.
+  String? get stateKey => switch ((wave, plan)) {
+    (final w?, _?) => '${w.sets}x${w.reps.first}',
+    (final w, _) => w?.key,
+  };
+
+  Slot withWave(Wave wave) => Slot(ex, tier, wave, plan);
 }
 
 final class ProgramDay {
@@ -485,12 +495,13 @@ final class ProgramDay {
 }
 
 final class Program {
-  const Program(this.id, this.name, this.days, [this.from]);
+  const Program(this.id, this.name, this.days, [this.from, this.weekdays]);
 
   final String id;
   final String name;
   final List<ProgramDay> days;
   final String? from;
+  final List<int>? weekdays;
 
   bool get gzclp => id == Programs.gzclp;
   bool get custom => from != null;
@@ -513,7 +524,11 @@ final class Program {
             !isBlank(d.title) &&
             {for (final s in d.slots) s.ex}.length == d.slots.length &&
             d.slots.every(
-              (s) => s.tier == Tier.custom && s.wave?.valid == true,
+              (s) =>
+                  s.tier == Tier.custom &&
+                  s.wave?.valid == true &&
+                  (s.plan == null ||
+                      Plans.valid(s.plan!, s.wave!.reps.first, Wave.repsMax)),
             ),
       );
 }
