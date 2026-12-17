@@ -157,7 +157,7 @@ Creates a custom split, or redefines one after an edit. The newest line per `pro
 | `name` | string | Display name, at most 40 characters. |
 | `from` | string | The built-in program it was copied from. When the split in use is deleted, this program takes over. |
 | `days` | array | The days in rotation order. Each is `{"day": id, "title": name, "exercises": [...]}`. A day can be empty while the user edits it; the rotation skips empty days. |
-| `weekdays` | array, optional | The days of the week the user plans to train, 1 (Monday) to 7 (Sunday), ascending. Shown only: the rotation still runs in `days` order, whatever the weekday. |
+| `weekdays` | array, optional | The days of the week the user plans to train, 1 (Monday) to 7 (Sunday), ascending. Shown only: the rotation still runs in `days` order, whatever the weekday. Written only by the first builder (#338); a program built since has none, and its workouts a week are its days. Still read: a program that has it keeps it when edited, and Upcoming spaces its workouts by its count. |
 
 Each exercise is `{"exercise": id, "sets": 1 to 10, "reps": [week 1, week 2, week 3]}`, each 1 to 50 reps, with an optional `"progression"` rule (see "Progression rules"), such as `{"kind": "weight", "weeks": 2, "lb": 5}`, `{"kind": "reps", "top": 10, "lb": 5}`, or `{"kind": "none"}`. An exercise with a rule writes the same reps in all three weeks.
 
