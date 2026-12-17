@@ -121,6 +121,48 @@ theorem pistol_loads_one_leg_more : squatFactor / 2 < pistolFactor := by
 
 theorem hanging_is_whole_body : pullUpFactor = 1 := rfl
 
+def vuralFlatHeld : ℚ := 0.6949
+def vuralFlatMoving : ℚ := 0.7338
+def vuralAt21Degrees : ℚ := 0.58
+
+def roundTenth (x : ℚ) : ℚ := roundHalfUp (x * 10) / 10
+
+theorem inverted_row_is_measured :
+    roundTenth vuralFlatHeld = invertedRowFactor ∧ roundTenth vuralFlatMoving = invertedRowFactor ∧
+      vuralFlatHeld ≤ invertedRowFactor ∧ invertedRowFactor ≤ vuralFlatMoving := by
+  refine ⟨?_, ?_, by norm_num [vuralFlatHeld, invertedRowFactor],
+    by norm_num [vuralFlatMoving, invertedRowFactor]⟩
+  · unfold roundTenth
+    rw [roundHalfUp_eq (m := 7)]
+    · norm_num [invertedRowFactor]
+    · norm_num [vuralFlatHeld, abs_lt]
+  · unfold roundTenth
+    rw [roundHalfUp_eq (m := 7)]
+    · norm_num [invertedRowFactor]
+    · norm_num [vuralFlatMoving, abs_lt]
+
+theorem old_inverted_row_was_below_every_angle : (0.5 : ℚ) < vuralAt21Degrees := by
+  norm_num [vuralAt21Degrees]
+
+theorem inverted_row_under_pull_up : invertedRowFactor < pullUpFactor := by
+  norm_num [invertedRowFactor, pullUpFactor]
+
+def arakawaBodyN : ℚ := 666
+def arakawaFrontLowN : ℚ := 364
+def arakawaFrontHighN : ℚ := 427
+
+theorem split_squat_is_front_foot :
+    arakawaFrontLowN / arakawaBodyN ≤ bulgarianSplitSquatFactor ∧
+      bulgarianSplitSquatFactor ≤ arakawaFrontHighN / arakawaBodyN := by
+  norm_num [arakawaFrontLowN, arakawaFrontHighN, arakawaBodyN, bulgarianSplitSquatFactor]
+
+theorem old_split_squat_was_above_front_foot : arakawaFrontHighN / arakawaBodyN < 0.84 := by
+  norm_num [arakawaFrontHighN, arakawaBodyN]
+
+theorem squat_ladder_rises_per_leg :
+    squatFactor / 2 < bulgarianSplitSquatFactor ∧ bulgarianSplitSquatFactor < pistolFactor := by
+  norm_num [squatFactor, bulgarianSplitSquatFactor, pistolFactor]
+
 def effectiveLoad (factor bodyweight added : ℚ) (assisted : Bool) : ℚ :=
   factor * bodyweight + if assisted then -|added| else added
 
