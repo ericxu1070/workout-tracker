@@ -12,7 +12,7 @@ Eric, on 2026-12-16, after using the Wave 9 build: "there should be an option in
 - **The setting.** `Prefs.haptics`, under `haptics`, on by default, is a key only the Flutter app writes, like `quick_log` (ADR 56). `AppModel` copies it into `Haptics.on` when it starts and on every settings change, as it sets the figure's shape from Appearance. The Stretching page's Haptics switch stays: the stretch coach plays its cues only while both are on.
 - **What it does not silence.** The rest-over alarm's vibration (`RestAlarm.kt`) is an alarm the phone plays when the app may be closed, not a touch haptic, so it keeps playing with Haptics off.
 - **Settings' root.** Three groups under headers, the most used first, then one row on its own:
-  - Training: Program (once started), Lifting, Stretching, Goals.
+  - Training: Program, Lifting, Stretching, Goals. Program shows before any workout too, as after a skipped onboarding (Eric, 2026-12-16: "I cant open setting program without clicking start workout first"): its page writes the same `chooseProgram` the onboarding's Program step writes before a start, and the Starting weights screen starts from the program chosen.
   - App: Reminders, Appearance, and Haptics, a switch with no page of its own. Allow notifications, only while not allowed, is a one-row group right under it, as its accent text has no glyph to line up with.
   - Backup and sync: Account, Advanced (where the sync folder exists).
   - The science behind Repsilon.

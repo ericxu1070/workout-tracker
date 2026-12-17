@@ -22,8 +22,7 @@ import 'rows.dart';
 import 'science_rows.dart';
 import 'settings_nav.dart';
 
-/// A page under Settings' short root list, as in iOS Settings. Program
-/// needs a started log.
+/// A page under Settings' short root list, as in iOS Settings.
 enum SettingsPage {
   account('Account'),
   program('Program'),
@@ -176,19 +175,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const GroupHeader('Training'),
       Group(
         children: [
-          if (state.started)
-            PageRow(
-              'Program',
-              () => open(SettingsPage.program),
-              glyph: Glyph.calendar,
-              first: true,
-              value: state.program.name,
-            ),
+          PageRow(
+            'Program',
+            () => open(SettingsPage.program),
+            glyph: Glyph.calendar,
+            first: true,
+            value: state.program.name,
+          ),
           PageRow(
             'Lifting',
             () => open(SettingsPage.lifting),
             glyph: Glyph.dumbbell,
-            first: !state.started,
+            first: false,
           ),
           PageRow(
             'Stretching',

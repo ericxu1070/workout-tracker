@@ -34,9 +34,7 @@ Color colorOf(WidgetTester tester, String s) =>
 
 void main() {
   group('Settings root', () {
-    testWidgets('lists every page with its value, Program once started', (
-      tester,
-    ) async {
+    testWidgets('lists every page with its value, in order', (tester) async {
       final host = Host();
       await root(tester, host);
       const order = [
@@ -69,10 +67,28 @@ void main() {
       expect(text('Sync failed'), findsNothing);
     });
 
-    testWidgets('before the start, Program is not listed', (tester) async {
-      await root(tester, Host(build: []));
-      expect(text('Program'), findsNothing);
-      expect(text('Lifting'), findsOneWidget);
+    testWidgets('before any workout, as after a skipped onboarding, Program '
+        'is listed and opens: a preset chosen writes chooseProgram, and '
+        'Exercises per workout opens its days', (tester) async {
+      final host = Host(build: []);
+      expect(host.model.state.started, isFalse);
+      await root(tester, host);
+      expect(text('GZCLP'), findsOneWidget);
+      await tapText(tester, 'Program');
+      expect(text('Presets'), findsOneWidget);
+      final want = lines(Commands.chooseProgram(host.model.state, 'ppl'));
+      expect(want, isNotEmpty);
+      await tapText(tester, 'Push, pull, legs');
+      expect(host.written(), want);
+      expect(host.model.state.programId, 'ppl');
+      await tapText(tester, 'Exercises per workout');
+      expect(text('Push A'), findsOneWidget);
+      expect(text('No weight yet'), findsWidgets);
+      for (var i = 0; i < 2; i++) {
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+      }
+      expect(text('Push, pull, legs'), findsOneWidget);
     });
 
     testWidgets('Haptics is one switch on the root, on by default; off, it '
