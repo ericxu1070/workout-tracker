@@ -47,6 +47,7 @@ A quote marked *(abstract)* was read from the PubMed abstract only (through Euro
 | 26 | Minutes of a set with no clock | simplification | None proposed |
 | 27 | Learn in this order (progression ladders) | push-up ladder simplification; the rest still no source | None proposed |
 | 28 | First weights with no 5RM, and programs suggested for a goal | first weights still no source (a light start the program raises); reasons restate section 22 and Schoenfeld 2017; which goal gets which program still no source | None proposed |
+| 29 | Built programs: suggested sets, reps and rules | barbell 3×5 and others 3×8 to 10 match ACSM 2009; double progression matches; every-N-weeks and the hold numbers no source | None (new, W10-E) |
 
 ## 1. Estimated one-rep max (Epley)
 
@@ -594,6 +595,25 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 
 **Proposed change.** None.
 
+## 29. Built programs: suggested sets, reps and rules
+
+**Code.** `log/commands.dart:1155` (Dart only: ADR 81 adds no Kotlin features; Kotlin reads a built program's exercises as flat 3-week cycles, `docs/log-format.md`). The guided builder suggests, for each exercise added:
+
+- A barbell lift: 3 sets of 5, adding the lift's step (5 lb upper, 10 lb lower, section 13) after every workout where each set reaches 5.
+- Any other exercise: 3 sets of 8, a rep more each workout up to 10, then the step with the reps back at 8 (double progression).
+- A hold: 3 sets of 30 s, 5 s more each workout up to 45 s, then the step.
+- A new program from scratch: 3 days a week, Monday, Wednesday and Friday (`settings_ui/program_builder.dart:44`).
+
+Every number can be changed. The rules the user can pick (`engine/program.dart`, `Plans.advance`): add weight after every workout or once every 1 to 4 calendar weeks when each set reaches its reps; double progression; or keep the weight. A short workout keeps the weight; nothing deloads.
+
+**Sources.**
+
+- ACSM 2009 (section 12) *(abstract, read through Europe PMC 2026-12-16)*: "For novice (untrained individuals with no RT experience or who have not trained for several years) training, it is recommended that loads correspond to a repetition range of an 8-12 repetition maximum (RM)." For strength, "eventual emphasis on heavy loading (1-6 RM)". "When training at a specific RM load, it is recommended that 2-10% increase in load be applied when the individual can perform the current workload for one to two repetitions over the desired number." And (section 22): "2-3 d x wk(-1) for novice training".
+- Plotkin D, Coleman M, Van Every D, et al. Progressive overload without progressing load? The effects of load or repetition progression on muscular adaptations. *PeerJ* 2022;10:e14142. <https://pmc.ncbi.nlm.nih.gov/articles/PMC9528903/> *(abstract and methods, read through Europe PMC 2026-12-16)*: one group "aimed to increase load while keeping repetitions constant", the other "aimed to increase repetitions while keeping load constant"; "Both progressions of repetitions and load appear to be viable strategies for enhancing muscular adaptations over an 8-week training cycle".
+- Lefever 2016 (section 13) *(full text)*: "no more than 5/2.5 to 10/4.5 (LB/KG) be added workout to workout for novices and early intermediates".
+
+**Verdict.** 3×5 for a barbell lift sits in ACSM's 1 to 6 RM strength range, and 3×8 to 10 in its 8 to 12 RM novice range. Double progression **matches** ACSM's rule of adding load once the lifter beats the target reps; Plotkin found adding reps and adding load both work, so both are offered. Adding weight every workout matches Lefever's novice step. Adding weight only every 1 to 4 weeks, the 45 s top and the 5 s step for holds have **no source**: they are the app's choices, there for lifters who stall when adding every workout. No deload on a miss is the app's choice too (GZCLP's stage changes are its own rules, section 13). Three days a week matches ACSM's 2 to 3 for novices.
+
 ## Proofs (ADR 70)
 
 `proofs/` is a Lean 4 project (Lean 4.37.0, Mathlib v4.37.0). `RepsilonProofs/Constants.lean` states every constant below as a plain definition, and every theorem uses those definitions. `flutter/test/proofs/lean_constants_test.dart` reads that file and checks each constant against the Dart code, both ways: a constant in Lean with no Dart match fails, and so does one in the test's list with no Lean definition. The CI job `Proofs` builds the project and audits it for `sorry` and new axioms; every theorem rests only on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
@@ -608,6 +628,7 @@ The proofs work over the rationals (and the reals where a section uses `exp` or 
 | 6, 7, 23 | `Recovery.lean` | Recovered stays in [0, 1] and falls as fatigue rises; fatigue fades; at "back in" the fatigue is exactly the 0.8 that reads 90%; "back in" grows with fatigue and is positive until then. A set to failure weighs 3, three of them outweigh six sets short of failure, and that order needs a factor above 2. Untrained's shade stays in [0, 1], rises with days and is full from 14. |
 | 9, 10 | `Water.lean` | The goal stays in 500 to 8,000 ml, rises with weight and activity, and the activity part is at most 2 L; 180 lb gives 2,400 ml and no weigh-in 2,500. The expected intake is the share of the goal to the nearest ml, half up, stays between 0 and the goal, rises through the day and reaches the goal at 14 hours. A shortfall of exactly 500 ml does not remind. |
 | 16, 21, 27 | `Bodyweight.lean` | de Leva's Table 4 as data: the male masses sum to 1 and the female to 0.9999; the pistol, squat and dip shares of each sex; each factor is the two sexes' mean rounded to a hundredth and lies between them. Wurm's push-up values; incline and decline as midpoints. Vural's inverted row values, each 0.7 to a tenth, with 0.7 between them; Arakawa's front-foot forces, with 0.6 between them and the old 0.84 above both. The push-up and dip ladders never fall; per working leg the squat ladder rises from squat to split squat to pistol; an inverted row loads less than a pull-up. Added weight comes back from the effective load. |
+| 29 | `Program/Model.lean`, `Program/Theorems.lean` | A program's rules (ADR 82): keeping the weight never moves it; nothing logged moves nothing; the weight never drops and rises only after a workout with every set at its reps; every N weeks waits N weeks, adds once they pass, and two increases are at least N weeks apart; double progression adds weight only at the top and keeps the reps between the bottom and the top; a week starts on Monday. |
 | 8, 11, 14, 15, 17, 18, 20, 21, 24 to 26 | `Misc.lean` | kJ to kcal round-trips; cardio kcal rises with each factor. An average lies between the least and the most value, a constant averages to itself, and any 7 consecutive days of a weekly cycle sum to the same total. Calendar shades stay in [0, 1]. The warm-up and cycle shapes, GZCLP's base volumes and starts, the ACSM step check, the 2 min 40 s behind 3 minutes a set, the WHO floor, the stretch split, the streak's three needs. |
 
 **Where the doc and the code disagreed (the code ships; the doc above now follows it):**

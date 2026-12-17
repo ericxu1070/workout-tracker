@@ -627,14 +627,28 @@ void main() {
   });
 
   testWidgets('onboarding.program.build-own: Build your own program opens '
-      'the program builder before the start, and the program made is the '
+      'the program builder before the start, and the program saved is the '
       'one in use', (tester) async {
     final rig = await at(tester, OnboardingStep.program);
     await tapText(tester, 'Build your own program');
     expect(find.byType(OnboardingScreen).hitTestable(), findsNothing);
-    final made = rig.model.state.customPrograms.keys.single;
-    await tester.binding.handlePopRoute();
+    expect(find.text('Name your program'), findsOneWidget);
+    await tapText(tester, 'Next');
+    await tapText(tester, 'Next');
+    await tapText(tester, 'Add exercise');
+    await tester.enterText(find.byType(EditableText), 'Squat');
+    await tester.pump();
+    await tapText(tester, 'Squat');
+    await tapText(tester, 'Add 1\u00a0exercise');
+    for (var i = 0; i < 3; i++) {
+      await tapText(tester, 'Next');
+    }
+    await tapText(tester, 'Save program');
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 410)),
+    );
     await settle(tester);
+    final made = rig.model.state.customPrograms.keys.single;
     expect(title('Program'), findsOneWidget);
     expect(rig.model.state.programId, made);
     expect(rig.model.state.started, isFalse);

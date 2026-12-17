@@ -195,6 +195,17 @@ class _SplitScreenState extends State<SplitScreen> {
           const SizedBox(height: Space.xxl),
           Group(
             children: [
+              PageRow(
+                'Edit with the guide',
+                () => nav.editProgram(context, split.id),
+                first: true,
+                glyph: Glyph.sliders,
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.xxl),
+          Group(
+            children: [
               GroupRow(
                 first: true,
                 onTap: () => show(
@@ -514,16 +525,19 @@ class _SplitDayScreenState extends State<SplitDayScreen> {
   }
 }
 
-/// "Start from": each preset but GZCLP, which a new split copies.
+/// "New program": Start from scratch first and biggest, then each preset
+/// but GZCLP, which a new program copies.
 class NewSplitSheet extends StatelessWidget {
   const NewSplitSheet({
     super.key,
     required this.onPick,
     required this.onCancel,
+    this.onScratch,
   });
 
   final ValueChanged<String> onPick;
   final VoidCallback onCancel;
+  final VoidCallback? onScratch;
 
   @override
   Widget build(BuildContext context) {
@@ -537,23 +551,82 @@ class NewSplitSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.lg,
       children: [
-        const SheetTitle('Start from'),
-        Group(
-          children: [
-            for (final (i, prog) in presets.indexed)
-              GroupRow(
-                first: i == 0,
-                onTap: () => onPick(prog.id),
+        const SheetTitle('New program'),
+        if (onScratch case final scratch?)
+          Pressable(
+            onTap: scratch,
+            fill: p.elevated,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
+            ),
+            label: 'Start from scratch',
+            child: Padding(
+              padding: const EdgeInsets.all(Space.lg),
+              child: Row(
+                spacing: Space.md,
                 children: [
-                  Expanded(child: Txt(prog.name, TextStyles.body, maxLines: 2)),
-                  const SizedBox(width: Space.sm),
-                  Txt(
-                    '${prog.days.length} days',
-                    TextStyles.body,
-                    color: p.fg2,
+                  Container(
+                    width: Sizes.tapTarget,
+                    height: Sizes.tapTarget,
+                    decoration: ShapeDecoration(
+                      color: p.accent,
+                      shape: const CircleBorder(),
+                    ),
+                    child: Center(
+                      child: GlyphIcon(Glyph.plus, color: p.onAccent),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Txt('Start from scratch', TextStyles.title3),
+                        Txt(
+                          'Choose your days, exercises and how each one '
+                          'progresses.',
+                          TextStyles.subhead,
+                          color: p.fg2,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
+            ),
+          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (onScratch != null) const GroupHeader('Or copy a preset'),
+            Group(
+              children: [
+                for (final (i, prog) in presets.indexed)
+                  GroupRow(
+                    first: i == 0,
+                    onTap: () => onPick(prog.id),
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Txt(prog.name, TextStyles.body, maxLines: 2),
+                            Padding(
+                              padding: const EdgeInsets.only(top: Space.xs),
+                              child: DayStrip(prog),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: Space.sm),
+                      Txt(
+                        '${prog.days.length} days',
+                        TextStyles.body,
+                        color: p.fg2,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
           ],
         ),
         PillButton('Cancel', onCancel, onSurface: true),
