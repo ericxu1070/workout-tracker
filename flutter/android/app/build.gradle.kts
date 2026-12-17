@@ -35,9 +35,16 @@ android {
     }
     androidResources { noCompress += "tflite" }
     testOptions { unitTests.isIncludeAndroidResources = true }
+    val playtest = project.hasProperty("gzclpPlaytest")
     buildTypes.getByName("debug") {
-        applicationIdSuffix = ".debug"
-        manifestPlaceholders["appLabel"] = "Repsilon test"
+        applicationIdSuffix = if (playtest) ".playtest" else ".debug"
+        manifestPlaceholders["appLabel"] = if (playtest) "Repsilon Playtest" else "Repsilon test"
+    }
+    if (playtest) {
+        buildTypes.maybeCreate("profile").apply {
+            applicationIdSuffix = ".playtest"
+            manifestPlaceholders["appLabel"] = "Repsilon Playtest"
+        }
     }
 }
 

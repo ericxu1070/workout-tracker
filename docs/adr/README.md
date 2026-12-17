@@ -79,3 +79,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [80. Progress photos start ungrouped; groups are tiles, each with a thumbnail, and Add group is on the page](0080-photos-start-ungrouped.md)
 - [81. Flutter is final: kotlintodart replaces the Kotlin app](0081-flutter-is-final.md)
 - [82. Build your own program, from scratch, in a guided flow](0082-build-your-own-program.md)
+- [84. Test builds can load a made-up year of play data](0084-play-data-for-test-builds.md)
