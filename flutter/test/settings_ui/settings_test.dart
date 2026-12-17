@@ -361,17 +361,17 @@ void main() {
     });
 
     testWidgets('New program offers scratch first, and a preset opens the '
-        'guide on a copy named My NAME', (tester) async {
+        'guide at its review on a copy with no name yet', (tester) async {
       final host = Host(build: fixture(split: false));
       await page(tester, host, SettingsPage.program);
       await tapText(tester, 'New program');
       expect(text('Start from scratch'), findsOneWidget);
       expect(text('GZCLP'), findsOneWidget);
       await tapText(tester, 'Upper, lower');
-      expect(text('Name your program'), findsOneWidget);
+      expect(text('Your program'), findsOneWidget);
       expect(
         tester.widget<EditableText>(find.byType(EditableText)).controller.text,
-        'My upper, lower',
+        '',
       );
       expect(host.written(), isEmpty);
     });

@@ -576,20 +576,7 @@ class NewSplitSheet extends StatelessWidget {
                       child: GlyphIcon(Glyph.plus, color: p.onAccent),
                     ),
                   ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt('Start from scratch', TextStyles.title3),
-                        Txt(
-                          'Choose your days, exercises and how each one '
-                          'progresses.',
-                          TextStyles.subhead,
-                          color: p.fg2,
-                        ),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: Txt('Start from scratch', TextStyles.title3)),
                 ],
               ),
             ),
@@ -683,6 +670,7 @@ class _NameSheetState extends State<_NameSheet> {
         (v) => setState(() => _name = v),
         placeholder: widget.placeholder,
         max: Commands.splitNameMax,
+        selectAll: true,
       ),
       PillButton(
         widget.action,

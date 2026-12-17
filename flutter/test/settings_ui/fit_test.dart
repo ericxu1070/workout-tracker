@@ -43,12 +43,6 @@ Map<String, WidgetBuilder> screens(Host host) {
         draft: builtDraft(host.model.state),
         start: step,
       ),
-    'Build pick': (_) => ExercisePickPage(
-      state: host.model.state,
-      title: 'Add to Upper A',
-      exclude: const {},
-      onPick: (_) {},
-    ),
   };
 }
 
@@ -66,7 +60,6 @@ Program builtDraft(AppState state) {
         ]),
     ],
     'upper_lower',
-    weekdaysFor(preset.days.length),
   );
 }
 
