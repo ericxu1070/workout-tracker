@@ -39,12 +39,14 @@ const playPasses = <GymPass>[
 /// How many days back the play meals get a painted photo.
 const playPhotoDays = 14;
 
+final _loading = <AppModel>{};
+
 /// Loads the play history into [model] when its log has never started: a
 /// year of [playLog] up to now, goals and reminders, [pass]'s gym passes,
 /// and painted photos for the last [playPhotoDays] days of meals in
 /// [meals] and every other week's progress photos in [album]'s Front and
-/// Side groups. A log that has started is left alone; returns whether it
-/// loaded.
+/// Side groups. A log that has started, or is loading, is left alone;
+/// returns whether it loaded.
 Future<bool> loadPlayData(
   AppModel model, {
   FoodLog? meals,
@@ -52,7 +54,23 @@ Future<bool> loadPlayData(
   PassStore? pass,
   Directory? scratch,
 }) async {
-  if (model.state.started || (await model.bytes()).isNotEmpty) return false;
+  if (model.state.started || !_loading.add(model)) return false;
+  try {
+    if ((await model.bytes()).isNotEmpty) return false;
+    await _load(model, meals, album, pass, scratch);
+    return true;
+  } finally {
+    _loading.remove(model);
+  }
+}
+
+Future<void> _load(
+  AppModel model,
+  FoodLog? meals,
+  PhotoAlbum? album,
+  PassStore? pass,
+  Directory? scratch,
+) async {
   final now = model.now();
   final lines = playLog(
     now,
@@ -99,7 +117,6 @@ Future<bool> loadPlayData(
       await album.add(side.id, await painted(true), at.plusSeconds(60));
     }
   }
-  return true;
 }
 
 /// A made-up photo, [seed] choosing its colors: a plate of food on a table,

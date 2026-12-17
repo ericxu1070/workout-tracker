@@ -6,7 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../food/food_log.dart';
-import '../food/gallery.dart' show Gallery, folderName;
+import '../food/gallery.dart' show Gallery, bodyFolder, folderName;
 import '../food_ui/meal_sheet.dart' show MealPhoto;
 import '../food_ui/photos.dart' as picker;
 import '../log/time.dart';
@@ -837,8 +837,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
         if (top) ...[
           const SizedBox(height: Space.sm),
           Txt(
-            'They are in your gallery under Pictures/Repsilon/Body, with a '
-            'folder for each group, and back up wherever your gallery does.',
+            'They are in your gallery under ${widget.gallery?.body ?? bodyFolder}, '
+            'with a folder for each group, and back up wherever your gallery '
+            'does.',
             TextStyles.footnote,
             color: p.fg2,
           ),

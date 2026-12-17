@@ -20,7 +20,8 @@ import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/ui/celebration.dart';
 
-import '../onboarding/harness.dart' show Rig, settle, tapText;
+import '../account/keep_fixtures.dart' as keep;
+import '../onboarding/harness.dart' show Rig, settle;
 import '../stretch_ui/harness.dart' show FakeCoach;
 
 const _fixtures = '../oracle/fixtures';
@@ -63,10 +64,35 @@ void main() {
       expect(const Gallery(filesChannel).body, bodyFolder);
     });
 
+    testWidgets('Progress photos names the folder this build keeps them in', (
+      tester,
+    ) async {
+      await keep.screen(tester);
+      final shelf = keep.Shelf().seeded();
+      await tester.pumpWidget(
+        keep.host(
+          ProgressScreen(
+            album: shelf.album,
+            source: shelf.source,
+            now: () => keep.now,
+            takenAt: (_) async => null,
+            onBack: () {},
+            gallery: Gallery(filesChannel, playtestRoot),
+          ),
+        ),
+      );
+      await keep.settle(tester);
+      expect(
+        find.textContaining('under Pictures/Repsilon Playtest/Body, with'),
+        findsOneWidget,
+      );
+    });
+
     for (final offered in [false, true]) {
       testWidgets('the first setup step ${offered ? 'offers' : 'hides'} '
           'Load play data', (tester) async {
         final rig = Rig();
+        final pass = PassStore(MemoryStore());
         tester.view
           ..devicePixelRatio = 2
           ..physicalSize = const Size(720, 1600);
@@ -77,7 +103,9 @@ void main() {
             account: rig.account,
             coachOf: (_) => FakeCoach(),
             celebrations: Celebrations(CelebrationPrefs(MemoryStore())),
-            loadPlayData: offered ? () => loadPlayData(rig.model) : null,
+            loadPlayData: offered
+                ? () => loadPlayData(rig.model, pass: pass)
+                : null,
           ),
         );
         await settle(tester);
@@ -87,9 +115,15 @@ void main() {
           offered ? findsOneWidget : findsNothing,
         );
         if (!offered) return;
-        await tapText(tester, 'Load play data');
+        await tester.tap(find.text('Load play data'));
+        await tester.tap(find.text('Load play data'), warnIfMissed: false);
+        await settle(tester);
         expect(rig.model.state.started, isTrue);
         expect(find.text('Have a log already?'), findsNothing);
+        final bytes = await rig.model.bytes();
+        expect(await loadPlayData(rig.model), isFalse);
+        expect(await rig.model.bytes(), bytes);
+        expect(pass.passes, hasLength(playPasses.length));
       });
     }
   });
@@ -175,7 +209,10 @@ void main() {
         scratch: dir,
       );
 
-      expect(await load(), isTrue);
+      expect(
+        await Future.wait([load(), load()]),
+        unorderedEquals([true, false]),
+      );
       final bytes = await model.bytes();
       expect(model.state.started, isTrue);
       expect(model.prefs.cardioGoalMin, 120);
