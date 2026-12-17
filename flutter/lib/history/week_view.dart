@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../engine/activities.dart';
+import '../log/body_weight.dart';
 import '../log/app_state.dart';
 import '../log/day_mix.dart';
 import '../log/exact.dart';
@@ -121,7 +122,12 @@ class WeekView extends StatelessWidget {
     ];
     final all = totals.fold(0, (s, t) => s + t.$2);
     final oneOffs = oneOffLines(state);
-    final bw = w.bodyWeight;
+    final average = state.averageBodyWeight();
+    Day last(Day m) => m.plusDays(6).isAfter(today) ? today : m.plusDays(6);
+    final bw = w.bodyWeight == null ? null : average.inEffect(last(monday));
+    final prevBw = w.prevBodyWeight == null
+        ? null
+        : average.inEffect(last(monday.minusDays(7)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -246,7 +252,7 @@ class WeekView extends StatelessWidget {
                   first: true,
                   label: 'Average body weight',
                   value: lbTenths(bw),
-                  change: switch (w.prevBodyWeight) {
+                  change: switch (prevBw) {
                     null => null,
                     final prev => vsWeekBefore(
                       '${signedTenths(exactMinus(bw, prev))} lb',

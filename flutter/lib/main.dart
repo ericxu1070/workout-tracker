@@ -723,11 +723,15 @@ class _RepsilonState extends State<Repsilon>
             ),
             child: Builder(
               builder: (context) => AnnotatedRegion(
-                value:
-                    (RepsilonTheme.of(context).dark
-                            ? SystemUiOverlayStyle.light
-                            : SystemUiOverlayStyle.dark)
-                        .copyWith(statusBarColor: const Color(0x00000000)),
+                value: SystemUiOverlayStyle(
+                  statusBarColor: const Color(0x00000000),
+                  statusBarIconBrightness: RepsilonTheme.of(context).dark
+                      ? Brightness.light
+                      : Brightness.dark,
+                  statusBarBrightness: RepsilonTheme.of(context).dark
+                      ? Brightness.dark
+                      : Brightness.light,
+                ),
                 child: DefaultTextStyle(
                   style: TextStyles.body.copyWith(
                     color: RepsilonTheme.of(context).fg,

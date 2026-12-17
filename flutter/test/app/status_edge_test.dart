@@ -85,7 +85,11 @@ void main() {
       'and the track menu', (tester) async {
     final rig = weighed();
     await launch(tester, rig);
-    Brightness? icons() => SystemChrome.latestStyle?.statusBarIconBrightness;
+    Brightness? icons() {
+      expect(SystemChrome.latestStyle?.systemNavigationBarColor, isNull);
+      return SystemChrome.latestStyle?.statusBarIconBrightness;
+    }
+
     Future<void> theme(prefs.Mode mode) async {
       rig.model.changeSettings(
         (p) => p.theme = (mode: mode, tint: prefs.Tint.blue),

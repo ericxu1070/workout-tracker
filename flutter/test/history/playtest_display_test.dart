@@ -6,6 +6,7 @@ import 'package:repsilon/history/history_math.dart'
     show lbTenths, minutesChange;
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/body_weight.dart';
+import 'package:repsilon/log/cardio_kcal.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/day_mix.dart';
 import 'package:repsilon/log/events.dart';
@@ -273,6 +274,61 @@ void main() {
         find.textContaining('${lbTenths(average)} 7-day average'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('finding 6: the week and cardio use the 7-day average too', () {
+    testWidgets('Week\'s body weight is the 7-day average, not the week\'s '
+        'mean', (tester) async {
+      final r = recorder(
+        tapped(seed(), [
+          weighIn(at(_monday.minusDays(3), 6), 200),
+          weighIn(at(_monday, 6), 170),
+          weighIn(at(now.date, 6), 180),
+        ]),
+      );
+      final average = sevenDayAverage(r.state.dailyBodyWeight())
+          .inEffect(now.date)!;
+      expect(
+        lbTenths(average),
+        isNot(lbTenths(r.state.week(_monday).bodyWeight!)),
+      );
+      await showHistory(tester, r);
+      expect(find.text(lbTenths(average)), findsOneWidget);
+    });
+
+    testWidgets('a cardio session\'s kcal use the 7-day average', (
+      tester,
+    ) async {
+      final run = at(now.date, 7);
+      final r = recorder(
+        tapped(
+          [
+            ...seed(),
+            (
+              run,
+              CardioLogged(
+                entryId: 'c9',
+                activity: 'running',
+                name: 'Run',
+                startedAt: run.format(),
+                durationSec: 3600,
+                distanceM: 10000,
+              ),
+            ),
+          ],
+          [
+            weighIn(at(now.date.minusDays(2), 6), 250),
+            weighIn(at(now.date, 6), 150),
+          ],
+        ),
+      );
+      final c = r.state.cardio['c9']!;
+      final daily = r.state.dailyBodyWeight();
+      final averaged = cardioKcalText([c], sevenDayAverage(daily))!;
+      expect(averaged, isNot(cardioKcalText([c], daily)));
+      await showHistory(tester, r, view: 'All');
+      expect(find.textContaining(averaged), findsWidgets);
     });
   });
 
