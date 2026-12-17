@@ -70,22 +70,19 @@ void main() {
     expect(outlineOpacity, lessThan(0.8));
   });
 
-  testWidgets('a category\'s first photo has no guide, and each next one '
-      'shows the previous photo of the same category', (tester) async {
+  testWidgets('a group\'s first photo has no guide, and each next one '
+      'shows the previous photo of the same group; an ungrouped photo\'s '
+      'guide is the last ungrouped one', (tester) async {
     await screen(tester);
     final shelf = Shelf().seeded();
     final lens = FakeLens(shelf);
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
-    await tester.tap(find.text('Edit'));
-    await settle(tester);
-    await tester.tap(find.text('Add category'));
+    await tester.tap(find.text('Add group'));
     await settle(tester);
     await tester.enterText(find.byType(EditableText), 'Biceps');
     await tester.pump();
-    await tester.tap(find.text('Add category').last);
-    await settle(tester);
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.text('Add group').last);
     await settle(tester);
     expect(find.text('No Biceps photos yet'), findsOneWidget);
 
@@ -94,14 +91,14 @@ void main() {
     expect(find.bySemanticsLabel('Last progress photo'), findsNothing);
     await tester.tap(find.text('Take photo'));
     await settle(tester);
-    expect(find.text('Mar\u00a014'), findsOneWidget);
+    expect(find.text('Mar 14'), findsOneWidget);
 
     await _openCamera(tester);
     expect(_ghostName(tester), '20300314T150700-0700.jpg');
     await tester.tap(find.bySemanticsLabel('Back').last);
     await settle(tester);
 
-    await tester.tap(find.text('Body'));
+    await tester.tap(find.bySemanticsLabel('Back').first);
     await settle(tester);
     await _openCamera(tester);
     expect(_ghostName(tester), '20300314T080000-0700.jpg');
