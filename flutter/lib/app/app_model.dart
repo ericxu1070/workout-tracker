@@ -232,6 +232,7 @@ final class AppModel extends ChangeNotifier {
   /// The app came to the front: time has passed since the reminders were set.
   Future<void> resumed() async {
     await alarms.syncCardio(_state.cardioActive);
+    await alarms.syncWorkout(_state.active);
     await syncQuickLog();
     await _remind();
     unawaited(syncLater());
@@ -296,6 +297,9 @@ final class AppModel extends ChangeNotifier {
     if (_run(_state.cardioActive) != _run(before.cardioActive)) {
       unawaited(alarms.syncCardio(_state.cardioActive));
     }
+    if (_workout(_state.active) != _workout(before.active)) {
+      unawaited(alarms.syncWorkout(_state.active));
+    }
     if (entries.any((e) => e.event is BodyWeightLogged) &&
         _state.hasWeighIn(now().date)) {
       unawaited(alarms.dismissReminder(HabitKind.weighIn));
@@ -321,6 +325,9 @@ final class AppModel extends ChangeNotifier {
 
   static (String, String, Stamp)? _run(CardioRun? r) =>
       r == null ? null : (r.id, r.name, r.startedAt);
+
+  static (String, String, Stamp, bool)? _workout(ActiveSession? a) =>
+      a == null ? null : (a.id, a.day.title, a.startedAt, a.clock);
 }
 
 /// Runs jobs one after another, in the order they were queued.

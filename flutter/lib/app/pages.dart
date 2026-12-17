@@ -473,11 +473,11 @@ final class Pages {
 
   /// Home's Start: the lifting part, or the workout in progress; Starting
   /// weights while the log has no program start. From the Track menu it
-  /// grows [from] that bubble and may open on an [action].
+  /// grows [from] that bubble and may [start] the next workout as it opens.
   Future<void> workout(
     BuildContext context, {
     Offset? from,
-    WorkoutAction? action,
+    bool start = false,
   }) => _push(
     context,
     name: workoutName,
@@ -496,7 +496,7 @@ final class Pages {
             stillLifting: () => model.stillLifting,
             onKeepGoing: model.keepGoing,
             meals: model.meals,
-            action: action,
+            start: start,
             onBack: () => Navigator.of(context).maybePop(),
           ),
   );
