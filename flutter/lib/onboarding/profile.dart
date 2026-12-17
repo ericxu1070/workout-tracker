@@ -121,7 +121,9 @@ class _ProfileBodyPageState extends State<ProfileBodyPage> {
   @override
   void initState() {
     super.initState();
-    widget.model.changeSettings((p) => p.profileBody = true);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => widget.model.changeSettings((p) => p.profileBody = true),
+    );
   }
 
   @override
