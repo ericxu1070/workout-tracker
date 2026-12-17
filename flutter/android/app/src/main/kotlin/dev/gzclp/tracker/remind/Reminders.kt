@@ -124,7 +124,7 @@ class WeighInReceiver : BroadcastReceiver() {
             Reminders.armAll(context)
             CardioNotice.show(context)
             QuickLog.show(context)
-            RestAlarm.show(context)
+            RestAlarm.restore(context)
         }
     }
 }

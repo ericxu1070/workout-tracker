@@ -156,6 +156,18 @@ class RestAlarmTest {
         WeighInReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
         val n = shown.single { it.id == Notice.REST.id }
         assertEquals("Workout B1", n.notification.title())
+        assertEquals(0, alarms.size)
+    }
+
+    @Test fun aRebootArmsARestThatStillRunsAgainSoItStillSaysRestOver() {
+        open()
+        start("Rest after squat set 1")
+        val am = context.getSystemService(AlarmManager::class.java)
+        am.cancel(alarms.single().operation!!)
+        assertEquals(0, alarms.size)
+        WeighInReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertEquals(AlarmManager.ELAPSED_REALTIME_WAKEUP, alarms.single().type)
+        assertEquals("Rest after squat set 1", shown.single { it.id == Notice.REST.id }.notification.title())
     }
 
     @Test fun withoutExactAlarmsTheRestStillWakesThePhone() {

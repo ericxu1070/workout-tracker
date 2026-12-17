@@ -48,6 +48,18 @@ object RestAlarm {
 
     fun start(context: Context, end: Long, label: String) {
         AlarmStore.edit(context) { it.put("rest", JSONObject().put("end", end).put("label", label)) }
+        arm(context, end)
+        show(context)
+    }
+
+    /** After a reboot, which clears every alarm: arms the rest again while it still runs, and shows the workout. */
+    fun restore(context: Context) {
+        AlarmStore.read(context).optJSONObject("rest")?.getLong("end")?.takeIf { it > System.currentTimeMillis() }
+            ?.let { arm(context, it) }
+        show(context)
+    }
+
+    private fun arm(context: Context, end: Long) {
         val am = context.getSystemService(AlarmManager::class.java)
         val trigger = SystemClock.elapsedRealtime() + (end - System.currentTimeMillis())
         if (am.canScheduleExactAlarms()) {
@@ -55,7 +67,6 @@ object RestAlarm {
         } else {
             am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, alarmIntent(context))
         }
-        show(context)
     }
 
     /** Ends the rest; with [label], only when [label] names the set that started it. */
