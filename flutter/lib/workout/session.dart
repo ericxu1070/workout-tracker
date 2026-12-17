@@ -170,13 +170,7 @@ class SessionScreen extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     final a = state.active!;
     final exercises = state.sessionExercises().map(plates.prescribe).toList();
-    SetKey? next;
-    for (final ex in exercises) {
-      for (var i = 1; i <= ex.scheme.sets && next == null; i++) {
-        final SetKey k = (exercise: ex.id, tier: ex.tier, setIndex: i);
-        if (!a.sets.containsKey(k)) next = k;
-      }
-    }
+    final next = nextSet(a, exercises)?.key;
     final model = state.strengthModel();
     final r = rest;
     final resting = r != null && r.remainingSec > 0;
@@ -237,6 +231,21 @@ class SessionScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The first set of [exercises] the open workout [a] has not logged, and
+/// its exercise; null once every one is.
+({Exercise ex, SetKey key})? nextSet(
+  ActiveSession a,
+  List<Exercise> exercises,
+) {
+  for (final ex in exercises) {
+    for (var i = 1; i <= ex.scheme.sets; i++) {
+      final SetKey k = (exercise: ex.id, tier: ex.tier, setIndex: i);
+      if (!a.sets.containsKey(k)) return (ex: ex, key: k);
+    }
+  }
+  return null;
 }
 
 /// The running rest in the bottom bar: time left and Skip rest, then the

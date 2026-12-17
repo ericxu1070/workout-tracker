@@ -610,12 +610,12 @@ void main() {
     await tapText(tester, 'Quick log');
     await type(tester, 'Search exercises', 'Pull');
     await tapText(tester, 'Pull-up');
-    expect(find.text('Log 3 × 10', findRichText: true), findsOneWidget);
+    expect(find.text('Log 1 × 10', findRichText: true), findsOneWidget);
     final want = lines(
-      Commands.quickLog(h.state, 'Pull-up', 3, 10, null, h.clock),
+      Commands.quickLog(h.state, 'Pull-up', 1, 10, null, h.clock),
     );
     await guard(tester);
-    await tapText(tester, 'Log 3 × 10');
+    await tapText(tester, 'Log 1 × 10');
     expect(h.batches.last, want);
     expect(h.state.oneOffs, hasLength(1));
     await close(tester);
@@ -632,10 +632,10 @@ void main() {
     await type(tester, 'Search exercises', 'Pull');
     await tapText(tester, 'Pull-up');
     await guard(tester);
-    await tapText(tester, 'Log 3 × 10');
+    await tapText(tester, 'Log 1 × 10');
     final written = h.state.oneOffs.keys.where((id) => id != earlier).single;
     expect(
-      find.text('Saved Pull-up · 3 × 10', findRichText: true),
+      find.text('Saved Pull-up · 1 × 10', findRichText: true),
       findsOneWidget,
     );
     await tapText(tester, 'Undo');

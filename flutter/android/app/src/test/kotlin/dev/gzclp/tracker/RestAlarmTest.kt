@@ -4,13 +4,21 @@ import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
-import android.os.VibrationAttributes
 import android.os.VibratorManager
+import android.view.View
+import android.widget.Chronometer
+import android.widget.FrameLayout
+import android.widget.TextView
+import dev.gzclp.tracker.remind.WeighInReceiver
 import dev.gzclp.tracker.rest.RestAlarm
 import dev.gzclp.tracker.rest.RestAlarmReceiver
+import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,46 +32,142 @@ import org.robolectric.shadows.ShadowAlarmManager
 @Config(sdk = [35])
 class RestAlarmTest {
     private val context: Context = RuntimeEnvironment.getApplication()
+    private val nm get() = context.getSystemService(NotificationManager::class.java)
     private val alarms get() = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
-    private val shown get() = shadowOf(context.getSystemService(NotificationManager::class.java)).activeNotifications
+    private val shown get() = shadowOf(nm).activeNotifications
+    private val started = System.currentTimeMillis() - 25 * 60_000
 
     private fun start(label: String) = context.alarms("startRest", "end" to System.currentTimeMillis() + 90_000, "label" to label)
 
-    @Test fun aRestCountsDownAndPostsRestOverAtItsEnd() {
-        ShadowAlarmManager.setCanScheduleExactAlarms(true)
-        val end = System.currentTimeMillis() + 90_000
-        context.alarms("startRest", "end" to end, "label" to "Rest after bench press set 1")
+    private fun open() = context.alarms("syncWorkout", "title" to "Workout B1", "start" to started)
 
+    private fun Notification.title() = extras.getString(Notification.EXTRA_TITLE)
+
+    private fun Notification.alertsOnce() = flags and Notification.FLAG_ONLY_ALERT_ONCE != 0
+
+    private fun views(workout: Boolean, restEnd: Long?): View {
+        val now = System.currentTimeMillis()
+        return RestAlarm.views(
+            context, "t",
+            if (workout) JSONObject().put("title", "Workout B1").put("start", started) else null,
+            restEnd?.let { JSONObject().put("end", it).put("label", "l") },
+            now,
+        ).apply(context, FrameLayout(context))
+    }
+
+    @Test fun anOpenWorkoutShowsOneSilentOngoingNotificationOnTheLockScreen() {
+        open()
+        val n = shown.single()
+        assertEquals(Notice.REST.id, n.id)
+        assertEquals(RestAlarm.CHANNEL_WORKOUT, n.notification.channelId)
+        assertEquals("Workout B1", n.notification.title())
+        assertTrue(n.isOngoing)
+        assertTrue(n.notification.alertsOnce())
+        assertEquals(Notification.VISIBILITY_PUBLIC, n.notification.visibility)
+        assertEquals(Notification.CATEGORY_WORKOUT, n.notification.category)
+        assertEquals(RestAlarm.ACTION_OPEN, Alarms.take(shadowOf(n.notification.contentIntent).savedIntent))
+        val channel = nm.getNotificationChannel(RestAlarm.CHANNEL_WORKOUT)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
+        assertNull(channel.sound)
+        assertFalse(channel.shouldVibrate())
+        assertEquals(Notification.VISIBILITY_PUBLIC, channel.lockscreenVisibility)
+        assertNull(nm.getNotificationChannel("rest_countdown"))
+        assertEquals(0, alarms.size)
+    }
+
+    @Test fun itsChronometersCountTheWorkoutUpAndTheRestDown() {
+        val end = System.currentTimeMillis() + 90_000
+        val v = views(workout = true, restEnd = end)
+        val elapsed = v.findViewById<Chronometer>(R.id.elapsed)
+        assertEquals(View.VISIBLE, elapsed.visibility)
+        assertFalse(elapsed.isCountDown)
+        assertEquals("Elapsed %s", elapsed.format)
+        assertTrue(SystemClock.elapsedRealtime() - elapsed.base in 25 * 60_000L - 1_000..25 * 60_000L + 1_000)
+        val rest = v.findViewById<Chronometer>(R.id.rest)
+        assertEquals(View.VISIBLE, rest.visibility)
+        assertTrue(rest.isCountDown)
+        assertTrue(rest.base - SystemClock.elapsedRealtime() in 89_000L..91_000L)
+        assertEquals("t", v.findViewById<TextView>(R.id.title).text)
+        assertEquals(View.GONE, views(workout = true, restEnd = null).findViewById<View>(R.id.rest).visibility)
+        assertEquals(View.GONE, views(workout = false, restEnd = end).findViewById<View>(R.id.elapsed).visibility)
+    }
+
+    @Test fun aRestInTheWorkoutCountsDownThenBuzzesOnceAsRestOverAndTheWorkoutStays() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        open()
+        start("Rest after bench press set 1")
         val alarm = alarms.single()
         assertEquals(AlarmManager.ELAPSED_REALTIME_WAKEUP, alarm.type)
         assertTrue(alarm.triggerAtTime in SystemClock.elapsedRealtime() + 60_000..SystemClock.elapsedRealtime() + 90_000)
         assertTrue(alarm.allowWhileIdle)
         assertEquals(ShadowAlarmManager.WINDOW_EXACT, alarm.windowLengthMs)
-        val countdown = shown.single()
-        assertEquals(Notice.REST.id, countdown.id)
-        assertEquals("rest_countdown", countdown.notification.channelId)
-        assertEquals("Resting", countdown.notification.extras.getString(Notification.EXTRA_TITLE))
-        assertEquals("Rest after bench press set 1", countdown.notification.extras.getString(Notification.EXTRA_TEXT))
-        assertEquals(end, countdown.notification.`when`)
-        assertTrue(countdown.notification.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
-        assertTrue(countdown.isOngoing)
-        assertEquals(RestAlarm.ACTION_OPEN, Alarms.take(shadowOf(countdown.notification.contentIntent).savedIntent))
+        val resting = shown.single()
+        assertEquals(RestAlarm.CHANNEL_WORKOUT, resting.notification.channelId)
+        assertEquals("Rest after bench press set 1", resting.notification.title())
+        assertTrue(resting.notification.alertsOnce())
 
         RestAlarmReceiver().onReceive(context, shadowOf(alarm.operation).savedIntent)
         val over = shown.single()
         assertEquals(Notice.REST.id, over.id)
-        assertEquals("rest_done", over.notification.channelId)
-        assertEquals("Rest over", over.notification.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(RestAlarm.CHANNEL_DONE, over.notification.channelId)
+        assertEquals("Rest over", over.notification.title())
         assertEquals("Start the next set.", over.notification.extras.getString(Notification.EXTRA_TEXT))
         assertEquals(Notification.CATEGORY_ALARM, over.notification.category)
-        assertEquals(R.drawable.ic_stat_rest, over.notification.smallIcon.resId)
-        val tap = shadowOf(over.notification.contentIntent).savedIntent
-        assertEquals(MainActivity::class.java.name, tap.component!!.className)
-        assertEquals(RestAlarm.ACTION_OPEN, Alarms.take(tap))
-        assertEquals(null, Alarms.take(tap))
-        val buzz = shadowOf(context.getSystemService(VibratorManager::class.java).defaultVibrator)
-        assertArrayEquals(longArrayOf(0, 450, 200, 450, 200, 450), buzz.pattern)
-        assertEquals(VibrationAttributes.USAGE_ALARM, (buzz.vibrationAttributesFromLastVibration as VibrationAttributes).usage)
+        assertFalse(over.notification.alertsOnce())
+        assertTrue(over.isOngoing)
+        assertEquals(RestAlarm.ACTION_OPEN, Alarms.take(shadowOf(over.notification.contentIntent).savedIntent))
+        val done = nm.getNotificationChannel(RestAlarm.CHANNEL_DONE)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, done.importance)
+        assertTrue(done.shouldVibrate())
+        assertArrayEquals(RestAlarm.pattern, done.vibrationPattern)
+        assertNull(done.sound)
+        assertEquals(Notification.VISIBILITY_PUBLIC, done.lockscreenVisibility)
+        assertFalse(shadowOf(context.getSystemService(VibratorManager::class.java).defaultVibrator).isVibrating)
+
+        start("Rest after bench press set 2")
+        assertEquals(RestAlarm.CHANNEL_WORKOUT, shown.single().notification.channelId)
+        assertTrue(shown.single().notification.alertsOnce())
+    }
+
+    @Test fun aRestWithNoWorkoutStillSaysRestOverAndClearsOnATap() {
+        start("Rest after squat set 1")
+        assertTrue(shown.single().isOngoing)
+        RestAlarmReceiver().onReceive(context, shadowOf(alarms.single().operation).savedIntent)
+        val over = shown.single()
+        assertEquals("Rest over", over.notification.title())
+        assertFalse(over.isOngoing)
+        assertTrue(over.notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
+    }
+
+    @Test fun endingTheWorkoutClearsItsNotificationAndItsRest() {
+        open()
+        start("Rest after row set 1")
+        context.alarms("syncWorkout")
+        assertEquals(0, shown.size)
+        assertEquals(0, alarms.size)
+        RestAlarm.show(context)
+        assertEquals(0, shown.size)
+    }
+
+    @Test fun aRebootPutsTheWorkoutBackWithoutARestThatRanOut() {
+        open()
+        AlarmStore.edit(context) { it.put("rest", JSONObject().put("end", System.currentTimeMillis() - 1).put("label", "old")) }
+        nm.cancelAll()
+        WeighInReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        val n = shown.single { it.id == Notice.REST.id }
+        assertEquals("Workout B1", n.notification.title())
+        assertEquals(0, alarms.size)
+    }
+
+    @Test fun aRebootArmsARestThatStillRunsAgainSoItStillSaysRestOver() {
+        open()
+        start("Rest after squat set 1")
+        val am = context.getSystemService(AlarmManager::class.java)
+        am.cancel(alarms.single().operation!!)
+        assertEquals(0, alarms.size)
+        WeighInReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertEquals(AlarmManager.ELAPSED_REALTIME_WAKEUP, alarms.single().type)
+        assertEquals("Rest after squat set 1", shown.single { it.id == Notice.REST.id }.notification.title())
     }
 
     @Test fun withoutExactAlarmsTheRestStillWakesThePhone() {
@@ -82,6 +186,14 @@ class RestAlarmTest {
         context.alarms("cancelRest", "label" to "Rest after bench press set 2")
         assertEquals(0, alarms.size)
         assertEquals(0, shown.size)
+    }
+
+    @Test fun skippingARestInAWorkoutKeepsTheWorkout() {
+        open()
+        start("Rest after row set 1")
+        context.alarms("cancelRest")
+        assertEquals(0, alarms.size)
+        assertEquals("Workout B1", shown.single().notification.title())
     }
 
     @Test fun aCancelledRestNeverSaysRestOver() {

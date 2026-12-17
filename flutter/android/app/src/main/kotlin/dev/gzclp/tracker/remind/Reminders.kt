@@ -14,6 +14,7 @@ import dev.gzclp.tracker.Notice
 import dev.gzclp.tracker.R
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.quicklog.QuickLog
+import dev.gzclp.tracker.rest.RestAlarm
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -123,6 +124,7 @@ class WeighInReceiver : BroadcastReceiver() {
             Reminders.armAll(context)
             CardioNotice.show(context)
             QuickLog.show(context)
+            RestAlarm.restore(context)
         }
     }
 }

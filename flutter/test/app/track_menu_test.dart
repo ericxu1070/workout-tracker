@@ -9,6 +9,7 @@ import 'package:repsilon/cardio/cardio_screen.dart';
 import 'package:repsilon/engine/activities.dart';
 import 'package:repsilon/exercises/weigh_in.dart';
 import 'package:repsilon/food_ui/food_screen.dart';
+import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/settings_ui/setup_screen.dart';
@@ -66,6 +67,16 @@ Future<TestGesture> holdOn(WidgetTester tester, String label) async {
   await tester.pump(const Duration(milliseconds: 200));
   await tester.pump(const Duration(milliseconds: 400));
   return g;
+}
+
+/// Opens the Track menu, blooms Workout's three and taps [label].
+Future<void> liftOn(WidgetTester tester, String label) async {
+  await tapTrack(tester);
+  await settle(tester);
+  await tester.tap(bubbleOf('Workout'));
+  await settle(tester);
+  await tester.tap(bubbleOf(label));
+  await settle(tester);
 }
 
 /// Saves each starting weight the program workout asks for, as its sheet
@@ -467,7 +478,8 @@ void main() {
     await settle(tester);
     await tester.tap(bubbleOf('Quick set'));
     await settle(tester);
-    expect(find.byType(WorkoutFlow), findsOneWidget);
+    expect(find.byType(WorkoutFlow), findsNothing);
+    expect(find.byType(QuickLogSheet).hitTestable(), findsOneWidget);
     expect(haptics(calls), [tapHaptic, tapHaptic, tapHaptic, tapHaptic]);
   });
 
@@ -489,7 +501,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     await g.up();
     await settle(tester);
-    expect(find.byType(WorkoutFlow), findsOneWidget);
+    expect(find.byType(QuickLogSheet).hitTestable(), findsOneWidget);
     expect(haptics(calls), isEmpty);
   });
 
@@ -866,8 +878,9 @@ void main() {
     await settle(tester);
   });
 
-  testWidgets('Track: a finger lifted on Quick set opens the workout page on '
-      'the Quick log sheet', (tester) async {
+  testWidgets('Track: a finger lifted on Quick set opens Quick log over the '
+      'tab shown, never the workout page; Log writes one set and returns '
+      'to the tab (Eric 2026-12-16)', (tester) async {
     final rig = weighed();
     await launch(tester, rig);
     final lines = rig.lines.length;
@@ -876,9 +889,19 @@ void main() {
     await tester.pump();
     await g.up();
     await settle(tester);
-    expect(find.byType(WorkoutFlow), findsOneWidget);
+    expect(find.byType(WorkoutFlow), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(QuickLogSheet).hitTestable(), findsOneWidget);
     expect(rig.lines, hasLength(lines));
+    await tapText(tester, 'Squat');
+    await guard(tester);
+    await tapText(tester, 'Log 1 × 5');
+    expect(rig.lines, hasLength(lines + 1));
+    expect(rig.model.state.oneOffs.values.single.sets, hasLength(1));
+    expect(find.byType(QuickLogSheet).hitTestable(), findsNothing);
+    expect(find.byType(HomeScreen).hitTestable(), findsOneWidget);
+    expect(nav(tester).canPop(), isFalse);
+    expect(find.text('Undo', findRichText: true), findsOneWidget);
   });
 
   testWidgets('Track: a finger lifted on Program starts the next program '
@@ -901,18 +924,64 @@ void main() {
     expect(a.day.id, next.id);
   });
 
-  testWidgets('Track: a finger lifted on Top sets starts a top-sets session', (
-    tester,
-  ) async {
+  testWidgets('Track: a finger lifted on Top sets opens the day\'s lines in '
+      'a sheet over the tab shown and writes nothing; closing it untouched '
+      'writes nothing (Eric 2026-12-16)', (tester) async {
     final rig = weighed();
     await launch(tester, rig);
-    final g = await holdOn(tester, 'Workout');
-    await g.moveTo(bubbleRect(tester, 'Top sets').center);
-    await tester.pump();
-    await g.up();
+    final lines = rig.lines.length;
+    await liftOn(tester, 'Top sets');
+    expect(find.byType(WorkoutFlow), findsNothing);
+    expect(find.byType(TopSetsSheet).hitTestable(), findsOneWidget);
+    expect(find.byType(TopRow), findsWidgets);
+    expect(rig.model.state.active, isNull);
+    await tester.binding.handlePopRoute();
     await settle(tester);
+    expect(find.byType(TopSetsSheet).hitTestable(), findsNothing);
+    expect(rig.lines, hasLength(lines));
+    await liftOn(tester, 'Top sets');
+    await tapText(tester, 'Cancel');
+    expect(find.byType(TopSetsSheet).hitTestable(), findsNothing);
+    expect(rig.lines, hasLength(lines));
+    expect(nav(tester).canPop(), isFalse);
+  });
+
+  testWidgets('Track: the Top sets sheet\'s first line writes the session\'s '
+      'start with it, the same lines the workout page writes; closed, the '
+      'session stays open, and Finish saves it there', (tester) async {
+    final page = weighed();
+    await launch(tester, page);
+    await tapText(tester, 'Start workout');
+    await tapText(tester, 'Start or log');
+    await tapText(tester, 'Log top sets');
+    final first = find.byType(TopRow).first;
+    final name = tester.widget<TopRow>(first).ex.name;
+    await guard(tester);
+    await tapLabel(tester, 'Log $name top set');
+    final want = page.lines;
+
+    final rig = weighed();
+    await launch(tester, rig);
+    await liftOn(tester, 'Top sets');
+    await guard(tester);
+    await tapLabel(tester, 'Log $name top set');
+    expect(rig.lines, want);
     expect(rig.model.state.active!.clock, isFalse);
+    expect(find.text('Finish', findRichText: true).hitTestable(), findsOne);
+
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(rig.model.state.active!.sets, hasLength(1));
+    expect(nav(tester).canPop(), isFalse);
+
+    await tapText(tester, 'Resume workout');
     expect(find.byType(TopSetsScreen), findsOneWidget);
+    await guard(tester);
+    await tapText(tester, 'Finish');
+    await guard(tester);
+    await tapText(tester, 'Save workout');
+    expect(rig.model.state.active, isNull);
+    expect(rig.model.state.sessions.last.sets, hasLength(1));
   });
 
   testWidgets('Track: with cardio running, Program asks its starting weight '
@@ -924,22 +993,26 @@ void main() {
       Commands.startCardio(rig.model.state, Activities.typed('Rowing')!, now),
     );
     await settle(tester);
-    for (final (s, written) in [('Program', 1), ('Top sets', 0)]) {
-      final lines = rig.lines.length;
-      await tapTrack(tester);
-      await settle(tester);
-      await tester.tap(bubbleOf('Workout'));
-      await settle(tester);
-      await tester.tap(bubbleOf(s));
-      await settle(tester);
-      await throughStartingWeights(tester);
-      expect(find.byType(WorkoutFlow), findsOneWidget, reason: s);
-      expect(rig.model.state.active, isNull, reason: s);
-      expect(rig.model.state.cardioActive, isNotNull, reason: s);
-      expect(rig.lines, hasLength(lines + written), reason: s);
-      await tester.binding.handlePopRoute();
-      await settle(tester);
-    }
+    var lines = rig.lines.length;
+    await liftOn(tester, 'Program');
+    await throughStartingWeights(tester);
+    expect(find.byType(WorkoutFlow), findsOneWidget);
+    expect(rig.model.state.active, isNull);
+    expect(rig.lines, hasLength(lines + 1));
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    lines = rig.lines.length;
+    await liftOn(tester, 'Top sets');
+    expect(find.byType(WorkoutFlow), findsNothing);
+    expect(
+      find.text('Stop cardio to log top sets.', findRichText: true),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(rig.model.state.active, isNull);
+    expect(rig.model.state.cardioActive, isNotNull);
+    expect(rig.lines, hasLength(lines));
   });
 
   testWidgets('Track: a page grows as a circle from its bubble in 440 ms and '
@@ -1230,7 +1303,8 @@ void main() {
     await settle(tester);
     tester.semantics.tap(find.semantics.byLabel('Top sets').last);
     await settle(tester);
-    expect(rig.model.state.active!.clock, isFalse);
+    expect(find.byType(TopSetsSheet).hitTestable(), findsOneWidget);
+    expect(rig.model.state.active, isNull);
     semantics.dispose();
   });
 
