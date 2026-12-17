@@ -452,12 +452,14 @@ class _TopSetsSheetState extends State<TopSetsSheet> {
           'Add exercise',
           () => setState(() => _adding = true),
           glyph: Glyph.plus,
+          onSurface: true,
         ),
         const SizedBox(height: Space.lg),
         PillButton(
           any ? 'Finish' : 'Cancel',
           () => _finish(shown),
           primary: any,
+          onSurface: true,
         ),
       ],
     );

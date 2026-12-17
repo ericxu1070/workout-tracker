@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/platform/alarms.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
 import 'package:repsilon/remind/habit.dart';
 
 import '../kotlin_app.dart';
+import '../workout/harness.dart' show gzclp;
 
 const _run = CardioRun(
   'c1',
@@ -52,6 +54,13 @@ void main() {
       await alarms.syncCardio(null);
       await alarms.syncQuickLog(true);
       await alarms.syncQuickLog(false);
+      final h = gzclp();
+      h.seed(Commands.start(h.state, h.clock));
+      await alarms.syncWorkout(h.state.active);
+      await alarms.syncWorkout(null);
+      final t = gzclp();
+      t.seed(Commands.startTop(t.state, t.clock));
+      await alarms.syncWorkout(t.state.active);
       await alarms.openNotificationSettings();
 
       expect(
@@ -99,6 +108,15 @@ void main() {
             'syncQuickLog',
             {'on': false},
           ],
+          [
+            'syncWorkout',
+            {
+              'title': h.state.active!.day.title,
+              'start': h.clock.epochSecond * 1000,
+            },
+          ],
+          ['syncWorkout', <String, Object?>{}],
+          ['syncWorkout', <String, Object?>{}],
           ['openNotificationSettings', null],
         ],
       );
@@ -136,6 +154,7 @@ void main() {
         'dismissReminder',
         'syncCardio',
         'syncQuickLog',
+        'syncWorkout',
         'notificationsAllowed',
         'requestNotifications',
         'openNotificationSettings',

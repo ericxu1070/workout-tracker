@@ -225,6 +225,28 @@ void main() {
     tester.view.reset();
   });
 
+  test('the workout notification follows the open workout with a clock: '
+      'shown as it starts and as the app comes back, cleared as it ends, '
+      'and never for a top-sets session', () async {
+    final rig = lifting((mode: Mode.dark, tint: Tint.blue), restLeft: null);
+    final a = rig.model.state.active!;
+    await rig.model.resumed();
+    expect(rig.alarms.workout?.id, a.id);
+    await rig.model.apply(Commands.end(rig.model.state, now, null));
+    expect(rig.model.state.active, isNull);
+    expect(rig.alarms.workout, isNull);
+    await rig.model.apply(Commands.startTop(rig.model.state, now));
+    expect(rig.model.state.active?.clock, isFalse);
+    expect(rig.alarms.workout, isNull);
+    await rig.model.apply(Commands.endTop(rig.model.state, now, 0));
+    for (var m = Commands.missingWeight(rig.model.state); m != null;) {
+      await rig.model.apply(Commands.startingWeight(rig.model.state, m, 60));
+      m = Commands.missingWeight(rig.model.state);
+    }
+    await rig.model.apply(Commands.start(rig.model.state, now));
+    expect(rig.alarms.workout?.id, rig.model.state.active!.id);
+  });
+
   final shots = [
     ('dark-blue-360', (mode: Mode.dark, tint: Tint.blue), 360.0, 1.0),
     ('light-graphite-360', (mode: Mode.light, tint: Tint.graphite), 360.0, 1.0),

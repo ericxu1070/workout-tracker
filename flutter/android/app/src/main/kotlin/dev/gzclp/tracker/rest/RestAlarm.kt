@@ -8,10 +8,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
 import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.VibratorManager
+import android.view.View
+import android.widget.RemoteViews
 import dev.gzclp.tracker.AlarmStore
 import dev.gzclp.tracker.Alarms
 import dev.gzclp.tracker.Notice
@@ -19,17 +18,33 @@ import dev.gzclp.tracker.R
 import org.json.JSONObject
 
 /**
- * The Kotlin app's rest timer (`app/.../rest/RestAlarm.kt`): an exact, idle-allowed alarm wakes [RestAlarmReceiver], which vibrates
- * and posts "Rest over"; a countdown notification shows while resting. The armed rest lives in [AlarmStore] in place of the Kotlin
- * app's `rest_end` and `rest_label` prefs.
+ * The workout notification (ADR 83): while a workout with a clock is open, one ongoing, silent notification shows its time so far
+ * and, while resting, the rest counting down, both on the system's chronometers, so nothing wakes each second. An exact,
+ * idle-allowed alarm wakes [RestAlarmReceiver] as the rest ends, which posts "Rest over" on a high channel that buzzes once, over
+ * any app in front. The workout and the armed rest live in [AlarmStore], so a receiver or a reboot can show them without Dart.
  */
 object RestAlarm {
-    private const val CHANNEL_DONE = "rest_done"
-    private const val CHANNEL_COUNT = "rest_countdown"
+    const val CHANNEL_DONE = "rest_done"
+    const val CHANNEL_WORKOUT = "workout_quiet"
+    val OLD_CHANNELS = listOf("rest_countdown")
 
-    /** A tap on either rest notification: Dart opens the workout. */
+    /** A tap on the notification: Dart opens the workout. */
     const val ACTION_OPEN = "dev.gzclp.tracker.OPEN_WORKOUT"
-    private val pattern = longArrayOf(0, 450, 200, 450, 200, 450)
+    val pattern = longArrayOf(0, 450, 200, 450, 200, 450)
+
+    /** Keeps the open workout, its day's [title] and its [start] in epoch milliseconds, or with none ends it and its rest. */
+    fun sync(context: Context, title: String?, start: Long?) {
+        AlarmStore.edit(context) {
+            if (title == null || start == null) {
+                it.remove("workout")
+                it.remove("rest")
+            } else {
+                it.put("workout", JSONObject().put("title", title).put("start", start))
+            }
+        }
+        if (title == null || start == null) context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context))
+        show(context)
+    }
 
     fun start(context: Context, end: Long, label: String) {
         AlarmStore.edit(context) { it.put("rest", JSONObject().put("end", end).put("label", label)) }
@@ -40,8 +55,7 @@ object RestAlarm {
         } else {
             am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, alarmIntent(context))
         }
-        channels(context)
-        notify(context, countdown(context, end, label))
+        show(context)
     }
 
     /** Ends the rest; with [label], only when [label] names the set that started it. */
@@ -49,63 +63,77 @@ object RestAlarm {
         if (label != null && AlarmStore.read(context).optJSONObject("rest")?.optString("label") != label) return
         AlarmStore.edit(context) { it.remove("rest") }
         context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context))
-        context.getSystemService(NotificationManager::class.java).cancel(Notice.REST.id)
+        show(context)
     }
 
     internal fun fire(context: Context) {
         if (AlarmStore.read(context).optJSONObject("rest") == null) return
         AlarmStore.edit(context) { it.remove("rest") }
-        channels(context)
-        @Suppress("DEPRECATION")
-        context.getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(
-            VibrationEffect.createWaveform(pattern, -1),
-            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
-        )
-        notify(
-            context,
-            Notification.Builder(context, CHANNEL_DONE)
-                .setSmallIcon(R.drawable.ic_stat_rest)
-                .setContentTitle("Rest over")
-                .setContentText("Start the next set.")
-                .setCategory(Notification.CATEGORY_ALARM)
-                .setContentIntent(Alarms.openApp(context, 0, ACTION_OPEN))
-                .setAutoCancel(true)
-                .build(),
-        )
+        show(context, over = true)
     }
 
-    private fun countdown(context: Context, end: Long, label: String) =
-        Notification.Builder(context, CHANNEL_COUNT)
+    /** Shows the workout and its rest as [AlarmStore] holds them, [over] as the rest has just run out; clears it with neither. */
+    fun show(context: Context, over: Boolean = false) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val store = AlarmStore.read(context)
+        val now = System.currentTimeMillis()
+        val workout = store.optJSONObject("workout")
+        val rest = store.optJSONObject("rest")?.takeIf { it.getLong("end") > now }
+        if (workout == null && rest == null && !over) return nm.cancel(Notice.REST.id)
+        if (!nm.areNotificationsEnabled()) return
+        channels(nm)
+        val title = when {
+            rest != null -> rest.getString("label")
+            over -> "Rest over"
+            else -> workout!!.getString("title")
+        }
+        val n = Notification.Builder(context, if (over) CHANNEL_DONE else CHANNEL_WORKOUT)
             .setSmallIcon(R.drawable.ic_stat_rest)
-            .setContentTitle("Resting")
-            .setContentText(label)
-            .setWhen(end)
-            .setShowWhen(true)
-            .setUsesChronometer(true)
-            .setChronometerCountDown(true)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
+            .setContentTitle(title)
+            .setContentText(if (over) "Start the next set." else null)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(if (over) Notification.CATEGORY_ALARM else Notification.CATEGORY_WORKOUT)
             .setContentIntent(Alarms.openApp(context, 0, ACTION_OPEN))
-            .build()
-
-    private fun notify(context: Context, n: Notification) {
-        val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.areNotificationsEnabled()) nm.notify(Notice.REST.id, n)
+            .setShowWhen(false)
+            .setOnlyAlertOnce(!over)
+            .setOngoing(workout != null || rest != null)
+            .setAutoCancel(workout == null)
+        if (workout != null || rest != null) {
+            n.setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(views(context, title, workout, rest, now))
+        }
+        nm.notify(Notice.REST.id, n.build())
     }
 
-    private fun channels(context: Context) {
-        val nm = context.getSystemService(NotificationManager::class.java)
+    /** The title, the time since [workout] started and the time left in [rest], on chronometers that count by themselves. */
+    fun views(context: Context, title: String, workout: JSONObject?, rest: JSONObject?, now: Long) =
+        RemoteViews(context.packageName, R.layout.notice_workout).apply {
+            val clock = SystemClock.elapsedRealtime()
+            setTextViewText(R.id.title, title)
+            setViewVisibility(R.id.elapsed, if (workout == null) View.GONE else View.VISIBLE)
+            if (workout != null) setChronometer(R.id.elapsed, clock - (now - workout.getLong("start")), "Elapsed %s", true)
+            setViewVisibility(R.id.rest, if (rest == null) View.GONE else View.VISIBLE)
+            if (rest != null) {
+                setChronometer(R.id.rest, clock + (rest.getLong("end") - now), null, true)
+                setChronometerCountDown(R.id.rest, true)
+            }
+        }
+
+    private fun channels(nm: NotificationManager) {
+        OLD_CHANNELS.forEach(nm::deleteNotificationChannel)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_DONE, "Rest over", NotificationManager.IMPORTANCE_HIGH).apply {
                 enableVibration(true)
                 vibrationPattern = pattern
                 setSound(null, null)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_COUNT, "Rest countdown", NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(CHANNEL_WORKOUT, "Workout", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 setSound(null, null)
                 enableVibration(false)
+                setShowBadge(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             },
         )
     }
