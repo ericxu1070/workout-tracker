@@ -73,7 +73,7 @@ Program builtDraft(AppState state) {
 /// Lays [page] out at every width from 320 to 440 dp at each text scale and
 /// density, on a surface tall enough for the whole page, and fails on any
 /// overflow, any text cut short, any word broken inside itself, or any text
-/// past the screen's edges.
+/// past the screen's edges outside a row that scrolls sideways.
 Future<void> sweep(WidgetTester tester, Host host, WidgetBuilder page) async {
   addTearDown(tester.view.reset);
   for (final density in densities) {
@@ -98,6 +98,11 @@ Future<void> sweep(WidgetTester tester, Host host, WidgetBuilder page) async {
             lessThanOrEqualTo(p.size.width + 0.5),
             reason: 'word broken: $why',
           );
+          final scroll = e.findAncestorWidgetOfExactType<Scrollable>();
+          if (scroll != null &&
+              axisDirectionToAxis(scroll.axisDirection) == Axis.horizontal) {
+            continue;
+          }
           final box = MatrixUtils.transformRect(
             p.getTransformTo(null),
             Offset.zero & p.size,
