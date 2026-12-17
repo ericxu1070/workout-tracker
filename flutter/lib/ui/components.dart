@@ -9,6 +9,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'haptics.dart';
 import 'icons.dart';
 import 'sheets.dart' show sheetCloses;
 import 'theme.dart';
@@ -3420,7 +3421,7 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
   }
 
   void _ask() {
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     widget.onDelete();
   }
 
@@ -3436,7 +3437,7 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
     final now = -_raw > _width * SwipeToDelete.full;
     if (now != _past) {
       _past = now;
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
     }
   }
 

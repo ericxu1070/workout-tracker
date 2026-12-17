@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
@@ -11,6 +10,7 @@ import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/stats.dart';
 import '../ui/components.dart';
+import '../ui/haptics.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/step_pill.dart';
@@ -360,7 +360,7 @@ class _TopRowState extends State<TopRow> {
         rp != _loggedLeft ||
         _right() != l.right ||
         n != l.sets) {
-      HapticFeedback.mediumImpact();
+      Haptics.mediumImpact();
     }
     widget.onLog(wt, rp, n, _right());
   }
@@ -369,12 +369,12 @@ class _TopRowState extends State<TopRow> {
     FocusManager.instance.primaryFocus?.unfocus();
     final wt = _weight();
     if (_logged != null) {
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
       widget.onClear();
     } else if (wt == null) {
       _weightFocus.requestFocus();
     } else {
-      HapticFeedback.mediumImpact();
+      Haptics.mediumImpact();
       widget.onLog(wt, _reps(), _sets(), _right());
     }
   }
