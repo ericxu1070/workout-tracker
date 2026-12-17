@@ -570,20 +570,7 @@ class NewSplitSheet extends StatelessWidget {
                       child: GlyphIcon(Glyph.plus, color: p.onAccent),
                     ),
                   ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt('Start from scratch', TextStyles.title3),
-                        Txt(
-                          'Choose your days, exercises and how each one '
-                          'progresses.',
-                          TextStyles.subhead,
-                          color: p.fg2,
-                        ),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: Txt('Start from scratch', TextStyles.title3)),
                 ],
               ),
             ),
@@ -603,7 +590,7 @@ class NewSplitSheet extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Txt(prog.name, TextStyles.body, maxLines: 2),
+                            Txt(prog.name, TextStyles.body),
                             Padding(
                               padding: const EdgeInsets.only(top: Space.xs),
                               child: DayStrip(prog),
@@ -613,7 +600,7 @@ class NewSplitSheet extends StatelessWidget {
                       ),
                       const SizedBox(width: Space.sm),
                       Txt(
-                        '${prog.days.length} days',
+                        plural(prog.days.length, 'workout'),
                         TextStyles.body,
                         color: p.fg2,
                       ),
@@ -677,6 +664,7 @@ class _NameSheetState extends State<_NameSheet> {
         (v) => setState(() => _name = v),
         placeholder: widget.placeholder,
         max: Commands.splitNameMax,
+        selectAll: true,
       ),
       PillButton(
         widget.action,

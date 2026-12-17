@@ -206,6 +206,7 @@ typedef _Picked = ({Muscle muscle, double y, double left, double right});
 /// its name and what [say] gives beside it, and a tap anywhere else hides
 /// them. Without a [height] the chart is as tall as its width allows. A
 /// [side] shades only that side of the body, but the [Worked.midline].
+/// With [onPick], tapping a muscle hands it over and shows no callout.
 class MuscleMap extends StatefulWidget {
   const MuscleMap({
     super.key,
@@ -217,6 +218,7 @@ class MuscleMap extends StatefulWidget {
     this.say,
     this.heat = false,
     this.side = 0,
+    this.onPick,
   });
 
   final Map<Muscle, double> levels;
@@ -227,6 +229,7 @@ class MuscleMap extends StatefulWidget {
   final String Function(Muscle)? say;
   final bool heat;
   final int side;
+  final ValueChanged<Muscle>? onPick;
 
   @override
   State<MuscleMap> createState() => _MuscleMapState();
@@ -241,7 +244,10 @@ class _MuscleMapState extends State<MuscleMap> {
     if (old.female != widget.female) _picked = null;
   }
 
-  void _tap(List<BodyView> views, Size size, Offset tap) {
+  void _tap(List<BodyView> views, Size size, Offset tap) =>
+      setState(() => _picked = _find(views, size, tap));
+
+  _Picked? _find(List<BodyView> views, Size size, Offset tap) {
     _Picked? picked;
     for (final (i, v) in views.indexed) {
       final f = fitView(v, i, size);
@@ -261,7 +267,7 @@ class _MuscleMapState extends State<MuscleMap> {
       );
       break;
     }
-    setState(() => _picked = picked);
+    return picked;
   }
 
   @override
@@ -306,6 +312,17 @@ class _MuscleMapState extends State<MuscleMap> {
               ),
             ),
           );
+          if (widget.onPick case final pick?) {
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (d) {
+                if (_find(views, size, d.localPosition) case final f?) {
+                  pick(f.muscle);
+                }
+              },
+              child: map,
+            );
+          }
           if (say == null) return map;
           return SizedBox.fromSize(
             size: size,

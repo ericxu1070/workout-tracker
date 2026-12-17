@@ -127,9 +127,9 @@ final class SettingsNav {
   Future<String?> buildProgram(BuildContext context) =>
       _builder(context, programDraft(model.state));
 
-  /// The guided builder on a copy of preset [from].
+  /// The guided builder on a copy of preset [from], opened at its review.
   Future<String?> copyProgram(BuildContext context, String from) =>
-      _builder(context, programDraft(model.state, from));
+      _builder(context, programDraft(model.state, from), BuildStep.review);
 
   /// The guided builder on split [id], opened at its review.
   Future<String?> editProgram(BuildContext context, String id) async {
@@ -140,7 +140,7 @@ final class SettingsNav {
   Future<String?> _builder(
     BuildContext context,
     Program draft, [
-    BuildStep start = BuildStep.name,
+    BuildStep start = BuildStep.where,
   ]) async {
     String? saved;
     await push(

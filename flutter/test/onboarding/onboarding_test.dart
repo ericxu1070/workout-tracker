@@ -632,17 +632,12 @@ void main() {
     final rig = await at(tester, OnboardingStep.program);
     await tapText(tester, 'Build your own program');
     expect(find.byType(OnboardingScreen).hitTestable(), findsNothing);
-    expect(find.text('Name your program'), findsOneWidget);
-    await tapText(tester, 'Next');
-    await tapText(tester, 'Next');
-    await tapText(tester, 'Add exercise');
-    await tester.enterText(find.byType(EditableText), 'Squat');
-    await tester.pump();
-    await tapText(tester, 'Squat');
-    await tapText(tester, 'Add 1\u00a0exercise');
-    for (var i = 0; i < 3; i++) {
+    expect(find.text('Where do you train?'), findsOneWidget);
+    while (find.text('Your program').evaluate().isEmpty) {
       await tapText(tester, 'Next');
     }
+    await tester.enterText(find.byType(EditableText).last, 'Mine');
+    await tester.pump();
     await tapText(tester, 'Save program');
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 410)),
