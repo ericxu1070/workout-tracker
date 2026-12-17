@@ -106,7 +106,7 @@ String? photoTimeNote(Stamp? taken, Stamp now) => taken == null
     : taken.isAfter(now)
     ? "This photo's time is in the future. Set when you ate it."
     : !feasible(taken, now)
-    ? 'This photo was taken ${Fmt.date(taken.date)}, over a week ago. '
+    ? 'This photo was taken ${Fmt.date(taken.date, now.date)}, over a week ago. '
           'Set when you ate it.'
     : null;
 

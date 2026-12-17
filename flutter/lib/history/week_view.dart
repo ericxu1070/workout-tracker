@@ -28,6 +28,7 @@ class WeekView extends StatelessWidget {
     required this.today,
     required this.onWeek,
     required this.onExercise,
+    required this.onDay,
   });
 
   final AppState state;
@@ -36,6 +37,7 @@ class WeekView extends StatelessWidget {
   final Day today;
   final ValueChanged<Day> onWeek;
   final ValueChanged<String> onExercise;
+  final ValueChanged<Day> onDay;
 
   int _mealsIn(Day m) => meals.where((t) => foodDay(t).monday == m).length;
 
@@ -52,6 +54,9 @@ class WeekView extends StatelessWidget {
       ?firstMeal,
     ].fold<Day?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
     final mealCount = _mealsIn(monday);
+    final quickLogs = state.oneOffs.values
+        .where((o) => o.startedAt.toLocalDate().monday == monday)
+        .length;
     final head = Row(
       children: [
         MiniStep(
@@ -62,7 +67,7 @@ class WeekView extends StatelessWidget {
         ),
         Expanded(
           child: Txt(
-            weekLabel(monday, thisWeek),
+            weekLabel(monday, today),
             TextStyles.headline,
             align: TextAlign.center,
           ),
@@ -97,19 +102,22 @@ class WeekView extends StatelessWidget {
       (
         Kind.lift,
         w.gymSec,
-        w.gymSec - w.prevGymSec,
-        counted(w.workouts, 'workout'),
+        w.prevGymSec,
+        [
+          counted(w.workouts, 'workout'),
+          if (quickLogs > 0) counted(quickLogs, 'quick log'),
+        ].join(' · '),
       ),
       (
         Kind.cardio,
         w.cardioSec,
-        w.cardioSec - w.prevCardioSec,
+        w.prevCardioSec,
         counted(w.cardioSessions, 'session'),
       ),
       (
         Kind.stretch,
         w.stretchSec,
-        w.stretchSec - w.prevStretchSec,
+        w.prevStretchSec,
         counted(w.stretches, 'stretch', 'stretches'),
       ),
     ];
@@ -152,7 +160,7 @@ class WeekView extends StatelessWidget {
                   ),
                 ),
               ),
-            for (final (i, (kind, sec, change, n)) in totals.indexed)
+            for (final (i, (kind, sec, before, n)) in totals.indexed)
               GroupRow(
                 first: i == 0,
                 children: [
@@ -176,7 +184,7 @@ class WeekView extends StatelessWidget {
                               TextStyles.tabularOf(TextStyles.body),
                             ),
                             Txt(
-                              vsWeekBefore(signedMinutes(change)),
+                              vsWeekBefore(minutesChange(sec, before)),
                               TextStyles.tabularOf(TextStyles.footnote),
                               color: p.fg2,
                             ),
@@ -206,6 +214,9 @@ class WeekView extends StatelessWidget {
                           today: today,
                           mix: w.days[monday.plusDays(i)],
                           oneOffs: oneOffs[monday.plusDays(i)],
+                          onTap: w.days[monday.plusDays(i)] == null
+                              ? null
+                              : () => onDay(monday.plusDays(i)),
                         ),
                       ],
                     ),
@@ -224,7 +235,7 @@ class WeekView extends StatelessWidget {
           Group(
             children: [
               for (final (i, l) in w.lifts.indexed)
-                _LiftRow(state, l, i == 0, () => onExercise(l.exercise)),
+                _LiftRow(state, l, today, i == 0, () => onExercise(l.exercise)),
             ],
           ),
         ],
@@ -235,7 +246,7 @@ class WeekView extends StatelessWidget {
               if (bw != null)
                 _ValueRow(
                   first: true,
-                  label: 'Body weight',
+                  label: 'Average body weight',
                   value: lbTenths(bw),
                   change: switch (w.prevBodyWeight) {
                     null => null,
@@ -274,13 +285,47 @@ class _Dot extends StatelessWidget {
   );
 }
 
-String _top(SessionBest b) => '${b.topWeight} × ${repsDrawn(b.reps)}';
+/// A week's best as its row says it: "370 × 1"; a hold's seconds, "57 s";
+/// a bodyweight move's reps, "20 reps", with what it added, "+10 × 8".
+String _top(SessionBest b) {
+  final reps = repsDrawn(b.reps);
+  final alone = b.hold || b.left != null
+      ? reps
+      : b.topReps == 1
+      ? '1 rep'
+      : '$reps reps';
+  return switch (b.added) {
+    null when b.topWeight == 0 => alone,
+    null => '${b.topWeight} × $reps',
+    0 => alone,
+    final a => '${a > 0 ? '+' : '−'}${a.abs()} × $reps',
+  };
+}
+
+/// [now] against [prev]: a hold by its seconds, a bodyweight move by what
+/// it added or else its reps, a move done with no weight by its reps, and
+/// any other by its estimated 1RM, so a change in body weight alone never
+/// reads as a change in strength.
+String _change(SessionBest now, SessionBest prev) {
+  final (d, unit) = switch (now.added) {
+    _ when now.hold => (now.topReps - prev.topReps, ' s'),
+    final a? when a != (prev.added ?? 0) => (a - (prev.added ?? 0), ' lb'),
+    _? => (now.topReps - prev.topReps, ' reps'),
+    null when now.topWeight == 0 && prev.topWeight == 0 => (
+      now.topReps - prev.topReps,
+      ' reps',
+    ),
+    null => (now.e1rm - prev.e1rm, ' lb est. 1RM'),
+  };
+  return '${signedInt(i32(d))}$unit';
+}
 
 class _LiftRow extends StatelessWidget {
-  const _LiftRow(this.state, this.l, this.first, this.onTap);
+  const _LiftRow(this.state, this.l, this.today, this.first, this.onTap);
 
   final AppState state;
   final LiftChange l;
+  final Day today;
   final bool first;
   final VoidCallback onTap;
 
@@ -289,13 +334,8 @@ class _LiftRow extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     final slot = l.tier.cyclic ? '' : '${l.tier.label} ';
     final prev = l.prev;
-    final d = prev == null
-        ? null
-        : l.now.hold
-        ? l.now.topReps - prev.topReps
-        : l.now.e1rm - prev.e1rm;
-    final change = d != null
-        ? '${signedInt(i32(d))}${l.now.hold ? ' s' : ' lb'}'
+    final change = prev != null
+        ? _change(l.now, prev)
         : l.first
         ? 'First time'
         : null;
@@ -316,7 +356,7 @@ class _LiftRow extends StatelessWidget {
                   _top(l.now) +
                       (prev == null
                           ? ''
-                          : ' vs ${_top(prev)}, ${Fmt.shortDate(prev.at.date)}'),
+                          : ' vs ${_top(prev)}, ${Fmt.shortDate(prev.at.date, today)}'),
                   TextStyles.tabularOf(TextStyles.footnote),
                   color: p.fg2,
                 ),

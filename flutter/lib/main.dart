@@ -722,24 +722,31 @@ class _RepsilonState extends State<Repsilon>
                   MediaQuery.platformBrightnessOf(context) == Brightness.dark,
             ),
             child: Builder(
-              builder: (context) => DefaultTextStyle(
-                style: TextStyles.body.copyWith(
-                  color: RepsilonTheme.of(context).fg,
-                ),
-                child: CelebrationScope(
-                  celebrations: celebrations,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      const ColoredBox(color: Shades.window),
-                      child!,
-                      Positioned.fill(
-                        child: CelebrationOverlay(
-                          celebrations: celebrations,
-                          still: !Motion.on(context),
+              builder: (context) => AnnotatedRegion(
+                value:
+                    (RepsilonTheme.of(context).dark
+                            ? SystemUiOverlayStyle.light
+                            : SystemUiOverlayStyle.dark)
+                        .copyWith(statusBarColor: const Color(0x00000000)),
+                child: DefaultTextStyle(
+                  style: TextStyles.body.copyWith(
+                    color: RepsilonTheme.of(context).fg,
+                  ),
+                  child: CelebrationScope(
+                    celebrations: celebrations,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const ColoredBox(color: Shades.window),
+                        child!,
+                        Positioned.fill(
+                          child: CelebrationOverlay(
+                            celebrations: celebrations,
+                            still: !Motion.on(context),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

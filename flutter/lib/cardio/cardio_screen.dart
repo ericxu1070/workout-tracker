@@ -316,7 +316,7 @@ class CardioPage extends StatelessWidget {
     final monday = mondayOf(today);
     final summary = state.week(monday);
     final total = summary.cardioSec;
-    final daily = state.dailyBodyWeight();
+    final daily = state.averageBodyWeight();
     final sessions = cardioWeek(state, monday);
     final kcal = cardioKcalText(sessions, daily);
     final weeks = [for (var w = 3; w >= 0; w--) monday.minusDays(7 * w)];
@@ -389,7 +389,7 @@ class CardioPage extends StatelessWidget {
           WeekBars(
             [
               for (final w in weeks)
-                w == monday ? 'This week' : Fmt.shortDate(w),
+                w == monday ? 'This week' : Fmt.shortDate(w, today),
             ],
             mins,
             goalMin,
@@ -428,7 +428,7 @@ class CardioPage extends StatelessWidget {
                   first: i == 0,
                   onTap: () => onEdit(c),
                   children: [
-                    Expanded(child: _SessionText(c, daily)),
+                    Expanded(child: _SessionText(c, daily, today)),
                     Padding(
                       padding: const EdgeInsetsDirectional.only(
                         start: Space.sm,
@@ -461,10 +461,11 @@ Glyph activityGlyph(String id) => switch (id) {
 };
 
 class _SessionText extends StatelessWidget {
-  const _SessionText(this.c, this.daily);
+  const _SessionText(this.c, this.daily, this.today);
 
   final Cardio c;
   final DayValues daily;
+  final Day today;
 
   @override
   Widget build(BuildContext context) {
@@ -472,7 +473,7 @@ class _SessionText extends StatelessWidget {
     final unit = Activities.of(c.activity)?.unit ?? DistanceUnit.mi;
     final kcal = cardioKcalText([c], daily);
     final meta = [
-      '${Fmt.date(c.startedAt.date)}, ${Fmt.time(c.startedAt)}',
+      '${Fmt.date(c.startedAt.date, today)}, ${Fmt.time(c.startedAt)}',
       if (c.distanceM case final m?) ...[
         distanceText(m, unit),
         cardioPace(c.activity, unit, m, c.durationSec),

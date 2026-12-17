@@ -76,7 +76,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
       final first = avg[firstDay]!;
       final last = avg.values.last;
       final delta = exactMinus(last, first);
-      final since = Fmt.shortDate(dayAt[firstDay]!.date);
+      final since = Fmt.shortDate(dayAt[firstDay]!.date, today);
       children.addAll([
         const SizedBox(height: Space.lg),
         Txt(lbTenths(last), TextStyles.title1),
@@ -92,6 +92,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
         ),
         const SizedBox(height: Space.md),
         LineChart(
+          today: today,
           series: [
             ([for (final d in daily.keys) Pt(dayAt[d]!, daily[d]!)], p.fg2),
             ([for (final d in avg.keys) Pt(dayAt[d]!, avg[d]!)], p.accent),

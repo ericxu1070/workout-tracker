@@ -240,6 +240,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               child: _LoggedRow(
                 state: state,
                 log: mine[i],
+                today: today,
                 first: i == 0,
                 onTap: () => widget.onOpen(mine[i].id),
               ),
@@ -378,7 +379,7 @@ List<void Function()> tabSteps(
     () => seen.total(female, birthYear, today),
     () {
       for (final l in seen.logs) {
-        seen.row(l);
+        seen.row(l, today);
       }
     },
     () {
@@ -409,7 +410,7 @@ final class _Seen {
   late final average = sevenDayAverage(daily);
   late final lifts = ratedLifts(state);
   final _totals = <(bool, int?, Day), Standing?>{};
-  final _rows = <String, (String, int?)>{};
+  final _rows = <(String, Day), (String, int?)>{};
 
   Standing? total(bool female, int? birthYear, Day today) =>
       _totals.putIfAbsent((female, birthYear, today), () {
@@ -420,31 +421,31 @@ final class _Seen {
       });
 
   /// A logged row's line under its name and its estimated 1RM.
-  (String, int?) row(ExerciseLog log) => _rows.putIfAbsent(log.id, () {
-    final e1rm = log.bests.isEmpty ? null : recentBests(log.bests).last.e1rm;
-    final set = log.recentBestSet();
-    final holds = log.holds();
-    final held = holds.isEmpty
-        ? null
-        : holds.reduce(
-            (a, b) =>
-                b.topReps > a.topReps ||
-                    (b.topReps == a.topReps && b.topWeight > a.topWeight)
-                ? b
-                : a,
-          );
-    return (
-      set != null
-          ? 'Best ${lb(set.lb)} × ${repsDrawn(set.text)}, '
-                '${Fmt.shortDate(set.at.date)}'
-          : held != null
-          ? 'Best ${held.topWeight == 0 ? '' : '${lb(held.topWeight)} × '}'
-                '${repsDrawn(held.reps)}, '
-                '${Fmt.shortDate(held.at.date)}'
-          : Fmt.shortDate(log.last.$1.startedAt.date),
-      e1rm,
-    );
-  });
+  (String, int?) row(ExerciseLog log, Day today) =>
+      _rows.putIfAbsent((log.id, today), () {
+        final e1rm = log.bests.isEmpty ? 0 : recentBests(log.bests).last.e1rm;
+        final set = log.recentBestSet();
+        final holds = log.holds();
+        final held = holds.isEmpty
+            ? null
+            : holds.reduce(
+                (a, b) =>
+                    b.topReps > a.topReps ||
+                        (b.topReps == a.topReps && b.topWeight > a.topWeight)
+                    ? b
+                    : a,
+              );
+        return (
+          set != null
+              ? 'Best ${loadTimes(set.lb, set.text)}, '
+                    '${Fmt.shortDate(set.at.date, today)}'
+              : held != null
+              ? 'Best ${loadTimes(held.topWeight, held.reps)}, '
+                    '${Fmt.shortDate(held.at.date, today)}'
+              : Fmt.shortDate(log.last.$1.startedAt.date, today),
+          e1rm == 0 ? null : e1rm,
+        );
+      });
 }
 
 class _BodyAndStrength extends StatelessWidget {
@@ -511,7 +512,7 @@ class _BodyAndStrength extends StatelessWidget {
                               TextStyles.tabularOf(TextStyles.subhead),
                             ),
                             Txt(
-                              Fmt.shortDate(daily.keys.last),
+                              Fmt.shortDate(daily.keys.last, today),
                               TextStyles.caption,
                               color: p.fg2,
                             ),
@@ -568,18 +569,20 @@ class _LoggedRow extends StatelessWidget {
   const _LoggedRow({
     required this.state,
     required this.log,
+    required this.today,
     required this.first,
     required this.onTap,
   });
 
   final AppState state;
   final ExerciseLog log;
+  final Day today;
   final bool first;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final (detail, e1rm) = _Seen.of(state).row(log);
+    final (detail, e1rm) = _Seen.of(state).row(log, today);
     return FigureRow(
       id: log.id,
       name: state.name(log.id),

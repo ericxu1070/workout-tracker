@@ -336,6 +336,18 @@ void main() {
     final tile = tester.widget<LatestPhoto>(find.byType(LatestPhoto));
     expect(tile.file.path, endsWith('/Biceps/20300314T150700-0700.jpg'));
     expect(tile.count, 1);
+    expect(
+      tester
+          .widget<Image>(
+            find.descendant(
+              of: find.byType(LatestPhoto),
+              matching: find.byType(Image),
+            ),
+          )
+          .alignment,
+      Alignment.topCenter,
+      reason: 'a body photo keeps its head',
+    );
   });
 
   Future<void> openThumbnail(WidgetTester tester, Shelf shelf) async {

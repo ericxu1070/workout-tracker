@@ -69,81 +69,89 @@ class AccountTab extends StatelessWidget {
     final peer = state.peer(female, birthYear, today);
     return ColoredBox(
       color: RepsilonTheme.of(context).bg,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          Space.lg,
-          MediaQuery.paddingOf(context).top,
-          Space.lg,
-          TabFrame.space(context) + Space.xxl,
-        ),
+      child: Stack(
         children: [
-          const SizedBox(height: Sizes.row),
-          Semantics(header: true, child: Txt('Account', TextStyles.largeTitle)),
-          ...account,
-          const SizedBox(height: Space.xxl),
-          AccountTiles(
-            passes: passes,
-            photos: photos,
-            onPass: onPass,
-            onPhotos: onPhotos,
-          ),
-          const GroupHeader('Strength'),
-          ...standingRows(
-            context,
-            state: state,
-            peer: peer,
-            onOpen: onLift,
-            carded: true,
-          ),
-          const SizedBox(height: Space.xxl),
-          Group(
+          ListView(
+            padding: EdgeInsets.fromLTRB(
+              Space.lg,
+              MediaQuery.paddingOf(context).top,
+              Space.lg,
+              TabFrame.space(context) + Space.xxl,
+            ),
             children: [
-              _Link(
-                'Strength',
-                glyph: Glyph.trophy,
-                peer?.age == null
-                    ? 'Who you are compared with, and your birth year'
-                    : 'Who you are compared with',
-                onStrength,
-                first: true,
+              const SizedBox(height: Sizes.row),
+              Semantics(
+                header: true,
+                child: Txt('Account', TextStyles.largeTitle),
               ),
-              if (friends?.isEmpty ?? false)
-                _Link(
-                  'Compare with friends',
-                  glyph: Glyph.users,
-                  'Add friends by code and compare your best sets',
-                  onCompare,
-                  first: false,
-                ),
-            ],
-          ),
-          if (friends case final fs? when fs.isNotEmpty) ...[
-            const GroupHeader('Friends'),
-            Group(
-              children: [
-                for (final (i, f) in fs.indexed)
+              ...account,
+              const SizedBox(height: Space.xxl),
+              AccountTiles(
+                passes: passes,
+                photos: photos,
+                onPass: onPass,
+                onPhotos: onPhotos,
+              ),
+              const GroupHeader('Strength'),
+              ...standingRows(
+                context,
+                state: state,
+                peer: peer,
+                onOpen: onLift,
+                carded: true,
+              ),
+              const SizedBox(height: Space.xxl),
+              Group(
+                children: [
                   _Link(
-                    wrapping(f.name),
-                    switch (f.list) {
-                      null => '…',
-                      [] => 'No lifts in common yet',
-                      final l => '${score(l)} · ${leadSentence(l, f.name)}',
-                    },
-                    () => onFriend(f.id),
-                    first: i == 0,
-                    quiet: f.list == null,
+                    'Strength',
+                    glyph: Glyph.trophy,
+                    peer?.age == null
+                        ? 'Who you are compared with, and your birth year'
+                        : 'Who you are compared with',
+                    onStrength,
+                    first: true,
                   ),
-                _Link(
-                  'Add a friend',
-                  glyph: Glyph.users,
-                  inset: Space.lg,
-                  'Friends, requests and your friend code',
-                  onCompare,
-                  first: false,
+                  if (friends?.isEmpty ?? false)
+                    _Link(
+                      'Compare with friends',
+                      glyph: Glyph.users,
+                      'Add friends by code and compare your best sets',
+                      onCompare,
+                      first: false,
+                    ),
+                ],
+              ),
+              if (friends case final fs? when fs.isNotEmpty) ...[
+                const GroupHeader('Friends'),
+                Group(
+                  children: [
+                    for (final (i, f) in fs.indexed)
+                      _Link(
+                        wrapping(f.name),
+                        switch (f.list) {
+                          null => '…',
+                          [] => 'No lifts in common yet',
+                          final l => '${score(l)} · ${leadSentence(l, f.name)}',
+                        },
+                        () => onFriend(f.id),
+                        first: i == 0,
+                        quiet: f.list == null,
+                      ),
+                    _Link(
+                      'Add a friend',
+                      glyph: Glyph.users,
+                      inset: Space.lg,
+                      'Friends, requests and your friend code',
+                      onCompare,
+                      first: false,
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
+            ],
+          ),
+          const StatusEdge(),
         ],
       ),
     );
@@ -327,8 +335,8 @@ class TileOutline extends StatelessWidget {
   }
 }
 
-/// A progress photo, cropped to fill, with [count] at its corner: the
-/// newest on Account, a group's thumbnail on its tile.
+/// A progress photo, cropped to fill from its top, with [count] at its
+/// corner: the newest on Account, a group's thumbnail on its tile.
 class LatestPhoto extends StatelessWidget {
   const LatestPhoto(this.file, this.count, {super.key});
 
@@ -342,7 +350,7 @@ class LatestPhoto extends StatelessWidget {
       Image.file(
         file,
         fit: BoxFit.cover,
-        alignment: const Alignment(0, -0.5),
+        alignment: Alignment.topCenter,
         gaplessPlayback: true,
       ),
       PositionedDirectional(

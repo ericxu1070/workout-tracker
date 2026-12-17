@@ -23,11 +23,6 @@ import 'timelapse.dart';
 /// phone without a gallery the progress photos too.
 const progressFolder = 'progress';
 
-/// [d] as a progress photo is dated: Nov 8, with the year when it is not
-/// [today]'s.
-String photoDate(Day d, Day today) =>
-    d.year == today.year ? Fmt.shortDate(d) : '${Fmt.shortDate(d)}, ${d.year}';
-
 /// The file that names the progress photos' groups in their order (ADR
 /// 71); a photo's group is the folder it is in (ADR 75).
 const categoriesFile = 'categories.json';
@@ -609,7 +604,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             Positioned.fill(
               child: TimelapseView(
                 shots: _shots.reversed.toList(),
-                dateOf: (s) => photoDate(s.at.date, today),
+                dateOf: (s) => Fmt.shortDate(s.at.date, today),
                 save: widget.saveVideo,
                 onBack: _back,
               ),
@@ -920,7 +915,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         width: w,
                         child: _Tile(
                           shot,
-                          photoDate(shot.at.date, today),
+                          Fmt.shortDate(shot.at.date, today),
                           picked: picked?.contains(shot),
                           onTap: () => picked == null ? _open(i) : _pick(shot),
                         ),
@@ -963,7 +958,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 Space.lg,
                 Space.md,
               ),
-              child: Txt(photoDate(shot.at.date, today), TextStyles.title2),
+              child: Txt(Fmt.shortDate(shot.at.date, today), TextStyles.title2),
             ),
             Expanded(
               child: LayoutBuilder(
@@ -984,7 +979,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         radius: Radii.lg,
                         label:
                             'Progress photo, '
-                            '${photoDate(_shots[i].at.date, today)}',
+                            '${Fmt.shortDate(_shots[i].at.date, today)}',
                       ),
                     ),
                   ),
@@ -1059,10 +1054,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
                               radius: Radii.lg,
                               label:
                                   'Progress photo, '
-                                  '${photoDate(shot.at.date, today)}',
+                                  '${Fmt.shortDate(shot.at.date, today)}',
                             ),
                             Txt(
-                              photoDate(shot.at.date, today),
+                              Fmt.shortDate(shot.at.date, today),
                               TextStyles.headline,
                               align: TextAlign.center,
                             ),

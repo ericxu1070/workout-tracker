@@ -56,6 +56,7 @@ Widget sessionOf(Recorder r, String id, FakePick pick) => Live(
     pickTime: pick.call,
     onBack: () => backs++,
     onExercise: lifts.add,
+    today: now.date,
   ),
 );
 
@@ -101,7 +102,7 @@ void main() {
     final r = recorder();
     await showHistory(tester, r);
     final w = r.state.week(now.date.monday);
-    final lift = signedMinutes(w.gymSec - w.prevGymSec);
+    final lift = minutesChange(w.gymSec, w.prevGymSec);
     expect(lift, matches(RegExp('^[+−]')));
     expect(find.text('$lift vs week before'), findsOneWidget);
     final changes = tester
