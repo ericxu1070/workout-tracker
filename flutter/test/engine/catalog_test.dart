@@ -88,6 +88,8 @@ void main() {
       'ring_dip': (0.95, 0.96),
       'push_up': (0.65, 0.64),
       'decline_push_up': (0.75, 0.72),
+      'inverted_row': (0.5, 0.7),
+      'bulgarian_split_squat': (0.84, 0.6),
     };
     expect(
       defaultBodyweightFactors.entries

@@ -160,6 +160,10 @@ final Map<String, List<num>> dartConstants = {
   'archerPushUpFactor': [defaultBodyweightFactors['archer_push_up']!],
   'oneArmPushUpFactor': [defaultBodyweightFactors['one_arm_push_up']!],
   'pullUpFactor': [defaultBodyweightFactors['pull_up']!],
+  'invertedRowFactor': [defaultBodyweightFactors['inverted_row']!],
+  'bulgarianSplitSquatFactor': [
+    defaultBodyweightFactors['bulgarian_split_squat']!,
+  ],
   'oneSidedHoldSec': [
     StretchMoves.all
         .where((m) => m.isUnilateral && !m.isDynamic)

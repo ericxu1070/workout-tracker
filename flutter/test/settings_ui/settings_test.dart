@@ -177,6 +177,80 @@ void main() {
       expect(host.model.state.programId, 'bro');
     });
 
+    testWidgets('a split shows a figure a day by its exercises, and follows '
+        'them as they change', (tester) async {
+      final host = Host();
+      await page(tester, host, SettingsPage.program);
+      Finder strip(String days) =>
+          find.bySemanticsLabel(RegExp(RegExp.escape('6 days: $days')));
+      expect(
+        strip(
+          'upper body, full body, lower body, upper body, upper body, '
+          'lower body',
+        ),
+        findsNWidgets(2),
+      );
+      final split = host.model.state.customPrograms.values.single;
+      final push = split.days.first;
+      await host.model.apply(
+        Commands.addSplitExercise(host.model.state, split.id, push.id, 'Squat'),
+      );
+      await settle(tester);
+      expect(
+        strip(
+          'full body, full body, lower body, upper body, upper body, '
+          'lower body',
+        ),
+        findsOneWidget,
+      );
+      for (final s
+          in host.model.state.customPrograms[split.id]!.days.first.slots) {
+        await host.model.apply(
+          Commands.removeSplitExercise(
+            host.model.state,
+            split.id,
+            push.id,
+            s.ex,
+          ),
+        );
+      }
+      await settle(tester);
+      expect(
+        strip(
+          'no exercises, full body, lower body, upper body, upper body, '
+          'lower body',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    for (final (width, scale) in [(360.0, 1.0), (320.0, 2.0)]) {
+      testWidgets('a current 14-day split wraps its figures at $width dp and '
+          '${(scale * 100).round()}% text', (tester) async {
+        final host = Host();
+        final id = host.model.state.customPrograms.keys.single;
+        for (var i = 0; i < 8; i++) {
+          await host.model.apply(
+            Commands.addDay(host.model.state, id, 'Extra $i'),
+          );
+        }
+        await host.model.apply(Commands.chooseProgram(host.model.state, id));
+        await open(
+          tester,
+          host,
+          (c, nav) => nav.page(c, SettingsPage.program),
+          width: width,
+          height: 2000,
+          scale: scale,
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          find.bySemanticsLabel(RegExp('14 days: .*no exercises')),
+          findsOneWidget,
+        );
+      });
+    }
+
     testWidgets('a split row makes it current; its chevron opens it', (
       tester,
     ) async {

@@ -49,8 +49,8 @@ ADR 73 left font metrics and floating-point error out of the proofs. On 2026-12-
   | Site (code) | Claim | Proved | Tie | Flips |
   |---|---|---|---|---|
   | Epley e1RM of a whole load (`log/stats.dart` `epley`) | Shows the exact half-up result, loads to 2,000, reps 2 to 12 | `epley_whole_loads_round_exactly_off_ties` | V: 867 ties | 0 |
-  | Bodyweight load and its Epley (`log/load.dart` `effectiveLoad`) | Same, for every factor and body weight 50.0 to 1,000.0 | `bodyweight_load_rounds_exactly_off_ties`, `epley_bodyweight_rounds_exactly_off_ties` | V: 4,391 ties; C: the 18 factors equal `defaultBodyweightFactors` | 67 (W9-R) |
-  | `weightFieldFor` (`log/load.dart`) | Same | `weight_field_rounds_exactly_off_ties` | V: 22,999 | 396 (W9-R) |
+  | Bodyweight load and its Epley (`log/load.dart` `effectiveLoad`) | Same, for every factor and body weight 50.0 to 1,000.0 | `bodyweight_load_rounds_exactly_off_ties`, `epley_bodyweight_rounds_exactly_off_ties` | V: 4,502 ties (4,391 before the inverted row and split squat factors changed, 2026-12-16); C: the 18 factors equal `defaultBodyweightFactors` | 67 (W9-R) |
+  | `weightFieldFor` (`log/load.dart`) | Same | `weight_field_rounds_exactly_off_ties` | V: 24,665 (22,999 before 2026-12-16) | 396 (W9-R) |
   | 7-day average (`history_math.dart` `tenths(average)`) | Up to 7 weigh-ins show the exact tenth | `the_average_shows_its_exact_tenth_off_ties` | V: 12,012 | 1,318 (W9-R) |
   | kJ to kcal per serving, and per 100 g times the serving (`food/open_food_facts.dart`) | Shows the exact kcal | `kj_per_serving_rounds_exactly_off_ties`, `kj_per_100g_times_grams_rounds_exactly_off_ties` | V: 600 and 3,104 | 144 and 347 (W9-R) |
   | Peer weight, whole lb and tenths (`strength_ui/rated.dart`, `strength_screen.dart`) | Exact off a 2^-40 (whole) and 2^-36 (tenths) band | `the_peer_weight_rounds_exactly_off_ties`, `the_peer_tenths_show_exactly_off_ties` | V: 8,550 and 28,500 | 79 and 783 (W9-R) |
