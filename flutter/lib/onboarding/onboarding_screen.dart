@@ -844,7 +844,6 @@ class _AccountStepState extends State<_AccountStep> {
     );
     return StepFrame(
       title: 'Have a log already?',
-      why: 'Sign in to restore your backup, or skip to start fresh.',
       actions: accountStepActions(
         ui: ui,
         started: started,
@@ -883,11 +882,6 @@ class _AccountStepState extends State<_AccountStep> {
             _restoring = true;
             load();
           }),
-          Txt(
-            'A made-up year of use, for testing.',
-            TextStyles.footnote,
-            color: p.fg2,
-          ),
         ],
       ],
     );
