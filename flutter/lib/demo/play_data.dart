@@ -137,11 +137,8 @@ Future<List<int>> paintPlayPhoto(int seed, {required bool body}) async {
     final w = 120 + r.nextDouble() * 30;
     c
       ..drawCircle(mid.translate(0, -230), 48, paint)
-      ..drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: mid.translate(0, -40), width: w, height: 290),
-          const Radius.circular(48),
-        ),
+      ..drawOval(
+        Rect.fromCenter(center: mid.translate(0, -40), width: w, height: 290),
         paint,
       )
       ..drawRect(
