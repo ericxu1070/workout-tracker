@@ -208,13 +208,13 @@ void main() {
       expect(text('T1, T2, T3 progression'), findsOneWidget);
       expect(
         find.bySemanticsLabel(
-          RegExp('4 days: full body, full body, full body, full body'),
+          RegExp('4 workouts: full body, full body, full body, full body'),
         ),
         findsOneWidget,
       );
       expect(
         find.bySemanticsLabel(
-          RegExp('4 days: upper body, lower body, upper body, lower body'),
+          RegExp('4 workouts: upper body, lower body, upper body, lower body'),
         ),
         findsOneWidget,
       );
@@ -239,7 +239,7 @@ void main() {
       final host = Host();
       await page(tester, host, SettingsPage.program);
       Finder strip(String days) =>
-          find.bySemanticsLabel(RegExp(RegExp.escape('6 days: $days')));
+          find.bySemanticsLabel(RegExp(RegExp.escape('6 workouts: $days')));
       expect(
         strip(
           'upper body, full body, lower body, upper body, upper body, '
@@ -302,7 +302,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(
-          find.bySemanticsLabel(RegExp('14 days: .*no exercises')),
+          find.bySemanticsLabel(RegExp('14 workouts: .*no exercises')),
           findsOneWidget,
         );
       });
