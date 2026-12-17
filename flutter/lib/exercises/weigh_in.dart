@@ -12,6 +12,7 @@ import '../log/kotlin.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
+import '../ui/haptics.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
@@ -110,7 +111,7 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
   void _saveWeighIn() {
     final d = _weighIn;
     if (d == null) return;
-    HapticFeedback.heavyImpact();
+    Haptics.heavyImpact();
     final s = deleteState;
     final events = Commands.logBodyWeight(s, d.id, d.at, d.lb);
     final w = events.whereType<BodyWeightLogged>().firstOrNull;
@@ -166,7 +167,7 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
         s.stop,
         s.scale.count,
         (stop) {
-          if (stop != s.stop) HapticFeedback.selectionClick();
+          if (stop != s.stop) Haptics.selectionClick();
           update(s.copyWith(stop: stop));
         },
         description: 'Weight',
