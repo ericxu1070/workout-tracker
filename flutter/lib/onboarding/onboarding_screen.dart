@@ -358,7 +358,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final ready = parsed.values.every((v) => v != null);
     return StepFrame(
       title: 'Starting weights',
-      why: 'A recent 5RM for each lift.',
+      why: 'A recent 5RM for each lift, if you know it.',
       actions: state.started
           ? [PillButton('Continue', next, primary: true)]
           : [
