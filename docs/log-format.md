@@ -108,11 +108,11 @@ An exercise of a custom split with a `progression` field runs that rule in place
 
 | `kind` | Fields | Rule |
 |---|---|---|
-| `weight` | `weeks` 0 to 4, `lb` | After a workout where every set reaches its reps, add `lb`. With `weeks` 1 to 4, only once that many calendar weeks (Monday to Sunday) have started since the last change; 0 means every such workout. |
-| `reps` | `top`, `lb` | Double progression. The reps start at `reps[0]`. After a workout where every set reaches the current reps, the next workout asks one more (5 more seconds for a hold), up to `top`. After a workout where every set reaches `top`, add `lb` and go back to `reps[0]`. |
+| `weight` | `weeks` 0 to 4, `lb` 0 to 50 | After a workout where every set reaches its reps, add `lb`. With `weeks` 1 to 4, only once that many calendar weeks (Monday to Sunday) have started since the last change; 0 means every such workout. |
+| `reps` | `top` from `reps[0]` to 50, `lb` 0 to 50 | Double progression. The reps start at `reps[0]`. After a workout where every set reaches the current reps, the next workout asks one more (5 more seconds for a hold), up to `top`. After a workout where every set reaches `top`, add `lb` and go back to `reps[0]`. |
 | `none` | | The weight never moves by itself. |
 
-A short workout keeps the weight and reps; no rule lowers the weight. `lb` is negative for an assisted exercise, where less help is harder, and the weight stops at 0. A rule that is not one of these, or whose numbers are out of range, is read as no rule: the exercise runs the 3-week cycle.
+A short workout keeps the weight and reps; no rule lowers the weight. `lb` is 0 to 50. For an assisted exercise, where the weight is the help, the rule takes `lb` off the weight instead, since less help is harder, and the weight stops at 0. A rule that is not one of these, or whose numbers are out of range, is read as no rule: the exercise runs the 3-week cycle.
 
 Its progression lines have tier `custom`, `cycle_week` 1, `cycle_base` equal to `to_weight`, and `scheme` the `<sets>x<reps>` key. `to_stage` is `<sets>x<the reps asked next>`: a `stage_change` line raises the reps at the same weight, and a `weight_increase` line adds weight.
 

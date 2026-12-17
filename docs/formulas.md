@@ -597,7 +597,7 @@ Searched again (2026-12-15): McKenzie A et al. Bench, Bar, and Ring Dips: Do Kin
 
 ## 29. Built programs: suggested sets, reps and rules
 
-**Code.** `log/commands.dart:1101` (Dart only: ADR 81 adds no Kotlin features; Kotlin reads a built program's exercises as flat 3-week cycles, `docs/log-format.md`). The guided builder suggests, for each exercise added:
+**Code.** `log/commands.dart:1155` (Dart only: ADR 81 adds no Kotlin features; Kotlin reads a built program's exercises as flat 3-week cycles, `docs/log-format.md`). The guided builder suggests, for each exercise added:
 
 - A barbell lift: 3 sets of 5, adding the lift's step (5 lb upper, 10 lb lower, section 13) after every workout where each set reaches 5.
 - Any other exercise: 3 sets of 8, a rep more each workout up to 10, then the step with the reps back at 8 (double progression).

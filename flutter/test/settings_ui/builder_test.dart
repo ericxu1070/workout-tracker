@@ -299,6 +299,35 @@ void main() {
     expect(host.model.state.programId, 'gzclp');
   });
 
+  testWidgets('Your programs reads Your own progression for a built '
+      'program, and only for it', (tester) async {
+    final host = Host();
+    await host.model.apply(
+      Commands.saveProgram(
+        host.model.state,
+        Program(
+          '',
+          'Mine',
+          [
+            ProgramDay('a', 'Workout A', [
+              Commands.suggestedSlot(host.model.state, 'bench'),
+            ]),
+          ],
+          null,
+          const [1],
+        ),
+        use: false,
+      ),
+    );
+    await open(
+      tester,
+      host,
+      (c, nav) => nav.page(c, SettingsPage.program),
+      height: 2000,
+    );
+    expect(text('Your own progression'), findsOneWidget);
+  });
+
   testWidgets('New program puts Start from scratch first, above the presets', (
     tester,
   ) async {

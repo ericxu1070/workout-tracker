@@ -1,6 +1,7 @@
 import 'package:repsilon/engine/cycle.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
+import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
@@ -87,6 +88,13 @@ void main() {
       log.days(4);
     }
     expect(byWeek, [100, 100, 100, 110, 110, 120, 120]);
+  });
+
+  test("a lift's Next time names its sets, reps, weight and rule", () {
+    final log = _started(_slot(const WeightPlan(2, 10), reps: 6), 100);
+    expect(nextTime(log.state, 'bench'), [
+      ('3 × 6', '${log.next.scheme.display} at 100 lb, +10 lb every 2 weeks'),
+    ]);
   });
 
   test('every week is not every workout', () {
