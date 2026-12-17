@@ -64,28 +64,31 @@ int _within(int n, Range r) => n < r.first
     ? r.last
     : n;
 
-/// What a quick log of [exercise] starts from: its last logged sets, reps and
-/// weight (added weight or help for a bodyweight move, as typed), or 3 × 10
-/// and none. A hold's reps are seconds, 30 when none is logged.
-(int, int, int?) quickDefaults(AppState state, String exercise) {
+/// The sets a quick log starts at: one, as a one-off set is logged one at a
+/// time (Eric 2026-12-16).
+const quickSetsDefault = 1;
+
+/// What a quick log of [exercise] starts from, at [quickSetsDefault] sets:
+/// its last logged reps and weight (added weight or help for a bodyweight
+/// move, as typed), or 10 reps and none. A hold's reps are seconds, 30 when
+/// none is logged.
+(int, int?) quickDefaults(AppState state, String exercise) {
   final hold = state.builtins.hold(exercise);
   for (final s in state.records.reversed) {
-    final last = [
-      for (final x in s.sets)
-        if (x.exercise == exercise && x.done) x,
-    ];
-    if (last.isEmpty) continue;
-    final w = last.first.addedLb?.abs().toInt() ?? last.first.weight;
+    final last = s.sets
+        .where((x) => x.exercise == exercise && x.done)
+        .firstOrNull;
+    if (last == null) continue;
+    final w = last.addedLb?.abs().toInt() ?? last.weight;
     return (
-      _within(last.length, Commands.quickSets),
       _within(
-        last.first.left ?? last.first.count,
+        last.left ?? last.count,
         hold ? Commands.quickSeconds : Commands.quickReps,
       ),
       w == 0 ? null : w,
     );
   }
-  return (3, hold ? 30 : 10, null);
+  return (hold ? 30 : 10, null);
 }
 
 /// The Swap sheet: a search for what replaces [ex] in this workout, or, with
@@ -380,8 +383,11 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
   void initState() {
     super.initState();
     if (widget.exercise case final id?) {
-      final (n, r, w) = quickDefaults(widget.state, id);
-      _fill(widget.state.name(id), widget.single ? (1, 1, w) : (n, r, w));
+      final (r, w) = quickDefaults(widget.state, id);
+      _fill(
+        widget.state.name(id),
+        widget.single ? (1, 1, w) : (quickSetsDefault, r, w),
+      );
     }
   }
 
@@ -438,10 +444,13 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
       return AddExerciseSheet(
         state: state,
         title: 'Quick log',
-        onSelect: (id) => _start(state.name(id), quickDefaults(state, id)),
+        onSelect: (id) {
+          final (r, w) = quickDefaults(state, id);
+          _start(state.name(id), (quickSetsDefault, r, w));
+        },
         onDismiss: () =>
             _name == null ? widget.onClose() : setState(() => _picking = false),
-        onCreate: (typed) => _start(typed, (3, 10, null)),
+        onCreate: (typed) => _start(typed, (quickSetsDefault, 10, null)),
       );
     }
     final p = RepsilonTheme.of(context);
@@ -520,7 +529,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
             _field(
               'Sets',
               _sets,
-              '3',
+              '$quickSetsDefault',
               (v) => setState(() => _sets = _digits(v, 2)),
               last: false,
             ),

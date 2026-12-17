@@ -60,15 +60,14 @@ Future<void> sheet(
 }
 
 void main() {
-  testWidgets('opened on an exercise, it starts from its last sets', (
-    tester,
-  ) async {
+  testWidgets('opened on an exercise, it starts from its last reps and '
+      'weight, at one set (Eric 2026-12-16)', (tester) async {
     final h = squatted();
     await sheet(tester, h, exercise: 'squat');
     expect(find.text('Squat', findRichText: true), findsOneWidget);
-    final want = lines(Commands.quickLog(h.state, 'Squat', 3, 5, 135, h.clock));
+    final want = lines(Commands.quickLog(h.state, 'Squat', 1, 5, 135, h.clock));
     await guard(tester);
-    await tapText(tester, 'Log 3 × 5');
+    await tapText(tester, 'Log 1 × 5');
     expect(h.batches.single, want);
   });
 
@@ -83,16 +82,16 @@ void main() {
     expect(h.batches.single, want);
   });
 
-  testWidgets('an exercise never logged starts at 3 × 10, no weight', (
+  testWidgets('an exercise never logged starts at 1 × 10, no weight', (
     tester,
   ) async {
     final h = gzclp();
     await sheet(tester, h, exercise: 'deadlift');
     final want = lines(
-      Commands.quickLog(h.state, 'Deadlift', 3, 10, null, h.clock),
+      Commands.quickLog(h.state, 'Deadlift', 1, 10, null, h.clock),
     );
     await guard(tester);
-    await tapText(tester, 'Log 3 × 10');
+    await tapText(tester, 'Log 1 × 10');
     expect(h.batches.single, want);
   });
 
@@ -112,10 +111,10 @@ void main() {
     await type(tester, 'Left reps', '8');
     final name = h.state.name('bulgarian_split_squat');
     final want = lines(
-      Commands.quickLog(h.state, name, 3, 8, null, h.clock, right: 8),
+      Commands.quickLog(h.state, name, 1, 8, null, h.clock, right: 8),
     );
     await guard(tester);
-    await tapText(tester, 'Log 3 × ${repsDrawn('8 L, 8 R')}');
+    await tapText(tester, 'Log 1 × ${repsDrawn('8 L, 8 R')}');
     expect(h.batches.single, want);
   });
 
@@ -143,17 +142,28 @@ void main() {
   });
 
   testWidgets('workout.quick-log.new-exercise: a typed new name is offered '
-      'and starts at 3 × 10, no weight', (tester) async {
+      'and starts at 1 × 10, no weight', (tester) async {
     final h = gzclp();
     await sheet(tester, h);
     await type(tester, 'Search exercises', 'Zercher squat');
     await tapText(tester, 'Add “Zercher squat”');
     expect(find.text('Zercher squat', findRichText: true), findsOneWidget);
     final want = lines(
-      Commands.quickLog(h.state, 'Zercher squat', 3, 10, null, h.clock),
+      Commands.quickLog(h.state, 'Zercher squat', 1, 10, null, h.clock),
     );
     await guard(tester);
-    await tapText(tester, 'Log 3 × 10');
+    await tapText(tester, 'Log 1 × 10');
     expect(h.batches.single, want);
+  });
+
+  test('one set writes the line a three-set log wrote first, in the same '
+      'shape', () {
+    final h = squatted();
+    final one = lines(Commands.quickLog(h.state, 'Squat', 1, 5, 135, h.clock));
+    final three = lines(
+      Commands.quickLog(h.state, 'Squat', 3, 5, 135, h.clock),
+    );
+    expect(one, hasLength(1));
+    expect(one.single, three.first);
   });
 }
