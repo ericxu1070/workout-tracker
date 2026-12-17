@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/ui/haptics.dart';
@@ -38,7 +39,7 @@ void main() {
     );
   });
 
-  test('each haptic plays its own while Haptics is on, and none while off', () {
+  test('each haptic plays its own while Haptics is on, the heavy click a heavy impact on iOS, and none while off', () {
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -56,6 +57,7 @@ void main() {
       Haptics.heavyImpact();
       Haptics.selectionClick();
       Haptics.vibrate();
+      Haptics.heavyClick();
     }
 
     all();
@@ -65,7 +67,13 @@ void main() {
       'HapticFeedback.vibrate HapticFeedbackType.heavyImpact',
       'HapticFeedback.vibrate HapticFeedbackType.selectionClick',
       'HapticFeedback.vibrate',
+      'HapticFeedback.vibrate',
     ]);
+    calls.clear();
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    Haptics.heavyClick();
+    debugDefaultTargetPlatformOverride = null;
+    expect(calls, ['HapticFeedback.vibrate HapticFeedbackType.heavyImpact']);
     calls.clear();
     Haptics.on = false;
     all();

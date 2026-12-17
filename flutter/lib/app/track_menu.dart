@@ -866,7 +866,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
         final over = _motion._over;
         _held = false;
         if (over != null) {
-          Haptics.vibrate();
+          Haptics.heavyClick();
           _pick(over);
         } else {
           _close();

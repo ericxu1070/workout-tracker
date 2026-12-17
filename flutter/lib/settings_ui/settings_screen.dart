@@ -220,16 +220,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             first: true,
             value: reminders == 0 ? 'Off' : '$reminders on',
           ),
-          ValueListenableBuilder(
-            valueListenable: nav.allowed,
-            builder: (context, allowed, _) => allowed
-                ? const SizedBox.shrink()
-                : ActionRow(
-                    'Allow notifications',
-                    nav.allowNotifications,
-                    first: false,
-                  ),
-          ),
           PageRow(
             'Appearance',
             () => open(SettingsPage.appearance),
@@ -245,6 +235,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
             glyph: Glyph.vibrate,
           ),
         ],
+      ),
+      ValueListenableBuilder(
+        valueListenable: nav.allowed,
+        builder: (context, allowed, _) => allowed
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.only(top: Space.xxl),
+                child: Group(
+                  children: [
+                    ActionRow(
+                      'Allow notifications',
+                      nav.allowNotifications,
+                      first: true,
+                    ),
+                  ],
+                ),
+              ),
       ),
       const GroupHeader('Backup and sync'),
       Group(

@@ -158,11 +158,11 @@ void main() {
       expect(text('Allow notifications'), findsOneWidget);
       expect(
         tester.getTopLeft(text('Allow notifications')).dy,
-        greaterThan(tester.getTopLeft(text('Reminders')).dy),
+        greaterThan(tester.getTopLeft(text('Haptics')).dy),
       );
       expect(
         tester.getTopLeft(text('Allow notifications')).dy,
-        lessThan(tester.getTopLeft(text('Appearance')).dy),
+        lessThan(tester.getTopLeft(text('Backup and sync')).dy),
       );
       expect(colorOf(tester, 'Allow notifications'), Palettes.darkBlue.accent);
       await tapText(tester, 'Allow notifications');
