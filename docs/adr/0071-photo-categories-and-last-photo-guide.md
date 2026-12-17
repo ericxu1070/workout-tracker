@@ -1,6 +1,6 @@
 # 71. Progress photos sort into your own categories, and the guide is the category's last photo
 
-Status: Accepted. New in the Flutter port (Eric, 2026-12-15); the Kotlin app has no progress photos. Supersedes the progress photo parts of ADR 66 named below (the standing figure, "No pose tag", the guide's strengths, the camera's layout and timer, the timelapse's three speeds) and, in ADR 67, the photos tile's figure before the first photo. A photo's category is its gallery folder since ADR 75; `categories.json` keeps the order.
+Status: Accepted. New in the Flutter port (Eric, 2026-12-15); the Kotlin app has no progress photos. Supersedes the progress photo parts of ADR 66 named below (the standing figure, "No pose tag", the guide's strengths, the camera's layout and timer, the timelapse's three speeds) and, in ADR 67, the photos tile's figure before the first photo. A photo's category is its gallery folder since ADR 75; `categories.json` keeps the order. ADR 80 replaces the categories with groups: an album starts with none, the old "Body" stays only where it has photos, groups are tiles with a thumbnail, and Add group sits outside Edit.
 
 ## Context
 
