@@ -208,16 +208,22 @@ void main() {
     final squat = named(h, 'Squat');
     expect(squat.scheme, Schemes.t1[2]);
     await logSets(tester, h, squat, to: 9);
+    h.wait(60);
+    await h.write(
+      Commands.logSet(h.state, squat, 10, 0, squat.weight!, h.clock, {}),
+    );
+    await tester.pump();
     await end(tester, h, confirm: true);
     expect(find.text('New 5RM for squat', findRichText: true), findsOneWidget);
     await tapLabel(tester, 'Increase 5RM');
     await tapLabel(tester, 'Increase 5RM');
-    final want = lines(Commands.end(h.state, h.clock, 200));
+    final rm = Commands.fiveRmGuess(h.state, squat) + 10;
+    final want = lines(Commands.end(h.state, h.clock, rm));
     await guard(tester);
     await tapText(tester, 'End workout', last: true);
     expect(h.batches.last, want);
     expect(
-      want.any((l) => l.contains('"five_rm":200')),
+      want.any((l) => l.contains('"five_rm":$rm')),
       isTrue,
       reason: '$want',
     );
@@ -413,12 +419,13 @@ void main() {
     }
     await tapLabel(tester, 'Change ${ex.name} weight');
     expect(find.text('${ex.name} weight', findRichText: true), findsOneWidget);
+    final w = Commands.nextWeight(h.state, ex, h.prefs.plates);
     await guard(tester);
-    await tapText(tester, 'Save 45 lb');
+    await tapText(tester, 'Save $w lb');
     expect(h.batches, hasLength(written));
-    expect(find.text('45 lb', findRichText: true), findsOneWidget);
+    expect(find.text('$w lb', findRichText: true), findsOneWidget);
     for (var i = 1; i <= ex.scheme.sets; i++) {
-      expect(typed(tester, '${ex.name} set $i weight'), '45');
+      expect(typed(tester, '${ex.name} set $i weight'), '$w');
     }
     await close(tester);
   });
@@ -709,7 +716,7 @@ void main() {
       find.text('Starting weight for lat pulldown', findRichText: true),
       findsOneWidget,
     );
-    final shown = Commands.estimate(h.state, missing, h.prefs.plates) ?? 45;
+    final shown = Commands.nextWeight(h.state, missing, h.prefs.plates);
     await tapLabel(tester, 'Increase lat pulldown weight');
     final edit = Commands.editWeight(h.state, missing, shown + 5);
     final saved = edit.fold(h.state, (s, e) => s.apply(Entry(0, h.clock, e)));

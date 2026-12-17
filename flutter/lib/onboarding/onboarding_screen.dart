@@ -376,14 +376,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 () async {
                   final st = model.state;
                   await model.apply(
-                    st.started
-                        ? const []
-                        : Commands.startProgram(st, typed ?? const {}),
+                    st.started ? const [] : Commands.startProgram(st, typed!),
                   );
                   next();
                 },
                 primary: true,
-                enabled: typed != null,
+                enabled: typed?.isNotEmpty ?? false,
                 writes: true,
               ),
             ],

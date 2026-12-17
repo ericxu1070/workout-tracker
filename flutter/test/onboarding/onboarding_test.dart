@@ -145,10 +145,10 @@ void main() {
     await tapText(tester, 'Continue');
     want.dispatch(
       now,
-      (s) => Commands.setup({
+      (s) => Commands.startProgram(s, {
         for (final MapEntry(:key, :value) in fiveRms.entries)
           key: int.parse(value),
-      }, program.id),
+      }),
     );
     expect(rig.lines, logLines(want.bytes));
 
@@ -348,8 +348,8 @@ void main() {
   });
 
   group('onboarding.starting-weights', () {
-    testWidgets('Continue waits for every 5RM, saying so; a decimal is kept '
-        'as typed, never read as whole pounds; Skip starts light', (
+    testWidgets('Continue waits for a 5RM that parses, saying so; a decimal '
+        'is kept as typed, never read as whole pounds; Skip starts light', (
       tester,
     ) async {
       final rig = await at(tester, OnboardingStep.startingWeights);
@@ -366,12 +366,12 @@ void main() {
       await tester.enterText(squat, '22.5');
       await tester.pump();
       expect(find.text('22.5'), findsOneWidget);
-      expect(find.text('Enter all four 5RMs to continue.'), findsOneWidget);
+      expect(find.text('A 5RM is 20 to 1500 lb.'), findsOneWidget);
       await tapText(tester, 'Continue');
       expect(title('Starting weights'), findsOneWidget);
       await tester.enterText(squat, '');
       await tester.pump();
-      expect(find.text('Enter all four 5RMs to continue.'), findsNothing);
+      expect(find.text('A 5RM is 20 to 1500 lb.'), findsNothing);
       await tapText(tester, 'Skip');
       expect(title('Your body'), findsOneWidget);
       final want = Store()..dispatch(now, Commands.setupLight);
