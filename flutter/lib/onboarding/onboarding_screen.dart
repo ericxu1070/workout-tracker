@@ -11,7 +11,8 @@ import '../history/history_math.dart' show MuscleGroup;
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../platform/features.dart';
-import '../settings_ui/program_builder.dart' show weekdaysFor;
+import '../settings_ui/day_planner.dart';
+import '../settings_ui/program_builder.dart' show programDraft;
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
 import '../settings_ui/setup_screen.dart';
@@ -52,6 +53,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _fiveRms = <Lift, String>{};
   var _allPrograms = false;
   var _knowFiveRms = false;
+  DayPlanner? _planner;
+  String? _plannedFrom;
 
   Onboarding get flow => widget.flow;
   AppModel get model => widget.nav.model;
@@ -60,6 +63,63 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void initState() {
     super.initState();
     widget.nav.refreshAllowed();
+    flow.screens = (step) =>
+        step == OnboardingStep.days ? _days(model.state).screens.length : 1;
+  }
+
+  @override
+  void dispose() {
+    flow.screens = (_) => 1;
+    _planner?.dispose();
+    super.dispose();
+  }
+
+  /// The workouts of the program in use as Your days edits them, started
+  /// again whenever another program is put in use.
+  DayPlanner _days(AppState state) {
+    final id = state.programId;
+    if (_planner case final planner? when _plannedFrom == id) return planner;
+    _planner?.dispose();
+    _plannedFrom = id;
+    return _planner = DayPlanner(
+      () => model.state,
+      state.customPrograms[id] ?? programDraft(state, id),
+      level:
+          DayLevel.values[(Level.of(model.prefs.level) ?? Level.regular).index],
+    );
+  }
+
+  /// Puts Your days' workouts in use when they differ from the program's:
+  /// a preset becomes a program of the user's own, and one of their own is
+  /// saved in place.
+  Future<void> _keepDays() async {
+    final planner = _planner;
+    final st = model.state;
+    if (planner == null || _plannedFrom != st.programId) return;
+    final days = planner.days;
+    List<List<String>> exercises(Iterable<ProgramDay> days) => [
+      for (final d in days) [for (final s in d.slots) s.ex],
+    ];
+    final program = st.program;
+    final shown = [
+      for (final d in program.days)
+        ProgramDay(d.id, d.title, st.slots(program, d)),
+    ];
+    if (exercises(days).toString() == exercises(shown).toString()) return;
+    final own = st.customPrograms[program.id];
+    final name =
+        own?.name ??
+        'My ${program.name[0].toLowerCase()}${program.name.substring(1)}';
+    await model.apply(
+      Commands.saveProgram(
+        st,
+        Program(own?.id ?? '', name, days, own?.from ?? program.id),
+        use: true,
+      ),
+    );
+    if (model.state.started) {
+      await model.apply(Commands.lightWeights(model.state));
+    }
   }
 
   void _next(OnboardingStep from, {bool skipped = false}) {
@@ -68,7 +128,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (flow.step == null) widget.onDone();
   }
 
-  void _leave() {
+  Future<void> _leave() async {
+    if (flow.step == OnboardingStep.days) await _keepDays();
     flow.leave();
     widget.onDone();
   }
@@ -202,14 +263,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       OnboardingStep.goals => _goal(context, go),
       OnboardingStep.time => _time(go),
       OnboardingStep.program => _program(context, go()),
-      OnboardingStep.days => StepFrame(
-        title: 'Your days',
-        actions: [go()],
-        children: const [],
-      ),
+      OnboardingStep.days => _daysStep(),
       OnboardingStep.startingWeights => _startingWeights(context),
       OnboardingStep.finish => _finish(context),
     };
+  }
+
+  Widget _daysStep() {
+    final planner = _days(model.state);
+    return ListenableBuilder(
+      listenable: planner,
+      builder: (context, _) {
+        final screens = planner.screens;
+        final at = screens[flow.sub.clamp(0, screens.length - 1)];
+        return DayPage(
+          planner,
+          at,
+          female: model.prefs.bodyFemale,
+          bottom: BottomBar(
+            children: [
+              PillButton(
+                'Continue',
+                () async {
+                  if (flow.sub >= screens.length - 1) await _keepDays();
+                  _next(OnboardingStep.days);
+                },
+                primary: true,
+                enabled: planner.ready(at),
+                writes: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   /// Puts the suggested program for the goal and time in use, once a time
@@ -324,7 +411,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           color: p.fg2,
         ),
         const SizedBox(height: Space.lg),
-        WeekDays(state, shown, perWeek(shown)),
+        WeekDays(state, shown),
         const SizedBox(height: Space.xxl),
         Group(
           children: [
@@ -629,83 +716,59 @@ List<MuscleGroup> dayGroups(AppState state, Program program, ProgramDay day) {
   ];
 }
 
-/// The first week of [program] at [perWeek] workouts: each training
-/// weekday, the workout it runs, its figure and the muscles it trains.
+/// [program]'s workouts in the order they run, each with its figure and
+/// the muscles it trains.
 class WeekDays extends StatelessWidget {
-  const WeekDays(this.state, this.program, this.perWeek, {super.key});
+  const WeekDays(this.state, this.program, {super.key});
 
   final AppState state;
   final Program program;
-  final int perWeek;
-
-  static const _names = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final weekdays = weekdaysFor(perWeek);
-    final days = program.days;
     return Group(
       children: [
-        for (final (i, wd) in weekdays.indexed)
-          if (days.isNotEmpty)
-            GroupRow(
-              first: i == 0,
-              children: [
-                ExcludeSemantics(
-                  child: Stack(
-                    children: [
-                      GlyphIcon(
-                        Glyph.body,
-                        color: p.muscle,
-                        size: Sizes.tileGlyph,
-                      ),
-                      GlyphIcon(
-                        DayFocus.of(
-                          days[i % days.length],
-                          state.builtins,
-                        ).glyph,
-                        color: p.accent,
-                        size: Sizes.tileGlyph,
-                      ),
-                    ],
-                  ),
+        for (final (i, day) in program.days.indexed)
+          GroupRow(
+            first: i == 0,
+            children: [
+              ExcludeSemantics(
+                child: Stack(
+                  children: [
+                    GlyphIcon(
+                      Glyph.body,
+                      color: p.muscle,
+                      size: Sizes.tileGlyph,
+                    ),
+                    GlyphIcon(
+                      DayFocus.of(day, state.builtins).glyph,
+                      color: p.accent,
+                      size: Sizes.tileGlyph,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: Space.xs,
-                    children: [
-                      Txt(
-                        '${_names[wd - 1]}: ${days[i % days.length].title}',
-                        TextStyles.body,
-                      ),
-                      Wrap(
-                        spacing: Space.xs,
-                        runSpacing: Space.xs,
-                        children: [
-                          for (final g in dayGroups(
-                            state,
-                            program,
-                            days[i % days.length],
-                          ))
-                            Tag(g.label),
-                        ],
-                      ),
-                    ],
-                  ),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Space.xs,
+                  children: [
+                    Txt(day.title, TextStyles.body),
+                    Wrap(
+                      spacing: Space.xs,
+                      runSpacing: Space.xs,
+                      children: [
+                        for (final g in dayGroups(state, program, day))
+                          Tag(g.label),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
       ],
     );
   }
