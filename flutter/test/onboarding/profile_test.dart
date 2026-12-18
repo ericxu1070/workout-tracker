@@ -3,12 +3,18 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
+import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/exercises/weigh_in.dart' show WeighInNumber;
+import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/profile.dart';
+import 'package:repsilon/settings_ui/rows.dart' show CheckRow;
 import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/strength_ui/strength_screen.dart' show BirthYear;
+import 'package:repsilon/ui/components.dart' show PillButton, StepSlider;
+import 'package:repsilon/ui/icons.dart' show GlyphIcon;
 
 import '../exercises/exercises_test.dart' show show, tapSegment;
 import '../history/fixtures.dart' as fx;
@@ -21,10 +27,10 @@ Finder card() => find.text('Finish your profile');
 
 void main() {
   testWidgets('profile.card: setup ended here leaves Your body, Body weight '
-      'and Reminders on Home; each opens where it is asked and leaves the '
-      'card once answered; Not now puts the card away', (tester) async {
-    final rig = await at(tester, OnboardingStep.startingWeights);
-    await tapText(tester, 'Continue');
+      'and Reminders on Home; opening one and backing out leaves it there, '
+      'each leaves once its answer is saved, and Not now puts the card away '
+      '(Eric 2026-12-17)', (tester) async {
+    final rig = await at(tester, OnboardingStep.program);
     await tapText(tester, 'Later');
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(card(), findsOneWidget);
@@ -35,25 +41,126 @@ void main() {
     await tapText(tester, 'Your body');
     expect(find.text('Gender'), findsOneWidget);
     await tapText(tester, 'Female');
-    expect(rig.prefs.bodyFemale, isTrue);
-    await tapLabel(tester, 'Back');
+    expect(Figure.shape, 'female');
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(Figure.shape, 'male');
+    expect(rig.prefs.bodyFemale, isFalse);
+    expect(find.text('Your body'), findsOneWidget);
+    expect(rig.prefs.profileBody, isFalse);
+
+    await tapText(tester, 'Your body');
+    await tapText(tester, 'Female');
+    await tapText(tester, 'Normal');
+    await tapText(tester, 'Save');
     expect(find.text('Your body'), findsNothing);
+    expect(rig.prefs.bodyFemale, isTrue);
+    expect(rig.prefs.bodyBuild, 'normal');
     expect(rig.prefs.profileBody, isTrue);
 
     await tapText(tester, 'Reminders');
     expect(find.text('Weigh-in'), findsOneWidget);
-    expect(rig.prefs.profileReminders, isTrue);
+    await tapLabel(tester, 'Back');
+    expect(find.text('Reminders'), findsOneWidget);
+    expect(rig.prefs.profileReminders, isFalse);
+
+    await tapText(tester, 'Reminders');
+    await tapLabel(tester, 'Workout reminder');
+    expect(rig.prefs.workoutReminder, isTrue);
     await tapLabel(tester, 'Back');
     expect(find.text('Reminders'), findsNothing);
+    expect(rig.prefs.profileReminders, isTrue);
 
     await tapText(tester, 'Body weight');
-    expect(find.textContaining('Save'), findsWidgets);
+    expect(find.text('Log weight'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await settle(tester);
+    expect(find.text('Body weight'), findsOneWidget);
 
     await tapText(tester, 'Not now');
     expect(card(), findsNothing);
     expect(rig.prefs.profileClosed, isTrue);
+  });
+
+  testWidgets('profile.reminders: on a fresh install every reminder starts '
+      'off, whether the setup ends with Later or Leave setup '
+      '(Eric 2026-12-17)', (tester) async {
+    List<bool> all(Prefs p) => [
+      p.workoutReminder,
+      p.weighInReminder,
+      p.mealReminder,
+      p.stretchReminder,
+      p.waterReminder,
+    ];
+    Future<Rig> fresh(OnboardingStep step) async {
+      final store = MemoryStore();
+      Prefs(store)
+        ..onboarding = step.saved
+        ..startRemindersOff();
+      final rig = Rig(prefStore: store);
+      await launch(tester, rig);
+      return rig;
+    }
+
+    final later = await fresh(OnboardingStep.program);
+    await tapText(tester, 'Later');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(all(later.prefs), everyElement(isFalse));
+    expect(later.alarms.reminders, isEmpty);
+
+    final left = await fresh(OnboardingStep.goals);
+    await tapLabel(tester, 'Leave setup');
+    await tapText(tester, 'Leave');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(all(left.prefs), everyElement(isFalse));
+    expect(left.alarms.reminders, isEmpty);
+  });
+
+  testWidgets('profile.weight: a first weigh-in starts empty with Save off, '
+      'and a typed weight saves without Done (Eric 2026-12-17)', (
+    tester,
+  ) async {
+    final rig = Rig(log: started())..prefs.profileDue = true;
+    await launch(tester, rig);
+    await tapText(tester, 'Body weight');
+    expect(find.text('Log weight'), findsOneWidget);
+    expect(find.textContaining('170'), findsNothing);
+    expect(find.byType(StepSlider), findsNothing);
+    final field = find.descendant(
+      of: find.byType(WeighInNumber),
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+    expect(tester.widget<EditableText>(field).controller.text, isEmpty);
+    PillButton save() =>
+        tester.widget(find.widgetWithText(PillButton, 'Save').last);
+    expect(save().enabled, isFalse);
+    await tester.enterText(field, '18');
+    await tester.pump();
+    expect(save().enabled, isFalse);
+    await tester.enterText(field, '200');
+    await tester.pump();
+    expect(find.text('Save 200.0 lb'), findsOneWidget);
+    for (final unread in ['2000', '']) {
+      await tester.enterText(field, unread);
+      await tester.pump();
+      expect(save().enabled, isFalse, reason: unread);
+      expect(find.text('Save 200.0 lb'), findsNothing, reason: unread);
+    }
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tapText(tester, 'Body weight');
+    expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+    expect(tester.widget<EditableText>(field).controller.text, isEmpty);
+    expect(save().enabled, isFalse);
+    await tester.enterText(field, '182.4');
+    await tester.pump();
+    expect(find.text('Save 182.4 lb'), findsOneWidget);
+    await tester.tap(find.text('Save 182.4 lb'));
+    await settle(tester);
+    expect(rig.model.state.weighIns().single.lb, 182.4);
+    expect(find.text('Body weight'), findsNothing);
   });
 
   testWidgets('profile.card: an install set up before this version answered '
@@ -104,18 +211,47 @@ void main() {
     expect(find.text('Your body'), findsNothing);
   });
 
-  testWidgets('profile.body: Gender, Build and Birth year write at once; held '
-      'steppers repeat and speed up; the year types, and a year out of range '
-      'or none cannot be saved', (tester) async {
+  testWidgets('profile.body: nothing is chosen at first and Back writes '
+      'nothing; Save waits for Gender and Build and writes them with the '
+      'birth year; held steppers repeat and speed up; the year types, and '
+      'a year out of range or none cannot be set (Eric 2026-12-17)', (
+    tester,
+  ) async {
     final host = settings.Host(build: []);
     await tester.pumpWidget(
       settings.app(host, page: (_) => ProfileBodyPage(model: host.model)),
     );
     await settings.settle(tester);
     final prefs = host.model.prefs;
-    expect(prefs.profileBody, isTrue);
+    expect(prefs.profileBody, isFalse);
+    for (final name in [
+      'Male',
+      'Female',
+      'Athletic',
+      'Bodybuilder',
+      'Normal',
+    ]) {
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(name),
+            matching: find.byType(CheckRow),
+          ),
+          matching: find.byType(GlyphIcon),
+        ),
+        findsNothing,
+        reason: name,
+      );
+    }
+    PillButton save() => tester.widget(find.widgetWithText(PillButton, 'Save'));
+    expect(save().enabled, isFalse);
+    await tapText(tester, 'Male');
+    expect(save().enabled, isFalse);
     await tapText(tester, 'Bodybuilder');
-    expect(prefs.bodyBuild, 'bodybuilder');
+    expect(save().enabled, isTrue);
+    expect(Figure.shape, 'male-bodybuilder');
+    expect(prefs.bodyBuild, 'athletic');
+    expect(prefs.profileBody, isFalse);
 
     final earlier = find.bySemanticsLabel('Earlier birth year').last;
     await tester.ensureVisible(earlier);
@@ -125,7 +261,8 @@ void main() {
     await g.up();
     await settings.settle(tester);
     final today = host.model.now().date.year;
-    expect(prefs.birthYear, today - 30 - 23);
+    expect(prefs.birthYear, isNull);
+    expect(find.text('${today - 30 - 23}'), findsOneWidget);
 
     Future<void> typeYear(String v) async {
       await tester.enterText(
@@ -140,13 +277,17 @@ void main() {
 
     final plain = 'Enter a year from ${today - 90} to ${today - 13}.';
     await typeYear('1985');
-    expect(prefs.birthYear, 1985);
     expect(find.text(plain), findsNothing);
     for (final bad in ['1900', '${today + 1}', '19', '']) {
       await typeYear(bad);
-      expect(prefs.birthYear, 1985, reason: bad);
       expect(find.text(plain), findsOneWidget, reason: bad);
     }
+    await typeYear('1985');
+    await tapText(tester, 'Save');
+    expect(prefs.bodyFemale, isFalse);
+    expect(prefs.bodyBuild, 'bodybuilder');
+    expect(prefs.birthYear, 1985);
+    expect(prefs.profileBody, isTrue);
   });
 
   test('onboarding.measure: the step log keeps the newest lines beside the '
@@ -157,18 +298,18 @@ void main() {
     final prefs = Prefs(MemoryStore())..level = 'noob';
     final log = StepLog(file, clock: () => DateTime.utc(2030, 3, 11, 16));
     for (var i = 0; i < StepLog.cap + 5; i++) {
-      log.add(OnboardingStep.values[i % 8], StepMark.shown, prefs);
+      log.add(OnboardingStep.values[i % 6], StepMark.shown, prefs);
     }
     await log.flushed;
     final lines = file.readAsLinesSync();
     expect(lines, hasLength(StepLog.cap));
     expect(
       lines.first,
-      '{"at":"2030-03-11T16:00:00.000Z","step":"Days","mark":"shown",'
+      '{"at":"2030-03-11T16:00:00.000Z","step":"Program","mark":"shown",'
       '"level":"noob"}',
     );
     final again = StepLog(file);
-    again.add(OnboardingStep.finish, StepMark.left, prefs);
+    again.add(OnboardingStep.program, StepMark.left, prefs);
     await again.flushed;
     expect(file.readAsLinesSync(), hasLength(StepLog.cap));
     expect(file.readAsLinesSync().last, contains('"mark":"left"'));

@@ -12,6 +12,7 @@ import 'package:repsilon/ui/celebration.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
 
+import '../form_ui/figure_ready.dart' show figuresHere;
 import 'celebration_test.dart' show lifted;
 import 'harness.dart';
 
@@ -123,11 +124,69 @@ void main() {
       for (final i in [1, 2]) {
         h.wait(60);
         await tapWrite(tester, 'Log Squat set $i');
+        await answerEffort(tester);
       }
       h.wait(75);
       await tester.pump(const Duration(seconds: 1));
       await whole(tester, width);
       await shot(tester, 'in-progress-$look');
+      await close(tester);
+    });
+
+    testWidgets('form once $look', (tester) async {
+      figuresHere();
+      final h = gzclp();
+      h.prefs.level = 'noob';
+      h.seed(Commands.start(h.state, h.clock));
+      await show(tester, h);
+      await tester.pump();
+      await tester.pump();
+      expect(h.prefs.formSeen, {'squat'});
+      await shot(tester, 'form-once-$look');
+      await close(tester);
+    });
+
+    Host light({bool allowed = true}) {
+      final h = Host(AppState())..alarms.allowed = allowed;
+      h.seed(Commands.setupLight(h.state));
+      h.seed(Commands.start(h.state, h.clock));
+      return h;
+    }
+
+    testWidgets('first set light $look', (tester) async {
+      await show(tester, light());
+      await shot(tester, 'first-set-light-$look');
+      await close(tester);
+    });
+
+    testWidgets('effort $look', (tester) async {
+      final h = light();
+      await show(tester, h);
+      h.wait(60);
+      await tapWrite(tester, 'Log Squat set 1');
+      await tester.pump(const Duration(seconds: 1));
+      await shot(tester, 'effort-$look');
+      await close(tester);
+    });
+
+    testWidgets('rest warm up $look', (tester) async {
+      final h = light(allowed: false);
+      await show(tester, h);
+      h.wait(60);
+      await tapWrite(tester, 'Log Squat set 1');
+      await answerEffort(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await shot(tester, 'rest-warm-up-$look');
+      await close(tester);
+    });
+
+    testWidgets('swap $look', (tester) async {
+      final h = gzclp();
+      h.seed(Commands.start(h.state, h.clock));
+      await show(tester, h);
+      await tapText(tester, 'Swap');
+      await tester.pump(const Duration(seconds: 1));
+      await shot(tester, 'swap-$look');
       await close(tester);
     });
 

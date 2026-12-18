@@ -52,22 +52,20 @@ void main() {
       'their own Back', (tester) async {
     await launch(tester, weighed());
     await tapText(tester, 'Start workout');
-    expect(find.byType(LiftingScreen), findsOneWidget);
+    expect(find.byType(SessionScreen), findsOneWidget);
+    await backFrom(tester, WorkoutFlow);
+    await tapText(tester, 'Resume workout');
+    expect(find.byType(SessionScreen), findsOneWidget);
     await backFrom(tester, WorkoutFlow);
 
-    await tapText(tester, 'Start workout');
+    await launch(tester, weighed(today: true));
+    await tapText(tester, 'Train again');
+    expect(find.byType(LiftingScreen), findsOneWidget);
+    await backFrom(tester, WorkoutFlow);
+    await tapText(tester, 'Train again');
     await tapText(tester, 'Start or log');
     await tapText(tester, 'Log top sets');
     expect(find.byType(TopSetsScreen), findsOneWidget);
-    await backFrom(tester, WorkoutFlow);
-
-    await tapText(tester, 'Resume workout');
-    await tapText(tester, 'Cancel');
-    expect(find.byType(LiftingScreen), findsOneWidget);
-    await tapText(tester, 'Start or log');
-    await tapText(tester, 'Start workout');
-    await tapText(tester, 'Save and continue');
-    expect(find.byType(SessionScreen), findsOneWidget);
     await backFrom(tester, WorkoutFlow);
   });
 }

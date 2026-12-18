@@ -1,6 +1,6 @@
 # 83. Quick log and Top sets open over the tab; a workout bar and one workout notification follow an open workout
 
-Status: Accepted (Eric, 2026-12-16). Flutter port. Supersedes ADR 49's bullet on `WorkoutAction` (the workout page running Quick log, Program or Top sets once it opens). Replaces the "Rest countdown" notification of `notif.rest-countdown`.
+Status: Accepted (Eric, 2026-12-16). Flutter port. Supersedes ADR 49's bullet on `WorkoutAction` (the workout page running Quick log, Program or Top sets once it opens). Replaces the "Rest countdown" notification of `notif.rest-countdown`. Amended by ADR 88 (Eric, 2026-12-17): a missing weight starts light instead of asking, and notifications are asked at the first rest.
 
 ## Context
 

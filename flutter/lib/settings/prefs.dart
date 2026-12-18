@@ -164,6 +164,15 @@ final class Prefs {
   String get restLabel => _get(_p, 'rest_label', '');
   set restLabel(String v) => _set(_p, 'rest_label', v);
 
+  /// Whether a rest that runs out buzzes through the "Rest over"
+  /// notification. The Flutter app's own setting (ADR 88).
+  bool get restAlerts => _get(_p, 'rest_alerts', true);
+  set restAlerts(bool v) => _set(_p, 'rest_alerts', v);
+
+  /// Whether the first rest already asked to allow notifications (ADR 88).
+  bool get restAsked => _get(_p, 'rest_asked', false);
+  set restAsked(bool v) => _set(_p, 'rest_asked', v);
+
   bool get warmups => _get(_p, 'warmups', true);
   set warmups(bool v) => _set(_p, 'warmups', v);
 
@@ -221,6 +230,45 @@ final class Prefs {
   };
   set weekTime(String? v) => _set(_p, 'week_time', v ?? '');
 
+  /// Where the setup's user trains, a `Place` name; null until chosen.
+  String? get place => switch (_get(_p, 'place', '')) {
+    '' => null,
+    final t => t,
+  };
+  set place(String? v) => _set(_p, 'place', v ?? '');
+
+  /// The setup's own log lines, written to the log only once the setup
+  /// ends (ADR 78); empty when there are none.
+  String get setupDraft => _get(_p, 'setup_draft', '');
+  set setupDraft(String v) => _set(_p, 'setup_draft', v);
+
+  /// The setup's starting weights and typed 5RMs as JSON; empty for none.
+  String get setupWeights => _get(_p, 'setup_weights', '');
+  set setupWeights(String v) => _set(_p, 'setup_weights', v);
+
+  /// The step the setup was left on, which Home's "Finish setup" card
+  /// resumes; null when there is none to finish.
+  String? get setupLeft => switch (_get(_p, 'setup_left', '')) {
+    '' => null,
+    final t => t,
+  };
+  set setupLeft(String? v) => _set(_p, 'setup_left', v ?? '');
+
+  /// The lifts whose form a noob's workout has opened once (ADR 89).
+  Set<String> get formSeen => {
+    for (final id in _get(_p, 'form_seen', '').split(','))
+      if (id.isNotEmpty) id,
+  };
+  set formSeen(Set<String> v) => _set(_p, 'form_seen', v.join(','));
+
+  /// The day the setup ended, which Home's "First 30 days" card counts
+  /// from; null before it or once the card is put away (ADR 89).
+  String? get firstMonth => switch (_get(_p, 'first_month', '')) {
+    '' => null,
+    final d => d,
+  };
+  set firstMonth(String? v) => _set(_p, 'first_month', v ?? '');
+
   /// Whether Your body, which left the setup, was asked (ADR 86).
   bool get profileBody => _get(_p, 'profile_body', false);
   set profileBody(bool v) => _set(_p, 'profile_body', v);
@@ -238,7 +286,20 @@ final class Prefs {
   bool get profileClosed => _get(_p, 'profile_closed', false);
   set profileClosed(bool v) => _set(_p, 'profile_closed', v);
 
-  bool get weighInReminder => _get(_p, 'weigh_in_reminder', true);
+  /// Whether Weigh-in and Meals start off, as on an install that began
+  /// with no log and no reminder set; an older install keeps them on
+  /// (ADR 87).
+  bool get remindersStartOff => _get(_p, 'reminders_start_off', false);
+
+  /// Marks a fresh install, whose reminders all start off, when no
+  /// reminder was ever set.
+  void startRemindersOff() {
+    if (_p['weigh_in_reminder'] == null && _p['meal_reminder'] == null) {
+      _set(_p, 'reminders_start_off', true);
+    }
+  }
+
+  bool get weighInReminder => _get(_p, 'weigh_in_reminder', !remindersStartOff);
   set weighInReminder(bool v) => _set(_p, 'weigh_in_reminder', v);
 
   int get weighInMinutes => _get(_p, 'weigh_in_minutes', 7 * 60);
@@ -247,7 +308,9 @@ final class Prefs {
   int get workoutMode => _get(_p, 'workout_mode', 0);
   set workoutMode(int v) => _set(_p, 'workout_mode', v);
 
-  int get cardioGoalMin => _get(_p, 'cardio_goal_min', 150);
+  static const cardioGoalDefault = 150;
+
+  int get cardioGoalMin => _get(_p, 'cardio_goal_min', cardioGoalDefault);
   set cardioGoalMin(int v) => _set(_p, 'cardio_goal_min', v);
 
   bool get autoAdaptWeights => _get(_p, 'auto_adapt_weights', false);
@@ -269,7 +332,7 @@ final class Prefs {
   int get waterRemindedMillis => _get(_p, 'water_reminded_millis', 0);
   set waterRemindedMillis(int v) => _set(_p, 'water_reminded_millis', v);
 
-  bool get mealReminder => _get(_p, 'meal_reminder', true);
+  bool get mealReminder => _get(_p, 'meal_reminder', !remindersStartOff);
   set mealReminder(bool v) => _set(_p, 'meal_reminder', v);
 
   bool get scanNoticeSeen => _get(_p, 'scan_notice_seen', false);
@@ -277,6 +340,13 @@ final class Prefs {
 
   bool get stretchReminder => _get(_p, 'stretch_reminder', false);
   set stretchReminder(bool v) => _set(_p, 'stretch_reminder', v);
+
+  bool get workoutReminder => _get(_p, 'workout_reminder', false);
+  set workoutReminder(bool v) => _set(_p, 'workout_reminder', v);
+
+  int get workoutReminderMinutes =>
+      _get(_p, 'workout_reminder_minutes', 17 * 60);
+  set workoutReminderMinutes(int v) => _set(_p, 'workout_reminder_minutes', v);
 
   int get stretchReminderMinutes =>
       _get(_p, 'stretch_reminder_minutes', 20 * 60);

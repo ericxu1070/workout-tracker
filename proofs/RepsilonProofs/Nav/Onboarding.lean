@@ -3,18 +3,21 @@ import Mathlib.Tactic
 namespace Repsilon.Nav.Setup
 
 def steps : List String :=
-  ["Account", "Level", "Goals", "Time", "Program", "Days", "StartingWeights", "Finish"]
+  ["Account", "Level", "Goals", "Time", "Place", "Program"]
 
 def cut : List String := ["Look", "Body", "BodyWeight", "Reminders"]
 
+def moved : List String := ["Days", "StartingWeights", "Finish"]
+
 inductive Mark where
-  | shown | finished | skipped | left
+  | shown | finished | skipped | back | left
 deriving DecidableEq, Repr
 
 def Mark.name : Mark → String
   | .shown => "shown"
   | .finished => "finished"
   | .skipped => "skipped"
+  | .back => "back"
   | .left => "left"
 
 def scr (sc : List ℕ) (i : ℕ) : ℕ := max 1 (sc.getD i 1)
@@ -25,6 +28,7 @@ structure Flow where
   pos : Option (ℕ × ℕ)
   log : List (ℕ × Mark)
   answers : List (ℕ × ℕ)
+  paused : Option ℕ
 deriving DecidableEq, Repr
 
 def shownOf (dest from_ : Option (ℕ × ℕ)) : List (ℕ × Mark) :=
@@ -36,24 +40,35 @@ def shownOf (dest from_ : Option (ℕ × ℕ)) : List (ℕ × Mark) :=
 def Flow.go (f : Flow) (dest : Option (ℕ × ℕ)) : Flow :=
   { f with pos := dest, log := f.log ++ shownOf dest f.pos }
 
+def Flow.mark (f : Flow) (s : ℕ) (m : Mark) : Flow :=
+  { f with log := f.log ++ [(s, m)] }
+
 def Flow.next (sc : List ℕ) (f : Flow) (s q : ℕ) (skip : Bool) : Flow :=
   if f.pos = some (s, q) then
     if q + 1 < scr sc s then f.go (some (s, q + 1))
+    else if s + 1 < sc.length then
+      (f.mark s (if skip then .skipped else .finished)).go (some (s + 1, 0))
     else
-      ({ f with log := f.log ++ [(s, if skip then .skipped else .finished)] } : Flow).go
-        (if s + 1 < sc.length then some (s + 1, 0) else none)
+      { (f.mark s (if skip then .skipped else .finished)).go none with paused := none }
   else f
 
 def Flow.back (sc : List ℕ) (f : Flow) : Flow :=
   match f.pos with
-  | some (s, q + 1) => f.go (some (s, q))
-  | some (s + 1, 0) => f.go (some (s, scr sc s - 1))
+  | some (s, q + 1) => (f.mark s .back).go (some (s, q))
+  | some (s + 1, 0) => (f.mark (s + 1) .back).go (some (s, scr sc s - 1))
   | _ => f
 
 def Flow.leave (f : Flow) : Flow :=
   match f.pos with
-  | some (s, _) => { f with pos := none, log := f.log ++ [(s, .left)] }
+  | some (s, _) => { f with pos := none, log := f.log ++ [(s, .left)], paused := some s }
   | none => f
+
+def Flow.reopen (f : Flow) : Flow :=
+  match f.paused with
+  | some s => { f.go (some (s, 0)) with paused := none }
+  | none => f
+
+def Flow.dismiss (f : Flow) : Flow := { f with paused := none }
 
 def Flow.answer (f : Flow) (a : ℕ) : Flow :=
   match f.pos with
@@ -63,12 +78,16 @@ def Flow.answer (f : Flow) (a : ℕ) : Flow :=
 def resume (saved : Option String) (hasLog : Bool) : Option ℕ :=
   match saved with
   | none => if hasLog then none else some 0
-  | some n => if n = "done" ∨ n ∈ cut then none else some ((steps.idxOf? n).getD 0)
+  | some n =>
+    if n = "done" ∨ n ∈ cut then none
+    else if n ∈ moved then some (steps.length - 1)
+    else some ((steps.idxOf? n).getD 0)
 
-def Flow.start (at_ : Option ℕ) (log : List (ℕ × Mark)) (answers : List (ℕ × ℕ)) : Flow :=
+def Flow.start (at_ : Option ℕ) (log : List (ℕ × Mark)) (answers : List (ℕ × ℕ))
+    (paused : Option ℕ) : Flow :=
   match at_ with
-  | some s => ⟨some (s, 0), log ++ [(s, .shown)], answers⟩
-  | none => ⟨none, log, answers⟩
+  | some s => ⟨some (s, 0), log ++ [(s, .shown)], answers, paused⟩
+  | none => ⟨none, log, answers, paused⟩
 
 def Flow.saved (f : Flow) : String :=
   match f.pos with
@@ -87,7 +106,7 @@ theorem next_moves_once (sc : List ℕ) (f : Flow) (s q : ℕ) (k k' : Bool) :
   unfold Flow.next
   by_cases h : f.pos = some (s, q)
   · simp only [h, ite_true]
-    split_ifs with h1 h2 <;> simp_all [Flow.go]
+    split_ifs with h1 h2 <;> simp_all [Flow.go, Flow.mark]
   · simp [h]
 
 theorem next_moves_one_screen (sc : List ℕ) (f : Flow) (s q : ℕ) (k : Bool)
@@ -124,13 +143,23 @@ theorem back_on_the_first_screen_stays (sc : List ℕ) (f : Flow) (h : f.pos = s
     f.back sc = f := by
   simp [Flow.back, h]
 
+theorem back_is_marked (sc : List ℕ) (f : Flow) (s q : ℕ) (h : f.pos = some (s, q))
+    (moves : s ≠ 0 ∨ q ≠ 0) : (s, Mark.back) ∈ (f.back sc).log := by
+  unfold Flow.back
+  rw [h]
+  rcases q with _ | q
+  · rcases s with _ | s
+    · omega
+    · simp [Flow.go, Flow.mark]
+  · simp [Flow.go, Flow.mark]
+
 theorem back_after_next_returns (sc : List ℕ) (f : Flow) (s q : ℕ) (k : Bool)
     (h : f.pos = some (s, q)) (hw : f.wf sc) (more : q + 1 < scr sc s ∨ s + 1 < sc.length) :
     ((f.next sc s q k).back sc).pos = f.pos := by
   obtain ⟨_, hq⟩ := hw s q h
   unfold Flow.next
   simp only [h, ite_true]
-  split_ifs with h1 h2 <;> simp [Flow.back, Flow.go, h] <;> omega
+  split_ifs with h1 h2 <;> simp [Flow.back, Flow.go, Flow.mark, h] <;> omega
 
 theorem leave_keeps_every_answer (f : Flow) : f.leave.answers = f.answers := by
   unfold Flow.leave; split <;> rfl
@@ -142,15 +171,32 @@ theorem next_keeps_every_answer (sc : List ℕ) (f : Flow) (s q : ℕ) (k : Bool
 theorem back_keeps_every_answer (sc : List ℕ) (f : Flow) : (f.back sc).answers = f.answers := by
   unfold Flow.back; split <;> rfl
 
+theorem reopen_keeps_every_answer (f : Flow) : f.reopen.answers = f.answers := by
+  unfold Flow.reopen; split <;> rfl
+
+theorem dismiss_keeps_every_answer (f : Flow) : f.dismiss.answers = f.answers := rfl
+
 theorem leave_ends_setup (f : Flow) : f.leave.pos = none := by
   unfold Flow.leave; split <;> simp_all
 
+theorem reopen_after_leave_returns (f : Flow) (s q : ℕ) (h : f.pos = some (s, q)) :
+    f.leave.reopen.pos = some (s, 0) := by
+  simp [Flow.leave, Flow.reopen, Flow.go, h]
+
+theorem dismiss_then_reopen_stays (f : Flow) : f.dismiss.reopen = f.dismiss := by
+  simp [Flow.dismiss, Flow.reopen]
+
 theorem resume_restarts_unknown (n : String) (h1 : n ≠ "done") (h2 : n ∉ cut)
-    (h3 : n ∉ steps) : resume (some n) false = some 0 := by
-  simp [resume, h1, h2, List.idxOf?_eq_none_iff.mpr h3]
+    (h3 : n ∉ moved) (h4 : n ∉ steps) : resume (some n) false = some 0 := by
+  simp [resume, h1, h2, h3, List.idxOf?_eq_none_iff.mpr h4]
 
 theorem cut_steps_resume_done (n : String) (h : n ∈ cut) (b : Bool) : resume (some n) b = none := by
   simp [resume, h]
+
+theorem moved_steps_resume_on_the_plan (n : String) (h : n ∈ moved) (b : Bool) :
+    resume (some n) b = some (steps.idxOf "Program") := by
+  simp only [moved, List.mem_cons, List.mem_nil_iff, or_false] at h
+  rcases h with rfl | rfl | rfl <;> rfl
 
 theorem resume_lands_on_its_step :
     ∀ i : Fin steps.length, resume (some (steps.get i)) false = some i.val := by

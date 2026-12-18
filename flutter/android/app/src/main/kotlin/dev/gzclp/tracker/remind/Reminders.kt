@@ -28,7 +28,8 @@ enum class HabitKind(val requestCode: Int, val channelId: String, val channelNam
     WEIGH_IN(1, "weigh_in", "Weigh-in reminder", R.drawable.ic_stat_weight),
     MEAL(2, "meal", "Meal reminder", R.drawable.ic_stat_meal),
     STRETCH(3, "stretch", "Stretch reminder", R.drawable.ic_stat_stretch),
-    WATER(4, "water", "Water reminder", R.drawable.ic_stat_water);
+    WATER(4, "water", "Water reminder", R.drawable.ic_stat_water),
+    WORKOUT(5, "workout", "Workout reminder", R.drawable.ic_stat_rest);
 
     val notice: Notice get() = Notice.valueOf(name)
 }
@@ -82,6 +83,7 @@ object Reminders {
                 post(context, kind, "No $meal logged", "Take a photo before you eat.", Alarms.openApp(context, 0))
             }
             HabitKind.STRETCH -> post(context, kind, "No stretch today", "Start a stretch routine.", Alarms.openApp(context, 0))
+            HabitKind.WORKOUT -> post(context, kind, "Workout today", "Start today's workout.", Alarms.openApp(context, 0))
             HabitKind.WATER -> {
                 val last = AlarmStore.read(context).optLong("waterReminded", 0).takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(now.zone) }
                 if (last != null && last.toLocalDate() == now.toLocalDate() && ChronoUnit.MINUTES.between(last, now) in 0 until WATER_GAP_MIN) return

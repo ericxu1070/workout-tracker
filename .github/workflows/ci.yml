@@ -185,7 +185,7 @@ jobs:
           echo "ios result=$RESULT started=${STARTED:-unset} passed=${PASSED:-unset}"
           if [ "$PASSED" = true ]; then echo "iOS passed."; exit 0; fi
           if [ "$STARTED" = true ]; then echo "::error::The iOS job ran and failed."; exit 1; fi
-          echo "::warning::No macOS runner picked up the iOS job, so iOS was not tested on this run (docs/adr/0087-ci-failures-that-are-not-the-change.md)."
+          echo "::warning::No macOS runner picked up the iOS job, so iOS was not tested on this run (docs/adr/0096-ci-failures-that-are-not-the-change.md)."
 
   test:
     name: test (${{ matrix.variant }})

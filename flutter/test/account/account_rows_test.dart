@@ -331,7 +331,7 @@ void main() {
       return said;
     }
 
-    testWidgets('onboarding.account: Skip and Sign in', (tester) async {
+    testWidgets('onboarding.account: Start fresh and Sign in', (tester) async {
       final said = await step(tester, const AccountUi());
       expect(
         find.text(
@@ -339,12 +339,12 @@ void main() {
         ),
         findsNothing,
       );
-      await tester.tap(find.text('Skip'));
+      await tester.tap(find.text('Start fresh'));
       await tester.tap(find.text('Sign in'));
       expect(said, ['next', 'signIn']);
 
       final reading = await step(tester, const AccountUi(), reading: true);
-      await tester.tap(find.text('Skip'));
+      await tester.tap(find.text('Start fresh'));
       await tester.tap(find.text('Sign in'));
       expect(reading, isEmpty);
     });

@@ -159,6 +159,17 @@ void main() {
       expect(colorOf(tester, 'Sync failed'), Palettes.darkBlue.red);
     });
 
+    testWidgets('reminders count the workout reminder, and on a fresh '
+        'install start Off (Eric 2026-12-17)', (tester) async {
+      final host = Host();
+      host.model.changeSettings((p) => p.startRemindersOff());
+      await root(tester, host);
+      expect(text('Off'), findsOneWidget);
+      host.model.changeSettings((p) => p.workoutReminder = true);
+      await tester.pump();
+      expect(text('1 on'), findsOneWidget);
+    });
+
     testWidgets('Settings has no Save meal photos row: every meal photo '
         'is in the gallery', (tester) async {
       await root(tester, Host());
@@ -415,6 +426,20 @@ void main() {
       expect(p.autoAdaptWeights, isTrue);
       expect(host.written(), isEmpty);
       expect(Plates.sizes, hasLength(8));
+    });
+
+    testWidgets('Rest alerts turned back on asks for notifications once', (
+      tester,
+    ) async {
+      final host = Host(allowed: false);
+      host.model.changeSettings((p) => p.restAlerts = false);
+      await page(tester, host, SettingsPage.lifting);
+      await tapLabel(tester, 'Rest alerts');
+      expect(host.model.prefs.restAlerts, isTrue);
+      expect(host.alarms.prompts, 1);
+      await tapLabel(tester, 'Rest alerts');
+      expect(host.model.prefs.restAlerts, isFalse);
+      expect(host.alarms.prompts, 1);
     });
   });
 

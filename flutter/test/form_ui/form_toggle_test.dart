@@ -56,6 +56,29 @@ void main() {
     expect(find.text('Show form'), findsOneWidget);
   });
 
+  testWidgets('workout.form-once: open opens it by itself once, when built '
+      'open or when open turns true, and tells onOpened once; an exercise '
+      'with no motion stays shut', (tester) async {
+    var opened = 0;
+    Widget toggle(bool open, [String id = 'squat']) =>
+        host(FormToggle(id, open: open, onOpened: () => opened++));
+    await tester.pumpWidget(toggle(false));
+    expect(find.text('Show form'), findsOneWidget);
+    await tester.pumpWidget(toggle(true));
+    await tester.pump();
+    expect(find.text('Hide form'), findsOneWidget);
+    expect(opened, 1);
+    await tester.pumpWidget(toggle(true));
+    await tester.pump();
+    expect(opened, 1);
+
+    await tester.pumpWidget(Container());
+    await tester.pumpWidget(toggle(true, 'no_such_motion'));
+    await tester.pump();
+    expect(find.byType(FormView), findsNothing);
+    expect(opened, 1);
+  });
+
   testWidgets('the open figure sits in a well as tall as a phone row is '
       'wide, since the figure scales with its shorter side', (tester) async {
     await tester.pumpWidget(

@@ -60,6 +60,7 @@ const _kinds = {
   HabitKind.meal: 'MEAL',
   HabitKind.stretch: 'STRETCH',
   HabitKind.water: 'WATER',
+  HabitKind.workout: 'WORKOUT',
 };
 
 const _actions = {

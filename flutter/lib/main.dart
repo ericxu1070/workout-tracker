@@ -28,6 +28,7 @@ import 'food/open_food_facts.dart';
 import 'food/scanner.dart';
 import 'food_ui/photos.dart';
 import 'history/deletes.dart';
+import 'home/first_month.dart';
 import 'home/home_screen.dart';
 import 'home/year_activity.dart' show YearView;
 import 'log/commands.dart';
@@ -329,7 +330,8 @@ class _RepsilonState extends State<Repsilon>
 
   /// The Track menu's bubbles, left to right: a swap is one line here.
   /// Workout blooms Quick log, Program and Top sets while no workout runs
-  /// and the program has started; otherwise it opens the workout page.
+  /// and the program has started; otherwise it opens the workout page,
+  /// starting the next workout when none runs.
   /// Quick log and Top sets open their sheet over the tab shown.
   List<TrackOption> _trackOptions(BuildContext context) {
     final s = model.state;
@@ -350,7 +352,7 @@ class _RepsilonState extends State<Repsilon>
       TrackOption(
         'Workout',
         Glyph.dumbbell,
-        (at) => workout(at, start: bloom),
+        (at) => workout(at, start: s.active == null),
         more: bloom
             ? [
                 TrackOption(
@@ -553,6 +555,13 @@ class _RepsilonState extends State<Repsilon>
       ? Sizes.tabBar + Space.sm
       : 0;
 
+  /// The workout bar's room and the fade over it, which the screens leave
+  /// clear so nothing ends under the fade (ADR 87).
+  double _fadedRoom(BuildContext context) => switch (_barRoom(context)) {
+    0 => 0,
+    final room => room + Glass.scrollEdge,
+  };
+
   /// [screen] with the workout bar's and the undo bar's room added under it
   /// while they show.
   Widget _aboveUndo(BuildContext context, Widget screen) {
@@ -560,7 +569,7 @@ class _RepsilonState extends State<Repsilon>
     return MediaQuery(
       data: m.copyWith(
         padding: m.padding.copyWith(
-          bottom: m.padding.bottom + _barRoom(context) + _undoRoom,
+          bottom: m.padding.bottom + _fadedRoom(context) + _undoRoom,
         ),
       ),
       child: screen,
@@ -589,6 +598,18 @@ class _RepsilonState extends State<Repsilon>
     );
   }
 
+  Widget? _firstMonth(Stamp now) {
+    final from = model.prefs.firstMonth;
+    if (from == null) return null;
+    final at = firstMonth(model.state, Day.parse(from), now.date);
+    if (at == null) return null;
+    return FirstMonthCard(
+      at,
+      perWeek: model.state.program.workoutsAWeek,
+      onClose: () => model.changeSettings((p) => p.firstMonth = null),
+    );
+  }
+
   Widget _screen(BuildContext context, Tab t, Stamp now) => switch (t) {
     Tab.home => HomeScreen(
       state: model.state,
@@ -603,8 +624,22 @@ class _RepsilonState extends State<Repsilon>
       yearView:
           YearView.values.asNameMap()[model.prefs.yearView] ?? YearView.lifting,
       onYearView: (v) => model.prefs.yearView = v.name,
-      onStart: () => pages.workout(context),
+      onStart: (start) async {
+        await SetupDraft.flush(model);
+        if (context.mounted) await pages.workout(context, start: start);
+      },
       onWeighIn: openWeighIn,
+      setup: onboarding.paused == null
+          ? null
+          : FinishSetupCard(
+              onOpen: () => setState(onboarding.reopen),
+              onClose: () async {
+                onboarding.dismiss();
+                await SetupDraft.flush(model);
+                if (mounted) setState(() {});
+              },
+            ),
+      firstMonth: _firstMonth(now),
       profile: _profile(context),
       onWater: () => pages.water(context),
       onMeals: () => pages.food(context),
@@ -681,16 +716,37 @@ class _RepsilonState extends State<Repsilon>
                   Positioned(
                     left: 0,
                     right: 0,
-                    bottom: Space.sm + TabFrame.space(context),
+                    bottom: 0,
                     child: SwapFade(
                       child: _barRoom(context) == 0
                           ? const SizedBox.shrink(key: ValueKey('no bar'))
-                          : WorkoutBar(
+                          : Column(
                               key: const ValueKey('bar'),
-                              state: model.state,
-                              prefs: model.prefs,
-                              now: model.now,
-                              onOpen: () => pages.workout(context),
+                              children: [
+                                SizedBox(
+                                  height: Glass.scrollEdge,
+                                  width: double.infinity,
+                                  child: ScrollEdge.fade(
+                                    RepsilonTheme.of(context),
+                                    up: true,
+                                  ),
+                                ),
+                                ColoredBox(
+                                  color: RepsilonTheme.of(context).bg,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom:
+                                          Space.sm + TabFrame.space(context),
+                                    ),
+                                    child: WorkoutBar(
+                                      state: model.state,
+                                      prefs: model.prefs,
+                                      now: model.now,
+                                      onOpen: () => pages.workout(context),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                     ),
                   ),

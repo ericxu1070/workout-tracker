@@ -136,9 +136,17 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 /// Taps the text [text], the last one shown when several are, scrolling it
-/// on screen first.
+/// on screen first, built or not.
 Future<void> tapText(WidgetTester tester, String text) async {
-  final f = find.text(text, findRichText: true).last;
+  final all = find.text(text, findRichText: true);
+  if (all.evaluate().isEmpty) {
+    await tester.dragUntilVisible(
+      all,
+      find.byType(Scrollable).last,
+      const Offset(0, -200),
+    );
+  }
+  final f = all.last;
   await tester.ensureVisible(f);
   await tester.pump();
   await tester.tap(f, warnIfMissed: false);

@@ -120,8 +120,15 @@ abstract final class Commands {
   /// Starts [state]'s program from the 5RMs typed, any of them or none:
   /// each of its exercises on a typed lift starts at [fromFiveRm], and every
   /// other one light, at [firstWeight], so no workout asks for a weight.
-  static List<Event> startProgram(AppState state, Map<Lift, int> fiveRm) {
-    if (fiveRm.isEmpty) return setupLight(state);
+  /// An exercise in [weights], by [weightKey], starts at that weight; then
+  /// the 5RMs are only `program_start`'s and every exercise starts as a
+  /// light start's does.
+  static List<Event> startProgram(
+    AppState state,
+    Map<Lift, int> fiveRm, [
+    Map<String, int> weights = const {},
+  ]) {
+    if (fiveRm.isEmpty && weights.isEmpty) return setupLight(state);
     final start = [
       ProgramStart(
         fiveRm: {
@@ -130,7 +137,7 @@ abstract final class Commands {
         },
         program: state.programId,
       ),
-      ...setup(fiveRm, state.programId).skip(1),
+      ...setup(weights.isEmpty ? fiveRm : const {}, state.programId).skip(1),
     ];
     var s = _fold(state, start);
     final events = [...start];
@@ -140,7 +147,10 @@ abstract final class Commands {
         final e = startingWeight(
           s,
           ex,
-          rm == null ? firstWeight(s.builtins, ex.id) : fromFiveRm(ex, rm),
+          weights[weightKey(ex.id, ex.tier)] ??
+              (rm == null
+                  ? firstWeight(s.builtins, ex.id)
+                  : fromFiveRm(ex, rm)),
         );
         events.addAll(e);
         s = _fold(s, e);
@@ -148,6 +158,9 @@ abstract final class Commands {
     }
     return events;
   }
+
+  /// The key of an exercise's starting weight: its id and its tier.
+  static String weightKey(String id, Tier tier) => '$id/${tier.id}';
 
   /// What [ex] starts at from its lift's 5RM [rm]: GZCLP's 85% at T1 and
   /// 65% at T2, a 3-week cycle's week 1 at 65%, and under a [Plan] the load
@@ -174,9 +187,9 @@ abstract final class Commands {
           : firstWeight(state.builtins, ex.id));
 
   /// Chooses program [id] and, once started, gives each of its exercises
-  /// with no weight its [firstWeight].
-  static List<Event> chooseLight(AppState state, String id) {
-    final chosen = chooseProgram(state, id);
+  /// with no weight its [firstWeight]; [perWeek] as [chooseProgram].
+  static List<Event> chooseLight(AppState state, String id, {int? perWeek}) {
+    final chosen = chooseProgram(state, id, perWeek: perWeek);
     return state.started && chosen.isNotEmpty
         ? [...chosen, ...lightWeights(_fold(state, chosen))]
         : chosen;
@@ -193,6 +206,20 @@ abstract final class Commands {
         events.addAll(e);
         s = _fold(s, e);
       }
+    }
+    return events;
+  }
+
+  /// [nextWeight] for each exercise of [state]'s next workout that has no
+  /// weight yet, so the workout opens with a light start filled in.
+  static List<Event> lightDay(AppState state, Plates plates) {
+    var s = state;
+    final events = <Event>[];
+    for (Exercise? ex; (ex = missingWeight(s)) != null;) {
+      final e = startingWeight(s, ex!, nextWeight(s, ex, plates));
+      if (e.isEmpty) break;
+      events.addAll(e);
+      s = _fold(s, e);
     }
     return events;
   }
@@ -412,8 +439,13 @@ abstract final class Commands {
         r,
   ];
 
-  static List<Event> chooseProgram(AppState state, String id) =>
-      id == state.programId ? const [] : [ProgramChosen(program: id)];
+  /// Puts [id] in use, planned at [perWeek] workouts a week when given,
+  /// else at its own.
+  static List<Event> chooseProgram(AppState state, String id, {int? perWeek}) =>
+      id == state.programId &&
+          (perWeek == null || perWeek == state.workoutsAWeek)
+      ? const []
+      : [ProgramChosen(program: id, perWeek: perWeek)];
 
   static List<Event> setIncrements(AppState state, Increments to) =>
       to.upperStep == state.increments.upperStep &&
@@ -495,7 +527,8 @@ abstract final class Commands {
   }) {
     final a = state.active;
     if (a == null) return const [];
-    final SetKey key = (exercise: ex.id, tier: ex.tier, setIndex: setIndex);
+    final key = a.keyAt(ex, setIndex);
+    if (key.exercise != ex.id) return const [];
     final existing = a.sets[key]?.event;
     final prev = sets != null
         ? null
@@ -629,17 +662,12 @@ abstract final class Commands {
   static List<Event> clearSet(AppState state, Exercise ex, int setIndex) {
     final a = state.active;
     if (a == null) return const [];
-    if (!a.sets.containsKey((
-      exercise: ex.id,
-      tier: ex.tier,
-      setIndex: setIndex,
-    ))) {
-      return const [];
-    }
+    final key = a.keyAt(ex, setIndex);
+    if (!a.sets.containsKey(key)) return const [];
     return [
       SetCleared(
         sessionId: a.id,
-        exercise: ex.id,
+        exercise: key.exercise,
         tier: ex.tier.id,
         setIndex: setIndex,
       ),
@@ -752,10 +780,15 @@ abstract final class Commands {
   }
 
   static List<int?> reps(AppState state, Exercise ex) {
-    final sets = state.active?.sets ?? const {};
+    final a = state.active;
     return [
       for (var i = 1; i <= ex.scheme.sets; i++)
-        sets[(exercise: ex.id, tier: ex.tier, setIndex: i)]?.event.count,
+        a == null || a.swaps.containsKey(ex.key)
+            ? null
+            : a
+                  .sets[(exercise: ex.id, tier: ex.tier, setIndex: i)]
+                  ?.event
+                  .count,
     ];
   }
 
@@ -937,7 +970,9 @@ abstract final class Commands {
   }
 
   static List<int?> _topReps(ActiveSession a, Exercise ex) {
-    final top = a.sets[(exercise: ex.id, tier: ex.tier, setIndex: 1)]?.event;
+    final top = a.swaps.containsKey(ex.key)
+        ? null
+        : a.sets[(exercise: ex.id, tier: ex.tier, setIndex: 1)]?.event;
     final count = top != null && top.weight >= (ex.weight ?? 0)
         ? top.count
         : null;
@@ -1114,13 +1149,23 @@ abstract final class Commands {
           ];
   }
 
-  static List<Event> swap(AppState state, Exercise ex, String name) {
+  /// Does [ex] as the exercise named [name] for this workout. As in Kotlin
+  /// only before a set of [ex] is logged, unless [keepSets]: the Dart
+  /// workout's Swap, which keeps the sets logged in the slot (ADR 88).
+  static List<Event> swap(
+    AppState state,
+    Exercise ex,
+    String name, {
+    bool keepSets = false,
+  }) {
     final a = state.active;
     if (a == null) return const [];
-    for (var i = 1; i <= ex.scheme.sets; i++) {
-      if (a.sets.containsKey((exercise: ex.id, tier: ex.tier, setIndex: i))) {
-        return const [];
-      }
+    if (!keepSets &&
+        [
+          for (var i = 1; i <= ex.scheme.sets; i++)
+            (exercise: ex.id, tier: ex.tier, setIndex: i),
+        ].any(a.sets.containsKey)) {
+      return const [];
     }
     final original = ex.swappedFrom ?? ex.id;
     final found = _findOrDefine(state, name);
@@ -1136,7 +1181,10 @@ abstract final class Commands {
       ...state.exercises(a.program, a.day),
       ...state.sessionExercises(),
     ].any((e) => e.id == id && e.tier == ex.tier);
-    return taken
+    final kept =
+        !(a.held[(original, ex.tier)] ?? const []).contains(id) &&
+        a.sets.keys.any((k) => k.exercise == id && k.tier == ex.tier);
+    return taken || kept
         ? const []
         : [
             ...define,
