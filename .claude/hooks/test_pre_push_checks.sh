@@ -26,6 +26,7 @@ expect() {
 
 run "$top" "git status"; expect "a command that is not a push passes" 0 $?
 run "$top" "git push --dry-run origin HEAD"; expect "a dry run is not checked" 0 $?
+run "$top" "git commit -m 'then git push it'"; expect "a commit message that names git push is not checked" 0 $?
 
 tree clean HEAD; clean="$wt"
 run "$clean" "git push -u origin HEAD"; expect "this branch pushes" 0 $?
@@ -36,6 +37,7 @@ tree stale "$old"; stale="$wt"
 echo "class Probe {}" >"$stale/flutter/lib/zz_probe.dart"
 git -C "$stale" add -A && git -C "$stale" commit -qm probe
 run "$stale" "cd $stale && git push origin HEAD"; expect "a branch behind the base's Flutter changes is stopped" 2 $? "git merge origin/kotlintodart"
+run "$stale" "git push -u origin HEAD 2>&1 | tail -n 3"; expect "a push piped into tail -n is still checked" 2 $? "git merge origin/kotlintodart"
 
 tree fmt HEAD; fmt="$wt"
 printf 'class   Probe{int x=1;}\n' >"$fmt/flutter/lib/zz_probe.dart"

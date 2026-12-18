@@ -3,12 +3,13 @@ set -uo pipefail
 
 input="$(cat)"
 cmd="$(jq -r '.tool_input.command // empty' <<<"$input")"
-grep -qE '(^|[;&|({[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$)' <<<"$cmd" || exit 0
-grep -qE -- '--delete|--dry-run|(^|[[:space:]])-n([[:space:]]|$)' <<<"$cmd" && exit 0
+seg="$(sed -E 's/&&|\|\||[;|&(){}]/\n/g' <<<"$cmd" | grep -E '^[[:space:]]*git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$)' | head -1)"
+[ -n "$seg" ] || exit 0
+grep -qE -- '--delete|--dry-run|(^|[[:space:]])-n([[:space:]]|$)' <<<"$seg" && exit 0
 
 cwd="$(jq -r '.cwd // empty' <<<"$input")"
 cd "${cwd:-.}" 2>/dev/null || exit 0
-dir="$(sed -nE 's/.*git[[:space:]]+-C[[:space:]]+([^[:space:]]+)[[:space:]]+push.*/\1/p' <<<"$cmd")"
+dir="$(sed -nE 's/.*git[[:space:]]+-C[[:space:]]+([^[:space:]]+)[[:space:]]+push.*/\1/p' <<<"$seg")"
 [ -n "$dir" ] && { cd "$dir" 2>/dev/null || exit 0; }
 top="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$top"
@@ -28,7 +29,7 @@ timeout 30 git fetch -q origin "$base" 2>/dev/null
 changed="$(git diff --name-only --diff-filter=d "origin/$base...HEAD")"
 grep -q '^flutter/' <<<"$changed" || exit 0
 
-if ! git merge-base --is-ancestor "origin/$base" HEAD && git diff --name-only "HEAD...origin/$base" -- flutter | grep -q .; then
+if ! git merge-base --is-ancestor "origin/$base" HEAD && ! git diff --quiet "HEAD...origin/$base" -- flutter; then
   block "origin/$base has Flutter changes this branch lacks, and CI tests the branch merged into it. Run \`git merge origin/$base\`, fix what breaks, then push again."
 fi
 
