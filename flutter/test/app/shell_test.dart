@@ -25,9 +25,9 @@ import '../account/account_model_test.dart' show Server, me;
 import '../onboarding/harness.dart';
 
 /// A started log with a weigh-in and a squat set, so Strength has a
-/// percentile.
-Rig weighed({bool signedIn = false, Server? server}) {
-  final at = now.minusDays(1);
+/// percentile; that workout done [today], or a day ago.
+Rig weighed({bool signedIn = false, Server? server, bool today = false}) {
+  final at = today ? now : now.minusDays(1);
   final s = Store(started())
     ..dispatch(at, (s) => Commands.logBodyWeight(s, null, at, 180))
     ..dispatch(

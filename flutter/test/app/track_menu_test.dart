@@ -81,14 +81,6 @@ Future<void> liftOn(WidgetTester tester, String label) async {
 
 /// Saves each starting weight the program workout asks for, as its sheet
 /// offers.
-Future<void> throughStartingWeights(WidgetTester tester) async {
-  final save = find.text('Save and continue').hitTestable();
-  for (var i = 0; i < 6 && save.evaluate().isNotEmpty; i++) {
-    await tester.tap(save);
-    await settle(tester);
-  }
-}
-
 /// Whether [label]'s caption breaks its lines only at spaces.
 bool wrapsAtWords(WidgetTester tester, String label) {
   final p = tester.renderObject<RenderParagraph>(captionText(label));
@@ -832,12 +824,8 @@ void main() {
     expect(motion(tester).bloom, 0);
     await g.up();
     await settle(tester);
-    expect(find.byType(WorkoutFlow), findsOneWidget);
-    expect(
-      find.text('Starting weight for dumbbell row').hitTestable(),
-      findsOneWidget,
-    );
-    await throughStartingWeights(tester);
+    expect(find.byType(SessionScreen), findsOneWidget);
+    expect(find.text('Starting weight for dumbbell row'), findsNothing);
     expect(rig.model.state.active, isNotNull);
     expect(rig.model.state.active!.clock, isTrue);
   });
@@ -914,11 +902,8 @@ void main() {
     await tester.pump();
     await g.up();
     await settle(tester);
-    expect(
-      find.text('Starting weight for dumbbell row').hitTestable(),
-      findsOneWidget,
-    );
-    await throughStartingWeights(tester);
+    expect(find.byType(SessionScreen), findsOneWidget);
+    expect(find.text('Starting weight for dumbbell row'), findsNothing);
     final a = rig.model.state.active!;
     expect(a.clock, isTrue);
     expect(a.day.id, next.id);
@@ -949,9 +934,9 @@ void main() {
   testWidgets('Track: the Top sets sheet\'s first line writes the session\'s '
       'start with it, the same lines the workout page writes; closed, the '
       'session stays open, and Finish saves it there', (tester) async {
-    final page = weighed();
+    final page = weighed(today: true);
     await launch(tester, page);
-    await tapText(tester, 'Start workout');
+    await tapText(tester, 'Train again');
     await tapText(tester, 'Start or log');
     await tapText(tester, 'Log top sets');
     final first = find.byType(TopRow).first;
@@ -960,7 +945,7 @@ void main() {
     await tapLabel(tester, 'Log $name top set');
     final want = page.lines;
 
-    final rig = weighed();
+    final rig = weighed(today: true);
     await launch(tester, rig);
     await liftOn(tester, 'Top sets');
     await guard(tester);
@@ -984,9 +969,9 @@ void main() {
     expect(rig.model.state.sessions.last.sets, hasLength(1));
   });
 
-  testWidgets('Track: with cardio running, Program asks its starting weight '
-      'and starts nothing, as Start workout does, and Top sets starts '
-      'nothing', (tester) async {
+  testWidgets('Track: with cardio running, Program writes the missing '
+      'weight light and starts nothing, as Start workout does, and Top sets '
+      'starts nothing', (tester) async {
     final rig = weighed();
     await launch(tester, rig);
     await rig.model.apply(
@@ -995,7 +980,6 @@ void main() {
     await settle(tester);
     var lines = rig.lines.length;
     await liftOn(tester, 'Program');
-    await throughStartingWeights(tester);
     expect(find.byType(WorkoutFlow), findsOneWidget);
     expect(rig.model.state.active, isNull);
     expect(rig.lines, hasLength(lines + 1));
@@ -1287,7 +1271,6 @@ void main() {
     }
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await settle(tester);
-    await throughStartingWeights(tester);
     expect(rig.model.state.active!.clock, isTrue);
     semantics.dispose();
   });
