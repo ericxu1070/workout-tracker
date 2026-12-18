@@ -238,7 +238,20 @@ final class Prefs {
   bool get profileClosed => _get(_p, 'profile_closed', false);
   set profileClosed(bool v) => _set(_p, 'profile_closed', v);
 
-  bool get weighInReminder => _get(_p, 'weigh_in_reminder', !profileDue);
+  /// Whether Weigh-in and Meals start off, as on an install that began
+  /// with no log and no reminder set; an older install keeps them on
+  /// (ADR 87).
+  bool get remindersStartOff => _get(_p, 'reminders_start_off', false);
+
+  /// Marks a fresh install, whose reminders all start off, when no
+  /// reminder was ever set.
+  void startRemindersOff() {
+    if (_p['weigh_in_reminder'] == null && _p['meal_reminder'] == null) {
+      _set(_p, 'reminders_start_off', true);
+    }
+  }
+
+  bool get weighInReminder => _get(_p, 'weigh_in_reminder', !remindersStartOff);
   set weighInReminder(bool v) => _set(_p, 'weigh_in_reminder', v);
 
   int get weighInMinutes => _get(_p, 'weigh_in_minutes', 7 * 60);
@@ -269,7 +282,7 @@ final class Prefs {
   int get waterRemindedMillis => _get(_p, 'water_reminded_millis', 0);
   set waterRemindedMillis(int v) => _set(_p, 'water_reminded_millis', v);
 
-  bool get mealReminder => _get(_p, 'meal_reminder', !profileDue);
+  bool get mealReminder => _get(_p, 'meal_reminder', !remindersStartOff);
   set mealReminder(bool v) => _set(_p, 'meal_reminder', v);
 
   bool get scanNoticeSeen => _get(_p, 'scan_notice_seen', false);

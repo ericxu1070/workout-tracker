@@ -87,7 +87,7 @@ final class AppModel extends ChangeNotifier {
   set meals(List<Stamp> v) {
     _meals = v;
     notifyListeners();
-    unawaited(remind());
+    unawaited(_remind());
   }
 
   /// Appends [events], stamped [at] or now, and returns the lines written.
@@ -124,7 +124,7 @@ final class AppModel extends ChangeNotifier {
     change(prefs);
     _readPrefs();
     notifyListeners();
-    unawaited(remind());
+    unawaited(_remind());
   }
 
   void _readPrefs() {
@@ -228,6 +228,7 @@ final class AppModel extends ChangeNotifier {
   /// with the catalog, the cardio notification and reminders set from it,
   /// and the sync folder synced.
   Future<void> open() async {
+    if (_store.bytes.isEmpty) prefs.startRemindersOff();
     await _dispatch(now(), Commands.merge);
     if (prefs.folderUri case final uri? when _folder != null) {
       folderName = await _folder.name(uri);
@@ -240,7 +241,7 @@ final class AppModel extends ChangeNotifier {
     await alarms.syncCardio(_state.cardioActive);
     await _syncWorkout();
     await syncQuickLog();
-    await remind();
+    await _remind();
     unawaited(syncLater());
   }
 
@@ -311,7 +312,7 @@ final class AppModel extends ChangeNotifier {
     if (_state.active != null && before.active == null) {
       unawaited(alarms.dismissReminder(HabitKind.workout));
     }
-    unawaited(remind());
+    unawaited(_remind());
   }
 
   /// Puts the Quick log notification back if it is on, or clears it.
@@ -323,9 +324,7 @@ final class AppModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sets every reminder's times from the log and the settings, as after
-  /// the setup, whose end changes their defaults (ADR 87).
-  Future<void> remind() async {
+  Future<void> _remind() async {
     final times = reminderTimes(_state, _meals, prefs, now(), offsetOf);
     for (final MapEntry(:key, :value) in times.entries) {
       await alarms.scheduleReminder(key, value);

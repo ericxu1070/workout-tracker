@@ -99,9 +99,9 @@ void main() {
     );
   });
 
-  test('after this setup every reminder starts off (Eric 2026-12-17)', () {
+  test('a fresh install starts every reminder off (Eric 2026-12-17)', () {
     expect(
-      times([], prefs: (p) => p.profileDue = true).values,
+      times([], prefs: (p) => p.startRemindersOff()).values,
       everyElement(isEmpty),
     );
   });
@@ -214,13 +214,49 @@ void main() {
     },
   );
 
+  test('a fresh install starts every reminder off at open; an install with '
+      'a log, or one that set a reminder, keeps Weigh-in and Meals on '
+      '(Eric 2026-12-17)', () async {
+    Future<Prefs> opened(List<Event> log, [void Function(Prefs)? set]) async {
+      final dir = await Directory.systemTemp.createTemp('remind');
+      addTearDown(() => dir.delete(recursive: true));
+      if (log.isNotEmpty) {
+        final model = await openModel(dir, Clock(at(monday, 6)));
+        await model.apply(log);
+      }
+      final prefs = Prefs(MemoryStore());
+      set?.call(prefs);
+      final alarms = FakeAlarms();
+      final model = await openModel(
+        dir,
+        Clock(at(monday, 6)),
+        prefs: prefs,
+        alarms: alarms,
+      );
+      await model.open();
+      return prefs;
+    }
+
+    final fresh = await opened([]);
+    expect([fresh.weighInReminder, fresh.mealReminder], [false, false]);
+    final kept = await opened(started);
+    expect([kept.weighInReminder, kept.mealReminder], [true, true]);
+    final chose = await opened([], (p) => p.mealReminder = true);
+    expect([chose.weighInReminder, chose.mealReminder], [true, true]);
+  });
+
   test(
     'the model sets every kind at open, after each line and each change',
     () async {
       final dir = await Directory.systemTemp.createTemp('remind');
       addTearDown(() => dir.delete(recursive: true));
       final alarms = FakeAlarms();
-      final model = await openModel(dir, Clock(at(monday, 6)), alarms: alarms);
+      final model = await openModel(
+        dir,
+        Clock(at(monday, 6)),
+        prefs: Prefs(MemoryStore())..weighInReminder = true,
+        alarms: alarms,
+      );
       await model.open();
       expect(alarms.reminders, {HabitKind.weighIn: daily(7, 0)});
       await model.apply(started);

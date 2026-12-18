@@ -813,7 +813,6 @@ class _RepsilonState extends State<Repsilon>
                       loadPlayData: widget.loadPlayData,
                       onDone: () {
                         setState(() => _tab = Tab.home);
-                        unawaited(model.remind());
                         _act();
                       },
                       onStart: () =>

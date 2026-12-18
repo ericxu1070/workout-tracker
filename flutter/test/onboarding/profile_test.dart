@@ -83,25 +83,38 @@ void main() {
     expect(rig.prefs.profileClosed, isTrue);
   });
 
-  testWidgets('profile.reminders: after this setup every reminder starts '
-      'off; an install set up before keeps Weigh-in and Meals on '
+  testWidgets('profile.reminders: on a fresh install every reminder starts '
+      'off, whether the setup ends with Later or Leave setup '
       '(Eric 2026-12-17)', (tester) async {
-    final rig = await at(tester, OnboardingStep.startingWeights);
-    await tapText(tester, 'Continue');
-    await tapText(tester, 'Later');
-    final p = rig.prefs;
-    expect([
+    List<bool> all(Prefs p) => [
       p.workoutReminder,
       p.weighInReminder,
       p.mealReminder,
       p.stretchReminder,
       p.waterReminder,
-    ], everyElement(isFalse));
-    expect(rig.alarms.reminders, isEmpty);
+    ];
+    Future<Rig> fresh(OnboardingStep step) async {
+      final store = MemoryStore();
+      Prefs(store)
+        ..onboarding = step.saved
+        ..startRemindersOff();
+      final rig = Rig(prefStore: store);
+      await launch(tester, rig);
+      return rig;
+    }
 
-    final old = Prefs(MemoryStore());
-    expect([old.weighInReminder, old.mealReminder], [isTrue, isTrue]);
-    expect(old.workoutReminder, isFalse);
+    final later = await fresh(OnboardingStep.startingWeights);
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Later');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(all(later.prefs), everyElement(isFalse));
+    expect(later.alarms.reminders, isEmpty);
+
+    final left = await fresh(OnboardingStep.goals);
+    await tapLabel(tester, 'Leave setup');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(all(left.prefs), everyElement(isFalse));
+    expect(left.alarms.reminders, isEmpty);
   });
 
   testWidgets('profile.weight: a first weigh-in starts empty with Save off, '

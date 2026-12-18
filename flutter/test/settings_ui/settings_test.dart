@@ -159,10 +159,10 @@ void main() {
       expect(colorOf(tester, 'Sync failed'), Palettes.darkBlue.red);
     });
 
-    testWidgets('reminders count the workout reminder, and after this '
-        "version's setup start Off (Eric 2026-12-17)", (tester) async {
+    testWidgets('reminders count the workout reminder, and on a fresh '
+        'install start Off (Eric 2026-12-17)', (tester) async {
       final host = Host();
-      host.model.changeSettings((p) => p.profileDue = true);
+      host.model.changeSettings((p) => p.startRemindersOff());
       await root(tester, host);
       expect(text('Off'), findsOneWidget);
       host.model.changeSettings((p) => p.workoutReminder = true);
