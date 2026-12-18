@@ -333,6 +333,7 @@ final class AppState {
     this.custom = const {},
     this.planMarks = const {},
     this.customPrograms = const {},
+    this.perWeek = const {},
     this.dayLists = const {},
     this.next = const {},
     this.active,
@@ -361,6 +362,10 @@ final class AppState {
   final Map<(String, String), CycleState> custom;
   final Map<(String, String), PlanMark> planMarks;
   final Map<String, Program> customPrograms;
+
+  /// The workouts a week planned for a program, by its id, where a
+  /// `program` line set them.
+  final Map<String, int> perWeek;
   final Map<(String, String), List<String>> dayLists;
   final Map<String, String> next;
   final ActiveSession? active;
@@ -389,6 +394,7 @@ final class AppState {
     Map<(String, String), CycleState>? custom,
     Map<(String, String), PlanMark>? planMarks,
     Map<String, Program>? customPrograms,
+    Map<String, int>? perWeek,
     Map<(String, String), List<String>>? dayLists,
     Map<String, String>? next,
     Object? active = _keep,
@@ -416,6 +422,7 @@ final class AppState {
     custom: custom ?? this.custom,
     planMarks: planMarks ?? this.planMarks,
     customPrograms: customPrograms ?? this.customPrograms,
+    perWeek: perWeek ?? this.perWeek,
     dayLists: dayLists ?? this.dayLists,
     next: next ?? this.next,
     active: identical(active, _keep) ? this.active : active as ActiveSession?,
@@ -439,6 +446,10 @@ final class AppState {
 
   bool get started => fiveRm.isNotEmpty;
   Program get program => programOf(programId);
+
+  /// The workouts a week the program in use plans: the number the user
+  /// chose for it, else its own (`Program.workoutsAWeek`).
+  int get workoutsAWeek => perWeek[programId] ?? program.workoutsAWeek;
   ProgramDay get nextDay => rotation(program, next[programId]).first;
 
   Program programOf(String id) => customPrograms[id] ?? Programs.of(id);
@@ -611,8 +622,14 @@ final class AppState {
     switch (entry.event) {
       case ProgramStart e:
         return s.copyWith(fiveRm: e.fiveRm, programId: e.program);
-      case ProgramChosen e:
-        return s.copyWith(programId: e.program);
+      case ProgramChosen(:final program, perWeek: final n):
+        return s.copyWith(
+          programId: program,
+          perWeek: {
+            ..._without(perWeek, program),
+            if (n != null && n >= 1 && n <= 7) program: n,
+          },
+        );
       case IncrementsSet e:
         return s.copyWith(
           increments: Increments(e.upperStep, e.lowerStep, e.cycleBump),
@@ -632,15 +649,20 @@ final class AppState {
       case ProgramDefine e:
         final p = e.toProgram();
         if (Programs.all.any((b) => b.id == p.id) || !p.validSplit) return s;
+        final old = customPrograms[p.id];
         return s.copyWith(
           customPrograms: {...customPrograms, p.id: p},
-          next: _repoint(customPrograms[p.id], p),
+          next: _repoint(old, p),
+          perWeek: old == null || old.workoutsAWeek == p.workoutsAWeek
+              ? null
+              : _without(perWeek, p.id),
         );
       case ProgramRemove e:
         final p = customPrograms[e.program];
         if (p == null) return s;
         return s.copyWith(
           customPrograms: _without(customPrograms, p.id),
+          perWeek: _without(perWeek, p.id),
           programId: programId == p.id ? p.from! : programId,
         );
       case ProgressionEvent e:

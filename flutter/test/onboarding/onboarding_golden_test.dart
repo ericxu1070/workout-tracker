@@ -82,6 +82,19 @@ void main() {
       children: [FinishSetupCard(onOpen: () {}, onClose: () {})],
     );
   });
+  for (final step in [OnboardingStep.program]) {
+    for (final (goal, time) in [
+      ('loseWeight', WeekTime.normal),
+      ('stronger', WeekTime.less),
+      (Aim.none, WeekTime.normal),
+    ]) {
+      final aim = Aim.of(goal)?.name ?? 'no-goal';
+      shoot(
+        '${kebab(step.name)}-$aim-${time.name}',
+        (host) => stepPage(host, step, goal: goal, time: time),
+      );
+    }
+  }
 }
 
 void shoot(

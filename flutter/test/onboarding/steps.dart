@@ -11,24 +11,32 @@ import '../settings_ui/harness.dart';
 
 /// [host]'s setup opened on [step], over an empty log and signed out, its
 /// answers so far a Regular who wants to get bigger in a normal week at the
-/// gym, the plan in the setup's own log; a [blank] step's own answer not
-/// given yet, the goal [goal] in place of Bigger, or the place [place] in
-/// place of Gym, its home screen when [place] is a home one.
+/// gym, the plan for them in the setup's own log; a [blank] step's own
+/// answer not given yet, the goal [goal] in place of Bigger, [time] in place
+/// of a normal week, or the place [place] in place of Gym, its home screen
+/// when [place] is a home one.
 WidgetBuilder stepPage(
   Host host,
   OnboardingStep step, {
   bool blank = false,
   String goal = 'bulk',
+  WeekTime time = WeekTime.normal,
   Place place = Place.gym,
 }) {
   host.model.prefs
     ..onboarding = step.saved
     ..level = blank && step == OnboardingStep.level ? null : 'regular'
     ..bodyGoal = blank && step == OnboardingStep.goals ? null : goal
-    ..weekTime = blank && step == OnboardingStep.time ? null : 'normal'
+    ..weekTime = blank && step == OnboardingStep.time ? null : time.name
     ..place = blank && step == OnboardingStep.place ? null : place.name;
-  SetupDraft(host.model.prefs)
-      .apply(Commands.chooseProgram(host.model.state, 'upper_lower'));
+  final plan = planFor(Aim.of(goal), time);
+  SetupDraft(host.model.prefs).apply(
+    Commands.chooseProgram(
+      host.model.state,
+      plan.program,
+      perWeek: plan.perWeek,
+    ),
+  );
   final flow = Onboarding(host.model.prefs, hasLog: false);
   if (step == OnboardingStep.place && place.home) {
     flow.screens = (_) => 2;

@@ -34,7 +34,8 @@ enum BodyPart {
   chest('Chest', [Muscle.chest]),
   shoulders('Shoulders', [Muscle.shoulders, Muscle.rearDelts]),
   back('Back', [Muscle.upperBack, Muscle.traps, Muscle.lowerBack]),
-  biceps('Biceps', [Muscle.biceps, Muscle.forearms]),
+  biceps('Biceps', [Muscle.biceps]),
+  forearms('Forearms', [Muscle.forearms]),
   triceps('Triceps', [Muscle.triceps]),
   abs('Abs', [Muscle.abs, Muscle.obliques]),
   glutes('Glutes', [Muscle.glutes, Muscle.adductors]),
@@ -222,7 +223,8 @@ List<String> offeredFor(
 /// One workout as the builder holds it: its own name (empty for the one
 /// its muscles give), its muscles (null for the suggested ones), the
 /// exercises picked for a muscle (a muscle left out takes the suggested
-/// ones), the order its exercises had, and the exercises no muscle covers.
+/// ones), those it started with, the order its exercises had, and the
+/// exercises no muscle covers.
 final class _Workout {
   _Workout(this.id, {this.title = '', this.parts});
 
@@ -230,6 +232,7 @@ final class _Workout {
   String title;
   List<BodyPart>? parts;
   final Map<BodyPart, List<String>> picks = {};
+  final Map<BodyPart, List<String>> seeded = {};
   final List<String> kept = [];
   final List<String> extra = [];
 }
@@ -246,13 +249,14 @@ enum DayLevel { noob, regular, hacker }
 /// muscle's exercises.
 typedef DayScreen = ({int day, BodyPart? part});
 
-/// "Works chest, front and side delts, triceps": the muscles [id] trains.
+/// "Works chest, front delts, triceps": the muscles [id] trains. The
+/// shoulders a press or a fly also works are the front delts.
 String? worksText(Builtins builtins, String id) => switch (builtins.targets(
   id,
 )) {
   null => null,
   final t =>
-    'Works ${[...t.primary, ...t.secondary].map((m) => lowercase(m.label)).join(', ')}',
+    'Works ${[for (final m in t.primary) lowercase(m.label), for (final m in t.secondary) m == Muscle.shoulders ? 'front delts' : lowercase(m.label)].join(', ')}',
 };
 
 /// How many of [ids] train each muscle group by their primary muscles, an
@@ -306,19 +310,24 @@ final class DayPlanner extends ChangeNotifier {
     for (final d in draft.days) {
       final w = _Workout(d.id, title: d.title, parts: []);
       for (final s in d.slots) {
-        final m = builtins.targets(s.ex)?.primary.firstOrNull;
-        if (m != null && !w.parts!.contains(BodyPart.of(m))) {
-          w.parts!.add(BodyPart.of(m));
+        final parts = {
+          for (final m in builtins.targets(s.ex)?.primary ?? const <Muscle>[])
+            BodyPart.of(m),
+        };
+        for (final p in parts) {
+          if (!w.parts!.contains(p)) w.parts!.add(p);
         }
         if (level == DayLevel.noob) continue;
         _slots[(d.id, s.ex)] = s;
         w.kept.add(s.ex);
-        if (m == null) {
-          w.extra.add(s.ex);
-        } else {
-          (w.picks[BodyPart.of(m)] ??= []).add(s.ex);
+        if (parts.isEmpty) w.extra.add(s.ex);
+        for (final p in parts) {
+          (w.picks[p] ??= []).add(s.ex);
         }
       }
+      w.seeded.addAll({
+        for (final MapEntry(:key, :value) in w.picks.entries) key: [...value],
+      });
       _workouts.add(w);
     }
     if (_workouts.isEmpty) count = 3;
@@ -385,8 +394,9 @@ final class DayPlanner extends ChangeNotifier {
   }
 
   /// Workout [i]'s muscles, each with the exercises it offers (less those
-  /// an earlier muscle of the workout took), the suggested ones and the
-  /// picked ones.
+  /// an earlier muscle of the workout took, unless picked for this one too),
+  /// the suggested ones (those it started with, else the best offered) and
+  /// the picked ones.
   List<
     ({
       BodyPart part,
@@ -403,6 +413,7 @@ final class DayPlanner extends ChangeNotifier {
     return [
       for (final (k, p) in parts.indexed)
         () {
+          final own = w.picks[p] ?? const [];
           final offered = [
             for (final id in offeredFor(
               _state(),
@@ -414,16 +425,22 @@ final class DayPlanner extends ChangeNotifier {
                   ? const {Equipment.machine, Equipment.dumbbell}
                   : const {},
             ))
-              if (!taken.contains(id)) id,
+              if (!taken.contains(id) || own.contains(id)) id,
           ];
           final before = [
             for (var j = 0; j < i; j++)
               if (partsOf(j).contains(p)) j,
           ].length;
-          final suggested = [
-            for (var n = 0; n < per[k] && n < offered.length; n++)
-              offered[(before % 2 * per[k] + n) % offered.length],
-          ];
+          final suggested = switch (w.seeded[p]) {
+            final start? => [
+              for (final id in start)
+                if (offered.contains(id)) id,
+            ],
+            null => [
+              for (var n = 0; n < per[k] && n < offered.length; n++)
+                offered[(before % 2 * per[k] + n) % offered.length],
+            ],
+          };
           final picked = switch (w.picks[p]) {
             final own? => [
               for (final id in own)
@@ -507,15 +524,13 @@ final class DayPlanner extends ChangeNotifier {
     ];
   });
 
-  void togglePick(int i, BodyPart p, String id) => _change(() {
+  /// Checks [id] on [p]'s screen of workout [i], or unchecks it from the
+  /// workout, so it leaves every muscle's screen it was on.
+  void togglePick(int i, BodyPart p, String id) {
     final now = _plan(i).firstWhere((m) => m.part == p).picked;
-    _workouts[i].picks[p] = now.contains(id)
-        ? [
-            for (final x in now)
-              if (x != id) x,
-          ]
-        : [...now, id];
-  });
+    if (now.contains(id)) return remove(i, id);
+    _change(() => _workouts[i].picks[p] = [...now, id]);
+  }
 
   void remove(int i, String id) => _change(() {
     final w = _workouts[i];
@@ -588,7 +603,8 @@ class DayPage extends StatelessWidget {
     final i = at.day;
     final parts = planner.partsOf(i);
     return GuideFrame(
-      'What should Workout ${_letter(i)} train?',
+      'Which muscles?',
+      over: planner.titleOf(i),
       bottom: bottom,
       [
         MuscleMap(

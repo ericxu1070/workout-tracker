@@ -114,7 +114,7 @@ class HomeScreen extends StatelessWidget {
                     child: _WeekStrip(today, numbers.days),
                   ),
                   const Hairline(),
-                  _Numbers(numbers, state.program.workoutsAWeek),
+                  _Numbers(numbers, state.workoutsAWeek),
                 ],
               ),
               const GroupHeader('Past year'),

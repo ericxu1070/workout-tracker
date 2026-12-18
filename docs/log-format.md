@@ -17,6 +17,8 @@ Custom splits were added within version 2: the `program_define` and `program_rem
 
 Built programs were added within version 2: the optional `weekdays` field on `program_define`, and the optional `progression` field on each of its exercises. A reader that predates them ignores both as unknown fields and runs every exercise of the program on the 3-week cycle with its `reps`, which a rule writes as the same number three times.
 
+A planned week was added within version 2: the optional `per_week` field on `program`. A reader that predates it ignores it as an unknown field and plans the program's own workouts a week.
+
 Open sessions and session counting were added within version 2: the optional `mode` and `counts` fields on `session_start`, and the optional `counts` field on `session_end`. A reader that predates them ignores them as unknown fields.
 
 Top-sets sessions were added within version 2: the `"top"` value of `session_start.mode`, the optional `sets` field on `set`, and the optional `started_at` field on `session_edit`. A reader that predates them reads a top-sets session as a workout with one set per exercise, and keeps a session's first start.
@@ -136,6 +138,7 @@ The user switched programs. History and every exercise's state carry over. Each 
 | Field | Type | Meaning |
 |---|---|---|
 | `program` | string | The program now in use. |
+| `per_week` | integer, optional | The workouts a week the user plans for it, 1 to 7, written by the setup's plan (ADR 78). Absent, or out of range: the program's own count (its `weekdays`, its workouts with exercises for a program of the user's own, a preset's workouts a week). A later `program` line for the same program without it goes back to that count, and so does a `program_define` that changes how many workouts a program of the user's own has, and a `program_remove` of it. Shown only: the rotation still runs in `days` order. |
 
 ### `increments`
 
