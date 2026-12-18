@@ -72,6 +72,35 @@ void main() {
     );
   });
 
+  test('a program picked on Your plan runs on its time\'s days, within its '
+      'hours beside the cardio wherever some count of days fits them', () {
+    int week(Program p, int n, int cardio) =>
+        ((liftingMinutes(state, p, n) + cardio) / 30).round() * 30;
+    for (final aim in [null, ...Aim.values]) {
+      for (final t in WeekTime.values) {
+        final plan = planFor(aim, t);
+        expect(
+          daysFor(state, Programs.of(plan.program), t, plan.cardio),
+          plan.perWeek,
+          reason: '$aim $t',
+        );
+        for (final p in Programs.all) {
+          final why = '$aim $t ${p.id}';
+          final n = daysFor(state, p, t, plan.cardio);
+          expect(n, inInclusiveRange(t.fewest, t.most), reason: why);
+          final fits = [
+            for (var k = t.fewest; k <= t.most; k++)
+              if (week(p, k, plan.cardio) >= t.least &&
+                  week(p, k, plan.cardio) <= t.longest)
+                k,
+          ];
+          if (fits.isNotEmpty) expect(fits, contains(n), reason: why);
+        }
+      }
+    }
+    expect(daysFor(state, Programs.of('upper_lower'), WeekTime.normal, 30), 3);
+  });
+
   test('how often a muscle is trained reads in whole times', () {
     for (final p in Programs.all) {
       for (var n = 1; n <= 7; n++) {

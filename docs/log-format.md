@@ -138,7 +138,7 @@ The user switched programs. History and every exercise's state carry over. Each 
 | Field | Type | Meaning |
 |---|---|---|
 | `program` | string | The program now in use. |
-| `per_week` | integer, optional | The workouts a week the user plans for it, 1 to 7, written by the setup's plan (ADR 78). Absent, or out of range: the program's own count (its `weekdays`, its workouts with exercises for a program of the user's own, a preset's workouts a week). A later `program` line for the same program without it goes back to that count, and so does a `program_define` that changes how many workouts a program of the user's own has. Shown only: the rotation still runs in `days` order. |
+| `per_week` | integer, optional | The workouts a week the user plans for it, 1 to 7, written by the setup's plan (ADR 78). Absent, or out of range: the program's own count (its `weekdays`, its workouts with exercises for a program of the user's own, a preset's workouts a week). A later `program` line for the same program without it goes back to that count, and so does a `program_define` that changes how many workouts a program of the user's own has, and a `program_remove` of it. Shown only: the rotation still runs in `days` order. |
 
 ### `increments`
 

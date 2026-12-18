@@ -626,8 +626,7 @@ final class AppState {
         return s.copyWith(
           programId: program,
           perWeek: {
-            for (final MapEntry(:key, :value) in perWeek.entries)
-              if (key != program) key: value,
+            ..._without(perWeek, program),
             if (n != null && n >= 1 && n <= 7) program: n,
           },
         );
@@ -656,16 +655,14 @@ final class AppState {
           next: _repoint(old, p),
           perWeek: old == null || old.workoutsAWeek == p.workoutsAWeek
               ? null
-              : {
-                  for (final MapEntry(:key, :value) in perWeek.entries)
-                    if (key != p.id) key: value,
-                },
+              : _without(perWeek, p.id),
         );
       case ProgramRemove e:
         final p = customPrograms[e.program];
         if (p == null) return s;
         return s.copyWith(
           customPrograms: _without(customPrograms, p.id),
+          perWeek: _without(perWeek, p.id),
           programId: programId == p.id ? p.from! : programId,
         );
       case ProgressionEvent e:

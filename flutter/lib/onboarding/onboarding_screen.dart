@@ -320,14 +320,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   /// Puts program [id] in use for [time]'s week: at the plan's workouts a
-  /// week where it is the plan's program, else at its own kept within
-  /// [time]'s days; the cardio goal becomes the plan's cardio minutes.
+  /// week where it is the plan's program, else at those that fit [time]
+  /// beside the plan's cardio ([daysFor]); the cardio goal becomes the
+  /// plan's cardio minutes.
   Future<void> _use(String id, WeekTime time) async {
     final plan = planFor(Aim.of(model.prefs.bodyGoal), time);
     final program = model.state.programOf(id);
     final perWeek = id == plan.program
         ? plan.perWeek
-        : program.workoutsAWeek.clamp(time.fewest, time.most);
+        : daysFor(model.state, program, time, plan.cardio);
     await model.apply(Commands.chooseLight(model.state, id, perWeek: perWeek));
     model.changeSettings(
       (p) => p.cardioGoalMin = plan.cardio > 0

@@ -149,6 +149,23 @@ WeekPlan planFor(Aim? aim, WeekTime time) => switch ((aim, time)) {
 int liftingMinutes(AppState state, Program program, int perWeek) =>
     mathRound(perWeek * workoutMinutes(state, program) / 5) * 5;
 
+/// The workouts a week [program] runs at in [time] beside [cardio] minutes
+/// of cardio: of [time]'s days, the count whose week, to the half hour, lies
+/// nearest [time]'s hours, and on a tie nearest [program]'s own count.
+int daysFor(AppState state, Program program, WeekTime time, int cardio) {
+  int off(int n) {
+    final week = ((liftingMinutes(state, program, n) + cardio) / 30).round();
+    return max(0, max(time.least - week * 30, week * 30 - time.longest));
+  }
+
+  final own = program.workoutsAWeek;
+  return [for (var n = time.fewest; n <= time.most; n++) n].reduce(
+    (a, b) => off(a) != off(b)
+        ? (off(a) < off(b) ? a : b)
+        : ((a - own).abs() <= (b - own).abs() ? a : b),
+  );
+}
+
 /// The plan's other choice: the goal's first suggested preset that is not
 /// [plan]'s (`BodyGoal.suggested`).
 String otherProgram(Aim? aim, WeekPlan plan) =>
