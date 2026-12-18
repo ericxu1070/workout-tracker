@@ -12,31 +12,49 @@ String kebab(String camel) =>
     camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '-${m[0]!.toLowerCase()}');
 
 void main() {
-  for (final step in OnboardingStep.values) {
-    for (final (look, appearance, width, scale) in looks) {
-      testWidgets('${step.name} $look', (tester) async {
-        final host = Host(build: [])
-          ..model.changeSettings((p) => saveAppearance(p, appearance));
-        tester.view
-          ..devicePixelRatio = 1
-          ..physicalSize = Size(width, 800);
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(
-          app(
-            host,
-            width: width,
-            scale: scale,
-            palette: Palettes.of(appearance.mode == Mode.dark, appearance.tint),
-            page: stepPage(host, step),
-          ),
-        );
-        await settle(tester);
-        await whole(tester, width);
-        await expectLater(
-          find.byType(WidgetsApp),
-          matchesGoldenFile('goldens/${kebab(step.name)}-$look.png'),
-        );
-      });
-    }
+  final shots = [
+    for (final step in OnboardingStep.values) (step, false),
+    for (final step in [
+      OnboardingStep.level,
+      OnboardingStep.goals,
+      OnboardingStep.time,
+    ])
+      (step, true),
+  ];
+  for (final (step, blank) in shots) {
+    final name = '${kebab(step.name)}${blank ? '-unselected' : ''}';
+    shoot(name, (host) => stepPage(host, step, blank: blank));
+  }
+  shoot(
+    'goals-no-goal',
+    (host) => stepPage(host, OnboardingStep.goals, goal: Aim.none),
+  );
+}
+
+void shoot(String name, WidgetBuilder Function(Host) page) {
+  for (final (look, appearance, width, scale) in looks) {
+    testWidgets('$name $look', (tester) async {
+      final host = Host(build: [])
+        ..model.changeSettings((p) => saveAppearance(p, appearance));
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        app(
+          host,
+          width: width,
+          scale: scale,
+          palette: Palettes.of(appearance.mode == Mode.dark, appearance.tint),
+          page: page(host),
+        ),
+      );
+      await settle(tester);
+      await whole(tester, width);
+      await expectLater(
+        find.byType(WidgetsApp),
+        matchesGoldenFile('goldens/$name-$look.png'),
+      );
+    });
   }
 }

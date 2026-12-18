@@ -8,6 +8,7 @@ final _slots = <RegExp, bool Function(String? name, int index)>{
   RegExp(r'\bSheetTitle\('): (n, _) => n == 'body',
   RegExp(r'\bStepFrame\('): (n, _) => n == 'why',
   RegExp(r'\bCheckRow\('): (n, _) => n == 'detail',
+  RegExp(r'\bVisualTile\('): (n, _) => n == 'detail',
   RegExp(r'\b_ActionRow\('): (n, i) => n == null && i == 1,
   RegExp(r'\b_Link\('): (n, i) => n == null && i == 1,
   RegExp(r'\bTxt\('): (n, i) => n == null && i == 0,
