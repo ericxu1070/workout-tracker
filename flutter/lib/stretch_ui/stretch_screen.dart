@@ -23,6 +23,7 @@ class StretchScreen extends StatefulWidget {
     required this.onOpen,
     required this.onNewRoutine,
     this.onBack,
+    this.usual = false,
   });
 
   final AppState? state;
@@ -36,6 +37,10 @@ class StretchScreen extends StatefulWidget {
 
   /// Back to the page it was pushed over.
   final VoidCallback? onBack;
+
+  /// Whether [defaultId] is the routine the user runs most rather than one
+  /// chosen in Settings (ADR 93).
+  final bool usual;
 
   @override
   State<StretchScreen> createState() => _StretchScreenState();
@@ -99,7 +104,9 @@ class _StretchScreenState extends State<StretchScreen> {
                   children: [
                     if (r.key == defaultKey)
                       TextSpan(
-                        text: '  Default',
+                        text: widget.usual
+                            ? '  You run this most'
+                            : '  Default',
                         style: TextStyles.footnote.copyWith(color: p.fg2),
                       ),
                   ],

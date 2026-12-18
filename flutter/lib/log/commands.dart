@@ -13,6 +13,7 @@ import 'builtins.dart';
 import 'events.dart';
 import 'kotlin.dart';
 import 'load.dart';
+import 'picks.dart';
 import 'stats.dart';
 import 'strength_state.dart';
 import 'time.dart';
@@ -102,7 +103,7 @@ abstract final class Commands {
   }
 
   /// Starts [state]'s program with no numbers typed: each main lift's first
-  /// weight stands in its 5RM, and every exercise starts at [firstWeight],
+  /// weight stands in its 5RM, and every exercise starts at [lightWeight],
   /// so no workout asks for one (ADR 78).
   static List<Event> setupLight(AppState state) {
     final start = [
@@ -119,7 +120,7 @@ abstract final class Commands {
 
   /// Starts [state]'s program from the 5RMs typed, any of them or none:
   /// each of its exercises on a typed lift starts at [fromFiveRm], and every
-  /// other one light, at [firstWeight], so no workout asks for a weight.
+  /// other one light, at [lightWeight], so no workout asks for a weight.
   /// An exercise in [weights], by [weightKey], starts at that weight; then
   /// the 5RMs are only `program_start`'s and every exercise starts as a
   /// light start's does.
@@ -148,9 +149,7 @@ abstract final class Commands {
           s,
           ex,
           weights[weightKey(ex.id, ex.tier)] ??
-              (rm == null
-                  ? firstWeight(s.builtins, ex.id)
-                  : fromFiveRm(ex, rm)),
+              (rm == null ? lightWeight(s, ex) : fromFiveRm(ex, rm)),
         );
         events.addAll(e);
         s = _fold(s, e);
@@ -178,16 +177,22 @@ abstract final class Commands {
 
   /// The weight [ex] is done at next, the one every screen shows and
   /// prefills: its own, else an estimate from its last workout, else a
-  /// light first weight.
+  /// light start ([lightWeight]).
   static int nextWeight(AppState state, Exercise ex, Plates plates) =>
       ex.weight ??
       estimate(state, ex, plates) ??
       (state.builtins.factor(ex.id, state.exerciseMeta[ex.id]) != null
           ? 0
-          : firstWeight(state.builtins, ex.id));
+          : lightWeight(state, ex, plates));
+
+  /// Where [ex], never logged, starts: from the user's lifts most like it
+  /// ([relatedWeight], ADR 93), else at its [firstWeight].
+  static int lightWeight(AppState state, Exercise ex, [Plates? plates]) =>
+      relatedWeight(state, ex, plates ?? Plates()) ??
+      firstWeight(state.builtins, ex.id);
 
   /// Chooses program [id] and, once started, gives each of its exercises
-  /// with no weight its [firstWeight]; [perWeek] as [chooseProgram].
+  /// with no weight its [lightWeight]; [perWeek] as [chooseProgram].
   static List<Event> chooseLight(AppState state, String id, {int? perWeek}) {
     final chosen = chooseProgram(state, id, perWeek: perWeek);
     return state.started && chosen.isNotEmpty
@@ -195,14 +200,14 @@ abstract final class Commands {
         : chosen;
   }
 
-  /// [firstWeight] for every exercise of every day of [state]'s program
+  /// [lightWeight] for every exercise of every day of [state]'s program
   /// that has no weight yet.
   static List<Event> lightWeights(AppState state) {
     var s = state;
     final events = <Event>[];
     for (final day in s.program.days) {
       for (final ex in s.exercisesOf(day)) {
-        final e = startingWeight(s, ex, firstWeight(s.builtins, ex.id));
+        final e = startingWeight(s, ex, lightWeight(s, ex));
         events.addAll(e);
         s = _fold(s, e);
       }
