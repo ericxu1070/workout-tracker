@@ -187,6 +187,21 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('Days trained counts against the workouts a week the setup '
+      'planned', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final planned = demo.apply(
+      Entry(
+        demo.lastSeq + 1,
+        now,
+        const ProgramChosen(program: 'gzclp', perWeek: 2),
+      ),
+    );
+    await show(tester, planned);
+    expect(said('Days trained: 2 of\u00a02'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('Muscles switches between Sets, Recovery and Untrained', (
     tester,
   ) async {

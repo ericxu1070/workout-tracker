@@ -64,17 +64,34 @@ enum Level {
       values.where((l) => l.name == name).firstOrNull;
 }
 
-/// How much time a week the user has for lifting: a span of workouts.
+/// How much time a week the user has: a span of days of training, lifting
+/// or cardio, and a span of hours, neither shared with another option
+/// (`docs/formulas.md` section 28).
 enum WeekTime {
-  less('Less', 2, 3),
-  normal('Normal', 3, 4),
-  more('More', 5, 6);
+  less('Less', 2, 3, 60, 90),
+  normal('Normal', 4, 4, 120, 180),
+  more('More', 5, 6, 210, 240);
 
-  const WeekTime(this.label, this.fewest, this.most);
+  const WeekTime(this.label, this.fewest, this.most, this.least, this.longest);
 
   final String label;
   final int fewest;
   final int most;
+
+  /// The fewest and the most minutes a week, each a whole half hour.
+  final int least;
+  final int longest;
+
+  /// "5 to 6 days, 2.5 to 3 hours a week".
+  String get line {
+    String span(int lo, int hi) => lo == hi ? '$lo' : '$lo to $hi';
+    String h(int min) => min % 60 == 0 ? '${min ~/ 60}' : '${min / 60}';
+    final hours = least == longest
+        ? 'about ${h(least)}'
+        : '${h(least)} to ${h(longest)}';
+    return '${span(fewest, most)} days, $hours '
+        '${longest == 60 ? 'hour' : 'hours'} a week';
+  }
 
   static WeekTime? of(String? name) =>
       values.where((t) => t.name == name).firstOrNull;
@@ -105,46 +122,83 @@ enum Aim {
 }
 
 /// The preset suggested for a goal and time, the workouts a week it runs
-/// at, and whether the week holds the cardio goal too.
-typedef WeekPlan = ({String program, int perWeek, bool cardio});
+/// at, and the cardio days a week it adds beside them, each [cardioMin]
+/// minutes long and [hard] (vigorous) or not.
+typedef WeekPlan = ({
+  String program,
+  int perWeek,
+  int cardioDays,
+  int cardioMin,
+  bool hard,
+});
 
-/// The plan for [aim] (none: as Bigger) and [time], by sessions a week per
-/// muscle (`docs/formulas.md` sections 22 and 28).
+WeekPlan _lift(String program, int perWeek) => (
+  program: program,
+  perWeek: perWeek,
+  cardioDays: 0,
+  cardioMin: 0,
+  hard: false,
+);
+
+WeekPlan _mix(
+  String program,
+  int perWeek,
+  int days,
+  int min, {
+  bool hard = false,
+}) => (
+  program: program,
+  perWeek: perWeek,
+  cardioDays: days,
+  cardioMin: min,
+  hard: hard,
+);
+
+/// The plan for [aim] and [time] (`docs/formulas.md` sections 22 and 28):
+/// its lifting and cardio days lie in [time]'s days, and their minutes in
+/// [time]'s hours. Leaner adds one cardio day; no goal is a health mix of
+/// lifting and hard cardio.
 WeekPlan planFor(Aim? aim, WeekTime time) => switch ((aim, time)) {
-  (Aim.stronger, WeekTime.less) => (
-    program: 'gzclp',
-    perWeek: 3,
-    cardio: false,
-  ),
-  (Aim.stronger, WeekTime.normal) => (
-    program: 'gzclp',
-    perWeek: 4,
-    cardio: false,
-  ),
-  (Aim.stronger, WeekTime.more) => (
-    program: 'gzclp',
-    perWeek: 5,
-    cardio: false,
-  ),
-  (Aim.leaner, WeekTime.less) => (
-    program: 'full_body',
-    perWeek: 3,
-    cardio: false,
-  ),
-  (Aim.leaner, WeekTime.normal) => (
-    program: 'full_body',
-    perWeek: 3,
-    cardio: true,
-  ),
-  (Aim.leaner, WeekTime.more) => (
-    program: 'upper_lower',
-    perWeek: 4,
-    cardio: true,
-  ),
-  (_, WeekTime.less) => (program: 'full_body', perWeek: 3, cardio: false),
-  (_, WeekTime.normal) => (program: 'upper_lower', perWeek: 4, cardio: false),
-  (_, WeekTime.more) => (program: 'ppl', perWeek: 6, cardio: false),
+  (Aim.stronger, WeekTime.less) => _lift('gzclp', 2),
+  (Aim.stronger, WeekTime.normal) => _lift('gzclp', 4),
+  (Aim.stronger, WeekTime.more) => _lift('gzclp', 5),
+  (Aim.bigger, WeekTime.less) => _lift('full_body', 2),
+  (Aim.bigger, WeekTime.normal) => _lift('upper_lower', 4),
+  (Aim.bigger, WeekTime.more) => _lift('ppl', 6),
+  (Aim.leaner, WeekTime.less) => _mix('full_body', 2, 1, 30),
+  (Aim.leaner, WeekTime.normal) => _mix('full_body', 3, 1, 30),
+  (Aim.leaner, WeekTime.more) => _mix('upper_lower', 5, 1, 30),
+  (null, WeekTime.less) => _mix('full_body', 2, 1, 30, hard: true),
+  (null, WeekTime.normal) => _mix('full_body', 2, 2, 25, hard: true),
+  (null, WeekTime.more) => _mix('full_body', 3, 3, 30, hard: true),
 };
+
+/// [plan]'s cardio minutes a week.
+int cardioMinutes(WeekPlan plan) => plan.cardioDays * plan.cardioMin;
+
+/// The minutes a week [program] at [perWeek] workouts lifts, to the 5
+/// minutes.
+int liftingMinutes(AppState state, Program program, int perWeek) =>
+    mathRound(perWeek * workoutMinutes(state, program) / 5) * 5;
+
+/// The workouts a week [program] runs at in [time] beside [plan]'s cardio:
+/// of the days [time] leaves for lifting, the count whose week, to the half
+/// hour, lies nearest [time]'s hours, and on a tie nearest [program]'s own.
+int daysFor(AppState state, Program program, WeekTime time, WeekPlan plan) {
+  int off(int n) {
+    final total = liftingMinutes(state, program, n) + cardioMinutes(plan);
+    final week = (total / 30).round();
+    return max(0, max(time.least - week * 30, week * 30 - time.longest));
+  }
+
+  final own = program.workoutsAWeek;
+  final fewest = max(1, time.fewest - plan.cardioDays);
+  return [for (var n = fewest; n <= time.most - plan.cardioDays; n++) n].reduce(
+    (a, b) => off(a) != off(b)
+        ? (off(a) < off(b) ? a : b)
+        : ((a - own).abs() <= (b - own).abs() ? a : b),
+  );
+}
 
 /// The plan's other choice: the goal's first suggested preset that is not
 /// [plan]'s (`BodyGoal.suggested`).
@@ -176,8 +230,9 @@ Map<MuscleGroup, double> timesAWeek(
   };
 }
 
-/// [timesAWeek]'s fact for the plan: the fewest and the most times a week
-/// any muscle group but the core is trained.
+/// [timesAWeek]'s fact for the plan in whole sessions: the fewest and the
+/// most times any muscle group but the core is trained in one week, so 1.5
+/// a week reads as 1 to 2, and a group not trained every week as "up to".
 String timesAWeekLine(AppState state, Program program, int perWeek) {
   final times = [
     for (final MapEntry(:key, :value) in timesAWeek(
@@ -187,17 +242,22 @@ String timesAWeekLine(AppState state, Program program, int perWeek) {
     ).entries)
       if (key != MuscleGroup.core) value,
   ]..sort();
-  String n(double x) =>
-      x == x.roundToDouble() ? '${x.toInt()}' : x.toStringAsFixed(1);
-  final (lo, hi) = (n(times.first), n(times.last));
-  return lo == hi
-      ? 'Each muscle $lo ${lo == '1' ? 'time' : 'times'} a week'
-      : 'Each muscle $lo to $hi times a week';
+  final lo = (times.first + 1e-9).floor();
+  final hi = (times.last - 1e-9).ceil();
+  final word = hi == 1 ? 'time' : 'times';
+  return switch (lo) {
+    0 => 'Each muscle up to $hi $word a week',
+    _ when lo == hi => 'Each muscle $lo $word a week',
+    _ => 'Each muscle $lo to $hi times a week',
+  };
 }
 
-/// The minutes a workout of [program] takes on average: each set's work
-/// (`Commands.topSetSec`) and the rest after it (`Commands.restSec`), warm-up
-/// sets left out (`docs/formulas.md` section 28).
+/// The minutes a workout's warm-up takes (`docs/formulas.md` section 28).
+const warmUpMin = 10;
+
+/// The minutes a workout of [program] takes on average: [warmUpMin], then
+/// each set's work (`Commands.topSetSec`) and the rest after it
+/// (`Commands.restSec`) (`docs/formulas.md` section 28).
 int workoutMinutes(AppState state, Program program) {
   var sec = 0;
   for (final d in program.days) {
@@ -210,7 +270,7 @@ int workoutMinutes(AppState state, Program program) {
       sec += sets * (Commands.topSetSec + rest);
     }
   }
-  return mathRound(sec / program.days.length / 60);
+  return warmUpMin + mathRound(sec / program.days.length / 60);
 }
 
 /// Where the first-run setup stands, kept in [prefs] as it changes, as
