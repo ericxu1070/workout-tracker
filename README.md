@@ -232,3 +232,7 @@ Version 2 reads only version 2 logs. On first launch it sets an older local log 
 - `stretch/` holds 52 stretching moves, routines, the guided player's timing, and its spoken cues, tones, and haptics.
 - `ui/` holds the Compose screens (workouts, quick logs, cardio, water tracker canvas, guided stretching player, history, food log, Social, settings), the figure's renderer, and the light and dark palettes, one per color.
 - `desktop/` holds the standalone Qt6/QML desktop app, with Lifting, Cardio, Stretching, and Body tabs.
+
+## License
+
+Repsilon is released under the MIT License (see `LICENSE`). The standalone desktop app in `desktop/` is also MIT (`desktop/LICENSE`). Third-party code, models and data keep their own licenses, listed in `NOTICE` and `app/src/main/assets/food/LICENSES.md`.
