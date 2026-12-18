@@ -74,13 +74,14 @@ class RemindersTest {
                 HabitKind.MEAL to "No breakfast logged / Take a photo before you eat.",
                 HabitKind.STRETCH to "No stretch today / Start a stretch routine.",
                 HabitKind.WATER to "Over 500 ml behind on water / Drink a cup and log it.",
+                HabitKind.WORKOUT to "Workout today / Start today's workout.",
             ),
             texts,
         )
         HabitKind.entries.forEach { assertEquals(it.channelId, byKind[it]!!.notification.channelId) }
         HabitKind.entries.forEach { assertEquals(it.icon, byKind[it]!!.notification.smallIcon.resId) }
         val taps = byKind.mapValues { (_, n) -> Alarms.take(shadowOf(n.notification.contentIntent).savedIntent) }
-        assertEquals(mapOf(HabitKind.WEIGH_IN to Reminders.ACTION_LOG, HabitKind.MEAL to null, HabitKind.STRETCH to null, HabitKind.WATER to null), taps)
+        assertEquals(mapOf(HabitKind.WEIGH_IN to Reminders.ACTION_LOG, HabitKind.MEAL to null, HabitKind.STRETCH to null, HabitKind.WATER to null, HabitKind.WORKOUT to null), taps)
     }
 
     @Test fun theMealReminderNamesTheMealByTheHour() {

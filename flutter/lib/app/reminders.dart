@@ -5,6 +5,7 @@ import '../log/time.dart';
 import '../log/water.dart';
 import '../remind/habit.dart';
 import '../settings/prefs.dart';
+import '../workout/upcoming.dart';
 
 /// How many days ahead the reminder times reach (ADR 38).
 const reminderDays = 14;
@@ -22,7 +23,9 @@ Day _day(DateTime d) => Day(d.year, d.month, d.day);
 /// times `HabitAlarm.kt` picks one at a time, each left out when the check
 /// the Kotlin app makes as it fires would hold it back if nothing more were
 /// logged: today's weigh-in or stretch is in, a meal was eaten near it,
-/// water is on pace. A kind that is off gets none.
+/// water is on pace, a workout was started that day. Workouts fall on the
+/// program's weekdays, else on its likely days. A kind that is off gets
+/// none.
 Map<HabitKind, List<DateTime>> reminderTimes(
   AppState state,
   List<Stamp> meals,
@@ -101,6 +104,25 @@ Map<HabitKind, List<DateTime>> reminderTimes(
     );
   }
 
+  List<DateTime> workoutTimes() {
+    final weekdays = state.program.weekdays;
+    final days = {
+      if (weekdays == null)
+        ...likelyDays(state, today, state.program.workoutsAWeek * 2 + 1)
+      else
+        for (var i = 0; i <= reminderDays; i++)
+          if (weekdays.contains(today.plusDays(i).dayOfWeek)) today.plusDays(i),
+    };
+    final at = prefs.workoutReminderMinutes;
+    final fixed = [(hour: at ~/ 60, minute: at % 60)];
+    return ahead(
+      daily((d) => days.contains(d) ? fixed : const []),
+      (at) =>
+          !state.workouts.any((w) => w.startedAt.toLocalDate() == at.date) &&
+          state.active?.startedAt.toLocalDate() != at.date,
+    );
+  }
+
   return {
     HabitKind.weighIn: prefs.weighInReminder
         ? ahead(
@@ -131,5 +153,6 @@ Map<HabitKind, List<DateTime>> reminderTimes(
     HabitKind.water: prefs.waterReminder
         ? ahead(waterChecks(), behindOnWater)
         : [],
+    HabitKind.workout: prefs.workoutReminder ? workoutTimes() : [],
   };
 }

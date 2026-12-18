@@ -7,7 +7,7 @@ import '../log/app_state.dart';
 import '../log/time.dart';
 import '../log/water.dart';
 
-enum HabitKind { weighIn, meal, stretch, water }
+enum HabitKind { weighIn, meal, stretch, water, workout }
 
 const dayStartHour = 4;
 const minutesPerDay = 24 * 60;
@@ -229,14 +229,14 @@ final class HabitModel {
     HabitKind.weighIn => [?weighIn.predictTime(date.weekday)],
     HabitKind.meal => meals.predict(date),
     HabitKind.stretch => [?stretch.predictTime(date.weekday)],
-    HabitKind.water => [],
+    HabitKind.water || HabitKind.workout => [],
   };
 
   int count(HabitKind kind) => switch (kind) {
     HabitKind.weighIn => weighIn.allN,
     HabitKind.meal => meals.totalCount,
     HabitKind.stretch => stretch.allN,
-    HabitKind.water => 0,
+    HabitKind.water || HabitKind.workout => 0,
   };
 }
 

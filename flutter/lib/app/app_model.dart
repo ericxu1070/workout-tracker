@@ -228,6 +228,7 @@ final class AppModel extends ChangeNotifier {
   /// with the catalog, the cardio notification and reminders set from it,
   /// and the sync folder synced.
   Future<void> open() async {
+    if (_store.bytes.isEmpty) prefs.startRemindersOff();
     await _dispatch(now(), Commands.merge);
     if (prefs.folderUri case final uri? when _folder != null) {
       folderName = await _folder.name(uri);
@@ -307,6 +308,9 @@ final class AppModel extends ChangeNotifier {
     if (entries.any((e) => e.event is BodyWeightLogged) &&
         _state.hasWeighIn(now().date)) {
       unawaited(alarms.dismissReminder(HabitKind.weighIn));
+    }
+    if (_state.active != null && before.active == null) {
+      unawaited(alarms.dismissReminder(HabitKind.workout));
     }
     unawaited(_remind());
   }
