@@ -146,9 +146,10 @@ class _ColorsTween extends Tween<_Colors> {
 }
 
 /// Side [i] of the chart, 0 the front and 1 the rear, fitted into its half
-/// of [size]: its scale and where its view box's corner lands.
-({double s, Offset at}) fitView(BodyView v, int i, Size size) {
-  final half = (size.width - Space.lg) / 2;
+/// of [size], or all of it for a chart of [n] 1 side: its scale and where
+/// its view box's corner lands.
+({double s, Offset at}) fitView(BodyView v, int i, Size size, [int n = 2]) {
+  final half = (size.width - Space.lg * (n - 1)) / n;
   final s = math.min(half / v.box.width, size.height / v.box.height);
   return (
     s: s,
@@ -219,6 +220,7 @@ class MuscleMap extends StatefulWidget {
     this.heat = false,
     this.side = 0,
     this.onPick,
+    this.only,
   });
 
   final Map<Muscle, double> levels;
@@ -230,6 +232,9 @@ class MuscleMap extends StatefulWidget {
   final bool heat;
   final int side;
   final ValueChanged<Muscle>? onPick;
+
+  /// The one view drawn, true the front and false the rear; both when null.
+  final bool? only;
 
   @override
   State<MuscleMap> createState() => _MuscleMapState();
@@ -250,7 +255,7 @@ class _MuscleMapState extends State<MuscleMap> {
   _Picked? _find(List<BodyView> views, Size size, Offset tap) {
     _Picked? picked;
     for (final (i, v) in views.indexed) {
-      final f = fitView(v, i, size);
+      final f = fitView(v, i, size, views.length);
       final at = (tap - f.at) / f.s + v.box.topLeft;
       final m = muscleAt(v, at, Sizes.hitSlop / f.s);
       if (m == null) continue;
@@ -274,7 +279,10 @@ class _MuscleMapState extends State<MuscleMap> {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final g = widget.female ? 'f' : 'm';
-    final views = [bodyViews['${g}f']!, bodyViews['${g}b']!];
+    final views = [
+      if (widget.only != false) bodyViews['${g}f']!,
+      if (widget.only != true) bodyViews['${g}b']!,
+    ];
     final fills = [
       for (final m in Muscle.values)
         switch (widget.levels[m]) {
@@ -293,7 +301,8 @@ class _MuscleMapState extends State<MuscleMap> {
       image: true,
       child: LayoutBuilder(
         builder: (context, box) {
-          final half = (box.maxWidth - Space.lg) / 2;
+          final half =
+              (box.maxWidth - Space.lg * (views.length - 1)) / views.length;
           final tall = views
               .map((v) => v.box.height / v.box.width)
               .reduce(math.max);
@@ -380,7 +389,7 @@ class MusclePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final (i, v) in views.indexed) {
-      final f = fitView(v, i, size);
+      final f = fitView(v, i, size, views.length);
       Paint stroke(Color c, double width) => Paint()
         ..color = c
         ..style = PaintingStyle.stroke

@@ -92,8 +92,9 @@ A ` set` line on a session also prints `at=` (the set's time, or `null`) and `ga
 
 1. `oracle/fixtures/golden-log.jsonl`, with its digest in `golden-log.digest.txt`. The Dart tests read the same two files, except that where the port changes the digest on purpose, `golden-log.changed-digest.txt` holds the digest the Dart code prints, written by it and never by hand, and the Dart tests read it instead (`flutter/test/log/golden_test.dart` `goldenDigest`), as a trap log's `.changed-digest` replaces its `.kotlin-digest`. Kotlin's `GoldenLogTest` still reads `golden-log.digest.txt`. A test fails when the changed digest differs from Kotlin's on any line outside the inverted row and the Bulgarian split squat, whose load factors are the port's own (ADR 70, Eric 2026-12-16).
 2. `oracle/fixtures/play-log.jsonl`, a made-up year of use written by Dart's `playLog` (ADR 84), with Kotlin's digest at 2026-12-16 in `play-log.digest.txt`, written by `run.sh` and never by hand. `flutter/test/demo/play_data_test.dart` reads both.
-3. A corpus of generated logs, written by the seeded Kotlin generator into a folder, one `NNNNN.jsonl` per log.
-4. The owner's real log, run by the lead only, from a folder outside the repository.
+3. `oracle/fixtures/first-workout-log.jsonl`, a first workout as ADR 88 writes it (a light start in the start's batch, a swap after a logged set, swapped again and back, a kept set cleared), with Kotlin's digest at 2030-03-15 in `first-workout-log.digest.txt`, written by `run.sh` and never by hand. `flutter/test/log/first_workout_log_test.dart` writes the log (`FIRST_WORKOUT_LOG_UPDATE=1`) and reads both.
+4. A corpus of generated logs, written by the seeded Kotlin generator into a folder, one `NNNNN.jsonl` per log.
+5. The owner's real log, run by the lead only, from a folder outside the repository.
 
 ## Running
 

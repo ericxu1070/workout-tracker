@@ -354,7 +354,8 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.cardio,
     rule:
         'The weekly cardio goal starts at 150 minutes, the bottom of the '
-        'WHO range for moderate activity.',
+        'WHO range for moderate activity; a setup plan with cardio sets the '
+        'minutes its time a week has room for.',
     source: 'Bull et al., WHO guidelines, Br J Sports Med 2020',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/',
     sections: [24],

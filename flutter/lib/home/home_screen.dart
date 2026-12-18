@@ -51,13 +51,18 @@ class HomeScreen extends StatelessWidget {
     this.yearView = YearView.lifting,
     this.onYearView,
     this.profile,
+    this.setup,
+    this.firstMonth,
   });
 
   final AppState state;
   final Stamp now;
   final int waterGoalMl;
   final bool female;
-  final VoidCallback onStart;
+
+  /// Opens the workout page; true from Start workout, which starts the next
+  /// workout as the page opens.
+  final ValueChanged<bool> onStart;
   final VoidCallback onWeighIn;
   final VoidCallback onWater;
   final VoidCallback onMeals;
@@ -74,6 +79,12 @@ class HomeScreen extends StatelessWidget {
 
   /// The "Finish your profile" card under today's workout, while it shows.
   final Widget? profile;
+
+  /// The "Finish setup" card for a setup left part way, while it shows.
+  final Widget? setup;
+
+  /// The "First 30 days" card after the setup, while it shows (ADR 89).
+  final Widget? firstMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +106,8 @@ class HomeScreen extends StatelessWidget {
               _Header(today, streak(state, meals, today), onSettings),
               const SizedBox(height: Space.xxl),
               _TodayCard(state, today, onStart),
+              ?setup,
+              ?firstMonth,
               ?profile,
               const GroupHeader('This week'),
               _Card(
@@ -104,7 +117,7 @@ class HomeScreen extends StatelessWidget {
                     child: _WeekStrip(today, numbers.days),
                   ),
                   const Hairline(),
-                  _Numbers(numbers, state.program.workoutsAWeek),
+                  _Numbers(numbers, state.workoutsAWeek),
                 ],
               ),
               const GroupHeader('Past year'),
@@ -274,7 +287,7 @@ class _TodayCard extends StatelessWidget {
 
   final AppState state;
   final Day today;
-  final VoidCallback onStart;
+  final ValueChanged<bool> onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -296,7 +309,7 @@ class _TodayCard extends StatelessWidget {
             color: p.fg2,
           ),
           const SizedBox(height: Space.md),
-          PillButton('Resume workout', onStart, primary: true),
+          PillButton('Resume workout', () => onStart(false), primary: true),
         ],
       );
     } else if (done.isNotEmpty) {
@@ -325,7 +338,7 @@ class _TodayCard extends StatelessWidget {
             color: p.fg2,
           ),
           const SizedBox(height: Space.md),
-          PillButton('Train again', onStart),
+          PillButton('Train again', () => onStart(false)),
         ],
       );
     } else {
@@ -349,7 +362,7 @@ class _TodayCard extends StatelessWidget {
               color: p.fg2,
             ),
           const SizedBox(height: Space.md),
-          PillButton('Start workout', onStart, primary: true),
+          PillButton('Start workout', () => onStart(true), primary: true),
         ],
       );
     }

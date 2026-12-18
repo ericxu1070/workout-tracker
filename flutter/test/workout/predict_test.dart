@@ -45,13 +45,6 @@ void _workout(Host h, [(int?, int)? Function(Exercise, int)? done]) {
   h.wait(86400);
 }
 
-String _shown(WidgetTester tester, String label) {
-  final f = tester.widget<NumberField>(
-    find.byWidgetPredicate((w) => w is NumberField && w.label == label),
-  );
-  return f.value.isEmpty ? f.placeholder : f.value;
-}
-
 String _typed(WidgetTester tester, String label) => tester
     .widget<NumberField>(
       find.byWidgetPredicate((w) => w is NumberField && w.label == label),
@@ -127,8 +120,8 @@ void main() {
     final t2 = _day(h).firstWhere((e) => e.tier == Tier.t2);
     final name = t2.name;
     expect(_typed(tester, '$name set 1 weight'), '');
-    expect(_shown(tester, '$name set 1 weight'), '${t2.weight}');
-    expect(_shown(tester, '$name set 1 reps'), '${t2.scheme.reps}');
+    expect(shownNumber(tester, '$name set 1 weight'), '${t2.weight}');
+    expect(shownNumber(tester, '$name set 1 reps'), '${t2.scheme.reps}');
     h.wait(60);
     final want = lines(
       Commands.logSet(
@@ -143,11 +136,12 @@ void main() {
     );
     await tapWrite(tester, 'Log $name set 1');
     expect(h.batches.last, want);
+    await tapText(tester, 'Good');
     await type(tester, '$name set 2 reps', '8');
     h.wait(60);
     await tapWrite(tester, 'Log $name set 2');
-    expect(h.state.active!.sets.values.last.event.count, 8);
-    expect(_shown(tester, '$name set 3 reps'), '8');
+    expect(h.state.active!.at(t2, 2)!.event.count, 8);
+    expect(shownNumber(tester, '$name set 3 reps'), '8');
     await close(tester);
   });
 
@@ -165,7 +159,7 @@ void main() {
     await tapLabel(tester, 'One rep fewer, $name');
     expect(_typed(tester, '$name weight'), '${t1.weight! + step}');
     expect(_typed(tester, '$name reps'), '${t1.scheme.reps - 1}');
-    expect(_shown(tester, '${t1.name} set 2 weight'), '${t1.weight}');
+    expect(shownNumber(tester, '${t1.name} set 2 weight'), '${t1.weight}');
     h.wait(60);
     await tapWrite(tester, 'Log $name');
     final set = h.state.active!.sets.values.single.event;

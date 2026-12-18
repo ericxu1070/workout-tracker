@@ -59,6 +59,7 @@ Future<void> logSets(
     final want = logSet(h, ex, i);
     await tapWrite(tester, 'Log ${ex.name} set $i');
     expect(h.batches.last, want, reason: '${ex.name} set $i');
+    await answerEffort(tester);
   }
 }
 
@@ -712,7 +713,8 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Start asks for a missing starting weight first', (tester) async {
+  testWidgets('Start fills a missing weight light, with the start, and asks '
+      'nothing (ADR 88)', (tester) async {
     final h = Host(AppState());
     h.seed(
       Commands.setup({
@@ -725,23 +727,25 @@ void main() {
     await open(tester, h);
     final missing = Commands.missingWeight(h.state)!;
     expect(missing.name, 'Lat pulldown');
+    final light = Commands.lightDay(h.state, h.prefs.plates);
+    expect(
+      lines(light),
+      lines(
+        Commands.startingWeight(
+          h.state,
+          missing,
+          Commands.nextWeight(h.state, missing, h.prefs.plates),
+        ),
+      ),
+    );
+    final lit = light.fold(h.state, (s, e) => s.apply(Entry(0, h.clock, e)));
     await tapText(tester, 'Start or log');
     await tapText(tester, 'Start workout');
-    expect(
-      find.text('Starting weight for lat pulldown', findRichText: true),
-      findsOneWidget,
-    );
-    final shown = Commands.nextWeight(h.state, missing, h.prefs.plates);
-    await tapLabel(tester, 'Increase lat pulldown weight');
-    final edit = Commands.editWeight(h.state, missing, shown + 5);
-    final saved = edit.fold(h.state, (s, e) => s.apply(Entry(0, h.clock, e)));
-    final begun = lines(Commands.start(saved, h.clock));
-    await guard(tester);
-    await tapText(tester, 'Save and continue');
-    expect(h.batches.first, lines(edit));
-    expect(h.batches.last, begun);
+    expect(find.text('Starting weight for lat pulldown'), findsNothing);
+    expect(h.batches, [
+      [...lines(light), ...lines(Commands.start(lit, h.clock))],
+    ]);
     expect(h.state.active, isNotNull);
-    expect(h.batches, hasLength(2));
     await close(tester);
   });
 

@@ -194,7 +194,7 @@ The Swift side is `flutter/ios/Runner/Channels.swift` and `Notices.swift`, regis
 
 `flutter/lib/platform/features.dart` decides, from `defaultTargetPlatform`, so tests move it with `debugDefaultTargetPlatformOverride` (`flutter/test/platform/ios_test.dart`).
 
-- **Sync folder** (`hasSyncFolder`): Settings' Advanced row, whose page holds only the folder, the setup's "Restore from a sync folder", and Restore log on Starting weights. iOS has no shared document tree for Syncthing to write, and the plan keeps an iPhone's log on the phone.
+- **Sync folder** (`hasSyncFolder`): Settings' Advanced row, whose page holds only the folder, and the setup's "Restore from a sync folder". iOS has no shared document tree for Syncthing to write, and the plan keeps an iPhone's log on the phone.
 - **Barcode scanner** (`hasBarcodeScanner`): the Scan barcode row, and Packaged food while no scanned food is logged. The scanner is Google's Play services screen, which iOS does not have. A log restored from an Android backup still lists its scanned food.
 - **Google sign-in** (`hasGoogleSignIn`), while `GOOGLE_IOS_CLIENT_ID` is empty: the signed-out Account rows, Social (which needs an account), and the setup's Account step, which then offers nothing and is left out. The meter shows 7 steps.
 

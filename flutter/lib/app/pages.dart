@@ -42,7 +42,6 @@ import '../settings/prefs.dart';
 import '../settings/store.dart';
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
-import '../settings_ui/setup_screen.dart';
 import '../social/friend_screen.dart';
 import '../social/social_screen.dart';
 import '../social/social_sheets.dart';
@@ -472,9 +471,9 @@ final class Pages {
   /// The workout page's route name.
   static const workoutName = 'workout';
 
-  /// Home's Start: the lifting part, or the workout in progress; Starting
-  /// weights while the log has no program start. From the Track menu it
-  /// grows [from] that bubble and may [start] the next workout as it opens.
+  /// Home's Start: the lifting part, or the workout in progress. With
+  /// [start] it starts the next workout as it opens, light where a weight is
+  /// missing (ADR 88); from the Track menu it grows [from] that bubble.
   Future<void> workout(
     BuildContext context, {
     Offset? from,
@@ -483,23 +482,18 @@ final class Pages {
     context,
     name: workoutName,
     from: from,
-    (context) => !model.state.started
-        ? SetupScreen(
-            model: model,
-            onBack: () => Navigator.of(context).maybePop(),
-          )
-        : WorkoutFlow(
-            state: model.state,
-            prefs: model.prefs,
-            alarms: model.alarms,
-            now: model.now,
-            onEvents: model.apply,
-            stillLifting: () => model.stillLifting,
-            onKeepGoing: model.keepGoing,
-            meals: model.meals,
-            start: start,
-            onBack: () => Navigator.of(context).maybePop(),
-          ),
+    (context) => WorkoutFlow(
+      state: model.state,
+      prefs: model.prefs,
+      alarms: model.alarms,
+      now: model.now,
+      onEvents: model.apply,
+      stillLifting: () => model.stillLifting,
+      onKeepGoing: model.keepGoing,
+      meals: model.meals,
+      start: start,
+      onBack: () => Navigator.of(context).maybePop(),
+    ),
   );
 
   /// The Workout tab's Cardio part; [stopping] opens it on the stop sheet,

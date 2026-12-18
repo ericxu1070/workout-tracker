@@ -1,3 +1,4 @@
+import 'package:repsilon/ui/components.dart' show NumberField;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/app_model.dart';
@@ -232,6 +233,15 @@ Future<void> guard(WidgetTester tester) => tester.runAsync(
   () => Future<void>.delayed(const Duration(milliseconds: 410)),
 );
 
+/// Answers the effort check with Good where a first set of a new lift
+/// asked it (ADR 88), so the weight stays as it was.
+Future<void> answerEffort(WidgetTester tester) async {
+  if (find.text('How was that set?', findRichText: true).evaluate().isEmpty) {
+    return;
+  }
+  await tapText(tester, 'Good', last: true);
+}
+
 /// Taps the writing control labeled [label] and waits out its guard.
 Future<void> tapWrite(WidgetTester tester, String label) async {
   await guard(tester);
@@ -315,4 +325,11 @@ final class AndroidTextScaler extends TextScaler {
 
   @override
   int get hashCode => textScaleFactor.hashCode;
+}
+
+String shownNumber(WidgetTester tester, String label) {
+  final f = tester.widget<NumberField>(
+    find.byWidgetPredicate((w) => w is NumberField && w.label == label),
+  );
+  return f.value.isEmpty ? f.placeholder : f.value;
 }

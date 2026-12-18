@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
@@ -31,19 +30,9 @@ Host _deadliftWithNoWeight() {
   return h;
 }
 
-String _field(WidgetTester tester, String label) => tester
-    .widget<EditableText>(
-      find.descendant(
-        of: find.bySemanticsLabel(label),
-        matching: find.byType(EditableText),
-      ),
-    )
-    .controller
-    .text;
-
 void main() {
-  testWidgets('an exercise with no weight yet: the start asks with the next '
-      'weight, the light first one', (tester) async {
+  testWidgets('an exercise with no weight yet: the start fills the next '
+      'weight, the light first one, and asks nothing (ADR 88)', (tester) async {
     final h = _deadliftWithNoWeight();
     final ex = h.state.exercisesOf(h.state.nextDay).single;
     expect(ex.weight, isNull);
@@ -52,9 +41,10 @@ void main() {
     await tapText(tester, 'Start workout', last: true);
     expect(
       find.text('Starting weight for deadlift', findRichText: true),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.text('95', findRichText: true), findsOneWidget);
+    expect(h.state.sessionExercises().single.weight, 95);
+    expect(shownNumber(tester, 'Deadlift set 1 weight'), '95');
     await close(tester);
   });
 
@@ -63,7 +53,7 @@ void main() {
     await open(tester, h);
     await tapText(tester, 'Start or log');
     await tapText(tester, 'Log top sets');
-    expect(_field(tester, 'Deadlift top set weight'), '95');
+    expect(shownNumber(tester, 'Deadlift top set weight'), '95');
     await close(tester);
   });
 }

@@ -93,33 +93,68 @@ const quickSetsDefault = 1;
   return (hold ? 30 : 10, null);
 }
 
-/// The muscle groups a swap of [ex] opens filtered to: those of its primary
-/// muscles, else those of the day it is in (ADR 86).
-Set<MuscleGroup> swapGroups(AppState state, Exercise ex) {
-  Set<MuscleGroup> of(String id) => {
-    for (final m in state.builtins.targets(id)?.primary ?? const <Muscle>[])
-      MuscleGroup.ofMuscle(m),
-  };
+/// The Swap sheet's chips for [ex]: its primary muscles, then the other
+/// primary muscles of the day it is in, each once; and the ones it opens
+/// filtered to, its own, else the day's (ADR 88).
+({List<Muscle> chips, Set<Muscle> own}) swapMuscles(
+  AppState state,
+  Exercise ex,
+) {
+  List<Muscle> of(String id) =>
+      state.builtins.targets(id)?.primary ?? const <Muscle>[];
   final own = of(ex.swappedFrom ?? ex.id);
-  if (own.isNotEmpty) return own;
-  return {
+  final chips = {
+    ...own,
     for (final s in state.active?.day.slots ?? const <Slot>[]) ...of(s.ex),
+  }.toList();
+  return (chips: chips, own: own.isEmpty ? chips.toSet() : own.toSet());
+}
+
+/// [ids]' names in the order they fit a swap of [ex]: the more primary
+/// muscles a move shares with [ex] the sooner, then one whose equipment the
+/// program already uses, then the catalog's order (ADR 88).
+List<String> bySwapFit(AppState state, Exercise ex, Iterable<String> ids) {
+  final own =
+      (state.builtins.targets(ex.swappedFrom ?? ex.id)?.primary ??
+              const <Muscle>[])
+          .toSet();
+  final gear = {
+    for (final d in state.program.days)
+      for (final s in state.slots(state.program, d)) state.builtins.gear(s.ex),
   };
+  final order = {for (final (i, id) in state.moves.keys.indexed) id: i};
+  (int, int, int) fit(String id) => (
+    -(state.builtins.targets(id)?.primary ?? const <Muscle>[])
+        .where(own.contains)
+        .length,
+    gear.contains(state.builtins.gear(id)) ? 0 : 1,
+    order[id] ?? order.length,
+  );
+  final keyed = [for (final id in ids) (id, fit(id))]
+    ..sort((a, b) {
+      final (x, y) = (a.$2, b.$2);
+      return x.$1 != y.$1
+          ? x.$1 - y.$1
+          : x.$2 != y.$2
+          ? x.$2 - y.$2
+          : x.$3 - y.$3;
+    });
+  return [for (final (id, _) in keyed) state.name(id)];
 }
 
 /// The Swap sheet: a search for what replaces [ex] in this workout, or, with
 /// [create], whether to make the typed name a new exercise. With nothing
-/// typed it lists the exercises of the muscle groups in [filter], at first
-/// [swapGroups]; a chip adds or drops a group, and Show all exercises clears
-/// them ([onFilter]).
+/// typed it lists the exercises of the muscles in [filter], at first
+/// [swapMuscles]' own, best fit first ([bySwapFit]); a chip adds or drops a
+/// muscle, and Show all exercises clears them ([onFilter]).
 List<Widget> swapSheet(
   AppState state,
   Exercise ex,
   String name,
   bool create,
-  Set<MuscleGroup>? filter,
+  Set<Muscle>? filter,
   void Function(String name, bool create) update,
-  ValueChanged<Set<MuscleGroup>> onFilter,
+  ValueChanged<Set<Muscle>> onFilter,
   ValueChanged<String> confirm,
 ) {
   final q = name.trim();
@@ -136,28 +171,29 @@ List<Widget> swapSheet(
       if (q.isNotEmpty &&
           m.name.toLowerCase().contains(lower) &&
           m.name.toLowerCase() != lower &&
-          Commands.swap(state, ex, m.name).isNotEmpty)
+          Commands.swap(state, ex, m.name, keepSets: true).isNotEmpty)
         m.name,
   ];
-  final groups = filter ?? swapGroups(state, ex);
+  final muscles = swapMuscles(state, ex);
+  final groups = filter ?? muscles.own;
   final listed = q.isNotEmpty
       ? const <String>[]
-      : ([
+      : bySwapFit(state, ex, [
           for (final m in state.moves.values)
             if (m.id != ex.id &&
                 (groups.isEmpty ||
                     (state.builtins.targets(m.id)?.primary ?? const []).any(
-                      (x) => groups.contains(MuscleGroup.ofMuscle(x)),
+                      groups.contains,
                     )) &&
-                Commands.swap(state, ex, m.name).isNotEmpty)
-              m.name,
-        ]..sort());
+                Commands.swap(state, ex, m.name, keepSets: true).isNotEmpty)
+              m.id,
+        ]);
   final picks = [
     if (ex.swappedFrom != null && q.isEmpty) ('Back to $original', original),
     for (final m in found.take(4)) (m, m),
     for (final m in listed) (m, m),
   ];
-  final events = Commands.swap(state, ex, q);
+  final events = Commands.swap(state, ex, q, keepSets: true);
   final creates = events.any((e) => e is ExerciseDefine);
   return [
     SheetTitle('Swap ${ex.name.toLowerCase()}'),
@@ -170,7 +206,7 @@ List<Widget> swapSheet(
         spacing: Space.sm,
         runSpacing: Space.sm,
         children: [
-          for (final g in MuscleGroup.values)
+          for (final g in muscles.chips)
             FilterChip(
               g.label,
               groups.contains(g),
