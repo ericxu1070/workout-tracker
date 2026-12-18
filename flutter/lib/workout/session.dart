@@ -173,6 +173,7 @@ class SessionScreen extends StatelessWidget {
   /// them, and [onFormSeen] then gets it.
   final Set<String>? formSeen;
   final ValueChanged<String>? onFormSeen;
+
   /// The effort check's weight for the sets after the set it rated, by
   /// exercise and tier: that set's index and the weight (ADR 88).
   final Map<(String, Tier), (int, int)> efforts;
@@ -424,6 +425,7 @@ class ExerciseBlock extends StatefulWidget {
   /// Whether its form opens by itself, then running [onFormSeen].
   final bool formOnce;
   final VoidCallback? onFormSeen;
+
   /// The set the effort check rated and the weight the sets after it start
   /// at, until another set is logged.
   final (int, int)? effort;
