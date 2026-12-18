@@ -418,6 +418,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _set((p) => p.setRest(tier.id, (v + 15).clamp(15, 600))),
               );
             }(),
+          ToggleRow(
+            'Rest alerts',
+            prefs.restAlerts,
+            (on) => nav.reminder((p, v) => p.restAlerts = v, on),
+            first: false,
+          ),
         ],
       ),
       const SizedBox(height: Space.xxl),

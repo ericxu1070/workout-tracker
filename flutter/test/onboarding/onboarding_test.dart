@@ -12,10 +12,10 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
 import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
-import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/ui/components.dart' show VisualTile;
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
+import 'package:repsilon/workout/session.dart';
 
 import '../account/account_model_test.dart' show Server;
 import 'harness.dart';
@@ -573,29 +573,20 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(rig.prefs.onboarding, Onboarding.done);
     await tapText(tester, 'Start workout');
-    expect(find.byType(SetupScreen), findsNothing);
-    expect(find.byType(WorkoutFlow), findsOneWidget);
+    expect(find.byType(SessionScreen), findsOneWidget);
   });
 
-  testWidgets('onboarding.program-later: setup left before Program, the '
-      'first workout shows GZCLP and a tap changes it', (tester) async {
+  testWidgets('onboarding.program-later: setup left before Program, Start '
+      'workout starts GZCLP light and opens its first set (ADR 88)', (
+    tester,
+  ) async {
     final rig = await at(tester, OnboardingStep.account);
     await tapLabel(tester, 'Leave setup');
     await tapText(tester, 'Start workout');
-    final upperLower = find.text('Upper, lower');
-    expect(upperLower.hitTestable(), findsNothing);
-    await tester.ensureVisible(find.text('GZCLP').first);
-    await tester.tap(find.text('GZCLP').first);
-    await settle(tester);
-    await tester.ensureVisible(upperLower);
-    await settle(tester);
-    expect(upperLower.hitTestable(), findsOneWidget);
-    await tapText(tester, 'Upper, lower');
-    expect(rig.model.state.programId, 'upper_lower');
-    await typeFiveRms(tester);
-    await tapText(tester, 'Start program');
-    expect(find.byType(WorkoutFlow), findsOneWidget);
-    expect(rig.model.state.programId, 'upper_lower');
+    expect(find.byType(SessionScreen), findsOneWidget);
+    expect(rig.model.state.programId, 'gzclp');
+    expect(rig.model.state.active, isNotNull);
+    expect(find.text('Starting weights'), findsNothing);
   });
 
   testWidgets('onboarding.goals: Stronger, Bigger and Leaner write the body '

@@ -7,7 +7,6 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/settings_ui/program_builder.dart';
 import 'package:repsilon/settings_ui/program_screens.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
-import 'package:repsilon/settings_ui/setup_screen.dart';
 
 import 'harness.dart';
 
@@ -36,7 +35,6 @@ Map<String, WidgetBuilder> screens(Host host) {
       day: split.days.first,
       editing: true,
     ),
-    'Starting weights': (_) => SetupScreen(model: host.model),
     for (final step in BuildStep.values)
       'Build ${step.name}': (_) => ProgramBuilder(
         nav: host.nav,

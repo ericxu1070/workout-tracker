@@ -1,17 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
-import '../app/app_model.dart';
 import '../engine/program.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
-import '../platform/features.dart';
 import '../ui/components.dart';
-import '../ui/icons.dart';
 import '../ui/theme.dart';
 import '../workout/format.dart';
-import 'rows.dart';
 
 /// Each lift's typed 5-rep max when it is one, a whole number of pounds from
 /// 20 to 1500; null where it is missing or out of range.
@@ -47,127 +41,6 @@ Map<Lift, int>? typedFiveRms(Map<Lift, String> values, List<Lift> lifts) {
 
 /// Shown under the 5RM rows while one typed does not parse.
 const fiveRmRange = 'A 5RM is 20 to 1500 lb.';
-
-/// Starting weights, asked as the first workout starts: a recent 5RM for
-/// each lift, shown while the log has no program start, then the program
-/// already chosen, which a tap opens to change rather than asking it again
-/// (ADR 78). Start program writes `Commands.setup`, or `Commands.setupLight`
-/// with every 5RM left empty, then calls [onDone]; Restore log reads the
-/// sync folder, where there is one.
-class SetupScreen extends StatefulWidget {
-  const SetupScreen({super.key, required this.model, this.onBack, this.onDone});
-
-  final AppModel model;
-  final VoidCallback? onBack;
-  final VoidCallback? onDone;
-
-  @override
-  State<SetupScreen> createState() => _SetupScreenState();
-}
-
-class _SetupScreenState extends State<SetupScreen> {
-  final _values = <Lift, String>{};
-  var _picking = false;
-
-  Future<void> _start(Map<Lift, int> fiveRm) async {
-    final model = widget.model;
-    final done = widget.onDone;
-    final state = model.state;
-    await model.apply(
-      state.started ? const [] : Commands.startProgram(state, fiveRm),
-    );
-    done?.call();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final state = widget.model.state;
-    final typed = typedFiveRms(_values, programLifts(state));
-    final message = widget.model.notice;
-    final program = state.program;
-    return PageFrame(
-      bottom: BottomBar(
-        children: [
-          if (hasSyncFolder) PillButton('Restore log', widget.model.restore),
-          PillButton(
-            'Start program',
-            () => _start(typed ?? const {}),
-            primary: true,
-            enabled: typed != null,
-            writes: true,
-          ),
-        ],
-      ),
-      children: [
-        if (widget.onBack case final back?)
-          NavRow(onBack: back)
-        else
-          const SizedBox(height: Space.x4),
-        Semantics(
-          header: true,
-          child: Txt('Starting weights', TextStyles.largeTitle),
-        ),
-        const SizedBox(height: Space.xxl),
-        FiveRmRows(
-          values: _values,
-          state: state,
-          onChanged: (lift, v) => setState(() => _values[lift] = v),
-        ),
-        if (message != null)
-          GroupFooter(message, color: p.red)
-        else if (typed == null)
-          const GroupFooter(fiveRmRange)
-        else
-          const GroupFooter(
-            'Leave them empty to start light: the empty bar, 95 lb on the '
-            'deadlift. The program adds weight as you go.',
-          ),
-        const GroupHeader('Program'),
-        Group(
-          children: [
-            GroupRow(
-              first: true,
-              onTap: () => setState(() => _picking = !_picking),
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: Space.xs,
-                    children: [
-                      Txt(program.name, TextStyles.headline),
-                      DayStrip(program),
-                    ],
-                  ),
-                ),
-                AnimatedRotation(
-                  turns: _picking ? 0.5 : 0,
-                  duration: Motion.of(context, Motion.chevron),
-                  curve: Motion.easeOutQuart,
-                  child: GlyphIcon(Glyph.chevronDown, color: p.accent),
-                ),
-              ],
-            ),
-          ],
-        ),
-        Disclosed(
-          open: _picking,
-          child: Padding(
-            padding: const EdgeInsets.only(top: Space.md),
-            child: ProgramPicker(program.id, (id) {
-              setState(() => _picking = false);
-              unawaited(
-                widget.model.apply(
-                  Commands.chooseProgram(widget.model.state, id),
-                ),
-              );
-            }),
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 /// A recent 5-rep max typed for each main lift [state]'s program does, each
 /// row showing what the program starts that lift at, the weights Start

@@ -197,6 +197,20 @@ abstract final class Commands {
     return events;
   }
 
+  /// [nextWeight] for each exercise of [state]'s next workout that has no
+  /// weight yet, so the workout opens with a light start filled in.
+  static List<Event> lightDay(AppState state, Plates plates) {
+    var s = state;
+    final events = <Event>[];
+    for (Exercise? ex; (ex = missingWeight(s)) != null;) {
+      final e = startingWeight(s, ex!, nextWeight(s, ex, plates));
+      if (e.isEmpty) break;
+      events.addAll(e);
+      s = _fold(s, e);
+    }
+    return events;
+  }
+
   static AppState _fold(AppState s, List<Event> events) =>
       events.fold(s, (s, e) => s.apply(Entry(0, _anyTime, e)));
 
@@ -500,7 +514,8 @@ abstract final class Commands {
   }) {
     final a = state.active;
     if (a == null) return const [];
-    final SetKey key = (exercise: ex.id, tier: ex.tier, setIndex: setIndex);
+    final key = a.keyAt(ex, setIndex);
+    if (key.exercise != ex.id) return const [];
     final existing = a.sets[key]?.event;
     final prev = sets != null
         ? null
@@ -634,17 +649,12 @@ abstract final class Commands {
   static List<Event> clearSet(AppState state, Exercise ex, int setIndex) {
     final a = state.active;
     if (a == null) return const [];
-    if (!a.sets.containsKey((
-      exercise: ex.id,
-      tier: ex.tier,
-      setIndex: setIndex,
-    ))) {
-      return const [];
-    }
+    final key = a.keyAt(ex, setIndex);
+    if (!a.sets.containsKey(key)) return const [];
     return [
       SetCleared(
         sessionId: a.id,
-        exercise: ex.id,
+        exercise: key.exercise,
         tier: ex.tier.id,
         setIndex: setIndex,
       ),
@@ -757,10 +767,15 @@ abstract final class Commands {
   }
 
   static List<int?> reps(AppState state, Exercise ex) {
-    final sets = state.active?.sets ?? const {};
+    final a = state.active;
     return [
       for (var i = 1; i <= ex.scheme.sets; i++)
-        sets[(exercise: ex.id, tier: ex.tier, setIndex: i)]?.event.count,
+        a == null || a.swaps.containsKey(ex.key)
+            ? null
+            : a
+                  .sets[(exercise: ex.id, tier: ex.tier, setIndex: i)]
+                  ?.event
+                  .count,
     ];
   }
 
@@ -942,7 +957,9 @@ abstract final class Commands {
   }
 
   static List<int?> _topReps(ActiveSession a, Exercise ex) {
-    final top = a.sets[(exercise: ex.id, tier: ex.tier, setIndex: 1)]?.event;
+    final top = a.swaps.containsKey(ex.key)
+        ? null
+        : a.sets[(exercise: ex.id, tier: ex.tier, setIndex: 1)]?.event;
     final count = top != null && top.weight >= (ex.weight ?? 0)
         ? top.count
         : null;
@@ -1119,13 +1136,23 @@ abstract final class Commands {
           ];
   }
 
-  static List<Event> swap(AppState state, Exercise ex, String name) {
+  /// Does [ex] as the exercise named [name] for this workout. As in Kotlin
+  /// only before a set of [ex] is logged, unless [keepSets]: the Dart
+  /// workout's Swap, which keeps the sets logged in the slot (ADR 88).
+  static List<Event> swap(
+    AppState state,
+    Exercise ex,
+    String name, {
+    bool keepSets = false,
+  }) {
     final a = state.active;
     if (a == null) return const [];
-    for (var i = 1; i <= ex.scheme.sets; i++) {
-      if (a.sets.containsKey((exercise: ex.id, tier: ex.tier, setIndex: i))) {
-        return const [];
-      }
+    if (!keepSets &&
+        [
+          for (var i = 1; i <= ex.scheme.sets; i++)
+            (exercise: ex.id, tier: ex.tier, setIndex: i),
+        ].any(a.sets.containsKey)) {
+      return const [];
     }
     final original = ex.swappedFrom ?? ex.id;
     final found = _findOrDefine(state, name);
@@ -1141,7 +1168,10 @@ abstract final class Commands {
       ...state.exercises(a.program, a.day),
       ...state.sessionExercises(),
     ].any((e) => e.id == id && e.tier == ex.tier);
-    return taken
+    final kept =
+        !(a.held[(original, ex.tier)] ?? const []).contains(id) &&
+        a.sets.keys.any((k) => k.exercise == id && k.tier == ex.tier);
+    return taken || kept
         ? const []
         : [
             ...define,
