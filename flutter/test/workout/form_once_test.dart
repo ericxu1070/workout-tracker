@@ -20,9 +20,6 @@ Future<Rig> workout(
   await launch(tester, rig);
   await tapText(tester, 'Start workout');
   expect(find.byType(WorkoutFlow), findsOneWidget);
-  await tapText(tester, 'Start or log');
-  await tapText(tester, 'Start workout');
-  await tapText(tester, 'Save and continue');
   expect(find.byType(SessionScreen), findsOneWidget);
   return rig;
 }
