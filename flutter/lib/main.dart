@@ -329,7 +329,8 @@ class _RepsilonState extends State<Repsilon>
 
   /// The Track menu's bubbles, left to right: a swap is one line here.
   /// Workout blooms Quick log, Program and Top sets while no workout runs
-  /// and the program has started; otherwise it opens the workout page.
+  /// and the program has started; otherwise it opens the workout page,
+  /// starting the next workout when none runs.
   /// Quick log and Top sets open their sheet over the tab shown.
   List<TrackOption> _trackOptions(BuildContext context) {
     final s = model.state;
@@ -350,7 +351,7 @@ class _RepsilonState extends State<Repsilon>
       TrackOption(
         'Workout',
         Glyph.dumbbell,
-        (at) => workout(at, start: bloom),
+        (at) => workout(at, start: s.active == null),
         more: bloom
             ? [
                 TrackOption(
@@ -603,7 +604,7 @@ class _RepsilonState extends State<Repsilon>
       yearView:
           YearView.values.asNameMap()[model.prefs.yearView] ?? YearView.lifting,
       onYearView: (v) => model.prefs.yearView = v.name,
-      onStart: () => pages.workout(context),
+      onStart: (start) => pages.workout(context, start: start),
       onWeighIn: openWeighIn,
       profile: _profile(context),
       onWater: () => pages.water(context),

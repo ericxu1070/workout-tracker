@@ -1,6 +1,6 @@
 # 78. Onboarding asks less and once, goals come first, and no numbers are needed to start
 
-Status: Accepted. Flutter port (Eric, 2026-12-16). Amends ADR 29 (saved steps this version no longer has) and the Kotlin first-run setup. Amended in place by W11-E (Eric, 2026-12-16): level, goal and time questions, one suggested plan, the profile asked when it matters, and a step log.
+Status: Accepted. Flutter port (Eric, 2026-12-16). Amends ADR 29 (saved steps this version no longer has) and the Kotlin first-run setup. Amended in place by W11-E (Eric, 2026-12-16): level, goal and time questions, one suggested plan, the profile asked when it matters, and a step log. Amended by ADR 88 (Eric, 2026-12-17): setup left early no longer meets Starting weights; the workout starts light.
 
 ## Context
 
@@ -40,7 +40,7 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
   - **Finish**: the first workout's name and weights, "Start first workout", which opens it with nothing asked, and "Later".
 - **The profile is asked when it matters (W11-E).** Your body, Body weight and Reminders left the setup. Your body is asked on a lift's Percentile, as a "Your body" row above Strength; Body weight by the weigh-in sheet that already asks it (Track, Home, the weigh-in reminder); Reminders on Home's one optional "Finish your profile" card. The card lists the three still open, each opening its page, and "Not now" hides it. The card and the row show only for a setup finished in this version (`profile_due`), so an install set up before sees nothing new. A setup killed on Body, BodyWeight or Reminders resumes as done.
 - **Each step is logged once, beside the log (W11-E).** Every step shown, finished, skipped or left appends one JSON line (`at`, `step`, `mark`, and `level` once chosen) to `onboarding_steps.jsonl` beside the log file. Past 300 lines the oldest are dropped. It is not a log event: Kotlin reads any new log type as undecodable, and the log format stays unchanged.
-- **Setup left early meets Starting weights once, without the program asked again.** While the log has no program start, Start still opens Starting weights: the four 5RM rows, then the program already chosen as one row (its name and `DayStrip`). A tap on the row opens the picker in place. The program is shown, not asked again.
+- **Setup left early meets Starting weights once, without the program asked again.** (Replaced by ADR 88: Start workout starts light, and the Starting weights page is gone.) While the log has no program start, Start still opens Starting weights: the four 5RM rows, then the program already chosen as one row (its name and `DayStrip`). A tap on the row opens the picker in place. The program is shown, not asked again.
 - **A step moves on once.** `Onboarding.next(from)` moves only from the step its button belongs to. A second tap on a button already sliding away used to skip the next step, and on the last step it ended setup.
 - **Appearance is cut.**
   - The app does not need a theme to start, and Settings, Appearance keeps it.

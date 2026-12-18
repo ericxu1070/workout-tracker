@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../app/workout_bar.dart' show noticeNext;
+import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
@@ -15,7 +18,7 @@ import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'format.dart';
 import 'lifting.dart';
-import '../history/history_math.dart' show MuscleGroup;
+import '../log/muscles.dart' show Muscle;
 import 'pickers.dart';
 import 'session.dart';
 import 'top_sets.dart';
@@ -41,11 +44,55 @@ int unloggedSets(AppState state) => state.active == null
 bool startsRest(AppState state, SetKey key) =>
     state.active?.sets.containsKey(key) == false && unloggedSets(state) > 1;
 
+/// Whether no set of exercise [id] was ever logged, this workout included.
+bool neverLogged(AppState state, String id) =>
+    !state.records.any((r) => r.sets.any((x) => x.exercise == id)) &&
+    !(state.active?.sets.keys.any((k) => k.exercise == id) ?? false);
+
 /// The rest's words, on the rest bar and in its notification, the exercise
 /// named as every other place writes it.
 String restLabel(Exercise ex, int setIndex) =>
     'Rest after ${ex.name} '
     '${setIndex == ex.scheme.sets ? 'last set' : 'set $setIndex'}';
+
+/// How the first set of a new lift felt, and the plate steps it moves the
+/// next set's weight (`docs/formulas.md` section 30).
+enum Effort {
+  easy('Easy', 1),
+  good('Good', 0),
+  hard('Hard', -1);
+
+  const Effort(this.label, this.steps);
+
+  final String label;
+  final int steps;
+}
+
+/// Whether logging a set of [ex] in [state] asks how it felt: the workout
+/// runs on a clock, no set of [ex] was ever logged, and its weight is a load
+/// that moves in steps, not a body weight or a hold.
+bool asksEffort(AppState state, Exercise ex) =>
+    state.active?.clock == true &&
+    neverLogged(state, ex.id) &&
+    state.step(ex.id) != 0 &&
+    state.builtins.factor(ex.id, state.exerciseMeta[ex.id]) == null;
+
+/// The next set's weight after a first set at [weight] felt [effort]: one
+/// step of [ex] more or less, never below the empty bar on a barbell lift
+/// or below 0.
+int effortWeight(
+  AppState state,
+  Exercise ex,
+  int weight,
+  Effort effort,
+  Plates plates,
+) {
+  final floor = state.builtins.barbell(ex.id) ? plates.bar : 0;
+  return math.max(
+    math.min(floor, weight),
+    weight + effort.steps * state.step(ex.id),
+  );
+}
 
 /// The rest running in the bottom bar.
 typedef Rest = ({int remainingSec, int totalSec, String label});
@@ -89,7 +136,7 @@ final class _Swap extends _Ask {
   final Exercise ex;
   final String name;
   final bool create;
-  final Set<MuscleGroup>? filter;
+  final Set<Muscle>? filter;
 }
 
 final class _TopFinish extends _Ask {
@@ -97,6 +144,18 @@ final class _TopFinish extends _Ask {
   final int estimateSec;
   final int durationSec;
   final String? unlogged;
+}
+
+final class _Effort extends _Ask {
+  const _Effort(this.ex, this.setIndex, this.weight, this.warm);
+  final Exercise ex;
+  final int setIndex;
+  final int weight;
+  final bool warm;
+}
+
+final class _Warm extends _Ask {
+  const _Warm();
 }
 
 final class _QuickLog extends _Ask {
@@ -160,6 +219,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   bool _upcoming = false;
   int _quickLogs = 0;
   final _startWeights = <(String, String, Tier), int>{};
+  final _rated = <(String, String)>{};
+  final _efforts = <(String, String, Tier), (int, int)>{};
 
   AppState get _state => widget.state;
   Prefs get _prefs => widget.prefs;
@@ -225,8 +286,60 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       ..restEndMillis = end
       ..restTotalSec = sec
       ..restLabel = label;
-    widget.alarms.startRest(DateTime.fromMillisecondsSinceEpoch(end), label);
+    _armRest();
   }
+
+  void _armRest() {
+    final end = _prefs.restEndMillis;
+    if (end == 0 || !_prefs.restAlerts) return;
+    widget.alarms.startRest(
+      DateTime.fromMillisecondsSinceEpoch(end),
+      _prefs.restLabel,
+    );
+  }
+
+  Future<bool> _warmDue() async =>
+      _prefs.restAlerts &&
+      !_prefs.restAsked &&
+      !await widget.alarms.notificationsAllowed();
+
+  void _rate(_Effort s, Effort effort) {
+    if (_state.active case final a?) {
+      _efforts[(a.id, s.ex.id, s.ex.tier)] = (
+        s.setIndex,
+        effortWeight(_state, s.ex, s.weight, effort, _prefs.plates),
+      );
+    }
+    _afterEffort(s);
+  }
+
+  void _afterEffort(_Effort s) => s.warm ? _open(const _Warm()) : _close();
+
+  void _notNow() {
+    _prefs
+      ..restAsked = true
+      ..restAlerts = false;
+    _close();
+  }
+
+  Future<void> _allow() async {
+    _prefs.restAsked = true;
+    _close();
+    if (!await widget.alarms.requestNotifications() || !mounted) return;
+    unawaited(
+      widget.alarms.syncWorkout(
+        _state.active,
+        noticeNext(_state, _prefs, _now),
+      ),
+    );
+    _armRest();
+  }
+
+  void _dismiss() => switch (_sheet) {
+    final _Effort e => _afterEffort(e),
+    _Warm() => _notNow(),
+    _ => _close(),
+  };
 
   void _cancelRest() {
     _prefs.restEndMillis = 0;
@@ -262,20 +375,19 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     ex.weight ??
         _swapWeights[(ex.id, ex.tier)] ??
         Commands.nextWeight(s, ex, _prefs.plates),
-    ex.weight == null && ex.swappedFrom == null,
+    ex.swappedFrom == null && neverLogged(s, ex.id),
   );
 
   void _startFlow(AppState s) {
-    if (Commands.missingWeight(s) case final missing?) {
-      _open(_weightSheet(s, missing));
-      return;
-    }
     _close();
-    widget.alarms.requestNotifications();
+    final light = s.started
+        ? Commands.lightDay(s, _prefs.plates)
+        : Commands.setupLight(s);
+    final lit = _after(s, light);
     final adapt = _prefs.autoAdaptWeights
-        ? s.adaptSessionStartEvents(s.nextDay)
+        ? lit.adaptSessionStartEvents(lit.nextDay)
         : const <Event>[];
-    _emit([...adapt, ...Commands.start(_after(s, adapt), _now)]);
+    _emit([...light, ...adapt, ...Commands.start(_after(lit, adapt), _now)]);
   }
 
   void _startTop() {
@@ -291,7 +403,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     double? rpe,
     int? right,
   ) async {
-    final rest = startsRest(_state, (
+    final before = _state;
+    final rest = startsRest(before, (
       exercise: ex.id,
       tier: ex.tier,
       setIndex: i,
@@ -309,7 +422,16 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         right: right,
       ),
     );
-    if (rest && written.isNotEmpty && mounted) _startRest(ex, i);
+    if (written.isEmpty || !mounted) return;
+    if (rest) _startRest(ex, i);
+    final warm = rest && await _warmDue();
+    if (!mounted) return;
+    final id = before.active?.id;
+    if (id != null && asksEffort(before, ex) && _rated.add((id, ex.id))) {
+      _open(_Effort(ex, i, w, warm));
+    } else if (warm) {
+      _open(const _Warm());
+    }
   }
 
   void _logTop(Exercise ex, int w, int r, int n, int? right) => _emit(
@@ -327,8 +449,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   );
 
   Future<void> _clear(Exercise ex, int i) async {
-    final saved =
-        _state.active?.sets[(exercise: ex.id, tier: ex.tier, setIndex: i)];
+    final saved = _state.active?.at(ex, i);
     final top = _state.active?.clock == false;
     final written = await _emit(Commands.clearSet(_state, ex, i));
     if (written.isEmpty || !mounted) return;
@@ -403,27 +524,22 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
           _startWeights[(id, ex.id, ex.tier)] = weight;
         }
         _close();
-      case _Weight(:final ex, :final weight, :final starting):
-        final before = _state;
-        final events = Commands.editWeight(before, ex, weight);
+      case _Weight(:final ex, :final weight):
+        final events = Commands.editWeight(_state, ex, weight);
         final written = await _emit(events);
         if (!mounted || (events.isNotEmpty && written.isEmpty)) return;
-        if (starting && before.active == null && !_upcoming) {
-          _startFlow(_after(before, events));
-        } else {
-          _close();
-        }
+        _close();
       case _FiveRm(:final fiveRm):
         _finish(fiveRm);
       case _EndConfirm():
         _endFlow();
       case _Swap(:final ex, :final name):
-        _emit(Commands.swap(_state, ex, name));
+        _emit(Commands.swap(_state, ex, name, keepSets: true));
         _close();
       case _TopFinish(:final durationSec):
         _emit(Commands.endTop(_state, _now, durationSec));
         _close();
-      case _QuickLog():
+      case _QuickLog() || _Effort() || _Warm():
         _close();
     }
   }
@@ -445,10 +561,10 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         label: '${ex.name.toLowerCase()} weight',
       ),
       PillButton(
-        starting ? 'Save and continue' : 'Save ${lb(weight)}',
+        'Save ${lb(weight)}',
         () => _confirm(s),
         primary: true,
-        enabled: starting || weight != ex.weight,
+        enabled: weight != ex.weight,
         writes: true,
       ),
     ],
@@ -487,6 +603,15 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       (name) => _confirm(_Swap(s.ex, name)),
     ),
     _TopFinish() => _topFinish(s),
+    _Effort() => [
+      const SheetTitle('How was that set?'),
+      for (final e in Effort.values)
+        PillButton(e.label, () => _rate(s, e), onSurface: true),
+    ],
+    _Warm() => [
+      const SheetTitle('Get a buzz when rest is over'),
+      PillPair('Not now', _notNow, 'Allow', _allow),
+    ],
     _QuickLog(:final n) => [
       QuickLogSheet(
         key: ValueKey(n),
@@ -595,6 +720,10 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       onEnd: _end,
       onUseSuggestion: (ex, w) => _emit(Commands.editWeight(_state, ex, w)),
       startWeights: _swapWeights,
+      efforts: {
+        for (final MapEntry(key: (id, ex, tier), :value) in _efforts.entries)
+          if (id == s.active?.id) (ex, tier): value,
+      },
       onBack: widget.onBack,
     );
   }
@@ -616,7 +745,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
           Positioned.fill(child: _page()),
           Sheet(
             visible: _sheet != null,
-            onDismiss: _close,
+            onDismiss: _dismiss,
             children: _content(_sheet ?? _last),
           ),
           Sheet(

@@ -13,9 +13,9 @@ import 'package:repsilon/onboarding/onboarding_screen.dart';
 import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/settings_ui/rows.dart' show CheckRow;
-import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
+import 'package:repsilon/workout/session.dart';
 
 import '../account/account_model_test.dart' show Server;
 import 'harness.dart';
@@ -573,8 +573,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(rig.prefs.onboarding, Onboarding.done);
     await tapText(tester, 'Start workout');
-    expect(find.byType(SetupScreen), findsNothing);
-    expect(find.byType(WorkoutFlow), findsOneWidget);
+    expect(find.byType(SessionScreen), findsOneWidget);
   });
 
   testWidgets('onboarding.program-later: setup left before Program, the '

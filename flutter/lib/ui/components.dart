@@ -674,7 +674,7 @@ class SliderThumb extends StatelessWidget {
 
 /// DESIGN rule 8: a filter chip is solid with a small radius, the accent when
 /// [selected]; never a pill, never glass. A chip that opens a list ends in
-/// [glyph].
+/// [glyph]. A label too wide for the row wraps to two lines.
 class FilterChip extends StatelessWidget {
   const FilterChip(
     this.text,
@@ -714,7 +714,9 @@ class FilterChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: Space.xs,
           children: [
-            Txt(text, TextStyles.subhead, color: fg),
+            Flexible(
+              child: Txt(text, TextStyles.subhead, color: fg, maxLines: 2),
+            ),
             if (glyph case final g?)
               GlyphIcon(g, color: fg, size: Sizes.chevron),
           ],

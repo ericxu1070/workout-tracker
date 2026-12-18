@@ -83,3 +83,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [84. Test builds can load a made-up year of play data](0084-play-data-for-test-builds.md)
 - [85. No line under a label explains it](0085-no-explainer-text.md)
 - [86. The setup's steps and the back stack are proved in Lean and replayed against the code](0086-onboarding-navigation-proved.md)
+- [88. The first workout asks nothing it does not need](0088-first-workout-asks-nothing-it-does-not-need.md)

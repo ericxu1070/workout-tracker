@@ -142,6 +142,7 @@ class SessionScreen extends StatelessWidget {
     required this.onEnd,
     required this.onUseSuggestion,
     this.startWeights = const {},
+    this.efforts = const {},
     this.onBack,
   });
 
@@ -164,6 +165,10 @@ class SessionScreen extends StatelessWidget {
   /// The weights set this workout for swapped-in exercises that have none
   /// logged, by exercise and tier; nothing in the log holds them.
   final Map<(String, Tier), int> startWeights;
+
+  /// The effort check's weight for the sets after the set it rated, by
+  /// exercise and tier: that set's index and the weight (ADR 88).
+  final Map<(String, Tier), (int, int)> efforts;
 
   @override
   Widget build(BuildContext context) {
@@ -223,6 +228,7 @@ class SessionScreen extends StatelessWidget {
                   onSwap: onSwap,
                   onUseSuggestion: onUseSuggestion,
                   start: startWeights[(ex.id, ex.tier)],
+                  effort: efforts[(ex.id, ex.tier)],
                 ),
               ],
             ],
@@ -241,8 +247,9 @@ class SessionScreen extends StatelessWidget {
 ) {
   for (final ex in exercises) {
     for (var i = 1; i <= ex.scheme.sets; i++) {
-      final SetKey k = (exercise: ex.id, tier: ex.tier, setIndex: i);
-      if (!a.sets.containsKey(k)) return (ex: ex, key: k);
+      if (a.at(ex, i) == null) {
+        return (ex: ex, key: (exercise: ex.id, tier: ex.tier, setIndex: i));
+      }
     }
   }
   return null;
@@ -359,8 +366,8 @@ class RpeToggle extends StatelessWidget {
   }
 }
 
-/// One exercise of a workout in progress: its name, scheme and weight, Swap
-/// until a set is logged, the column headers, warm-ups and set rows.
+/// One exercise of a workout in progress: its name, scheme and weight, Swap,
+/// the column headers, warm-ups and set rows.
 class ExerciseBlock extends StatefulWidget {
   const ExerciseBlock({
     super.key,
@@ -377,6 +384,7 @@ class ExerciseBlock extends StatefulWidget {
     required this.onSwap,
     required this.onUseSuggestion,
     this.start,
+    this.effort,
   });
 
   final AppState state;
@@ -396,6 +404,10 @@ class ExerciseBlock extends StatefulWidget {
   /// sets.
   final int? start;
 
+  /// The set the effort check rated and the weight the sets after it start
+  /// at, until another set is logged.
+  final (int, int)? effort;
+
   @override
   State<ExerciseBlock> createState() => _ExerciseBlockState();
 }
@@ -408,9 +420,18 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   List<SetLogged> _held = const [];
   final _typed = <int, int>{};
 
-  /// What set [i]'s weight box starts at: the weight Kotlin fills in, or for
-  /// an exercise with none, the nearest weight typed above it, else [start].
+  /// What set [i]'s weight box starts at: the [effort] weight right after
+  /// the set it rated, else the weight Kotlin fills in, or for an exercise
+  /// with none, the nearest weight typed above it, else [start].
   int? _fill(int i) {
+    if (widget.effort case (final rated, final w)) {
+      final a = widget.state.active;
+      for (var j = i - 1; j >= 1; j--) {
+        if (a?.at(widget.ex, j) == null) continue;
+        if (j == rated) return w;
+        break;
+      }
+    }
     if (Commands.setWeight(widget.state, widget.ex, i) case final w?) return w;
     for (var j = i - 1; j >= 1; j--) {
       if (_typed[j] case final w?) return w;
@@ -443,10 +464,6 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
     final ExerciseBlock(:state, :ex, :plates, :showPlates) = widget;
     final sets = state.active?.sets ?? const <SetKey, LoggedSet>{};
     final barbell = state.builtins.barbell(ex.id);
-    final any = [
-      for (var i = 1; i <= ex.scheme.sets; i++)
-        (exercise: ex.id, tier: ex.tier, setIndex: i),
-    ].any(sets.containsKey);
     final weightText = TextStyles.tabularOf(TextStyles.title3);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -471,11 +488,10 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
           trail: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!any)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: Space.sm),
-                  child: SmallPill('Swap', () => widget.onSwap(ex)),
-                ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: Space.sm),
+                child: SmallPill('Swap', () => widget.onSwap(ex)),
+              ),
               if (ex.swappedFrom != null && ex.weight != null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: Space.lg),
@@ -638,8 +654,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                     _typed[i] = w;
                   }
                 }),
-                logged:
-                    sets[(exercise: ex.id, tier: ex.tier, setIndex: i)]?.event,
+                logged: state.active?.at(ex, i)?.event,
                 current:
                     widget.next ==
                     (exercise: ex.id, tier: ex.tier, setIndex: i),

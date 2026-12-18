@@ -163,38 +163,56 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('Hard takes one step off, Good keeps the weight, and a '
-        'dismissed check is not asked again', (tester) async {
+    testWidgets('Hard takes one step off, never below the empty bar; Good '
+        'keeps the weight', (tester) async {
       final h = light();
       await open(tester, h);
       await start(tester, h);
-      final squat = named(h, 'Squat');
+      final pulldown = named(h, 'Lat pulldown');
       await logFirst(tester, h, 'Squat');
       await tapText(tester, 'Hard');
-      expect(
-        weightBox(tester, 'Squat set 2 weight'),
-        '${squat.weight! - h.state.step('squat')}',
-      );
+      expect(weightBox(tester, 'Squat set 2 weight'), '45');
       await logFirst(tester, h, 'Bench press');
       await tapText(tester, 'Good');
       expect(weightBox(tester, 'Bench press set 2 weight'), '45');
+      await logFirst(tester, h, 'Lat pulldown');
+      await tapText(tester, 'Hard');
+      expect(
+        weightBox(tester, 'Lat pulldown set 2 weight'),
+        '${pulldown.weight! - h.state.step(pulldown.id)}',
+      );
+      await close(tester);
+    });
+
+    testWidgets('a dismissed check is not asked again for that lift', (
+      tester,
+    ) async {
+      final h = light();
+      await open(tester, h);
+      await start(tester, h);
+      await logFirst(tester, h, 'Squat');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      expect(sheetText('Easy'), findsNothing);
+      await tapWrite(tester, 'Clear Squat set 1');
+      await logFirst(tester, h, 'Squat');
+      expect(sheetText('Easy'), findsNothing);
       await close(tester);
     });
 
     testWidgets('a lift with history is not asked', (tester) async {
       final h = gzclp();
+      for (var day = 0; day < 2; day++) {
+        h.seed(Commands.start(h.state, h.clock));
+        for (final ex in h.state.sessionExercises()) {
+          h.seed(Commands.logSet(h.state, ex, 1, 3, ex.weight!, h.clock, {}));
+        }
+        h.seed(Commands.end(h.state, h.clock, null));
+        h.wait(2 * 86400);
+      }
       await open(tester, h);
       await start(tester, h);
-      final squat = named(h, 'Squat');
-      h.seed(Commands.logSet(h.state, squat, 1, 3, squat.weight!, h.clock, {}));
-      h.seed(Commands.end(h.state, h.clock, null));
-      h.wait(3 * 86400);
-      await close(tester);
-      await open(tester, h);
-      await start(tester, h);
-      await logFirst(tester, h, h.state.sessionExercises().first.name);
+      await logFirst(tester, h, 'Squat');
       expect(sheetText('Easy'), findsNothing);
       await close(tester);
     });
@@ -283,6 +301,7 @@ void main() {
       await start(tester, h);
       final squat = named(h, 'Squat');
       await logFirst(tester, h, 'Squat');
+      await tapText(tester, 'Good');
       final logged = h.state.active!.sets.length;
       expect(inBlock(squat, 'Swap'), findsOneWidget);
       await tapIn(tester, squat, 'Swap');
@@ -307,7 +326,7 @@ void main() {
     h.seed(Commands.start(h.state, h.clock));
     final squat = h.state.sessionExercises().first;
     h.seed(Commands.logSet(h.state, squat, 1, 3, squat.weight!, h.clock, {}));
-    final swap = Commands.swap(h.state, squat, 'Leg press');
+    final swap = Commands.swap(h.state, squat, 'Leg press', keepSets: true);
     expect(swap, isNotEmpty);
     h.seed(swap);
     final end = Commands.end(h.state, h.clock, null);

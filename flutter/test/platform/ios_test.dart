@@ -9,7 +9,6 @@ import '../food_ui/food_test.dart' as food show open;
 import '../onboarding/harness.dart';
 import '../settings_ui/harness.dart' as settings show Host;
 import '../settings_ui/settings_test.dart' as settings_page show page;
-import '../settings_ui/setup_test.dart' as setup show setup;
 
 final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 
@@ -64,12 +63,5 @@ void main() {
     await food.open(tester, Kit().seeded());
     expect(find.text('Packaged food'), findsOneWidget);
     expect(find.text('Scan barcode'), findsNothing);
-  }, variant: ios);
-
-  testWidgets('ios.setup: Starting weights offers no Restore log, which reads '
-      'the sync folder', (tester) async {
-    await setup.setup(tester, settings.Host(build: []));
-    expect(find.text('Start program', findRichText: true), findsOneWidget);
-    expect(find.text('Restore log', findRichText: true), findsNothing);
   }, variant: ios);
 }

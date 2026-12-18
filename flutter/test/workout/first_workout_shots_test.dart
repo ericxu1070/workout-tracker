@@ -67,7 +67,7 @@ void main() {
       for (final t in ['Good', 'Not now']) {
         if (find.text(t).evaluate().isNotEmpty) {
           await tapText(tester, t);
-          await _shot(tester, 'after-$t-$look');
+          await _shot(tester, 'after-${t.replaceAll(' ', '-')}-$look');
         }
       }
       await tester.pumpWidget(const SizedBox());

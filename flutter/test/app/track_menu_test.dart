@@ -12,13 +12,13 @@ import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
-import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/stretch_ui/stretch_screen.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/haptics.dart';
 import 'package:repsilon/ui/icons.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
+import 'package:repsilon/workout/session.dart';
 import 'package:repsilon/workout/pickers.dart';
 import 'package:repsilon/workout/top_sets.dart';
 
@@ -1204,8 +1204,8 @@ void main() {
     expect(find.byType(WorkoutFlow), findsOneWidget);
   });
 
-  testWidgets('Track before the program starts: Workout opens Starting '
-      'weights, and nothing blooms', (tester) async {
+  testWidgets('Track before the program starts: Workout opens the first '
+      'set, started light, and nothing blooms', (tester) async {
     final rig = Rig();
     rig.prefs.onboarding = Onboarding.done;
     await launch(tester, rig);
@@ -1214,7 +1214,7 @@ void main() {
     expect(bubbleOf('Program'), findsNothing);
     await tester.tap(bubbleOf('Workout'));
     await settle(tester);
-    expect(find.byType(SetupScreen), findsOneWidget);
+    expect(find.byType(SessionScreen), findsOneWidget);
   });
 
   testWidgets('Track with Remove animations: every bubble at rest on the '
