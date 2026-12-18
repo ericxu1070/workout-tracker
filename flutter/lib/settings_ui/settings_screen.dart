@@ -163,6 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final account = nav.account;
     final problem = account?.problem() ?? false;
     final reminders = [
+      prefs.workoutReminder,
       prefs.weighInReminder,
       prefs.mealReminder,
       prefs.stretchReminder,
@@ -765,6 +766,7 @@ class ReminderRows extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = prefs;
     final any =
+        p.workoutReminder ||
         p.weighInReminder ||
         p.mealReminder ||
         p.stretchReminder ||
@@ -776,10 +778,26 @@ class ReminderRows extends StatelessWidget {
         Group(
           children: [
             ToggleRow(
+              'Workout',
+              p.workoutReminder,
+              (on) => onReminder((p, v) => p.workoutReminder = v, on),
+              first: true,
+              spoken: 'Workout reminder',
+            ),
+            if (p.workoutReminder)
+              TimeRow(
+                'Workout time',
+                p.workoutReminderMinutes,
+                () => onTime(
+                  (p, v) => p.workoutReminderMinutes = v,
+                  p.workoutReminderMinutes,
+                ),
+              ),
+            ToggleRow(
               'Weigh-in',
               p.weighInReminder,
               (on) => onReminder((p, v) => p.weighInReminder = v, on),
-              first: true,
+              first: false,
               spoken: 'Weigh-in reminder',
             ),
             if (p.weighInReminder)

@@ -1,8 +1,8 @@
 namespace Repsilon.Daily
 
-def notices : List (String × Nat) := [("REST", 1), ("WEIGH_IN", 2), ("MEAL", 3), ("STRETCH", 4), ("WATER", 5), ("QUICK_LOG", 7), ("CARDIO", 8)]
+def notices : List (String × Nat) := [("REST", 1), ("WEIGH_IN", 2), ("MEAL", 3), ("STRETCH", 4), ("WATER", 5), ("WORKOUT", 6), ("QUICK_LOG", 7), ("CARDIO", 8)]
 
-def habitCodes : List (String × Nat) := [("WEIGH_IN", 1), ("MEAL", 2), ("STRETCH", 3), ("WATER", 4)]
+def habitCodes : List (String × Nat) := [("WEIGH_IN", 1), ("MEAL", 2), ("STRETCH", 3), ("WATER", 4), ("WORKOUT", 5)]
 
 theorem notice_ids_unique : (notices.map (·.2)).Nodup := by decide
 

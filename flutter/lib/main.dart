@@ -553,6 +553,13 @@ class _RepsilonState extends State<Repsilon>
       ? Sizes.tabBar + Space.sm
       : 0;
 
+  /// The workout bar's room and the fade over it, which the screens leave
+  /// clear so nothing ends under the fade (ADR 87).
+  double _fadedRoom(BuildContext context) => switch (_barRoom(context)) {
+    0 => 0,
+    final room => room + Glass.scrollEdge,
+  };
+
   /// [screen] with the workout bar's and the undo bar's room added under it
   /// while they show.
   Widget _aboveUndo(BuildContext context, Widget screen) {
@@ -560,7 +567,7 @@ class _RepsilonState extends State<Repsilon>
     return MediaQuery(
       data: m.copyWith(
         padding: m.padding.copyWith(
-          bottom: m.padding.bottom + _barRoom(context) + _undoRoom,
+          bottom: m.padding.bottom + _fadedRoom(context) + _undoRoom,
         ),
       ),
       child: screen,
@@ -694,16 +701,37 @@ class _RepsilonState extends State<Repsilon>
                   Positioned(
                     left: 0,
                     right: 0,
-                    bottom: Space.sm + TabFrame.space(context),
+                    bottom: 0,
                     child: SwapFade(
                       child: _barRoom(context) == 0
                           ? const SizedBox.shrink(key: ValueKey('no bar'))
-                          : WorkoutBar(
+                          : Column(
                               key: const ValueKey('bar'),
-                              state: model.state,
-                              prefs: model.prefs,
-                              now: model.now,
-                              onOpen: () => pages.workout(context),
+                              children: [
+                                SizedBox(
+                                  height: Glass.scrollEdge,
+                                  width: double.infinity,
+                                  child: ScrollEdge.fade(
+                                    RepsilonTheme.of(context),
+                                    up: true,
+                                  ),
+                                ),
+                                ColoredBox(
+                                  color: RepsilonTheme.of(context).bg,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom:
+                                          Space.sm + TabFrame.space(context),
+                                    ),
+                                    child: WorkoutBar(
+                                      state: model.state,
+                                      prefs: model.prefs,
+                                      now: model.now,
+                                      onOpen: () => pages.workout(context),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                     ),
                   ),

@@ -212,7 +212,7 @@ void main() {
     ].join();
     const filled = {
       'Keep 99 photos': [r"'Keep $n photos'"],
-      'Save 1000.0 lb': [r"'Save ${lbTenths(s.lb)}'", r"'Save $shown lb'"],
+      'Save 1000.0 lb': [r"'Save ${lbTenths(lb)}'", r"'Save $shown lb'"],
       '7-day average 1000.0 lb': [
         r"'7-day average ${lbTenths(avg.values.last)}'",
       ],
