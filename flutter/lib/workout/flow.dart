@@ -737,6 +737,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
           if (id == s.active?.id) (ex, tier): value,
       },
       onBack: widget.onBack,
+      formSeen: _prefs.level == 'noob' ? _prefs.formSeen : null,
+      onFormSeen: (id) => _prefs.formSeen = {..._prefs.formSeen, id},
     );
   }
 

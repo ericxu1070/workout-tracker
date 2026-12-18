@@ -357,10 +357,10 @@ section Setup
 open Repsilon.Nav.Setup
 
 inductive Act where
-  | next | skip | stale | back | leave | resume
+  | next | skip | stale | back | leave | resume | reopen | dismiss
 deriving DecidableEq
 
-def Act.all : List Act := [.next, .skip, .stale, .back, .leave, .resume]
+def Act.all : List Act := [.next, .skip, .stale, .back, .leave, .resume, .reopen, .dismiss]
 
 def posJson : Option (ℕ × ℕ) → Json
   | some (s, q) => Json.arr #[toJson (steps.getD s "?"), toJson q]
@@ -378,27 +378,31 @@ def Act.run (sc : List ℕ) (f : Flow) : Act → Flow × Json
     | none => (f, Json.arr #["next", Json.null, toJson 0, toJson false])
   | .back => (f.back sc, Json.arr #["back"])
   | .leave => (f.leave, Json.arr #["leave"])
-  | .resume => (Flow.start (Repsilon.Nav.Setup.resume (some f.saved) false) f.log f.answers,
+  | .resume => (Flow.start (Repsilon.Nav.Setup.resume (some f.saved) false) f.log f.answers f.paused,
       Json.arr #["resume"])
+  | .reopen => (f.reopen, Json.arr #["reopen"])
+  | .dismiss => (f.dismiss, Json.arr #["dismiss"])
 
 def walk (sc : List ℕ) (f : Flow) (w : List Act) : Flow × Array Json :=
   w.foldl (fun (f, out) a => let (g, j) := a.run sc f; (g, out.push j)) (f, #[])
 
 def setupVectors : Json :=
-  let configs : List (List ℕ) := [[1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 3, 1, 1]]
+  let configs : List (List ℕ) := [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 2, 1]]
   let walks := configs.flatMap fun sc =>
     (List.range steps.length).flatMap fun i =>
       (upTo Act.all 3).map fun w =>
-        let f0 := Flow.start (resume (some (steps.getD i "?")) false) [] []
+        let f0 := Flow.start (resume (some (steps.getD i "?")) false) [] [] none
         let (f, acts) := walk sc f0 w
         Json.arr #[toJson sc, toJson (steps.getD i "?"), Json.arr acts,
           Json.mkObj [("at", posJson f.pos), ("saved", toJson f.saved),
+            ("left", (f.paused.map fun s => toJson (steps.getD s "?")).getD Json.null),
             ("log", Json.arr (f.log.toArray.map fun (s, m) =>
               Json.arr #[toJson (steps.getD s "?"), toJson m.name]))]]
-  let names := ["Look", "Body", "BodyWeight", "Reminders", "done", "Nope"] ++ steps
+  let names := ["Look", "Body", "BodyWeight", "Reminders", "done", "Nope"] ++ moved ++ steps
   Json.mkObj [
     ("steps", toJson steps),
     ("cut", toJson cut),
+    ("moved", toJson moved),
     ("resume", Json.arr (names.toArray.map fun n =>
       Json.arr #[toJson n, ((resume (some n) false).map fun i => toJson (steps.getD i "?")).getD Json.null])),
     ("walks", Json.arr walks.toArray)]
