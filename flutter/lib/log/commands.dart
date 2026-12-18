@@ -174,9 +174,9 @@ abstract final class Commands {
           : firstWeight(state.builtins, ex.id));
 
   /// Chooses program [id] and, once started, gives each of its exercises
-  /// with no weight its [firstWeight].
-  static List<Event> chooseLight(AppState state, String id) {
-    final chosen = chooseProgram(state, id);
+  /// with no weight its [firstWeight]; [perWeek] as [chooseProgram].
+  static List<Event> chooseLight(AppState state, String id, {int? perWeek}) {
+    final chosen = chooseProgram(state, id, perWeek: perWeek);
     return state.started && chosen.isNotEmpty
         ? [...chosen, ...lightWeights(_fold(state, chosen))]
         : chosen;
@@ -426,8 +426,13 @@ abstract final class Commands {
         r,
   ];
 
-  static List<Event> chooseProgram(AppState state, String id) =>
-      id == state.programId ? const [] : [ProgramChosen(program: id)];
+  /// Puts [id] in use, planned at [perWeek] workouts a week when given,
+  /// else at its own.
+  static List<Event> chooseProgram(AppState state, String id, {int? perWeek}) =>
+      id == state.programId &&
+          (perWeek == null || perWeek == state.workoutsAWeek)
+      ? const []
+      : [ProgramChosen(program: id, perWeek: perWeek)];
 
   static List<Event> setIncrements(AppState state, Increments to) =>
       to.upperStep == state.increments.upperStep &&

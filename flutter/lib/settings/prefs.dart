@@ -269,7 +269,9 @@ final class Prefs {
   int get workoutMode => _get(_p, 'workout_mode', 0);
   set workoutMode(int v) => _set(_p, 'workout_mode', v);
 
-  int get cardioGoalMin => _get(_p, 'cardio_goal_min', 150);
+  static const cardioGoalDefault = 150;
+
+  int get cardioGoalMin => _get(_p, 'cardio_goal_min', cardioGoalDefault);
   set cardioGoalMin(int v) => _set(_p, 'cardio_goal_min', v);
 
   bool get autoAdaptWeights => _get(_p, 'auto_adapt_weights', false);

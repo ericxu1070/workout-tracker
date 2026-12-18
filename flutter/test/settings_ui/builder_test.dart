@@ -141,6 +141,7 @@ Offset mapPoint(WidgetTester tester, Muscle m, {bool female = false}) {
 }
 
 void main() {
+  plannerTruth();
   testWidgets('the program name starts empty under a grey My program, so '
       'typing gives just the name, and Save waits for one', (tester) async {
     final host = Host(build: fixture(split: false));
@@ -386,7 +387,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await next(tester);
     }
-    expect(text('What should Workout A train?'), findsOneWidget);
+    expect(text('Which muscles?'), findsOneWidget);
     for (final p in suggestedParts(3).first) {
       await chip(tester, p.label);
     }
@@ -455,7 +456,7 @@ void main() {
     }
     await chip(tester, 'Chest');
     await chip(tester, 'Triceps');
-    expect(text('Chest and triceps'), findsOneWidget);
+    expect(text('Chest and triceps'), findsNWidgets(2));
     await next(tester);
     final chest = shown(tester);
     expect(chest.first, 'push_up');
@@ -492,7 +493,7 @@ void main() {
     await next(tester);
     final name = find.byType(EditableText).last;
     expect(fieldText(tester, name), '');
-    expect(text('Full body'), findsOneWidget);
+    expect(text('Full body'), findsNWidgets(2));
     await typeIn(tester, name, 'Monday');
     await toReview(tester);
     expect(text('Monday'), findsOneWidget);
@@ -564,7 +565,7 @@ void main() {
     await tapText(tester, 'Done');
     expect(text('Your program'), findsOneWidget);
     await tapText(tester, 'Workout A');
-    expect(text('What should Workout A train?'), findsOneWidget);
+    expect(text('Which muscles?'), findsOneWidget);
     await next(tester);
     expect(text('Which chest exercises?'), findsOneWidget);
     await tapText(tester, 'Done');
@@ -805,7 +806,7 @@ void main() {
     );
     expect(
       worksText(state.builtins, 'bench'),
-      'Works chest, front and side delts, triceps',
+      'Works chest, front delts, triceps',
     );
   });
 
@@ -833,14 +834,14 @@ void main() {
         ),
       ),
     );
-    expect(text('What should Workout A train?'), findsOneWidget);
+    expect(text('Which muscles?'), findsOneWidget);
     for (final p in suggestedParts(1).single) {
       await chip(tester, p.label);
     }
     await chip(tester, 'Chest');
     await next(tester);
     expect(text('Which chest exercises?'), findsOneWidget);
-    expect(text('Works chest, front and side delts, triceps'), findsWidgets);
+    expect(text('Works chest, front delts, triceps'), findsWidgets);
     bool bench() => planner.days.single.slots.any((s) => s.ex == 'bench');
     final had = bench();
     await tapText(tester, 'Bench press');
@@ -933,3 +934,151 @@ Future<void> saved(
     use: use,
   ),
 );
+
+/// [planner]'s screen [at] alone, as a host shows it.
+Future<void> showScreen(
+  WidgetTester tester,
+  Host host,
+  DayPlanner planner,
+  DayScreen at,
+) async {
+  tester.view
+    ..devicePixelRatio = 2
+    ..physicalSize = const Size(720, 9600);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    app(
+      host,
+      page: (_) => DayPage(planner, at, bottom: const SizedBox.shrink()),
+    ),
+  );
+  await settle(tester);
+}
+
+/// Each screen of [planner] in turn, through [check].
+Future<void> eachScreen(
+  WidgetTester tester,
+  Host host,
+  DayPlanner planner,
+  Future<void> Function(DayScreen at) check,
+) async {
+  for (final at in planner.screens) {
+    await showScreen(tester, host, planner, at);
+    await check(at);
+  }
+}
+
+void plannerTruth() {
+  testWidgets('Your days: each preset workout starts on every muscle its '
+      'exercises train first, each exercise checked on each of its '
+      'muscles\' screens, and Suggested is exactly what starts checked', (
+    tester,
+  ) async {
+    final host = Host(build: fixture(split: false));
+    final state = host.model.state;
+    for (final preset in Programs.all) {
+      final draft = programDraft(state, preset.id);
+      final planner = DayPlanner(() => host.model.state, draft);
+      await eachScreen(tester, host, planner, (at) async {
+        final day = draft.days[at.day];
+        final why = '${preset.id} ${day.id} ${at.part}';
+        if (at.part case final part?) {
+          final rows = tester.widgetList<FigureRow>(find.byType(FigureRow));
+          final shouldPick = {
+            for (final s in day.slots)
+              if (state.builtins
+                      .targets(s.ex)
+                      ?.primary
+                      .any(part.muscles.contains) ??
+                  false)
+                s.ex,
+          };
+          expect(
+            {
+              for (final r in rows)
+                if (r.picked ?? false) r.id,
+            },
+            shouldPick,
+            reason: why,
+          );
+          expect(
+            {
+              for (final r in rows)
+                if (r.trailing != null) r.id,
+            },
+            shouldPick,
+            reason: why,
+          );
+        } else {
+          expect(text(day.title), findsWidgets, reason: why);
+          expect(text('Which muscles?'), findsOneWidget, reason: why);
+          expect(planner.partsOf(at.day).toSet(), {
+            for (final s in day.slots)
+              for (final m
+                  in state.builtins.targets(s.ex)?.primary ?? const <Muscle>[])
+                BodyPart.of(m),
+          }, reason: why);
+        }
+      });
+      expect(
+        [
+          for (final d in planner.days) [for (final s in d.slots) s.ex],
+        ],
+        [
+          for (final d in draft.days) [for (final s in d.slots) s.ex],
+        ],
+        reason: preset.id,
+      );
+    }
+  });
+
+  testWidgets('unchecking an exercise on one muscle takes it out of the '
+      'workout and off every other muscle\'s screen', (tester) async {
+    final host = Host(build: fixture(split: false));
+    final planner = DayPlanner(
+      () => host.model.state,
+      programDraft(host.model.state, Programs.gzclp),
+    );
+    const b1 = 1;
+    expect(
+      planner.partsOf(b1),
+      containsAll([BodyPart.back, BodyPart.hamstrings, BodyPart.glutes]),
+    );
+    planner.togglePick(b1, BodyPart.hamstrings, 'deadlift');
+    expect(planner.exercisesOf(b1), isNot(contains('deadlift')));
+    planner.togglePick(b1, BodyPart.glutes, 'deadlift');
+    expect(planner.exercisesOf(b1), contains('deadlift'));
+  });
+
+  testWidgets('the Biceps button lights the biceps only, Forearms its own '
+      'muscle; a fly or a press works the front delts', (tester) async {
+    final host = Host(build: fixture(split: false));
+    final planner = DayPlanner(
+      () => host.model.state,
+      const Program('', '', []),
+    )..count = 1;
+    for (final p in planner.partsOf(0)) {
+      planner.togglePart(0, p);
+    }
+    await showScreen(tester, host, planner, (day: 0, part: null));
+    await chip(tester, 'Biceps');
+    expect(tester.widget<MuscleMap>(find.byType(MuscleMap)).levels.keys, [
+      Muscle.biceps,
+    ]);
+    await chip(tester, 'Forearms');
+    expect(
+      tester.widget<MuscleMap>(find.byType(MuscleMap)).levels.keys.toSet(),
+      {Muscle.biceps, Muscle.forearms},
+    );
+    final builtins = host.model.state.builtins;
+    for (final id in ['chest_fly', 'pec_deck', 'bench']) {
+      expect(
+        worksText(builtins, id),
+        isNot(contains('side delts')),
+        reason: id,
+      );
+      expect(worksText(builtins, id), contains('front delts'), reason: id);
+    }
+    expect(worksText(builtins, 'ohp'), contains('front and side delts'));
+  });
+}
