@@ -221,6 +221,30 @@ final class Prefs {
   };
   set weekTime(String? v) => _set(_p, 'week_time', v ?? '');
 
+  /// Where the setup's user trains, a `Place` name; null until chosen.
+  String? get place => switch (_get(_p, 'place', '')) {
+    '' => null,
+    final t => t,
+  };
+  set place(String? v) => _set(_p, 'place', v ?? '');
+
+  /// The setup's own log lines, written to the log only once the setup
+  /// ends (ADR 78); empty when there are none.
+  String get setupDraft => _get(_p, 'setup_draft', '');
+  set setupDraft(String v) => _set(_p, 'setup_draft', v);
+
+  /// The setup's starting weights and typed 5RMs as JSON; empty for none.
+  String get setupWeights => _get(_p, 'setup_weights', '');
+  set setupWeights(String v) => _set(_p, 'setup_weights', v);
+
+  /// The step the setup was left on, which Home's "Finish setup" card
+  /// resumes; null when there is none to finish.
+  String? get setupLeft => switch (_get(_p, 'setup_left', '')) {
+    '' => null,
+    final t => t,
+  };
+  set setupLeft(String? v) => _set(_p, 'setup_left', v ?? '');
+
   /// Whether Your body, which left the setup, was asked (ADR 86).
   bool get profileBody => _get(_p, 'profile_body', false);
   set profileBody(bool v) => _set(_p, 'profile_body', v);

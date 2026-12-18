@@ -120,8 +120,15 @@ abstract final class Commands {
   /// Starts [state]'s program from the 5RMs typed, any of them or none:
   /// each of its exercises on a typed lift starts at [fromFiveRm], and every
   /// other one light, at [firstWeight], so no workout asks for a weight.
-  static List<Event> startProgram(AppState state, Map<Lift, int> fiveRm) {
-    if (fiveRm.isEmpty) return setupLight(state);
+  /// An exercise in [weights], by [weightKey], starts at that weight; then
+  /// the 5RMs are only `program_start`'s and every exercise starts as a
+  /// light start's does.
+  static List<Event> startProgram(
+    AppState state,
+    Map<Lift, int> fiveRm, [
+    Map<String, int> weights = const {},
+  ]) {
+    if (fiveRm.isEmpty && weights.isEmpty) return setupLight(state);
     final start = [
       ProgramStart(
         fiveRm: {
@@ -130,7 +137,7 @@ abstract final class Commands {
         },
         program: state.programId,
       ),
-      ...setup(fiveRm, state.programId).skip(1),
+      ...setup(weights.isEmpty ? fiveRm : const {}, state.programId).skip(1),
     ];
     var s = _fold(state, start);
     final events = [...start];
@@ -140,7 +147,10 @@ abstract final class Commands {
         final e = startingWeight(
           s,
           ex,
-          rm == null ? firstWeight(s.builtins, ex.id) : fromFiveRm(ex, rm),
+          weights[weightKey(ex.id, ex.tier)] ??
+              (rm == null
+                  ? firstWeight(s.builtins, ex.id)
+                  : fromFiveRm(ex, rm)),
         );
         events.addAll(e);
         s = _fold(s, e);
@@ -148,6 +158,9 @@ abstract final class Commands {
     }
     return events;
   }
+
+  /// The key of an exercise's starting weight: its id and its tier.
+  static String weightKey(String id, Tier tier) => '$id/${tier.id}';
 
   /// What [ex] starts at from its lift's 5RM [rm]: GZCLP's 85% at T1 and
   /// 65% at T2, a 3-week cycle's week 1 at 65%, and under a [Plan] the load

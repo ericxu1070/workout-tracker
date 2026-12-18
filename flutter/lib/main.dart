@@ -603,8 +603,21 @@ class _RepsilonState extends State<Repsilon>
       yearView:
           YearView.values.asNameMap()[model.prefs.yearView] ?? YearView.lifting,
       onYearView: (v) => model.prefs.yearView = v.name,
-      onStart: () => pages.workout(context),
+      onStart: () async {
+        await SetupDraft.flush(model);
+        if (context.mounted) await pages.workout(context);
+      },
       onWeighIn: openWeighIn,
+      setup: onboarding.paused == null
+          ? null
+          : FinishSetupCard(
+              onOpen: () => setState(onboarding.reopen),
+              onClose: () async {
+                onboarding.dismiss();
+                await SetupDraft.flush(model);
+                if (mounted) setState(() {});
+              },
+            ),
       profile: _profile(context),
       onWater: () => pages.water(context),
       onMeals: () => pages.food(context),

@@ -12,7 +12,17 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
 import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/settings_ui/day_planner.dart';
+import 'package:repsilon/settings_ui/rows.dart' show CheckRow;
+import 'package:repsilon/ui/muscle_map.dart' show MuscleMap;
+import 'package:repsilon/settings_ui/program_builder.dart' show Place;
 import 'package:repsilon/settings_ui/setup_screen.dart';
+import 'package:repsilon/ui/sheets.dart' show Sheet;
+import 'package:repsilon/exercises/library.dart' show FigureRow;
+
+import 'dart:convert';
+
 import 'package:repsilon/ui/components.dart' show VisualTile;
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
@@ -61,10 +71,59 @@ Future<Rig> at(
   return rig;
 }
 
-/// Taps the top bar's Back, not a "Back" muscle on Your days.
+/// Taps the top bar's Back, not a "Back" muscle on Change workouts.
 Future<void> goBack(WidgetTester tester) async {
-  await tester.tap(find.bySemanticsLabel('Back').first);
+  await tester.tap(find.bySemanticsLabel('Back').hitTestable().first);
   await settle(tester);
+}
+
+/// The log as [rig]'s setup would leave it, its own lines after it.
+AppState planned(Rig rig) => SetupDraft(rig.prefs).over(rig.model.state);
+
+/// [rig]'s setup opened on Your plan, the plan of [goal] and [time] at
+/// [place] in its own log.
+Future<Rig> onPlan(
+  WidgetTester tester, {
+  String goal = 'bulk',
+  String time = 'normal',
+  Place place = Place.gym,
+  String level = 'regular',
+}) async {
+  final store = MemoryStore();
+  Prefs(store)
+    ..onboarding = 'Program'
+    ..level = level
+    ..bodyGoal = goal
+    ..weekTime = time
+    ..place = place.name;
+  final rig = Rig(prefStore: store);
+  SetupDraft(rig.prefs).apply(
+    Commands.chooseProgram(
+      rig.model.state,
+      planFor(Aim.of(goal), WeekTime.of(time)!).program,
+    ),
+  );
+  await launch(tester, rig);
+  return rig;
+}
+
+/// The setup's step log so far, each line decoded.
+List<Map<String, dynamic>> stepLines(WidgetTester tester) => [
+  for (final l
+      in tester
+          .widget<OnboardingScreen>(find.byType(OnboardingScreen))
+          .flow
+          .log
+          .lines)
+    jsonDecode(l) as Map<String, dynamic>,
+];
+
+/// Taps Continue on Change workouts until it closes.
+Future<void> walkDays(WidgetTester tester) async {
+  while (find.byType(WorkoutsPage).evaluate().isNotEmpty) {
+    final done = find.text('Done').hitTestable();
+    await tapShown(tester, done.evaluate().isEmpty ? 'Continue' : 'Done');
+  }
 }
 
 /// Taps the first [text] on screen, past copies a closed list still holds.
@@ -124,8 +183,10 @@ void main() {
     });
 
     testWidgets('a killed app resumes at the saved step name with every '
-        'answer kept; a step that left setup resumes as done, and an unknown '
-        'name restarts', (tester) async {
+        'answer kept; a step that left setup resumes as done, one Your plan '
+        'took in resumes on Your plan, and an unknown name restarts', (
+      tester,
+    ) async {
       final store = MemoryStore();
       Prefs(store)
         ..onboarding = 'Time'
@@ -150,6 +211,15 @@ void main() {
         expect(r.prefs.onboarding, Onboarding.done, reason: cut);
       }
 
+      for (final moved in ['Days', 'StartingWeights', 'Finish']) {
+        final s = MemoryStore();
+        Prefs(s)
+          ..onboarding = moved
+          ..weekTime = 'normal';
+        await launch(tester, Rig(prefStore: s));
+        expect(title('Your plan'), findsOneWidget, reason: moved);
+      }
+
       final unknown = MemoryStore();
       Prefs(unknown).onboarding = 'Welcome';
       await launch(tester, Rig(prefStore: unknown));
@@ -157,11 +227,12 @@ void main() {
     });
   });
 
-  testWidgets('onboarding.step-order, onboarding.writes-through: a first '
-      'launch walks every step to the first workout, each answer written as '
-      'Settings writes it, and the first workout asks nothing', (tester) async {
+  testWidgets('onboarding.step-order, onboarding.log-at-finish: a first '
+      'launch walks Account, Level, Goal, Time a week, Where do you train and '
+      'Your plan to the first workout; nothing is written to the log before '
+      'Start first workout, Change workouts and Starting weights included, '
+      'and the first workout asks nothing', (tester) async {
     final rig = Rig();
-    final want = Store();
     await launch(tester, rig);
     final steps = <String>[];
     void step(String t) {
@@ -170,7 +241,7 @@ void main() {
     }
 
     step('Have a log already?');
-    await tapText(tester, 'Skip');
+    await tapText(tester, 'Start fresh');
 
     step('Your level');
     await tapText(tester, 'Noob · Lv 0');
@@ -178,49 +249,53 @@ void main() {
     await tapText(tester, 'Continue');
 
     step('Your goal');
-    await tapText(tester, 'Stronger');
-    expect(rig.prefs.bodyGoal, 'stronger');
-    expect(rig.lines, isEmpty);
+    await tapText(tester, 'Bigger');
+    expect(rig.prefs.bodyGoal, 'bulk');
     await tapText(tester, 'Continue');
 
     step('Time a week');
-    await tapText(tester, 'Less');
-    expect(rig.prefs.weekTime, 'less');
-    want.dispatch(now, (s) => Commands.chooseProgram(s, 'gzclp'));
-    expect(rig.lines, logLines(want.bytes));
+    await tapText(tester, 'Normal');
+    expect(rig.prefs.weekTime, 'normal');
+    expect(rig.lines, isEmpty);
+    await tapText(tester, 'Continue');
+
+    step('Where do you train?');
+    await tapText(tester, 'Gym');
+    expect(rig.prefs.place, 'gym');
     await tapText(tester, 'Continue');
 
     step('Your plan');
-    expect(find.text('GZCLP'), findsWidgets);
-    await tapText(tester, 'Continue');
+    expect(find.text('Upper, lower'), findsWidgets);
+    await tapText(tester, 'Change workouts');
+    expect(title('What should Workout A train?'), findsOneWidget);
+    await tapText(tester, 'Calves');
+    await walkDays(tester);
+    expect(find.text('My upper, lower'), findsWidgets);
+    await tapText(tester, 'Starting weights');
+    await tester.tap(find.bySemanticsLabel(RegExp('^Heavier ')).first);
+    await settle(tester);
+    await tapText(tester, 'Done');
+    expect(rig.lines, isEmpty);
+    expect(rig.store.bytes, isEmpty);
 
-    step('What should Workout A train?');
-    while (rig.prefs.onboarding == 'Days') {
-      await tapText(tester, 'Continue');
-    }
-
-    step('Starting weights');
-    await tapText(tester, 'Continue');
-    want.dispatch(now, Commands.setupLight);
-    expect(rig.lines, logLines(want.bytes));
-
-    step('Workout A1');
     await tapText(tester, 'Start first workout');
     await settle(tester);
 
     expect(steps, [for (final s in OnboardingStep.values) s.saved]);
     expect(rig.prefs.onboarding, Onboarding.done);
+    expect(rig.prefs.setupDraft, isEmpty);
+    expect(rig.model.state.started, isTrue);
+    expect(rig.model.state.program.name, 'My upper, lower');
     expect(find.byType(WorkoutFlow), findsOneWidget);
-    expect(rig.model.state.active?.program.id, 'gzclp');
     expect(find.textContaining('5RM'), findsNothing);
     expect(find.textContaining('Starting weight'), findsNothing);
   });
 
-  testWidgets('onboarding.step-meter.label: one node "Step N of 8", a heading '
+  testWidgets('onboarding.step-meter.label: one node "Step N of 6", a heading '
       'title, and Back and Leave setup', (tester) async {
     final semantics = tester.ensureSemantics();
     await at(tester, OnboardingStep.goals);
-    expect(find.bySemanticsLabel('Step 3 of 8'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 3 of 6'), findsOneWidget);
     expect(find.bySemanticsLabel('Back'), findsOneWidget);
     expect(find.bySemanticsLabel('Leave setup'), findsOneWidget);
     expect(
@@ -230,9 +305,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('onboarding.back: Back at every step goes to the step before '
-      'with its answer kept, and Next again moves once; the first step has '
-      'no Back', (tester) async {
+  testWidgets('onboarding.back: Back at every step and screen goes to the one '
+      'before with its answer kept, Your plan keeps its scroll, and the first '
+      'step has no Back', (tester) async {
     final rig = await at(tester, OnboardingStep.level);
     await tapText(tester, 'Hacker · Lv 99');
     await tapText(tester, 'Continue');
@@ -240,84 +315,79 @@ void main() {
     await tapText(tester, 'Continue');
     await tapText(tester, 'More');
     await tapText(tester, 'Continue');
-    await tapText(tester, 'See other programs');
+    await tapText(tester, 'Home');
+    await tapText(tester, 'Continue');
+    expect(title('What do you have at home?'), findsOneWidget);
+    await tapText(tester, 'Light weights');
+    await tapText(tester, 'Continue');
+    expect(title('Your plan'), findsOneWidget);
+    await tester.drag(find.byType(OnboardingScreen), const Offset(0, -300));
+    await settle(tester);
     final planScroll = scrolled(tester);
     expect(planScroll, greaterThan(0));
+
+    await goBack(tester);
+    expect(title('What do you have at home?'), findsOneWidget);
+    expect(checked(tester, 'Light weights'), isTrue);
     await tapText(tester, 'Continue');
-    while (rig.prefs.onboarding == 'Days') {
-      await tapText(tester, 'Continue');
-    }
-    expect(title('Starting weights'), findsOneWidget);
-    await tester.enterText(
-      find.descendant(
-        of: find.bySemanticsLabel('Squat 5-rep max'),
-        matching: find.byType(EditableText),
-      ),
-      '225',
-    );
-    await tester.pump();
-    final lines = rig.lines.length;
+    expect(scrolled(tester), planScroll);
 
     for (final (back, check) in [
-      ('Days', null),
-      ('Program', null),
+      ('Place', 'Light weights'),
+      ('Place', 'Home'),
       ('Time', 'More'),
       ('Goals', 'Bigger'),
       ('Level', 'Hacker · Lv 99'),
     ]) {
       await goBack(tester);
-      while (back == 'Program' && rig.prefs.onboarding == 'Days') {
-        await goBack(tester);
-      }
       expect(rig.prefs.onboarding, back);
-      if (back == 'Program') expect(scrolled(tester), planScroll);
-      if (check != null) {
-        expect(checked(tester, check), isTrue, reason: back);
-      }
+      expect(checked(tester, check), isTrue, reason: back);
     }
-    expect(rig.model.state.programId, 'ppl');
-    for (var i = 0; i < 4; i++) {
-      await tapText(tester, 'Continue');
-    }
-    expect(rig.prefs.onboarding, 'Days');
-    await goBack(tester);
-    expect(rig.prefs.onboarding, 'Program');
-    expect(scrolled(tester), planScroll);
-    await tester.dragUntilVisible(
-      find.text('Bro split'),
-      find.byType(OnboardingScreen),
-      const Offset(0, -200),
-    );
-    await tapText(tester, 'Continue');
-    while (rig.prefs.onboarding == 'Days') {
-      await tapText(tester, 'Continue');
-    }
-    expect(find.text('225'), findsOneWidget);
-    expect(rig.lines, hasLength(lines));
+    expect(planned(rig).programId, 'ppl');
+    expect(rig.lines, isEmpty);
 
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(rig.prefs.onboarding, 'Days');
-    while (rig.prefs.onboarding == 'Days') {
-      await tester.binding.handlePopRoute();
-      await settle(tester);
-    }
-    for (var i = 0; i < 4; i++) {
-      await tester.binding.handlePopRoute();
-      await settle(tester);
-    }
     expect(title('Have a log already?'), findsOneWidget);
     expect(find.bySemanticsLabel('Back'), findsNothing);
   });
 
-  testWidgets('onboarding.leave: Leave setup ends it for good, keeping every '
-      'answer, on Home', (tester) async {
-    final rig = await at(tester, OnboardingStep.goals);
+  testWidgets('onboarding.leave: Leave setup asks once, saying what is kept, '
+      'and lands on Home; Home\'s Finish setup card resumes at the step left, '
+      'stays after a relaunch, and Not now puts it away', (tester) async {
+    final store = MemoryStore();
+    Prefs(store)
+      ..onboarding = 'Goals'
+      ..level = 'regular';
+    final rig = Rig(prefStore: store);
+    await launch(tester, rig);
     await tapText(tester, 'Leaner');
     await tapLabel(tester, 'Leave setup');
+    expect(find.text('Leave setup?'), findsOneWidget);
+    expect(find.text('Kept: Regular, Leaner'), findsOneWidget);
+    await tapText(tester, 'Cancel');
+    expect(title('Your goal'), findsOneWidget);
+
+    await tapLabel(tester, 'Leave setup');
+    await tapText(tester, 'Leave');
     expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Finish setup'), findsOneWidget);
     expect(rig.prefs.onboarding, Onboarding.done);
     expect(rig.prefs.bodyGoal, 'loseWeight');
+    expect(rig.prefs.profileDue, isFalse);
+    expect(rig.lines, isEmpty);
+
+    await launch(tester, Rig(prefStore: store));
+    expect(find.text('Finish setup'), findsOneWidget);
+    await tapText(tester, 'Finish setup');
+    expect(title('Your goal'), findsOneWidget);
+    expect(checked(tester, 'Leaner'), isTrue);
+
+    await tapLabel(tester, 'Leave setup');
+    await tapText(tester, 'Leave');
+    await tapText(tester, 'Not now');
+    expect(find.text('Finish setup'), findsNothing);
+    expect(Prefs(store).setupLeft, isNull);
   });
 
   testWidgets('onboarding.slide: forward slides in from the right over 300 ms, '
@@ -357,17 +427,15 @@ void main() {
   });
 
   group('onboarding.account', () {
-    testWidgets('signed out: Skip and Sign in, and the Google line', (
+    testWidgets('signed out: Start fresh, the primary, and Sign in', (
       tester,
     ) async {
       await at(tester, OnboardingStep.account);
-      expect(find.text('Skip'), findsOneWidget);
+      expect(find.text('Start fresh'), findsOneWidget);
       expect(find.text('Sign in'), findsOneWidget);
       expect(
-        find.text(
-          'Uses your Google account. You can sign in later in Settings.',
-        ),
-        findsNothing,
+        tester.getCenter(find.text('Start fresh')).dy,
+        lessThanOrEqualTo(tester.getCenter(find.text('Sign in')).dy),
       );
       expect(find.text('Restore from a sync folder'), findsOneWidget);
     });
@@ -395,7 +463,7 @@ void main() {
       const said = 'No connection, so you are not signed in.';
       expect(find.text(said), findsOneWidget);
       expect(colorOf(tester, said), Palettes.darkBlue.red);
-      await tapText(tester, 'Skip');
+      await tapText(tester, 'Start fresh');
       expect(tester.takeException(), isNull);
       expect(title('Your level'), findsOneWidget);
       expect(rig.account.ui.notice, isNull);
@@ -428,6 +496,7 @@ void main() {
       await settle(tester);
 
       expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('Finish setup'), findsNothing);
       expect(rig.prefs.onboarding, Onboarding.done);
       final want = Store(backup.bytes)..dispatch(now, Commands.merge);
       final phone = logLines(await rig.model.bytes());
@@ -442,136 +511,97 @@ void main() {
   ) async {
     await at(tester, OnboardingStep.account);
     await tapText(tester, 'Restore from a sync folder');
-    await tapText(tester, 'Skip');
+    await tapText(tester, 'Start fresh');
     expect(title('Your level'), findsOneWidget);
   });
 
-  group('onboarding.level', () {
-    testWidgets('three cards with their one-line meaning; Continue waits for '
-        'a pick', (tester) async {
-      final rig = await at(tester, OnboardingStep.level);
-      for (final l in Level.values) {
-        expect(find.text('${l.label} · Lv ${l.lv}'), findsOneWidget);
-        expect(find.text(l.meaning), findsOneWidget);
-      }
-      await tapText(tester, 'Continue');
-      expect(title('Your level'), findsOneWidget);
-      await tapText(tester, 'Regular · Lv 50');
-      expect(rig.prefs.level, 'regular');
-      await tapText(tester, 'Continue');
-      expect(title('Your goal'), findsOneWidget);
-    });
-
-    for (final (level, open) in [
-      ('noob', false),
-      ('regular', false),
-      ('hacker', true),
-    ]) {
-      testWidgets(
-        '$level: Starting weights '
-        '${open ? 'leads with the 5RM rows' : 'starts light, the 5RMs one tap away'}',
-        (tester) async {
-          final store = MemoryStore();
-          Prefs(store)
-            ..onboarding = 'StartingWeights'
-            ..level = level;
-          final rig = Rig(prefStore: store);
-          await launch(tester, rig);
-          final rows = find.bySemanticsLabel('Squat 5-rep max');
-          expect(rows, open ? findsOneWidget : findsNothing);
-          expect(find.text('Skip'), open ? findsOneWidget : findsNothing);
-          if (!open) {
-            expect(find.text('Squat'), findsOneWidget);
-            expect(find.text('45 lb'), findsWidgets);
-            await tapText(tester, 'I know my 5RMs');
-            expect(rows, findsOneWidget);
-            expect(find.text('Skip'), findsOneWidget);
-          }
-          await typeFiveRms(tester);
-          await tapText(tester, 'Continue');
-          expect(title('Workout A1'), findsOneWidget);
-          expect(rig.model.state.fiveRm['squat'], 225);
-        },
-      );
+  testWidgets('onboarding.level: three cards with their one-line meaning; '
+      'Continue waits for a pick', (tester) async {
+    final rig = await at(tester, OnboardingStep.level);
+    for (final l in Level.values) {
+      expect(find.text('${l.label} · Lv ${l.lv}'), findsOneWidget);
+      expect(find.text(l.meaning), findsOneWidget);
     }
+    await tapText(tester, 'Continue');
+    expect(title('Your level'), findsOneWidget);
+    await tapText(tester, 'Regular · Lv 50');
+    expect(rig.prefs.level, 'regular');
+    await tapText(tester, 'Continue');
+    expect(title('Your goal'), findsOneWidget);
   });
 
   group('onboarding.starting-weights', () {
-    testWidgets('Continue waits for a 5RM that parses, saying so; a decimal '
-        'is kept as typed, never read as whole pounds; Skip starts light', (
-      tester,
-    ) async {
-      final store = MemoryStore();
-      Prefs(store)
-        ..onboarding = 'StartingWeights'
-        ..level = 'hacker';
-      final rig = Rig(prefStore: store);
-      await launch(tester, rig);
-      await tapText(tester, 'Continue');
+    testWidgets('one list of every exercise at its starting weight, the light '
+        'start; a stepper moves by the plate step; I know my 5RMs fills a '
+        'lift\'s rows; nothing is needed, and the start writes the weights '
+        'shown', (tester) async {
+      final rig = await onPlan(tester, goal: 'stronger', time: 'less');
+      expect(planned(rig).programId, 'gzclp');
+      await tapText(tester, 'Starting weights');
       expect(title('Starting weights'), findsOneWidget);
-      final squat = find.descendant(
-        of: find.bySemanticsLabel('Squat 5-rep max'),
+      expect(find.text('Squat T1'), findsOneWidget);
+      expect(find.text('Squat T2'), findsOneWidget);
+      expect(find.bySemanticsLabel('Squat T1 5-rep max'), findsNothing);
+      await tapLabel(tester, 'Heavier Squat T1');
+      await tapLabel(tester, 'Heavier Squat T1');
+      expect(find.text('55 lb'), findsOneWidget);
+
+      await tapText(tester, 'I know my 5RMs');
+      final bench = find.descendant(
+        of: find.bySemanticsLabel('Bench press 5-rep max'),
         matching: find.byType(EditableText),
       );
-      await tester.enterText(squat, '22.5');
+      await tester.ensureVisible(bench);
+      await tester.enterText(bench, '22.5');
       await tester.pump();
-      expect(find.text('22.5'), findsOneWidget);
       expect(find.text('A 5RM is 20 to 1500 lb.'), findsOneWidget);
-      await tapText(tester, 'Continue');
-      expect(title('Starting weights'), findsOneWidget);
-      await tester.enterText(squat, '');
+      await tester.enterText(bench, '155');
       await tester.pump();
       expect(find.text('A 5RM is 20 to 1500 lb.'), findsNothing);
-      await tapText(tester, 'Skip');
-      expect(title('Workout A1'), findsOneWidget);
-      final want = Store()..dispatch(now, Commands.setupLight);
-      expect(rig.lines, logLines(want.bytes));
-      expect(rig.model.state.started, isTrue);
-    });
-
-    testWidgets('onboarding.starting-weights.partial: one 5RM typed starts '
-        'its lift from it and every other light', (tester) async {
-      final store = MemoryStore();
-      Prefs(store)
-        ..onboarding = 'StartingWeights'
-        ..level = 'hacker';
-      final rig = Rig(prefStore: store);
-      await launch(tester, rig);
-      await tapText(tester, 'Continue');
-      await tester.enterText(
-        find.descendant(
-          of: find.bySemanticsLabel('Squat 5-rep max'),
-          matching: find.byType(EditableText),
-        ),
-        '225',
+      await tapText(tester, 'Done');
+      expect(find.byType(StartingWeightsPage), findsNothing);
+      await tester.dragUntilVisible(
+        title('55 lb'),
+        find.byType(Scrollable).last,
+        const Offset(0, -200),
       );
-      await tester.pump();
-      await tapText(tester, 'Continue');
-      expect(title('Workout A1'), findsOneWidget);
+      expect(rig.lines, isEmpty);
+
+      await tapText(tester, 'Start first workout');
       final want = Store()
-        ..dispatch(now, (s) => Commands.startProgram(s, {Lift.squat: 225}));
-      expect(rig.lines, logLines(want.bytes));
-      expect(rig.model.state.fiveRm['squat'], 225);
-      expect(rig.model.state.fiveRm['bench'], 45);
+        ..dispatch(
+          now,
+          (s) => Commands.startProgram(
+            s,
+            {Lift.bench: 155},
+            {Commands.weightKey('squat', Tier.t1): 55},
+          ),
+        );
+      expect(rig.lines.take(logLines(want.bytes).length), logLines(want.bytes));
+      expect(rig.model.state.fiveRm['bench'], 155);
+      expect(rig.model.state.fiveRm['squat'], 45);
+      for (final day in rig.model.state.program.days) {
+        expect(Commands.missingWeight(rig.model.state, day), isNull);
+      }
     });
 
-    testWidgets('onboarding.starting-weights.started: a restored log lists '
-        'each 5RM read-only', (tester) async {
-      await at(tester, OnboardingStep.startingWeights, log: started());
-      expect(find.text('225 lb'), findsOneWidget);
-      expect(find.text('105 lb'), findsOneWidget);
-      expect(find.text('Skip'), findsNothing);
-      expect(find.byType(EditableText), findsNothing);
+    testWidgets('a Hacker meets the 5RM rows first', (tester) async {
+      await onPlan(tester, level: 'hacker');
+      await tapText(tester, 'Starting weights');
+      expect(find.bySemanticsLabel('Squat 5-rep max'), findsOneWidget);
     });
   });
 
   testWidgets('onboarding.finish: Later ends setup on Home, the program '
       'started light, and Start workout there asks nothing', (tester) async {
-    final rig = await at(tester, OnboardingStep.startingWeights);
-    await tapText(tester, 'Continue');
+    final rig = await onPlan(tester, goal: 'stronger', time: 'less');
     await tapText(tester, 'Later');
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(rig.prefs.onboarding, Onboarding.done);
+    expect(rig.prefs.profileDue, isTrue);
+    expect(find.text('Finish setup'), findsNothing);
+    final want = Store()..dispatch(now, Commands.setupLight);
+    expect(rig.lines, logLines(want.bytes));
     await tapText(tester, 'Start workout');
     expect(find.byType(SetupScreen), findsNothing);
     expect(find.byType(WorkoutFlow), findsOneWidget);
@@ -581,6 +611,7 @@ void main() {
       'first workout shows GZCLP and a tap changes it', (tester) async {
     final rig = await at(tester, OnboardingStep.account);
     await tapLabel(tester, 'Leave setup');
+    await tapText(tester, 'Leave');
     await tapText(tester, 'Start workout');
     final upperLower = find.text('Upper, lower');
     expect(upperLower.hitTestable(), findsNothing);
@@ -596,6 +627,17 @@ void main() {
     await tapText(tester, 'Start program');
     expect(find.byType(WorkoutFlow), findsOneWidget);
     expect(rig.model.state.programId, 'upper_lower');
+  });
+
+  testWidgets('onboarding.program-left: a plan picked, then setup left, is '
+      'the program Start workout on Home opens', (tester) async {
+    final rig = await onPlan(tester);
+    await tapLabel(tester, 'Leave setup');
+    await tapText(tester, 'Leave');
+    expect(rig.lines, isEmpty);
+    await tapText(tester, 'Start workout');
+    expect(rig.model.state.programId, 'upper_lower');
+    expect(rig.prefs.setupDraft, isEmpty);
   });
 
   testWidgets('onboarding.goals: Stronger, Bigger and Leaner write the body '
@@ -625,11 +667,12 @@ void main() {
     expect(rig.prefs.bodyGoal, Aim.none);
     await tapText(tester, 'Continue');
     expect(title('Time a week'), findsOneWidget);
-    expect(rig.model.state.started, isFalse);
+    expect(rig.lines, isEmpty);
   });
 
   testWidgets('onboarding.time: each goal and time puts its plan\'s program '
-      'in use, and each card says its days and hours', (tester) async {
+      'in use in the setup\'s own log, and each card says its days and '
+      'hours', (tester) async {
     final rig = await at(tester, OnboardingStep.time);
     for (final aim in [null, ...Aim.values]) {
       rig.model.changeSettings((p) => p.bodyGoal = aim?.goal.name);
@@ -642,140 +685,264 @@ void main() {
         );
         await tapText(tester, t.label);
         expect(
-          rig.model.state.programId,
+          planned(rig).programId,
           planFor(aim, t).program,
           reason: '$aim $t',
         );
       }
     }
-    expect(rig.model.state.started, isFalse);
-  });
-
-  testWidgets('onboarding.days: Your days walks each workout; untouched it '
-      'keeps the preset, a change makes one program of your own, a second '
-      'walk writes nothing, and Leave keeps a later change', (tester) async {
-    final rig = await at(tester, OnboardingStep.days);
-    final preset = rig.model.state.programId;
-    expect(title('What should Workout A train?'), findsOneWidget);
-    Future<void> walk() async {
-      while (rig.prefs.onboarding == 'Days') {
-        await tapText(tester, 'Continue');
-      }
-    }
-
-    Future<void> backToFirst() async {
-      while (find.text('What should Workout A train?').evaluate().isEmpty) {
-        await goBack(tester);
-      }
-    }
-
-    await walk();
-    expect(rig.model.state.programId, preset);
     expect(rig.lines, isEmpty);
-
-    await goBack(tester);
-    await backToFirst();
-    await tapText(tester, 'Calves');
-    await walk();
-    final own = rig.model.state.customPrograms.keys.single;
-    expect(rig.model.state.programId, own);
-    final lines = rig.lines.length;
-
-    await goBack(tester);
-    await backToFirst();
-    await walk();
-    expect(rig.lines, hasLength(lines));
-
-    await goBack(tester);
-    await backToFirst();
-    await tapText(tester, 'Calves');
-    await tapLabel(tester, 'Leave setup');
-    expect(rig.prefs.onboarding, Onboarding.done);
-    expect(rig.model.state.customPrograms.keys.single, own);
-    expect(rig.lines.length, greaterThan(lines));
   });
 
-  testWidgets('onboarding.program.suggested: the plan\'s week, each day with '
-      'its muscles; the goal\'s two programs; See other programs lists every '
-      'preset in place', (tester) async {
-    final store = MemoryStore();
-    Prefs(store)
-      ..onboarding = 'Program'
-      ..bodyGoal = 'bulk'
-      ..weekTime = 'normal';
-    final rig = Rig(prefStore: store);
-    rig.model.apply(Commands.chooseProgram(rig.model.state, 'upper_lower'));
-    await launch(tester, rig);
-    expect(title('Your plan'), findsOneWidget);
-    expect(find.textContaining('Each muscle 2 to 3 times a week'), findsOne);
+  group('onboarding.place', () {
+    testWidgets('Gym or Home, and at home what is there; Continue waits for '
+        'a pick', (tester) async {
+      final rig = await at(tester, OnboardingStep.place);
+      expect(title('Where do you train?'), findsOneWidget);
+      await tapText(tester, 'Continue');
+      expect(title('Where do you train?'), findsOneWidget);
+      await tapText(tester, 'Gym');
+      expect(rig.prefs.place, 'gym');
+      await tapText(tester, 'Home');
+      expect(rig.prefs.place, 'bodyweight');
+      await tapText(tester, 'Continue');
+      expect(title('What do you have at home?'), findsOneWidget);
+      for (final p in Place.values.where((p) => p.home)) {
+        await tapText(tester, p.label);
+        expect(rig.prefs.place, p.name);
+        expect(checked(tester, p.label), isTrue);
+      }
+      await tapText(tester, 'Continue');
+      expect(title('Your plan'), findsOneWidget);
+    });
+
+    testWidgets('Bodyweight only: each exercise the gear does not allow is '
+        'swapped on Your plan for one that trains the same muscle, saying '
+        'which it replaced, and Change workouts offers only what fits', (
+      tester,
+    ) async {
+      final rig = await onPlan(tester, place: Place.bodyweight);
+      final gear = {...Place.bodyweight.gear};
+      final fitted = fold(
+        planned(rig),
+        fitPlace(planned(rig), Place.bodyweight).events,
+      );
+      expect(fitted.program.name, 'My upper, lower');
+      for (final d in fitted.program.days) {
+        for (final s in fitted.slots(fitted.program, d)) {
+          expect(fitsGear(fitted.builtins, s.ex, gear), isTrue, reason: s.ex);
+        }
+      }
+      expect(find.textContaining('In place of '), findsWidgets);
+      expect(find.text('My upper, lower'), findsOneWidget);
+
+      await tapText(tester, 'Change workouts');
+      await tapShown(tester, 'Continue');
+      final offered = tester
+          .widgetList<FigureRow>(find.byType(FigureRow))
+          .map((r) => r.id);
+      expect(offered, isNotEmpty);
+      for (final id in offered) {
+        expect(fitsGear(fitted.builtins, id, gear), isTrue, reason: id);
+      }
+      await walkDays(tester);
+      expect(rig.lines, isEmpty);
+    });
+
+    testWidgets('at the gym the preset stays a preset', (tester) async {
+      final rig = await onPlan(tester);
+      expect(fitPlace(planned(rig), Place.gym).events, isEmpty);
+      expect(find.textContaining('In place of '), findsNothing);
+    });
+  });
+
+  testWidgets('onboarding.program: Your plan shows each workout with a small '
+      'body map, its muscles and each exercise at its starting weight; a '
+      'weight opens Starting weights', (tester) async {
+    final rig = await onPlan(tester);
+    final program = planned(rig).program;
+    expect(program.id, 'upper_lower');
+    expect(find.byType(MuscleMap), findsNWidgets(program.days.length));
     for (final d in ['Upper A', 'Lower A', 'Upper B', 'Lower B']) {
       expect(find.text(d), findsOneWidget, reason: d);
     }
     expect(find.text('Chest'), findsWidgets);
-    expect(find.text('Legs'), findsWidgets);
-    for (final id in ['upper_lower', 'ppl']) {
-      expect(find.text(Programs.of(id).name), findsWidgets, reason: id);
-    }
-    final bro = find.text('Bro split');
-    expect(bro.hitTestable(), findsNothing);
+    expect(find.text('45 lb'), findsWidgets);
+    await tapText(tester, '45 lb');
+    expect(title('Starting weights'), findsOneWidget);
+  });
+
+  testWidgets('onboarding.program.others: See other programs opens a sheet '
+      'listing every program once, and a pick there is Your plan\'s checked '
+      'pick', (tester) async {
+    final rig = await onPlan(tester);
     await tapText(tester, 'See other programs');
-    await tester.ensureVisible(bro);
+    final sheet = find.byType(Sheet);
+    for (final p in Programs.all) {
+      expect(
+        find.descendant(of: sheet, matching: find.text(p.name)),
+        findsOneWidget,
+        reason: p.id,
+      );
+    }
+    await tester.tap(
+      find.descendant(of: sheet, matching: find.text('Bro split')),
+    );
     await settle(tester);
-    expect(bro.hitTestable(), findsOneWidget);
-    await tapText(tester, 'Bro split');
-    expect(rig.model.state.programId, 'bro');
+    expect(planned(rig).programId, 'bro');
+    expect(find.text('Programs').hitTestable(), findsNothing);
+    final row = tester
+        .widgetList<CheckRow>(find.byType(CheckRow))
+        .where((r) => r.text == 'Bro split');
+    expect(row.where((r) => r.on), hasLength(1));
+    expect(rig.lines, isEmpty);
+  });
+
+  testWidgets('onboarding.days: Change workouts walks each workout; untouched '
+      'it keeps the preset, a change makes one program of your own, and a '
+      'second walk with no change keeps it as it is', (tester) async {
+    final rig = await onPlan(tester);
+    await tapText(tester, 'Change workouts');
+    expect(title('What should Workout A train?'), findsOneWidget);
+    await walkDays(tester);
+    expect(planned(rig).programId, 'upper_lower');
+    expect(planned(rig).customPrograms, isEmpty);
+
+    await tapText(tester, 'Change workouts');
+    await tapText(tester, 'Calves');
+    await walkDays(tester);
+    final own = planned(rig).customPrograms.keys.single;
+    expect(planned(rig).programId, own);
+    final lines = rig.prefs.setupDraft;
+
+    await tapText(tester, 'Change workouts');
+    await walkDays(tester);
+    expect(rig.prefs.setupDraft, lines);
+    expect(rig.lines, isEmpty);
   });
 
   testWidgets('onboarding.next-once: a second tap on a step that already '
-      'slid away does not skip the next step', (tester) async {
-    for (final (step, button, then, lines) in [
-      (OnboardingStep.account, 'Skip', 'Your level', 0),
-      (
-        OnboardingStep.startingWeights,
-        'Continue',
-        'Workout A1',
-        logLines((Store()..dispatch(now, Commands.setupLight)).bytes).length,
-      ),
-    ]) {
-      final rig = await at(tester, step);
-      final at0 = tester.getCenter(find.text(button).last);
-      await tester.tapAt(at0);
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.tapAt(at0);
-      await settle(tester);
-      expect(title(then), findsOneWidget, reason: step.name);
-      expect(rig.lines, hasLength(lines), reason: step.name);
-    }
+      'slid away does not skip the next step, and Start first workout writes '
+      'once', (tester) async {
+    final rig = await at(tester, OnboardingStep.account);
+    var c = tester.getCenter(find.text('Start fresh').last);
+    await tester.tapAt(c);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(c);
+    await settle(tester);
+    expect(title('Your level'), findsOneWidget);
+    expect(rig.lines, isEmpty);
+
+    final plan = await onPlan(tester, goal: 'stronger', time: 'less');
+    c = tester.getCenter(find.text('Start first workout').last);
+    await tester.tapAt(c);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(c);
+    await settle(tester);
+    final want = logLines((Store()..dispatch(now, Commands.setupLight)).bytes);
+    expect(plan.lines.take(want.length), want);
+    expect(plan.lines.skip(want.length), hasLength(1));
+    expect(plan.lines.last, contains('"type":"session_start"'));
   });
 
   testWidgets('onboarding.program.build-own: Build your own opens the '
-      'program builder before the start, and the program saved is the one in '
-      'use', (tester) async {
-    final rig = await at(tester, OnboardingStep.program);
+      'builder at its review with the setup\'s answers filled in; backing out '
+      'untouched asks nothing; the program saved is the setup\'s pick, '
+      'written only at the start', (tester) async {
+    final rig = await onPlan(tester);
     await tapText(tester, 'Build your own');
     expect(find.byType(OnboardingScreen).hitTestable(), findsNothing);
-    expect(find.text('Where do you train?'), findsOneWidget);
-    while (find.text('Your program').evaluate().isEmpty) {
-      await tapText(tester, 'Next');
-    }
-    await tester.enterText(find.byType(EditableText).last, 'Mine');
+    expect(title('Your program'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^4\W+workouts'), findRichText: true),
+      findsOneWidget,
+    );
+    await tester.dragUntilVisible(
+      title('Where you train'),
+      find.byType(Scrollable).last,
+      const Offset(0, -200),
+    );
+    expect(title('Gym'), findsOneWidget);
+    await tapLabel(tester, 'Back');
+    expect(find.text('Discard this program?'), findsNothing);
+    expect(find.byType(OnboardingScreen).hitTestable(), findsOneWidget);
+
+    await tapText(tester, 'Build your own');
+    await tester.enterText(find.byType(EditableText).first, 'Mine');
     await tester.pump();
     await tapText(tester, 'Save program');
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 410)),
-    );
+    await guard(tester);
     await settle(tester);
-    final made = rig.model.state.customPrograms.keys.single;
     expect(find.byType(OnboardingScreen).hitTestable(), findsOneWidget);
     expect(rig.prefs.onboarding, 'Program');
-    expect(rig.model.state.programId, made);
-    expect(rig.model.state.started, isFalse);
-    while (rig.prefs.onboarding != 'Finish') {
-      await tapText(tester, 'Continue');
-    }
+    expect(planned(rig).program.name, 'Mine');
+    expect(rig.lines, isEmpty);
+    await tapText(tester, 'Start first workout');
     expect(rig.model.state.started, isTrue);
+    expect(rig.model.state.program.name, 'Mine');
     for (final day in rig.model.state.program.days) {
       expect(Commands.missingWeight(rig.model.state, day), isNull);
     }
+  });
+
+  testWidgets('onboarding.measure: the step log marks Start fresh skipped, No '
+      'goal finished with its kind, each Back, each screen of Change '
+      'workouts, Build your own and its discard, and Your plan finished as '
+      'it ends the setup; never a weight', (tester) async {
+    final rig = Rig();
+    await launch(tester, rig);
+    late List<Map<String, dynamic>> lines;
+    await tapText(tester, 'Start fresh');
+    await tapText(tester, 'Regular · Lv 50');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'No goal');
+    await tapText(tester, 'Continue');
+    await goBack(tester);
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Normal');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Gym');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Change workouts');
+    await walkDays(tester);
+    await tapText(tester, 'Build your own');
+    await tapLabel(tester, 'Back');
+    lines = stepLines(tester);
+    await tapText(tester, 'Later');
+    await rig.model.bytes();
+    String line(Map<String, dynamic> l) =>
+        [l['step'], ?l['screen'], ?l['sub'], l['mark'], ?l['answer']].join(' ');
+    final said = lines.map(line).toList();
+    expect(said.take(9), [
+      'Account shown',
+      'Account skipped',
+      'Level shown',
+      'Level finished regular',
+      'Goals shown',
+      'Goals finished none',
+      'Time shown',
+      'Time back',
+      'Goals shown',
+    ]);
+    expect(said, contains('Program Days 0 shown'));
+    expect(said, contains('Program Days 1 shown'));
+    expect(said, contains('Program Days back'));
+    expect(said, contains('Program Build shown'));
+    expect(said, contains('Program Build discarded'));
+    for (final l in lines) {
+      expect(
+        l.keys.toSet().difference({
+          'at',
+          'step',
+          'screen',
+          'sub',
+          'mark',
+          'answer',
+          'level',
+        }),
+        isEmpty,
+      );
+    }
+    expect(rig.prefs.onboarding, Onboarding.done);
   });
 }

@@ -1,24 +1,28 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
 import '../account/account_model.dart';
 import '../account/account_rows.dart';
 import '../app/app_model.dart';
-import '../engine/program.dart';
+import '../engine/plates.dart';
 import '../engine/programs.dart';
 import '../history/history_math.dart' show MuscleGroup;
 import '../log/app_state.dart';
 import '../log/commands.dart';
+import '../log/events.dart';
 import '../platform/features.dart';
 import '../settings_ui/day_planner.dart';
-import '../settings_ui/program_builder.dart' show programDraft;
+import '../settings_ui/program_builder.dart';
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
 import '../settings_ui/setup_screen.dart';
 import '../ui/components.dart';
 import '../ui/haptics.dart';
 import '../ui/icons.dart';
+import '../ui/muscle_map.dart';
+import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'onboarding.dart';
 import 'pictures.dart';
@@ -52,94 +56,82 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final _fiveRms = <Lift, String>{};
-  var _allPrograms = false;
-  var _knowFiveRms = false;
-  DayPlanner? _planner;
-  String? _plannedFrom;
+  late final _draft = SetupDraft(model.prefs);
+  var _sheetOpen = false;
+  ShowSheet? _show;
+  var _finishing = false;
 
   Onboarding get flow => widget.flow;
   AppModel get model => widget.nav.model;
+  Place get _place => placeOf(model.prefs.place);
+
+  /// The log as the setup would leave it: the setup's own lines after it.
+  AppState get _base => _draft.over(model.state);
 
   @override
   void initState() {
     super.initState();
     widget.nav.refreshAllowed();
     flow.screens = (step) =>
-        step == OnboardingStep.days ? _days(model.state).screens.length : 1;
+        step == OnboardingStep.place && placeOf(model.prefs.place).home ? 2 : 1;
   }
 
   @override
   void dispose() {
     flow.screens = (_) => 1;
-    _planner?.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
-  /// The workouts of the program in use as Your days edits them, started
-  /// again whenever another program is put in use.
-  DayPlanner _days(AppState state) {
-    final id = state.programId;
-    if (_planner case final planner? when _plannedFrom == id) return planner;
-    _planner?.dispose();
-    _plannedFrom = id;
-    return _planner = DayPlanner(
-      () => model.state,
-      state.customPrograms[id] ?? programDraft(state, id),
-      level: Level.of(model.prefs.level) == Level.hacker
-          ? DayLevel.hacker
-          : DayLevel.regular,
-    );
-  }
-
-  /// Puts Your days' workouts in use when they differ from the program's:
-  /// a preset becomes a program of the user's own, and one of their own is
-  /// saved in place.
-  Future<void> _keepDays() async {
-    final planner = _planner;
-    final st = model.state;
-    if (planner == null || _plannedFrom != st.programId) return;
-    final days = planner.days;
-    List<List<String>> exercises(Iterable<ProgramDay> days) => [
-      for (final d in days) [for (final s in d.slots) s.ex],
-    ];
-    final program = st.program;
-    final shown = [
-      for (final d in program.days)
-        ProgramDay(d.id, d.title, st.slots(program, d)),
-    ];
-    if (exercises(days).toString() == exercises(shown).toString()) return;
-    final own = st.customPrograms[program.id];
-    final name =
-        own?.name ??
-        'My ${program.name[0].toLowerCase()}${program.name.substring(1)}';
-    await model.apply(
-      Commands.saveProgram(
-        st,
-        Program(own?.id ?? '', name, days, own?.from ?? program.id),
-        use: true,
-      ),
-    );
-    if (model.state.started) {
-      await model.apply(Commands.lightWeights(model.state));
-    }
-  }
-
-  void _next(OnboardingStep from, {bool skipped = false}) {
+  void _next(OnboardingStep from, {bool skipped = false, String? answer}) {
     if (flow.step != from) return;
-    flow.next(from, sub: flow.sub, skipped: skipped);
+    flow.next(from, sub: flow.sub, skipped: skipped, answer: answer);
     if (flow.step == null) widget.onDone();
   }
 
-  Future<void> _leave() async {
-    if (flow.step == OnboardingStep.days) await _keepDays();
-    flow.leave();
+  void _leave() => _show?.call((_) => _leaveSheet());
+
+  Widget _leaveSheet() {
+    final prefs = model.prefs;
+    final kept = [
+      ?Level.of(prefs.level)?.label,
+      ?switch (prefs.bodyGoal) {
+        Aim.none => 'No goal',
+        final g => Aim.of(g)?.label,
+      },
+      ?WeekTime.of(prefs.weekTime)?.label,
+      ?switch (prefs.place) {
+        null => null,
+        _ => _place.label,
+      },
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.lg,
+      children: [
+        SheetTitle(
+          'Leave setup?',
+          body: kept.isEmpty ? null : 'Kept: ${kept.join(', ')}',
+        ),
+        CancelOr('Leave', () => _show?.call(null), () {
+          _show?.call(null);
+          flow.leave();
+          widget.onDone();
+        }),
+      ],
+    );
+  }
+
+  void _restored() {
+    _draft.clear();
+    flow.end('restored');
     widget.onDone();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([flow, model, widget.account]),
+    listenable: Listenable.merge([flow, model, widget.account, _draft]),
     builder: (context, _) {
       final step = flow.step;
       if (step == null) return const SizedBox.expand();
@@ -149,89 +141,97 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       final page = KeyedSubtree(key: at, child: _step(context, step));
       final first = step == Onboarding.steps.first && flow.sub == 0;
       return PopScope(
-        canPop: first,
+        canPop: first && !_sheetOpen,
         onPopInvokedWithResult: (popped, _) {
-          if (!popped) flow.back();
+          if (popped) return;
+          _sheetOpen ? _show?.call(null) : flow.back();
         },
-        child: ColoredBox(
-          color: p.bg,
-          child: Column(
-            children: [
-              SizedBox(height: MediaQuery.paddingOf(context).top),
-              Container(
-                height: Sizes.row,
-                padding: const EdgeInsets.fromLTRB(
-                  Space.lg,
-                  Space.xs,
-                  Space.lg,
-                  0,
-                ),
-                child: Row(
-                  children: [
-                    SizedBox.square(
-                      dimension: Sizes.touchTarget,
-                      child: first
-                          ? null
-                          : IconButton(
-                              Glyph.chevronLeft,
-                              'Back',
-                              flow.back,
-                              hit: Sizes.touchTarget,
-                            ),
+        child: SheetHost(
+          onOpen: (open) => setState(() => _sheetOpen = open),
+          builder: (context, show) {
+            _show = show;
+            return ColoredBox(
+              color: p.bg,
+              child: Column(
+                children: [
+                  SizedBox(height: MediaQuery.paddingOf(context).top),
+                  Container(
+                    height: Sizes.row,
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.lg,
+                      Space.xs,
+                      Space.lg,
+                      0,
                     ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.lg,
+                    child: Row(
+                      children: [
+                        SizedBox.square(
+                          dimension: Sizes.touchTarget,
+                          child: first
+                              ? null
+                              : IconButton(
+                                  Glyph.chevronLeft,
+                                  'Back',
+                                  flow.back,
+                                  hit: Sizes.touchTarget,
+                                ),
                         ),
-                        child: StepMeter(step),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Space.lg,
+                            ),
+                            child: StepMeter(step),
+                          ),
+                        ),
+                        IconButton(
+                          Glyph.x,
+                          'Leave setup',
+                          _leave,
+                          hit: Sizes.touchTarget,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ClipRect(
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: !Motion.on(context)
+                            ? page
+                            : AnimatedSwitcher(
+                                duration: _slide,
+                                transitionBuilder: (child, animation) {
+                                  final shown = child.key == at;
+                                  return SlideTransition(
+                                    position:
+                                        Tween(
+                                          begin: Offset(
+                                            shown ? sign : -sign / 3,
+                                            0,
+                                          ),
+                                          end: Offset.zero,
+                                        ).animate(
+                                          CurvedAnimation(
+                                            parent: animation,
+                                            curve: Motion.sheetEase,
+                                            reverseCurve:
+                                                Motion.sheetEase.flipped,
+                                          ),
+                                        ),
+                                    child: child,
+                                  );
+                                },
+                                child: page,
+                              ),
                       ),
                     ),
-                    IconButton(
-                      Glyph.x,
-                      'Leave setup',
-                      _leave,
-                      hit: Sizes.touchTarget,
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ClipRect(
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeTop: true,
-                    child: !Motion.on(context)
-                        ? page
-                        : AnimatedSwitcher(
-                            duration: _slide,
-                            transitionBuilder: (child, animation) {
-                              final shown = child.key == at;
-                              return SlideTransition(
-                                position:
-                                    Tween(
-                                      begin: Offset(
-                                        shown ? sign : -sign / 3,
-                                        0,
-                                      ),
-                                      end: Offset.zero,
-                                    ).animate(
-                                      CurvedAnimation(
-                                        parent: animation,
-                                        curve: Motion.sheetEase,
-                                        reverseCurve: Motion.sheetEase.flipped,
-                                      ),
-                                    ),
-                                child: child,
-                              );
-                            },
-                            child: page,
-                          ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       );
     },
@@ -240,24 +240,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _slide = Duration(milliseconds: 300);
 
   Widget _step(BuildContext context, OnboardingStep step) {
-    Widget go({bool enabled = true}) => PillButton(
+    final prefs = model.prefs;
+    Widget go({bool enabled = true, String? answer}) => PillButton(
       'Continue',
-      () => _next(step),
+      () => _next(step, answer: answer),
       primary: true,
       enabled: enabled,
     );
-    final prefs = model.prefs;
     return switch (step) {
       OnboardingStep.account => _AccountStep(
         model: model,
         account: widget.account,
-        onNext: () => _next(step),
-        onRestored: _leave,
+        onNext: (skipped, answer) =>
+            _next(step, skipped: skipped, answer: answer),
+        onRestored: _restored,
         loadPlayData: widget.loadPlayData,
       ),
       OnboardingStep.level => StepFrame(
         title: 'Your level',
-        actions: [go(enabled: Level.of(prefs.level) != null)],
+        actions: [
+          go(enabled: Level.of(prefs.level) != null, answer: prefs.level),
+        ],
         children: [
           _Tiles([
             for (final l in Level.values)
@@ -272,73 +275,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ]),
         ],
       ),
-      OnboardingStep.goals => _goal(),
+      OnboardingStep.goals => _goal(go),
       OnboardingStep.time => _time(go),
-      OnboardingStep.program => _program(context, go()),
-      OnboardingStep.days => _daysStep(),
-      OnboardingStep.startingWeights => _startingWeights(context),
-      OnboardingStep.finish => _finish(context),
+      OnboardingStep.place => _placeStep(go),
+      OnboardingStep.program => _program(context),
     };
   }
 
-  Widget _daysStep() {
-    final planner = _days(model.state);
-    return ListenableBuilder(
-      listenable: planner,
-      builder: (context, _) {
-        final screens = planner.screens;
-        final at = screens[flow.sub.clamp(0, screens.length - 1)];
-        return DayPage(
-          planner,
-          at,
-          female: model.prefs.bodyFemale,
-          bottom: BottomBar(
-            children: [
-              PillButton(
-                'Continue',
-                () async {
-                  if (flow.sub >= screens.length - 1) await _keepDays();
-                  _next(OnboardingStep.days);
-                },
-                primary: true,
-                enabled: planner.ready(at),
-                writes: true,
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  /// Puts the suggested program for the goal and time in use, once a time
-  /// is chosen; after the start, with its first weights (ADR 78).
+  /// Puts the suggested program for the goal and time in use in the
+  /// setup's own log, once a time is chosen.
   void _choosePlan() {
     final time = WeekTime.of(model.prefs.weekTime);
     if (time == null) return;
-    final id = planFor(Aim.of(model.prefs.bodyGoal), time).program;
-    final st = model.state;
-    if (id == st.programId) return;
-    model.apply(
+    _use(planFor(Aim.of(model.prefs.bodyGoal), time).program);
+  }
+
+  void _use(String id) {
+    final st = _base;
+    _draft.apply(
       st.started
           ? Commands.chooseLight(st, id)
           : Commands.chooseProgram(st, id),
     );
   }
 
-  Widget _goal() {
+  Widget _goal(Widget Function({bool enabled, String? answer}) go) {
     final goal = model.prefs.bodyGoal;
     final aim = Aim.of(goal);
     return StepFrame(
       title: 'Your goal',
-      actions: [
-        PillButton(
-          'Continue',
-          () => _next(OnboardingStep.goals, skipped: goal == Aim.none),
-          primary: true,
-          enabled: goal != null,
-        ),
-      ],
+      actions: [go(enabled: goal != null, answer: goal)],
       children: [
         _Tiles([
           for (final a in Aim.values)
@@ -362,13 +328,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _time(Widget Function({bool enabled}) go) {
+  Widget _time(Widget Function({bool enabled, String? answer}) go) {
     final prefs = model.prefs;
     final aim = Aim.of(prefs.bodyGoal);
     final time = WeekTime.of(prefs.weekTime);
     return StepFrame(
       title: 'Time a week',
-      actions: [go(enabled: time != null)],
+      actions: [go(enabled: time != null, answer: prefs.weekTime)],
       children: [
         _Tiles([
           for (final t in WeekTime.values)
@@ -388,49 +354,136 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _program(BuildContext context, Widget go) {
+  /// Where do you train: Gym or Home, then at home what is there, as the
+  /// program builder asks (ADR 82).
+  Widget _placeStep(Widget Function({bool enabled, String? answer}) go) {
+    final saved = model.prefs.place;
+    final place = _place;
+    void set(Place p) => model.changeSettings((s) => s.place = p.name);
+    VisualTile tile(String label, Glyph glyph, bool on, VoidCallback onTap) =>
+        VisualTile(
+          label: label,
+          selected: on,
+          beside: true,
+          onTap: onTap,
+          picture: Center(
+            child: GlyphIcon(
+              glyph,
+              color: on
+                  ? RepsilonTheme.of(context).accent
+                  : RepsilonTheme.of(context).fg2,
+              size: Sizes.tapTarget,
+            ),
+          ),
+        );
+    if (flow.sub == 1) {
+      return StepFrame(
+        title: 'What do you have at home?',
+        actions: [go(answer: place.name)],
+        children: [
+          _Tiles([
+            for (final pl in Place.values)
+              if (pl.home) tile(pl.label, pl.glyph, place == pl, () => set(pl)),
+          ]),
+        ],
+      );
+    }
+    return StepFrame(
+      title: 'Where do you train?',
+      actions: [go(enabled: saved != null, answer: place.name)],
+      children: [
+        _Tiles([
+          tile(
+            'Gym',
+            Glyph.dumbbell,
+            saved != null && !place.home,
+            () => set(Place.gym),
+          ),
+          tile('Home', Glyph.house, place.home, () {
+            if (!place.home) set(Place.bodyweight);
+          }),
+        ]),
+      ],
+    );
+  }
+
+  Widget _program(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final state = model.state;
+    final base = _base;
+    final place = _place;
+    final fit = fitPlace(base, place);
+    final state = fold(base, fit.events);
     final aim = Aim.of(model.prefs.bodyGoal);
     final time = WeekTime.of(model.prefs.weekTime) ?? WeekTime.normal;
     final plan = planFor(aim, time);
-    void choose(String id) =>
-        model.apply(Commands.chooseLight(model.state, id));
     int perWeek(Program prog) => prog.id == plan.program
         ? plan.perWeek
         : prog.workoutsAWeek.clamp(time.fewest, time.most);
     final suggested = [plan.program, otherProgram(aim, plan)];
-    final rows = [
-      for (final s in state.customPrograms.values) s,
+    final rows = <Program>[
+      ...base.customPrograms.values,
       for (final id in suggested) Programs.of(id),
+      if (!base.program.custom && !suggested.contains(base.programId))
+        base.program,
     ];
     final shown = state.program;
     return StepFrame(
       title: 'Your plan',
-      actions: [go],
+      actions: [
+        PillButton('Later', () => _finish(false), writes: true),
+        PillButton(
+          'Start first workout',
+          () => _finish(true),
+          primary: true,
+          writes: true,
+        ),
+      ],
       children: [
         Txt(shown.name, TextStyles.title2),
         const SizedBox(height: Space.xs),
         Txt(
           [
-            timesAWeekLine(state, shown, perWeek(shown)),
+            timesAWeekLine(state, shown, perWeek(base.program)),
             'About ${workoutMinutes(state, shown)} min a workout',
-            if (plan.cardio && shown.id == plan.program)
+            if (plan.cardio && base.programId == plan.program)
               'Cardio ${model.prefs.cardioGoalMin} min a week',
           ].join('\n'),
           TextStyles.subhead,
           color: p.fg2,
         ),
         const SizedBox(height: Space.lg),
-        WeekDays(state, shown),
+        PlanWeek(
+          state,
+          weightOf: (s) => _draft.weightOf(state, s),
+          swapped: fit.swapped,
+          female: model.prefs.bodyFemale,
+          onWeight: () => _weights(context),
+        ),
+        const SizedBox(height: Space.xxl),
+        Group(
+          children: [
+            PageRow(
+              'Change workouts',
+              () => _days(context),
+              first: true,
+              glyph: Glyph.calendar,
+            ),
+            PageRow(
+              'Starting weights',
+              () => _weights(context),
+              first: false,
+              glyph: Glyph.weight,
+            ),
+          ],
+        ),
         const SizedBox(height: Space.xxl),
         Group(
           children: [
             for (final (i, prog) in rows.indexed)
               CheckRow(
                 prog.name,
-                prog.id == state.programId,
-                () => choose(prog.id),
+                prog.id == base.programId,
+                () => _use(prog.id),
                 first: i == 0,
                 picture: DayStrip(prog, builtins: state.builtins),
               ),
@@ -439,159 +492,188 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         const SizedBox(height: Space.xxl),
         Group(
           children: [
-            GroupRow(
+            PageRow(
+              'See other programs',
+              () => _show?.call((_) => _allPrograms()),
               first: true,
-              onTap: () => setState(() => _allPrograms = !_allPrograms),
-              children: [
-                Expanded(
-                  child: Txt(
-                    'See other programs',
-                    TextStyles.body,
-                    color: p.accent,
-                  ),
-                ),
-                AnimatedRotation(
-                  turns: _allPrograms ? 0.5 : 0,
-                  duration: Motion.of(context, Motion.chevron),
-                  curve: Motion.easeOutQuart,
-                  child: GlyphIcon(Glyph.chevronDown, color: p.accent),
-                ),
-              ],
             ),
-            AddRow('Build your own', () async {
-              final id = await widget.nav.buildProgram(context);
-              if (id != null && model.state.started) {
-                await model.apply(Commands.lightWeights(model.state));
-              }
-            }, first: false),
+            AddRow('Build your own', () => _build(context), first: false),
           ],
         ),
-        Disclosed(
-          open: _allPrograms,
-          child: Padding(
-            padding: const EdgeInsets.only(top: Space.xxl),
-            child: ProgramPicker(state.programId, choose),
-          ),
+      ],
+    );
+  }
+
+  /// Every program once, the user's own first; a pick puts it in use and
+  /// closes the sheet.
+  Widget _allPrograms() {
+    final base = _base;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.lg,
+      children: [
+        const SheetTitle('Programs'),
+        Group(
+          children: [
+            for (final (i, prog) in [
+              ...base.customPrograms.values,
+              ...Programs.all,
+            ].indexed)
+              CheckRow(
+                prog.name,
+                prog.id == base.programId,
+                () {
+                  _use(prog.id);
+                  _show?.call(null);
+                },
+                first: i == 0,
+                picture: DayStrip(prog, builtins: base.builtins),
+              ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _startingWeights(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final state = model.state;
-    void next() => _next(OnboardingStep.startingWeights);
-    final level = Level.of(model.prefs.level) ?? Level.regular;
-    final open = level.fiveRmsFirst || _knowFiveRms;
-    final typed = typedFiveRms(_fiveRms, programLifts(state));
-    final light = PillButton(
-      open ? 'Skip' : 'Continue',
-      () async {
-        final st = model.state;
-        await model.apply(st.started ? const [] : Commands.setupLight(st));
-        next();
-      },
-      primary: !open,
-      writes: true,
+  void _screen(String screen, StepMark mark, {int? sub}) => flow.log.add(
+    OnboardingStep.program,
+    mark,
+    model.prefs,
+    screen: screen,
+    sub: sub,
+  );
+
+  /// Change workouts: Your plan's workouts on the program builder's
+  /// screens; a change keeps the workouts as a program of the user's own.
+  Future<void> _days(BuildContext context) {
+    final base = _base;
+    final fit = fitPlace(base, _place);
+    final state = fold(base, fit.events);
+    final program = state.program;
+    final planner = DayPlanner(
+      () => state,
+      state.customPrograms[program.id] ?? programDraft(state, program.id),
+      gear: {..._place.gear},
+      focus: _place.focus,
+      home: _place.home,
+      level: Level.of(model.prefs.level) == Level.hacker
+          ? DayLevel.hacker
+          : DayLevel.regular,
     );
-    if (state.started) {
-      return StepFrame(
-        title: 'Starting weights',
-        actions: [PillButton('Continue', next, primary: true)],
-        children: [
-          Group(
-            children: [
-              for (final (i, lift) in Lift.values.indexed)
-                GroupRow(
-                  first: i == 0,
-                  children: [
-                    Expanded(child: Txt(lift.label, TextStyles.body)),
-                    Txt(
-                      switch (state.fiveRm[lift.id]) {
-                        final w? => '$w lb',
-                        null => '',
-                      },
-                      TextStyles.tabularOf(TextStyles.body),
-                      color: p.fg2,
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ],
-      );
-    }
-    return StepFrame(
-      title: 'Starting weights',
-      actions: open
-          ? [
-              light,
-              PillButton(
-                'Continue',
-                () async {
-                  final st = model.state;
-                  await model.apply(
-                    st.started ? const [] : Commands.startProgram(st, typed!),
-                  );
-                  next();
-                },
-                primary: true,
-                enabled: typed?.isNotEmpty ?? false,
-                writes: true,
-              ),
-            ]
-          : [light],
-      children: open
-          ? [
-              FiveRmRows(
-                values: _fiveRms,
-                state: state,
-                onChanged: (lift, v) => setState(() => _fiveRms[lift] = v),
-              ),
-              if (typed == null) const GroupFooter(fiveRmRange),
-            ]
-          : [
-              FirstWeights(state),
-              const SizedBox(height: Space.xxl),
-              Group(
-                children: [
-                  GroupRow(
-                    first: true,
-                    onTap: () => setState(() => _knowFiveRms = true),
-                    children: [
-                      Expanded(
-                        child: Txt(
-                          'I know my 5RMs',
-                          TextStyles.body,
-                          color: p.accent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+    return widget.nav.push(
+      context,
+      (_) => WorkoutsPage(
+        planner: planner,
+        female: model.prefs.bodyFemale,
+        onShown: (i) => _screen('Days', StepMark.shown, sub: i),
+        onDone: (days) {
+          final kept = _keepDays(state, days);
+          _draft.apply(kept.isEmpty ? const [] : [...fit.events, ...kept]);
+          _screen('Days', kept.isEmpty ? StepMark.back : StepMark.finished);
+        },
+      ),
     );
   }
 
-  Widget _finish(BuildContext context) {
-    void finish(bool start) {
-      _next(OnboardingStep.finish);
-      if (start && flow.step == null) widget.onStart?.call();
+  /// The lines that put [days] in use when they differ from [state]'s
+  /// program's: a preset becomes a program of the user's own, and one of
+  /// their own is saved in place.
+  List<Event> _keepDays(AppState state, List<ProgramDay> days) {
+    List<List<String>> exercises(Iterable<ProgramDay> days) => [
+      for (final d in days) [for (final s in d.slots) s.ex],
+    ];
+    final program = state.program;
+    final shown = [
+      for (final d in program.days)
+        ProgramDay(d.id, d.title, state.slots(program, d)),
+    ];
+    if (exercises(days).toString() == exercises(shown).toString()) {
+      return const [];
     }
-
-    final state = model.state;
-    final day = state.nextDay;
-    return StepFrame(
-      title: day.title,
-      actions: [
-        PillButton('Later', () => finish(false)),
-        PillButton('Start first workout', () => finish(true), primary: true),
-      ],
-      children: [FirstWeights(state, day: day)],
+    final own = state.customPrograms[program.id];
+    return Commands.saveProgram(
+      state,
+      Program(
+        own?.id ?? '',
+        own?.name ?? myName(program),
+        days,
+        own?.from ?? program.id,
+      ),
+      use: true,
     );
+  }
+
+  /// The starting weights editor over the plan as it stands.
+  Future<void> _weights(BuildContext context) {
+    _screen('StartingWeights', StepMark.shown);
+    return widget.nav.push(
+      context,
+      (_) => ListenableBuilder(
+        listenable: Listenable.merge([model, _draft]),
+        builder: (context, _) {
+          final base = _base;
+          return StartingWeightsPage(
+            state: fold(base, fitPlace(base, _place).events),
+            draft: _draft,
+            step: plateStep(model.prefs.plates),
+            fiveRmsFirst:
+                (Level.of(model.prefs.level) ?? Level.regular).fiveRmsFirst,
+            onDone: () => _screen('StartingWeights', StepMark.finished),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Build your own: the builder at its review, filled from the setup's
+  /// answers; a program built is put in use in the setup's own log.
+  Future<void> _build(BuildContext context) async {
+    final time = WeekTime.of(model.prefs.weekTime) ?? WeekTime.normal;
+    var built = false;
+    _screen('Build', StepMark.shown);
+    await widget.nav.push(
+      context,
+      (_) => ProgramBuilder(
+        nav: widget.nav,
+        draft: const Program('', '', []),
+        start: BuildStep.review,
+        place: _place,
+        count: planFor(Aim.of(model.prefs.bodyGoal), time).perWeek,
+        onBuilt: (program) {
+          built = true;
+          _draft.apply(Commands.saveProgram(_base, program, use: true));
+        },
+      ),
+    );
+    _screen('Build', built ? StepMark.finished : StepMark.discarded);
+  }
+
+  /// Your plan's Start first workout and Later: the setup's own lines, the
+  /// program fitted to the place and started at the weights shown, written
+  /// to the log at once; then the setup is over.
+  Future<void> _finish(bool start) async {
+    if (flow.step != OnboardingStep.program || _finishing) return;
+    _finishing = true;
+    final base = _base;
+    await model.apply([..._draft.events, ..._draft.finish(base, _place)]);
+    _draft.clear();
+    _finishing = false;
+    _next(OnboardingStep.program, answer: start ? 'start' : 'later');
+    if (start && flow.step == null) widget.onStart?.call();
   }
 }
+
+/// The weight a plate stepper moves by: two of the smallest plate on hand.
+int plateStep(Plates plates) => max(
+  5,
+  (2 *
+          (Plates.sizes.reversed
+                  .where((s) => (plates.pairs[s] ?? 0) > 0)
+                  .firstOrNull ??
+              2.5))
+      .round(),
+);
 
 /// A step's choices, one large tile a row with room between them.
 class _Tiles extends StatelessWidget {
@@ -742,62 +824,121 @@ List<MuscleGroup> dayGroups(AppState state, Program program, ProgramDay day) {
   ];
 }
 
-/// [program]'s workouts in the order they run, each with its figure and
-/// the muscles it trains.
-class WeekDays extends StatelessWidget {
-  const WeekDays(this.state, this.program, {super.key});
+/// [state]'s program's workouts in the order they run: each with a small
+/// body map of the muscles it trains, front or rear as more of them show,
+/// its muscle chips, and each exercise with the weight it starts at
+/// ([weightOf]), a tap on which runs [onWeight]. An exercise swapped in for
+/// the place's equipment ([swapped]) says which one it replaced.
+class PlanWeek extends StatelessWidget {
+  const PlanWeek(
+    this.state, {
+    super.key,
+    required this.weightOf,
+    required this.onWeight,
+    this.swapped = const {},
+    this.female = false,
+  });
 
   final AppState state;
-  final Program program;
+  final int Function(Slot slot) weightOf;
+  final VoidCallback onWeight;
+  final Map<(String, String), String> swapped;
+  final bool female;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    return Group(
+    final program = state.program;
+    final g = female ? 'f' : 'm';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.lg,
       children: [
-        for (final (i, day) in program.days.indexed)
-          GroupRow(
-            first: i == 0,
+        for (final day in program.days)
+          Group(
             children: [
-              ExcludeSemantics(
-                child: Stack(
+              () {
+                final slots = state.slots(program, day);
+                final lit = {
+                  for (final s in slots)
+                    ...?state.builtins.targets(s.ex)?.primary,
+                };
+                int shows(String view) => bodyViews[view]!.parts
+                    .where((part) => lit.contains(part.$1))
+                    .map((part) => part.$1)
+                    .toSet()
+                    .length;
+                return GroupRow(
+                  first: true,
                   children: [
-                    GlyphIcon(
-                      Glyph.body,
-                      color: p.muscle,
-                      size: Sizes.tileGlyph,
+                    SizedBox(
+                      width: _mapWidth,
+                      child: MuscleMap(
+                        levels: {for (final m in lit) m: 1.0},
+                        female: female,
+                        label: 'Body map',
+                        height: _mapWidth * 2,
+                        only: shows('${g}f') >= shows('${g}b'),
+                      ),
                     ),
-                    GlyphIcon(
-                      DayFocus.of(day, state.builtins).glyph,
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: Space.xs,
+                        children: [
+                          Txt(day.title, TextStyles.headline),
+                          Wrap(
+                            spacing: Space.xs,
+                            runSpacing: Space.xs,
+                            children: [
+                              for (final g in dayGroups(state, program, day))
+                                Tag(g.label),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }(),
+              for (final s in state.slots(program, day))
+                GroupRow(
+                  first: false,
+                  onTap: onWeight,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Txt(state.name(s.ex), TextStyles.body),
+                          if (swapped[(day.id, s.ex)] case final from?)
+                            Txt(
+                              'In place of ${state.name(from)}',
+                              TextStyles.footnote,
+                              color: p.fg2,
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: Space.md),
+                    Txt(
+                      switch (weightOf(s)) {
+                        0 => 'Body weight',
+                        final w => '$w lb',
+                      },
+                      TextStyles.tabularOf(TextStyles.body),
                       color: p.accent,
-                      size: Sizes.tileGlyph,
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: Space.xs,
-                  children: [
-                    Txt(day.title, TextStyles.body),
-                    Wrap(
-                      spacing: Space.xs,
-                      runSpacing: Space.xs,
-                      children: [
-                        for (final g in dayGroups(state, program, day))
-                          Tag(g.label),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
       ],
     );
   }
+
+  static const _mapWidth = 40.0;
 }
 
 /// A solid small-radius label that is not a control (DESIGN rule 8's shape).
@@ -825,42 +966,6 @@ class Tag extends StatelessWidget {
   }
 }
 
-/// The weights [day] starts at with no 5RM typed (`Commands.firstWeight`):
-/// each exercise and its first weight, or its kept weight once started.
-class FirstWeights extends StatelessWidget {
-  const FirstWeights(this.state, {super.key, this.day});
-
-  final AppState state;
-  final ProgramDay? day;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final program = state.program;
-    final d = day ?? program.days.first;
-    final slots = state.slots(program, d);
-    return Group(
-      children: [
-        for (final (i, s) in slots.indexed)
-          GroupRow(
-            first: i == 0,
-            children: [
-              Expanded(child: Txt(state.name(s.ex), TextStyles.body)),
-              Txt(
-                switch (Commands.firstWeight(state.builtins, s.ex)) {
-                  0 => 'Body weight',
-                  final w => '$w lb',
-                },
-                TextStyles.tabularOf(TextStyles.body),
-                color: p.fg2,
-              ),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
 /// "Have a log already?": sign in to restore a backup, or restore the sync
 /// folder's log; either restored log ends the setup.
 class _AccountStep extends StatefulWidget {
@@ -874,7 +979,7 @@ class _AccountStep extends StatefulWidget {
 
   final AppModel model;
   final AccountModel account;
-  final VoidCallback onNext;
+  final void Function(bool skipped, String? answer) onNext;
   final VoidCallback onRestored;
   final Future<bool> Function()? loadPlayData;
 
@@ -936,7 +1041,8 @@ class _AccountStepState extends State<_AccountStep> {
       actions: accountStepActions(
         ui: ui,
         started: started,
-        onNext: widget.onNext,
+        onNext: () => widget.onNext(false, 'signedIn'),
+        onSkip: () => widget.onNext(true, null),
         onSignIn: widget.account.signIn,
         onRestore: () {
           _restoring = true;
@@ -972,6 +1078,312 @@ class _AccountStepState extends State<_AccountStep> {
             load();
           }),
         ],
+      ],
+    );
+  }
+}
+
+/// Change workouts: [planner]'s screens one at a time, each shown once to
+/// [onShown]; Back from the first and Done on the last hand the workouts to
+/// [onDone] and close.
+class WorkoutsPage extends StatefulWidget {
+  const WorkoutsPage({
+    super.key,
+    required this.planner,
+    required this.onShown,
+    required this.onDone,
+    this.female = false,
+  });
+
+  final DayPlanner planner;
+  final ValueChanged<int> onShown;
+  final ValueChanged<List<ProgramDay>> onDone;
+  final bool female;
+
+  @override
+  State<WorkoutsPage> createState() => _WorkoutsPageState();
+}
+
+class _WorkoutsPageState extends State<WorkoutsPage> {
+  var _at = 0;
+  var _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onShown(0);
+  }
+
+  @override
+  void dispose() {
+    widget.planner.dispose();
+    super.dispose();
+  }
+
+  void _close() {
+    if (_closed) return;
+    _closed = true;
+    widget.onDone(widget.planner.days);
+    Navigator.of(context).pop();
+  }
+
+  void _move(int by) {
+    final to = _at + by;
+    if (to < 0 || to >= widget.planner.screens.length) return _close();
+    setState(() => _at = to);
+    widget.onShown(to);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.planner,
+    builder: (context, _) {
+      final p = RepsilonTheme.of(context);
+      final screens = widget.planner.screens;
+      final at = screens[_at.clamp(0, screens.length - 1)];
+      final last = _at >= screens.length - 1;
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _move(-1);
+        },
+        child: ColoredBox(
+          color: p.bg,
+          child: Column(
+            children: [
+              SizedBox(height: MediaQuery.paddingOf(context).top),
+              Container(
+                height: Sizes.row,
+                padding: const EdgeInsets.fromLTRB(
+                  Space.lg,
+                  Space.xs,
+                  Space.lg,
+                  0,
+                ),
+                alignment: AlignmentDirectional.centerStart,
+                child: IconButton(
+                  Glyph.chevronLeft,
+                  'Back',
+                  () => _move(-1),
+                  hit: Sizes.touchTarget,
+                ),
+              ),
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: KeyedSubtree(
+                    key: PageStorageKey(at),
+                    child: DayPage(
+                      widget.planner,
+                      at,
+                      female: widget.female,
+                      bottom: BottomBar(
+                        children: [
+                          PillButton(
+                            last ? 'Done' : 'Continue',
+                            () => _move(1),
+                            primary: true,
+                            enabled: widget.planner.ready(at),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// The starting weights editor: every exercise of [state]'s program once,
+/// at the weight it starts at, a stepper moving it by [step]; "I know my
+/// 5RMs" opens the 5RM rows, which fill the lifts' exercises. Nothing in it
+/// is needed to start. Every change is kept in [draft] at once.
+class StartingWeightsPage extends StatefulWidget {
+  const StartingWeightsPage({
+    super.key,
+    required this.state,
+    required this.draft,
+    required this.step,
+    required this.onDone,
+    this.fiveRmsFirst = false,
+  });
+
+  final AppState state;
+  final SetupDraft draft;
+  final int step;
+  final VoidCallback onDone;
+  final bool fiveRmsFirst;
+
+  @override
+  State<StartingWeightsPage> createState() => _StartingWeightsPageState();
+}
+
+class _StartingWeightsPageState extends State<StartingWeightsPage> {
+  late var _fiveRms = widget.fiveRmsFirst || widget.draft.fiveRms.isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final state = widget.state;
+    final draft = widget.draft;
+    final program = state.program;
+    final slots = <String, Slot>{};
+    for (final d in program.days) {
+      for (final s in state.slots(program, d)) {
+        slots.putIfAbsent(
+          Commands.weightKey(s.ex, state.exercise(s).tier),
+          () => s,
+        );
+      }
+    }
+    final twice = {
+      for (final s in slots.values)
+        if (slots.values.where((o) => o.ex == s.ex).length > 1) s.ex,
+    };
+    final typed = typedFiveRms(draft.fiveRms, programLifts(state));
+    final rows = Group(
+      children: [
+        for (final (i, MapEntry(key: key, value: s)) in slots.entries.indexed)
+          () {
+            final w = draft.weightOf(state, s);
+            final name = twice.contains(s.ex)
+                ? '${state.name(s.ex)} '
+                      '${state.exercise(s).tier.label}'
+                : state.name(s.ex);
+            return StepRow(
+              name,
+              w == 0 ? 'Body weight' : '$w lb',
+              first: i == 0,
+              valueWidth: 96,
+              less: 'Lighter $name',
+              more: 'Heavier $name',
+              onLess: () => draft.setWeight(key, max(0, w - widget.step)),
+              onMore: () => draft.setWeight(key, w + widget.step),
+            );
+          }(),
+      ],
+    );
+    final fiveRm = [
+      if (!_fiveRms)
+        Group(
+          children: [
+            GroupRow(
+              first: true,
+              onTap: () => setState(() => _fiveRms = true),
+              children: [
+                Expanded(
+                  child: Txt(
+                    'I know my 5RMs',
+                    TextStyles.body,
+                    color: p.accent,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        )
+      else ...[
+        FiveRmRows(
+          values: draft.fiveRms,
+          state: state,
+          onChanged: (lift, v) {
+            for (final key in slots.keys) {
+              if (slots[key]!.ex == lift.id) {
+                draft.weights.remove(key);
+              }
+            }
+            draft.setFiveRm(lift, v);
+          },
+        ),
+        if (typed == null) const GroupFooter(fiveRmRange),
+      ],
+    ];
+    return ColoredBox(
+      color: p.bg,
+      child: Column(
+        children: [
+          SizedBox(height: MediaQuery.paddingOf(context).top),
+          Container(
+            height: Sizes.row,
+            padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, 0),
+            alignment: AlignmentDirectional.centerStart,
+            child: IconButton(
+              Glyph.chevronLeft,
+              'Back',
+              () => Navigator.of(context).maybePop(),
+              hit: Sizes.touchTarget,
+            ),
+          ),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: StepFrame(
+                title: 'Starting weights',
+                actions: [
+                  PillButton('Done', () {
+                    widget.onDone();
+                    Navigator.of(context).pop();
+                  }, primary: true),
+                ],
+                children: widget.fiveRmsFirst
+                    ? [...fiveRm, const SizedBox(height: Space.xxl), rows]
+                    : [rows, const SizedBox(height: Space.xxl), ...fiveRm],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Home's "Finish setup" card for a setup left part way: a row that opens
+/// it on the step it was left on ([onOpen]), and Not now ([onClose]).
+class FinishSetupCard extends StatelessWidget {
+  const FinishSetupCard({
+    super.key,
+    required this.onOpen,
+    required this.onClose,
+  });
+
+  final VoidCallback onOpen;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const GroupHeader('Setup'),
+        Group(
+          children: [
+            GroupRow(
+              first: true,
+              onTap: onOpen,
+              children: [
+                Expanded(child: Txt('Finish setup', TextStyles.body)),
+                GlyphIcon(Glyph.chevronRight, color: p.fg3),
+              ],
+            ),
+            GroupRow(
+              first: false,
+              onTap: onClose,
+              children: [
+                Expanded(
+                  child: Txt('Not now', TextStyles.body, color: p.accent),
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
     );
   }

@@ -23,8 +23,7 @@ void main() {
   testWidgets('profile.card: setup ended here leaves Your body, Body weight '
       'and Reminders on Home; each opens where it is asked and leaves the '
       'card once answered; Not now puts the card away', (tester) async {
-    final rig = await at(tester, OnboardingStep.startingWeights);
-    await tapText(tester, 'Continue');
+    final rig = await at(tester, OnboardingStep.program);
     await tapText(tester, 'Later');
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(card(), findsOneWidget);
@@ -157,18 +156,18 @@ void main() {
     final prefs = Prefs(MemoryStore())..level = 'noob';
     final log = StepLog(file, clock: () => DateTime.utc(2030, 3, 11, 16));
     for (var i = 0; i < StepLog.cap + 5; i++) {
-      log.add(OnboardingStep.values[i % 8], StepMark.shown, prefs);
+      log.add(OnboardingStep.values[i % 6], StepMark.shown, prefs);
     }
     await log.flushed;
     final lines = file.readAsLinesSync();
     expect(lines, hasLength(StepLog.cap));
     expect(
       lines.first,
-      '{"at":"2030-03-11T16:00:00.000Z","step":"Days","mark":"shown",'
+      '{"at":"2030-03-11T16:00:00.000Z","step":"Program","mark":"shown",'
       '"level":"noob"}',
     );
     final again = StepLog(file);
-    again.add(OnboardingStep.finish, StepMark.left, prefs);
+    again.add(OnboardingStep.program, StepMark.left, prefs);
     await again.flushed;
     expect(file.readAsLinesSync(), hasLength(StepLog.cap));
     expect(file.readAsLinesSync().last, contains('"mark":"left"'));

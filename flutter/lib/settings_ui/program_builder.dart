@@ -78,6 +78,8 @@ typedef BuildAt = ({BuildStep step, int day, BodyPart? part});
 
 /// Builds or edits a custom program one screen at a time and saves it from
 /// the review; [onSaved] gets its id. A program saved new is put in use.
+/// Opened from the setup, it starts at [place] with [count] workouts and
+/// hands the program to [onBuilt] in place of saving it.
 class ProgramBuilder extends StatefulWidget {
   const ProgramBuilder({
     super.key,
@@ -85,12 +87,18 @@ class ProgramBuilder extends StatefulWidget {
     required this.draft,
     this.start = BuildStep.where,
     this.onSaved,
+    this.place,
+    this.count,
+    this.onBuilt,
   });
 
   final SettingsNav nav;
   final Program draft;
   final BuildStep start;
   final ValueChanged<String>? onSaved;
+  final Place? place;
+  final int? count;
+  final ValueChanged<Program>? onBuilt;
 
   @override
   State<ProgramBuilder> createState() => _ProgramBuilderState();
@@ -98,9 +106,9 @@ class ProgramBuilder extends StatefulWidget {
 
 class _ProgramBuilderState extends State<ProgramBuilder> {
   var _forward = true;
-  late var _place = widget.start == BuildStep.home
-      ? Place.bodyweight
-      : Place.gym;
+  late var _place =
+      widget.place ??
+      (widget.start == BuildStep.home ? Place.bodyweight : Place.gym);
   Set<Equipment>? _ownGear;
   TrainWith? _ownFocus;
   late var _name = _editing ? widget.draft.name : '';
@@ -110,7 +118,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     gear: _gear,
     focus: _focus,
     home: _place.home,
-  )..addListener(_planned);
+  );
   late final BuildAt _start = _screens.firstWhere(
     (s) => s.step == widget.start,
     orElse: () => _screens.first,
@@ -235,6 +243,13 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
   void _planned() => setState(() => _touched = true);
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.count case final n?) _planner.count = n;
+    _planner.addListener(_planned);
+  }
+
+  @override
   void dispose() {
     _planner.dispose();
     super.dispose();
@@ -247,6 +262,10 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
   });
 
   Future<void> _save() async {
+    if (widget.onBuilt case final built?) {
+      built(_program);
+      return Navigator.of(context).pop();
+    }
     final model = widget.nav.model;
     final events = Commands.saveProgram(model.state, _program, use: !_editing);
     await model.apply(events);

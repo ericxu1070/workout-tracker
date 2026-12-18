@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
+import 'package:repsilon/onboarding/onboarding_screen.dart';
+import 'package:repsilon/settings_ui/program_builder.dart' show Place;
+import 'package:repsilon/ui/components.dart' show PageFrame;
 import 'package:repsilon/settings_ui/appearance.dart';
 import 'package:repsilon/ui/theme.dart';
 
@@ -18,6 +21,7 @@ void main() {
       OnboardingStep.level,
       OnboardingStep.goals,
       OnboardingStep.time,
+      OnboardingStep.place,
     ])
       (step, true),
   ];
@@ -29,9 +33,54 @@ void main() {
     'goals-no-goal',
     (host) => stepPage(host, OnboardingStep.goals, goal: Aim.none),
   );
+  shoot(
+    'place-home',
+    (host) => stepPage(host, OnboardingStep.place, place: Place.light),
+  );
+  shoot(
+    'program-bodyweight',
+    (host) => stepPage(host, OnboardingStep.program, place: Place.bodyweight),
+  );
+  shoot(
+    'leave-sheet',
+    (host) => stepPage(host, OnboardingStep.program),
+    then: (tester) => tester.tap(find.bySemanticsLabel('Leave setup')),
+  );
+  shoot(
+    'programs-sheet',
+    (host) => stepPage(host, OnboardingStep.program),
+    then: (tester) async {
+      await tester.dragUntilVisible(
+        find.text('See other programs', findRichText: true),
+        find.byType(Scrollable).last,
+        const Offset(0, -200),
+      );
+      await tester.pump();
+      await tester.tap(find.text('See other programs', findRichText: true));
+    },
+  );
+  shoot('starting-weights', (host) {
+    stepPage(host, OnboardingStep.program);
+    final draft = SetupDraft(host.model.prefs);
+    return (_) => StartingWeightsPage(
+      state: draft.over(host.model.state),
+      draft: draft,
+      step: 5,
+      onDone: () {},
+    );
+  });
+  shoot('finish-setup-card', (host) {
+    return (_) => PageFrame(
+      children: [FinishSetupCard(onOpen: () {}, onClose: () {})],
+    );
+  });
 }
 
-void shoot(String name, WidgetBuilder Function(Host) page) {
+void shoot(
+  String name,
+  WidgetBuilder Function(Host) page, {
+  Future<void> Function(WidgetTester tester)? then,
+}) {
   for (final (look, appearance, width, scale) in looks) {
     testWidgets('$name $look', (tester) async {
       final host = Host(build: [])
@@ -50,7 +99,12 @@ void shoot(String name, WidgetBuilder Function(Host) page) {
         ),
       );
       await settle(tester);
-      await whole(tester, width);
+      if (then != null) {
+        await then(tester);
+        await settle(tester);
+      } else {
+        await whole(tester, width);
+      }
       await expectLater(
         find.byType(WidgetsApp),
         matchesGoldenFile('goldens/$name-$look.png'),
