@@ -704,11 +704,11 @@ void main() {
     await tapText(tester, 'Stronger');
     await tapText(tester, 'Continue');
     await tapText(tester, 'Less');
-    expect(find.text('2 days, 1 to 1.5 hours a week'), findsOneWidget);
+    expect(find.text('2 to 3 days, 1 to 1.5 hours a week'), findsOneWidget);
     await tapText(tester, 'Continue');
     expect(title('Your plan'), findsOneWidget);
     expect(
-      find.textContaining('2 days a week, about 31 min each'),
+      find.textContaining('2 days a week, about 41 min each'),
       findsOneWidget,
     );
     expect(find.textContaining('cardio'), findsNothing);
@@ -723,20 +723,32 @@ void main() {
     expect(rig.model.state.workoutsAWeek, 2);
   });
 
-  testWidgets('onboarding.plan.cardio: Leaner\'s plan holds its cardio '
-      'inside the time a week and says both numbers; the cardio goal follows '
-      'the plan', (tester) async {
+  testWidgets('onboarding.plan.cardio: Leaner\'s and no goal\'s plans hold '
+      'their cardio inside the time a week and say its days and minutes; the '
+      'cardio goal follows the plan', (tester) async {
     final rig = await at(tester, OnboardingStep.goals);
     await tapText(tester, 'Leaner');
     await tapText(tester, 'Continue');
     await tapText(tester, 'Normal');
     expect(rig.prefs.cardioGoalMin, 30);
     await tapText(tester, 'Continue');
-    expect(find.textContaining('3 days a week, about 26 min each'), findsOne);
     expect(
-      find.textContaining('Lifting 80 min and cardio 30 min a week'),
+      find.textContaining('3 days of lifting a week, about 36 min each'),
       findsOne,
     );
+    expect(find.textContaining('1 day of cardio, 30 min\n'), findsOne);
+    await goBack(tester);
+    await goBack(tester);
+    await tapText(tester, 'No goal');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Normal');
+    expect(rig.prefs.cardioGoalMin, 50);
+    await tapText(tester, 'Continue');
+    expect(
+      find.textContaining('2 days of lifting a week, about 36 min each'),
+      findsOne,
+    );
+    expect(find.textContaining('2 days of hard cardio, 25 min each'), findsOne);
     await goBack(tester);
     await goBack(tester);
     await tapText(tester, 'Bigger');

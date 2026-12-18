@@ -339,11 +339,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final program = model.state.programOf(id);
     final perWeek = id == plan.program
         ? plan.perWeek
-        : daysFor(model.state, program, time, plan.cardio);
+        : daysFor(model.state, program, time, plan);
     await model.apply(Commands.chooseLight(model.state, id, perWeek: perWeek));
     model.changeSettings(
-      (p) => p.cardioGoalMin = plan.cardio > 0
-          ? plan.cardio
+      (p) => p.cardioGoalMin = plan.cardioDays > 0
+          ? cardioMinutes(plan)
           : Prefs.cardioGoalDefault,
     );
   }
@@ -432,12 +432,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         const SizedBox(height: Space.xs),
         Txt(
           [
-            '$perWeek days a week, about '
-                '${workoutMinutes(state, shown)} min each',
+            '$perWeek ${plan.cardioDays > 0 ? 'days of lifting' : 'days'} a '
+                'week, about ${workoutMinutes(state, shown)} min each',
+            if (plan.cardioDays > 0)
+              '${plan.cardioDays} ${plan.cardioDays == 1 ? 'day' : 'days'} of '
+                  '${plan.hard ? 'hard ' : ''}cardio, ${plan.cardioMin} min'
+                  '${plan.cardioDays == 1 ? '' : ' each'}',
             timesAWeekLine(state, shown, perWeek),
-            if (plan.cardio > 0)
-              'Lifting ${liftingMinutes(state, shown, perWeek)} min and '
-                  'cardio ${plan.cardio} min a week',
           ].join('\n'),
           TextStyles.subhead,
           color: p.fg2,
