@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/exercises/weigh_in.dart' show WeighInNumber;
 import 'package:repsilon/account/gym_pass.dart';
 import 'package:repsilon/account/gym_pass_ui.dart';
 import 'package:repsilon/app/pages.dart';
@@ -62,8 +63,15 @@ void main() {
     expect(find.byType(ExercisesScreen).hitTestable(), findsNothing);
     expect(logWeight, findsOneWidget);
     expect(find.text('This week'), findsOneWidget);
-    final save = find.textContaining(RegExp(r'^Save \d'));
-    await tester.tap(save);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(WeighInNumber),
+        matching: find.byType(EditableText),
+      ),
+      '180',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Save 180.0 lb'));
     await settle(tester);
     expect(rig.model.state.bodyWeights, hasLength(1));
     expect(logWeight, findsNothing);
