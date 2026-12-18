@@ -2724,6 +2724,7 @@ class NumberField extends StatefulWidget {
     this.last = true,
     this.focus,
     this.autofocus = false,
+    this.enabled = true,
   });
 
   final String value;
@@ -2739,6 +2740,10 @@ class NumberField extends StatefulWidget {
   final bool last;
   final FocusNode? focus;
   final bool autofocus;
+
+  /// Off, the field shows its value dimmed, read-only, and takes no tap or
+  /// focus.
+  final bool enabled;
 
   @override
   State<NumberField> createState() => _NumberFieldState();
@@ -2790,63 +2795,71 @@ class _NumberFieldState extends State<NumberField> {
     return Semantics(
       label: widget.label,
       textField: true,
-      child: GestureDetector(
-        onTap: _focus.requestFocus,
-        child: Container(
-          width: math.max(widget.width, need),
-          constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
-          padding: const EdgeInsets.symmetric(horizontal: Space.md),
-          decoration: BoxDecoration(
-            color: widget.fill ?? p.fill,
-            borderRadius: BorderRadius.circular(Radii.md),
-          ),
-          child: Stack(
-            alignment: AlignmentDirectional.centerEnd,
-            children: [
-              if (widget.mark case final m?)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: ExcludeSemantics(
-                    child: Txt(
-                      m,
-                      TextStyles.footnote,
-                      color: p.fg2,
+      readOnly: !widget.enabled,
+      child: ExcludeFocus(
+        excluding: !widget.enabled,
+        child: Opacity(
+          opacity: widget.enabled ? 1 : Motion.disabledOpacity,
+          child: GestureDetector(
+            onTap: widget.enabled ? _focus.requestFocus : null,
+            child: Container(
+              width: math.max(widget.width, need),
+              constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+              padding: const EdgeInsets.symmetric(horizontal: Space.md),
+              decoration: BoxDecoration(
+                color: widget.fill ?? p.fill,
+                borderRadius: BorderRadius.circular(Radii.md),
+              ),
+              child: Stack(
+                alignment: AlignmentDirectional.centerEnd,
+                children: [
+                  if (widget.mark case final m?)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ExcludeSemantics(
+                        child: Txt(
+                          m,
+                          TextStyles.footnote,
+                          color: p.fg2,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                  if (widget.value.isEmpty)
+                    ExcludeSemantics(
+                      child: Txt(
+                        widget.placeholder,
+                        style,
+                        color: p.fg3,
+                        maxLines: 1,
+                        align: TextAlign.end,
+                      ),
+                    ),
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(start: mark),
+                    child: EditableText(
+                      controller: _text,
+                      focusNode: _focus,
+                      readOnly: !widget.enabled,
+                      autofocus: widget.autofocus,
+                      style: style.copyWith(color: widget.color ?? p.fg),
+                      textAlign: TextAlign.end,
+                      textHeightBehavior: TextStyles.trim,
+                      cursorColor: p.accent,
+                      backgroundCursorColor: p.fg3,
                       maxLines: 1,
+                      keyboardType: TextInputType.numberWithOptions(
+                        decimal: widget.decimal,
+                      ),
+                      textInputAction: widget.last
+                          ? TextInputAction.done
+                          : TextInputAction.next,
+                      onChanged: widget.onChanged,
                     ),
                   ),
-                ),
-              if (widget.value.isEmpty)
-                ExcludeSemantics(
-                  child: Txt(
-                    widget.placeholder,
-                    style,
-                    color: p.fg3,
-                    maxLines: 1,
-                    align: TextAlign.end,
-                  ),
-                ),
-              Padding(
-                padding: EdgeInsetsDirectional.only(start: mark),
-                child: EditableText(
-                  controller: _text,
-                  focusNode: _focus,
-                  autofocus: widget.autofocus,
-                  style: style.copyWith(color: widget.color ?? p.fg),
-                  textAlign: TextAlign.end,
-                  textHeightBehavior: TextStyles.trim,
-                  cursorColor: p.accent,
-                  backgroundCursorColor: p.fg3,
-                  maxLines: 1,
-                  keyboardType: TextInputType.numberWithOptions(
-                    decimal: widget.decimal,
-                  ),
-                  textInputAction: widget.last
-                      ? TextInputAction.done
-                      : TextInputAction.next,
-                  onChanged: widget.onChanged,
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

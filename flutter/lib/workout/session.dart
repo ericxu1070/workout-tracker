@@ -655,6 +655,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                   }
                 }),
                 logged: state.active?.at(ex, i)?.event,
+                kept: (state.active?.keyAt(ex, i).exercise ?? ex.id) != ex.id,
                 current:
                     widget.next ==
                     (exercise: ex.id, tier: ex.tier, setIndex: i),
@@ -831,6 +832,7 @@ class SetRow extends StatefulWidget {
     this.best,
     this.loadOf = _plainLoad,
     this.holdRecord,
+    this.kept = false,
   });
 
   final int index;
@@ -863,6 +865,10 @@ class SetRow extends StatefulWidget {
   /// A hold's record check instead of [best]: longer or heavier than every
   /// earlier hold.
   final bool Function(int weight, int seconds)? holdRecord;
+
+  /// [logged] is a set kept from the exercise this slot held before a swap:
+  /// its fields are read-only, and it can only be cleared (ADR 88).
+  final bool kept;
 
   @override
   State<SetRow> createState() => _SetRowState();
@@ -1059,6 +1065,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       decimal: true,
       fill: fill,
       onCommit: _commit,
+      enabled: !w.kept,
     );
     final rightField = NumberField(
       _rr,
@@ -1070,6 +1077,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       fill: fill,
       mark: 'R',
       onCommit: _commit,
+      enabled: !w.kept,
     );
     Widget under(List<Widget> content) => Row(
       spacing: Space.md,
@@ -1113,6 +1121,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     last: false,
                     focus: _weightFocus,
                     onCommit: _commit,
+                    enabled: !w.kept,
                   ),
                   NumberField(
                     _r,
@@ -1124,6 +1133,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     fill: fill,
                     mark: w.oneSided ? 'L' : null,
                     onCommit: _commit,
+                    enabled: !w.kept,
                   ),
                   if (twoTimers && !w.timerTucked) timer(false),
                   if (w.oneSided && !w.rightTucked) rightField,

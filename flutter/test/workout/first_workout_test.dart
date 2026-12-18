@@ -367,6 +367,14 @@ void main() {
       expect(h.state.active!.swaps[squat.key], 'leg_press');
       expect(h.state.active!.sets.length, logged);
       expect(find.bySemanticsLabel('Clear Leg press set 1'), findsOneWidget);
+      for (final field in ['weight', 'reps', 'RPE']) {
+        final f = find.bySemanticsLabel('Leg press set 1 $field');
+        expect(tester.getSemantics(f), isSemantics(isReadOnly: true));
+        await tester.ensureVisible(f);
+        await tester.tap(f, warnIfMissed: false);
+        await tester.pump();
+        expect(tester.testTextInput.hasAnyClients, isFalse, reason: field);
+      }
       expect(find.bySemanticsLabel('Log Leg press set 2'), findsOneWidget);
       expect(
         unloggedSets(h.state),
