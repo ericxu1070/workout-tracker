@@ -9,20 +9,22 @@ import 'package:repsilon/settings/store.dart';
 import '../settings_ui/harness.dart';
 
 /// [host]'s setup opened on [step], over an empty log and signed out, its
-/// answers so far a Regular who wants [aim] (Bigger unless given) in [time]
-/// a week, its plan in use.
+/// answers so far a Regular who wants to get bigger in a normal week; a
+/// [blank] step's own answer not given yet, or the goal [goal] in place of
+/// Bigger and [time] in place of a normal week; the plan for them in use.
 WidgetBuilder stepPage(
   Host host,
   OnboardingStep step, {
-  Aim aim = Aim.bigger,
+  bool blank = false,
+  String goal = 'bulk',
   WeekTime time = WeekTime.normal,
 }) {
   host.model.prefs
     ..onboarding = step.saved
-    ..level = 'regular'
-    ..bodyGoal = aim.goal.name
-    ..weekTime = time.name;
-  final plan = planFor(aim, time);
+    ..level = blank && step == OnboardingStep.level ? null : 'regular'
+    ..bodyGoal = blank && step == OnboardingStep.goals ? null : goal
+    ..weekTime = blank && step == OnboardingStep.time ? null : time.name;
+  final plan = planFor(Aim.of(goal), time);
   host.model.apply(
     Commands.chooseProgram(
       host.model.state,

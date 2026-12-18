@@ -12,8 +12,8 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
 import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
-import 'package:repsilon/settings_ui/rows.dart' show CheckRow;
 import 'package:repsilon/settings_ui/setup_screen.dart';
+import 'package:repsilon/ui/components.dart' show VisualTile;
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
 
@@ -86,10 +86,10 @@ double scrolled(WidgetTester tester) => tester
     .position
     .pixels;
 
-/// Whether the check row reading [text] is the one checked.
+/// Whether the choice tile reading [text] is the one selected.
 bool checked(WidgetTester tester, String text) => tester
-    .widgetList<CheckRow>(find.byType(CheckRow))
-    .any((r) => r.text == text && r.on);
+    .widgetList<VisualTile>(find.byType(VisualTile))
+    .any((t) => t.label == text && t.selected == true);
 
 Color colorOf(WidgetTester tester, String text) => tester
     .widget<RichText>(find.text(text, findRichText: true).last)
@@ -599,7 +599,7 @@ void main() {
   });
 
   testWidgets('onboarding.goals: Stronger, Bigger and Leaner write the body '
-      'goal; a Recomp shows as Leaner; No goal clears it and moves on', (
+      'goal; a Recomp shows as Leaner; No goal is chosen in their place', (
     tester,
   ) async {
     final rig = await at(tester, OnboardingStep.goals);
@@ -616,13 +616,14 @@ void main() {
     await settle(tester);
     expect(
       tester
-          .widgetList<CheckRow>(find.byType(CheckRow))
-          .singleWhere((r) => r.on)
-          .text,
+          .widgetList<VisualTile>(find.byType(VisualTile))
+          .singleWhere((t) => t.selected == true)
+          .label,
       'Leaner',
     );
     await tapText(tester, 'No goal');
-    expect(rig.prefs.bodyGoal, isNull);
+    expect(rig.prefs.bodyGoal, Aim.none);
+    await tapText(tester, 'Continue');
     expect(title('Time a week'), findsOneWidget);
     expect(rig.model.state.started, isFalse);
   });

@@ -109,6 +109,10 @@ enum Aim {
   final String label;
   final BodyGoal goal;
 
+  /// The body goal saved when the user chose No goal, which no [BodyGoal]
+  /// reads; null is a goal not chosen yet.
+  static const none = 'none';
+
   static Aim? of(String? goal) => switch (BodyGoal.of(goal)) {
     BodyGoal.stronger => stronger,
     BodyGoal.bulk => bigger,
