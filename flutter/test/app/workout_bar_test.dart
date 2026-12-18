@@ -10,7 +10,7 @@ import 'package:repsilon/log/store.dart';
 import 'package:repsilon/main.dart';
 import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/ui/components.dart';
-import 'package:repsilon/ui/theme.dart' show Sizes, Space;
+import 'package:repsilon/ui/theme.dart' show Glass, Palettes, Sizes, Space;
 import 'package:repsilon/workout/flow.dart';
 
 import '../onboarding/harness.dart';
@@ -156,6 +156,68 @@ void main() {
     addTearDown(tester.view.resetViewInsets);
     await settle(tester);
     expect(bar, findsNothing);
+  });
+
+  testWidgets('nothing shows through the bar: the page color fills under '
+      'it and fades in above it, and at the end of every tab each control '
+      'sits above the fade, at 360 dp and at 320 dp with 200% text '
+      '(Eric 2026-12-17)', (tester) async {
+    for (final (width, text) in [(360.0, 1.0), (320.0, 2.0)]) {
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await launch(
+        tester,
+        lifting((mode: Mode.dark, tint: Tint.blue)),
+        width: width,
+      );
+      final glass = tester.getRect(
+        find.descendant(of: bar, matching: find.byType(GlassBar)),
+      );
+      final screen = tester.getRect(find.byType(TabBar));
+      final fill = find.ancestor(
+        of: bar,
+        matching: find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == Palettes.darkBlue.bg,
+        ),
+      );
+      expect(fill, findsWidgets, reason: '$width');
+      final under = tester.getRect(fill.first);
+      expect(under.top, lessThanOrEqualTo(glass.top), reason: '$width');
+      expect(under.top, greaterThan(glass.top - Space.xxl), reason: '$width');
+      expect(under.bottom, greaterThanOrEqualTo(screen.bottom));
+      final fadeTop = glass.top - Glass.scrollEdge;
+      for (final t in Tab.values) {
+        await tester.tap(find.text(t.label).last, warnIfMissed: false);
+        await settle(tester);
+        final scroll = find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .hitTestable()
+            .first;
+        final position = tester.state<ScrollableState>(scroll).position;
+        do {
+          position.jumpTo(position.maxScrollExtent);
+          await settle(tester);
+        } while (position.pixels < position.maxScrollExtent);
+        final controls = find.descendant(
+          of: scroll,
+          matching: find.byWidgetPredicate(
+            (w) => w is Pressable || w is GestureDetector,
+          ),
+        );
+        for (final e in controls.evaluate()) {
+          final box = e.renderObject! as RenderBox;
+          final r = box.localToGlobal(Offset.zero) & box.size;
+          if (r.top >= glass.bottom || r.height == 0) continue;
+          expect(
+            r.bottom,
+            lessThanOrEqualTo(fadeTop + 0.5),
+            reason: '${t.label} at $width dp: ${e.widget.runtimeType} $r',
+          );
+        }
+      }
+    }
   });
 
   testWidgets('the bar fits every width from 320 to 440 dp at six text '

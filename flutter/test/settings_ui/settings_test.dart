@@ -159,6 +159,17 @@ void main() {
       expect(colorOf(tester, 'Sync failed'), Palettes.darkBlue.red);
     });
 
+    testWidgets('reminders count the workout reminder, and on a fresh '
+        'install start Off (Eric 2026-12-17)', (tester) async {
+      final host = Host();
+      host.model.changeSettings((p) => p.startRemindersOff());
+      await root(tester, host);
+      expect(text('Off'), findsOneWidget);
+      host.model.changeSettings((p) => p.workoutReminder = true);
+      await tester.pump();
+      expect(text('1 on'), findsOneWidget);
+    });
+
     testWidgets('Settings has no Save meal photos row: every meal photo '
         'is in the gallery', (tester) async {
       await root(tester, Host());
