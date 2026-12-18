@@ -31,6 +31,7 @@ final class ActiveSession {
     this.startedAt,
     this.sets, {
     this.swaps = const {},
+    this.held = const {},
     this.clock = true,
   });
 
@@ -40,11 +41,15 @@ final class ActiveSession {
   final Stamp startedAt;
   final Map<SetKey, LoggedSet> sets;
   final Map<(String, Tier), String> swaps;
+
+  /// Every exercise each swapped slot has held this workout, latest last.
+  final Map<(String, Tier), List<String>> held;
   final bool clock;
 
   ActiveSession copyWith({
     Map<SetKey, LoggedSet>? sets,
     Map<(String, Tier), String>? swaps,
+    Map<(String, Tier), List<String>>? held,
   }) => ActiveSession(
     id,
     program,
@@ -52,8 +57,25 @@ final class ActiveSession {
     startedAt,
     sets ?? this.sets,
     swaps: swaps ?? this.swaps,
+    held: held ?? this.held,
     clock: clock,
   );
+
+  /// The key of [ex]'s set [setIndex] as its slot logged it: its own, or one
+  /// a swap kept from an exercise the slot held before; its own when none.
+  SetKey keyAt(Exercise ex, int setIndex) {
+    final SetKey own = (exercise: ex.id, tier: ex.tier, setIndex: setIndex);
+    if (sets.containsKey(own)) return own;
+    for (final id
+        in held[(ex.swappedFrom ?? ex.id, ex.tier)]?.reversed ??
+            const <String>[]) {
+      final SetKey k = (exercise: id, tier: ex.tier, setIndex: setIndex);
+      if (sets.containsKey(k)) return k;
+    }
+    return own;
+  }
+
+  LoggedSet? at(Exercise ex, int setIndex) => sets[keyAt(ex, setIndex)];
 }
 
 final class SessionRecord {
@@ -719,6 +741,14 @@ final class AppState {
             swaps: sub == null
                 ? _without(a.swaps, key)
                 : {...a.swaps, key: sub},
+            held: {
+              ...a.held,
+              key: [
+                for (final id in a.held[key] ?? [e.exercise])
+                  if (id != (sub ?? e.exercise)) id,
+                sub ?? e.exercise,
+              ],
+            },
           ),
         );
       case SetCleared e:

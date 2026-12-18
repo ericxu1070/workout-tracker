@@ -107,8 +107,6 @@ void main() {
     expect(find.byType(HomeScreen), findsNothing);
 
     want.dispatch(now, (s) => Commands.start(s, now));
-    await tapText(tester, 'Start or log');
-    await tapText(tester, 'Start workout');
     expect(model.state.active?.id, want.state.active!.id);
     expect(model.state.active?.day.id, want.state.active!.day.id);
 
@@ -131,6 +129,10 @@ void main() {
     await tapWrite(tester, 'Log ${ex.name} set 1');
     expect(sets(model.state), sets(want.state));
     expect(sets(model.state), hasLength(1));
+    expect(find.text('How was that set?'), findsOneWidget);
+    await tapText(tester, 'Good');
+    expect(find.text('Get a buzz when rest is over'), findsOneWidget);
+    await tapText(tester, 'Not now');
 
     await back(tester);
     expect(find.byType(WorkoutFlow), findsNothing);

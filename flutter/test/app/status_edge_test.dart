@@ -189,9 +189,9 @@ void main() {
       'into the page color, fading out below it', (tester) async {
     tester.view.padding = const FakeViewPadding(top: statusBar * 2);
     addTearDown(tester.view.resetPadding);
-    await launch(tester, weighed());
+    await launch(tester, weighed(today: true));
     await cardUnderClock(tester, HomeScreen);
-    await tapText(tester, 'Start workout');
+    await tapText(tester, 'Train again');
     expect(find.byType(LiftingScreen), findsOneWidget);
     await cardUnderClock(tester, LiftingScreen);
   });
