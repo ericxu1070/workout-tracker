@@ -55,9 +55,10 @@ WeighInScale weighInScale(BodyWeight? last, Day today) {
 }
 
 /// A new weigh-in when [id] is null, else an edit of that one, at stop
-/// [stop] of [scale], or the [typed] weight when the number was typed. A
-/// first weigh-in has no reference to start from, so it has no weight
-/// until one is typed (ADR 87).
+/// [stop] of [scale], or the [typed] weight when the number was typed; no
+/// weight while the typed text is [unread]. A first weigh-in has no
+/// reference to start from, so it has no weight until one is typed
+/// (ADR 87).
 final class WeighInDraft {
   WeighInDraft(
     this.id,
@@ -66,6 +67,7 @@ final class WeighInDraft {
     this.today, {
     int? stop,
     this.typed,
+    this.unread = false,
   }) : stop = stop ?? scale.start;
 
   final String? id;
@@ -74,8 +76,10 @@ final class WeighInDraft {
   final Day today;
   final int stop;
   final double? typed;
+  final bool unread;
 
-  double? get lb => typed ?? (scale.centered ? scaleLb(scale, stop) : null);
+  double? get lb =>
+      unread ? null : typed ?? (scale.centered ? scaleLb(scale, stop) : null);
 
   WeighInDraft copyWith({Stamp? at, int? stop, double? typed}) => WeighInDraft(
     id,
@@ -84,6 +88,18 @@ final class WeighInDraft {
     today,
     stop: stop ?? this.stop,
     typed: stop != null ? typed : typed ?? this.typed,
+    unread: stop == null && typed == null && unread,
+  );
+
+  /// The draft with [lb] typed, or with no weight for text that is none.
+  WeighInDraft typedAs(double? lb) => WeighInDraft(
+    id,
+    scale,
+    at,
+    today,
+    stop: stop,
+    typed: lb,
+    unread: lb == null,
   );
 }
 
@@ -94,12 +110,14 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
 
   WeighInDraft? _weighIn;
   WeighInDraft? _lastWeighIn;
+  var _weighInOpens = 0;
 
   void openWeighIn([BodyWeight? entry]) {
     final today = weighInNow().date;
     final scale = entry != null
         ? weighInScale(entry, entry.at.date)
         : weighInScale(deleteState.weighIns().lastOrNull, today);
+    _weighInOpens++;
     _setWeighIn(
       WeighInDraft(entry?.id, scale, entry?.at ?? weighInNow(), today),
     );
@@ -168,7 +186,11 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
     };
     return [
       SheetTitle(s.id == null ? 'Log weight' : 'Edit weigh-in'),
-      WeighInNumber(s.lb, (lb) => update(s.copyWith(typed: lb))),
+      WeighInNumber(
+        s.lb,
+        (lb) => update(s.typedAs(lb)),
+        key: ValueKey(_weighInOpens),
+      ),
       if (s.scale.centered) ...[
         StepSlider(
           s.stop,
@@ -258,15 +280,15 @@ class _TickLabel extends StatelessWidget {
   }
 }
 
-/// The weigh-in readout. A tap selects it for typing, a weight in range
-/// sets as it is typed, and Done marks one out of range; a slider move
-/// resets it to the slider's weight. With no weight yet it is empty and
-/// takes the focus.
+/// The weigh-in readout. A tap selects it for typing; a weight in range
+/// sets as it is typed, other text leaves no weight, and Done marks it
+/// red; a slider move resets it to the slider's weight. With no weight yet
+/// it is empty and takes the focus.
 class WeighInNumber extends StatefulWidget {
   const WeighInNumber(this.lb, this.onSet, {super.key});
 
   final double? lb;
-  final ValueChanged<double> onSet;
+  final ValueChanged<double?> onSet;
 
   @override
   State<WeighInNumber> createState() => _WeighInNumberState();
@@ -367,9 +389,7 @@ class _WeighInNumberState extends State<WeighInNumber> {
                 autofocus: widget.lb == null,
                 onChanged: (_) {
                   if (_bad) setState(() => _bad = false);
-                  if (_typed case final typed? when typed != widget.lb) {
-                    widget.onSet(typed);
-                  }
+                  if (_typed != widget.lb) widget.onSet(_typed);
                 },
                 onSubmitted: (_) => _done(),
               ),

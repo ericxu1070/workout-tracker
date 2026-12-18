@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/app_model.dart';
 import '../log/body_weight.dart';
+import '../form/figure.dart';
 import '../form_ui/form_view.dart' show FormView;
 import '../settings_ui/rows.dart' show CheckRow;
 import '../settings_ui/settings_nav.dart';
@@ -100,8 +101,9 @@ class ProfileCard extends StatelessWidget {
   }
 }
 
-/// Your body: the exercise figure, gender, build and birth year, none
-/// chosen at first; Save writes them and answers Your body (ADR 87).
+/// Your body: the exercise figure, which wears what is chosen, gender,
+/// build and birth year, none chosen at first; Save writes them and answers
+/// Your body (ADR 87).
 class ProfileBodyPage extends StatefulWidget {
   const ProfileBodyPage({super.key, required this.model});
 
@@ -121,6 +123,22 @@ class _ProfileBodyPageState extends State<ProfileBodyPage> {
   bool? _female;
   String? _build;
   late int? _birthYear = widget.model.prefs.birthYear;
+
+  void _choose(VoidCallback choice) => setState(() {
+    choice();
+    final prefs = widget.model.prefs;
+    Figure.shape = Figure.body(
+      _female ?? prefs.bodyFemale,
+      _build ?? prefs.bodyBuild,
+    );
+  });
+
+  @override
+  void dispose() {
+    final prefs = widget.model.prefs;
+    Figure.shape = Figure.body(prefs.bodyFemale, prefs.bodyBuild);
+    super.dispose();
+  }
 
   void _save() {
     final (female, build) = (_female, _build);
@@ -176,7 +194,7 @@ class _ProfileBodyPageState extends State<ProfileBodyPage> {
               CheckRow(
                 name,
                 _female == female,
-                () => setState(() => _female = female),
+                () => _choose(() => _female = female),
                 first: i == 0,
               ),
           ],
@@ -188,7 +206,7 @@ class _ProfileBodyPageState extends State<ProfileBodyPage> {
               CheckRow(
                 name,
                 _build == id,
-                () => setState(() => _build = id),
+                () => _choose(() => _build = id),
                 first: i == 0,
               ),
           ],

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
+import 'package:repsilon/form/figure.dart';
 import 'package:repsilon/exercises/weigh_in.dart' show WeighInNumber;
 import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/home/home_screen.dart';
@@ -40,7 +41,12 @@ void main() {
 
     await tapText(tester, 'Your body');
     expect(find.text('Gender'), findsOneWidget);
-    await tapLabel(tester, 'Back');
+    await tapText(tester, 'Female');
+    expect(Figure.shape, 'female');
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(Figure.shape, 'male');
+    expect(rig.prefs.bodyFemale, isFalse);
     expect(find.text('Your body'), findsOneWidget);
     expect(rig.prefs.profileBody, isFalse);
 
@@ -112,12 +118,29 @@ void main() {
       of: find.byType(WeighInNumber),
       matching: find.byType(EditableText),
     );
+    expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
     expect(tester.widget<EditableText>(field).controller.text, isEmpty);
     PillButton save() =>
         tester.widget(find.widgetWithText(PillButton, 'Save').last);
     expect(save().enabled, isFalse);
     await tester.enterText(field, '18');
     await tester.pump();
+    expect(save().enabled, isFalse);
+    await tester.enterText(field, '200');
+    await tester.pump();
+    expect(find.text('Save 200.0 lb'), findsOneWidget);
+    for (final unread in ['2000', '']) {
+      await tester.enterText(field, unread);
+      await tester.pump();
+      expect(save().enabled, isFalse, reason: unread);
+      expect(find.text('Save 200.0 lb'), findsNothing, reason: unread);
+    }
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tapText(tester, 'Body weight');
+    expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+    expect(tester.widget<EditableText>(field).controller.text, isEmpty);
     expect(save().enabled, isFalse);
     await tester.enterText(field, '182.4');
     await tester.pump();
@@ -214,6 +237,7 @@ void main() {
     expect(save().enabled, isFalse);
     await tapText(tester, 'Bodybuilder');
     expect(save().enabled, isTrue);
+    expect(Figure.shape, 'male-bodybuilder');
     expect(prefs.bodyBuild, 'athletic');
     expect(prefs.profileBody, isFalse);
 
