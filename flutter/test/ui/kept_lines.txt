@@ -94,5 +94,6 @@ label: Seconds
 value: In progress
 value: Leave them empty to start light: the empty bar, 95 lb on the deadlift. The program adds weight as you go.
 value: Body weight
+label: 1 rep
 value: Kept: ${kept.join(', ')}
 value: In place of ${state.name(from)}
