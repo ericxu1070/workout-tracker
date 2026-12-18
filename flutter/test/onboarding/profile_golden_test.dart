@@ -77,6 +77,12 @@ void main() {
         await _match(tester, 'profile-weight-$name');
       });
 
+      testWidgets('reminders $name', (tester) async {
+        await _app(tester, _due(), theme, width, text);
+        await tapText(tester, 'Reminders');
+        await _match(tester, 'profile-reminders-$name');
+      });
+
       testWidgets('home under the workout bar $name', (tester) async {
         await _app(tester, lifting(theme), theme, width, text);
         await _match(tester, 'home-bar-$name');
