@@ -110,6 +110,42 @@ void main() {
     });
   }
 
+  for (final done in [1, 2]) {
+    testWidgets('the current set\'s steppers fit on a split\'s '
+        '${done == 1 ? 'one-sided set' : 'hold'}', (tester) async {
+      final h = mixed();
+      h.seed(Commands.start(h.state, h.clock));
+      final exercises = h.state.sessionExercises();
+      for (final ex in exercises.take(done)) {
+        for (var i = 1; i <= ex.scheme.sets; i++) {
+          h.seed(
+            Commands.logSet(
+              h.state,
+              ex,
+              i,
+              ex.scheme.reps,
+              ex.weight ?? 0,
+              h.clock,
+              h.restTargets,
+            ),
+          );
+        }
+      }
+      await open(tester, h);
+      final current = '${exercises[done].name} set 1';
+      expect(
+        find.bySemanticsLabel(RegExp('lb to $current\$')),
+        done == 1 ? findsOneWidget : findsNothing,
+      );
+      expect(find.bySemanticsLabel('One rep more, $current'), findsNothing);
+      await sweep(
+        tester,
+        h,
+        checks: exercises.fold(0, (n, ex) => n + ex.scheme.sets),
+      );
+    });
+  }
+
   testWidgets('top sets with one-sided and held lines fit', (tester) async {
     final h = gzclp();
     h.seed(Commands.startTop(h.state, h.clock));

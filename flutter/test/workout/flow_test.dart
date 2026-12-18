@@ -397,6 +397,13 @@ void main() {
       .controller
       .text;
 
+  String shown(WidgetTester tester, String label) {
+    final f = tester.widget<NumberField>(
+      find.byWidgetPredicate((w) => w is NumberField && w.label == label),
+    );
+    return f.value.isEmpty ? f.placeholder : f.value;
+  }
+
   Future<Exercise> swapped(WidgetTester tester, Host h) async {
     await open(tester, h);
     await start(tester, h);
@@ -416,7 +423,7 @@ void main() {
     final ex = await swapped(tester, h);
     final written = h.batches.length;
     for (var i = 1; i <= ex.scheme.sets; i++) {
-      expect(typed(tester, '${ex.name} set $i weight'), '');
+      expect(shown(tester, '${ex.name} set $i weight'), '');
     }
     await tapLabel(tester, 'Change ${ex.name} weight');
     expect(find.text('${ex.name} weight', findRichText: true), findsOneWidget);
@@ -424,9 +431,16 @@ void main() {
     await guard(tester);
     await tapText(tester, 'Save $w lb');
     expect(h.batches, hasLength(written));
-    expect(find.text('$w lb', findRichText: true), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.bySemanticsLabel('Change ${ex.name} weight'),
+        matching: find.text('$w lb', findRichText: true),
+      ),
+      findsOneWidget,
+    );
     for (var i = 1; i <= ex.scheme.sets; i++) {
-      expect(typed(tester, '${ex.name} set $i weight'), '$w');
+      expect(typed(tester, '${ex.name} set $i weight'), '');
+      expect(shown(tester, '${ex.name} set $i weight'), '$w');
     }
     await close(tester);
   });
@@ -436,17 +450,18 @@ void main() {
     final h = gzclp();
     final ex = await swapped(tester, h);
     await type(tester, '${ex.name} set 1 weight', '50');
-    expect(typed(tester, '${ex.name} set 2 weight'), '50');
-    expect(typed(tester, '${ex.name} set 3 weight'), '50');
-    await type(tester, '${ex.name} set 1 weight', '');
+    expect(shown(tester, '${ex.name} set 2 weight'), '50');
+    expect(shown(tester, '${ex.name} set 3 weight'), '50');
     expect(typed(tester, '${ex.name} set 2 weight'), '');
+    await type(tester, '${ex.name} set 1 weight', '');
+    expect(shown(tester, '${ex.name} set 2 weight'), '');
     await type(tester, '${ex.name} set 3 weight', '40');
     await type(tester, '${ex.name} set 2 weight', '55');
-    expect(typed(tester, '${ex.name} set 1 weight'), '');
-    expect(typed(tester, '${ex.name} set 3 weight'), '40');
+    expect(shown(tester, '${ex.name} set 1 weight'), '');
+    expect(shown(tester, '${ex.name} set 3 weight'), '40');
     await type(tester, '${ex.name} set 1 weight', '50');
-    expect(typed(tester, '${ex.name} set 2 weight'), '55');
-    expect(typed(tester, '${ex.name} set 3 weight'), '40');
+    expect(shown(tester, '${ex.name} set 2 weight'), '55');
+    expect(shown(tester, '${ex.name} set 3 weight'), '40');
     await close(tester);
   });
 
