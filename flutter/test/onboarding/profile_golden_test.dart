@@ -52,7 +52,9 @@ Future<Rig> _app(
   return rig;
 }
 
-Rig _due() => Rig(log: started())..prefs.profileDue = true;
+Rig _due() => Rig(log: started())
+  ..prefs.profileDue = true
+  ..prefs.startRemindersOff();
 
 void main() {
   for (final MapEntry(key: tone, value: theme) in _themes.entries) {
