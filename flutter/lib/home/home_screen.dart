@@ -51,6 +51,8 @@ class HomeScreen extends StatelessWidget {
     this.yearView = YearView.lifting,
     this.onYearView,
     this.profile,
+    this.setup,
+    this.firstMonth,
   });
 
   final AppState state;
@@ -78,6 +80,12 @@ class HomeScreen extends StatelessWidget {
   /// The "Finish your profile" card under today's workout, while it shows.
   final Widget? profile;
 
+  /// The "Finish setup" card for a setup left part way, while it shows.
+  final Widget? setup;
+
+  /// The "First 30 days" card after the setup, while it shows (ADR 89).
+  final Widget? firstMonth;
+
   @override
   Widget build(BuildContext context) {
     final today = now.toLocalDate();
@@ -98,6 +106,8 @@ class HomeScreen extends StatelessWidget {
               _Header(today, streak(state, meals, today), onSettings),
               const SizedBox(height: Space.xxl),
               _TodayCard(state, today, onStart),
+              ?setup,
+              ?firstMonth,
               ?profile,
               const GroupHeader('This week'),
               _Card(

@@ -13,6 +13,7 @@ void main() {
   test('the setup steps and the cut names are the Lean model\'s', () {
     expect([for (final s in OnboardingStep.values) s.saved], v['steps']);
     expect(Onboarding.cut.toList(), v['cut']);
+    expect(Onboarding.moved.toList(), v['moved']);
   });
 
   test('a saved step resumes where the Lean model says', () {
@@ -26,10 +27,11 @@ void main() {
     }
   });
 
-  test('next, skip, a stale next, back, leave and resume move and mark the '
-      'steps as the Lean model does', () async {
+  test('next, skip, a stale next, back, leave, resume, and the Finish setup '
+      'card\'s reopen and dismiss move and mark the steps as the Lean model '
+      'does', () async {
     final walks = (v['walks']! as List).cast<List>();
-    expect(walks.length, greaterThan(4000));
+    expect(walks.length, greaterThan(7000));
     for (final [screens as List, start as String, acts as List, want]
         in walks) {
       final config = screens.cast<int>();
@@ -59,6 +61,10 @@ void main() {
             flow.leave();
           case ['resume']:
             flow = open();
+          case ['reopen']:
+            flow.reopen();
+          case ['dismiss']:
+            flow.dismiss();
         }
       }
       await log.flushed;
@@ -68,6 +74,7 @@ void main() {
           null => null,
         },
         'saved': Prefs(store).onboarding,
+        'left': Prefs(store).setupLeft,
         'log': [
           for (final l in log.lines)
             switch (jsonDecode(l)) {

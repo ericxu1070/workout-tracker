@@ -342,7 +342,8 @@ class AccountStepRows extends StatelessWidget {
   }
 }
 
-/// The step's bottom actions: Skip and Sign in; Start fresh and Restore
+/// The step's bottom actions: Sign in and Start fresh ([onSkip]), the
+/// primary; Start fresh and Restore
 /// backup when a backup differs from the empty phone; else Continue.
 List<Widget> accountStepActions({
   required AccountUi ui,
@@ -350,15 +351,20 @@ List<Widget> accountStepActions({
   required VoidCallback onNext,
   required VoidCallback onSignIn,
   required VoidCallback onRestore,
+  VoidCallback? onSkip,
   bool reading = false,
 }) {
   final idle = ui.busy == null;
   if (!ui.signedIn) {
     return [
-      PillButton('Skip', onNext, enabled: idle && !reading),
       PillButton(
         ui.busy?.label ?? 'Sign in',
         onSignIn,
+        enabled: idle && !reading,
+      ),
+      PillButton(
+        'Start fresh',
+        onSkip ?? onNext,
         primary: true,
         enabled: idle && !reading,
       ),

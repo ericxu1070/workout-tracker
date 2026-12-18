@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../engine/programs.dart';
 import '../exercises/library.dart';
+import '../history/history_math.dart' show MuscleGroup;
 import '../exercises/lift_math.dart';
 import '../home/train_at_home.dart';
 import '../log/app_state.dart';
@@ -257,6 +258,39 @@ String? worksText(Builtins builtins, String id) => switch (builtins.targets(
   final t =>
     'Works ${[for (final m in t.primary) lowercase(m.label), for (final m in t.secondary) m == Muscle.shoulders ? 'front delts' : lowercase(m.label)].join(', ')}',
 };
+
+/// How many of [ids] train each muscle group by their primary muscles, an
+/// exercise counted once per group, in [MuscleGroup] order; groups none
+/// trains are left out.
+Map<MuscleGroup, int> muscleCounts(Builtins builtins, Iterable<String> ids) {
+  final n = <MuscleGroup, int>{};
+  for (final id in ids) {
+    for (final g in {
+      for (final m in builtins.targets(id)?.primary ?? const <Muscle>[])
+        MuscleGroup.ofMuscle(m),
+    }) {
+      n[g] = (n[g] ?? 0) + 1;
+    }
+  }
+  return {for (final g in MuscleGroup.values) g: ?n[g]};
+}
+
+/// [counts] as a row of tags: "Chest 2".
+class MuscleCounts extends StatelessWidget {
+  const MuscleCounts(this.counts, {super.key});
+
+  final Map<MuscleGroup, int> counts;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: Space.xs,
+    runSpacing: Space.xs,
+    children: [
+      for (final MapEntry(key: g, value: n) in counts.entries)
+        Tag('${g.label} $n'),
+    ],
+  );
+}
 
 /// A program's workouts as the user picks their muscles and exercises,
 /// shared by the builder and onboarding: each workout's screens, whether
@@ -595,6 +629,11 @@ class DayPage extends StatelessWidget {
               ),
           ],
         ),
+        if (muscleCounts(planner._state().builtins, planner.exercisesOf(i))
+            case final counts when counts.isNotEmpty) ...[
+          const GroupHeader('Exercises'),
+          MuscleCounts(counts),
+        ],
         const GroupHeader('Name'),
         NameField(
           planner.ownTitle(i),

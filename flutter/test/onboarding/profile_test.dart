@@ -30,8 +30,7 @@ void main() {
       'and Reminders on Home; opening one and backing out leaves it there, '
       'each leaves once its answer is saved, and Not now puts the card away '
       '(Eric 2026-12-17)', (tester) async {
-    final rig = await at(tester, OnboardingStep.startingWeights);
-    await tapText(tester, 'Continue');
+    final rig = await at(tester, OnboardingStep.program);
     await tapText(tester, 'Later');
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(card(), findsOneWidget);
@@ -103,8 +102,7 @@ void main() {
       return rig;
     }
 
-    final later = await fresh(OnboardingStep.startingWeights);
-    await tapText(tester, 'Continue');
+    final later = await fresh(OnboardingStep.program);
     await tapText(tester, 'Later');
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(all(later.prefs), everyElement(isFalse));
@@ -112,6 +110,7 @@ void main() {
 
     final left = await fresh(OnboardingStep.goals);
     await tapLabel(tester, 'Leave setup');
+    await tapText(tester, 'Leave');
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(all(left.prefs), everyElement(isFalse));
     expect(left.alarms.reminders, isEmpty);
@@ -299,18 +298,18 @@ void main() {
     final prefs = Prefs(MemoryStore())..level = 'noob';
     final log = StepLog(file, clock: () => DateTime.utc(2030, 3, 11, 16));
     for (var i = 0; i < StepLog.cap + 5; i++) {
-      log.add(OnboardingStep.values[i % 8], StepMark.shown, prefs);
+      log.add(OnboardingStep.values[i % 6], StepMark.shown, prefs);
     }
     await log.flushed;
     final lines = file.readAsLinesSync();
     expect(lines, hasLength(StepLog.cap));
     expect(
       lines.first,
-      '{"at":"2030-03-11T16:00:00.000Z","step":"Days","mark":"shown",'
+      '{"at":"2030-03-11T16:00:00.000Z","step":"Program","mark":"shown",'
       '"level":"noob"}',
     );
     final again = StepLog(file);
-    again.add(OnboardingStep.finish, StepMark.left, prefs);
+    again.add(OnboardingStep.program, StepMark.left, prefs);
     await again.flushed;
     expect(file.readAsLinesSync(), hasLength(StepLog.cap));
     expect(file.readAsLinesSync().last, contains('"mark":"left"'));

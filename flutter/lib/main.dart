@@ -28,6 +28,7 @@ import 'food/open_food_facts.dart';
 import 'food/scanner.dart';
 import 'food_ui/photos.dart';
 import 'history/deletes.dart';
+import 'home/first_month.dart';
 import 'home/home_screen.dart';
 import 'home/year_activity.dart' show YearView;
 import 'log/commands.dart';
@@ -597,6 +598,18 @@ class _RepsilonState extends State<Repsilon>
     );
   }
 
+  Widget? _firstMonth(Stamp now) {
+    final from = model.prefs.firstMonth;
+    if (from == null) return null;
+    final at = firstMonth(model.state, Day.parse(from), now.date);
+    if (at == null) return null;
+    return FirstMonthCard(
+      at,
+      perWeek: model.state.program.workoutsAWeek,
+      onClose: () => model.changeSettings((p) => p.firstMonth = null),
+    );
+  }
+
   Widget _screen(BuildContext context, Tab t, Stamp now) => switch (t) {
     Tab.home => HomeScreen(
       state: model.state,
@@ -611,8 +624,22 @@ class _RepsilonState extends State<Repsilon>
       yearView:
           YearView.values.asNameMap()[model.prefs.yearView] ?? YearView.lifting,
       onYearView: (v) => model.prefs.yearView = v.name,
-      onStart: (start) => pages.workout(context, start: start),
+      onStart: (start) async {
+        await SetupDraft.flush(model);
+        if (context.mounted) await pages.workout(context, start: start);
+      },
       onWeighIn: openWeighIn,
+      setup: onboarding.paused == null
+          ? null
+          : FinishSetupCard(
+              onOpen: () => setState(onboarding.reopen),
+              onClose: () async {
+                onboarding.dismiss();
+                await SetupDraft.flush(model);
+                if (mounted) setState(() {});
+              },
+            ),
+      firstMonth: _firstMonth(now),
       profile: _profile(context),
       onWater: () => pages.water(context),
       onMeals: () => pages.food(context),

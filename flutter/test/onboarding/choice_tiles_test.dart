@@ -29,7 +29,7 @@ final Map<OnboardingStep, Choices> choices = {
   OnboardingStep.time: (
     title: 'Time a week',
     labels: [for (final t in WeekTime.values) t.label],
-    next: 'Your plan',
+    next: 'Where do you train?',
   ),
 };
 
@@ -118,7 +118,8 @@ void main() {
   });
 
   testWidgets('onboarding.no-goal: No goal is a choice like the tiles: a tap '
-      'checks it and stays, Continue moves on and marks the step skipped, and '
+      'checks it and stays, Continue moves on and marks the step finished '
+      'with its kind, and '
       'Back and a killed app find it still chosen', (tester) async {
     final semantics = tester.ensureSemantics();
     final rig = await at(tester, OnboardingStep.goals);
@@ -139,10 +140,13 @@ void main() {
     expect(title('Time a week'), findsOneWidget);
     expect(
       log.lines.where((l) => l.contains('"step":"Goals"')).last,
-      contains('"mark":"skipped"'),
+      allOf(contains('"mark":"finished"'), contains('"answer":"none"')),
     );
     await tapText(tester, 'Normal');
-    expect(rig.model.state.programId, planFor(null, WeekTime.normal).program);
+    expect(
+      SetupDraft(rig.prefs).over(rig.model.state).programId,
+      planFor(null, WeekTime.normal).program,
+    );
     await goBack(tester);
     expect(
       tester.getSemantics(find.bySemanticsLabel('No goal')),

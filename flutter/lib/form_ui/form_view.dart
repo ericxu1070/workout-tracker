@@ -509,11 +509,14 @@ class _FormPainter extends CustomPainter {
 /// a well about as tall as a phone's row is wide, since the figure is framed
 /// to fit any angle it turns to and so scales with the well's shorter side;
 /// it loads and animates nothing until opened, and is absent for an
-/// exercise with no motion of its own.
+/// exercise with no motion of its own. It opens by itself once [open]
+/// turns true, then runs [onOpened].
 class FormToggle extends StatefulWidget {
-  const FormToggle(this.exId, {super.key});
+  const FormToggle(this.exId, {super.key, this.open = false, this.onOpened});
 
   final String exId;
+  final bool open;
+  final VoidCallback? onOpened;
 
   @override
   State<FormToggle> createState() => _FormToggleState();
@@ -521,6 +524,26 @@ class FormToggle extends StatefulWidget {
 
 class _FormToggleState extends State<FormToggle> {
   bool _open = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _opens();
+  }
+
+  @override
+  void didUpdateWidget(FormToggle old) {
+    super.didUpdateWidget(old);
+    if (!old.open) _opens();
+  }
+
+  void _opens() {
+    if (!widget.open || Motions.resolve(widget.exId) == null) return;
+    _open = true;
+    if (widget.onOpened case final opened?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => opened());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
