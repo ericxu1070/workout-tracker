@@ -7,9 +7,9 @@ import '../engine/program.dart';
 import '../engine/warmup.dart';
 import '../form_ui/form_view.dart';
 import '../log/app_state.dart';
-import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/load.dart';
+import '../log/predict.dart';
 import '../log/stats.dart';
 import '../log/strength_state.dart';
 import '../log/time.dart';
@@ -407,15 +407,30 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   double? _dayBodyWeight;
   List<SetLogged> _held = const [];
   final _typed = <int, int>{};
+  (AppState, int?, Map<int, Guess>)? _guesses;
 
-  /// What set [i]'s weight box starts at: the weight Kotlin fills in, or for
-  /// an exercise with none, the nearest weight typed above it, else [start].
-  int? _fill(int i) {
-    if (Commands.setWeight(widget.state, widget.ex, i) case final w?) return w;
-    for (var j = i - 1; j >= 1; j--) {
-      if (_typed[j] case final w?) return w;
+  /// Set [i]'s gray weight and reps: [predictSet], which for an exercise
+  /// with no weight falls back to the nearest weight typed above it, else
+  /// [ExerciseBlock.start].
+  Guess _guess(int i) {
+    final state = widget.state;
+    final start = widget.start;
+    if (_guesses case (final s, final w, _)
+        when !identical(s, state) || w != start) {
+      _guesses = null;
     }
-    return widget.start;
+    final cache = (_guesses ??= (state, start, {})).$3;
+    return cache[i] ??= predictSet(
+      state,
+      widget.ex,
+      i,
+      fallback: () {
+        for (var j = i - 1; j >= 1; j--) {
+          if (_typed[j] case final w?) return w;
+        }
+        return start;
+      }(),
+    );
   }
 
   void _bests(AppState state, String ex, bool hold) {
@@ -630,8 +645,11 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                 index: i,
                 amrap: ex.scheme.amrap && i == ex.scheme.sets,
                 targetReps: ex.scheme.reps,
-                defaultWeight: _fill(i),
+                defaultWeight: _guess(i).weight,
+                defaultReps: _guess(i).reps,
+                weightStep: state.step(ex.id).abs(),
                 onWeight: (w) => setState(() {
+                  _guesses = null;
                   if (w == null) {
                     _typed.remove(i);
                   } else {
@@ -798,6 +816,8 @@ class SetRow extends StatefulWidget {
     required this.amrap,
     required this.targetReps,
     required this.defaultWeight,
+    this.defaultReps,
+    this.weightStep = 0,
     required this.logged,
     required this.current,
     required this.exName,
@@ -821,7 +841,14 @@ class SetRow extends StatefulWidget {
   final int index;
   final bool amrap;
   final int targetReps;
+
+  /// The weight and reps shown gray until typed over, and logged as shown
+  /// by the check; [defaultReps] is [targetReps] when null.
   final int? defaultWeight;
+  final int? defaultReps;
+
+  /// What the current set's weight chips add or take off; none when 0.
+  final int weightStep;
   final SetLogged? logged;
   final bool current;
   final String exName;
@@ -867,10 +894,10 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   SetLogged? get _logged => widget.logged;
   int? get _loggedLeft => _logged?.left ?? _logged?.count;
 
-  String _initW() =>
-      (_logged?.weight ?? widget.defaultWeight)?.toString() ?? '';
-  String _initR() =>
-      _loggedLeft?.toString() ?? (widget.amrap ? '' : '${widget.targetReps}');
+  int get _guessR => widget.defaultReps ?? widget.targetReps;
+
+  String _initW() => _logged?.weight.toString() ?? '';
+  String _initR() => _loggedLeft?.toString() ?? '';
   String _initRr() => _logged?.right?.toString() ?? '';
   String _initE() => switch (_logged?.rpe) {
     final r? => rpeText(r),
@@ -890,11 +917,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   void didUpdateWidget(SetRow old) {
     super.didUpdateWidget(old);
     final was = old.logged;
-    if (was?.weight != _logged?.weight ||
-        old.defaultWeight != widget.defaultWeight &&
-            (_w.isEmpty || _w == '${old.defaultWeight}')) {
-      _w = _initW();
-    }
+    if (was?.weight != _logged?.weight) _w = _initW();
     if ((was?.left ?? was?.count) != _loggedLeft) _r = _initR();
     if (was?.right != _logged?.right) _rr = _initRr();
     if (was?.rpe != _logged?.rpe) _e = _initE();
@@ -937,7 +960,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   }
 
   int? _weight() => int.tryParse(_w) ?? _logged?.weight ?? widget.defaultWeight;
-  int _reps() => int.tryParse(_r) ?? _loggedLeft ?? widget.targetReps;
+  int _reps() => int.tryParse(_r) ?? _loggedLeft ?? _guessR;
   int? _right() =>
       widget.oneSided ? int.tryParse(_rr) ?? _logged?.right ?? _reps() : null;
   double? _rpe() => double.tryParse(_e);
@@ -993,6 +1016,48 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     );
   }
 
+  /// The current set's steppers: a plate step off or on its weight, and a
+  /// rep fewer or more; null when it has neither.
+  Widget? _nudges(BuildContext context, String name) {
+    final w = widget;
+    final step = w.weightStep;
+    final wt = _weight();
+    void weight(int d) {
+      setState(() => _w = '${math.max(0, (wt ?? 0) + d)}');
+      w.onWeight?.call(int.tryParse(_w));
+    }
+
+    void reps(int d) => setState(() => _r = '${math.max(0, _reps() + d)}');
+    Widget group(String unit, String less, String more, ValueChanged<int> by) =>
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xs,
+          children: [
+            MiniStep(Glyph.minus, less, () => by(-1)),
+            Txt(
+              unit,
+              TextStyles.tabularOf(TextStyles.footnote),
+              color: RepsilonTheme.of(context).fg2,
+              maxLines: 1,
+            ),
+            MiniStep(Glyph.plus, more, () => by(1)),
+          ],
+        );
+    final groups = [
+      if (step > 0 && wt != null)
+        group(
+          '$step lb',
+          'Take $step lb off $name',
+          'Add $step lb to $name',
+          (d) => weight(d * step),
+        ),
+      if (!w.hold && !w.oneSided)
+        group('1 rep', 'One rep fewer, $name', 'One rep more, $name', reps),
+    ];
+    if (groups.isEmpty) return null;
+    return Wrap(spacing: Space.lg, runSpacing: Space.sm, children: groups);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
@@ -1005,7 +1070,9 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     final unit = w.hold ? 'seconds' : 'reps';
     final fill = StepPill.fillOf(context, w.current);
     final twoTimers = w.oneSided && w.hold;
-    final target = w.amrap ? '${w.targetReps}+' : '${w.targetReps}';
+    final target = w.amrap && _guessR == w.targetReps
+        ? '${w.targetReps}+'
+        : '$_guessR';
     final digits = RegExp(r'\D');
     String take(String s, int n) {
       final d = s.replaceAll(digits, '');
@@ -1092,7 +1159,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                       widget.onWeight?.call(int.tryParse(_w));
                     },
                     label: '$name weight',
-                    placeholder: '',
+                    placeholder: w.defaultWeight?.toString() ?? '',
                     width: cols.weight,
                     fill: fill,
                     last: false,
@@ -1156,6 +1223,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                   if (w.hold && !(twoTimers && w.timerTucked)) timer(twoTimers),
                 ]),
               if (twoTimers && w.timerTucked) under([timer(true)]),
+              if (w.current && logged == null) ?_nudges(context, name),
               if (w.rpeTucked && (w.rpeShown || logged?.rpe != null))
                 Row(
                   children: [

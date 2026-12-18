@@ -48,6 +48,7 @@ A quote marked *(abstract)* was read from the PubMed abstract only (through Euro
 | 27 | Learn in this order (progression ladders) | push-up ladder simplification; the rest still no source | None proposed |
 | 28 | First weights with no 5RM, and programs suggested for a goal | first weights still no source (a light start the program raises); reasons restate section 22 and Schoenfeld 2017; which goal gets which program still no source | None proposed |
 | 29 | Built programs: suggested sets, reps and rules | barbell 3×5 and others 3×8 to 10 match ACSM 2009; double progression matches; every-N-weeks and the hold numbers no source | None (new, W10-E) |
+| 30 | The next set's gray weight and reps | a short set carried matches Miranda 2007; the weight carried and the usual weight no source | None (new, ADR 89) |
 
 ## 1. Estimated one-rep max (Epley)
 
@@ -638,6 +639,20 @@ Every number can be changed. The rules the user can pick (`engine/program.dart`,
 - Lefever 2016 (section 13) *(full text)*: "no more than 5/2.5 to 10/4.5 (LB/KG) be added workout to workout for novices and early intermediates".
 
 **Verdict.** 3×5 for a barbell lift sits in ACSM's 1 to 6 RM strength range, and 3×8 to 10 in its 8 to 12 RM novice range. Double progression **matches** ACSM's rule of adding load once the lifter beats the target reps; Plotkin found adding reps and adding load both work, so both are offered. Adding weight every workout matches Lefever's novice step. Adding weight only every 1 to 4 weeks, the 45 s top and the 5 s step for holds, and three muscles as the line between a compound and an isolation barbell lift have **no source**: they are the app's choices, there for lifters who stall when adding every workout. No deload on a miss is the app's choice too (GZCLP's stage changes are its own rules, section 13). Three days a week matches ACSM's 2 to 3 for novices.
+
+## 30. The next set's gray weight and reps
+
+**Code.** `log/predict.dart` `predictSet`, `predictWeight` (Dart only, ADR 89). Each set of the workout page not yet logged shows a weight and reps in gray (`workout/session.dart` `SetRow`); the check logs them as shown, and a number typed replaces one without deleting it first.
+
+- Weight: the weight of the closest earlier set of the exercise logged this workout; else, when the last workout with this set was given the same weight by the program and the lifter did another, that other weight; else the program's weight; else, for an exercise with none, the weight typed above it or set for a swap (ADR 58). With none of these there is no gray weight, and the check asks for one, as before.
+- Reps: an earlier set's reps this workout when it fell short of the target at the same weight; else the target. The AMRAP set always guesses the target. History alone never guesses a set short.
+- The workout bar and its notification give the next set at `predictWeight`'s weight (ADR 83).
+
+**Source.** Miranda H, Fleck SJ, Simão R, et al. Effect of two different rest period lengths on the number of repetitions performed during resistance training. *J Strength Cond Res* 2007;21(4):1032-6. <https://pubmed.ncbi.nlm.nih.gov/18076244/> *(abstract, read through Europe PMC 2026-12-17)*: at an 8 RM load, "The 3- and 1-minute protocols both resulted in a significant decrease from set 1 to set 3 in 4 of the 6 exercises".
+
+**Verdict.** The short-set rule **matches** the direction Miranda found: at a fixed load, reps fall from set to set, so a set that fell short is followed by one no longer. Keeping that set's reps, rather than a set lower still, is a simplification. Carrying the weight forward, coming back to a weight the lifter chose over the same program weight, and expecting a short set to stay short at the same weight are kept because each did no worse than the plain prescription in a walk-forward check over one lifter's own log (every set guessed from the log before it; the result kept private, hard rule 1). Other rules did no better there and are not used: a drop-off copied from past workouts, a ramp across sets, the lifter's usual offset from the program carried to a new program weight, and the AMRAP reps that Epley (section 1) gives at the weight from the estimated 1RM, with or without a rep in reserve. The AMRAP rule also had a cost: a one-tap AMRAP set above the target feeds personal records and the strength model (section 2) with reps nobody saw done.
+
+**Proposed change.** None. Revisit with a longer log.
 
 ## Proofs (ADR 70)
 

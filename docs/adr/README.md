@@ -84,3 +84,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [85. No line under a label explains it](0085-no-explainer-text.md)
 - [86. The setup's steps and the back stack are proved in Lean and replayed against the code](0086-onboarding-navigation-proved.md)
 - [87. The profile card's items leave only when answered; reminders start off; nothing shows through the workout bar](0087-answered-only-when-saved.md)
+- [89. Each set shows its likely weight and reps in gray; the current set steps them](0089-next-set-in-gray.md)
