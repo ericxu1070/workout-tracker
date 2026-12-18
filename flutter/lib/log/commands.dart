@@ -49,6 +49,9 @@ final class WeighInDeletion extends Deletion {
 
 typedef Range = ({int first, int last});
 
+/// The rest a custom-tier set of an exercise at a number of reps gets.
+typedef CustomRest = int Function(String exercise, int reps);
+
 bool _within(int x, Range r) => x >= r.first && x <= r.last;
 
 int _clamp(int x, Range r) => x < r.first
@@ -524,6 +527,7 @@ abstract final class Commands {
     double? rpe,
     int? sets,
     int? right,
+    CustomRest? customRest,
   }) {
     final a = state.active;
     if (a == null) return const [];
@@ -565,7 +569,13 @@ abstract final class Commands {
               ? null
               : switch (Tier.of(prev.event.tier)) {
                   null => null,
-                  final t => restSec(t, prev.event.targetReps, restTargets),
+                  final t => restSec(
+                    t,
+                    prev.event.targetReps,
+                    restTargets,
+                    exercise: prev.event.exercise,
+                    custom: customRest,
+                  ),
                 },
           rpe: _halfStep(rpe),
           sets: sets == null ? null : _clamp(sets, topSets),
@@ -656,8 +666,15 @@ abstract final class Commands {
     ];
   }
 
-  static int? restSec(Tier tier, int reps, Map<Tier, int> restTargets) =>
-      tier == Tier.custom ? Wave.restSec(reps) : restTargets[tier];
+  static int? restSec(
+    Tier tier,
+    int reps,
+    Map<Tier, int> restTargets, {
+    String exercise = '',
+    CustomRest? custom,
+  }) => tier == Tier.custom
+      ? custom?.call(exercise, reps) ?? Wave.restSec(reps)
+      : restTargets[tier];
 
   static List<Event> clearSet(AppState state, Exercise ex, int setIndex) {
     final a = state.active;

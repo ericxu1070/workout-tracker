@@ -204,14 +204,18 @@ final class HabitModel {
     WeekdayEma? weighIn,
     this.meals = const MealTracker(),
     WeekdayEma? stretch,
+    WeekdayEma? workout,
   }) : weighIn = weighIn ?? WeekdayEma(),
-       stretch = stretch ?? WeekdayEma();
+       stretch = stretch ?? WeekdayEma(),
+       workout = workout ?? WeekdayEma();
 
-  /// The model the log's weigh-ins, stretches and meal photos teach.
+  /// The model the log's weigh-ins, stretches, meal photos and workout
+  /// starts teach.
   factory HabitModel.of({
     required Iterable<Zoned> weighIns,
     required Iterable<Zoned> stretches,
     required Iterable<Zoned> meals,
+    Iterable<Zoned> workouts = const [],
   }) => HabitModel(
     weighIn: firstPerDay(weighIns.map(localOf)),
     meals: (meals.toList()..sort((a, b) => a.at.compareTo(b.at))).fold(
@@ -219,24 +223,28 @@ final class HabitModel {
       (t, m) => t.addMealAt(localOf(m)),
     ),
     stretch: firstPerDay(stretches.map(localOf)),
+    workout: firstPerDay(workouts.map(localOf)),
   );
 
   final WeekdayEma weighIn;
   final MealTracker meals;
   final WeekdayEma stretch;
+  final WeekdayEma workout;
 
   List<LocalTime> predict(HabitKind kind, DateTime date) => switch (kind) {
     HabitKind.weighIn => [?weighIn.predictTime(date.weekday)],
     HabitKind.meal => meals.predict(date),
     HabitKind.stretch => [?stretch.predictTime(date.weekday)],
-    HabitKind.water || HabitKind.workout => [],
+    HabitKind.workout => [?workout.predictTime(date.weekday)],
+    HabitKind.water => [],
   };
 
   int count(HabitKind kind) => switch (kind) {
     HabitKind.weighIn => weighIn.allN,
     HabitKind.meal => meals.totalCount,
     HabitKind.stretch => stretch.allN,
-    HabitKind.water || HabitKind.workout => 0,
+    HabitKind.workout => workout.allN,
+    HabitKind.water => 0,
   };
 }
 
@@ -248,8 +256,9 @@ Zoned _zoned(Stamp at, OffsetOf offsetOf) => (
   offset: Duration(seconds: offsetOf(at.epochSecond)),
 );
 
-/// The model [state]'s weigh-ins and stretches and the [meals] photo times
-/// teach; a stretch whose time does not parse is left out.
+/// The model [state]'s weigh-ins, stretches and workout starts and the
+/// [meals] photo times teach; a stretch whose time does not parse is left
+/// out.
 HabitModel rebuildHabits(
   AppState state,
   Iterable<Stamp> meals,
@@ -261,6 +270,7 @@ HabitModel rebuildHabits(
       if (Stamp.tryParse(s.at) case final at?) _zoned(at, offsetOf),
   ],
   meals: [for (final m in meals) _zoned(m, offsetOf)],
+  workouts: [for (final w in state.workouts) _zoned(w.startedAt, offsetOf)],
 );
 
 extension Stretched on AppState {

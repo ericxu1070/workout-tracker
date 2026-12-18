@@ -42,12 +42,19 @@ void main() {
     Stamp? now,
     List<Stamp> meals = const [],
     void Function(Prefs)? prefs,
+    List<(Stamp, Event)> timed = const [],
   }) {
     final p = Prefs(MemoryStore());
     prefs?.call(p);
     final n = now ?? at(monday, 6);
+    final entries = [
+      for (final e in [...started, ...events]) (n, e),
+      ...timed,
+    ];
     return reminderTimes(
-      fold([...started, ...events], n),
+      AppState.fold([
+        for (final (i, (ts, e)) in entries.indexed) Entry(i + 1, ts, e),
+      ]),
       meals,
       p,
       n,
@@ -154,6 +161,93 @@ void main() {
         now: at(monday, 10),
       )[HabitKind.workout],
       on5pm([3, 7, 10]),
+    );
+  });
+
+  test('the workout reminder skips a day with a Quick log set or cardio '
+      '(Eric 2026-12-18)', () {
+    void on(Prefs p) => p.workoutReminder = true;
+    final oneOff = OneOff(
+      id: 'o1',
+      exercise: 'bench',
+      setIndex: 1,
+      actualReps: 10,
+      weight: 95,
+    );
+    final cardio = CardioLogged(
+      entryId: 'c1',
+      activity: 'run',
+      name: 'Run',
+      startedAt: at(monday.plusDays(2), 7).format(),
+      durationSec: 1800,
+    );
+    expect(
+      times([oneOff, cardio], prefs: on, now: at(monday, 9))[HabitKind.workout],
+      [
+        for (final d in [5, 7, 9, 12]) wall(monday.plusDays(d), 17),
+      ],
+    );
+  });
+
+  List<(Stamp, Event)> lifted(String id, Stamp start) => [
+    (
+      start,
+      SessionStart(
+        sessionId: id,
+        program: Programs.gzclp,
+        day: Programs.of(Programs.gzclp).days.first.id,
+      ),
+    ),
+    (
+      start.plusSeconds(600),
+      SetLogged(
+        sessionId: id,
+        exercise: 'squat',
+        tier: 't1',
+        stage: '5x3',
+        setIndex: 1,
+        targetReps: 3,
+        actualReps: 3,
+        targetWeight: 135,
+        weight: 135,
+        amrap: false,
+      ),
+    ),
+    (
+      start.plusSeconds(3000),
+      SessionEnd(
+        sessionId: id,
+        program: Programs.gzclp,
+        day: Programs.of(Programs.gzclp).days.first.id,
+        startedAt: start.format(),
+        durationSec: 3000,
+      ),
+    ),
+  ];
+
+  test('three workouts move the workout reminder to their usual start; one '
+      'set by hand stays (Eric 2026-12-18)', () {
+    final week = [
+      for (final d in [7, 5, 3])
+        ...lifted('s$d', at(monday.minusDays(d), 18, 10)),
+    ];
+    void on(Prefs p) => p.workoutReminder = true;
+    final days = [0, 2, 5, 7, 9, 12];
+    expect(times([], prefs: on, timed: week.sublist(0, 6))[HabitKind.workout], [
+      for (final d in days) wall(monday.plusDays(d), 17),
+    ]);
+    expect(times([], prefs: on, timed: week)[HabitKind.workout], [
+      for (final d in days) wall(monday.plusDays(d), 18, 10),
+    ]);
+    expect(
+      times(
+        [],
+        prefs: (p) => p
+          ..workoutReminder = true
+          ..workoutReminderMinutes = 17 * 60,
+        timed: week,
+      )[HabitKind.workout],
+      [for (final d in days) wall(monday.plusDays(d), 17)],
     );
   });
 
