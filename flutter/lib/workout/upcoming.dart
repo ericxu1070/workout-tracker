@@ -1,16 +1,65 @@
 import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
+import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/rhythm.dart';
 import '../log/strength_state.dart';
 import '../log/time.dart';
+import '../onboarding/onboarding.dart' show workoutMinutes;
 import '../ui/components.dart';
+import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'format.dart';
 import 'parts.dart';
+
+/// How long [day] of [program] takes: "Usually N min" in a tag
+/// once the user's own sessions of it teach it ([usualMinutes]), else
+/// "About N min", the setup's estimate ([workoutMinutes]).
+class WorkoutLength extends StatelessWidget {
+  const WorkoutLength(this.state, this.program, this.day, {super.key});
+
+  final AppState state;
+  final Program program;
+  final ProgramDay day;
+
+  @override
+  Widget build(BuildContext context) {
+    final usual = usualMinutes(state, program.id, day.id);
+    if (usual != null) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Tag('Usually ${Fmt.minutes(usual * 60)}'),
+      );
+    }
+    return Txt(
+      'About ${Fmt.minutes(workoutMinutes(state, program) * 60)}',
+      TextStyles.subhead,
+      color: RepsilonTheme.of(context).fg2,
+    );
+  }
+}
+
+/// The weekdays the user usually lifts on, "Usually Mon, Wed, Fri", in a
+/// tag; nothing until [usualWeekdays] learns them.
+class UsualDays extends StatelessWidget {
+  const UsualDays(this.state, this.today, {super.key});
+
+  final AppState state;
+  final Day today;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = usualWeekdays(state, today).toList()..sort();
+    if (days.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Tag('Usually ${days.map(Fmt.weekday).join(', ')}'),
+    );
+  }
+}
 
 /// The way into [UpcomingScreen] under the day's exercises: the workout
 /// after the one shown, and its likely day.
@@ -106,6 +155,10 @@ class UpcomingScreen extends StatelessWidget {
           TextStyles.subhead,
           color: p.fg2,
         ),
+        const SizedBox(height: Space.xs),
+        WorkoutLength(state, state.program, next),
+        const SizedBox(height: Space.xs),
+        UsualDays(state, today),
         const SizedBox(height: Space.md),
         Group(
           children: [

@@ -366,4 +366,30 @@ void main() {
       expect(alarms.reminders.keys, [HabitKind.stretch]);
     },
   );
+
+  test('a Quick log set or cardio clears a workout reminder showing, once a '
+      'day (Eric 2026-12-18)', () async {
+    final dir = await Directory.systemTemp.createTemp('remind');
+    addTearDown(() => dir.delete(recursive: true));
+    final alarms = FakeAlarms();
+    final model = await openModel(
+      dir,
+      Clock(at(monday, 18)),
+      prefs: Prefs(MemoryStore())..workoutReminder = true,
+      alarms: alarms,
+    );
+    await model.open();
+    await model.apply(started);
+    OneOff set(String id) => OneOff(
+      id: id,
+      exercise: 'bench',
+      setIndex: 1,
+      actualReps: 10,
+      weight: 95,
+    );
+    await model.apply([set('o1')]);
+    await model.apply([set('o2')]);
+    await pumpEventQueue();
+    expect(alarms.dismissed, [HabitKind.workout]);
+  });
 }

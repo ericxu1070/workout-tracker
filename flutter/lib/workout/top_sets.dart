@@ -7,6 +7,7 @@ import '../engine/program.dart';
 import '../log/builtins.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
+import '../log/rhythm.dart';
 import '../log/events.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
@@ -297,6 +298,7 @@ List<Widget> howLong(
   required int estimateSec,
   required int durationSec,
   required String? unlogged,
+  int? usualMin,
   required ValueChanged<int> onDuration,
   required VoidCallback onSave,
 }) {
@@ -306,6 +308,11 @@ List<Widget> howLong(
   return [
     SheetTitle('How long?', body: unlogged),
     Txt(Fmt.minutes(durationSec), TextStyles.title1),
+    if (usualMin != null)
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Tag('Usually ${Fmt.minutes(usualMin * 60)}'),
+      ),
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -390,9 +397,7 @@ class _TopSetsSheetState extends State<TopSetsSheet> {
   void _finish(AppState shown) {
     final a = shown.active!;
     if (_unstarted || a.sets.isEmpty) return widget.onClose();
-    final est = Commands.topDurationSec([
-      for (final s in a.sets.values) s.event,
-    ]);
+    final est = topEstimateSec(shown, [for (final s in a.sets.values) s.event]);
     setState(() => _finishing = (estimateSec: est, durationSec: est));
   }
 
@@ -425,6 +430,7 @@ class _TopSetsSheetState extends State<TopSetsSheet> {
           estimateSec: estimateSec,
           durationSec: durationSec,
           unlogged: topUnlogged(shown, _added),
+          usualMin: activeUsualMinutes(shown),
           onDuration: (sec) => setState(
             () => _finishing = (estimateSec: estimateSec, durationSec: sec),
           ),

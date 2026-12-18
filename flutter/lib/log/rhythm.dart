@@ -7,6 +7,7 @@ import '../engine/cycle.dart';
 import '../engine/program.dart';
 import 'app_state.dart';
 import 'commands.dart';
+import 'events.dart';
 import 'time.dart';
 
 /// The weeks back [usualWeekdays] looks.
@@ -229,3 +230,22 @@ bool trainedOn(AppState state, Day day) {
       state.records.any((r) => on(r.startedAt) || r.setTimes.any(on)) ||
       state.cardio.values.any((c) => on(c.startedAt));
 }
+
+/// The length a top-sets session of [lines] likely took: the user's own
+/// for its workout ([usualMinutes]) to 5 minutes, else
+/// `Commands.topDurationSec`.
+int topEstimateSec(AppState state, Iterable<SetLogged> lines) {
+  final usual = activeUsualMinutes(state);
+  if (usual == null) return Commands.topDurationSec(lines);
+  const step = Commands.topDurationStepSec;
+  return ((usual * 60 / step).round() * step).clamp(
+    step,
+    Commands.sessionDurationSec.last,
+  );
+}
+
+/// [usualMinutes] for the workout in progress.
+int? activeUsualMinutes(AppState state) => switch (state.active) {
+  final a? => usualMinutes(state, a.program.id, a.day.id),
+  null => null,
+};

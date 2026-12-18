@@ -297,10 +297,12 @@ class StepRow extends StatelessWidget {
     required this.onMore,
     this.alike = const [],
     this.glyph,
+    this.tag,
   });
 
   final String label;
   final String value;
+  final String? tag;
   final bool first;
   final double valueWidth;
   final String less;
@@ -329,7 +331,7 @@ class StepRow extends StatelessWidget {
       ],
     );
     final lead = glyph == null ? 0.0 : Sizes.icon + Space.sm;
-    final text = switch (glyph) {
+    final named = switch (glyph) {
       null => Txt(label, TextStyles.body),
       final g => Row(
         spacing: Space.sm,
@@ -339,6 +341,7 @@ class StepRow extends StatelessWidget {
         ],
       ),
     };
+    final text = _tagged(named, tag);
     return GroupRow(
       first: first,
       inset: Space.lg + lead,
@@ -384,20 +387,30 @@ class StepRow extends StatelessWidget {
   }
 }
 
+/// [child] with [tag], a learned value, in a tag under it.
+Widget _tagged(Widget child, String? tag) => tag == null
+    ? child
+    : Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.xs,
+        children: [child, Tag(tag)],
+      );
+
 /// A reminder's time in the accent; a tap opens the time picker.
 class TimeRow extends StatelessWidget {
-  const TimeRow(this.label, this.minutes, this.onTap, {super.key});
+  const TimeRow(this.label, this.minutes, this.onTap, {super.key, this.tag});
 
   final String label;
   final int minutes;
   final VoidCallback onTap;
+  final String? tag;
 
   @override
   Widget build(BuildContext context) => GroupRow(
     first: false,
     onTap: onTap,
     children: [
-      Expanded(child: Txt(label, TextStyles.body)),
+      Expanded(child: _tagged(Txt(label, TextStyles.body), tag)),
       const SizedBox(width: Space.sm),
       Txt(
         Fmt.clockTime(minutes ~/ 60, minutes % 60),

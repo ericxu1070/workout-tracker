@@ -7,6 +7,12 @@ import '../log/water.dart';
 import '../remind/habit.dart';
 import '../settings/prefs.dart';
 
+/// The time the user usually starts a workout, once 3 workouts teach it.
+LocalTime? usualWorkoutTime(AppState state, OffsetOf offsetOf) {
+  final ema = rebuildHabits(state, const [], offsetOf).workout;
+  return ema.allN < 3 ? null : minutesFrom4amToTime(ema.allMean);
+}
+
 /// How many days ahead the reminder times reach (ADR 38).
 const reminderDays = 14;
 

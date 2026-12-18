@@ -515,7 +515,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       _emit(Commands.endTop(_state, _now, Commands.sessionDurationSec.first));
       return;
     }
-    final est = Commands.topDurationSec(lines);
+    final est = topEstimateSec(_state, lines);
     _open(_TopFinish(est, est, topUnlogged(_state, added)));
   }
 
@@ -531,7 +531,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       Commands.endTop(
         _state,
         at,
-        Commands.topDurationSec([for (final s in a.sets.values) s.event]),
+        topEstimateSec(_state, [for (final s in a.sets.values) s.event]),
       ),
       at: at,
     );
@@ -667,6 +667,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     estimateSec: s.estimateSec,
     durationSec: s.durationSec,
     unlogged: s.unlogged,
+    usualMin: activeUsualMinutes(_state),
     onDuration: (sec) => _open(_TopFinish(s.estimateSec, sec, s.unlogged)),
     onSave: () => _confirm(s),
   );
