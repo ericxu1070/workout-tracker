@@ -147,13 +147,53 @@ void main() {
     await start(tester, h);
     final squat = named(h, 'Squat');
     await type(tester, 'Squat set 1 weight', '95');
-    final want = lines(Commands.editWeight(h.state, squat, 95));
-    await logFirst(tester, h, 'Squat');
-    expect(h.batches.last.take(want.length), want);
+    h.wait(60);
+    final edit = Commands.editWeight(h.state, squat, 95);
+    expect(edit, isNotEmpty);
+    final want = lines([
+      ...edit,
+      ...Commands.logSet(h.state, squat, 1, 3, 95, h.clock, h.restTargets),
+    ]);
+    await tapWrite(tester, 'Log Squat set 1');
+    expect(h.batches.last, want);
     expect(named(h, 'Squat').weight, 95);
     await tapText(tester, 'Good');
     await close(tester);
   });
+
+  for (final (kind, host) in [
+    ('GZCLP started light', light),
+    (
+      'a cycle program',
+      () {
+        final h = gzclp();
+        h.seed(Commands.chooseProgram(h.state, 'bro'));
+        for (final ex in h.state.exercisesOf(h.state.nextDay)) {
+          h.seed(Commands.startingWeight(h.state, ex, 95));
+        }
+        return h;
+      },
+    ),
+    ('a built program with plans', mixed),
+  ]) {
+    testWidgets('on $kind, a first set logged at its own weight changes no '
+        'weight', (tester) async {
+      final h = host();
+      await open(tester, h);
+      await start(tester, h);
+      final first = h.state.sessionExercises().firstWhere(
+        (e) => !h.state.builtins.hold(e.id) && (e.weight ?? 0) > 0,
+      );
+      await logFirst(tester, h, first.name);
+      expect(
+        h.batches.last.where((l) => l.contains('"type":"progression"')),
+        isEmpty,
+      );
+      expect(h.batches.last, hasLength(1));
+      await answerEffort(tester);
+      await close(tester);
+    });
+  }
 
   group('the effort check', () {
     testWidgets('after the first set of a new lift: Easy adds one step to the '
@@ -250,6 +290,7 @@ void main() {
       h.wait(200);
       await tapWrite(tester, 'Log Squat set 2');
       expect(sheetText('Get a buzz when rest is over'), findsNothing);
+      expect(h.alarms.rest, isNull);
       await close(tester);
     });
 

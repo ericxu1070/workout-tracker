@@ -295,7 +295,11 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
 
   void _armRest() {
     final end = _prefs.restEndMillis;
-    if (end == 0 || !_prefs.restAlerts) return;
+    if (end == 0) return;
+    if (!_prefs.restAlerts) {
+      widget.alarms.cancelRest();
+      return;
+    }
     widget.alarms.startRest(
       DateTime.fromMillisecondsSinceEpoch(end),
       _prefs.restLabel,
@@ -323,6 +327,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     _prefs
       ..restAsked = true
       ..restAlerts = false;
+    _armRest();
     _close();
   }
 

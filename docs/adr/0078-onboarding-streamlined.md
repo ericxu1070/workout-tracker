@@ -1,6 +1,6 @@
 # 78. Onboarding asks less and once, goals come first, and no numbers are needed to start
 
-Status: Accepted. Flutter port (Eric, 2026-12-16). Amends ADR 29 (saved steps this version no longer has) and the Kotlin first-run setup. Amended in place by W11-E (Eric, 2026-12-16): level, goal and time questions, one suggested plan, the profile asked when it matters, and a step log. Amended by ADR 88 (Eric, 2026-12-17): setup left early no longer meets Starting weights; the workout starts light.
+Status: Accepted. Flutter port (Eric, 2026-12-16). Amends ADR 29 (saved steps this version no longer has) and the Kotlin first-run setup. Amended in place by W11-E (Eric, 2026-12-16): level, goal and time questions, one suggested plan, the profile asked when it matters, and a step log. Amended by W12-A (Eric, 2026-12-17): the one-answer steps' choices are pictured tiles and No goal is a kept pick (ADR 67). Amended by ADR 88 (Eric, 2026-12-17): setup left early no longer meets Starting weights; the workout starts light.
 
 ## Context
 
@@ -32,7 +32,7 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
 - **One question a screen (W11-E).**
   - The steps run Account (only where sign-in or a sync folder exists), Level, Goal, Time a week, Your plan, Your days, Starting weights, Finish. Back returns to the step before with every answer kept, and each step keeps its own scroll (`PageStorageKey` of the step and its screen; ADR 86). A setup killed on any step resumes on it (ADR 29).
   - **Level**: Noob · Lv 0, Regular · Lv 50, Hacker · Lv 99, each with its one-line meaning. It changes defaults only: Hacker meets the 5RM rows first on Starting weights. Saved as the device setting `level`.
-  - **Goal**: Stronger, Bigger, Leaner, written to `body_goal` as `stronger`, `bulk` and `loseWeight`; a saved `recomp` shows as Leaner. "No goal" is a text link that clears the goal and moves on.
+  - **Goal**: Stronger, Bigger, Leaner, written to `body_goal` as `stronger`, `bulk` and `loseWeight`; a saved `recomp` shows as Leaner. "No goal" is a text link under them; since 2026-12-17 it is a pick like them, saved as `none`, that Continue moves on from (ADR 67). Level, Goal and Time a week show their choices as large pictured tiles (ADR 67).
   - **Time a week**: Less (2 to 3 days), Normal (3 to 4), More (5 to 6), each with its hours a week from the plan's minutes a workout. Saved as `week_time`.
   - **Your plan**: the preset `planFor` picks for the goal and the time (`docs/formulas.md` section 28), its facts (how often each muscle is trained a week, the minutes a workout, and the cardio minutes where the plan has the cardio goal) and its week as days, each with a figure and muscle chips. Below it the user's own programs and the goal's other preset; "See other programs" opens the full picker in place, and "Build your own" opens the program builder.
   - **Your days**: the plan's workouts one screen each, its muscles and then each muscle's exercises, on the program builder's screens (`DayPlanner`, `DayPage`, ADR 82). Hacker may leave a workout with no muscles; Noob and Regular get the builder's regular mode, which starts from the plan's exercises. Untouched, the preset stays in use. Changed, the last screen's Continue (or Leave) saves the workouts as a program of the user's own, named "My" and the preset's name, and puts it in use; walking the step again saves it in place and writes nothing when nothing changed.
@@ -67,7 +67,7 @@ Then, on the same build: "the fact you have to input 5rm to start is not good, w
 - The Kotlin app still needs four 5RMs to start, and asks every one of them whatever the program, still asks for the program again on its Starting weights screen, still has the Appearance step and still saves a guessed weigh-in. Parity marks each as changed. It reads a light start's log as Dart does.
 - A light start's `program_start` holds first weights where a 5RM would be. Nothing reads them but `started`, the digest and Starting weights' read-only list, which shows them as the weights the lifts started at.
 - A body goal is stored and used only to pick the setup's plan. A later change that uses it must name its source in `docs/formulas.md`.
-- Below 320 dp (280 dp at 200% text), the Goals rows and "Bodybuilder" do not fit. 320 dp is the floor (`DESIGN.md`).
+- Below 320 dp (280 dp at 200% text), the goal choices and "Bodybuilder" do not fit. 320 dp is the floor (`DESIGN.md`).
 
 ## Code paths
 
