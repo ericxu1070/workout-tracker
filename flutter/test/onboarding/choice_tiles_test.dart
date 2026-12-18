@@ -9,7 +9,6 @@ import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/ui/components.dart' show VisualTile;
 import 'package:repsilon/ui/icons.dart';
-import 'package:repsilon/ui/theme.dart' show Sizes;
 
 import 'harness.dart';
 import 'onboarding_test.dart' show at, goBack;
@@ -126,7 +125,7 @@ void main() {
     await tapText(tester, 'Stronger');
     await tapText(tester, 'No goal');
     expect(title('Your goal'), findsOneWidget);
-    expect(rig.prefs.bodyGoal, Aim.none);
+    expect(rig.prefs.bodyGoal, 'none');
     expect(selected(tester), isEmpty);
     expect(
       tester.getSemantics(find.bySemanticsLabel('No goal')),
@@ -142,6 +141,8 @@ void main() {
       log.lines.where((l) => l.contains('"step":"Goals"')).last,
       contains('"mark":"skipped"'),
     );
+    await tapText(tester, 'Normal');
+    expect(rig.model.state.programId, planFor(null, WeekTime.normal).program);
     await goBack(tester);
     expect(
       tester.getSemantics(find.bySemanticsLabel('No goal')),
@@ -151,7 +152,7 @@ void main() {
     final store = MemoryStore();
     Prefs(store)
       ..onboarding = OnboardingStep.goals.saved
-      ..bodyGoal = Aim.none;
+      ..bodyGoal = 'none';
     await launch(tester, Rig(prefStore: store));
     expect(title('Your goal'), findsOneWidget);
     expect(
@@ -169,19 +170,11 @@ void main() {
     await at(tester, OnboardingStep.goals);
     for (final label in ['Back', 'Leave setup', 'No goal']) {
       final size = tester.getSemantics(find.bySemanticsLabel(label)).rect.size;
-      expect(
-        size.width,
-        greaterThanOrEqualTo(Sizes.touchTarget),
-        reason: label,
-      );
-      expect(
-        size.height,
-        greaterThanOrEqualTo(Sizes.touchTarget),
-        reason: label,
-      );
+      expect(size.width, greaterThanOrEqualTo(48), reason: label);
+      expect(size.height, greaterThanOrEqualTo(48), reason: label);
       expect(
         tester.getSize(find.bySemanticsLabel(label)).shortestSide,
-        greaterThanOrEqualTo(Sizes.touchTarget),
+        greaterThanOrEqualTo(48),
         reason: label,
       );
     }
