@@ -14,6 +14,8 @@ import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/settings_ui/day_planner.dart';
+import 'package:repsilon/history/history_math.dart' show MuscleGroup;
+import 'package:repsilon/log/builtins.dart';
 import 'package:repsilon/settings_ui/rows.dart' show CheckRow;
 import 'package:repsilon/ui/muscle_map.dart' show MuscleMap;
 import 'package:repsilon/settings_ui/program_builder.dart' show Place;
@@ -23,7 +25,7 @@ import 'package:repsilon/exercises/library.dart' show FigureRow;
 
 import 'dart:convert';
 
-import 'package:repsilon/ui/components.dart' show VisualTile;
+import 'package:repsilon/ui/components.dart' show Tag, VisualTile;
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
 
@@ -766,10 +768,72 @@ void main() {
     for (final d in ['Upper A', 'Lower A', 'Upper B', 'Lower B']) {
       expect(find.text(d), findsOneWidget, reason: d);
     }
-    expect(find.text('Chest'), findsWidgets);
     expect(find.text('45 lb'), findsWidgets);
     await tapText(tester, '45 lb');
     expect(title('Starting weights'), findsOneWidget);
+  });
+
+  testWidgets('onboarding.program.counts: each workout counts its exercises '
+      'per muscle, "Back 2", and the week sums them under "Each week" '
+      '(Eric 2026-12-17)', (tester) async {
+    final rig = await onPlan(tester);
+    final state = planned(rig);
+    final program = state.program;
+    String chips(Map<MuscleGroup, int> n) =>
+        [for (final MapEntry(:key, :value) in n.entries) '${key.label} $value']
+            .join(', ');
+    String shown(Finder within) => [
+      for (final t in tester.widgetList<Tag>(
+        find.descendant(of: within, matching: find.byType(Tag)),
+      ))
+        t.text,
+    ].join(', ');
+    final rows = find.byType(MuscleCounts);
+    expect(rows, findsNWidgets(program.days.length + 1));
+    expect(find.text('Each week'), findsOneWidget);
+    expect(
+      shown(rows.first),
+      chips(
+        muscleCounts(state.builtins, [
+          for (final d in program.days)
+            for (final s in state.slots(program, d)) s.ex,
+        ]),
+      ),
+    );
+    expect(shown(rows.at(1)), 'Chest 1, Back 2, Shoulders 1, Arms 1');
+    for (final (i, d) in program.days.indexed) {
+      expect(
+        shown(rows.at(i + 1)),
+        chips(
+          muscleCounts(state.builtins, [
+            for (final s in state.slots(program, d)) s.ex,
+          ]),
+        ),
+        reason: d.title,
+      );
+    }
+
+    await tapText(tester, 'Change workouts');
+    expect(title('What should Workout A train?'), findsOneWidget);
+    expect(
+      shown(find.byType(MuscleCounts)),
+      'Chest 1, Back 2, Shoulders 1, Arms 1',
+    );
+  });
+
+  test('muscleCounts counts an exercise once per group its primary muscles '
+      'fall in, in group order, and leaves out groups none trains', () {
+    const b = Builtins();
+    expect(muscleCounts(b, const []), isEmpty);
+    expect(muscleCounts(b, const ['squat']), {MuscleGroup.legs: 1});
+    expect(
+      muscleCounts(b, const [
+        'squat',
+        'deadlift',
+        'bench',
+      ]).entries.map((e) => (e.key, e.value)),
+      [(MuscleGroup.chest, 1), (MuscleGroup.pull, 1), (MuscleGroup.legs, 2)],
+    );
   });
 
   testWidgets('onboarding.program.others: See other programs opens a sheet '

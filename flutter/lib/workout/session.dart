@@ -143,6 +143,8 @@ class SessionScreen extends StatelessWidget {
     required this.onUseSuggestion,
     this.startWeights = const {},
     this.onBack,
+    this.formSeen,
+    this.onFormSeen,
   });
 
   final AppState state;
@@ -165,12 +167,24 @@ class SessionScreen extends StatelessWidget {
   /// logged, by exercise and tier; nothing in the log holds them.
   final Map<(String, Tier), int> startWeights;
 
+  /// The lifts whose form has opened once, for a noob; null for anyone else
+  /// (ADR 89). The next set's lift opens its form when it is not among
+  /// them, and [onFormSeen] then gets it.
+  final Set<String>? formSeen;
+  final ValueChanged<String>? onFormSeen;
+
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final a = state.active!;
     final exercises = state.sessionExercises().map(plates.prescribe).toList();
     final next = nextSet(a, exercises)?.key;
+    final formOnce = switch ((next, formSeen)) {
+      ((:final exercise, tier: _, setIndex: _)?, final seen?)
+          when !seen.contains(exercise) =>
+        exercise,
+      _ => null,
+    };
     final model = state.strengthModel();
     final r = rest;
     final resting = r != null && r.remainingSec > 0;
@@ -223,6 +237,8 @@ class SessionScreen extends StatelessWidget {
                   onSwap: onSwap,
                   onUseSuggestion: onUseSuggestion,
                   start: startWeights[(ex.id, ex.tier)],
+                  formOnce: formOnce == ex.id && next?.tier == ex.tier,
+                  onFormSeen: () => onFormSeen?.call(ex.id),
                 ),
               ],
             ],
@@ -377,6 +393,8 @@ class ExerciseBlock extends StatefulWidget {
     required this.onSwap,
     required this.onUseSuggestion,
     this.start,
+    this.formOnce = false,
+    this.onFormSeen,
   });
 
   final AppState state;
@@ -395,6 +413,10 @@ class ExerciseBlock extends StatefulWidget {
   /// The weight set for an exercise with none of its own, for its empty
   /// sets.
   final int? start;
+
+  /// Whether its form opens by itself, then running [onFormSeen].
+  final bool formOnce;
+  final VoidCallback? onFormSeen;
 
   @override
   State<ExerciseBlock> createState() => _ExerciseBlockState();
@@ -510,7 +532,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
             ],
           ),
         ),
-        FormToggle(ex.id),
+        FormToggle(ex.id, open: widget.formOnce, onOpened: widget.onFormSeen),
         if (widget.suggested case final w?)
           Padding(
             padding: const EdgeInsetsDirectional.only(

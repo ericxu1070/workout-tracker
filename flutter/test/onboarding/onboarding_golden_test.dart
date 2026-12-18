@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/home/first_month.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
 import 'package:repsilon/settings_ui/program_builder.dart' show Place;
@@ -67,6 +68,13 @@ void main() {
       draft: draft,
       step: 5,
       onDone: () {},
+    );
+  });
+  shoot('first-month-card', (host) {
+    return (_) => PageFrame(
+      children: [
+        FirstMonthCard((day: 9, week: 2, done: 1), perWeek: 3, onClose: () {}),
+      ],
     );
   });
   shoot('finish-setup-card', (host) {

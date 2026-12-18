@@ -8,7 +8,6 @@ import '../account/account_rows.dart';
 import '../app/app_model.dart';
 import '../engine/plates.dart';
 import '../engine/programs.dart';
-import '../history/history_math.dart' show MuscleGroup;
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
@@ -658,6 +657,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final base = _base;
     await model.apply([..._draft.events, ..._draft.finish(base, _place)]);
     _draft.clear();
+    model.prefs.firstMonth = model.now().date.toString();
     _finishing = false;
     _next(OnboardingStep.program, answer: start ? 'start' : 'later');
     if (start && flow.step == null) widget.onStart?.call();
@@ -811,19 +811,6 @@ String timeLine(AppState state, Aim? aim, WeekTime time) {
       '${lo == hi ? lo : '$lo to $hi'} ${hi == '1' ? 'hour' : 'hours'} a week';
 }
 
-/// The muscle groups [day] trains, in [MuscleGroup] order.
-List<MuscleGroup> dayGroups(AppState state, Program program, ProgramDay day) {
-  final groups = {
-    for (final s in state.slots(program, day))
-      for (final m in state.builtins.targets(s.ex)?.primary ?? const [])
-        MuscleGroup.ofMuscle(m),
-  };
-  return [
-    for (final g in MuscleGroup.values)
-      if (groups.contains(g)) g,
-  ];
-}
-
 /// [state]'s program's workouts in the order they run: each with a small
 /// body map of the muscles it trains, front or rear as more of them show,
 /// its muscle chips, and each exercise with the weight it starts at
@@ -854,6 +841,22 @@ class PlanWeek extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.lg,
       children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GroupHeader(
+              program.days.length == program.workoutsAWeek
+                  ? 'Each week'
+                  : 'All ${program.days.length} workouts',
+            ),
+            MuscleCounts(
+              muscleCounts(state.builtins, [
+                for (final day in program.days)
+                  for (final s in state.slots(program, day)) s.ex,
+              ]),
+            ),
+          ],
+        ),
         for (final day in program.days)
           Group(
             children: [
@@ -888,13 +891,10 @@ class PlanWeek extends StatelessWidget {
                         spacing: Space.xs,
                         children: [
                           Txt(day.title, TextStyles.headline),
-                          Wrap(
-                            spacing: Space.xs,
-                            runSpacing: Space.xs,
-                            children: [
-                              for (final g in dayGroups(state, program, day))
-                                Tag(g.label),
-                            ],
+                          MuscleCounts(
+                            muscleCounts(state.builtins, [
+                              for (final s in slots) s.ex,
+                            ]),
                           ),
                         ],
                       ),
@@ -939,31 +939,6 @@ class PlanWeek extends StatelessWidget {
   }
 
   static const _mapWidth = 40.0;
-}
-
-/// A solid small-radius label that is not a control (DESIGN rule 8's shape).
-class Tag extends StatelessWidget {
-  const Tag(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.fill,
-        borderRadius: BorderRadius.circular(Radii.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.sm,
-          vertical: Space.xs,
-        ),
-        child: Txt(text, TextStyles.footnote, color: p.fg2),
-      ),
-    );
-  }
 }
 
 /// "Have a log already?": sign in to restore a backup, or restore the sync

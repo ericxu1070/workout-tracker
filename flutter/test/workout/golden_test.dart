@@ -12,6 +12,7 @@ import 'package:repsilon/ui/celebration.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
 
+import '../form_ui/figure_ready.dart' show figuresHere;
 import 'celebration_test.dart' show lifted;
 import 'harness.dart';
 
@@ -128,6 +129,19 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await whole(tester, width);
       await shot(tester, 'in-progress-$look');
+      await close(tester);
+    });
+
+    testWidgets('form once $look', (tester) async {
+      figuresHere();
+      final h = gzclp();
+      h.prefs.level = 'noob';
+      h.seed(Commands.start(h.state, h.clock));
+      await show(tester, h);
+      await tester.pump();
+      await tester.pump();
+      expect(h.prefs.formSeen, {'squat'});
+      await shot(tester, 'form-once-$look');
       await close(tester);
     });
 

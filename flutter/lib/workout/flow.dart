@@ -596,6 +596,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       onUseSuggestion: (ex, w) => _emit(Commands.editWeight(_state, ex, w)),
       startWeights: _swapWeights,
       onBack: widget.onBack,
+      formSeen: _prefs.level == 'noob' ? _prefs.formSeen : null,
+      onFormSeen: (id) => _prefs.formSeen = {..._prefs.formSeen, id},
     );
   }
 
