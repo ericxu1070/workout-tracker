@@ -22,21 +22,20 @@ List<String> listed(WidgetTester tester) => [
 
 void main() {
   testWidgets('swap.filter: the sheet opens on the swapped exercise\'s '
-      'muscles as solid small-radius chips; a chip adds or drops a group, '
-      'Show all exercises clears them, and the next open starts over', (
-    tester,
-  ) async {
+      'muscles as solid small-radius chips beside the day\'s; a chip adds or '
+      'drops a muscle, Show all exercises clears them, and the next open '
+      'starts over', (tester) async {
     final h = gzclp();
     await open(tester, h);
     await start(tester, h);
     await tapText(tester, 'Swap');
-    expect(chosen(tester), ['Legs']);
+    expect(chosen(tester), ['Quads', 'Glutes']);
     expect(listed(tester), contains('Leg press'));
     expect(listed(tester), isNot(contains('Bench press')));
     expect(listed(tester), isNot(contains('Squat')));
     final chip = tester.widget<Pressable>(
       find.descendant(
-        of: find.widgetWithText(FilterChip, 'Legs'),
+        of: find.widgetWithText(FilterChip, 'Quads'),
         matching: find.byType(Pressable),
       ),
     );
@@ -46,9 +45,14 @@ void main() {
     );
 
     await tapText(tester, 'Chest');
-    expect(chosen(tester), ['Chest', 'Legs']);
+    expect(chosen(tester), ['Quads', 'Glutes', 'Chest']);
     expect(listed(tester), containsAll(['Bench press', 'Leg press']));
-    await tapText(tester, 'Legs');
+    expect(
+      listed(tester).indexOf('Leg press'),
+      lessThan(listed(tester).indexOf('Bench press')),
+    );
+    await tapText(tester, 'Quads');
+    await tapText(tester, 'Glutes');
     expect(chosen(tester), ['Chest']);
     expect(listed(tester), isNot(contains('Leg press')));
 
@@ -60,7 +64,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tapText(tester, 'Swap');
-    expect(chosen(tester), ['Legs']);
+    expect(chosen(tester), ['Quads', 'Glutes']);
     await close(tester);
   });
 

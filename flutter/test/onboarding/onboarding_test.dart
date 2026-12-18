@@ -19,7 +19,6 @@ import 'package:repsilon/log/builtins.dart';
 import 'package:repsilon/settings_ui/rows.dart' show CheckRow;
 import 'package:repsilon/ui/muscle_map.dart' show MuscleMap;
 import 'package:repsilon/settings_ui/program_builder.dart' show Place;
-import 'package:repsilon/settings_ui/setup_screen.dart';
 import 'package:repsilon/ui/sheets.dart' show Sheet;
 import 'package:repsilon/exercises/library.dart' show FigureRow;
 
@@ -28,6 +27,7 @@ import 'dart:convert';
 import 'package:repsilon/ui/components.dart' show Tag, VisualTile;
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
+import 'package:repsilon/workout/session.dart';
 
 import '../account/account_model_test.dart' show Server;
 import 'harness.dart';
@@ -605,30 +605,21 @@ void main() {
     final want = Store()..dispatch(now, Commands.setupLight);
     expect(rig.lines, logLines(want.bytes));
     await tapText(tester, 'Start workout');
-    expect(find.byType(SetupScreen), findsNothing);
-    expect(find.byType(WorkoutFlow), findsOneWidget);
+    expect(find.byType(SessionScreen), findsOneWidget);
   });
 
-  testWidgets('onboarding.program-later: setup left before Program, the '
-      'first workout shows GZCLP and a tap changes it', (tester) async {
+  testWidgets('onboarding.program-later: setup left before Program, Start '
+      'workout starts GZCLP light and opens its first set (ADR 88)', (
+    tester,
+  ) async {
     final rig = await at(tester, OnboardingStep.account);
     await tapLabel(tester, 'Leave setup');
     await tapText(tester, 'Leave');
     await tapText(tester, 'Start workout');
-    final upperLower = find.text('Upper, lower');
-    expect(upperLower.hitTestable(), findsNothing);
-    await tester.ensureVisible(find.text('GZCLP').first);
-    await tester.tap(find.text('GZCLP').first);
-    await settle(tester);
-    await tester.ensureVisible(upperLower);
-    await settle(tester);
-    expect(upperLower.hitTestable(), findsOneWidget);
-    await tapText(tester, 'Upper, lower');
-    expect(rig.model.state.programId, 'upper_lower');
-    await typeFiveRms(tester);
-    await tapText(tester, 'Start program');
-    expect(find.byType(WorkoutFlow), findsOneWidget);
-    expect(rig.model.state.programId, 'upper_lower');
+    expect(find.byType(SessionScreen), findsOneWidget);
+    expect(rig.model.state.programId, 'gzclp');
+    expect(rig.model.state.active, isNotNull);
+    expect(find.text('Starting weights'), findsNothing);
   });
 
   testWidgets('onboarding.program-left: a plan picked, then setup left, is '

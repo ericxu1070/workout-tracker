@@ -59,7 +59,10 @@ class HomeScreen extends StatelessWidget {
   final Stamp now;
   final int waterGoalMl;
   final bool female;
-  final VoidCallback onStart;
+
+  /// Opens the workout page; true from Start workout, which starts the next
+  /// workout as the page opens.
+  final ValueChanged<bool> onStart;
   final VoidCallback onWeighIn;
   final VoidCallback onWater;
   final VoidCallback onMeals;
@@ -284,7 +287,7 @@ class _TodayCard extends StatelessWidget {
 
   final AppState state;
   final Day today;
-  final VoidCallback onStart;
+  final ValueChanged<bool> onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -306,7 +309,7 @@ class _TodayCard extends StatelessWidget {
             color: p.fg2,
           ),
           const SizedBox(height: Space.md),
-          PillButton('Resume workout', onStart, primary: true),
+          PillButton('Resume workout', () => onStart(false), primary: true),
         ],
       );
     } else if (done.isNotEmpty) {
@@ -335,7 +338,7 @@ class _TodayCard extends StatelessWidget {
             color: p.fg2,
           ),
           const SizedBox(height: Space.md),
-          PillButton('Train again', onStart),
+          PillButton('Train again', () => onStart(false)),
         ],
       );
     } else {
@@ -359,7 +362,7 @@ class _TodayCard extends StatelessWidget {
               color: p.fg2,
             ),
           const SizedBox(height: Space.md),
-          PillButton('Start workout', onStart, primary: true),
+          PillButton('Start workout', () => onStart(true), primary: true),
         ],
       );
     }

@@ -87,6 +87,8 @@ suggestion = min(suggestLoad, round5(plan × margin)), shown only if ≥ plan + 
 
 The margin is an EMA of each session's best e1RM over the e1RM the plan called for (`observeSets`, `strength_state.dart:107`).
 
+**The effort check** (Dart only, ADR 88; `workout/flow.dart` `Effort`, `asksEffort`, `effortWeight`). After the first set of a lift with no history, the workout asks how it felt: Easy, Good or Hard. Read on the reps-in-reserve scale: Easy is 3 or more reps left, Good about 2 (the target RIR above), Hard 1 or none. The next sets of that lift start one step heavier after Easy, the same after Good, and one step lighter after Hard, never below the empty bar on a barbell lift or below 0. The step is the lift's progression step (5 lb upper body, 10 lb lower, section 13). A hold or a body weight move is not asked: its load does not move in plate steps. The answer is kept for the workout only and not logged: `set_logged` has `rpe`, but the answer comes after the set's line, and the scale is coarser than an RPE.
+
 **Sources.**
 
 - Zourdos MC et al. Novel Resistance Training-Specific Rating of Perceived Exertion Scale Measuring Repetitions in Reserve. *J Strength Cond Res* 2016;30(1):267-275. <https://pubmed.ncbi.nlm.nih.gov/26049792/> *(abstract)*: "Subjects reported an RPE value that corresponded to an RIR value (RPE-10 = 0-RIR, RPE-9 = 1-RIR, and so forth)."
@@ -108,6 +110,7 @@ The margin is an EMA of each session's best e1RM over the e1RM the plan called f
 - `RIR = 10 - RPE`: **matches** Zourdos 2016.
 - Target RIR 2 for T1 and T2 and 3 for the rest: **matches** ACSM 2026's "2-3 repetitions in reserve". Robinson 2024 suggests hypertrophy gains a little from stopping closer to failure, so RIR 3 for accessories sits at the conservative end.
 - Assuming RIR 2 for a fixed set with no RPE, and RIR 0 for an AMRAP or a missed set: **still no source** for RIR 2. The AMRAP and missed-set cases are reasonable (the set ended at failure). Halperin 2022 finds lifters stop about one rep further from failure than they judge, and Zourdos 2021 shows guesses far from failure are the least accurate, so a completed set is likely at RIR 2 or more; RIR 2 then reads the estimate low rather than high, which is the safe side.
+- The effort check's Easy, Good and Hard as 3 or more, 2 and 1 or fewer reps in reserve, and moving the next set by one step: **simplification** of RIR-based autoregulation. Zourdos 2016 ties each RPE to reps left, Helms 2016 sets loads from reps in reserve, and Helms 2018 finds "RPE-based loading may provide a small 1RM strength advantage". Three words stand in for the 10-point scale because a first-time lifter rates reps left poorly (Zourdos 2021: "being farther from failure ... associated with more inaccurate predictions"). One step for one word has **no source**: it is the smallest change the program makes.
 - The EMA rates 0.4, 0.15 and 0.6, and the margin cap: **still no source**. Autoregulation is supported (Helms 2018), but no paper gives smoothing rates. They are tuning constants of the app's own model.
 
 **Proposed change.** None. The constants could be tuned against logged data, but no paper gives values to copy.

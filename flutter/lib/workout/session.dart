@@ -142,6 +142,7 @@ class SessionScreen extends StatelessWidget {
     required this.onEnd,
     required this.onUseSuggestion,
     this.startWeights = const {},
+    this.efforts = const {},
     this.onBack,
     this.formSeen,
     this.onFormSeen,
@@ -172,6 +173,9 @@ class SessionScreen extends StatelessWidget {
   /// them, and [onFormSeen] then gets it.
   final Set<String>? formSeen;
   final ValueChanged<String>? onFormSeen;
+  /// The effort check's weight for the sets after the set it rated, by
+  /// exercise and tier: that set's index and the weight (ADR 88).
+  final Map<(String, Tier), (int, int)> efforts;
 
   @override
   Widget build(BuildContext context) {
@@ -239,6 +243,7 @@ class SessionScreen extends StatelessWidget {
                   start: startWeights[(ex.id, ex.tier)],
                   formOnce: formOnce == ex.id && next?.tier == ex.tier,
                   onFormSeen: () => onFormSeen?.call(ex.id),
+                  effort: efforts[(ex.id, ex.tier)],
                 ),
               ],
             ],
@@ -257,8 +262,9 @@ class SessionScreen extends StatelessWidget {
 ) {
   for (final ex in exercises) {
     for (var i = 1; i <= ex.scheme.sets; i++) {
-      final SetKey k = (exercise: ex.id, tier: ex.tier, setIndex: i);
-      if (!a.sets.containsKey(k)) return (ex: ex, key: k);
+      if (a.at(ex, i) == null) {
+        return (ex: ex, key: (exercise: ex.id, tier: ex.tier, setIndex: i));
+      }
     }
   }
   return null;
@@ -375,8 +381,8 @@ class RpeToggle extends StatelessWidget {
   }
 }
 
-/// One exercise of a workout in progress: its name, scheme and weight, Swap
-/// until a set is logged, the column headers, warm-ups and set rows.
+/// One exercise of a workout in progress: its name, scheme and weight, Swap,
+/// the column headers, warm-ups and set rows.
 class ExerciseBlock extends StatefulWidget {
   const ExerciseBlock({
     super.key,
@@ -395,6 +401,7 @@ class ExerciseBlock extends StatefulWidget {
     this.start,
     this.formOnce = false,
     this.onFormSeen,
+    this.effort,
   });
 
   final AppState state;
@@ -417,6 +424,9 @@ class ExerciseBlock extends StatefulWidget {
   /// Whether its form opens by itself, then running [onFormSeen].
   final bool formOnce;
   final VoidCallback? onFormSeen;
+  /// The set the effort check rated and the weight the sets after it start
+  /// at, until another set is logged.
+  final (int, int)? effort;
 
   @override
   State<ExerciseBlock> createState() => _ExerciseBlockState();
@@ -430,9 +440,18 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   List<SetLogged> _held = const [];
   final _typed = <int, int>{};
 
-  /// What set [i]'s weight box starts at: the weight Kotlin fills in, or for
-  /// an exercise with none, the nearest weight typed above it, else [start].
+  /// What set [i]'s weight box starts at: the [effort] weight right after
+  /// the set it rated, else the weight Kotlin fills in, or for an exercise
+  /// with none, the nearest weight typed above it, else [start].
   int? _fill(int i) {
+    if (widget.effort case (final rated, final w)) {
+      final a = widget.state.active;
+      for (var j = i - 1; j >= 1; j--) {
+        if (a?.at(widget.ex, j) == null) continue;
+        if (j == rated) return w;
+        break;
+      }
+    }
     if (Commands.setWeight(widget.state, widget.ex, i) case final w?) return w;
     for (var j = i - 1; j >= 1; j--) {
       if (_typed[j] case final w?) return w;
@@ -465,10 +484,6 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
     final ExerciseBlock(:state, :ex, :plates, :showPlates) = widget;
     final sets = state.active?.sets ?? const <SetKey, LoggedSet>{};
     final barbell = state.builtins.barbell(ex.id);
-    final any = [
-      for (var i = 1; i <= ex.scheme.sets; i++)
-        (exercise: ex.id, tier: ex.tier, setIndex: i),
-    ].any(sets.containsKey);
     final weightText = TextStyles.tabularOf(TextStyles.title3);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -493,11 +508,10 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
           trail: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!any)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: Space.sm),
-                  child: SmallPill('Swap', () => widget.onSwap(ex)),
-                ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: Space.sm),
+                child: SmallPill('Swap', () => widget.onSwap(ex)),
+              ),
               if (ex.swappedFrom != null && ex.weight != null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: Space.lg),
@@ -660,8 +674,8 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                     _typed[i] = w;
                   }
                 }),
-                logged:
-                    sets[(exercise: ex.id, tier: ex.tier, setIndex: i)]?.event,
+                logged: state.active?.at(ex, i)?.event,
+                kept: (state.active?.keyAt(ex, i).exercise ?? ex.id) != ex.id,
                 current:
                     widget.next ==
                     (exercise: ex.id, tier: ex.tier, setIndex: i),
@@ -838,6 +852,7 @@ class SetRow extends StatefulWidget {
     this.best,
     this.loadOf = _plainLoad,
     this.holdRecord,
+    this.kept = false,
   });
 
   final int index;
@@ -870,6 +885,10 @@ class SetRow extends StatefulWidget {
   /// A hold's record check instead of [best]: longer or heavier than every
   /// earlier hold.
   final bool Function(int weight, int seconds)? holdRecord;
+
+  /// [logged] is a set kept from the exercise this slot held before a swap:
+  /// its fields are read-only, and it can only be cleared (ADR 88).
+  final bool kept;
 
   @override
   State<SetRow> createState() => _SetRowState();
@@ -1066,6 +1085,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       decimal: true,
       fill: fill,
       onCommit: _commit,
+      enabled: !w.kept,
     );
     final rightField = NumberField(
       _rr,
@@ -1077,6 +1097,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       fill: fill,
       mark: 'R',
       onCommit: _commit,
+      enabled: !w.kept,
     );
     Widget under(List<Widget> content) => Row(
       spacing: Space.md,
@@ -1120,6 +1141,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     last: false,
                     focus: _weightFocus,
                     onCommit: _commit,
+                    enabled: !w.kept,
                   ),
                   NumberField(
                     _r,
@@ -1131,6 +1153,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     fill: fill,
                     mark: w.oneSided ? 'L' : null,
                     onCommit: _commit,
+                    enabled: !w.kept,
                   ),
                   if (twoTimers && !w.timerTucked) timer(false),
                   if (w.oneSided && !w.rightTucked) rightField,

@@ -164,6 +164,15 @@ final class Prefs {
   String get restLabel => _get(_p, 'rest_label', '');
   set restLabel(String v) => _set(_p, 'rest_label', v);
 
+  /// Whether a rest that runs out buzzes through the "Rest over"
+  /// notification. The Flutter app's own setting (ADR 88).
+  bool get restAlerts => _get(_p, 'rest_alerts', true);
+  set restAlerts(bool v) => _set(_p, 'rest_alerts', v);
+
+  /// Whether the first rest already asked to allow notifications (ADR 88).
+  bool get restAsked => _get(_p, 'rest_asked', false);
+  set restAsked(bool v) => _set(_p, 'rest_asked', v);
+
   bool get warmups => _get(_p, 'warmups', true);
   set warmups(bool v) => _set(_p, 'warmups', v);
 

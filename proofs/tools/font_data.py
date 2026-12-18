@@ -154,7 +154,6 @@ BARS = [
     ("bar.stop", ["Discard cardio", "Stop cardio"], "cardio/cardio_screen.dart:537"),
     ("bar.camera", ["Take photo+", "Done"], "food_ui/food_camera.dart:198"),
     ("bar.food", ["Take photo+", "Choose photo+"], "food_ui/food_screen.dart:691"),
-    ("bar.setup", ["Restore log", "Start program"], "settings_ui/setup_screen.dart:66"),
     ("bar.weigh", ["Delete weigh-in", "Save 1000.0 lb"], "exercises/weigh_in.dart:244"),
     ("bar.gym", ["Save pass"], "account/gym_pass_ui.dart:378"),
     ("bar.routine", ["Start routine"], "stretch_ui/routine_screen.dart:84"),

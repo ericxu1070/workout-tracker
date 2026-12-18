@@ -427,6 +427,20 @@ void main() {
       expect(host.written(), isEmpty);
       expect(Plates.sizes, hasLength(8));
     });
+
+    testWidgets('Rest alerts turned back on asks for notifications once', (
+      tester,
+    ) async {
+      final host = Host(allowed: false);
+      host.model.changeSettings((p) => p.restAlerts = false);
+      await page(tester, host, SettingsPage.lifting);
+      await tapLabel(tester, 'Rest alerts');
+      expect(host.model.prefs.restAlerts, isTrue);
+      expect(host.alarms.prompts, 1);
+      await tapLabel(tester, 'Rest alerts');
+      expect(host.model.prefs.restAlerts, isFalse);
+      expect(host.alarms.prompts, 1);
+    });
   });
 
   group('Goals', () {

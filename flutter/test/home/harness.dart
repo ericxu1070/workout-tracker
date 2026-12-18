@@ -84,7 +84,7 @@ Widget home(
                     muscleView: view,
                     yearView: year,
                     meals: meals,
-                    onStart: () => tap('Start'),
+                    onStart: (_) => tap('Start'),
                     onWeighIn: () => tap('Weigh-in'),
                     onWater: () => tap('Water'),
                     onMeals: () => tap('Meals'),
