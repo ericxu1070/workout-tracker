@@ -238,7 +238,7 @@ final class Prefs {
   bool get profileClosed => _get(_p, 'profile_closed', false);
   set profileClosed(bool v) => _set(_p, 'profile_closed', v);
 
-  bool get weighInReminder => _get(_p, 'weigh_in_reminder', true);
+  bool get weighInReminder => _get(_p, 'weigh_in_reminder', !profileDue);
   set weighInReminder(bool v) => _set(_p, 'weigh_in_reminder', v);
 
   int get weighInMinutes => _get(_p, 'weigh_in_minutes', 7 * 60);
@@ -269,7 +269,7 @@ final class Prefs {
   int get waterRemindedMillis => _get(_p, 'water_reminded_millis', 0);
   set waterRemindedMillis(int v) => _set(_p, 'water_reminded_millis', v);
 
-  bool get mealReminder => _get(_p, 'meal_reminder', true);
+  bool get mealReminder => _get(_p, 'meal_reminder', !profileDue);
   set mealReminder(bool v) => _set(_p, 'meal_reminder', v);
 
   bool get scanNoticeSeen => _get(_p, 'scan_notice_seen', false);
@@ -277,6 +277,13 @@ final class Prefs {
 
   bool get stretchReminder => _get(_p, 'stretch_reminder', false);
   set stretchReminder(bool v) => _set(_p, 'stretch_reminder', v);
+
+  bool get workoutReminder => _get(_p, 'workout_reminder', false);
+  set workoutReminder(bool v) => _set(_p, 'workout_reminder', v);
+
+  int get workoutReminderMinutes =>
+      _get(_p, 'workout_reminder_minutes', 17 * 60);
+  set workoutReminderMinutes(int v) => _set(_p, 'workout_reminder_minutes', v);
 
   int get stretchReminderMinutes =>
       _get(_p, 'stretch_reminder_minutes', 20 * 60);

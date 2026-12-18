@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../app/app_model.dart';
 import '../log/body_weight.dart';
 import '../form_ui/form_view.dart' show FormView;
+import '../settings_ui/rows.dart' show CheckRow;
 import '../settings_ui/settings_nav.dart';
 import '../settings_ui/settings_screen.dart' show SettingsPage;
 import '../strength_ui/strength_screen.dart';
@@ -47,7 +48,6 @@ Future<void> openProfile(
     case ProfileItem.weight:
       onWeighIn();
     case ProfileItem.reminders:
-      nav.model.changeSettings((p) => p.profileReminders = true);
       await nav.page(context, SettingsPage.reminders);
   }
 }
@@ -100,8 +100,8 @@ class ProfileCard extends StatelessWidget {
   }
 }
 
-/// Your body: the exercise figure, gender, build and birth year, each
-/// written the moment it is answered. Opening it counts as asked.
+/// Your body: the exercise figure, gender, build and birth year, none
+/// chosen at first; Save writes them and answers Your body (ADR 87).
 class ProfileBodyPage extends StatefulWidget {
   const ProfileBodyPage({super.key, required this.model});
 
@@ -118,62 +118,92 @@ class _ProfileBodyPageState extends State<ProfileBodyPage> {
     ('normal', 'Normal'),
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => widget.model.changeSettings((p) => p.profileBody = true),
+  bool? _female;
+  String? _build;
+  late int? _birthYear = widget.model.prefs.birthYear;
+
+  void _save() {
+    final (female, build) = (_female, _build);
+    if (female == null || build == null) return;
+    widget.model.changeSettings(
+      (p) => p
+        ..bodyFemale = female
+        ..bodyBuild = build
+        ..birthYear = _birthYear
+        ..profileBody = true,
     );
+    Navigator.of(context).maybePop();
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.model,
-    builder: (context, _) {
-      final p = RepsilonTheme.of(context);
-      final model = widget.model;
-      final prefs = model.prefs;
-      return PageFrame(
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return PageFrame(
+      bottom: BottomBar(
         children: [
-          NavRow(onBack: () => Navigator.of(context).maybePop()),
-          Semantics(
-            header: true,
-            child: Txt(ProfileItem.body.label, TextStyles.largeTitle),
-          ),
-          const SizedBox(height: Space.xxl),
-          Container(
-            height: 280,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: p.elevated,
-              borderRadius: BorderRadius.circular(Radii.lg),
-            ),
-            child: FormView('squat', still: Motion.on(context) ? null : 0),
-          ),
-          const GroupHeader('Gender'),
-          Segmented(
-            const ['Male', 'Female'],
-            prefs.bodyFemale ? 1 : 0,
-            (i) => model.changeSettings((p) => p.bodyFemale = i == 1),
-          ),
-          const GroupHeader('Build'),
-          Segmented(
-            [for (final (_, name) in _builds) name],
-            _builds.indexWhere((b) => b.$1 == prefs.bodyBuild).clamp(0, 2),
-            (i) => model.changeSettings((p) => p.bodyBuild = _builds[i].$1),
-          ),
-          const SizedBox(height: Space.xxl),
-          Group(
-            children: birthYearRows(
-              birthYear: prefs.birthYear,
-              today: model.now().date,
-              first: true,
-              onBirthYear: (y) => model.changeSettings((p) => p.birthYear = y),
-              accent: p.accent,
-            ),
+          PillButton(
+            'Save',
+            _save,
+            primary: true,
+            enabled: _female != null && _build != null,
+            writes: true,
           ),
         ],
-      );
-    },
-  );
+      ),
+      children: [
+        NavRow(onBack: () => Navigator.of(context).maybePop()),
+        Semantics(
+          header: true,
+          child: Txt(ProfileItem.body.label, TextStyles.largeTitle),
+        ),
+        const SizedBox(height: Space.xxl),
+        Container(
+          height: 280,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: p.elevated,
+            borderRadius: BorderRadius.circular(Radii.lg),
+          ),
+          child: FormView('squat', still: Motion.on(context) ? null : 0),
+        ),
+        const GroupHeader('Gender'),
+        Group(
+          children: [
+            for (final (i, (female, name)) in const [
+              (false, 'Male'),
+              (true, 'Female'),
+            ].indexed)
+              CheckRow(
+                name,
+                _female == female,
+                () => setState(() => _female = female),
+                first: i == 0,
+              ),
+          ],
+        ),
+        const GroupHeader('Build'),
+        Group(
+          children: [
+            for (final (i, (id, name)) in _builds.indexed)
+              CheckRow(
+                name,
+                _build == id,
+                () => setState(() => _build = id),
+                first: i == 0,
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.xxl),
+        Group(
+          children: birthYearRows(
+            birthYear: _birthYear,
+            today: widget.model.now().date,
+            first: true,
+            onBirthYear: (y) => setState(() => _birthYear = y),
+            accent: p.accent,
+          ),
+        ),
+      ],
+    );
+  }
 }

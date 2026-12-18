@@ -55,7 +55,9 @@ WeighInScale weighInScale(BodyWeight? last, Day today) {
 }
 
 /// A new weigh-in when [id] is null, else an edit of that one, at stop
-/// [stop] of [scale], or the [typed] weight when the number was typed.
+/// [stop] of [scale], or the [typed] weight when the number was typed. A
+/// first weigh-in has no reference to start from, so it has no weight
+/// until one is typed (ADR 87).
 final class WeighInDraft {
   WeighInDraft(
     this.id,
@@ -73,7 +75,7 @@ final class WeighInDraft {
   final int stop;
   final double? typed;
 
-  double get lb => typed ?? scaleLb(scale, stop);
+  double? get lb => typed ?? (scale.centered ? scaleLb(scale, stop) : null);
 
   WeighInDraft copyWith({Stamp? at, int? stop, double? typed}) => WeighInDraft(
     id,
@@ -110,10 +112,11 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
 
   void _saveWeighIn() {
     final d = _weighIn;
-    if (d == null) return;
+    final lb = d?.lb;
+    if (d == null || lb == null) return;
     Haptics.heavyImpact();
     final s = deleteState;
-    final events = Commands.logBodyWeight(s, d.id, d.at, d.lb);
+    final events = Commands.logBodyWeight(s, d.id, d.at, lb);
     final w = events.whereType<BodyWeightLogged>().firstOrNull;
     deleteApply(events);
     _setWeighIn(null);
@@ -159,28 +162,32 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
     WeighInDraft s,
     ValueChanged<WeighInDraft> update,
   ) {
-    final save = 'Save ${lbTenths(s.lb)}';
+    final save = switch (s.lb) {
+      final lb? => 'Save ${lbTenths(lb)}',
+      null => 'Save',
+    };
     return [
       SheetTitle(s.id == null ? 'Log weight' : 'Edit weigh-in'),
       WeighInNumber(s.lb, (lb) => update(s.copyWith(typed: lb))),
-      StepSlider(
-        s.stop,
-        s.scale.count,
-        (stop) {
-          if (stop != s.stop) Haptics.selectionClick();
-          update(s.copyWith(stop: stop));
-        },
-        description: 'Weight',
-        say: (stop) => lbTenths(scaleLb(s.scale, stop)),
-        from: s.scale.centered ? s.scale.start : null,
-      ),
-      if (s.scale.centered)
+      if (s.scale.centered) ...[
+        StepSlider(
+          s.stop,
+          s.scale.count,
+          (stop) {
+            if (stop != s.stop) Haptics.selectionClick();
+            update(s.copyWith(stop: stop));
+          },
+          description: 'Weight',
+          say: (stop) => lbTenths(scaleLb(s.scale, stop)),
+          from: s.scale.start,
+        ),
         _TickLabel(
           s.scale.start,
           s.scale.count,
           '${s.id == null ? 'Last' : 'Was'} '
           '${lbTenths(scaleLb(s.scale, s.scale.start))}',
         ),
+      ],
       Row(
         children: [
           MiniStep(
@@ -204,7 +211,13 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
         ],
       ),
       if (s.id == null)
-        PillButton(save, _saveWeighIn, primary: true, writes: true)
+        PillButton(
+          save,
+          _saveWeighIn,
+          primary: true,
+          enabled: s.lb != null,
+          writes: true,
+        )
       else
         PillPair(
           'Delete weigh-in',
@@ -245,12 +258,14 @@ class _TickLabel extends StatelessWidget {
   }
 }
 
-/// The weigh-in readout. A tap selects it for typing and Done sets the
-/// typed weight; a slider move resets it to the slider's weight.
+/// The weigh-in readout. A tap selects it for typing, a weight in range
+/// sets as it is typed, and Done marks one out of range; a slider move
+/// resets it to the slider's weight. With no weight yet it is empty and
+/// takes the focus.
 class WeighInNumber extends StatefulWidget {
   const WeighInNumber(this.lb, this.onSet, {super.key});
 
-  final double lb;
+  final double? lb;
   final ValueChanged<double> onSet;
 
   @override
@@ -258,7 +273,7 @@ class WeighInNumber extends StatefulWidget {
 }
 
 class _WeighInNumberState extends State<WeighInNumber> {
-  late final _text = TextEditingController(text: tenths(widget.lb));
+  late final _text = TextEditingController(text: _shown);
   final _focus = FocusNode();
   var _bad = false;
 
@@ -266,7 +281,7 @@ class _WeighInNumberState extends State<WeighInNumber> {
   void initState() {
     super.initState();
     _focus.addListener(() {
-      final shown = tenths(widget.lb);
+      final shown = _shown;
       _text.value = TextEditingValue(
         text: shown,
         selection: _focus.hasFocus
@@ -281,9 +296,14 @@ class _WeighInNumberState extends State<WeighInNumber> {
     super.didUpdateWidget(old);
     if (old.lb != widget.lb) {
       _bad = false;
-      if (!_focus.hasFocus) _text.text = tenths(widget.lb);
+      if (!_focus.hasFocus) _text.text = _shown;
     }
   }
+
+  String get _shown => switch (widget.lb) {
+    final lb? => tenths(lb),
+    null => '',
+  };
 
   @override
   void dispose() {
@@ -292,12 +312,19 @@ class _WeighInNumberState extends State<WeighInNumber> {
     super.dispose();
   }
 
-  void _done() {
+  double? get _typed {
     final v = double.tryParse(_text.text.replaceAll(',', '.'));
     final typed = v == null ? null : mathRound(v * 10) / 10.0;
-    if (typed == null ||
-        typed < Commands.bodyWeightMin ||
-        typed > Commands.bodyWeightMax) {
+    return typed == null ||
+            typed < Commands.bodyWeightMin ||
+            typed > Commands.bodyWeightMax
+        ? null
+        : typed;
+  }
+
+  void _done() {
+    final typed = _typed;
+    if (typed == null) {
       setState(() => _bad = true);
       return;
     }
@@ -337,8 +364,12 @@ class _WeighInNumberState extends State<WeighInNumber> {
                   FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
                   LengthLimitingTextInputFormatter(6),
                 ],
+                autofocus: widget.lb == null,
                 onChanged: (_) {
                   if (_bad) setState(() => _bad = false);
+                  if (_typed case final typed? when typed != widget.lb) {
+                    widget.onSet(typed);
+                  }
                 },
                 onSubmitted: (_) => _done(),
               ),

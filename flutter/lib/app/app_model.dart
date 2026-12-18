@@ -87,7 +87,7 @@ final class AppModel extends ChangeNotifier {
   set meals(List<Stamp> v) {
     _meals = v;
     notifyListeners();
-    unawaited(_remind());
+    unawaited(remind());
   }
 
   /// Appends [events], stamped [at] or now, and returns the lines written.
@@ -124,7 +124,7 @@ final class AppModel extends ChangeNotifier {
     change(prefs);
     _readPrefs();
     notifyListeners();
-    unawaited(_remind());
+    unawaited(remind());
   }
 
   void _readPrefs() {
@@ -240,7 +240,7 @@ final class AppModel extends ChangeNotifier {
     await alarms.syncCardio(_state.cardioActive);
     await _syncWorkout();
     await syncQuickLog();
-    await _remind();
+    await remind();
     unawaited(syncLater());
   }
 
@@ -308,7 +308,10 @@ final class AppModel extends ChangeNotifier {
         _state.hasWeighIn(now().date)) {
       unawaited(alarms.dismissReminder(HabitKind.weighIn));
     }
-    unawaited(_remind());
+    if (_state.active != null && before.active == null) {
+      unawaited(alarms.dismissReminder(HabitKind.workout));
+    }
+    unawaited(remind());
   }
 
   /// Puts the Quick log notification back if it is on, or clears it.
@@ -320,7 +323,9 @@ final class AppModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _remind() async {
+  /// Sets every reminder's times from the log and the settings, as after
+  /// the setup, whose end changes their defaults (ADR 87).
+  Future<void> remind() async {
     final times = reminderTimes(_state, _meals, prefs, now(), offsetOf);
     for (final MapEntry(:key, :value) in times.entries) {
       await alarms.scheduleReminder(key, value);

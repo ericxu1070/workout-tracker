@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/reminders.dart';
+import 'package:repsilon/engine/cycle.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/app_state.dart';
@@ -65,6 +66,7 @@ void main() {
       HabitKind.meal: <DateTime>[],
       HabitKind.stretch: <DateTime>[],
       HabitKind.water: <DateTime>[],
+      HabitKind.workout: <DateTime>[],
     });
     expect(
       times([], now: at(monday, 7, 1))[HabitKind.weighIn],
@@ -94,6 +96,64 @@ void main() {
         prefs: (p) => p.weighInMinutes = 3 * 60 + 30,
       )[HabitKind.weighIn],
       [for (var i = 1; i <= reminderDays; i++) wall(monday.plusDays(i), 3, 30)],
+    );
+  });
+
+  test('after this setup every reminder starts off (Eric 2026-12-17)', () {
+    expect(
+      times([], prefs: (p) => p.profileDue = true).values,
+      everyElement(isEmpty),
+    );
+  });
+
+  test('the workout reminder fires at its time on the program\'s weekdays, '
+      'else its likely days, and skips a day with a workout '
+      '(Eric 2026-12-17)', () {
+    void on(Prefs p) => p.workoutReminder = true;
+    List<DateTime> on5pm(Iterable<int> days) => [
+      for (final d in days) wall(monday.plusDays(d), 17),
+    ];
+    expect(times([], prefs: on)[HabitKind.workout], on5pm([0, 2, 5, 7, 9, 12]));
+    final mine = Commands.saveProgram(
+      fold(started, at(monday, 6)),
+      Program(
+        '',
+        'Mine',
+        [
+          ProgramDay('a', 'Workout A', [
+            Slot('bench', Tier.custom, Wave(3, [5, 5, 5]), WeightPlan(0, 5)),
+          ]),
+        ],
+        null,
+        const [1, 4],
+      ),
+      use: true,
+    );
+    expect(times(mine, prefs: on)[HabitKind.workout], on5pm([0, 3, 7, 10]));
+    expect(
+      times(
+        mine,
+        prefs: (p) => p
+          ..workoutReminder = true
+          ..workoutReminderMinutes = 6 * 60 + 30,
+        now: at(monday, 6),
+      )[HabitKind.workout],
+      [
+        for (final d in [0, 3, 7, 10]) wall(monday.plusDays(d), 6, 30),
+      ],
+    );
+    final session = SessionStart(
+      sessionId: 's1',
+      program: Programs.gzclp,
+      day: Programs.of(Programs.gzclp).days.first.id,
+    );
+    expect(
+      times(
+        [...mine, session],
+        prefs: on,
+        now: at(monday, 10),
+      )[HabitKind.workout],
+      on5pm([3, 7, 10]),
     );
   });
 
