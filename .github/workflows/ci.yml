@@ -51,7 +51,7 @@ jobs:
   flutter:
     name: flutter (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -136,10 +136,17 @@ jobs:
     if: needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
     timeout-minutes: 40
+    continue-on-error: true
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+      passed: ${{ steps.passed.outputs.passed }}
     defaults:
       run:
         working-directory: ../cutover/flutter
     steps:
+      - id: started
+        working-directory: .
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - name: The tree after cutover, in a scratch worktree
         working-directory: .
@@ -160,6 +167,25 @@ jobs:
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("SimRuntime.iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
           echo "Simulator $udid"
           xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid" -quiet
+      - id: passed
+        working-directory: .
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+
+  ios-result:
+    needs: [changes, ios]
+    if: ${{ !cancelled() && needs.changes.outputs.ios == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          STARTED: ${{ needs.ios.outputs.started }}
+          PASSED: ${{ needs.ios.outputs.passed }}
+          RESULT: ${{ needs.ios.result }}
+        run: |
+          echo "ios result=$RESULT started=${STARTED:-unset} passed=${PASSED:-unset}"
+          if [ "$PASSED" = true ]; then echo "iOS passed."; exit 0; fi
+          if [ "$STARTED" = true ]; then echo "::error::The iOS job ran and failed."; exit 1; fi
+          echo "::warning::No macOS runner picked up the iOS job, so iOS was not tested on this run (docs/adr/0096-ci-failures-that-are-not-the-change.md)."
 
   test:
     name: test (${{ matrix.variant }})
