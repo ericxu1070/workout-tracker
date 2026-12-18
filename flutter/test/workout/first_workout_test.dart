@@ -12,7 +12,7 @@ import 'package:repsilon/workout/lifting.dart';
 import 'package:repsilon/workout/session.dart';
 
 import '../onboarding/harness.dart' as app;
-import 'flow_test.dart' show named, start;
+import 'flow_test.dart' show mixed, named, start;
 import 'harness.dart';
 
 /// A log started light, as setup left with no 5RM writes it.
@@ -140,6 +140,21 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a weight typed into the first set of a lift never logged '
+      'becomes its starting weight', (tester) async {
+    final h = light();
+    await open(tester, h);
+    await start(tester, h);
+    final squat = named(h, 'Squat');
+    await type(tester, 'Squat set 1 weight', '95');
+    final want = lines(Commands.editWeight(h.state, squat, 95));
+    await logFirst(tester, h, 'Squat');
+    expect(h.batches.last.take(want.length), want);
+    expect(named(h, 'Squat').weight, 95);
+    await tapText(tester, 'Good');
+    await close(tester);
+  });
+
   group('the effort check', () {
     testWidgets('after the first set of a new lift: Easy adds one step to the '
         'next set, asked once for that lift', (tester) async {
@@ -231,6 +246,7 @@ void main() {
       expect(sheetText('Get a buzz when rest is over'), findsOneWidget);
       await tapText(tester, 'Not now');
       expect(h.alarms.prompts, 0);
+      expect(h.prefs.restAlerts, isFalse);
       h.wait(200);
       await tapWrite(tester, 'Log Squat set 2');
       expect(sheetText('Get a buzz when rest is over'), findsNothing);
@@ -318,6 +334,45 @@ void main() {
       );
       await close(tester);
     });
+  });
+
+  test('a T1 swapped at 10×1 asks no 5RM for the lift it replaced', () {
+    final h = gzclp();
+    h.seed([
+      ProgressionEvent(
+        exercise: 'squat',
+        tier: 't1',
+        kindId: ChangeKind.stageChange.id,
+        fromWeight: 190,
+        toWeight: 190,
+        fromStage: Schemes.t1[1].label,
+        toStage: Schemes.t1[2].label,
+      ),
+    ]);
+    h.seed(Commands.start(h.state, h.clock));
+    final squat = h.state.sessionExercises().first;
+    expect(squat.scheme, Schemes.t1[2]);
+    h.seed(Commands.logSet(h.state, squat, 1, 1, squat.weight!, h.clock, {}));
+    h.seed(Commands.swap(h.state, squat, 'Leg press', keepSets: true));
+    final press = h.state.sessionExercises().first;
+    for (var i = 2; i <= press.scheme.sets; i++) {
+      h.seed(Commands.logSet(h.state, press, i, 0, 100, h.clock, {}));
+    }
+    expect(Commands.pendingFiveRm(h.state), isNull);
+  });
+
+  test('a set kept by one slot is not taken by another slot\'s swap', () {
+    final h = mixed();
+    h.seed(Commands.start(h.state, h.clock));
+    final [a, b, ...] = h.state.sessionExercises();
+    h.seed(Commands.swap(h.state, a, 'Leg press', keepSets: true));
+    final press = h.state.sessionExercises().firstWhere(
+      (e) => e.id == 'leg_press',
+    );
+    h.seed(Commands.logSet(h.state, press, 1, 10, 50, h.clock, {}));
+    h.seed(Commands.swap(h.state, press, a.name, keepSets: true));
+    expect(Commands.swap(h.state, b, 'Leg press', keepSets: true), isEmpty);
+    expect(Commands.swap(h.state, a, 'Leg press', keepSets: true), isNotEmpty);
   });
 
   test('a swap after a logged set leaves the swapped lift\'s progression '

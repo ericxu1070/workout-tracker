@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/plates.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
@@ -9,6 +8,7 @@ import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/store.dart';
 import 'package:repsilon/log/time.dart';
+import 'package:test/test.dart';
 
 const _fixtures = '../oracle/fixtures';
 

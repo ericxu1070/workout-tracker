@@ -36,7 +36,11 @@ int unloggedSets(AppState state) => state.active == null
     ? 0
     : state.sessionExercises().fold(
         0,
-        (n, ex) => n + Commands.reps(state, ex).where((r) => r == null).length,
+        (n, ex) =>
+            n +
+            [for (var i = 1; i <= ex.scheme.sets; i++) state.active!.at(ex, i)]
+                .where((r) => r == null)
+                .length,
       );
 
 /// Whether logging the set at [key] starts a rest: it is not logged yet, and
@@ -56,7 +60,7 @@ String restLabel(Exercise ex, int setIndex) =>
     '${setIndex == ex.scheme.sets ? 'last set' : 'set $setIndex'}';
 
 /// How the first set of a new lift felt, and the plate steps it moves the
-/// next set's weight (`docs/formulas.md` section 30).
+/// next set's weight (`docs/formulas.md` section 2).
 enum Effort {
   easy('Easy', 1),
   good('Good', 0),
@@ -409,19 +413,22 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       tier: ex.tier,
       setIndex: i,
     ));
-    final written = await _emit(
-      Commands.logSet(
-        _state,
-        ex,
-        i,
-        r,
-        w,
-        _now,
-        _restTargets,
-        rpe: rpe,
-        right: right,
-      ),
+    final set = Commands.logSet(
+      _state,
+      ex,
+      i,
+      r,
+      w,
+      _now,
+      _restTargets,
+      rpe: rpe,
+      right: right,
     );
+    final written = await _emit([
+      if (set.isNotEmpty && w != ex.weight && neverLogged(before, ex.id))
+        ...Commands.editWeight(before, ex, w),
+      ...set,
+    ]);
     if (written.isEmpty || !mounted) return;
     if (rest) _startRest(ex, i);
     final warm = rest && await _warmDue();

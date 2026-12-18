@@ -761,10 +761,18 @@ abstract final class Commands {
     ];
   }
 
-  static List<int?> reps(AppState state, Exercise ex) => [
-    for (var i = 1; i <= ex.scheme.sets; i++)
-      state.active?.at(ex, i)?.event.count,
-  ];
+  static List<int?> reps(AppState state, Exercise ex) {
+    final a = state.active;
+    return [
+      for (var i = 1; i <= ex.scheme.sets; i++)
+        a == null || a.swaps.containsKey(ex.key)
+            ? null
+            : a
+                  .sets[(exercise: ex.id, tier: ex.tier, setIndex: i)]
+                  ?.event
+                  .count,
+    ];
+  }
 
   static Outcome _outcome(AppState state, Exercise ex, List<int?> reps) {
     final g = state.gz[ex.key];
@@ -890,15 +898,7 @@ abstract final class Commands {
         a.day,
         a.id,
         newFiveRm,
-        (ex) => [
-          for (var i = 1; i <= ex.scheme.sets; i++)
-            a.swaps.containsKey(ex.key)
-                ? null
-                : a
-                      .sets[(exercise: ex.id, tier: ex.tier, setIndex: i)]
-                      ?.event
-                      .count,
-        ],
+        (ex) => reps(state, ex),
         now.date,
       ),
       SessionEnd(
@@ -952,7 +952,9 @@ abstract final class Commands {
   }
 
   static List<int?> _topReps(ActiveSession a, Exercise ex) {
-    final top = a.sets[(exercise: ex.id, tier: ex.tier, setIndex: 1)]?.event;
+    final top = a.swaps.containsKey(ex.key)
+        ? null
+        : a.sets[(exercise: ex.id, tier: ex.tier, setIndex: 1)]?.event;
     final count = top != null && top.weight >= (ex.weight ?? 0)
         ? top.count
         : null;
@@ -1161,7 +1163,10 @@ abstract final class Commands {
       ...state.exercises(a.program, a.day),
       ...state.sessionExercises(),
     ].any((e) => e.id == id && e.tier == ex.tier);
-    return taken
+    final kept =
+        !(a.held[(original, ex.tier)] ?? const []).contains(id) &&
+        a.sets.keys.any((k) => k.exercise == id && k.tier == ex.tier);
+    return taken || kept
         ? const []
         : [
             ...define,
