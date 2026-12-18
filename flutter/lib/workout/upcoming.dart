@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
-import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/strength_state.dart';
@@ -12,13 +11,13 @@ import '../ui/theme.dart';
 import 'format.dart';
 import 'parts.dart';
 
-/// The day each of the next [n] workouts likely falls on: 7 / the program's
-/// [Program.workoutsAWeek] days apart, rounded, counted on from the last lifting
-/// day, never before today. A workout in progress is today's.
+/// The day each of the next [n] workouts likely falls on: 7 /
+/// [AppState.workoutsAWeek] days apart, rounded, counted on from the last
+/// lifting day, never before today. A workout in progress is today's.
 List<Day> likelyDays(AppState state, Day today, int n) {
   final last = [for (final s in state.workouts) s.startedAt.toLocalDate()]
       .fold<Day?>(null, (a, d) => a == null || d.isAfter(a) ? d : a);
-  final gap = 7 / state.program.workoutsAWeek;
+  final gap = 7 / state.workoutsAWeek;
   var first = today;
   if (state.active == null && last != null) {
     final next = last.plusDays(gap.round());

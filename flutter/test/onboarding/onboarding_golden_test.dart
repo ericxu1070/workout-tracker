@@ -29,6 +29,19 @@ void main() {
     'goals-no-goal',
     (host) => stepPage(host, OnboardingStep.goals, goal: Aim.none),
   );
+  for (final step in [OnboardingStep.program, OnboardingStep.days]) {
+    for (final (goal, time) in [
+      ('loseWeight', WeekTime.normal),
+      ('stronger', WeekTime.less),
+      (Aim.none, WeekTime.normal),
+    ]) {
+      final aim = Aim.of(goal)?.name ?? 'no-goal';
+      shoot(
+        '${kebab(step.name)}-$aim-${time.name}',
+        (host) => stepPage(host, step, goal: goal, time: time),
+      );
+    }
+  }
 }
 
 void shoot(String name, WidgetBuilder Function(Host) page) {

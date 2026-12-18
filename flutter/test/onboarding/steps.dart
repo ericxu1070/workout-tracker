@@ -11,19 +11,27 @@ import '../settings_ui/harness.dart';
 /// [host]'s setup opened on [step], over an empty log and signed out, its
 /// answers so far a Regular who wants to get bigger in a normal week; a
 /// [blank] step's own answer not given yet, or the goal [goal] in place of
-/// Bigger.
+/// Bigger and [time] in place of a normal week; the plan for them in use.
 WidgetBuilder stepPage(
   Host host,
   OnboardingStep step, {
   bool blank = false,
   String goal = 'bulk',
+  WeekTime time = WeekTime.normal,
 }) {
   host.model.prefs
     ..onboarding = step.saved
     ..level = blank && step == OnboardingStep.level ? null : 'regular'
     ..bodyGoal = blank && step == OnboardingStep.goals ? null : goal
-    ..weekTime = blank && step == OnboardingStep.time ? null : 'normal';
-  host.model.apply(Commands.chooseProgram(host.model.state, 'upper_lower'));
+    ..weekTime = blank && step == OnboardingStep.time ? null : time.name;
+  final plan = planFor(Aim.of(goal), time);
+  host.model.apply(
+    Commands.chooseProgram(
+      host.model.state,
+      plan.program,
+      perWeek: plan.perWeek,
+    ),
+  );
   final flow = Onboarding(host.model.prefs, hasLog: false);
   final account = AccountModel(
     prefs: MemoryStore(),
