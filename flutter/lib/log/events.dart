@@ -31,16 +31,22 @@ final class ProgramStart extends Event {
 }
 
 final class ProgramChosen extends Event {
-  const ProgramChosen({required this.program});
+  const ProgramChosen({required this.program, this.perWeek});
 
   final String program;
+
+  /// The workouts a week the user plans for [program]; null for its own.
+  final int? perWeek;
 
   @override
   String get type => 'program';
   @override
   String get kind => 'ProgramChosen';
   @override
-  List<(String, Object?)> get fields => [('program', program)];
+  List<(String, Object?)> get fields => [
+    ('program', program),
+    ('per_week', perWeek),
+  ];
 }
 
 final class IncrementsSet extends Event {
@@ -1033,7 +1039,10 @@ Event _decodeEvent(_Fields f, String type) => switch (type) {
     fiveRm: f.intMap('five_rm'),
     program: f.str('program'),
   ),
-  'program' => ProgramChosen(program: f.str('program')),
+  'program' => ProgramChosen(
+    program: f.str('program'),
+    perWeek: f.intLoose('per_week'),
+  ),
   'increments' => IncrementsSet(
     upperStep: f.int32('upper_step'),
     lowerStep: f.int32('lower_step'),

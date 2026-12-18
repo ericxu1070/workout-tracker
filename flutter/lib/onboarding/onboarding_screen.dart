@@ -11,6 +11,7 @@ import '../history/history_math.dart' show MuscleGroup;
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../platform/features.dart';
+import '../settings/prefs.dart';
 import '../settings_ui/day_planner.dart';
 import '../settings_ui/program_builder.dart' show programDraft;
 import '../settings_ui/rows.dart';
@@ -108,14 +109,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ];
     if (exercises(days).toString() == exercises(shown).toString()) return;
     final own = st.customPrograms[program.id];
-    final name =
-        own?.name ??
-        'My ${program.name[0].toLowerCase()}${program.name.substring(1)}';
+    final word = program.name.split(' ').first;
+    final named = word == word.toUpperCase()
+        ? program.name
+        : '${program.name[0].toLowerCase()}${program.name.substring(1)}';
+    final name = own?.name ?? 'My $named';
+    final perWeek = st.workoutsAWeek;
     await model.apply(
       Commands.saveProgram(
         st,
         Program(own?.id ?? '', name, days, own?.from ?? program.id),
         use: true,
+      ),
+    );
+    await model.apply(
+      Commands.chooseProgram(
+        model.state,
+        model.state.programId,
+        perWeek: perWeek,
       ),
     );
     if (model.state.started) {
@@ -305,13 +316,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _choosePlan() {
     final time = WeekTime.of(model.prefs.weekTime);
     if (time == null) return;
-    final id = planFor(Aim.of(model.prefs.bodyGoal), time).program;
-    final st = model.state;
-    if (id == st.programId) return;
-    model.apply(
-      st.started
-          ? Commands.chooseLight(st, id)
-          : Commands.chooseProgram(st, id),
+    _use(planFor(Aim.of(model.prefs.bodyGoal), time).program, time);
+  }
+
+  /// Puts program [id] in use for [time]'s week: at the plan's workouts a
+  /// week where it is the plan's program, else at its own kept within
+  /// [time]'s days; the cardio goal becomes the plan's cardio minutes.
+  Future<void> _use(String id, WeekTime time) async {
+    final plan = planFor(Aim.of(model.prefs.bodyGoal), time);
+    final program = model.state.programOf(id);
+    final perWeek = id == plan.program
+        ? plan.perWeek
+        : program.workoutsAWeek.clamp(time.fewest, time.most);
+    await model.apply(Commands.chooseLight(model.state, id, perWeek: perWeek));
+    model.changeSettings(
+      (p) => p.cardioGoalMin = plan.cardio > 0
+          ? plan.cardio
+          : Prefs.cardioGoalDefault,
     );
   }
 
@@ -384,17 +405,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final aim = Aim.of(model.prefs.bodyGoal);
     final time = WeekTime.of(model.prefs.weekTime) ?? WeekTime.normal;
     final plan = planFor(aim, time);
-    void choose(String id) =>
-        model.apply(Commands.chooseLight(model.state, id));
-    int perWeek(Program prog) => prog.id == plan.program
-        ? plan.perWeek
-        : prog.workoutsAWeek.clamp(time.fewest, time.most);
+    void choose(String id) => _use(id, time);
     final suggested = [plan.program, otherProgram(aim, plan)];
     final rows = [
       for (final s in state.customPrograms.values) s,
       for (final id in suggested) Programs.of(id),
     ];
     final shown = state.program;
+    final perWeek = state.workoutsAWeek;
     return StepFrame(
       title: 'Your plan',
       actions: [go],
@@ -403,10 +421,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         const SizedBox(height: Space.xs),
         Txt(
           [
-            timesAWeekLine(state, shown, perWeek(shown)),
-            'About ${workoutMinutes(state, shown)} min a workout',
-            if (plan.cardio && shown.id == plan.program)
-              'Cardio ${model.prefs.cardioGoalMin} min a week',
+            '$perWeek days a week, about '
+                '${workoutMinutes(state, shown)} min each',
+            timesAWeekLine(state, shown, perWeek),
+            if (plan.cardio > 0)
+              'Lifting ${liftingMinutes(state, shown, perWeek)} min and '
+                  'cardio ${plan.cardio} min a week',
           ].join('\n'),
           TextStyles.subhead,
           color: p.fg2,
@@ -450,9 +470,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             AddRow('Build your own', () async {
               final id = await widget.nav.buildProgram(context);
-              if (id != null && model.state.started) {
+              if (id == null) return;
+              if (model.state.started) {
                 await model.apply(Commands.lightWeights(model.state));
               }
+              await _use(id, time);
             }, first: false),
           ],
         ),
@@ -684,18 +706,9 @@ class TextLink extends StatelessWidget {
   );
 }
 
-/// [time]'s days a week and the hours they take for the plan of [aim].
-String timeLine(AppState state, Aim? aim, WeekTime time) {
-  final min = workoutMinutes(state, Programs.of(planFor(aim, time).program));
-  String hours(int workouts) {
-    final h = (workouts * min / 30).round() / 2;
-    return h == h.roundToDouble() ? '${h.toInt()}' : '$h';
-  }
-
-  final (lo, hi) = (hours(time.fewest), hours(time.most));
-  return '${time.fewest} to ${time.most} days, about '
-      '${lo == hi ? lo : '$lo to $hi'} ${hi == '1' ? 'hour' : 'hours'} a week';
-}
+/// [time]'s days and hours a week, the same for every goal: each plan of
+/// [aim] at [time] fits them ([planFor]).
+String timeLine(AppState state, Aim? aim, WeekTime time) => time.line;
 
 /// The muscle groups [day] trains, in [MuscleGroup] order.
 List<MuscleGroup> dayGroups(AppState state, Program program, ProgramDay day) {

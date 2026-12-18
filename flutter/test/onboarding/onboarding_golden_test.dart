@@ -12,9 +12,19 @@ String kebab(String camel) =>
     camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '-${m[0]!.toLowerCase()}');
 
 void main() {
-  for (final step in OnboardingStep.values) {
+  final plans = [
+    for (final step in OnboardingStep.values)
+      (step, Aim.bigger, WeekTime.normal, kebab(step.name)),
+    for (final step in [OnboardingStep.program, OnboardingStep.days])
+      for (final (aim, time) in [
+        (Aim.leaner, WeekTime.normal),
+        (Aim.stronger, WeekTime.less),
+      ])
+        (step, aim, time, '${step.name}-${aim.name}-${time.name}'),
+  ];
+  for (final (step, aim, time, name) in plans) {
     for (final (look, appearance, width, scale) in looks) {
-      testWidgets('${step.name} $look', (tester) async {
+      testWidgets('$name $look', (tester) async {
         final host = Host(build: [])
           ..model.changeSettings((p) => saveAppearance(p, appearance));
         tester.view
@@ -27,14 +37,14 @@ void main() {
             width: width,
             scale: scale,
             palette: Palettes.of(appearance.mode == Mode.dark, appearance.tint),
-            page: stepPage(host, step),
+            page: stepPage(host, step, aim: aim, time: time),
           ),
         );
         await settle(tester);
         await whole(tester, width);
         await expectLater(
           find.byType(WidgetsApp),
-          matchesGoldenFile('goldens/${kebab(step.name)}-$look.png'),
+          matchesGoldenFile('goldens/$name-$look.png'),
         );
       });
     }

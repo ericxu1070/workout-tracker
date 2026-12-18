@@ -186,7 +186,7 @@ void main() {
     step('Time a week');
     await tapText(tester, 'Less');
     expect(rig.prefs.weekTime, 'less');
-    want.dispatch(now, (s) => Commands.chooseProgram(s, 'gzclp'));
+    want.dispatch(now, (s) => Commands.chooseProgram(s, 'gzclp', perWeek: 2));
     expect(rig.lines, logLines(want.bytes));
     await tapText(tester, 'Continue');
 
@@ -194,7 +194,7 @@ void main() {
     expect(find.text('GZCLP'), findsWidgets);
     await tapText(tester, 'Continue');
 
-    step('What should Workout A train?');
+    step('Which muscles?');
     while (rig.prefs.onboarding == 'Days') {
       await tapText(tester, 'Continue');
     }
@@ -655,7 +655,8 @@ void main() {
       'walk writes nothing, and Leave keeps a later change', (tester) async {
     final rig = await at(tester, OnboardingStep.days);
     final preset = rig.model.state.programId;
-    expect(title('What should Workout A train?'), findsOneWidget);
+    expect(title('Which muscles?'), findsOneWidget);
+    expect(title('Workout A1'), findsWidgets);
     Future<void> walk() async {
       while (rig.prefs.onboarding == 'Days') {
         await tapText(tester, 'Continue');
@@ -663,7 +664,8 @@ void main() {
     }
 
     Future<void> backToFirst() async {
-      while (find.text('What should Workout A train?').evaluate().isEmpty) {
+      while (title('Which muscles?').evaluate().isEmpty ||
+          title('Workout A1').evaluate().isEmpty) {
         await goBack(tester);
       }
     }
@@ -692,6 +694,54 @@ void main() {
     expect(rig.prefs.onboarding, Onboarding.done);
     expect(rig.model.state.customPrograms.keys.single, own);
     expect(rig.lines.length, greaterThan(lines));
+  });
+
+  testWidgets('onboarding.plan.week: Your plan states the plan\'s days a '
+      'week; a Your days change keeps them in "My GZCLP", and Home reads '
+      'them', (tester) async {
+    final rig = await at(tester, OnboardingStep.goals);
+    await tapText(tester, 'Stronger');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Less');
+    expect(find.text('2 days, 1 to 1.5 hours a week'), findsOneWidget);
+    await tapText(tester, 'Continue');
+    expect(title('Your plan'), findsOneWidget);
+    expect(
+      find.textContaining('2 days a week, about 31 min each'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('cardio'), findsNothing);
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Calves');
+    while (rig.prefs.onboarding == 'Days') {
+      await tapText(tester, 'Continue');
+    }
+    final own = rig.model.state.program;
+    expect(own.name, 'My GZCLP');
+    expect(own.days, hasLength(4));
+    expect(rig.model.state.workoutsAWeek, 2);
+  });
+
+  testWidgets('onboarding.plan.cardio: Leaner\'s plan holds its cardio '
+      'inside the time a week and says both numbers; the cardio goal follows '
+      'the plan', (tester) async {
+    final rig = await at(tester, OnboardingStep.goals);
+    await tapText(tester, 'Leaner');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Normal');
+    expect(rig.prefs.cardioGoalMin, 30);
+    await tapText(tester, 'Continue');
+    expect(find.textContaining('3 days a week, about 26 min each'), findsOne);
+    expect(
+      find.textContaining('Lifting 80 min and cardio 30 min a week'),
+      findsOne,
+    );
+    await goBack(tester);
+    await goBack(tester);
+    await tapText(tester, 'Bigger');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Normal');
+    expect(rig.prefs.cardioGoalMin, Prefs.cardioGoalDefault);
   });
 
   testWidgets('onboarding.program.suggested: the plan\'s week, each day with '
