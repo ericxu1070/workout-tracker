@@ -87,8 +87,8 @@ void main() {
     expect(model.folderName, 'Sync');
   });
 
-  test('a first launch with nothing to carry over starts empty, and writes '
-      'no log', () async {
+  test('a first launch with nothing to carry over starts empty, with every '
+      'reminder off (Eric 2026-12-17), and writes no log', () async {
     final stores = memoryStores();
     final alarms = FakeAlarms();
     final model = await startApp(
@@ -100,7 +100,7 @@ void main() {
       offsetOf: (_) => now.offset,
     );
     expect(model.state.started, isFalse);
-    expect(alarms.reminders.keys, [HabitKind.weighIn]);
+    expect(alarms.reminders, isEmpty);
     expect(File('${dir.path}/$logName').existsSync(), isFalse);
   });
 

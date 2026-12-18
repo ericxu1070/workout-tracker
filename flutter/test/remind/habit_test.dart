@@ -38,6 +38,14 @@ List<T> _each<T>(Object? xs, T Function(Object?) f) => [
 
 const _weekdays = [1, 2, 3, 4, 5, 6, 7];
 
+/// The reminder kinds the Kotlin app has, in its order.
+const kotlinKinds = [
+  HabitKind.weighIn,
+  HabitKind.meal,
+  HabitKind.stretch,
+  HabitKind.water,
+];
+
 Map<String, Object?> _state(WeekdayEma e) => {
   'mean': e.mean,
   'n': e.n,
@@ -124,11 +132,11 @@ void main() {
       'weighIn': _state(model.weighIn),
       'stretch': _state(model.stretch),
       'meals': _tracker(model.meals),
-      'count': [for (final k in HabitKind.values) model.count(k)],
+      'count': [for (final k in kotlinKinds) model.count(k)],
       'predict': [
         for (final d in _dates(i))
           [
-            for (final k in HabitKind.values)
+            for (final k in kotlinKinds)
               [for (final t in model.predict(k, d)) _hhmm(t)],
           ],
       ],

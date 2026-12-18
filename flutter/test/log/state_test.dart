@@ -8,6 +8,7 @@ import 'package:repsilon/log/water.dart';
 import 'package:repsilon/remind/habit.dart';
 
 import '../engine/cases.dart';
+import '../remind/habit_test.dart' show kotlinKinds;
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -48,11 +49,11 @@ Map<String, Object?> _habits(
   'weighIn': _ema(model.weighIn),
   'stretch': _ema(model.stretch),
   'meals': _tracker(model.meals),
-  'count': [for (final k in HabitKind.values) model.count(k)],
+  'count': [for (final k in kotlinKinds) model.count(k)],
   'predict': [
     for (final d in days)
       [
-        for (final k in HabitKind.values)
+        for (final k in kotlinKinds)
           [for (final t in model.predict(k, _date(d))) _hhmm(t)],
       ],
   ],
