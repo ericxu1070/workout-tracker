@@ -6,6 +6,7 @@ import '../engine/program.dart';
 import '../stretch/stretch_routine.dart';
 import 'app_state.dart';
 import 'body_weight.dart';
+import 'events.dart';
 import 'builtins.dart';
 import 'kotlin.dart';
 import 'load.dart';
@@ -96,14 +97,17 @@ String? lastQuickLog(AppState state) => state.records.reversed
     .first
     .exercise;
 
-/// The sets of the newest quick log of [exercise], null with none.
-int? quickSets(AppState state, String exercise) {
+/// The sets of [exercise] in its newest quick log, empty with none.
+List<SetLogged> lastQuickSets(AppState state, String exercise) {
   for (final r in state.records.reversed) {
     if (!r.quick) continue;
-    final n = r.sets.where((s) => s.exercise == exercise).length;
-    if (n > 0) return n;
+    final sets = [
+      for (final s in r.sets)
+        if (s.exercise == exercise) s,
+    ];
+    if (sets.isNotEmpty) return sets;
   }
-  return null;
+  return const [];
 }
 
 bool _same<T>(List<T> a, List<T> b) =>
@@ -120,14 +124,16 @@ bool alike(Builtins b, String x, String y) {
       _same(tx.secondary, ty.secondary);
 }
 
-/// A first weight for [ex], which has none and no sets, from the user's
+/// A first weight for [ex], which has no weight, from the user's
 /// lifts most like it ([alike]): each one's best e1RM in its latest workout
 /// becomes a load for [ex]'s reps (`docs/formulas.md` section 19), no
 /// heavier than the top weight lifted there. The lightest of them; null
 /// when none was logged, or for a bodyweight move or a hold.
 int? relatedWeight(AppState state, Exercise ex, Plates plates) {
   final b = state.builtins;
-  if (b.factor(ex.id, state.exerciseMeta[ex.id]) != null || b.hold(ex.id)) {
+  if (b.factor(ex.id, state.exerciseMeta[ex.id]) != null ||
+      b.hold(ex.id) ||
+      state.records.any((r) => r.sets.any((s) => s.exercise == ex.id))) {
     return null;
   }
   final daily = state.dailyBodyWeight();

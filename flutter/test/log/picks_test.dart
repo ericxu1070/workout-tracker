@@ -179,9 +179,9 @@ void main() {
         ..quick('Lateral raise', 2, 12, 15)
         ..workout();
       expect(lastQuickLog(l.state), 'lateral_raise');
-      expect(quickSets(l.state, 'push_up'), 3);
-      expect(quickSets(l.state, 'lateral_raise'), 2);
-      expect(quickSets(l.state, 'squat'), isNull);
+      expect(lastQuickSets(l.state, 'push_up'), hasLength(3));
+      expect(lastQuickSets(l.state, 'lateral_raise'), hasLength(2));
+      expect(lastQuickSets(l.state, 'squat'), isEmpty);
     });
   });
 
@@ -216,12 +216,14 @@ void main() {
       );
       final ex = fresh('close_grip_bench_press');
       expect(relatedWeight(l.state, ex, Plates()), isNull);
-      final dl = gzclp()
-        ..quick('Bench press', 3, 5, 185)
-        ..quick('Incline bench press', 3, 5, 135);
+      final decline = fresh('decline_bench_press');
       expect(
-        relatedWeight(dl.state, fresh('bench'), Plates()),
-        lessThanOrEqualTo(135),
+        relatedWeight(l.state, decline, Plates()),
+        Plates().round(epleyLoad(epley(135, 5), decline.scheme.reps).round()),
+      );
+      expect(
+        relatedWeight(benched(185, 5).state, decline, Plates()),
+        greaterThan(135),
       );
     });
 
@@ -244,6 +246,24 @@ void main() {
         relatedWeight(gzclp().state, fresh('incline_bench_press'), Plates()),
         isNull,
       );
+    });
+
+    test('a lift with its own sets never starts from a related one', () {
+      final l = gzclp()
+        ..quick('Dumbbell bench press', 3, 8, 80)
+        ..quick('Incline dumbbell press', 3, 8, 40);
+      expect(
+        relatedWeight(l.state, fresh('incline_db_press'), Plates()),
+        isNull,
+      );
+      l.add(Commands.chooseLight(l.state, 'ppl'));
+      for (final d in l.state.program.days) {
+        for (final e in l.state.exercisesOf(d)) {
+          if (e.id == 'incline_db_press') {
+            expect(e.weight, lessThanOrEqualTo(40));
+          }
+        }
+      }
     });
 
     test('a lift with its own sets keeps its own estimate', () {

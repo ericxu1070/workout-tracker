@@ -65,20 +65,21 @@ int _within(int n, Range r) => n < r.first
 /// as a one-off set is logged one at a time (Eric 2026-12-16).
 const quickSetsDefault = 1;
 
-/// What a quick log of [exercise] starts from: the sets of its last quick
-/// log, else [quickSetsDefault] (ADR 100); its last logged reps and weight
-/// (added weight or help for a bodyweight move, as typed), or 10 reps and
-/// none. A hold's reps are seconds, 30 when none is logged.
+/// What a quick log of [exercise] starts from: its last quick log's sets,
+/// reps and weight (ADR 100); else [quickSetsDefault] sets at its last
+/// logged reps and weight (added weight or help for a bodyweight move, as
+/// typed), or 10 reps and none. A hold's reps are seconds, 30 when none is
+/// logged.
 (int, int, int?) quickDefaults(AppState state, String exercise) {
+  final quick = lastQuickSets(state, exercise);
   final sets = _within(
-    quickSets(state, exercise) ?? quickSetsDefault,
+    quick.isEmpty ? quickSetsDefault : quick.length,
     Commands.quickSets,
   );
   final hold = state.builtins.hold(exercise);
-  for (final s in state.records.reversed) {
-    final last = s.sets
-        .where((x) => x.exercise == exercise && x.done)
-        .firstOrNull;
+  for (final s
+      in quick.isEmpty ? state.records.reversed.map((r) => r.sets) : [quick]) {
+    final last = s.where((x) => x.exercise == exercise && x.done).firstOrNull;
     if (last == null) continue;
     final w = last.addedLb?.abs().toInt() ?? last.weight;
     return (

@@ -8,6 +8,7 @@ import 'package:repsilon/workout/pickers.dart';
 
 import 'flow_test.dart' show start;
 import 'golden_test.dart' show looks, shot;
+import '../stretch_ui/sweep.dart' show sweep;
 import 'harness.dart';
 import 'quick_log_test.dart' show sheet, squatted;
 import 'swap_filter_test.dart' show listed;
@@ -105,6 +106,36 @@ void main() {
     expect(h.batches.single, want);
   });
 
+  test('quick.picks: sets, reps and weight all come from the last quick '
+      'log, not a later workout', () {
+    final h = squatted();
+    h.wait(86400);
+    h.seed([const SessionStart(sessionId: 'w1', program: 'gzclp', day: 'A1')]);
+    h.seed(
+      Commands.logSet(
+        h.state,
+        h.state.sessionExercises().first,
+        1,
+        2,
+        200,
+        h.clock,
+        const {},
+      ),
+    );
+    h.seed([
+      SessionEnd(
+        sessionId: 'w1',
+        program: 'gzclp',
+        day: 'A1',
+        startedAt: h.clock.format(),
+        durationSec: 600,
+      ),
+    ]);
+    expect(h.state.sessions.last.sets.single.weight, 200);
+    expect(quickDefaults(h.state, 'squat'), (3, 5, 135));
+    expect(quickDefaults(h.state, 'bench'), (quickSetsDefault, 10, null));
+  });
+
   testWidgets('quick.picks: the exercise row still opens the list, ranked '
       'by how often and how recently', (tester) async {
     final h = squatted();
@@ -170,4 +201,20 @@ void main() {
       );
     });
   }
+
+  testWidgets('a swap row with its tag fits every width and text size', (
+    tester,
+  ) async {
+    await sweep(
+      tester,
+      Suggestions(
+        const [
+          ('Bulgarian split squat', 'Bulgarian split squat'),
+          ('Hack squat', 'Hack squat'),
+        ],
+        (_) {},
+        tags: const {'Bulgarian split squat': 'You often pick this'},
+      ),
+    );
+  });
 }
