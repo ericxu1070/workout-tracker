@@ -2809,6 +2809,9 @@ class _NumberFieldState extends State<NumberField> {
         textWidth(context, shown, style) + Space.md * 2 + _caret + mark;
     return Semantics(
       label: widget.label,
+      hint: widget.value.isEmpty && widget.placeholder.isNotEmpty
+          ? widget.placeholder
+          : null,
       textField: true,
       readOnly: !widget.enabled,
       child: ExcludeFocus(

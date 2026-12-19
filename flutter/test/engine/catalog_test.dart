@@ -44,7 +44,7 @@ void main() {
     expect(dart, moves);
   }, skip: withoutKotlin);
 
-  test('every built-in program but ADR 90\'s Dart-only presets has the '
+  test('every built-in program but ADR 97\'s Dart-only presets has the '
       'Kotlin days and exercises', () {
     final src = _read('engine/Programs.kt');
     final days = [

@@ -232,6 +232,16 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
     rule:
+        'A set not yet logged shows in gray the weight of the set before it, '
+        'and its target reps, or fewer after a set that fell short at that '
+        'weight: reps drop from set to set at a fixed load.',
+    source: 'Miranda et al., J Strength Cond Res 2007',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/18076244/',
+    sections: [30],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
         'Learn in this order starts push-ups with incline and knee push-ups, '
         'which carry about half your weight against two thirds for a push-up.',
     source: 'Wurm, Ebben et al., ISBS 2010',
@@ -265,7 +275,7 @@ const List<ScienceRule> scienceRules = [
         'reach 15 reps, and takes 10% off when they fall short.',
     source: 'r/Fitness Basic Beginner Routine, The Fitness Wiki',
     url: 'https://thefitness.wiki/routines/r-fitness-basic-beginner-routine/',
-    sections: [30],
+    sections: [31],
   ),
   (
     group: ScienceGroup.strength,
@@ -275,7 +285,7 @@ const List<ScienceRule> scienceRules = [
         'deadlifts after each 3 weeks.',
     source: '5/3/1 Primer, The Fitness Wiki',
     url: 'https://thefitness.wiki/5-3-1-primer/',
-    sections: [30],
+    sections: [31],
   ),
   (
     group: ScienceGroup.volume,

@@ -19,7 +19,7 @@ Built programs were added within version 2: the optional `weekdays` field on `pr
 
 A planned week was added within version 2: the optional `per_week` field on `program`. A reader that predates it ignores it as an unknown field and plans the program's own workouts a week.
 
-The Basic beginner routine and 5/3/1 presets were added within version 2 (ADR 90): the program ids `bbr`, `wendler` and `wendler_bbb`, and the `custom` scheme `tm`. They add no type and no field. A reader that predates them reads their `progression` lines as `custom` state, as the Kotlin app does, and their sessions as sessions of an unknown program (see "Preset rules").
+The Basic beginner routine and 5/3/1 presets were added within version 2 (ADR 97): the program ids `bbr`, `wendler` and `wendler_bbb`, and the `custom` scheme `tm`. They add no type and no field. A reader that predates them reads their `progression` lines as `custom` state, as the Kotlin app does, and their sessions as sessions of an unknown program (see "Preset rules").
 
 Open sessions and session counting were added within version 2: the optional `mode` and `counts` fields on `session_start`, and the optional `counts` field on `session_end`. A reader that predates them ignores them as unknown fields.
 
@@ -122,7 +122,7 @@ Its progression lines have tier `custom`, `cycle_week` 1, `cycle_base` equal to 
 
 ### Preset rules
 
-Two presets run rules of their own on `custom` slots (ADR 90). Their lines have the shape of the rules above.
+Two presets run rules of their own on `custom` slots (ADR 97). Their lines have the shape of the rules above.
 
 - **Basic beginner routine** (`bbr`): every lift is 3 sets of 5, the last as many as possible (`to_stage` `3x5`, `from_stage` `3x5+`), its state per (exercise, `3x5`), shared with a built program's `3x5`. After a workout whose sets reach 15 reps in total, add 5 lb, or 10 lb on the squat and deadlift when the last set passed 10 reps (`weight_increase`). Once all three sets are logged short of 15, the weight drops 10%, rounded to 5 lb (`reset`). A short workout keeps the weight.
 - **5/3/1** (`wendler`, `wendler_bbb`): each main lift has one training max, kept under the scheme `tm` (no wave or rule can be named `tm`): `cycle_base` is the training max and `cycle_week` its week, 1 to 3. `to_weight` is the week's top set, 85, 90 or 95% of the training max rounded to 5 lb, and `to_stage` its scheme, `1x5+`, `1x3+` or `1x1+`, which reads as no reps for a built program's mark. A workout of the top set writes `week_advance`; after week 3, `cycle_up` adds 5 lb to the bench and press, 10 lb to the squat and deadlift, or `cycle_repeat` keeps it when the top set had no rep. A weight changed by hand writes `manual_edit` with the training max it is that week's share of. The First Set Last (5×5 at 65, 70, 75%) and Boring But Big (5×10 at 50%) sets are logged as `cycle` sets of the same lift and write no `progression` line.

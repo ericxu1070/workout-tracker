@@ -394,7 +394,7 @@ abstract final class Plans {
 }
 
 /// The r/Fitness Basic Beginner Routine's progression (`docs/formulas.md`
-/// section 30).
+/// section 31).
 abstract final class Linear {
   static const manyReps = 10;
   static const cut = 0.9;
@@ -426,7 +426,7 @@ abstract final class Linear {
   }
 }
 
-/// 5/3/1's training max (`docs/formulas.md` section 30).
+/// 5/3/1's training max (`docs/formulas.md` section 31).
 abstract final class Wendler {
   /// The key a lift's training max is kept under, one no [Slot.stateKey] of
   /// a wave can be.

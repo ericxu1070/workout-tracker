@@ -1,4 +1,4 @@
-# 90. Programs by level: the Basic beginner routine and 5/3/1, and the picker shows the cycle
+# 97. Programs by level: the Basic beginner routine and 5/3/1, and the picker shows the cycle
 
 Status: Accepted. Flutter port (W13-F, Eric 2026-12-17 and 2026-12-18). Builds on ADR 78's setup, ADR 82's builder and ADR 85's rule against explainer text.
 
@@ -8,7 +8,7 @@ Your plan suggested one program per goal and time, the same for every level. Eri
 
 ## Decision
 
-- **Two programs with rules of their own.** The r/Fitness Basic beginner routine (`bbr`) and Wendler's 5/3/1, as First Set Last (`wendler`) and Boring But Big (`wendler_bbb`), are presets whose slots carry a rule (`LinearPlan`, `MaxPlan`) on the `custom` tier. Their state lives in the custom map the fold already keeps: a BBR lift under its `3x5` scheme, a 5/3/1 lift's training max under the scheme `tm`, which no wave or built rule can name. So their lines are `progression` lines of the existing shape, Kotlin folds them to the same state, and no line written before reads differently. The numbers are `docs/formulas.md` section 30.
+- **Two programs with rules of their own.** The r/Fitness Basic beginner routine (`bbr`) and Wendler's 5/3/1, as First Set Last (`wendler`) and Boring But Big (`wendler_bbb`), are presets whose slots carry a rule (`LinearPlan`, `MaxPlan`) on the `custom` tier. Their state lives in the custom map the fold already keeps: a BBR lift under its `3x5` scheme, a 5/3/1 lift's training max under the scheme `tm`, which no wave or built rule can name. So their lines are `progression` lines of the existing shape, Kotlin folds them to the same state, and no line written before reads differently. The numbers are `docs/formulas.md` section 31.
 - **One training max per lift.** A 5/3/1 top set and its First Set Last or Boring But Big sets all read the lift's one training max, so switching between the two 5/3/1 presets keeps it. Only the top set moves it. The supplemental sets are `cycle` sets of the same lift and write no line. A 5/3/1 lift starts from a typed 5RM, else from the 5RM its latest set of 5 or more estimates, else light; nothing asks for a max before the first workout.
 - **A preset's ruled slots are kept.** Change workouts in Settings and a copy into the builder treat a rule's slot as GZCLP treats T1 and T2: the days keep it, only the other exercises change (`Slot.fixed`). A copy into a program of the user's own drops the rules, as a GZCLP copy drops its tiers, and keeps each exercise once a day.
 - **The plan by level.** `planFor` takes the level and the place. The table is the research's (`specs/research-programs-by-level.md` section 2) fitted to W12-C's time spans and minutes; each cell is in `docs/formulas.md` section 28. At a place that cannot run a barbell program as written, it becomes the Basic beginner routine where there is a barbell and full body where there is none.
