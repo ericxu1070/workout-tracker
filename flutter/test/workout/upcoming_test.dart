@@ -4,7 +4,7 @@ import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
-import 'package:repsilon/workout/upcoming.dart';
+import 'package:repsilon/log/rhythm.dart';
 
 final today = Day(2030, 3, 14);
 final _day = Programs.of(Programs.gzclp).days.first.id;
@@ -62,12 +62,31 @@ void main() {
       today.plusDays(7),
       today.plusDays(9),
     ]);
-    expect(likelyDays(lifted(back([12, 10, 8, 5, 3, 1])), today, 5), [
+    expect(likelyDays(lifted(back([9, 6, 4, 1])), today, 5), [
       today.plusDays(1),
       today.plusDays(3),
       today.plusDays(6),
       today.plusDays(8),
       today.plusDays(10),
+    ]);
+  });
+
+  test('upcoming.likely-days: the weekdays lifted on in two of the last four '
+      'weeks win when they hold most of them (Eric 2026-12-18)', () {
+    expect(likelyDays(lifted(back([12, 10, 8, 5, 3, 1])), today, 5), [
+      today.plusDays(2),
+      today.plusDays(4),
+      today.plusDays(6),
+      today.plusDays(9),
+      today.plusDays(11),
+    ]);
+    expect(likelyDays(lifted(back([7, 3, 0])), today, 2), [
+      today.plusDays(2),
+      today.plusDays(4),
+    ]);
+    expect(likelyDays(lifted(back([14, 7, 0]), open: true), today, 2), [
+      today,
+      today.plusDays(7),
     ]);
   });
 
@@ -81,7 +100,8 @@ void main() {
   });
 
   test('upcoming.likely-days: a program of your own spaces its workouts by '
-      'its workouts a week, not every other day', () {
+      'its workouts a week, not every other day, and one with weekdays falls '
+      'on them (Eric 2026-12-18)', () {
     AppState own(int workouts, [List<int>? weekdays]) {
       var state = AppState();
       final events = Commands.saveProgram(
@@ -115,7 +135,7 @@ void main() {
     expect(likelyDays(own(1), today, 2), [today, today.plusDays(7)]);
     expect(likelyDays(own(9), today, 2), [today, today.plusDays(1)]);
     expect(likelyDays(own(2, [1, 3, 5, 6]), today, 3), [
-      today,
+      today.plusDays(1),
       today.plusDays(2),
       today.plusDays(4),
     ]);

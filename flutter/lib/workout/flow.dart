@@ -9,6 +9,7 @@ import '../engine/program.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
+import '../log/rhythm.dart';
 import '../log/streak.dart';
 import '../log/time.dart';
 import '../platform/alarms.dart';
@@ -230,9 +231,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   Prefs get _prefs => widget.prefs;
   Stamp get _now => widget.now();
 
-  Map<Tier, int> get _restTargets => {
-    for (final t in Tier.values) t: _prefs.rest(t.id),
-  };
+  Rests get _rests => Rests(LearnedRests.of(_state), _prefs.restByHand);
+
+  Map<Tier, int> get _restTargets => _rests.targets;
 
   @override
   void initState() {
@@ -282,7 +283,13 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
 
   void _startRest(Exercise ex, int setIndex) {
     final sec =
-        Commands.restSec(ex.tier, ex.scheme.reps, _restTargets) ??
+        Commands.restSec(
+          ex.tier,
+          ex.scheme.reps,
+          _restTargets,
+          exercise: ex.id,
+          custom: _rests.custom,
+        ) ??
         ex.tier.defaultRestSec;
     final end = (_now.epochSecond + sec) * 1000;
     final label = restLabel(ex, setIndex);
@@ -428,6 +435,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       _restTargets,
       rpe: rpe,
       right: right,
+      customRest: _rests.custom,
     );
     final written = await _emit([
       if (set.isNotEmpty && w != ex.weight && neverLogged(before, ex.id))
@@ -457,6 +465,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       _restTargets,
       sets: n,
       right: right,
+      customRest: _rests.custom,
     ),
   );
 
@@ -506,7 +515,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       _emit(Commands.endTop(_state, _now, Commands.sessionDurationSec.first));
       return;
     }
-    final est = Commands.topDurationSec(lines);
+    final est = topEstimateSec(_state, lines);
     _open(_TopFinish(est, est, topUnlogged(_state, added)));
   }
 
@@ -522,7 +531,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       Commands.endTop(
         _state,
         at,
-        Commands.topDurationSec([for (final s in a.sets.values) s.event]),
+        topEstimateSec(_state, [for (final s in a.sets.values) s.event]),
       ),
       at: at,
     );
@@ -658,6 +667,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     estimateSec: s.estimateSec,
     durationSec: s.durationSec,
     unlogged: s.unlogged,
+    usualMin: activeUsualMinutes(_state),
     onDuration: (sec) => _open(_TopFinish(s.estimateSec, sec, s.unlogged)),
     onSave: () => _confirm(s),
   );

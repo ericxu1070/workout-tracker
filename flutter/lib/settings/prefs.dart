@@ -146,6 +146,10 @@ final class Prefs {
   int rest(String tier) => _get(_p, 'rest_$tier', restDefaults[tier]!);
   void setRest(String tier, int sec) => _set(_p, 'rest_$tier', sec);
 
+  /// The rest set by hand for a tier id or a custom band key
+  /// (`Rests.bandKey`); null while it is left on its default.
+  int? restByHand(String key) => _get<int?>(_p, 'rest_$key', null);
+
   String? get folderUri => _get<String?>(_p, 'folder_uri', null);
   set folderUri(String? v) => _set(_p, 'folder_uri', v);
 
@@ -347,6 +351,10 @@ final class Prefs {
   int get workoutReminderMinutes =>
       _get(_p, 'workout_reminder_minutes', 17 * 60);
   set workoutReminderMinutes(int v) => _set(_p, 'workout_reminder_minutes', v);
+
+  /// Whether the workout reminder's time was set by hand, which the learned
+  /// time never moves.
+  bool get workoutReminderSetByHand => _p['workout_reminder_minutes'] != null;
 
   int get stretchReminderMinutes =>
       _get(_p, 'stretch_reminder_minutes', 20 * 60);
