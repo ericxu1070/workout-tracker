@@ -9,6 +9,7 @@ import '../log/rhythm.dart';
 import '../log/water.dart';
 import '../remind/habit.dart' show LocalTime;
 import '../log/commands.dart';
+import '../log/picks.dart';
 import '../log/time.dart';
 import '../platform/features.dart';
 import '../settings/prefs.dart' hide Mode, Tint, Theme;
@@ -58,7 +59,12 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late bool _moreShown = _more.any(
-    (r) => r.$1 == widget.nav.model.prefs.stretchRoutine,
+    (r) =>
+        r.$1 ==
+        defaultRoutine(
+          widget.nav.model.prefs.stretchRoutineChosen,
+          widget.nav.model.state,
+        ),
   );
 
   SettingsNav get nav => widget.nav;
@@ -202,7 +208,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             first: false,
             value: _routines
                 .firstWhere(
-                  (r) => r.$1 == prefs.stretchRoutine,
+                  (r) =>
+                      r.$1 ==
+                      defaultRoutine(
+                        prefs.stretchRoutineChosen,
+                        nav.model.state,
+                      ),
                   orElse: () => _routines.first,
                 )
                 .$2,
@@ -514,7 +525,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   List<Widget> _stretching(BuildContext context) {
     final current = _routines
         .firstWhere(
-          (r) => r.$1 == prefs.stretchRoutine,
+          (r) =>
+              r.$1 ==
+              defaultRoutine(prefs.stretchRoutineChosen, nav.model.state),
           orElse: () => _routines.first,
         )
         .$1;

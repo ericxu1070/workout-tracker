@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/cardio/cardio_screen.dart';
 import 'package:repsilon/log/events.dart';
@@ -5,6 +6,7 @@ import 'package:repsilon/ui/theme.dart';
 
 import '../stretch_ui/harness.dart' show app, surface, whole;
 import 'fixtures.dart';
+import 'picks_test.dart' show rowed;
 
 void main() {
   final shots = [
@@ -40,6 +42,32 @@ void main() {
       await expectLater(
         find.byType(CardioScreen),
         matchesGoldenFile('goldens/cardio-edit-$name.png'),
+      );
+    });
+
+    testWidgets('cardio picks $name', (tester) async {
+      await show(tester, Recorder(() => now, rowed));
+      await expectLater(
+        find.byType(CardioScreen),
+        matchesGoldenFile('goldens/cardio-picks-$name.png'),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Log past session'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log past session').last);
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CardioScreen),
+        matchesGoldenFile('goldens/cardio-picks-recent-$name.png'),
+      );
+      await tester.tap(find.text('Rowing machine').at(1));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CardioScreen),
+        matchesGoldenFile('goldens/cardio-picks-past-$name.png'),
       );
     });
 

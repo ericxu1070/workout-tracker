@@ -7,6 +7,7 @@ import '../engine/programs.dart' show Slot;
 import '../log/events.dart';
 import '../log/load.dart';
 import '../log/muscles.dart' show Muscle;
+import '../log/picks.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
@@ -54,35 +55,35 @@ bool matches(String query, String name, String id) {
   return fold(name).contains(q) || fold(id).contains(q);
 }
 
-/// Exercises logged before, newest first.
-List<String> recentExercises(AppState state, [int limit = 8]) => {
-  for (final s in state.records.reversed)
-    for (final x in s.sets) x.exercise,
-}.take(limit).toList();
-
 int _within(int n, Range r) => n < r.first
     ? r.first
     : n > r.last
     ? r.last
     : n;
 
-/// The sets a quick log starts at: one, as a one-off set is logged one at a
-/// time (Eric 2026-12-16).
+/// The sets a quick log of an exercise never quick-logged starts at: one,
+/// as a one-off set is logged one at a time (Eric 2026-12-16).
 const quickSetsDefault = 1;
 
-/// What a quick log of [exercise] starts from, at [quickSetsDefault] sets:
-/// its last logged reps and weight (added weight or help for a bodyweight
-/// move, as typed), or 10 reps and none. A hold's reps are seconds, 30 when
-/// none is logged.
-(int, int?) quickDefaults(AppState state, String exercise) {
+/// What a quick log of [exercise] starts from: its last quick log's sets,
+/// reps and weight (ADR 100); else [quickSetsDefault] sets at its last
+/// logged reps and weight (added weight or help for a bodyweight move, as
+/// typed), or 10 reps and none. A hold's reps are seconds, 30 when none is
+/// logged.
+(int, int, int?) quickDefaults(AppState state, String exercise) {
+  final quick = lastQuickSets(state, exercise);
+  final sets = _within(
+    quick.isEmpty ? quickSetsDefault : quick.length,
+    Commands.quickSets,
+  );
   final hold = state.builtins.hold(exercise);
-  for (final s in state.records.reversed) {
-    final last = s.sets
-        .where((x) => x.exercise == exercise && x.done)
-        .firstOrNull;
+  for (final s
+      in quick.isEmpty ? state.records.reversed.map((r) => r.sets) : [quick]) {
+    final last = s.where((x) => x.exercise == exercise && x.done).firstOrNull;
     if (last == null) continue;
     final w = last.addedLb?.abs().toInt() ?? last.weight;
     return (
+      sets,
       _within(
         last.left ?? last.count,
         hold ? Commands.quickSeconds : Commands.quickReps,
@@ -90,7 +91,7 @@ const quickSetsDefault = 1;
       w == 0 ? null : w,
     );
   }
-  return (hold ? 30 : 10, null);
+  return (sets, hold ? 30 : 10, null);
 }
 
 /// The Swap sheet's chips for [ex]: its primary muscles, then the other
@@ -110,10 +111,13 @@ const quickSetsDefault = 1;
   return (chips: chips, own: own.isEmpty ? chips.toSet() : own.toSet());
 }
 
-/// [ids]' names in the order they fit a swap of [ex]: the more primary
-/// muscles a move shares with [ex] the sooner, then one whose equipment the
-/// program already uses, then the catalog's order (ADR 88).
+/// [ids]' names in the order they fit a swap of [ex]: one the slot was
+/// swapped to before first, the most swaps first (ADR 100); then the more
+/// primary muscles a move shares with [ex] the sooner; among those, one
+/// logged often first (ADR 100), then one whose equipment the program
+/// already uses, then the catalog's order (ADR 88).
 List<String> bySwapFit(AppState state, Exercise ex, Iterable<String> ids) {
+  final picks = swapPicks(state, (ex.swappedFrom ?? ex.id, ex.tier));
   final own =
       (state.builtins.targets(ex.swappedFrom ?? ex.id)?.primary ??
               const <Muscle>[])
@@ -123,21 +127,28 @@ List<String> bySwapFit(AppState state, Exercise ex, Iterable<String> ids) {
       for (final s in state.slots(state.program, d)) state.builtins.gear(s.ex),
   };
   final order = {for (final (i, id) in state.moves.keys.indexed) id: i};
-  (int, int, int) fit(String id) => (
-    -(state.builtins.targets(id)?.primary ?? const <Muscle>[])
-        .where(own.contains)
-        .length,
-    gear.contains(state.builtins.gear(id)) ? 0 : 1,
-    order[id] ?? order.length,
-  );
+  List<int> fit(String id) {
+    final (swapped, swaps) = swappedFirst(picks, id);
+    final (often, times) = loggedFirst(picks, id);
+    return [
+      swapped,
+      swaps,
+      -(state.builtins.targets(id)?.primary ?? const <Muscle>[])
+          .where(own.contains)
+          .length,
+      often,
+      times,
+      gear.contains(state.builtins.gear(id)) ? 0 : 1,
+      order[id] ?? order.length,
+    ];
+  }
+
   final keyed = [for (final id in ids) (id, fit(id))]
     ..sort((a, b) {
-      final (x, y) = (a.$2, b.$2);
-      return x.$1 != y.$1
-          ? x.$1 - y.$1
-          : x.$2 != y.$2
-          ? x.$2 - y.$2
-          : x.$3 - y.$3;
+      for (final (i, x) in a.$2.indexed) {
+        if (x != b.$2[i]) return x - b.$2[i];
+      }
+      return 0;
     });
   return [for (final (id, _) in keyed) state.name(id)];
 }
@@ -195,6 +206,7 @@ List<Widget> swapSheet(
   ];
   final events = Commands.swap(state, ex, q, keepSets: true);
   final creates = events.any((e) => e is ExerciseDefine);
+  final learned = swapPicks(state, (ex.swappedFrom ?? ex.id, ex.tier));
   return [
     SheetTitle('Swap ${ex.name.toLowerCase()}'),
     SearchField(
@@ -218,7 +230,14 @@ List<Widget> swapSheet(
             SmallPill('Show all exercises', () => onFilter(const {})),
         ],
       ),
-    Suggestions(picks, confirm),
+    Suggestions(
+      picks,
+      confirm,
+      tags: {
+        for (final m in state.moves.values)
+          if (oftenPicked(learned, m.id)) m.name: 'You often pick this',
+      },
+    ),
     PillButton(
       q.isEmpty
           ? 'Swap exercise'
@@ -266,7 +285,7 @@ class _AddExerciseSheetState extends State<AddExerciseSheet> {
     final p = RepsilonTheme.of(context);
     final AddExerciseSheet(:state, :exclude, :onSelect, :onCreate) = widget;
     final recents = [
-      for (final id in recentExercises(state))
+      for (final id in pickedExercises(state))
         if (!exclude.contains(id)) id,
     ];
     final all = [
@@ -468,11 +487,10 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
   void initState() {
     super.initState();
     if (widget.exercise case final id?) {
-      final (r, w) = quickDefaults(widget.state, id);
-      _fill(
-        widget.state.name(id),
-        widget.single ? (1, 1, w) : (quickSetsDefault, r, w),
-      );
+      final (n, r, w) = quickDefaults(widget.state, id);
+      _fill(widget.state.name(id), widget.single ? (1, 1, w) : (n, r, w));
+    } else if (lastQuickLog(widget.state) case final id?) {
+      _fill(widget.state.name(id), quickDefaults(widget.state, id));
     }
   }
 
@@ -530,8 +548,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
         state: state,
         title: 'Quick log',
         onSelect: (id) {
-          final (r, w) = quickDefaults(state, id);
-          _start(state.name(id), (quickSetsDefault, r, w));
+          _start(state.name(id), quickDefaults(state, id));
         },
         onDismiss: () =>
             _name == null ? widget.onClose() : setState(() => _picking = false),
