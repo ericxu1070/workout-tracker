@@ -657,13 +657,32 @@ final class SetupDraft extends ChangeNotifier {
       typedFiveRms(fiveRms, programLifts(state)) ?? const {};
 
   /// What [slot] of [state]'s program starts at: its weight changed by
-  /// hand, else from its lift's 5RM typed, else light.
+  /// hand, else from its lift's 5RM typed, else light; a 5/3/1 lift's
+  /// supplemental sets at their share of the training max its top set
+  /// starts from.
   int weightOf(AppState state, Slot slot) {
     final ex = state.exercise(slot);
+    if ((slot.plan, ex.week) case (
+      MaxPlan(top: false, :final percents),
+      final week?,
+    )) {
+      for (final d in state.program.days) {
+        for (final top in state.slots(state.program, d)) {
+          if ((top.ex, top.plan)
+              case (final ex, MaxPlan(top: true, percents: final ps))
+              when ex == slot.ex) {
+            return Wendler.share(
+              Wendler.fromShare(weightOf(state, top), ps[week]),
+              percents[week],
+            );
+          }
+        }
+      }
+    }
     final rm = typed(state)[Lift.of(slot.ex)];
     return weights[Commands.weightKey(slot.ex, ex.tier)] ??
         (rm == null
-            ? Commands.firstWeight(state.builtins, slot.ex)
+            ? Commands.lightWeight(state, ex)
             : Commands.fromFiveRm(ex, rm));
   }
 

@@ -2202,7 +2202,9 @@ class BottomBar extends StatelessWidget {
                         children: [
                           for (final c in children)
                             Expanded(
-                              flex: wraps ? (widthOf(c) * 10).round() : 1,
+                              flex: wraps
+                                  ? ((widthOf(c) + Space.xl * 2) * 10).round()
+                                  : 1,
                               child: c,
                             ),
                         ],

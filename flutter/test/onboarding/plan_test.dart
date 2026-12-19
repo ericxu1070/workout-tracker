@@ -40,7 +40,6 @@ void main() {
       'time\'s days, and its lifting as fitted to the place, warm-ups '
       'included, and cardio fit its hours; Leaner and no goal hold cardio, '
       'no goal hard cardio', () {
-    final weeks = <String, String>{};
     final misses = <String>[];
     for (final level in Level.values) {
       for (final aim in [null, ...Aim.values]) {
@@ -81,12 +80,6 @@ void main() {
               isTrue,
               reason: why,
             );
-            if (place == Place.gym) {
-              weeks['${level.name} ${aim?.name ?? 'none'} ${t.name}'] =
-                  '${plan.program} ${plan.perWeek}'
-                  '${plan.cardioDays > 0 ? ' + ${plan.cardioDays}x${plan.cardioMin}' : ''}'
-                  ' = $total';
-            }
           }
         }
       }
@@ -101,7 +94,6 @@ void main() {
       ));
     }
     expect(misses, isEmpty);
-    print(weeks.entries.map((e) => '${e.key}: ${e.value}').join('\n'));
   });
 
   test('a workout\'s minutes count its warm-up', () {

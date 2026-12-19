@@ -7,6 +7,7 @@ import '../account/account_model.dart';
 import '../account/account_rows.dart';
 import '../app/app_model.dart';
 import '../engine/plates.dart';
+import '../engine/program.dart';
 import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
@@ -1257,6 +1258,7 @@ class _StartingWeightsPageState extends State<StartingWeightsPage> {
     final slots = <String, Slot>{};
     for (final d in program.days) {
       for (final s in state.slots(program, d)) {
+        if (s.plan case MaxPlan(top: false)) continue;
         slots.putIfAbsent(
           Commands.weightKey(s.ex, state.exercise(s).tier),
           () => s,

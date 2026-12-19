@@ -246,8 +246,8 @@ void main() {
     await tapText(tester, 'Start fresh');
 
     step('Your level');
-    await tapText(tester, 'Noob · Lv 0');
-    expect(rig.prefs.level, 'noob');
+    await tapText(tester, 'Regular · Lv 50');
+    expect(rig.prefs.level, 'regular');
     await tapText(tester, 'Continue');
 
     step('Your goal');
