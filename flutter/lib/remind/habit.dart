@@ -258,7 +258,7 @@ Zoned _zoned(Stamp at, OffsetOf offsetOf) => (
 
 /// The model [state]'s weigh-ins, stretches and workout starts and the
 /// [meals] photo times teach; a stretch whose time does not parse is left
-/// out.
+/// out, and a workout start keeps the offset it was logged at.
 HabitModel rebuildHabits(
   AppState state,
   Iterable<Stamp> meals,
@@ -270,7 +270,10 @@ HabitModel rebuildHabits(
       if (Stamp.tryParse(s.at) case final at?) _zoned(at, offsetOf),
   ],
   meals: [for (final m in meals) _zoned(m, offsetOf)],
-  workouts: [for (final w in state.workouts) _zoned(w.startedAt, offsetOf)],
+  workouts: [
+    for (final w in state.workouts)
+      _zoned(w.startedAt, (_) => w.startedAt.offset),
+  ],
 );
 
 extension Stretched on AppState {
