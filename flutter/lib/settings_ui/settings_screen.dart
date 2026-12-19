@@ -770,7 +770,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return StepRow(
       'Cup',
       shown,
-      tag: prefs.waterCupSetMl == null && usual != null ? 'Usually' : null,
+      tag: prefs.waterCupSetMl == null && usual != null
+          ? 'Usually $shown'
+          : null,
       alike: const ['Cardio each week', 'Water each day'],
       glyph: Glyph.droplet,
       first: true,
@@ -890,7 +892,9 @@ class ReminderRows extends StatelessWidget {
         t.label,
         t.minutes,
         () => onTime(t.set, t.minutes),
-        usual: t.usual,
+        tag: t.usual
+            ? 'Usually ${Fmt.clockTime(t.minutes ~/ 60, t.minutes % 60)}'
+            : null,
       ),
   ];
 

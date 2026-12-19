@@ -302,8 +302,6 @@ class StepRow extends StatelessWidget {
 
   final String label;
   final String value;
-
-  /// A fact under the label, such as "Usually" for a learned value.
   final String? tag;
   final bool first;
   final double valueWidth;
@@ -333,24 +331,17 @@ class StepRow extends StatelessWidget {
       ],
     );
     final lead = glyph == null ? 0.0 : Sizes.icon + Space.sm;
-    final name = switch (tag) {
+    final named = switch (glyph) {
       null => Txt(label, TextStyles.body),
-      final t => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: Space.xs,
-        children: [Txt(label, TextStyles.body), Tag(t)],
-      ),
-    };
-    final text = switch (glyph) {
-      null => name,
       final g => Row(
         spacing: Space.sm,
         children: [
           GlyphIcon(g, color: RepsilonTheme.of(context).accent),
-          Expanded(child: name),
+          Expanded(child: Txt(label, TextStyles.body)),
         ],
       ),
     };
+    final text = _tagged(named, tag);
     return GroupRow(
       first: first,
       inset: Space.lg + lead,
@@ -368,6 +359,7 @@ class StepRow extends StatelessWidget {
               final fits = [
                 label,
                 ...alike,
+                ?tag,
               ].every((l) => textWidth(context, l, TextStyles.body) <= room);
               return fits
                   ? Row(
@@ -396,42 +388,38 @@ class StepRow extends StatelessWidget {
   }
 }
 
-/// A reminder's time in the accent, or "Usually TIME" while it is the one
-/// the app learned; a tap opens the time picker.
+/// [child] with [tag], a learned value, in a tag under it.
+Widget _tagged(Widget child, String? tag) => tag == null
+    ? child
+    : Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.xs,
+        children: [child, Tag(tag)],
+      );
+
+/// A reminder's time in the accent; a tap opens the time picker.
 class TimeRow extends StatelessWidget {
-  const TimeRow(
-    this.label,
-    this.minutes,
-    this.onTap, {
-    super.key,
-    this.usual = false,
-  });
+  const TimeRow(this.label, this.minutes, this.onTap, {super.key, this.tag});
 
   final String label;
   final int minutes;
   final VoidCallback onTap;
-  final bool usual;
+  final String? tag;
 
   @override
-  Widget build(BuildContext context) {
-    final time = Fmt.clockTime(minutes ~/ 60, minutes % 60);
-    return GroupRow(
-      first: false,
-      onTap: onTap,
-      children: [
-        Expanded(child: Txt(label, TextStyles.body)),
-        const SizedBox(width: Space.sm),
-        if (usual)
-          Tag('Usually $time')
-        else
-          Txt(
-            time,
-            TextStyles.tabularOf(TextStyles.body),
-            color: RepsilonTheme.of(context).accent,
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => GroupRow(
+    first: false,
+    onTap: onTap,
+    children: [
+      Expanded(child: _tagged(Txt(label, TextStyles.body), tag)),
+      const SizedBox(width: Space.sm),
+      Txt(
+        Fmt.clockTime(minutes ~/ 60, minutes % 60),
+        TextStyles.tabularOf(TextStyles.body),
+        color: RepsilonTheme.of(context).accent,
+      ),
+    ],
+  );
 }
 
 /// Every preset program, each with its days, a check on [selected].
