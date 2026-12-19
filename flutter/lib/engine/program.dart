@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../log/exact.dart';
 import '../log/kotlin.dart';
 import 'cycle.dart';
@@ -436,9 +438,14 @@ abstract final class Wendler {
   static int fromFiveRm(int fiveRm) =>
       round5Of(Exact.int(fiveRm) * Exact.int(21) / Exact.int(20));
 
-  /// The weight [percent]% of [max] comes to.
-  static int share(int max, int percent) =>
-      round5Of(Exact.int(max) * Exact.int(percent) / Exact.int(100));
+  /// The empty bar, the least a 5/3/1 lift's barbell can hold.
+  static const bar = 45;
+
+  /// The weight [percent]% of [max] comes to, never under the [bar].
+  static int share(int max, int percent) => math.max(
+    bar,
+    round5Of(Exact.int(max) * Exact.int(percent) / Exact.int(100)),
+  );
 
   /// The training max whose [percent]% comes nearest [weight].
   static int fromShare(int weight, int percent) =>

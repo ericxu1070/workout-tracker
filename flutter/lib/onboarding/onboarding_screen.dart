@@ -965,6 +965,16 @@ class PlanWeek extends StatelessWidget {
                               TextStyles.footnote,
                               color: p.fg2,
                             ),
+                          if (state
+                                  .slots(program, day)
+                                  .where((o) => o.ex == s.ex)
+                                  .length >
+                              1)
+                            Txt(
+                              state.exercise(s).scheme.display,
+                              TextStyles.footnote,
+                              color: p.fg2,
+                            ),
                         ],
                       ),
                     ),

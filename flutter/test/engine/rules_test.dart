@@ -155,6 +155,11 @@ void main() {
       s = _fold(s, Commands.startProgram(s, const {}));
       expect(_ex(s, 'squat', 'squat').weight, 45);
       expect(s.custom[('squat', Wendler.key)]!.base, 55);
+      for (final day in s.program.days) {
+        for (final ex in s.exercisesOf(day).where((e) => e.plan is MaxPlan)) {
+          expect(ex.weight, greaterThanOrEqualTo(Wendler.bar), reason: ex.id);
+        }
+      }
       _day = 0;
       var g = _fold(AppState(), Commands.startProgram(AppState(), const {}));
       g = _workout(g, (ex) => ex.id == 'squat' ? [5, 5, 5, 5, 8] : null);

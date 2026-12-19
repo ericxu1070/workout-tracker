@@ -2141,10 +2141,10 @@ class _InTab extends InheritedWidget {
   bool updateShouldNotify(_InTab old) => old.media != media;
 }
 
-/// Two equal pills pinned to a screen's bottom over a hairline, each as
-/// wide as its label where a label would wrap in an equal half and both
-/// fit; above 130% text, or where a word of a label would break in its
-/// half, they stack, one a row, so each keeps its whole label.
+/// Two pills pinned to a screen's bottom over a hairline, in equal halves,
+/// or sharing the width by each label and its padding where a label would
+/// wrap in its half and both fit; above 130% text, or where a word of a
+/// label would break in its half, they stack, one a row, labels whole.
 class BottomBar extends StatelessWidget {
   const BottomBar({super.key, required this.children});
 

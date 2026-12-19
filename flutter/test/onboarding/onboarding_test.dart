@@ -102,7 +102,12 @@ Future<Rig> onPlan(
   SetupDraft(rig.prefs).apply(
     Commands.chooseProgram(
       rig.model.state,
-      planFor(Level.regular, Aim.of(goal), WeekTime.of(time)!, place).program,
+      planFor(
+        Level.values.byName(level),
+        Aim.of(goal),
+        WeekTime.of(time)!,
+        place,
+      ).program,
     ),
   );
   await launch(tester, rig);
@@ -246,8 +251,8 @@ void main() {
     await tapText(tester, 'Start fresh');
 
     step('Your level');
-    await tapText(tester, 'Regular · Lv 50');
-    expect(rig.prefs.level, 'regular');
+    await tapText(tester, 'Noob · Lv 0');
+    expect(rig.prefs.level, 'noob');
     await tapText(tester, 'Continue');
 
     step('Your goal');
@@ -267,12 +272,12 @@ void main() {
     await tapText(tester, 'Continue');
 
     step('Your plan');
-    expect(find.text('Upper, lower'), findsWidgets);
+    expect(find.text('Full body'), findsWidgets);
     await tapText(tester, 'Change workouts');
     expect(title('Which muscles?'), findsOneWidget);
     await tapText(tester, 'Calves');
     await walkDays(tester);
-    expect(find.text('My upper, lower'), findsWidgets);
+    expect(find.text('My full body'), findsWidgets);
     await tapText(tester, 'Starting weights');
     await tester.tap(find.bySemanticsLabel(RegExp('^Heavier ')).first);
     await settle(tester);
@@ -287,7 +292,7 @@ void main() {
     expect(rig.prefs.onboarding, Onboarding.done);
     expect(rig.prefs.setupDraft, isEmpty);
     expect(rig.model.state.started, isTrue);
-    expect(rig.model.state.program.name, 'My upper, lower');
+    expect(rig.model.state.program.name, 'My full body');
     expect(find.byType(WorkoutFlow), findsOneWidget);
     expect(find.textContaining('5RM'), findsNothing);
     expect(find.textContaining('Starting weight'), findsNothing);
@@ -592,6 +597,48 @@ void main() {
       await tapText(tester, 'Starting weights');
       expect(find.bySemanticsLabel('Squat 5-rep max'), findsOneWidget);
     });
+
+    for (final (level, goal, program, first) in [
+      (
+        'noob',
+        'loseWeight',
+        'bbr',
+        ['barbell_row 3x5+', 'bench 3x5+', 'squat 3x5+'],
+      ),
+      (
+        'hacker',
+        'stronger',
+        'wendler',
+        [
+          'ohp 1x5+',
+          'ohp 5x5',
+          'dip 3x12',
+          'chin_up 3x12',
+          'hanging_leg_raise 3x12',
+        ],
+      ),
+    ]) {
+      testWidgets('a $level\'s plan, $program, goes through Starting weights '
+          'to its first workout, which asks nothing', (tester) async {
+        final rig = await onPlan(tester, goal: goal, level: level);
+        expect(planned(rig).programId, program);
+        await tapText(tester, 'Starting weights');
+        await tapText(tester, 'Done');
+        await tapText(tester, 'Start first workout');
+        await settle(tester);
+        final state = rig.model.state;
+        expect(state.programId, program);
+        expect([
+          for (final e in state.sessionExercises()) '${e.id} ${e.scheme.label}',
+        ], first);
+        for (final day in state.program.days) {
+          expect(Commands.missingWeight(state, day), isNull);
+        }
+        expect(find.byType(WorkoutFlow), findsOneWidget);
+        expect(find.textContaining('5RM'), findsNothing);
+        expect(find.textContaining('Starting weight'), findsNothing);
+      });
+    }
   });
 
   testWidgets('onboarding.finish: Later ends setup on Home, the program '

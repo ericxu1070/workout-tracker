@@ -13,8 +13,8 @@ import '../settings_ui/harness.dart';
 /// answers so far a Regular who wants to get bigger in a normal week at the
 /// gym, the plan for them in the setup's own log; a [blank] step's own
 /// answer not given yet, the goal [goal] in place of Bigger, [time] in place
-/// of a normal week, or the place [place] in place of Gym, its home screen
-/// when [place] is a home one.
+/// of a normal week, the place [place] in place of Gym, or the level
+/// [level] in place of Regular, its home screen when [place] is a home one.
 WidgetBuilder stepPage(
   Host host,
   OnboardingStep step, {
@@ -22,14 +22,15 @@ WidgetBuilder stepPage(
   String goal = 'bulk',
   WeekTime time = WeekTime.normal,
   Place place = Place.gym,
+  Level level = Level.regular,
 }) {
   host.model.prefs
     ..onboarding = step.saved
-    ..level = blank && step == OnboardingStep.level ? null : 'regular'
+    ..level = blank && step == OnboardingStep.level ? null : level.name
     ..bodyGoal = blank && step == OnboardingStep.goals ? null : goal
     ..weekTime = blank && step == OnboardingStep.time ? null : time.name
     ..place = blank && step == OnboardingStep.place ? null : place.name;
-  final plan = planFor(Level.regular, Aim.of(goal), time, place);
+  final plan = planFor(level, Aim.of(goal), time, place);
   SetupDraft(host.model.prefs).apply(
     Commands.chooseProgram(
       host.model.state,
