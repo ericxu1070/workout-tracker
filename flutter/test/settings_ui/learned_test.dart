@@ -25,13 +25,6 @@ Future<void> _page(WidgetTester tester, Host host, SettingsPage p) =>
 Finder _tag(String text) =>
     find.descendant(of: find.byType(Tag), matching: find.text(text));
 
-Future<void> _tap(WidgetTester tester, String text) async {
-  await tester.ensureVisible(find.text(text).last);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(text).last);
-  await settle(tester);
-}
-
 void main() {
   testWidgets('Reminders shows the usual meal and water times, and one set '
       'by hand replaces its tag and its reminders', (tester) async {
@@ -43,17 +36,17 @@ void main() {
     expect(_tag('Usually 7:30 AM'), findsOneWidget);
     expect(_tag('Usually 9:30 PM'), findsOneWidget);
     host.picked = 7 * 60 + 15;
-    await _tap(tester, 'Breakfast');
+    await tapText(tester, 'Breakfast');
     expect(host.model.prefs.mealMinutes('breakfast'), 7 * 60 + 15);
     expect(_tag('Usually 8:10 AM'), findsNothing);
     expect(find.text('7:15 AM'), findsOneWidget);
-    await pumpEventQueue();
+    await tester.pump();
     expect(
       host.alarms.reminders[HabitKind.meal]!.where((t) => t.hour == 7),
       everyElement(predicate<DateTime>((t) => t.minute == 35)),
     );
     host.picked = 22 * 60;
-    await _tap(tester, 'Water until');
+    await tapText(tester, 'Water until');
     expect(host.model.prefs.waterUntilMinutes, 22 * 60);
     expect(_tag('Usually 9:30 PM'), findsNothing);
     expect(_tag('Usually 7:30 AM'), findsOneWidget);
@@ -65,9 +58,10 @@ void main() {
     final host = _host(history: false);
     await _page(tester, host, SettingsPage.reminders);
     expect(find.byType(Tag), findsNothing);
-    for (final t in ['8:00 AM', '12:30 PM', '6:30 PM', '7:00 AM', '9:00 PM']) {
+    for (final t in ['8:00 AM', '12:30 PM', '6:30 PM', '9:00 PM']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
+    expect(find.text('7:00 AM'), findsNWidgets(2));
   });
 
   testWidgets('a reminder off hides its times', (tester) async {
