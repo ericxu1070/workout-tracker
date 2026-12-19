@@ -17,6 +17,7 @@ import '../ui/icons.dart';
 import '../ui/theme.dart';
 import '../ui/format.dart';
 import '../workout/pickers.dart' show OnQuickLog;
+import '../workout/upcoming.dart' show WorkoutLength;
 import 'muscles_card.dart';
 import 'week_numbers.dart';
 import 'year_activity.dart';
@@ -354,6 +355,7 @@ class _TodayCard extends StatelessWidget {
         children: [
           Txt('Next workout', TextStyles.footnote, color: p.fg2),
           Txt(day.title, TextStyles.title3),
+          WorkoutLength(state, state.program, day),
           Txt(exercises.map((e) => e.name).join(', '), TextStyles.body),
           if (muscles.isNotEmpty)
             Txt(

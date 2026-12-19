@@ -1,12 +1,13 @@
 import 'package:flutter/widgets.dart';
 
 import '../app/mirror.dart';
-import '../app/reminders.dart' show fixedMealMinutes;
+import '../app/reminders.dart' show fixedMealMinutes, usualWorkoutTime;
 import '../engine/cycle.dart';
 import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../food/food_log.dart' show MealGroup;
 import '../food/usual.dart';
+import '../log/rhythm.dart';
 import '../log/water.dart';
 import '../log/commands.dart';
 import '../log/picks.dart';
@@ -140,6 +141,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               valueListenable: nav.allowed,
               builder: (context, allowed, _) => ReminderRows(
                 prefs: prefs,
+                usualWorkout: usualWorkoutTime(
+                  nav.model.state,
+                  nav.model.offsetOf,
+                ),
                 allowed: allowed,
                 onReminder: nav.reminder,
                 onTime: (set, minutes) => nav.time(context, set, minutes),
@@ -416,27 +421,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
   List<Widget> _lifting() {
     final plates = prefs.plates;
     void setPlates(Plates v) => _set((p) => p.plates = v);
-    final rests = [Tier.t1, Tier.t2, Tier.t3, Tier.cycle];
+    final state = nav.model.state;
+    final learned = LearnedRests.of(state);
+    final rests = Rests(learned, prefs.restByHand);
+    final custom = state.program.days.any(
+      (d) => state.slots(state.program, d).any((s) => s.tier == Tier.custom),
+    );
+    final rows = [
+      for (final t in [Tier.t1, Tier.t2, Tier.t3, Tier.cycle])
+        (t.id, t.label, rests.tier(t), learned.tiers[t]),
+      if (custom)
+        for (final (band, label) in [
+          (180, '1 to 5 reps'),
+          (120, '6 to 10 reps'),
+          (90, '11+ reps'),
+        ])
+          (Rests.bandKey(band), label, rests.band(band), learned.bands[band]),
+    ];
     return [
       const GroupHeader('Rest timer'),
       Group(
         children: [
-          for (final (i, tier) in rests.indexed)
-            () {
-              final v = prefs.rest(tier.id);
-              return StepRow(
-                tier.label,
-                Fmt.clock(v),
-                first: i == 0,
-                valueWidth: 96,
-                less: 'Shorter ${tier.label} rest',
-                more: 'Longer ${tier.label} rest',
-                onLess: () =>
-                    _set((p) => p.setRest(tier.id, (v - 15).clamp(15, 600))),
-                onMore: () =>
-                    _set((p) => p.setRest(tier.id, (v + 15).clamp(15, 600))),
-              );
-            }(),
+          for (final (i, (key, label, v, usual)) in rows.indexed)
+            StepRow(
+              label,
+              Fmt.clock(v),
+              first: i == 0,
+              valueWidth: 96,
+              less: 'Shorter $label rest',
+              more: 'Longer $label rest',
+              tag: usual == null ? null : 'Usually ${Fmt.clock(usual)}',
+              onLess: () =>
+                  _set((p) => p.setRest(key, (v - 15).clamp(15, 600))),
+              onMore: () =>
+                  _set((p) => p.setRest(key, (v + 15).clamp(15, 600))),
+            ),
           ToggleRow(
             'Rest alerts',
             prefs.restAlerts,
@@ -866,6 +885,7 @@ class ReminderRows extends StatelessWidget {
   const ReminderRows({
     super.key,
     required this.prefs,
+    this.usualWorkout,
     required this.allowed,
     required this.onReminder,
     required this.onTime,
@@ -875,6 +895,7 @@ class ReminderRows extends StatelessWidget {
   });
 
   final Prefs prefs;
+  final LocalTime? usualWorkout;
   final bool allowed;
   final void Function(void Function(Prefs, bool) set, bool on) onReminder;
   final void Function(void Function(Prefs, int) set, int minutes) onTime;
@@ -921,14 +942,20 @@ class ReminderRows extends StatelessWidget {
               spoken: 'Workout reminder',
             ),
             if (p.workoutReminder)
-              TimeRow(
-                'Workout time',
-                p.workoutReminderMinutes,
-                () => onTime(
-                  (p, v) => p.workoutReminderMinutes = v,
-                  p.workoutReminderMinutes,
-                ),
-              ),
+              () {
+                final usual = usualWorkout;
+                final minutes = p.workoutReminderSetByHand || usual == null
+                    ? p.workoutReminderMinutes
+                    : usual.hour * 60 + usual.minute;
+                return TimeRow(
+                  'Workout time',
+                  minutes,
+                  () => onTime((p, v) => p.workoutReminderMinutes = v, minutes),
+                  tag: usual == null
+                      ? null
+                      : 'Usually ${Fmt.clockTime(usual.hour, usual.minute)}',
+                );
+              }(),
             ToggleRow(
               'Weigh-in',
               p.weighInReminder,

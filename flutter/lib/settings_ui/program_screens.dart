@@ -13,6 +13,7 @@ import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../workout/format.dart';
 import '../workout/pickers.dart';
+import '../workout/upcoming.dart' show WorkoutLength;
 import 'rows.dart';
 import 'settings_nav.dart';
 
@@ -135,6 +136,14 @@ class _DaysScreenState extends State<DaysScreen> {
                         first: ids.isEmpty,
                       ),
                     ],
+                  ),
+                if (!_editing)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: Space.lg,
+                      top: Space.sm,
+                    ),
+                    child: WorkoutLength(state, program, day),
                   ),
               ];
             }(),
@@ -382,6 +391,8 @@ class _SplitDayScreenState extends State<SplitDayScreen> {
             ),
           ),
           Semantics(header: true, child: Txt(day.title, TextStyles.largeTitle)),
+          const SizedBox(height: Space.xs),
+          WorkoutLength(state, split, day),
           const SizedBox(height: Space.xxl),
           if (_editing) ...[
             if (day.slots.isNotEmpty) ...[

@@ -2,11 +2,17 @@ import '../food/food_log.dart';
 import '../food/usual.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
+import '../log/rhythm.dart';
 import '../log/time.dart';
 import '../log/water.dart';
 import '../remind/habit.dart';
 import '../settings/prefs.dart';
-import '../workout/upcoming.dart';
+
+/// The time the user usually starts a workout, once 3 workouts teach it.
+LocalTime? usualWorkoutTime(AppState state, OffsetOf offsetOf) {
+  final ema = rebuildHabits(state, const [], offsetOf).workout;
+  return ema.allN < 3 ? null : minutesFrom4amToTime(ema.allMean);
+}
 
 /// How many days ahead the reminder times reach (ADR 38).
 const reminderDays = 14;
@@ -51,9 +57,9 @@ List<LocalTime> mealReminderTimes(HabitModel habits, Day day, Prefs prefs) {
 /// times `HabitAlarm.kt` picks one at a time, each left out when the check
 /// the Kotlin app makes as it fires would hold it back if nothing more were
 /// logged: today's weigh-in or stretch is in, a meal was eaten near it,
-/// water is on pace, a workout was started that day. Workouts fall on the
-/// program's weekdays, else on its likely days. A kind that is off gets
-/// none.
+/// water is on pace, anything was trained that day ([trainedOn]). Workouts
+/// fall on [likelyDays], at the time set by hand, else the usual start time
+/// on that weekday once 3 workouts teach it. A kind that is off gets none.
 Map<HabitKind, List<DateTime>> reminderTimes(
   AppState state,
   List<Stamp> meals,
@@ -137,21 +143,18 @@ Map<HabitKind, List<DateTime>> reminderTimes(
   }
 
   List<DateTime> workoutTimes() {
-    final weekdays = state.program.weekdays;
+    final last = today.plusDays(reminderDays);
     final days = {
-      if (weekdays == null)
-        ...likelyDays(state, today, state.program.workoutsAWeek * 2 + 1)
-      else
-        for (var i = 0; i <= reminderDays; i++)
-          if (weekdays.contains(today.plusDays(i).dayOfWeek)) today.plusDays(i),
+      for (final d in likelyDays(state, today, reminderDays + 1))
+        if (!d.isAfter(last)) d,
     };
-    final at = prefs.workoutReminderMinutes;
-    final fixed = [(hour: at ~/ 60, minute: at % 60)];
+    final minutes = prefs.workoutReminderMinutes;
+    final at = prefs.workoutReminderSetByHand
+        ? (Day _) => [(hour: minutes ~/ 60, minute: minutes % 60)]
+        : learned(HabitKind.workout, minutes);
     return ahead(
-      daily((d) => days.contains(d) ? fixed : const []),
-      (at) =>
-          !state.workouts.any((w) => w.startedAt.toLocalDate() == at.date) &&
-          state.active?.startedAt.toLocalDate() != at.date,
+      daily((d) => days.contains(d) ? at(d) : const []),
+      (at) => !trainedOn(state, at.date),
     );
   }
 

@@ -63,6 +63,9 @@ abstract final class Fmt {
     'Dec',
   ];
 
+  /// Mon, for a [Day.dayOfWeek].
+  static String weekday(int dayOfWeek) => _weekdays[dayOfWeek - 1];
+
   /// 7:02 AM.
   static String clockTime(int hour, int minute) {
     final h = hour % 12 == 0 ? 12 : hour % 12;

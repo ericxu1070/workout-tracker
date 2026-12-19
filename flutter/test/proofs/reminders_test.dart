@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/reminders.dart';
+import 'package:repsilon/engine/cycle.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/app_state.dart';
@@ -52,6 +53,73 @@ void main() {
         final times = reminderTimes(state, const [], prefs, n, offsetOf);
         final origin = DateTime.utc(base.year, base.month, base.day);
         expect(times[HabitKind.weighIn], [
+          for (final m in want.cast<int>()) origin.add(Duration(minutes: m)),
+        ], reason: '$minute $now $done');
+      }
+    });
+
+    test('the workout reminder skips a day with a Quick log set or cardio '
+        'when the Lean model says, $zone (Eric 2026-12-18)', () {
+      final rows = (leanVectors('reminders')['fixed']! as List)
+          .cast<List<Object?>>();
+      final setUp = AppState.fold([
+        for (final (i, e) in started.indexed)
+          Entry(i + 1, Stamp(base.minusDays(1), 0, pst), e),
+      ]);
+      final everyDay = Commands.saveProgram(
+        setUp,
+        Program(
+          '',
+          'Mine',
+          [
+            ProgramDay('a', 'Workout A', [
+              Slot('bench', Tier.custom, Wave(3, [5, 5, 5]), WeightPlan(0, 5)),
+            ]),
+          ],
+          null,
+          const [1, 2, 3, 4, 5, 6, 7],
+        ),
+        use: true,
+      );
+      for (final [minute as int, now as int, done as List, want as List]
+          in rows) {
+        final n = Stamp(base.plusDays(now ~/ 1440), now % 1440 * 60, pst);
+        final entries = <(Stamp, Event)>[
+          for (final e in [...started, ...everyDay])
+            (Stamp(base.minusDays(1), 0, pst), e),
+          for (final d in done.cast<int>())
+            if (Stamp(base.plusDays(d), 12 * 3600, pst) case final noon)
+              d.isEven
+                  ? (
+                      noon,
+                      OneOff(
+                        id: 'o$d',
+                        exercise: 'bench',
+                        setIndex: 1,
+                        actualReps: 10,
+                        weight: 95,
+                      ),
+                    )
+                  : (
+                      noon,
+                      CardioLogged(
+                        entryId: 'c$d',
+                        activity: 'run',
+                        name: 'Run',
+                        startedAt: noon.format(),
+                        durationSec: 1800,
+                      ),
+                    ),
+        ];
+        final state = AppState.fold([
+          for (final (i, (ts, e)) in entries.indexed) Entry(i + 1, ts, e),
+        ]);
+        final prefs = Prefs(MemoryStore())
+          ..workoutReminder = true
+          ..workoutReminderMinutes = minute;
+        final times = reminderTimes(state, const [], prefs, n, offsetOf);
+        final origin = DateTime.utc(base.year, base.month, base.day);
+        expect(times[HabitKind.workout], [
           for (final m in want.cast<int>()) origin.add(Duration(minutes: m)),
         ], reason: '$minute $now $done');
       }
