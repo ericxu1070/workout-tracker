@@ -10,6 +10,7 @@ import '../log/body_weight.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/store.dart';
+import '../log/rhythm.dart';
 import '../log/time.dart';
 import '../platform/alarms.dart';
 import '../platform/fake_alarms.dart';
@@ -309,7 +310,7 @@ final class AppModel extends ChangeNotifier {
         _state.hasWeighIn(now().date)) {
       unawaited(alarms.dismissReminder(HabitKind.weighIn));
     }
-    if (_state.active != null && before.active == null) {
+    if (trainedOn(_state, now().date) && !trainedOn(before, now().date)) {
       unawaited(alarms.dismissReminder(HabitKind.workout));
     }
     unawaited(_remind());
