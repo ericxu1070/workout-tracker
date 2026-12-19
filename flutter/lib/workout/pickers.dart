@@ -66,7 +66,7 @@ int _within(int n, Range r) => n < r.first
 const quickSetsDefault = 1;
 
 /// What a quick log of [exercise] starts from: the sets of its last quick
-/// log, else [quickSetsDefault] (ADR 93); its last logged reps and weight
+/// log, else [quickSetsDefault] (ADR 100); its last logged reps and weight
 /// (added weight or help for a bodyweight move, as typed), or 10 reps and
 /// none. A hold's reps are seconds, 30 when none is logged.
 (int, int, int?) quickDefaults(AppState state, String exercise) {
@@ -111,9 +111,9 @@ const quickSetsDefault = 1;
 }
 
 /// [ids]' names in the order they fit a swap of [ex]: one the slot was
-/// swapped to before first, the most swaps first (ADR 93); then the more
+/// swapped to before first, the most swaps first (ADR 100); then the more
 /// primary muscles a move shares with [ex] the sooner; among those, one
-/// logged often first (ADR 93), then one whose equipment the program
+/// logged often first (ADR 100), then one whose equipment the program
 /// already uses, then the catalog's order (ADR 88).
 List<String> bySwapFit(AppState state, Exercise ex, Iterable<String> ids) {
   final picks = swapPicks(state, (ex.swappedFrom ?? ex.id, ex.tier));

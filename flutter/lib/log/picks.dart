@@ -13,7 +13,7 @@ import 'stats.dart';
 import 'time.dart';
 
 /// The workouts and quick logs an exercise is in before the app says the
-/// user picks it often (ADR 93).
+/// user picks it often (ADR 100).
 const oftenLogged = 3;
 
 /// The finished workouts that ended with a slot swapped to one exercise

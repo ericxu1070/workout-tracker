@@ -1,4 +1,4 @@
-# 93. The app learns which exercises, activities and routines you pick
+# 100. The app learns which exercises, activities and routines you pick
 
 Status: Accepted (Eric, 2026-12-18). Flutter port only.
 

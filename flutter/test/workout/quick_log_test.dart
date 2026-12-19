@@ -61,7 +61,7 @@ Future<void> sheet(
 
 void main() {
   testWidgets('opened on an exercise, it starts from the sets of its last '
-      'quick log and its last reps and weight (ADR 93)', (tester) async {
+      'quick log and its last reps and weight (ADR 100)', (tester) async {
     final h = squatted();
     await sheet(tester, h, exercise: 'squat');
     expect(find.text('Squat', findRichText: true), findsOneWidget);

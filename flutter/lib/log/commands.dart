@@ -186,7 +186,7 @@ abstract final class Commands {
           : lightWeight(state, ex, plates));
 
   /// Where [ex], never logged, starts: from the user's lifts most like it
-  /// ([relatedWeight], ADR 93), else at its [firstWeight].
+  /// ([relatedWeight], ADR 100), else at its [firstWeight].
   static int lightWeight(AppState state, Exercise ex, [Plates? plates]) =>
       relatedWeight(state, ex, plates ?? Plates()) ??
       firstWeight(state.builtins, ex.id);
