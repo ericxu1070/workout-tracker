@@ -15,6 +15,37 @@ void main() {
     ('light-graphite-320-200', Palettes.of(false, Tint.graphite), 320.0, 2.0),
   ];
   for (final (name, palette, width, scale) in shots) {
+    testWidgets('stretching usual $name', (tester) async {
+      surface(tester, width, 800);
+      await tester.pumpWidget(
+        app(
+          StretchScreen(
+            state: state,
+            today: today,
+            defaultId: 'limber-11',
+            usual: true,
+            onStart: (_) {},
+            onOpen: (_) {},
+            onNewRoutine: (_) {},
+          ),
+          palette: palette,
+          width: width,
+          scale: scale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.textContaining('You run this most', findRichText: true),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(StretchScreen),
+        matchesGoldenFile('goldens/stretching-usual-$name.png'),
+      );
+    });
+
     testWidgets('stretching $name', (tester) async {
       surface(tester, width, 800);
       await tester.pumpWidget(
