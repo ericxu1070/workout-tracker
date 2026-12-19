@@ -253,6 +253,8 @@ final class Kit {
     Recorder log, {
     PickTime? pickTime,
     bool noticeSeen = true,
+    int cupMl = 250,
+    bool cupUsual = false,
   }) => FoodScreen(
     state: log.state,
     now: () => clock,
@@ -274,6 +276,8 @@ final class Kit {
     },
     scanNoticeSeen: noticeSeen,
     onScanNoticeSeen: () => this.noticeSeen++,
+    cupMl: cupMl,
+    cupUsual: cupUsual,
   );
 
   /// Decodes every photo in the folder into the image cache, so they show
@@ -299,7 +303,15 @@ Widget food(
   Recorder log, {
   PickTime? pickTime,
   bool noticeSeen = true,
+  int cupMl = 250,
+  bool cupUsual = false,
 }) => Live(
   log,
-  (_) => kit.screen(log, pickTime: pickTime, noticeSeen: noticeSeen),
+  (_) => kit.screen(
+    log,
+    pickTime: pickTime,
+    noticeSeen: noticeSeen,
+    cupMl: cupMl,
+    cupUsual: cupUsual,
+  ),
 );

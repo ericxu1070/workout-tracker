@@ -24,7 +24,9 @@ enum MealGroup {
 
   final String label;
 
-  static MealGroup of(Stamp at) => switch (at.hour) {
+  static MealGroup of(Stamp at) => ofHour(at.hour);
+
+  static MealGroup ofHour(int hour) => switch (hour) {
     final h when h >= dayStartHour && h < 11 => breakfast,
     final h when h >= 11 && h < 16 => lunch,
     _ => dinner,

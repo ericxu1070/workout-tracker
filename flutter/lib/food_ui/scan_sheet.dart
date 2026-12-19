@@ -57,11 +57,14 @@ final class ScanLooking extends ScanStage {
   final String barcode;
 }
 
+/// A product to add: [usual] when the user has logged it before, and so
+/// often that it is one of theirs.
 final class ScanFound extends ScanStage {
-  const ScanFound(this.product, [this.servings = 1]);
+  const ScanFound(this.product, [this.servings = 1, this.usual = false]);
 
   final Product product;
   final double servings;
+  final bool usual;
 }
 
 /// No product to show: [title] says what, and [message], one sentence, what
@@ -148,8 +151,13 @@ class ScanSheet extends StatelessWidget {
         ),
         PillButton('Cancel', onCancel, onSurface: true),
       ],
-      ScanFound(product: final pr, :final servings) => [
+      ScanFound(product: final pr, :final servings, :final usual) => [
         SheetTitle(pr.name, body: scanSource(pr.brand)),
+        if (usual)
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Tag('Your usual'),
+          ),
         Txt(
           '${pr.kcal} kcal per '
           '${pr.serving == '1 serving' ? 'serving' : pr.serving}',

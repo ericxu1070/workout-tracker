@@ -67,10 +67,17 @@ void main() {
       wall(monday.plusDays(i), hour, minute),
   ];
 
-  test('the defaults: a weigh-in at 7:00 for 14 days, the rest off', () {
+  List<DateTime> fixedMeals({int from = 0}) => [
+    for (var i = from; i < reminderDays; i++)
+      for (final (h, m) in [(8, 20), (12, 50), (18, 50)])
+        wall(monday.plusDays(i), h, m),
+  ];
+
+  test('the defaults: a weigh-in at 7:00 and meals at 8:20, 12:50 and 18:50 '
+      'for 14 days, the rest off (Eric 2026-12-18)', () {
     expect(times([]), {
       HabitKind.weighIn: daily(7, 0),
-      HabitKind.meal: <DateTime>[],
+      HabitKind.meal: fixedMeals(),
       HabitKind.stretch: <DateTime>[],
       HabitKind.water: <DateTime>[],
       HabitKind.workout: <DateTime>[],
@@ -287,6 +294,111 @@ void main() {
     },
   );
 
+  test('before any meal, the fixed times; one photo or one scan is a meal, '
+      'and then only learned times remain (Eric 2026-12-18)', () {
+    expect(times([], meals: [at(monday, 8, 5)])[HabitKind.meal], [
+      wall(monday.plusDays(7), 8, 25),
+    ]);
+    final scan = FoodEstimate(
+      meal: '20300304T121000-0800.scan',
+      label: 'Greek yogurt',
+      kcalLow: 150,
+      kcalHigh: 150,
+      confirmed: true,
+      barcode: '0001',
+      servings: 1,
+    );
+    expect(times([scan])[HabitKind.meal], [
+      wall(monday, 12, 30),
+      wall(monday.plusDays(7), 12, 30),
+    ]);
+    final guess = FoodEstimate(
+      meal: scan.meal,
+      label: 'Greek yogurt',
+      kcalLow: 150,
+      kcalHigh: 150,
+    );
+    expect(times([guess])[HabitKind.meal], fixedMeals());
+  });
+
+  test('scans teach meal times as photos do (Eric 2026-12-18)', () {
+    final scans = [
+      for (var w = 1; w <= 3; w++)
+        FoodEstimate(
+          meal:
+              '${monday.minusDays(7 * w).toString().replaceAll('-', '')}'
+              'T120000-0800.scan',
+          label: 'Greek yogurt',
+          kcalLow: 150,
+          kcalHigh: 150,
+          confirmed: true,
+          barcode: '0001',
+          servings: 1,
+        ),
+    ];
+    expect(times(scans)[HabitKind.meal], [
+      wall(monday, 12, 20),
+      wall(monday.plusDays(7), 12, 20),
+    ]);
+  });
+
+  test('a meal time set by hand holds every day in its part of the day, '
+      'beside the learned ones (Eric 2026-12-18)', () {
+    final lunches = [
+      for (var w = 1; w <= 3; w++) at(monday.minusDays(7 * w), 12),
+    ];
+    final got = times(
+      [],
+      meals: lunches,
+      prefs: (p) => p.setMealMinutes('breakfast', 7 * 60 + 15),
+    )[HabitKind.meal]!;
+    expect(got.where((t) => t.hour == 7), [
+      for (var i = 0; i < reminderDays; i++) wall(monday.plusDays(i), 7, 35),
+    ]);
+    expect(got.where((t) => t.hour != 7), [
+      wall(monday, 12, 20),
+      wall(monday.plusDays(7), 12, 20),
+    ]);
+  });
+
+  test('water checks follow the hours the user drinks, or the hours set by '
+      'hand (Eric 2026-12-18)', () {
+    void on(Prefs p) => p.waterReminder = true;
+    final week = [
+      for (var d = 1; d <= 5; d++) ...[
+        WaterLogged(
+          id: 'a$d',
+          at: at(monday.minusDays(d), 9).format(),
+          ml: 250,
+        ),
+        WaterLogged(
+          id: 'b$d',
+          at: at(monday.minusDays(d), 17).format(),
+          ml: 250,
+        ),
+      ],
+    ];
+    List<DateTime> first(List<DateTime> all) => [
+      for (final t in all)
+        if (t.day == monday.day) t,
+    ];
+    expect(first(times(week, prefs: on)[HabitKind.water]!), [
+      for (var m = 120; m < 8 * 60; m += 30) wall(monday, 9, m),
+    ]);
+    expect(
+      first(
+        times(
+          week,
+          prefs: (p) => p
+            ..waterReminder = true
+            ..waterFromMinutes = 10 * 60
+            ..waterUntilMinutes = 13 * 60,
+        )[HabitKind.water]!,
+      ),
+      [for (var m = 60; m < 3 * 60; m += 30) wall(monday, 10, m)],
+    );
+  });
+
   test(
     'water reminds every 30 minutes while behind pace, and stops on pace',
     () {
@@ -352,7 +464,10 @@ void main() {
         alarms: alarms,
       );
       await model.open();
-      expect(alarms.reminders, {HabitKind.weighIn: daily(7, 0)});
+      expect(alarms.reminders, {
+        HabitKind.weighIn: daily(7, 0),
+        HabitKind.meal: fixedMeals(),
+      });
       await model.apply(started);
       await model.apply([weighIn(at(monday, 6))]);
       await pumpEventQueue();
@@ -363,7 +478,7 @@ void main() {
       expect(alarms.reminders[HabitKind.stretch], daily(20, 0));
       model.changeSettings((p) => p.weighInReminder = false);
       await pumpEventQueue();
-      expect(alarms.reminders.keys, [HabitKind.stretch]);
+      expect(alarms.reminders.keys, [HabitKind.meal, HabitKind.stretch]);
     },
   );
 

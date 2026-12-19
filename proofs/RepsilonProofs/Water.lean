@@ -119,6 +119,37 @@ theorem expected_intake_in_whole_ml (m g : ℕ) (h : m ≤ activeHours * 60) :
   rw [this, Rat.floor_intCast_div_natCast]
   rfl
 
+def expectedOver (hours minutes goal : ℕ) : ℤ :=
+  if hours * 60 < minutes then goal else roundHalfUp ((minutes : ℚ) / (hours * 60) * goal)
+
+theorem expected_over_fourteen_hours (m g : ℕ) : expectedOver activeHours m g = expectedIntake m g := rfl
+
+theorem expected_over_bounds (h m g : ℕ) : 0 ≤ expectedOver h m g ∧ expectedOver h m g ≤ g := by
+  unfold expectedOver roundHalfUp
+  split_ifs with hm
+  · exact ⟨by positivity, le_rfl⟩
+  · push Not at hm
+    have hq : (m : ℚ) ≤ h * 60 := by exact_mod_cast hm
+    have h1 : (m : ℚ) / (h * 60) ≤ 1 := div_le_one_of_le₀ hq (by positivity)
+    have h0 : 0 ≤ (m : ℚ) / (h * 60) := by positivity
+    constructor
+    · exact Int.floor_nonneg.mpr (by positivity)
+    · apply Int.floor_le_iff.mpr
+      have : (m : ℚ) / (h * 60) * g ≤ g := by
+        nlinarith [(Nat.cast_nonneg g : (0 : ℚ) ≤ g)]
+      push_cast
+      linarith
+
+theorem expected_over_full_at_end (h g : ℕ) (hh : 0 < h) : expectedOver h (h * 60) g = g := by
+  unfold expectedOver
+  rw [ite_eq_right (lt_irrefl _)]
+  have : ((h * 60 : ℕ) : ℚ) / (h * 60) = 1 := by
+    push_cast; exact div_self (by positivity)
+  rw [this, one_mul]
+  unfold roundHalfUp
+  rw [Int.floor_eq_iff]
+  constructor <;> push_cast <;> linarith
+
 def remindsOnDeficit (deficit : ℤ) : Prop := deficitThresholdMl < deficit
 
 theorem no_reminder_at_exactly_500 : ¬ remindsOnDeficit 500 := by

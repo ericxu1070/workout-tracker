@@ -1,7 +1,8 @@
+import '../food/food_log.dart';
+import '../food/usual.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/rhythm.dart';
-import '../log/streak.dart';
 import '../log/time.dart';
 import '../log/water.dart';
 import '../remind/habit.dart';
@@ -25,6 +26,33 @@ DateTime _wall(Day d, int hour, int minute) =>
 
 Day _day(DateTime d) => Day(d.year, d.month, d.day);
 
+/// The meal times reminders keep to before any meal is logged.
+const fixedMealMinutes = {
+  MealGroup.breakfast: 8 * 60,
+  MealGroup.lunch: 12 * 60 + 30,
+  MealGroup.dinner: 18 * 60 + 30,
+};
+
+/// The meal times on [day] reminders follow: a part of the day's time set
+/// by hand, else its fixed time before any meal is logged, else the
+/// weekday's learned times in it.
+List<LocalTime> mealReminderTimes(HabitModel habits, Day day, Prefs prefs) {
+  final learned = habits.count(HabitKind.meal) == 0
+      ? null
+      : habits.predict(HabitKind.meal, _wall(day, 0, 0));
+  LocalTime time(int m) => (hour: m ~/ 60, minute: m % 60);
+  return [
+    for (final g in MealGroup.values)
+      if (prefs.mealMinutes(g.name) case final m?)
+        time(m)
+      else if (learned == null)
+        time(fixedMealMinutes[g]!)
+      else
+        for (final t in learned)
+          if (MealGroup.ofHour(t.hour) == g) t,
+  ];
+}
+
 /// Each reminder's local date-times over the next [reminderDays] days, the
 /// times `HabitAlarm.kt` picks one at a time, each left out when the check
 /// the Kotlin app makes as it fires would hold it back if nothing more were
@@ -39,7 +67,8 @@ Map<HabitKind, List<DateTime>> reminderTimes(
   Stamp now,
   OffsetOf offsetOf,
 ) {
-  final habits = rebuildHabits(state, meals, offsetOf);
+  final eaten = mealTimes(state.foodEstimates.values, meals);
+  final habits = rebuildHabits(state, eaten, offsetOf);
   final wallNow = _wall(now.date, 0, 0).add(Duration(seconds: now.secondOfDay));
   final today = _day(logicalDateOf(wallNow));
 
@@ -81,31 +110,34 @@ Map<HabitKind, List<DateTime>> reminderTimes(
           };
   }
 
-  final eaten = [
-    ...meals,
-    for (final (at, _) in scans(state.foodEstimates.values)) at,
-  ];
+  ({int wakeSec, int hours}) pace(Day d) {
+    final wake = habits.predictedWakeTime(d);
+    return WaterLog.paceHours(
+      state,
+      d,
+      wakeSec: wake.hour * 3600 + wake.minute * 60,
+      fromMin: prefs.waterFromMinutes,
+      untilMin: prefs.waterUntilMinutes,
+    );
+  }
 
   Iterable<DateTime> waterChecks() sync* {
     for (var i = 0; i < reminderDays; i++) {
       final d = now.date.plusDays(i);
-      final wake = habits.predictedWakeTime(d);
-      for (
-        var m = _waterCheckMin;
-        m < WaterLog.activeHours * 60;
-        m += _waterCheckMin
-      ) {
-        yield _wall(d, wake.hour, wake.minute + m);
+      final (:wakeSec, :hours) = pace(d);
+      for (var m = _waterCheckMin; m < hours * 60; m += _waterCheckMin) {
+        yield _wall(d, 0, 0).add(Duration(seconds: wakeSec, minutes: m));
       }
     }
   }
 
   bool behindOnWater(Stamp at) {
-    final wake = habits.predictedWakeTime(at.date);
+    final (:wakeSec, :hours) = pace(at.date);
     return WaterLog.shouldRemindAt(
       state,
       at,
-      wakeSec: wake.hour * 3600 + wake.minute * 60,
+      wakeSec: wakeSec,
+      activeHours: hours,
       goalMl: WaterLog.goalMl(state, at.date, prefs.waterGoalOverrideMl),
     );
   }
@@ -135,10 +167,7 @@ Map<HabitKind, List<DateTime>> reminderTimes(
         : [],
     HabitKind.meal: prefs.mealReminder
         ? ahead(
-            daily(
-              (d) => habits.predict(HabitKind.meal, _wall(d, 0, 0)),
-              _mealDelayMin,
-            ),
+            daily((d) => mealReminderTimes(habits, d, prefs), _mealDelayMin),
             (at) {
               final slot = at.epochSecond - _mealDelayMin * 60;
               return !eaten.any(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../engine/plates.dart';
+import '../log/water.dart';
 import '../stretch/coach_lines.dart';
 import 'store.dart';
 
@@ -120,7 +121,11 @@ final class Prefs {
   static const platePairSteps = (min: 0, max: 20, step: 1);
   static const cardioGoalSteps = (min: 15, max: 20 * 60, step: 15);
   static const waterGoalSteps = (min: 500, max: 8000, step: 100);
-  static const waterCupSteps = (min: 100, max: 1000, step: 50);
+  static const waterCupSteps = (
+    min: WaterLog.cupMinMl,
+    max: WaterLog.cupMaxMl,
+    step: WaterLog.cupStepMl,
+  );
   static const minutesOfDay = (min: 0, max: 24 * 60 - 1, step: 1);
   static const workoutModes = (min: 0, max: 2, step: 1);
 
@@ -329,6 +334,24 @@ final class Prefs {
 
   int get waterCupMl => _get(_p, 'water_cup_ml', 250);
   set waterCupMl(int v) => _set(_p, 'water_cup_ml', v);
+
+  /// The cup size set by hand, null while the app learns it.
+  int? get waterCupSetMl => _get<int?>(_p, 'water_cup_ml', null);
+
+  /// When water starts and stops counting toward the pace, set by hand in
+  /// minutes after midnight; null while the app learns it.
+  int? get waterFromMinutes => _get<int?>(_p, 'water_from_minutes', null);
+  set waterFromMinutes(int? v) => _set(_p, 'water_from_minutes', v);
+
+  int? get waterUntilMinutes => _get<int?>(_p, 'water_until_minutes', null);
+  set waterUntilMinutes(int? v) => _set(_p, 'water_until_minutes', v);
+
+  /// A meal's reminder time set by hand, in minutes after midnight, by
+  /// `MealGroup.name`; null while the app learns it.
+  int? mealMinutes(String group) =>
+      _get<int?>(_p, 'meal_${group}_minutes', null);
+  void setMealMinutes(String group, int? v) =>
+      _set(_p, 'meal_${group}_minutes', v);
 
   bool get waterReminder => _get(_p, 'water_reminder', false);
   set waterReminder(bool v) => _set(_p, 'water_reminder', v);
