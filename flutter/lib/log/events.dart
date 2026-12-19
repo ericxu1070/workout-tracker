@@ -200,6 +200,7 @@ final class SplitSlot {
           ('lb', lb),
         ],
         KeepPlan() => [('kind', 'none')],
+        LinearPlan() || MaxPlan() => throw StateError('a preset rule'),
       },
     ),
   ];

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../log/exact.dart';
 import '../log/kotlin.dart';
 import 'cycle.dart';
@@ -273,6 +275,41 @@ final class RepsPlan extends Plan {
   int get hashCode => Object.hash(top, lb);
 }
 
+/// The r/Fitness Basic Beginner Routine's rule: [lb] more after a workout
+/// whose sets reached their reps in total, [more] when the last set passed
+/// [Linear.manyReps], and 10% off when they fell short.
+final class LinearPlan extends Plan {
+  const LinearPlan(this.lb, this.more);
+
+  final int lb;
+  final int more;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LinearPlan && other.lb == lb && other.more == more;
+
+  @override
+  int get hashCode => Object.hash(lb, more);
+}
+
+/// 5/3/1: each week's work at [percents] of the lift's training max, one
+/// per week of its wave; the [top] set moves the training max on.
+final class MaxPlan extends Plan {
+  const MaxPlan(this.percents, {this.top = false});
+
+  final List<int> percents;
+  final bool top;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MaxPlan &&
+      other.top == top &&
+      Object.hashAll(other.percents) == Object.hashAll(percents);
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(percents), top);
+}
+
 final class KeepPlan extends Plan {
   const KeepPlan();
 
@@ -292,6 +329,9 @@ String planText(Plan plan, {bool hold = false}) => switch (plan) {
   RepsPlan(:final top, :final lb) =>
     '${hold ? 'Seconds' : 'Reps'} to $top, then +$lb lb',
   KeepPlan() => 'Same weight',
+  LinearPlan(:final lb) => '+$lb lb each workout',
+  MaxPlan(top: true) => 'Training max',
+  MaxPlan(:final percents) => '${percents.first}% of training max',
 };
 
 /// An exercise under a [Plan]: its weight, the reps it aims for, and the
@@ -309,6 +349,7 @@ abstract final class Plans {
     RepsPlan(:final top, :final lb) =>
       top >= bottom && top <= repsMax && lb >= 0 && lb <= lbMax,
     KeepPlan() => true,
+    LinearPlan() || MaxPlan() => false,
   };
 
   /// Monday-based week number of [epochDay], counted from 1970-01-05.
@@ -352,4 +393,61 @@ abstract final class Plans {
       _ => null,
     };
   }
+}
+
+/// The r/Fitness Basic Beginner Routine's progression (`docs/formulas.md`
+/// section 31).
+abstract final class Linear {
+  static const manyReps = 10;
+  static const cut = 0.9;
+
+  /// The weight after a workout of [weight] with [reps] logged on [sets]
+  /// sets of [target]: up [lb] once the sets reach their reps in total, up
+  /// [more] when the last passed [manyReps], 10% off once every set is
+  /// logged short; null while unfinished.
+  static (ChangeKind, int)? advance(
+    int weight,
+    List<int?> reps, {
+    required int sets,
+    required int target,
+    required int lb,
+    required int more,
+  }) {
+    if (reps.every((r) => r == null)) return null;
+    final done = reps.take(sets).toList();
+    final total = done.fold(0, (sum, r) => sum + (r ?? 0));
+    if (total >= sets * target) {
+      final last = done.length == sets ? done.last ?? 0 : 0;
+      return (
+        ChangeKind.weightIncrease,
+        _atLeast0(i32(weight + (last > manyReps ? more : lb))),
+      );
+    }
+    if (done.length < sets || done.contains(null)) return null;
+    return (ChangeKind.reset, _atLeast0(round5Times(weight, cut)));
+  }
+}
+
+/// 5/3/1's training max (`docs/formulas.md` section 31).
+abstract final class Wendler {
+  /// The key a lift's training max is kept under, one no [Slot.stateKey] of
+  /// a wave can be.
+  static const key = 'tm';
+
+  /// 90% of the one-rep max a [fiveRm] estimates (Epley).
+  static int fromFiveRm(int fiveRm) =>
+      round5Of(Exact.int(fiveRm) * Exact.int(21) / Exact.int(20));
+
+  /// The empty bar, the least a 5/3/1 lift's barbell can hold.
+  static const bar = 45;
+
+  /// The weight [percent]% of [max] comes to, never under the [bar].
+  static int share(int max, int percent) => math.max(
+    bar,
+    round5Of(Exact.int(max) * Exact.int(percent) / Exact.int(100)),
+  );
+
+  /// The training max whose [percent]% comes nearest [weight].
+  static int fromShare(int weight, int percent) =>
+      round5Of(Exact.int(weight) * Exact.int(100) / Exact.int(percent));
 }

@@ -8,6 +8,9 @@ void main() {
     const u = DayFocus.upper, l = DayFocus.lower, f = DayFocus.full;
     const want = {
       'gzclp': [f, f, f, f],
+      'bbr': [f, f],
+      'wendler': [u, f, f, f],
+      'wendler_bbb': [u, f, u, f],
       'bro': [u, f, u, l, u],
       'ppl': [u, f, l, u, u, l],
       'upper_lower': [u, l, u, l],
@@ -29,5 +32,32 @@ void main() {
     expect(DayFocus.of(day(['zorb'])), DayFocus.full);
     expect(DayFocus.known(day(['zorb', 'squat'])), DayFocus.lower);
     expect(DayFocus.known(day(['plank'])), DayFocus.full);
+  });
+
+  test('a cycle shows each workout once, a week ends after every perWeek '
+      'figures, and the last week fills with the cycle continued', () {
+    for (var days = 2; days <= 6; days++) {
+      for (var perWeek = 2; perWeek <= 6; perWeek++) {
+        final figures = cycleFigures(days, perWeek);
+        final why = '$days at $perWeek';
+        expect(figures.length % perWeek, 0, reason: why);
+        expect(figures.length - days, inInclusiveRange(0, perWeek - 1));
+        for (final (i, f) in figures.indexed) {
+          expect(f.day, i % days, reason: why);
+          expect(f.continued, i >= days, reason: why);
+        }
+      }
+    }
+    String shown(int days, int perWeek) => [
+      for (final (i, f) in cycleFigures(days, perWeek).indexed)
+        '${i > 0 && i % perWeek == 0 ? '| ' : ''}'
+            '${f.continued ? '(${f.day})' : '${f.day}'}',
+    ].join(' ');
+    expect(shown(4, 3), '0 1 2 | 3 (0) (1)');
+    expect(shown(4, 2), '0 1 | 2 3');
+    expect(shown(4, 4), '0 1 2 3');
+    expect(shown(3, 4), '0 1 2 (0)');
+    expect(shown(6, 5), '0 1 2 3 4 | 5 (0) (1) (2) (3)');
+    expect(shown(2, 3), '0 1 (0)');
   });
 }

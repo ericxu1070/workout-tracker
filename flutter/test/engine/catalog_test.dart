@@ -44,17 +44,19 @@ void main() {
     expect(dart, moves);
   }, skip: withoutKotlin);
 
-  test('every built-in program has the Kotlin days and exercises', () {
+  test('every built-in program but ADR 97\'s Dart-only presets has the '
+      'Kotlin days and exercises', () {
     final src = _read('engine/Programs.kt');
     final days = [
       for (final m in RegExp(r'(?:gz|day)\(("[^)]*)\)').allMatches(src)) m[1]!,
     ];
     final dart = [
       for (final p in Programs.all)
-        for (final d in p.days)
-          p.gzclp
-              ? '"${d.id}", ${d.slots.map((s) => '"${s.ex}"').join(', ')}'
-              : '"${d.id}", "${d.title}", ${d.slots.map((s) => '"${s.ex}"').join(', ')}',
+        if (!const {'bbr', 'wendler', 'wendler_bbb'}.contains(p.id))
+          for (final d in p.days)
+            p.gzclp
+                ? '"${d.id}", ${d.slots.map((s) => '"${s.ex}"').join(', ')}'
+                : '"${d.id}", "${d.title}", ${d.slots.map((s) => '"${s.ex}"').join(', ')}',
     ];
     expect(dart, days);
   }, skip: withoutKotlin);
