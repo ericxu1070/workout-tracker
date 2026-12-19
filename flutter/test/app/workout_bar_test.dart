@@ -12,6 +12,7 @@ import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart' show Glass, Palettes, Sizes, Space;
 import 'package:repsilon/workout/flow.dart';
+import 'package:repsilon/workout/format.dart';
 
 import '../onboarding/harness.dart';
 import '../workout/harness.dart' as w;
@@ -59,6 +60,25 @@ void main() {
     expect(setDetail(ex, 1, hold: true), '3 s');
     final none = Exercise(ex.id, ex.name, ex.tier, ex.scheme, null);
     expect(setDetail(none, 1, hold: false), '3 reps');
+  });
+
+  test('the bar gives the next set at the weight its row shows', () {
+    final h = w.gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    final ex = h.prefs.plates.prescribe(h.state.sessionExercises().first);
+    h.seed(
+      Commands.logSet(
+        h.state,
+        ex,
+        1,
+        3,
+        ex.weight! + 10,
+        h.clock,
+        h.restTargets,
+      ),
+    );
+    final t = workoutBarText(h.state, h.prefs, h.clock)!;
+    expect(t.detail, '${ex.weight! + 10} lb × 3');
   });
 
   testWidgets('rest, the next set and the time so far each follow the clock '
