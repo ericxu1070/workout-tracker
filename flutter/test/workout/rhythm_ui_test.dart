@@ -25,7 +25,7 @@ List<Event> rhythm(AppState s) {
   var i = 0;
   for (var w = 0; w < 4; w++) {
     for (final d in [0, 2, 4]) {
-      final at = Stamp(first.plusDays(w * 7 + d), 18 * 3600 + 600, -8 * 3600);
+      final at = Stamp(first.plusDays(w * 7 + d), 18 * 3600 + 600, -7 * 3600);
       final id = 'r$i';
       final day = days[i % days.length].id;
       SetLogged set(int index, {int? sets, int? rest}) => SetLogged(
@@ -169,7 +169,7 @@ void main() {
     await settings.settle(tester);
     expect(find.text('Usually 2:30'), findsOneWidget);
     expect(find.text('1 to 5 reps'), findsNothing);
-    await settings.tapText(tester, 'Longer T1 rest');
+    await settings.tapLabel(tester, 'Longer T1 rest');
     expect(host.model.prefs.restByHand('t1'), 165);
 
     final custom = settingsHost(custom: true);
@@ -204,6 +204,7 @@ void main() {
       settings.app(host, page: (_) => DaysScreen(nav: host.nav)),
     );
     await settings.settle(tester);
+    await settings.whole(tester, 360);
     expect(find.text('Usually 52 min'), findsNWidgets(4));
   });
 

@@ -359,6 +359,7 @@ class StepRow extends StatelessWidget {
               final fits = [
                 label,
                 ...alike,
+                ?tag,
               ].every((l) => textWidth(context, l, TextStyles.body) <= room);
               return fits
                   ? Row(
