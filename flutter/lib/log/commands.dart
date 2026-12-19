@@ -148,9 +148,7 @@ abstract final class Commands {
           s,
           ex,
           weights[weightKey(ex.id, ex.tier)] ??
-              (rm == null
-                  ? firstWeight(s.builtins, ex.id)
-                  : fromFiveRm(ex, rm)),
+              (rm == null ? lightWeight(s, ex) : fromFiveRm(ex, rm)),
         );
         events.addAll(e);
         s = _fold(s, e);
@@ -163,12 +161,17 @@ abstract final class Commands {
   static String weightKey(String id, Tier tier) => '$id/${tier.id}';
 
   /// What [ex] starts at from its lift's 5RM [rm]: GZCLP's 85% at T1 and
-  /// 65% at T2, a 3-week cycle's week 1 at 65%, and under a [Plan] the load
-  /// for its reps that leaves the custom tier's reps in reserve.
-  static int fromFiveRm(Exercise ex, int rm) => switch (ex.tier) {
-    Tier.t1 => Progression.t1FromFiveRm(rm),
-    Tier.t2 => Progression.t2FromFiveRm(rm),
-    _ when ex.plan != null => suggestLoad(
+  /// 65% at T2, a 3-week cycle's week 1 at 65%, 5/3/1's week's share of
+  /// the training max the 5RM gives, and under another [Plan] the load for
+  /// its reps that leaves the custom tier's reps in reserve.
+  static int fromFiveRm(Exercise ex, int rm) => switch ((ex.tier, ex.plan)) {
+    (Tier.t1, _) => Progression.t1FromFiveRm(rm),
+    (Tier.t2, _) => Progression.t2FromFiveRm(rm),
+    (_, MaxPlan(:final percents)) => Wendler.share(
+      Wendler.fromFiveRm(rm),
+      percents[ex.week ?? 0],
+    ),
+    (_, _?) => suggestLoad(
       e1rm(rm.toDouble(), 5),
       ex.scheme.reps,
       targetRir(ex.tier),
@@ -176,11 +179,22 @@ abstract final class Commands {
     _ => Cycle.baseFromFiveRm(rm),
   };
 
+  /// A first weight for [ex] with none typed: a 5/3/1 lift's from the 5RM
+  /// its latest set of 5 reps or more estimates, else [firstWeight].
+  static int lightWeight(AppState state, Exercise ex) =>
+      ex.plan is MaxPlan &&
+          state.records.any(
+            (r) => r.sets.any((x) => x.exercise == ex.id && x.actualReps >= 5),
+          )
+      ? fromFiveRm(ex, fiveRmGuess(state, ex))
+      : firstWeight(state.builtins, ex.id);
+
   /// The weight [ex] is done at next, the one every screen shows and
   /// prefills: its own, else an estimate from its last workout, else a
   /// light first weight.
   static int nextWeight(AppState state, Exercise ex, Plates plates) =>
       ex.weight ??
+      (ex.plan is MaxPlan ? lightWeight(state, ex) : null) ??
       estimate(state, ex, plates) ??
       (state.builtins.factor(ex.id, state.exerciseMeta[ex.id]) != null
           ? 0
@@ -195,14 +209,14 @@ abstract final class Commands {
         : chosen;
   }
 
-  /// [firstWeight] for every exercise of every day of [state]'s program
+  /// [lightWeight] for every exercise of every day of [state]'s program
   /// that has no weight yet.
   static List<Event> lightWeights(AppState state) {
     var s = state;
     final events = <Event>[];
     for (final day in s.program.days) {
       for (final ex in s.exercisesOf(day)) {
-        final e = startingWeight(s, ex, firstWeight(s.builtins, ex.id));
+        final e = startingWeight(s, ex, lightWeight(s, ex));
         events.addAll(e);
         s = _fold(s, e);
       }
@@ -277,6 +291,26 @@ abstract final class Commands {
     cycleWeek: 1,
     cycleBase: to.weight,
     scheme: ex.stateKey,
+  );
+
+  static ProgressionEvent _maxEvent(
+    Exercise ex,
+    MaxPlan plan,
+    ChangeKind kind,
+    CycleState to,
+    String? sessionId,
+  ) => ProgressionEvent(
+    exercise: ex.id,
+    tier: Tier.custom.id,
+    kindId: kind.id,
+    fromWeight: ex.weight,
+    toWeight: Wendler.share(to.base, plan.percents[to.week]),
+    fromStage: ex.weight == null ? null : ex.scheme.label,
+    toStage: Scheme(ex.scheme.sets, ex.wave!.reps[to.week], true).label,
+    sessionId: sessionId,
+    cycleWeek: i32(to.week + 1),
+    cycleBase: to.base,
+    scheme: Wendler.key,
   );
 
   static ProgressionEvent _cycleEventOf(
@@ -468,10 +502,21 @@ abstract final class Commands {
   }
 
   static List<Event> startingWeight(AppState state, Exercise ex, int weight) {
-    if (ex.weight != null) return const [];
+    if (ex.weight != null ||
+        ex.plan is MaxPlan && state.custom[(ex.id, Wendler.key)] != null) {
+      return const [];
+    }
     final w = _atLeast0(round5(weight.toDouble()));
     return [
-      if (ex.plan != null)
+      if ((ex.plan, ex.week) case (final MaxPlan plan, final week?))
+        _maxEvent(
+          ex,
+          plan,
+          ChangeKind.initial,
+          CycleState(Wendler.fromShare(w, plan.percents[week]), week),
+          null,
+        )
+      else if (ex.plan != null)
         _planEvent(ex, ChangeKind.initial, (
           weight: w,
           reps: ex.scheme.reps,
@@ -742,6 +787,24 @@ abstract final class Commands {
     if (ex.swappedFrom != null) return const [];
     final from = ex.weight;
     if (from == null) return startingWeight(state, ex, weight);
+    if ((ex.plan, ex.week) case (final MaxPlan plan, final week?)) {
+      final max = state.custom[(ex.id, Wendler.key)];
+      final to = Wendler.fromShare(
+        _atLeast0(round5(weight.toDouble())),
+        plan.percents[week],
+      );
+      return max == null || to == max.base
+          ? const []
+          : [
+              _maxEvent(
+                ex,
+                plan,
+                ChangeKind.manualEdit,
+                CycleState(to, max.week),
+                null,
+              ),
+            ];
+    }
     if (ex.plan != null) {
       final to = _atLeast0(round5(weight.toDouble()));
       return to == from
@@ -833,6 +896,40 @@ abstract final class Commands {
       final from = ex.weight;
       if (from == null) continue;
       final reps = repsOf(ex);
+      if (ex.plan case final MaxPlan plan) {
+        final max = state.custom[(ex.id, Wendler.key)];
+        if (!plan.top || max == null) continue;
+        final step = Cycle.advance(
+          max,
+          reps,
+          Lift.of(ex.id)?.increment ?? state.bump(ex.id),
+          ex.weeks,
+        );
+        if (step != null) {
+          out.add(_maxEvent(ex, plan, step.$1, step.$2, sessionId));
+        }
+        continue;
+      }
+      if (ex.plan case final LinearPlan plan) {
+        final step = Linear.advance(
+          from,
+          reps,
+          sets: ex.scheme.sets,
+          target: ex.scheme.reps,
+          lb: state.planDelta(ex.id, plan),
+          more: state.planDelta(ex.id, WeightPlan(0, plan.more)),
+        );
+        if (step != null) {
+          out.add(
+            _planEvent(ex, step.$1, (
+              weight: step.$2,
+              reps: ex.scheme.reps,
+              week: Plans.weekOf(today.epochDay),
+            ), sessionId),
+          );
+        }
+        continue;
+      }
       if ((ex.plan, ex.wave, ex.stateKey) case (
         final plan?,
         final wave?,
@@ -1221,12 +1318,14 @@ abstract final class Commands {
     ProgramDay day,
   ) => [
     for (final s in state.slots(program, day))
-      if (!program.gzclp || s.tier == Tier.t3) s.ex,
+      if (!s.fixed) s.ex,
   ];
 
   static List<Event> copySplit(AppState state, String from, String name) {
     final src = state.programOf(from);
-    if (src.id != from || src.gzclp) return const [];
+    if (src.id != from || src.days.any((d) => d.slots.any((s) => s.fixed))) {
+      return const [];
+    }
     final taken = {
       for (final p in Programs.all) p.id,
       ...state.customPrograms.keys,

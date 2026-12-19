@@ -516,7 +516,8 @@ final class AppState {
     final lb = switch (plan) {
       WeightPlan(:final lb) => lb,
       RepsPlan(:final lb) => lb,
-      KeepPlan() => 0,
+      LinearPlan(:final lb) => lb,
+      KeepPlan() || MaxPlan() => 0,
     };
     return isAssisted(id, exerciseMeta[id]) ? i32(-lb) : lb;
   }
@@ -529,27 +530,32 @@ final class AppState {
   List<Slot> slots(Program program, ProgramDay day) {
     if (program.custom) return day.slots;
     final custom = dayLists[(program.id, day.id)];
-    if (program.gzclp) {
-      return [
-        for (final s in day.slots)
-          if (s.tier != Tier.t3) s,
-        for (final ex
-            in custom ??
-                [
-                  for (final s in day.slots)
-                    if (s.tier == Tier.t3) s.ex,
-                ])
-          Slot(ex, Tier.t3),
-      ];
-    }
-    return custom == null
-        ? day.slots
-        : [for (final ex in custom) Slot(ex, Tier.cycle)];
+    final kept = program.gzclp ? Tier.t3 : Tier.cycle;
+    if (custom == null) return day.slots;
+    return [
+      for (final s in day.slots)
+        if (s.fixed) s,
+      for (final ex in custom) Slot(ex, kept),
+    ];
   }
 
   Exercise exercise(Slot slot) {
     final id = slot.ex;
     final tier = slot.tier;
+    if ((slot.wave, slot.plan) case (final w?, final MaxPlan plan)) {
+      final max = custom[(id, Wendler.key)];
+      final week = (max?.week ?? 0).clamp(0, w.reps.length - 1);
+      return Exercise(
+        id,
+        name(id),
+        tier,
+        Scheme(w.sets, w.reps[week], plan.top),
+        max == null ? null : Wendler.share(max.base, plan.percents[week]),
+        week: week,
+        wave: w,
+        plan: plan,
+      );
+    }
     if ((slot.wave, slot.plan, slot.stateKey) case (
       final w?,
       final plan?,
@@ -567,7 +573,7 @@ final class AppState {
         id,
         name(id),
         tier,
-        Scheme(w.sets, reps, false),
+        Scheme(w.sets, reps, plan is LinearPlan),
         custom[(id, key)]?.base,
         wave: w,
         plan: plan,

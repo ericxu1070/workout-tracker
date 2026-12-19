@@ -473,13 +473,29 @@ enum DayFocus {
   }
 }
 
-/// [program]'s rotation, a figure a day, the half each day trains in the
-/// accent; a day with no lift whose muscles are known stays plain. A custom
-/// program's lifts resolve through its log's [builtins].
+/// The figures a program of [days] workouts shows at [perWeek] a week:
+/// each workout of its cycle once, then the cycle continued, [continued],
+/// to the end of the week it ends in. A week ends after every [perWeek].
+List<({int day, bool continued})> cycleFigures(int days, int perWeek) => [
+  for (var i = 0; i < (days + perWeek - 1) ~/ perWeek * perWeek; i++)
+    (day: i % days, continued: i >= days),
+];
+
+/// [program]'s cycle at [perWeek] workouts a week ([cycleFigures]), a figure
+/// a workout, the half each trains in the accent, a light line between
+/// weeks and the cycle's continuation greyed; a workout with no lift whose
+/// muscles are known stays plain. A custom program's lifts resolve through
+/// its log's [builtins].
 class DayStrip extends StatelessWidget {
-  const DayStrip(this.program, {super.key, this.builtins = const Builtins()});
+  const DayStrip(
+    this.program, {
+    super.key,
+    this.perWeek,
+    this.builtins = const Builtins(),
+  });
 
   final Program program;
+  final int? perWeek;
   final Builtins builtins;
 
   @override
@@ -488,25 +504,46 @@ class DayStrip extends StatelessWidget {
     final days = [
       for (final d in program.days) (d, DayFocus.known(d, builtins)),
     ];
+    final week = perWeek ?? program.workoutsAWeek;
     String said(ProgramDay d, DayFocus? f) =>
         f?.label ?? (d.slots.isEmpty ? 'no exercises' : 'muscles not known');
+    Widget figure(DayFocus? f, bool continued) => Opacity(
+      opacity: continued ? Motion.disabledOpacity : 1,
+      child: Stack(
+        children: [
+          GlyphIcon(Glyph.body, color: p.muscle, size: Sizes.tabIcon),
+          if (f != null)
+            GlyphIcon(
+              f.glyph,
+              color: continued ? p.fg3 : p.accent,
+              size: Sizes.tabIcon,
+            ),
+        ],
+      ),
+    );
+    final figures = cycleFigures(days.length, week);
     return Semantics(
       label:
           '${plural(days.length, 'workout').replaceAll(nb, ' ')}: '
-          '${days.map((d) => said(d.$1, d.$2)).join(', ')}',
-      child: Wrap(
-        spacing: Space.xs,
-        runSpacing: Space.xs,
-        children: [
-          for (final (_, f) in days)
-            Stack(
-              children: [
-                GlyphIcon(Glyph.body, color: p.muscle, size: Sizes.tabIcon),
-                if (f != null)
-                  GlyphIcon(f.glyph, color: p.accent, size: Sizes.tabIcon),
-              ],
-            ),
-        ],
+          '${days.map((d) => said(d.$1, d.$2)).join(', ')}, '
+          '${plural(week, 'workout').replaceAll(nb, ' ')} a week',
+      child: ExcludeSemantics(
+        child: Wrap(
+          spacing: Space.xs,
+          runSpacing: Space.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final (i, f) in figures.indexed) ...[
+              if (i > 0 && i % week == 0)
+                Container(
+                  width: Sizes.hairline,
+                  height: Sizes.tabIcon,
+                  color: p.separator,
+                ),
+              figure(days[f.day].$2, f.continued),
+            ],
+          ],
+        ),
       ),
     );
   }

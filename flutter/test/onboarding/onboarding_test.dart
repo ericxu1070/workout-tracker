@@ -102,7 +102,7 @@ Future<Rig> onPlan(
   SetupDraft(rig.prefs).apply(
     Commands.chooseProgram(
       rig.model.state,
-      planFor(Aim.of(goal), WeekTime.of(time)!).program,
+      planFor(Level.regular, Aim.of(goal), WeekTime.of(time)!, place).program,
     ),
   );
   await launch(tester, rig);
@@ -679,7 +679,7 @@ void main() {
         await tapText(tester, t.label);
         expect(
           planned(rig).programId,
-          planFor(aim, t).program,
+          planFor(Level.regular, aim, t).program,
           reason: '$aim $t',
         );
       }

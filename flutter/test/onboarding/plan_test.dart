@@ -9,6 +9,7 @@ import 'package:repsilon/log/store.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
+import 'package:repsilon/settings_ui/program_builder.dart' show Place;
 
 void main() {
   final state = AppState();
@@ -35,53 +36,72 @@ void main() {
     }
   });
 
-  test('every plan trains on its time\'s days, and its lifting, warm-ups '
-      'included, and cardio fit its hours; Leaner holds a day of cardio and '
-      'no goal a WHO-shaped mix of lifting and hard cardio inside them', () {
-    final weeks = <String, int>{};
-    for (final aim in [null, ...Aim.values]) {
-      for (final t in WeekTime.values) {
-        final plan = planFor(aim, t);
-        final why = '$aim $t';
-        expect(
-          plan.perWeek + plan.cardioDays,
-          inInclusiveRange(t.fewest, t.most),
-          reason: why,
-        );
-        final lifting = liftingMinutes(
-          state,
-          Programs.of(plan.program),
-          plan.perWeek,
-        );
-        final total = lifting + cardioMinutes(plan);
-        weeks['${aim?.name ?? 'none'} ${t.name}'] = total;
-        expect(
-          (total / 30).round() * 30,
-          inInclusiveRange(t.least, t.longest),
-          reason: '$why: $total min',
-        );
-        expect(plan.cardioDays > 0, aim == Aim.leaner || aim == null);
-        expect(plan.hard, aim == null, reason: why);
-        if (aim == null) {
-          expect(plan.perWeek, inInclusiveRange(2, 3), reason: why);
-          expect(plan.program, 'full_body', reason: why);
+  test('every plan, at every level, goal, time and place, trains on its '
+      'time\'s days, and its lifting as fitted to the place, warm-ups '
+      'included, and cardio fit its hours; Leaner and no goal hold cardio, '
+      'no goal hard cardio', () {
+    final weeks = <String, String>{};
+    final misses = <String>[];
+    for (final level in Level.values) {
+      for (final aim in [null, ...Aim.values]) {
+        for (final t in WeekTime.values) {
+          for (final place in Place.values) {
+            final plan = planFor(level, aim, t, place);
+            final why = '${level.name} $aim $t ${place.name}';
+            expect(
+              plan.perWeek + plan.cardioDays,
+              inInclusiveRange(t.fewest, t.most),
+              reason: why,
+            );
+            final chosen = fold(
+              state,
+              Commands.chooseProgram(
+                state,
+                plan.program,
+                perWeek: plan.perWeek,
+              ),
+            );
+            final fitted = fold(chosen, fitPlace(chosen, place).events);
+            final total =
+                liftingMinutes(fitted, fitted.program, plan.perWeek) +
+                cardioMinutes(plan);
+            final week = (total / 30).round() * 30;
+            if (week < t.least || week > t.longest) misses.add('$why: $total');
+            if (aim == Aim.leaner || aim == null) {
+              expect(plan.cardioDays, greaterThan(0), reason: why);
+            }
+            if (aim == null) expect(plan.hard, isTrue, reason: why);
+            if (aim == Aim.leaner) expect(plan.hard, isFalse, reason: why);
+            if (aim == null) {
+              expect(plan.perWeek, inInclusiveRange(2, 3), reason: why);
+            }
+            expect(runsAt(plan.program, place), isTrue, reason: why);
+            expect(
+              runsAt(otherProgram(aim, plan, place), place),
+              isTrue,
+              reason: why,
+            );
+            if (place == Place.gym) {
+              weeks['${level.name} ${aim?.name ?? 'none'} ${t.name}'] =
+                  '${plan.program} ${plan.perWeek}'
+                  '${plan.cardioDays > 0 ? ' + ${plan.cardioDays}x${plan.cardioMin}' : ''}'
+                  ' = $total';
+            }
+          }
         }
       }
     }
-    expect(weeks, {
-      'none less': 100,
-      'none normal': 120,
-      'none more': 200,
-      'stronger less': 80,
-      'stronger normal': 165,
-      'stronger more': 205,
-      'bigger less': 70,
-      'bigger normal': 155,
-      'bigger more': 220,
-      'leaner less': 100,
-      'leaner normal': 140,
-      'leaner more': 225,
-    });
+    for (final level in [Level.noob, Level.regular]) {
+      expect(planFor(level, Aim.stronger, WeekTime.less), (
+        program: 'gzclp',
+        perWeek: 2,
+        cardioDays: 0,
+        cardioMin: 0,
+        hard: false,
+      ));
+    }
+    expect(misses, isEmpty);
+    print(weeks.entries.map((e) => '${e.key}: ${e.value}').join('\n'));
   });
 
   test('a workout\'s minutes count its warm-up', () {
@@ -96,7 +116,7 @@ void main() {
         ((liftingMinutes(state, p, n) + cardioMinutes(plan)) / 30).round() * 30;
     for (final aim in [null, ...Aim.values]) {
       for (final t in WeekTime.values) {
-        final plan = planFor(aim, t);
+        final plan = planFor(Level.regular, aim, t);
         expect(
           daysFor(state, Programs.of(plan.program), t, plan),
           plan.perWeek,
@@ -127,7 +147,7 @@ void main() {
         state,
         Programs.of('upper_lower'),
         WeekTime.normal,
-        planFor(Aim.leaner, WeekTime.normal),
+        planFor(Level.regular, Aim.leaner, WeekTime.normal),
       ),
       3,
     );

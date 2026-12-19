@@ -10,6 +10,7 @@ import '../engine/program.dart';
 import '../engine/programs.dart';
 import '../history/history_math.dart' show MuscleGroup;
 import '../log/app_state.dart';
+import '../log/builtins.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/kotlin.dart';
@@ -160,23 +161,104 @@ WeekPlan _mix(
   hard: hard,
 );
 
-/// The plan for [aim] and [time] (`docs/formulas.md` sections 22 and 28):
-/// its lifting and cardio days lie in [time]'s days, and their minutes in
-/// [time]'s hours. Leaner adds one cardio day; no goal is a health mix of
-/// lifting and hard cardio.
-WeekPlan planFor(Aim? aim, WeekTime time) => switch ((aim, time)) {
-  (Aim.stronger, WeekTime.less) => _lift('gzclp', 2),
-  (Aim.stronger, WeekTime.normal) => _lift('gzclp', 4),
-  (Aim.stronger, WeekTime.more) => _lift('gzclp', 5),
-  (Aim.bigger, WeekTime.less) => _lift('full_body', 2),
-  (Aim.bigger, WeekTime.normal) => _lift('upper_lower', 4),
-  (Aim.bigger, WeekTime.more) => _lift('ppl', 6),
-  (Aim.leaner, WeekTime.less) => _mix('full_body', 2, 1, 30),
-  (Aim.leaner, WeekTime.normal) => _mix('full_body', 3, 1, 30),
-  (Aim.leaner, WeekTime.more) => _mix('upper_lower', 5, 1, 30),
-  (null, WeekTime.less) => _mix('full_body', 2, 1, 30, hard: true),
-  (null, WeekTime.normal) => _mix('full_body', 2, 2, 25, hard: true),
-  (null, WeekTime.more) => _mix('full_body', 3, 3, 30, hard: true),
+/// The plan for [level], [aim] and [time] at [place] (`docs/formulas.md`
+/// sections 22, 28 and 30): its lifting and cardio days lie in [time]'s
+/// days, and their minutes in [time]'s hours. Leaner adds cardio days; no
+/// goal is a health mix of lifting and hard cardio. A Noob starts on the
+/// Basic beginner routine or full body, a Hacker on 5/3/1; Stronger with
+/// Less time is GZCLP twice a week below Hacker (Eric 2026-12-18). A
+/// barbell program [place] lacks the gear for becomes the Basic beginner
+/// routine where it has a barbell, else full body.
+WeekPlan planFor(
+  Level? level,
+  Aim? aim,
+  WeekTime time, [
+  Place place = Place.gym,
+]) {
+  final plan = _table(level ?? Level.regular, aim, time);
+  if (runsAt(plan.program, place)) return plan;
+  return place.gear.contains(Equipment.barbell)
+      ? (
+          program: 'bbr',
+          perWeek: plan.perWeek,
+          cardioDays: plan.cardioDays,
+          cardioMin: plan.cardioMin,
+          hard: plan.hard,
+        )
+      : (
+          program: 'full_body',
+          perWeek: time == WeekTime.less ? 2 : time.most - plan.cardioDays,
+          cardioDays: plan.cardioDays,
+          cardioMin: plan.cardioMin,
+          hard: plan.hard,
+        );
+}
+
+/// The presets built on barbell lifts.
+const barbellPrograms = {'gzclp', 'bbr', 'wendler', 'wendler_bbb'};
+
+/// Whether [place] runs preset [id] as it is: a barbell program only where
+/// the place has the gear for every exercise.
+bool runsAt(String id, Place place) =>
+    !barbellPrograms.contains(id) ||
+    Programs.of(id).days.every(
+      (d) => d.slots.every(
+        (s) => fitsGear(const Builtins(), s.ex, {...place.gear}),
+      ),
+    );
+
+WeekPlan _table(Level level, Aim? aim, WeekTime time) => switch ((
+  level,
+  aim,
+  time,
+)) {
+  (Level.hacker, Aim.stronger, WeekTime.less) => _lift('wendler', 2),
+  (Level.hacker, Aim.stronger, WeekTime.normal) => _lift('wendler', 4),
+  (Level.hacker, Aim.stronger, WeekTime.more) => _mix(
+    'wendler',
+    4,
+    1,
+    30,
+    hard: true,
+  ),
+  (_, Aim.stronger, WeekTime.less) => _lift('gzclp', 2),
+  (_, Aim.stronger, WeekTime.normal) => _lift('gzclp', 4),
+  (_, Aim.stronger, WeekTime.more) => _lift('gzclp', 5),
+  (Level.hacker, Aim.bigger, WeekTime.less) => _lift('wendler_bbb', 2),
+  (_, Aim.bigger, WeekTime.less) => _lift('full_body', 2),
+  (Level.noob, Aim.bigger, WeekTime.normal) => _lift('full_body', 4),
+  (_, Aim.bigger, WeekTime.normal) => _lift('upper_lower', 4),
+  (_, Aim.bigger, WeekTime.more) => _lift('ppl', 6),
+  (Level.noob, Aim.leaner, WeekTime.less) => _mix('bbr', 2, 1, 15),
+  (Level.noob, Aim.leaner, WeekTime.normal) => _mix('bbr', 3, 1, 30),
+  (Level.noob, Aim.leaner, WeekTime.more) => _mix('bbr', 3, 3, 35),
+  (Level.hacker, Aim.leaner, WeekTime.less) => _mix('wendler_bbb', 2, 1, 20),
+  (Level.hacker, Aim.leaner, WeekTime.normal) => _mix('wendler', 3, 1, 20),
+  (Level.hacker, Aim.leaner, WeekTime.more) => _mix('wendler', 4, 1, 30),
+  (_, Aim.leaner, WeekTime.less) => _mix('full_body', 2, 1, 30),
+  (_, Aim.leaner, WeekTime.normal) => _mix('full_body', 3, 1, 30),
+  (_, Aim.leaner, WeekTime.more) => _mix('upper_lower', 4, 2, 30),
+  (Level.noob, null, WeekTime.less) => _mix('bbr', 2, 1, 15, hard: true),
+  (Level.noob, null, WeekTime.normal) => _mix('bbr', 3, 1, 30, hard: true),
+  (Level.noob, null, WeekTime.more) => _mix('bbr', 3, 3, 35, hard: true),
+  (Level.hacker, null, WeekTime.less) => _mix(
+    'wendler_bbb',
+    2,
+    1,
+    20,
+    hard: true,
+  ),
+  (Level.hacker, null, WeekTime.normal) => _mix(
+    'wendler',
+    3,
+    1,
+    20,
+    hard: true,
+  ),
+  (Level.hacker, null, WeekTime.more) => _mix('wendler', 3, 3, 35, hard: true),
+  (_, null, WeekTime.less) => _mix('full_body', 2, 1, 30, hard: true),
+  (_, null, WeekTime.normal) => _mix('full_body', 2, 2, 25, hard: true),
+  (_, null, WeekTime.more) => _mix('full_body', 3, 3, 35, hard: true),
 };
 
 /// [plan]'s cardio minutes a week.
@@ -207,9 +289,12 @@ int daysFor(AppState state, Program program, WeekTime time, WeekPlan plan) {
 }
 
 /// The plan's other choice: the goal's first suggested preset that is not
-/// [plan]'s (`BodyGoal.suggested`).
-String otherProgram(Aim? aim, WeekPlan plan) =>
-    BodyGoal.suggested(aim?.goal.name).firstWhere((id) => id != plan.program);
+/// [plan]'s and [place] can run (`BodyGoal.suggested`).
+String otherProgram(Aim? aim, WeekPlan plan, [Place place = Place.gym]) => [
+  ...BodyGoal.suggested(aim?.goal.name),
+  'full_body',
+  'upper_lower',
+].firstWhere((id) => id != plan.program && runsAt(id, place));
 
 /// How many times a week [program] at [perWeek] workouts trains each muscle
 /// group it trains: the workouts a week divided by its days, times the days

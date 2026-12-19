@@ -53,10 +53,10 @@ class _DaysScreenState extends State<DaysScreen> {
           ),
           for (final day in program.days)
             ...() {
-              final fixed = [
+              final fixed = {
                 for (final s in state.slots(program, day))
-                  if (program.gzclp && s.tier != Tier.t3) s,
-              ];
+                  if (s.fixed) s.ex: s,
+              }.values;
               final ids = Commands.dayList(state, program, day);
               final exercises = [
                 for (final id in ids)
@@ -68,7 +68,11 @@ class _DaysScreenState extends State<DaysScreen> {
                 GroupHeader(
                   day.title +
                       fixed
-                          .map((s) => ', ${state.name(s.ex)} ${s.tier.label}')
+                          .map(
+                            (s) =>
+                                ', ${state.name(s.ex)}'
+                                '${s.plan == null ? ' ${s.tier.label}' : ''}',
+                          )
                           .join(),
                 ),
                 if (_editing)

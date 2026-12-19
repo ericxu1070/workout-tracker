@@ -16,7 +16,7 @@ void main() {
           .toList()
         ..sort((a, b) => a.path.compareTo(b.path));
 
-  test('every trap log is here', () => expect(logs.length, 16));
+  test('every trap log is here', () => expect(logs.length, 17));
 
   for (final log in logs) {
     final name = log.uri.pathSegments.last.replaceAll('.jsonl', '');

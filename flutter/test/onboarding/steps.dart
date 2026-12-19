@@ -29,7 +29,7 @@ WidgetBuilder stepPage(
     ..bodyGoal = blank && step == OnboardingStep.goals ? null : goal
     ..weekTime = blank && step == OnboardingStep.time ? null : time.name
     ..place = blank && step == OnboardingStep.place ? null : place.name;
-  final plan = planFor(Aim.of(goal), time);
+  final plan = planFor(Level.regular, Aim.of(goal), time, place);
   SetupDraft(host.model.prefs).apply(
     Commands.chooseProgram(
       host.model.state,

@@ -479,11 +479,16 @@ final class Slot {
   /// The key its state is kept under: the wave's, or sets × reps under a
   /// [Plan], so a new rule keeps the weight.
   String? get stateKey => switch ((wave, plan)) {
+    (_?, MaxPlan()) => Wendler.key,
     (final w?, _?) => '${w.sets}x${w.reps.first}',
     (final w, _) => w?.key,
   };
 
   Slot withWave(Wave wave) => Slot(ex, tier, wave, plan);
+
+  /// A preset's slot whose exercise its days keep: GZCLP's T1 and T2, and a
+  /// rule's lift.
+  bool get fixed => tier == Tier.t1 || tier == Tier.t2 || plan != null;
 }
 
 final class ProgramDay {
@@ -564,6 +569,42 @@ abstract final class Programs {
   static ProgramDay _day(String id, String title, List<String> ex) =>
       ProgramDay(id, title, [for (final e in ex) Slot(e, Tier.cycle)]);
 
+  static const _fives = Wave(3, [5, 5, 5]);
+
+  static Slot _linear(String ex, {bool lower = false}) =>
+      Slot(ex, Tier.custom, _fives, LinearPlan(5, lower ? 10 : 5));
+
+  static ProgramDay _wendler(
+    String id,
+    String title,
+    String lift,
+    Slot next,
+    List<String> assistance,
+  ) => ProgramDay(id, title, [
+    Slot(
+      lift,
+      Tier.custom,
+      const Wave(1, [5, 3, 1]),
+      const MaxPlan([85, 90, 95], top: true),
+    ),
+    next,
+    for (final e in assistance) Slot(e, Tier.cycle),
+  ]);
+
+  static Slot _fsl(String lift) => Slot(
+    lift,
+    Tier.cycle,
+    const Wave(5, [5, 5, 5]),
+    const MaxPlan([65, 70, 75]),
+  );
+
+  static Slot _bbb(String lift) => Slot(
+    lift,
+    Tier.cycle,
+    const Wave(5, [10, 10, 10]),
+    const MaxPlan([50, 50, 50]),
+  );
+
   static final all = [
     Program(
       gzclp,
@@ -578,6 +619,65 @@ abstract final class Programs {
       null,
       3,
     ),
+    Program(
+      'bbr',
+      'Basic beginner routine',
+      [
+        ProgramDay('a', 'Workout A', [
+          _linear('barbell_row'),
+          _linear('bench'),
+          _linear('squat', lower: true),
+        ]),
+        ProgramDay('b', 'Workout B', [
+          _linear('chin_up'),
+          _linear('ohp'),
+          _linear('deadlift', lower: true),
+        ]),
+      ],
+      null,
+      null,
+      3,
+    ),
+    Program('wendler', '5/3/1', [
+      _wendler('press', 'Press', 'ohp', _fsl('ohp'), [
+        'dip',
+        'chin_up',
+        'hanging_leg_raise',
+      ]),
+      _wendler('deadlift', 'Deadlift', 'deadlift', _fsl('deadlift'), [
+        'push_up',
+        'dumbbell_row',
+        'ab_wheel_rollout',
+      ]),
+      _wendler('bench', 'Bench', 'bench', _fsl('bench'), [
+        'dip',
+        'chin_up',
+        'lunge',
+      ]),
+      _wendler('squat', 'Squat', 'squat', _fsl('squat'), [
+        'push_up',
+        'dumbbell_row',
+        'hanging_leg_raise',
+      ]),
+    ]),
+    Program('wendler_bbb', '5/3/1 Boring But Big', [
+      _wendler('press', 'Press', 'ohp', _bbb('ohp'), [
+        'chin_up',
+        'hanging_leg_raise',
+      ]),
+      _wendler('deadlift', 'Deadlift', 'deadlift', _bbb('deadlift'), [
+        'dumbbell_row',
+        'ab_wheel_rollout',
+      ]),
+      _wendler('bench', 'Bench', 'bench', _bbb('bench'), [
+        'chin_up',
+        'hanging_leg_raise',
+      ]),
+      _wendler('squat', 'Squat', 'squat', _bbb('squat'), [
+        'dumbbell_row',
+        'ab_wheel_rollout',
+      ]),
+    ]),
     Program('bro', 'Bro split', [
       _day('chest', 'Chest', ['bench', 'incline_db_press', 'chest_fly']),
       _day('back', 'Back', [
