@@ -427,12 +427,16 @@ class _NameFieldState extends State<NameField> {
 }
 
 /// Tappable (label, name) rows under a name or search field, each with a
-/// chevron.
+/// chevron and any of [tags] beside its label, or under it when there is no
+/// room.
 class Suggestions extends StatelessWidget {
-  const Suggestions(this.items, this.onPick, {super.key});
+  const Suggestions(this.items, this.onPick, {super.key, this.tags = const {}});
 
   final List<(String label, String name)> items;
   final ValueChanged<String> onPick;
+
+  /// A fact shown as a [Tag] beside a row, by the row's label.
+  final Map<String, String> tags;
 
   @override
   Widget build(BuildContext context) {
@@ -445,7 +449,15 @@ class Suggestions extends StatelessWidget {
             first: i == 0,
             onTap: () => onPick(name),
             children: [
-              Expanded(child: Txt(label, TextStyles.body, maxLines: 2)),
+              Expanded(
+                child: switch (tags[label]) {
+                  final tag? => BesideOrUnder(
+                    lead: Txt(label, TextStyles.body, maxLines: 2),
+                    trail: Tag(tag),
+                  ),
+                  null => Txt(label, TextStyles.body, maxLines: 2),
+                },
+              ),
               GlyphIcon(Glyph.chevronRight, color: p.fg3, size: Sizes.chevron),
             ],
           ),

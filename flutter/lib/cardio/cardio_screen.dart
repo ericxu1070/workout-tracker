@@ -8,6 +8,7 @@ import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/cardio_kcal.dart';
 import '../log/commands.dart';
+import '../log/picks.dart';
 import '../log/time.dart';
 import '../log/week.dart';
 import '../platform/alarms.dart';
@@ -100,7 +101,7 @@ class _CardioScreenState extends State<CardioScreen> {
     setState(() => _picking = null);
     switch (mode) {
       case _Picking.log when a != null:
-        _open(cardioPast(a, widget.now()));
+        _open(cardioPast(a, widget.now(), usualSec(widget.state, a.id)));
       case _Picking.change:
         if (_lastDraft case final d?) _open(a == null ? d : d.withActivity(a));
       case _Picking.start when a != null:
@@ -324,9 +325,7 @@ class CardioPage extends StatelessWidget {
       for (final w in weeks)
         (w == monday ? total : state.week(w).cardioSec) / 60,
     ];
-    final recent = lifting
-        ? const <Activity>[]
-        : Commands.recentActivities(state, 3);
+    final recent = lifting ? const <Activity>[] : usedActivities(state, 3);
     final tabular = TextStyles.tabularOf(TextStyles.subhead);
     return PageFrame(
       bottom: BottomBar(
@@ -407,7 +406,7 @@ class CardioPage extends StatelessWidget {
                   first: i == 0,
                   onTap: () => onQuick(a),
                   glyph: activityGlyph(a.id),
-                  children: [Expanded(child: Txt(a.name, TextStyles.body))],
+                  children: [Expanded(child: activityName(state, a))],
                 ),
             ],
           ),
@@ -597,22 +596,29 @@ class ActivitiesScreen extends StatefulWidget {
 class _ActivitiesScreenState extends State<ActivitiesScreen> {
   var _q = '';
 
-  Widget _list(List<Activity> items, [Activity? add]) => Group(
-    children: [
-      for (final (i, a) in items.indexed)
-        GroupRow(
-          first: i == 0,
-          onTap: () => widget.onPick(a),
-          children: [Expanded(child: Txt(a.name, TextStyles.body))],
-        ),
-      if (add != null)
-        AddRow(
-          'Add “${add.name}”',
-          () => widget.onPick(add),
-          first: items.isEmpty,
-        ),
-    ],
-  );
+  Widget _list(List<Activity> items, [Activity? add, bool usual = false]) =>
+      Group(
+        children: [
+          for (final (i, a) in items.indexed)
+            GroupRow(
+              first: i == 0,
+              onTap: () => widget.onPick(a),
+              children: [
+                Expanded(
+                  child: usual
+                      ? activityName(widget.state, a)
+                      : Txt(a.name, TextStyles.body),
+                ),
+              ],
+            ),
+          if (add != null)
+            AddRow(
+              'Add “${add.name}”',
+              () => widget.onPick(add),
+              first: items.isEmpty,
+            ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -634,7 +640,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
             found.every((a) => a.name.toLowerCase() != typed.name.toLowerCase())
         ? typed
         : null;
-    final recent = Commands.recentActivities(s, 5);
+    final recent = usedActivities(s, 5);
     final common = [
       for (final id in commonActivities)
         if (recent.every((r) => r.id != id)) ?Activities.of(id),
@@ -656,7 +662,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         if (t.isEmpty) ...[
           if (recent.isNotEmpty) ...[
             const GroupHeader('Recent'),
-            _list(recent),
+            _list(recent, null, true),
           ],
           if (common.isNotEmpty) ...[
             const GroupHeader('Common'),
@@ -1021,3 +1027,14 @@ class CardioStopSheet extends StatelessWidget {
     );
   }
 }
+
+/// [a]'s name, with how long the user's sessions of it usually last beside
+/// it once they have done it often enough to say ([usualSec], ADR 100).
+Widget activityName(AppState state, Activity a) =>
+    switch (usualSec(state, a.id)) {
+      final sec? => BesideOrUnder(
+        lead: Txt(a.name, TextStyles.body),
+        trail: Tag('Usually ${Fmt.minutes(sec)}'),
+      ),
+      null => Txt(a.name, TextStyles.body),
+    };
