@@ -1,4 +1,4 @@
-# 92. The app learns what you eat and drink
+# 99. The app learns what you eat and drink
 
 Status: Accepted (Eric, 2026-12-18). Flutter port only.
 
