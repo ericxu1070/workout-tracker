@@ -29,10 +29,12 @@ class WaterScreen extends StatefulWidget {
     required this.apply,
     this.goalMl = WaterLog.defaultGoalMl,
     this.cupMl = WaterLog.defaultCupMl,
+    this.cupUsual = false,
     this.onBack,
     this.onCupSize,
     this.pace = true,
     this.wakeSec = WaterLog.defaultWakeSec,
+    this.activeHours = WaterLog.activeHours,
   });
 
   final AppState state;
@@ -42,14 +44,18 @@ class WaterScreen extends StatefulWidget {
   final Apply apply;
   final int goalMl;
   final int cupMl;
+
+  /// Whether [cupMl] is the amount the user logs most, not one set by hand.
+  final bool cupUsual;
   final VoidCallback? onBack;
   final ValueChanged<int>? onCupSize;
 
   /// Whether the water reminder is on, which shows today's pace.
   final bool pace;
 
-  /// The predicted wake time on [day], seconds after midnight.
+  /// When the pace starts on [day], seconds after midnight, and its hours.
   final int wakeSec;
+  final int activeHours;
 
   @override
   State<WaterScreen> createState() => _WaterScreenState();
@@ -132,6 +138,7 @@ class _WaterScreenState extends State<WaterScreen>
             widget.now().secondOfDay,
             goalMl: widget.goalMl,
             wakeSec: widget.wakeSec,
+            activeHours: widget.activeHours,
           );
     return PageFrame(
       bottom: BottomBar(
@@ -154,10 +161,15 @@ class _WaterScreenState extends State<WaterScreen>
           const SizedBox(height: Sizes.row),
         Txt('Water', TextStyles.largeTitle),
         const SizedBox(height: Space.lg),
-        CupSizeSlider(_cup, (ml) {
-          setState(() => _cup = ml);
-          widget.onCupSize?.call(ml);
-        }, pouring: _pouring),
+        CupSizeSlider(
+          _cup,
+          (ml) {
+            setState(() => _cup = ml);
+            widget.onCupSize?.call(ml);
+          },
+          pouring: _pouring,
+          usual: widget.cupUsual && _cup == widget.cupMl,
+        ),
         const SizedBox(height: Space.xxl),
         Stack(
           key: _pourKey,
@@ -236,17 +248,25 @@ class _WaterScreenState extends State<WaterScreen>
 }
 
 /// The vessel's name and size over the 100 to 1,000 ml slider in 50 ml
-/// stops; "+ N ml" while a pour is under way.
+/// stops, the size as "Usually N ml" while it is the one the user logs
+/// most; "+ N ml" while a pour is under way.
 class CupSizeSlider extends StatelessWidget {
-  const CupSizeSlider(this.ml, this.onChanged, {super.key, this.pouring});
+  const CupSizeSlider(
+    this.ml,
+    this.onChanged, {
+    super.key,
+    this.pouring,
+    this.usual = false,
+  });
 
   final int ml;
   final ValueChanged<int> onChanged;
   final int? pouring;
+  final bool usual;
 
-  static const _min = 100;
-  static const _max = 1000;
-  static const _step = 50;
+  static const _min = WaterLog.cupMinMl;
+  static const _max = WaterLog.cupMaxMl;
+  static const _step = WaterLog.cupStepMl;
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +286,10 @@ class CupSizeSlider extends StatelessWidget {
               )
             else ...[
               Flexible(child: Txt(vesselName(ml), TextStyles.headline)),
-              Txt(WaterLog.formatVolume(ml), tabular, color: p.accent),
+              if (usual)
+                Tag('Usually ${WaterLog.formatVolume(ml)}')
+              else
+                Txt(WaterLog.formatVolume(ml), tabular, color: p.accent),
             ],
           ],
         ),
