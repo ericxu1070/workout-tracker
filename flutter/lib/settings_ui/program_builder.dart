@@ -64,7 +64,9 @@ Program programDraft(AppState state, [String? from]) {
   return Program('', '', [
     for (final d in preset.days)
       ProgramDay(d.id, d.title, [
-        for (final s in state.slots(preset, d))
+        for (final s in {
+          for (final s in state.slots(preset, d)) s.ex: s,
+        }.values)
           Slot(
             s.ex,
             Tier.custom,
@@ -783,8 +785,9 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
 enum _Rule { weight, reps, wave, keep }
 
 _Rule _ruleOf(Slot s) => switch (s.plan) {
-  WeightPlan() => _Rule.weight,
+  WeightPlan() || LinearPlan() => _Rule.weight,
   RepsPlan() => _Rule.reps,
+  MaxPlan() => _Rule.wave,
   KeepPlan() => _Rule.keep,
   null => _Rule.wave,
 };

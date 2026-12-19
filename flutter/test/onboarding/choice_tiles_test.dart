@@ -145,7 +145,7 @@ void main() {
     await tapText(tester, 'Normal');
     expect(
       SetupDraft(rig.prefs).over(rig.model.state).programId,
-      planFor(null, WeekTime.normal).program,
+      planFor(Level.regular, null, WeekTime.normal).program,
     );
     await goBack(tester);
     expect(

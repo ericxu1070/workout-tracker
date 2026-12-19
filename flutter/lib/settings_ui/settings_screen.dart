@@ -348,7 +348,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               s.id == state.programId,
               () => choose(s.id),
               first: i == 0,
-              picture: DayStrip(s, builtins: state.builtins),
+              picture: DayStrip(
+                s,
+                perWeek: state.perWeek[s.id],
+                builtins: state.builtins,
+              ),
               trailing: [
                 const SizedBox(width: Space.md),
                 Pressable(

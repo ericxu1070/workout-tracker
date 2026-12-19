@@ -2141,9 +2141,10 @@ class _InTab extends InheritedWidget {
   bool updateShouldNotify(_InTab old) => old.media != media;
 }
 
-/// Two equal pills pinned to a screen's bottom over a hairline; above 130%
-/// text, or where a word of a label would break in its half, they stack, one
-/// a row, so each keeps its whole label.
+/// Two pills pinned to a screen's bottom over a hairline, in equal halves,
+/// or sharing the width by each label and its padding where a label would
+/// wrap in its half and both fit; above 130% text, or where a word of a
+/// label would break in its half, they stack, one a row, labels whole.
 class BottomBar extends StatelessWidget {
   const BottomBar({super.key, required this.children});
 
@@ -2172,6 +2173,14 @@ class BottomBar extends StatelessWidget {
                     (box.maxWidth - Space.md * (children.length - 1)) /
                         children.length -
                     Space.xl * 2;
+                double widthOf(Widget c) => c is PillButton
+                    ? textWidth(context, c.text, TextStyles.headline) +
+                          (c.glyph == null ? 0 : Sizes.smallGlyph + Space.sm)
+                    : share;
+                final wraps =
+                    children.any((c) => widthOf(c) > share) &&
+                    children.fold(0.0, (w, c) => w + widthOf(c)) <=
+                        share * children.length;
                 final stack =
                     MediaQuery.textScalerOf(context).scale(10) > 13 ||
                     children.whereType<PillButton>().any(
@@ -2191,7 +2200,13 @@ class BottomBar extends StatelessWidget {
                     : Row(
                         spacing: Space.md,
                         children: [
-                          for (final c in children) Expanded(child: c),
+                          for (final c in children)
+                            Expanded(
+                              flex: wraps
+                                  ? ((widthOf(c) + Space.xl * 2) * 10).round()
+                                  : 1,
+                              child: c,
+                            ),
                         ],
                       );
               },

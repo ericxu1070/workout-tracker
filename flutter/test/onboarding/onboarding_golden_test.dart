@@ -82,6 +82,21 @@ void main() {
       children: [FinishSetupCard(onOpen: () {}, onClose: () {})],
     );
   });
+  for (final (level, goal, time) in [
+    (Level.noob, Aim.none, WeekTime.normal),
+    (Level.hacker, 'stronger', WeekTime.normal),
+  ]) {
+    shoot(
+      'program-${level.name}-${Aim.of(goal)?.name ?? 'no-goal'}',
+      (host) => stepPage(
+        host,
+        OnboardingStep.program,
+        goal: goal,
+        time: time,
+        level: level,
+      ),
+    );
+  }
   for (final step in [OnboardingStep.program]) {
     for (final (goal, time) in [
       ('loseWeight', WeekTime.normal),

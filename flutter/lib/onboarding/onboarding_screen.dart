@@ -7,6 +7,7 @@ import '../account/account_model.dart';
 import '../account/account_rows.dart';
 import '../app/app_model.dart';
 import '../engine/plates.dart';
+import '../engine/program.dart';
 import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
@@ -269,7 +270,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 detail: l.meaning,
                 selected: l.name == prefs.level,
                 beside: true,
-                onTap: () => model.changeSettings((p) => p.level = l.name),
+                onTap: () {
+                  model.changeSettings((p) => p.level = l.name);
+                  _choosePlan();
+                },
                 picture: ChoicePicture.level(l, on: l.name == prefs.level),
               ),
           ]),
@@ -287,8 +291,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _choosePlan() {
     final time = WeekTime.of(model.prefs.weekTime);
     if (time == null) return;
-    _use(planFor(Aim.of(model.prefs.bodyGoal), time).program, time);
+    _use(_plan(time).program, time);
   }
+
+  /// The plan suggested for the level, goal and place answered, at [time].
+  WeekPlan _plan(WeekTime time) => planFor(
+    Level.of(model.prefs.level),
+    Aim.of(model.prefs.bodyGoal),
+    time,
+    _place,
+  );
 
   /// Puts program [id] in the setup's own log for [time]'s week: at the
   /// plan's workouts a week where it is the plan's program, else at those
@@ -296,16 +308,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// becomes the plan's cardio minutes.
   void _use(String id, WeekTime time) {
     final st = _base;
-    final plan = planFor(Aim.of(model.prefs.bodyGoal), time);
-    final perWeek = id == plan.program
-        ? plan.perWeek
-        : daysFor(st, st.programOf(id), time, plan);
-    _draft.apply(Commands.chooseLight(st, id, perWeek: perWeek));
+    final plan = _plan(time);
+    _draft.apply(Commands.chooseLight(st, id, perWeek: _perWeek(id, time)));
     model.changeSettings(
       (p) => p.cardioGoalMin = plan.cardioDays > 0
           ? cardioMinutes(plan)
           : Prefs.cardioGoalDefault,
     );
+  }
+
+  /// The workouts a week program [id] runs at in [time]'s week: the plan's
+  /// where it is the plan's program, else those that fit beside the plan's
+  /// cardio ([daysFor]).
+  int _perWeek(String id, WeekTime time) {
+    final plan = _plan(time);
+    return id == plan.program
+        ? plan.perWeek
+        : daysFor(_base, _base.programOf(id), time, plan);
   }
 
   Widget _goal(Widget Function({bool enabled, String? answer}) go) {
@@ -368,7 +387,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _placeStep(Widget Function({bool enabled, String? answer}) go) {
     final saved = model.prefs.place;
     final place = _place;
-    void set(Place p) => model.changeSettings((s) => s.place = p.name);
+    void set(Place p) {
+      model.changeSettings((s) => s.place = p.name);
+      _choosePlan();
+    }
+
     VisualTile tile(String label, Glyph glyph, bool on, VoidCallback onTap) =>
         VisualTile(
           label: label,
@@ -424,8 +447,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final state = fold(base, fit.events);
     final aim = Aim.of(model.prefs.bodyGoal);
     final time = WeekTime.of(model.prefs.weekTime) ?? WeekTime.normal;
-    final plan = planFor(aim, time);
-    final suggested = [plan.program, otherProgram(aim, plan)];
+    final plan = _plan(time);
+    final suggested = [plan.program, otherProgram(aim, plan, place)];
     final rows = <Program>[
       ...base.customPrograms.values,
       for (final id in suggested) Programs.of(id),
@@ -495,7 +518,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 prog.id == base.programId,
                 () => _use(prog.id, time),
                 first: i == 0,
-                picture: DayStrip(prog, builtins: state.builtins),
+                picture: DayStrip(
+                  prog,
+                  perWeek: prog.id == base.programId
+                      ? state.workoutsAWeek
+                      : _perWeek(prog.id, time),
+                  builtins: state.builtins,
+                ),
               ),
           ],
         ),
@@ -541,7 +570,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _show?.call(null);
                 },
                 first: i == 0,
-                picture: DayStrip(prog, builtins: base.builtins),
+                picture: DayStrip(
+                  prog,
+                  perWeek: prog.id == base.programId
+                      ? base.workoutsAWeek
+                      : _perWeek(
+                          prog.id,
+                          WeekTime.of(model.prefs.weekTime) ?? WeekTime.normal,
+                        ),
+                  builtins: base.builtins,
+                ),
               ),
           ],
         ),
@@ -655,7 +693,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         draft: const Program('', '', []),
         start: BuildStep.review,
         place: _place,
-        count: planFor(Aim.of(model.prefs.bodyGoal), time).perWeek,
+        count: _plan(time).perWeek,
         onBuilt: (program) {
           built = true;
           _draft.apply(Commands.saveProgram(_base, program, use: true));
@@ -924,6 +962,16 @@ class PlanWeek extends StatelessWidget {
                           if (swapped[(day.id, s.ex)] case final from?)
                             Txt(
                               'In place of ${state.name(from)}',
+                              TextStyles.footnote,
+                              color: p.fg2,
+                            ),
+                          if (state
+                                  .slots(program, day)
+                                  .where((o) => o.ex == s.ex)
+                                  .length >
+                              1)
+                            Txt(
+                              state.exercise(s).scheme.display,
                               TextStyles.footnote,
                               color: p.fg2,
                             ),
@@ -1220,6 +1268,7 @@ class _StartingWeightsPageState extends State<StartingWeightsPage> {
     final slots = <String, Slot>{};
     for (final d in program.days) {
       for (final s in state.slots(program, d)) {
+        if (s.plan case MaxPlan(top: false)) continue;
         slots.putIfAbsent(
           Commands.weightKey(s.ex, state.exercise(s).tier),
           () => s,

@@ -1,0 +1,284 @@
+lines=230 decoded=230 undecodable=0
+event "exercise_define"=117
+event "increments"=1
+event "program"=3
+event "program_start"=1
+event "progression"=38
+event "session_end"=5
+event "session_start"=5
+event "set"=60
+started=true program="wendler_bbb" lastSeq=230
+nextDay "deadlift" title="Deadlift"
+fiveRm "bench"=45
+fiveRm "deadlift"=95
+fiveRm "ohp"=45
+fiveRm "squat"=100
+increments upper=5 lower=10 bump=5
+move "assisted_pistol_squat" name="Assisted pistol squat" lower=true equipment=null oneSided=false hold=false
+move "back_extension" name="Back extension" lower=false equipment=null oneSided=false hold=false
+move "barbell_curl" name="Barbell curl" lower=false equipment=null oneSided=false hold=false
+move "barbell_row" name="Barbell row" lower=false equipment=null oneSided=false hold=false
+move "bench" name="Bench press" lower=false equipment=null oneSided=false hold=false
+move "bulgarian_split_squat" name="Bulgarian split squat" lower=true equipment=null oneSided=false hold=false
+move "cable_crunch" name="Cable crunch" lower=false equipment=null oneSided=false hold=false
+move "cable_curl" name="Cable curl" lower=false equipment=null oneSided=false hold=false
+move "cable_lateral_raise" name="Cable lateral raise" lower=false equipment=null oneSided=false hold=false
+move "cable_rear_delt_fly" name="Cable rear delt fly" lower=false equipment=null oneSided=false hold=false
+move "calf_raise" name="Calf raise" lower=false equipment=null oneSided=false hold=false
+move "chest_fly" name="Cable fly" lower=false equipment=null oneSided=false hold=false
+move "chest_supported_row" name="Chest-supported row" lower=false equipment=null oneSided=false hold=false
+move "close_grip_bench_press" name="Close-grip bench press" lower=false equipment=null oneSided=false hold=false
+move "dead_hang" name="Dead hang" lower=false equipment=null oneSided=false hold=false
+move "deadlift" name="Deadlift" lower=true equipment=null oneSided=false hold=false
+move "dumbbell_bench_press" name="Dumbbell bench press" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_curl" name="Dumbbell curl" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_fly" name="Dumbbell fly" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_row" name="Dumbbell row" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_shoulder_press" name="Dumbbell shoulder press" lower=false equipment=null oneSided=false hold=false
+move "face_pull" name="Face pull" lower=false equipment=null oneSided=false hold=false
+move "flexed_arm_hang" name="Flexed-arm hang" lower=false equipment=null oneSided=false hold=false
+move "front_squat" name="Front squat" lower=true equipment=null oneSided=false hold=false
+move "glute_bridge_hold" name="Glute bridge hold" lower=true equipment=null oneSided=false hold=false
+move "goblet_squat" name="Goblet squat" lower=true equipment=null oneSided=false hold=false
+move "hack_squat" name="Hack squat" lower=true equipment=null oneSided=false hold=false
+move "hammer_curl" name="Hammer curl" lower=false equipment=null oneSided=false hold=false
+move "hip_abduction" name="Hip abduction" lower=false equipment=null oneSided=false hold=false
+move "hip_adduction" name="Hip adduction" lower=false equipment=null oneSided=false hold=false
+move "hip_thrust" name="Hip thrust" lower=true equipment=null oneSided=false hold=false
+move "hollow_hold" name="Hollow hold" lower=false equipment=null oneSided=false hold=false
+move "incline_bench_press" name="Incline bench press" lower=false equipment=null oneSided=false hold=false
+move "incline_db_press" name="Incline dumbbell press" lower=false equipment=null oneSided=false hold=false
+move "incline_dumbbell_curl" name="Incline dumbbell curl" lower=false equipment=null oneSided=false hold=false
+move "l_sit" name="L-sit" lower=false equipment=null oneSided=false hold=false
+move "lat_pulldown" name="Lat pulldown" lower=false equipment=null oneSided=false hold=false
+move "lateral_raise" name="Lateral raise" lower=false equipment=null oneSided=false hold=false
+move "leg_curl" name="Leg curl" lower=false equipment=null oneSided=false hold=false
+move "leg_extension" name="Leg extension" lower=false equipment=null oneSided=false hold=false
+move "leg_press" name="Leg press" lower=true equipment=null oneSided=false hold=false
+move "lunge" name="Lunge" lower=true equipment=null oneSided=false hold=false
+move "machine_chest_press" name="Machine chest press" lower=false equipment=null oneSided=false hold=false
+move "machine_shoulder_press" name="Machine shoulder press" lower=false equipment=null oneSided=false hold=false
+move "ohp" name="Overhead press" lower=false equipment=null oneSided=false hold=false
+move "one_arm_pull_up" name="One-arm pull-up" lower=false equipment=null oneSided=false hold=false
+move "one_arm_push_up" name="One-arm push-up" lower=false equipment=null oneSided=false hold=false
+move "overhead_tricep_extension" name="Overhead tricep extension" lower=false equipment=null oneSided=false hold=false
+move "pec_deck" name="Pec deck" lower=false equipment=null oneSided=false hold=false
+move "pistol_squat" name="Pistol squat" lower=true equipment=null oneSided=false hold=false
+move "plank" name="Plank" lower=false equipment=null oneSided=false hold=false
+move "preacher_curl" name="Preacher curl" lower=false equipment=null oneSided=false hold=false
+move "rear_delt_fly" name="Rear delt fly" lower=false equipment=null oneSided=false hold=false
+move "reverse_pec_deck" name="Reverse pec deck" lower=false equipment=null oneSided=false hold=false
+move "romanian_deadlift" name="Romanian deadlift" lower=true equipment=null oneSided=false hold=false
+move "seated_cable_row" name="Seated cable row" lower=false equipment=null oneSided=false hold=false
+move "seated_calf_raise" name="Seated calf raise" lower=false equipment=null oneSided=false hold=false
+move "seated_leg_curl" name="Seated leg curl" lower=false equipment=null oneSided=false hold=false
+move "shrimp_squat" name="Shrimp squat" lower=true equipment=null oneSided=false hold=false
+move "shrug" name="Shrug" lower=false equipment=null oneSided=false hold=false
+move "side_plank" name="Side plank" lower=false equipment=null oneSided=false hold=false
+move "single_arm_cable_curl" name="Single-arm cable curl" lower=false equipment=null oneSided=false hold=false
+move "single_arm_cable_lateral_raise" name="Single-arm cable lateral raise" lower=false equipment=null oneSided=false hold=false
+move "single_arm_cable_rear_delt_fly" name="Single-arm cable rear delt fly" lower=false equipment=null oneSided=false hold=false
+move "single_arm_dumbbell_curl" name="Single-arm dumbbell curl" lower=false equipment=null oneSided=false hold=false
+move "single_arm_lateral_raise" name="Single-arm lateral raise" lower=false equipment=null oneSided=false hold=false
+move "single_arm_rear_delt_fly" name="Single-arm rear delt fly" lower=false equipment=null oneSided=false hold=false
+move "single_leg_calf_raise" name="Single-leg calf raise" lower=false equipment=null oneSided=false hold=false
+move "single_leg_deadlift" name="Single-leg deadlift" lower=true equipment=null oneSided=false hold=false
+move "skullcrusher" name="Skullcrusher" lower=false equipment=null oneSided=false hold=false
+move "squat" name="Squat" lower=true equipment=null oneSided=false hold=false
+move "straight_arm_pulldown" name="Straight-arm pulldown" lower=false equipment=null oneSided=false hold=false
+move "superman_hold" name="Superman hold" lower=false equipment=null oneSided=false hold=false
+move "t_bar_row" name="T-bar row" lower=false equipment=null oneSided=false hold=false
+move "tricep_pushdown" name="Tricep pushdown" lower=false equipment=null oneSided=false hold=false
+move "wall_handstand_hold" name="Wall handstand hold" lower=false equipment=null oneSided=false hold=false
+move "wall_sit" name="Wall sit" lower=true equipment=null oneSided=false hold=false
+move "weighted_pistol_squat" name="Weighted pistol squat" lower=true equipment=null oneSided=false hold=false
+gz "squat" "t1" weight=85 stage=0 cycleStart=85
+gz "squat" "t2" weight=65 stage=0 cycleStart=65
+cycle "ab_wheel_rollout" base=0 week=1
+cycle "chin_up" base=0 week=2
+cycle "dip" base=0 week=1
+cycle "dumbbell_row" base=10 week=1
+cycle "hanging_leg_raise" base=0 week=2
+cycle "lunge" base=10 week=0
+cycle "push_up" base=0 week=1
+cycle "squat" base=65 week=0
+custom "barbell_row" "3x5" base=50 week=0
+custom "bench" "3x5" base=50 week=0
+custom "bench" "tm" base=45 week=0
+custom "chin_up" "3x5" base=5 week=0
+custom "deadlift" "3x5" base=85 week=0
+custom "deadlift" "tm" base=120 week=1
+custom "ohp" "3x5" base=50 week=0
+custom "ohp" "tm" base=45 week=2
+custom "squat" "3x5" base=100 week=0
+custom "squat" "tm" base=120 week=0
+next "bbr"="a"
+next "wendler"="bench"
+next "wendler_bbb"="deadlift"
+active=null
+session "s1898780580" program="bbr" programName="Basic beginner routine" day="a" title="Workout A" started=2030-03-03T07:02:00-08:00 durationSec=1260 clock=true top=false quick=false afterLastSet=180
+ set "barbell_row" "custom" "3x5+" #1 reps=5/5 weight=45/45 amrap=false at=2030-03-03T07:04:00-08:00 gap=120
+ set "barbell_row" "custom" "3x5+" #2 reps=5/5 weight=45/45 amrap=false rest=180/180 at=2030-03-03T07:06:00-08:00 gap=120
+ set "barbell_row" "custom" "3x5+" #3 reps=5/5 weight=45/45 amrap=true rest=180/180 at=2030-03-03T07:08:00-08:00 gap=120
+ set "bench" "custom" "3x5+" #1 reps=5/5 weight=45/45 amrap=false rest=180/180 at=2030-03-03T07:10:00-08:00 gap=120
+ set "bench" "custom" "3x5+" #2 reps=5/5 weight=45/45 amrap=false rest=180/180 at=2030-03-03T07:12:00-08:00 gap=120
+ set "bench" "custom" "3x5+" #3 reps=5/5 weight=45/45 amrap=true rest=180/180 at=2030-03-03T07:14:00-08:00 gap=120
+ set "squat" "custom" "3x5+" #1 reps=5/5 weight=90/90 amrap=false rest=180/180 at=2030-03-03T07:16:00-08:00 gap=120
+ set "squat" "custom" "3x5+" #2 reps=5/5 weight=90/90 amrap=false rest=180/180 at=2030-03-03T07:18:00-08:00 gap=120
+ set "squat" "custom" "3x5+" #3 reps=12/5 weight=90/90 amrap=true rest=180/180 at=2030-03-03T07:20:00-08:00 gap=120
+session "s1898954700" program="bbr" programName="Basic beginner routine" day="b" title="Workout B" started=2030-03-05T07:24:00-08:00 durationSec=1260 clock=true top=false quick=false afterLastSet=180
+ set "chin_up" "custom" "3x5+" #1 reps=5/5 weight=0/0 amrap=false added=0 at=2030-03-05T07:26:00-08:00 gap=120
+ set "chin_up" "custom" "3x5+" #2 reps=5/5 weight=0/0 amrap=false rest=180/180 added=0 at=2030-03-05T07:28:00-08:00 gap=120
+ set "chin_up" "custom" "3x5+" #3 reps=5/5 weight=0/0 amrap=true rest=180/180 added=0 at=2030-03-05T07:30:00-08:00 gap=120
+ set "ohp" "custom" "3x5+" #1 reps=5/5 weight=45/45 amrap=false rest=180/180 at=2030-03-05T07:32:00-08:00 gap=120
+ set "ohp" "custom" "3x5+" #2 reps=5/5 weight=45/45 amrap=false rest=180/180 at=2030-03-05T07:34:00-08:00 gap=120
+ set "ohp" "custom" "3x5+" #3 reps=5/5 weight=45/45 amrap=true rest=180/180 at=2030-03-05T07:36:00-08:00 gap=120
+ set "deadlift" "custom" "3x5+" #1 reps=5/5 weight=95/95 amrap=false rest=180/180 at=2030-03-05T07:38:00-08:00 gap=120
+ set "deadlift" "custom" "3x5+" #2 reps=4/5 weight=95/95 amrap=false rest=180/180 at=2030-03-05T07:40:00-08:00 gap=120
+ set "deadlift" "custom" "3x5+" #3 reps=4/5 weight=95/95 amrap=true rest=180/180 at=2030-03-05T07:42:00-08:00 gap=120
+session "s1899128880" program="wendler" programName="5/3/1" day="press" title="Press" started=2030-03-07T07:47:00-08:00 durationSec=1980 clock=true top=false quick=false afterLastSet=180
+ set "ohp" "custom" "1x5+" #1 reps=7/5 weight=40/40 amrap=true at=2030-03-07T07:49:00-08:00 gap=120
+ set "ohp" "cycle" "5x5" #1 reps=7/5 weight=30/30 amrap=false rest=180/180 at=2030-03-07T07:51:00-08:00 gap=120
+ set "ohp" "cycle" "5x5" #2 reps=7/5 weight=30/30 amrap=false rest=180/null at=2030-03-07T07:53:00-08:00 gap=120
+ set "ohp" "cycle" "5x5" #3 reps=7/5 weight=30/30 amrap=false rest=180/null at=2030-03-07T07:55:00-08:00 gap=120
+ set "ohp" "cycle" "5x5" #4 reps=7/5 weight=30/30 amrap=false rest=180/null at=2030-03-07T07:57:00-08:00 gap=120
+ set "ohp" "cycle" "5x5" #5 reps=7/5 weight=30/30 amrap=false rest=180/null at=2030-03-07T07:59:00-08:00 gap=120
+ set "dip" "cycle" "3x12" #1 reps=14/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-07T08:01:00-08:00 gap=120
+ set "dip" "cycle" "3x12" #2 reps=14/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-07T08:03:00-08:00 gap=120
+ set "dip" "cycle" "3x12" #3 reps=14/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-07T08:05:00-08:00 gap=120
+ set "chin_up" "cycle" "3x12" #1 reps=14/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-07T08:07:00-08:00 gap=120
+ set "chin_up" "cycle" "3x12" #2 reps=14/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-07T08:09:00-08:00 gap=120
+ set "chin_up" "cycle" "3x12" #3 reps=14/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-07T08:11:00-08:00 gap=120
+ set "hanging_leg_raise" "cycle" "3x12" #1 reps=14/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-07T08:13:00-08:00 gap=120
+ set "hanging_leg_raise" "cycle" "3x12" #2 reps=14/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-07T08:15:00-08:00 gap=120
+ set "hanging_leg_raise" "cycle" "3x12" #3 reps=14/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-07T08:17:00-08:00 gap=120
+session "s1899303780" program="wendler" programName="5/3/1" day="deadlift" title="Deadlift" started=2030-03-09T08:22:00-08:00 durationSec=1980 clock=true top=false quick=false afterLastSet=180
+ set "deadlift" "custom" "1x5+" #1 reps=5/5 weight=100/100 amrap=true at=2030-03-09T08:24:00-08:00 gap=120
+ set "deadlift" "cycle" "5x5" #1 reps=5/5 weight=80/80 amrap=false rest=180/180 at=2030-03-09T08:26:00-08:00 gap=120
+ set "deadlift" "cycle" "5x5" #2 reps=5/5 weight=80/80 amrap=false rest=180/null at=2030-03-09T08:28:00-08:00 gap=120
+ set "deadlift" "cycle" "5x5" #3 reps=5/5 weight=80/80 amrap=false rest=180/null at=2030-03-09T08:30:00-08:00 gap=120
+ set "deadlift" "cycle" "5x5" #4 reps=5/5 weight=80/80 amrap=false rest=180/null at=2030-03-09T08:32:00-08:00 gap=120
+ set "deadlift" "cycle" "5x5" #5 reps=5/5 weight=80/80 amrap=false rest=180/null at=2030-03-09T08:34:00-08:00 gap=120
+ set "push_up" "cycle" "3x12" #1 reps=12/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-09T08:36:00-08:00 gap=120
+ set "push_up" "cycle" "3x12" #2 reps=12/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-09T08:38:00-08:00 gap=120
+ set "push_up" "cycle" "3x12" #3 reps=12/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-09T08:40:00-08:00 gap=120
+ set "dumbbell_row" "cycle" "3x12" #1 reps=12/12 weight=10/10 amrap=false rest=180/null at=2030-03-09T08:42:00-08:00 gap=120
+ set "dumbbell_row" "cycle" "3x12" #2 reps=12/12 weight=10/10 amrap=false rest=180/null at=2030-03-09T08:44:00-08:00 gap=120
+ set "dumbbell_row" "cycle" "3x12" #3 reps=12/12 weight=10/10 amrap=false rest=180/null at=2030-03-09T08:46:00-08:00 gap=120
+ set "ab_wheel_rollout" "cycle" "3x12" #1 reps=12/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-09T08:48:00-08:00 gap=120
+ set "ab_wheel_rollout" "cycle" "3x12" #2 reps=12/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-09T08:50:00-08:00 gap=120
+ set "ab_wheel_rollout" "cycle" "3x12" #3 reps=12/12 weight=0/0 amrap=false rest=180/null added=0 at=2030-03-09T08:52:00-08:00 gap=120
+session "s1899478680" program="wendler_bbb" programName="5/3/1 Boring But Big" day="press" title="Press" started=2030-03-11T08:57:00-08:00 durationSec=1620 clock=true top=false quick=false afterLastSet=180
+ set "ohp" "custom" "1x3+" #1 reps=3/3 weight=40/40 amrap=true at=2030-03-11T08:59:00-08:00 gap=120
+ set "ohp" "cycle" "5x10" #1 reps=10/10 weight=25/25 amrap=false rest=180/180 at=2030-03-11T09:01:00-08:00 gap=120
+ set "ohp" "cycle" "5x10" #2 reps=10/10 weight=25/25 amrap=false rest=180/null at=2030-03-11T09:03:00-08:00 gap=120
+ set "ohp" "cycle" "5x10" #3 reps=10/10 weight=25/25 amrap=false rest=180/null at=2030-03-11T09:05:00-08:00 gap=120
+ set "ohp" "cycle" "5x10" #4 reps=10/10 weight=25/25 amrap=false rest=180/null at=2030-03-11T09:07:00-08:00 gap=120
+ set "ohp" "cycle" "5x10" #5 reps=10/10 weight=25/25 amrap=false rest=180/null at=2030-03-11T09:09:00-08:00 gap=120
+ set "chin_up" "cycle" "3x10" #1 reps=10/10 weight=5/5 amrap=false rest=180/null added=5 at=2030-03-11T09:11:00-08:00 gap=120
+ set "chin_up" "cycle" "3x10" #2 reps=10/10 weight=5/5 amrap=false rest=180/null added=5 at=2030-03-11T09:13:00-08:00 gap=120
+ set "chin_up" "cycle" "3x10" #3 reps=10/10 weight=5/5 amrap=false rest=180/null added=5 at=2030-03-11T09:15:00-08:00 gap=120
+ set "hanging_leg_raise" "cycle" "3x10" #1 reps=10/10 weight=5/5 amrap=false rest=180/null added=5 at=2030-03-11T09:17:00-08:00 gap=120
+ set "hanging_leg_raise" "cycle" "3x10" #2 reps=10/10 weight=5/5 amrap=false rest=180/null added=5 at=2030-03-11T09:19:00-08:00 gap=120
+ set "hanging_leg_raise" "cycle" "3x10" #3 reps=10/10 weight=5/5 amrap=false rest=180/null added=5 at=2030-03-11T09:21:00-08:00 gap=120
+record "s1898780580"
+record "s1898954700"
+record "s1899128880"
+record "s1899303780"
+record "s1899478680"
+cardioActive=null
+estimate "barbell_row"=55.5
+estimate "bench"=55.5
+estimate "deadlift"=120.236667
+estimate "dumbbell_row"=14.666667
+estimate "lunge"=14.666667
+estimate "ohp"=52.98875
+estimate "squat"=119.664
+margin "barbell_row" "*"=1
+margin "bench" "*"=1
+margin "deadlift" "*"=1.09
+margin "deadlift" "custom"=0.912727
+margin "dumbbell_row" "*"=1
+margin "ohp" "*"=1.019429
+margin "ohp" "custom"=0.945524
+margin "squat" "*"=1.2
+remappedFrom []
+muscles7 ABS sets=9 load=7.5
+muscles7 BICEPS sets=6 load=4.5
+muscles7 CHEST sets=3 load=3
+muscles7 FOREARMS sets=12 load=6
+muscles7 GLUTES sets=6 load=6
+muscles7 HAMSTRINGS sets=6 load=6
+muscles7 LOWER_BACK sets=6 load=6
+muscles7 OBLIQUES sets=3 load=1.5
+muscles7 QUADS sets=6 load=3
+muscles7 REAR_DELTS sets=3 load=1.5
+muscles7 SHOULDERS sets=12 load=9
+muscles7 TRAPS sets=12 load=6
+muscles7 TRICEPS sets=9 load=4.5
+muscles7 UPPER_BACK sets=15 load=10.5
+musclesAll ABS sets=12 load=10.5
+musclesAll ADDUCTORS sets=3 load=1.5
+musclesAll BICEPS sets=15 load=12
+musclesAll CHEST sets=9 load=9
+musclesAll FOREARMS sets=24 load=12
+musclesAll GLUTES sets=12 load=12
+musclesAll HAMSTRINGS sets=9 load=9
+musclesAll LOWER_BACK sets=15 load=12
+musclesAll OBLIQUES sets=6 load=3
+musclesAll QUADS sets=12 load=7.5
+musclesAll REAR_DELTS sets=6 load=3
+musclesAll SHOULDERS sets=27 load=21
+musclesAll TRAPS sets=24 load=12
+musclesAll TRICEPS sets=24 load=13.5
+musclesAll UPPER_BACK sets=27 load=21
+dayMix 2030-03-03 LIFT sec=1260 share=1 intensity=0.28
+dayMix 2030-03-05 LIFT sec=1260 share=1 intensity=0.28
+dayMix 2030-03-07 LIFT sec=1980 share=1 intensity=0.44
+dayMix 2030-03-09 LIFT sec=1980 share=1 intensity=0.44
+dayMix 2030-03-11 LIFT sec=1620 share=1 intensity=0.36
+streak days=0 ended=null meal=false water=false weighIn=false workout=false
+week 2030-02-25 gymSec=1260/0 workouts=1 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/null days=1 lifts=3
+ day 2030-03-03 LIFT sec=1260 share=1 intensity=0.28
+ lift "barbell_row" "custom" stage="3x5+" first=true
+  now at=2030-03-03T07:02:00-08:00 weight=45 reps=5 e1rm=53 topOnly=false sides=null/null hold=false
+  prev null
+ lift "bench" "custom" stage="3x5+" first=true
+  now at=2030-03-03T07:02:00-08:00 weight=45 reps=5 e1rm=53 topOnly=false sides=null/null hold=false
+  prev null
+ lift "squat" "custom" stage="3x5+" first=true
+  now at=2030-03-03T07:02:00-08:00 weight=90 reps=12 e1rm=126 topOnly=false sides=null/null hold=false
+  prev null
+week 2030-03-04 gymSec=5220/1260 workouts=3 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/null days=3 lifts=7
+ day 2030-03-05 LIFT sec=1260 share=1 intensity=0.28
+ day 2030-03-07 LIFT sec=1980 share=1 intensity=0.44
+ day 2030-03-09 LIFT sec=1980 share=1 intensity=0.44
+ lift "ohp" "custom" stage="3x5+" first=true
+  now at=2030-03-05T07:24:00-08:00 weight=45 reps=5 e1rm=53 topOnly=false sides=null/null hold=false
+  prev null
+ lift "deadlift" "custom" stage="3x5+" first=true
+  now at=2030-03-05T07:24:00-08:00 weight=95 reps=5 e1rm=111 topOnly=false sides=null/null hold=false
+  prev null
+ lift "ohp" "custom" stage="1x5+" first=false
+  now at=2030-03-07T07:47:00-08:00 weight=40 reps=7 e1rm=49 topOnly=false sides=null/null hold=false
+  prev null
+ lift "ohp" "cycle" stage="5x5" first=false
+  now at=2030-03-07T07:47:00-08:00 weight=30 reps=7 e1rm=37 topOnly=false sides=null/null hold=false
+  prev null
+ lift "deadlift" "custom" stage="1x5+" first=false
+  now at=2030-03-09T08:22:00-08:00 weight=100 reps=5 e1rm=117 topOnly=false sides=null/null hold=false
+  prev null
+ lift "deadlift" "cycle" stage="5x5" first=false
+  now at=2030-03-09T08:22:00-08:00 weight=80 reps=5 e1rm=93 topOnly=false sides=null/null hold=false
+  prev null
+ lift "dumbbell_row" "cycle" stage="3x12" first=true
+  now at=2030-03-09T08:22:00-08:00 weight=10 reps=12 e1rm=14 topOnly=false sides=null/null hold=false
+  prev null
+week 2030-03-11 gymSec=1620/5220 workouts=1 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/null days=1 lifts=2
+ day 2030-03-11 LIFT sec=1620 share=1 intensity=0.36
+ lift "ohp" "custom" stage="1x3+" first=false
+  now at=2030-03-11T08:57:00-08:00 weight=40 reps=3 e1rm=44 topOnly=false sides=null/null hold=false
+  prev null
+ lift "ohp" "cycle" stage="5x10" first=false
+  now at=2030-03-11T08:57:00-08:00 weight=25 reps=10 e1rm=33 topOnly=false sides=null/null hold=false
+  prev null
