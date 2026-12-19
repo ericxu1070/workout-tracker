@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
@@ -31,16 +30,6 @@ Host _deadliftWithNoWeight() {
   return h;
 }
 
-String _field(WidgetTester tester, String label) => tester
-    .widget<EditableText>(
-      find.descendant(
-        of: find.bySemanticsLabel(label),
-        matching: find.byType(EditableText),
-      ),
-    )
-    .controller
-    .text;
-
 void main() {
   testWidgets('an exercise with no weight yet: the start fills the next '
       'weight, the light first one, and asks nothing (ADR 88)', (tester) async {
@@ -55,7 +44,7 @@ void main() {
       findsNothing,
     );
     expect(h.state.sessionExercises().single.weight, 95);
-    expect(_field(tester, 'Deadlift set 1 weight'), '95');
+    expect(shownNumber(tester, 'Deadlift set 1 weight'), '95');
     await close(tester);
   });
 
@@ -64,7 +53,7 @@ void main() {
     await open(tester, h);
     await tapText(tester, 'Start or log');
     await tapText(tester, 'Log top sets');
-    expect(_field(tester, 'Deadlift top set weight'), '95');
+    expect(shownNumber(tester, 'Deadlift top set weight'), '95');
     await close(tester);
   });
 }

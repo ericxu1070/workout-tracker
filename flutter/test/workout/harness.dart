@@ -1,3 +1,4 @@
+import 'package:repsilon/ui/components.dart' show NumberField;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/app_model.dart';
@@ -324,4 +325,11 @@ final class AndroidTextScaler extends TextScaler {
 
   @override
   int get hashCode => textScaleFactor.hashCode;
+}
+
+String shownNumber(WidgetTester tester, String label) {
+  final f = tester.widget<NumberField>(
+    find.byWidgetPredicate((w) => w is NumberField && w.label == label),
+  );
+  return f.value.isEmpty ? f.placeholder : f.value;
 }
