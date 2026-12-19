@@ -269,6 +269,25 @@ const List<ScienceRule> scienceRules = [
     sections: [29],
   ),
   (
+    group: ScienceGroup.strength,
+    rule:
+        'The Basic beginner routine adds weight every workout whose 3 sets '
+        'reach 15 reps, and takes 10% off when they fall short.',
+    source: 'r/Fitness Basic Beginner Routine, The Fitness Wiki',
+    url: 'https://thefitness.wiki/routines/r-fitness-basic-beginner-routine/',
+    sections: [31],
+  ),
+  (
+    group: ScienceGroup.strength,
+    rule:
+        "5/3/1 works at 85, 90 and 95% of a training max, 90% of your "
+        'estimated 1RM, and raises it 5 lb on presses and 10 lb on squats and '
+        'deadlifts after each 3 weeks.',
+    source: '5/3/1 Primer, The Fitness Wiki',
+    url: 'https://thefitness.wiki/5-3-1-primer/',
+    sections: [31],
+  ),
+  (
     group: ScienceGroup.volume,
     rule: 'Ten sets a week fills a muscle on the Sets view.',
     source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
