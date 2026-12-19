@@ -390,6 +390,10 @@ final class Prefs {
   String get stretchRoutine => _get(_p, 'stretch_routine', 'after_workout');
   set stretchRoutine(String v) => _set(_p, 'stretch_routine', v);
 
+  /// The routine chosen in Settings, null until one is (ADR 100).
+  String? get stretchRoutineChosen =>
+      _get<String?>(_p, 'stretch_routine', null);
+
   /// Whether the app plays haptics at all. The Flutter app's own setting:
   /// the Kotlin app has none (ADR 79).
   bool get haptics => _get(_p, 'haptics', true);

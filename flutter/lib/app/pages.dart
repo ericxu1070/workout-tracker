@@ -32,6 +32,7 @@ import '../food_ui/photos.dart';
 import '../history/history_screen.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
+import '../log/picks.dart';
 import '../platform/share.dart';
 import '../log/events.dart';
 import '../log/time.dart';
@@ -524,7 +525,10 @@ final class Pages {
     (context) => StretchScreen(
       state: model.state,
       today: model.now().date,
-      defaultId: model.prefs.stretchRoutine,
+      defaultId: defaultRoutine(model.prefs.stretchRoutineChosen, model.state),
+      usual:
+          model.prefs.stretchRoutineChosen == null &&
+          usualRoutine(model.state) != null,
       onBack: () => Navigator.of(context).maybePop(),
       onStart: (r) => _player(context, r),
       onOpen: (r) => _routine(context, r.key),

@@ -652,6 +652,7 @@ void main() {
     await open(tester, h);
     await tapText(tester, 'Start or log');
     await tapText(tester, 'Quick log');
+    await tapText(tester, 'Push-up');
     await type(tester, 'Search exercises', 'Pull');
     await tapText(tester, 'Pull-up');
     await guard(tester);

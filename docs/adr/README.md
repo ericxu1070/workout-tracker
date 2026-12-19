@@ -89,3 +89,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [90. Each set shows its likely weight and reps in gray; the current set steps them](0090-next-set-in-gray.md)
 - [96. CI fails only for the change: starved iOS runners, Maven Central for `io.flutter`, and checks before a push](0096-ci-failures-that-are-not-the-change.md)
 - [99. The app learns what you eat and drink](0099-the-app-learns-what-you-eat-and-drink.md)
+- [100. The app learns which exercises, activities and routines you pick](0100-the-app-learns-your-picks.md)
