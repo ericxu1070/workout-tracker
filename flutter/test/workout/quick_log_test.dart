@@ -60,14 +60,14 @@ Future<void> sheet(
 }
 
 void main() {
-  testWidgets('opened on an exercise, it starts from its last reps and '
-      'weight, at one set (Eric 2026-12-16)', (tester) async {
+  testWidgets('opened on an exercise, it starts from the sets of its last '
+      'quick log and its last reps and weight (ADR 93)', (tester) async {
     final h = squatted();
     await sheet(tester, h, exercise: 'squat');
     expect(find.text('Squat', findRichText: true), findsOneWidget);
-    final want = lines(Commands.quickLog(h.state, 'Squat', 1, 5, 135, h.clock));
+    final want = lines(Commands.quickLog(h.state, 'Squat', 3, 5, 135, h.clock));
     await guard(tester);
-    await tapText(tester, 'Log 1 × 5');
+    await tapText(tester, 'Log 3 × 5');
     expect(h.batches.single, want);
   });
 
