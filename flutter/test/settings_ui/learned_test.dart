@@ -81,7 +81,8 @@ void main() {
   ) async {
     final host = _host();
     await _page(tester, host, SettingsPage.goals);
-    expect(find.text('Usually 500 ml'), findsOneWidget);
+    expect(find.text('Usually'), findsOneWidget);
+    expect(find.text('500 ml'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Larger cup'));
     await settle(tester);
     expect(host.model.prefs.waterCupSetMl, 550);

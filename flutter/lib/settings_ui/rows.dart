@@ -297,10 +297,14 @@ class StepRow extends StatelessWidget {
     required this.onMore,
     this.alike = const [],
     this.glyph,
+    this.tag,
   });
 
   final String label;
   final String value;
+
+  /// A fact under the label, such as "Usually" for a learned value.
+  final String? tag;
   final bool first;
   final double valueWidth;
   final String less;
@@ -329,13 +333,21 @@ class StepRow extends StatelessWidget {
       ],
     );
     final lead = glyph == null ? 0.0 : Sizes.icon + Space.sm;
-    final text = switch (glyph) {
+    final name = switch (tag) {
       null => Txt(label, TextStyles.body),
+      final t => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.xs,
+        children: [Txt(label, TextStyles.body), Tag(t)],
+      ),
+    };
+    final text = switch (glyph) {
+      null => name,
       final g => Row(
         spacing: Space.sm,
         children: [
           GlyphIcon(g, color: RepsilonTheme.of(context).accent),
-          Expanded(child: Txt(label, TextStyles.body)),
+          Expanded(child: name),
         ],
       ),
     };

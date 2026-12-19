@@ -756,7 +756,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _set((p) => p.waterCupMl = (ml + by).clamp(steps.min, steps.max));
     return StepRow(
       'Cup',
-      prefs.waterCupSetMl == null && usual != null ? 'Usually $shown' : shown,
+      shown,
+      tag: prefs.waterCupSetMl == null && usual != null ? 'Usually' : null,
+      alike: const ['Cardio each week', 'Water each day'],
       glyph: Glyph.droplet,
       first: true,
       valueWidth: 120,
