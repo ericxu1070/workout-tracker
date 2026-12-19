@@ -13,6 +13,7 @@ import 'builtins.dart';
 import 'events.dart';
 import 'kotlin.dart';
 import 'load.dart';
+import 'picks.dart';
 import 'stats.dart';
 import 'strength_state.dart';
 import 'time.dart';
@@ -102,7 +103,7 @@ abstract final class Commands {
   }
 
   /// Starts [state]'s program with no numbers typed: each main lift's first
-  /// weight stands in its 5RM, and every exercise starts at [firstWeight],
+  /// weight stands in its 5RM, and every exercise starts at [lightWeight],
   /// so no workout asks for one (ADR 78).
   static List<Event> setupLight(AppState state) {
     final start = [
@@ -119,7 +120,7 @@ abstract final class Commands {
 
   /// Starts [state]'s program from the 5RMs typed, any of them or none:
   /// each of its exercises on a typed lift starts at [fromFiveRm], and every
-  /// other one light, at [firstWeight], so no workout asks for a weight.
+  /// other one light, at [lightWeight], so no workout asks for a weight.
   /// An exercise in [weights], by [weightKey], starts at that weight; then
   /// the 5RMs are only `program_start`'s and every exercise starts as a
   /// light start's does.
@@ -179,29 +180,31 @@ abstract final class Commands {
     _ => Cycle.baseFromFiveRm(rm),
   };
 
-  /// A first weight for [ex] with none typed: a 5/3/1 lift's from the 5RM
-  /// its latest set of 5 reps or more estimates, else [firstWeight].
-  static int lightWeight(AppState state, Exercise ex) =>
+  /// The weight [ex] is done at next, the one every screen shows and
+  /// prefills: its own, else an estimate from its last workout, else a
+  /// light start ([lightWeight]).
+  static int nextWeight(AppState state, Exercise ex, Plates plates) =>
+      ex.weight ??
+      (ex.plan is MaxPlan ? lightWeight(state, ex, plates) : null) ??
+      estimate(state, ex, plates) ??
+      (state.builtins.factor(ex.id, state.exerciseMeta[ex.id]) != null
+          ? 0
+          : lightWeight(state, ex, plates));
+
+  /// Where [ex], never logged, starts: a 5/3/1 lift from the 5RM its latest
+  /// set of 5 reps or more estimates, else from the user's lifts most like
+  /// it ([relatedWeight], ADR 100), else at its [firstWeight].
+  static int lightWeight(AppState state, Exercise ex, [Plates? plates]) =>
       ex.plan is MaxPlan &&
           state.records.any(
             (r) => r.sets.any((x) => x.exercise == ex.id && x.actualReps >= 5),
           )
       ? fromFiveRm(ex, fiveRmGuess(state, ex))
-      : firstWeight(state.builtins, ex.id);
-
-  /// The weight [ex] is done at next, the one every screen shows and
-  /// prefills: its own, else an estimate from its last workout, else a
-  /// light first weight.
-  static int nextWeight(AppState state, Exercise ex, Plates plates) =>
-      ex.weight ??
-      (ex.plan is MaxPlan ? lightWeight(state, ex) : null) ??
-      estimate(state, ex, plates) ??
-      (state.builtins.factor(ex.id, state.exerciseMeta[ex.id]) != null
-          ? 0
-          : firstWeight(state.builtins, ex.id));
+      : relatedWeight(state, ex, plates ?? Plates()) ??
+            firstWeight(state.builtins, ex.id);
 
   /// Chooses program [id] and, once started, gives each of its exercises
-  /// with no weight its [firstWeight]; [perWeek] as [chooseProgram].
+  /// with no weight its [lightWeight]; [perWeek] as [chooseProgram].
   static List<Event> chooseLight(AppState state, String id, {int? perWeek}) {
     final chosen = chooseProgram(state, id, perWeek: perWeek);
     return state.started && chosen.isNotEmpty

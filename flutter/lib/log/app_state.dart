@@ -88,6 +88,7 @@ final class SessionRecord {
     this.sets, {
     this.setTimes = const [],
     this.clock = true,
+    this.swaps = const {},
   });
 
   final String id;
@@ -98,6 +99,9 @@ final class SessionRecord {
   final List<SetLogged> sets;
   final List<Stamp> setTimes;
   final bool clock;
+
+  /// What each swapped slot held when the workout ended.
+  final Map<(String, Tier), String> swaps;
 
   bool get top => sets.any((s) => s.sets != null);
   bool get quick => !clock && !top;
@@ -154,6 +158,7 @@ final class SessionRecord {
     sets ?? this.sets,
     setTimes: setTimes ?? this.setTimes,
     clock: clock,
+    swaps: swaps,
   );
 }
 
@@ -842,6 +847,7 @@ final class AppState {
           [for (final l in logged) l.event],
           setTimes: [for (final l in logged) l.ts],
           clock: a.clock,
+          swaps: a.swaps,
         );
         return s.copyWith(
           active: null,

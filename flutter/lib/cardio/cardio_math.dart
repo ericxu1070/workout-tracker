@@ -183,9 +183,11 @@ CardioDraft startingAt(CardioDraft d, int hour, int minute) => d.copyWith(
   ),
 );
 
-/// The sheet for logging a past [a] session: 30 minutes that ended [now].
-CardioDraft cardioPast(Activity a, Stamp now) {
-  final start = now.plusSeconds(-30 * 60);
+/// The sheet for logging a past [a] session that ended [now]: [sec] long,
+/// the user's usual for it (`usualSec`, ADR 100), else 30 minutes.
+CardioDraft cardioPast(Activity a, Stamp now, [int? sec]) {
+  final durationSec = sec ?? 30 * 60;
+  final start = now.plusSeconds(-durationSec);
   return CardioDraft(
     CardioRun(
       '',
@@ -194,7 +196,7 @@ CardioDraft cardioPast(Activity a, Stamp now) {
       Stamp(start.date, start.secondOfDay - start.second, start.offset),
     ),
     Commands.cardioDurationSec.last,
-    durationSec: 30 * 60,
+    durationSec: durationSec,
     now: now,
   );
 }
