@@ -8,6 +8,7 @@ import 'package:repsilon/log/time.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
 import 'package:repsilon/settings_ui/program_screens.dart';
 import 'package:repsilon/ui/theme.dart';
+import 'package:repsilon/workout/top_sets.dart';
 import 'package:repsilon/workout/upcoming.dart';
 
 import '../home/harness.dart' as home;
@@ -208,7 +209,105 @@ void main() {
     expect(find.text('Usually 52 min'), findsNWidgets(4));
   });
 
+  testWidgets('a split day says about how long it takes until its '
+      'sessions teach it', (tester) async {
+    final host = settingsHost();
+    final split = host.model.state.customPrograms.values.single;
+    await tester.pumpWidget(
+      settings.app(
+        host,
+        page: (_) =>
+            SplitDayScreen(nav: host.nav, split: split, day: split.days.first),
+      ),
+    );
+    await settings.settle(tester);
+    expect(find.textContaining(RegExp(r'^About \d+ min$')), findsOneWidget);
+  });
+
   for (final (look, palette, width, scale) in looks) {
+    testWidgets('golden home-learned $look', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        home.home(
+          learned().state,
+          palette: palette,
+          width: width,
+          scale: scale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(WidgetsApp),
+        matchesGoldenFile('goldens/home-learned-$look.png'),
+      );
+    });
+
+    testWidgets('golden top-finish-learned $look', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        page(
+          learned(),
+          (context) => ColoredBox(
+            color: RepsilonTheme.of(context).bg,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.lg,
+                children: howLong(
+                  context,
+                  estimateSec: 50 * 60,
+                  durationSec: 50 * 60,
+                  unlogged: null,
+                  usualMin: 52,
+                  onDuration: (_) {},
+                  onSave: () {},
+                ),
+              ),
+            ),
+          ),
+          palette: palette,
+          width: width,
+          scale: scale,
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Usually 52 min'), findsOneWidget);
+      await expectLater(
+        find.byType(WidgetsApp),
+        matchesGoldenFile('goldens/top-finish-learned-$look.png'),
+      );
+    });
+
+    testWidgets('golden days-learned $look', (tester) async {
+      final host = settingsHost();
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        settings.app(
+          host,
+          width: width,
+          scale: scale,
+          palette: palette,
+          page: (_) => DaysScreen(nav: host.nav),
+        ),
+      );
+      await settings.settle(tester);
+      await settings.whole(tester, width);
+      await expectLater(
+        find.byType(WidgetsApp),
+        matchesGoldenFile('goldens/days-learned-$look.png'),
+      );
+    });
+
     testWidgets('golden upcoming-learned $look', (tester) async {
       tester.view
         ..devicePixelRatio = 1

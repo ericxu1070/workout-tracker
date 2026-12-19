@@ -108,11 +108,26 @@ void main() {
         for (final d in [3, 6, 8, 10, 13, 15]) lift(d),
       ];
       expect(usualWeekdays(lifted(mwf), today), {1, 3, 5});
+      expect(usualWeekdays(lifted([...mwf, lift(5)]), today), {1, 3, 5});
+      expect(usualWeekdays(lifted([...mwf, lift(5), lift(12)]), today), {
+        1,
+        3,
+        5,
+        6,
+      });
+    });
+
+    test('one weekday twice beside others is not a schedule (ADR 82\'s '
+        'playtest)', () {
+      expect(
+        usualWeekdays(lifted([lift(7), lift(3), lift(0)]), today),
+        isEmpty,
+      );
     });
 
     test('irregular weeks teach nothing', () {
       final spread = [
-        for (final d in [1, 6, 10, 16, 19, 25]) lift(d),
+        for (final d in [1, 6, 9, 16, 19, 25]) lift(d),
       ];
       expect(usualWeekdays(lifted(spread), today), isEmpty);
     });

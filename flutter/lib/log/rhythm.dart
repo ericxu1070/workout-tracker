@@ -1,4 +1,4 @@
-/// What the log teaches about how the user trains (ADR 91): the weekdays
+/// What the log teaches about how the user trains (ADR 98): the weekdays
 /// they lift on, how long each workout takes them, and how long they rest.
 /// Everything is computed on the device from the log.
 library;
@@ -16,6 +16,9 @@ const usualWeeks = 4;
 /// The weeks of [usualWeeks] a weekday needs a workout in to be usual.
 const usualWeekMin = 2;
 
+/// The share of the window's lifting days the usual weekdays must hold.
+const usualShareMin = 0.75;
+
 /// The sessions of one workout [usualMinutes] needs, and the most it reads.
 const usualSessionsMin = 3;
 const usualSessionsMax = 9;
@@ -29,7 +32,8 @@ const restMaxSec = 600;
 
 /// The weekdays, 1 for Monday, the user lifted on in at least
 /// [usualWeekMin] of the [usualWeeks] weeks before [today], [today]
-/// included; empty when none.
+/// included; empty when none, or when they hold less than [usualShareMin]
+/// of those weeks' lifting days.
 Set<int> usualWeekdays(AppState state, Day today) {
   final from = today.minusDays(usualWeeks * 7 - 1);
   final days = {
@@ -42,10 +46,12 @@ Set<int> usualWeekdays(AppState state, Day today) {
   for (final d in days) {
     weeks[d.dayOfWeek] = (weeks[d.dayOfWeek] ?? 0) + 1;
   }
-  return {
+  final usual = {
     for (final MapEntry(:key, :value) in weeks.entries)
       if (value >= usualWeekMin) key,
   };
+  final held = days.where((d) => usual.contains(d.dayOfWeek)).length;
+  return held >= usualShareMin * days.length ? usual : const {};
 }
 
 /// The weekdays the next workouts fall on: the user's usual ones, else the

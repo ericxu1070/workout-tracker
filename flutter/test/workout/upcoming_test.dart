@@ -72,7 +72,7 @@ void main() {
   });
 
   test('upcoming.likely-days: the weekdays lifted on in two of the last four '
-      'weeks win (Eric 2026-12-18)', () {
+      'weeks win when they hold most of them (Eric 2026-12-18)', () {
     expect(likelyDays(lifted(back([12, 10, 8, 5, 3, 1])), today, 5), [
       today.plusDays(2),
       today.plusDays(4),
@@ -81,8 +81,8 @@ void main() {
       today.plusDays(11),
     ]);
     expect(likelyDays(lifted(back([7, 3, 0])), today, 2), [
-      today.plusDays(7),
-      today.plusDays(14),
+      today.plusDays(2),
+      today.plusDays(4),
     ]);
     expect(likelyDays(lifted(back([14, 7, 0]), open: true), today, 2), [
       today,
