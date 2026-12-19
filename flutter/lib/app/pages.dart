@@ -535,21 +535,38 @@ final class Pages {
     ),
   );
 
-  /// The predicted wake time on [day], seconds after midnight, for the water
-  /// pace.
-  int _wakeSec(Day day) {
+  /// The water pace's start and hours on [day].
+  ({int wakeSec, int hours}) _pace(Day day) {
     final wake = rebuildHabits(
       model.state,
       model.meals,
       model.offsetOf,
     ).predictedWakeTime(day);
-    return wake.hour * 3600 + wake.minute * 60;
+    return WaterLog.paceHours(
+      model.state,
+      day,
+      wakeSec: wake.hour * 3600 + wake.minute * 60,
+      fromMin: model.prefs.waterFromMinutes,
+      untilMin: model.prefs.waterUntilMinutes,
+    );
+  }
+
+  /// The cup set by hand, else the one the user logs most, and whether it
+  /// is that learned one.
+  ({int ml, bool usual}) _cup() {
+    final usual = WaterLog.usualCupMl(model.state, model.now().date);
+    return switch (model.prefs.waterCupSetMl) {
+      final ml? => (ml: ml, usual: false),
+      null => (ml: usual ?? WaterLog.defaultCupMl, usual: usual != null),
+    };
   }
 
   /// Home's Water: today's cup and log.
   Future<void> water(BuildContext context) => _push(context, (context) {
     final today = model.now().date;
     final prefs = model.prefs;
+    final cup = _cup();
+    final pace = _pace(today);
     return WaterScreen(
       state: model.state,
       day: today,
@@ -557,11 +574,13 @@ final class Pages {
       now: model.now,
       apply: model.apply,
       goalMl: WaterLog.goalMl(model.state, today, prefs.waterGoalOverrideMl),
-      cupMl: prefs.waterCupMl,
+      cupMl: cup.ml,
+      cupUsual: cup.usual,
       onBack: () => Navigator.of(context).maybePop(),
       onCupSize: (ml) => model.changeSettings((p) => p.waterCupMl = ml),
       pace: prefs.waterReminder,
-      wakeSec: _wakeSec(today),
+      wakeSec: pace.wakeSec,
+      activeHours: pace.hours,
     );
   });
 
@@ -571,6 +590,8 @@ final class Pages {
       _push(context, from: from, (context) {
         final prefs = model.prefs;
         final kit = foods;
+        final cup = _cup();
+        final pace = _pace(model.now().date);
         return FoodScreen(
           state: model.state,
           now: model.now,
@@ -589,10 +610,12 @@ final class Pages {
           onScanNoticeSeen: () =>
               model.changeSettings((p) => p.scanNoticeSeen = true),
           waterGoalOverrideMl: prefs.waterGoalOverrideMl,
-          cupMl: prefs.waterCupMl,
+          cupMl: cup.ml,
+          cupUsual: cup.usual,
           onCupSize: (ml) => model.changeSettings((p) => p.waterCupMl = ml),
           pace: prefs.waterReminder,
-          wakeSec: _wakeSec(model.now().date),
+          wakeSec: pace.wakeSec,
+          activeHours: pace.hours,
           onBack: () => Navigator.of(context).maybePop(),
         );
       });

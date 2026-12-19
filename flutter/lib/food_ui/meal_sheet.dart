@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../food/classifier.dart';
 import '../food/food_log.dart';
 import '../food/nutrition.dart';
+import '../food/usual.dart';
 import '../log/events.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
@@ -27,6 +28,10 @@ KcalRange editedRange(int low, int high) {
   final l = math.max(low, 0);
   return KcalRange(l, math.max(l + 1, high));
 }
+
+/// [low] to [high] kcal, or one number where they meet, as a scan's do.
+String kcalText(int low, int high) =>
+    low == high ? '$low kcal' : '$low–$high kcal';
 
 /// The sum of the confirmed estimates of [meal]'s photos, or null when none
 /// is confirmed.
@@ -364,10 +369,18 @@ class MealSheet extends StatefulWidget {
     required this.onRemovePhoto,
     required this.onDelete,
     required this.onDone,
+    this.usual = const [],
+    this.startKcal,
   });
 
   final Meal meal;
   final Day today;
+
+  /// The foods the user logs most at this meal's time of day.
+  final List<Usual> usual;
+
+  /// Where an unknown food's calories start, learned from the user's meals.
+  final KcalRange? startKcal;
 
   /// The confirmed estimates by photo name.
   final Map<String, FoodEstimate> estimates;
@@ -472,6 +485,8 @@ class _MealSheetState extends State<MealSheet>
           onConfirm: widget.onConfirm,
           onRemove: () => widget.onRemovePhoto(photo),
           onEditing: _onEditing,
+          usual: widget.usual,
+          startKcal: widget.startKcal,
         ),
     ];
     return Column(
@@ -482,7 +497,7 @@ class _MealSheetState extends State<MealSheet>
         Txt(Fmt.weighInTime(meal.at, widget.today), TextStyles.title2),
         if (n > 1)
           Txt(
-            '$n photos${kcal == null ? '' : ' · ${kcal.$1}–${kcal.$2} kcal'}',
+            '$n photos${kcal == null ? '' : ' · ${kcalText(kcal.$1, kcal.$2)}'}',
             TextStyles.tabularOf(TextStyles.subhead),
             color: p.fg2,
           ),
@@ -602,11 +617,15 @@ class PhotoEstimates extends StatefulWidget {
     required this.onConfirm,
     required this.onRemove,
     required this.onEditing,
+    this.usual = const [],
+    this.startKcal,
   });
 
   final Meal meal;
   final File photo;
   final bool removable;
+  final List<Usual> usual;
+  final KcalRange? startKcal;
   final FoodEstimate? estimate;
   final Guesses guesses;
   final void Function(File photo, FoodEstimate est) onConfirm;
@@ -730,7 +749,13 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
         ],
       );
     }
-    final suggestions = _suggestions;
+    final usual = {
+      for (final u in widget.usual) u.last.label.trim().toLowerCase(),
+    };
+    final suggestions = [
+      for (final g in _suggestions)
+        if (!usual.contains(g.label.trim().toLowerCase())) g,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.lg,
@@ -749,7 +774,7 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
                       children: [
                         Txt(est.label, TextStyles.headline),
                         Txt(
-                          '${est.kcalLow}–${est.kcalHigh} kcal',
+                          kcalText(est.kcalLow, est.kcalHigh),
                           TextStyles.subhead,
                           color: p.fg2,
                         ),
@@ -762,6 +787,38 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
                   ),
                 ],
               ),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+        ],
+        if (widget.usual.isNotEmpty) ...[
+          const GroupHeader('Your usual'),
+          Group(
+            children: [
+              for (final (i, u) in widget.usual.indexed)
+                GroupRow(
+                  first: i == 0,
+                  onTap: () => widget.onConfirm(widget.photo, again(u, _name)),
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Txt(u.last.label, TextStyles.body),
+                          Txt(
+                            kcalText(u.last.kcalLow, u.last.kcalHigh),
+                            TextStyles.caption,
+                            color: p.fg2,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (est?.label == u.last.label)
+                      GlyphIcon(Glyph.check, color: p.accent, size: 18)
+                    else
+                      GlyphIcon(Glyph.chevronRight, color: p.fg3, size: 16),
+                  ],
+                ),
             ],
           ),
           const SizedBox(height: Space.sm),
@@ -801,10 +858,11 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
                   first: suggestions.isEmpty,
                   onTap: () {
                     final first = suggestions.firstOrNull;
+                    final kcal = widget.startKcal ?? first?.kcalRange;
                     _edit(
                       first?.label ?? '',
-                      first?.kcalRange.low ?? 500,
-                      first?.kcalRange.high ?? 700,
+                      kcal?.low ?? 500,
+                      kcal?.high ?? 700,
                     );
                   },
                   children: [

@@ -1,13 +1,17 @@
 import 'package:flutter/widgets.dart';
 
 import '../app/mirror.dart';
+import '../app/reminders.dart' show fixedMealMinutes;
 import '../engine/cycle.dart';
 import '../engine/plates.dart';
 import '../engine/program.dart';
+import '../food/food_log.dart' show MealGroup;
+import '../food/usual.dart';
 import '../log/water.dart';
 import '../log/commands.dart';
 import '../log/time.dart';
 import '../platform/features.dart';
+import '../remind/habit.dart';
 import '../settings/prefs.dart' hide Mode, Tint, Theme;
 import '../stretch/coach_lines.dart';
 import '../stretch/stretch_routine.dart';
@@ -120,6 +124,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               waterGoalMl: nav.waterGoalMl,
               onWaterGoal: nav.setWaterGoal,
             ),
+            const SizedBox(height: Space.xxl),
+            Group(children: [_cupRow()]),
           ],
           SettingsPage.stretching => _stretching(context),
           SettingsPage.reminders => [
@@ -132,6 +138,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onReminder: nav.reminder,
                 onTime: (set, minutes) => nav.time(context, set, minutes),
                 onAllow: nav.allowNotifications,
+                mealTimes: _mealTimes(),
+                waterTimes: _waterTimes(),
               ),
             ),
             if (hasQuickLog) ...[
@@ -683,6 +691,82 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
   }
 
+  Day get _today => nav.model.now().date;
+
+  /// Each meal's time: set by hand, else the user's usual one, else the
+  /// reminders' fixed one.
+  List<LearnedTime> _mealTimes() {
+    final meals = mealTimes(
+      nav.model.state.foodEstimates.values,
+      nav.model.meals,
+    );
+    return [
+      for (final g in MealGroup.values)
+        if ((prefs.mealMinutes(g.name), usualMealMinutes(meals, g, _today))
+            case (final hand, final usual))
+          (
+            label: g.label,
+            minutes: hand ?? usual ?? fixedMealMinutes[g]!,
+            usual: hand == null && usual != null,
+            set: (p, v) => p.setMealMinutes(g.name, v),
+          ),
+    ];
+  }
+
+  /// When water counts toward the pace: set by hand, else learned, else
+  /// from the weigh-in time.
+  List<LearnedTime> _waterTimes() {
+    final state = nav.model.state;
+    final wake = rebuildHabits(
+      state,
+      nav.model.meals,
+      nav.model.offsetOf,
+    ).predictedWakeTime(_today);
+    final pace = WaterLog.paceHours(
+      state,
+      _today,
+      wakeSec: wake.hour * 3600 + wake.minute * 60,
+      fromMin: prefs.waterFromMinutes,
+      untilMin: prefs.waterUntilMinutes,
+    );
+    final learned = WaterLog.usualHours(state, _today) != null;
+    return [
+      (
+        label: 'Water from',
+        minutes: pace.wakeSec ~/ 60,
+        usual: learned && prefs.waterFromMinutes == null,
+        set: (p, v) => p.waterFromMinutes = v,
+      ),
+      (
+        label: 'Water until',
+        minutes: (pace.wakeSec ~/ 60 + pace.hours * 60) % (24 * 60),
+        usual: learned && prefs.waterUntilMinutes == null,
+        set: (p, v) => p.waterUntilMinutes = v,
+      ),
+    ];
+  }
+
+  /// The cup one tap logs: set by hand, else the amount the user logs most.
+  Widget _cupRow() {
+    const steps = Prefs.waterCupSteps;
+    final usual = WaterLog.usualCupMl(nav.model.state, _today);
+    final ml = prefs.waterCupSetMl ?? usual ?? WaterLog.defaultCupMl;
+    final shown = WaterLog.formatVolume(ml);
+    void step(int by) =>
+        _set((p) => p.waterCupMl = (ml + by).clamp(steps.min, steps.max));
+    return StepRow(
+      'Cup',
+      prefs.waterCupSetMl == null && usual != null ? 'Usually $shown' : shown,
+      glyph: Glyph.droplet,
+      first: true,
+      valueWidth: 120,
+      less: 'Smaller cup',
+      more: 'Larger cup',
+      onLess: () => step(-steps.step),
+      onMore: () => step(steps.step),
+    );
+  }
+
   String _when(int millis) {
     final sec = millis ~/ 1000;
     final t = Stamp.ofEpochSecond(sec, nav.model.offsetOf(sec));
@@ -749,6 +833,15 @@ class GoalRows extends StatelessWidget {
   }
 }
 
+/// A time the app learns, which [set] sets by hand; [usual] while it is the
+/// learned one.
+typedef LearnedTime = ({
+  String label,
+  int minutes,
+  bool usual,
+  void Function(Prefs, int) set,
+});
+
 /// A switch for each reminder, its time under it while on, and Allow
 /// notifications while one is on and they are off. The setup's Reminders
 /// step shows these same rows.
@@ -760,6 +853,8 @@ class ReminderRows extends StatelessWidget {
     required this.onReminder,
     required this.onTime,
     required this.onAllow,
+    this.mealTimes = const [],
+    this.waterTimes = const [],
   });
 
   final Prefs prefs;
@@ -767,6 +862,22 @@ class ReminderRows extends StatelessWidget {
   final void Function(void Function(Prefs, bool) set, bool on) onReminder;
   final void Function(void Function(Prefs, int) set, int minutes) onTime;
   final VoidCallback onAllow;
+
+  /// Each meal's time, under Meals while it is on.
+  final List<LearnedTime> mealTimes;
+
+  /// When water counts toward the pace, under Water pace while it is on.
+  final List<LearnedTime> waterTimes;
+
+  List<Widget> _times(List<LearnedTime> times) => [
+    for (final t in times)
+      TimeRow(
+        t.label,
+        t.minutes,
+        () => onTime(t.set, t.minutes),
+        usual: t.usual,
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -819,6 +930,7 @@ class ReminderRows extends StatelessWidget {
               first: false,
               spoken: 'Meal reminder',
             ),
+            if (p.mealReminder) ..._times(mealTimes),
             ToggleRow(
               'Stretching',
               p.stretchReminder,
@@ -842,6 +954,7 @@ class ReminderRows extends StatelessWidget {
               first: false,
               spoken: 'Water pace reminder',
             ),
+            if (p.waterReminder) ..._times(waterTimes),
           ],
         ),
         if (any && !allowed) ...[

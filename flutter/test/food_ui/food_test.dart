@@ -370,7 +370,14 @@ void main() {
       kit
         ..scans.add(const ScanCode('0001234567890'))
         ..pending['0001234567890'] = answer.future;
-      final log = await open(tester, kit);
+      final log = await open(
+        tester,
+        kit,
+        seed: [
+          for (final e in foodSeed)
+            if (e is! FoodEstimate || e.barcode == null) e,
+        ],
+      );
       final before = log.state;
       await tapText(tester, 'Scan barcode');
       expect(find.text('Looking up barcode'), findsOneWidget);

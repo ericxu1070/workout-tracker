@@ -538,8 +538,19 @@ def waterVectors : Json :=
     [0, 600, 1500].flatMap fun i => [none, some (now - 5340), some (now - 5400), some (now + 60)].map fun l =>
       Json.arr #[toJson i, toJson now, toJson wake, (l.map toJson).getD Json.null,
         toJson (shouldRemind i now wake 2500 l)]
+  let hours : List ℕ := [2, 9, 12, 13, 16, 20]
+  let expectedOver := [6 * 3600, 7 * 3600 + 1440, 9 * 3600 + 17].flatMap fun wake => hours.flatMap fun h =>
+    ((List.range 97).map fun k => k * 900 + 13).flatMap fun now => [2500, 3100].map fun goal =>
+      Json.arr #[toJson now, toJson wake, toJson goal, toJson h, toJson (expectedIntakeMlOver now wake goal h)]
+  let remindOver := [7 * 3600 + 1440, 9 * 3600].flatMap fun wake => hours.flatMap fun h =>
+    (List.range 48).flatMap fun k =>
+      let now := k * 1800 + 17
+      [0, 600, 1500].flatMap fun i => [none, some (now - 5340), some (now - 5400)].map fun l =>
+        Json.arr #[toJson i, toJson now, toJson wake, toJson h, (l.map toJson).getD Json.null,
+          toJson (shouldRemindOver i now wake 2500 h l)]
   Json.mkObj [("goal", Json.arr goals.toArray), ("expected", Json.arr expected.toArray),
-    ("remind", Json.arr remind.toArray)]
+    ("remind", Json.arr remind.toArray), ("expectedOver", Json.arr expectedOver.toArray),
+    ("remindOver", Json.arr remindOver.toArray)]
 
 end Water
 
