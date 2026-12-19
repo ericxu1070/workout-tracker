@@ -369,6 +369,8 @@ People drink more in the morning, so an even pace nudges less in the morning and
 
 **Verdict.** Matches ACSM 2009 band for band: T1's sets of 1 to 3 get 3 min, T2's 6 to 10 reps get 2 min, T3's 15 or more get 1 min. ACSM 2026 finds rest length matters little; Schoenfeld 2016 favors 3 min for trained lifters, which argues for longer, not shorter, rests if anything changes.
 
+**Learned rests (ADR 98, Dart only).** The defaults above apply until a user's own rests teach otherwise: the median of their last 30 rests for a key, less 40 s of work per set, to 15 s. A learned rest is never below half the default (T1 1:30, T2 1:00, T3 0:30, Cycle 0:45; custom bands 1:30, 1:00, 0:45) and never above 10:00. A floor of half the default sits below the ACSM 2009 bands, which ACSM 2026 allows ("Strength was not affected by ... short (<1 min) versus long (>1 min) between-set rest intervals"). It follows the user rather than the band. A rest set by hand in Settings is never changed.
+
 **Proposed change.** None.
 
 ## 13. GZCLP progression
