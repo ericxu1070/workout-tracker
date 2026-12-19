@@ -86,3 +86,5 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [87. The profile card's items leave only when answered; reminders start off; nothing shows through the workout bar](0087-answered-only-when-saved.md)
 - [88. The first workout asks nothing it does not need](0088-first-workout-asks-nothing-it-does-not-need.md)
 - [89. The first weeks: a noob's form opens once per lift; Home counts the first 30 days](0089-first-weeks.md)
+- [90. Each set shows its likely weight and reps in gray; the current set steps them](0090-next-set-in-gray.md)
+- [96. CI fails only for the change: starved iOS runners, Maven Central for `io.flutter`, and checks before a push](0096-ci-failures-that-are-not-the-change.md)

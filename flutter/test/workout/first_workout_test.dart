@@ -22,16 +22,6 @@ Host light({bool allowed = true}) {
   return h;
 }
 
-String weightBox(WidgetTester tester, String label) => tester
-    .widget<EditableText>(
-      find.descendant(
-        of: find.bySemanticsLabel(label),
-        matching: find.byType(EditableText),
-      ),
-    )
-    .controller
-    .text;
-
 Finder sheetText(String text) => find.descendant(
   of: find.byType(Sheet),
   matching: find.text(text, findRichText: true),
@@ -83,7 +73,7 @@ void main() {
         for (final l in rig.lines) RegExp('"type":"(\\w+)"').firstMatch(l)![1],
       ];
       expect(types, containsAllInOrder(['program_start', 'session_start']));
-      expect(weightBox(tester, 'Squat set 1 weight'), '45');
+      expect(shownNumber(tester, 'Squat set 1 weight'), '45');
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -136,7 +126,7 @@ void main() {
     await guard(tester);
     await tapText(tester, 'Save 50 lb');
     expect(h.batches.last, want);
-    expect(weightBox(tester, 'Squat set 1 weight'), '50');
+    expect(shownNumber(tester, 'Squat set 1 weight'), '50');
     await close(tester);
   });
 
@@ -210,7 +200,7 @@ void main() {
       await tapText(tester, 'Easy');
       expect(h.batches.length, batches + 1);
       expect(
-        weightBox(tester, 'Squat set 2 weight'),
+        shownNumber(tester, 'Squat set 2 weight'),
         '${squat.weight! + h.state.step('squat')}',
       );
       await tapWrite(tester, 'Log Squat set 2');
@@ -226,14 +216,14 @@ void main() {
       final pulldown = named(h, 'Lat pulldown');
       await logFirst(tester, h, 'Squat');
       await tapText(tester, 'Hard');
-      expect(weightBox(tester, 'Squat set 2 weight'), '45');
+      expect(shownNumber(tester, 'Squat set 2 weight'), '45');
       await logFirst(tester, h, 'Bench press');
       await tapText(tester, 'Good');
-      expect(weightBox(tester, 'Bench press set 2 weight'), '45');
+      expect(shownNumber(tester, 'Bench press set 2 weight'), '45');
       await logFirst(tester, h, 'Lat pulldown');
       await tapText(tester, 'Hard');
       expect(
-        weightBox(tester, 'Lat pulldown set 2 weight'),
+        shownNumber(tester, 'Lat pulldown set 2 weight'),
         '${pulldown.weight! - h.state.step(pulldown.id)}',
       );
       await close(tester);

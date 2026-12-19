@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../log/app_state.dart';
+import '../log/predict.dart';
 import '../log/time.dart';
 import '../settings/prefs.dart';
 import '../ui/components.dart';
@@ -26,12 +27,12 @@ typedef WorkoutBarText = ({
   String? elapsed,
 });
 
-/// Set [setIndex] of [ex] as the bar gives it: "225 lb × 3+", "8 reps" with
-/// no weight, "30 s" for a [hold].
-String setDetail(Exercise ex, int setIndex, {required bool hold}) {
+/// Set [setIndex] of [ex] at [weight], else its own, as the bar gives it:
+/// "225 lb × 3+", "8 reps" with no weight, "30 s" for a [hold].
+String setDetail(Exercise ex, int setIndex, {required bool hold, int? weight}) {
   final plus = ex.scheme.amrap && setIndex == ex.scheme.sets ? '+' : '';
   final count = '${ex.scheme.reps}$plus';
-  return switch (ex.weight) {
+  return switch (weight ?? ex.weight) {
     _ when hold => '$count s',
     null || 0 => '$count reps',
     final w => '${lb(w)} × $count',
@@ -71,6 +72,7 @@ WorkoutBarText? workoutBarText(AppState state, Prefs prefs, Stamp now) {
             next.ex,
             next.key.setIndex,
             hold: state.builtins.hold(next.ex.id),
+            weight: predictWeight(state, next.ex, next.key.setIndex),
           ),
     next: next?.ex.name ?? a.day.title,
     elapsed: Fmt.minutes(Stamp.secondsBetween(a.startedAt, now)),

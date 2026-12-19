@@ -1,9 +1,9 @@
 allprojects {
     repositories {
-        google()
+        google { content { excludeGroup("io.flutter") } }
         /** Google's mirror of Maven Central, before Central: on CI, Central answered Robolectric's large jars with HTTP 429 (#187). */
-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
-        mavenCentral()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") { content { excludeGroup("io.flutter") } }
+        mavenCentral { content { excludeGroup("io.flutter") } }
     }
 }
 
