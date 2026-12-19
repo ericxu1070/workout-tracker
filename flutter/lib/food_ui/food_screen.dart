@@ -12,6 +12,7 @@ import '../food/food_log.dart';
 import '../food/gallery.dart';
 import '../food/open_food_facts.dart';
 import '../food/scanner.dart';
+import '../food/usual.dart';
 import '../log/app_state.dart';
 import '../log/events.dart';
 import '../log/kotlin.dart';
@@ -112,9 +113,11 @@ class FoodScreen extends StatefulWidget {
     this.onScanNoticeSeen,
     this.waterGoalOverrideMl,
     this.cupMl = WaterLog.defaultCupMl,
+    this.cupUsual = false,
     this.onCupSize,
     this.pace = false,
     this.wakeSec = WaterLog.defaultWakeSec,
+    this.activeHours = WaterLog.activeHours,
     this.onBack,
   });
 
@@ -150,11 +153,15 @@ class FoodScreen extends StatefulWidget {
   final VoidCallback? onScanNoticeSeen;
   final int? waterGoalOverrideMl;
   final int cupMl;
+
+  /// Whether [cupMl] is the amount the user logs most, not one set by hand.
+  final bool cupUsual;
   final ValueChanged<int>? onCupSize;
 
   /// Whether the water reminder is on, which shows today's pace.
   final bool pace;
   final int wakeSec;
+  final int activeHours;
 
   /// Back on the page's top row, when it is pushed rather than a tab.
   final VoidCallback? onBack;
@@ -413,19 +420,39 @@ class _FoodScreenState extends State<FoodScreen> {
       case ScanCannotStart():
         _open(_Scan(day, ScanStage.cannotStart));
       case ScanCode(:final digits):
-        final looking = _Scan(day, ScanLooking(digits));
+        final before = scansOf(widget.state.foodEstimates.values, digits);
+        final looking = _Scan(day, switch (before.lastOrNull) {
+          final last? => ScanFound(
+            productOf(last),
+            last.servings ?? 1,
+            before.length >= usualAfter,
+          ),
+          null => ScanLooking(digits),
+        });
         _open(looking);
-        final Lookup found;
+        Lookup found;
         try {
           found = await widget.lookup(digits);
         } on Object {
-          if (mounted && identical(_sheet, looking)) {
-            _open(_Scan(day, ScanStage.of(const Failed())));
-          }
-          return;
+          found = const Failed();
         }
-        if (mounted && identical(_sheet, looking)) {
-          _open(_Scan(day, ScanStage.of(found)));
+        if (!mounted) return;
+        switch ((_sheet, found)) {
+          case (final _Scan s, _) when identical(s, looking) && before.isEmpty:
+            _open(_Scan(day, ScanStage.of(found)));
+          case (
+                _Scan(stage: ScanFound(:final product, :final servings)) &&
+                    final s,
+                Found(product: final fresh),
+              )
+              when before.isNotEmpty && product.barcode == fresh.barcode:
+            _open(
+              _Scan(
+                s.day,
+                ScanFound(fresh, servings, before.length >= usualAfter),
+              ),
+            );
+          case _:
         }
     }
   }
@@ -463,10 +490,12 @@ class _FoodScreenState extends State<FoodScreen> {
             widget.waterGoalOverrideMl,
           ),
           cupMl: widget.cupMl,
+          cupUsual: widget.cupUsual,
           onBack: () => setState(() => _water = false),
           onCupSize: widget.onCupSize,
           pace: widget.pace,
           wakeSec: widget.wakeSec,
+          activeHours: widget.activeHours,
         ),
       );
     }
@@ -595,6 +624,14 @@ class _FoodScreenState extends State<FoodScreen> {
           meal: _fresh(s.meal),
           today: s.today,
           estimates: confirmedEstimates(widget.state.foodEstimates),
+          usual: usualFoods(
+            widget.state.foodEstimates.values,
+            MealGroup.of(s.meal.at),
+          ),
+          startKcal: usualKcal(
+            widget.state.foodEstimates.values,
+            MealGroup.of(s.meal.at),
+          ),
           guesses: widget.guesses,
           onConfirm: _confirm,
           onRemovePhoto: (photo) =>
@@ -609,8 +646,8 @@ class _FoodScreenState extends State<FoodScreen> {
       ScanSheet(
         stage: stage,
         onServings: (n) => switch (stage) {
-          ScanFound(:final product) => _open(
-            _Scan(s.day, ScanFound(product, n)),
+          ScanFound(:final product, :final usual) => _open(
+            _Scan(s.day, ScanFound(product, n, usual)),
           ),
           _ => null,
         },
@@ -887,7 +924,7 @@ class FoodPage extends StatelessWidget {
             [
               g.label,
               if (groupKcal(ms, confirmed) case (final low, final high))
-                '$low–$high kcal',
+                kcalText(low, high),
             ].join(' · '),
           ),
           for (final (i, m) in ms.indexed)
@@ -968,7 +1005,7 @@ class _MealText extends StatelessWidget {
                 [
                   Fmt.time(meal.at),
                   ?count,
-                  if (kcal != null) '${kcal.$1}–${kcal.$2} kcal',
+                  if (kcal != null) kcalText(kcal.$1, kcal.$2),
                 ].join(' · '),
                 footnote,
                 color: p.fg2,

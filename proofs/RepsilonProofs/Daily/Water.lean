@@ -23,6 +23,37 @@ def shouldRemind (intake nowSec wakeSec goalMl : ℕ) (lastSec : Option ℕ) : B
       !(0 ≤ since ∧ since < minReminderIntervalMinutes)
     | none => true
 
+def expectedIntakeMlOver (nowSec wakeSec goalMl hours : ℕ) : ℤ :=
+  let m := minutesFromWake nowSec wakeSec
+  if m > hours * 60 then (if nowSec < wakeSec then 0 else goalMl) else expectedOver hours m.toNat goalMl
+
+def shouldRemindOver (intake nowSec wakeSec goalMl hours : ℕ) (lastSec : Option ℕ) : Bool :=
+  if minutesFromWake nowSec wakeSec > hours * 60 ∨ nowSec < wakeSec then false
+  else if expectedIntakeMlOver nowSec wakeSec goalMl hours - intake ≤ deficitThresholdMl then false
+  else match lastSec with
+    | some last =>
+      let since := Int.tdiv ((nowSec : ℤ) - last) 60
+      !(0 ≤ since ∧ since < minReminderIntervalMinutes)
+    | none => true
+
+theorem expected_ml_over_fourteen_hours (now wake goal : ℕ) :
+    expectedIntakeMlOver now wake goal activeHours = expectedIntakeMl now wake goal := rfl
+
+theorem should_remind_over_fourteen_hours (i now wake goal : ℕ) (l : Option ℕ) :
+    shouldRemindOver i now wake goal activeHours l = shouldRemind i now wake goal l := rfl
+
+theorem expected_over_lies_between_nothing_and_the_goal (now wake goal hours : ℕ) :
+    0 ≤ expectedIntakeMlOver now wake goal hours ∧ expectedIntakeMlOver now wake goal hours ≤ goal := by
+  unfold expectedIntakeMlOver
+  dsimp only
+  split
+  · split <;> omega
+  · exact expected_over_bounds _ _ _
+
+theorem no_reminder_before_the_usual_first_cup (i now wake goal hours : ℕ) (l : Option ℕ)
+    (h : now < wake) : shouldRemindOver i now wake goal hours l = false := by
+  simp [shouldRemindOver, h]
+
 theorem the_goal_is_whole_hundreds (w : Option ℚ) (l c : ℚ) : 100 ∣ waterGoal w l c := by
   unfold waterGoal goalMinMl goalMaxMl
   set r := roundHalfUp _ * 100

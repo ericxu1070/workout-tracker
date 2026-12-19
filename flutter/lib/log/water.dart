@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../engine/norms.dart';
 import 'app_state.dart';
 import 'body_weight.dart';
@@ -68,6 +70,94 @@ abstract final class WaterLog {
 
   static List<Event> clearWater(String id) => [WaterCleared(id: id)];
 
+  static const cupMinMl = 100;
+  static const cupMaxMl = 1000;
+  static const cupStepMl = 50;
+  static const usualCupDays = 30;
+  static const usualCupAfter = 3;
+  static const usualHoursDays = 14;
+  static const usualHoursAfter = 3;
+  static const minActiveHours = 2;
+
+  /// The amount the user logs most over the [usualCupDays] days to [today],
+  /// the newest on a tie, on the cup slider's stops; null with fewer than
+  /// [usualCupAfter] entries.
+  static int? usualCupMl(AppState state, Day today) {
+    final from = today.minusDays(usualCupDays - 1);
+    final recent = [
+      for (final w in entriesForDay(state))
+        if (Stamp.tryParse(w.at)?.toLocalDate() case final d?
+            when !d.isBefore(from) && !today.isBefore(d))
+          w.ml,
+    ];
+    if (recent.length < usualCupAfter) return null;
+    final counts = <int, int>{};
+    for (final ml in recent) {
+      counts[ml] = (counts[ml] ?? 0) + 1;
+    }
+    var best = recent.last;
+    for (final ml in recent.reversed) {
+      if (counts[ml]! > counts[best]!) best = ml;
+    }
+    final stop = (best + cupStepMl ~/ 2) ~/ cupStepMl * cupStepMl;
+    return stop.clamp(cupMinMl, cupMaxMl);
+  }
+
+  static int _middle(List<int> xs) {
+    final s = [...xs]..sort();
+    return (s[(s.length - 1) ~/ 2] + s[s.length ~/ 2]) ~/ 2;
+  }
+
+  /// When the user drinks: the middle of the first and of the last water
+  /// on each of the [usualHoursDays] days before [day] with two or more, as
+  /// the pace's start and its hours, rounded up; null with fewer than
+  /// [usualHoursAfter] such days or under [minActiveHours] between them.
+  static ({int wakeSec, int hours})? usualHours(AppState state, Day day) {
+    final byDay = <Day, List<int>>{};
+    for (final w in entriesForDay(state)) {
+      final at = Stamp.tryParse(w.at);
+      if (at == null) continue;
+      final d = at.toLocalDate();
+      if (!d.isBefore(day) || d.isBefore(day.minusDays(usualHoursDays))) {
+        continue;
+      }
+      (byDay[d] ??= []).add(at.secondOfDay);
+    }
+    final days = [
+      for (final secs in byDay.values)
+        if (secs.length >= 2) secs..sort(),
+    ];
+    if (days.length < usualHoursAfter) return null;
+    final first = _middle([for (final s in days) s.first]);
+    final last = _middle([for (final s in days) s.last]);
+    if (last - first < minActiveHours * 3600) return null;
+    return (wakeSec: first, hours: (last - first + 3599) ~/ 3600);
+  }
+
+  /// The pace's start and hours on [day]: the times set by hand
+  /// ([fromMin], [untilMin], minutes after midnight), else the learned
+  /// ones, else [activeHours] from [wakeSec].
+  static ({int wakeSec, int hours}) paceHours(
+    AppState state,
+    Day day, {
+    required int wakeSec,
+    int? fromMin,
+    int? untilMin,
+  }) {
+    final learned = usualHours(state, day);
+    final from = fromMin != null ? fromMin * 60 : learned?.wakeSec ?? wakeSec;
+    final until = switch ((untilMin, learned)) {
+      (final m?, _) => m * 60,
+      (null, final l?) => l.wakeSec + l.hours * 3600,
+      _ => from + activeHours * 3600,
+    };
+    final span = (until - from) % (24 * 3600);
+    return (
+      wakeSec: from,
+      hours: math.max((span + 3599) ~/ 3600, minActiveHours),
+    );
+  }
+
   static int _minutesFromWake(int nowSec, int wakeSec) {
     final m = (nowSec - wakeSec) ~/ 60;
     return m < 0 ? m + 24 * 60 : m;
@@ -133,12 +223,13 @@ abstract final class WaterLog {
     return true;
   }
 
-  /// [wakeSec] is the predicted weigh-in time on [now]'s day, or
-  /// [defaultWakeSec].
+  /// [wakeSec] and [activeHours] are the pace's on [now]'s day
+  /// ([paceHours]).
   static bool shouldRemindAt(
     AppState state,
     Stamp now, {
     required int wakeSec,
+    int activeHours = activeHours,
     int? goalMl,
     Stamp? lastRemindedAt,
   }) {
@@ -150,6 +241,7 @@ abstract final class WaterLog {
       goalMl: goalMl ?? recommendedMlOn(state, day),
       wakeSec: wakeSec,
       lastReminderSec: last?.secondOfDay,
+      activeHours: activeHours,
     );
   }
 }

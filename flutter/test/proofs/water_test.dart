@@ -51,6 +51,53 @@ void main() {
     }
   });
 
+  test('the water expected by now over the learned hours is what the Lean '
+      'model says', () {
+    final r = rows('expectedOver');
+    expect(r.length, greaterThan(3000));
+    for (final [now as int, wake as int, goal as int, hours as int, want]
+        in r) {
+      expect(
+        WaterLog.expectedIntakeMl(
+          now,
+          goalMl: goal,
+          wakeSec: wake,
+          activeHours: hours,
+        ),
+        want,
+        reason: '$now $wake $goal $hours',
+      );
+    }
+  });
+
+  test('a water reminder over the learned hours fires when the Lean model '
+      'says', () {
+    final r = rows('remindOver');
+    expect(r.length, greaterThan(5000));
+    for (final [
+          intake as int,
+          now as int,
+          wake as int,
+          hours as int,
+          last as int?,
+          want,
+        ]
+        in r) {
+      expect(
+        WaterLog.shouldRemind(
+          intake,
+          now,
+          goalMl: 2500,
+          wakeSec: wake,
+          lastReminderSec: last,
+          activeHours: hours,
+        ),
+        want,
+        reason: '$intake $now $wake $hours $last',
+      );
+    }
+  });
+
   test('the water expected by now is the share of the goal to the nearest ml, '
       'half up, at every minute and every goal', () {
     for (var goal = 500; goal <= 8000; goal += 100) {
