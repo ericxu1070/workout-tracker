@@ -866,7 +866,13 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
                     );
                   },
                   children: [
-                    Txt('Custom estimate', TextStyles.body, color: p.accent),
+                    Expanded(
+                      child: Txt(
+                        'Custom estimate',
+                        TextStyles.body,
+                        color: p.accent,
+                      ),
+                    ),
                   ],
                 ),
             ],

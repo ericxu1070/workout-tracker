@@ -50,7 +50,12 @@ Future<Kit> _food(
   await kit.precache(tester);
   await tester.pumpWidget(
     app(
-      food(kit, Recorder(() => kit.clock, usualSeed)),
+      food(
+        kit,
+        Recorder(() => kit.clock, usualSeed),
+        cupMl: 500,
+        cupUsual: true,
+      ),
       palette: palette,
       width: width,
       scale: scale,

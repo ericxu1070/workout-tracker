@@ -87,4 +87,5 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [88. The first workout asks nothing it does not need](0088-first-workout-asks-nothing-it-does-not-need.md)
 - [89. The first weeks: a noob's form opens once per lift; Home counts the first 30 days](0089-first-weeks.md)
 - [90. Each set shows its likely weight and reps in gray; the current set steps them](0090-next-set-in-gray.md)
+- [92. The app learns what you eat and drink](0092-the-app-learns-what-you-eat-and-drink.md)
 - [96. CI fails only for the change: starved iOS runners, Maven Central for `io.flutter`, and checks before a push](0096-ci-failures-that-are-not-the-change.md)
