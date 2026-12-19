@@ -86,3 +86,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [87. The profile card's items leave only when answered; reminders start off; nothing shows through the workout bar](0087-answered-only-when-saved.md)
 - [88. The first workout asks nothing it does not need](0088-first-workout-asks-nothing-it-does-not-need.md)
 - [89. The first weeks: a noob's form opens once per lift; Home counts the first 30 days](0089-first-weeks.md)
+- [91. The app learns your training rhythm](0091-the-app-learns-your-rhythm.md)
