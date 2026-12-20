@@ -93,3 +93,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [99. The app learns what you eat and drink](0099-the-app-learns-what-you-eat-and-drink.md)
 - [100. The app learns which exercises, activities and routines you pick](0100-the-app-learns-your-picks.md)
 - [101. Cutover release builds](0101-cutover-release-builds.md)
+- [102. Small UI tweaks take a quick lane: one subagent, hot reload, one PR per batch](0102-quick-tweak-lane.md)
