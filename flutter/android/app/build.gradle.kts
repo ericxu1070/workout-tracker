@@ -41,9 +41,10 @@ android {
         manifestPlaceholders["appLabel"] = if (playtest) "Repsilon Playtest" else "Repsilon test"
     }
     if (playtest) {
-        buildTypes.maybeCreate("profile").apply {
+        for (type in listOf(buildTypes.maybeCreate("profile"), buildTypes.getByName("release"))) type.apply {
             applicationIdSuffix = ".playtest"
             manifestPlaceholders["appLabel"] = "Repsilon Playtest"
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 }
