@@ -13,7 +13,7 @@ dir="$(sed -nE 's/.*git[[:space:]]+-C[[:space:]]+([^[:space:]]+)[[:space:]]+push
 [ -n "$dir" ] && { cd "$dir" 2>/dev/null || exit 0; }
 top="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$top"
-[ -f flutter/pubspec.yaml ] && [ -f tools/cutover.sh ] || exit 0
+[ -f flutter/pubspec.yaml ] || exit 0
 
 block() { echo "pre-push check: $*" >&2; exit 2; }
 
