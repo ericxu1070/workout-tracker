@@ -1,0 +1,124 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_android/shared_preferences_android.dart';
+
+/// One namespace of device-local settings. A value is a [bool], [int],
+/// [double], [String] or `List<String>`; putting null removes the key.
+abstract interface class PrefStore {
+  Object? operator [](String key);
+  Iterable<String> get keys;
+  Future<void> put(String key, Object? value);
+  Future<void> clear();
+
+  /// Reads the values again from where they are kept, for ones written
+  /// outside Dart.
+  Future<void> reload();
+}
+
+final class MemoryStore implements PrefStore {
+  final _values = <String, Object>{};
+
+  @override
+  Object? operator [](String key) => _values[key];
+
+  @override
+  Iterable<String> get keys => _values.keys;
+
+  @override
+  Future<void> put(String key, Object? value) async => value == null
+      ? _values.remove(key)
+      : _values[key] = value is List<String> ? List.unmodifiable(value) : value;
+
+  @override
+  Future<void> clear() async => _values.clear();
+
+  @override
+  Future<void> reload() async {}
+}
+
+/// [PrefStore] over one `shared_preferences` cache, each namespace a key
+/// prefix. The prefixes are not the Kotlin files' names on purpose: nothing
+/// here may write `gzclp`, `account` or `celebrations` (`docs/carryover.md`).
+final class SharedPrefsStore implements PrefStore {
+  SharedPrefsStore(this._cache, this._prefix);
+
+  final SharedPreferencesWithCache _cache;
+  final String _prefix;
+
+  @override
+  Object? operator [](String key) => _cache.get('$_prefix$key');
+
+  @override
+  Iterable<String> get keys => [
+    for (final k in _cache.keys)
+      if (k.startsWith(_prefix)) k.substring(_prefix.length),
+  ];
+
+  @override
+  Future<void> put(String key, Object? value) => switch (value) {
+    null => _cache.remove('$_prefix$key'),
+    bool v => _cache.setBool('$_prefix$key', v),
+    int v => _cache.setInt('$_prefix$key', v),
+    double v => _cache.setDouble('$_prefix$key', v),
+    String v => _cache.setString('$_prefix$key', v),
+    List<String> v => _cache.setStringList('$_prefix$key', v),
+    _ => throw ArgumentError.value(value, key, 'not a preference value'),
+  };
+
+  @override
+  Future<void> clear() => Future.wait(keys.toList().map((k) => put(k, null)));
+
+  @override
+  Future<void> reload() => _cache.reloadCache();
+}
+
+/// The Kotlin app's three files, kept apart as it keeps them, and the
+/// carry-over's own marker.
+typedef Stores = ({
+  PrefStore gzclp,
+  PrefStore account,
+  PrefStore celebrations,
+  PrefStore carryover,
+});
+
+Stores memoryStores() => (
+  gzclp: MemoryStore(),
+  account: MemoryStore(),
+  celebrations: MemoryStore(),
+  carryover: MemoryStore(),
+);
+
+/// The SharedPreferences file that holds the session and the backup state.
+/// The backup rules keep it, and the Kotlin `account.xml`, on this phone;
+/// every other setting sits in the default store and moves to a new phone,
+/// as the Kotlin app's settings did.
+const accountFile = 'repsilon_account';
+
+/// The SharedPreferences file that holds the gym pass, on its own so a
+/// home-screen widget can read it (ADR 55).
+const passFile = 'repsilon_pass';
+
+/// The Android SharedPreferences file [name], as a store of its own.
+Future<PrefStore> openFile(String name) async => SharedPrefsStore(
+  await SharedPreferencesWithCache.create(
+    sharedPreferencesOptions: SharedPreferencesAsyncAndroidOptions(
+      backend: SharedPreferencesAndroidBackendLibrary.SharedPreferences,
+      originalSharedPreferencesOptions: AndroidSharedPreferencesStoreOptions(
+        fileName: name,
+      ),
+    ),
+    cacheOptions: const SharedPreferencesWithCacheOptions(),
+  ),
+  '',
+);
+
+Future<Stores> openStores() async {
+  final cache = await SharedPreferencesWithCache.create(
+    cacheOptions: const SharedPreferencesWithCacheOptions(),
+  );
+  return (
+    gzclp: SharedPrefsStore(cache, 'settings.'),
+    account: await openFile(accountFile),
+    celebrations: SharedPrefsStore(cache, 'party.'),
+    carryover: SharedPrefsStore(cache, 'carryover.'),
+  );
+}

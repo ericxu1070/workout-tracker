@@ -23,7 +23,7 @@ except ImportError:
 
 HERE = Path(__file__).parent
 BUILD = HERE / "build"
-ASSETS = HERE / "../../app/src/main/assets/food"
+ASSETS = HERE / "../../flutter/assets/food"
 
 TEXT_MODELS = {
     "pe-t16-384": 384,

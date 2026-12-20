@@ -1,0 +1,24 @@
+lines=7 decoded=7 undecodable=0
+event "increments"=1
+event "program_start"=1
+event "progression"=5
+started=true program="gzclp" lastSeq=7
+nextDay "A1" title="Workout A1"
+fiveRm "bench"=150
+fiveRm "deadlift"=250
+fiveRm "ohp"=100
+fiveRm "squat"=200
+increments upper=2147483647 lower=-2147483648 bump=2147483647
+gz "ohp" "t2" weight=10 stage=1 cycleStart=-12
+gz "squat" "t1" weight=2147483645 stage=0 cycleStart=2147483645
+cycle "bench" base=-2147483648 week=2147483647
+active=null
+cardioActive=null
+estimate "ohp"=16
+estimate "squat"=2505397588.166667
+margin "ohp" "*"=1.2
+margin "ohp" "t2"=1
+margin "squat" "*"=1
+remappedFrom []
+streak days=0 ended=null meal=false water=false weighIn=false workout=false
+week 2030-03-11 gymSec=0/0 workouts=0 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/null days=0 lifts=0

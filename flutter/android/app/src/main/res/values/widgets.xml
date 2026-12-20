@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">@android:color/system_neutral1_50</color>
+    <color name="widget_fg">@android:color/system_neutral1_900</color>
+    <color name="widget_fg2">@android:color/system_neutral2_700</color>
+    <color name="widget_accent">@android:color/system_accent1_600</color>
+    <color name="widget_button">@android:color/system_accent2_100</color>
+    <string name="widget_pass">Gym pass</string>
+    <string name="widget_pass_about">Opens your gym pass full screen, bright</string>
+    <string name="widget_pass_wide">Gym pass barcode</string>
+    <string name="widget_pass_wide_about">Your gym pass barcode, ready for the scanner</string>
+    <string name="widget_quick_log">Quick log</string>
+    <string name="widget_quick_log_about">Log weight and Log food</string>
+</resources>

@@ -1,0 +1,576 @@
+{
+  "brian": {
+    "1": {
+      "hash": "4709788547750a4c6f252e71be0b69b84ce230a8b1c405fd5d849b56bd460558",
+      "say": "One.",
+      "words": "1"
+    },
+    "2": {
+      "hash": "ad1077e8403ac95d505a6c8c4645aac0da79bc5394afe982398bfb08e2ac5699",
+      "say": "Two.",
+      "words": "2"
+    },
+    "3": {
+      "hash": "8ee023e1da7fbf063f3aad6dba381cb3840769037bacca9ac504d1a0f38dadf7",
+      "say": "Three.",
+      "words": "3"
+    },
+    "adductor-foam-roll": {
+      "hash": "36fa788fa501e82b8e178408b9ff23cf408245b33c05325b6a67787730dc1be9",
+      "say": "Adductor foam roll.",
+      "words": "Adductor foam roll"
+    },
+    "band-dislocations": {
+      "hash": "1689177688a00e6b2f6f22cba332c00a2e23203328cb3e141665271ad9f35277",
+      "say": "Band dislocations.",
+      "words": "Band dislocations"
+    },
+    "band-pec-stretch": {
+      "hash": "17bdfc86d2e1cf5dfa6f2222d225a40ec7c8b003a4b9aaf58825b12499cb776f",
+      "say": "Band pec stretch.",
+      "words": "Band pec stretch"
+    },
+    "behind-back-chest-opener": {
+      "hash": "42c1f08f213904b81ff3fbd20c247aaeb933793302d658bec0873fd138a5d8b2",
+      "say": "Behind-back chest opener.",
+      "words": "Behind-back chest opener"
+    },
+    "bent-knee-iron-cross": {
+      "hash": "774e5bc21c9a45989698db817a051ac73afb928ac06a33aa88951b4f6f7f15e7",
+      "say": "Bent-knee iron cross.",
+      "words": "Bent-knee iron cross"
+    },
+    "butterfly-stretch": {
+      "hash": "a045c88e123efd5419be32bb232810d3f54ebe04f0b21b4ced0fdacc1269c28a",
+      "say": "Butterfly stretch.",
+      "words": "Butterfly stretch"
+    },
+    "cat-pose-stretch": {
+      "hash": "c679afbf49b051d2437554adf7889b51a21d2958967adc9f1fdd0b0cde375cb0",
+      "say": "Cat pose stretch.",
+      "words": "Cat pose stretch"
+    },
+    "childs-pose-lat-reach": {
+      "hash": "62872000bd305af6db75c18f638c7628c9384f66ae824ea9b78582b3294d5878",
+      "say": "Child's pose lat reach.",
+      "words": "Child's pose lat reach"
+    },
+    "cobra-pose": {
+      "hash": "419ce3eb33190bda8a17b4e702a0a0933cc8211a56bc7bc369122c1da433b029",
+      "say": "Cobra pose.",
+      "words": "Cobra pose"
+    },
+    "cossack-squats": {
+      "hash": "ba38cd63d02ddc78740b82d66edcc5b3317e4c93691ba0e75634772d0f63b6ed",
+      "say": "Cossack squats.",
+      "words": "Cossack squats"
+    },
+    "cross-body-shoulder-stretch": {
+      "hash": "33142de84430d0d7ccad67d9c2741d16795f879e9ce44f39f9c39e67740e6d8c",
+      "say": "Cross-body shoulder stretch.",
+      "words": "Cross-body shoulder stretch"
+    },
+    "doorway-chest-stretch": {
+      "hash": "bbbeaa7b075cf05320ffacd685d1df2ac69c5702474028fa95d9d004657ab6b3",
+      "say": "Doorway chest stretch.",
+      "words": "Doorway chest stretch"
+    },
+    "downward-facing-dog": {
+      "hash": "2c7c2b8a94921754ffd9244ea5a08e405aec9a0ced7f77c07f7c3a6894c1ed72",
+      "say": "Downward-facing dog.",
+      "words": "Downward-facing dog"
+    },
+    "eagle-arms-stretch": {
+      "hash": "58f6d2b446091229cf982891991be95e3ac2ecc9714377c050dca9204af4fe9b",
+      "say": "Eagle arms stretch.",
+      "words": "Eagle arms stretch"
+    },
+    "elevated-hip-flexor-stretch": {
+      "hash": "116e7d64231427ab3d056543c76e8373b7f6021df7eccedd30aca886d06910ec",
+      "say": "Elevated hip flexor stretch.",
+      "words": "Elevated hip flexor stretch"
+    },
+    "fire-hydrant-circles": {
+      "hash": "3e8555c70203b76d7df087dc1159bdbe2c664f17302ebe69edd6e01a8347f203",
+      "say": "Fire hydrant circles.",
+      "words": "Fire hydrant circles"
+    },
+    "foam-roll-rear-shoulder": {
+      "hash": "fec31b38d9c0f977d40be51c84ffc64c6f8d9ced70a7b7f68bdd99debe99dbd6",
+      "say": "Foam roll rear shoulder.",
+      "words": "Foam roll rear shoulder"
+    },
+    "foam-roll-upper-back": {
+      "hash": "c0856c483f634b867ff12a45f6ef7350f0c40cd49d356b3d280027890952214d",
+      "say": "Foam roll upper back.",
+      "words": "Foam roll upper back"
+    },
+    "glute-ball-roll": {
+      "hash": "faf4c4e39353cbca2fa5a1db5f7993974a21e33e3cd70ecc0412f9c0557c9cb5",
+      "say": "Glute ball roll.",
+      "words": "Glute ball roll"
+    },
+    "it-band-foam-roll": {
+      "hash": "5570c1e75138becd724c5803d5eda3a74b4f8af73af0c91a895540c0b6a3a509",
+      "say": "I.T. band foam roll.",
+      "words": "IT band foam roll"
+    },
+    "kneeling-ankle-dorsiflexion": {
+      "hash": "e3b2b399d5048c50649c622fd4ea0dd3b446f2d977a05c2227cb1466675d9496",
+      "say": "Kneeling ankle dorsiflexion.",
+      "words": "Kneeling ankle dorsiflexion"
+    },
+    "kneeling-couch-stretch": {
+      "hash": "ff1c781fff7c7fe90a6f0021792075740097c994bd169a10ca327cd93e31b58c",
+      "say": "Kneeling couch stretch.",
+      "words": "Kneeling couch stretch"
+    },
+    "kneeling-lunge": {
+      "hash": "c8b9fad9e31514859ecba535302e0b8412213a6e7fd5e3f93d14e6cbcf074c75",
+      "say": "Kneeling lunge.",
+      "words": "Kneeling lunge"
+    },
+    "kneeling-quad-lean": {
+      "hash": "58b798659986e1169a7f87bf0992fef0b0eecc349e45c82400db043c6f074b31",
+      "say": "Kneeling quad lean.",
+      "words": "Kneeling quad lean"
+    },
+    "legs-up-the-wall": {
+      "hash": "b0f664869765ed4677a4ba90683c08d13ed31747b2e1624d171cefbcd478502a",
+      "say": "Legs up the wall.",
+      "words": "Legs up the wall"
+    },
+    "lizard-lunge": {
+      "hash": "a46966e49d342ce6579998aaac66f793b43fc759eb850d2594edd8178cf18a41",
+      "say": "Lizard lunge.",
+      "words": "Lizard lunge"
+    },
+    "mountain-climbers": {
+      "hash": "889cd1a53c754f3c820235451be86237a161464c4ea485c2a27fef7887e21dd4",
+      "say": "Mountain climbers.",
+      "words": "Mountain climbers"
+    },
+    "one-leg-pike": {
+      "hash": "fbdc95d0a767f7208c455e1c3f5c6c6ea68364b829c7e26a45181740085f1ccc",
+      "say": "One-leg pike.",
+      "words": "One-leg pike"
+    },
+    "overhead-triceps-shoulder": {
+      "hash": "b09a77b8967a41ef9b648ee7c177f4dde249846e86ed660fa00cdc4e03ac215f",
+      "say": "Overhead triceps and shoulder.",
+      "words": "Overhead triceps & shoulder"
+    },
+    "pancake": {
+      "hash": "bfbae2837d24ee5df0431bb316eb31703ac65dfd63f273fa3a72f0668777da71",
+      "say": "Pancake.",
+      "words": "Pancake"
+    },
+    "pigeon-pose": {
+      "hash": "ef5e3dd8e0e5b03b77c195391f0eac3994832ad08f9802c5337ba70966d2eb7c",
+      "say": "Pigeon pose.",
+      "words": "Pigeon pose"
+    },
+    "plantar-ankle-sit": {
+      "hash": "75bb840c99ea6639a73092394a85061cf5816bad65ecd85eb87b2488bf21f1b4",
+      "say": "Plantar ankle sit.",
+      "words": "Plantar ankle sit"
+    },
+    "rack-lat-stretch": {
+      "hash": "bfc35d9366773e6a2c6505f004ae898f419c9d77430914d5ac9b9ab5fceb1610",
+      "say": "Rack lat stretch.",
+      "words": "Rack lat stretch"
+    },
+    "rear-hand-clasp": {
+      "hash": "f02608598b3ee3773f85146770c538bd2dc83963c4fc65051885edee1b51513f",
+      "say": "Rear hand clasp.",
+      "words": "Rear hand clasp"
+    },
+    "rocking-frog": {
+      "hash": "f96672883b1197bcc419951b24c2fb10445da4d49465fe291792998b321b2371",
+      "say": "Rocking frog.",
+      "words": "Rocking frog"
+    },
+    "roll-over-into-v-sit": {
+      "hash": "e9242b18dd53f5fea103ad0e26e6dc07865ded266dafc435b319344cf8f34d2f",
+      "say": "Rollover into V sit.",
+      "words": "Roll-over into V-sit"
+    },
+    "seated-piriformis-stretch": {
+      "hash": "a3964ab9e43e663cc7f609a6397c1e4794298641609965b46dcad87953691e8a",
+      "say": "Seated piriformis stretch.",
+      "words": "Seated piriformis stretch"
+    },
+    "seated-single-leg-stretch": {
+      "hash": "70a9ba36e36727615164b2427071c3c1c7c9ce313573c078b3a66b5c1953b916",
+      "say": "Seated single-leg stretch.",
+      "words": "Seated single-leg stretch"
+    },
+    "seated-spinal-twist": {
+      "hash": "60f03e4a7e8390d3d87134b12029cd3b382f0602375e657a1289c137a20ac11e",
+      "say": "Seated spinal twist.",
+      "words": "Seated spinal twist"
+    },
+    "shoulder-backbend": {
+      "hash": "70b52bf4b367a5eaf0a84aa28b0eb27e611c1e1af09fbaa79fd873e1150acf4f",
+      "say": "Shoulder backbend.",
+      "words": "Shoulder backbend"
+    },
+    "shoulder-capsule-stretch": {
+      "hash": "814f2eabb64917f1f1e6793257fe738b249fc3c9916cbba4bf7bed61c121b530",
+      "say": "Shoulder capsule stretch.",
+      "words": "Shoulder capsule stretch"
+    },
+    "sleeper-shoulder-stretch": {
+      "hash": "1d9b1e61a11dc96b744ced331878026b6d5893219874a749144f09134d3f5757",
+      "say": "Sleeper shoulder stretch.",
+      "words": "Sleeper shoulder stretch"
+    },
+    "spine-backbend": {
+      "hash": "c491b6bf53af6bc8f3a98e66c14c73eb0e055ca1b744491e3f08efa36ac6dc51",
+      "say": "Spine backbend.",
+      "words": "Spine backbend"
+    },
+    "stair-heel-drop": {
+      "hash": "6ea6b95b7592c6d91d37e223557cfddb92219de81f3e6883a6e201570afeec43",
+      "say": "Stair heel drop.",
+      "words": "Stair heel drop"
+    },
+    "standing-forward-fold": {
+      "hash": "eb4ee2df57fc5324aa77f3ebfb831e24dcf10028b72bb20a31cbafcaa4e11029",
+      "say": "Standing forward fold.",
+      "words": "Standing forward fold"
+    },
+    "standing-quad-stretch": {
+      "hash": "fd4ff7ff88b2eba86172c120a20c510764e793e8567447a35c8f88f5c3e1a072",
+      "say": "Standing quad stretch.",
+      "words": "Standing quad stretch"
+    },
+    "standing-side-bend": {
+      "hash": "0001b92e3d59e3cb82b819d5c08e3b55b1e11f62a5084179805a900822919e5b",
+      "say": "Standing side bend.",
+      "words": "Standing side bend"
+    },
+    "start": {
+      "hash": "b84d1161a01ea10e1feac18e89be532ba4fdbf98000f12bbf629e072ff84f0f3",
+      "say": "Start.",
+      "words": "Start"
+    },
+    "sun-salutation-a": {
+      "hash": "db0ae4b56a2abd98b674c742ca048926dea207c6912976be9bd7fa5d8101d3d7",
+      "say": "Sun salutation \"A\".",
+      "words": "Sun salutation A"
+    },
+    "supine-spinal-twist": {
+      "hash": "e9d0501e7a21b7c58bdddcca3ea21f5a4234e9c30dc52a8a196ff32b3c092856",
+      "say": "Supine spinal twist.",
+      "words": "Supine spinal twist"
+    },
+    "switch": {
+      "hash": "f82649a609e207e4d3a7766f4481ee4b583bd208f00f0ae6d442013190a6bf78",
+      "say": "Switch.",
+      "words": "Switch"
+    },
+    "thread-the-needle": {
+      "hash": "44f0182ce6253e8a0c605b2fe6306675046a0b30d6fbaf3dad51675377d7f579",
+      "say": "Thread the needle.",
+      "words": "Thread the needle"
+    },
+    "wall-calf-stretch": {
+      "hash": "00b6e684f6387273f170b50e34a7956a790ddd7e8bb5154b0a1f2c4ee75fe457",
+      "say": "Wall calf stretch.",
+      "words": "Wall calf stretch"
+    },
+    "wrist-biceps-stretch": {
+      "hash": "7eb6d47d9e6c55cae9c9f525379c4a0e569e1626101ad936aca43b9b60f5f204",
+      "say": "Wrist-biceps stretch.",
+      "words": "Wrist-biceps stretch"
+    }
+  },
+  "lily": {
+    "1": {
+      "hash": "48228ddaf006d939e8bc0cd73966c06e10019c39013a47eb7b30575a12a42066",
+      "say": "One.",
+      "words": "1"
+    },
+    "2": {
+      "hash": "ad0017b3eb76b1e70b79db207b587b3a4be0a1ace0fa959a2e846caa33b3c154",
+      "say": "Two.",
+      "words": "2"
+    },
+    "3": {
+      "hash": "a4d821d9cbbdc0e902a17ccdf108fb1c4a8a15c5c8f6ddab89bf4049a42e6e5b",
+      "say": "Three.",
+      "words": "3"
+    },
+    "adductor-foam-roll": {
+      "hash": "d9b077657893d623dea07dad543a77ea16561c969da3b0cd71b6dbe960dc6981",
+      "say": "Adductor foam roll.",
+      "words": "Adductor foam roll"
+    },
+    "band-dislocations": {
+      "hash": "ed9838ebdbe7280f028b595a54317f8956bf31cf94a3796b6b967c4d54f3a099",
+      "say": "Band dislocations.",
+      "words": "Band dislocations"
+    },
+    "band-pec-stretch": {
+      "hash": "94e4e6dab2f740c99c97c76fff7b9201930e92652c99eff04a06aec03abcc8a6",
+      "say": "Band pec stretch.",
+      "words": "Band pec stretch"
+    },
+    "behind-back-chest-opener": {
+      "hash": "f245c9bc70bb0ee94f9c7c56b8053b035b30ca0765f998f403107d0bd6a8d87f",
+      "say": "Behind-back chest opener.",
+      "words": "Behind-back chest opener"
+    },
+    "bent-knee-iron-cross": {
+      "hash": "cf177d611377cf904518548c389e21c31cc47fa04fe20c978a9c5dd33b816c43",
+      "say": "Bent-knee iron cross.",
+      "words": "Bent-knee iron cross"
+    },
+    "butterfly-stretch": {
+      "hash": "a7f8a7fda38af5456a18960df8fafda4e88a7a207d094e1915790aa5cf7020ad",
+      "say": "Butterfly stretch.",
+      "words": "Butterfly stretch"
+    },
+    "cat-pose-stretch": {
+      "hash": "cf3515f630820cbada5489274fbdb184dc5d8d5e86667c840fde42da1ed27632",
+      "say": "Cat pose stretch.",
+      "words": "Cat pose stretch"
+    },
+    "childs-pose-lat-reach": {
+      "hash": "4c5d7132a30efd602033aaac455e98bf5b144b2ac21ecc2a322d70e756edd668",
+      "say": "Child's pose lat reach.",
+      "words": "Child's pose lat reach"
+    },
+    "cobra-pose": {
+      "hash": "88616c920ca9e239828c74407aa64441b03f2386f5bfc4f9da84eeb67a05cfce",
+      "say": "Cobra pose.",
+      "words": "Cobra pose"
+    },
+    "cossack-squats": {
+      "hash": "865e5dac2bb0a61d330c393b5b85dbab146a683714d2ac68dfcf1415bb061921",
+      "say": "Cossack squats.",
+      "words": "Cossack squats"
+    },
+    "cross-body-shoulder-stretch": {
+      "hash": "2056d8d931c91eb362d7979689d4bce69ad4f0ac33b86b3ace607d27d012ed85",
+      "say": "Cross-body shoulder stretch.",
+      "words": "Cross-body shoulder stretch"
+    },
+    "doorway-chest-stretch": {
+      "hash": "cc305bfb22c9af4cc521c2b4cac066b08ac0170e5bf323fd631726e17c24ee33",
+      "say": "Doorway chest stretch.",
+      "words": "Doorway chest stretch"
+    },
+    "downward-facing-dog": {
+      "hash": "696b711f6aff36fb52f73ab2c216a2a044e4790b96cbfb8c5714f69c9cf3ed79",
+      "say": "Downward-facing dog.",
+      "words": "Downward-facing dog"
+    },
+    "eagle-arms-stretch": {
+      "hash": "4f5e13d23ab0579e2808a0e77349beb81466b676ead7d376092436281ad4fd70",
+      "say": "Eagle arms stretch.",
+      "words": "Eagle arms stretch"
+    },
+    "elevated-hip-flexor-stretch": {
+      "hash": "c994ffbe8a721708615f5b872eefcfdc0f3cd3e5f376a6b165e22ef2fed85df3",
+      "say": "Elevated hip flexor stretch.",
+      "words": "Elevated hip flexor stretch"
+    },
+    "fire-hydrant-circles": {
+      "hash": "83e9d5669d2da620fb435c58c6f673fc5cd894433fa40d9c79a7b727b16ed385",
+      "say": "Fire hydrant circles.",
+      "words": "Fire hydrant circles"
+    },
+    "foam-roll-rear-shoulder": {
+      "hash": "99017a201e66db0ba72690e9149941288b7b823fff169897012c597341f53d19",
+      "say": "Foam roll rear shoulder.",
+      "words": "Foam roll rear shoulder"
+    },
+    "foam-roll-upper-back": {
+      "hash": "85e7fbcd762878dbc00292276f3ac0dbacd426adcea920286f29805b9e187e1d",
+      "say": "Foam roll upper back.",
+      "words": "Foam roll upper back"
+    },
+    "glute-ball-roll": {
+      "hash": "b00132e56be3767791aecd966be6fa2c0ae8d8bcf5f2a9c00006b552e671acbb",
+      "say": "Glute ball roll.",
+      "words": "Glute ball roll"
+    },
+    "it-band-foam-roll": {
+      "hash": "9b77ef449ca7af61fc3ae01023812ed91d48a1f2369887b8fc73ecbf3ed192fa",
+      "say": "I.T. band foam roll.",
+      "words": "IT band foam roll"
+    },
+    "kneeling-ankle-dorsiflexion": {
+      "hash": "79b4d244140392be4bfa55c5388e5273e312dd0d86cee75d83ce449e74984102",
+      "say": "Kneeling ankle dorsiflexion.",
+      "words": "Kneeling ankle dorsiflexion"
+    },
+    "kneeling-couch-stretch": {
+      "hash": "be1e0c6ed524ea1d9978ac51b2b83c3349bf3ecf3813e4ab38c607da96f42e60",
+      "say": "Kneeling couch stretch.",
+      "words": "Kneeling couch stretch"
+    },
+    "kneeling-lunge": {
+      "hash": "2ec2b59a3c9b420485472a28197f15ac650b6eaeb67efd13371346fb2183bb15",
+      "say": "Kneeling lunge.",
+      "words": "Kneeling lunge"
+    },
+    "kneeling-quad-lean": {
+      "hash": "729ccf423b550da1192a1ab5adb09207db3bec8d48c564afc5a503d789245916",
+      "say": "Kneeling quad lean.",
+      "words": "Kneeling quad lean"
+    },
+    "legs-up-the-wall": {
+      "hash": "99664d5f2f751f6af1f5dcbdf1a9d9db8fda98fcd1623f8fc6927237c8bee18c",
+      "say": "Legs up the wall.",
+      "words": "Legs up the wall"
+    },
+    "lizard-lunge": {
+      "hash": "dd0b3b675a353465fd5e9e0b6d9f9df07427b8bff1b11f7f5715f1453366688f",
+      "say": "Lizard lunge.",
+      "words": "Lizard lunge"
+    },
+    "mountain-climbers": {
+      "hash": "0557c9f71862c6f021e7be3ee35aea90ff58fd7a9cfaa6a2d143a87e38693864",
+      "say": "Mountain climbers.",
+      "words": "Mountain climbers"
+    },
+    "one-leg-pike": {
+      "hash": "f119e2d1843614f68b5784c255cbe92aadebb2c1a3c2fa50a3f378be5339f2c9",
+      "say": "One-leg pike.",
+      "words": "One-leg pike"
+    },
+    "overhead-triceps-shoulder": {
+      "hash": "39ff39b791a8185df099dd9313ed0e393932c538b58ebf9fb00c6c7502b40082",
+      "say": "Overhead triceps and shoulder.",
+      "words": "Overhead triceps & shoulder"
+    },
+    "pancake": {
+      "hash": "19482794667221de36b9aeb5215af7734cac4bad29acce40a973db851cbc162f",
+      "say": "Pancake.",
+      "words": "Pancake"
+    },
+    "pigeon-pose": {
+      "hash": "44da6ee1f97225baf0cf1e0613111225be57cb7d76d636bd1596a80b9d6abb93",
+      "say": "Pigeon pose.",
+      "words": "Pigeon pose"
+    },
+    "plantar-ankle-sit": {
+      "hash": "c791af84661f4f722028586788a44390aeee55f8b08bacc1c653bea5d8541e96",
+      "say": "Plantar ankle sit.",
+      "words": "Plantar ankle sit"
+    },
+    "rack-lat-stretch": {
+      "hash": "d72a02a7823295ce60bd0308f88c048197c054107fc6592e9bf5cc6d2f0be99d",
+      "say": "Rack lat stretch.",
+      "words": "Rack lat stretch"
+    },
+    "rear-hand-clasp": {
+      "hash": "a6e860231c4df94b05a99291b43fc9a2a7eec681256c4b3c5862a33af971e5eb",
+      "say": "Rear hand clasp.",
+      "words": "Rear hand clasp"
+    },
+    "rocking-frog": {
+      "hash": "e78d8f381c3c3f4e2aa4cbec2ddaf9299997fdadf3048bf66597b413c70355dc",
+      "say": "Rocking frog.",
+      "words": "Rocking frog"
+    },
+    "roll-over-into-v-sit": {
+      "hash": "bb1ac4cd6ee6c8e3a5c8ab59b426a456eeb38da5638d19d884cedf490db07e27",
+      "say": "Rollover into V sit.",
+      "words": "Roll-over into V-sit"
+    },
+    "seated-piriformis-stretch": {
+      "hash": "2f4f4a55cf443d2efd73f69faf98a2e02606ed768ac16157627f191f3f472ffc",
+      "say": "Seated piriformis stretch.",
+      "words": "Seated piriformis stretch"
+    },
+    "seated-single-leg-stretch": {
+      "hash": "1a88da44d61c95fdb313bbdb8feb7665923efff9b18454a3182a3406d61c82e5",
+      "say": "Seated single-leg stretch.",
+      "words": "Seated single-leg stretch"
+    },
+    "seated-spinal-twist": {
+      "hash": "fecf0bfd971716c490789be42c6c8af2dfa5154fda47fc41f5af0584733ed7ba",
+      "say": "Seated spinal twist.",
+      "words": "Seated spinal twist"
+    },
+    "shoulder-backbend": {
+      "hash": "1f9b1af2b112b365eca2c7e1f1d45ea7a902c66de22abde8cb127eac86de4bbc",
+      "say": "Shoulder backbend.",
+      "words": "Shoulder backbend"
+    },
+    "shoulder-capsule-stretch": {
+      "hash": "8bcc014463b381cd7de02adef0111b136e0bf34e2a4ddb61808645fe879a6158",
+      "say": "Shoulder capsule stretch.",
+      "words": "Shoulder capsule stretch"
+    },
+    "sleeper-shoulder-stretch": {
+      "hash": "fea7237e3b5f0e96393d4bfd7f9df2c63c104ce847dd0941f9f854a651ce1f5e",
+      "say": "Sleeper shoulder stretch.",
+      "words": "Sleeper shoulder stretch"
+    },
+    "spine-backbend": {
+      "hash": "f17b6a86f6fc21f4dcbb5a0c3058cb0c09ce1cfb068cf8377d8db9bf8a273a79",
+      "say": "Spine backbend.",
+      "words": "Spine backbend"
+    },
+    "stair-heel-drop": {
+      "hash": "0889828350f6c67c26f1f327199314edd6449f0c9d2f035ba4bf03a6aef50fbf",
+      "say": "Stair heel drop.",
+      "words": "Stair heel drop"
+    },
+    "standing-forward-fold": {
+      "hash": "fb4b3983dc9fbee561a76f1bea14b0e9887e55748e1d717e6ac283dbe6d4a3b3",
+      "say": "Standing forward fold.",
+      "words": "Standing forward fold"
+    },
+    "standing-quad-stretch": {
+      "hash": "5874085bbe2bf1a149b82c63a93db3286a05c845155da4f8aae2a06ec06e78e8",
+      "say": "Standing quad stretch.",
+      "words": "Standing quad stretch"
+    },
+    "standing-side-bend": {
+      "hash": "b84e4dfb6065ff71d3098ff25449e4105391c158280f8a3c6f080956da70caf2",
+      "say": "Standing side bend.",
+      "words": "Standing side bend"
+    },
+    "start": {
+      "hash": "6028b959644771224468eb9d08bb52e2518bf26d7907d138fdd7dcec74d8aeb0",
+      "say": "Start.",
+      "words": "Start"
+    },
+    "sun-salutation-a": {
+      "hash": "6fd613aa7288d80fffca0c293a7fe83e5f123196cf86cc0a66a728ac233fcd50",
+      "say": "Sun salutation \"A\".",
+      "words": "Sun salutation A"
+    },
+    "supine-spinal-twist": {
+      "hash": "b6b6832f2bf33dadaa6572c3d8ea144599f8f409656f5f941cdcd102a8bd4eb6",
+      "say": "Supine spinal twist.",
+      "words": "Supine spinal twist"
+    },
+    "switch": {
+      "hash": "4dca80c4de504ad6c76ebf695d5f25f94cec835b063a2c7fcb3b1e617e64cd16",
+      "say": "Switch.",
+      "words": "Switch"
+    },
+    "thread-the-needle": {
+      "hash": "242cb8937285171109eecdaa58eb9cc80f9b471962e0eedff7efc2eb12439972",
+      "say": "Thread the needle.",
+      "words": "Thread the needle"
+    },
+    "wall-calf-stretch": {
+      "hash": "73c49f14a65888b14d7e05c8248bc4937ea64a46378d62dcb033a67f0a3cd672",
+      "say": "Wall calf stretch.",
+      "words": "Wall calf stretch"
+    },
+    "wrist-biceps-stretch": {
+      "hash": "467fc17bd8e3668f24c460fc7b6ca2bf1a9fa8ab0caba93abf832556d1d99d9f",
+      "say": "Wrist-biceps stretch.",
+      "words": "Wrist-biceps stretch"
+    }
+  }
+}

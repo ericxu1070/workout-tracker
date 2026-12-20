@@ -1,0 +1,66 @@
+import 'app_state.dart';
+import 'events.dart';
+import 'stats.dart';
+
+/// A set's likely weight and reps, shown gray in its fields until logged.
+typedef Guess = ({int? weight, int reps});
+
+/// How set [setIndex] of [ex] in the open workout will most likely be
+/// logged (`docs/formulas.md` section 30): at [predictWeight], and at an
+/// earlier set's reps this workout when that set fell short at this weight,
+/// else at the target. The AMRAP set guesses the target.
+Guess predictSet(AppState state, Exercise ex, int setIndex, {int? fallback}) {
+  final w = predictWeight(state, ex, setIndex, fallback: fallback);
+  final target = ex.scheme.reps;
+  final amrap = ex.scheme.amrap && setIndex == ex.scheme.sets;
+  return switch (_before(state, ex, setIndex)) {
+    final b? when !amrap && b.weight == w && b.count < target => (
+      weight: w,
+      reps: b.count,
+    ),
+    _ => (weight: w, reps: target),
+  };
+}
+
+/// Set [setIndex] of [ex]'s likely weight, the one the workout bar and its
+/// notification show for the next set too: an earlier set's this workout,
+/// else the weight done at this set last workout when the program set the
+/// same weight and another was done, else the program's, else [fallback].
+int? predictWeight(
+  AppState state,
+  Exercise ex,
+  int setIndex, {
+  int? fallback,
+}) =>
+    _before(state, ex, setIndex)?.weight ??
+    _usual(state, ex, setIndex) ??
+    ex.weight ??
+    fallback;
+
+SetLogged? _before(AppState state, Exercise ex, int setIndex) {
+  final today = state.active?.sets ?? const {};
+  for (var i = setIndex - 1; i >= 1; i--) {
+    if (today[(exercise: ex.id, tier: ex.tier, setIndex: i)] case final s?) {
+      return s.event;
+    }
+  }
+  return null;
+}
+
+int? _usual(AppState state, Exercise ex, int setIndex) {
+  if (ex.weight == null) return null;
+  for (final r in state.records.reversed) {
+    if (!r.clock) continue;
+    for (final s in r.sets) {
+      if (s.exercise == ex.id &&
+          s.tier == ex.tier.id &&
+          s.setIndex == setIndex &&
+          s.done) {
+        return s.targetWeight == ex.weight && s.weight != s.targetWeight
+            ? s.weight
+            : null;
+      }
+    }
+  }
+  return null;
+}

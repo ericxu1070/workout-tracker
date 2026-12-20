@@ -17,7 +17,7 @@ TEMPLATE = "a photo of {}, a type of food."
 
 
 def aiy_labels():
-    lines = (HERE / "../../app/src/main/assets/food/labels.txt").read_text().splitlines()
+    lines = (HERE / "../../flutter/assets/food/labels.txt").read_text().splitlines()
     return [l.lstrip('"') for l in lines if l != "__background__" and not l.startswith("/")]
 
 

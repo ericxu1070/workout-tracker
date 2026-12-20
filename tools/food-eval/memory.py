@@ -9,7 +9,7 @@ the grid (similarity threshold, neighbours, how many must agree) is scored on to
 the memory off and on, and on how often it pushes out a classifier top-1 that was right. Twenty
 shuffles; the numbers are their mean. Writes build/results/memory.md.
 
-Embeddings come from the app's own model and text table (app/src/main/assets/food), preprocessed as
+Embeddings come from the app's own model and text table (flutter/assets/food), preprocessed as
 Classifier.kt does: upright, short side to 384, centre square.
 """
 import json

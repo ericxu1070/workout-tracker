@@ -71,9 +71,12 @@ select pg_temp.login('ben');
 select is_empty($$ select token from public.push_tokens $$, 'a friend reads none of the owner''s tokens');
 select lives_ok($$ delete from public.push_tokens where token = 'ada-phone' $$, 'a delete of someone else''s token runs');
 select is(pg_temp.tokens('ada'), array['ada-phone'], 'and deletes nothing');
-select lives_ok($$ insert into public.push_tokens (token) values ('ada-phone') $$, 'another account signed in on the same phone stores its token');
-select is(pg_temp.tokens('ben'), array['ada-phone'], 'the token is theirs now');
-select is(pg_temp.tokens('ada'), '{}'::text[], 'and no longer the first account''s, so that phone stops hearing about them');
+select throws_ok($$ insert into public.push_tokens (token) values ('ada-phone') $$, '23505', null, 'another account cannot take a stored token');
+select is(pg_temp.tokens('ben'), '{}'::text[], 'so it stores nothing');
+select is(pg_temp.tokens('ada'), array['ada-phone'], 'and the owner keeps it');
+reset role;
+select throws_ok($$ insert into public.push_tokens (token, user_id) values ('ada-phone', md5('ben')::uuid) $$, '23505', null, 'nor can an insert that skips row security');
+select is(pg_temp.tokens('ada'), array['ada-phone'], 'the owner still keeps it');
 
 select pg_temp.login('ada');
 select lives_ok($$ insert into public.push_tokens (token) values ('ada-old') $$, 'a first phone');

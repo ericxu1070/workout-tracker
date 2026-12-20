@@ -15,6 +15,12 @@ The `cardio_start`, `cardio`, and `cardio_clear` types were added within version
 
 Custom splits were added within version 2: the `program_define` and `program_remove` types, the `custom` tier, and the optional `scheme` field on `progression`. A reader that predates them skips the new types, and still reads `custom` sets and sessions as sets and sessions of an unknown tier and program.
 
+Built programs were added within version 2: the optional `weekdays` field on `program_define`, and the optional `progression` field on each of its exercises. A reader that predates them ignores both as unknown fields and runs every exercise of the program on the 3-week cycle with its `reps`, which a rule writes as the same number three times.
+
+A planned week was added within version 2: the optional `per_week` field on `program`. A reader that predates it ignores it as an unknown field and plans the program's own workouts a week.
+
+The Basic beginner routine and 5/3/1 presets were added within version 2 (ADR 97): the program ids `bbr`, `wendler` and `wendler_bbb`, and the `custom` scheme `tm`. They add no type and no field. A reader that predates them reads their `progression` lines as `custom` state, as the Kotlin app does, and their sessions as sessions of an unknown program (see "Preset rules").
+
 Open sessions and session counting were added within version 2: the optional `mode` and `counts` fields on `session_start`, and the optional `counts` field on `session_end`. A reader that predates them ignores them as unknown fields.
 
 Top-sets sessions were added within version 2: the `"top"` value of `session_start.mode`, the optional `sets` field on `set`, and the optional `started_at` field on `session_edit`. A reader that predates them reads a top-sets session as a workout with one set per exercise, and keeps a session's first start.
@@ -54,6 +60,8 @@ One-off sets were added within version 2: the `one_off`, `one_off_clear` and `se
 - Skip a line whose `v` is not `2`.
 - Skip a line whose `type` you do not know. Ignore fields you do not know. New fields and new types may be added without a version bump. A version bump means an existing field changed meaning.
 - Order lines by `seq`. File order equals `seq` order.
+- A line whose time the fold needs and cannot read changes nothing: a `body_weight` `at`, a `cardio` `started_at`, a `session_edit` `started_at`, or the `started_at` of a `session_end` that closes a top-sets or quick session. Such a `session_end` still marks its session's end for the `set_clear` lines after it. A clock-timed session's `session_end` never reads its `started_at`. Neither app writes such a line; the Kotlin app throws on one, so it opens no log that holds one.
+- The next line's `seq` is one more than the highest `seq` of any line whose `seq` reads, including lines skipped or dropped by a later delete. The Kotlin app counts only the lines that remain after late deletes, so on a log where a dropped line holds the highest `seq` (a session id used again after one of its sets was deleted from History) its next `seq` can repeat one; the folded history is the same in both apps.
 
 ## Common fields
 
@@ -98,6 +106,27 @@ Custom state is per (exercise, scheme). Bench press at `5x8,6,5` and bench press
 
 An edit applies from the next workout. A workout in progress keeps the days and schemes it started with, and its progression lines use its own scheme.
 
+### Progression rules
+
+An exercise of a custom split with a `progression` field runs that rule in place of the 3-week cycle. Its state is still per (exercise, scheme), and its scheme is `<sets>x<reps>`, such as `3x8`, with no commas, so it never names a cycle's state. Changing an exercise's rule keeps its weight; changing its sets or reps starts the new scheme at the weight the old version of the program had for that exercise.
+
+| `kind` | Fields | Rule |
+|---|---|---|
+| `weight` | `weeks` 0 to 4, `lb` 0 to 50 | After a workout where every set reaches its reps, add `lb`. With `weeks` 1 to 4, only once that many calendar weeks (Monday to Sunday) have started since the last change; 0 means every such workout. |
+| `reps` | `top` from `reps[0]` to 50, `lb` 0 to 50 | Double progression. The reps start at `reps[0]`. After a workout where every set reaches the current reps, the next workout asks one more (5 more seconds for a hold), up to `top`. After a workout where every set reaches `top`, add `lb` and go back to `reps[0]`. |
+| `none` | | The weight never moves by itself. |
+
+A short workout keeps the weight and reps; no rule lowers the weight. `lb` is 0 to 50. For an assisted exercise, where the weight is the help, the rule takes `lb` off the weight instead, since less help is harder, and the weight stops at 0. A rule that is not one of these, or whose numbers are out of range, is read as no rule: the exercise runs the 3-week cycle.
+
+Its progression lines have tier `custom`, `cycle_week` 1, `cycle_base` equal to `to_weight`, and `scheme` the `<sets>x<reps>` key. `to_stage` is `<sets>x<the reps asked next>`: a `stage_change` line raises the reps at the same weight, and a `weight_increase` line adds weight.
+
+### Preset rules
+
+Two presets run rules of their own on `custom` slots (ADR 97). Their lines have the shape of the rules above.
+
+- **Basic beginner routine** (`bbr`): every lift is 3 sets of 5, the last as many as possible (`to_stage` `3x5`, `from_stage` `3x5+`), its state per (exercise, `3x5`), shared with a built program's `3x5`. After a workout whose sets reach 15 reps in total, add 5 lb, or 10 lb on the squat and deadlift when the last set passed 10 reps (`weight_increase`). Once all three sets are logged short of 15, the weight drops 10%, rounded to 5 lb (`reset`). A short workout keeps the weight.
+- **5/3/1** (`wendler`, `wendler_bbb`): each main lift has one training max, kept under the scheme `tm` (no wave or rule can be named `tm`): `cycle_base` is the training max and `cycle_week` its week, 1 to 3. `to_weight` is the week's top set, 85, 90 or 95% of the training max rounded to 5 lb, and `to_stage` its scheme, `1x5+`, `1x3+` or `1x1+`, which reads as no reps for a built program's mark. A workout of the top set writes `week_advance`; after week 3, `cycle_up` adds 5 lb to the bench and press, 10 lb to the squat and deadlift, or `cycle_repeat` keeps it when the top set had no rep. A weight changed by hand writes `manual_edit` with the training max it is that week's share of. The First Set Last (5×5 at 65, 70, 75%) and Boring But Big (5×10 at 50%) sets are logged as `cycle` sets of the same lift and write no `progression` line.
+
 ## Types
 
 ### `program_start`
@@ -118,6 +147,7 @@ The user switched programs. History and every exercise's state carry over. Each 
 | Field | Type | Meaning |
 |---|---|---|
 | `program` | string | The program now in use. |
+| `per_week` | integer, optional | The workouts a week the user plans for it, 1 to 7, written by the setup's plan (ADR 78). Absent, or out of range: the program's own count (its `weekdays`, its workouts with exercises for a program of the user's own, a preset's workouts a week). A later `program` line for the same program without it goes back to that count, and so does a `program_define` that changes how many workouts a program of the user's own has, and a `program_remove` of it. Shown only: the rotation still runs in `days` order. |
 
 ### `increments`
 
@@ -139,8 +169,9 @@ Creates a custom split, or redefines one after an edit. The newest line per `pro
 | `name` | string | Display name, at most 40 characters. |
 | `from` | string | The built-in program it was copied from. When the split in use is deleted, this program takes over. |
 | `days` | array | The days in rotation order. Each is `{"day": id, "title": name, "exercises": [...]}`. A day can be empty while the user edits it; the rotation skips empty days. |
+| `weekdays` | array, optional | The days of the week the user plans to train, 1 (Monday) to 7 (Sunday), ascending. Shown only: the rotation still runs in `days` order, whatever the weekday. Written only by the first builder (#338); a program built since has none, and its workouts a week are its days. Still read: a program that has it keeps it when edited, and Upcoming spaces its workouts by its count. |
 
-Each exercise is `{"exercise": id, "sets": 1 to 10, "reps": [week 1, week 2, week 3]}`, each 1 to 50 reps.
+Each exercise is `{"exercise": id, "sets": 1 to 10, "reps": [week 1, week 2, week 3]}`, each 1 to 50 reps, with an optional `"progression"` rule (see "Progression rules"), such as `{"kind": "weight", "weeks": 2, "lb": 5}`, `{"kind": "reps", "top": 10, "lb": 5}`, or `{"kind": "none"}`. An exercise with a rule writes the same reps in all three weeks.
 
 The rotation is kept by day id. Renaming or moving a day keeps its place; when the day due next is deleted, the day after it is due.
 
@@ -197,6 +228,8 @@ Every change to an exercise's prescription. Apply them in order to get each exer
 | `weight_increase` | GZCLP | Success: T1 and T2 add 5 lb (bench, ohp) or 10 lb (squat, deadlift) at the same stage. T3 adds 5 lb when the last set reaches 25 reps. |
 | `stage_change` | GZCLP | Failure before the last stage: the next stage, same weight. A stall. |
 | `reset` | GZCLP | Failure at the last stage. T1: a new 5RM was entered (in `five_rm`) and `to_weight` is 85% of it at `5x3+`. T2: back to `3x10` at the weight the last `3x10` run started at, plus 15 lb (upper) or 20 lb (lower). |
+| `weight_increase` | custom, with a rule | The rule added weight (see "Progression rules"). |
+| `stage_change` | custom, with a rule | A `reps` rule asked more reps at the same weight. |
 | `week_advance` | cycle, custom | Week 1 or 2 was done: the next week. |
 | `cycle_up` | cycle, custom | Week 3 was done with every set at its target reps (8 for `cycle`) or more: week 1 at base + `cycle_bump`. |
 | `cycle_repeat` | cycle, custom | Week 3 was done with a set short of its target or not logged: week 1 again at the same base. |
@@ -363,7 +396,7 @@ Metadata for an exercise, such as calisthenics factor or progression parent.
 | Field | Type | Meaning |
 |---|---|---|
 | `exercise` | string | Exercise id. |
-| `bodyweight_factor` | number, optional | Bodyweight multiplier for effective load (e.g. 1.0 for pull-ups, 0.65 for push-ups). |
+| `bodyweight_factor` | number, optional | Bodyweight multiplier for effective load (e.g. 1.0 for pull-ups, 0.64 for push-ups). |
 | `parent` | string, optional | Exercise id of the parent exercise for weight prefill. |
 | `parent_ratio` | number, optional | Ratio applied to parent's weight for prefill. |
 
@@ -605,4 +638,4 @@ First resolve sets: newest `set` per identity wins, drop cleared sets (a clear c
 
 ## Golden log
 
-`app/src/test/resources/fixtures/golden-log.jsonl` is a synthetic log with every type above and every session mode, one-off sets, sessions that end with no set (an old `session_end` and a `session_discard`), plus one unknown type and one version 1 line that readers skip. `GoldenLogTest` folds it and compares the result with `golden-log.digest.txt` next to it, so a change that alters how any old line reads fails. A new type fails the test until the fixture has a line of it. After an intended change, regenerate the digest with `./gradlew :app:testDebugUnitTest --tests '*log.GoldenLogTest' -PgzclpUpdateGolden=1` and review its diff.
+`flutter/test/fixtures/logs/golden-log.jsonl` is a synthetic log with every type above and every session mode, one-off sets, sessions that end with no set (an old `session_end` and a `session_discard`), plus one unknown type and one version 1 line that readers skip. `flutter/test/log/golden_test.dart` folds it and compares the result with `golden-log.digest.txt` next to it, the Kotlin app's frozen digest, so a change that alters how any old line reads fails. A new type fails the test until the fixture has a line of it. An intended change goes in `golden-log.changed-digest.txt`, as `flutter/test/fixtures/README.md` describes.
