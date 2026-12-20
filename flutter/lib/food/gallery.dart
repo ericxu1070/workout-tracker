@@ -126,6 +126,30 @@ final class Gallery {
           }) ==
           true;
 
+  /// The content URIs of the photos picked in the system Photo Picker,
+  /// none when it was closed.
+  Future<List<String>> pick() async =>
+      await channel.invokeListMethod<String>('pickPhotos') ?? const [];
+
+  /// Whether [uri] still opens: false once its photo is gone from the
+  /// phone or the app may no longer read it.
+  Future<bool> open(String uri) async =>
+      await channel.invokeMethod<bool>('linkOpen', {'uri': uri}) == true;
+
+  /// Makes [out] a copy of the photo at [uri], shrunk as `shrinkPhoto`
+  /// does; throws when it cannot.
+  Future<void> copy(String uri, File out) =>
+      channel.invokeMethod<String>('linkCopy', {'uri': uri, 'out': out.path});
+
+  /// Keeps the app's read access to [uri] past this run; true when
+  /// Android granted it.
+  Future<bool> hold(String uri) async =>
+      await channel.invokeMethod<bool>('linkHold', {'uri': uri}) == true;
+
+  /// Gives back the access [hold] kept.
+  Future<void> release(String uri) =>
+      channel.invokeMethod<void>('linkRelease', {'uri': uri});
+
   Future<GalleryAccess> access() async =>
       _access(await channel.invokeMethod<String>('galleryAccess'));
 

@@ -17,6 +17,7 @@ import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'account_tab.dart' show LatestPhoto, TileOutline;
 import 'framing.dart';
+import 'linked_shelf.dart';
 import 'progress_camera.dart';
 import 'timelapse.dart';
 
@@ -185,17 +186,40 @@ final class PhotoAlbum with ChangeNotifier {
     notifyListeners();
   }
 
-  /// What [group]'s tile shows: its chosen thumbnail, else its newest photo.
-  File? thumbnail(int group) => chosen(group) ?? of(group).lastOrNull?.file;
+  /// What [group]'s tile shows: its chosen thumbnail, else its newest
+  /// photo, passing over links whose photo is gone.
+  File? thumbnail(int group) => [
+    ?chosen(group),
+    for (final s in of(group).reversed) s.file,
+  ].where((f) => !missing(f)).firstOrNull;
+
+  /// Whether [photo] is a link to a photo in the phone's gallery (ADR 106).
+  bool linked(File photo) =>
+      photos.shelf is LinkedShelf &&
+      (photos.shelf as LinkedShelf).linked(photo);
+
+  /// Whether [photo] is a link with nothing to show.
+  bool missing(File photo) =>
+      photos.shelf is LinkedShelf &&
+      (photos.shelf as LinkedShelf).missing(photo);
+
+  /// Whether [photo] is a link whose original is gone from the phone.
+  bool gone(File photo) =>
+      photos.shelf is LinkedShelf && (photos.shelf as LinkedShelf).gone(photo);
 
   /// Makes [photo], any photo at all, [group]'s thumbnail in its folder,
-  /// after deleting the one chosen before.
-  Future<void> choose(int group, File photo, Stamp at) async {
+  /// after deleting the one chosen before; one picked at [uri] is kept as
+  /// [pick] keeps it.
+  Future<void> choose(int group, File photo, Stamp at, {String? uri}) async {
     if (!await clear(group)) throw StateError('The old thumbnail stayed');
     final tmp = photos.shelf.scratch(thumbnailName);
     try {
       await photos.writer.write(photo, tmp, at);
-      await photos.shelf.put(tmp, thumbnailName, _folder(group), at);
+      if ((photos.shelf, uri) case (final LinkedShelf shelf, final uri?)) {
+        await shelf.keep(tmp, thumbnailName, _folder(group), uri, at);
+      } else {
+        await photos.shelf.put(tmp, thumbnailName, _folder(group), at);
+      }
       if (photo.existsSync()) photo.deleteSync();
     } finally {
       if (tmp.existsSync()) tmp.deleteSync();
@@ -220,6 +244,25 @@ final class PhotoAlbum with ChangeNotifier {
   /// Saves [photo] at [at] into [group], or with null ungrouped.
   Future<void> add(int? group, File photo, Stamp at) =>
       photos.add([photo], at, _folder(group));
+
+  /// Keeps the photo picked at [uri], read into [photo], at [at] in
+  /// [group]: a link to it, or a copy in the app, as [LinkedShelf.keep]
+  /// decides; on a shelf without links, saved as [add] saves it.
+  Future<void> pick(int? group, File photo, String uri, Stamp at) async {
+    final shelf = photos.shelf;
+    if (shelf is! LinkedShelf) return add(group, photo, at);
+    final t = photos.free(at);
+    final name = FoodLog.name(t);
+    final tmp = shelf.scratch(name);
+    try {
+      await photos.writer.write(photo, tmp, t);
+      await shelf.keep(tmp, name, _folder(group), uri, t);
+      if (photo.existsSync()) photo.deleteSync();
+    } finally {
+      if (tmp.existsSync()) tmp.deleteSync();
+      await photos.load();
+    }
+  }
 
   /// A new group named [name], last in the order.
   PhotoGroup create(String name) {
@@ -449,11 +492,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _noteBad = bad;
   });
 
-  Future<List<File>?> _take(bool camera) async {
+  /// The shot or the photos picked, each with the URI it was picked from;
+  /// with a gallery, through the system Photo Picker (ADR 106).
+  Future<List<({File file, String? uri})>?> _take(bool camera) async {
     try {
-      return camera
-          ? [?await widget.source.camera()]
-          : await widget.source.gallery();
+      if (camera) {
+        return [
+          if (await widget.source.camera() case final f?) (file: f, uri: null),
+        ];
+      }
+      final g = widget.gallery;
+      if (g == null) {
+        return [
+          for (final f in await widget.source.gallery()) (file: f, uri: null),
+        ];
+      }
+      final picked = <({File file, String? uri})>[];
+      for (final (i, uri) in (await g.pick()).indexed) {
+        final f = _album.photos.shelf.scratch('picked-$i.jpg');
+        if (f.existsSync()) f.deleteSync();
+        if (!await g.open(uri)) continue;
+        await g.copy(uri, f);
+        picked.add((file: f, uri: uri));
+      }
+      return picked;
     } on Object {
       if (mounted) {
         _say(camera ? 'No camera app found.' : 'Photo not added.', bad: true);
@@ -480,13 +542,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
     if (picked == null) return;
     final now = widget.now();
     try {
-      for (final f in picked) {
-        final taken = camera ? null : await widget.takenAt(f);
-        await _album.add(
-          _group,
-          f,
-          taken == null || taken.isAfter(now) ? now : taken,
-        );
+      for (final (:file, :uri) in picked) {
+        final taken = camera ? null : await widget.takenAt(file);
+        final at = taken == null || taken.isAfter(now) ? now : taken;
+        await (uri == null
+            ? _album.add(_group, file, at)
+            : _album.pick(_group, file, uri, at));
       }
     } on Object {
       if (mounted) _say('Photo not saved.', bad: true);
@@ -501,15 +562,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final picked = await _take(camera);
     if (picked case [final f, ...final rest]) {
       for (final r in rest) {
-        if (r.existsSync()) r.deleteSync();
+        if (r.file.existsSync()) r.file.deleteSync();
       }
-      await _choose(f);
+      await _choose(f.file, f.uri);
     }
   }
 
-  Future<void> _choose(File photo) async {
+  Future<void> _choose(File photo, [String? uri]) async {
     try {
-      await _album.choose(_group!, photo, widget.now());
+      await _album.choose(_group!, photo, widget.now(), uri: uri);
     } on Object {
       if (mounted) _say('Thumbnail not saved.', bad: true);
     }
@@ -631,7 +692,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Widget _undoBar({required bool viewer}) => UndoBar(
-    _deleted == null || viewer != (_viewing != null) ? null : 'Photo deleted',
+    _deleted == null || viewer != (_viewing != null)
+        ? null
+        : _album.linked(_deleted!.file)
+        ? 'Photo removed'
+        : 'Photo deleted',
     _undo,
     onDismiss: _forget,
   );
@@ -663,7 +728,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
           if (_playing)
             Positioned.fill(
               child: TimelapseView(
-                shots: _shots.reversed.toList(),
+                shots: [
+                  for (final s in _shots.reversed)
+                    if (!_album.missing(s.file)) s,
+                ],
                 dateOf: (s) => Fmt.shortDate(s.at.date, today),
                 save: widget.saveVideo,
                 onBack: _back,
@@ -674,7 +742,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
               Positioned.fill(
                 child: CameraView(
                   lens: lens,
-                  ghost: _forThumbnail ? null : _shots.firstOrNull?.file,
+                  ghost: _forThumbnail
+                      ? null
+                      : _shots
+                            .where((s) => !_album.missing(s.file))
+                            .firstOrNull
+                            ?.file,
                   onShot: _shot,
                   onBack: _back,
                 ),
@@ -878,9 +951,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
         if (top) ...[
           const SizedBox(height: Space.sm),
           Txt(
-            'They are in your gallery under ${widget.gallery?.body ?? bodyFolder}, '
-            'with a folder for each group, and back up wherever your gallery '
-            'does.',
+            'Photos you take are in your gallery under '
+            '${widget.gallery?.body ?? bodyFolder} and back up with it. '
+            'Photos you choose stay where they are; the app\'s copy is not '
+            'backed up and goes when the app is uninstalled.',
             TextStyles.footnote,
             color: p.fg2,
           ),
@@ -1030,7 +1104,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
               ),
             ),
-            if (_note case final n?)
+            if (_note ??
+                    (!_album.gone(shot.file)
+                        ? null
+                        : _album.missing(shot.file)
+                        ? 'This photo is no longer on this phone.'
+                        : 'The original is no longer on this phone.')
+                case final n?)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   Space.lg,
@@ -1041,19 +1121,20 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 child: Txt(
                   n,
                   TextStyles.footnote,
-                  color: _noteBad ? p.red : p.fg2,
+                  color: _note != null && _noteBad ? p.red : p.fg2,
                 ),
               ),
             _undoBar(viewer: true),
             BottomBar(
               children: [
+                if (!_album.missing(shot.file))
+                  PillButton(
+                    'Frame',
+                    () => setState(() => _framing = _album.framing(shot.file)),
+                    glyph: Glyph.crop,
+                  ),
                 PillButton(
-                  'Frame',
-                  () => setState(() => _framing = _album.framing(shot.file)),
-                  glyph: Glyph.crop,
-                ),
-                PillButton(
-                  'Delete',
+                  _album.linked(shot.file) ? 'Remove' : 'Delete',
                   () => _delete(shot),
                   danger: true,
                   glyph: Glyph.trash,

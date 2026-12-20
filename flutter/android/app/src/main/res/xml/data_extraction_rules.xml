@@ -3,9 +3,13 @@
     <cloud-backup>
         <exclude domain="sharedpref" path="account.xml" />
         <exclude domain="sharedpref" path="repsilon_account.xml" />
+        <exclude domain="file" path="progress/copies/" />
+        <exclude domain="file" path="progress/linked/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="account.xml" />
         <exclude domain="sharedpref" path="repsilon_account.xml" />
+        <exclude domain="file" path="progress/copies/" />
+        <exclude domain="file" path="progress/linked/" />
     </device-transfer>
 </data-extraction-rules>

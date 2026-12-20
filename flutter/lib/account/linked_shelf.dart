@@ -1,0 +1,290 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+import '../food/food_log.dart';
+import '../food/gallery.dart';
+import '../log/time.dart';
+
+/// The file beside `categories.json` that holds the progress photos linked
+/// from the phone's gallery (ADR 106).
+const linksFile = 'links.json';
+
+/// The folder beside `categories.json` that holds the copies of picked
+/// photos the app may not keep reading; a sub-folder, so the start-up move
+/// into the gallery (ADR 75) never takes them.
+const copiesFolder = 'copies';
+
+/// The folder beside `categories.json` that holds the app's own copy of
+/// each linked photo (ADR 106), a sub-folder for the same reason as
+/// [copiesFolder].
+const linkedFolder = 'linked';
+
+/// Whether the photo picked at [uri] is on this phone, so the app links to
+/// it instead of copying it (ADR 106): one from the Photo Picker's local
+/// provider, or from the media documents provider of the picker Android
+/// falls back to. A photo only in the cloud is neither.
+bool onPhone(String uri) {
+  final u = Uri.parse(uri);
+  return u.host == 'com.android.providers.media.documents' ||
+      u.host == 'media' &&
+          u.pathSegments.contains('com.android.providers.media.photopicker');
+}
+
+typedef _Link = ({String uri, String name, String folder});
+
+/// The progress photos on [inner], the gallery's, and those picked from the
+/// phone's gallery (ADR 106): a link to each one on this phone, listed in
+/// [file] and shown through the app's own copy in [shown], made from the
+/// photo when it is absent, and a copy in [copies] of each one the app may
+/// not keep reading, such as a photo only in the cloud. A link whose
+/// original is gone from the phone stays listed, as gone, and keeps its
+/// copy in [shown]; only removing the link deletes that copy, and never
+/// touches the original. It tells its listeners when a check changes what
+/// shows.
+final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
+  LinkedShelf(
+    this.inner,
+    this.gallery, {
+    required this.copies,
+    required this.shown,
+    required this.file,
+  }) {
+    if (!file.existsSync()) return;
+    try {
+      final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+      _links = [
+        for (final l in json['links']! as List<Object?>)
+          if (l case {
+            'uri': final String uri,
+            'name': final String name,
+            'folder': final String folder,
+          })
+            (uri: uri, name: name, folder: folder),
+      ];
+      _gone.addAll([
+        for (final u in json['gone'] as List<Object?>? ?? const [])
+          if (u case final String uri) uri,
+      ]);
+    } on Object {
+      _links = [];
+      file.renameSync(
+        '${file.path}.bad-${DateTime.now().millisecondsSinceEpoch}',
+      );
+    }
+  }
+
+  final PhotoShelf inner;
+  final Gallery gallery;
+  final DirShelf copies;
+  final Directory shown;
+  final File file;
+  var _links = <_Link>[];
+  final _gone = <String>{};
+  Future<void>? _checking;
+
+  File _shown(_Link l) => File(
+    l.folder.isEmpty
+        ? '${shown.path}/${l.name}'
+        : '${shown.path}/${l.folder}/${l.name}',
+  );
+
+  _Link? _linkOf(File photo) =>
+      _links.where((l) => _shown(l).path == photo.path).firstOrNull;
+
+  bool _copied(File photo) => photo.path.startsWith('${copies.dir.path}/');
+
+  /// Whether [photo] is a link to a photo in the phone's gallery.
+  bool linked(File photo) => _linkOf(photo) != null;
+
+  /// Whether [photo] is a link with nothing to show: the app has no copy.
+  bool missing(File photo) {
+    final l = _linkOf(photo);
+    return l != null && !_shown(l).existsSync();
+  }
+
+  /// Whether [photo] is a link whose original no longer opens.
+  bool gone(File photo) => _gone.contains(_linkOf(photo)?.uri);
+
+  /// The links' checks that [refresh] started, done.
+  Future<void> get checked => _checking ?? Future.value();
+
+  @override
+  List<Shelved> get items => [
+    ...inner.items,
+    ...copies.items,
+    for (final l in _links) (file: _shown(l), folder: l.folder),
+  ];
+
+  @override
+  Future<void> refresh() async {
+    await inner.refresh();
+    _checking ??= _checkAll().whenComplete(() => _checking = null);
+  }
+
+  Future<void> _checkAll() async {
+    try {
+      _sweep();
+      final changed = await Future.wait([for (final l in _links) _check(l)]);
+      if (!changed.contains(true)) return;
+      _save();
+    } on Object {
+      return;
+    }
+    notifyListeners();
+  }
+
+  void _sweep() {
+    if (!shown.existsSync()) return;
+    final named = {for (final l in _links) _shown(l).path};
+    for (final f in shown.listSync(recursive: true).whereType<File>()) {
+      if (!named.contains(f.path)) f.deleteSync();
+    }
+  }
+
+  Future<bool> _check(_Link l) async {
+    _Link? now() =>
+        _links.where((k) => k.uri == l.uri && k.name == l.name).firstOrNull;
+    bool opens;
+    try {
+      opens = await gallery.open(l.uri);
+    } on Object {
+      opens = false;
+    }
+    if (now() == null) return false;
+    if (!opens) return _gone.add(l.uri);
+    final changed = _gone.remove(l.uri);
+    final out = _shown(now()!);
+    if (out.existsSync()) return changed;
+    out.parent.createSync(recursive: true);
+    try {
+      await gallery.copy(l.uri, out);
+    } on Object {
+      return changed;
+    }
+    final to = switch (now()) {
+      final k? => _shown(k),
+      null => null,
+    };
+    if (to != null && to.path != out.path && !to.existsSync()) {
+      to.parent.createSync(recursive: true);
+      out.renameSync(to.path);
+    } else if (to?.path != out.path &&
+        _links.every((k) => _shown(k).path != out.path)) {
+      out.deleteSync();
+    }
+    return true;
+  }
+
+  @override
+  File scratch(String name) => inner.scratch(name);
+
+  @override
+  Future<File> put(File photo, String name, String folder, Stamp at) =>
+      inner.put(photo, name, folder, at);
+
+  /// Shelves [photo], written at [scratch] from the photo picked at [uri],
+  /// as [name] in [folder]: a link when [onPhone] and Android lets the app
+  /// keep reading [uri], else a copy in [copies]. Returns where it shows;
+  /// [photo] is gone either way.
+  Future<File> keep(
+    File photo,
+    String name,
+    String folder,
+    String uri,
+    Stamp at,
+  ) async {
+    if (!onPhone(uri) || !await gallery.hold(uri)) {
+      return copies.put(photo, name, folder, at);
+    }
+    final l = (uri: uri, name: name, folder: folder);
+    final out = _shown(l)..parent.createSync(recursive: true);
+    photo
+      ..copySync(out.path)
+      ..deleteSync();
+    _links = [..._links, l];
+    _save();
+    return out;
+  }
+
+  @override
+  Future<bool> remove(List<File> photos) async {
+    final gone = [for (final f in photos) ?_linkOf(f)];
+    final rest = [
+      for (final f in photos)
+        if (_linkOf(f) == null) f,
+    ];
+    if (gone.isNotEmpty) {
+      _links = [
+        for (final l in _links)
+          if (!gone.contains(l)) l,
+      ];
+      _save();
+      for (final l in gone) {
+        if (_shown(l) case final f when f.existsSync()) f.deleteSync();
+        if (_links.every((k) => k.uri != l.uri)) {
+          _gone.remove(l.uri);
+          try {
+            await gallery.release(l.uri);
+          } on Object {
+            continue;
+          }
+        }
+      }
+    }
+    final copied = rest.where(_copied).toList();
+    final others = rest.where((f) => !_copied(f)).toList();
+    return await copies.remove(copied) &&
+        (others.isEmpty || await inner.remove(others));
+  }
+
+  @override
+  Future<bool> move(List<File> photos, String folder) async {
+    final moving = [for (final f in photos) ?_linkOf(f)];
+    final rest = [
+      for (final f in photos)
+        if (_linkOf(f) == null) f,
+    ];
+    if (moving.isNotEmpty) {
+      _links = [
+        for (final l in _links)
+          if (moving.contains(l)) _moved(l, folder) else l,
+      ];
+      _save();
+    }
+    final copied = rest.where(_copied).toList();
+    final others = rest.where((f) => !_copied(f)).toList();
+    return await copies.move(copied, folder) &&
+        (others.isEmpty || await inner.move(others, folder));
+  }
+
+  _Link _moved(_Link l, String folder) {
+    final to = (uri: l.uri, name: l.name, folder: folder);
+    if (_shown(l) case final f when f.existsSync()) {
+      final out = _shown(to)..parent.createSync(recursive: true);
+      f.renameSync(out.path);
+    }
+    return to;
+  }
+
+  void _save() {
+    file.parent.createSync(recursive: true);
+    final tmp = File('${file.path}.tmp')
+      ..writeAsStringSync(
+        jsonEncode({
+          'version': 1,
+          'links': [
+            for (final l in _links)
+              {'uri': l.uri, 'name': l.name, 'folder': l.folder},
+          ],
+          'gone': [
+            for (final u in _gone)
+              if (_links.any((l) => l.uri == u)) u,
+          ],
+        }),
+        flush: true,
+      );
+    tmp.renameSync(file.path);
+  }
+}

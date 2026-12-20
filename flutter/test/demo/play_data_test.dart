@@ -87,7 +87,7 @@ void main() {
       );
       await keep.settle(tester);
       expect(
-        find.textContaining('under Pictures/Repsilon Playtest/Body, with'),
+        find.textContaining('under Pictures/Repsilon Playtest/Body and'),
         findsOneWidget,
       );
     });
