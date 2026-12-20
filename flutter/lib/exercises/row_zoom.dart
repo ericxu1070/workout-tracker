@@ -16,8 +16,11 @@ class RowZoomRoute extends PageRouteBuilder<void> {
        );
 
   final GlobalKey row;
+  final figure = GlobalKey();
+  final leaving = ValueNotifier(false);
   late final _back = _Back(this);
 
+  static const tolerance = Tolerance(distance: 0.01, velocity: 0.625);
   static const fadeEnd = 3 / 10;
   static const dim = 1 / 5;
   static const inset = 3 / 40;
@@ -30,7 +33,15 @@ class RowZoomRoute extends PageRouteBuilder<void> {
   }
 
   @override
+  bool didPop(void result) {
+    final popped = super.didPop(result);
+    if (popped) leaving.value = true;
+    return popped;
+  }
+
+  @override
   void dispose() {
+    leaving.dispose();
     WidgetsBinding.instance.removeObserver(_back);
     super.dispose();
   }
@@ -45,7 +56,7 @@ class RowZoomRoute extends PageRouteBuilder<void> {
           forward ? 1 : 0,
           0,
           snapToEnd: true,
-          tolerance: const Tolerance(distance: 0.01, velocity: 0.625),
+          tolerance: tolerance,
         );
 
   @override
@@ -142,6 +153,7 @@ class _Back with WidgetsBindingObserver {
         route.transitionDuration == Duration.zero) {
       return false;
     }
+    route.leaving.value = true;
     route.handleStartBackGesture(progress: 1 - event.progress);
     return true;
   }
@@ -153,6 +165,7 @@ class _Back with WidgetsBindingObserver {
   @override
   void handleCancelBackGesture() {
     route.handleUpdateBackGestureProgress(progress: 1);
+    route.leaving.value = false;
     route.handleCancelBackGesture();
   }
 
@@ -170,6 +183,10 @@ Widget sharedFigure(GlobalKey? row, Widget child) => row == null
         tag: row,
         curve: Curves.linear,
         transitionOnUserGestures: true,
+        flightShuttleBuilder: (_, _, direction, from, to) {
+          final page = direction == HeroFlightDirection.push ? to : from;
+          return (page.widget as Hero).child;
+        },
         createRectTween: (begin, end) => RectTween(begin: begin, end: end),
         child: child,
       );

@@ -10,6 +10,7 @@ import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/exercises/library.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
 import 'package:repsilon/exercises/row_zoom.dart';
+import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/ui/sheets.dart';
 import 'package:repsilon/ui/theme.dart';
 
@@ -94,6 +95,68 @@ void main() {
       },
     );
   });
+
+  testWidgets(
+    'Back carries the live squat, eases home and resumes the rep on cancel',
+    (tester) async {
+      await openRow(tester);
+      FormView squat() => tester.widget<FormView>(
+        find.byWidgetPredicate(
+          (w) => w is FormView && w.id == 'squat' && !w.keep,
+        ),
+      );
+      final home = squat().orbit!.yaw;
+      final start = figureSeconds('squat');
+      await tester.pump(const Duration(milliseconds: 180));
+      final opening = figureSeconds('squat');
+      expect(opening, greaterThan(start));
+      await tester.pump(const Duration(milliseconds: 220));
+      await tester.pump();
+      expect(figureSeconds('squat'), closeTo(opening + .22, .001));
+      await tester.pump(const Duration(milliseconds: 448));
+      final at = figureSeconds('squat');
+      final pose = squat().still!;
+      final yaw = squat().orbit!.yaw;
+      expect(pose, lessThan(.99));
+      expect(yaw, isNot(home));
+      await gesture(tester, 'startBackGesture');
+      await gesture(tester, 'updateBackGestureProgress', .01);
+      expect(figureSeconds('squat'), at);
+      expect(squat().still, pose);
+      expect(squat().orbit!.yaw, yaw);
+      await tester.pump(const Duration(milliseconds: 100));
+      final k = SpringSimulation(Motion.zoom, 0, 1, 0).x(.1);
+      expect(figureSeconds('squat'), at);
+      expect(squat().still, closeTo(pose + (1 - pose) * k, .001));
+      expect(squat().orbit!.yaw, closeTo(yaw + (home - yaw) * k, .001));
+      expect(squat().glow, closeTo(1 - k, .001));
+      final returning = squat().still;
+      final angle = squat().orbit!.yaw;
+      await gesture(tester, 'cancelBackGesture');
+      await tester.pump();
+      expect(figureSeconds('squat'), at);
+      expect(squat().still, returning);
+      expect(squat().orbit!.yaw, angle);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(figureSeconds('squat'), closeTo(at + .1, .001));
+      expect(squat().orbit!.yaw, closeTo(angle + 1.2, .001));
+      expect(squat().glow, closeTo(1 - k * (1 - k), .001));
+      await tester.pump(const Duration(seconds: 20));
+      final beforePop = figureSeconds('squat');
+      final spun = squat().orbit!.yaw;
+      expect(spun - home, greaterThan(180));
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump();
+      expect(figureSeconds('squat'), beforePop);
+      expect(squat().orbit!.yaw, spun);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(figureSeconds('squat'), beforePop);
+      expect(squat().orbit!.yaw, closeTo(spun + (home + 360 - spun) * k, .001));
+      await settle(tester);
+      expect(figureSeconds('squat'), start);
+    },
+  );
 
   testWidgets(
     'predictive Back moves the shared figure and frame with the finger, cancels and commits',

@@ -165,7 +165,12 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                     scale: Motion.smallPressScale,
                     child: sharedFigure(
                       zoom?.row,
-                      FigureWell(id, playing: Motion.on(context)),
+                      FigureWell(
+                        id,
+                        key: zoom?.figure,
+                        playing: Motion.on(context),
+                        leaving: zoom?.leaving,
+                      ),
                     ),
                   ),
                 },
