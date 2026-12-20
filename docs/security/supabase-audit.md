@@ -76,7 +76,94 @@ Already analysed in `supabase/README.md` ("What guessing costs", "Free plan limi
 
 Nothing here was applied to the live project.
 
-1. **Decide M1 before any `db push --remote`.** Run `supabase db push --remote --dry-run` first: today it lists `20261204000000_push.sql`, and pushing installs `pg_net`, `pg_cron` and the hourly job. Risk of removing the file: none live (it never ran there). Risk of pushing it: the surface in M1 and L1.
+1. **M1**: decided 2026-12-20, delete the push migration from the repo (see "Live check 2026-12-20").
 2. **Dashboard checks the repo cannot see**: Authentication, Audit Logs, "Write audit logs to the database" off; Realtime, Settings, "Allow public access" off; Storage, no buckets (anon's empty list does not prove there are no private ones); Authentication, Rate Limits at their defaults or lower.
 3. **Before pushing this PR's migration**, in the SQL editor (read-only): `select has_table_privilege('postgres', 'auth.audit_log_entries', 'DELETE');` and `select count(*) from auth.audit_log_entries;`. If the first is false, the migration still applies and deletions still work, but they leave the audit rows: keep the dashboard setting off.
-4. **L2 (product call)**: whether to revoke the five challenge functions from `authenticated`.
+4. **L2**: decided 2026-12-20, drop challenges in a new migration (see "Live check 2026-12-20").
+
+## Live check 2026-12-20
+
+Read-only checks of the live project (ref `ievaikqxvgoljfxexldp`) through the Supabase MCP: `select` queries, `list_migrations` and `get_advisors`, no writes. Repo facts are from `origin/main` at `539dc6443` (v4.0.0). Nothing was applied.
+
+### 1. Can `delete_account` delete audit rows live? Yes
+
+`select has_table_privilege('postgres', 'auth.audit_log_entries', 'DELETE');` returns `true`. The table is owned by `supabase_auth_admin` and holds 0 rows.
+
+So `20261220000000_delete_account_audit_log.sql` (ADR 103) takes its delete branch once pushed: account deletion removes every audit row whose payload names the caller. Today there is nothing to delete, which also suggests "Write audit logs to the database" is off; confirm in the dashboard (table below).
+
+### 2. Migration drift
+
+| Version | Live |
+|---|---|
+| `20261128000000_accounts_backup_friends` | applied |
+| `20261130000000_challenges` | applied |
+| `20261204000000_push` | **not applied** |
+| `20261220000000_delete_account_audit_log` | **not applied** |
+
+No remote migration is missing from the repo. A plain `supabase db push --remote` now would apply both unapplied files, so pushing the audit-log fix also installs the push migration (M1).
+
+### 3. M1: keep or drop the push migration
+
+What `20261204000000_push.sql` would create:
+
+- Extensions: `pg_net` (schema `extensions`), `pg_cron` (schema `pg_catalog`).
+- Tables: `public.push_tokens` (RLS, three policies), `private.push_sent`; column `private.challenges.end_pushed`.
+- Functions (all security definer): `private.take_push_token`, `private.push(jsonb)`, `private.push_friendship`, `private.push_invites`, `private.push_join`, `private.board(uuid)`, `private.push_ended`; it also replaces `public.challenge_board(uuid)`.
+- Triggers: `take_push_token` and `refuse_when_full` on `push_tokens`, `push_friendship` on `public.friendships`, `push_invites` and `push_join` on `private.challenge_members`.
+- Cron job: `push-ended-challenges`, hourly at minute 5.
+
+Live: none of it exists. No `pg_net`, no `pg_cron` and no `cron` schema, no push tables or functions, no push triggers on `friendships`. So there are no rows to lose.
+
+Does v4.0.0 call it: no. `flutter/lib` calls three RPCs (`request_friend` in `account/social.dart`, `delete_backup` and `delete_account` in `account/backup.dart`). Nothing in `flutter/lib` names `push_tokens`, a push function, `functions/v1`, Realtime or Storage.
+
+Decision (Eric, 2026-12-20): **delete** `supabase/migrations/20261204000000_push.sql` from the repo. It never ran live, so nothing is dropped there. The same change removes `supabase/tests/push_test.sql` and the push entries in `supabase/tests/security_test.sql` (grant rows at lines 55-57, the `private.push*` and `private.take_push_token()` names at 91-92, the `push_tokens` `policies_are` line at 111), the "Push, unused" section and `push_tokens` row in `supabase/README.md`, and the file's mentions in `supabase/smoke.sh` and `.claude/hooks/pre-push-checks.sh`. ADR 96 and ADR 103 record history and stay as written. Afterwards `supabase db push --remote --dry-run` lists only the migrations written after it.
+
+No live SQL is needed, since nothing of the migration is live.
+
+### 4. L2: the five challenge RPCs
+
+| Function | `anon` | `authenticated` | `PUBLIC` |
+|---|---|---|---|
+| `start_challenge(text, date, integer, text, uuid[], text)` | no | EXECUTE | no |
+| `join_challenge(uuid)` | no | EXECUTE | no |
+| `leave_challenge(uuid)` | no | EXECUTE | no |
+| `my_challenges()` | no | EXECUTE | no |
+| `challenge_board(uuid)` | no | EXECUTE | no |
+
+Live matches the repo (`20261130000000_challenges.sql` revokes all, then grants `execute` to `authenticated`). Does v4.0.0 call any: no (`flutter/lib` greps for all five names find nothing).
+
+Decision (Eric, 2026-12-20): **drop** challenges, not only revoke them, in a new migration on branch `ericxu1070/supabase-drop-challenges`:
+
+- the five RPCs above;
+- the challenge-only helpers they call: `private.open_challenges(uuid)`, `private.lock_challenges(uuid)`, `private.friends(uuid, uuid)`, `private.zone_refused(text)`;
+- `private.challenge_members`, then `private.challenges`, with the two `refuse_when_full` triggers on them.
+
+Keep the function `private.refuse_when_full()`. It is created in `20261128000000_accounts_backup_friends.sql` and also guards `public.log_lines` and `public.lifts`: a plain `drop function` fails on those triggers, and `drop function ... cascade` would silently remove the database-full guard from both.
+
+The same PR removes `challenges_test.sql` and `challenges_full_test.sql`, the five names from `security_test.sql` (lines 70-72 and 90-93), and "Challenges, unused" and the five rows from `supabase/README.md`. Once merged, the migrations are applied live through the Supabase MCP. The revoke-only migration drafted here earlier is superseded and was removed.
+
+### 5. Realtime, Storage, advisors
+
+- Publications: `pg_publication_tables` has 0 rows. The `supabase_realtime` publication exists and is empty, so no table streams changes.
+- Buckets: `storage.buckets` has 0 rows, private ones included.
+- Security advisor:
+  - `rls_enabled_no_policy`, INFO, 4: `private.challenge_members`, `private.challenges`, `private.code_misses`, `private.log_usage`. Intended: `private` is closed to the API roles and only definer functions reach it.
+  - `authenticated_security_definer_function_executable`, WARN, 8: `request_friend`, `delete_backup`, `delete_account` (used by the app, by design) and the five challenge functions (L2).
+  - `auth_leaked_password_protection`, WARN, 1: off. No effect while email sign-in is off (only Google can sign in); turn it on if email sign-in ever returns.
+- Performance advisor:
+  - `no_primary_key`, INFO, 1: `private.code_misses`.
+  - `multiple_permissive_policies`, WARN, 2: `public.lifts`, `public.profiles`. Each query evaluates every permissive policy for the role and action; merging them into one policy per action is a later performance change, not a security one.
+
+Only the dashboard shows these:
+
+| Setting | Dashboard path | Want |
+|---|---|---|
+| Audit log to database | Authentication, Audit Logs, "Write audit logs to the database" | off (0 rows live suggests it is) |
+| Realtime public access | Realtime, Settings, "Allow public access" | off |
+| Auth rate limits | Authentication, Rate Limits | defaults or lower |
+| Leaked password protection | Authentication, Attack Protection | on only if email sign-in returns |
+
+### Still open
+
+1. M1 and L2: decided above. Apply the merged migrations live through the Supabase MCP, then confirm with `list_migrations` and the security advisor (the five challenge functions should leave `authenticated_security_definer_function_executable`).
+2. Dashboard only: Authentication, Audit Logs, "Write audit logs to the database" off; Realtime, Settings, "Allow public access" off; Authentication, Rate Limits at defaults or lower.
