@@ -84,7 +84,7 @@ seg("seg.gender", ["Male", "Female"], 32, "onboarding/onboarding_screen.dart:209
 seg("seg.build", ["Athletic", "Bodybuilder", "Normal"], 32, "onboarding/onboarding_screen.dart:215")
 seg("seg.history", ["Week", "Month", "All"], 32, "history/history_screen.dart:361")
 seg("seg.theme", ["Light", "Dark", "System"], 32, "settings_ui/settings_screen.dart:893", glyph=True)
-cells("tab.bar", ["Home", "Progress", "Exercises", "Account"], "tabLabel", F(1, 5), F(-16), "ui/components.dart:1844")
+cells("tab.bar", ["Home", "Progress", "Exercises", "Account"], "tabLabel", F(1, 5), F(-16), "ui/components/tab_bar.dart:283")
 
 TRACK_ROOM = F(88, 360)
 for site, labels, src in (
