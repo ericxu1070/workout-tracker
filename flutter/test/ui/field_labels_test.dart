@@ -1,4 +1,4 @@
-import 'dart:ui' show SemanticsFlag;
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +25,11 @@ void main() {
       final node = tester
           .getSemantics(find.bySemanticsLabel(name))
           .getSemanticsData();
-      expect(node.hasFlag(SemanticsFlag.isFocusable), isTrue, reason: name);
+      expect(
+        node.flagsCollection.isFocused != Tristate.none,
+        isTrue,
+        reason: name,
+      );
     }
     semantics.dispose();
   });
