@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mode="${1:-profile}"
-case "$mode" in debug | profile) ;; *) echo "usage: tools/playtest-apk.sh [debug|profile]" >&2; exit 2 ;; esac
+case "$mode" in debug | profile | release) ;; *) echo "usage: tools/playtest-apk.sh [debug|profile|release]" >&2; exit 2 ;; esac
 cd "$(dirname "$0")/../flutter"
 flutter build apk "--$mode" --android-project-arg=gzclpPlaytest=1
 apk="$(pwd)/build/app/outputs/flutter-apk/app-$mode.apk"

@@ -69,7 +69,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 
 ### Conflicts and drift
 
-1. **DESIGN rule 6 against ADR 22.** DESIGN.md says "nothing zooms from the tap", but the exercise list's rows still zoom into a lift's page (`ui/Library.kt` `FigureRow` calls `zoomSource` and `zoom?.arm`; `ui/BackStack.kt`), as ADR 22 decided. The port follows Kotlin for `exercises.row-zoom` (ADR 102).
+1. **DESIGN rule 6 against ADR 22.** DESIGN.md says "nothing zooms from the tap", but the exercise list's rows still zoom into a lift's page (`ui/Library.kt` `FigureRow` calls `zoomSource` and `zoom?.arm`; `ui/BackStack.kt`), as ADR 22 decided. The port follows Kotlin for `exercises.row-zoom` (ADR 105).
 2. **DESIGN rule 8 against the Exercises filters.** "A filter chip is ... never a pill", but the Exercises tab's "All muscles" / "All equipment" filters are `CircleShape` pills (`ui/Library.kt` `FilterPills`). They open a sheet rather than toggle, which may be why. Row `exercises.filters`.
 3. **README volume groups.** The README lists Chest, Back, Quads, Hamstrings, Shoulders, Arms, Core; the code groups Chest, Pull, Shoulders, Legs, Arms, Core.
 

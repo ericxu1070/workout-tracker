@@ -1,6 +1,7 @@
 package dev.gzclp.tracker
 
 import android.content.Context
+import android.util.Log
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -35,7 +36,7 @@ object BarcodeScanner {
                 .setBarcodeFormats(wanted.first(), *wanted.drop(1).toIntArray())
                 .build()
             val task = runCatching { GmsBarcodeScanning.getClient(context, options).startScan() }
-                .getOrElse { return@setMethodCallHandler result.error("cannot_start", it.message, null) }
+                .getOrElse { return@setMethodCallHandler cannotStart(result, it) }
             task.addOnSuccessListener { b ->
                 result.success(
                     mapOf(
@@ -46,7 +47,12 @@ object BarcodeScanner {
                 )
             }
                 .addOnCanceledListener { result.success(null) }
-                .addOnFailureListener { result.error("cannot_start", it.message, null) }
+                .addOnFailureListener { cannotStart(result, it) }
         }
+    }
+
+    private fun cannotStart(result: MethodChannel.Result, e: Throwable) {
+        Log.w("BarcodeScanner", "The scanner could not start", e)
+        result.error("cannot_start", "${e.javaClass.name}: ${e.message}", null)
     }
 }
