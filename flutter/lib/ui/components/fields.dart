@@ -160,75 +160,77 @@ class _NumberFieldState extends State<NumberField> {
     final shown = widget.value.isEmpty ? widget.placeholder : widget.value;
     final need =
         textWidth(context, shown, style) + Space.md * 2 + _caret + mark;
-    return Semantics(
-      label: widget.label,
-      hint: widget.value.isEmpty && widget.placeholder.isNotEmpty
-          ? widget.placeholder
-          : null,
-      textField: true,
-      readOnly: !widget.enabled,
-      child: ExcludeFocus(
-        excluding: !widget.enabled,
-        child: Opacity(
-          opacity: widget.enabled ? 1 : Motion.disabledOpacity,
-          child: GestureDetector(
-            onTap: widget.enabled ? _focus.requestFocus : null,
-            child: Container(
-              width: math.max(widget.width, need),
-              constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
-              padding: const EdgeInsets.symmetric(horizontal: Space.md),
-              decoration: BoxDecoration(
-                color: widget.fill ?? p.fill,
-                borderRadius: BorderRadius.circular(Radii.md),
-              ),
-              child: Stack(
-                alignment: AlignmentDirectional.centerEnd,
-                children: [
-                  if (widget.mark case final m?)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: ExcludeSemantics(
-                        child: Txt(
-                          m,
-                          TextStyles.footnote,
-                          color: p.fg2,
-                          maxLines: 1,
+    return MergeSemantics(
+      child: Semantics(
+        label: widget.label,
+        hint: widget.value.isEmpty && widget.placeholder.isNotEmpty
+            ? widget.placeholder
+            : null,
+        textField: true,
+        readOnly: !widget.enabled,
+        child: ExcludeFocus(
+          excluding: !widget.enabled,
+          child: Opacity(
+            opacity: widget.enabled ? 1 : Motion.disabledOpacity,
+            child: GestureDetector(
+              onTap: widget.enabled ? _focus.requestFocus : null,
+              child: Container(
+                width: math.max(widget.width, need),
+                constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+                padding: const EdgeInsets.symmetric(horizontal: Space.md),
+                decoration: BoxDecoration(
+                  color: widget.fill ?? p.fill,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                child: Stack(
+                  alignment: AlignmentDirectional.centerEnd,
+                  children: [
+                    if (widget.mark case final m?)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ExcludeSemantics(
+                          child: Txt(
+                            m,
+                            TextStyles.footnote,
+                            color: p.fg2,
+                            maxLines: 1,
+                          ),
                         ),
                       ),
-                    ),
-                  if (widget.value.isEmpty)
-                    ExcludeSemantics(
-                      child: Txt(
-                        widget.placeholder,
-                        style,
-                        color: p.fg3,
+                    if (widget.value.isEmpty)
+                      ExcludeSemantics(
+                        child: Txt(
+                          widget.placeholder,
+                          style,
+                          color: p.fg3,
+                          maxLines: 1,
+                          align: TextAlign.end,
+                        ),
+                      ),
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(start: mark),
+                      child: EditableText(
+                        controller: _text,
+                        focusNode: _focus,
+                        readOnly: !widget.enabled,
+                        autofocus: widget.autofocus,
+                        style: style.copyWith(color: widget.color ?? p.fg),
+                        textAlign: TextAlign.end,
+                        textHeightBehavior: TextStyles.trim,
+                        cursorColor: p.accent,
+                        backgroundCursorColor: p.fg3,
                         maxLines: 1,
-                        align: TextAlign.end,
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: widget.decimal,
+                        ),
+                        textInputAction: widget.last
+                            ? TextInputAction.done
+                            : TextInputAction.next,
+                        onChanged: widget.onChanged,
                       ),
                     ),
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(start: mark),
-                    child: EditableText(
-                      controller: _text,
-                      focusNode: _focus,
-                      readOnly: !widget.enabled,
-                      autofocus: widget.autofocus,
-                      style: style.copyWith(color: widget.color ?? p.fg),
-                      textAlign: TextAlign.end,
-                      textHeightBehavior: TextStyles.trim,
-                      cursorColor: p.accent,
-                      backgroundCursorColor: p.fg3,
-                      maxLines: 1,
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: widget.decimal,
-                      ),
-                      textInputAction: widget.last
-                          ? TextInputAction.done
-                          : TextInputAction.next,
-                      onChanged: widget.onChanged,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -290,36 +292,38 @@ class _SearchFieldState extends State<SearchField> {
             GlyphIcon(Glyph.search, color: p.fg2, size: Sizes.smallGlyph),
             const SizedBox(width: Space.sm),
             Expanded(
-              child: Semantics(
-                label: widget.label,
-                textField: true,
-                child: GestureDetector(
-                  onTap: _focus.requestFocus,
-                  child: Stack(
-                    alignment: AlignmentDirectional.centerStart,
-                    children: [
-                      if (widget.value.isEmpty)
-                        ExcludeSemantics(
-                          child: Txt(
-                            widget.label,
-                            TextStyles.body,
-                            color: p.fg3,
-                            maxLines: 1,
+              child: MergeSemantics(
+                child: Semantics(
+                  label: widget.label,
+                  textField: true,
+                  child: GestureDetector(
+                    onTap: _focus.requestFocus,
+                    child: Stack(
+                      alignment: AlignmentDirectional.centerStart,
+                      children: [
+                        if (widget.value.isEmpty)
+                          ExcludeSemantics(
+                            child: Txt(
+                              widget.label,
+                              TextStyles.body,
+                              color: p.fg3,
+                              maxLines: 1,
+                            ),
                           ),
+                        EditableText(
+                          controller: _text,
+                          focusNode: _focus,
+                          style: TextStyles.body.copyWith(color: p.fg),
+                          textHeightBehavior: TextStyles.trim,
+                          cursorColor: p.accent,
+                          backgroundCursorColor: p.fg3,
+                          maxLines: 1,
+                          textInputAction: TextInputAction.search,
+                          onChanged: widget.onChanged,
+                          onTapOutside: (_) => _focus.unfocus(),
                         ),
-                      EditableText(
-                        controller: _text,
-                        focusNode: _focus,
-                        style: TextStyles.body.copyWith(color: p.fg),
-                        textHeightBehavior: TextStyles.trim,
-                        cursorColor: p.accent,
-                        backgroundCursorColor: p.fg3,
-                        maxLines: 1,
-                        textInputAction: TextInputAction.search,
-                        onChanged: widget.onChanged,
-                        onTapOutside: (_) => _focus.unfocus(),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
