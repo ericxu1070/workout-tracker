@@ -40,11 +40,13 @@ class PageFrame extends StatelessWidget {
     this.bottom,
     this.eager = false,
     this.top,
+    this.inlineTitle,
   });
 
   final List<Widget> children;
   final Widget? bottom;
   final bool eager;
+  final String? inlineTitle;
   final Widget? top;
 
   @override
@@ -54,6 +56,7 @@ class PageFrame extends StatelessWidget {
       bottom: bottom,
       body: (room) => _InlineTitle(
         top: top,
+        title: inlineTitle,
         onBack: children.whereType<NavRow>().firstOrNull?.onBack,
         padding: EdgeInsets.fromLTRB(
           Space.lg,
@@ -135,11 +138,13 @@ class _InlineTitle extends StatefulWidget {
     required this.padding,
     required this.sliver,
     required this.top,
+    required this.title,
     this.onBack,
   });
 
   final EdgeInsets padding;
   final Widget sliver;
+  final String? title;
   final Widget? top;
   final VoidCallback? onBack;
 
@@ -288,7 +293,11 @@ class _InlineTitleState extends State<_InlineTitle>
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: inset),
                   child: Center(
-                    child: Txt(_text, TextStyles.headline, maxLines: 1),
+                    child: Txt(
+                      widget.title ?? _text,
+                      TextStyles.headline,
+                      maxLines: 1,
+                    ),
                   ),
                 ),
                 if (back != null)

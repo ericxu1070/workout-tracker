@@ -139,6 +139,18 @@ void main() {
             reason: step,
           );
           expect(_at(tester), top, reason: step);
+          final inline = find.byWidgetPredicate(
+            (w) =>
+                w is Txt &&
+                w.style == TextStyles.headline &&
+                w.maxLines == 1 &&
+                w.text == name,
+          );
+          expect(
+            inline,
+            findsOneWidget,
+            reason: 'inline title after tapping $name',
+          );
           await tester.pump(const Duration(milliseconds: 200));
           expect(_at(tester), top, reason: '$step after 200 ms');
           final scroll = tester.state<ScrollableState>(_scrollable).position;

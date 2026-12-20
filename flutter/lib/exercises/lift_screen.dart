@@ -141,6 +141,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
       children: [
         Positioned.fill(
           child: PageFrame(
+            inlineTitle: name,
             children: [
               NavRow(onBack: widget.onBack),
               _Tallest(
