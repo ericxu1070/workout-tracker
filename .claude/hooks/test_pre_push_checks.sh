@@ -52,6 +52,30 @@ echo "class Probe {}" >"$stale/flutter/lib/zz_probe.dart"
 commit "$stale"
 run "$stale" "cd $stale && git push origin HEAD"; expect "a branch behind the base's Flutter changes is stopped" 2 $? "git merge origin/main"
 run "$stale" "git push -u origin HEAD 2>&1 | tail -n 3"; expect "a push piped into tail -n is still checked" 2 $? "git merge origin/main"
+run "$stale" $'cat > notes.md <<\'EOF\'\nthen git push\ngit push origin HEAD\nEOF'; expect "git push in a heredoc body is not checked" 0 $?
+run "$stale" $'cat <<-EOF > notes.md\n\tgit push\n\tEOF'; expect "git push in a tab-stripped heredoc body is not checked" 0 $?
+run "$stale" 'echo "done; git push origin HEAD"'; expect "git push in an echoed string is not checked" 0 $?
+run "$stale" 'gh pr create --body "tests pass && git push origin HEAD"'; expect "git push in a PR body is not checked" 0 $?
+run "$stale" "grep -n 'x|git push origin' notes.md"; expect "git push in a grep pattern is not checked" 0 $?
+run "$stale" 'echo "git push"'; expect "a quoted git push is not checked" 0 $?
+run "$stale" 'gh pr create --body "run git push"'; expect "a PR body naming git push is not checked" 0 $?
+run "$stale" 'grep "git push" notes.md'; expect "grep for git push is not checked" 0 $?
+msg=$'git commit -m "$(cat <<\'EOF\'\nDon\'t `git push` yet; git push origin HEAD later.\nEOF\n)"'
+run "$stale" "$msg"; expect "a commit message heredoc naming git push is not checked" 0 $?
+run "$stale" "$msg && git push origin HEAD"; expect "a push after a commit message heredoc is checked" 2 $? "git merge origin/main"
+run "$stale" 'echo "$(git push origin HEAD 2>&1 | tail -3)"'; expect "a push in a quoted command substitution is checked" 2 $? "git merge origin/main"
+run "$stale" $'echo $\'a\\\'b\' && git push origin HEAD'; expect "a push after an ANSI-C quote is checked" 2 $? "git merge origin/main"
+run "$stale" 'echo $((1 << 3)) && git push origin HEAD'; expect "a push after a shift is checked" 2 $? "git merge origin/main"
+run "$stale" 'a=(1); echo ${#a[@]}; git push origin HEAD'; expect "a push after an array length is checked" 2 $? "git merge origin/main"
+run "$stale" "bash -c 'git push origin HEAD | tail -n 3'"; expect "bash -c with a push piped into tail -n is checked" 2 $? "git merge origin/main"
+run "$stale" "git push"; expect "a bare push is checked" 2 $? "git merge origin/main"
+run "$stale" "git push -u origin x"; expect "a push with arguments is checked" 2 $? "git merge origin/main"
+run "$stale" "FOO=1 git push origin HEAD"; expect "a push after an env assignment is checked" 2 $? "git merge origin/main"
+run "$stale" "command git push origin HEAD"; expect "a push behind command is checked" 2 $? "git merge origin/main"
+run "$stale" "ls; git push origin HEAD"; expect "a push after a semicolon is checked" 2 $? "git merge origin/main"
+run "$tmp" "git -C $stale push origin HEAD"; expect "git -C dir push is checked" 2 $? "git merge origin/main"
+run "$stale" $'cat > notes.md <<\'EOF\'\nhi\nEOF\ngit push origin HEAD'; expect "a push after a heredoc is checked" 2 $? "git merge origin/main"
+run "$stale" "bash -c 'git push origin HEAD'"; expect "a push inside bash -c is checked" 2 $? "git merge origin/main"
 
 clone fmt; fmt="$wt"
 printf 'class   Probe{int x=1;}\n' >"$fmt/flutter/lib/zz_probe.dart"

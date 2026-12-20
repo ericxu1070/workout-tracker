@@ -3,9 +3,65 @@ set -uo pipefail
 
 input="$(cat)"
 cmd="$(jq -r '.tool_input.command // empty' <<<"$input")"
-seg="$(sed -E 's/&&|\|\||[;|&(){}]/\n/g' <<<"$cmd" | grep -E '^[[:space:]]*git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$)' | head -1)"
-[ -n "$seg" ] || exit 0
-grep -qE -- '--delete|--dry-run|(^|[[:space:]])-n([[:space:]]|$)' <<<"$seg" && exit 0
+segments() {
+  awk -v sq="'" '
+    { s = s $0 "\n" }
+    END {
+      n = length(s); q = ""; i = 1; nh = 0; sp = 0
+      while (i <= n) {
+        c = substr(s, i, 1)
+        if (q == "\"" && substr(s, i, 2) == "$(") { st[++sp] = q; q = ""; out = out "\n"; i += 2; continue }
+        if (q != "") {
+          if (c == (q == "a" ? sq : q)) q = ""
+          else if (q != sq && c == "\\") { out = out " "; i++ }
+          else out = out (c ~ /[;&|(){}`\n]/ ? " " : c)
+          i++; continue
+        }
+        if (c == "$" && substr(s, i + 1, 1) == sq) { q = "a"; i += 2; continue }
+        if (c == sq || c == "\"") { q = c; i++; continue }
+        if (c == "\\") { out = out " "; i += 2; continue }
+        if (c == "(") st[++sp] = ""
+        if (c == ")" && sp) q = st[sp--]
+        if (c == "#" && (i == 1 || substr(s, i - 1, 1) ~ /[ \t\n;&|()]/)) { while (i <= n && substr(s, i, 1) != "\n") i++; continue }
+        if (substr(s, i, 2) == "<<" && substr(s, i, 3) != "<<<") {
+          i += 2; if (substr(s, i, 1) == "-") i++
+          while (substr(s, i, 1) ~ /[ \t]/) i++
+          d = ""
+          while (i <= n && substr(s, i, 1) !~ /[ \t\n;&|<>()]/) { d = d substr(s, i, 1); i++ }
+          gsub(/["\\]/, "", d); gsub(sq, "", d)
+          if (d != "") hd[++nh] = d
+          out = out " "; continue
+        }
+        if (c == "\n") {
+          out = out "\n"; i++
+          for (k = 1; k <= nh; k++) {
+            found = 0
+            while (i <= n && !found) {
+              e = index(substr(s, i), "\n"); if (!e) e = n - i + 2
+              line = substr(s, i, e - 1); i += e
+              sub(/^[ \t]+/, "", line)
+              found = line == hd[k]
+            }
+            if (!found) exit 1
+          }
+          nh = 0; continue
+        }
+        out = out (c ~ /[;&|(){}`\n]/ ? "\n" : c); i++
+      }
+      printf "%s", out
+      if (q != "" || nh) exit 1
+    }'
+}
+lead='^[[:space:]]*((env|command)[[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
+push='git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$)'
+segs="$(segments <<<"$cmd")" || segs="$(sed -E 's/&&|\|\||[;|&(){}`]/\n/g' <<<"$cmd")"
+seg="$(grep -E "$lead$push" <<<"$segs" | head -1)"
+if [ -n "$seg" ]; then
+  grep -qE -- '--delete|--dry-run|(^|[[:space:]])-n([[:space:]]|$)' <<<"$seg" && exit 0
+else
+  seg="$(grep -E '^[[:space:]]*(bash|sh|zsh|eval)[[:space:]].*git[[:space:]].*push' <<<"$segs" | head -1)"
+  [ -n "$seg" ] || exit 0
+fi
 
 cwd="$(jq -r '.cwd // empty' <<<"$input")"
 cd "${cwd:-.}" 2>/dev/null || exit 0
