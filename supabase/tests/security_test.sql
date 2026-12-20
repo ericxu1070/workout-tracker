@@ -51,10 +51,7 @@ select results_eq($$ select * from pg_temp.grants() order by 1, 2, 3 $$, $$ valu
   ('profiles.display_name', 'authenticated', 'SELECT'),
   ('profiles.display_name', 'authenticated', 'UPDATE'),
   ('profiles.user_id', 'authenticated', 'INSERT'),
-  ('profiles.user_id', 'authenticated', 'SELECT'),
-  ('push_tokens', 'authenticated', 'DELETE'),
-  ('push_tokens.token', 'authenticated', 'INSERT'),
-  ('push_tokens.token', 'authenticated', 'SELECT')
+  ('profiles.user_id', 'authenticated', 'SELECT')
 $$, 'the API roles hold exactly these table privileges: nothing for anon, no TRUNCATE, nothing in private');
 
 select is_empty($$
@@ -66,10 +63,8 @@ $$, 'no API role can read a whole table, so none can read xmin or ctid');
 select is_empty($$
   select p.oid::regprocedure::text, r from pg_proc p cross join unnest(array['anon', 'authenticated']) as r
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege(r, p.oid, 'EXECUTE')
-    and not (r = 'authenticated' and p.oid in ('public.request_friend(text)'::regprocedure, 'public.delete_backup()'::regprocedure, 'public.delete_account()'::regprocedure,
-      'public.start_challenge(text, date, integer, text, uuid[], text)'::regprocedure, 'public.join_challenge(uuid)'::regprocedure,
-      'public.leave_challenge(uuid)'::regprocedure, 'public.my_challenges()'::regprocedure, 'public.challenge_board(uuid)'::regprocedure))
-$$, 'anon can execute no function; authenticated only request_friend, delete_backup, delete_account and the five challenge requests');
+    and not (r = 'authenticated' and p.oid in ('public.request_friend(text)'::regprocedure, 'public.delete_backup()'::regprocedure, 'public.delete_account()'::regprocedure))
+$$, 'anon can execute no function; authenticated only request_friend, delete_backup and delete_account');
 
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p cross join aclexplode(p.proacl) a
@@ -87,10 +82,8 @@ select ok(not has_schema_privilege('anon', 'private', 'USAGE') and not has_schem
 select results_eq($$
   select p.oid::regprocedure::text from pg_proc p
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef order by 1
-$$, array['challenge_board(uuid)', 'delete_account()', 'delete_backup()', 'join_challenge(uuid)', 'leave_challenge(uuid)', 'my_challenges()',
-  'private.count_log_lines()', 'private.give_friend_code()', 'private.push_ended()', 'private.push_friendship()', 'private.push_invites()',
-  'private.push_join()', 'private.push(jsonb)', 'private.refuse_when_full()', 'private.take_push_token()', 'request_friend(text)',
-  'start_challenge(text,date,integer,text,uuid[],text)'],
+$$, array['delete_account()', 'delete_backup()', 'private.count_log_lines()', 'private.give_friend_code()', 'private.refuse_when_full()',
+  'request_friend(text)'],
   'exactly these functions run as their owner');
 
 select is_empty($$
@@ -108,8 +101,9 @@ select policies_are('public', 'profiles', array['profiles_select_own', 'profiles
 select policies_are('public', 'friend_codes', array['friend_codes_select_own']);
 select policies_are('public', 'friendships', array['friendships_select_own', 'friendships_accept', 'friendships_delete_own']);
 select policies_are('public', 'log_lines', array['log_lines_select_own', 'log_lines_insert_own']);
-select policies_are('public', 'push_tokens', array['push_tokens_select_own', 'push_tokens_insert_own', 'push_tokens_delete_own']);
 select policies_are('public', 'lifts', array['lifts_select_own', 'lifts_select_friends', 'lifts_insert_own', 'lifts_update_own', 'lifts_delete_own']);
+select trigger_is('public', 'log_lines', 'refuse_when_full', 'private', 'refuse_when_full', 'log_lines keeps the database-full guard');
+select trigger_is('public', 'lifts', 'refuse_when_full', 'private', 'refuse_when_full', 'lifts keeps the database-full guard');
 select results_eq($$ select count(*)::int from pg_policies where schemaname = 'private' $$, array[0], 'private tables have no policies: no one but the owner reads them');
 
 select is_empty($$ select schemaname, tablename from pg_publication_tables where schemaname in ('public', 'private') $$,

@@ -7,7 +7,7 @@ The phone's log and its Syncthing mirror stay the source of truth. The Supabase 
 Everything is in this folder:
 
 - `config.jsonc`: the local stack (`supabase init` output, with email sign-in off and Google on).
-- `migrations/`: every table, rule and function. `20261128000000_accounts_backup_friends.sql` holds accounts, backup, friends and lifts; `20261130000000_challenges.sql` holds challenges, unused (see "Challenges, unused"); `20261204000000_push.sql` holds push tokens and the triggers that would send pushes, unused (see "Push, unused").
+- `migrations/`: every table, rule and function. `20261128000000_accounts_backup_friends.sql` holds accounts, backup, friends and lifts. `20261130000000_challenges.sql` added challenges with friends, which the app no longer has, and `20261220120000_drop_challenges.sql` drops them again (ADR 110).
 - `tests/*.sql`: pgTAP tests, run by `supabase test db`. `tests/fixture.psql` is the shared cast of users.
 - `smoke.sh`: the phone's requests sent over HTTP to the local stack, checking each answer. It also sends pairs of requests at the same moment, which a pgTAP test (one connection) cannot.
 
@@ -48,10 +48,8 @@ Every table has row level security on and nothing is allowed unless a policy say
 | `friendships` | read rows they are in; the addressee accepts; either side deletes | same | same | nothing | nothing |
 | `log_lines` | read own; append | nothing | nothing | nothing | nothing |
 | `lifts` | read, insert, update, delete own | read | nothing | nothing | nothing |
-| `push_tokens` | read own tokens, insert (the token only), delete own | nothing | nothing | nothing | nothing |
 | `request_friend(code)` | call | call | call | call | refused |
 | `delete_backup()`, `delete_account()` | call (acts on the caller only) | | | | refused |
-| `start_challenge`, `join_challenge`, `leave_challenge`, `my_challenges`, `challenge_board` | call; unused by the app (see "Challenges, unused") | call | call | call | refused |
 
 No table a client can read holds an email address or anything from Google. For the app's privacy note: Supabase Auth itself stores the Google account's email address and name in `auth.users` (with its sign-in records), which no client can read.
 
@@ -118,7 +116,7 @@ Errors (HTTP 400, the word is in `message`):
 | `log_conflict` | A line in the batch has the same `seq` as a stored line but different text. The batch is refused whole. |
 | `log_gap` | After the batch, some `seq` from 1 up would be missing. |
 | `log_full` | The batch would pass 100,000 lines or 20,000,000 bytes. |
-| `server_full` | The whole database is nearly full, for every user. Also sent for `lifts` inserts and updates, and for `start_challenge`. Nothing is wrong with this phone's data: keep it, stop asking for a few hours, and do not tell the user their own backup is full. See "When the database is full". |
+| `server_full` | The whole database is nearly full, for every user. Also sent for `lifts` inserts and updates. Nothing is wrong with this phone's data: keep it, stop asking for a few hours, and do not tell the user their own backup is full. See "When the database is full". |
 
 Resending a line already stored with the same text is not an error; it is skipped. So a batch that failed halfway can be sent again as it is.
 
@@ -180,22 +178,14 @@ Everything in a friend's `lifts` rows and in any `display_name` was typed into, 
 
 Upload a session's rows when the session ends. Upload them again when the session changes (a set added or cleared, a swap, a `session_edit` of its start or length), and delete them when the session is deleted. Corrections and deletions of older sessions can go at any time. With no network, keep them for the next sync; the upsert makes a repeat harmless.
 
-### Challenges, unused
-
-`20261130000000_challenges.sql`, `tests/challenges_test.sql` and `tests/challenges_full_test.sql` are left from challenges with friends, which the app no longer shows. The five functions (`start_challenge`, `join_challenge`, `leave_challenge`, `my_challenges`, `challenge_board`) can still be called and keep the rules their migration and tests hold, but the app calls none of them. `delete_backup()` and `delete_account()` still clear a user's part in challenges, as below.
-
 ### private.log_usage and private.code_misses
 
 Kept by the server, readable by no client. `log_usage` holds each user's line count and bytes of line text, so the limits are checked without counting every row. `code_misses` holds the time of each `request_friend` code that was not found, for the hourly limit; misses older than an hour are dropped.
 
 ### delete_backup() and delete_account()
 
-- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code, friendships and challenges stay; their challenge scores drop to what is left. Use it to replace the server copy with this phone's log. Afterwards upload the log from line 1 and every session's `lifts` rows again: friends see nothing of this user until the lifts are back. If another phone on the account is uploading at that moment, its batch is refused with `log_gap` or removed with the rest; the server never keeps the later lines of one log on top of nothing.
-- `POST /rest/v1/rpc/delete_account`: removes the caller's sign-in and everything they own, in every table, including friendships on both sides, their challenge memberships and every challenge they started. An access token issued before stays valid until it expires (Supabase's default is one hour) but can no longer read or write anything.
-
-## Push, unused
-
-`20261204000000_push.sql` and `tests/push_test.sql` are left from push notifications through Firebase, which the app dropped before the migration reached the cloud project. The app makes no token and no function sends a push: without `push_url` and `push_secret` in the vault, `private.push` does nothing. `supabase db push --remote` would still apply this migration along with any later one.
+- `POST /rest/v1/rpc/delete_backup`: removes the caller's log lines and lifts. The profile, friend code and friendships stay. Use it to replace the server copy with this phone's log. Afterwards upload the log from line 1 and every session's `lifts` rows again: friends see nothing of this user until the lifts are back. If another phone on the account is uploading at that moment, its batch is refused with `log_gap` or removed with the rest; the server never keeps the later lines of one log on top of nothing.
+- `POST /rest/v1/rpc/delete_account`: removes the caller's sign-in and everything they own, in every table, including friendships on both sides. An access token issued before stays valid until it expires (Supabase's default is one hour) but can no longer read or write anything.
 
 ## Back up
 
@@ -276,7 +266,7 @@ Measured by loading the demo log (`Demo.kt`, 3,300 lines, about six months of us
 
 So one user takes about 1.2 MB per six months, 2.3 MB a year. Uploads stop at 400 MB (below), and a new local stack is 37 MB before any user (CI prints it; a cloud project's start was not measured). That leaves about 360 MB: about 150 users with a year of history each (360 / 2.3), or about 75 with two years. Not counted: the sign-in rows in `auth`.
 
-The limits cap what one account keeps at about 54 MB on disk, 11% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with every text column at 64 four-byte characters (the limit counts characters, not bytes) take 21.2 MB on an empty table. With plain ASCII text they take 6.3 MB. The rest of what an account can hold is small and fixed: one profile and friend code, 20 unanswered requests out, 10 missed codes, and about 0.1 MB of challenges at most. Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
+The limits cap what one account keeps at about 54 MB on disk, 11% of the 500 MB. Measured with an account filled to every limit with text that does not compress: 100,000 lines holding 19.3 MB of text take 33.0 MB, and 10,000 `lifts` rows with every text column at 64 four-byte characters (the limit counts characters, not bytes) take 21.2 MB on an empty table. With plain ASCII text they take 6.3 MB. The rest of what an account can hold is small and fixed: one profile and friend code, 20 unanswered requests out and 10 missed codes. Friendships have no limit, but each one needs a second account to accept it and takes about 230 bytes.
 
 The limits hold when requests arrive together: uploads to one log take turns on the user's `log_usage` row, and inserts into one user's `lifts` take turns on a lock (`smoke.sh` sends both pairs).
 
@@ -284,7 +274,7 @@ The limits hold when requests arrive together: uploads to one log take turns on 
 
 The limits above bound what an account keeps. They do not bound what it writes. Postgres keeps the old copy of every updated or deleted row, and every row of a refused upload, until autovacuum has passed; after that the space is used again but not given back. Measured on Postgres 16 with autovacuum at its defaults: one account rewriting its own 10,000 `lifts` rows in a loop took the database from 31 MB to 759 MB in three minutes (measured with an earlier row shape of `lifts`, without the start time, length and set count). And ten accounts filled to their limits pass 500 MB with no trick at all.
 
-No per-user rule stops the first (a count kept inside a transaction is undone when its statement is refused), and no per-user limit that leaves room for a real log stops the second. So there is one rule for the whole database. Once it is past 400 MB (`pg_database_size`), inserts into `log_lines`, inserts and updates on `lifts`, and new challenges are refused with `server_full`, for everyone. Measured the same way, the loop then stops at 400 MB; `tests/full_test.sql` and `tests/challenges_full_test.sql` check the refusal. Everything else goes on: reading and restore, deleting, profiles, friends, sign-in. The phones keep their logs, so nothing is lost; backups wait.
+No per-user rule stops the first (a count kept inside a transaction is undone when its statement is refused), and no per-user limit that leaves room for a real log stops the second. So there is one rule for the whole database. Once it is past 400 MB (`pg_database_size`), inserts into `log_lines`, and inserts and updates on `lifts` are refused with `server_full`, for everyone. Measured the same way, the loop then stops at 400 MB; `tests/full_test.sql` checks the refusal. Everything else goes on: reading and restore, deleting, profiles, friends, sign-in. The phones keep their logs, so nothing is lost; backups wait.
 
 It is a brake, not a cure. One account can still stop everyone's uploads, in about a minute, and they stay stopped until the owner clears the space: autovacuum does not shrink the database on its own. What the brake buys is that the damage ends there, with no 402 for the whole organization, no read-only database and no full disk, and that one person can undo it in a few minutes.
 
@@ -319,7 +309,6 @@ Not built, and why:
 - Securing the Data API: https://supabase.com/docs/guides/api/securing-your-api
 - API keys: https://supabase.com/docs/guides/api/api-keys
 - Database functions: https://supabase.com/docs/guides/database/functions
-- pg_net: https://supabase.com/docs/guides/database/extensions/pg_net; pg_cron: https://supabase.com/docs/guides/cron; Vault: https://supabase.com/docs/guides/database/vault
 - pgTAP tests: https://supabase.com/docs/guides/local-development/testing/overview, https://supabase.com/docs/reference/cli/supabase-test-db
 - CLI config: https://supabase.com/docs/guides/local-development/cli/config
 - Link and push: https://supabase.com/docs/reference/cli/supabase-link, https://supabase.com/docs/reference/cli/supabase-db-push, https://supabase.com/docs/guides/deployment/managing-environments
