@@ -137,16 +137,7 @@ class UpcomingScreen extends StatelessWidget {
     final body = TextStyles.tabularOf(TextStyles.body);
     return WorkoutPage(
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: Space.xs),
-          child: SizedBox(
-            height: Sizes.row - Space.xs,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: IconButton(Glyph.chevronLeft, 'Back', onBack),
-            ),
-          ),
-        ),
+        NavRow(onBack: onBack),
         Semantics(header: true, child: Txt('Upcoming', TextStyles.largeTitle)),
         const SizedBox(height: Space.xxl),
         Txt(next.title, TextStyles.title2),

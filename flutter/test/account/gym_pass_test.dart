@@ -587,7 +587,7 @@ void main() {
           format: PassFormat.pdf417,
         ),
       ]);
-      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1000));
       await tester.pump();
       await tester.tap(find.text('Remove gym pass'));
       expect(removed, 1);
