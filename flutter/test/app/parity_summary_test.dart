@@ -72,10 +72,11 @@ void main() {
       at = l.substring(3);
       continue;
     }
-    if (at == 'Summary')
+    if (at == 'Summary') {
       summary.add(
         l.replaceAllMapped(RegExp(r'\[([^\]]*)\]\([^)]*\)'), (m) => m[1]!),
       );
+    }
   }
   for (var i = 0; i < lines.length; i++) {
     final m = RegExp(r'^## (\d+b?\. .*)').firstMatch(lines[i]);
