@@ -31,6 +31,7 @@ import RepsilonProofs.Fold.Append
 import RepsilonProofs.Motion.SpringModel
 import RepsilonProofs.Motion.Curves
 import RepsilonProofs.Motion.Staggers
+import RepsilonProofs.Motion.RowZoom
 import RepsilonProofs.Motion.Thumb
 import RepsilonProofs.Motion.Enclose
 import RepsilonProofs.Motion.Springs

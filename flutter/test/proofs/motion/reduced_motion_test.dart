@@ -95,6 +95,7 @@ const _reviewed = <String, (int, Use)>{
   'app/track_menu.dart trackClose': (2, Use.guarded),
   'desktop/dashboard.dart follow': (1, Use.guarded),
   'exercises/library.dart zoom': (1, Use.guarded),
+  'exercises/row_zoom.dart zoom': (1, Use.guarded),
   'food_ui/meal_sheet.dart pages': (1, Use.guarded),
   'food_ui/meal_sheet.dart sheetIn': (1, Use.guarded),
   'history/history_screen.dart pagesCurve': (1, Use.guarded),

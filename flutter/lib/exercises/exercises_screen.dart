@@ -33,6 +33,7 @@ class ExercisesScreen extends StatefulWidget {
     required this.state,
     required this.now,
     required this.onOpen,
+    this.rowKey,
     required this.onBodyWeight,
     this.onStrength,
     this.female = false,
@@ -43,6 +44,7 @@ class ExercisesScreen extends StatefulWidget {
   final AppState state;
   final Stamp Function() now;
   final ValueChanged<String> onOpen;
+  final GlobalKey Function(String)? rowKey;
   final VoidCallback onBodyWeight;
   final VoidCallback? onStrength;
   final bool female;
@@ -225,6 +227,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               mine.length,
               key: ValueKey('log/${mine[i].id}'),
               child: _LoggedRow(
+                source: widget.rowKey?.call(mine[i].id),
                 state: state,
                 log: mine[i],
                 today: today,
@@ -254,6 +257,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               rest.length,
               key: ValueKey('move/${rest[i].id}'),
               child: FigureRow(
+                source: widget.rowKey?.call(rest[i].id),
                 id: rest[i].id,
                 name: rest[i].name,
                 detail: primaryMuscles(rest[i].id),
@@ -553,6 +557,7 @@ class _BodyAndStrength extends StatelessWidget {
 
 class _LoggedRow extends StatelessWidget {
   const _LoggedRow({
+    required this.source,
     required this.state,
     required this.log,
     required this.today,
@@ -561,6 +566,7 @@ class _LoggedRow extends StatelessWidget {
   });
 
   final AppState state;
+  final GlobalKey? source;
   final ExerciseLog log;
   final Day today;
   final bool first;
@@ -570,6 +576,7 @@ class _LoggedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final (detail, e1rm) = _Seen.of(state).row(log, today);
     return FigureRow(
+      source: source,
       id: log.id,
       name: state.name(log.id),
       detail: detail,
