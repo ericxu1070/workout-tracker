@@ -1,4 +1,4 @@
-# 103. Release builds keep ML Kit's component registrars, and a release-mode playtest proves it
+# 104. Release builds keep ML Kit's component registrars, and a release-mode playtest proves it
 
 Status: Accepted (2026-12-20). Flutter port only. Builds on ADR 55 (gym pass and food scanning) and ADR 84 (play data for test builds).
 
@@ -11,9 +11,9 @@ Once logged, the release build threw `NullPointerException` in `GmsBarcodeScanni
 ## Decision
 
 - **The keep rule.** `flutter/android/app/proguard-rules.pro` keeps the constructor of every `ComponentRegistrar`. Flutter's Gradle plugin adds that file to the release and profile builds on its own.
-- **A release-mode playtest.** `-PgzclpPlaytest` also gives the release and profile build types the id `dev.gzclp.tracker.playtest`, and signs them with the debug key when no `RELEASE_KEYSTORE` is set (`flutter/android/app/build.gradle.kts`). `tools/playtest-apk.sh release` builds it with R8 on and refuses an APK whose package is not `dev.gzclp.tracker.playtest`, so a shrinker bug can be reproduced on the phone without touching the release app. It is not debuggable, so `repsilon.py reset` cannot copy its log: clear it with `adb shell pm clear dev.gzclp.tracker.playtest` and start it with `repsilon.py launch`.
+- **A release-mode playtest.** `-PgzclpPlaytest` also gives the release and profile build types the id `dev.gzclp.tracker.playtest`, and always signs them with the debug key, even when `RELEASE_KEYSTORE` is exported, so a playtest APK never carries the release signature (`flutter/android/app/build.gradle.kts`). `tools/playtest-apk.sh release` builds it with R8 on and refuses an APK whose package is not `dev.gzclp.tracker.playtest`, so a shrinker bug can be reproduced on the phone without touching the release app. It is not debuggable, so `repsilon.py reset` cannot copy its log: clear it with `adb shell pm clear dev.gzclp.tracker.playtest` and start it with `repsilon.py launch`.
 - **A failed scan is logged.** `BarcodeScanner.kt` logs the exception with its stack under the tag `BarcodeScanner`, and answers `cannot_start` with its class and message. `scanner.dart` prints that answer with `debugPrint`, which reaches logcat in release builds too. A release stack trace reads back with `retrace` and `flutter/build/app/outputs/mapping/release/mapping.txt`.
-- **The check.** CI's `release-keep` job builds the release playtest APK and runs `tools/check-release-keep.sh`, which reads every registrar the merged manifest names and fails if R8's `usage.txt` lists its constructor as removed. It runs on every push to `main` and on pull requests that change `flutter/android/`, `flutter/pubspec.yaml`, `flutter/pubspec.lock`, the script or `ci.yml`, because only those can change what R8 keeps here. It costs about 10 minutes of one runner on those runs and nothing on the rest.
+- **The check.** CI's `release-keep` job builds the release playtest APK and runs `tools/check-release-keep.sh`, which reads every registrar the merged manifest names and fails if R8's `usage.txt` lists its constructor or the whole class as removed, or if `usage.txt` is missing or empty, so a build that wrote no report cannot pass. It runs on every push to `main` and on pull requests that change `flutter/android/`, `flutter/pubspec.yaml`, `flutter/pubspec.lock`, the script or `ci.yml`, because only those can change what R8 keeps here. It costs about 10 minutes of one runner on those runs and nothing on the rest.
 
 ## Consequences
 

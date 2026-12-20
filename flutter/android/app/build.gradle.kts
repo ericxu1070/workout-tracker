@@ -44,7 +44,7 @@ android {
         for (type in listOf(buildTypes.maybeCreate("profile"), buildTypes.getByName("release"))) type.apply {
             applicationIdSuffix = ".playtest"
             manifestPlaceholders["appLabel"] = "Repsilon Playtest"
-            signingConfig = signingConfig ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 }

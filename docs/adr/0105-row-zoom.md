@@ -1,4 +1,4 @@
-# 102. An exercise page grows from the library row that opened it
+# 105. An exercise page grows from the library row that opened it
 
 The Flutter port follows Kotlin's BackStack and ADR 22 for the exception to DESIGN rule 6. This supersedes ADR 39's note about the missing shared element. Account, Strength and History still push the same lift from the side. The Track menu keeps its separate circular reveal (ADR 49). The controls use Pressable and have no ink splash.
 
