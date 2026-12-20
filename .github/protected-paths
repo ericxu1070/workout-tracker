@@ -16,3 +16,16 @@ flutter/lib/food_ui/photos.dart
 flutter/android/app/src/main/kotlin/dev/gzclp/tracker/Files.kt
 flutter/android/app/src/main/kotlin/dev/gzclp/tracker/Gallery.kt
 flutter/android/app/src/main/kotlin/dev/gzclp/tracker/LegacyPrefs.kt
+flutter/lib/app/mirror.dart
+flutter/lib/log/store.dart
+flutter/lib/log/events.dart
+flutter/lib/food/food_memory.dart
+flutter/lib/onboarding/onboarding.dart
+flutter/lib/settings/carryover.dart
+flutter/lib/account/gym_pass.dart
+flutter/ios/Runner/Channels.swift
+flutter/android/app/src/main/AndroidManifest.xml
+flutter/android/app/src/main/res/xml/data_extraction_rules.xml
+supabase/config.jsonc
+scripts/comments.py
+tools/pre-push

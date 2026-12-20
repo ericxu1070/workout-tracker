@@ -2,7 +2,7 @@ name: Review gate
 
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -30,13 +30,13 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          cp tools/review-gate.sh "$RUNNER_TEMP/review-gate.sh"
-          git fetch -q origin "+refs/pull/$NUMBER/head:refs/pr-head"
+          echo "::stop-commands::$(openssl rand -hex 16)"
+          post() { gh api -X POST "repos/$REPO/statuses/$HEAD" -f state="$1" -f context=independent-review -f description="${2:0:140}" >/dev/null || echo "Could not post $1."; }
+          git fetch -q origin "+refs/pull/$NUMBER/head:refs/pr-head" || { post pending "review-gate: could not fetch the PR head; push again to rerun"; exit 0; }
           [ "$(git rev-parse refs/pr-head)" = "$HEAD" ] || { echo "The PR head moved; the run for the new head judges it."; exit 0; }
-          git checkout -q --detach "$HEAD"
-          set +e; out=$("$RUNNER_TEMP/review-gate.sh" --base "$BASE"); code=$?; set -e
+          set +e; out=$(tools/review-gate.sh --base "$BASE" --head refs/pr-head); code=$?; set -e
           echo "$out"
-          case $code in 0) state=success ;; 1) state=pending ;; *) exit 1 ;; esac
-          current=$(gh api "repos/$REPO/commits/$HEAD/statuses" --jq '[.[] | select(.context == "independent-review")][0].state // ""')
+          case $code in 0) state=success ;; 1) state=pending ;; *) post pending "review-gate error (exit $code): $out"; exit 0 ;; esac
+          current=$(gh api "repos/$REPO/commits/$HEAD/status" --jq '.statuses[] | select(.context == "independent-review") | .state') || current=
           if [ "$current" = success ]; then echo "Already signed off."; exit 0; fi
-          gh api -X POST "repos/$REPO/statuses/$HEAD" -f state="$state" -f context=independent-review -f description="${out:0:140}" >/dev/null
+          post "$state" "$out"
