@@ -1,0 +1,42 @@
+name: Review gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  statuses: write
+
+concurrency:
+  group: review-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Post independent-review on the head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "::stop-commands::$(openssl rand -hex 16)"
+          post() { gh api -X POST "repos/$REPO/statuses/$HEAD" -f state="$1" -f context=independent-review -f description="${2:0:140}" >/dev/null || echo "Could not post $1."; }
+          git fetch -q origin "+refs/pull/$NUMBER/head:refs/pr-head" || { post pending "review-gate: could not fetch the PR head; push again to rerun"; exit 0; }
+          [ "$(git rev-parse refs/pr-head)" = "$HEAD" ] || { echo "The PR head moved; the run for the new head judges it."; exit 0; }
+          set +e; out=$(tools/review-gate.sh --base "$BASE" --head refs/pr-head); code=$?; set -e
+          echo "$out"
+          case $code in 0) state=success ;; 1) state=pending ;; *) post pending "review-gate error (exit $code): $out"; exit 0 ;; esac
+          current=$(gh api "repos/$REPO/commits/$HEAD/status" --jq '.statuses[] | select(.context == "independent-review") | "\(.state) \(.description)"') || current=
+          case $current in "success green:"*) ;; success*) echo "Already signed off."; exit 0 ;; esac
+          post "$state" "$out"
