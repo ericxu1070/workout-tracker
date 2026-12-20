@@ -2,7 +2,7 @@
 
 Every formula the app uses to turn logged numbers into advice, checked against published research. This file changes no code. Where a formula looks wrong, it gives the corrected formula and what would change on screen, so each change can be decided on its own. Eric decided sections 4, 5, 6, 11 and 13 on 2026-12-14: ADR 60 made those changes in the Flutter app, and each of those sections says what it changed. Since ADR 70 (2026-12-15) every formula here is stated in Lean in `proofs/`, its math is proved there, and a test ties each constant the proofs use to the Dart code ("Proofs", at the end).
 
-Line references are to commit `4beec58` of `kotlintodart`, except sections 22 to 26 and the code lines added on 2026-12-14, which are to commit `d2d20ec3`. Dart paths are under `flutter/lib/`, Kotlin paths under `app/src/main/java/dev/gzclp/tracker/`. The Kotlin app is the oracle: a change to any formula here must land in both, except where a section says it has no Kotlin counterpart.
+Line references are to commit `4beec58` of `kotlintodart`, except sections 22 to 26 and the code lines added on 2026-12-14, which are to commit `d2d20ec3`. Dart paths are under `flutter/lib/`, Kotlin paths under `app/src/main/java/dev/gzclp/tracker/`. The Kotlin app was the oracle until the cutover removed it (ADR 108); its paths survive only in those commits.
 
 ## Verdicts
 
