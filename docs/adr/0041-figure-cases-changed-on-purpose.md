@@ -11,7 +11,7 @@ ADR 39 replays every move against the Kotlin app's own output (`oracle/cases/fig
 - The Kotlin files stay as Kotlin writes them. The cases the port changes on purpose live in two files written from Dart: `oracle/cases/figure_changed.json` for moves and `oracle/cases/figure_focus_changed.json` for the light on the figure, each line a Kotlin case's input with the Dart output.
 - `moves_test.dart` and `focus_test.dart` check each changed case against the Dart output and skip the Kotlin case with the same input. A case is matched by its whole input, and a test fails if a changed case has no Kotlin case to replace, so a typo or a renamed move cannot pin nothing.
 - `CHANGED_CASES=write flutter test test/form/moves_test.dart test/form/focus_test.dart` writes each changed case's output again from Dart, keeping the inputs. To change another move on purpose, add its Kotlin input with a null output and run that once.
-- Every other case still matches Kotlin to 1e-6. Each change on purpose names the owner and the date in its `oracle/parity.md` row.
+- Every other case still matches Kotlin to 1e-6. Each change on purpose names the owner and the date in its `oracle/parity/` row.
 
 ## Consequences
 

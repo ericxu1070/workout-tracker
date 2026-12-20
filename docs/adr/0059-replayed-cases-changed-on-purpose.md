@@ -11,7 +11,7 @@ ADR 41 lets the figure cases differ from Kotlin where the port changes a move on
 - ADR 41's rule holds for every replayed file: the Kotlin file stays as Kotlin writes it, and the cases the port changes on purpose live in `oracle/cases/<name>_changed.json`, each a Kotlin case's input with the Dart output.
 - `replay` skips each Kotlin case whose whole input matches a changed case, and checks the changed cases against Dart. It fails if a changed case has no Kotlin case to replace.
 - `CHANGED_CASES=write flutter test <file>` writes each changed case's output again from Dart, keeping the inputs. To change another case on purpose, add its Kotlin input with a null output and run that once, then check the diff against the Kotlin output.
-- Each change on purpose names its source and date in its `oracle/parity.md` row.
+- Each change on purpose names its source and date in its `oracle/parity/` row.
 
 ## Consequences
 

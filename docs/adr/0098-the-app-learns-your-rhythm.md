@@ -32,7 +32,7 @@ Everything is computed on the device from the log (`flutter/lib/log/rhythm.dart`
 
 ## Consequences
 
-- The Kotlin app keeps its fixed rest times, its median-gap days and no workout reminder (ADR 81). `oracle/parity.md` marks upcoming.screen, upcoming.likely-days, in-progress.rest-start, lifting.rest, reminders.rows, sheets.top-finish, notif.workout, days.screen and split-day.screen as changed.
+- The Kotlin app keeps its fixed rest times, its median-gap days and no workout reminder (ADR 81). `oracle/parity/` marks upcoming.screen, upcoming.likely-days, in-progress.rest-start, lifting.rest, reminders.rows, sheets.top-finish, notif.workout, days.screen and split-day.screen as changed.
 - A rest or reminder time set by hand cannot be handed back to the learner from the UI.
 - The streak (inventory row) is unchanged.
 

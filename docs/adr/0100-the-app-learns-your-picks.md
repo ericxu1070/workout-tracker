@@ -24,7 +24,7 @@ W12-D's effort check is unchanged: a lift started from a related one has no sets
 - With no history every list, default and weight is as before.
 - The fixed numbers (3 records for often, 2 swaps, 3 sessions or runs, 0.9) have no source; they are the smallest counts that make each fact true.
 - `Commands.recentActivities` stays as the Kotlin oracle's (the scripts replay it); the screens call `usedActivities` instead.
-- Kotlin keeps the fixed orders and defaults; `oracle/parity.md` marks each row changed.
+- Kotlin keeps the fixed orders and defaults; `oracle/parity/` marks each row changed.
 
 ## Code paths
 
