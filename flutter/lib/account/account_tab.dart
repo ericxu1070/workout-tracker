@@ -12,6 +12,7 @@ import '../strength_ui/strength_screen.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
+import 'framing.dart';
 import 'gym_pass.dart';
 
 /// One friend on the Account tab, with the lifts you both logged ([list]),
@@ -38,6 +39,7 @@ class AccountTab extends StatelessWidget {
     this.passes = const [],
     required this.onPass,
     this.photos = const [],
+    this.framing = wholeFraming,
     required this.onPhotos,
   });
 
@@ -62,6 +64,9 @@ class AccountTab extends StatelessWidget {
 
   /// The progress photos, oldest first, which [onPhotos] opens.
   final List<Meal> photos;
+
+  /// How each of [photos] sits in its tile.
+  final Framing Function(File) framing;
   final VoidCallback onPhotos;
 
   @override
@@ -89,6 +94,7 @@ class AccountTab extends StatelessWidget {
               AccountTiles(
                 passes: passes,
                 photos: photos,
+                framing: framing,
                 onPass: onPass,
                 onPhotos: onPhotos,
               ),
@@ -213,12 +219,14 @@ class AccountTiles extends StatelessWidget {
     super.key,
     required this.passes,
     required this.photos,
+    this.framing = wholeFraming,
     required this.onPass,
     required this.onPhotos,
   });
 
   final List<GymPass> passes;
   final List<Meal> photos;
+  final Framing Function(File) framing;
   final VoidCallback onPass;
   final VoidCallback onPhotos;
 
@@ -252,7 +260,11 @@ class AccountTiles extends StatelessWidget {
         final n => 'Progress photos, $n photos',
       },
       picture: switch (photos) {
-        [..., final last] => LatestPhoto(last.file, photos.length),
+        [..., final last] => LatestPhoto(
+          last.file,
+          photos.length,
+          framing: framing(last.file),
+        ),
         [] => TileOutline(
           (color) =>
               GlyphIcon(Glyph.camera, color: color, size: Sizes.tileGlyph),
@@ -334,24 +346,20 @@ class TileOutline extends StatelessWidget {
   }
 }
 
-/// A progress photo, cropped to fill from its top, with [count] at its
-/// corner: the newest on Account, a group's thumbnail on its tile.
+/// A progress photo placed by its [framing], with [count] at its corner:
+/// the newest on Account, a group's thumbnail on its tile.
 class LatestPhoto extends StatelessWidget {
-  const LatestPhoto(this.file, this.count, {super.key});
+  const LatestPhoto(this.file, this.count, {super.key, this.framing = whole});
 
   final File file;
   final int count;
+  final Framing framing;
 
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      Image.file(
-        file,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        gaplessPlayback: true,
-      ),
+      FramedPhoto(file, framing: framing),
       PositionedDirectional(
         end: Space.sm,
         bottom: Space.sm,

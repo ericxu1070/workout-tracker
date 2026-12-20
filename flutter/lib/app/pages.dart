@@ -174,6 +174,7 @@ final class Pages {
     model,
     kept.pass,
     kept.album.photos,
+    kept.album,
     ?account,
     ?account?.social,
   ]);
@@ -262,6 +263,7 @@ final class Pages {
           onPass: () =>
               kept.pass.passes.isEmpty ? editPass(context) : passes(context),
           photos: kept.album.photos.meals(),
+          framing: kept.album.framing,
           onPhotos: () => progress(context),
         ),
       );

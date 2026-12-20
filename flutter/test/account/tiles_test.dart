@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_tab.dart';
+import 'package:repsilon/account/framing.dart';
 import 'package:repsilon/account/gym_pass.dart';
 import 'package:repsilon/food/food_log.dart';
 import 'package:repsilon/ui/components.dart';
@@ -20,6 +23,7 @@ Widget _tiles(
   _Taps taps, {
   List<GymPass> passes = const [],
   List<Meal> photos = const [],
+  Framing Function(File) framing = wholeFraming,
   double width = 360,
   double scale = 1,
 }) => host(
@@ -30,6 +34,7 @@ Widget _tiles(
       child: AccountTiles(
         passes: passes,
         photos: photos,
+        framing: framing,
         onPass: taps.pass,
         onPhotos: taps.photos,
       ),
@@ -63,6 +68,22 @@ void main() {
     final pass = _node(tester, 'Gym pass, Northside Barbell Club');
     expect(_actions(pass), isEmpty);
     expect(_node(tester, 'Progress photos, 3 photos'), isNotNull);
+    expect(tester.widget<LatestPhoto>(find.byType(LatestPhoto)).framing, whole);
+    const tight = (x: 0.0, y: 1.0, zoom: 2.0);
+    await tester.pumpWidget(
+      _tiles(
+        taps,
+        passes: [keep.pass],
+        photos: shelf.photos.meals(),
+        framing: (f) =>
+            f.path == shelf.photos.meals().last.file.path ? tight : whole,
+      ),
+    );
+    expect(
+      tester.widget<LatestPhoto>(find.byType(LatestPhoto)).framing,
+      tight,
+      reason: 'the newest photo shows as it is framed',
+    );
 
     await tester.tap(find.text('Gym pass'));
     await tester.tap(find.text('Progress photos'));
