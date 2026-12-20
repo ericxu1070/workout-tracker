@@ -1,0 +1,66 @@
+---
+name: lean-fleet
+description: "How a lead and its workers in this repo keep model calls and context small without losing checks, review or visual standards: worker briefs, the compact handoff, the 100K context checkpoint, batched checks with tools/check.sh, phone checks by replay, screenshots, and the advisor. Load it as a lead before writing worker briefs, and as a worker before starting, before a phone check, and when the context checkpoint fires."
+---
+
+# Lean fleet
+
+Every call re-reads the whole context. Last week (2026-12-12 to 12-19) this repo's agents made 26,221 calls at a 210K average, about 226 calls per merged PR. The target is about 80K average and far fewer calls. Nothing here drops a check, a review or a visual standard: it drops repeats.
+
+Measure a wave with `~/Projects/claude-config/agent-usage.py --since <start> --until <end> --by-workspace`. Compare calls, average context, cost and advisor calls per accepted PR against that baseline before calling a change adopted.
+
+## Lead
+
+- Wake only on Orca mail. Never poll: no `check --wait` loops, no `worker-show`/`worker-read`/`worktree ps` to see progress, no `sleep`, no `gh pr checks --watch` in the lead. Read a worker's output only after an escalation or a stop without `worker_done`.
+- Do no hands-on work: no Flutter runs, no greps through code, no review comments handled by hand. Anything over a few calls becomes a worker task.
+- Keep a ledger file in your workspace (PRs, heads, verdicts, calls made, parked items). When the context checkpoint fires, write the ledger and end with a handoff so a fresh lead runs the rest of the wave from it.
+
+## Worker brief
+
+One bounded task per worker, in a fresh session. The brief holds only:
+
+1. The goal in one sentence and the finish condition.
+2. The files to read and the files it may edit (paths, not contents).
+3. Decisions already made, each in one line with its ADR or PR.
+4. Acceptance checks: the exact commands and the behavior to drive.
+5. For a follow-up: the previous handoff (below), not the old transcript.
+
+## Compact handoff
+
+A worker reports once, with `worker_done`, when done or blocked. No status mail. The report is this block and nothing else:
+
+```
+status: done | blocked | partial
+branch: <name>  head: <sha>  pr: <url or none>
+change: <1-3 lines>
+checks: tools/check.sh -> PASS format/analyze/test (<n> files); <other command> -> exit <code>
+phone: chain.sh <RUN dir> -> PASS | FAIL at <step>; shots reviewed: <paths>
+decisions: <one line each, or none>
+open: <issue and the next step, or none>
+```
+
+## Context checkpoint
+
+`.claude/hooks/context-checkpoint.sh` warns at 100K and every 50K after. On a warning: finish the current step, then report (done) or hand off (not done) with the block above. Do not start another subtask in that session.
+
+## Shell work
+
+- Batch reads and searches: one command or one parallel tool turn that greps and reads everything a question needs, not one file per call.
+- Run `tools/check.sh [test files]` instead of separate format, analyze and test calls. It prints one line per step and only the failure tails.
+- Wait on builds, CI and long tests with Bash `run_in_background`, never `sleep` loops.
+
+## Checks: once per head
+
+- A worker runs `tools/check.sh` on its final head. The reviewer reruns the repo's checks only when the head differs from the one the worker reported, or CI has not passed on that exact head. Green CI on the same sha counts as the rerun.
+- The reviewer still drives the changed behavior itself and audits the diff. Independent review is not deduplicated.
+
+## Phone checks
+
+- Routine paths (onboarding, workout, quick log, water, History) run by replay: `.claude/skills/verify-repsilon/scripts/chain.sh`, with zero model calls per step. Inspect only the step that failed: its `.xml` dump first, its screenshot only if the dump does not explain it.
+- Explore live only for a new flow or visual polish.
+- Intermediate checks read UI dumps (`repsilon.py see`/`dump`), which cost far less than images. Open a screenshot only to judge how something looks. Open each screenshot once.
+- Final visual review stays full resolution: every changed screen, 320 dp and 200% text as `DESIGN.md` requires.
+
+## Advisor
+
+Call the advisor for a design choice with no precedent in the repo or its ADRs, or after two failed attempts at the same problem. Call it early, while the context is small: it re-reads the whole transcript. The reviewer worker is the independent review, so a worker does not also call the advisor before reporting.
