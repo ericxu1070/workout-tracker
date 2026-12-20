@@ -8,10 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_tab.dart' show LatestPhoto;
 import 'package:repsilon/account/framing.dart';
 import 'package:repsilon/account/progress_photos.dart';
+import 'package:repsilon/account/linked_shelf.dart';
 import 'package:repsilon/food/food_log.dart' show DirShelf, FoodLog;
+import 'package:repsilon/food/gallery.dart' show GalleryAccess, GalleryShelf;
 import 'package:repsilon/ui/components.dart' show VisualTile, widestWord;
 import 'package:repsilon/ui/theme.dart' show TextStyles;
 
+import '../food/fake_media_store.dart';
+import '../food_ui/fixtures.dart' show FakePhotos, SyncWriter;
 import 'keep_fixtures.dart';
 
 Widget _page(Shelf shelf, {List<String>? backs}) => host(
@@ -576,13 +580,13 @@ void main() {
       unorderedEquals([
         'Zoom in',
         'Zoom out',
-        'Move up',
-        'Move down',
-        'Move left',
-        'Move right',
+        'Move photo up',
+        'Move photo down',
+        'Move photo left',
+        'Move photo right',
       ]),
     );
-    act('Move up');
+    act('Move photo up');
     await tester.pump();
     Rect shownIn(Finder tile) {
       final room = find.descendant(
@@ -883,5 +887,145 @@ void main() {
         }
       }
     }
+  });
+
+  group('framings and groups of photos deleted in the gallery', () {
+    late FakeMediaStore store;
+    late Directory dir;
+    final kept = FoodLog.name(now);
+    final gone = FoodLog.name(now.plusSeconds(60));
+    late FakeImage goneImage;
+
+    File categories() => File('${dir.path}/progress/$categoriesFile');
+
+    PhotoAlbum open() {
+      final g = store.gallery;
+      return PhotoAlbum(
+        FoodLog(
+          LinkedShelf(
+            GalleryShelf(
+              g,
+              g.body,
+              Directory('${dir.path}/scratch'),
+              deep: true,
+            ),
+            g,
+            copies: DirShelf(Directory('${dir.path}/progress/copies')),
+            shown: Directory('${dir.path}/progress/$linkedFolder'),
+            file: File('${dir.path}/progress/$linksFile'),
+          ),
+          const SyncWriter(),
+        ),
+        categories(),
+      );
+    }
+
+    void seed(GalleryAccess access, {bool owned = true}) {
+      store.add(store.gallery.body, kept, [1], owned: owned);
+      goneImage = store.add(store.gallery.body, gone, [2], owned: owned);
+      store.access = access;
+      categories()
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(
+          jsonEncode({
+            'version': 2,
+            'categories': [
+              {'id': 1, 'name': 'Front'},
+            ],
+            'photos': {kept: 1, gone: 1},
+            'frames': {
+              kept: [0.5, -1.0, 2.0],
+              gone: [0.5, -1.0, 2.0],
+            },
+          }),
+        );
+    }
+
+    Set<String> framed() {
+      final read = open();
+      return {
+        for (final n in [kept, gone])
+          if (read.framing(File(n)) != whole) n,
+      };
+    }
+
+    Set<String> grouped() =>
+        ((jsonDecode(categories().readAsStringSync())
+                    as Map<String, Object?>)['photos']!
+                as Map<String, Object?>)
+            .keys
+            .toSet();
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      store = FakeMediaStore();
+      dir = Directory.systemTemp.createTempSync('pruned');
+      addTearDown(() => dir.deleteSync(recursive: true));
+    });
+
+    testWidgets('are dropped when the page opens on a full gallery listing '
+        'without the photo', (tester) async {
+      await screen(tester);
+      seed(GalleryAccess.full, owned: false);
+      store.images.remove(goneImage);
+      await tester.pumpWidget(
+        host(
+          ProgressScreen(
+            album: open(),
+            source: FakePhotos(),
+            gallery: store.gallery,
+            now: () => now,
+            takenAt: (_) async => null,
+            onBack: () {},
+          ),
+        ),
+      );
+      await settle(tester);
+      expect(framed(), {kept});
+      expect(grouped(), {kept});
+    });
+
+    for (final access in [GalleryAccess.none, GalleryAccess.partial]) {
+      test('are kept with ${access.name} access, though the app still lists '
+          'its own photos', () async {
+        seed(access);
+        store.images.remove(goneImage);
+        await open().load();
+        expect(framed(), {kept, gone});
+        expect(grouped(), {kept, gone});
+      });
+    }
+
+    test('are kept when the listing fails after a good one', () async {
+      seed(GalleryAccess.full, owned: false);
+      final album = open();
+      await album.load();
+      store
+        ..images.remove(goneImage)
+        ..failList = true;
+      await album.load();
+      expect(framed(), {kept, gone});
+      expect(grouped(), {kept, gone});
+    });
+
+    test('are kept when a full listing comes back empty', () async {
+      seed(GalleryAccess.full, owned: false);
+      store.images.clear();
+      await open().load();
+      expect(framed(), {kept, gone});
+      expect(grouped(), {kept, gone});
+    });
+
+    test('are kept when a full gallery listing comes back empty beside a '
+        'copy the app holds', () async {
+      seed(GalleryAccess.full, owned: false);
+      store.images.clear();
+      File('${dir.path}/progress/copies/${FoodLog.name(now.plusSeconds(120))}')
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync([3]);
+      await open().load();
+      expect(framed(), {kept, gone});
+      expect(grouped(), {kept, gone});
+    });
   });
 }
