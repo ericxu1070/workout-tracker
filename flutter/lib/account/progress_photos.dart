@@ -149,7 +149,7 @@ final class PhotoAlbum with ChangeNotifier {
           onError: (_) => false,
         );
     if (!await photos.load() || !full || _renaming) return;
-    if (photos.shelf.items.isEmpty) return;
+    if (shelf.inner.items.isEmpty) return;
     final keep = {
       for (final s in photos.shelf.items) _name(s.file),
       if (shelf.shown.existsSync())

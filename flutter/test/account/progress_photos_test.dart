@@ -1015,5 +1015,17 @@ void main() {
       expect(framed(), {kept, gone});
       expect(grouped(), {kept, gone});
     });
+
+    test('are kept when a full gallery listing comes back empty beside a '
+        'copy the app holds', () async {
+      seed(GalleryAccess.full, owned: false);
+      store.images.clear();
+      File('${dir.path}/progress/copies/${FoodLog.name(now.plusSeconds(120))}')
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync([3]);
+      await open().load();
+      expect(framed(), {kept, gone});
+      expect(grouped(), {kept, gone});
+    });
   });
 }
