@@ -17,6 +17,7 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
+import 'row_zoom.dart';
 import 'lift_math.dart';
 import '../log/builtins.dart';
 
@@ -49,10 +50,11 @@ const thumb = 56.0;
 /// stands still (Remove animations, [playing] false) shows them fully lit.
 /// An exercise with no motion of its own shows a plain dumbbell.
 class FigureWell extends StatefulWidget {
-  const FigureWell(this.id, {super.key, this.playing});
+  const FigureWell(this.id, {super.key, this.playing, this.leaving});
 
   final String id;
   final bool? playing;
+  final ValueNotifier<bool>? leaving;
 
   @override
   State<FigureWell> createState() => _FigureWellState();
@@ -63,7 +65,30 @@ class _FigureWellState extends State<FigureWell>
   Ticker? _ticker;
   _Cam? _on;
   Duration _last = Duration.zero;
-  SpringSimulation? _zoom;
+  late SpringSimulation _zoom;
+  double _startYaw = 0;
+  double _yawDelta = 0;
+  double _startK = 0;
+
+  void _turn() {
+    final cam = _on;
+    if (cam == null) return;
+    final leaving = widget.leaving?.value ?? false;
+    _startK = cam.k;
+    _startYaw = cam.orbit.yaw;
+    _yawDelta = (cam.home - _startYaw + 180) % 360 - 180;
+    _zoom = SpringSimulation(
+      Motion.zoom,
+      leaving ? 0 : _startK,
+      leaving ? 1 : 0,
+      0,
+      tolerance: RowZoomRoute.tolerance,
+    );
+    _last = Duration.zero;
+    (_ticker ??= createTicker(_tick))
+      ..stop()
+      ..start();
+  }
 
   _Cam? _cam(String id) => switch (Motions.resolve(id)) {
     final m? => _cams.putIfAbsent(id, () => _Cam(Motions.of(m))),
@@ -75,8 +100,7 @@ class _FigureWellState extends State<FigureWell>
       final cam = _cam(id);
       if (cam == null) return;
       _on = cam;
-      _zoom = SpringSimulation(Motion.zoom, cam.k, 0, 0);
-      (_ticker ??= createTicker(_tick)).start();
+      _turn();
     } else if (!on && _on != null) {
       _ticker!.stop();
       _last = Duration.zero;
@@ -91,11 +115,21 @@ class _FigureWellState extends State<FigureWell>
     _last = at;
     final t = at.inMicroseconds / 1e6;
     setState(() {
+      final done = !Motion.on(context) || _zoom.isDone(t);
+      if (widget.leaving?.value == true) {
+        if (done) {
+          _ticker!.stop();
+          cam.rest();
+        } else {
+          final v = _zoom.x(t);
+          cam.orbit.yaw = _startYaw + _yawDelta * v;
+          cam.k = toFloat(_startK + (1 - _startK) * v);
+        }
+        return;
+      }
       cam
         ..sec += dt
-        ..k = !Motion.on(context) || _zoom!.isDone(t)
-            ? 0
-            : toFloat(_zoom!.x(t));
+        ..k = done ? 0 : toFloat(_zoom.x(t));
       cam.orbit.spin(dt);
     });
   }
@@ -103,18 +137,24 @@ class _FigureWellState extends State<FigureWell>
   @override
   void initState() {
     super.initState();
+    widget.leaving?.addListener(_turn);
     _play(widget.id, widget.playing == true);
   }
 
   @override
   void didUpdateWidget(FigureWell old) {
     super.didUpdateWidget(old);
+    if (widget.leaving != old.leaving) {
+      old.leaving?.removeListener(_turn);
+      widget.leaving?.addListener(_turn);
+    }
     if (old.id != widget.id) _play(old.id, false);
     _play(widget.id, widget.playing == true);
   }
 
   @override
   void dispose() {
+    widget.leaving?.removeListener(_turn);
     _play(widget.id, false);
     _ticker?.dispose();
     super.dispose();
@@ -178,14 +218,15 @@ const _still = 1.0;
 final class _Cam {
   _Cam(form.Motion motion)
     : tempo = motion.tempo,
-      orbit = Orbit(motion.yaw ?? defaultYaw),
+      home = motion.yaw ?? defaultYaw,
       start = motion.tempo.flows
           ? ((_still - motion.tempo.at(0)).remainder(1) + 1).remainder(1) *
                 motion.tempo.period
           : motion.tempo.out;
 
   final form.Tempo tempo;
-  final Orbit orbit;
+  final double home;
+  late final orbit = Orbit(home);
 
   /// When in its loop the rep is at [_still]: a rep at the end of its way
   /// out, a flow where it passes it.
@@ -345,6 +386,7 @@ class FigureRow extends StatelessWidget {
     required this.onTap,
     this.trailing,
     this.picked,
+    this.source,
   });
 
   final String id;
@@ -356,11 +398,15 @@ class FigureRow extends StatelessWidget {
 
   /// Set when a tap checks the row rather than opening it.
   final bool? picked;
+  final GlobalKey? source;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final well = SizedBox.square(dimension: thumb, child: FigureWell(id));
+    final well = SizedBox.square(
+      dimension: thumb,
+      child: sharedFigure(source, FigureWell(id)),
+    );
     final text = BesideOrUnder(
       lead: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,6 +422,7 @@ class FigureRow extends StatelessWidget {
       if (detail case final d?) widestWord(context, d, TextStyles.footnote),
     ].reduce(math.max);
     return GroupRow(
+      key: source,
       first: first,
       onTap: onTap,
       inset: Space.lg + thumb + Space.md,

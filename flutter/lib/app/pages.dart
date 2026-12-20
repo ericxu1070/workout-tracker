@@ -19,6 +19,7 @@ import '../engine/norms.dart';
 import '../exercises/body_weight_screen.dart';
 import '../exercises/exercises_screen.dart';
 import '../exercises/lift_screen.dart';
+import '../exercises/row_zoom.dart';
 import '../onboarding/profile.dart';
 import '../strength_ui/strength_screen.dart';
 import '../food/classifier.dart';
@@ -440,6 +441,7 @@ final class Pages {
     WidgetBuilder page, {
     bool replace = false,
     String? name,
+    GlobalKey? row,
     Offset? from,
   }) {
     Widget built(BuildContext context, _, _) => ColoredBox(
@@ -450,7 +452,14 @@ final class Pages {
       ),
     );
     final settings = RouteSettings(name: name);
-    final route = from == null
+    final route = row != null
+        ? RowZoomRoute(
+            context: context,
+            row: row,
+            settings: settings,
+            pageBuilder: built,
+          )
+        : from == null
         ? PushRoute<void>(
             forward: Motion.of(context, Motion.sheetIn),
             reverse: Motion.of(context, Motion.sheetOut),
@@ -654,6 +663,8 @@ final class Pages {
         );
       });
 
+  final _rows = <String, GlobalKey>{};
+
   /// The Exercises tab over [state], or the log's: the library, body
   /// weight and each lift's page.
   Widget exercises(BuildContext context, [AppState? state]) => ExercisesScreen(
@@ -661,7 +672,8 @@ final class Pages {
     now: model.now,
     female: model.prefs.bodyFemale,
     birthYear: model.prefs.birthYear,
-    onOpen: (id) => lift(context, id),
+    rowKey: (id) => _rows.putIfAbsent(id, GlobalKey.new),
+    onOpen: (id) => lift(context, id, row: _rows[id]),
     onBodyWeight: () => bodyWeight(context),
     onStrength: () => strength(context),
   );
@@ -670,9 +682,11 @@ final class Pages {
   Future<void> lift(
     BuildContext context,
     String id, {
+    GlobalKey? row,
     bool fromStrength = false,
   }) => _push(
     context,
+    row: row,
     (context) => LiftScreen(
       state: model.state,
       id: id,
