@@ -51,16 +51,31 @@ bool counts(List<String> header, String column, List<String> row) =>
     };
 
 void main() {
-  final lines = File('../oracle/parity.md').readAsLinesSync();
+  final dir = Directory('../oracle/parity');
+  final readme = File('${dir.path}/README.md').readAsLinesSync();
+  final lines = [
+    ...readme,
+    for (final f
+        in dir
+            .listSync()
+            .whereType<File>()
+            .where((f) => RegExp(r'/\d+b?-[^/]*\.md$').hasMatch(f.path))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path)))
+      ...f.readAsLinesSync(),
+  ];
   final groups = <String, List<List<String>>>{};
   String? at;
   final summary = <String>[];
-  for (final l in lines) {
+  for (final l in readme) {
     if (l.startsWith('## ')) {
       at = l.substring(3);
       continue;
     }
-    if (at == 'Summary') summary.add(l);
+    if (at == 'Summary')
+      summary.add(
+        l.replaceAllMapped(RegExp(r'\[([^\]]*)\]\([^)]*\)'), (m) => m[1]!),
+      );
   }
   for (var i = 0; i < lines.length; i++) {
     final m = RegExp(r'^## (\d+b?\. .*)').firstMatch(lines[i]);

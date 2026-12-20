@@ -28,5 +28,5 @@ ADR 42 gave the Flutter app a GymMane-like ladder (3, 6, 10, 18, 26 dp) with car
 
 ## Consequences
 
-- `oracle/parity.md` row `shell.group` matches the Kotlin app again; `tabs.bar` stays changed by ADR 42.
+- `oracle/parity/` row `shell.group` matches the Kotlin app again; `tabs.bar` stays changed by ADR 42.
 - `FigureWell` loses the `radius` parameter ADR 42 added: every well is `Radii.md`, as Kotlin's `FigureWell` is.

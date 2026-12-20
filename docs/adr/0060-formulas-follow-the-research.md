@@ -77,7 +77,7 @@ The log keeps every decision: each one is a `progression` line, and the fold app
 
 ## Parity and the oracle
 
-- `oracle/parity.md` rows `home.muscles-sets`, `home.muscles-recovery`, `history.week-volume`, `exercises.span-map`, `stretch.one-sided-hold` and `workout.gzclp-stage` read "changed (Eric 2026-12-14)".
+- `oracle/parity/` rows `home.muscles-sets`, `home.muscles-recovery`, `history.week-volume`, `exercises.span-map`, `stretch.one-sided-hold` and `workout.gzclp-stage` read "changed (Eric 2026-12-14)".
 - Replayed cases changed on purpose (ADR 59), pinned from Dart: `progression_changed.json` holds the 472 of Kotlin's 1,239 `progress` cases whose outcome the total-reps rule or the unlogged-set rule changes (88 before the unlogged-set rule); `stretch_player_changed.json` 33 of 260 cases, `stretch_routines_changed.json` all 35 and `stretch_edits_changed.json` 42 of 220, each a case whose routine holds a one-sided library stretch (the first two keep ADR 59's Desk reset cases).
 - `history.json`: every one of its 30 cases holds a week of sets by group, which every case changes. Rather than pin all 30 from Dart, which would stop checking the rest of History against Kotlin, `replay` takes a `view`, and the History replay compares everything but `weeks` with Kotlin. `flutter/test/history/half_sets_test.dart` checks the weeks.
 - `flutter/test/engine/catalog_test.dart` lets a move's hold differ from Kotlin's only when it is a one-sided static stretch at 60 s.

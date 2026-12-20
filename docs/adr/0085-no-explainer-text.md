@@ -21,7 +21,7 @@ Most screens carried a second line under a heading, a row, an option or a button
 ## Consequences
 
 - A new second line fails CI until it is either deleted or listed with a reason, so the reason is written down where the next change reads it.
-- Wording the Kotlin app still shows is marked "changed (Eric 2026-12-16)" in `oracle/parity.md`.
+- Wording the Kotlin app still shows is marked "changed (Eric 2026-12-16)" in `oracle/parity/`.
 - `proofs/tools/font_data.py` no longer fits "Your lifts among lifters like you", which the app no longer shows; `Font/Data.lean` is regenerated from it.
 
 ## Code paths

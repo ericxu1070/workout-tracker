@@ -28,5 +28,5 @@ Eric asked for "start from scratch for custom program, and walk through with nic
 ## Consequences
 
 - Kotlin folds a log with built programs to the same history (it ignores the new fields), but its Program page and next workout show each ruled exercise as a flat 3-week cycle. ADR 81 keeps Kotlin as it is.
-- `oracle/parity.md` marks `program.splits`, `split.screen`, `sheets.new-split` and `lift.next-time` changed.
+- `oracle/parity/` marks `program.splits`, `split.screen`, `sheets.new-split` and `lift.next-time` changed.
 - A deload after misses, kilograms, and creating a new exercise from the picker are not part of the flow.
