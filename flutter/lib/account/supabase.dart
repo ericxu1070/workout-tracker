@@ -6,9 +6,8 @@ import '../log/json.dart';
 import '../log/kotlin.dart';
 import '../log/store.dart' show javaUtf8;
 
-/// The project the app talks to, as `app/build.gradle.kts` names it: the
-/// real one in a release build, the local stack in a debug one (ADR 7). All
-/// three values are public by design.
+/// The project the app talks to: the real one in a release build, the local
+/// stack in a debug one (ADR 7). All three values are public by design.
 abstract final class Project {
   static const releaseUrl = 'https://ievaikqxvgoljfxexldp.supabase.co';
   static const releaseKey = 'sb_publishable__19yVLRPbffEWPDPF9vXNQ_LkZ0_Yn_';
