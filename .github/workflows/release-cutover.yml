@@ -1,0 +1,91 @@
+name: Release cutover
+
+on:
+  push:
+    tags: ["flutter-v*", "kotlin-rollback-*"]
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_CERT_SHA256: 6d42d94bc60939ecc83ba245b259215d4320315877333b7bbd3acc9c6d533a2e
+
+jobs:
+  flutter:
+    if: startsWith(github.ref_name, 'flutter-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+      - name: Build signed Flutter release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          export RELEASE_KEYSTORE="$RUNNER_TEMP/release.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE"
+          export VERSION_NAME="${GITHUB_REF_NAME#flutter-v}"
+          export VERSION_CODE="$(git rev-list --count HEAD)"
+          cd flutter
+          flutter pub get
+          flutter build apk --release
+          rm "$RELEASE_KEYSTORE"
+          mv build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/repsilon-$GITHUB_REF_NAME.apk"
+      - name: Same key as the Kotlin releases
+        run: tools/release-cert.sh "repsilon-$GITHUB_REF_NAME.apk" dev.gzclp.tracker
+      - name: Draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "repsilon-$GITHUB_REF_NAME.apk" --repo "$GITHUB_REPOSITORY" --draft --prerelease --title "Repsilon $GITHUB_REF_NAME (Flutter)" --notes "Flutter build for the cutover (ADR 81). Draft: installed by hand."
+
+  kotlin-rollback:
+    if: startsWith(github.ref_name, 'kotlin-rollback-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      - name: Build signed Kotlin APK with the version code in the tag
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          code="${GITHUB_REF_NAME#kotlin-rollback-}"
+          case "$code" in ''|*[!0-9]*) echo "::error::Tag must be kotlin-rollback-<versionCode>"; exit 1 ;; esac
+          export RELEASE_KEYSTORE="$RUNNER_TEMP/release.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE"
+          export VERSION_CODE="$code"
+          export VERSION_NAME="rollback-$code"
+          ./gradlew --no-daemon assembleRelease
+          rm "$RELEASE_KEYSTORE"
+          mv app/build/outputs/apk/release/app-release.apk "repsilon-$GITHUB_REF_NAME.apk"
+      - name: Same key as the Kotlin releases
+        run: tools/release-cert.sh "repsilon-$GITHUB_REF_NAME.apk" dev.gzclp.tracker
+      - name: Draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "repsilon-$GITHUB_REF_NAME.apk" --repo "$GITHUB_REPOSITORY" --draft --prerelease --title "Repsilon $GITHUB_REF_NAME (Kotlin rollback)" --notes "Kotlin build that installs over the Flutter cutover build (ADR 81). Draft: installed by hand."
