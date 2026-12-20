@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_tab.dart' show LatestPhoto;
 import 'package:repsilon/account/framing.dart';
 import 'package:repsilon/account/progress_photos.dart';
+import 'package:repsilon/food/food_log.dart' show DirShelf, FoodLog;
 import 'package:repsilon/ui/components.dart' show VisualTile, widestWord;
 import 'package:repsilon/ui/theme.dart' show TextStyles;
 
@@ -365,8 +367,96 @@ void main() {
     expect(reframe(box, tall, whole, 9, Offset.zero).zoom, maxZoom);
   });
 
+  Rect partShown(Size image, Rect photo, Rect room) {
+    final s = photo.width / image.width;
+    final r = photo.intersect(room).shift(-photo.topLeft);
+    return Rect.fromLTRB(r.left / s, r.top / s, r.right / s, r.bottom / s);
+  }
+
+  test('every tile, whatever its shape, shows at least the part of the photo '
+      'the editor showed, and the 3:4 grid tile exactly that part', () {
+    const near = 1e-6;
+    final shapes = [
+      for (var a = 0.4; a <= 2.5; a += 0.05) a,
+      9 / 16,
+      3 / 4,
+      1.0,
+      4 / 3,
+      16 / 9,
+    ];
+    final steps = [for (var z = 1.0; z <= maxZoom; z += 0.25) z];
+    const pans = [-1.0, -0.5, 0.0, 0.5, 1.0];
+    for (final a in shapes) {
+      final image = Size(1000 * a, 1000);
+      for (final zoom in steps) {
+        for (final x in pans) {
+          for (final y in pans) {
+            final f = (x: x, y: y, zoom: zoom);
+            final part = framedPart(image, f);
+            for (var b = 0.5; b <= 3.0; b += 0.05) {
+              final box = Size(300 * b, 300);
+              final room = Offset.zero & box;
+              final r = framedRect(box, image, f);
+              final shown = partShown(image, r, room);
+              final what = 'photo $a, $f, box $b';
+              expect(
+                shown.left,
+                lessThanOrEqualTo(part.left + near),
+                reason: what,
+              );
+              expect(
+                shown.top,
+                lessThanOrEqualTo(part.top + near),
+                reason: what,
+              );
+              expect(
+                shown.right,
+                greaterThanOrEqualTo(part.right - near),
+                reason: what,
+              );
+              expect(
+                shown.bottom,
+                greaterThanOrEqualTo(part.bottom - near),
+                reason: what,
+              );
+              if (r.width >= box.width) {
+                expect(r.left, lessThanOrEqualTo(near), reason: what);
+                expect(
+                  r.right,
+                  greaterThanOrEqualTo(box.width - near),
+                  reason: what,
+                );
+              }
+              if (r.height >= box.height) {
+                expect(r.top, lessThanOrEqualTo(near), reason: what);
+                expect(
+                  r.bottom,
+                  greaterThanOrEqualTo(box.height - near),
+                  reason: what,
+                );
+              }
+            }
+            final grid = partShown(
+              image,
+              framedRect(const Size(90, 120), image, f),
+              Offset.zero & const Size(90, 120),
+            );
+            for (final (g, p) in [
+              (grid.left, part.left),
+              (grid.top, part.top),
+              (grid.right, part.right),
+              (grid.bottom, part.bottom),
+            ]) {
+              expect(g, closeTo(p, 1e-3), reason: 'grid, photo $a, $f');
+            }
+          }
+        }
+      }
+    }
+  });
+
   test('a framing is kept beside its photo in the group file, by name, and '
-      'goes when the photo goes', () async {
+      'goes when the app deletes the photo', () async {
     final shelf = Shelf().seeded();
     final album = shelf.album;
     final [old, _, newest] = album.of(null);
@@ -379,13 +469,151 @@ void main() {
     expect(shelf.album.framing(newest.file), tight);
     album.frame(newest.file, whole);
     expect(shelf.album.framing(newest.file), whole);
-    expect(await shelf.photos.delete(old), isTrue);
-    album.create('Legs');
+    expect(await album.remove(old), isTrue);
     expect(
       (jsonDecode(File(album.file.path).readAsStringSync())
           as Map<String, Object?>)['frames'],
       <String, Object?>{},
     );
+  });
+
+  test('a framing and a loose photo\'s group outlast a listing that comes '
+      'back empty, and a bad frames value loses only the framings', () async {
+    final shelf = Shelf().seeded();
+    final album = shelf.album;
+    final legs = album.create('Legs');
+    final newest = album.of(null).last;
+    final name = newest.file.uri.pathSegments.last;
+    const tight = (x: 0.5, y: -1.0, zoom: 2.0);
+    album.frame(newest.file, tight);
+    Map<String, Object?> json() =>
+        jsonDecode(album.file.readAsStringSync()) as Map<String, Object?>;
+    album.file.writeAsStringSync(
+      jsonEncode({
+        ...json(),
+        'photos': {name: legs.id},
+      }),
+    );
+    final empty = Directory('${shelf.dir.path}/no access')..createSync();
+    PhotoAlbum(
+      FoodLog(DirShelf(empty), shelf.photos.writer),
+      album.file,
+    ).create('Arms');
+    expect(json()['frames'], {
+      name: [0.5, -1.0, 2.0],
+    });
+    expect(json()['photos'], {name: legs.id});
+    expect(shelf.album.framing(newest.file), tight);
+    expect(shelf.album.of(legs.id), [newest]);
+
+    for (final bad in [
+      'tight',
+      [1, 2],
+    ]) {
+      album.file.writeAsStringSync(jsonEncode({...json(), 'frames': bad}));
+      final read = shelf.album;
+      expect(read.framing(newest.file), whole);
+      expect([for (final g in read.groups) g.name], ['Legs', 'Arms']);
+      expect(read.of(legs.id), [newest]);
+      read.create('Back');
+      expect(json()['photos'], {name: legs.id});
+      expect(
+        [
+          for (final g in json()['categories']! as List<Object?>)
+            (g! as Map<String, Object?>)['name'],
+        ],
+        ['Legs', 'Arms', 'Back'],
+      );
+      expect(await read.delete(read.groups.last.id), isTrue);
+    }
+  });
+
+  testWidgets('a wide photo framed with the screen reader\'s actions shows '
+      'at least its framed part in its group\'s tile', (tester) async {
+    await screen(tester);
+    final shelf = Shelf();
+    final album = shelf.album;
+    final legs = album.create('Legs');
+    const image = Size(213, 160);
+    await tester.runAsync(
+      () => album.add(legs.id, shelf.picked(width: 213), now),
+    );
+    await shelf.precache(tester);
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Legs, 1 photo'));
+    await settle(tester);
+    await tester.tap(find.byType(FramedPhoto));
+    await settle(tester);
+    await tester.tap(find.text('Frame'));
+    await settle(tester);
+    List<String?> actions() {
+      final node = tester.getSemantics(find.bySemanticsLabel('Framed photo'));
+      return [
+        for (final id in node.getSemanticsData().customSemanticsActionIds ?? [])
+          CustomSemanticsAction.getAction(id)!.label,
+      ];
+    }
+
+    void act(String label) {
+      final node = tester.semantics.find(find.bySemanticsLabel('Framed photo'));
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          CustomSemanticsAction(label: label),
+        ),
+      );
+    }
+
+    expect(actions(), ['Zoom in']);
+    for (var i = 0; i < 4; i++) {
+      act('Zoom in');
+      await tester.pump();
+    }
+    expect(
+      actions(),
+      unorderedEquals([
+        'Zoom in',
+        'Zoom out',
+        'Move up',
+        'Move down',
+        'Move left',
+        'Move right',
+      ]),
+    );
+    act('Move up');
+    await tester.pump();
+    Rect shownIn(Finder tile) {
+      final room = find.descendant(
+        of: tile,
+        matching: find.byType(FramedPhoto),
+      );
+      return partShown(
+        image,
+        tester.getRect(
+          find.descendant(of: room, matching: find.byType(RawImage)),
+        ),
+        tester.getRect(room),
+      );
+    }
+
+    final framed = shownIn(find.byType(FrameEditor));
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    final kept = shelf.album.framing(album.of(legs.id).single.file);
+    expect(kept.zoom, closeTo(math.pow(1.25, 4), 1e-9));
+    expect(kept.y, lessThan(0));
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+    final group = shownIn(find.byType(LatestPhoto));
+    expect(group.top, lessThanOrEqualTo(framed.top + 0.5));
+    expect(group.bottom, greaterThanOrEqualTo(framed.bottom - 0.5));
+    expect(group.left, lessThanOrEqualTo(framed.left + 0.5));
+    expect(group.right, greaterThanOrEqualTo(framed.right - 0.5));
+    expect(framed.height, lessThan(image.height - 1), reason: 'zoomed in');
   });
 
   testWidgets('a tall photo shows whole in its tile; Frame zooms it in, '

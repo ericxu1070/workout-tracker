@@ -35,6 +35,15 @@ Future<Shelf> _tall() async {
   return shelf;
 }
 
+/// A landscape photo in a group, framed at 2x from the middle.
+Future<Shelf> _wide() async {
+  final shelf = Shelf();
+  final album = shelf.album;
+  await album.add(album.create('Legs').id, shelf.picked(width: 213), now);
+  album.frame(album.of(1).single.file, (x: 0, y: 0, zoom: 2));
+  return shelf;
+}
+
 void main() {
   for (final (look, palette, width, scale) in _looks) {
     for (final (name, make) in [
@@ -105,6 +114,43 @@ void main() {
       await expectLater(
         find.byType(ProgressScreen),
         matchesGoldenFile('goldens/photos-frame-$look.png'),
+      );
+    });
+    testWidgets('photos-wide $look', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(width, 1100);
+      addTearDown(tester.view.reset);
+      final shelf = (await tester.runAsync(_wide))!;
+      await shelf.precache(tester);
+      await tester.pumpWidget(
+        host(
+          ProgressScreen(
+            album: shelf.album,
+            source: shelf.source,
+            now: () => now,
+            takenAt: (_) async => null,
+            onBack: () {},
+          ),
+          palette: palette,
+          scale: scale,
+        ),
+      );
+      await settle(tester);
+      await expectLater(
+        find.byType(ProgressScreen),
+        matchesGoldenFile('goldens/photos-wide-$look.png'),
+      );
+      await tester.tap(find.text('Legs'));
+      await settle(tester);
+      await tester.tap(find.byType(FramedPhoto));
+      await settle(tester);
+      await tester.tap(find.text('Frame'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      await expectLater(
+        find.byType(ProgressScreen),
+        matchesGoldenFile('goldens/photos-wide-frame-$look.png'),
       );
     });
   }

@@ -1,14 +1,15 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../ui/theme.dart';
 
-/// Where a progress photo sits in its tile, kept beside the photo and never
-/// written into it (ADR 104): [zoom] times the size that shows the whole
-/// photo, moved by [x] and [y], each from -1 to 1 across the room that zoom
-/// leaves past the tile's edges.
+/// Where a progress photo sits in the editor's [frameShape] outline, kept
+/// beside the photo and never written into it (ADR 107): [zoom] times the
+/// size that shows the whole photo, moved by [x] and [y], each from -1 to 1
+/// across the room that zoom leaves past the outline's edges.
 typedef Framing = ({double x, double y, double zoom});
 
 /// The whole photo, centered: every photo's framing until the user frames
@@ -16,6 +17,9 @@ typedef Framing = ({double x, double y, double zoom});
 const Framing whole = (x: 0.0, y: 0.0, zoom: 1.0);
 
 const maxZoom = 4.0;
+
+/// The shape a photo is framed in, the grid tile's.
+const frameShape = Size(3, 4);
 
 Framing wholeFraming(File _) => whole;
 
@@ -26,8 +30,9 @@ Framing clampFraming(Framing f) => (
   zoom: f.zoom.clamp(1.0, maxZoom),
 );
 
-/// Where [f] puts a photo of [image]'s size inside [box].
-Rect framedRect(Size box, Size image, Framing f) {
+/// Where [f] puts a photo of [image]'s size inside [box], a box of
+/// [frameShape].
+Rect _inFrame(Size box, Size image, Framing f) {
   final s =
       math.min(box.width / image.width, box.height / image.height) * f.zoom;
   final w = image.width * s;
@@ -40,11 +45,42 @@ Rect framedRect(Size box, Size image, Framing f) {
   );
 }
 
-/// [f] after a pinch or drag on a [box] showing a photo of [image]'s size:
-/// at [zoom] and moved by [moved].
+/// The part of a photo of [image]'s size, in its own pixels, that [f]
+/// shows in the editor.
+Rect framedPart(Size image, Framing f) {
+  final r = _inFrame(frameShape, image, f);
+  final s = r.width / image.width;
+  final shown = r.intersect(Offset.zero & frameShape).shift(-r.topLeft);
+  return Rect.fromLTRB(
+    shown.left / s,
+    shown.top / s,
+    shown.right / s,
+    shown.bottom / s,
+  );
+}
+
+/// Where [f] puts a photo of [image]'s size inside [box] of any shape: the
+/// [framedPart] fitted whole and centered, moved back where that would
+/// leave a gap the photo could fill.
+Rect framedRect(Size box, Size image, Framing f) {
+  final part = framedPart(image, f);
+  final s = math.min(box.width / part.width, box.height / part.height);
+  double at(double room, double length, double center) => length <= room
+      ? (room - length) / 2
+      : (room / 2 - center * s).clamp(room - length, 0.0);
+  return Rect.fromLTWH(
+    at(box.width, image.width * s, part.center.dx),
+    at(box.height, image.height * s, part.center.dy),
+    image.width * s,
+    image.height * s,
+  );
+}
+
+/// [f] after a pinch or drag on a [box] of [frameShape] showing a photo of
+/// [image]'s size: at [zoom] and moved by [moved].
 Framing reframe(Size box, Size image, Framing f, double zoom, Offset moved) {
   zoom = zoom.clamp(1.0, maxZoom);
-  final r = framedRect(box, image, (x: 0, y: 0, zoom: zoom));
+  final r = _inFrame(box, image, (x: 0, y: 0, zoom: zoom));
   double pan(double was, double by, double room) =>
       room <= 0 ? 0 : was + by * 2 / room;
   return clampFraming((
@@ -166,42 +202,85 @@ class _FrameEditorState extends State<FrameEditor> {
   Size? _image;
   var _zoom = 1.0;
 
+  Map<CustomSemanticsAction, VoidCallback> _actions(Size box) {
+    final image = _image;
+    if (image == null) return const {};
+    final f = widget.framing;
+    final r = _inFrame(box, image, f);
+    void to(double zoom, Offset moved) =>
+        widget.onChanged(reframe(box, image, f, zoom, moved));
+    final step = box.shortestSide / 4;
+    return {
+      if (f.zoom < maxZoom)
+        const CustomSemanticsAction(label: 'Zoom in'): () =>
+            to(f.zoom * 1.25, Offset.zero),
+      if (f.zoom > 1)
+        const CustomSemanticsAction(label: 'Zoom out'): () =>
+            to(f.zoom / 1.25, Offset.zero),
+      if (r.height > box.height && f.y > -1)
+        const CustomSemanticsAction(label: 'Move up'): () =>
+            to(f.zoom, Offset(0, -step)),
+      if (r.height > box.height && f.y < 1)
+        const CustomSemanticsAction(label: 'Move down'): () =>
+            to(f.zoom, Offset(0, step)),
+      if (r.width > box.width && f.x > -1)
+        const CustomSemanticsAction(label: 'Move left'): () =>
+            to(f.zoom, Offset(-step, 0)),
+      if (r.width > box.width && f.x < 1)
+        const CustomSemanticsAction(label: 'Move right'): () =>
+            to(f.zoom, Offset(step, 0)),
+    };
+  }
+
   @override
   Widget build(BuildContext context) => Center(
     child: AspectRatio(
-      aspectRatio: 3 / 4,
+      aspectRatio: frameShape.aspectRatio,
       child: LayoutBuilder(
-        builder: (context, c) => GestureDetector(
-          onScaleStart: (_) => _zoom = widget.framing.zoom,
-          onScaleUpdate: (d) {
-            if (_image case final image?) {
-              widget.onChanged(
-                reframe(
-                  c.biggest,
-                  image,
-                  widget.framing,
-                  _zoom * d.scale,
-                  d.focalPointDelta,
-                ),
-              );
-            }
-          },
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: ShapeDecoration(
-              shape: RoundedRectangleBorder(
-                borderRadius: const BorderRadius.all(Radius.circular(Radii.lg)),
-                side: BorderSide(
-                  color: RepsilonTheme.of(context).accent,
-                  width: Sizes.focusRing,
+        builder: (context, c) => Semantics(
+          container: true,
+          label: 'Framed photo',
+          customSemanticsActions: _actions(c.biggest),
+          child: GestureDetector(
+            onScaleStart: (_) => _zoom = widget.framing.zoom,
+            onScaleUpdate: (d) {
+              if (_image case final image?) {
+                widget.onChanged(
+                  reframe(
+                    c.biggest,
+                    image,
+                    widget.framing,
+                    _zoom * d.scale,
+                    d.focalPointDelta,
+                  ),
+                );
+              }
+            },
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: ShapeDecoration(
+                shape: RoundedRectangleBorder(
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(Radii.lg),
+                  ),
+                  side: BorderSide(
+                    color: RepsilonTheme.of(context).accent,
+                    width: Sizes.focusRing,
+                  ),
                 ),
               ),
-            ),
-            child: FramedPhoto(
-              widget.file,
-              framing: widget.framing,
-              radius: Radii.lg,
-              onSize: (s) => _image = s,
+              child: FramedPhoto(
+                widget.file,
+                framing: widget.framing,
+                radius: Radii.lg,
+                onSize: (s) {
+                  if (s == _image) return;
+                  _image = s;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) setState(() {});
+                  });
+                },
+              ),
             ),
           ),
         ),

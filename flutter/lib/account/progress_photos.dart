@@ -61,8 +61,9 @@ bool groupNameOk(List<PhotoGroup> groups, int? id, String name) =>
 /// Nothing is written until [sync], which the page runs as it opens.
 final class PhotoAlbum with ChangeNotifier {
   PhotoAlbum(this.photos, this.file) {
+    var json = <String, Object?>{};
     try {
-      final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+      json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
       _version = json['version'] as int? ?? 1;
       for (final c in json['categories']! as List<Object?>) {
         final m = c! as Map<String, Object?>;
@@ -72,6 +73,11 @@ final class PhotoAlbum with ChangeNotifier {
           in (json['photos']! as Map<String, Object?>).entries) {
         _of[key] = value! as int;
       }
+    } on Object {
+      _groups.clear();
+      _of.clear();
+    }
+    try {
       for (final MapEntry(:key, :value)
           in (json['frames'] as Map<String, Object?>? ?? {}).entries) {
         if (value case [final num x, final num y, final num zoom]) {
@@ -83,8 +89,6 @@ final class PhotoAlbum with ChangeNotifier {
         }
       }
     } on Object {
-      _groups.clear();
-      _of.clear();
       _frames.clear();
     }
   }
@@ -258,22 +262,36 @@ final class PhotoAlbum with ChangeNotifier {
     _save();
   }
 
+  /// Deletes [shot], and with it its framing and group.
+  Future<bool> remove(Meal shot) async {
+    final gone = await photos.delete(shot);
+    if (gone) _forget([shot]);
+    return gone;
+  }
+
   /// Deletes [id] with its photos and thumbnail; one whose photos could not
   /// all be deleted stays.
   Future<bool> delete(int id) async {
-    if (!await photos.deleteAll(of(id)) || !await clear(id)) return false;
+    final shots = of(id);
+    if (!await photos.deleteAll(shots) || !await clear(id)) return false;
     _groups.removeWhere((g) => g.id == id);
-    _save();
+    _forget(shots);
     return true;
   }
 
+  void _forget(List<Meal> shots) {
+    for (final f in [for (final s in shots) ...s.photos]) {
+      _frames.remove(_name(f));
+      _of.remove(_name(f));
+    }
+    _save();
+  }
+
   void _save() {
-    final shots = photos.meals();
-    final loose = {
-      for (final s in shots)
-        if (_folderOf(s).isEmpty) _name(s.file),
+    final grouped = {
+      for (final s in photos.shelf.items)
+        if (s.folder.isNotEmpty) _name(s.file),
     };
-    final kept = {for (final s in shots) _name(s.file)};
     file.parent.createSync(recursive: true);
     final tmp = File('${file.path}.tmp')
       ..writeAsStringSync(
@@ -284,11 +302,11 @@ final class PhotoAlbum with ChangeNotifier {
           ],
           'photos': {
             for (final MapEntry(:key, :value) in _of.entries)
-              if (loose.contains(key)) key: value,
+              if (!grouped.contains(key)) key: value,
           },
           'frames': {
             for (final MapEntry(:key, :value) in _frames.entries)
-              if (kept.contains(key)) key: [value.x, value.y, value.zoom],
+              key: [value.x, value.y, value.zoom],
           },
         }),
         flush: true,
@@ -549,7 +567,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final shot = _deleted;
     if (shot == null) return;
     _deleted = null;
-    unawaited(_album.photos.delete(shot));
+    unawaited(_album.remove(shot));
   }
 
   void _open(int i) {
@@ -1181,7 +1199,7 @@ class _Tile extends StatelessWidget {
         spacing: Space.xs,
         children: [
           AspectRatio(
-            aspectRatio: 3 / 4,
+            aspectRatio: frameShape.aspectRatio,
             child: Stack(
               fit: StackFit.expand,
               children: [
