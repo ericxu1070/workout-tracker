@@ -163,6 +163,7 @@ class _NumberFieldState extends State<NumberField> {
     return MergeSemantics(
       child: Semantics(
         label: widget.label,
+        identifier: widget.label,
         hint: widget.value.isEmpty && widget.placeholder.isNotEmpty
             ? widget.placeholder
             : null,
@@ -295,6 +296,7 @@ class _SearchFieldState extends State<SearchField> {
               child: MergeSemantics(
                 child: Semantics(
                   label: widget.label,
+                  identifier: widget.label,
                   textField: true,
                   child: GestureDetector(
                     onTap: _focus.requestFocus,

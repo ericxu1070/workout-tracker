@@ -5,9 +5,9 @@ description: "Drive the Repsilon Android app (debug build, dev.gzclp.tracker.deb
 
 # Verify Repsilon on a device
 
-Repsilon is an Android app (Jetpack Compose). The surface is the phone screen. This skill drives the debug build, `dev.gzclp.tracker.debug` ("Repsilon test"), which installs beside the release app with its own data. Every user action lands as one line in the app's event log, `files/gzclp-log.jsonl` in the debug app's private storage, so each step has a side effect to read back (`docs/log-format.md` is the line contract).
+Repsilon has Android builds in Kotlin and Flutter. The surface is the phone screen. This skill drives the debug build, `dev.gzclp.tracker.debug` ("Repsilon test"), which installs beside the release app with its own data. Every user action lands as one line in the app's event log, `files/gzclp-log.jsonl` in the debug app's private storage, so each step has a side effect to read back (`docs/log-format.md` is the line contract).
 
-The helper is `scripts/repsilon.py` in this folder (Python 3, standard library only). It finds a node by its text or content description in an `adb shell uiautomator dump`, taps its center, and saves the dump next to a screenshot and the new log lines. The app has no Compose test tags: text and content descriptions are the handles.
+The helper is `scripts/repsilon.py` in this folder (Python 3, standard library only). It finds a node by its text, content description or resource ID in an `adb shell uiautomator dump`, taps its center, and saves the dump next to a screenshot and the new log lines. Flutter exposes each number and search field’s spoken label as its resource ID.
 
 ```bash
 R=.claude/skills/verify-repsilon/scripts/repsilon.py
@@ -72,9 +72,9 @@ The helper's verbs:
 
 | Command | What it does |
 | --- | --- |
-| `$R tap <step> <handle>` | Dump the screen into `RUN/<step>.xml`, tap the first debug-app node whose text or content-desc equals `<handle>`. `~<regex>` matches by full regex (`~(?s)` lets `.` cross a newline). `@EditText` matches a clickable text field by class, for fields with no label; pick one with `--index N`. `--index N` picks a later match, `--scroll N` swipes up while looking, `--wait S` keeps looking for S seconds, `--optional` succeeds without a tap when the node never shows, `--any-app` matches outside the debug app. |
+| `$R tap <step> <handle>` | Dump the screen into `RUN/<step>.xml`, tap the first debug-app node whose text, content-desc or resource-id equals `<handle>`. `~<regex>` matches by full regex (`~(?s)` lets `.` cross a newline). `@EditText` matches a clickable text field by class, for fields with no label; pick one with `--index N`. `--index N` picks a later match, `--scroll N` swipes up while looking, `--wait S` keeps looking for S seconds, `--optional` succeeds without a tap when the node never shows, `--any-app` matches outside the debug app. |
 | `$R see <step> <handle>` | The same lookup, no tap: proves the node is on screen. |
-| `$R dump [step]` | Print every node with text or content-desc (`*` marks clickable). Read this when a handle is not found. |
+| `$R dump [step]` | Print every node with text, content-desc or resource-id (`*` marks clickable). Read this when a handle is not found. |
 | `$R type <text>` | Type into the focused field. |
 | `$R swipe` | Swipe the page up once. |
 | `$R key <KEYCODE>` | Send a key, such as `KEYCODE_ENTER` (the keyboard's Done on the last field). |
