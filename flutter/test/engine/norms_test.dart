@@ -5,7 +5,6 @@ import 'package:repsilon/engine/strength_norms.dart';
 import 'package:repsilon/log/standing.dart';
 import 'package:test/test.dart';
 
-import '../kotlin_app.dart';
 import 'cases.dart';
 
 const _tolerance = 1e-12;
@@ -29,14 +28,9 @@ Map<String, Object?>? _standing(Standing? s) => s == null
       };
 
 void main() {
-  test('strength_norms.dart is the table the Kotlin app ships', () {
-    expect(
-      strengthNorms,
-      File(
-        '$kotlinApp/src/main/resources/dev/gzclp/tracker/engine/strength-norms.txt',
-      ).readAsStringSync(),
-    );
-  }, skip: withoutKotlin);
+  test('strength_norms.dart is tool/strength-norms.txt', () {
+    expect(strengthNorms, File('tool/strength-norms.txt').readAsStringSync());
+  });
 
   replay('norms', _tolerance, (i) {
     final norm = Norms.of(i['female'] as bool, _lift(i['lift']));

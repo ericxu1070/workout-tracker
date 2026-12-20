@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
-TABLE = HERE / "../../app/src/main/assets/food/calories.json"
+TABLE = HERE / "../../flutter/assets/food/calories.json"
 SR = HERE / "build" / "usda" / "FoodData_Central_sr_legacy_food_csv_2018-04"
 
 DRINK_ZERO = [0, 10]

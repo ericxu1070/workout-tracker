@@ -157,7 +157,7 @@ Future<Map<String, Object?>> play(Map<String, Object?> input) async {
 
 void main() {
   final cases = (jsonDecode(
-    File('../oracle/cases/account.json').readAsStringSync(),
+    File('test/fixtures/cases/account.json').readAsStringSync(),
   ) as List).cast<Map<String, Object?>>();
 
   for (final c in cases) {

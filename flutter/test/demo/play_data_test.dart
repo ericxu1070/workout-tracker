@@ -28,7 +28,7 @@ import '../account/keep_fixtures.dart' as keep;
 import '../onboarding/harness.dart' show Rig, settle;
 import '../stretch_ui/harness.dart' show FakeCoach;
 
-const _fixtures = '../oracle/fixtures';
+const _fixtures = 'test/fixtures/logs';
 
 /// The fixture's clock: a Wednesday evening, Pacific time.
 final playNow = Stamp(Day(2026, 12, 16), 20 * 3600, -8 * 3600);

@@ -1,6 +1,6 @@
 # 30. The desktop dashboard is a read-only second reader of the log
 
-Status: Accepted
+Status: Superseded by ADR 108 (the cutover): the Qt desktop app was deleted
 
 ## Context
 

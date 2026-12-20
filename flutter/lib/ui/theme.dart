@@ -9,7 +9,7 @@ import '../log/kotlin.dart' show toFloat;
 /// widget may use. Colors are computed as the Kotlin app's `ui/Theme.kt`
 /// computes them, with Compose's arithmetic: 8-bit sRGB channels, float32
 /// math, and Oklab blends stored at half precision, so each token has the
-/// same ARGB as Kotlin's (`oracle/cases/palettes.json`).
+/// same ARGB as Kotlin's (`test/fixtures/cases/palettes.json`).
 final class Palette {
   Palette._(
     this.id,

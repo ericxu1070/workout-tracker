@@ -101,7 +101,7 @@ All data stays on the phone, except what you choose to back up to your account, 
 
 ## Screenshots
 
-Rendered by the Roborazzi screenshot test (`ScreenShots.kt`) from its demo data. Each screen in Dark and Blue with Performance motion, then in Liquid Glass with Loaded motion.
+These images were rendered from demo data by the Kotlin app's Roborazzi test before the cutover to Flutter (ADR 108). Each screen is in Dark and Blue with Performance motion, then in Liquid Glass with Loaded motion. The Flutter app's goldens live in `flutter/test/*/goldens`; `cd flutter && flutter test --update-goldens <test>` rerenders them.
 
 | Workout | Start or log | In progress | History week |
 | :---: | :---: | :---: | :---: |
@@ -129,36 +129,27 @@ More themes: the Workout tab in other modes and colors.
 | :---: | :---: | :---: | :---: | :---: |
 | <img src="docs/images/themes/dark-green.webp" width="150" alt="Workout tab in Dark with the Green color"> | <img src="docs/images/themes/dark-graphite.webp" width="150" alt="Workout tab in Dark with the Graphite color"> | <img src="docs/images/themes/light-graphite.webp" width="150" alt="Workout tab in Light with the Graphite color"> | <img src="docs/images/themes/light-orange.webp" width="150" alt="Workout tab in Light with the Orange color"> | <img src="docs/images/themes/dark-purple-glass.webp" width="150" alt="Workout tab in Dark with the Purple color and Liquid Glass"> |
 
-The desktop app (`desktop/`) reads the synced log, in the phone's themes and Liquid Glass:
+The desktop app is the Flutter Linux dashboard (`flutter/lib/desktop`). Run it with `cd flutter && flutter run -d linux`. It reads `~/GZCLP/gzclp-log.jsonl`, or the log you give as its first argument, in the live Omarchy theme. The image shows the earlier Qt app:
 
 <img src="docs/images/desktop.png" alt="Repsilon on the desktop: the Lifting tab with estimated 1RM, weekly volume, stalls, and workout charts under a frosted tab bar">
 
 ## Build
 
-Requirements: JDK 21 and an Android SDK with `platforms;android-35` and `build-tools;35.0.0`. The Gradle wrapper downloads Gradle itself.
+Requirements: Flutter (the version is pinned in `flutter/pubspec.yaml`; `mise use -g flutter@3.50.3`), JDK 21 and an Android SDK.
 
 ```bash
-eval "$(mise env -s bash)"            # sets ANDROID_HOME on this machine
-echo "sdk.dir=$ANDROID_HOME" > local.properties
-./gradlew testDebugUnitTest            # every unit, Robolectric, and Compose UI test
-./gradlew assembleDebug                # app/build/outputs/apk/debug/app-debug.apk
+cd flutter
+flutter pub get
+flutter test                           # every test
+flutter analyze
+dart format lib test tool
+flutter build apk --debug              # flutter/build/app/outputs/flutter-apk/app-debug.apk
+tools/check.sh <test files>            # from the repo root: format, analyze and the named tests in one call
 ```
 
-While developing, run the debug-variant tasks only. `./gradlew test` also runs `testReleaseUnitTest`, which compiles the app a second time; CI and the release build run it.
+Debug builds install as Repsilon test (`dev.gzclp.tracker.debug`) next to the release app, with their own data. Run `cd flutter && flutter run --debug`, or build and then `adb install -r build/app/outputs/flutter-apk/app-debug.apk`. To try one with your log, copy `gzclp-log.jsonl` from the sync folder into a new folder and pick that folder with Restore from a sync folder on the first screen. Picking the real sync folder makes the debug build write its test workouts into it.
 
-Debug builds install as Repsilon test (`dev.gzclp.tracker.debug`) next to the release app, with their own data (`./gradlew installDebug`). To try one with your log, copy `gzclp-log.jsonl` from the sync folder into a new folder and pick that folder with Restore from a sync folder on the first screen. Picking the real sync folder makes the debug build write its test workouts into it.
-
-Screenshots of every screen in every theme:
-
-```bash
-./gradlew recordRoborazziDebug -PgzclpShots=/path/to/shots
-```
-
-`-PgzclpFontScale=1.3` renders every screenshot at that system font size, to catch truncation. `-PgzclpMonkey=2000` lengthens `MonkeyTest`'s run, and `-PgzclpMonkeyShots=/path` saves every 20th screen of it.
-
-The debug build's `FormBench` activity plays one move full screen and times it (its class comment has the `adb shell am start` lines). `adb logcat -s FormBench` shows the first open split into reading the mesh (none for the pieces) and solving the move.
-
-For agents working in parallel worktrees: `tools/worktree-setup.sh` prepares a fresh worktree (Orca runs it from `orca.yaml`): it writes `local.properties`, installs the pre-push hook, then runs a test compile. `tools/emu.sh` gives each worktree its own emulator, at most `EMU_SLOTS` (default 2) at once:
+For agents working in parallel worktrees: `tools/worktree-setup.sh` prepares a fresh worktree (Orca runs it from `orca.yaml`): it installs the pre-push hook and runs `flutter pub get`, which also writes `flutter/android/local.properties`. `tools/emu.sh` gives each worktree its own emulator, at most `EMU_SLOTS` (default 2) at once:
 
 ```bash
 tools/emu.sh start    # boot this worktree's AVD (waits for a free slot), print its serial
@@ -187,7 +178,7 @@ On first launch, enter your 5-rep maxes and pick a program (see First run below)
 
 ## Release
 
-Pushing a tag like `v2.1` runs `.github/workflows/release.yml`: it builds the release APK signed with the release key, sets `versionName` from the tag and `versionCode` from the commit count through the `VERSION_NAME` and `VERSION_CODE` environment variables (so every later tag on `main` is a higher version; local builds keep the defaults, 2.0 and 2), and publishes a GitHub Release with the APK attached. Merging to `main` publishes nothing.
+Pushing a tag like `v2.1` runs `.github/workflows/release.yml`: it builds the Flutter app (`cd flutter && flutter build apk --release`) signed with the release key, sets `versionName` from the tag and `versionCode` from the commit count through the `VERSION_NAME` and `VERSION_CODE` environment variables (so every later tag on `main` is a higher version; local builds keep the defaults: the pubspec version name and versionCode 100002; the versionCode is 100000 plus the commit count, see `flutter/android/app/build.gradle.kts`), and publishes a GitHub Release with the APK attached. Merging to `main` publishes nothing.
 
 ```bash
 git tag v2.1 origin/main && git push origin v2.1
@@ -195,14 +186,14 @@ git tag v2.1 origin/main && git push origin v2.1
 
 The key lives in `~/.local/share/workout-tracker-release/` (keystore, password, notes) and in the repository's Actions secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD`. Back that folder up: Android installs an update only when it is signed with the same key, so a lost key means everyone uninstalls and starts over. To publish into another repo, set the repository variable `RELEASE_REPO` to `owner/name` and the secret `RELEASE_TOKEN` to a token that can write that repo's contents.
 
-To build a signed APK locally, set `RELEASE_KEYSTORE` to the keystore path and the three other variables to the same values, then run `./gradlew assembleRelease`. Without `RELEASE_KEYSTORE`, release builds are unsigned and debug builds are unchanged.
+To build a signed APK locally, set `RELEASE_KEYSTORE` to the keystore path and the three other variables to the same values, then run `cd flutter && flutter build apk --release`. Without `RELEASE_KEYSTORE`, release builds are unsigned and debug builds are unchanged.
 
 ## Install from a computer
 
 Enable USB debugging on the phone, connect it, then:
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r flutter/build/app/outputs/flutter-apk/app-debug.apk
 adb shell am start -n dev.gzclp.tracker/.MainActivity
 ```
 
@@ -220,15 +211,30 @@ Version 2 reads only version 2 logs. On first launch it sets an older local log 
 
 ## Layout
 
-- `engine/` holds the program table, the GZCLP progression, the 3-week cycle, the adaptive strength model, and the exercise, calisthenics, cardio, and strength norm catalogs as pure Kotlin.
-- `log/` holds the event log, its JSON codec, the state fold, commands that turn taps into events, calisthenics effective load scoring, per-exercise stats, weekly volume tracking, streaks, and water goals.
-- `sync/` mirrors the log into the shared folder.
-- `account/` holds the Supabase account: Google sign-in, the backup, lifts shared with friends, and Social.
-- `rest/` holds the rest alarm and its notifications.
-- `cardio/` holds the notification for the cardio session in progress.
-- `remind/` holds weekday-aware EMA habit reminders for weigh-in, meals, stretching, and water.
-- `food/` keeps meal photos in app-private storage, gallery export via MediaStore, on-device LiteRT food classification and calorie estimation, the foods you confirmed, and barcode lookups.
-- `form/` holds the 3D figure: its rig and skinned mesh, the pose and motion of each exercise and stretch, where each is felt, and the muscles each works.
-- `stretch/` holds 52 stretching moves, routines, the guided player's timing, and its spoken cues, tones, and haptics.
-- `ui/` holds the Compose screens (workouts, quick logs, cardio, water tracker canvas, guided stretching player, history, food log, Social, settings), the figure's renderer, and the light and dark palettes, one per color.
-- `desktop/` holds the standalone Qt6/QML desktop app, with Lifting, Cardio, Stretching, and Body tabs.
+The Flutter app is in `flutter/`. Its code is in `flutter/lib/`:
+
+- `main.dart` starts the app. `app/` holds the app model, the log file, the shell navigation and startup.
+- `engine/` holds the program table, the GZCLP progression, the 3-week cycle, plates, and the exercise, activity, MET and strength norm catalogs as pure Dart.
+- `log/` holds the event log, its codec, the state fold, the commands that turn taps into events, and per-exercise stats, streaks and goals.
+- `account/` holds the Supabase account: Google sign-in, the backup, and lifts shared with friends. `social/` holds the Social screens.
+- `home/` and `workout/` hold the Workout tab: the day's plan, the set rows, top sets, quick logs and the rest timer.
+- `exercises/` holds the exercise library, each lift's page and the body weight page. `strength_ui/` holds the percentile screens.
+- `history/` holds the week, month and all views.
+- `cardio/` holds the cardio screen and its math.
+- `stretch/` holds the stretching moves, routines, timing and spoken cues; `stretch_ui/` holds the player and its screens.
+- `food/` holds the on-device food classifier, calorie estimates, the foods you confirmed and barcode lookups; `food_ui/` holds the camera, the Food tab and the scan sheet.
+- `water/` holds the water cup and its screen.
+- `form/` holds the 3D figure: its rig and mesh, the pose of each exercise and stretch, and the muscles each works; `form_ui/` draws it.
+- `remind/` holds the weekday-aware habit reminders.
+- `settings/` holds the saved settings and the carry-over of the old Android preferences; `settings_ui/` holds the Settings pages and the program builder.
+- `onboarding/` holds the first-run setup.
+- `ui/` holds the shared components, formats, icons, the muscle map and the palettes.
+- `platform/` holds the calls into Android: alarms, home-screen widgets, links and sharing.
+- `demo/` holds the demo and play histories.
+- `desktop/` holds the Linux dashboard.
+
+Beside it, `flutter/android` and `flutter/ios` hold the platform glue (widgets, alarms, legacy preferences). `supabase/` holds the backend. `tools/` holds the scripts.
+
+## License
+
+Repsilon is released under the MIT License (see `LICENSE`). Third-party code, models and data keep their own licenses, listed in `NOTICE` and `flutter/assets/food/LICENSES.md`.

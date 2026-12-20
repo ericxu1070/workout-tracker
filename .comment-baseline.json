@@ -1,5 +1,4 @@
 {
- "gradlew.bat": 47,
  "supabase/migrations/20261128000000_accounts_backup_friends.sql": 76,
  "supabase/migrations/20261130000000_challenges.sql": 53
 }

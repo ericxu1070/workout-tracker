@@ -1,6 +1,6 @@
 # 17. The figure's bodies are baked from MakeHuman, faceless and refitted to the app's rig
 
-Status: Accepted
+Status: Superseded by ADR 108 (the cutover): tools/body-mesh.py and FigureBake.kt were deleted
 
 ## Context
 

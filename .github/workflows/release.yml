@@ -7,9 +7,13 @@ on:
 permissions:
   contents: write
 
+env:
+  RELEASE_CERT_SHA256: 6d42d94bc60939ecc83ba245b259215d4320315877333b7bbd3acc9c6d533a2e
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,9 +22,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Install Android platform
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
       - name: Build signed release APK
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -32,10 +37,13 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE"
           export VERSION_NAME="${GITHUB_REF_NAME#v}"
           export VERSION_CODE="$(git rev-list --count HEAD)"
-          ./gradlew --no-daemon test assembleRelease
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
-          mv app/build/outputs/apk/release/app-release.apk "plateline-$GITHUB_REF_NAME.apk"
+          cd flutter
+          flutter pub get
+          flutter build apk --release
           rm "$RELEASE_KEYSTORE"
+          mv build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/plateline-$GITHUB_REF_NAME.apk"
+      - name: Same package and key as every earlier release
+        run: tools/release-cert.sh "plateline-$GITHUB_REF_NAME.apk" dev.gzclp.tracker
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}

@@ -1,6 +1,6 @@
 # 31. Builds, CI and releases
 
-Status: Accepted
+Status: Superseded by ADR 108 (the cutover): the Kotlin app, its Gradle build and its CI jobs were deleted
 
 ## Context
 

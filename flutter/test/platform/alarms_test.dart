@@ -9,7 +9,6 @@ import 'package:repsilon/platform/alarms.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
 import 'package:repsilon/remind/habit.dart';
 
-import '../kotlin_app.dart';
 import '../workout/harness.dart' show gzclp;
 
 const _run = CardioRun(
@@ -277,17 +276,6 @@ void main() {
         ],
       );
     });
-
-    test('carries the Kotlin app\'s status bar marks', () {
-      for (final mark in ['rest', 'weight', 'meal', 'stretch', 'water']) {
-        final name = 'res/drawable/ic_stat_$mark.xml';
-        expect(
-          File('android/app/src/main/$name').readAsStringSync(),
-          File('$kotlinApp/src/main/$name').readAsStringSync(),
-          reason: name,
-        );
-      }
-    }, skip: withoutKotlin);
   });
 }
 

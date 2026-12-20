@@ -6,17 +6,7 @@ import 'package:repsilon/log/muscles.dart';
 import 'package:repsilon/ui/muscle_map.dart';
 import 'package:repsilon/ui/muscle_paths.dart';
 
-import '../kotlin_app.dart';
-
 void main() {
-  test('the paths are the Kotlin app\'s', () {
-    expect(
-      musclePaths,
-      File('$kotlinApp/src/main/resources/dev/gzclp/tracker/ui/muscles.txt')
-          .readAsStringSync(),
-    );
-  }, skip: withoutKotlin);
-
   test('every view keeps every region, each inside its box', () {
     final lines = musclePaths.split('\n').where((l) => l.isNotEmpty);
     for (final MapEntry(key: id, value: v) in bodyViews.entries) {
@@ -45,7 +35,7 @@ void main() {
   test('muscleAt picks what Kotlin picks at every sampled point, with no '
       'slop and with a finger\'s', () {
     final cases = jsonDecode(
-      File('../oracle/cases/muscle_at.json').readAsStringSync(),
+      File('test/fixtures/cases/muscle_at.json').readAsStringSync(),
     ) as List<Object?>;
     var points = 0;
     final wrong = <String>[];

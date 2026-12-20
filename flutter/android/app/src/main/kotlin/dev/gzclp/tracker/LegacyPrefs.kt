@@ -4,7 +4,7 @@ import android.content.Context
 import java.io.File
 
 /**
- * The Kotlin app's settings files, read for the Flutter app's one-time carry-over (`oracle/carryover.md`). Only read: a
+ * The Kotlin app's settings files, read for the Flutter app's one-time carry-over (`docs/carryover.md`). Only read: a
  * rollback reinstalls the Kotlin app, which reads them as they were.
  */
 object LegacyPrefs {

@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 
 typedef Input = Map<String, Object?>;
 
-/// Replays `oracle/cases/[name].json`: [run] must give each case's Kotlin
+/// Replays `test/fixtures/cases/[name].json`: [run] must give each case's Kotlin
 /// output. Integers, strings and booleans match exactly; a double matches
 /// within [tolerance] of the larger magnitude, and NaN matches NaN. A case in
 /// `[name]_changed.json`, the port's change on purpose (ADR 59), replaces the
@@ -24,7 +24,7 @@ void replay(
   List<Map<String, Object?>> read(File f) =>
       (jsonDecode(f.readAsStringSync()) as List<Object?>)
           .cast<Map<String, Object?>>();
-  final changedFile = File('../oracle/cases/${name}_changed.json');
+  final changedFile = File('test/fixtures/cases/${name}_changed.json');
   if (changedFile.existsSync() &&
       Platform.environment['CHANGED_CASES'] == 'write') {
     final lines = [
@@ -40,7 +40,7 @@ void replay(
   final changed = changedFile.existsSync()
       ? read(changedFile)
       : const <Map<String, Object?>>[];
-  final kotlin = read(File('../oracle/cases/$name.json'));
+  final kotlin = read(File('test/fixtures/cases/$name.json'));
   final mine = {for (final c in changed) jsonEncode(c['in'])};
   List<String> failed(Iterable<Map<String, Object?>> cases) => [
     for (final (i, c) in cases.indexed)
