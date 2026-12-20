@@ -17,13 +17,8 @@ cd "$top"
 
 block() { echo "pre-push check: $*" >&2; exit 2; }
 
-base="" best=""
-for b in kotlintodart main; do
-  git rev-parse -q --verify "origin/$b" >/dev/null || continue
-  n="$(git rev-list --count "origin/$b..HEAD")"
-  if [ -z "$best" ] || [ "$n" -lt "$best" ]; then base="$b" best="$n"; fi
-done
-[ -n "$base" ] || exit 0
+base=main
+git rev-parse -q --verify "origin/$base" >/dev/null || exit 0
 timeout 30 git fetch -q origin "$base" 2>/dev/null
 
 changed="$(git diff --name-only --diff-filter=d "origin/$base...HEAD")"

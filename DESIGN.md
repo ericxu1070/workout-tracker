@@ -1,6 +1,6 @@
 # Design rules
 
-Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Each one records a choice the owner made during the December 2026 design audit (#142 to #148, #181) or in the feedback after 3.5 (#187). The app's own tokens and components (`ui/Theme.kt`, `ui/Components.kt`, `ui/Sheets.kt`) stay the only source of color, type, spacing and controls.
+Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Each one records a choice the owner made during the December 2026 design audit (#142 to #148, #181) or in the feedback after 3.5 (#187). The app's own tokens and components (`flutter/lib/ui/theme.dart`, `flutter/lib/ui/components.dart` with `components/`, `flutter/lib/ui/sheets.dart`) stay the only source of color, type, spacing and controls.
 
 ## Rules
 
@@ -10,8 +10,8 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 2. **A rare or advanced feature moves behind Advanced. It is not deleted.** The main lists hold what most people use each week.
    Why: asked whether to remove the sync folder once accounts existed, the owner chose "keep it, hide it" (#153).
 
-3. **Anything seen many times a day moves with no overshoot: 98% of the way in about 210 ms, settled in about 450 ms.** Use `spring(dampingRatio = 1f, stiffness = 800f)` for a highlight or a thumb that follows a tap. The app carries no decorative motion.
-   Why: the owner accepted the motion pass's values in #147. The current-set highlight and the tab and segmented thumbs follow it (`ui/StepPill.kt`, `ui/Thumb.kt`). A thumb moved by a finger (a drag, or a swipe of the pages it switches) follows on a stiffer spring with a small overshoot and stretches with its speed, as in the Kotlin app; with Remove animations it does neither (ADR 43).
+3. **Anything seen many times a day moves with no overshoot: 98% of the way in about 210 ms, settled in about 450 ms.** Use `Motion.highlight` (`flutter/lib/ui/theme.dart`: damping ratio 1, stiffness 800) for a highlight or a thumb that follows a tap. The app carries no decorative motion.
+   Why: the owner accepted the motion pass's values in #147. The current-set highlight and the tab and segmented thumbs follow it (`flutter/lib/ui/step_pill.dart`, `flutter/lib/ui/thumb.dart`). A thumb moved by a finger (a drag, or a swipe of the pages it switches) follows on a stiffer spring with a small overshoot and stretches with its speed (`ThumbMotion`), as it did in the Kotlin app; with Remove animations it does neither (ADR 43).
 
 4. **Two controls that swap in one place fade. They never cut.** In over 120 ms, out over 80 ms, as the rest bar and "End workout" do. A page that replaces itself in place is not two controls, and it cuts: tapping a step under "Learn in this order" swaps the figure and the text where they are, and the row that was tapped stays where it was on screen.
    Why: the owner asked for the fade when it was offered in #147, and for the ladder step said "the ladder step should keep the ladder and animation in the same place" (#187, item 4).
@@ -33,13 +33,13 @@ Rules for anyone, person or agent, who adds or changes a screen in Repsilon. Eac
 6. **Screens slide; nothing zooms from the tap.** A pushed screen slides in from the side, and a sheet or a selector rises from the bottom. Nothing zooms in from the tap and nothing ripples.
    Why: the owner's feedback after 3.5 (#187, items 1 to 3; built in #194).
 
-7. **Back returns to the same place.** A screen keeps its scroll position and its state while another screen is pushed over it. `BackStack` saves each screen's state (`ui/BackStack.kt`), so a screen keeps what must survive in `rememberSaveable`, not in plain `remember`.
+7. **Back returns to the same place.** A screen keeps its scroll position and its state while another screen is pushed over it. `Pages` (`flutter/lib/app/pages.dart`) pushes each screen as a route over the one below, which stays mounted, so a screen keeps what must survive in its `State` or a `PageStorage` bucket (as `PageFrame` does), never in a value rebuilt when it returns.
    Why: History's Week and All came back at the top after a lift was opened from them, and the owner asked for them to be where they were (#187, items 6 and 7; built in #190).
 
-8. **A filter chip is solid with a small radius. It is never a pill and never glass.** Use `Radius.md` and a solid fill, as the Stretching move chips do (`AreaChip` in `ui/Stretch.kt`). Liquid Glass stays on cards, buttons, controls and the bars.
+8. **A filter chip is solid with a small radius. It is never a pill and never glass.** Use `FilterChip` (`flutter/lib/ui/components/chips.dart`, `Radii.md`, a solid fill), as the Stretching move chips do (`flutter/lib/stretch_ui/stretch_screen.dart`). Liquid Glass stays on cards, buttons, controls and the bars.
    Why: the owner asked for those chips to get a lower corner radius and to lose their frost, then chose to leave the rest of Liquid Glass as it is (#187, items 8, 9 and 11; built in #189). In the Flutter app the chip is `FilterChip` (`Radii.md`), and the only glass left is the muted tab bar (rule 10).
 
-9. **Corners come from the ladder, by role, and match the Kotlin app.** Kotlin's corners are `Radius` in `ui/Theme.kt`; the Flutter app's are `Radii` in `flutter/lib/ui/theme.dart`, the same names and values plus `xs` for chart marks. `flutter/test/ui/radii_test.dart` fails on a number anywhere else. Only what Kotlin draws with `CircleShape` is fully round (`StadiumBorder`): pills, progress tracks, the tab bar, the Track button and its bubbles, the one-line undo bar. A row or a group is never a capsule (`flutter/test/ui/group_corners_test.dart`). A surface inside another takes the outer radius minus the padding when that lands on the ladder; where the Kotlin app has the surface, its radius wins.
+9. **Corners come from the ladder, by role, as they did in the Kotlin app.** They are `Radii` in `flutter/lib/ui/theme.dart`, the Kotlin app's `Radius` names and values plus `xs` for chart marks. `flutter/test/ui/radii_test.dart` fails on a number anywhere else. Only what the Kotlin app drew with `CircleShape` is fully round (`StadiumBorder`): pills, progress tracks, the tab bar, the Track button and its bubbles, the one-line undo bar. A row or a group is never a capsule (`flutter/test/ui/group_corners_test.dart`). A surface inside another takes the outer radius minus the padding when that lands on the ladder; where the Kotlin app had the surface, its radius wins.
    Why: the owner found the 26 dp GymMane-like corners of ADR 42 made single rows into pills and asked for the Kotlin app's corners back (2026-12-14, ADR 68).
 
 | Token | dp | Used for |

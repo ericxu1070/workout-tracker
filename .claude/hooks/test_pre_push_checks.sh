@@ -31,13 +31,13 @@ run "$top" "git commit -m 'then git push it'"; expect "a commit message that nam
 tree clean HEAD; clean="$wt"
 run "$clean" "git push -u origin HEAD"; expect "this branch pushes" 0 $?
 
-base="$(git -C "$top" merge-base HEAD origin/kotlintodart)"
+base="$(git -C "$top" merge-base HEAD origin/main)"
 old="$(git -C "$top" rev-list -n1 "$base" -- flutter/lib | xargs -I{} git -C "$top" rev-parse {}~1)"
 tree stale "$old"; stale="$wt"
 echo "class Probe {}" >"$stale/flutter/lib/zz_probe.dart"
 git -C "$stale" add -A && git -C "$stale" commit -qm probe
-run "$stale" "cd $stale && git push origin HEAD"; expect "a branch behind the base's Flutter changes is stopped" 2 $? "git merge origin/kotlintodart"
-run "$stale" "git push -u origin HEAD 2>&1 | tail -n 3"; expect "a push piped into tail -n is still checked" 2 $? "git merge origin/kotlintodart"
+run "$stale" "cd $stale && git push origin HEAD"; expect "a branch behind the base's Flutter changes is stopped" 2 $? "git merge origin/main"
+run "$stale" "git push -u origin HEAD 2>&1 | tail -n 3"; expect "a push piped into tail -n is still checked" 2 $? "git merge origin/main"
 
 tree fmt HEAD; fmt="$wt"
 printf 'class   Probe{int x=1;}\n' >"$fmt/flutter/lib/zz_probe.dart"

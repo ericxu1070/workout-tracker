@@ -3,12 +3,12 @@ set -uo pipefail
 
 usage="usage: tools/tier.sh [--base <branch or ref>]
 Prints quick or normal, with the reason, for this worktree's change against origin/<base>
-(default kotlintodart; a ref with no origin/ copy, such as HEAD, is used as is). Committed,
+(default main; a ref with no origin/ copy, such as HEAD, is used as is). Committed,
 uncommitted and untracked files all count. Quick: at most 2 changed files, all screen or widget
 code under flutter/lib. Regenerated goldens (flutter/test/**/goldens/*.png) and pr-shots/ do not
 count. Exit 0 for quick, 1 for normal, 2 for a usage error."
 
-base=kotlintodart
+base=main
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) base="$2"; shift 2 ;;
