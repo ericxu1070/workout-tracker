@@ -76,10 +76,10 @@ Already analysed in `supabase/README.md` ("What guessing costs", "Free plan limi
 
 Nothing here was applied to the live project.
 
-1. **Decide M1 before any `db push --remote`.** Run `supabase db push --remote --dry-run` first: today it lists `20261204000000_push.sql`, and pushing installs `pg_net`, `pg_cron` and the hourly job. Risk of removing the file: none live (it never ran there). Risk of pushing it: the surface in M1 and L1.
+1. **M1**: decided 2026-12-20, delete the push migration from the repo (see "Live check 2026-12-20").
 2. **Dashboard checks the repo cannot see**: Authentication, Audit Logs, "Write audit logs to the database" off; Realtime, Settings, "Allow public access" off; Storage, no buckets (anon's empty list does not prove there are no private ones); Authentication, Rate Limits at their defaults or lower.
 3. **Before pushing this PR's migration**, in the SQL editor (read-only): `select has_table_privilege('postgres', 'auth.audit_log_entries', 'DELETE');` and `select count(*) from auth.audit_log_entries;`. If the first is false, the migration still applies and deletions still work, but they leave the audit rows: keep the dashboard setting off.
-4. **L2 (product call)**: whether to revoke the five challenge functions from `authenticated`.
+4. **L2**: decided 2026-12-20, drop challenges in a new migration (see "Live check 2026-12-20").
 
 ## Live check 2026-12-20
 
@@ -116,13 +116,7 @@ Live: none of it exists. No `pg_net`, no `pg_cron` and no `cron` schema, no push
 
 Does v4.0.0 call it: no. `flutter/lib` calls three RPCs (`request_friend` in `account/social.dart`, `delete_backup` and `delete_account` in `account/backup.dart`). Nothing in `flutter/lib` names `push_tokens`, a push function, `functions/v1`, Realtime or Storage.
 
-Recommendation: **drop**, before the next `db push --remote`. No client uses it, nothing of it is live, and while it sits in `migrations/` the push that ships the audit-log fix installs it too. The drop is a repo change only, in one PR:
-
-- `git rm supabase/migrations/20261204000000_push.sql supabase/tests/push_test.sql`
-- `supabase/tests/security_test.sql`: remove the three `push_tokens` grant rows (lines 55-57), the `private.push*` and `private.take_push_token()` names from the definer list (lines 91-92), and the `push_tokens` `policies_are` line (111).
-- `supabase/README.md`: delete "Push, unused", the `push_tokens` row of the grant table and the migration's mention under `migrations/`.
-- `supabase/smoke.sh` and `.claude/hooks/pre-push-checks.sh` also name the file: update them. ADR 96 and ADR 103 record history and stay as written; add a new ADR for the drop.
-- Then `supabase db push --remote --dry-run` must list only `20261220000000_delete_account_audit_log`.
+Decision (Eric, 2026-12-20): **delete** `supabase/migrations/20261204000000_push.sql` from the repo. It never ran live, so nothing is dropped there. The same change removes `supabase/tests/push_test.sql` and the push entries in `supabase/tests/security_test.sql` (grant rows at lines 55-57, the `private.push*` and `private.take_push_token()` names at 91-92, the `push_tokens` `policies_are` line at 111), the "Push, unused" section and `push_tokens` row in `supabase/README.md`, and the file's mentions in `supabase/smoke.sh` and `.claude/hooks/pre-push-checks.sh`. ADR 96 and ADR 103 record history and stay as written. Afterwards `supabase db push --remote --dry-run` lists only the migrations written after it.
 
 No live SQL is needed, since nothing of the migration is live.
 
@@ -138,17 +132,15 @@ No live SQL is needed, since nothing of the migration is live.
 
 Live matches the repo (`20261130000000_challenges.sql` revokes all, then grants `execute` to `authenticated`). Does v4.0.0 call any: no (`flutter/lib` greps for all five names find nothing).
 
-Recommendation: **revoke**. Challenges are gone from v4.0.0, `challenge_board` shows a member the names and scores of members who are not their friends, and these five are 5 of the 8 `authenticated_security_definer_function_executable` warnings below. A `grant` puts them back. Draft migration, not applied, e.g. `supabase/migrations/20261221000000_revoke_challenges.sql`:
+Decision (Eric, 2026-12-20): **drop** challenges, not only revoke them, in a new migration on branch `ericxu1070/supabase-drop-challenges`:
 
-```sql
-revoke execute on function public.start_challenge(text, date, integer, text, uuid[], text) from authenticated;
-revoke execute on function public.join_challenge(uuid) from authenticated;
-revoke execute on function public.leave_challenge(uuid) from authenticated;
-revoke execute on function public.my_challenges() from authenticated;
-revoke execute on function public.challenge_board(uuid) from authenticated;
-```
+- the five RPCs above;
+- the challenge-only helpers they call: `private.open_challenges(uuid)`, `private.lock_challenges(uuid)`, `private.friends(uuid, uuid)`, `private.zone_refused(text)`;
+- `private.challenge_members`, then `private.challenges`, with the two `refuse_when_full` triggers on them.
 
-The same PR changes `security_test.sql` lines 70-72 so `authenticated` may execute only `request_friend`, `delete_backup` and `delete_account`, and updates the README grant table and "Challenges, unused". `challenges_test.sql` calls the functions as `authenticated` and must switch to calling them as the owner, or be retired with the tables. Ship it after the M1 drop: if the push migration still ran later, its `create or replace` of `challenge_board` would keep the grant state but bring back the push code with it.
+Keep the function `private.refuse_when_full()`. It is created in `20261128000000_accounts_backup_friends.sql` and also guards `public.log_lines` and `public.lifts`: a plain `drop function` fails on those triggers, and `drop function ... cascade` would silently remove the database-full guard from both.
+
+The same PR removes `challenges_test.sql` and `challenges_full_test.sql`, the five names from `security_test.sql` (lines 70-72 and 90-93), and "Challenges, unused" and the five rows from `supabase/README.md`. Once merged, the migrations are applied live through the Supabase MCP. The revoke-only migration drafted here earlier is superseded and was removed.
 
 ### 5. Realtime, Storage, advisors
 
@@ -173,6 +165,5 @@ Only the dashboard shows these:
 
 ### Still open
 
-1. M1 (Eric): drop the push migration from the repo (recommended above) before the next `db push --remote`.
-2. L2 (Eric): revoke the five challenge functions (draft above), after M1.
-3. Dashboard: check the three settings in the table above.
+1. M1 and L2: decided above. Apply the merged migrations live through the Supabase MCP, then confirm with `list_migrations` and the security advisor (the five challenge functions should leave `authenticated_security_definer_function_executable`).
+2. Dashboard only: Authentication, Audit Logs, "Write audit logs to the database" off; Realtime, Settings, "Allow public access" off; Authentication, Rate Limits at defaults or lower.
