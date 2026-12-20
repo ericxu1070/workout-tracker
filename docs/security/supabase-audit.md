@@ -83,29 +83,24 @@ Nothing here was applied to the live project.
 
 ## Live check 2026-12-20
 
-Repo side only. The worker that ran this had no Supabase MCP server and no linked CLI, so no query reached the live project (ref `ievaikqxvgoljfxexldp`). Every live answer below is **pending**, with the read-only query that settles it. Repo facts are from `origin/main` at `539dc6443` (v4.0.0).
+Read-only checks of the live project (ref `ievaikqxvgoljfxexldp`) through the Supabase MCP: `select` queries, `list_migrations` and `get_advisors`, no writes. Repo facts are from `origin/main` at `539dc6443` (v4.0.0). Nothing was applied.
 
-### 1. Can `delete_account` delete audit rows live? (pending)
+### 1. Can `delete_account` delete audit rows live? Yes
 
-Run: `select has_table_privilege('postgres', 'auth.audit_log_entries', 'DELETE');`
+`select has_table_privilege('postgres', 'auth.audit_log_entries', 'DELETE');` returns `true`. The table is owned by `supabase_auth_admin` and holds 0 rows.
 
-What each answer means for `20261220000000_delete_account_audit_log.sql` (ADR 103): the function checks `has_table_privilege('auth.audit_log_entries', 'DELETE')` as its owner before the delete, so it cannot fail either way.
+So `20261220000000_delete_account_audit_log.sql` (ADR 103) takes its delete branch once pushed: account deletion removes every audit row whose payload names the caller. Today there is nothing to delete, which also suggests "Write audit logs to the database" is off; confirm in the dashboard (table below).
 
-- `true`: account deletion also removes every audit row whose payload names the caller. M2 is closed live once the migration is pushed.
-- `false`: the migration applies and account deletion still works, but it leaves the audit rows. M2 then rests only on "Write audit logs to the database" staying off (dashboard, below).
+### 2. Migration drift
 
-### 2. Migration drift (pending)
-
-`supabase/migrations/` on `origin/main`:
-
-| Version | Live, per the anon probes above |
+| Version | Live |
 |---|---|
-| `20261128000000_accounts_backup_friends` | applied (`lifts` answers 42501) |
-| `20261130000000_challenges` | applied (`my_challenges` answers 42501) |
-| `20261204000000_push` | not applied (`push_tokens` answers PGRST205) |
-| `20261220000000_delete_account_audit_log` | not applied (written after the probes) |
+| `20261128000000_accounts_backup_friends` | applied |
+| `20261130000000_challenges` | applied |
+| `20261204000000_push` | **not applied** |
+| `20261220000000_delete_account_audit_log` | **not applied** |
 
-Confirm with the MCP `list_migrations`, or `select version, name from supabase_migrations.schema_migrations order by version;`. Any remote version missing from this table is a migration the repo lacks: find where it came from before the next push.
+No remote migration is missing from the repo. A plain `supabase db push --remote` now would apply both unapplied files, so pushing the audit-log fix also installs the push migration (M1).
 
 ### 3. M1: keep or drop the push migration
 
@@ -117,73 +112,33 @@ What `20261204000000_push.sql` would create:
 - Triggers: `take_push_token` and `refuse_when_full` on `push_tokens`, `push_friendship` on `public.friendships`, `push_invites` and `push_join` on `private.challenge_members`.
 - Cron job: `push-ended-challenges`, hourly at minute 5.
 
-Rows: pending. The anon probe says `push_tokens` does not exist live, so the expected answer is "no objects, no rows". Run:
-
-```sql
-select to_regclass('public.push_tokens') as push_tokens, to_regclass('private.push_sent') as push_sent;
-select extname from pg_extension where extname in ('pg_net', 'pg_cron');
-select count(*) from information_schema.columns
-  where table_schema = 'private' and table_name = 'challenges' and column_name = 'end_pushed';
-```
-
-Run the row counts only if those find the objects: `select count(*) from public.push_tokens;`, `select count(*) from private.push_sent;`, and `select count(*) from cron.job where jobname = 'push-ended-challenges';`.
+Live: none of it exists. No `pg_net`, no `pg_cron` and no `cron` schema, no push tables or functions, no push triggers on `friendships`. So there are no rows to lose.
 
 Does v4.0.0 call it: no. `flutter/lib` calls three RPCs (`request_friend` in `account/social.dart`, `delete_backup` and `delete_account` in `account/backup.dart`). Nothing in `flutter/lib` names `push_tokens`, a push function, `functions/v1`, Realtime or Storage.
 
-Recommendation: **drop**. No client uses it, it never reached the cloud, and while it sits in `migrations/` the next `db push --remote` (the one that ships `20261220000000_delete_account_audit_log.sql`) installs it too. Drop it from the repo before that push, in one PR:
+Recommendation: **drop**, before the next `db push --remote`. No client uses it, nothing of it is live, and while it sits in `migrations/` the push that ships the audit-log fix installs it too. The drop is a repo change only, in one PR:
 
 - `git rm supabase/migrations/20261204000000_push.sql supabase/tests/push_test.sql`
-- `supabase/tests/security_test.sql`: remove the three `push_tokens` grant rows (lines 55-57), the five `private.push*` and `private.take_push_token()` names from the definer list (lines 91-92), and the `push_tokens` `policies_are` line (111).
+- `supabase/tests/security_test.sql`: remove the three `push_tokens` grant rows (lines 55-57), the `private.push*` and `private.take_push_token()` names from the definer list (lines 91-92), and the `push_tokens` `policies_are` line (111).
 - `supabase/README.md`: delete "Push, unused", the `push_tokens` row of the grant table and the migration's mention under `migrations/`.
-- Check `supabase/smoke.sh`, `.claude/hooks/pre-push-checks.sh`, ADR 96 and ADR 103, which name the file or `take_push_token`. An ADR records history and stays as written; add a new ADR for the drop.
+- `supabase/smoke.sh` and `.claude/hooks/pre-push-checks.sh` also name the file: update them. ADR 96 and ADR 103 record history and stay as written; add a new ADR for the drop.
 - Then `supabase db push --remote --dry-run` must list only `20261220000000_delete_account_audit_log`.
 
-No live SQL is needed if check 3 finds nothing. If it does find the objects (the migration ran after all), this migration removes them; draft only, not run:
-
-```sql
-select cron.unschedule('push-ended-challenges');
-drop trigger if exists push_friendship on public.friendships;
-drop trigger if exists push_invites on private.challenge_members;
-drop trigger if exists push_join on private.challenge_members;
-drop table if exists public.push_tokens;
-drop table if exists private.push_sent;
-drop function if exists private.take_push_token(), private.push(jsonb), private.push_friendship(),
-  private.push_invites(), private.push_join(), private.push_ended();
-alter table private.challenges drop column if exists end_pushed;
-drop extension if exists pg_cron;
-drop extension if exists pg_net;
-```
-
-That case also needs `public.challenge_board(uuid)` restored to its `20261130000000_challenges.sql` body, and `private.board(uuid)` dropped after it.
+No live SQL is needed, since nothing of the migration is live.
 
 ### 4. L2: the five challenge RPCs
 
-| Function | Repo grant (`20261130000000_challenges.sql`) | Live grant |
-|---|---|---|
-| `start_challenge(text, date, integer, text, uuid[], text)` | `authenticated` only | pending |
-| `join_challenge(uuid)` | `authenticated` only | pending |
-| `leave_challenge(uuid)` | `authenticated` only | pending |
-| `my_challenges()` | `authenticated` only | pending (anon refused, 42501) |
-| `challenge_board(uuid)` | `authenticated` only | pending |
+| Function | `anon` | `authenticated` | `PUBLIC` |
+|---|---|---|---|
+| `start_challenge(text, date, integer, text, uuid[], text)` | no | EXECUTE | no |
+| `join_challenge(uuid)` | no | EXECUTE | no |
+| `leave_challenge(uuid)` | no | EXECUTE | no |
+| `my_challenges()` | no | EXECUTE | no |
+| `challenge_board(uuid)` | no | EXECUTE | no |
 
-Each is created, then `revoke all ... from public, anon, authenticated` and `grant execute ... to authenticated`. Run:
+Live matches the repo (`20261130000000_challenges.sql` revokes all, then grants `execute` to `authenticated`). Does v4.0.0 call any: no (`flutter/lib` greps for all five names find nothing).
 
-```sql
-select p.oid::regprocedure as fn,
-       has_function_privilege('anon', p.oid, 'EXECUTE') as anon,
-       has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated,
-       exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-               where a.grantee = 0 and a.privilege_type = 'EXECUTE') as public
-from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-where n.nspname = 'public'
-  and p.proname in ('start_challenge', 'join_challenge', 'leave_challenge', 'my_challenges', 'challenge_board');
-```
-
-Expected: anon false, authenticated true, public false.
-
-Does v4.0.0 call any: no (`flutter/lib` greps for all five names find nothing).
-
-Recommendation: **revoke**. Challenges are gone from v4.0.0, and `challenge_board` shows a member the names and scores of members who are not their friends. A `grant` puts them back. Draft migration, not applied, e.g. `supabase/migrations/20261221000000_revoke_challenges.sql`:
+Recommendation: **revoke**. Challenges are gone from v4.0.0, `challenge_board` shows a member the names and scores of members who are not their friends, and these five are 5 of the 8 `authenticated_security_definer_function_executable` warnings below. A `grant` puts them back. Draft migration, not applied, e.g. `supabase/migrations/20261221000000_revoke_challenges.sql`:
 
 ```sql
 revoke execute on function public.start_challenge(text, date, integer, text, uuid[], text) from authenticated;
@@ -193,27 +148,31 @@ revoke execute on function public.my_challenges() from authenticated;
 revoke execute on function public.challenge_board(uuid) from authenticated;
 ```
 
-The same PR changes `security_test.sql` lines 70-72 so `authenticated` may execute only `request_friend`, `delete_backup` and `delete_account`, and updates the README grant table and "Challenges, unused". `challenges_test.sql` calls the functions as `authenticated` and must switch to calling them as the owner, or be retired with the tables. Ship it after M1, so the push migration cannot replace `challenge_board` and keep its grant.
+The same PR changes `security_test.sql` lines 70-72 so `authenticated` may execute only `request_friend`, `delete_backup` and `delete_account`, and updates the README grant table and "Challenges, unused". `challenges_test.sql` calls the functions as `authenticated` and must switch to calling them as the owner, or be retired with the tables. Ship it after the M1 drop: if the push migration still ran later, its `create or replace` of `challenge_board` would keep the grant state but bring back the push code with it.
 
-### 5. Realtime, Storage, advisors (pending)
+### 5. Realtime, Storage, advisors
 
-Read-only, by SQL or MCP:
-
-- Publications: `select * from pg_publication_tables;`. Expected: no `public` or `private` table (`security_test.sql` pins this locally).
-- Buckets: `select id, public from storage.buckets;`. Expected: none. Anon's empty list cannot show private buckets.
-- Advisors: MCP `get_advisors` with type `security` and type `performance`, or Dashboard, Advisors, Security Advisor and Performance Advisor.
+- Publications: `pg_publication_tables` has 0 rows. The `supabase_realtime` publication exists and is empty, so no table streams changes.
+- Buckets: `storage.buckets` has 0 rows, private ones included.
+- Security advisor:
+  - `rls_enabled_no_policy`, INFO, 4: `private.challenge_members`, `private.challenges`, `private.code_misses`, `private.log_usage`. Intended: `private` is closed to the API roles and only definer functions reach it.
+  - `authenticated_security_definer_function_executable`, WARN, 8: `request_friend`, `delete_backup`, `delete_account` (used by the app, by design) and the five challenge functions (L2).
+  - `auth_leaked_password_protection`, WARN, 1: off. No effect while email sign-in is off (only Google can sign in); turn it on if email sign-in ever returns.
+- Performance advisor:
+  - `no_primary_key`, INFO, 1: `private.code_misses`.
+  - `multiple_permissive_policies`, WARN, 2: `public.lifts`, `public.profiles`. Each query evaluates every permissive policy for the role and action; merging them into one policy per action is a later performance change, not a security one.
 
 Only the dashboard shows these:
 
 | Setting | Dashboard path | Want |
 |---|---|---|
-| Audit log to database | Authentication, Audit Logs, "Write audit logs to the database" | off (essential if check 1 is false) |
+| Audit log to database | Authentication, Audit Logs, "Write audit logs to the database" | off (0 rows live suggests it is) |
 | Realtime public access | Realtime, Settings, "Allow public access" | off |
 | Auth rate limits | Authentication, Rate Limits | defaults or lower |
-| Sign-in providers | Authentication, Sign In / Providers | Google only (the anon probe above already confirms) |
+| Leaked password protection | Authentication, Attack Protection | on only if email sign-in returns |
 
 ### Still open
 
-1. Run checks 1 to 5 against the live project, with read-only SQL or the Supabase MCP, and fill in the pending answers here.
-2. M1: drop the push migration from the repo (recommended above) before the next `db push --remote`.
-3. L2: revoke the five challenge functions (draft above), after M1.
+1. M1 (Eric): drop the push migration from the repo (recommended above) before the next `db push --remote`.
+2. L2 (Eric): revoke the five challenge functions (draft above), after M1.
+3. Dashboard: check the three settings in the table above.
