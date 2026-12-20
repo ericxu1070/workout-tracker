@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -48,6 +49,30 @@ final class FakeMediaStore {
 
   /// Whether every list fails, as a busy media provider can.
   var failList = false;
+
+  /// Photos the Photo Picker can return, by content URI, and their bytes;
+  /// one removed is gone from the phone.
+  final phone = <String, List<int>>{};
+
+  /// What the picker returns next.
+  var pickable = <String>[];
+
+  /// URIs the app holds read access to, and those Android refuses to keep.
+  final held = <String>{};
+  final refuse = <String>{};
+  final released = <String>[];
+
+  /// URIs whose open fails on the channel, as a revoked grant can.
+  final broken = <String>{};
+
+  /// URIs whose copy fails though they open, as a full disk would.
+  final failCopy = <String>{};
+
+  /// What every copy waits for before it writes.
+  Completer<void>? stall;
+
+  /// Done once a copy has begun.
+  final copying = Completer<void>();
 
   /// Names an insert fails on, as a full disk would.
   final failInsert = <String>{};
@@ -166,6 +191,33 @@ final class FakeMediaStore {
               : [...bytes, timeMark],
         );
         return args['out'];
+      case 'pickPhotos':
+        return pickable;
+      case 'linkOpen':
+        final uri = args['uri']! as String;
+        if (broken.contains(uri)) {
+          throw PlatformException(code: 'SecurityException');
+        }
+        return phone.containsKey(uri);
+      case 'linkCopy':
+        if (!copying.isCompleted) copying.complete();
+        await stall?.future;
+        final uri = args['uri']! as String;
+        final bytes = phone[uri];
+        if (bytes == null || failCopy.contains(uri)) {
+          throw PlatformException(code: 'IllegalStateException');
+        }
+        File(args['out']! as String).writeAsBytesSync(bytes);
+        return args['out'];
+      case 'linkHold':
+        final uri = args['uri']! as String;
+        if (refuse.contains(uri)) return false;
+        return held.add(uri) || true;
+      case 'linkRelease':
+        final uri = args['uri']! as String;
+        held.remove(uri);
+        released.add(uri);
+        return null;
       case 'galleryAccess':
         return access.name;
       case 'askGalleryAccess':
