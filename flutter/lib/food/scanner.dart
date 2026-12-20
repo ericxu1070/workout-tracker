@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 sealed class ScanResult {
@@ -45,9 +46,11 @@ abstract final class Scanner {
       return formats == null
           ? ScanCode(digits(raw, upcE: r['upcE'] == true))
           : ScanCode(raw, r['format'] as String?);
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      debugPrint('Scanner could not start: ${e.code} ${e.message}');
       return const ScanCannotStart();
-    } on MissingPluginException {
+    } on MissingPluginException catch (e) {
+      debugPrint('Scanner could not start: $e');
       return const ScanCannotStart();
     }
   }

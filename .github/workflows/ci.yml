@@ -29,6 +29,7 @@ jobs:
       kotlin: ${{ steps.c.outputs.kotlin }}
       database: ${{ steps.c.outputs.database }}
       ios: ${{ steps.c.outputs.ios }}
+      android: ${{ steps.c.outputs.android }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,6 +48,9 @@ jobs:
           ios=true
           if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qE '^flutter/|^\.github/workflows/ci\.yml$'; then ios=false; fi
           echo "ios=$ios" | tee -a "$GITHUB_OUTPUT"
+          android=true
+          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qE '^flutter/android/|^flutter/pubspec\.(yaml|lock)$|^tools/(check-release-keep|playtest-apk)\.sh$|^\.github/workflows/ci\.yml$'; then android=false; fi
+          echo "android=$android" | tee -a "$GITHUB_OUTPUT"
 
   flutter:
     name: flutter (${{ matrix.shard }})
@@ -102,6 +106,29 @@ jobs:
           mkdir -p ~/.gradle/init.d && cp ../tools/gradle-mirror.init.gradle ~/.gradle/init.d/
           flutter build apk --config-only
           cd android && ./gradlew --console=plain :app:testDebugUnitTest
+
+  release-keep:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Release playtest APK, shrunk by R8
+        run: |
+          mkdir -p ~/.gradle/init.d && cp tools/gradle-mirror.init.gradle ~/.gradle/init.d/
+          tools/playtest-apk.sh release
+      - name: R8 kept what ML Kit loads by reflection
+        run: tools/check-release-keep.sh
 
   linux:
     runs-on: ubuntu-latest
