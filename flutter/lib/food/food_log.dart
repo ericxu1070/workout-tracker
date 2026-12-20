@@ -190,13 +190,14 @@ final class FoodLog extends ChangeNotifier {
 
   /// Reads the photos again, as after one is deleted or moved elsewhere.
   /// A failed read keeps the photos as they were.
-  Future<void> load() async {
+  Future<bool> load() async {
     try {
       await shelf.refresh();
     } on Object {
-      return;
+      return false;
     }
     notifyListeners();
+    return true;
   }
 
   /// [at], or the first second after it that no meal holds.

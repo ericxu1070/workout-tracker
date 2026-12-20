@@ -6,7 +6,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../food/food_log.dart';
-import '../food/gallery.dart' show Gallery, bodyFolder, folderName;
+import '../food/gallery.dart'
+    show Gallery, GalleryAccess, bodyFolder, folderName;
 import '../food_ui/meal_sheet.dart' show MealPhoto;
 import '../food_ui/photos.dart' as picker;
 import '../log/time.dart';
@@ -134,6 +135,31 @@ final class PhotoAlbum with ChangeNotifier {
       }
     }
     if (changed) _save();
+  }
+
+  /// Lists [photos] again, then forgets the framings and groups of photos
+  /// deleted outside the app, but only from a listing known complete: the
+  /// gallery's with full access, read and not empty (ADR 107).
+  Future<void> load() async {
+    final shelf = photos.shelf;
+    final full =
+        shelf is LinkedShelf &&
+        await shelf.gallery.access().then(
+          (a) => a == GalleryAccess.full,
+          onError: (_) => false,
+        );
+    if (!await photos.load() || !full || _renaming) return;
+    if (photos.shelf.items.isEmpty) return;
+    final keep = {
+      for (final s in photos.shelf.items) _name(s.file),
+      if (shelf.shown.existsSync())
+        for (final f in shelf.shown.listSync(recursive: true))
+          if (f is File) _name(f),
+    };
+    final before = _frames.length + _of.length;
+    _frames.removeWhere((k, _) => !keep.contains(k));
+    _of.removeWhere((k, _) => !keep.contains(k));
+    if (_frames.length + _of.length != before) _save();
   }
 
   int get _next => _groups.fold(0, (m, g) => math.max(m, g.id)) + 1;
@@ -423,7 +449,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     super.initState();
     _album.sync();
     _album.photos.addListener(_changed);
-    unawaited(_album.photos.load());
+    unawaited(_album.load());
   }
 
   @override
@@ -1006,10 +1032,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 when top && _album.photos.meals().isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: Space.xxl),
-                child: picker.GalleryAccessNote(
-                  g,
-                  onChanged: _album.photos.load,
-                ),
+                child: picker.GalleryAccessNote(g, onChanged: _album.load),
               ),
           ] else ...[
             if (picked == null && _shots.length >= 2) ...[
