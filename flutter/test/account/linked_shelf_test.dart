@@ -94,6 +94,57 @@ void main() {
     expect(find.text('Remove'), findsOneWidget);
   });
 
+  testWidgets('Choose photo adds every picked photo it can copy and says how '
+      'many it could not', (tester) async {
+    await screen(tester);
+    final store = FakeMediaStore();
+    final dir = Directory.systemTemp.createTempSync('linked');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final g = store.gallery;
+    final album = PhotoAlbum(
+      FoodLog(
+        LinkedShelf(
+          GalleryShelf(g, g.body, Directory('${dir.path}/scratch'), deep: true),
+          g,
+          copies: DirShelf(Directory('${dir.path}/progress/copies')),
+          shown: Directory('${dir.path}/progress/$linkedFolder'),
+          file: File('${dir.path}/progress/$linksFile'),
+        ),
+        const SyncWriter(),
+      ),
+      File('${dir.path}/progress/$categoriesFile'),
+    );
+    final uris = [
+      for (final i in [41, 42, 43])
+        '${_local.substring(0, _local.length - 2)}$i',
+    ];
+    store
+      ..phone.addAll({
+        for (final u in uris) u: [1],
+      })
+      ..failCopy.addAll(uris.skip(1))
+      ..pickable = uris;
+    await tester.pumpWidget(
+      host(
+        ProgressScreen(
+          album: album,
+          source: FakePhotos(),
+          gallery: g,
+          now: () => now,
+          takenAt: (_) async => null,
+          onBack: () {},
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Add photo'));
+    await settle(tester);
+    await tester.tap(find.text('Choose photo').last);
+    await settle(tester);
+    expect(album.photos.meals(), hasLength(1));
+    expect(find.text('2 photos not added.'), findsOneWidget);
+  });
+
   test('a photo picked on this phone links; a cloud-only one copies', () {
     expect(onPhone(_local), isTrue);
     expect(
@@ -354,6 +405,28 @@ void main() {
       await load(album);
       expect(stray.where((f) => f.existsSync()), isEmpty);
       expect(shot.file.readAsBytesSync(), [1]);
+    });
+
+    test('copies stay when links.json did not read or is missing, after '
+        'a restart too', () async {
+      final kept =
+          File(
+              '${dir.path}/progress/$linkedFolder/Front/20200101T000000-0800.jpg',
+            )
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync([5]);
+      final part = File('${kept.path}.part')..writeAsBytesSync([6]);
+      linksJson().writeAsStringSync('{"links": [');
+      store.phone[_local] = [1];
+      final a = open();
+      await a.pick(null, picked([1]), _local, now);
+      await load(a);
+      await load(open());
+      expect(kept.readAsBytesSync(), [5]);
+      expect(part.existsSync(), isFalse);
+      linksJson().deleteSync();
+      await load(open());
+      expect(kept.readAsBytesSync(), [5]);
     });
 
     test('a group renamed while a link\'s first copy is written keeps the '

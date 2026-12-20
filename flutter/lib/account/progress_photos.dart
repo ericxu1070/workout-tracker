@@ -508,12 +508,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
         ];
       }
       final picked = <({File file, String? uri})>[];
+      var failed = 0;
       for (final (i, uri) in (await g.pick()).indexed) {
         final f = _album.photos.shelf.scratch('picked-$i.jpg');
         if (f.existsSync()) f.deleteSync();
         if (!await g.open(uri)) continue;
-        await g.copy(uri, f);
+        try {
+          await g.copy(uri, f);
+        } on Object {
+          failed++;
+          continue;
+        }
         picked.add((file: f, uri: uri));
+      }
+      if (failed > 0 && mounted) {
+        _say(
+          failed == 1 ? 'Photo not added.' : '$failed photos not added.',
+          bad: true,
+        );
       }
       return picked;
     } on Object {

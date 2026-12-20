@@ -51,7 +51,12 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     required this.shown,
     required this.file,
   }) {
-    if (!file.existsSync()) return;
+    if (!file.existsSync()) {
+      _sweeps =
+          !shown.existsSync() ||
+          shown.listSync(recursive: true).whereType<File>().isEmpty;
+      return;
+    }
     try {
       final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
       _links = [
@@ -67,8 +72,10 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         for (final u in json['gone'] as List<Object?>? ?? const [])
           if (u case final String uri) uri,
       ]);
+      _sweeps = json['keepStrays'] != true;
     } on Object {
       _links = [];
+      _sweeps = false;
       file.renameSync(
         '${file.path}.bad-${DateTime.now().millisecondsSinceEpoch}',
       );
@@ -83,6 +90,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
   var _links = <_Link>[];
   final _gone = <String>{};
   Future<void>? _checking;
+  var _sweeps = true;
 
   File _shown(_Link l) => File(
     l.folder.isEmpty
@@ -139,7 +147,10 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     if (!shown.existsSync()) return;
     final named = {for (final l in _links) _shown(l).path};
     for (final f in shown.listSync(recursive: true).whereType<File>()) {
-      if (!named.contains(f.path)) f.deleteSync();
+      if (named.contains(f.path)) continue;
+      if (_sweeps || f.path.endsWith('.part') || f.path.endsWith('.raw')) {
+        f.deleteSync();
+      }
     }
   }
 
@@ -282,6 +293,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
             for (final u in _gone)
               if (_links.any((l) => l.uri == u)) u,
           ],
+          if (!_sweeps) 'keepStrays': true,
         }),
         flush: true,
       );
