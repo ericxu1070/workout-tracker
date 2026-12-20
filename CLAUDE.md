@@ -10,6 +10,14 @@ Every failed CI run emails Eric, so push a branch only once it passes what CI ru
 - The whole suite takes about 25 minutes on a 12-thread Linux desktop, and slows every other build while it runs. Agents that share a machine take turns: `cd flutter && flock /tmp/repsilon-full-suite.lock flutter test`.
 - If CI fails on a test your change did not touch, do not push again or re-run the job to get a green run. Reproduce it locally (`flutter test <that file>`, a few times), then fix the test or report it as flaky with the run link.
 
+## Review by path
+
+`tools/review-gate.sh` says whether a change needs an independent reviewer (ADR 109). It prints `review` when the change touches a path in `.github/protected-paths` (Supabase migrations, code that stores the user's data and photos, release and CI), and `green` otherwise. CI posts the same verdict as the `independent-review` status on the PR head: `success` for green, `pending` for review.
+
+- `green`: merge on green CI. No reviewer worker.
+- `review`: a worker that did not write the PR reviews its exact head, then signs off with `gh api -X POST repos/ericxu1070/workout-tracker/statuses/<head sha> -f state=success -f context=independent-review -f description="<reviewer workspace>: approved"`. A new push needs a new sign-off. Never sign off a PR you wrote.
+- A path joins the list through a PR that a reviewer signs off, like any protected change.
+
 ## How work is trusted here
 
 Agents copy what the repo already does. So each rule names the thing that enforces it, and a correction adds to those things before it adds to this list.

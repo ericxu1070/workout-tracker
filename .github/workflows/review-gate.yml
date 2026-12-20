@@ -1,0 +1,42 @@
+name: Review gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  statuses: write
+
+concurrency:
+  group: review-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Post independent-review on the head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cp tools/review-gate.sh "$RUNNER_TEMP/review-gate.sh"
+          git fetch -q origin "+refs/pull/$NUMBER/head:refs/pr-head"
+          [ "$(git rev-parse refs/pr-head)" = "$HEAD" ] || { echo "The PR head moved; the run for the new head judges it."; exit 0; }
+          git checkout -q --detach "$HEAD"
+          set +e; out=$("$RUNNER_TEMP/review-gate.sh" --base "$BASE"); code=$?; set -e
+          echo "$out"
+          case $code in 0) state=success ;; 1) state=pending ;; *) exit 1 ;; esac
+          current=$(gh api "repos/$REPO/commits/$HEAD/statuses" --jq '[.[] | select(.context == "independent-review")][0].state // ""')
+          if [ "$current" = success ]; then echo "Already signed off."; exit 0; fi
+          gh api -X POST "repos/$REPO/statuses/$HEAD" -f state="$state" -f context=independent-review -f description="${out:0:140}" >/dev/null
