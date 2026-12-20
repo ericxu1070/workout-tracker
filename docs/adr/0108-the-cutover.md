@@ -18,10 +18,10 @@ The Flutter app in `flutter/` replaces the Kotlin app on Eric's phone as `dev.gz
 
 ## Rollback
 
-`3451fe533272609083e93259d281a5f132ae1c3e` is the last `kotlintodart` commit that holds `app/` (its `app/` is the same at `f2ccf4f24`, the base of the cutover). A tag push runs the workflow file at the tagged commit, so `release-cutover.yml` still builds the Kotlin app from there:
+`f2ccf4f243cbbdc94a51ad7558081895992aa632` is the last `kotlintodart` commit that holds `app/`, the base of the cutover (its `app/` is the same at its parent `3451fe533`). A tag push runs the workflow file at the tagged commit, so `release-cutover.yml` still builds the Kotlin app from there:
 
 ```
-git tag kotlin-rollback-N 3451fe533272609083e93259d281a5f132ae1c3e
+git tag kotlin-rollback-N f2ccf4f243cbbdc94a51ad7558081895992aa632
 git push origin kotlin-rollback-N
 ```
 

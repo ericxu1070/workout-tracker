@@ -452,7 +452,7 @@ People drink more in the morning, so an even pace nudges less in the morning and
 
 ## 17. Food calorie ranges
 
-**Code.** `food/nutrition.dart:31-48` (Kotlin `food/Nutrition.kt`) and `app/src/main/assets/food/calories.json`: each of the 836 food labels has a per-serving range; a label missing from the table gets 400 to 650 kcal.
+**Code.** `food/nutrition.dart:31-48` (Kotlin `food/Nutrition.kt`) and `flutter/assets/food/calories.json`: each of the 836 food labels has a per-serving range; a label missing from the table gets 400 to 650 kcal.
 
 **Source.** ADR 0012 records the origin: plain foods from USDA FoodData Central SR Legacy (2018-04), drinks with no calories at 0 to 10 kcal, plain vegetables 5 to 60, a handful of nuts or legumes at about 160 to 200, and dish buckets reused from the earlier table.
 
