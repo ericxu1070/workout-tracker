@@ -75,7 +75,7 @@ void main() {
     expect(fade[4], slide[1]);
     expect(_ints(lean['digitInMs']!), [int.parse(fade[1]!)]);
     expect(_ints(lean['digitOutMs']!), [int.parse(fade[3]!)]);
-    final components = File('lib/ui/components.dart').readAsStringSync();
+    final components = File('lib/ui/components/routes.dart').readAsStringSync();
     final route = RegExp(
       r'curve: const Interval\(0, ([\d /]+), curve: Curves\.fastOutSlowIn\)',
     ).firstMatch(components)!;
