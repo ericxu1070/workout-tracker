@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_tab.dart' show LatestPhoto;
+import 'package:repsilon/account/framing.dart';
 import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/ui/components.dart' show VisualTile, widestWord;
 import 'package:repsilon/ui/theme.dart' show TextStyles;
@@ -197,7 +198,12 @@ void main() {
       jsonDecode(
         File('${shelf.folder.path}/$categoriesFile').readAsStringSync(),
       ),
-      {'version': 2, 'categories': <Object?>[], 'photos': <String, Object?>{}},
+      {
+        'version': 2,
+        'categories': <Object?>[],
+        'photos': <String, Object?>{},
+        'frames': <String, Object?>{},
+      },
     );
     final back = album.create('Back');
     final again = shelf.album;
@@ -336,18 +342,119 @@ void main() {
     final tile = tester.widget<LatestPhoto>(find.byType(LatestPhoto));
     expect(tile.file.path, endsWith('/Biceps/20300314T150700-0700.jpg'));
     expect(tile.count, 1);
+    expect(tile.framing, whole, reason: 'the whole photo shows');
+  });
+
+  test('a photo shows whole until it is framed; a framing zooms and moves '
+      'it no further than its edges', () {
+    const box = Size(90, 120);
+    const tall = Size(90, 160);
     expect(
-      tester
-          .widget<Image>(
-            find.descendant(
-              of: find.byType(LatestPhoto),
-              matching: find.byType(Image),
-            ),
-          )
-          .alignment,
-      Alignment.topCenter,
-      reason: 'a body photo keeps its head',
+      framedRect(box, tall, whole),
+      const Rect.fromLTWH(11.25, 0, 67.5, 120),
     );
+    final zoomed = framedRect(box, tall, (x: -1, y: 1, zoom: 2));
+    expect(zoomed.right, 90);
+    expect(zoomed.top, 0);
+    expect(reframe(box, tall, whole, 2, const Offset(1000, -1000)), (
+      x: 1.0,
+      y: -1.0,
+      zoom: 2.0,
+    ));
+    expect(reframe(box, tall, whole, 0.5, const Offset(30, 30)), whole);
+    expect(reframe(box, tall, whole, 9, Offset.zero).zoom, maxZoom);
+  });
+
+  test('a framing is kept beside its photo in the group file, by name, and '
+      'goes when the photo goes', () async {
+    final shelf = Shelf().seeded();
+    final album = shelf.album;
+    final [old, _, newest] = album.of(null);
+    const tight = (x: 0.5, y: -1.0, zoom: 2.0);
+    expect(album.framing(newest.file), whole);
+    final bytes = newest.file.readAsBytesSync();
+    album.frame(newest.file, tight);
+    album.frame(old.file, (x: 0.0, y: 0.0, zoom: 3.0));
+    expect(newest.file.readAsBytesSync(), bytes, reason: 'never cropped');
+    expect(shelf.album.framing(newest.file), tight);
+    album.frame(newest.file, whole);
+    expect(shelf.album.framing(newest.file), whole);
+    expect(await shelf.photos.delete(old), isTrue);
+    album.create('Legs');
+    expect(
+      (jsonDecode(File(album.file.path).readAsStringSync())
+          as Map<String, Object?>)['frames'],
+      <String, Object?>{},
+    );
+  });
+
+  testWidgets('a tall photo shows whole in its tile; Frame zooms it in, '
+      'Done keeps it for its tile and its group\'s, Back drops a change', (
+    tester,
+  ) async {
+    await screen(tester);
+    final shelf = Shelf();
+    final album = shelf.album;
+    final legs = album.create('Legs');
+    final photo = shelf.picked(width: 90);
+    await tester.runAsync(() => album.add(legs.id, photo, now));
+    await shelf.precache(tester);
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    final group = tester.widget<LatestPhoto>(find.byType(LatestPhoto));
+    expect(group.framing, whole);
+    await tester.tap(find.bySemanticsLabel('Legs, 1 photo'));
+    await settle(tester);
+    Rect photoIn(Finder tile) => tester.getRect(
+      find.descendant(of: tile, matching: find.byType(RawImage)),
+    );
+    final tile = find.byType(FramedPhoto);
+    final shown = photoIn(tile);
+    final room = tester.getRect(tile);
+    expect(shown.height, closeTo(room.height, 0.01));
+    expect(shown.width, closeTo(room.height * 90 / 160, 0.01));
+    expect(shown.center.dx, closeTo(room.center.dx, 0.01));
+
+    await tester.tap(tile);
+    await settle(tester);
+    await tester.tap(find.text('Frame'));
+    await settle(tester);
+    final editor = find.byType(FrameEditor);
+    final c = tester.getCenter(editor);
+    final a = await tester.startGesture(c - const Offset(20, 0));
+    final b = await tester.startGesture(c + const Offset(20, 0), pointer: 2);
+    await tester.pump();
+    await a.moveBy(const Offset(-40, 0));
+    await b.moveBy(const Offset(40, 0));
+    await tester.pump();
+    await a.up();
+    await b.up();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+    expect(shelf.album.framing(album.of(legs.id).single.file), whole);
+
+    await tester.tap(find.text('Frame'));
+    await settle(tester);
+    final a2 = await tester.startGesture(c - const Offset(20, 0));
+    final b2 = await tester.startGesture(c + const Offset(20, 0), pointer: 2);
+    await tester.pump();
+    await a2.moveBy(const Offset(-40, 0));
+    await b2.moveBy(const Offset(40, 0));
+    await tester.pump();
+    await a2.up();
+    await b2.up();
+    await tester.pump();
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    final kept = shelf.album.framing(album.of(legs.id).single.file);
+    expect(kept.zoom, greaterThan(1.5));
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+    expect(photoIn(tile).height, greaterThan(tester.getRect(tile).height));
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+    expect(tester.widget<LatestPhoto>(find.byType(LatestPhoto)).framing, kept);
   });
 
   Future<void> openThumbnail(WidgetTester tester, Shelf shelf) async {

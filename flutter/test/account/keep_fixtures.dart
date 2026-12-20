@@ -102,10 +102,10 @@ final class Shelf {
 
   /// A photo already on the shelf, taken on [d], in no folder, as every
   /// photo was before categories.
-  File shot(Day d, double waist) {
+  File shot(Day d, double waist, {int width = 120}) {
     folder.createSync(recursive: true);
     return File('${folder.path}/${FoodLog.name(day(d))}')
-      ..writeAsBytesSync(silhouette(0x2f3b4c, 0xc8b8a6, waist));
+      ..writeAsBytesSync(silhouette(0x2f3b4c, 0xc8b8a6, waist, width: width));
   }
 
   /// Three photos a month apart, the waist narrowing.
@@ -117,9 +117,9 @@ final class Shelf {
   }
 
   /// A photo in the picker's cache, as the camera or picker hands it over.
-  File picked() =>
+  File picked({int width = 120}) =>
       File('${dir.path}/pick${++_n}.jpg')
-        ..writeAsBytesSync(silhouette(0x3d4b5c, 0xb5a690, 60));
+        ..writeAsBytesSync(silhouette(0x3d4b5c, 0xb5a690, 60, width: width));
 
   List<File> get _jpegs => [
     if (folder.existsSync())

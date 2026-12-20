@@ -97,3 +97,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [103. Deleting an account leaves no row that names the user; a push token never moves between accounts](0103-account-deletion-leaves-nothing.md)
 - [104. Release builds keep ML Kit's component registrars, and a release-mode playtest proves it](0104-release-builds-keep-component-registrars.md)
 - [105. An exercise page grows from the library row that opened it](0105-row-zoom.md)
+- [107. A progress photo shows whole in its tiles until the user frames it](0107-progress-photo-framing.md)

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/progress_photos.dart';
+import 'package:repsilon/account/framing.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import 'keep_fixtures.dart';
@@ -23,11 +24,23 @@ Future<Shelf> _grouped() async {
   return shelf;
 }
 
+/// Phone photos, taller than a tile, one in a group.
+Future<Shelf> _tall() async {
+  final shelf = Shelf();
+  for (final (days, waist) in [(60, 64.0), (30, 58.0), (0, 52.0)]) {
+    shelf.shot(today.minusDays(days), waist, width: 90);
+  }
+  final album = shelf.album;
+  await album.add(album.create('Legs').id, shelf.picked(width: 90), now);
+  return shelf;
+}
+
 void main() {
   for (final (look, palette, width, scale) in _looks) {
     for (final (name, make) in [
       ('photos-first', () async => Shelf()),
       ('photos-groups', _grouped),
+      ('photos-tall', _tall),
     ]) {
       testWidgets('$name $look', (tester) async {
         tester.view
@@ -57,5 +70,38 @@ void main() {
         );
       });
     }
+    testWidgets('photos-frame $look', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(width, 1100);
+      addTearDown(tester.view.reset);
+      final shelf = (await tester.runAsync(_tall))!;
+      await shelf.precache(tester);
+      final album = shelf.album;
+      album.frame(album.of(null).last.file, (x: 0, y: 1, zoom: 2));
+      await tester.pumpWidget(
+        host(
+          ProgressScreen(
+            album: album,
+            source: shelf.source,
+            now: () => now,
+            takenAt: (_) async => null,
+            onBack: () {},
+          ),
+          palette: palette,
+          scale: scale,
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.byType(FramedPhoto).at(1));
+      await settle(tester);
+      await tester.tap(find.text('Frame'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      await expectLater(
+        find.byType(ProgressScreen),
+        matchesGoldenFile('goldens/photos-frame-$look.png'),
+      );
+    });
   }
 }
