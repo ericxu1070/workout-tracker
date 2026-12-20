@@ -1,6 +1,6 @@
 # 103. Deleting an account leaves no row that names the user; a push token never moves between accounts
 
-Status: Accepted (2026-12-20). Builds on ADR 10. Follows the Supabase audit (`docs/security/supabase-audit.md`, M2, L1 and the Info note on the deletion test).
+Status: Accepted (2026-12-20). Amended by ADR 110: challenges and push are gone, so the sweep's list of ids that are not users is empty and the `take_push_token` decision no longer applies. Builds on ADR 10. Follows the Supabase audit (`docs/security/supabase-audit.md`, M2, L1 and the Info note on the deletion test).
 
 ## Context
 
