@@ -119,9 +119,18 @@ def commons(key):
         q = {"action": "query", "format": "json", "generator": "categorymembers", "gcmtitle": "Category:" + cat,
              "gcmtype": "file", "gcmlimit": 50, "prop": "imageinfo", "iiprop": "url|extmetadata",
              "iiurlwidth": 1280, "iilimit": 50}
-        for page in json.loads(get(api + urllib.parse.urlencode(q)))["query"]["pages"].values():
-            if "imageinfo" not in page:
-                continue
+        pages, cont = {}, {}
+        while True:
+            reply = json.loads(get(api + urllib.parse.urlencode(q | cont)))
+            for pid, p in reply["query"]["pages"].items():
+                if "imageinfo" in p:
+                    pages.setdefault(pid, p).setdefault("imageinfo", p["imageinfo"])
+                pages.setdefault(pid, p)
+            cont = reply.get("continue")
+            if "batchcomplete" in reply or not cont:
+                break
+            time.sleep(2)
+        for page in pages.values():
             info = page["imageinfo"][0]
             info["thumburl"] = info.get("thumburl", "").split("?")[0]
             meta = info.get("extmetadata", {})
