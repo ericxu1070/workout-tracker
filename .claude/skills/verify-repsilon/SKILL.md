@@ -50,11 +50,11 @@ $R --help
 
 The features run as one chain from an empty app, in this order. Each later feature needs the state the earlier ones left. The recipes are in `features/`:
 
-1. [Onboarding](features/onboarding.md): Skip the account step, enter four 5RMs, finish setup. Writes `program_start`.
+1. [Onboarding](features/onboarding.md): start fresh, answer the plan questions, enter four 5RMs, leave setup. Writes `program_start`.
 2. [Lifting workout](features/workout.md): Start workout, log one set, End workout. Writes `session_start`, `set`, `session_end`.
 3. [Quick log](features/quick-log.md): log push-ups outside a workout. Writes one `one_off` line per set.
-4. [Water](features/water.md): the Food tab's water pill. Writes `water`.
-5. [History](features/history.md): History, All. Reads what steps 2 and 3 wrote. Writes nothing.
+4. [Water](features/water.md): Track, Food, the water pill. Writes `water`.
+5. [History](features/history.md): Progress, All. Reads what steps 2 and 3 wrote. Writes nothing.
 
 `scripts/chain.sh` runs the whole chain, from `doctor` and `reset` to History, exactly as the feature files write it, and stops at the first failure. It needs `ANDROID_SERIAL` and `RUN`. `PHONE=1` adds `doctor --phone`:
 
@@ -72,10 +72,11 @@ The helper's verbs:
 
 | Command | What it does |
 | --- | --- |
-| `$R tap <step> <handle>` | Dump the screen into `RUN/<step>.xml`, tap the first debug-app node whose text or content-desc equals `<handle>`. `~<regex>` matches by full regex. `--index N` picks a later match, `--scroll N` swipes up while looking, `--wait S` keeps looking for S seconds, `--optional` succeeds without a tap when the node never shows, `--any-app` matches outside the debug app. |
+| `$R tap <step> <handle>` | Dump the screen into `RUN/<step>.xml`, tap the first debug-app node whose text or content-desc equals `<handle>`. `~<regex>` matches by full regex (`~(?s)` lets `.` cross a newline). `@EditText` matches a clickable text field by class, for fields with no label; pick one with `--index N`. `--index N` picks a later match, `--scroll N` swipes up while looking, `--wait S` keeps looking for S seconds, `--optional` succeeds without a tap when the node never shows, `--any-app` matches outside the debug app. |
 | `$R see <step> <handle>` | The same lookup, no tap: proves the node is on screen. |
 | `$R dump [step]` | Print every node with text or content-desc (`*` marks clickable). Read this when a handle is not found. |
 | `$R type <text>` | Type into the focused field. |
+| `$R swipe` | Swipe the page up once. |
 | `$R key <KEYCODE>` | Send a key, such as `KEYCODE_ENTER` (the keyboard's Done on the last field). |
 | `$R shot <step>` | Save the screen as `RUN/<step>.png`. |
 | `$R mark` | Remember the log's length. |

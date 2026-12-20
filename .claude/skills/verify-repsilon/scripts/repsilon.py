@@ -61,7 +61,7 @@ def nodes(xml_text):
         x1, y1, x2, y2 = map(int, m.groups())
         out.append({
             "text": n.get("text", ""), "desc": n.get("content-desc", ""), "clickable": n.get("clickable") == "true",
-            "pkg": n.get("package", ""), "x": (x1 + x2) // 2, "y": (y1 + y2) // 2, "bounds": n.get("bounds"),
+            "pkg": n.get("package", ""), "cls": n.get("class", ""), "x": (x1 + x2) // 2, "y": (y1 + y2) // 2, "bounds": n.get("bounds"),
         })
     return out
 
@@ -77,6 +77,8 @@ def dump_xml():
 
 
 def matches(node, handle):
+    if handle.startswith("@"):
+        return node["cls"].endswith("." + handle[1:]) and node["clickable"]
     if handle.startswith("~"):
         rx = re.compile(handle[1:])
         return bool(rx.fullmatch(node["text"]) or rx.fullmatch(node["desc"]))
@@ -249,6 +251,12 @@ def cmd_type(a):
     time.sleep(0.4)
 
 
+def cmd_swipe(a):
+    w, h = screen_size()
+    adb("shell", "input", "swipe", str(w // 2), str(h * 7 // 10), str(w // 2), str(h * 3 // 10), "300")
+    time.sleep(1)
+
+
 def cmd_key(a):
     adb("shell", "input", "keyevent", a.key)
     time.sleep(0.4)
@@ -309,6 +317,7 @@ def main():
     s = sub.add_parser("type", help="type into the focused field")
     s.add_argument("text")
     s.set_defaults(f=cmd_type)
+    sub.add_parser("swipe", help="swipe the page up once, like a user scrolling").set_defaults(f=cmd_swipe)
     s = sub.add_parser("key", help="send a key event, such as KEYCODE_ENTER")
     s.add_argument("key")
     s.set_defaults(f=cmd_key)

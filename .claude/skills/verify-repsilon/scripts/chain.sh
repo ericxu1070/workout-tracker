@@ -12,65 +12,75 @@ $R see 00-ready "Have a log already?" --wait 15
 
 step onboarding
 $R mark
-$R tap onboarding/01-account Skip
-$R tap onboarding/02-program Continue
-$R tap onboarding/03-squat "Squat 5-rep max"; $R type 225
-$R tap onboarding/04-bench "Bench press 5-rep max"; $R type 185
-$R tap onboarding/05-deadlift "Deadlift 5-rep max"; $R type 275
-$R tap onboarding/06-ohp "Overhead press 5-rep max"; $R type 115; $R key KEYCODE_ENTER
-$R tap onboarding/07-weights Continue
-$R tap onboarding/08-body Continue --settle 1.5
-$R tap onboarding/09-weight Skip
-$R tap onboarding/10-goals Continue
-$R tap onboarding/11-reminders Continue
-$R tap onboarding/12-look "Finish setup"
-$R see onboarding/13-workout-tab "Start or log" --wait 10
-$R shot onboarding/13-workout-tab
+$R tap onboarding/01-account "Start fresh" --settle 2
+$R tap onboarding/02-level "~(?s)Regular.*"
+$R tap onboarding/02-level-next Continue --settle 1.5
+$R tap onboarding/03-goal Stronger
+$R tap onboarding/03-goal-next Continue --settle 1.5
+$R tap onboarding/04-time "~(?s)Normal.*"
+$R tap onboarding/04-time-next Continue --settle 1.5
+$R tap onboarding/05-place Gym
+$R tap onboarding/05-place-next Continue --settle 1.5
+$R tap onboarding/06-plan "~(?s)Squat\n45 lb" --settle 1.5
+$R swipe
+$R tap onboarding/07-known "I know my 5RMs" --settle 1.5
+$R swipe
+$R tap onboarding/08-squat @EditText --index 0
+for w in 225 185 275 115; do $R type $w; $R key KEYCODE_ENTER; done
+$R see onboarding/09-weights "~(?s)Squat\nT1 190 lb · T2 145 lb.*"
+$R tap onboarding/10-done Done --settle 1.5
+$R tap onboarding/11-later Later --settle 2
+$R see onboarding/12-home "Next workout" --wait 10
+$R shot onboarding/12-home
 $R log-since onboarding/log --expect program_start
 
 step workout
 $R mark
-$R tap workout/01-menu "Start or log"
-$R tap workout/02-start "Start workout" --settle 1.5
-$R tap workout/03-starting-weight "Save and continue" --settle 1.5
-$R tap workout/04-permission "~Don.t allow" --any-app --optional
-$R tap workout/05-log-set "Log Squat set 1"
-$R shot workout/06-set-logged
+$R tap workout/01-start "Start workout" --settle 2.5
+$R tap workout/02-log-set "Log Squat set 1" --settle 1.5
+$R shot workout/03-set-logged
 $R log-since workout/log-set --expect session_start --expect set
-$R tap workout/07-skip-rest "Skip rest"
-$R tap workout/08-end "End workout"
-$R tap workout/09-confirm "End workout" --settle 2
-$R see workout/10-ended "Workout B1"
-$R shot workout/10-ended
+$R tap workout/04-skip-rest "Skip rest" --settle 1.5
+$R tap workout/05-buzz "Not now" --optional --settle 1.5
+$R tap workout/06-skip-rest "Skip rest" --settle 1.5
+$R tap workout/07-end "End workout" --settle 1.5
+$R tap workout/08-confirm "End workout" --settle 2.5
+$R see workout/09-ended "Workout B1"
+$R shot workout/09-ended
 $R log-since workout/log --expect session_end
 
 step quick-log
 $R mark
-$R tap quick-log/01-menu "Start or log"
-$R tap quick-log/02-quick "Quick log"
-$R tap quick-log/03-search "Search exercises"; $R type push
-$R tap quick-log/04-pick Push-up
+$R tap quick-log/01-menu "Start or log" --settle 1.5
+$R tap quick-log/02-quick "Quick log" --settle 1.5
+$R tap quick-log/03-search @EditText --settle 1
+$R type push-up
+$R tap quick-log/04-pick "~Push-up\nChest" --settle 1.5
 $R shot quick-log/05-sheet
-$R tap quick-log/05-log "~Log 3 × 10" --settle 1.5
+$R tap quick-log/05-log "~Log \d+ × 10" --settle 1.5
+$R see quick-log/06-saved "~Saved Push-up · \d+ × 10"
 $R shot quick-log/06-logged
 $R log-since quick-log/log --expect one_off
 
 step water
 $R mark
-$R tap water/01-tab Food --settle 1.5
-$R tap water/02-pill "~Log \d+ ml of water"
-$R see water/03-total "~250 / \d+ ml"
-$R shot water/03-total
+$R tap water/00-home Back --settle 1.5
+$R tap water/01-track Track --settle 1.5
+$R tap water/02-food Food --settle 2
+$R tap water/03-pill "~(?s)Log \d+ ml of water.*" --settle 1
+$R see water/04-total "~(?s)Water intake\n250 / [\d,]+ ml"
+$R shot water/04-total
 $R log-since water/log --expect water
 
 step history
 $R mark
-$R tap history/01-tab History --settle 1.5
-$R tap history/02-all All --settle 1.5
-$R see history/03-list "~.*Push-up · 3 × 10"
+$R tap history/00-home Back --settle 1.5
+$R tap history/01-tab Progress --settle 2
+$R tap history/02-all All --settle 2
+$R see history/03-list "~(?s)Quick log\n.*Push-up · \d+ × 10"
 $R shot history/03-list
-$R tap history/04-open "Workout A1" --settle 1.5
-$R see history/05-workout "Set 1"
+$R tap history/04-open "~(?s)Workout A1\n.*" --settle 2
+$R see history/05-workout "~(?s)Set 1\n.*190 lb.*"
 $R shot history/05-workout
 $R log-since history/log
 
