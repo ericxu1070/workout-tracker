@@ -4,7 +4,7 @@ This folder is the maintained recipe for proving Repsilon's user-facing features
 
 ## Baseline preconditions
 
-- The debug app `dev.gzclp.tracker.debug` is installed from this checkout with `./gradlew installDebug`.
+- The debug app `dev.gzclp.tracker.debug` is the Flutter build of this checkout, installed on the device.
 - `ANDROID_SERIAL` names the one device to drive, and `$R doctor` passes.
 - `RUN` is set by `eval "$($R start)"`.
 - The chain starts from `$R reset`, which saves the old debug log and clears the app, so onboarding shows.
@@ -30,10 +30,10 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 ## Features
 
-1. [Onboarding](./onboarding.md) sets up a new install: account skipped, starting weights entered, setup finished.
-2. [Lifting workout](./workout.md) starts the next program workout, logs one set and ends the workout.
+1. [Onboarding](./onboarding.md) sets up a new install: started fresh, plan answers given, 5RMs entered, setup left on Home.
+2. [Lifting workout](./workout.md) starts the next program workout from Home, logs one set and ends the workout.
 3. [Quick log](./quick-log.md) logs sets outside any workout.
-4. [Water](./water.md) logs a cup of water from the Food tab.
-5. [History](./history.md) lists the workout and the quick log.
+4. [Water](./water.md) logs a cup of water from Track, Food.
+5. [History](./history.md) lists the workout and the quick log under Progress, All.
 
 Out of scope: the Social tab (needs Google sign-in), sign-in and backup restore, and the features cut in #227 (Health Connect, push and Firebase, Challenges, Loaded motion, Social feed).

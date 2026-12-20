@@ -10,24 +10,23 @@ Quick log records exercise done on a whim, outside any workout: pick an exercise
 
 ## How to get to it (user POV)
 
-- Workout tab, `Start or log`, then `Quick log`.
-- An exercise's page also has `Quick log` (not in this recipe).
+- Workout page (after a workout ends, or Home's `Train again`), `Start or log`, then `Quick log`.
 
 ## Driving it with repsilon.py
 
 Preconditions:
 
-- Onboarding ran and no workout is in progress, so the Workout tab shows `Start or log`.
+- A workout just ended, so the page shows `Workout B1` and `Start or log`.
 
-- **Open.** Run `$R mark`, `$R tap quick-log/01-menu "Start or log"`, then `$R tap quick-log/02-quick "Quick log"`. The sheet titled `Quick log` lists `Recent exercises` and `All exercises` under a field named `Search exercises`.
-- **Search.** Run `$R tap quick-log/03-search "Search exercises"` and `$R type push`. The list narrows to `Tricep pushdown`, `Push-up`, `Weighted push-up` and more.
-- **Pick push-ups.** Run `$R tap quick-log/04-pick Push-up`. The sheet shows `Exercise Push-up`, `Sets 3`, `Reps 10` and a `Log 3 × 10` button.
-- **Proof of the sheet.** Run `$R shot quick-log/05-sheet`. The still shows the exercise, sets and reps about to be logged.
-- **Log.** Run `$R tap quick-log/05-log "~Log 3 × 10" --settle 1.5`. The sheet closes.
-- **Proof.** Run `$R shot quick-log/06-logged` and `$R log-since quick-log/log --expect one_off`. The log holds three `one_off` lines sharing one `id`, `"exercise":"push_up"`, `"actual_reps":10`, set indexes 1 to 3.
+- **Open.** Run `$R mark`, `$R tap quick-log/01-menu "Start or log" --settle 1.5`, then `$R tap quick-log/02-quick "Quick log" --settle 1.5`. The sheet titled `Quick log` lists `Recent exercises` and `All exercises`.
+- **Search.** Run `$R tap quick-log/03-search @EditText --settle 1` and `$R type push-up` (the search field has no label). The list narrows to `Push-up`, `Weighted push-up` and more.
+- **Pick push-ups.** Run `$R tap quick-log/04-pick "~Push-up\nChest" --settle 1.5`. The sheet shows `Exercise Push-up`, `Sets`, `Reps` and a `Log 1 × 10` button.
+- **Proof of the sheet.** Run `$R shot quick-log/05-sheet`.
+- **Log.** Run `$R tap quick-log/05-log "~Log \d+ × 10" --settle 1.5`. The sheet closes and a `Saved Push-up · 1 × 10` toast shows.
+- **Proof.** Run `$R see quick-log/06-saved "~Saved Push-up · \d+ × 10"`, `$R shot quick-log/06-logged` and `$R log-since quick-log/log --expect one_off`. The log holds one `one_off` line per set (`"exercise":"push_up"`, `"actual_reps":10`), one here because Sets defaults to 1 with no history.
 
 ## Gotchas
 
-- The `Log` button's text holds the multiplication sign `×` (U+00D7). Match it with a regex, as above.
+- The `Log` button's description holds the multiplication sign `×` (U+00D7). Match it with a regex, as above.
 - A bodyweight move with no weigh-in logs no load (`"weight":0`); the footer says `Log a weigh-in and your body weight counts as the load.` That is fine for this proof.
 - Quick log starts and ends no session: expect no `session_start` line.
