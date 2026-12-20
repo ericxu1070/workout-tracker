@@ -74,6 +74,14 @@ run "$stale" "FOO=1 git push origin HEAD"; expect "a push after an env assignmen
 run "$stale" "command git push origin HEAD"; expect "a push behind command is checked" 2 $? "git merge origin/main"
 run "$stale" "ls; git push origin HEAD"; expect "a push after a semicolon is checked" 2 $? "git merge origin/main"
 run "$tmp" "git -C $stale push origin HEAD"; expect "git -C dir push is checked" 2 $? "git merge origin/main"
+run "$stale" 'git -C "$dir" push origin HEAD'; expect "git -C with a variable checks the current repo" 2 $? "git merge origin/main"
+HOME="$tmp" run "$tmp" "git -C ~/stale push origin HEAD"; expect "git -C ~/dir push is checked" 2 $? "git merge origin/main"
+run "$stale" 'G=git; $G push origin HEAD'; expect "git in a variable is checked" 2 $? "git merge origin/main"
+run "$stale" '"$G" push origin HEAD'; expect "git in a quoted variable is checked" 2 $? "git merge origin/main"
+run "$stale" "git push origin feat--dry-run-fix"; expect "a ref named like --dry-run is checked" 2 $? "git merge origin/main"
+run "$stale" "git push origin x--delete"; expect "a ref named like --delete is checked" 2 $? "git merge origin/main"
+run "$stale" "git push --dry-run=x origin HEAD"; expect "--dry-run= is not checked" 0 $?
+run "$stale" 'gh pr create --title "$T push fix"'; expect "a quoted variable before push is not checked" 0 $?
 run "$stale" $'cat > notes.md <<\'EOF\'\nhi\nEOF\ngit push origin HEAD'; expect "a push after a heredoc is checked" 2 $? "git merge origin/main"
 run "$stale" "bash -c 'git push origin HEAD'"; expect "a push inside bash -c is checked" 2 $? "git merge origin/main"
 
