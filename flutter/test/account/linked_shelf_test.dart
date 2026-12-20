@@ -429,6 +429,93 @@ void main() {
       expect(kept.readAsBytesSync(), [5]);
     });
 
+    File keptCopy(String folder, [List<int> bytes = const [5]]) =>
+        File('${dir.path}/progress/$linkedFolder/$folder/${FoodLog.name(now)}')
+          ..parent.createSync(recursive: true)
+          ..writeAsBytesSync(bytes);
+
+    test('a kept copy whose links.json did not read shows after a restart, '
+        'as a photo whose original is gone, and Remove deletes it', () async {
+      final kept = keptCopy('Front');
+      linksJson().writeAsStringSync('{"links": [');
+      await load(open());
+      final a = open();
+      await load(a);
+      final [shot] = a.photos.meals();
+      expect(shot.file.path, kept.path);
+      expect(a.linked(shot.file), isTrue);
+      expect(a.gone(shot.file), isTrue);
+      expect(a.missing(shot.file), isFalse);
+      expect(a.of(a.create('Front').id).single.file.path, kept.path);
+      expect(await a.photos.delete(shot), isTrue);
+      expect(kept.existsSync(), isFalse);
+      expect(store.released, isEmpty);
+      expect(links()['links'], isEmpty);
+    });
+
+    test('a kept copy is linked again to the uri and group the newest set-'
+        'aside links.json still gives for it', () async {
+      final kept = keptCopy('Front');
+      final name = FoodLog.name(now);
+      final progress = '${dir.path}/progress';
+      File('$progress/$linksFile.bad-1').writeAsStringSync(
+        jsonEncode({
+          'links': [
+            {'uri': _cloud, 'name': name, 'folder': 'Front'},
+          ],
+        }),
+      );
+      File('$progress/$linksFile.bad-2').writeAsStringSync(
+        '{"version":1,"links":[{"uri":"${_local.replaceAll('/', r'\/')}",'
+        '"name":"$name","folder":"Front"},{"uri":"content://x","na',
+      );
+      store.phone[_local] = [5];
+      final a = open();
+      await load(a);
+      final [shot] = a.of(a.create('Front').id);
+      expect(shot.file.path, kept.path);
+      expect(a.gone(shot.file), isFalse);
+      expect(links()['links'], [
+        {'uri': _local, 'name': name, 'folder': 'Front'},
+      ]);
+      expect(await a.photos.delete(shot), isTrue);
+      expect(store.released, [_local]);
+    });
+
+    test('restoring kept copies deletes no file', () async {
+      keptCopy('Front');
+      keptCopy('');
+      File('${dir.path}/progress/$linkedFolder/a/b/${FoodLog.name(now)}')
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync([1]);
+      File('${dir.path}/progress/$linksFile.bad-1').writeAsStringSync('{');
+      linksJson().writeAsStringSync('[');
+      List<String> files() => [
+        for (final f in dir.listSync(recursive: true).whereType<File>())
+          if (!f.path.endsWith(linksFile)) f.path,
+      ];
+      final before = files();
+      await load(open());
+      await load(open());
+      expect(files(), containsAll(before));
+    });
+
+    test('keepStrays clears only once no kept copy is left unshown', () async {
+      keptCopy('Front');
+      final deep =
+          File('${dir.path}/progress/$linkedFolder/a/b/${FoodLog.name(now)}')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync([1]);
+      linksJson().writeAsStringSync('{"links": [');
+      await load(open());
+      expect(links()['keepStrays'], isTrue);
+      expect(deep.existsSync(), isTrue);
+      deep.deleteSync();
+      await load(open());
+      expect(links()['keepStrays'], isNull);
+      expect(open().photos.meals(), hasLength(1));
+    });
+
     test('a group renamed while a link\'s first copy is written keeps the '
         'copy with the moved link', () async {
       store.phone[_local] = [7];

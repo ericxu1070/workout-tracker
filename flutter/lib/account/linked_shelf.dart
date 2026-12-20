@@ -55,6 +55,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
       _sweeps =
           !shown.existsSync() ||
           shown.listSync(recursive: true).whereType<File>().isEmpty;
+      _restore();
       return;
     }
     try {
@@ -80,6 +81,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         '${file.path}.bad-${DateTime.now().millisecondsSinceEpoch}',
       );
     }
+    _restore();
   }
 
   final PhotoShelf inner;
@@ -98,6 +100,74 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         : '${shown.path}/${l.folder}/${l.name}',
   );
 
+  static final _entry = RegExp(r'\{[^{}]*');
+  static final _field = RegExp(
+    r'"(uri|name|folder)"\s*:\s*("(?:[^"\\]|\\.)*")',
+  );
+
+  void _restore() {
+    if (_sweeps) return;
+    try {
+      final named = {for (final l in _links) _shown(l).path};
+      final strays = [
+        for (final f
+            in shown.existsSync()
+                ? shown.listSync(recursive: true).whereType<File>()
+                : const <File>[])
+          if (!named.contains(f.path) &&
+              !f.path.endsWith('.part') &&
+              !f.path.endsWith('.raw'))
+            f.path.substring(shown.path.length + 1).split('/'),
+      ];
+      final uris = _setAside();
+      final restored = [
+        for (final s in strays)
+          if (s.length <= 2)
+            (
+              uri: uris[(s.length == 2 ? s.first : '', s.last)] ?? '',
+              name: s.last,
+              folder: s.length == 2 ? s.first : '',
+            ),
+      ];
+      _links = [..._links, ...restored];
+      _sweeps = restored.length == strays.length;
+      if (restored.isNotEmpty || _sweeps) _save();
+    } on Object {
+      return;
+    }
+  }
+
+  Map<(String, String), String> _setAside() {
+    final prefix = '${file.path}.bad-';
+    final asides = [
+      for (final f in file.parent.listSync().whereType<File>())
+        if (f.path.startsWith(prefix))
+          if (int.tryParse(f.path.substring(prefix.length)) case final at?)
+            (at: at, file: f),
+    ]..sort((a, b) => b.at.compareTo(a.at));
+    final uris = <(String, String), String>{};
+    for (final a in asides) {
+      try {
+        for (final e in _entry.allMatches(a.file.readAsStringSync())) {
+          final fields = <String, String>{};
+          for (final f in _field.allMatches(e[0]!)) {
+            try {
+              fields[f[1]!] = jsonDecode(f[2]!) as String;
+            } on FormatException {
+              continue;
+            }
+          }
+          if (fields case {'uri': final uri, 'name': final name}) {
+            uris.putIfAbsent((fields['folder'] ?? '', name), () => uri);
+          }
+        }
+      } on FileSystemException {
+        continue;
+      }
+    }
+    return uris;
+  }
+
   _Link? _linkOf(File photo) =>
       _links.where((l) => _shown(l).path == photo.path).firstOrNull;
 
@@ -113,7 +183,10 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
   }
 
   /// Whether [photo] is a link whose original no longer opens.
-  bool gone(File photo) => _gone.contains(_linkOf(photo)?.uri);
+  bool gone(File photo) => switch (_linkOf(photo)?.uri) {
+    '' => true,
+    final uri => _gone.contains(uri),
+  };
 
   /// The links' checks that [refresh] started, done.
   Future<void> get checked => _checking ?? Future.value();
@@ -155,6 +228,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
   }
 
   Future<bool> _check(_Link l) async {
+    if (l.uri.isEmpty) return false;
     _Link? now() =>
         _links.where((k) => k.uri == l.uri && k.name == l.name).firstOrNull;
     bool opens;
@@ -234,7 +308,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
       _save();
       for (final l in gone) {
         if (_shown(l) case final f when f.existsSync()) f.deleteSync();
-        if (_links.every((k) => k.uri != l.uri)) {
+        if (l.uri.isNotEmpty && _links.every((k) => k.uri != l.uri)) {
           _gone.remove(l.uri);
           try {
             await gallery.release(l.uri);
