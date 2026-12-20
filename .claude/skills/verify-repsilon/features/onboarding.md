@@ -23,7 +23,7 @@ Preconditions:
 - **Start fresh.** Run `$R mark`, then `$R tap onboarding/01-account "Start fresh" --settle 2`. `Your level` shows.
 - **Answer the plan questions.** Tap `~(?s)Regular.*` (the tile's description holds a newline, hence `(?s)`) then `Continue`; `Stronger` then `Continue`; `~(?s)Normal.*` then `Continue`; `Gym` then `Continue`. `Your plan` shows `GZCLP` with `Squat\n45 lb` and the other lifts.
 - **Open Starting weights.** Run `$R tap onboarding/06-plan "~(?s)Squat\n45 lb" --settle 1.5`, then `$R swipe` so `I know my 5RMs` clears the bottom bar, and `$R tap onboarding/07-known "I know my 5RMs" --settle 1.5`.
-- **Enter the 5RMs.** Run `$R swipe`, then `$R tap onboarding/08-squat @EditText --index 0` (the fields carry no label of their own). Type `225`, `KEYCODE_ENTER` moves to the next field, then `185`, `275`, `115`. Squat's row then reads `T1 190 lb · T2 145 lb`.
+- **Enter the 5RMs.** Run `$R swipe`, then `$R tap onboarding/08-squat "Squat 5-rep max"`. Type `225`, `KEYCODE_ENTER` moves to the next field, then `185`, `275`, `115`. Squat's row then reads `T1 190 lb · T2 145 lb`.
 - **Finish.** Run `$R tap onboarding/10-done Done --settle 1.5`, then `$R tap onboarding/11-later Later --settle 2`. Home shows `Next workout` with `Workout A1`.
 - **Proof.** Run `$R see onboarding/12-home "Next workout" --wait 10`, `$R shot onboarding/12-home` and `$R log-since onboarding/log --expect program_start`. The log holds one `program_start` line with `five_rm` `{"squat":225,"bench":185,"deadlift":275,"ohp":115}`.
 
@@ -31,6 +31,6 @@ Preconditions:
 
 - `Start first workout` on `Your plan` starts a workout at once (a `session_start` line). The chain taps `Later` so the workout feature starts it from Home.
 - `Hacker` as the level suggests 5/3/1 and shows the 5RM fields first. `Regular` suggests GZCLP, so the chain uses it and reveals the fields with `I know my 5RMs`.
-- The 5RM fields are `EditText` nodes with no text or content description until typed into, so `@EditText --index N` is the only handle. Order: Squat, Bench press, Deadlift, Overhead press.
+- The 5RM fields are named `Squat 5-rep max`, `Bench press 5-rep max`, `Deadlift 5-rep max` and `Overhead press 5-rep max`; tap one by that name.
 - Never press Back to close the keyboard during setup. Use `KEYCODE_ENTER`, which also moves to the next field.
 - `Done` on `Starting weights` returns to `Your plan`; the lift rows there show the typed weights.

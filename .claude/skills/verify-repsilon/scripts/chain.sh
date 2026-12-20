@@ -25,7 +25,7 @@ $R tap onboarding/06-plan "~(?s)Squat\n45 lb" --settle 1.5
 $R swipe
 $R tap onboarding/07-known "I know my 5RMs" --settle 1.5
 $R swipe
-$R tap onboarding/08-squat @EditText --index 0
+$R tap onboarding/08-squat "Squat 5-rep max"
 for w in 225 185 275 115; do $R type $w; $R key KEYCODE_ENTER; done
 $R see onboarding/09-weights "~(?s)Squat\nT1 190 lb · T2 145 lb.*"
 $R tap onboarding/10-done Done --settle 1.5
@@ -53,7 +53,7 @@ step quick-log
 $R mark
 $R tap quick-log/01-menu "Start or log" --settle 1.5
 $R tap quick-log/02-quick "Quick log" --settle 1.5
-$R tap quick-log/03-search @EditText --settle 1
+$R tap quick-log/03-search "Search exercises" --settle 1
 $R type push-up
 $R tap quick-log/04-pick "~Push-up\nChest" --settle 1.5
 $R shot quick-log/05-sheet

@@ -60,7 +60,8 @@ def nodes(xml_text):
             continue
         x1, y1, x2, y2 = map(int, m.groups())
         out.append({
-            "text": n.get("text", ""), "desc": n.get("content-desc", ""), "clickable": n.get("clickable") == "true",
+            "text": n.get("text", ""), "desc": n.get("content-desc", ""),
+            "rid": n.get("resource-id", ""), "clickable": n.get("clickable") == "true",
             "pkg": n.get("package", ""), "cls": n.get("class", ""), "x": (x1 + x2) // 2, "y": (y1 + y2) // 2, "bounds": n.get("bounds"),
         })
     return out
@@ -79,10 +80,11 @@ def dump_xml():
 def matches(node, handle):
     if handle.startswith("@"):
         return node["cls"].endswith("." + handle[1:]) and node["clickable"]
+    names = (node["text"], node["desc"], node["rid"])
     if handle.startswith("~"):
         rx = re.compile(handle[1:])
-        return bool(rx.fullmatch(node["text"]) or rx.fullmatch(node["desc"]))
-    return handle in (node["text"], node["desc"])
+        return any(rx.fullmatch(name) for name in names)
+    return handle in names
 
 
 def find(xml_text, handle, index, any_app=False):
@@ -90,12 +92,17 @@ def find(xml_text, handle, index, any_app=False):
     return hits[index] if len(hits) > index else None
 
 
+def describe(n):
+    rid = f" resource-id={n['rid']!r}" if n["rid"] else ""
+    return f"text={n['text']!r} desc={n['desc']!r}{rid} at {n['x']},{n['y']}"
+
+
 def summary(xml_text):
     lines = []
     for n in nodes(xml_text):
-        if n["text"] or n["desc"]:
+        if n["text"] or n["desc"] or n["rid"]:
             mark = "*" if n["clickable"] else " "
-            lines.append(f"{mark} text={n['text']!r} desc={n['desc']!r} at {n['x']},{n['y']}")
+            lines.append(f"{mark} {describe(n)}")
     return "\n".join(lines)
 
 
@@ -135,7 +142,7 @@ def cmd_doctor(a):
     pkg = adb("shell", "dumpsys", "package", PKG)
     version = re.search(r"versionName=(\S+)", pkg)
     if not version:
-        print(f"FAIL: {PKG} is not installed: run ./gradlew installDebug")
+        print(f"FAIL: {PKG} is not installed: follow Launch step 3 in verify-repsilon/SKILL.md")
         ok = False
     else:
         stamp = re.search(r"lastUpdateTime=(.+)", pkg)
@@ -182,7 +189,7 @@ def cmd_reset(a):
             sys.exit(f"pm clear {PKG}: {out}")
         print(f"cleared {PKG}")
     else:
-        sys.exit(f"{PKG} is not installed: run ./gradlew installDebug")
+        sys.exit(f"{PKG} is not installed: follow Launch step 3 in verify-repsilon/SKILL.md")
     (run_dir() / ".mark").write_text("0")
     cmd_launch(a)
 
@@ -228,7 +235,7 @@ def locate(a):
         return None
     if not hit:
         print(summary(xml))
-        sys.exit(f"FAIL: no {'' if a.any_app else PKG + ' '}node with text or content-desc {a.handle!r} (index {a.index})")
+        sys.exit(f"FAIL: no {'' if a.any_app else PKG + ' '}node with text, content-desc or resource-id {a.handle!r} (index {a.index})")
     return hit
 
 
@@ -237,13 +244,13 @@ def cmd_tap(a):
     if not hit:
         return
     adb("shell", "input", "tap", str(hit["x"]), str(hit["y"]))
-    print(f"tapped text={hit['text']!r} desc={hit['desc']!r} at {hit['x']},{hit['y']}")
+    print(f"tapped {describe(hit)}")
     time.sleep(a.settle)
 
 
 def cmd_see(a):
     hit = locate(a)
-    print(f"seen text={hit['text']!r} desc={hit['desc']!r} at {hit['x']},{hit['y']}")
+    print(f"seen {describe(hit)}")
 
 
 def cmd_type(a):
@@ -296,13 +303,13 @@ def main():
     s.set_defaults(f=cmd_doctor)
     sub.add_parser("reset", help="copy the debug log into RUN, then pm clear the debug app, then launch it").set_defaults(f=cmd_reset)
     sub.add_parser("launch", help="wake the screen and start the debug app").set_defaults(f=cmd_launch)
-    s = sub.add_parser("dump", help="print the screen's text and content-desc nodes; with a step, save the XML")
+    s = sub.add_parser("dump", help="print the screen's text, content-desc and resource-id nodes; with a step, save the XML")
     s.add_argument("step", nargs="?")
     s.set_defaults(f=cmd_dump)
     s = sub.add_parser("shot", help="save a screenshot as RUN/<step>.png")
     s.add_argument("step")
     s.set_defaults(f=cmd_shot)
-    for name, f, h in (("tap", cmd_tap, "tap the node whose text or content-desc is HANDLE"), ("see", cmd_see, "require a node whose text or content-desc is HANDLE")):
+    for name, f, h in (("tap", cmd_tap, "tap the node whose text, content-desc or resource-id is HANDLE"), ("see", cmd_see, "require a node whose text, content-desc or resource-id is HANDLE")):
         s = sub.add_parser(name, help=f"{h}; a leading ~ makes HANDLE a regex; saves the XML it read as RUN/<step>.xml")
         s.add_argument("step")
         s.add_argument("handle")

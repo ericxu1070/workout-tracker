@@ -19,7 +19,7 @@ Preconditions:
 - A workout just ended, so the page shows `Workout B1` and `Start or log`.
 
 - **Open.** Run `$R mark`, `$R tap quick-log/01-menu "Start or log" --settle 1.5`, then `$R tap quick-log/02-quick "Quick log" --settle 1.5`. The sheet titled `Quick log` lists `Recent exercises` and `All exercises`.
-- **Search.** Run `$R tap quick-log/03-search @EditText --settle 1` and `$R type push-up` (the search field has no label). The list narrows to `Push-up`, `Weighted push-up` and more.
+- **Search.** Run `$R tap quick-log/03-search "Search exercises" --settle 1` and `$R type push-up`. The list narrows to `Push-up`, `Weighted push-up` and more.
 - **Pick push-ups.** Run `$R tap quick-log/04-pick "~Push-up\nChest" --settle 1.5`. The sheet shows `Exercise Push-up`, `Sets`, `Reps` and a `Log 1 × 10` button.
 - **Proof of the sheet.** Run `$R shot quick-log/05-sheet`.
 - **Log.** Run `$R tap quick-log/05-log "~Log \d+ × 10" --settle 1.5`. The sheet closes and a `Saved Push-up · 1 × 10` toast shows.
