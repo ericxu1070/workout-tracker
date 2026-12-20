@@ -14,7 +14,7 @@ echo "$widget" >flutter/lib/cardio/week_bars.dart
 echo "$widget" >flutter/lib/ui/theme.dart
 echo "int x = 1;" >flutter/lib/cardio/cardio_math.dart
 echo "name: repsilon" >flutter/pubspec.yaml
-git add -A && git commit -qm base && git update-ref refs/remotes/origin/kotlintodart HEAD
+git add -A && git commit -qm base && git update-ref refs/remotes/origin/main HEAD
 
 expect() {
   local name="$1" want="$2" out code
@@ -36,6 +36,6 @@ echo "int x = 2;" >flutter/lib/cardio/cardio_math.dart; expect "math with no wid
 echo "version: 2" >>flutter/pubspec.yaml; expect "pubspec is normal" normal
 echo "$widget" >flutter/lib/cardio/new_a.dart; echo "$widget" >flutter/lib/cardio/new_b.dart; echo "$widget //" >>flutter/lib/cardio/week_bars.dart; expect "three files are normal" normal
 echo "$widget // a" >>flutter/lib/cardio/cardio_screen.dart; git commit -qam one; echo "$widget // b" >>flutter/lib/cardio/week_bars.dart; expect "a committed tweak counts" quick
-git reset -q --hard origin/kotlintodart
+git reset -q --hard origin/main
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

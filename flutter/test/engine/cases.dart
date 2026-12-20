@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 
 typedef Input = Map<String, Object?>;
 
-/// Replays `oracle/cases/[name].json`: [run] must give each case's Kotlin
+/// Replays `test/fixtures/cases/[name].json`: [run] must give each case's Kotlin
 /// output. Integers, strings and booleans match exactly; a double matches
 /// within [tolerance] of the larger magnitude, and NaN matches NaN. A case in
 /// `[name]_changed.json`, the port's change on purpose (ADR 59), replaces the

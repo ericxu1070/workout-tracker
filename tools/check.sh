@@ -4,9 +4,9 @@ set -uo pipefail
 usage="usage: tools/check.sh [--base <branch>] [--no-analyze] [test files under flutter/test ...]
 Runs dart format (check only), flutter analyze and flutter test in one go and prints
 one line per step plus the tail of each failure. With no test files it runs the tests
-this branch changed against origin/<base> (default kotlintodart). Exit 1 if any step failed."
+this branch changed against origin/<base> (default main). Exit 1 if any step failed."
 
-base=kotlintodart analyze=1 tests=()
+base=main analyze=1 tests=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) base="$2"; shift 2 ;;

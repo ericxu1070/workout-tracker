@@ -1,6 +1,6 @@
 # 37. The Flutter port is checked against the Kotlin app as its oracle
 
-Status: Accepted
+Status: Superseded by ADR 108 (the cutover): the Kotlin oracle and oracle/parity ledgers were deleted
 
 ## Context
 
