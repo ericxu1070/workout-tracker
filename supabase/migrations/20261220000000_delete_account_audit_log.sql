@@ -7,7 +7,7 @@ begin
     raise exception 'not signed in' using errcode = '42501';
   end if;
   if has_table_privilege('auth.audit_log_entries', 'DELETE') then
-    delete from auth.audit_log_entries where payload ->> 'actor_id' = me::text;
+    delete from auth.audit_log_entries where strpos(payload::text, me::text) > 0;
   end if;
   delete from auth.users where id = me;
 end
