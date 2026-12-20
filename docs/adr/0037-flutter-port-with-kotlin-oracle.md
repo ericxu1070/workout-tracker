@@ -12,7 +12,7 @@ Repsilon is being rewritten in Flutter for Android, the Linux desktop (replacing
 - `flutter/lib/log/` and `flutter/lib/engine/` are pure Dart with no Flutter import, so `dart test` runs them in seconds.
 - Both apps print one digest of a folded log, byte for byte the same text (`oracle/README.md`). The Dart reader must give the Kotlin reader's digest for the golden log, a seeded corpus of generated logs, and the owner's real log, which only the lead runs locally. There is no allowed-difference list for the log.
 - Engine functions are checked on seeded inputs: Kotlin writes input and output pairs to `oracle/cases/`, and Dart replays them, doubles within a tolerance written per function.
-- Screens and platform behavior are checked against a parity list (`oracle/parity.md`), widget tests, golden images and the phone.
+- Screens and platform behavior are checked against a parity list (`oracle/parity/`), widget tests, golden images and the phone.
 - CI skips the Kotlin build for a pull request that changes only `flutter/`, `docs/` or Markdown, and runs the `flutter` job on every pull request.
 - Merging `kotlintodart` into `main` is the cutover, and only the owner approves it.
 
