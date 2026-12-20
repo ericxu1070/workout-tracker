@@ -94,3 +94,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [100. The app learns which exercises, activities and routines you pick](0100-the-app-learns-your-picks.md)
 - [101. Cutover release builds](0101-cutover-release-builds.md)
 - [102. Small UI tweaks take a quick lane: one subagent, hot reload, one PR per batch](0102-quick-tweak-lane.md)
+- [103. Deleting an account leaves no row that names the user; a push token never moves between accounts](0103-account-deletion-leaves-nothing.md)

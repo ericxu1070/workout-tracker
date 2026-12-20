@@ -27,7 +27,7 @@ create policy push_tokens_delete_own on public.push_tokens
 create function private.take_push_token() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  delete from public.push_tokens t where t.token = new.token;
+  delete from public.push_tokens t where t.token = new.token and t.user_id = new.user_id;
   delete from public.push_tokens t where t.user_id = new.user_id and t.token in (
     select o.token from public.push_tokens o where o.user_id = new.user_id order by o.created_at desc, o.token offset 9
   );

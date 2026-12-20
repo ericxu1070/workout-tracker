@@ -247,7 +247,7 @@ The app signs in with Credential Manager and passes the Google ID token to Supab
    `db push` targets the local stack unless given `--remote` (CLI 3.4.0), and sends only `migrations/`. Nothing in `config.jsonc` reaches the cloud project: that file is the local stack's.
 3. Set these in the dashboard. No migration can, and a new project starts with the wrong value for the first:
    - Authentication, Sign In / Providers: turn **Email** off. It is on in every new project, and with it anyone can make accounts without Google. Turn Google on (step 5 above). Leave **Allow anonymous sign-ins** off, and Phone and every other provider off.
-   - Authentication, Audit Logs: turn "Write audit logs to the database" off. It keeps a row for every sign-in event in `auth.audit_log_entries`, which takes room in the 500 MB. Whether `delete_account` removes a user's rows there was not tested.
+   - Authentication, Audit Logs: turn "Write audit logs to the database" off. It keeps a row for every sign-in event in `auth.audit_log_entries`, which takes room in the 500 MB. `delete_account` removes the caller's rows there when the function's owner may delete from the table (ADR 103); check that with `select has_table_privilege('postgres', 'auth.audit_log_entries', 'DELETE');`.
    - Realtime, Settings: turn "Allow public access" off. The app does not use Realtime, and with it on anyone holding the publishable key can use the project's channels to pass messages.
    - Database, Extensions: `pg_graphql` stays off (it is off in the local stack, and `smoke.sh` checks that). It would open a second way into the same tables that no test here covers.
    - Storage: no buckets. None means no one can store a file.
