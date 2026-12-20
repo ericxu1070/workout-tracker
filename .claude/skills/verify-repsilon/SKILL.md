@@ -19,7 +19,7 @@ $R --help
 - Never touch the release app `dev.gzclp.tracker`: no install, uninstall, `pm clear`, or `run-as`. It holds Eric's real training log. The helper hardcodes the debug package and has no flag to change it.
 - `tap` and `see` match only nodes owned by the debug app. If another app is in front (the release app, the launcher), they fail instead of driving it. `--any-app` widens a match to system dialogs, such as the notification permission prompt.
 - Wipe the debug app only with `$R reset`. It copies the existing debug log into the run folder first (`pre-reset-log.jsonl`), then runs `pm clear`. Never run `pm clear` by hand, because the debug log can hold a copy of Eric's real history (README: "To try one with your log").
-- Every command but `start` and `doctor` refuses to run when several devices are attached and `ANDROID_SERIAL` names none, and `reset` refuses until `ANDROID_SERIAL` is set. `./gradlew installDebug` installs to every attached device, so export `ANDROID_SERIAL` before it too.
+- Every command but `start` and `doctor` refuses to run when several devices are attached and `ANDROID_SERIAL` names none, and `reset` refuses until `ANDROID_SERIAL` is set. Export it before installing the APK too.
 - Never run `./gradlew --stop`. Other agents share the Gradle daemon.
 - `reset` refuses to run twice in one RUN, so a rerun never overwrites the only copy of the old log. A rerun after a failure starts with `eval "$($R start)"` for a fresh RUN.
 - The repo is public. `pre-reset-log.jsonl` never goes in a commit: `start` writes a `.gitignore` into each run folder that keeps it (and `.mark`) out, and `chain.txt` records how many lines it held. Before committing evidence, open every screenshot. A notification banner with personal text stays out of the commit unless Eric says otherwise.
@@ -31,7 +31,7 @@ $R --help
    - Phone: plug it in with USB debugging on, run `adb devices -l`, accept the prompt on the phone if the state is `unauthorized`.
    - Emulator: `tools/emu.sh start` prints this worktree's serial. If it fails with `emulator/emulator: No such file or directory`, `ANDROID_HOME` names an SDK without the emulator: run it as `ANDROID_HOME="$(sed -n 's/^sdk.dir=//p' local.properties)" tools/emu.sh start`, and the same for `stop`.
    - Then `export ANDROID_SERIAL=<serial>`.
-3. Build and install the debug app: `./gradlew installDebug`. It never touches the release app.
+3. From the repo root, build and install the Flutter debug app with `(cd flutter && flutter build apk --debug) && adb install -r flutter/build/app/outputs/flutter-apk/app-debug.apk`. It never touches the release app.
 4. Make a run folder and record the device: `eval "$($R start)"` (or `eval "$($R start --root pr-shots/verify-repsilon)"` for a run that goes in a PR), then `$R doctor`. A proof that claims the real phone runs `$R doctor --phone`, which fails on an emulator, and its `device.txt` names the phone's serial and model.
 5. Start from an empty debug app: `$R reset`. Ready means the dump shows the onboarding title: `$R see 00-ready "Have a log already?" --wait 15`.
 
@@ -42,7 +42,7 @@ $R --help
 `$R doctor` is read-only. Run it first, and again whenever a step fails oddly. It checks:
 
 - Exactly one ready device (or the one `ANDROID_SERIAL` names), its model, and whether it is an emulator or a real phone. With `RUN` set it writes `device.txt` into the run folder.
-- `dev.gzclp.tracker.debug` is installed, with its version and install time. An old install time means `installDebug` did not run on this device.
+- `dev.gzclp.tracker.debug` is installed, with its version and install time. An old install time means the new APK did not reach this device.
 - The screen is awake and unlocked. A locked phone needs a person to unlock it.
 - The focused window and the debug log's line count.
 

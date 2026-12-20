@@ -73,6 +73,11 @@ double markWidth(BuildContext context) =>
 
 const _caret = 2.0;
 
+String? _fieldTooltip(String value, String label) =>
+    defaultTargetPlatform == TargetPlatform.android && value.isNotEmpty
+    ? label
+    : null;
+
 /// A number in a filled field, right-aligned, [width] wide or as wide as its
 /// text needs; [mark] (L or R) sits at its start. Losing focus calls
 /// [onCommit].
@@ -164,6 +169,7 @@ class _NumberFieldState extends State<NumberField> {
       child: Semantics(
         label: widget.label,
         identifier: widget.label,
+        tooltip: _fieldTooltip(widget.value, widget.label),
         hint: widget.value.isEmpty && widget.placeholder.isNotEmpty
             ? widget.placeholder
             : null,
@@ -297,6 +303,7 @@ class _SearchFieldState extends State<SearchField> {
                 child: Semantics(
                   label: widget.label,
                   identifier: widget.label,
+                  tooltip: _fieldTooltip(widget.value, widget.label),
                   textField: true,
                   child: GestureDetector(
                     onTap: _focus.requestFocus,

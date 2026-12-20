@@ -142,7 +142,7 @@ def cmd_doctor(a):
     pkg = adb("shell", "dumpsys", "package", PKG)
     version = re.search(r"versionName=(\S+)", pkg)
     if not version:
-        print(f"FAIL: {PKG} is not installed: run ./gradlew installDebug")
+        print(f"FAIL: {PKG} is not installed: follow Launch step 3 in verify-repsilon/SKILL.md")
         ok = False
     else:
         stamp = re.search(r"lastUpdateTime=(.+)", pkg)
@@ -189,7 +189,7 @@ def cmd_reset(a):
             sys.exit(f"pm clear {PKG}: {out}")
         print(f"cleared {PKG}")
     else:
-        sys.exit(f"{PKG} is not installed: run ./gradlew installDebug")
+        sys.exit(f"{PKG} is not installed: follow Launch step 3 in verify-repsilon/SKILL.md")
     (run_dir() / ".mark").write_text("0")
     cmd_launch(a)
 
