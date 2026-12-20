@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/account/framing.dart';
+import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import 'keep_fixtures.dart';
@@ -95,6 +95,10 @@ void main() {
       await settle(tester);
       await tester.tap(find.byType(FramedPhoto).at(1));
       await settle(tester);
+      await expectLater(
+        find.byType(ProgressScreen),
+        matchesGoldenFile('goldens/photos-viewer-$look.png'),
+      );
       await tester.tap(find.text('Frame'));
       await settle(tester);
       expect(tester.takeException(), isNull);

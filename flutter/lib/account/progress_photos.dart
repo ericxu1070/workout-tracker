@@ -378,6 +378,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     if (!_album.groups.any((g) => g.id == _group)) _group = null;
     setState(() {
       _shots = _list();
+      _framing = null;
       if (_shots.isEmpty) {
         _viewing = null;
       } else if (_viewing case final v?) {
@@ -524,6 +525,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     setState(() {
       _deleted = shot;
       _shots = _list();
+      _framing = null;
       if (_shots.isEmpty) {
         _viewing = null;
       } else if (_viewing case final v?) {
