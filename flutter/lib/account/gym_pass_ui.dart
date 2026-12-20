@@ -284,10 +284,7 @@ class _PassListScreenState extends State<PassListScreen> {
               ? null
               : EditButton(editing, () => setState(() => _editing = !editing)),
         ),
-        Semantics(
-          header: true,
-          child: Txt('Gym passes', TextStyles.largeTitle),
-        ),
+        PageTitle('Gym passes', header: true),
         const SizedBox(height: Space.lg),
         Group(
           children: [
@@ -388,7 +385,7 @@ class _PassEditScreenState extends State<PassEditScreen> {
       ),
       children: [
         NavRow(onBack: widget.onBack),
-        Txt('Gym pass', TextStyles.largeTitle),
+        PageTitle('Gym pass'),
         const GroupHeader('Gym'),
         NameField(
           _gym,

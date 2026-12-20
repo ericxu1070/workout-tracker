@@ -170,10 +170,7 @@ class _ProfileBodyPageState extends State<ProfileBodyPage> {
       ),
       children: [
         NavRow(onBack: () => Navigator.of(context).maybePop()),
-        Semantics(
-          header: true,
-          child: Txt(ProfileItem.body.label, TextStyles.largeTitle),
-        ),
+        PageTitle(ProfileItem.body.label, header: true),
         const SizedBox(height: Space.xxl),
         Container(
           height: 280,

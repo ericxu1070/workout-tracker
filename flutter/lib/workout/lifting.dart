@@ -76,7 +76,7 @@ class LiftingScreen extends StatelessWidget {
         bottom: BottomBar(children: [button]),
         children: [
           workoutTop(onBack),
-          Semantics(header: true, child: Txt(day.title, TextStyles.largeTitle)),
+          PageTitle(day.title, header: true),
           const SizedBox(height: Space.xs),
           StreakRow(streakOf: streakOf, now: now),
           const SizedBox(height: Space.xxl),

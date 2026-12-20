@@ -115,7 +115,7 @@ class _SocialScreenState extends State<SocialScreen> {
     return PageFrame(
       children: [
         const SizedBox(height: Sizes.row),
-        Semantics(header: true, child: Txt('Social', TextStyles.largeTitle)),
+        PageTitle('Social', header: true),
         if (!account.signedIn) ...[
           const SizedBox(height: Space.xxl),
           PillButton(

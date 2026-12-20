@@ -142,22 +142,23 @@ class _StretchScreenState extends State<StretchScreen> {
       ],
     );
 
-    Widget list(double room) => ListView(
-      padding: EdgeInsets.fromLTRB(
-        Space.lg,
-        MediaQuery.paddingOf(context).top,
-        Space.lg,
-        Space.x3 + room,
+    final page = PageFrame(
+      bottom: BottomBar(
+        children: [
+          PillButton(
+            'Start routine',
+            () => widget.onStart(current),
+            primary: true,
+            enabled: current.moves.isNotEmpty,
+          ),
+        ],
       ),
       children: [
         if (widget.onBack case final back?)
           NavRow(onBack: back)
         else
           const SizedBox(height: Sizes.row),
-        Semantics(
-          header: true,
-          child: FitTxt('Stretching', TextStyles.largeTitle),
-        ),
+        PageTitle('Stretching', fit: true, header: true),
         const GroupHeader('Your routines'),
         Group(
           children: [
@@ -225,19 +226,7 @@ class _StretchScreenState extends State<StretchScreen> {
 
     return Stack(
       children: [
-        OverBottom(
-          body: list,
-          bottom: BottomBar(
-            children: [
-              PillButton(
-                'Start routine',
-                () => widget.onStart(current),
-                primary: true,
-                enabled: current.moves.isNotEmpty,
-              ),
-            ],
-          ),
-        ),
+        page,
         if (_preview case final m?)
           Positioned.fill(
             child: MovePreview(m, () => setState(() => _preview = null)),

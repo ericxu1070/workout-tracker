@@ -220,11 +220,8 @@ void main() {
     final done = await builder(tester, host, (c, nav) => nav.buildProgram(c));
     await tapText(tester, 'Home');
     final titles = <String>[];
-    String title() => tester
-        .widgetList<Semantics>(find.byType(Semantics))
-        .where((s) => s.properties.header == true)
-        .map((s) => (s.child! as Txt).text)
-        .last;
+    String title() =>
+        tester.widgetList<PageTitle>(find.byType(PageTitle)).last.text;
     while (text('Your program').evaluate().isEmpty) {
       titles.add(title());
       await next(tester);

@@ -105,6 +105,7 @@ const _reviewed = <String, (int, Use)>{
   'ui/components/disclosure.dart discloseFadeOut': (1, Use.share),
   'ui/components/disclosure.dart discloseIn': (1, Use.guarded),
   'ui/components/disclosure.dart discloseOut': (2, Use.guarded),
+  'ui/components/page_frame.dart lift': (1, Use.guarded),
   'ui/components/routes.dart pages': (1, Use.scroll),
   'ui/components/routes.dart pagesEdge': (2, Use.scroll),
   'ui/components/undo_bar.dart sheetIn': (2, Use.guarded),

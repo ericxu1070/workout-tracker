@@ -83,7 +83,7 @@ class _FriendScreenState extends State<FriendScreen> {
         NavRow(onBack: widget.onBack),
         if (!widget.account.signedIn ||
             (ui.circle != null && friend == null)) ...[
-          Txt('Not friends', TextStyles.largeTitle),
+          PageTitle('Not friends'),
           const SizedBox(height: Space.sm),
           Txt(
             'You no longer share lifts with this person.',
@@ -93,7 +93,7 @@ class _FriendScreenState extends State<FriendScreen> {
           const SizedBox(height: Space.xxl),
           PillButton('Back to Social', widget.onBack, primary: true),
         ] else if (friend == null || lifts == null) ...[
-          if (friend != null) Txt(friend.name, TextStyles.largeTitle),
+          if (friend != null) PageTitle(friend.name),
           if (problem != null || expired)
             ProblemRow(
               problemLine(problem, expired: expired, stale: false),
@@ -120,7 +120,7 @@ class _FriendScreenState extends State<FriendScreen> {
     final p = RepsilonTheme.of(context);
     final list = matchups(widget.mine, lifts);
     return [
-      Txt(friend.name, TextStyles.largeTitle),
+      PageTitle(friend.name),
       const SizedBox(height: Space.lg),
       if (list.isEmpty)
         Txt('No lifts in common yet', TextStyles.body, color: p.fg2)

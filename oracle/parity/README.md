@@ -37,7 +37,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 |---|---|---|---|---|---|
 | 1. Onboarding (first-run setup) | 27 | 6 | 21 | 0 | 0 |
 | 2. The tab bar | 16 | 7 | 9 | 0 | 0 |
-| 2b. Shared controls and screen shell (every screen) | 45 | 32 | 6 | 6 | 1 |
+| 2b. Shared controls and screen shell (every screen) | 45 | 33 | 6 | 6 | 0 |
 | 3. Workout tab and its three parts | 55 | 25 | 27 | 3 | 0 |
 | 4. Workout in progress | 23 | 14 | 9 | 0 | 0 |
 | 5. History | 26 | 12 | 14 | 0 | 0 |
@@ -51,7 +51,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 1 | 3 | 0 | 0 |
 | 15. Background behavior | 16 | 13 | 1 | 2 | 0 |
-| **All** | **414** | **203** | **190** | **20** | **1** |
+| **All** | **414** | **204** | **190** | **20** | **0** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

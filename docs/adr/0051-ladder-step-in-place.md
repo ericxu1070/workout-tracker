@@ -11,6 +11,7 @@ The Flutter port pushed a new lift page for the step from its first version (#25
 ## Decision
 
 - `LiftScreen` holds the id it shows. A ladder tap sets it with `setState` on the same route and scroll view: no push, no replace, no motion. Per-lift state goes back to how a newly opened page starts: Progress on Weight, no "Added to" line, and `_Logged` keyed by the id.
+- `PageTitle` holds the selected name. Its wrapper keeps the large heading in `_Tallest`, while the frame reads the name directly for the bar after a ladder tap (ADR 43).
 - At the tap, the page measures how far the ladder's top is from the bottom of the scroll view. The ladder and everything after it sit in one box with at least that height. The new page cannot end above the reader's screen, so the ladder keeps its place. When the new step's page is shorter, the blank room appears at the end of the page, below the last control.
 - A page opened on a variant that is not itself a step (weighted push-up, assisted chin-up) adds its own title and How to to `_Tallest`'s hidden ones. A variant's name or How to can be longer than any step's (a variant's How to adds a line), so without this the first tap from it shrank the room above the ladder.
 - Back closes the lift page, the same as Kotlin, whose swap leaves one page at that depth.

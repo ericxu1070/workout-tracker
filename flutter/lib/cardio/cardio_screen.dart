@@ -342,7 +342,7 @@ class CardioPage extends StatelessWidget {
           NavRow(onBack: back)
         else
           const SizedBox(height: Sizes.row),
-        Semantics(header: true, child: Txt('Cardio', TextStyles.largeTitle)),
+        PageTitle('Cardio', header: true),
         const SizedBox(height: Space.lg),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.end,
@@ -546,7 +546,7 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
             tint: p.fg2,
           ),
         ),
-        Semantics(header: true, child: Txt('Cardio', TextStyles.largeTitle)),
+        PageTitle('Cardio', header: true),
         const SizedBox(height: Space.x4),
         Txt(widget.run.name, TextStyles.title2, align: TextAlign.center),
         const SizedBox(height: Space.sm),
@@ -648,7 +648,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     return PageFrame(
       children: [
         NavRow(onBack: widget.onBack),
-        Txt(widget.title, TextStyles.largeTitle),
+        PageTitle(widget.title),
         const SizedBox(height: Space.lg),
         SearchField(
           _q,

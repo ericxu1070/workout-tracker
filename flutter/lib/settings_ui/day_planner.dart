@@ -567,7 +567,7 @@ class GuideFrame extends StatelessWidget {
       const SizedBox(height: Space.sm),
       if (over case final o?)
         Txt(o, TextStyles.subhead, color: RepsilonTheme.of(context).fg2),
-      Semantics(header: true, child: Txt(title, TextStyles.largeTitle)),
+      PageTitle(title, header: true),
       const SizedBox(height: Space.xxl),
       ...children,
     ],
