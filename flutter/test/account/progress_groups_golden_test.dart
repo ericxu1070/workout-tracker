@@ -102,6 +102,8 @@ void main() {
         ),
       );
       await settle(tester);
+      await tester.ensureVisible(find.byType(FramedPhoto).at(1));
+      await settle(tester);
       await tester.tap(find.byType(FramedPhoto).at(1));
       await settle(tester);
       await expectLater(

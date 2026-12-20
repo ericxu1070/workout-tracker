@@ -82,6 +82,16 @@ void main() {
     );
     expect(find.text('This photo is no longer on this phone.'), findsNothing);
     expect(shot.file.readAsBytesSync(), [1, 2, 3]);
+    expect(find.text('Frame'), findsOneWidget);
+
+    shot.file.deleteSync();
+    await album.photos.load();
+    await (album.photos.shelf as LinkedShelf).checked;
+    await tester.pump();
+    await settle(tester);
+    expect(find.text('This photo is no longer on this phone.'), findsOneWidget);
+    expect(find.text('Frame'), findsNothing);
+    expect(find.text('Remove'), findsOneWidget);
   });
 
   test('a photo picked on this phone links; a cloud-only one copies', () {
