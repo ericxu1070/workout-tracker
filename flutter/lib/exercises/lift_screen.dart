@@ -32,6 +32,7 @@ import '../workout/format.dart';
 import '../workout/pickers.dart' show QuickLogSheet, quickLogged;
 import 'descriptions.dart';
 import 'library.dart';
+import 'row_zoom.dart';
 import 'lift_math.dart';
 import 'standing.dart';
 
@@ -129,6 +130,8 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
     final state = widget.state;
     final id = _id;
     final name = state.name(id);
+    final route = ModalRoute.of(context);
+    final zoom = route is RowZoomRoute && id == widget.id ? route : null;
     final log = state.exerciseLogs().where((l) => l.id == id).firstOrNull;
     final steps = Ladders.of(id);
     final room = {...?steps, if (steps != null) widget.id};
@@ -147,20 +150,23 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                 ],
                 child: Semantics(
                   header: true,
-                  child: FitTxt(name, TextStyles.largeTitle),
+                  child: liftName(zoom, FitTxt(name, TextStyles.largeTitle)),
                 ),
               ),
               const SizedBox(height: Space.md),
               AspectRatio(
                 aspectRatio: 16 / 10,
                 child: switch (moving) {
-                  null => FigureWell(id),
+                  null => sharedFigure(zoom?.row, FigureWell(id)),
                   _ => Pressable(
                     onTap: () => setState(() => _viewing = true),
                     label: 'Show $name in 3D',
                     shape: _well,
                     scale: Motion.smallPressScale,
-                    child: FigureWell(id, playing: Motion.on(context)),
+                    child: sharedFigure(
+                      zoom?.row,
+                      FigureWell(id, playing: Motion.on(context)),
+                    ),
                   ),
                 },
               ),

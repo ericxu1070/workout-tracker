@@ -17,7 +17,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 |---|---|---|---|---|---|
 | [1. Onboarding (first-run setup)](01-onboarding.md) | 27 | 16 | 10 | 1 | 0 |
 | [2. The tab bar](02-the-tab-bar.md) | 16 | 9 | 7 | 0 | 0 |
-| [2b. Shared controls and screen shell (every screen)](02b-shared-controls-and-screen-shell.md) | 45 | 28 | 9 | 7 | 1 |
+| [2b. Shared controls and screen shell (every screen)](02b-shared-controls-and-screen-shell.md) | 45 | 29 | 8 | 7 | 1 |
 | [3. Workout tab and its three parts](03-workout-tab-and-its-three-parts.md) | 55 | 36 | 15 | 4 | 0 |
 | [4. Workout in progress](04-workout-in-progress.md) | 23 | 17 | 5 | 0 | 1 |
 | [5. History](05-history.md) | 26 | 15 | 11 | 0 | 0 |
@@ -31,7 +31,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | [13. Launch animation](13-launch-animation.md) | 3 | 0 | 1 | 2 | 0 |
 | [14. Widgets](14-widgets.md) | 4 | 3 | 0 | 0 | 1 |
 | [15. Background behavior](15-background-behavior.md) | 16 | 1 | 0 | 4 | 11 |
-| **All** | **414** | **267** | **85** | **41** | **21** |
+| **All** | **414** | **268** | **84** | **41** | **21** |
 
 | Group | Rows | tested | changed | phone | not ported |
 |---|---|---|---|---|---|
@@ -41,7 +41,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 3. Workout tab and its three parts | 55 | 25 | 27 | 3 | 0 |
 | 4. Workout in progress | 23 | 14 | 9 | 0 | 0 |
 | 5. History | 26 | 12 | 14 | 0 | 0 |
-| 6. Exercises, a lift's page, body weight and Strength | 35 | 6 | 28 | 0 | 1 |
+| 6. Exercises, a lift's page, body weight and Strength | 35 | 7 | 28 | 0 | 0 |
 | 7. Food and water | 30 | 6 | 23 | 1 | 0 |
 | 8. Social | 31 | 22 | 9 | 0 | 0 |
 | 9. Settings and every sub-page | 53 | 28 | 22 | 3 | 0 |
@@ -51,7 +51,7 @@ Groups follow the order a user meets them. Group 2b holds what every screen shar
 | 13. Launch animation | 3 | 1 | 0 | 2 | 0 |
 | 14. Widgets | 4 | 1 | 3 | 0 | 0 |
 | 15. Background behavior | 16 | 13 | 1 | 2 | 0 |
-| **All** | **414** | **202** | **190** | **20** | **2** |
+| **All** | **414** | **203** | **190** | **20** | **1** |
 
 | Kind | screen | control | sheet | empty state | error | notification | setting | gesture | animation | haptic | accessibility | background |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -69,7 +69,7 @@ Nothing here was removed. Each item is code a user never reaches, a second path 
 
 ### Conflicts and drift
 
-1. **DESIGN rule 6 against ADR 22.** DESIGN.md says "nothing zooms from the tap", but the exercise list's rows still zoom into a lift's page (`ui/Library.kt` `FigureRow` calls `zoomSource` and `zoom?.arm`; `ui/BackStack.kt`), as ADR 22 decided. Row `exercises.row-zoom`. The port needs one answer.
+1. **DESIGN rule 6 against ADR 22.** DESIGN.md says "nothing zooms from the tap", but the exercise list's rows still zoom into a lift's page (`ui/Library.kt` `FigureRow` calls `zoomSource` and `zoom?.arm`; `ui/BackStack.kt`), as ADR 22 decided. The port follows Kotlin for `exercises.row-zoom` (ADR 102).
 2. **DESIGN rule 8 against the Exercises filters.** "A filter chip is ... never a pill", but the Exercises tab's "All muscles" / "All equipment" filters are `CircleShape` pills (`ui/Library.kt` `FilterPills`). They open a sheet rather than toggle, which may be why. Row `exercises.filters`.
 3. **README volume groups.** The README lists Chest, Back, Quads, Hamstrings, Shoulders, Arms, Core; the code groups Chest, Pull, Shoulders, Legs, Arms, Core.
 

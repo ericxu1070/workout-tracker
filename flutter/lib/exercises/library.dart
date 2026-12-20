@@ -17,6 +17,7 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
+import 'row_zoom.dart';
 import 'lift_math.dart';
 import '../log/builtins.dart';
 
@@ -345,6 +346,7 @@ class FigureRow extends StatelessWidget {
     required this.onTap,
     this.trailing,
     this.picked,
+    this.source,
   });
 
   final String id;
@@ -356,11 +358,15 @@ class FigureRow extends StatelessWidget {
 
   /// Set when a tap checks the row rather than opening it.
   final bool? picked;
+  final GlobalKey? source;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final well = SizedBox.square(dimension: thumb, child: FigureWell(id));
+    final well = SizedBox.square(
+      dimension: thumb,
+      child: sharedFigure(source, FigureWell(id)),
+    );
     final text = BesideOrUnder(
       lead: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,6 +382,7 @@ class FigureRow extends StatelessWidget {
       if (detail case final d?) widestWord(context, d, TextStyles.footnote),
     ].reduce(math.max);
     return GroupRow(
+      key: source,
       first: first,
       onTap: onTap,
       inset: Space.lg + thumb + Space.md,
