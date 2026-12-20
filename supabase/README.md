@@ -230,7 +230,7 @@ The app signs in with Credential Manager and passes the Google ID token to Supab
 3. Create an **Android** client for `dev.gzclp.tracker` with the SHA-1 of the release key (kept in `~/.local/share/workout-tracker-release`):
    `keytool -list -v -keystore <release keystore> -alias <alias>`
 4. Create an **Android** client for `dev.gzclp.tracker.debug` with the SHA-1 of the debug key on each machine that builds debug APKs:
-   `keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore` (password `android`), or `./gradlew signingReport`.
+   `keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore` (password `android`), or `cd flutter/android && ./gradlew signingReport`.
 5. Supabase dashboard, Authentication, Providers, Google: turn it on. Client IDs: the web client id first, then the Android ids, comma separated. Client Secret: the web client's secret. Leave "Skip nonce check" off.
 6. In the app, request the ID token with a nonce: pass the SHA-256 of a random nonce to `GetGoogleIdOption` and the raw nonce to `signInWith(IDToken)`.
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-sdk="${ANDROID_HOME:-$(sed -n 's/^sdk.dir=//p' "$(git rev-parse --show-toplevel)/local.properties")}"
+sdk="${ANDROID_HOME:-$(sed -n 's/^sdk.dir=//p' "$(git rev-parse --show-toplevel)/flutter/android/local.properties" 2>/dev/null || true)}"
 wt="$(basename "$(git rev-parse --show-toplevel)")"
 avd="wt-$(printf '%s' "$wt" | tr -c 'a-zA-Z0-9_.-' '_')"
 slots="${EMU_SLOTS:-2}"
 lockdir="${XDG_RUNTIME_DIR:-/tmp}/repsilon-emu"
-state="$(git rev-parse --show-toplevel)/.gradle/emu-serial"
+state="$(git rev-parse --show-toplevel)/flutter/build/emu-serial"
 mkdir -p "$lockdir" "$(dirname "$state")"
 
 ours() { [ "$(adb -s "$1" emu avd name 2>/dev/null | head -1 | tr -d '\r')" = "$avd" ]; }

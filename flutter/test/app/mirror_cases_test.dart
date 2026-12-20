@@ -32,7 +32,7 @@ Future<List<String>> _differ(
 
 void main() {
   final cases = (jsonDecode(
-    File('../oracle/cases/mirror.json').readAsStringSync(),
+    File('test/fixtures/cases/mirror.json').readAsStringSync(),
   ) as List<Object?>).cast<Json>();
   Iterable<Json> of(String kind) =>
       cases.where((c) => (c['in']! as Json)['kind'] == kind);

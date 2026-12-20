@@ -864,8 +864,7 @@ bool _same(List<int> a, List<int> b) {
 }
 
 void main() {
-  final full = Platform.environment['ORACLE_SCRIPTS'];
-  final dir = Directory(full ?? '../oracle/scripts');
+  final dir = Directory('test/fixtures/scripts');
   final scripts = [
     for (final f in dir.listSync().whereType<File>())
       if (f.path.endsWith('.json')) f,
@@ -923,7 +922,7 @@ void main() {
   }
 
   test('the sample is all here', () {
-    expect(scripts.length, full == null ? 200 : greaterThan(0));
+    expect(scripts.length, 200);
   });
 
   test('a torn last line is dropped, and a log no line of which decodes '
@@ -956,16 +955,7 @@ void main() {
   test('each script writes the bytes Kotlin wrote', () {
     final wrong = <String, List<String>>{};
     for (final s in scripts) {
-      final w = play(
-        s,
-        kotlin(s),
-        expect: changedOf(s)?.steps ?? const {},
-        write: full == null
-            ? null
-            : (b) => File('${dir.path}/dart/${s.uri.pathSegments.last}l')
-                ..parent.createSync()
-                ..writeAsBytesSync(b),
-      );
+      final w = play(s, kotlin(s), expect: changedOf(s)?.steps ?? const {});
       if (w.isNotEmpty) wrong[s.path] = w;
     }
     expect(wrong, isEmpty);

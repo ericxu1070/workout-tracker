@@ -1,16 +1,31 @@
 #!/usr/bin/env bash
 set -uo pipefail
-top="$(git rev-parse --show-toplevel)"
-hook="$top/.claude/hooks/pre-push-checks.sh"
+hook="$(cd "$(dirname "$0")" && pwd)/pre-push-checks.sh"
 tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
 fails=0
-trees=()
-cleanup() { for t in "${trees[@]}"; do git -C "$top" worktree remove --force "$t" >/dev/null 2>&1; done; rm -rf "$tmp"; }
-trap cleanup EXIT
+export GIT_AUTHOR_NAME=probe GIT_AUTHOR_EMAIL=probe@example.com GIT_COMMITTER_NAME=probe GIT_COMMITTER_EMAIL=probe@example.com
 
-tree() {
+remote="$tmp/remote.git"
+seed="$tmp/seed"
+git init -q --bare -b main "$remote"
+git init -q -b main "$seed"
+mkdir -p "$seed/flutter/lib"
+printf 'name: probe\nenvironment:\n  sdk: ^3.14.3\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n' >"$seed/flutter/pubspec.yaml"
+printf 'class A {}\n' >"$seed/flutter/lib/a.dart"
+git -C "$seed" add -A && git -C "$seed" commit -qm first
+first="$(git -C "$seed" rev-parse HEAD)"
+printf 'class C {}\n' >"$seed/flutter/lib/c.dart"
+git -C "$seed" add -A && git -C "$seed" commit -qm second
+git -C "$seed" remote add origin "$remote"
+git -C "$seed" push -q origin main
+
+clone() {
   wt="$tmp/$1"
-  git -C "$top" worktree add -q --detach "$wt" "$2" && trees+=("$wt")
+  git clone -q "$remote" "$wt" && git -C "$wt" checkout -q -b "$1" "${2:-origin/main}"
+}
+commit() {
+  git -C "$1" add -A && git -C "$1" commit -qm probe
 }
 run() {
   jq -n --arg c "$2" --arg d "$1" '{tool_name: "Bash", tool_input: {command: $c}, cwd: $d}' | "$hook" >"$tmp/out" 2>&1
@@ -24,30 +39,30 @@ expect() {
   fi
 }
 
-run "$top" "git status"; expect "a command that is not a push passes" 0 $?
-run "$top" "git push --dry-run origin HEAD"; expect "a dry run is not checked" 0 $?
-run "$top" "git commit -m 'then git push it'"; expect "a commit message that names git push is not checked" 0 $?
+clone clean; clean="$wt"
+printf 'class B {}\n' >"$clean/flutter/lib/b.dart"
+commit "$clean"
+run "$clean" "git status"; expect "a command that is not a push passes" 0 $?
+run "$clean" "git push --dry-run origin HEAD"; expect "a dry run is not checked" 0 $?
+run "$clean" "git commit -m 'then git push it'"; expect "a commit message that names git push is not checked" 0 $?
+run "$clean" "git push -u origin HEAD"; expect "a formatted change pushes" 0 $?
 
-tree clean HEAD; clean="$wt"
-run "$clean" "git push -u origin HEAD"; expect "this branch pushes" 0 $?
-
-base="$(git -C "$top" merge-base HEAD origin/kotlintodart)"
-old="$(git -C "$top" rev-list -n1 "$base" -- flutter/lib | xargs -I{} git -C "$top" rev-parse {}~1)"
-tree stale "$old"; stale="$wt"
+clone stale "$first"; stale="$wt"
 echo "class Probe {}" >"$stale/flutter/lib/zz_probe.dart"
-git -C "$stale" add -A && git -C "$stale" commit -qm probe
-run "$stale" "cd $stale && git push origin HEAD"; expect "a branch behind the base's Flutter changes is stopped" 2 $? "git merge origin/kotlintodart"
-run "$stale" "git push -u origin HEAD 2>&1 | tail -n 3"; expect "a push piped into tail -n is still checked" 2 $? "git merge origin/kotlintodart"
+commit "$stale"
+run "$stale" "cd $stale && git push origin HEAD"; expect "a branch behind the base's Flutter changes is stopped" 2 $? "git merge origin/main"
+run "$stale" "git push -u origin HEAD 2>&1 | tail -n 3"; expect "a push piped into tail -n is still checked" 2 $? "git merge origin/main"
 
-tree fmt HEAD; fmt="$wt"
+clone fmt; fmt="$wt"
 printf 'class   Probe{int x=1;}\n' >"$fmt/flutter/lib/zz_probe.dart"
-git -C "$fmt" add -A && git -C "$fmt" commit -qm probe
+commit "$fmt"
 run "$fmt" "git push origin HEAD"; expect "an unformatted Dart file is stopped" 2 $? "dart format"
 
-tree red HEAD; red="$wt"
+clone red; red="$wt"
+mkdir -p "$red/flutter/test"
 printf "import 'package:flutter_test/flutter_test.dart';\n\nvoid main() {\n  test('probe', () => expect(1, 2));\n}\n" >"$red/flutter/test/zz_probe_test.dart"
-git -C "$red" add -A && git -C "$red" commit -qm probe
-(cd "$red/flutter" && flutter pub get >/dev/null 2>&1)
-run "$red" "git -C $red push origin HEAD"; expect "a failing changed test is stopped" 2 $? "fail locally"
+commit "$red"
+(cd "$red/flutter" && flutter pub get --offline >/dev/null 2>&1)
+run "$tmp" "git -C $red push origin HEAD"; expect "a failing changed test is stopped" 2 $? "fail locally"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

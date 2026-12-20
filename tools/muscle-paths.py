@@ -2,6 +2,7 @@
 
 Usage: python -I tools/muscle-paths.py <package/dist> <out.txt>
 Output lines: "view <id> <minX> <minY> <w> <h>" then "<id> <slug> <side> <d>" per path, d normalized (explicit separators, arc flags split).
+flutter/lib/ui/muscle_paths.dart holds a frozen copy of the output.
 """
 import re
 import sys

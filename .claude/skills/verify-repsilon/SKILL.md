@@ -5,7 +5,7 @@ description: "Drive the Repsilon Android app (debug build, dev.gzclp.tracker.deb
 
 # Verify Repsilon on a device
 
-Repsilon has Android builds in Kotlin and Flutter. The surface is the phone screen. This skill drives the debug build, `dev.gzclp.tracker.debug` ("Repsilon test"), which installs beside the release app with its own data. Every user action lands as one line in the app's event log, `files/gzclp-log.jsonl` in the debug app's private storage, so each step has a side effect to read back (`docs/log-format.md` is the line contract).
+Repsilon is a Flutter Android app. The surface is the phone screen. This skill drives the debug build, `dev.gzclp.tracker.debug` ("Repsilon test"), which installs beside the release app with its own data. Every user action lands as one line in the app's event log, `files/gzclp-log.jsonl` in the debug app's private storage, so each step has a side effect to read back (`docs/log-format.md` is the line contract).
 
 The helper is `scripts/repsilon.py` in this folder (Python 3, standard library only). It finds a node by its text, content description or resource ID in an `adb shell uiautomator dump`, taps its center, and saves the dump next to a screenshot and the new log lines. Flutter exposes each number and search field’s spoken label as its resource ID.
 
@@ -20,7 +20,6 @@ $R --help
 - `tap` and `see` match only nodes owned by the debug app. If another app is in front (the release app, the launcher), they fail instead of driving it. `--any-app` widens a match to system dialogs, such as the notification permission prompt.
 - Wipe the debug app only with `$R reset`. It copies the existing debug log into the run folder first (`pre-reset-log.jsonl`), then runs `pm clear`. Never run `pm clear` by hand, because the debug log can hold a copy of Eric's real history (README: "To try one with your log").
 - Every command but `start` and `doctor` refuses to run when several devices are attached and `ANDROID_SERIAL` names none, and `reset` refuses until `ANDROID_SERIAL` is set. Export it before installing the APK too.
-- Never run `./gradlew --stop`. Other agents share the Gradle daemon.
 - `reset` refuses to run twice in one RUN, so a rerun never overwrites the only copy of the old log. A rerun after a failure starts with `eval "$($R start)"` for a fresh RUN.
 - The repo is public. `pre-reset-log.jsonl` never goes in a commit: `start` writes a `.gitignore` into each run folder that keeps it (and `.mark`) out, and `chain.txt` records how many lines it held. Before committing evidence, open every screenshot. A notification banner with personal text stays out of the commit unless Eric says otherwise.
 

@@ -24,7 +24,7 @@ List<Object?> _pt(Pt p) => [p.t.format(), p.v];
 void main() {
   final cases = {
     for (final c in (jsonDecode(
-      File('../oracle/cases/account_text.json').readAsStringSync(),
+      File('test/fixtures/cases/account_text.json').readAsStringSync(),
     ) as List).cast<Map<String, Object?>>())
       (c['in']! as Map)['kind']: c,
   };

@@ -8,7 +8,7 @@ import 'package:repsilon/log/time.dart';
 
 import 'fakes.dart';
 
-/// Kotlin's script logs (`oracle/scripts`) appended again line by line
+/// Kotlin's script logs (`test/fixtures/scripts`) appended again line by line
 /// through the model, each run of lines that share a time as one tap at that
 /// time, with a restart a third of the way in: the file must come out as
 /// Kotlin wrote it. Taps stamped before the line ahead of them (an undo puts
@@ -16,7 +16,9 @@ import 'fakes.dart';
 /// go through the same path.
 void main() {
   final scripts = [
-    for (final f in Directory('../oracle/scripts').listSync().whereType<File>())
+    for (final f in Directory(
+      'test/fixtures/scripts',
+    ).listSync().whereType<File>())
       if (f.path.endsWith('.jsonl')) f,
   ]..sort((a, b) => a.path.compareTo(b.path));
 

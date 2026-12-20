@@ -142,7 +142,7 @@ AccountKit tempAccountKit() => (
   brighten: (_) async {},
 );
 
-/// The tabs' screens, and the screens pushed over them (`BackStack.kt`):
+/// The tabs' screens, and the screens pushed over them:
 /// each pushed one slides in from the trailing edge and back out, or grows
 /// from a Track bubble and shrinks back into it, is rebuilt
 /// whenever [model] or the [account] changes, and writes through

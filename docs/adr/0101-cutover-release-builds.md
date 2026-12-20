@@ -1,6 +1,6 @@
 # 101. Cutover release builds
 
-Status: Accepted (Eric, 2026-12-19). Until `kotlintodart` becomes `main`.
+Status: Superseded by ADR 108 (the cutover): release.yml builds the Flutter app; release-cutover.yml was deleted
 
 ## Context
 
