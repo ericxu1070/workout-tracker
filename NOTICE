@@ -1,9 +1,9 @@
 Third-party material in Repsilon
 
-Figure meshes (app/src/main/resources/dev/gzclp/tracker/form/figure-*.bin,
-baked from app/src/test/resources/dev/gzclp/tracker/form/body.bin and
-shapes.bin)
+Figure meshes (flutter/assets/form/figure-*.bin)
 
+  Frozen since the Kotlin app was removed (ADR 108); its tools/body-mesh.py
+  and figure bake, at the rollback commit that ADR names, rebuild them.
   Made by tools/body-mesh.py from MakeHuman assets: the hm08 base mesh
   (makehuman/data/3dobjs/base.obj), the default skeleton
   (makehuman/data/rigs/default.mhskel), its skin weights
@@ -94,8 +94,7 @@ Product names, brands and calories shown for a scanned barcode
   https://opendatacommons.org/licenses/dbcl/1-0/
   Product images are not used.
 
-Icons (app/src/main/java/dev/gzclp/tracker/ui/Icons.kt, ui/Celebration.kt,
-ui/Library.kt, and flutter/lib/ui/icons.dart)
+Icons (flutter/lib/ui/icons.dart)
 
   Path data from Lucide, https://lucide.dev
 

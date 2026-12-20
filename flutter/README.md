@@ -1,6 +1,6 @@
 # Repsilon in Flutter
 
-The Flutter port of Repsilon (ADR 37). The Kotlin app in `../app` is its oracle; `../oracle/README.md` says how the two are compared.
+Repsilon's app (ADR 37, ADR 108). The Kotlin app it replaced left frozen output behind as test fixtures; `test/fixtures/README.md` says what each guards.
 
 ```bash
 mise use -g flutter@3.50.3   # the version pinned in pubspec.yaml

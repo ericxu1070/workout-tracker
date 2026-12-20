@@ -47,7 +47,7 @@ def main():
     variant = sys.argv[1] if len(sys.argv) > 1 else "wo8"
     models = sorted((BUILD / "models").glob(f"*-{variant}.tflite"))
     if variant == "wo8":
-        models.insert(0, HERE / "../../app/src/main/assets/food/model.tflite")
+        models.insert(0, HERE / "../../flutter/assets/food/model.tflite")
     runtime = "litert" if variant == "dq8" else "tflite-2.14"
     out = {}
     for m in models:
