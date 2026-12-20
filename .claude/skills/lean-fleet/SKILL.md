@@ -19,7 +19,7 @@ Measure a wave with `~/Projects/claude-config/agent-usage.py --since <start> --u
 
 - A small UI tweak (font size, padding or color on one screen) is the quick tier when `tools/tier.sh` prints `quick`. The lead hands it to the `quick-tweak` subagent with the Agent tool, not an Orca worker, and gets no reviewer worker: green CI and Eric's look at the stills are the review (ADR 102). This is the one exception to the lead doing no hands-on work.
 - Tweaks batch on one `tweaks/<date>` branch until Eric says "ship" (or a long idle gap), then go out as one PR with one CI run.
-- Everything else, and any tweak `tier.sh` calls `normal`, takes the worker and reviewer path above, unchanged.
+- Everything else, and any tweak `tier.sh` calls `normal`, takes a worker. It gets a reviewer worker only when `tools/review-gate.sh` prints `review` (a protected path, ADR 109); otherwise it merges on green CI.
 - After about 5 quick tweaks, compare `~/Projects/claude-config/agent-usage.py` per merged PR against the baseline 224 calls and $33.46 per merged PR (2026-12-12..19, 213K avg context). Keep the lane only if it is clearly lower.
 
 ## Worker brief
@@ -58,8 +58,8 @@ open: <issue and the next step, or none>
 
 ## Checks: once per head
 
-- A worker runs `tools/check.sh` on its final head. The reviewer reruns the repo's checks only when the head differs from the one the worker reported, or CI has not passed on that exact head. Green CI on the same sha counts as the rerun.
-- The reviewer still drives the changed behavior itself and audits the diff. Independent review is not deduplicated.
+- A worker runs `tools/check.sh` on its final head. On a protected path, the reviewer reruns the repo's checks only when the head differs from the one the worker reported, or CI has not passed on that exact head. Green CI on the same sha counts as the rerun.
+- The reviewer still drives the changed behavior itself and audits the diff. Independent review is not deduplicated. It ends by setting the `independent-review` status to `success` on the head it reviewed (repo `CLAUDE.md`, Review by path).
 
 ## Phone checks
 
@@ -70,4 +70,4 @@ open: <issue and the next step, or none>
 
 ## Advisor
 
-Call the advisor for a design choice with no precedent in the repo or its ADRs, or after two failed attempts at the same problem. Call it early, while the context is small: it re-reads the whole transcript. The reviewer worker is the independent review, so a worker does not also call the advisor before reporting.
+Call the advisor for a design choice with no precedent in the repo or its ADRs, or after two failed attempts at the same problem. Call it early, while the context is small: it re-reads the whole transcript. On a protected path the reviewer worker is the independent review, so the worker does not also call the advisor before reporting. Elsewhere green CI is the review.

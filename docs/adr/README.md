@@ -100,3 +100,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [106. A progress photo picked from the phone is linked, and the app keeps its own copy](0106-picked-progress-photos-are-linked.md)
 - [107. A progress photo shows whole in its tiles until the user frames it](0107-progress-photo-framing.md)
 - [108. The cutover: the repository holds only the Flutter app](0108-the-cutover.md)
+- [109. Review by path: protected paths need an independent reviewer, the rest merges on green CI](0109-review-by-path.md)

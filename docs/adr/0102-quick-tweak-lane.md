@@ -1,6 +1,6 @@
 # 102. Small UI tweaks take a quick lane: one subagent, hot reload, one PR per batch
 
-Status: Accepted (2026-12-20). Builds on ADR 96 (checks before a push) and the `lean-fleet` skill.
+Status: Accepted (2026-12-20). Builds on ADR 96 (checks before a push) and the `lean-fleet` skill. Amended by ADR 109: outside protected paths, normal-tier work also merges on green CI without a reviewer worker.
 
 ## Context
 
