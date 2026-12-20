@@ -7,7 +7,7 @@ import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:test/test.dart';
 
-const fixtures = '../oracle/fixtures';
+const fixtures = 'test/fixtures/logs';
 
 List<String> _lines() =>
     logLines(File('$fixtures/builtins-log.jsonl').readAsBytesSync());

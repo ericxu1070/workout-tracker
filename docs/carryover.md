@@ -39,7 +39,7 @@ The file name is set through `SharedPreferencesAsyncAndroidOptions`. It comes fr
 
 ## Version code
 
-`flutter/android/app/build.gradle.kts` sets `versionCode = 100_000 + VERSION_CODE`, with `VERSION_CODE` defaulting to 2. This is the Kotlin rule (`app/build.gradle.kts`, where `release.yml` exports `git rev-list --count HEAD`) plus a fixed offset.
+`flutter/android/app/build.gradle.kts` sets `versionCode = 100_000 + VERSION_CODE`, with `VERSION_CODE` defaulting to 2. This is the Kotlin app's rule (its `release.yml` exported `git rev-list --count HEAD`) plus a fixed offset; the Flutter `release.yml` exports the same count (ADR 108).
 
 The offset lifts every Flutter build above every Kotlin build ever made from this repository. The repository had 214 commits in its first month, so 100,000 leaves decades of headroom. It also covers a Flutter build cut from a branch with fewer commits than the last Kotlin tag. It stays far below Android's limit of 2,100,000,000.
 
@@ -51,7 +51,7 @@ Local builds follow the same rule. A Kotlin debug build is code 2 and a Flutter 
 
 Use synthetic settings only, on a phone without the real log, or with the release app left alone: the debug apps are `dev.gzclp.tracker.debug` and never touch it. Both debug builds must be signed with the same debug keystore (`~/.android/debug.keystore`) on the same machine, or Android refuses the update.
 
-1. `./gradlew :app:installDebug` (the Kotlin debug app, "Repsilon test", version code 2).
+1. Install the Kotlin debug app ("Repsilon test", version code 2), built from the rollback sha in ADR 108.
 2. Open it. Change settings that cover every type and file:
    - Appearance: Light and Teal.
    - Lifting: T1 rest 4:00, bar 35 lb, one more 2.5 lb pair, Warm-up sets off.
@@ -112,43 +112,21 @@ Notification permission:
 
 ## Food classifier on a phone (lead, with a phone)
 
-Robolectric cannot load LiteRT's JNI library, so the host proves only that both apps feed the model the same tensor (`oracle/cases/classifier.json`) and rank an embedding the same way (`classifier_scores.json`). The model's output itself needs a phone. The Kotlin app runs LiteRT 1.4.2, the Flutter app `flutter_litert` (LiteRT 2.3.2), both through XNNPACK on four threads.
+Robolectric cannot load LiteRT's JNI library, so the host proves only that both apps feed the model the same tensor (`flutter/test/fixtures/cases/classifier.json`) and rank an embedding the same way (`classifier_scores.json`). The model's output itself needs a phone. The Kotlin app runs LiteRT 1.4.2, the Flutter app `flutter_litert` (LiteRT 2.3.2), both through XNNPACK on four threads.
 
 Same top three is not a fair test on these photos. They are synthetic, so every label scores within a few hundredths. On the host, LiteRT's built-in kernels against XNNPACK keep the same top three, in order, on 7 of the 50 photos and the same first label on 27, with scores up to 0.036 apart, though the embeddings keep a cosine of 0.976 or more. Two different photos reach 0.908. The XNNPACK thread count does not matter: 1, 2 and 4 threads agree to a cosine of 0.9999999. The first CI run gave a different top three from the pin made on a Ryzen 5 1600 for every photo, cause not reproduced locally. So the phone compares embeddings.
 
 This needs the Flutter app to confirm a meal's guess, which this task does not build. Both debug apps are `dev.gzclp.tracker.debug`, and the Flutter one keeps the Kotlin one's `filesDir`.
 
-1. Copy the 50 synthetic JPEGs in `oracle/cases/classifier/` to the phone.
+1. Copy the 50 synthetic JPEGs in `flutter/test/fixtures/cases/classifier/` to the phone.
 2. In the Kotlin debug app, add each photo as a meal and confirm its first guess, so it stores the photo's embedding in `food-memory.bin`.
 3. Pull that file now, before the Flutter app replaces it: `adb shell run-as dev.gzclp.tracker.debug cat files/food-memory.bin > kotlin-memory.bin`. Then delete it on the phone: `adb shell run-as dev.gzclp.tracker.debug rm files/food-memory.bin`.
 4. Install the Flutter debug app over it, repeat step 2 there, and pull its file as `flutter-memory.bin`.
 5. Read both with `FoodMemory` in a Dart test. Each photo's two embeddings must have a cosine of 0.95 or more. Look hardest at photos 44 to 48, the EXIF-turned ones: on ARM, Skia turns and scales them through a different bilinear path than on the x86 host, so their tensors may differ by a few levels.
 
-## Cutover
-
-Cutover is the merge of `kotlintodart` into `main`, and only the owner approves it (ADR 37). After it, `flutter/` needs nothing outside itself except `oracle/`, which stays: the golden log (`oracle/fixtures/`), the cases and the scripts. CI checks this on every run. Each `flutter` shard runs `tools/cutover.sh` in a scratch worktree, then its share of `flutter test` there, and only there. Shard 0 also runs `flutter analyze` there. The tests that compare against the Kotlin app's sources skip in that tree, with the reason `withoutKotlin` gives (`flutter/test/kotlin_app.dart`), so shard 0 runs the files that use it once more in the checkout itself. The `ios` and `linux` jobs build and run their checks only in such a tree.
-
-Do the steps in this order, on a branch from `kotlintodart`:
-
-1. Finish the phone checks in this file while the Kotlin app still builds from the tree, because a rollback needs it.
-2. Settle what the Kotlin tree still generates, because step 3 deletes it:
-   - `tools/body-mesh.py` and `FigureBake` write the six `figure-<body>.bin` meshes. Move the bake to Dart, or keep the last Kotlin bake runnable from a tag.
-   - `oracle/norms-dart.sh` writes `flutter/lib/engine/strength_norms.dart` from the Kotlin app's `strength-norms.txt`. After cutover the Dart file is the table.
-3. From the repository root, run `tools/cutover.sh .`. It does three things:
-   - It replaces two symlinks with real copies of their folders. `flutter/assets/food` points to `app/src/main/assets/food` (the model, labels, text table and calories). `flutter/assets/form` points to `app/src/main/resources/dev/gzclp/tracker/form` (the six baked bodies, see NOTICE).
-   - It deletes `app/` and `desktop/`.
-   - It fails if a symlink under `flutter/` is left dangling.
-4. Run `cd flutter && flutter analyze && flutter test`. The Kotlin comparisons skip, and every other test passes.
-5. Remove what only built or checked the Kotlin app:
-   - the root Gradle build (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `gradle/`);
-   - in `ci.yml`, the `test` and `screenshots` jobs, the `kotlin` output of `changes`, the Kotlin step of `database`, and the cutover step itself;
-   - in `release.yml`, the Kotlin build, which becomes the Flutter release build with the version code rule above;
-   - the README's sections on the Kotlin and desktop apps.
-6. Stage with `git add -A`, so the copies replace the symlinks in the index. Open the PR into `main`. It merges on the owner's approval.
-
 ## Account on a phone (lead, with a phone)
 
-The host proves the account's requests byte for byte against Kotlin (`oracle/cases/account.json`) and runs backup and restore on the local stack (`flutter/test/account/local_stack_test.dart`, in CI's database job). Two things need a phone: Google's sheet, and the real project. Use a Google account made for testing, never the account that holds the real backup.
+The host proves the account's requests byte for byte against Kotlin (`flutter/test/fixtures/cases/account.json`) and runs backup and restore on the local stack (`flutter/test/account/local_stack_test.dart`, in CI's database job). Two things need a phone: Google's sheet, and the real project. Use a Google account made for testing, never the account that holds the real backup.
 
 Google sign-in (debug app, local stack):
 

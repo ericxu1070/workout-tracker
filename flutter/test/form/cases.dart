@@ -25,7 +25,7 @@ void loadBodies() {
 }
 
 List<Map<String, Object?>> cases(String name) => (jsonDecode(
-  File('../oracle/cases/$name.json').readAsStringSync(),
+  File('test/fixtures/cases/$name.json').readAsStringSync(),
 ) as List<Object?>).cast<Map<String, Object?>>();
 
 T withBody<T>(String body, T Function() run) {
@@ -202,7 +202,7 @@ List<Map<String, Object?>> changedCases(
           'out': _rounded(out(c['in']! as Map<String, Object?>)),
         }),
     ];
-    File('../oracle/cases/$name.json')
+    File('test/fixtures/cases/$name.json')
         .writeAsStringSync('[\n${lines.join(',\n')}\n]\n');
   }
   return cases(name);

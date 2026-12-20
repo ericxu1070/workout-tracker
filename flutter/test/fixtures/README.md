@@ -1,15 +1,10 @@
-# Oracle
+# Test fixtures
 
-The Kotlin app in `app/` is the oracle for the Flutter port in `flutter/` (ADR 37). This folder holds the contract both sides follow and the script that compares them.
+The Kotlin app was the oracle for the Flutter port (ADR 37) until the cutover (ADR 108) deleted it. These files are its output, frozen at the rollback sha that ADR names, and the Dart tests in `flutter/test/` read them with paths relative to `flutter/`. Nothing writes the Kotlin side any more: a fixture changes only where the Dart code changes it on purpose, in a `_changed` or `changed/` file the Dart tests write.
 
 ## Log digest
 
-One printer per side turns a log into the same text:
-
-- Kotlin: `app/src/test/java/dev/gzclp/tracker/oracle/Digest.kt`, `digest(lines, today)`. `GoldenLogTest` uses it.
-- Dart: `flutter/lib/log/digest.dart`, `digest(lines, today)`.
-
-The two must agree byte for byte. `Digest.kt` is the reference for each line's fields; the rules below say how every value prints.
+`flutter/lib/log/digest.dart`, `digest(lines, today)`, turns a log into the text the Kotlin app's `Digest.kt` printed, byte for byte. The rules below say how every value prints.
 
 ### Reading a file
 
@@ -90,43 +85,12 @@ A ` set` line on a session also prints `at=` (the set's time, or `null`) and `ga
 
 ## Inputs
 
-1. `oracle/fixtures/golden-log.jsonl`, with its digest in `golden-log.digest.txt`. The Dart tests read the same two files, except that where the port changes the digest on purpose, `golden-log.changed-digest.txt` holds the digest the Dart code prints, written by it and never by hand, and the Dart tests read it instead (`flutter/test/log/golden_test.dart` `goldenDigest`), as a trap log's `.changed-digest` replaces its `.kotlin-digest`. Kotlin's `GoldenLogTest` still reads `golden-log.digest.txt`. A test fails when the changed digest differs from Kotlin's on any line outside the inverted row and the Bulgarian split squat, whose load factors are the port's own (ADR 70, Eric 2026-12-16).
-2. `oracle/fixtures/play-log.jsonl`, a made-up year of use written by Dart's `playLog` (ADR 84), with Kotlin's digest at 2026-12-16 in `play-log.digest.txt`, written by `run.sh` and never by hand. `flutter/test/demo/play_data_test.dart` reads both.
-3. `oracle/fixtures/first-workout-log.jsonl`, a first workout as ADR 88 writes it (a light start in the start's batch, a swap after a logged set, swapped again and back, a kept set cleared), with Kotlin's digest at 2030-03-15 in `first-workout-log.digest.txt`, written by `run.sh` and never by hand. `flutter/test/log/first_workout_log_test.dart` writes the log (`FIRST_WORKOUT_LOG_UPDATE=1`) and reads both.
-4. A corpus of generated logs, written by the seeded Kotlin generator into a folder, one `NNNNN.jsonl` per log.
-5. The owner's real log, run by the lead only, from a folder outside the repository.
-
-## Running
-
-Every command runs from the repository root. A path a property names must be absolute, because Gradle runs the tests in `app/`.
-
-Write a corpus of generated logs (about 130 KB a log on average; 10,000 logs come to about 1.3 GB). Keep it outside the repository, for example in `~/.cache/agent-downloads/oracle-corpus/`:
-
-```bash
-./gradlew :app:testDebugUnitTest --tests '*oracle.CorpusTest' --rerun -PgzclpOracleCorpus=$HOME/.cache/agent-downloads/oracle-corpus/seed1
-```
-
-`-PgzclpOracleCount=N` (default 10000) and `-PgzclpOracleSeed=S` (default 1) change how many logs and which ones. One seed always writes the same bytes. Log `i` is built around hazard `i` modulo the hazard count (`Corpus.HAZARDS`). Every other `fold_throws` log ends with a line that decodes but makes the Kotlin fold throw (an `at` or `started_at` that does not parse, or a session's `duration_sec` too large to add to its start), so 1 log in 142 digests to `threw`. Log 500 of every thousand runs for several years of daily use (about 21,000 to 42,000 lines with seed 1; none when its hazard is `empty`, `blank_only` or `garbage_only`). Every date in it falls before 2030-03-15. On a 6-core desktop, 10,000 logs take about 2 minutes to write and 2 minutes to digest.
-
-Digest a folder of logs with Kotlin alone:
-
-```bash
-./gradlew :app:testDebugUnitTest --tests '*oracle.OracleDigestTest' --rerun -PgzclpOracleIn=IN_DIR -PgzclpOracleOut=OUT_DIR
-```
-
-It writes `OUT_DIR/NAME.digest` for each `IN_DIR/NAME.jsonl`. `-PgzclpOracleToday=yyyy-MM-dd` sets `today` (default `2030-03-15`).
-
-Compare Kotlin with Dart:
-
-```bash
-oracle/run.sh IN_DIR WORK_DIR [TODAY]
-```
-
-It writes the Kotlin digests to `WORK_DIR/kotlin` and the Dart digests to `WORK_DIR/dart` (it runs `dart run tool/oracle_digest.dart IN_DIR WORK_DIR/dart --today TODAY` in `flutter/`, and skips that step while the tool does not exist). Then it prints `inputs=N differ=M` and the names of the logs whose digests differ, never their contents, and exits non-zero when any differ. With the Dart step skipped it prints `inputs=N kotlin=N` instead, and fails if any Kotlin digest is missing or empty. `TODAY` (default `2030-03-15`) is the day the streak and the weeks are counted to. `CorpusCoverageTest` checks on every run that the generator still covers every hazard, event type and optional field, and that a log's digest is `threw` only where its hazard is `fold_throws`.
-
+1. `logs/golden-log.jsonl`, with its digest in `golden-log.digest.txt`. The Dart tests read the same two files, except that where the port changes the digest on purpose, `golden-log.changed-digest.txt` holds the digest the Dart code prints, written by it and never by hand, and the Dart tests read it instead (`flutter/test/log/golden_test.dart` `goldenDigest`), as a trap log's `.changed-digest` replaces its `.kotlin-digest`. A test fails when the changed digest differs from Kotlin's on any line outside the inverted row and the Bulgarian split squat, whose load factors are the port's own (ADR 70, Eric 2026-12-16).
+2. `logs/play-log.jsonl`, a made-up year of use written by Dart's `playLog` (ADR 84), with Kotlin's digest at 2026-12-16 in `play-log.digest.txt`, written by the Kotlin app and never by hand. `flutter/test/demo/play_data_test.dart` reads both.
+3. `logs/first-workout-log.jsonl`, a first workout as ADR 88 writes it (a light start in the start's batch, a swap after a logged set, swapped again and back, a kept set cleared), with Kotlin's digest at 2030-03-15 in `first-workout-log.digest.txt`, written by the Kotlin app and never by hand. `flutter/test/log/first_workout_log_test.dart` writes the log (`FIRST_WORKOUT_LOG_UPDATE=1`) and reads both.
 ## Engine cases
 
-Kotlin writes seeded input and output pairs for each engine function to `oracle/cases/<name>.json`, and a Kotlin test fails when the checked-in file differs from what it writes now. Dart tests in `flutter/test/engine/` replay them. Doubles compare within the tolerance in this table. Where the port changes a case on purpose, `<name>_changed.json` holds that case's Kotlin input with the Dart output, and replaces the Kotlin case with the same input (ADR 59; the figure cases follow ADR 41).
+`cases/<name>.json` holds seeded input and output pairs the Kotlin app wrote for each engine function. Dart tests in `flutter/test/engine/` replay them. Doubles compare within the tolerance in this table. Where the port changes a case on purpose, `<name>_changed.json` holds that case's Kotlin input with the Dart output, and replaces the Kotlin case with the same input (ADR 59; the figure cases follow ADR 41).
 
 | Cases | Function | Tolerance |
 |---|---|---|
@@ -162,7 +126,7 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 | `load.json` | `Ladders`, `Muscles.of`, `equipmentOf`, `effectiveLoad`, `weightFieldFor`, `bodyweightFactor`, `signedAdded`, `isAssisted`, `calisthenicsProgression` | exact: as `strength.json` |
 | `water.json` | `WaterLog.recommendedMl`, `expectedIntakeMl`, `intakeDeficitMl`, `shouldRemind` | exact: integers and booleans |
 | `state.json` | a seeded synthetic log folded in Kotlin: `rebuildHabits`, `hasStretch`, `predictedWakeTime`, the `WaterLog` day functions, `logWater`, `shouldRemind`, `peer`, `Cardio.kcal`, `kcalText` | exact: as `habit_model.json` and `cardio_kcal.json` |
-| `classifier.json` | `Classifier.square` on 50 synthetic JPEGs in `classifier/` (sizes, shapes and EXIF turns), `FoodLog.downscale` | exact: the FNV-1a 64 digest of the model's float input and the upright size. Robolectric runs no LiteRT, so comparing the model's output is a phone check (`carryover.md`); `flutter/test/food/fixtures/classifier_host.json` pins the Dart host run's embeddings at a cosine of 0.95 or more. That only shows the model ran on the right photo: a BGR or transposed input keeps 0.995, and the tensor digest is what catches those. Scores are not pinned, because the first CI run moved every photo's top three by more than 1e-4 from the pin made on a Ryzen 5 1600 |
+| `classifier.json` | `Classifier.square` on 50 synthetic JPEGs in `classifier/` (sizes, shapes and EXIF turns), `FoodLog.downscale` | exact: the FNV-1a 64 digest of the model's float input and the upright size. Robolectric runs no LiteRT, so comparing the model's output is a phone check (`docs/carryover.md`); `flutter/test/food/fixtures/classifier_host.json` pins the Dart host run's embeddings at a cosine of 0.95 or more. That only shows the model ran on the right photo: a BGR or transposed input keeps 0.995, and the tensor digest is what catches those. Scores are not pinned, because the first CI run moved every photo's top three by more than 1e-4 from the pin made on a Ryzen 5 1600 |
 | `classifier_scores.json` | `Classifier.scored` over the bundled label table for 34 embeddings (seeded, label rows, near ties, zero, one-hot) | exact: labels in order, float32 scores and kcal |
 | `food_memory.json` | `FoodMemory` writes (file bytes), reads of crafted files (entries, set aside), `suggest` and `merge` | exact: bytes, floats by their bits, or `throws` |
 | `stretch_pacing.json` | `Motions.pacing` for every catalog move (`StretchCases`); Dart keeps the motions' tempos as a table in `stretch/stretch_schedule.dart` until `form/` is ported | exact: the seconds Kotlin writes |
@@ -174,35 +138,15 @@ Kotlin writes seeded input and output pairs for each engine function to `oracle/
 
 ## Write proof
 
-`log/Commands.kt` is ported to `flutter/lib/log/commands.dart`, and the append rules of `log/Store.kt` (seq numbering, one `ts` for a batch, the reload after a remap or a clear in an ended session, the torn tail and the `.old` rule) to `flutter/lib/log/store.dart`. The proof is that Dart writes the bytes Kotlin writes.
+The Kotlin app's `log/Commands.kt` is ported to `flutter/lib/log/commands.dart`, and the append rules of `log/Store.kt` (seq numbering, one `ts` for a batch, the reload after a remap or a clear in an ended session, the torn tail and the `.old` rule) to `flutter/lib/log/store.dart`. The proof is that Dart writes the bytes Kotlin writes.
 
-- **Scripts.** `app/src/test/java/dev/gzclp/tracker/oracle/Scripts.kt` holds the generator and the player.
-  - A script is a list of taps. Each step names a `Commands` function, its arguments and the clock (`at`), with the number of lines it wrote (`n`) or a query's result (`expect`).
-  - `ScriptRunner` plays a step against a real `Store` the way `MainActivity` and `AppModel` call it. That covers undo: a cleared set comes back at its first-logged `ts`, and a weigh-in or cardio run at the time of the undo tap. It also covers the start that adapts weights first (`startAdapt`).
-  - `ScriptGen` picks each tap from the state the last one left. It mixes plausible taps with edge ones: non-ASCII, blank and 40-character names, zero and huge weights, and clocks across DST, zone changes and a clock set back.
-  - Water, stretch-session, food and exercise-meta lines are written outside `Commands`, so they come in as raw `event` steps.
-- **Sample.** `oracle/scripts/NNNN.json` holds scripts 1 to 200, and `NNNN.jsonl` holds the log Kotlin writes for each.
+- **Sample.** `scripts/NNNN.json` holds scripts 1 to 200, written by the Kotlin app's seeded generator, and `NNNN.jsonl` holds the log Kotlin wrote for each. A script is a list of taps: each step names a `Commands` function, its arguments and the clock (`at`), with the number of lines it wrote (`n`) or a query's result (`expect`). Water, stretch-session, food and exercise-meta lines are raw `event` steps.
   - A restart a third of the way in, which reads the log back as after the app is killed, usually writes the same log. When it does not, Kotlin's restarted log is kept as `restart/NNNN.jsonl`.
-  - `ScriptsTest` fails when a file differs from what the generator writes now. `-PgzclpUpdateGolden=1` rewrites them.
-  - It also fails when a replay, straight through or restarted, writes other bytes.
-  - It also fails when a `Commands` function in the sample never writes, or never writes nothing, and when a query is never asked.
 - **Dart.** `flutter/test/log/commands_scripts_test.dart` plays the same scripts. It requires:
   - each step's `n` and `expect`, then the whole log, byte for byte;
   - every Kotlin line to encode back to itself;
   - a restart a third of the way in, and a switch there to Kotlin's log (Dart appends to a Kotlin log), to write what Kotlin writes restarted.
-  - except in a script the port changes on purpose (ADR 60): `oracle/scripts/changed/NNNN.json` keeps Dart's `lines` by Kotlin line number, the Kotlin line numbers Dart does not write under `dropped`, Dart's `steps` results, and the `rules` that explain each difference; `CHANGED_SCRIPTS=write` rewrites them.
-- **Full run.**
-
-  ```bash
-  ./gradlew :app:testDebugUnitTest --tests '*oracle.ScriptsTest.fullRun' --rerun -PgzclpOracleScripts=2000
-  (cd flutter && ORACLE_SCRIPTS=../app/build/oracle-scripts flutter test test/log/commands_scripts_test.dart)
-  ./gradlew :app:testDebugUnitTest --tests '*oracle.ScriptsTest.fullRun' --rerun -PgzclpOracleScripts=2000
-  oracle/run.sh app/build/oracle-scripts/dart /tmp/oracle-dart-logs
-  ```
-
-  - The first Kotlin run writes scripts 1 to N and Kotlin's logs to `app/build/oracle-scripts`. The Dart run writes its own logs to `dart/`.
-  - The second Kotlin run also reads `dart/`. Every line must decode, and the bytes must be Kotlin's. Kotlin restarted on a Dart log must write what it writes restarted on its own. `kotlin-summary.txt` has the counts.
-  - `run.sh` folds the Dart logs on both sides and compares the digests. Run on `app/build/oracle-scripts` instead, it does the same for Kotlin's logs.
+  - except in a script the port changes on purpose (ADR 60): `scripts/changed/NNNN.json` keeps Dart's `lines` by Kotlin line number, the Kotlin line numbers Dart does not write under `dropped`, Dart's `steps` results, and the `rules` that explain each difference; `CHANGED_SCRIPTS=write` rewrites them.
 - **What the encoder has to match.**
   - Fields come in declaration order, nulls are left out, and defaults such as `"mode":"program"` are written.
   - Doubles print as Java's `Double.toString` does (`8.0`, `1.0E7`). `ts` prints `Z` for UTC.

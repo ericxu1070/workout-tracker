@@ -39,7 +39,7 @@ Map<String, Object?> _tokens(Palette p) => {
 
 void main() {
   final cases = (jsonDecode(
-    File('../oracle/cases/palettes.json').readAsStringSync(),
+    File('test/fixtures/cases/palettes.json').readAsStringSync(),
   ) as List<Object?>).cast<Map<String, Object?>>();
 
   test('the palettes are the Kotlin palettes, in order', () {
