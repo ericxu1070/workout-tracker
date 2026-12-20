@@ -787,7 +787,7 @@ class FoodPage extends StatelessWidget {
           NavRow(onBack: back)
         else
           const SizedBox(height: Sizes.row),
-        Txt('Food', TextStyles.largeTitle),
+        PageTitle('Food'),
         const SizedBox(height: Space.lg),
         Row(
           children: [

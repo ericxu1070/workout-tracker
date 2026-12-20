@@ -53,18 +53,15 @@ class Txt extends StatelessWidget {
   final bool fixed;
 
   @override
-  Widget build(BuildContext context) {
-    if (style == TextStyles.largeTitle) _reportTitle(context, text);
-    return Text(
-      text,
-      style: style.copyWith(color: color ?? RepsilonTheme.of(context).fg),
-      maxLines: maxLines,
-      overflow: maxLines == null ? null : TextOverflow.ellipsis,
-      textAlign: align,
-      textScaler: fixed ? TextScaler.noScaling : null,
-      textHeightBehavior: TextStyles.trim,
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    text,
+    style: style.copyWith(color: color ?? RepsilonTheme.of(context).fg),
+    maxLines: maxLines,
+    overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    textAlign: align,
+    textScaler: fixed ? TextScaler.noScaling : null,
+    textHeightBehavior: TextStyles.trim,
+  );
 }
 
 const _stadium = StadiumBorder();

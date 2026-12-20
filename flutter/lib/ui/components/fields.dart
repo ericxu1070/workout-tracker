@@ -30,7 +30,6 @@ class FitTxt extends StatelessWidget {
       final size = style.fontSize!;
       final floor = size / MediaQuery.textScalerOf(context).scale(size);
       final k = math.max(c.maxWidth / widest * 0.98, floor);
-      if (style == TextStyles.largeTitle) _reportTitle(context, text);
       return Txt(text, style.copyWith(fontSize: size * k));
     },
   );

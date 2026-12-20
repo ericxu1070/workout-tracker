@@ -141,17 +141,17 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
       children: [
         Positioned.fill(
           child: PageFrame(
-            inlineTitle: name,
             children: [
               NavRow(onBack: widget.onBack),
-              _Tallest(
-                hidden: [
-                  for (final s in room)
-                    FitTxt(state.name(s), TextStyles.largeTitle),
-                ],
-                child: Semantics(
-                  header: true,
-                  child: liftName(zoom, FitTxt(name, TextStyles.largeTitle)),
+              PageTitle(
+                name,
+                fit: true,
+                wrap: (title) => _Tallest(
+                  hidden: [
+                    for (final s in room)
+                      FitTxt(state.name(s), TextStyles.largeTitle),
+                  ],
+                  child: Semantics(header: true, child: liftName(zoom, title)),
                 ),
               ),
               const SizedBox(height: Space.md),

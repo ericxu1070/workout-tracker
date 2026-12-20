@@ -6,19 +6,20 @@ import 'package:repsilon/ui/theme.dart';
 
 import 'controls_test.dart' show host, size;
 
-Widget page({VoidCallback? back, VoidCallback? edit}) => PageFrame(
-  key: const PageStorageKey('page'),
-  children: [
-    NavRow(
-      onBack: back,
-      trailing: edit == null ? null : IconButton(Glyph.plus, 'Add', edit),
-    ),
-    Semantics(header: true, child: Txt('Water', TextStyles.largeTitle)),
-    const SizedBox(height: 350),
-    const SizedBox(height: 52, key: ValueKey('row')),
-    const SizedBox(height: 2000),
-  ],
-);
+Widget page({String title = 'Water', VoidCallback? back, VoidCallback? edit}) =>
+    PageFrame(
+      key: const PageStorageKey('page'),
+      children: [
+        NavRow(
+          onBack: back,
+          trailing: edit == null ? null : IconButton(Glyph.plus, 'Add', edit),
+        ),
+        PageTitle(title, header: true),
+        const SizedBox(height: 350),
+        const SizedBox(height: 52, key: ValueKey('row')),
+        const SizedBox(height: 2000),
+      ],
+    );
 
 final inline = find.byWidgetPredicate(
   (w) => w is Txt && w.text == 'Water' && w.style == TextStyles.headline,
@@ -30,6 +31,26 @@ ScrollPosition scroll(WidgetTester tester) =>
     tester.state<ScrollableState>(find.byType(Scrollable)).position;
 
 void main() {
+  testWidgets(
+    'a rebuilt page updates its inline title after the large title is discarded',
+    (tester) async {
+      await tester.pumpWidget(host(page()));
+      scroll(tester).jumpTo(950);
+      await tester.pumpAndSettle();
+      final large = find.byWidgetPredicate(
+        (w) => w is Txt && w.style == TextStyles.largeTitle,
+        skipOffstage: false,
+      );
+      expect(large, findsNothing);
+      expect(inline, findsOneWidget);
+      await tester.pumpWidget(host(page(title: 'Cardio')));
+      expect(scroll(tester).pixels, 950);
+      expect(large, findsNothing);
+      expect(inline, findsNothing);
+      expect(find.text('Cardio'), findsOneWidget);
+    },
+  );
+
   testWidgets('shell.inline-title leaves a revealed control below the bar', (
     tester,
   ) async {

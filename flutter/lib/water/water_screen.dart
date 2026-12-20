@@ -159,7 +159,7 @@ class _WaterScreenState extends State<WaterScreen>
           NavRow(onBack: back)
         else
           const SizedBox(height: Sizes.row),
-        Txt('Water', TextStyles.largeTitle),
+        PageTitle('Water'),
         const SizedBox(height: Space.lg),
         CupSizeSlider(
           _cup,

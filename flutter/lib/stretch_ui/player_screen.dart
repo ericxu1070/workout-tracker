@@ -153,7 +153,7 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
       ),
       children: [
         NavRow(onBack: widget.onBack),
-        Txt('Routine done', TextStyles.largeTitle),
+        PageTitle('Routine done'),
         const SizedBox(height: Space.xs),
         Txt(
           '${widget.routine.name} · $time · $held of ${widget.routine.moves.length} moves held',

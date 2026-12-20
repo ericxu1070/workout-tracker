@@ -767,7 +767,7 @@ class StepFrame extends StatelessWidget {
     bottom: BottomBar(children: actions),
     children: [
       const SizedBox(height: Space.sm),
-      Semantics(header: true, child: Txt(title, TextStyles.largeTitle)),
+      PageTitle(title, header: true),
       if (why case final why?) ...[
         const SizedBox(height: Space.sm),
         Txt(why, TextStyles.body, color: RepsilonTheme.of(context).fg2),

@@ -206,10 +206,7 @@ class SessionScreen extends StatelessWidget {
       ),
       children: [
         workoutTop(onBack),
-        Semantics(
-          header: true,
-          child: Txt(a.day.title, TextStyles.largeTitle, maxLines: 2),
-        ),
+        PageTitle(a.day.title, maxLines: 2, header: true),
         const SizedBox(height: Space.xs),
         Txt(
           Fmt.minutes(Stamp.secondsBetween(a.startedAt, now)),

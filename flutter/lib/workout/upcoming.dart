@@ -138,7 +138,7 @@ class UpcomingScreen extends StatelessWidget {
     return WorkoutPage(
       children: [
         NavRow(onBack: onBack),
-        Semantics(header: true, child: Txt('Upcoming', TextStyles.largeTitle)),
+        PageTitle('Upcoming', header: true),
         const SizedBox(height: Space.xxl),
         Txt(next.title, TextStyles.title2),
         Txt(

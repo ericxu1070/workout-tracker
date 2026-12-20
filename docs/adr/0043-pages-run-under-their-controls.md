@@ -15,7 +15,8 @@ After using the Flutter debug app, Eric asked that every page read as one surfac
 
 ## Inline titles on scrolling pages (2026-12-20)
 
-- A large title in `PageFrame` reports its laid-out bottom. The frame keeps that position in scroll coordinates even when the list discards the title. A second `PageStorageBucket` in the route stores the title and threshold under the same key path as the scroll offset. This lets a rebuilt page start with the bar already visible without saving a stale Back callback.
+- Each page declares one `PageTitle` among its `PageFrame` children. Both the large heading and the inline bar read that declaration. The bar gets the current name on every rebuild, even if the list discarded the heading before a ladder tap, day rename or photo group change.
+- Only the threshold is measured and saved. A second `PageStorageBucket` in the route keeps it under the same key path as the scroll offset. This lets a rebuilt page show its bar from the first frame without saving a stale title or Back callback.
 - Kotlin's `Frame` uses the solid bar and 1 dp separator outside Liquid Glass. The Flutter port uses that version for `shell.inline-title`. The fixed filters and switches on Exercises and Progress keep their existing scroll edge.
 - The bar overlays the list. A sliver reports the space it can cover to Flutter's viewport without taking any scroll extent. Otherwise revealing a focused control aligns it under Back. Both lazy pages and the workout's eager column use the same viewport.
 - Compose's default fades use a critically damped spring of stiffness 400, the same spring as `Motion.lift`. The bar follows it until the opacity is within 0.01 of its target. Remove animations skips the spring.

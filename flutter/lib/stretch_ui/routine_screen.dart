@@ -108,7 +108,7 @@ class _StretchRoutineScreenState extends State<StretchRoutineScreen> {
                 )
               : null,
         ),
-        Txt(r.name, TextStyles.largeTitle),
+        PageTitle(r.name),
         const SizedBox(height: Space.xs),
         Txt(routineMeta(r), TextStyles.subhead, color: p.fg2),
         if (!r.custom) ...[const SizedBox(height: Space.lg), _About(r)],

@@ -40,13 +40,11 @@ class PageFrame extends StatelessWidget {
     this.bottom,
     this.eager = false,
     this.top,
-    this.inlineTitle,
   });
 
   final List<Widget> children;
   final Widget? bottom;
   final bool eager;
-  final String? inlineTitle;
   final Widget? top;
 
   @override
@@ -56,7 +54,7 @@ class PageFrame extends StatelessWidget {
       bottom: bottom,
       body: (room) => _InlineTitle(
         top: top,
-        title: inlineTitle,
+        title: children.whereType<PageTitle>().firstOrNull?.text,
         onBack: children.whereType<NavRow>().firstOrNull?.onBack,
         padding: EdgeInsets.fromLTRB(
           Space.lg,
@@ -116,21 +114,48 @@ class _BackInBar extends InheritedWidget {
   bool updateShouldNotify(_BackInBar oldWidget) => active != oldWidget.active;
 }
 
-void _reportTitle(BuildContext context, String text) {
-  final frame = context.findAncestorStateOfType<_InlineTitleState>();
-  if (frame == null || !Visibility.of(context)) return;
-
-  SchedulerBinding.instance.addPostFrameCallback((_) {
-    if (!context.mounted || !frame.mounted) return;
-    final box = context.findRenderObject()! as RenderBox;
-    final bottom = box
-        .localToGlobal(
-          Offset(0, box.size.height),
-          ancestor: frame.context.findRenderObject(),
-        )
-        .dy;
-    frame.measure(text, bottom);
+class PageTitle extends StatelessWidget {
+  const PageTitle(
+    this.text, {
+    super.key,
+    this.header = false,
+    this.fit = false,
+    this.maxLines,
+    this.wrap,
   });
+
+  final String text;
+  final bool header;
+  final bool fit;
+  final int? maxLines;
+  final Widget Function(Widget title)? wrap;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = fit
+        ? FitTxt(text, TextStyles.largeTitle)
+        : Txt(text, TextStyles.largeTitle, maxLines: maxLines);
+    final measured = Builder(
+      builder: (context) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
+          final frame = context.findAncestorStateOfType<_InlineTitleState>();
+          if (frame == null) return;
+          final box = context.findRenderObject()! as RenderBox;
+          final bottom = box
+              .localToGlobal(
+                Offset(0, box.size.height),
+                ancestor: frame.context.findRenderObject(),
+              )
+              .dy;
+          frame.measure(bottom);
+        });
+        return title;
+      },
+    );
+    final child = header ? Semantics(header: true, child: measured) : measured;
+    return wrap?.call(child) ?? child;
+  }
 }
 
 class _InlineTitle extends StatefulWidget {
@@ -156,26 +181,24 @@ class _InlineTitleState extends State<_InlineTitle>
     with SingleTickerProviderStateMixin {
   late final _fade = AnimationController(vsync: this);
   late final _scrollController = ScrollController()..addListener(_scroll);
-  String _text = '';
   double _edge = double.infinity;
   bool _inline = false;
-  PageStorageBucket? _titles;
+  PageStorageBucket? _thresholds;
 
   @override
   void initState() {
     super.initState();
     final storage = PageStorage.maybeOf(context);
     if (storage == null) return;
-    _titles = storage.readState(
+    _thresholds = storage.readState(
       context,
       identifier: _InlineTitle,
     ) as PageStorageBucket?;
-    if (_titles == null) {
-      _titles = PageStorageBucket();
-      storage.writeState(context, _titles, identifier: _InlineTitle);
+    if (_thresholds == null) {
+      _thresholds = PageStorageBucket();
+      storage.writeState(context, _thresholds, identifier: _InlineTitle);
     }
-    if (_titles?.readState(context) case (String text, double edge)) {
-      _text = text;
+    if (_thresholds?.readState(context) case final double edge) {
       _edge = edge;
       final offset = storage.readState(context);
       _inline = offset is double && offset > edge;
@@ -190,14 +213,12 @@ class _InlineTitleState extends State<_InlineTitle>
     super.dispose();
   }
 
-  void measure(String text, double bottom) {
+  void measure(double bottom) {
     final barBottom = widget.padding.top + Sizes.tapTarget;
     final edge = bottom + _scrollController.offset - barBottom;
-    if (edge != _edge || text != _text) {
+    if (edge != _edge) {
       _edge = edge;
-      _text = text;
-      _titles?.writeState(context, (text, edge));
-      if (_inline) setState(() {});
+      _thresholds?.writeState(context, edge);
     }
     _scroll(animate: false);
   }
@@ -233,11 +254,12 @@ class _InlineTitleState extends State<_InlineTitle>
   @override
   Widget build(BuildContext context) {
     final back = widget.onBack;
+    final title = widget.title;
     return Stack(
       children: [
         Positioned.fill(
           child: _BackInBar(
-            _inline && back != null,
+            _inline && title != null && back != null,
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (metrics) {
                 if (metrics.depth == 0) _scroll(animate: false);
@@ -254,7 +276,7 @@ class _InlineTitleState extends State<_InlineTitle>
           ),
         ),
         ?widget.top,
-        if (_inline || _fade.isAnimating)
+        if (title != null && (_inline || _fade.isAnimating))
           Positioned(
             top: 0,
             left: 0,
@@ -266,7 +288,7 @@ class _InlineTitleState extends State<_InlineTitle>
                 child: FadeTransition(
                   opacity: _fade,
                   alwaysIncludeSemantics: true,
-                  child: _bar(context),
+                  child: _bar(context, title),
                 ),
               ),
             ),
@@ -275,7 +297,7 @@ class _InlineTitleState extends State<_InlineTitle>
     );
   }
 
-  Widget _bar(BuildContext context) {
+  Widget _bar(BuildContext context, String title) {
     final back = widget.onBack;
     final inset = back == null
         ? Space.x4
@@ -293,11 +315,7 @@ class _InlineTitleState extends State<_InlineTitle>
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: inset),
                   child: Center(
-                    child: Txt(
-                      widget.title ?? _text,
-                      TextStyles.headline,
-                      maxLines: 1,
-                    ),
+                    child: Txt(title, TextStyles.headline, maxLines: 1),
                   ),
                 ),
                 if (back != null)

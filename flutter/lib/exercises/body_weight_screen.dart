@@ -61,7 +61,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen>
     }
     final children = <Widget>[
       NavRow(onBack: widget.onBack),
-      Semantics(header: true, child: Txt('Body weight', TextStyles.largeTitle)),
+      PageTitle('Body weight', header: true),
     ];
     if (entries.isEmpty) {
       children.addAll(const [

@@ -158,10 +158,7 @@ class _StretchScreenState extends State<StretchScreen> {
           NavRow(onBack: back)
         else
           const SizedBox(height: Sizes.row),
-        Semantics(
-          header: true,
-          child: FitTxt('Stretching', TextStyles.largeTitle),
-        ),
+        PageTitle('Stretching', fit: true, header: true),
         const GroupHeader('Your routines'),
         Group(
           children: [

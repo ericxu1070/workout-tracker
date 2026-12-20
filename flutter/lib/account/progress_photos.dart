@@ -814,7 +814,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 )
               : null,
         ),
-        Txt(name ?? 'Progress photos', TextStyles.largeTitle),
+        PageTitle(name ?? 'Progress photos'),
         if (top) ...[
           const SizedBox(height: Space.sm),
           Txt(
