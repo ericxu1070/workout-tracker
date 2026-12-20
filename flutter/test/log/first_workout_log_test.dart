@@ -10,7 +10,7 @@ import 'package:repsilon/log/store.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:test/test.dart';
 
-const _fixtures = '../oracle/fixtures';
+const _fixtures = 'test/fixtures/logs';
 
 final _log = File('$_fixtures/first-workout-log.jsonl');
 

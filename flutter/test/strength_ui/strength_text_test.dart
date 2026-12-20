@@ -13,7 +13,7 @@ import '../account/account_cases_test.dart' show fold;
 void main() {
   final c = [
     for (final c in (jsonDecode(
-      File('../oracle/cases/account_text.json').readAsStringSync(),
+      File('test/fixtures/cases/account_text.json').readAsStringSync(),
     ) as List).cast<Map<String, Object?>>())
       if ((c['in']! as Map)['kind'] == 'strength') c,
   ].single;

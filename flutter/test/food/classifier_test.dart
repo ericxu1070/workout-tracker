@@ -9,9 +9,9 @@ import 'package:repsilon/food/nutrition.dart';
 
 const _assets = 'assets/food';
 
-List<Map<String, Object?>> _cases(String name) =>
-    (jsonDecode(File('../oracle/cases/$name.json').readAsStringSync()) as List)
-        .cast<Map<String, Object?>>();
+List<Map<String, Object?>> _cases(String name) => (jsonDecode(
+  File('test/fixtures/cases/$name.json').readAsStringSync(),
+) as List).cast<Map<String, Object?>>();
 
 String fnv(List<int> bytes) {
   var h = 0xcbf29ce484222325;
@@ -50,7 +50,7 @@ void main() {
       for (final c in cases) {
         final input = c['in'] as Map<String, Object?>;
         final out = c['out'] as Map<String, Object?>;
-        final bytes = File('../oracle/cases/${input['file']}')
+        final bytes = File('test/fixtures/cases/${input['file']}')
             .readAsBytesSync();
         expect(fnv(bytes), input['jpegFnv'], reason: '${input['file']}');
         final w = input['w'] as int;
@@ -146,7 +146,7 @@ void main() {
     final got = <String, Float32List>{};
     for (final c in _cases('classifier')) {
       final file = (c['in'] as Map<String, Object?>)['file'] as String;
-      final bytes = File('../oracle/cases/$file').readAsBytesSync();
+      final bytes = File('test/fixtures/cases/$file').readAsBytesSync();
       got[file] = (await classifier.embedSquare((await square(bytes))!))!;
     }
     await classifier.close();

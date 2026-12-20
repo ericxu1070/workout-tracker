@@ -113,7 +113,7 @@ Object? _floatScores(Object? out) {
 void main() {
   test('food memory writes, reads and recalls as the Kotlin app does', () {
     final cases = (jsonDecode(
-      File('../oracle/cases/food_memory.json').readAsStringSync(),
+      File('test/fixtures/cases/food_memory.json').readAsStringSync(),
     ) as List).cast<Map<String, Object?>>();
     expect(cases, hasLength(94));
     final differ = <int>[];

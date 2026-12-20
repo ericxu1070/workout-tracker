@@ -37,7 +37,7 @@ final class MemoryStore implements PrefStore {
 
 /// [PrefStore] over one `shared_preferences` cache, each namespace a key
 /// prefix. The prefixes are not the Kotlin files' names on purpose: nothing
-/// here may write `gzclp`, `account` or `celebrations` (`oracle/carryover.md`).
+/// here may write `gzclp`, `account` or `celebrations` (`docs/carryover.md`).
 final class SharedPrefsStore implements PrefStore {
   SharedPrefsStore(this._cache, this._prefix);
 

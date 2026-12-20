@@ -11,7 +11,7 @@ import 'package:repsilon/settings/store.dart';
 typedef Json = Map<String, Object?>;
 
 final _cases = (jsonDecode(
-  File('../oracle/cases/prefs.json').readAsStringSync(),
+  File('test/fixtures/cases/prefs.json').readAsStringSync(),
 ) as List<Object?>).cast<Json>();
 
 /// The Kotlin getters' answers without Save to gallery, which the app no

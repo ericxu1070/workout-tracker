@@ -22,8 +22,7 @@ shapes.bin)
   no face, is made by the script and is not MakeHuman's. MakeHuman's source
   code (AGPL) is not used or included.
 
-Muscle map paths (app/src/main/resources/dev/gzclp/tracker/ui/muscles.txt, and its
-copy in flutter/lib/ui/muscle_paths.dart)
+Muscle map paths (flutter/lib/ui/muscle_paths.dart)
 
   Extracted by tools/muscle-paths.py from react-native-body-highlighter 3.2.0
   (dist/assets/body*.js and dist/components/Svg*Wrapper.js),
@@ -54,8 +53,8 @@ copy in flutter/lib/ui/muscle_paths.dart)
   Only the path data is used: the SVG paths are re-spaced (arc flags split) and
   each body region is mapped to the app's muscles. No library code is included.
 
-Strength norms (app/src/main/resources/dev/gzclp/tracker/engine/strength-norms.txt,
-and its copy in flutter/lib/engine/strength_norms.dart)
+Strength norms (flutter/tool/strength-norms.txt, and its copy in
+flutter/lib/engine/strength_norms.dart)
 
   Fitted by tools/strength-norms.py from the meet results of the
   OpenPowerlifting project, https://www.openpowerlifting.org, at the commit
@@ -66,7 +65,7 @@ and its copy in flutter/lib/engine/strength_norms.dart)
   curves are shipped: no lifter's name or result is included, and none of the
   project's source code (AGPL) is used or included.
 
-Food photo model (app/src/main/assets/food/model.tflite and text.bin)
+Food photo model (flutter/assets/food/model.tflite and text.bin)
 
   The image encoder of PE-Core-T16-384 (Perception Encoder), converted to
   TensorFlow Lite and quantised to int8 by tools/food-eval/convert.py, and the
@@ -79,10 +78,10 @@ Food photo model (app/src/main/assets/food/model.tflite and text.bin)
   Licensed under the Apache License, Version 2.0:
   https://www.apache.org/licenses/LICENSE-2.0
 
-  The calorie table (app/src/main/assets/food/calories.json) also keeps the
+  The calorie table (flutter/assets/food/calories.json) also keeps the
   label names of the app's earlier food model, Google AIY Vision Classifier
   Food V1 (Copyright Google LLC, Apache License, Version 2.0), so meals logged
-  with them still resolve. Details are in app/src/main/assets/food/LICENSES.md.
+  with them still resolve. Details are in flutter/assets/food/LICENSES.md.
 
 Product names, brands and calories shown for a scanned barcode
 

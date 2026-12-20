@@ -11,8 +11,8 @@ import 'streak.dart';
 import 'time.dart';
 import 'week.dart';
 
-/// The oracle's text for a log, by the rules in oracle/README.md ("Log
-/// digest"), byte for byte what Digest.kt prints.
+/// The oracle's text for a log, by the rules in test/fixtures/README.md
+/// ("Log digest"), byte for byte what the Kotlin app's Digest.kt printed.
 String digest(List<String> lines, Day today) {
   final kept = [
     for (final l in lines)

@@ -5,7 +5,7 @@ import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:test/test.dart';
 
-const fixtures = '../oracle/fixtures';
+const fixtures = 'test/fixtures/logs';
 
 final _kotlin = File('$fixtures/golden-log.digest.txt');
 final _changed = File('$fixtures/golden-log.changed-digest.txt');
