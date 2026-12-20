@@ -17,7 +17,7 @@ $R --help
 ## Safety rules
 
 - Never touch the release app `dev.gzclp.tracker`: no install, uninstall, `pm clear`, or `run-as`. It holds Eric's real training log. The helper hardcodes the debug package and has no flag to change it.
-- `tap` and `see` match only nodes owned by the debug app. If another app is in front (the release app, the launcher), they fail instead of driving it. `--any-app` widens a match to system dialogs, such as the notification permission prompt.
+- `tap` and `see` match only nodes owned by the debug app. If another app is in front (the release app, the launcher), they fail instead of driving it. `--permission` matches the system permission dialog (`*.permissioncontroller`) instead, such as the notification permission prompt.
 - Wipe the debug app only with `$R reset`. It copies the existing debug log into the run folder first (`pre-reset-log.jsonl`), then runs `pm clear`. Never run `pm clear` by hand, because the debug log can hold a copy of Eric's real history (README: "To try one with your log").
 - Every command but `start` and `doctor` refuses to run when several devices are attached and `ANDROID_SERIAL` names none, and `reset` refuses until `ANDROID_SERIAL` is set. Export it before installing the APK too.
 - `reset` refuses to run twice in one RUN, so a rerun never overwrites the only copy of the old log. A rerun after a failure starts with `eval "$($R start)"` for a fresh RUN.
@@ -31,7 +31,7 @@ $R --help
    - Emulator: `tools/emu.sh start` prints this worktree's serial. If it fails with `emulator/emulator: No such file or directory`, `ANDROID_HOME` names an SDK without the emulator: run it as `ANDROID_HOME="$(sed -n 's/^sdk.dir=//p' local.properties)" tools/emu.sh start`, and the same for `stop`.
    - Then `export ANDROID_SERIAL=<serial>`.
 3. From the repo root, build and install the Flutter debug app with `(cd flutter && flutter build apk --debug) && adb install -r flutter/build/app/outputs/flutter-apk/app-debug.apk`. It never touches the release app.
-4. Make a run folder and record the device: `eval "$($R start)"` (or `eval "$($R start --root pr-shots/verify-repsilon)"` for a run that goes in a PR), then `$R doctor`. A proof that claims the real phone runs `$R doctor --phone`, which fails on an emulator, and its `device.txt` names the phone's serial and model.
+4. Make a run folder and record the device: `eval "$($R start)"` (or `eval "$($R start --root pr-shots/verify-repsilon)"` for a run that goes in a PR), then `$R doctor`. A proof that claims the real phone runs `$R doctor --phone`, which fails on an emulator, and its `device.txt` names the phone's model and Android version, never its serial.
 5. Start from an empty debug app: `$R reset`. Ready means the dump shows the onboarding title: `$R see 00-ready "Have a log already?" --wait 15`.
 
 `reset` wipes the debug app's data, so onboarding runs again. To drive an app that is already set up, skip `reset` and run `$R launch`.
@@ -71,7 +71,7 @@ The helper's verbs:
 
 | Command | What it does |
 | --- | --- |
-| `$R tap <step> <handle>` | Dump the screen into `RUN/<step>.xml`, tap the first debug-app node whose text, content-desc or resource-id equals `<handle>`. `~<regex>` matches by full regex (`~(?s)` lets `.` cross a newline). `@EditText` matches a clickable text field by class, for fields with no label; pick one with `--index N`. `--index N` picks a later match, `--scroll N` swipes up while looking, `--wait S` keeps looking for S seconds, `--optional` succeeds without a tap when the node never shows, `--any-app` matches outside the debug app. |
+| `$R tap <step> <handle>` | Dump the screen into `RUN/<step>.xml`, tap the first debug-app node whose text, content-desc or resource-id equals `<handle>`. `~<regex>` matches by full regex (`~(?s)` lets `.` cross a newline). `@EditText` matches a clickable text field by class, for fields with no label; pick one with `--index N`. `--index N` picks a later match, `--scroll N` swipes up while looking, `--wait S` keeps looking for S seconds, `--optional` succeeds without a tap when the node never shows, `--permission` matches the permission dialog instead of the debug app. |
 | `$R see <step> <handle>` | The same lookup, no tap: proves the node is on screen. |
 | `$R dump [step]` | Print every node with text, content-desc or resource-id (`*` marks clickable). Read this when a handle is not found. |
 | `$R type <text>` | Type into the focused field. |

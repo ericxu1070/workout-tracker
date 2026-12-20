@@ -18,7 +18,7 @@ from pathlib import Path
 PKG = "dev.gzclp.tracker.debug"
 ACTIVITY = f"{PKG}/dev.gzclp.tracker.MainActivity"
 LOG = "files/gzclp-log.jsonl"
-REMOTE_XML = "/sdcard/verify-repsilon.xml"
+REMOTE_XML = "/data/local/tmp/verify-repsilon.xml"
 ABSENT = "__no_log__"
 PRE_RESET = "pre-reset-log"
 
@@ -87,8 +87,8 @@ def matches(node, handle):
     return handle in names
 
 
-def find(xml_text, handle, index, any_app=False):
-    hits = [n for n in nodes(xml_text) if matches(n, handle) and (any_app or n["pkg"] == PKG)]
+def find(xml_text, handle, index, permission=False):
+    hits = [n for n in nodes(xml_text) if matches(n, handle) and (n["pkg"].endswith(".permissioncontroller") if permission else n["pkg"] == PKG)]
     return hits[index] if len(hits) > index else None
 
 
@@ -130,10 +130,10 @@ def cmd_doctor(a):
         print("FAIL: need exactly one ready device; set ANDROID_SERIAL when several are attached")
         sys.exit(1)
     emulator = ready[0][0].startswith("emulator-") or adb("shell", "getprop", "ro.kernel.qemu").strip() == "1"
-    device = f"{ready[0][0]} {adb('shell', 'getprop', 'ro.product.model').strip()} Android {adb('shell', 'getprop', 'ro.build.version.release').strip()} {'emulator' if emulator else 'real phone'}"
-    print(f"device: {device}")
+    device = f"{adb('shell', 'getprop', 'ro.product.model').strip()} Android {adb('shell', 'getprop', 'ro.build.version.release').strip()} {'emulator' if emulator else 'real phone'}"
+    print(f"device: {ready[0][0]} {device}")
     if os.environ.get("RUN"):
-        (run_dir() / "device.txt").write_text(device + "\n" + adb("devices", "-l"))
+        (run_dir() / "device.txt").write_text(device + "\n")
     if serial is None:
         print(f"WARN: export ANDROID_SERIAL={ready[0][0]} before any command that changes the device")
     if a.phone and emulator:
@@ -170,15 +170,14 @@ def save_log(name):
     return log
 
 
-def real_phone():
+def require_serial():
     serial = os.environ.get("ANDROID_SERIAL")
     if not serial:
         sys.exit("Set ANDROID_SERIAL to the phone's serial from `adb devices` first")
-    return not serial.startswith("emulator-") and adb("shell", "getprop", "ro.kernel.qemu").strip() != "1"
 
 
 def cmd_reset(a):
-    real_phone()
+    require_serial()
     if (run_dir() / f"{PRE_RESET}.jsonl").exists():
         sys.exit(f"{run_dir()}/{PRE_RESET}.jsonl exists: this RUN already reset once, and a second reset would replace that copy. Run `eval \"$(repsilon.py start)\"` for a fresh RUN.")
     pkg = adb("shell", "pm", "list", "packages", PKG)
@@ -221,7 +220,7 @@ def locate(a):
     swipes = 0
     while True:
         xml = dump_xml()
-        hit = find(xml, a.handle, a.index, a.any_app)
+        hit = find(xml, a.handle, a.index, a.permission)
         if hit or (time.time() > deadline and swipes >= a.scroll):
             break
         if swipes < a.scroll:
@@ -235,7 +234,7 @@ def locate(a):
         return None
     if not hit:
         print(summary(xml))
-        sys.exit(f"FAIL: no {'' if a.any_app else PKG + ' '}node with text, content-desc or resource-id {a.handle!r} (index {a.index})")
+        sys.exit(f"FAIL: no {'permission controller' if a.permission else PKG} node with text, content-desc or resource-id {a.handle!r} (index {a.index})")
     return hit
 
 
@@ -317,7 +316,7 @@ def main():
         s.add_argument("--wait", type=float, default=6, help="seconds to keep looking")
         s.add_argument("--scroll", type=int, default=0, help="swipe up at most this many times while looking")
         s.add_argument("--settle", type=float, default=1.0, help="seconds to wait after the tap")
-        s.add_argument("--any-app", action="store_true", help="also match nodes outside the debug app, such as a permission dialog")
+        s.add_argument("--permission", action="store_true", help="match nodes of the system permission dialog instead of the debug app")
         if name == "tap":
             s.add_argument("--optional", action="store_true", help="succeed without tapping when HANDLE does not show within --wait")
         s.set_defaults(f=f)
