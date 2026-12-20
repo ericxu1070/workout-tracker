@@ -218,16 +218,16 @@ class _FrameEditorState extends State<FrameEditor> {
         const CustomSemanticsAction(label: 'Zoom out'): () =>
             to(f.zoom / 1.25, Offset.zero),
       if (r.height > box.height && f.y > -1)
-        const CustomSemanticsAction(label: 'Move up'): () =>
+        const CustomSemanticsAction(label: 'Move photo up'): () =>
             to(f.zoom, Offset(0, -step)),
       if (r.height > box.height && f.y < 1)
-        const CustomSemanticsAction(label: 'Move down'): () =>
+        const CustomSemanticsAction(label: 'Move photo down'): () =>
             to(f.zoom, Offset(0, step)),
       if (r.width > box.width && f.x > -1)
-        const CustomSemanticsAction(label: 'Move left'): () =>
+        const CustomSemanticsAction(label: 'Move photo left'): () =>
             to(f.zoom, Offset(-step, 0)),
       if (r.width > box.width && f.x < 1)
-        const CustomSemanticsAction(label: 'Move right'): () =>
+        const CustomSemanticsAction(label: 'Move photo right'): () =>
             to(f.zoom, Offset(step, 0)),
     };
   }
