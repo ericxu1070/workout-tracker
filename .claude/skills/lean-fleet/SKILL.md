@@ -15,6 +15,13 @@ Measure a wave with `~/Projects/claude-config/agent-usage.py --since <start> --u
 - Do no hands-on work: no Flutter runs, no greps through code, no review comments handled by hand. Anything over a few calls becomes a worker task.
 - Keep a ledger file in your workspace (PRs, heads, verdicts, calls made, parked items). When the context checkpoint fires, write the ledger and end with a handoff so a fresh lead runs the rest of the wave from it.
 
+## Tiers
+
+- A small UI tweak (font size, padding or color on one screen) is the quick tier when `tools/tier.sh` prints `quick`. The lead hands it to the `quick-tweak` subagent with the Agent tool, not an Orca worker, and gets no reviewer worker: green CI and Eric's look at the stills are the review (ADR 102). This is the one exception to the lead doing no hands-on work.
+- Tweaks batch on one `tweaks/<date>` branch until Eric says "ship" (or a long idle gap), then go out as one PR with one CI run.
+- Everything else, and any tweak `tier.sh` calls `normal`, takes the worker and reviewer path above, unchanged.
+- After about 5 quick tweaks, compare `~/Projects/claude-config/agent-usage.py` per merged PR against the baseline 224 calls and $33.46 per merged PR (2026-12-12..19, 213K avg context). Keep the lane only if it is clearly lower.
+
 ## Worker brief
 
 One bounded task per worker, in a fresh session. The brief holds only:
