@@ -37,6 +37,6 @@ jobs:
           set +e; out=$(tools/review-gate.sh --base "$BASE" --head refs/pr-head); code=$?; set -e
           echo "$out"
           case $code in 0) state=success ;; 1) state=pending ;; *) post pending "review-gate error (exit $code): $out"; exit 0 ;; esac
-          current=$(gh api "repos/$REPO/commits/$HEAD/status" --jq '.statuses[] | select(.context == "independent-review") | .state') || current=
-          if [ "$current" = success ]; then echo "Already signed off."; exit 0; fi
+          current=$(gh api "repos/$REPO/commits/$HEAD/status" --jq '.statuses[] | select(.context == "independent-review") | "\(.state) \(.description)"') || current=
+          case $current in "success green:"*) ;; success*) echo "Already signed off."; exit 0 ;; esac
           post "$state" "$out"
