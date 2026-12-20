@@ -52,9 +52,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     required this.file,
   }) {
     if (!file.existsSync()) {
-      _sweeps =
-          !shown.existsSync() ||
-          shown.listSync(recursive: true).whereType<File>().isEmpty;
+      _sweeps = _kept().isEmpty;
       _restore();
       return;
     }
@@ -105,39 +103,38 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     r'"(uri|name|folder)"\s*:\s*("(?:[^"\\]|\\.)*")',
   );
 
+  List<File> _kept() => [
+    if (shown.existsSync())
+      for (final f in shown.listSync(recursive: true).whereType<File>())
+        if (f.path.substring(shown.path.length + 1).split('/').length <= 2) f,
+  ];
+
   void _restore() {
     if (_sweeps) return;
     try {
       final named = {for (final l in _links) _shown(l).path};
-      final strays = [
-        for (final f
-            in shown.existsSync()
-                ? shown.listSync(recursive: true).whereType<File>()
-                : const <File>[])
+      final uri = _setAside();
+      _links = [
+        ..._links,
+        for (final f in _kept())
           if (!named.contains(f.path) &&
               !f.path.endsWith('.part') &&
               !f.path.endsWith('.raw'))
-            f.path.substring(shown.path.length + 1).split('/'),
+            if (f.path.substring(shown.path.length + 1).split('/') case final s)
+              (
+                uri: uri(s.length == 2 ? s.first : '', s.last),
+                name: s.last,
+                folder: s.length == 2 ? s.first : '',
+              ),
       ];
-      final uris = _setAside();
-      final restored = [
-        for (final s in strays)
-          if (s.length <= 2)
-            (
-              uri: uris[(s.length == 2 ? s.first : '', s.last)] ?? '',
-              name: s.last,
-              folder: s.length == 2 ? s.first : '',
-            ),
-      ];
-      _links = [..._links, ...restored];
-      _sweeps = restored.length == strays.length;
-      if (restored.isNotEmpty || _sweeps) _save();
+      _sweeps = true;
+      _save();
     } on Object {
       return;
     }
   }
 
-  Map<(String, String), String> _setAside() {
+  String Function(String folder, String name) _setAside() {
     final prefix = '${file.path}.bad-';
     final asides = [
       for (final f in file.parent.listSync().whereType<File>())
@@ -145,7 +142,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
           if (int.tryParse(f.path.substring(prefix.length)) case final at?)
             (at: at, file: f),
     ]..sort((a, b) => b.at.compareTo(a.at));
-    final uris = <(String, String), String>{};
+    final entries = <_Link>[];
     for (final a in asides) {
       try {
         for (final e in _entry.allMatches(a.file.readAsStringSync())) {
@@ -157,15 +154,24 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
               continue;
             }
           }
-          if (fields case {'uri': final uri, 'name': final name}) {
-            uris.putIfAbsent((fields['folder'] ?? '', name), () => uri);
+          if (fields case {
+            'uri': final uri,
+            'name': final name,
+            'folder': final folder,
+          }) {
+            entries.add((uri: uri, name: name, folder: folder));
           }
         }
       } on FileSystemException {
         continue;
       }
     }
-    return uris;
+    return (folder, name) {
+      final same = entries.where((e) => e.name == name);
+      final uris = {for (final e in same) e.uri};
+      return same.where((e) => e.folder == folder).firstOrNull?.uri ??
+          (uris.length == 1 ? uris.single : '');
+    };
   }
 
   _Link? _linkOf(File photo) =>
@@ -217,9 +223,8 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
   }
 
   void _sweep() {
-    if (!shown.existsSync()) return;
     final named = {for (final l in _links) _shown(l).path};
-    for (final f in shown.listSync(recursive: true).whereType<File>()) {
+    for (final f in _kept()) {
       if (named.contains(f.path)) continue;
       if (_sweeps || f.path.endsWith('.part') || f.path.endsWith('.raw')) {
         f.deleteSync();

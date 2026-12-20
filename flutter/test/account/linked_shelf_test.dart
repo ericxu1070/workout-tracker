@@ -482,6 +482,61 @@ void main() {
       expect(store.released, [_local]);
     });
 
+    test('a set-aside entry cut off before its folder gives no uri to a '
+        'kept copy at the root', () async {
+      keptCopy('');
+      File('${dir.path}/progress/$linksFile.bad-1').writeAsStringSync(
+        '{"links":[{"uri":"${_local.replaceAll('/', r'\/')}",'
+        '"name":"${FoodLog.name(now)}","fol',
+      );
+      final a = open();
+      await load(a);
+      expect(a.gone(a.photos.meals().single.file), isTrue);
+      expect(links()['links'], [
+        {'uri': '', 'name': FoodLog.name(now), 'folder': ''},
+      ]);
+    });
+
+    test('a kept copy in a group renamed after the set-aside links.json '
+        'gets its uri by name, so Remove releases the grant', () async {
+      final name = FoodLog.name(now);
+      keptCopy('Face');
+      File('${dir.path}/progress/$linksFile.bad-1').writeAsStringSync(
+        jsonEncode({
+          'links': [
+            {'uri': _local, 'name': name, 'folder': 'Front'},
+          ],
+        }),
+      );
+      store.phone[_local] = [5];
+      final a = open();
+      await load(a);
+      expect(links()['links'], [
+        {'uri': _local, 'name': name, 'folder': 'Face'},
+      ]);
+      final [shot] = a.of(a.create('Face').id);
+      expect(await a.photos.delete(shot), isTrue);
+      expect(store.released, [_local]);
+    });
+
+    test('a name in two set-aside groups with different uris gives a kept '
+        'copy in a third group no uri', () async {
+      final name = FoodLog.name(now);
+      keptCopy('Side');
+      File('${dir.path}/progress/$linksFile.bad-1').writeAsStringSync(
+        jsonEncode({
+          'links': [
+            {'uri': _local, 'name': name, 'folder': 'Front'},
+            {'uri': _cloud, 'name': name, 'folder': 'Back'},
+          ],
+        }),
+      );
+      await load(open());
+      expect(links()['links'], [
+        {'uri': '', 'name': name, 'folder': 'Side'},
+      ]);
+    });
+
     test('restoring kept copies deletes no file', () async {
       keptCopy('Front');
       keptCopy('');
@@ -500,7 +555,8 @@ void main() {
       expect(files(), containsAll(before));
     });
 
-    test('keepStrays clears only once no kept copy is left unshown', () async {
+    test('keepStrays clears once every kept copy shows, and a file nested '
+        'deeper than a group is left alone', () async {
       keptCopy('Front');
       final deep =
           File('${dir.path}/progress/$linkedFolder/a/b/${FoodLog.name(now)}')
@@ -508,11 +564,9 @@ void main() {
             ..writeAsBytesSync([1]);
       linksJson().writeAsStringSync('{"links": [');
       await load(open());
-      expect(links()['keepStrays'], isTrue);
-      expect(deep.existsSync(), isTrue);
-      deep.deleteSync();
-      await load(open());
       expect(links()['keepStrays'], isNull);
+      await load(open());
+      expect(deep.existsSync(), isTrue);
       expect(open().photos.meals(), hasLength(1));
     });
 
