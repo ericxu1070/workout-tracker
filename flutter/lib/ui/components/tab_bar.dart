@@ -1,0 +1,438 @@
+part of '../components.dart';
+
+/// A segmented control: one neutral thumb with a 3:1 ring slides under the
+/// labels, which shrink together to fit, and follows a swipe of [pager]'s
+/// pages. A screen reader hears [said], or the [options].
+/// Each of [glyphs] leads its label, or stands alone where a label would not
+/// fit beside it.
+class Segmented extends StatelessWidget {
+  const Segmented(
+    this.options,
+    this.selected,
+    this.onSelect, {
+    super.key,
+    this.pager,
+    this.said,
+    this.glyphs,
+  });
+
+  final List<String> options;
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final PageController? pager;
+  final List<String>? said;
+  final List<Glyph>? glyphs;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cell =
+            (box.maxWidth - Space.xs * 2) / options.length - Space.md * 2;
+        final room = glyphs == null ? cell : cell - Sizes.smallGlyph - Space.xs;
+        final edge = cell + (Space.md - Space.xs) * 2;
+        final one = fitLabels(context, options, TextStyles.subhead, room);
+        final lines = glyphs == null
+            ? [
+                for (final o in options)
+                  textWidth(context, o, TextStyles.weighted(one, 600)) <= edge
+                      ? o
+                      : twoLines(context, o, TextStyles.weighted(one, 600)),
+              ]
+            : options;
+        final label = lines.any((l) => l.contains('\n'))
+            ? fitLabels(
+                context,
+                [for (final l in lines) ...l.split('\n')],
+                TextStyles.subhead,
+                room,
+              )
+            : one;
+        final worded = options.every(
+          (o) => textWidth(context, o, TextStyles.weighted(label, 600)) <= room,
+        );
+        final wraps = lines.any((l) => l.contains('\n'));
+        final tall = [
+          for (final l in lines)
+            textHeight(context, l, TextStyles.weighted(label, 600)),
+        ].reduce(math.max);
+        return ThumbRow(
+          count: options.length,
+          selected: selected,
+          onSelect: onSelect,
+          thumb: p.pill,
+          ring: p.thumbRing,
+          pager: pager,
+          frame: DecoratedBox(
+            decoration: ShapeDecoration(color: p.fill, shape: _stadium),
+          ),
+          cellHeight: wraps
+              ? math.max(Sizes.segment, tall + Space.sm * 2)
+              : Sizes.segment,
+          labels: said ?? options,
+          segment: (i, thumb) {
+            final text = Txt(
+              lines[i],
+              thumb ? TextStyles.weighted(label, 600) : label,
+              maxLines: wraps ? 2 : 1,
+              align: TextAlign.center,
+            );
+            return switch (glyphs) {
+              null => text,
+              final g => Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: Space.xs,
+                children: [
+                  GlyphIcon(g[i], color: p.fg, size: Sizes.smallGlyph),
+                  if (worded) text,
+                ],
+              ),
+            };
+          },
+        );
+      },
+    );
+  }
+}
+
+/// The tabs in bar order.
+enum Tab {
+  home('Home', Glyph.house),
+  progress('Progress', Glyph.chartLine),
+  exercises('Exercises', Glyph.dumbbell),
+  account('Account', Glyph.user);
+
+  const Tab(this.label, this.glyph);
+  final String label;
+  final Glyph glyph;
+}
+
+/// A soft glow of the page's color under [child], so a label on the
+/// see-through tab bar holds over brighter content passing under it.
+class Halo extends StatelessWidget {
+  const Halo({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Stack(
+      children: [
+        ExcludeSemantics(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(
+              sigmaX: Glass.haloSigma,
+              sigmaY: Glass.haloSigma,
+              tileMode: TileMode.decal,
+            ),
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(
+                withAlpha(p.bg, Glass.haloAlpha),
+                BlendMode.srcIn,
+              ),
+              child: child,
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+/// The floating tab bar's pane: a shadowed capsule of blurred page under
+/// [Palette.bar], edged by a hairline (ADR 42).
+class GlassBar extends StatelessWidget {
+  const GlassBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return PhysicalShape(
+      clipper: const ShapeBorderClipper(shape: _stadium),
+      clipBehavior: Clip.antiAlias,
+      elevation: Elevation.bar,
+      color: Shades.clear,
+      shadowColor: Shades.black,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: Glass.barBlurSigma,
+          sigmaY: Glass.barBlurSigma,
+          tileMode: TileMode.clamp,
+        ),
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: p.bar,
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: p.separator,
+                strokeAlign: BorderSide.strokeAlignInside,
+              ),
+            ),
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Track button's hold and the menu it opens: [onHold] runs once a
+/// press has lasted [Motion.longPress], [onPointer] gets that finger's press,
+/// moves and lift, [open] turns the plus into a close mark, and [TabFrame]
+/// lays [layer] over the screen under the bar.
+typedef TrackHold = ({
+  VoidCallback onHold,
+  ValueChanged<PointerEvent> onPointer,
+  ValueNotifier<bool> open,
+  GlobalKey page,
+  Widget layer,
+});
+
+/// The app's floating tab bar: one destination per [Tab], the current one on
+/// a neutral pill in fg, the rest in fg2, and the raised round Track button
+/// in the middle. Labels shrink together to fit, never below 10 sp at 100%
+/// text.
+class TabBar extends StatelessWidget {
+  const TabBar(
+    this.selected,
+    this.onSelect,
+    this.onTrack, {
+    super.key,
+    this.hold,
+  });
+
+  final Tab selected;
+  final ValueChanged<Tab> onSelect;
+  final VoidCallback onTrack;
+  final TrackHold? hold;
+
+  static const _middle = 2;
+  static const _cells = 5;
+
+  Widget _trackButton(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    Widget opening(
+      Widget Function(bool open, Duration d, Curve curve, Widget child) move,
+      Widget child,
+    ) => switch (hold) {
+      final h? => ValueListenableBuilder(
+        valueListenable: h.open,
+        builder: (context, open, child) => move(
+          open,
+          Motion.of(context, open ? Motion.trackGrow : Motion.trackClose),
+          open ? Motion.overshoot : Motion.standard,
+          child!,
+        ),
+        child: child,
+      ),
+      null => child,
+    };
+    return Transform.translate(
+      offset: const Offset(0, -Sizes.trackRise),
+      child: opening(
+        (open, d, curve, child) => AnimatedScale(
+          scale: open ? Motion.trackScale : 1,
+          duration: d,
+          curve: curve,
+          child: child,
+        ),
+        PhysicalShape(
+          clipper: const ShapeBorderClipper(shape: _circle),
+          elevation: Elevation.bar,
+          color: p.accent,
+          shadowColor: Shades.black,
+          child: Pressable(
+            onTap: onTrack,
+            onLongPress: hold?.onHold,
+            shape: _circle,
+            fill: p.accent,
+            pressedFill: Shades.pressedTint,
+            label: 'Track',
+            scale: Motion.smallPressScale,
+            child: SizedBox.square(
+              dimension: Sizes.trackButton,
+              child: Center(
+                child: opening(
+                  (open, d, curve, child) => AnimatedRotation(
+                    turns: open ? 1 / 8 : 0,
+                    duration: d,
+                    curve: curve,
+                    child: child,
+                  ),
+                  GlyphIcon(Glyph.plus, color: p.onAccent, size: Sizes.tabIcon),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final window = MediaQuery.sizeOf(context).width;
+    final room = (window - Space.lg * 2 - Space.xs * 2) / _cells - Space.xs * 2;
+    final label = fitLabels(
+      context,
+      [for (final t in Tab.values) t.label],
+      TextStyles.tabLabel,
+      room,
+    );
+    Tab? tabAt(int i) =>
+        i == _middle ? null : Tab.values[i < _middle ? i : i - 1];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        Space.lg,
+        0,
+        Space.lg,
+        Space.xs + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: SizedBox(
+        height: Sizes.tabBar,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            ThumbRow(
+              count: _cells,
+              selected: selected.index < _middle
+                  ? selected.index
+                  : selected.index + 1,
+              onSelect: (i) {
+                if (tabAt(i) case final t?) onSelect(t);
+              },
+              onDown: true,
+              thumb: p.pill,
+              frame: const GlassBar(),
+              cellHeight: Sizes.tabBar - Space.xs * 2,
+              labels: [for (var i = 0; i < _cells; i++) tabAt(i)?.label ?? ''],
+              segment: (i, thumb) {
+                final t = tabAt(i);
+                if (t == null) return const SizedBox.shrink();
+                final c = thumb ? p.fg : p.fg2;
+                return Halo(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Sizes.tabGap,
+                    children: [
+                      GlyphIcon(t.glyph, color: c, size: Sizes.tabIcon),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: room),
+                        child: Txt(
+                          t.label,
+                          thumb ? TextStyles.weighted(label, 600) : label,
+                          color: c,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            Listener(
+              onPointerDown: hold?.onPointer,
+              onPointerMove: hold?.onPointer,
+              onPointerUp: hold?.onPointer,
+              onPointerCancel: hold?.onPointer,
+              child: RepaintBoundary(child: _trackButton(context)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A tab's screen running under the floating [TabBar], with a scroll edge
+/// fading what passes under the bar; the bar steps aside while the keyboard
+/// is up. Screens pad their bottom by [TabFrame.space]. A [Sheet] in the
+/// screen rises over the bar (ADR 23), and the Track menu's [TrackHold.layer]
+/// lies between the screen and the bar.
+class TabFrame extends StatelessWidget {
+  const TabFrame({
+    super.key,
+    required this.tab,
+    required this.onSelect,
+    required this.onTrack,
+    this.hold,
+    required this.child,
+  });
+
+  final Tab tab;
+  final ValueChanged<Tab> onSelect;
+  final VoidCallback onTrack;
+  final TrackHold? hold;
+  final Widget child;
+
+  static double space(BuildContext context) =>
+      MediaQuery.viewInsetsOf(context).bottom > 0
+      ? 0
+      : Sizes.tabBar + Space.xs + MediaQuery.paddingOf(context).bottom;
+
+  /// The frame's own media when [context] is inside a tab's screen, whose
+  /// sheets rise over the bar; null elsewhere.
+  static MediaQueryData? around(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_InTab>()?.media;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final bar = MediaQuery.viewInsetsOf(context).bottom == 0;
+    final nav = MediaQuery.paddingOf(context).bottom;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: RepaintBoundary(
+            key: hold?.page,
+            child: _InTab(media: MediaQuery.of(context), child: child),
+          ),
+        ),
+        if (bar)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: Sizes.tabBar / 2 + Space.xs + nav,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [withAlpha(p.bg, 0), p.bg],
+                    stops: [
+                      0,
+                      (Sizes.tabBar / 2) / (Sizes.tabBar / 2 + Space.xs + nav),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (hold case final h?) Positioned.fill(child: h.layer),
+        if (bar)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: TabBar(tab, onSelect, onTrack, hold: hold),
+          ),
+      ],
+    );
+  }
+}
+
+class _InTab extends InheritedWidget {
+  const _InTab({required this.media, required super.child});
+
+  final MediaQueryData media;
+
+  @override
+  bool updateShouldNotify(_InTab old) => old.media != media;
+}

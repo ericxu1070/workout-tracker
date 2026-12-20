@@ -1,0 +1,52 @@
+name: repsilon
+description: "Repsilon, the Flutter port"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.3
+  flutter: 3.50.3
+
+dependencies:
+  audio_session: ^0.2.4
+  barcode:
+    git:
+      url: https://github.com/DavBfr/dart_barcode.git
+      ref: fc92e4bc1737b1f63bf6ca29551a4f26fa8afd67
+      path: barcode
+  camera: ^0.12.2
+  flutter:
+    sdk: flutter
+  flutter_litert: ^4.3.0
+  flutter_tts: ^4.2.5
+  image_picker: ^1.2.4
+  just_audio: ^0.10.6
+  material_ui: ^1.13.0
+  shared_preferences: ^2.5.6
+  shared_preferences_android: ^2.5.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  test: ^1.32.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/food/model.tflite
+    - assets/food/labels.txt
+    - assets/food/text.bin
+    - assets/food/calories.json
+    - assets/form/figure-male.bin
+    - assets/form/figure-female.bin
+    - assets/form/figure-male-bodybuilder.bin
+    - assets/form/figure-male-normal.bin
+    - assets/form/figure-female-bodybuilder.bin
+    - assets/form/figure-female-normal.bin
+    - assets/voice/brian/
+    - assets/voice/lily/
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto.ttf

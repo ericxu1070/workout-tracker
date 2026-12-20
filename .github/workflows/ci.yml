@@ -22,84 +22,177 @@ jobs:
       - name: No new comments
         run: scripts/comments.py check .
 
-  test:
-    name: test (${{ matrix.variant }})
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      database: ${{ steps.c.outputs.database }}
+      ios: ${{ steps.c.outputs.ios }}
+      android: ${{ steps.c.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Changes that need the slower jobs
+        id: c
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          database=true
+          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qE '^flutter/(lib|test)/account/|^supabase/|^\.github/workflows/ci\.yml$'; then database=false; fi
+          echo "database=$database" | tee -a "$GITHUB_OUTPUT"
+          ios=true
+          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qE '^flutter/|^\.github/workflows/ci\.yml$'; then ios=false; fi
+          echo "ios=$ios" | tee -a "$GITHUB_OUTPUT"
+          android=true
+          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qE '^flutter/android/|^flutter/pubspec\.(yaml|lock)$|^tools/(check-release-keep|playtest-apk)\.sh$|^\.github/workflows/ci\.yml$'; then android=false; fi
+          echo "android=$android" | tee -a "$GITHUB_OUTPUT"
+
+  flutter:
+    name: flutter (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - variant: debug
-            tasks: testDebugUnitTest assembleDebug
-          - variant: release
-            tasks: testReleaseUnitTest
+        shard: [0, 1, 2]
+    defaults:
+      run:
+        working-directory: flutter
     steps:
       - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+      - run: flutter pub get
+      - name: No golden failure images committed
+        if: matrix.shard == 0
+        run: |
+          failures=$(git ls-files -- '*/failures/*')
+          [ -z "$failures" ] || { echo "$failures"; echo "::error::Golden failure images are committed; git rm them."; exit 1; }
+      - name: Formatted
+        if: matrix.shard == 0
+        run: dart format --output=none --set-exit-if-changed lib test tool
+      - name: Analyze
+        if: matrix.shard == 0
+        run: flutter analyze
+      - name: Test
+        run: flutter test --total-shards 3 --shard-index ${{ matrix.shard }}
+      - if: matrix.shard == 0
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: matrix.shard == 0
+        uses: gradle/actions/setup-gradle@v4
+      - name: Android unit tests
+        if: matrix.shard == 0
+        run: |
+          mkdir -p ~/.gradle/init.d && cp ../tools/gradle-mirror.init.gradle ~/.gradle/init.d/
+          flutter build apk --config-only
+          cd android && ./gradlew --console=plain :app:testDebugUnitTest
+
+  release-keep:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - name: Install Android platform
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
-      - name: Test and build
-        run: ./gradlew --console=plain ${{ matrix.tasks }}
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-reports-${{ matrix.variant }}
-          path: app/build/reports/tests/
+      - name: Release playtest APK, shrunk by R8
+        run: |
+          mkdir -p ~/.gradle/init.d && cp tools/gradle-mirror.init.gradle ~/.gradle/init.d/
+          tools/playtest-apk.sh release
+      - name: R8 kept what ML Kit loads by reflection
+        run: tools/check-release-keep.sh
 
-  screenshots:
+  linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: flutter
     steps:
       - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          fetch-depth: 2
-      - name: Changes that can move a pixel
-        id: changes
-        env:
-          EVENT: ${{ github.event_name }}
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+      - name: Linux build tools
         run: |
-          render=false
-          [ "$EVENT" = pull_request ] || render=true
-          changed=$(git diff --name-only HEAD^1 HEAD)
-          if grep -qE '^(app/src/main/java/dev/gzclp/tracker/(ui|form)/|app/src/main/res/|app/src/test[A-Za-z]*/java/dev/gzclp/tracker/ui/|(app/)?build\.gradle\.kts$|\.github/workflows/ci\.yml$)' <<< "$changed"; then render=true; fi
-          for f in $(grep '^app/src/test' <<< "$changed" || true); do
-            if grep -qsE 'captureRoboImage|assumeRecording|gzclp\.shots' "$f"; then render=true; fi
-          done
-          echo "render=$render" | tee -a "$GITHUB_OUTPUT"
-      - if: steps.changes.outputs.render == 'true'
-        uses: actions/setup-java@v4
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev xvfb
+      - run: flutter build linux --debug
+      - name: The dashboard opens the fixture and keeps running
+        run: |
+          status=0
+          timeout 20 xvfb-run -a build/linux/x64/debug/bundle/repsilon test/desktop/fixtures/fixture.jsonl || status=$?
+          [ "$status" -eq 124 ] || { echo "::error::The dashboard exited with $status before 20 s."; exit 1; }
+
+  ios:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+      passed: ${{ steps.passed.outputs.passed }}
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - id: started
+        working-directory: .
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          distribution: temurin
-          java-version: 21
-      - if: steps.changes.outputs.render == 'true'
-        uses: gradle/actions/setup-gradle@v4
-      - name: Install Android platform
-        if: steps.changes.outputs.render == 'true'
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
-      - name: Record screenshots
-        if: steps.changes.outputs.render == 'true'
-        run: ./gradlew --console=plain recordRoborazziDebug -PgzclpShots="$RUNNER_TEMP/shots"
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-reports-screenshots
-          path: app/build/reports/tests/
-      - name: Upload screenshots
-        if: success() && steps.changes.outputs.render == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: ${{ runner.temp }}/shots/
-          retention-days: 7
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+      - run: flutter pub get
+      - name: Dart tests of the iOS branches
+        run: flutter test test/platform/ios_test.dart
+      - name: Build
+        run: flutter build ios --debug --no-codesign
+      - name: Swift tests on a simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("SimRuntime.iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "Simulator $udid"
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid" -quiet
+      - id: passed
+        working-directory: .
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+
+  ios-result:
+    needs: [changes, ios]
+    if: ${{ !cancelled() && needs.changes.outputs.ios == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          STARTED: ${{ needs.ios.outputs.started }}
+          PASSED: ${{ needs.ios.outputs.passed }}
+          RESULT: ${{ needs.ios.result }}
+        run: |
+          echo "ios result=$RESULT started=${STARTED:-unset} passed=${PASSED:-unset}"
+          if [ "$PASSED" = true ]; then echo "iOS passed."; exit 0; fi
+          if [ "$STARTED" = true ]; then echo "::error::The iOS job ran and failed."; exit 1; fi
+          echo "::warning::No macOS runner picked up the iOS job, so iOS was not tested on this run (docs/adr/0096-ci-failures-that-are-not-the-change.md)."
 
   database:
+    needs: changes
+    if: needs.changes.outputs.database == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -107,13 +200,8 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.4.0
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Install Android platform
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      - name: Keep the local stack's ports out of the ephemeral range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start the local stack (database, auth, Data API)
         run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Database tests
@@ -121,11 +209,16 @@ jobs:
       - name: Data API smoke test
         if: ${{ !cancelled() }}
         run: supabase/smoke.sh
-      - name: The app's own backup code against the local stack
+      - uses: subosito/flutter-action@v2
+        if: ${{ !cancelled() }}
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+      - name: The Flutter app's backup code against the local stack
         if: ${{ !cancelled() }}
         env:
           LOCAL_STACK: required
         run: |
           eval "$(supabase status -o env)"
           export API_URL PUBLISHABLE_KEY JWT_SECRET DB_URL
-          ./gradlew --console=plain testDebugUnitTest --tests '*LocalStackTest'
+          cd flutter && flutter test test/account/local_stack_test.dart

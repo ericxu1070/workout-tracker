@@ -1,0 +1,1306 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
+import '../engine/plates.dart';
+import '../engine/program.dart';
+import '../engine/warmup.dart';
+import '../form_ui/form_view.dart';
+import '../log/app_state.dart';
+import '../log/events.dart';
+import '../log/load.dart';
+import '../log/predict.dart';
+import '../log/stats.dart';
+import '../log/strength_state.dart';
+import '../log/time.dart';
+import '../ui/celebration.dart';
+import '../ui/components.dart';
+import '../ui/format.dart';
+import '../ui/haptics.dart';
+import '../ui/icons.dart';
+import '../ui/step_pill.dart';
+import '../ui/theme.dart';
+import 'flow.dart';
+import 'format.dart';
+import 'parts.dart';
+
+const checkSize = Sizes.tapTarget;
+const _setCol = 32.0;
+const _weightCol = 76.0;
+const _repsCol = 60.0;
+const _rpeCol = 56.0;
+const _caret = 2.0;
+final _rpeInput = RegExp(r'^(10|[1-9](\.5?)?)?$');
+
+/// A set row's column widths: each its size at 100% text, grown to hold its
+/// widest number and its header at a larger text size.
+typedef Cols = ({double set, double weight, double reps, double rpe});
+
+/// A number field's column: [min] wide, or as wide as [sample] in the field
+/// or its [header] above it needs.
+double fieldCol(BuildContext c, double min, String sample, String header) => [
+  min,
+  textWidth(c, sample, TextStyles.tabularOf(TextStyles.body)) +
+      Space.md * 2 +
+      _caret,
+  textWidth(c, header, TextStyles.caption) + Space.md,
+].reduce(math.max);
+
+Cols setCols(
+  BuildContext c, {
+  bool oneSided = false,
+  bool hold = false,
+  bool amrap = false,
+}) => (
+  set: [
+    _setCol,
+    textWidth(c, '0+', TextStyles.tabularOf(TextStyles.headline)),
+    textWidth(c, 'Set', TextStyles.caption),
+  ].reduce(math.max),
+  weight: fieldCol(c, _weightCol, '000', 'lb'),
+  reps: oneSided
+      ? fieldCol(c, _repsCol, hold ? '000' : '00+', 'Reps') + markWidth(c)
+      : fieldCol(c, _repsCol, hold ? '000' : (amrap ? '00+' : '00'), 'Reps'),
+  rpe: fieldCol(c, _rpeCol, '9.5', 'RPE'),
+);
+
+/// How wide [parts] lie in a set row, [Space.md] apart.
+double rowWidth(List<double> parts) =>
+    parts.fold(0.0, (a, b) => a + b) + Space.md * (parts.length - 1);
+
+/// Whether a set row [maxWidth] wide keeps its RPE field behind the Add RPE
+/// toggle: too narrow for every field at 100% text or for its [cols] as
+/// drawn, or text above 130%.
+bool rpeTucked(BuildContext c, double maxWidth, bool oneSided, Cols cols) =>
+    largeText(c) ||
+    maxWidth <
+        rowWidth([
+          _setCol,
+          _weightCol,
+          _repsCol,
+          if (oneSided) _repsCol,
+          _rpeCol,
+          checkSize,
+        ]) ||
+    maxWidth <
+        rowWidth([cols.set, cols.weight, cols.reps, cols.rpe, checkSize]);
+
+/// Whether a one-sided row [maxWidth] wide puts its R field on a line of its
+/// own: it cannot hold both reps fields in line, nor a one-sided [hold]'s
+/// timer after each.
+bool rightTucked(double maxWidth, Cols cols, bool rpeTucked, bool hold) =>
+    maxWidth <
+    rowWidth([
+      cols.set,
+      cols.weight,
+      cols.reps,
+      cols.reps,
+      checkSize,
+      if (!rpeTucked) cols.rpe,
+      if (hold) ...[checkSize, checkSize],
+    ]);
+
+/// Whether a one-sided hold's row [maxWidth] wide puts each side's timer on
+/// a line of its own under its field.
+bool timerTucked(double maxWidth, Cols cols, bool rpeTucked) =>
+    maxWidth <
+    rowWidth([
+      cols.set,
+      cols.weight,
+      cols.reps,
+      checkSize,
+      checkSize,
+      if (!rpeTucked) cols.rpe,
+    ]);
+
+typedef OnLog = void Function(
+  Exercise ex,
+  int set,
+  int weight,
+  int reps,
+  double? rpe,
+  int? right,
+);
+
+/// A workout in progress: its day, the minutes since it started, and a block
+/// per exercise under one step pill; the rest or End workout in the bar.
+class SessionScreen extends StatelessWidget {
+  const SessionScreen({
+    super.key,
+    required this.state,
+    required this.now,
+    required this.rest,
+    required this.plates,
+    required this.showPlates,
+    required this.warmups,
+    required this.undo,
+    required this.onLog,
+    required this.onClear,
+    required this.onEditWeight,
+    required this.onSwap,
+    required this.onSkipRest,
+    required this.onEnd,
+    required this.onUseSuggestion,
+    this.startWeights = const {},
+    this.efforts = const {},
+    this.onBack,
+    this.formSeen,
+    this.onFormSeen,
+  });
+
+  final AppState state;
+  final Stamp now;
+  final Rest? rest;
+  final Plates plates;
+  final bool showPlates;
+  final bool warmups;
+  final Widget undo;
+  final OnLog onLog;
+  final void Function(Exercise, int) onClear;
+  final ValueChanged<Exercise> onEditWeight;
+  final ValueChanged<Exercise> onSwap;
+  final VoidCallback onSkipRest;
+  final VoidCallback onEnd;
+  final void Function(Exercise, int) onUseSuggestion;
+  final VoidCallback? onBack;
+
+  /// The weights set this workout for swapped-in exercises that have none
+  /// logged, by exercise and tier; nothing in the log holds them.
+  final Map<(String, Tier), int> startWeights;
+
+  /// The lifts whose form has opened once, for a noob; null for anyone else
+  /// (ADR 89). The next set's lift opens its form when it is not among
+  /// them, and [onFormSeen] then gets it.
+  final Set<String>? formSeen;
+  final ValueChanged<String>? onFormSeen;
+
+  /// The effort check's weight for the sets after the set it rated, by
+  /// exercise and tier: that set's index and the weight (ADR 88).
+  final Map<(String, Tier), (int, int)> efforts;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final a = state.active!;
+    final exercises = state.sessionExercises().map(plates.prescribe).toList();
+    final next = nextSet(a, exercises)?.key;
+    final formOnce = switch ((next, formSeen)) {
+      ((:final exercise, tier: _, setIndex: _)?, final seen?)
+          when !seen.contains(exercise) =>
+        exercise,
+      _ => null,
+    };
+    final model = state.strengthModel();
+    final r = rest;
+    final resting = r != null && r.remainingSec > 0;
+    return WorkoutPage(
+      overlay: undo,
+      bottom: BottomBar(
+        children: [
+          SwapFade(
+            child: resting
+                ? RestBar(r, onSkipRest, key: const ValueKey('rest'))
+                : PillButton('End workout', onEnd, key: const ValueKey('end')),
+          ),
+        ],
+      ),
+      children: [
+        workoutTop(onBack),
+        PageTitle(a.day.title, maxLines: 2, header: true),
+        const SizedBox(height: Space.xs),
+        Txt(
+          Fmt.minutes(Stamp.secondsBetween(a.startedAt, now)),
+          TextStyles.tabularOf(TextStyles.subhead),
+          color: p.fg2,
+        ),
+        StepPillHost(
+          surface: p.bg,
+          bleed: Space.sm,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final ex in exercises) ...[
+                const SizedBox(height: Space.x3),
+                ExerciseBlock(
+                  key: ValueKey((ex.id, ex.tier)),
+                  state: state,
+                  ex: ex,
+                  next: next,
+                  plates: plates,
+                  showPlates: showPlates,
+                  warmups: warmups,
+                  suggested: switch (state.strengthSuggestion(ex, model)) {
+                    final w? when state.shouldSuggest(ex, w) => w,
+                    _ => null,
+                  },
+                  onLog: onLog,
+                  onClear: onClear,
+                  onEditWeight: onEditWeight,
+                  onSwap: onSwap,
+                  onUseSuggestion: onUseSuggestion,
+                  start: startWeights[(ex.id, ex.tier)],
+                  formOnce: formOnce == ex.id && next?.tier == ex.tier,
+                  onFormSeen: () => onFormSeen?.call(ex.id),
+                  effort: efforts[(ex.id, ex.tier)],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The first set of [exercises] the open workout [a] has not logged, and
+/// its exercise; null once every one is.
+({Exercise ex, SetKey key})? nextSet(
+  ActiveSession a,
+  List<Exercise> exercises,
+) {
+  for (final ex in exercises) {
+    for (var i = 1; i <= ex.scheme.sets; i++) {
+      if (a.at(ex, i) == null) {
+        return (ex: ex, key: (exercise: ex.id, tier: ex.tier, setIndex: i));
+      }
+    }
+  }
+  return null;
+}
+
+/// The running rest in the bottom bar: time left and Skip rest, then the
+/// label on one line (wrapping only above 130% text) over a draining bar.
+class RestBar extends StatelessWidget {
+  const RestBar(this.rest, this.onSkip, {super.key});
+
+  final Rest rest;
+  final VoidCallback onSkip;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final clock = Txt(
+      clockText(rest.remainingSec),
+      TextStyles.tabularOf(TextStyles.title2),
+    );
+    final frac = (rest.remainingSec / math.max(rest.totalSec, 1)).clamp(
+      0.0,
+      1.0,
+    );
+    final bar = Padding(
+      padding: const EdgeInsets.only(top: Space.sm),
+      child: SizedBox(
+        height: 4,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: p.fillPressed,
+            shape: const StadiumBorder(),
+          ),
+          child: FractionallySizedBox(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: frac,
+            child: ColoredBox(color: p.accent),
+          ),
+        ),
+      ),
+    );
+    final skip = PillButton('Skip rest', onSkip);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          spacing: Space.lg,
+          children: [
+            Expanded(child: clock),
+            skip,
+          ],
+        ),
+        Txt(
+          rest.label,
+          TextStyles.footnote,
+          color: p.fg2,
+          maxLines: largeText(context) ? null : 1,
+        ),
+        bar,
+      ],
+    );
+  }
+}
+
+/// Plates per side for [weight], or that the plates cannot make it.
+class PlateLine extends StatelessWidget {
+  const PlateLine(this.plates, this.weight, {super.key});
+
+  final Plates plates;
+  final int weight;
+
+  @override
+  Widget build(BuildContext context) => Txt(
+    plates.perSideLabel(weight) ?? 'Not loadable with your plates',
+    TextStyles.tabularOf(TextStyles.footnote),
+    color: RepsilonTheme.of(context).fg2,
+    maxLines: 1,
+  );
+}
+
+/// Add RPE, or Hide RPE while [shown], for [name]'s sets.
+class RpeToggle extends StatelessWidget {
+  const RpeToggle(this.shown, this.name, this.onToggle, {super.key});
+
+  final bool shown;
+  final String name;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = shown ? 'Hide RPE' : 'Add RPE';
+    return Pressable(
+      onTap: onToggle,
+      shape: const StadiumBorder(),
+      label: '$label for $name',
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Center(
+          widthFactor: 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+            child: ExcludeSemantics(
+              child: Txt(
+                label,
+                TextStyles.subhead,
+                color: RepsilonTheme.of(context).accent,
+                maxLines: 1,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One exercise of a workout in progress: its name, scheme and weight, Swap,
+/// the column headers, warm-ups and set rows.
+class ExerciseBlock extends StatefulWidget {
+  const ExerciseBlock({
+    super.key,
+    required this.state,
+    required this.ex,
+    required this.next,
+    required this.plates,
+    required this.showPlates,
+    required this.warmups,
+    required this.suggested,
+    required this.onLog,
+    required this.onClear,
+    required this.onEditWeight,
+    required this.onSwap,
+    required this.onUseSuggestion,
+    this.start,
+    this.formOnce = false,
+    this.onFormSeen,
+    this.effort,
+  });
+
+  final AppState state;
+  final Exercise ex;
+  final SetKey? next;
+  final Plates plates;
+  final bool showPlates;
+  final bool warmups;
+  final int? suggested;
+  final OnLog onLog;
+  final void Function(Exercise, int) onClear;
+  final ValueChanged<Exercise> onEditWeight;
+  final ValueChanged<Exercise> onSwap;
+  final void Function(Exercise, int) onUseSuggestion;
+
+  /// The weight set for an exercise with none of its own, for its empty
+  /// sets.
+  final int? start;
+
+  /// Whether its form opens by itself, then running [onFormSeen].
+  final bool formOnce;
+  final VoidCallback? onFormSeen;
+
+  /// The set the effort check rated and the weight the sets after it start
+  /// at, until another set is logged.
+  final (int, int)? effort;
+
+  @override
+  State<ExerciseBlock> createState() => _ExerciseBlockState();
+}
+
+class _ExerciseBlockState extends State<ExerciseBlock> {
+  bool _showRpe = false;
+  (AppState, String)? _bestFor;
+  int? _past;
+  double? _dayBodyWeight;
+  List<SetLogged> _held = const [];
+  final _typed = <int, int>{};
+  (AppState, int?, Map<int, Guess>)? _guesses;
+
+  /// Set [i]'s gray weight and reps: [predictSet], which for an exercise
+  /// with no weight falls back to the nearest weight typed above it, else
+  /// [ExerciseBlock.start].
+  Guess _guess(int i) {
+    final state = widget.state;
+    final start = widget.start;
+    if (_guesses case (final s, final w, _)
+        when !identical(s, state) || w != start) {
+      _guesses = null;
+    }
+    final cache = (_guesses ??= (state, start, {})).$3;
+    final guess = cache[i] ??= predictSet(
+      state,
+      widget.ex,
+      i,
+      fallback: () {
+        for (var j = i - 1; j >= 1; j--) {
+          if (_typed[j] case final w?) return w;
+        }
+        return start;
+      }(),
+    );
+    if (widget.effort case (final rated, final w)) {
+      final a = widget.state.active;
+      for (var j = i - 1; j >= 1; j--) {
+        if (a?.at(widget.ex, j) == null) continue;
+        if (j == rated) return (weight: w, reps: guess.reps);
+        break;
+      }
+    }
+    return guess;
+  }
+
+  void _bests(AppState state, String ex, bool hold) {
+    if (_bestFor case (final s, final e) when identical(s, state) && e == ex) {
+      return;
+    }
+    _bestFor = (state, ex);
+    _past = state.pastBest(ex);
+    _dayBodyWeight = switch (state.active) {
+      final a? => state.snapshotBodyweight(a.startedAt),
+      null => null,
+    };
+    _held = hold
+        ? [
+            for (final r in state.records)
+              for (final x in r.sets)
+                if (x.exercise == ex) x,
+          ]
+        : const [];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final ExerciseBlock(:state, :ex, :plates, :showPlates) = widget;
+    final sets = state.active?.sets ?? const <SetKey, LoggedSet>{};
+    final barbell = state.builtins.barbell(ex.id);
+    final weightText = TextStyles.tabularOf(TextStyles.title3);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BesideOrUnder(
+          lead: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Txt(ex.name, TextStyles.title3),
+              Txt(detail(ex), TextStyles.footnote, color: p.fg2),
+              if (ex.swappedFrom case final from?)
+                Txt(
+                  'In place of ${state.name(from)}',
+                  TextStyles.footnote,
+                  color: p.fg2,
+                  maxLines: 1,
+                ),
+              if (barbell && showPlates && ex.weight != null)
+                PlateLine(plates, ex.weight!),
+            ],
+          ),
+          trail: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: Space.sm),
+                child: SmallPill('Swap', () => widget.onSwap(ex)),
+              ),
+              if (ex.swappedFrom != null && ex.weight != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: Space.lg),
+                  child: Txt(lb(ex.weight!), weightText, color: p.fg2),
+                )
+              else
+                Pressable(
+                  onTap: () => widget.onEditWeight(ex),
+                  label: 'Change ${ex.name} weight',
+                  child: SizedBox(
+                    height: Sizes.tapTarget,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: Space.lg,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        child: ExcludeSemantics(
+                          child: Txt(
+                            switch (ex.weight ?? widget.start) {
+                              final w? => lb(w),
+                              null => 'Set weight',
+                            },
+                            weightText,
+                            color: p.accent,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        FormToggle(ex.id, open: widget.formOnce, onOpened: widget.onFormSeen),
+        if (widget.suggested case final w?)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              top: Space.xs,
+              end: Space.sm,
+            ),
+            child: Suggestion(w, () => widget.onUseSuggestion(ex, w)),
+          ),
+        const SizedBox(height: Space.sm),
+        LayoutBuilder(
+          builder: (context, box) => _rows(context, box.maxWidth, sets),
+        ),
+      ],
+    );
+  }
+
+  Widget _rows(
+    BuildContext context,
+    double maxWidth,
+    Map<SetKey, LoggedSet> sets,
+  ) {
+    final p = RepsilonTheme.of(context);
+    final ExerciseBlock(:state, :ex, :plates, :showPlates) = widget;
+    final oneSided = state.builtins.oneSided(ex.id);
+    final hold = state.builtins.hold(ex.id);
+    _bests(state, ex.id, hold);
+    final cols = setCols(
+      context,
+      oneSided: oneSided,
+      hold: hold,
+      amrap: ex.scheme.amrap,
+    );
+    final tucked = rpeTucked(context, maxWidth, oneSided || hold, cols);
+    final right = rightTucked(maxWidth, cols, tucked, oneSided && hold);
+    final timers = oneSided && hold && timerTucked(maxWidth, cols, tucked);
+    final leftTimer = oneSided && hold && !timers;
+    final header = [
+      cols.set,
+      cols.weight,
+      cols.reps,
+      if (leftTimer) checkSize,
+      if (oneSided && !right) cols.reps,
+      if (hold && !right) checkSize,
+      textWidth(context, 'Hide RPE', TextStyles.subhead),
+    ];
+    final ownRow = tucked && maxWidth < rowWidth(header) + Space.sm * 2;
+    final toggle = RpeToggle(
+      _showRpe,
+      ex.name,
+      () => setState(() => _showRpe = !_showRpe),
+    );
+    Widget head(String text, double width, {bool end = true}) => SizedBox(
+      width: width,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(end: end ? Space.md : 0),
+        child: Txt(
+          text,
+          TextStyles.caption,
+          color: p.fg2,
+          maxLines: 1,
+          align: end ? TextAlign.end : null,
+        ),
+      ),
+    );
+    final plateSet = state.builtins.barbell(ex.id) && showPlates
+        ? plates
+        : null;
+    final warm = <int, int>{};
+    if (widget.warmups && warmsUp(ex) && ex.weight != null) {
+      for (final (w, r) in warmupSets(ex.weight!, bar: plates.bar)) {
+        warm.putIfAbsent(plates.round(w), () => r);
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (ownRow)
+          Align(alignment: AlignmentDirectional.centerEnd, child: toggle),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.xs),
+          child: Row(
+            spacing: Space.md,
+            children: [
+              head('Set', cols.set, end: false),
+              head('lb', cols.weight),
+              head(hold ? 'Sec' : 'Reps', cols.reps),
+              if (leftTimer) const SizedBox(width: checkSize),
+              if (oneSided && !right) SizedBox(width: cols.reps),
+              if (hold && !right) const SizedBox(width: checkSize),
+              if (!tucked)
+                head('RPE', cols.rpe)
+              else if (!ownRow)
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: toggle,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.sm,
+          children: [
+            for (final (i, MapEntry(key: w, value: r)) in warm.entries.indexed)
+              WarmupRow(
+                key: ValueKey(('warm', state.active?.id, i)),
+                name: '${ex.name} warm-up ${i + 1}',
+                weight: w,
+                reps: r,
+                cols: cols,
+                plateLine: showPlates ? plates.perSideLabel(w) : null,
+              ),
+            for (var i = 1; i <= ex.scheme.sets; i++)
+              SetRow(
+                index: i,
+                amrap: ex.scheme.amrap && i == ex.scheme.sets,
+                targetReps: ex.scheme.reps,
+                defaultWeight: _guess(i).weight,
+                defaultReps: _guess(i).reps,
+                weightStep: state.step(ex.id).abs(),
+                onWeight: (w) => setState(() {
+                  _guesses = null;
+                  if (w == null) {
+                    _typed.remove(i);
+                  } else {
+                    _typed[i] = w;
+                  }
+                }),
+                logged: state.active?.at(ex, i)?.event,
+                kept: (state.active?.keyAt(ex, i).exercise ?? ex.id) != ex.id,
+                current:
+                    widget.next ==
+                    (exercise: ex.id, tier: ex.tier, setIndex: i),
+                exName: ex.name,
+                plates: plateSet,
+                plateWeight: ex.weight,
+                cols: cols,
+                rpeTucked: tucked,
+                rpeShown: _showRpe,
+                oneSided: oneSided,
+                hold: hold,
+                rightTucked: right,
+                timerTucked: timers,
+                onLog: (w, r, rpe, side) =>
+                    widget.onLog(ex, i, w, r, rpe, side),
+                onClear: () => widget.onClear(ex, i),
+                best: switch (_past) {
+                  final past? => bestSoFar(
+                    past,
+                    sets,
+                    ex.id,
+                    (exercise: ex.id, tier: ex.tier, setIndex: i),
+                    state.builtins,
+                    state.exerciseMeta,
+                    _dayBodyWeight,
+                  ),
+                  null => null,
+                },
+                loadOf: (w) => effectiveLoad(
+                  state.builtins,
+                  ex.id,
+                  w.toDouble(),
+                  null,
+                  _dayBodyWeight,
+                  state.exerciseMeta[ex.id],
+                ),
+                holdRecord: hold
+                    ? (w, sec) => holdRecord(
+                        [
+                          ..._held,
+                          for (final MapEntry(:key, :value) in sets.entries)
+                            if (key !=
+                                    (
+                                      exercise: ex.id,
+                                      tier: ex.tier,
+                                      setIndex: i,
+                                    ) &&
+                                value.event.exercise == ex.id)
+                              value.event,
+                        ],
+                        w,
+                        sec,
+                      )
+                    : null,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A warm-up: fixed weight and reps, and a check that lives only on screen.
+class WarmupRow extends StatefulWidget {
+  const WarmupRow({
+    super.key,
+    required this.name,
+    required this.weight,
+    required this.reps,
+    required this.cols,
+    required this.plateLine,
+  });
+
+  final String name;
+  final int weight;
+  final int reps;
+  final Cols cols;
+  final String? plateLine;
+
+  @override
+  State<WarmupRow> createState() => _WarmupRowState();
+}
+
+class _WarmupRowState extends State<WarmupRow> {
+  bool _done = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final cols = widget.cols;
+    final num = TextStyles.tabularOf(TextStyles.body);
+    Widget cell(String text, double width) => SizedBox(
+      width: width,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: Space.md),
+        child: Txt(text, num, color: p.fg2, align: TextAlign.end),
+      ),
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                spacing: Space.md,
+                children: [
+                  SizedBox(
+                    width: cols.set,
+                    child: Txt('W', TextStyles.headline, color: p.fg2),
+                  ),
+                  cell('${widget.weight}', cols.weight),
+                  cell('${widget.reps}', cols.reps),
+                ],
+              ),
+              if (widget.plateLine case final l?)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: cols.set + Space.md,
+                  ),
+                  child: Txt(
+                    l,
+                    TextStyles.tabularOf(TextStyles.footnote),
+                    color: p.fg2,
+                    maxLines: 1,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Pressable(
+          onTap: () => setState(() => _done = !_done),
+          shape: const CircleBorder(),
+          fill: _done ? withAlpha(p.accent, 0.18) : p.fill,
+          label: _done ? 'Undo ${widget.name}' : 'Done ${widget.name}',
+          scale: Motion.smallPressScale,
+          child: SizedBox.square(
+            dimension: checkSize,
+            child: Center(
+              child: GlyphIcon(Glyph.check, color: _done ? p.accent : p.fg3),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One set: its weight and reps, prefilled from the prescription, an
+/// optional RPE, and a check that logs or clears it. A one-sided move's reps
+/// are L and R fields; a hold's are seconds with a timer beside them.
+class SetRow extends StatefulWidget {
+  const SetRow({
+    super.key,
+    required this.index,
+    required this.amrap,
+    required this.targetReps,
+    required this.defaultWeight,
+    this.defaultReps,
+    this.weightStep = 0,
+    required this.logged,
+    required this.current,
+    required this.exName,
+    required this.plates,
+    required this.plateWeight,
+    required this.cols,
+    required this.onLog,
+    required this.onClear,
+    this.onWeight,
+    this.rpeTucked = false,
+    this.rpeShown = false,
+    this.oneSided = false,
+    this.hold = false,
+    this.rightTucked = false,
+    this.timerTucked = false,
+    this.best,
+    this.loadOf = _plainLoad,
+    this.holdRecord,
+    this.kept = false,
+  });
+
+  final int index;
+  final bool amrap;
+  final int targetReps;
+
+  /// The weight and reps shown gray until typed over, and logged as shown
+  /// by the check; [defaultReps] is [targetReps] when null.
+  final int? defaultWeight;
+  final int? defaultReps;
+
+  /// What the current set's weight chips add or take off; none when 0.
+  final int weightStep;
+  final SetLogged? logged;
+  final bool current;
+  final String exName;
+  final Plates? plates;
+  final int? plateWeight;
+  final Cols cols;
+  final void Function(int weight, int reps, double? rpe, int? right) onLog;
+  final VoidCallback onClear;
+
+  /// The weight typed in this set's box, or null when it is cleared.
+  final ValueChanged<int?>? onWeight;
+  final bool rpeTucked;
+  final bool rpeShown;
+  final bool oneSided;
+  final bool hold;
+  final bool rightTucked;
+  final bool timerTucked;
+
+  /// The best estimate so far, this workout's other sets included; a set
+  /// past it is a record. None for a lift never logged before.
+  final int? best;
+  final double? Function(int weight) loadOf;
+
+  /// A hold's record check instead of [best]: longer or heavier than every
+  /// earlier hold.
+  final bool Function(int weight, int seconds)? holdRecord;
+
+  /// [logged] is a set kept from the exercise this slot held before a swap:
+  /// its fields are read-only, and it can only be cleared (ADR 88).
+  final bool kept;
+
+  @override
+  State<SetRow> createState() => _SetRowState();
+}
+
+class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
+  late String _w;
+  late String _r;
+  late String _rr;
+  late String _e;
+  final _weightFocus = FocusNode();
+  late final _ticker = createTicker(_tick);
+  bool _timingRight = false;
+  bool _buzzed = false;
+  final _checkKey = GlobalKey();
+
+  SetLogged? get _logged => widget.logged;
+  int? get _loggedLeft => _logged?.left ?? _logged?.count;
+
+  int get _guessR => widget.defaultReps ?? widget.targetReps;
+
+  String _initW() => _logged?.weight.toString() ?? '';
+  String _initR() => _loggedLeft?.toString() ?? '';
+  String _initRr() => _logged?.right?.toString() ?? '';
+  String _initE() => switch (_logged?.rpe) {
+    final r? => rpeText(r),
+    null => '',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _w = _initW();
+    _r = _initR();
+    _rr = _initRr();
+    _e = _initE();
+  }
+
+  @override
+  void didUpdateWidget(SetRow old) {
+    super.didUpdateWidget(old);
+    final was = old.logged;
+    if (was?.weight != _logged?.weight) _w = _initW();
+    if ((was?.left ?? was?.count) != _loggedLeft) _r = _initR();
+    if (was?.right != _logged?.right) _rr = _initRr();
+    if (was?.rpe != _logged?.rpe) _e = _initE();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _weightFocus.dispose();
+    super.dispose();
+  }
+
+  void _tick(Duration elapsed) {
+    final held = '${elapsed.inSeconds}';
+    setState(() {
+      if (_timingRight) {
+        _rr = held;
+      } else {
+        _r = held;
+      }
+    });
+    if (!_buzzed && elapsed.inSeconds >= widget.targetReps) {
+      _buzzed = true;
+      Haptics.vibrate();
+    }
+  }
+
+  void _time(bool right) {
+    final running = _ticker.isActive && _timingRight == right;
+    _ticker.stop();
+    if (running) {
+      setState(() {});
+      return;
+    }
+    setState(() {
+      _timingRight = right;
+      _buzzed = false;
+    });
+    _ticker.start();
+  }
+
+  int? _weight() => int.tryParse(_w) ?? _logged?.weight ?? widget.defaultWeight;
+  int _reps() => int.tryParse(_r) ?? _loggedLeft ?? _guessR;
+  int? _right() =>
+      widget.oneSided ? int.tryParse(_rr) ?? _logged?.right ?? _reps() : null;
+  double? _rpe() => double.tryParse(_e);
+
+  void _commit() {
+    final l = _logged;
+    if (l == null) return;
+    final wt = _weight() ?? l.weight;
+    final rp = _reps();
+    if (wt != l.weight ||
+        rp != _loggedLeft ||
+        _right() != l.right ||
+        _rpe() != l.rpe) {
+      Haptics.mediumImpact();
+    }
+    widget.onLog(wt, rp, _rpe(), _right());
+  }
+
+  void _check() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final wt = _weight();
+    if (_logged != null) {
+      Haptics.heavyImpact();
+      widget.onClear();
+    } else if (wt == null) {
+      _weightFocus.requestFocus();
+    } else {
+      _ticker.stop();
+      final reps = _reps();
+      final right = _right();
+      final low = math.min(reps, right ?? reps);
+      final record = switch (widget.holdRecord) {
+        final held? => held(wt, low),
+        null => isRecord(widget.best, widget.loadOf(wt), low),
+      };
+      if (record) _celebrate(wt, reps, right);
+      Haptics.mediumImpact();
+      widget.onLog(wt, reps, _rpe(), right);
+    }
+  }
+
+  void _celebrate(int wt, int reps, int? right) {
+    final w = widget;
+    final count =
+        '× ${repsText(reps, right == null ? null : reps, right, w.hold)}';
+    final what = w.hold
+        ? '${wt > 0 ? '${lb(wt)} ' : ''}$count'
+        : (wt > 0 ? lb(wt) : count);
+    final box = _checkKey.currentContext?.findRenderObject() as RenderBox?;
+    CelebrationScope.maybeOf(context)?.record(
+      'New record: ${w.exName} $what',
+      box?.localToGlobal(box.size.center(Offset.zero)),
+    );
+  }
+
+  /// The current set's steppers: a plate step off or on its weight, and a
+  /// rep fewer or more; null when it has neither.
+  Widget? _nudges(BuildContext context, String name) {
+    final w = widget;
+    final step = w.weightStep;
+    final wt = _weight();
+    void weight(int d) {
+      setState(() => _w = '${math.max(0, (wt ?? 0) + d)}');
+      w.onWeight?.call(int.tryParse(_w));
+    }
+
+    void reps(int d) => setState(() => _r = '${math.max(0, _reps() + d)}');
+    Widget group(String unit, String less, String more, ValueChanged<int> by) =>
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xs,
+          children: [
+            MiniStep(Glyph.minus, less, () => by(-1)),
+            Txt(
+              unit,
+              TextStyles.tabularOf(TextStyles.footnote),
+              color: RepsilonTheme.of(context).fg2,
+              maxLines: 1,
+            ),
+            MiniStep(Glyph.plus, more, () => by(1)),
+          ],
+        );
+    final groups = [
+      if (step > 0 && wt != null)
+        group(
+          '$step lb',
+          'Take $step lb off $name',
+          'Add $step lb to $name',
+          (d) => weight(d * step),
+        ),
+      if (!w.hold && !w.oneSided)
+        group('1 rep', 'One rep fewer, $name', 'One rep more, $name', reps),
+    ];
+    if (groups.isEmpty) return null;
+    return Wrap(spacing: Space.lg, runSpacing: Space.sm, children: groups);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final w = widget;
+    final cols = w.cols;
+    final logged = _logged;
+    final short = logged != null && logged.count < w.targetReps;
+    final hit = logged != null && !short;
+    final name = '${w.exName} set ${w.index}';
+    final unit = w.hold ? 'seconds' : 'reps';
+    final fill = StepPill.fillOf(context, w.current);
+    final twoTimers = w.oneSided && w.hold;
+    final target = w.amrap && _guessR == w.targetReps
+        ? '${w.targetReps}+'
+        : '$_guessR';
+    final digits = RegExp(r'\D');
+    String take(String s, int n) {
+      final d = s.replaceAll(digits, '');
+      return d.length > n ? d.substring(0, n) : d;
+    }
+
+    Widget timer(bool right) {
+      final running = _ticker.isActive && _timingRight == right;
+      final side = !twoTimers ? '' : (right ? ' right' : ' left');
+      final say = '${running ? 'Stop timer' : 'Start timer'}, $name$side';
+      return Pressable(
+        onTap: () => _time(right),
+        shape: const CircleBorder(),
+        fill: running ? p.accent : fill,
+        pressedFill: p.fillPressed,
+        label: say,
+        scale: Motion.smallPressScale,
+        child: SizedBox.square(
+          dimension: checkSize,
+          child: Center(
+            child: GlyphIcon(
+              running ? Glyph.pause : Glyph.play,
+              color: running ? p.onAccent : p.fg2,
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget rpeField(double width) => NumberField(
+      _e,
+      (v) => setState(() => _e = _rpeInput.hasMatch(v) ? v : _e),
+      label: '$name RPE',
+      placeholder: '',
+      width: width,
+      decimal: true,
+      fill: fill,
+      onCommit: _commit,
+      enabled: !w.kept,
+    );
+    final rightField = NumberField(
+      _rr,
+      (v) => setState(() => _rr = take(v, 3)),
+      label: '$name right $unit',
+      placeholder: _r.isEmpty ? target : _r,
+      width: cols.reps,
+      color: short ? p.red : p.fg,
+      fill: fill,
+      mark: 'R',
+      onCommit: _commit,
+      enabled: !w.kept,
+    );
+    Widget under(List<Widget> content) => Row(
+      spacing: Space.md,
+      children: [
+        SizedBox(width: cols.set + cols.weight + Space.md),
+        ...content,
+      ],
+    );
+    final wt = _weight();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StepPill(
+          on: w.current,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.sm,
+            children: [
+              Row(
+                spacing: Space.md,
+                children: [
+                  SizedBox(
+                    width: cols.set,
+                    child: Txt(
+                      w.amrap ? '${w.index}+' : '${w.index}',
+                      TextStyles.tabularOf(TextStyles.headline),
+                      color: w.current ? p.fg : p.fg2,
+                      maxLines: 1,
+                    ),
+                  ),
+                  NumberField(
+                    _w,
+                    (v) {
+                      setState(() => _w = take(v, 4));
+                      widget.onWeight?.call(int.tryParse(_w));
+                    },
+                    label: '$name weight',
+                    placeholder: w.defaultWeight?.toString() ?? '',
+                    width: cols.weight,
+                    fill: fill,
+                    last: false,
+                    focus: _weightFocus,
+                    onCommit: _commit,
+                    enabled: !w.kept,
+                  ),
+                  NumberField(
+                    _r,
+                    (v) => setState(() => _r = take(v, 3)),
+                    label: w.oneSided ? '$name left $unit' : '$name $unit',
+                    placeholder: target,
+                    width: cols.reps,
+                    color: short ? p.red : p.fg,
+                    fill: fill,
+                    mark: w.oneSided ? 'L' : null,
+                    onCommit: _commit,
+                    enabled: !w.kept,
+                  ),
+                  if (twoTimers && !w.timerTucked) timer(false),
+                  if (w.oneSided && !w.rightTucked) rightField,
+                  if (w.hold && !w.rightTucked) timer(twoTimers),
+                  if (!w.rpeTucked) rpeField(cols.rpe),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Pressable(
+                        onTap: _check,
+                        writes: true,
+                        shape: const CircleBorder(),
+                        fill: hit
+                            ? p.accent
+                            : short
+                            ? withAlpha(p.red, 0.18)
+                            : fill,
+                        pressedFill: hit ? Shades.pressedTint : p.fillPressed,
+                        border: w.current ? p.accent : null,
+                        label: logged != null ? 'Clear $name' : 'Log $name',
+                        scale: Motion.smallPressScale,
+                        child: SizedBox.square(
+                          key: _checkKey,
+                          dimension: checkSize,
+                          child: Center(
+                            child: GlyphIcon(
+                              Glyph.check,
+                              color: hit
+                                  ? p.onAccent
+                                  : short
+                                  ? p.red
+                                  : p.fg3,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (twoTimers && w.timerTucked) under([timer(false)]),
+              if ((w.oneSided || w.hold) && w.rightTucked)
+                under([
+                  if (w.oneSided) rightField,
+                  if (w.hold && !(twoTimers && w.timerTucked)) timer(twoTimers),
+                ]),
+              if (twoTimers && w.timerTucked) under([timer(true)]),
+              if (w.current && logged == null) ?_nudges(context, name),
+              if (w.rpeTucked && (w.rpeShown || logged?.rpe != null))
+                Row(
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: cols.set + Space.md,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          end: Space.xs,
+                        ),
+                        child: Txt(
+                          'RPE',
+                          TextStyles.caption,
+                          color: p.fg2,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                    rpeField(cols.weight),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        if (w.plates case final pl? when wt != null && wt != w.plateWeight)
+          Padding(
+            padding: EdgeInsetsDirectional.only(start: cols.set + Space.md),
+            child: PlateLine(pl, wt),
+          ),
+      ],
+    );
+  }
+}
+
+double? _plainLoad(int weight) => weight.toDouble();

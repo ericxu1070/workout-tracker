@@ -2,7 +2,7 @@
 
 build/rt/bin/python -I ship.py   (after convert.py pe-t16-384, text_embed.py and evaluate.py dq8)
 
-app/src/main/assets/food/
+flutter/assets/food/
   model.tflite    PE-Core-T16-384 image half, int8 dynamic range (build/models/pe-t16-384-dq8.tflite)
   labels.txt      the 312 plain labels as the app shows them, one per row of text.bin
   text.bin        their text embeddings: float16 little-endian, 312 rows of 512, L2-normalised
@@ -23,7 +23,7 @@ import calories_plain  # noqa: E402
 
 HERE = Path(__file__).parent
 BUILD = HERE / "build"
-ASSETS = HERE / "../../app/src/main/assets/food"
+ASSETS = HERE / "../../flutter/assets/food"
 NAME = "pe-t16-384"
 
 CASE = {

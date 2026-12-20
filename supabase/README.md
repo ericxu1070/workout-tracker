@@ -230,7 +230,7 @@ The app signs in with Credential Manager and passes the Google ID token to Supab
 3. Create an **Android** client for `dev.gzclp.tracker` with the SHA-1 of the release key (kept in `~/.local/share/workout-tracker-release`):
    `keytool -list -v -keystore <release keystore> -alias <alias>`
 4. Create an **Android** client for `dev.gzclp.tracker.debug` with the SHA-1 of the debug key on each machine that builds debug APKs:
-   `keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore` (password `android`), or `./gradlew signingReport`.
+   `keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore` (password `android`), or `cd flutter/android && ./gradlew signingReport`.
 5. Supabase dashboard, Authentication, Providers, Google: turn it on. Client IDs: the web client id first, then the Android ids, comma separated. Client Secret: the web client's secret. Leave "Skip nonce check" off.
 6. In the app, request the ID token with a nonce: pass the SHA-256 of a random nonce to `GetGoogleIdOption` and the raw nonce to `signInWith(IDToken)`.
 
@@ -247,7 +247,7 @@ The app signs in with Credential Manager and passes the Google ID token to Supab
    `db push` targets the local stack unless given `--remote` (CLI 3.4.0), and sends only `migrations/`. Nothing in `config.jsonc` reaches the cloud project: that file is the local stack's.
 3. Set these in the dashboard. No migration can, and a new project starts with the wrong value for the first:
    - Authentication, Sign In / Providers: turn **Email** off. It is on in every new project, and with it anyone can make accounts without Google. Turn Google on (step 5 above). Leave **Allow anonymous sign-ins** off, and Phone and every other provider off.
-   - Authentication, Audit Logs: turn "Write audit logs to the database" off. It keeps a row for every sign-in event in `auth.audit_log_entries`, which takes room in the 500 MB. Whether `delete_account` removes a user's rows there was not tested.
+   - Authentication, Audit Logs: turn "Write audit logs to the database" off. It keeps a row for every sign-in event in `auth.audit_log_entries`, which takes room in the 500 MB. `delete_account` removes the caller's rows there when the function's owner may delete from the table (ADR 103); check that with `select has_table_privilege('postgres', 'auth.audit_log_entries', 'DELETE');`.
    - Realtime, Settings: turn "Allow public access" off. The app does not use Realtime, and with it on anyone holding the publishable key can use the project's channels to pass messages.
    - Database, Extensions: `pg_graphql` stays off (it is off in the local stack, and `smoke.sh` checks that). It would open a second way into the same tables that no test here covers.
    - Storage: no buckets. None means no one can store a file.

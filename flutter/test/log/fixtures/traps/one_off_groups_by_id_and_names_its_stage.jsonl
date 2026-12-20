@@ -1,0 +1,7 @@
+{"v":2,"seq":1,"ts":"2030-03-04T07:00:00-08:00","type":"program_start","five_rm":{"squat":200,"bench":150,"deadlift":250,"ohp":100},"program":"gzclp"}
+{"v":2,"seq":2,"ts":"2030-03-15T13:00:00-08:00","type":"one_off","id":"o1","exercise":"plank","set_index":2,"actual_reps":45,"weight":0}
+{"v":2,"seq":3,"ts":"2030-03-15T13:01:00-08:00","type":"one_off","id":"o1","exercise":"plank","set_index":1,"actual_reps":30,"weight":0}
+{"v":2,"seq":4,"ts":"2030-03-15T13:02:00-08:00","type":"one_off","id":"o1","exercise":"plank","set_index":1,"actual_reps":35,"weight":0}
+{"v":2,"seq":5,"ts":"2030-03-15T13:03:00-08:00","type":"one_off","id":"o2","exercise":"bulgarian_split_squat","set_index":1,"actual_reps":8,"weight":20,"left":8,"right":9}
+{"v":2,"seq":6,"ts":"2030-03-15T13:04:00-08:00","type":"one_off","id":"o3","exercise":"pull_up","set_index":1,"actual_reps":6,"weight":0,"added_lb":0.0,"bodyweight_lb":170.0}
+{"v":2,"seq":7,"ts":"2030-03-15T13:05:00-08:00","type":"one_off_clear","id":"o3"}

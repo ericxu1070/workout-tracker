@@ -1,0 +1,150 @@
+import 'package:flutter/services.dart';
+
+import '../log/app_state.dart';
+import '../remind/habit.dart';
+
+const alarmsChannel = MethodChannel('dev.gzclp.tracker/alarms');
+
+/// What a tapped notification or home-screen widget asked the app to open:
+/// the weigh-in sheet, the food page, the stop cardio sheet, the workout the
+/// rest belongs to, or the gym pass.
+enum NoticeAction { logWeight, logFood, stopCardio, openWorkout, openPass }
+
+/// The phone's notifications and alarms, posted by the Android app even
+/// while the Flutter engine is not running.
+abstract interface class Alarms {
+  /// Shows a countdown to [end] labeled [label], and at [end] vibrates and
+  /// posts "Rest over", with the screen off too.
+  Future<void> startRest(DateTime end, String label);
+
+  /// Ends the rest. With [label], only the rest that [label] started.
+  Future<void> cancelRest([String? label]);
+
+  /// Shows the silent workout notification for [workout] while it runs on
+  /// a clock, its time so far, its [next] set and any rest counting down;
+  /// clears it, and its rest, for null or a top-sets session (ADR 83).
+  Future<void> syncWorkout(ActiveSession? workout, [String? next]);
+
+  /// Replaces the times [kind]'s reminder posts at, each within a 10 minute
+  /// window: local date-times, read in the phone's zone when armed, so a
+  /// reboot or a zone change re-arms them where the clock says. Leave out a
+  /// time once its reminder no longer applies (today's weigh-in, meal or
+  /// stretch is in, water is on pace); an empty list turns [kind] off.
+  Future<void> scheduleReminder(HabitKind kind, List<DateTime> times);
+
+  /// Clears [kind]'s notification if it is showing.
+  Future<void> dismissReminder(HabitKind kind);
+
+  /// Shows the ongoing notification for [run], or clears it for null.
+  Future<void> syncCardio(CardioRun? run);
+
+  /// Shows the silent Quick log notification, with Log weight and Log food,
+  /// while [on], and after a reboot; clears it when off (ADR 56).
+  Future<void> syncQuickLog(bool on);
+
+  Future<bool> notificationsAllowed();
+
+  /// Asks for the notification permission where Android has a prompt
+  /// (13 and later); true once notifications are allowed.
+  Future<bool> requestNotifications();
+
+  /// Opens the system's notification settings for this app.
+  Future<void> openNotificationSettings();
+
+  /// The action of the notification that last opened the app, once.
+  Future<NoticeAction?> takeAction();
+}
+
+const _kinds = {
+  HabitKind.weighIn: 'WEIGH_IN',
+  HabitKind.meal: 'MEAL',
+  HabitKind.stretch: 'STRETCH',
+  HabitKind.water: 'WATER',
+  HabitKind.workout: 'WORKOUT',
+};
+
+const _actions = {
+  'dev.gzclp.tracker.LOG_WEIGHT': NoticeAction.logWeight,
+  'dev.gzclp.tracker.LOG_FOOD': NoticeAction.logFood,
+  'dev.gzclp.tracker.STOP_CARDIO': NoticeAction.stopCardio,
+  'dev.gzclp.tracker.OPEN_WORKOUT': NoticeAction.openWorkout,
+  'dev.gzclp.tracker.OPEN_PASS': NoticeAction.openPass,
+};
+
+String _two(int n) => n.toString().padLeft(2, '0');
+
+String _localTime(DateTime t) =>
+    '${t.year.toString().padLeft(4, '0')}-${_two(t.month)}-${_two(t.day)}'
+    'T${_two(t.hour)}:${_two(t.minute)}';
+
+final class ChannelAlarms implements Alarms {
+  const ChannelAlarms([this.channel = alarmsChannel]);
+
+  final MethodChannel channel;
+
+  @override
+  Future<void> startRest(DateTime end, String label) => channel.invokeMethod(
+    'startRest',
+    {'end': end.millisecondsSinceEpoch, 'label': label},
+  );
+
+  @override
+  Future<void> cancelRest([String? label]) =>
+      channel.invokeMethod('cancelRest', {'label': label});
+
+  @override
+  Future<void> syncWorkout(ActiveSession? workout, [String? next]) =>
+      channel.invokeMethod(
+        'syncWorkout',
+        workout == null || !workout.clock
+            ? <String, Object?>{}
+            : {
+                'title': workout.day.title,
+                'start': workout.startedAt.epochSecond * 1000,
+                'next': ?next,
+              },
+      );
+
+  @override
+  Future<void> scheduleReminder(HabitKind kind, List<DateTime> times) =>
+      channel.invokeMethod('scheduleReminder', {
+        'kind': _kinds[kind],
+        'times': [for (final t in times) _localTime(t)],
+      });
+
+  @override
+  Future<void> dismissReminder(HabitKind kind) =>
+      channel.invokeMethod('dismissReminder', {'kind': _kinds[kind]});
+
+  @override
+  Future<void> syncCardio(CardioRun? run) => channel.invokeMethod(
+    'syncCardio',
+    run == null
+        ? <String, Object?>{}
+        : {
+            'name': run.name,
+            'start': run.startedAt.epochSecond * 1000,
+            'offset': run.startedAt.offset,
+          },
+  );
+
+  @override
+  Future<void> syncQuickLog(bool on) =>
+      channel.invokeMethod('syncQuickLog', {'on': on});
+
+  @override
+  Future<bool> notificationsAllowed() async =>
+      await channel.invokeMethod<bool>('notificationsAllowed') ?? false;
+
+  @override
+  Future<bool> requestNotifications() async =>
+      await channel.invokeMethod<bool>('requestNotifications') ?? false;
+
+  @override
+  Future<void> openNotificationSettings() =>
+      channel.invokeMethod('openNotificationSettings');
+
+  @override
+  Future<NoticeAction?> takeAction() async =>
+      _actions[await channel.invokeMethod<String>('takeAction')];
+}

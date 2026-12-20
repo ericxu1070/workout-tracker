@@ -94,6 +94,8 @@ def main():
         over = [(f, len(c), base.get(f, 0)) for f, (c, _) in data.items() if len(c) > base.get(f, 0)]
         for f, n, b in over:
             print(f"{f}: {n} comments, baseline {b}. Delete comments; record decisions in an ADR.")
+            for row, text in data[f][0]:
+                print(f"{f}:{row}: {text}")
         if a.update and not over:
             new = {f: min(n, len(data[f][0])) for f, n in base.items() if f in data and data[f][0]}
             json.dump(dict(sorted(new.items())), open(a.file, "w"), indent=1)
