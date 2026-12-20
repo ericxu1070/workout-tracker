@@ -109,10 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return PageFrame(
       children: [
         NavRow(onBack: () => Navigator.of(context).maybePop()),
-        Semantics(
-          header: true,
-          child: Txt(page?.title ?? 'Settings', TextStyles.largeTitle),
-        ),
+        PageTitle(page?.title ?? 'Settings', header: true),
         ...switch (page) {
           null => _root(context),
           SettingsPage.account => [

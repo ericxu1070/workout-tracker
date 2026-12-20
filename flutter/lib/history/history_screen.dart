@@ -982,10 +982,7 @@ class _SessionScreenState extends State<SessionScreen>
           child: PageFrame(
             children: [
               NavRow(onBack: widget.onBack),
-              Semantics(
-                header: true,
-                child: Txt(s.title, TextStyles.largeTitle),
-              ),
+              PageTitle(s.title, header: true),
               const SizedBox(height: Space.xs),
               Txt(
                 Fmt.date(s.startedAt.date, widget.today),

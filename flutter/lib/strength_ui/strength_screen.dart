@@ -95,7 +95,7 @@ class StrengthScreen extends StatelessWidget {
     return PageFrame(
       children: [
         NavRow(onBack: onBack),
-        Semantics(header: true, child: Txt('Strength', TextStyles.largeTitle)),
+        PageTitle('Strength', header: true),
         const SizedBox(height: Space.lg),
         ...standingRows(context, state: state, peer: peer, onOpen: onOpen),
         const GroupHeader('Compared as'),

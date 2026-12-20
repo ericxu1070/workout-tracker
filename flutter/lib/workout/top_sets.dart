@@ -146,10 +146,7 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
           ),
           children: [
             workoutTop(widget.onBack),
-            Semantics(
-              header: true,
-              child: Txt(a.day.title, TextStyles.largeTitle, maxLines: 2),
-            ),
+            PageTitle(a.day.title, maxLines: 2, header: true),
             const SizedBox(height: Space.xs),
             Txt('Top sets', TextStyles.subhead, color: p.fg2),
             const SizedBox(height: Space.x3),

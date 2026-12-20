@@ -48,10 +48,7 @@ class _DaysScreenState extends State<DaysScreen> {
               () => setState(() => _editing = !_editing),
             ),
           ),
-          Semantics(
-            header: true,
-            child: Txt(program.name, TextStyles.largeTitle),
-          ),
+          PageTitle(program.name, header: true),
           for (final day in program.days)
             ...() {
               final fixed = {
@@ -195,10 +192,7 @@ class _SplitScreenState extends State<SplitScreen> {
               () => setState(() => _editing = !_editing),
             ),
           ),
-          Semantics(
-            header: true,
-            child: Txt(split.name, TextStyles.largeTitle),
-          ),
+          PageTitle(split.name, header: true),
           const SizedBox(height: Space.xxl),
           Group(
             children: [
@@ -394,7 +388,7 @@ class _SplitDayScreenState extends State<SplitDayScreen> {
               () => setState(() => _editing = !_editing),
             ),
           ),
-          Semantics(header: true, child: Txt(day.title, TextStyles.largeTitle)),
+          PageTitle(day.title, header: true),
           const SizedBox(height: Space.xs),
           WorkoutLength(state, split, day),
           const SizedBox(height: Space.xxl),

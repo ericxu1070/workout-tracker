@@ -31,36 +31,19 @@ class WorkoutPage extends StatelessWidget {
   final Widget? overlay;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: RepsilonTheme.of(context).bg,
-    child: Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: OverBottom(
-        bottom: overlay == null && bottom == null
-            ? null
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [?overlay, ?bottom],
-              ),
-        body: (room) => Stack(
-          children: [
-            SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                Space.lg,
-                MediaQuery.paddingOf(context).top,
-                Space.lg,
-                Space.x3 + room,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
-              ),
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: PageFrame(
+      top: const StatusEdge(),
+      eager: true,
+      bottom: overlay == null && bottom == null
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [?overlay, ?bottom],
             ),
-            const StatusEdge(),
-          ],
-        ),
-      ),
+      children: children,
     ),
   );
 }
