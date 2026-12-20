@@ -72,7 +72,7 @@ select results_eq($$
   where a.atttypid = 'uuid'::regtype and a.attnum > 0 and not a.attisdropped
     and (a.attrelid, a.attnum) not in (select rel, att from reach)
   order by 1
-$$, array['private.challenge_members.challenge_id', 'private.challenges.id'],
+$$, array[]::text[],
   'every user id column in public and private is deleted with its auth.users row');
 select results_eq($$
   select format('%s.%s', n.nspname, t.relname) collate "default"

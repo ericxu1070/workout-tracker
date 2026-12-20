@@ -1,0 +1,13 @@
+drop function public.start_challenge(text, date, integer, text, uuid[], text);
+drop function public.join_challenge(uuid);
+drop function public.leave_challenge(uuid);
+drop function public.my_challenges();
+drop function public.challenge_board(uuid);
+drop function private.open_challenges(uuid);
+drop function private.lock_challenges(uuid);
+drop function private.friends(uuid, uuid);
+drop function private.zone_refused(text);
+drop trigger refuse_when_full on private.challenge_members;
+drop trigger refuse_when_full on private.challenges;
+drop table private.challenge_members;
+drop table private.challenges;
