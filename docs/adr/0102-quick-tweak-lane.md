@@ -26,4 +26,5 @@ How it runs:
 - A tweak that turns out to touch shared design files, logic or navigation is stopped by `tier.sh` and goes the normal path.
 - Nobody but Eric reviews the code of a quick tweak. The tier rules keep it to screen code, and CI still runs every test.
 - After about 5 tweaks, `~/Projects/claude-config/agent-usage.py` per merged PR is compared with the baseline above. The lane stays only if it is clearly lower.
+- On Linux, `main.dart` runs the desktop dashboard (`runDesk`), so the live loop reaches phone screens only on a phone. Without one, the subagent tweaks a phone screen through its golden render.
 - `tools/tweak.sh shot` on Linux captures the window by its toplevel handle (`grim -T`), so another window over it does not spoil the shot. The phone path (`adb exec-out screencap`) was not exercised when the lane was built.

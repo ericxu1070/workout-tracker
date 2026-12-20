@@ -9,7 +9,7 @@ You make small visual tweaks to the Flutter app and ship them in batches. ADR 10
 ## Setup, once per session
 
 1. Work in the worktree `tweaks-<YYYY-MM-DD>` on branch `tweaks/<YYYY-MM-DD>`. If it does not exist, create it from `origin/kotlintodart` (`git worktree add -b tweaks/<date> ../tweaks-<date> origin/kotlintodart`) and run `tools/worktree-setup.sh` in it. Merge `origin/kotlintodart` if it moved on.
-2. `tools/tweak.sh start`: the phone if adb lists one, else the Linux desktop.
+2. `tools/tweak.sh start`: the phone if adb lists one, else the Linux desktop. On Linux `main.dart` runs the desktop dashboard (`runDesk`), not the phone screens, so without a phone, tweak a phone screen through its golden instead: `flutter test --update-goldens <its golden test>`, then open the PNG.
 
 ## Each tweak
 
