@@ -42,6 +42,10 @@ object Files {
                 "galleryList" -> Gallery.list(context, call.argument<String>("folder")!!, call.argument<Boolean>("deep")!!)
                 "galleryInsert" -> Gallery.insert(context, File(call.argument<String>("source")!!), call.argument<String>("name")!!, call.argument<String>("folder")!!, call.argument<Number>("takenMs")!!.toLong())
                 "galleryAccess" -> Gallery.access(context)
+                "linkOpen" -> Gallery.open(context, Uri.parse(call.argument<String>("uri")!!))
+                "linkCopy" -> Gallery.copy(context, Uri.parse(call.argument<String>("uri")!!), File(call.argument<String>("out")!!))
+                "linkHold" -> Gallery.hold(context, Uri.parse(call.argument<String>("uri")!!))
+                "linkRelease" -> Gallery.release(context, Uri.parse(call.argument<String>("uri")!!)).let { null }
                 "saveTimelapse" -> saveTimelapse(context, call.argument<List<String>>("photos")!!.map(::File), call.argument<List<String>>("dates")!!, call.argument<Number>("slotMs")!!.toInt())
                 else -> return result.notImplemented()
             }

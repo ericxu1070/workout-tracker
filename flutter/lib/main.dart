@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' hide Tab, TabBar;
 
 import 'account/account_model.dart';
 import 'account/gym_pass.dart';
+import 'account/linked_shelf.dart';
 import 'account/progress_camera.dart';
 import 'account/progress_photos.dart';
 import 'account/supabase.dart';
@@ -115,8 +116,10 @@ Future<void> main(List<String> args) async {
 }
 
 /// Account's own things on the phone (ADR 55): [pass], the progress photos
-/// in [gallery]'s [Gallery.body], a folder per category, or without one in
-/// [dir]'s `progress` folder (ADR 75), with their categories' order in
+/// in [gallery]'s [Gallery.body], a folder per category, those picked from
+/// the gallery linked or copied into [dir]'s `progress` folder (ADR 106),
+/// or without a gallery in [dir]'s `progress` folder (ADR 75), with their
+/// categories' order in
 /// [dir]'s `progress` folder, the camera and picker, the in-app camera on
 /// Android, the scanner, the gallery, where a timelapse is encoded to an
 /// mp4 (`Timelapse.kt`), and the screen's brightness.
@@ -127,7 +130,15 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
         FoodLog(
           gallery == null
               ? DirShelf(Directory('${dir.path}/$progressFolder'))
-              : GalleryShelf(gallery, gallery.body, _scratch, deep: true),
+              : LinkedShelf(
+                  GalleryShelf(gallery, gallery.body, _scratch, deep: true),
+                  gallery,
+                  copies: DirShelf(
+                    Directory('${dir.path}/$progressFolder/$copiesFolder'),
+                  ),
+                  shown: Directory('${dir.path}/$progressFolder/$linkedFolder'),
+                  file: File('${dir.path}/$progressFolder/$linksFile'),
+                ),
           Platform.isAndroid
               ? const ShrinkPhotoWriter(filesChannel)
               : const CopyPhotoWriter(),

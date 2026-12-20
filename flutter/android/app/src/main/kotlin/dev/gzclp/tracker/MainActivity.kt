@@ -16,6 +16,7 @@ class MainActivity : FlutterActivity() {
     private val permissionReplies = mutableListOf<MethodChannel.Result>()
     private val folderReplies = mutableListOf<MethodChannel.Result>()
     private val galleryReplies = mutableListOf<MethodChannel.Result>()
+    private val photoReplies = mutableListOf<MethodChannel.Result>()
     private var consent: Pair<MethodChannel.Result, () -> Boolean>? = null
     private var network: ConnectivityManager.NetworkCallback? = null
 
@@ -57,6 +58,7 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "pickFolder" -> runOnUiThread { pickFolder(result) }
                 "askGalleryAccess" -> runOnUiThread { askGallery(result) }
+                "pickPhotos" -> runOnUiThread { pickPhotos(result) }
                 "galleryDelete", "galleryMove" -> changeGallery(call.argument<List<String>>("uris")!!.map(Uri::parse), call.argument<String>("folder"), result)
                 else -> Files.handle(applicationContext, call, result)
             }
@@ -72,6 +74,11 @@ class MainActivity : FlutterActivity() {
     private fun pickFolder(result: MethodChannel.Result) {
         folderReplies += result
         if (folderReplies.size == 1) startActivityForResult(Files.pickIntent(), Files.PICK)
+    }
+
+    private fun pickPhotos(result: MethodChannel.Result) {
+        photoReplies += result
+        if (photoReplies.size == 1) startActivityForResult(Gallery.pickIntent(), PICK_PHOTOS)
     }
 
     private fun askGallery(result: MethodChannel.Result) {
@@ -112,6 +119,12 @@ class MainActivity : FlutterActivity() {
             Thread { runCatching(then).let { done -> runOnUiThread { reply.success(done.getOrDefault(false)) } } }.start()
             return
         }
+        if (requestCode == PICK_PHOTOS) {
+            val uris = Gallery.picked(resultCode, data)
+            photoReplies.forEach { it.success(uris) }
+            photoReplies.clear()
+            return
+        }
         if (requestCode != Files.PICK) return
         val uri = Files.picked(this, resultCode, data)
         folderReplies.forEach { it.success(uri) }
@@ -145,5 +158,6 @@ class MainActivity : FlutterActivity() {
         const val NOTIFICATIONS = 1
         const val GALLERY_READ = 3
         const val GALLERY_CONSENT = 4
+        const val PICK_PHOTOS = 5
     }
 }

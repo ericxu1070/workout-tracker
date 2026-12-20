@@ -158,7 +158,9 @@ final class DirShelf implements PhotoShelf {
 /// mirrored or synced. Progress photos use one too, a folder per category.
 /// It tells its listeners when the photos change.
 final class FoodLog extends ChangeNotifier {
-  FoodLog(this.shelf, this.writer);
+  FoodLog(this.shelf, this.writer) {
+    if (shelf case final Listenable l) l.addListener(notifyListeners);
+  }
 
   static const shortSide = 1080;
   static const longLimit = 4096;
@@ -197,15 +199,21 @@ final class FoodLog extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Saves [photos] as one meal at [at] in [folder], a second later while
-  /// another meal holds that second, then deletes the sources.
-  Future<Meal> add(List<File> photos, Stamp at, [String folder = '']) async {
-    if (photos.isEmpty) throw ArgumentError('A meal needs a photo');
+  /// [at], or the first second after it that no meal holds.
+  Stamp free(Stamp at) {
     final taken = {for (final m in meals()) m.at.epochSecond};
     var t = at;
     while (taken.contains(t.epochSecond)) {
       t = t.plusSeconds(1);
     }
+    return t;
+  }
+
+  /// Saves [photos] as one meal at [at] in [folder], a second later while
+  /// another meal holds that second, then deletes the sources.
+  Future<Meal> add(List<File> photos, Stamp at, [String folder = '']) async {
+    if (photos.isEmpty) throw ArgumentError('A meal needs a photo');
+    final t = free(at);
     Meal? meal;
     try {
       for (final (i, photo) in photos.indexed) {

@@ -42,12 +42,12 @@ void main() {
     expect(find.text('Body'), findsNothing);
     expect(
       find.text(
-        'They are in your gallery under Pictures/Repsilon/Body, with a '
-        'folder for each group, and back up wherever your gallery does.',
+        'Photos you take are in your gallery under Pictures/Repsilon/Body '
+        'and back up with it. Photos you choose stay where they are; the '
+        'app\'s copy is not backed up and goes when the app is uninstalled.',
       ),
       findsOneWidget,
     );
-    expect(find.textContaining('uninstalled'), findsNothing);
     expect(find.text('Add group'), findsOneWidget);
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Add photo'), findsOneWidget);
