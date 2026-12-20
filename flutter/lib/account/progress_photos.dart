@@ -16,6 +16,7 @@ import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'account_tab.dart' show LatestPhoto, TileOutline;
+import 'framing.dart';
 import 'progress_camera.dart';
 import 'timelapse.dart';
 
@@ -56,11 +57,13 @@ bool groupNameOk(List<PhotoGroup> groups, int? id, String name) =>
 /// at the end, so a reinstall finds every one. A photo in the top folder
 /// that [file] names by file name keeps that group (ADR 71). A group's
 /// thumbnail is the [thumbnailName] photo in its folder, else its newest
-/// photo. Nothing is written until [sync], which the page runs as it opens.
-final class PhotoAlbum {
+/// photo. Each photo's [framing] is kept in [file] too, by file name.
+/// Nothing is written until [sync], which the page runs as it opens.
+final class PhotoAlbum with ChangeNotifier {
   PhotoAlbum(this.photos, this.file) {
+    var json = <String, Object?>{};
     try {
-      final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+      json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
       _version = json['version'] as int? ?? 1;
       for (final c in json['categories']! as List<Object?>) {
         final m = c! as Map<String, Object?>;
@@ -74,6 +77,20 @@ final class PhotoAlbum {
       _groups.clear();
       _of.clear();
     }
+    try {
+      for (final MapEntry(:key, :value)
+          in (json['frames'] as Map<String, Object?>? ?? {}).entries) {
+        if (value case [final num x, final num y, final num zoom]) {
+          _frames[key] = clampFraming((
+            x: x.toDouble(),
+            y: y.toDouble(),
+            zoom: zoom.toDouble(),
+          ));
+        }
+      }
+    } on Object {
+      _frames.clear();
+    }
   }
 
   static const version = 2;
@@ -82,6 +99,7 @@ final class PhotoAlbum {
   final File file;
   final _groups = <PhotoGroup>[];
   final _of = <String, int>{};
+  final _frames = <String, Framing>{};
   var _version = version;
   var _renaming = false;
 
@@ -151,6 +169,20 @@ final class PhotoAlbum {
         .where((s) => _key(s.folder) == key && _name(s.file) == thumbnailName)
         .firstOrNull
         ?.file;
+  }
+
+  /// How [photo] sits in its tiles: [whole] until the user frames it.
+  Framing framing(File photo) => _frames[_name(photo)] ?? whole;
+
+  /// Keeps [to] as [photo]'s framing; the photo itself stays as it is.
+  void frame(File photo, Framing to) {
+    if (to == whole) {
+      _frames.remove(_name(photo));
+    } else {
+      _frames[_name(photo)] = clampFraming(to);
+    }
+    _save();
+    notifyListeners();
   }
 
   /// What [group]'s tile shows: its chosen thumbnail, else its newest photo.
@@ -230,19 +262,35 @@ final class PhotoAlbum {
     _save();
   }
 
+  /// Deletes [shot], and with it its framing and group.
+  Future<bool> remove(Meal shot) async {
+    final gone = await photos.delete(shot);
+    if (gone) _forget([shot]);
+    return gone;
+  }
+
   /// Deletes [id] with its photos and thumbnail; one whose photos could not
   /// all be deleted stays.
   Future<bool> delete(int id) async {
-    if (!await photos.deleteAll(of(id)) || !await clear(id)) return false;
+    final shots = of(id);
+    if (!await photos.deleteAll(shots) || !await clear(id)) return false;
     _groups.removeWhere((g) => g.id == id);
-    _save();
+    _forget(shots);
     return true;
   }
 
+  void _forget(List<Meal> shots) {
+    for (final f in [for (final s in shots) ...s.photos]) {
+      _frames.remove(_name(f));
+      _of.remove(_name(f));
+    }
+    _save();
+  }
+
   void _save() {
-    final loose = {
-      for (final s in photos.meals())
-        if (_folderOf(s).isEmpty) _name(s.file),
+    final grouped = {
+      for (final s in photos.shelf.items)
+        if (s.folder.isNotEmpty) _name(s.file),
     };
     file.parent.createSync(recursive: true);
     final tmp = File('${file.path}.tmp')
@@ -254,7 +302,11 @@ final class PhotoAlbum {
           ],
           'photos': {
             for (final MapEntry(:key, :value) in _of.entries)
-              if (loose.contains(key)) key: value,
+              if (!grouped.contains(key)) key: value,
+          },
+          'frames': {
+            for (final MapEntry(:key, :value) in _frames.entries)
+              key: [value.x, value.y, value.zoom],
           },
         }),
         flush: true,
@@ -311,6 +363,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   var _thumbing = false;
   ({int? id, String name})? _naming;
   int? _viewing;
+  Framing? _framing;
   List<Meal>? _picked;
   var _comparing = false;
   var _shooting = false;
@@ -343,6 +396,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     if (!_album.groups.any((g) => g.id == _group)) _group = null;
     setState(() {
       _shots = _list();
+      _framing = null;
       if (_shots.isEmpty) {
         _viewing = null;
       } else if (_viewing case final v?) {
@@ -489,6 +543,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     setState(() {
       _deleted = shot;
       _shots = _list();
+      _framing = null;
       if (_shots.isEmpty) {
         _viewing = null;
       } else if (_viewing case final v?) {
@@ -512,7 +567,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final shot = _deleted;
     if (shot == null) return;
     _deleted = null;
-    unawaited(_album.photos.delete(shot));
+    unawaited(_album.remove(shot));
   }
 
   void _open(int i) {
@@ -555,7 +610,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
       return _openGroup(null);
     }
     setState(() {
-      if (_shooting) {
+      if (_framing != null) {
+        _framing = null;
+      } else if (_shooting) {
         _shooting = false;
         _forThumbnail = false;
       } else if (_playing) {
@@ -595,8 +652,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
       child: Stack(
         children: [
           Positioned.fill(child: _grid(context, today)),
-          if (_viewing case final v?)
+          if (_viewing case final v?) ...[
             Positioned.fill(child: _viewer(context, v, today)),
+            if (_framing case final f?)
+              Positioned.fill(child: _frame(context, _shots[v], f)),
+          ],
           if (_comparing)
             if (_picked case [final a, final b])
               Positioned.fill(child: _compare(context, a, b, today)),
@@ -737,7 +797,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   label: g.name,
                   said: '${g.name}, ${_count(n) ?? 'no photos yet'}',
                   picture: switch (_album.thumbnail(g.id)) {
-                    final f? => LatestPhoto(f, n),
+                    final f? => LatestPhoto(f, n, framing: _album.framing(f)),
                     null => TileOutline(
                       (color) => GlyphIcon(
                         Glyph.camera,
@@ -899,6 +959,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         child: _Tile(
                           shot,
                           Fmt.shortDate(shot.at.date, today),
+                          framing: _album.framing(shot.file),
                           picked: picked?.contains(shot),
                           onTap: () => picked == null ? _open(i) : _pick(shot),
                         ),
@@ -987,6 +1048,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
             BottomBar(
               children: [
                 PillButton(
+                  'Frame',
+                  () => setState(() => _framing = _album.framing(shot.file)),
+                  glyph: Glyph.crop,
+                ),
+                PillButton(
                   'Delete',
                   () => _delete(shot),
                   danger: true,
@@ -999,6 +1065,49 @@ class _ProgressScreenState extends State<ProgressScreen> {
       ),
     );
   }
+
+  Widget _frame(BuildContext context, Meal shot, Framing f) => ColoredBox(
+    color: RepsilonTheme.of(context).bg,
+    child: Padding(
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+            child: NavRow(onBack: _back),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.md),
+            child: Txt('Frame', TextStyles.largeTitle),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.lg),
+              child: FrameEditor(
+                shot.file,
+                f,
+                onChanged: (to) => setState(() => _framing = to),
+              ),
+            ),
+          ),
+          BottomBar(
+            children: [
+              PillButton(
+                'Reset',
+                () => setState(() => _framing = whole),
+                enabled: f != whole,
+              ),
+              PillButton('Done', () {
+                _album.frame(shot.file, f);
+                setState(() => _framing = null);
+              }, primary: true),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _compare(BuildContext context, Meal a, Meal b, Day today) {
     final p = RepsilonTheme.of(context);
@@ -1062,12 +1171,14 @@ class _Tile extends StatelessWidget {
   const _Tile(
     this.shot,
     this.date, {
+    required this.framing,
     required this.picked,
     required this.onTap,
   });
 
   final Meal shot;
   final String date;
+  final Framing framing;
 
   /// Null outside Compare's picking.
   final bool? picked;
@@ -1088,11 +1199,11 @@ class _Tile extends StatelessWidget {
         spacing: Space.xs,
         children: [
           AspectRatio(
-            aspectRatio: 3 / 4,
+            aspectRatio: frameShape.aspectRatio,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                MealPhoto(shot.file, shot.at, radius: Radii.lg, label: date),
+                FramedPhoto(shot.file, framing: framing, radius: Radii.lg),
                 if (picked case final on?)
                   Align(
                     alignment: Alignment.topRight,
