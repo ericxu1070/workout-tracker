@@ -84,18 +84,30 @@ void main() {
       await tap(tester, find.text(NormLift.lifts.first.label));
       expect(calls, ['open ${NormLift.lifts.first.id}']);
 
-      for (final state in [
-        lifting,
-        fold([
-          for (final l in liftingLines)
-            if (!l.contains('"deadlift"')) l,
-        ]),
-      ]) {
-        await show(tester, strength(state));
-        expect(find.text('No total yet'), findsOneWidget);
-      }
+      await show(tester, strength(lifting));
+      expect(find.text('No total yet'), findsOneWidget);
+      expect(
+        find.text('Mark a single as Max attempt (or RPE 10) to count it'),
+        findsOneWidget,
+      );
+      expect(find.text('No tested max yet'), findsOneWidget);
+      expect(find.text('Not logged yet'), findsNothing);
+      await tap(tester, find.text('Deadlift'));
+      expect(calls, isEmpty);
+
+      await show(
+        tester,
+        strength(
+          fold([
+            for (final l in liftingLines)
+              if (!l.contains('"deadlift"')) l,
+          ]),
+        ),
+      );
+      expect(find.text('No total yet'), findsOneWidget);
       expect(find.text('Log deadlift to rank your total'), findsOneWidget);
       expect(find.text('Not logged yet'), findsOneWidget);
+      expect(find.text('No tested max yet'), findsNothing);
       await tap(tester, find.text('Deadlift'));
       expect(calls, isEmpty);
 

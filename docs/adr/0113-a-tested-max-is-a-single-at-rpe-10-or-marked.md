@@ -1,4 +1,4 @@
-# 112. A tested max is a single at RPE 10 or marked as a max attempt
+# 113. A tested max is a single at RPE 10 or marked as a max attempt
 
 Status: Accepted (Eric, 2026-12-20). Fixes issue #221.
 
@@ -18,7 +18,7 @@ The tested 1RM (`testedMax`, `testedMaxes`, `singles`) and the number a standing
 
 - History cases with an unmarked single now have no tested max and rank by the estimate. They are in `flutter/test/fixtures/cases/history_changed.json`, written by `CHANGED_CASES=write` (2026-12-20, this ADR).
 - The account fixture's lifter has only an unmarked deadlift single (1x315 in a 3x5), so the Strength screen no longer ranks deadlift or a total for them. Its case is in `flutter/test/fixtures/cases/account_text_changed.json`, which `strength_text_test.dart` reads in place of the Kotlin case with the same input; the strength goldens are rerendered.
-- A lift logged only as unmarked singles has no rating, so the Strength screen shows it as "Not logged yet".
+- A lift whose logged sets are only singles that do not count has no rating. The Strength screen says "No tested max yet" on its row, and when every unranked lift is like that, the total hint says "Mark a single as Max attempt (or RPE 10) to count it" (Eric, 2026-12-20). A lift never logged keeps "Not logged yet", and while any lift is unlogged the hint stays "Log <lift> to rank your total" (`untestedLifts` in `strength_ui/rated.dart`).
 - The Strength screen's note still reads "Yours is your heaviest single of the last 90 days"; it does not yet say which singles count.
 
 ## Code paths

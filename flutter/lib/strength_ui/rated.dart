@@ -70,3 +70,13 @@ Map<NormLift, Rated> ratedLifts(AppState state) {
       if (logs[l.id] case final log?) l: ?rated(log),
   };
 }
+
+Set<NormLift> untestedLifts(AppState state, Map<NormLift, Rated> rated) {
+  final logs = {for (final l in state.exerciseLogs()) l.id: l};
+  return {
+    for (final l in NormLift.lifts)
+      if (!rated.containsKey(l))
+        if (logs[l.id] case final log?)
+          if (log.sessions.any((e) => e.$2.any((x) => x.actualReps == 1))) l,
+  };
+}

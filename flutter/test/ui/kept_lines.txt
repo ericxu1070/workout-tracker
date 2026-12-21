@@ -98,3 +98,5 @@ label: 1 rep
 value: Kept: ${kept.join(', ')}
 value: In place of ${state.name(from)}
 label: Max attempt
+value: No tested max yet
+empty: Mark a single as Max attempt (or RPE 10) to count it
