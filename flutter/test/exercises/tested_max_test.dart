@@ -82,15 +82,18 @@ void main() {
     expect(rated(log)?.what, 'Tested 1RM 285 lb');
   });
 
-  test('only a single with weight waits as untested on the Strength screen', () {
-    Set<NormLift> untested(List<SetLogged> sets) {
-      final state = _state(sets);
-      return strength.untestedLifts(state, strength.ratedLifts(state));
-    }
+  test(
+    'only a single with weight waits as untested on the Strength screen',
+    () {
+      Set<NormLift> untested(List<SetLogged> sets) {
+        final state = _state(sets);
+        return strength.untestedLifts(state, strength.ratedLifts(state));
+      }
 
-    expect(untested([_set(1, 1, 280)]), {NormLift.squat});
-    expect(untested([_set(1, 1, 0)]), isEmpty);
-  });
+      expect(untested([_set(1, 1, 280)]), {NormLift.squat});
+      expect(untested([_set(1, 1, 0)]), isEmpty);
+    },
+  );
 
   test('a set line without the mark reads and writes back unchanged', () {
     const old =

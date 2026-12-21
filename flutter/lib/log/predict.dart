@@ -14,10 +14,8 @@ Guess predictSet(AppState state, Exercise ex, int setIndex, {int? fallback}) {
   final target = ex.scheme.reps;
   final amrap = ex.scheme.amrap && setIndex == ex.scheme.sets;
   return switch (_before(state, ex, setIndex)) {
-    final b? when !amrap && b.weight == w && b.count > 1 && b.count < target => (
-      weight: w,
-      reps: b.count,
-    ),
+    final b? when !amrap && b.weight == w && b.count > 1 && b.count < target =>
+      (weight: w, reps: b.count),
     _ => (weight: w, reps: target),
   };
 }
