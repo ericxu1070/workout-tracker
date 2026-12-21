@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:ui' show Color;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../form/body.dart';
 import '../form/figure.dart';
 import '../form/focus.dart';
@@ -688,7 +690,7 @@ final class Scene {
       var front = false;
       if (!gear[i].held) {
         for (var k = i; k < j; k++) {
-          front = front || _hides(_gearAt[k], _gearAt[k + 1], body);
+          front = front || _hides(k, body);
         }
       }
       if (front) {
@@ -703,23 +705,57 @@ final class Scene {
     return any;
   }
 
-  bool _hides(int from, int to, int body) {
+  /// Whether item [k] of the gear in the last frame drawn was see-through.
+  @visibleForTesting
+  bool seeThrough(int k) => _shade[_gearAt[k]] != 0;
+
+  bool _hides(int k, int body) {
+    final from = _gearAt[k], to = _gearAt[k + 1];
     var x0 = double.maxFinite, x1 = -double.maxFinite;
     var y0 = double.maxFinite, y1 = -double.maxFinite;
-    var far = -double.maxFinite;
+    var near = double.maxFinite;
     for (var v = from; v < to; v++) {
       x0 = math.min(x0, _xy[v * 2]);
       x1 = math.max(x1, _xy[v * 2]);
       y0 = math.min(y0, _xy[v * 2 + 1]);
       y1 = math.max(y1, _xy[v * 2 + 1]);
-      far = math.max(far, _dep[v]);
+      near = math.min(near, _dep[v]);
     }
+    final mesh = pose.gear[k].mesh;
     var n = 0;
     for (var v = 0; v < body; v++) {
       final x = _xy[v * 2], y = _xy[v * 2 + 1];
-      if (_dep[v] > far && x >= x0 && x <= x1 && y >= y0 && y <= y1) {
-        if (++n == _hidden) return true;
+      if (_dep[v] > near &&
+          x >= x0 &&
+          x <= x1 &&
+          y >= y0 &&
+          y <= y1 &&
+          _covers(mesh, from, x, y, _dep[v]) &&
+          ++n == _hidden) {
+        return true;
       }
+    }
+    return false;
+  }
+
+  /// Whether a front face of [mesh], whose vertices start at [base], covers
+  /// the screen point [x], [y] nearer the camera there than [depth].
+  bool _covers(Mesh mesh, int base, double x, double y, double depth) {
+    final t = mesh.tri;
+    for (var k = 0; k < mesh.tris; k++) {
+      final a = base + t[k * 3],
+          b = base + t[k * 3 + 1],
+          c = base + t[k * 3 + 2];
+      final ax = _xy[a * 2], ay = _xy[a * 2 + 1];
+      final bx = _xy[b * 2], by = _xy[b * 2 + 1];
+      final cx = _xy[c * 2], cy = _xy[c * 2 + 1];
+      final area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+      if (area >= 0) continue;
+      final wa = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / area;
+      final wb = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / area;
+      final wc = 1 - wa - wb;
+      if (wa < 0 || wb < 0 || wc < 0) continue;
+      if (wa * _dep[a] + wb * _dep[b] + wc * _dep[c] < depth) return true;
     }
     return false;
   }
