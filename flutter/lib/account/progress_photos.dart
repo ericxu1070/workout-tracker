@@ -406,7 +406,7 @@ final class PhotoAlbum with ChangeNotifier {
     final moved = moving.isEmpty || await photos.move(moving, to);
     final there = {
       for (final s in photos.shelf.items)
-        if (s.folder == to) _name(s.file),
+        if (_key(s.folder) == _key(to)) _name(s.file),
     };
     for (final f in [for (final s in shots) ...s.photos]) {
       if (there.contains(_name(f))) _of.remove(_name(f));
