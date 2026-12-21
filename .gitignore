@@ -5,3 +5,4 @@ build/
 *.keystore
 *.p12
 store-password
+HANDOFF.md

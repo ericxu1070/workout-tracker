@@ -13,7 +13,7 @@ Measure a wave with `~/Projects/claude-config/agent-usage.py --since <start> --u
 
 - Wake only on Orca mail. Never poll: no `check --wait` loops, no `worker-show`/`worker-read`/`worktree ps` to see progress, no `sleep`, no `gh pr checks --watch` in the lead. Read a worker's output only after an escalation or a stop without `worker_done`.
 - Do no hands-on work: no Flutter runs, no greps through code, no review comments handled by hand. Anything over a few calls becomes a worker task.
-- Keep a ledger file in your workspace (PRs, heads, verdicts, calls made, parked items). When the context checkpoint fires, write the ledger and end with a handoff so a fresh lead runs the rest of the wave from it.
+- Keep a ledger file in your workspace (PRs, heads, verdicts, calls made, parked items). When the context checkpoint fires, update the ledger and keep leading: after the context compacts, the ledger is the state.
 
 ## Tiers
 
@@ -48,7 +48,7 @@ open: <issue and the next step, or none>
 
 ## Context checkpoint
 
-`.claude/hooks/context-checkpoint.sh` warns at 100K and every 50K after. On a warning: finish the current step, then report (done) or hand off (not done) with the block above. Do not start another subtask in that session.
+`.claude/hooks/context-checkpoint.sh` warns at 100K and every 50K after. On a warning: finish the current step and save the work (commit or push it, and write the block above to `HANDOFF.md` in the workspace; a lead updates its ledger). Then continue in the same session: after the context compacts, read `HANDOFF.md` back and carry on. Report with `worker_done` only when the task is done or blocked.
 
 ## Shell work
 

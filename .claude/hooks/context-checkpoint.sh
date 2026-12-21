@@ -19,5 +19,5 @@ last="$(cat "$state" 2>/dev/null || echo -1)"
 [ "$level" -gt "$last" ] || exit 0
 echo "$level" >"$state"
 
-msg="Context checkpoint: this session is at $((ctx / 1000))K tokens (target average 80K, checkpoint 100K; every later call re-reads all of it). Finish the step you are on, then wrap up: if the bounded task is done, report it with the compact handoff in .claude/skills/lean-fleet/SKILL.md. If it is not, do not start another subtask here: write that handoff (branch, head, diff summary, evidence, the open issue and next step) so a fresh worker continues from it. A lead writes its ledger and hands the wave to a fresh lead."
+msg="Context checkpoint: this session is at $((ctx / 1000))K tokens (target average 80K, checkpoint 100K; every later call re-reads all of it). Finish the step you are on and save your work: commit or push what is done, and write the compact handoff from .claude/skills/lean-fleet/SKILL.md to HANDOFF.md in your workspace (a lead updates its ledger instead). Then keep going in this session: once the context compacts, read that file back and continue."
 jq -n --arg m "$msg" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $m}}'
