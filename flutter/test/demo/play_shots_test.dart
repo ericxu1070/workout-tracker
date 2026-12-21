@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/demo/play_data.dart';
@@ -67,4 +67,70 @@ void main() {
       await _shot(tester, 'progress-$name');
     }, skip: _dir == null);
   }
+
+  testWidgets('the README screens, from play data', (tester) async {
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+    final model = AppModel.memory(playNow, const []);
+    tester.view
+      ..devicePixelRatio = 3
+      ..physicalSize = const Size(360 * 3, 780 * 3);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Repsilon(
+        model: model,
+        coachOf: (_) => FakeCoach(),
+        celebrations: Celebrations(CelebrationPrefs(MemoryStore())),
+        loadPlayData: () => loadPlayData(model),
+      ),
+    );
+    await settle(tester);
+    await _shot(tester, 'readme/onboarding');
+    await tester.ensureVisible(find.text('Load play data'));
+    await tapText(tester, 'Load play data');
+    await _shot(tester, 'readme/workout');
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+    }
+
+    Future<void> visit(String name, Future<void> Function() open) async {
+      await open();
+      await _shot(tester, 'readme/$name');
+      await back();
+    }
+
+    await visit('settings', () => tapLabel(tester, 'Settings'));
+    await visit('water', () => tapText(tester, 'Water'));
+    await visit('food', () => tapText(tester, 'Meals'));
+    await tapLabel(tester, 'Progress');
+    await _shot(tester, 'readme/history-week');
+    await tapLabel(tester, 'Exercises');
+    await _shot(tester, 'readme/muscle-map');
+    await visit('body-weight', () => tapText(tester, 'Body weight'));
+    await Scrollable.ensureVisible(
+      find.text('Squat').evaluate().first,
+      alignment: 0.15,
+    );
+    await settle(tester);
+    await _shot(tester, 'readme/library');
+    await visit('exercise', () => tapText(tester, 'Squat'));
+    await visit('side-plank', () => tapText(tester, 'Side plank'));
+    await tapLabel(tester, 'Account');
+    await visit('strength', () => tapText(tester, 'Strength'));
+    await visit('cardio', () async {
+      await tapLabel(tester, 'Track');
+      await tapText(tester, 'Cardio');
+    });
+    await visit('stretching', () async {
+      await tapLabel(tester, 'Track');
+      await tapText(tester, 'Stretch');
+    });
+    await tapLabel(tester, 'Home');
+    await tapLabel(tester, 'Track');
+    await tapText(tester, 'Workout');
+    await _shot(tester, 'readme/start-menu');
+    await tapText(tester, 'Program');
+    await _shot(tester, 'readme/sets');
+  }, skip: _dir == null);
 }
