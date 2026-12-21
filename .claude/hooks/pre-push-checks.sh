@@ -66,12 +66,12 @@ segments() {
       if (q != "" || nh) exit 1
     }'
 }
-gitpush='(^|[[:space:]/\\])git([[:space:]]+[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)'
+gitpush='(^|[[:space:]/\\])(git|\$[A-Za-z_][A-Za-z0-9_]*)([[:space:]]+[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)'
 loose() { [[ $cmd == *git*push* ]] || exit 0; seg="git push"; }
 if ! segs="$(segments <<<"$cmd")"; then
   loose
 elif hits="$(grep -E "$gitpush" <<<"$segs")"; then
-  seg="$(grep -vE -- '--delete|--dry-run|(^|[[:space:]])-n([[:space:]]|$)' <<<"$hits" | head -1)"
+  seg="$(grep -vE -- '(^|[[:space:]])(--dry-run|--delete|-n)([[:space:]]|=|$)' <<<"$hits" | head -1)"
   [ -n "$seg" ] || exit 0
 elif grep -qE '^[[:space:]]*(bash|sh|zsh|dash|ksh|eval|source)([[:space:]]|$)' <<<"$segs"; then
   loose
@@ -82,6 +82,7 @@ fi
 cwd="$(jq -r '.cwd // empty' <<<"$input")"
 cd "${cwd:-.}" 2>/dev/null || exit 0
 dir="$(sed -nE 's/.*git[[:space:]]+-C[[:space:]]+([^[:space:]]+)[[:space:]]+push.*/\1/p' <<<"$seg" | tr '\001' ' ')"
+case $dir in "~" | "~/"*) dir="$HOME${dir:1}" ;; *'$'*) dir= ;; esac
 [ -n "$dir" ] && { cd "$dir" 2>/dev/null || exit 0; }
 top="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$top"
