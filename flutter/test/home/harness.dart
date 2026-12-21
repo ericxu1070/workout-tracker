@@ -92,6 +92,7 @@ Widget home(
                     onCardio: () => tap('Cardio'),
                     onSettings: () => tap('Settings'),
                     onQuickLog: onQuickLog ?? (name, _, _, _, _) => tap(name),
+                    onUpcoming: () => tap('Upcoming'),
                     onExercise: (id) => tap('How to $id'),
                     coach: () => coach ?? HomeCoach(),
                   ),

@@ -344,15 +344,28 @@ class _RepsilonState extends State<Repsilon>
 
   void _back() => _go(_place.back());
 
+  /// The workout page, which lands on Home as it closes.
+  Future<void> _workout(
+    BuildContext context, {
+    Offset? from,
+    bool start = false,
+  }) => pages.workout(
+    context,
+    from: from,
+    start: start,
+    onLeave: () => _select(Tab.home),
+  );
+
   /// The Track menu's bubbles, left to right: a swap is one line here.
   /// Workout blooms Quick log, Program and Top sets while no workout runs
   /// and the program has started; otherwise it opens the workout page,
-  /// starting the next workout when none runs.
+  /// starting the next workout when none runs. Workouts start only here
+  /// and from Home's Start workout.
   /// Quick log and Top sets open their sheet over the tab shown.
   List<TrackOption> _trackOptions(BuildContext context) {
     final s = model.state;
     void workout(Offset at, {bool start = false}) =>
-        pages.workout(context, from: at, start: start);
+        _workout(context, from: at, start: start);
     final bloom = s.started && s.active == null;
     return [
       TrackOption(
@@ -513,7 +526,7 @@ class _RepsilonState extends State<Repsilon>
         unawaited(pages.cardio(nav.context, stopping: true));
       case NoticeAction.openWorkout
           when !onWorkout && model.state.active != null:
-        unawaited(pages.workout(nav.context));
+        unawaited(_workout(nav.context));
       case _:
     }
   }
@@ -641,8 +654,11 @@ class _RepsilonState extends State<Repsilon>
           YearView.values.asNameMap()[model.prefs.yearView] ?? YearView.lifting,
       onYearView: (v) => model.prefs.yearView = v.name,
       onStart: (start) async {
+        if (!start && model.state.active == null) {
+          return _go(_place.toggleTrack());
+        }
         await SetupDraft.flush(model);
-        if (context.mounted) await pages.workout(context, start: start);
+        if (context.mounted) await _workout(context, start: start);
       },
       onWeighIn: openWeighIn,
       setup: onboarding.paused == null
@@ -663,6 +679,7 @@ class _RepsilonState extends State<Repsilon>
       onCardio: () => pages.cardio(context),
       onSettings: () => pages.settings.open(context),
       onQuickLog: _quickLog,
+      onUpcoming: () => pages.upcoming(context),
       onExercise: (id) => pages.lift(context, id),
       coach: () => widget.coachOf(model.prefs),
     ),
@@ -758,7 +775,7 @@ class _RepsilonState extends State<Repsilon>
                                       state: model.state,
                                       prefs: model.prefs,
                                       now: model.now,
-                                      onOpen: () => pages.workout(context),
+                                      onOpen: () => _workout(context),
                                     ),
                                   ),
                                 ),
@@ -862,7 +879,7 @@ class _RepsilonState extends State<Repsilon>
                       onStart: () =>
                           WidgetsBinding.instance.addPostFrameCallback((_) {
                             if (_nav.currentContext case final c?) {
-                              unawaited(pages.workout(c, start: true));
+                              unawaited(_workout(c, start: true));
                             }
                           }),
                     )

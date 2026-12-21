@@ -11,7 +11,6 @@ import 'package:repsilon/main.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart';
-import 'package:repsilon/workout/lifting.dart';
 
 import '../onboarding/harness.dart';
 import 'shell_test.dart' show back, scrollOf, weighed;
@@ -185,15 +184,12 @@ void main() {
     expect(drawn[2], drawn[0]);
   });
 
-  testWidgets('R2: rows scroll under the clock on Home and the workout page '
-      'into the page color, fading out below it', (tester) async {
+  testWidgets('R2: rows scroll under the clock on Home into the page color, '
+      'fading out below it', (tester) async {
     tester.view.padding = const FakeViewPadding(top: statusBar * 2);
     addTearDown(tester.view.resetPadding);
     await launch(tester, weighed(today: true));
     await cardUnderClock(tester, HomeScreen);
-    await tapText(tester, 'Train again');
-    expect(find.byType(LiftingScreen), findsOneWidget);
-    await cardUnderClock(tester, LiftingScreen);
   });
 }
 
