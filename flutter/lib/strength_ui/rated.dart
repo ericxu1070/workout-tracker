@@ -1,5 +1,6 @@
 import '../engine/norms.dart';
 import '../log/app_state.dart';
+import '../log/events.dart';
 import '../log/kotlin.dart';
 import '../log/standing.dart';
 import '../log/stats.dart';
@@ -38,14 +39,7 @@ final class Rated {
 /// The number [log]'s standing ranks, from its last [standingDays] days, as
 /// `rated` in `ui/Exercises.kt`.
 Rated? rated(ExerciseLog log) {
-  if (log.bests.isEmpty) return null;
-  final from = log.bests.last.at.minusDays(standingDays);
-  final done = [
-    for (final (s, sets) in log.sessions)
-      if (!s.startedAt.isBefore(from))
-        for (final x in sets)
-          if (x.actualReps > 0) x,
-  ];
+  final done = _recent(log);
   int? most(Iterable<int> xs) =>
       xs.isEmpty ? null : xs.reduce((a, b) => a > b ? a : b);
   final single = most([
@@ -60,6 +54,17 @@ Rated? rated(ExerciseLog log) {
     return Rated(single, tested: true);
   }
   return estimate == null ? null : Rated(estimate, tested: false);
+}
+
+List<SetLogged> _recent(ExerciseLog log) {
+  if (log.bests.isEmpty) return const [];
+  final from = log.bests.last.at.minusDays(standingDays);
+  return [
+    for (final (s, sets) in log.sessions)
+      if (!s.startedAt.isBefore(from))
+        for (final x in sets)
+          if (x.actualReps > 0) x,
+  ];
 }
 
 /// Each competition lift's [rated] number; a lift never logged is left out.
@@ -77,6 +82,6 @@ Set<NormLift> untestedLifts(AppState state, Map<NormLift, Rated> rated) {
     for (final l in NormLift.lifts)
       if (!rated.containsKey(l))
         if (logs[l.id] case final log?)
-          if (log.sessions.any((e) => e.$2.any((x) => x.actualReps == 1))) l,
+          if (_recent(log).any((x) => x.actualReps == 1 && x.weight > 0)) l,
   };
 }

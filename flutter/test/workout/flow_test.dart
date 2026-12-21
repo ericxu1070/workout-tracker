@@ -212,6 +212,7 @@ void main() {
     await tapWrite(tester, 'Log Squat set 1');
     expect(h.batches.last.single, contains('"actual_reps":1'));
     expect(h.batches.last.single, contains('"max_attempt":true'));
+    expect(find.bySemanticsLabel('Squat set 2 max attempt'), findsNothing);
     await close(tester);
   });
 

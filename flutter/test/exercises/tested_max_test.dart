@@ -1,9 +1,11 @@
+import 'package:repsilon/engine/norms.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/stats.dart';
 import 'package:repsilon/log/time.dart';
+import 'package:repsilon/strength_ui/rated.dart' as strength;
 import 'package:test/test.dart';
 
 final _day = Programs.of(Programs.gzclp).days.first.id;
@@ -30,7 +32,7 @@ SetLogged _set(
   maxAttempt: maxAttempt,
 );
 
-ExerciseLog _squat(List<SetLogged> sets) {
+AppState _state(List<SetLogged> sets) {
   final events = <Event>[
     const ProgramStart(
       fiveRm: {'squat': 225, 'bench': 165, 'deadlift': 275, 'ohp': 105},
@@ -46,14 +48,16 @@ ExerciseLog _squat(List<SetLogged> sets) {
       durationSec: 3600,
     ),
   ];
-  final state = AppState.fold([
+  return AppState.fold([
     for (final (i, e) in events.indexed)
       ?LogCodec.decode(
         LogCodec.encode(Entry(i + 1, _start.plusSeconds(60 * i), e)),
       ),
   ]);
-  return state.exerciseLogs().firstWhere((l) => l.id == 'squat');
 }
+
+ExerciseLog _squat(List<SetLogged> sets) =>
+    _state(sets).exerciseLogs().firstWhere((l) => l.id == 'squat');
 
 void main() {
   test('a programmed 10x1 day of unmarked singles is no tested max', () {
@@ -77,6 +81,19 @@ void main() {
     expect(testedMax(log)?.lb, 285);
     expect(rated(log)?.what, 'Tested 1RM 285 lb');
   });
+
+  test(
+    'only a single with weight waits as untested on the Strength screen',
+    () {
+      Set<NormLift> untested(List<SetLogged> sets) {
+        final state = _state(sets);
+        return strength.untestedLifts(state, strength.ratedLifts(state));
+      }
+
+      expect(untested([_set(1, 1, 280)]), {NormLift.squat});
+      expect(untested([_set(1, 1, 0)]), isEmpty);
+    },
+  );
 
   test('a set line without the mark reads and writes back unchanged', () {
     const old =

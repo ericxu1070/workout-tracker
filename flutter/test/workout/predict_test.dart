@@ -71,6 +71,14 @@ void main() {
     expect(_guess(h, t2, 3), (weight: t2.weight! - 10, reps: 7));
   });
 
+  test('after a single, the next guesses the target, not another single', () {
+    final h = gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    final t2 = _day(h).firstWhere((e) => e.tier == Tier.t2);
+    _log(h, t2, 1, 1);
+    expect(_guess(h, t2, 2), (weight: t2.weight, reps: t2.scheme.reps));
+  });
+
   test('a weight done in place of the same program weight comes back', () {
     final h = gzclp();
     Exercise t3(Host h) => h.state
