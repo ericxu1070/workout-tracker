@@ -28,7 +28,10 @@ object Timelapse {
     const val FPS = 30
 
     /** What frame [frame] shows when each of [count] photos holds [slotFrames]: the photo under, the one over it, and the top's opacity. */
-    data class Frame(val under: Int, val over: Int, val alpha: Float)
+    data class Frame(val under: Int, val over: Int, val alpha: Float) {
+        /** The photo whose date shows: the one under until the top is half faded in. */
+        val dated: Int get() = if (alpha < 0.5f) under else over
+    }
 
     fun frames(count: Int, slotMs: Int): Int = count * slotFrames(slotMs)
 
@@ -120,7 +123,7 @@ object Timelapse {
             textAlign = Paint.Align.CENTER
             typeface = Typeface.DEFAULT_BOLD
         }
-        canvas.drawText(dates[f.over], WIDTH / 2f, HEIGHT - DATE_BAND / 2f + 16f, text)
+        canvas.drawText(dates[f.dated], WIDTH / 2f, HEIGHT - DATE_BAND / 2f + 16f, text)
     }
 
     /** Encodes [photos], oldest first, with [dates], each held [slotMs], crossfading in when [fade] and moved by [aligns] as [draw] moves it, into the mp4 [out]. */

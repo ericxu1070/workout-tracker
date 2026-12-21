@@ -106,15 +106,31 @@ void main() {
     expect(_inView(find.text('Jan 13')), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1590));
     expect(_showing(tester), 'Progress photo, Jan 13');
-    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump(const Duration(milliseconds: 410));
+    expect(_topOpacity(tester), closeTo(0.5, 0.05));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(_showing(tester), 'Progress photo, Feb 12');
     expect(_inView(find.text('Feb 12')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 390));
-    expect(_topOpacity(tester), closeTo(0.5, 0.05));
-    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump(const Duration(milliseconds: 1600));
     expect(_showing(tester), 'Progress photo, Mar 14');
     await tester.pump(const Duration(milliseconds: 1600));
     expect(_showing(tester), 'Progress photo, Jan 13');
+  });
+
+  testWidgets('a crossfade keeps the outgoing date until halfway through '
+      'the fade, then shows the incoming one', (tester) async {
+    final shelf = Shelf().seeded();
+    await _play(tester, shelf, []);
+    await tester.pump(const Duration(milliseconds: 1920));
+    expect(_topOpacity(tester), closeTo(0.4, 0.01));
+    expect(_showing(tester), 'Progress photo, Jan 13');
+    expect(_inView(find.text('Jan 13')), findsOneWidget);
+    expect(_inView(find.text('Feb 12')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(_topOpacity(tester), closeTo(0.6, 0.01));
+    expect(_showing(tester), 'Progress photo, Feb 12');
+    expect(_inView(find.text('Feb 12')), findsOneWidget);
+    expect(_inView(find.text('Jan 13')), findsNothing);
   });
 
   testWidgets('the speed is Slow, Normal or Fast under the timelapse, from '
@@ -137,15 +153,14 @@ void main() {
     await tester.pump();
     expect(find.text('0.83 s each'), findsOneWidget);
     expect(_showing(tester), 'Progress photo, Jan 13');
-    await tester.pump(const Duration(milliseconds: 840));
+    await tester.pump(const Duration(milliseconds: 1100));
     expect(_showing(tester), 'Progress photo, Feb 12');
     await tester.tap(find.text('Slow').last, warnIfMissed: false);
     await tester.pump();
     expect(find.text('1.6 s each'), findsOneWidget);
-    expect(_showing(tester), 'Progress photo, Feb 12');
     await tester.pump(const Duration(milliseconds: 1590));
     expect(_showing(tester), 'Progress photo, Feb 12');
-    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(_showing(tester), 'Progress photo, Mar 14');
   });
 
