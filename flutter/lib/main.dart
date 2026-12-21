@@ -153,6 +153,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
               'photos': [for (final f in v.photos) f.path],
               'dates': v.dates,
               'slotMs': v.slot.inMilliseconds,
+              'fade': v.fade,
             })
           : null,
       lens: Platform.isAndroid ? PluginLens() : null,

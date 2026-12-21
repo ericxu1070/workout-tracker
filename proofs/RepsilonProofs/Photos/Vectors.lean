@@ -55,8 +55,10 @@ def camVectors : Json :=
     ("cases", Json.arr ((named ++ walks).toArray.map camCase))]
 
 def slotVectors : Json :=
-  Json.arr (stops.toArray.map fun k =>
-    Json.mkObj [("stop", toJson k), ("ms", toJson (slotMs k)), ("label", toJson (seconds (slotMs k)))])
+  Json.arr (speeds.toArray.flatMap fun (name, loop) =>
+    ([1, 2, 3, 7, 10, 13, 23, 60, 67, 200, 999].toArray.map fun n =>
+      Json.mkObj [("speed", toJson name), ("loop", toJson loop), ("count", toJson n),
+        ("ms", toJson (slotMs loop n)), ("label", toJson (seconds (slotMs loop n)))]))
 
 def str (s : List Char) : String := String.ofList s
 
