@@ -102,3 +102,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [108. The cutover: the repository holds only the Flutter app](0108-the-cutover.md)
 - [109. Review by path: protected paths need an independent reviewer, the rest merges on green CI](0109-review-by-path.md)
 - [110. Challenges and push leave the database](0110-challenges-and-push-leave-the-database.md)
+- [111. A timelapse lines its photos up on two points the user sets](0111-timelapse-two-point-alignment.md)
