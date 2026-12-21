@@ -62,7 +62,7 @@ abstract final class Worked {
           _s(Bone.waist, 0.13, 0.17, 0.02, 0.11),
         ],
         Muscle.traps => [
-          _s(Bone.chest, 0.07, 0.27, -0.05, 0.11),
+          _s(Bone.chest, 0.08, 0.29, 0.0, 0.11),
           _s(Bone.neck, 0.0, 0.0, -0.05, 0.07),
         ],
         Muscle.upperBack => [
