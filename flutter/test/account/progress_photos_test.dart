@@ -10,7 +10,9 @@ import 'package:repsilon/account/account_tab.dart' show LatestPhoto;
 import 'package:repsilon/account/framing.dart';
 import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/account/linked_shelf.dart';
-import 'package:repsilon/food/food_log.dart' show DirShelf, FoodLog;
+import 'package:repsilon/food/food_log.dart'
+    show DirShelf, FoodLog, PhotoShelf, Shelved;
+import 'package:repsilon/log/time.dart' show Stamp;
 import 'package:repsilon/food/gallery.dart'
     show GalleryAccess, GalleryShelf, folderName;
 import 'package:repsilon/ui/components.dart' show VisualTile, widestWord;
@@ -505,6 +507,52 @@ void main() {
     expect(again.of(legs.id), [newest]);
     expect(shelf.album.of(legs.id), [newest]);
     expect(shelf.album.of(null), hasLength(2));
+  });
+
+  test('ungrouping a loose grouped photo takes it out of its group', () async {
+    final shelf = Shelf().seeded();
+    final album = shelf.album;
+    final legs = album.create('Legs');
+    final newest = album.of(null).last;
+    album.file.writeAsStringSync(
+      jsonEncode({
+        ...jsonDecode(album.file.readAsStringSync()) as Map<String, Object?>,
+        'photos': {newest.file.uri.pathSegments.last: legs.id},
+      }),
+    );
+    final again = shelf.album;
+    expect(again.of(legs.id), [newest]);
+
+    expect(await again.moveTo([newest], null), isTrue);
+    expect(again.of(legs.id), isEmpty);
+    expect(shelf.album.of(legs.id), isEmpty);
+    expect(shelf.album.of(null), hasLength(3));
+  });
+
+  test('a move into a folder that differs only in case forgets the '
+      'loose photo\'s old group', () async {
+    final shelf = Shelf().seeded();
+    final album = PhotoAlbum(
+      FoodLog(_Lowercase(DirShelf(shelf.folder)), const SyncWriter()),
+      shelf.album.file,
+    )..sync();
+    final legs = album.create('Legs');
+    final arms = album.create('Arms');
+    final newest = album.of(null).last;
+    final name = newest.file.uri.pathSegments.last;
+    album.file.writeAsStringSync(
+      jsonEncode({
+        ...jsonDecode(album.file.readAsStringSync()) as Map<String, Object?>,
+        'photos': {name: legs.id},
+      }),
+    );
+    final again = PhotoAlbum(album.photos, album.file)..sync();
+
+    expect(await again.moveTo([newest], arms.id), isTrue);
+    expect(Directory('${shelf.folder.path}/arms').listSync(), hasLength(1));
+    expect(await again.photos.move(again.of(arms.id), ''), isTrue);
+    expect(again.of(legs.id), isEmpty);
+    expect(again.of(null), hasLength(3));
   });
 
   test('a framing and a loose photo\'s group outlast a listing that comes '
@@ -1285,4 +1333,30 @@ void main() {
       expect(grouped(), {kept, gone});
     });
   });
+}
+
+final class _Lowercase implements PhotoShelf {
+  _Lowercase(this.inner);
+
+  final DirShelf inner;
+
+  @override
+  List<Shelved> get items => inner.items;
+
+  @override
+  Future<void> refresh() => inner.refresh();
+
+  @override
+  File scratch(String name) => inner.scratch(name);
+
+  @override
+  Future<File> put(File photo, String name, String folder, Stamp at) =>
+      inner.put(photo, name, folder.toLowerCase(), at);
+
+  @override
+  Future<bool> remove(List<File> photos) => inner.remove(photos);
+
+  @override
+  Future<bool> move(List<File> photos, String folder) =>
+      inner.move(photos, folder.toLowerCase());
 }
