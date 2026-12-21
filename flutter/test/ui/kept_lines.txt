@@ -97,3 +97,4 @@ value: Body weight
 label: 1 rep
 value: Kept: ${kept.join(', ')}
 value: In place of ${state.name(from)}
+label: Max attempt
