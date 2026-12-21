@@ -118,6 +118,39 @@ void main() {
         matchesGoldenFile('goldens/photos-frame-$look.png'),
       );
     });
+    testWidgets('photos-select $look', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(width, 1100);
+      addTearDown(tester.view.reset);
+      final shelf = (await tester.runAsync(_grouped))!;
+      await shelf.precache(tester);
+      await tester.pumpWidget(
+        host(
+          ProgressScreen(
+            album: shelf.album,
+            source: shelf.source,
+            now: () => now,
+            takenAt: (_) async => null,
+            onBack: () {},
+          ),
+          palette: palette,
+          scale: scale,
+        ),
+      );
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Feb\u00a012'), 200);
+      await settle(tester);
+      await tester.longPress(find.text('Feb\u00a012'));
+      await settle(tester);
+      await tester.tap(find.text('Jan\u00a013'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      await expectLater(
+        find.byType(ProgressScreen),
+        matchesGoldenFile('goldens/photos-select-$look.png'),
+      );
+    });
     testWidgets('photos-wide $look', (tester) async {
       tester.view
         ..devicePixelRatio = 1

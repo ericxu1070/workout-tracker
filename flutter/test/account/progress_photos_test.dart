@@ -474,7 +474,7 @@ void main() {
     expect(shelf.album.framing(newest.file), tight);
     album.frame(newest.file, whole);
     expect(shelf.album.framing(newest.file), whole);
-    expect(await album.remove(old), isTrue);
+    expect(await album.remove([old]), isTrue);
     expect(
       (jsonDecode(File(album.file.path).readAsStringSync())
           as Map<String, Object?>)['frames'],
@@ -798,6 +798,159 @@ void main() {
     await tester.tap(find.text('Biceps'));
     await settle(tester);
     expect(_tiles(tester), hasLength(1));
+  });
+
+  testWidgets('a long press selects a photo; taps add and drop photos, the '
+      'count shows, and Back from the app bar or the system leaves the '
+      'selection with nothing changed', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    final backs = <String>[];
+    await tester.pumpWidget(
+      host(
+        Navigator(
+          onGenerateRoute: (_) => PageRouteBuilder<void>(
+            pageBuilder: (_, _, _) => ProgressScreen(
+              album: shelf.album,
+              source: shelf.source,
+              now: () => now,
+              takenAt: (_) async => null,
+              onBack: () => backs.add('back'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.longPress(find.text('Mar\u00a014'));
+    await settle(tester);
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Add photo'), findsNothing);
+    expect(find.text('Delete'), findsOneWidget);
+    expect(find.text('Move to group'), findsOneWidget);
+    expect(find.text('New group'), findsOneWidget);
+    await tester.tap(find.text('Jan\u00a013'));
+    await settle(tester);
+    expect(find.text('2 selected'), findsOneWidget);
+    await tester.tap(find.text('Mar\u00a014'));
+    await settle(tester);
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('2 of 3'), findsNothing, reason: 'no photo opened');
+
+    await tester.tap(find.bySemanticsLabel('Back').first);
+    await settle(tester);
+    expect(find.text('1 selected'), findsNothing);
+    expect(find.text('Edit'), findsOneWidget);
+    expect(backs, isEmpty);
+
+    await tester.longPress(find.text('Feb\u00a012'));
+    await settle(tester);
+    await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
+    await settle(tester);
+    expect(find.text('1 selected'), findsNothing);
+    expect(find.text('Add photo'), findsOneWidget);
+
+    await tester.longPress(find.text('Feb\u00a012'));
+    await settle(tester);
+    await tester.tap(find.text('Feb\u00a012'));
+    await settle(tester);
+    expect(find.text('Add photo'), findsOneWidget, reason: 'none left');
+    expect(shelf.files, hasLength(3));
+    expect(shelf.album.groups, isEmpty);
+  });
+
+  testWidgets('Delete takes the selected photos with an undo, and they go '
+      'once the undo does', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    await tester.longPress(find.text('Mar\u00a014'));
+    await settle(tester);
+    await tester.tap(find.text('Jan\u00a013'));
+    await settle(tester);
+    await tester.tap(find.text('Delete'));
+    await settle(tester);
+    expect(find.text('2 photos deleted'), findsOneWidget);
+    expect(_tiles(tester), ['Progress photo, Feb\u00a012']);
+    expect(shelf.files, hasLength(3));
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(_tiles(tester), hasLength(3));
+    expect(find.text('Add photo'), findsOneWidget);
+
+    await tester.longPress(find.text('Mar\u00a014'));
+    await settle(tester);
+    await tester.tap(find.text('Jan\u00a013'));
+    await settle(tester);
+    await tester.tap(find.text('Delete'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 9));
+    await settle(tester);
+    expect(find.text('2 photos deleted'), findsNothing);
+    expect(shelf.files, ['20300212T080000-0700.jpg']);
+  });
+
+  testWidgets('Move to group moves the selected photos into the group picked, '
+      'and from a group back to Ungrouped', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    final album = shelf.album;
+    final biceps = album.create('Biceps');
+    album.create('Legs');
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    await tester.longPress(find.text('Mar\u00a014'));
+    await settle(tester);
+    await tester.tap(find.text('Jan\u00a013'));
+    await settle(tester);
+    await tester.tap(find.text('Move to group'));
+    await settle(tester);
+    expect(find.text('Ungrouped'), findsNothing);
+    expect(find.text('Legs'), findsOneWidget);
+    await tester.tap(find.text('Biceps'));
+    await settle(tester);
+    expect(album.of(biceps.id), hasLength(2));
+    expect(album.of(null), hasLength(1));
+    expect(find.text('Move to group'), findsNothing);
+    expect(_tiles(tester), ['Progress photo, Feb\u00a012']);
+
+    await tester.tap(find.text('Biceps'));
+    await settle(tester);
+    await tester.longPress(find.text('Jan\u00a013'));
+    await settle(tester);
+    await tester.tap(find.text('Move to group'));
+    await settle(tester);
+    expect(find.text('Biceps'), findsOneWidget, reason: 'the title only');
+    await tester.tap(find.text('Ungrouped'));
+    await settle(tester);
+    expect(_tiles(tester), ['Progress photo, Mar\u00a014']);
+    expect(album.of(biceps.id), hasLength(1));
+    expect(album.of(null), hasLength(2));
+  });
+
+  testWidgets('New group names a group and moves the selected photos into '
+      'it', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    await tester.longPress(find.text('Mar\u00a014'));
+    await settle(tester);
+    await tester.tap(find.text('Feb\u00a012'));
+    await settle(tester);
+    await tester.tap(find.text('New group'));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText), 'Legs');
+    await tester.pump();
+    await tester.tap(find.text('Add group').last);
+    await settle(tester);
+    final legs = shelf.album.groups.single;
+    expect(legs.name, 'Legs');
+    expect(shelf.album.of(legs.id), hasLength(2));
+    expect(_tiles(tester), ['Progress photo, Jan\u00a013']);
+    expect(find.bySemanticsLabel('Legs, 2 photos'), findsOneWidget);
   });
 
   testWidgets('Edit adds, renames, reorders and deletes groups; each shows '
