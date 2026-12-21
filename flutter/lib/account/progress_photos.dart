@@ -573,6 +573,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _add(bool camera) async {
+    final group = _group;
     _openCamera(thumbnail: false);
     if (camera && _shooting) return;
     setState(() => _shooting = false);
@@ -584,8 +585,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
         final taken = camera ? null : await widget.takenAt(file);
         final at = taken == null || taken.isAfter(now) ? now : taken;
         await (uri == null
-            ? _album.add(_group, file, at)
-            : _album.pick(_group, file, uri, at));
+            ? _album.add(group, file, at)
+            : _album.pick(group, file, uri, at));
       }
     } on Object {
       if (mounted) _say('Photo not saved.', bad: true);
@@ -594,6 +595,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _thumbnail(bool camera) async {
+    final group = _group!;
     _openCamera(thumbnail: true);
     if (camera && _shooting) return;
     setState(() => _shooting = false);
@@ -602,13 +604,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
       for (final r in rest) {
         if (r.file.existsSync()) r.file.deleteSync();
       }
-      await _choose(f.file, f.uri);
+      await _choose(group, f.file, f.uri);
     }
   }
 
-  Future<void> _choose(File photo, [String? uri]) async {
+  Future<void> _choose(int group, File photo, [String? uri]) async {
     try {
-      await _album.choose(_group!, photo, widget.now(), uri: uri);
+      await _album.choose(group, photo, widget.now(), uri: uri);
     } on Object {
       if (mounted) _say('Thumbnail not saved.', bad: true);
     }
@@ -627,7 +629,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _shooting = false;
       _forThumbnail = false;
     });
-    if (thumbnail) return _choose(shot);
+    if (thumbnail) return _choose(_group!, shot);
     try {
       await _album.add(_group, shot, widget.now());
     } on Object {

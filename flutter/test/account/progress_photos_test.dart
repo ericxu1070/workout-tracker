@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -767,6 +768,38 @@ void main() {
     expect(find.text('No Biceps photos yet'), findsOneWidget);
   });
 
+  testWidgets('a photo taken in a group stays in it when Back leaves the '
+      'group before the camera hands it over', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    final biceps = shelf.album.create('Biceps');
+    shelf.source
+      ..shots.add(shelf.picked())
+      ..stall = Completer();
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    await tester.tap(find.text('Biceps'));
+    await settle(tester);
+    await tester.tap(find.text('Add photo'));
+    await settle(tester);
+    await tester.tap(find.text('Take photo'));
+    await settle(tester);
+    expect(shelf.source.opened, 1);
+    await tester.tap(find.bySemanticsLabel('Back').first);
+    await settle(tester);
+    shelf.source.stall!.complete();
+    await settle(tester);
+    expect(shelf.album.of(biceps.id), hasLength(1));
+    expect(shelf.album.of(null), hasLength(3));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    await tester.tap(find.text('Biceps'));
+    await settle(tester);
+    expect(_tiles(tester), hasLength(1));
+  });
+
   testWidgets('Edit adds, renames, reorders and deletes groups; each shows '
       'only its own photos, and the last can go too', (tester) async {
     await screen(tester);
@@ -983,6 +1016,52 @@ void main() {
       await settle(tester);
       expect(framed(), {kept});
       expect(grouped(), {kept});
+    });
+
+    testWidgets('a photo chosen in a group stays in it when Back leaves the '
+        'group while the photo is still copied', (tester) async {
+      await screen(tester);
+      const uri = 'content://media/picker/0/7';
+      store
+        ..access = GalleryAccess.full
+        ..phone[uri] = [7]
+        ..pickable = [uri]
+        ..stall = Completer();
+      final biceps = open().create('Biceps');
+      Widget page() => host(
+        ProgressScreen(
+          album: open(),
+          source: FakePhotos(),
+          gallery: store.gallery,
+          now: () => now,
+          takenAt: (_) async => null,
+          onBack: () {},
+        ),
+      );
+      await tester.pumpWidget(page());
+      await settle(tester);
+      await tester.tap(find.text('Biceps'));
+      await settle(tester);
+      await tester.tap(find.text('Add photo'));
+      await settle(tester);
+      await tester.tap(find.text('Choose photo'));
+      await settle(tester);
+      expect(store.copying.isCompleted, isTrue);
+      await tester.tap(find.bySemanticsLabel('Back').first);
+      await settle(tester);
+      store.stall!.complete();
+      await settle(tester);
+      final read = open();
+      await read.load();
+      expect(read.of(biceps.id), hasLength(1));
+      expect(read.of(null), isEmpty);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(page());
+      await settle(tester);
+      await tester.tap(find.text('Biceps'));
+      await settle(tester);
+      expect(_tiles(tester), hasLength(1));
     });
 
     for (final access in [GalleryAccess.none, GalleryAccess.partial]) {

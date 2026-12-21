@@ -79,10 +79,14 @@ final class FakePhotos implements PhotoSource {
   var opened = 0;
   VoidCallback? onCamera;
 
+  /// What the camera waits for before it hands back its shot.
+  Completer<void>? stall;
+
   @override
   Future<File?> camera() async {
     opened++;
     onCamera?.call();
+    await stall?.future;
     if (fail case final e?) throw e;
     return shots.isEmpty ? null : shots.removeAt(0);
   }
