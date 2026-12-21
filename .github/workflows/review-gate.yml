@@ -26,21 +26,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
           BASE: ${{ github.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           OLD_BASE: ${{ github.event.changes.base.sha.from }}
         run: |
           echo "::stop-commands::$(openssl rand -hex 16)"
           post() { gh api -X POST "repos/$REPO/statuses/$HEAD" -f state="$1" -f context=independent-review -f description="${2:0:140}" >/dev/null || echo "Could not post $1."; }
-          git fetch -q origin "+refs/pull/$NUMBER/head:refs/pr-head" || { post pending "review-gate: could not fetch the PR head; push again to rerun"; exit 0; }
-          [ "$(git rev-parse refs/pr-head)" = "$HEAD" ] || { echo "The PR head moved; the run for the new head judges it."; exit 0; }
-          set +e; out=$(tools/review-gate.sh --base "$BASE" --head refs/pr-head); code=$?; set -e
+          for wait in 0 2 5 10; do sleep $wait; git fetch -q origin "$HEAD" && break; done || { post pending "review-gate: could not fetch the PR head; push again to rerun"; exit 0; }
+          set +e; out=$(tools/review-gate.sh --base "$BASE" --head "$HEAD"); code=$?; set -e
           echo "$out"
           case $code in 0) state=success ;; 1) state=pending ;; *) post pending "review-gate error (exit $code): $out"; exit 0 ;; esac
           current=$(gh api "repos/$REPO/commits/$HEAD/status?per_page=100" --jq '.statuses[] | select(.context == "independent-review") | "\(.state) \(.description)"') || current=
           case $current in "success green:"*) ;; success*)
-            if [ -z "$OLD_BASE" ] || [ "$(git merge-base "$OLD_BASE" refs/pr-head 2>/dev/null)" = "$(git merge-base "$BASE" refs/pr-head)" ]; then echo "Already signed off."; exit 0; fi
+            if [ -z "$OLD_BASE" ] || [ "$(git merge-base "$OLD_BASE" "$HEAD" 2>/dev/null)" = "$(git merge-base "$BASE" "$HEAD")" ]; then echo "Already signed off."; exit 0; fi
             echo "The new base changes the reviewed diff, so the sign-off no longer covers it." ;;
           esac
           post "$state" "$out"
