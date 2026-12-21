@@ -179,6 +179,7 @@ class _TimelapseViewState extends State<TimelapseView>
     final top = shots[at];
     final under = shots[(at - 1) % shots.length];
     final shown = Motion.on(context) ? fade : 1.0;
+    final dated = shown < 0.5 ? under : top;
     Widget photo(Meal shot) {
       final image = Image.file(
         shot.file,
@@ -227,7 +228,7 @@ class _TimelapseViewState extends State<TimelapseView>
                 child: AspectRatio(
                   aspectRatio: progressAspect,
                   child: Semantics(
-                    label: 'Progress photo, ${widget.dateOf(top)}',
+                    label: 'Progress photo, ${widget.dateOf(dated)}',
                     image: true,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(Radii.lg),
@@ -247,7 +248,7 @@ class _TimelapseViewState extends State<TimelapseView>
               ),
             ),
             Txt(
-              widget.dateOf(top),
+              widget.dateOf(dated),
               TextStyles.tabularOf(TextStyles.title2),
               align: TextAlign.center,
             ),
