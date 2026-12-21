@@ -40,15 +40,22 @@ Future<void> tap(WidgetTester tester, Finder f) async {
   await tester.pumpAndSettle();
 }
 
+final marked = fold([
+  for (final l in liftingLines)
+    l.contains('"exercise":"deadlift"') && l.contains('"actual_reps":1,')
+        ? l.replaceFirst('"amrap":false', '"amrap":false,"max_attempt":true')
+        : l,
+]);
+
 void main() {
-  final peer = lifting.peer(false, null, day)!;
-  final rated = ratedLifts(lifting);
+  final peer = marked.peer(false, null, day)!;
+  final rated = ratedLifts(marked);
   final lifts = {for (final e in rated.entries) e.key: e.value.lb};
 
   testWidgets(
     'strength.screen: the total, the lifts, and who you are compared as',
     (tester) async {
-      await show(tester, strength(lifting));
+      await show(tester, strength(marked));
       final total = overall(lifts, peer)!;
       expect(
         find.text(
@@ -77,16 +84,16 @@ void main() {
       await tap(tester, find.text(NormLift.lifts.first.label));
       expect(calls, ['open ${NormLift.lifts.first.id}']);
 
-      await show(
-        tester,
-        strength(
-          fold([
-            for (final l in liftingLines)
-              if (!l.contains('"deadlift"')) l,
-          ]),
-        ),
-      );
-      expect(find.text('No total yet'), findsOneWidget);
+      for (final state in [
+        lifting,
+        fold([
+          for (final l in liftingLines)
+            if (!l.contains('"deadlift"')) l,
+        ]),
+      ]) {
+        await show(tester, strength(state));
+        expect(find.text('No total yet'), findsOneWidget);
+      }
       expect(find.text('Log deadlift to rank your total'), findsOneWidget);
       expect(find.text('Not logged yet'), findsOneWidget);
       await tap(tester, find.text('Deadlift'));

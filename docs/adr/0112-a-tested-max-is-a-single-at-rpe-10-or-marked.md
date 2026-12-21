@@ -17,6 +17,8 @@ The tested 1RM (`testedMax`, `testedMaxes`, `singles`) and the number a standing
 ## Consequences
 
 - History cases with an unmarked single now have no tested max and rank by the estimate. They are in `flutter/test/fixtures/cases/history_changed.json`, written by `CHANGED_CASES=write` (2026-12-20, this ADR).
+- The account fixture's lifter has only an unmarked deadlift single (1x315 in a 3x5), so the Strength screen no longer ranks deadlift or a total for them. Its case is in `flutter/test/fixtures/cases/account_text_changed.json`, which `strength_text_test.dart` reads in place of the Kotlin case with the same input; the strength goldens are rerendered.
+- A lift logged only as unmarked singles has no rating, so the Strength screen shows it as "Not logged yet".
 - The Strength screen's note still reads "Yours is your heaviest single of the last 90 days"; it does not yet say which singles count.
 
 ## Code paths
