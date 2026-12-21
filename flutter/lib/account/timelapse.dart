@@ -7,6 +7,7 @@ import '../food/food_log.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
+import 'align.dart';
 import 'progress_camera.dart' show progressAspect;
 
 /// The timelapse speeds and how long each plays the whole loop.
@@ -42,6 +43,7 @@ typedef TimelapseVideo = ({
   List<String> dates,
   Duration slot,
   bool fade,
+  List<Similarity?> aligns,
 });
 
 /// One category's progress photos as a slideshow, oldest first, each
@@ -57,6 +59,9 @@ class TimelapseView extends StatefulWidget {
     required this.dateOf,
     required this.onBack,
     this.save,
+    this.anchors,
+    this.reference,
+    this.onAlign,
   });
 
   /// Oldest first.
@@ -64,6 +69,14 @@ class TimelapseView extends StatefulWidget {
   final String Function(Meal shot) dateOf;
   final VoidCallback onBack;
   final Future<void> Function(TimelapseVideo video)? save;
+
+  /// Each photo's points; a photo with points moves to put them where
+  /// [reference]'s show (ADR 111).
+  final Anchors? Function(File photo)? anchors;
+  final File? reference;
+
+  /// Opens the align editor; null hides Align.
+  final VoidCallback? onAlign;
 
   @override
   State<TimelapseView> createState() => _TimelapseViewState();
@@ -81,6 +94,25 @@ class _TimelapseViewState extends State<TimelapseView>
   var _saving = false;
   String? _note;
   var _noteBad = false;
+
+  Size? _size(File f) {
+    if (knownSize(f) case final s?) return s;
+    photoSize(f).then((_) {
+      if (mounted) setState(() {});
+    }, onError: (_) {});
+    return null;
+  }
+
+  Similarity? _align(Meal shot) {
+    final ref = widget.reference;
+    final points = widget.anchors?.call(shot.file);
+    final refPoints = ref == null ? null : widget.anchors?.call(ref);
+    if (ref == null || points == null || refPoints == null) return null;
+    final image = _size(shot.file);
+    final refImage = _size(ref);
+    if (image == null || refImage == null) return null;
+    return alignment(image, points, refImage, refPoints);
+  }
 
   @override
   void initState() {
@@ -117,6 +149,7 @@ class _TimelapseViewState extends State<TimelapseView>
         dates: [for (final s in widget.shots) widget.dateOf(s)],
         slot: _slot,
         fade: _fade,
+        aligns: await _aligns(),
       ));
     } on Object {
       bad = true;
@@ -129,6 +162,14 @@ class _TimelapseViewState extends State<TimelapseView>
     });
   }
 
+  Future<List<Similarity?>> _aligns() async {
+    if (widget.reference == null) return [for (final _ in widget.shots) null];
+    for (final f in [?widget.reference, for (final s in widget.shots) s.file]) {
+      await photoSize(f);
+    }
+    return [for (final s in widget.shots) _align(s)];
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
@@ -138,12 +179,21 @@ class _TimelapseViewState extends State<TimelapseView>
     final top = shots[at];
     final under = shots[(at - 1) % shots.length];
     final shown = Motion.on(context) ? fade : 1.0;
-    Widget photo(Meal shot) => Image.file(
-      shot.file,
-      fit: BoxFit.cover,
-      gaplessPlayback: true,
-      excludeFromSemantics: true,
-    );
+    Widget photo(Meal shot) {
+      final image = Image.file(
+        shot.file,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+      );
+      final align = _align(shot);
+      if (align == null) return image;
+      return LayoutBuilder(
+        builder: (context, c) =>
+            Transform(transform: alignMatrix(align, c.maxWidth), child: image),
+      );
+    }
+
     final save = widget.save;
     return ColoredBox(
       color: p.bg,
@@ -158,7 +208,19 @@ class _TimelapseViewState extends State<TimelapseView>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Space.md,
           children: [
-            NavRow(onBack: widget.onBack),
+            NavRow(
+              onBack: widget.onBack,
+              trailing: switch (widget.onAlign) {
+                final align? => Pressable(
+                  onTap: align,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+                    child: Txt('Align', TextStyles.body, color: p.accent),
+                  ),
+                ),
+                null => null,
+              },
+            ),
             FitTxt('Timelapse', TextStyles.largeTitle),
             Expanded(
               child: Center(
@@ -169,12 +231,15 @@ class _TimelapseViewState extends State<TimelapseView>
                     image: true,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(Radii.lg),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (shown < 1) photo(under),
-                          Opacity(opacity: shown, child: photo(top)),
-                        ],
+                      child: ColoredBox(
+                        color: p.fill,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (shown < 1) photo(under),
+                            Opacity(opacity: shown, child: photo(top)),
+                          ],
+                        ),
                       ),
                     ),
                   ),

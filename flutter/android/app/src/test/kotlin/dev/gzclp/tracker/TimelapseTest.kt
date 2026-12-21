@@ -74,4 +74,15 @@ class TimelapseTest {
         val band = (0 until Timelapse.WIDTH).count { frame.getPixel(it, Timelapse.HEIGHT - 48) != Color.BLACK }
         assertTrue("the date is drawn under the photo", band > 0)
     }
+
+    @Test fun anAlignedPhotoMovesAsItsAlignSaysOverBlackAndStaysInItsFrame() {
+        val blue = Bitmap.createBitmap(30, 40, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
+        val frame = Bitmap.createBitmap(Timelapse.WIDTH, Timelapse.HEIGHT, Bitmap.Config.ARGB_8888)
+        Timelapse.draw(Canvas(frame), { blue }, listOf("Jan 13"), Timelapse.Frame(0, 0, 1f), listOf(listOf(1f, 0f, 0.5f, 0f)))
+        assertEquals(Color.BLACK, frame.getPixel(Timelapse.WIDTH / 4, 400))
+        assertEquals(Color.BLUE, frame.getPixel(Timelapse.WIDTH * 3 / 4, 400))
+        Timelapse.draw(Canvas(frame), { blue }, listOf("Jan 13"), Timelapse.Frame(0, 0, 1f), listOf(listOf(2f, 0f, 0f, 0f)))
+        assertEquals(Color.BLUE, frame.getPixel(Timelapse.WIDTH - 3, Timelapse.PHOTO_HEIGHT - 3))
+        assertEquals("a scaled photo stays out of the date band", Color.BLACK, frame.getPixel(5, Timelapse.HEIGHT - 5))
+    }
 }
