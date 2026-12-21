@@ -8,7 +8,7 @@ uncommitted and untracked files all count, and a rename counts as both its paths
 the change is base..<ref> instead, read from git without checking it out. Review: the change
 touches a path in .github/protected-paths, read from the base, or from the head when the base
 has none. An entry ending in / covers everything under it. File names are printed escaped.
-Exit 0 for green, 1 for review, 2 for a usage error."
+Exit 0 for green, 1 for review, 2 for a usage error or a failing git command."
 
 base=main
 head=
@@ -34,8 +34,9 @@ g() { git -c core.quotePath=false "$@"; }
 if [ -n "$head" ]; then
   mapfile -d '' files < <(g diff -z --name-only --no-renames "$from" "$head" | sort -zu)
 else
-  mapfile -d '' files < <({ g diff -z --name-only --no-renames "$from"; g ls-files -z -o --exclude-standard; } | sort -zu)
+  mapfile -d '' files < <({ g diff -z --name-only --no-renames "$from" && g ls-files -z -o --exclude-standard; } | sort -zu)
 fi
+wait $! || { echo "review-gate: could not list the changed files" >&2; exit 2; }
 
 hits=()
 for f in "${files[@]}"; do

@@ -29,6 +29,7 @@ jobs:
           NUMBER: ${{ github.event.pull_request.number }}
           BASE: ${{ github.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          OLD_BASE: ${{ github.event.changes.base.sha.from }}
         run: |
           echo "::stop-commands::$(openssl rand -hex 16)"
           post() { gh api -X POST "repos/$REPO/statuses/$HEAD" -f state="$1" -f context=independent-review -f description="${2:0:140}" >/dev/null || echo "Could not post $1."; }
@@ -37,6 +38,9 @@ jobs:
           set +e; out=$(tools/review-gate.sh --base "$BASE" --head refs/pr-head); code=$?; set -e
           echo "$out"
           case $code in 0) state=success ;; 1) state=pending ;; *) post pending "review-gate error (exit $code): $out"; exit 0 ;; esac
-          current=$(gh api "repos/$REPO/commits/$HEAD/status" --jq '.statuses[] | select(.context == "independent-review") | "\(.state) \(.description)"') || current=
-          case $current in "success green:"*) ;; success*) echo "Already signed off."; exit 0 ;; esac
+          current=$(gh api "repos/$REPO/commits/$HEAD/status?per_page=100" --jq '.statuses[] | select(.context == "independent-review") | "\(.state) \(.description)"') || current=
+          case $current in "success green:"*) ;; success*)
+            if [ -z "$OLD_BASE" ] || [ "$(git merge-base "$OLD_BASE" refs/pr-head 2>/dev/null)" = "$(git merge-base "$BASE" refs/pr-head)" ]; then echo "Already signed off."; exit 0; fi
+            echo "The new base changes the reviewed diff, so the sign-off no longer covers it." ;;
+          esac
           post "$state" "$out"
