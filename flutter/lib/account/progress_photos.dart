@@ -104,8 +104,8 @@ final class PhotoAlbum with ChangeNotifier {
           final num y2,
         ]) {
           _anchors[key] = (
-            Offset(x1.toDouble(), y1.toDouble()),
-            Offset(x2.toDouble(), y2.toDouble()),
+            Offset(x1.clamp(0, 1).toDouble(), y1.clamp(0, 1).toDouble()),
+            Offset(x2.clamp(0, 1).toDouble(), y2.clamp(0, 1).toDouble()),
           );
         }
       }

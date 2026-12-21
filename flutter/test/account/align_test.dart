@@ -146,6 +146,18 @@ void main() {
       expect(b.framing(newest.file), (x: 0.0, y: 0.0, zoom: 2.0));
       expect(b.of(null), hasLength(3));
     }
+    album.file.writeAsStringSync(
+      jsonEncode({
+        ...json(),
+        'anchors': {
+          mid.file.uri.pathSegments.last: [-0.5, 0.25, 1.5, 2],
+        },
+      }),
+    );
+    expect(shelf.album.anchors(mid.file), (
+      const Offset(0, 0.25),
+      const Offset(1, 1),
+    ));
     album.anchor(mid.file, a);
     expect(await album.remove([newest]), isTrue);
     expect(json()['references'], isEmpty);
