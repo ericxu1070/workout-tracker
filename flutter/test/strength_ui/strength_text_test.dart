@@ -11,15 +11,21 @@ import 'package:repsilon/strength_ui/rated.dart';
 import '../account/account_cases_test.dart' show fold;
 
 void main() {
-  final c = [
+  List<Map<String, Object?>> strength(String name) => [
     for (final c in (jsonDecode(
-      File('test/fixtures/cases/account_text.json').readAsStringSync(),
+      File('test/fixtures/cases/$name.json').readAsStringSync(),
     ) as List).cast<Map<String, Object?>>())
       if ((c['in']! as Map)['kind'] == 'strength') c,
-  ].single;
+  ];
+  final kotlin = strength('account_text').single;
+  final c = strength('account_text_changed').single;
   final input = c['in']! as Map<String, Object?>;
   final out = c['out']! as Map<String, Object?>;
   final state = fold((input['log']! as List).cast<String>());
+
+  test('the changed case is the Kotlin case with the same input', () {
+    expect(jsonEncode(c['in']), jsonEncode(kotlin['in']));
+  });
 
   test('ordinals', () {
     expect([for (var n = 0; n <= 125; n++) ordinal(n)], out['ordinal']);

@@ -50,7 +50,7 @@ Rated? rated(ExerciseLog log) {
       xs.isEmpty ? null : xs.reduce((a, b) => a > b ? a : b);
   final single = most([
     for (final x in done)
-      if (x.actualReps == 1 && x.weight > 0) x.weight,
+      if (x.testedSingle) x.weight,
   ]);
   final estimate = most([
     for (final x in done)
@@ -68,5 +68,15 @@ Map<NormLift, Rated> ratedLifts(AppState state) {
   return {
     for (final l in NormLift.lifts)
       if (logs[l.id] case final log?) l: ?rated(log),
+  };
+}
+
+Set<NormLift> untestedLifts(AppState state, Map<NormLift, Rated> rated) {
+  final logs = {for (final l in state.exerciseLogs()) l.id: l};
+  return {
+    for (final l in NormLift.lifts)
+      if (!rated.containsKey(l))
+        if (logs[l.id] case final log?)
+          if (log.sessions.any((e) => e.$2.any((x) => x.actualReps == 1))) l,
   };
 }

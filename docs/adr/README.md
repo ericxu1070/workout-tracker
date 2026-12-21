@@ -104,3 +104,4 @@ One record per decision: what was chosen, why, and the code it governs. `grep -r
 - [110. Challenges and push leave the database](0110-challenges-and-push-leave-the-database.md)
 - [111. A timelapse lines its photos up on two points the user sets](0111-timelapse-two-point-alignment.md)
 - [112. A workout opens from Home or the + menu and closes back to Home](0112-the-workout-returns-to-home.md)
+- [113. A tested max is a single at RPE 10 or marked as a max attempt](0113-a-tested-max-is-a-single-at-rpe-10-or-marked.md)

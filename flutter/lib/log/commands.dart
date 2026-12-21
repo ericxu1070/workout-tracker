@@ -576,6 +576,7 @@ abstract final class Commands {
     int? sets,
     int? right,
     CustomRest? customRest,
+    bool maxAttempt = false,
   }) {
     final a = state.active;
     if (a == null) return const [];
@@ -627,6 +628,7 @@ abstract final class Commands {
                 },
           rpe: _halfStep(rpe),
           sets: sets == null ? null : _clamp(sets, topSets),
+          maxAttempt: maxAttempt && reps == 1,
         ),
         right,
       ).asHold(state.builtins),
