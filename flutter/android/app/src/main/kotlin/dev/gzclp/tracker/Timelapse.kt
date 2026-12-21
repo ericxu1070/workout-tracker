@@ -17,8 +17,8 @@ import java.io.File
 
 /**
  * The progress photos' timelapse as an mp4 (ADR 66), made with the phone's own H.264 encoder and [MediaMuxer]: each
- * photo, oldest first, cropped to fill a frame 3 wide by 4 high as the app's camera guide frames it, its date under it, held for a slot and fading in over the one before
- * through the first half of it, as the app's slideshow plays (`flutter/lib/account/timelapse.dart`).
+ * photo, oldest first, cropped to fill a frame 3 wide by 4 high as the app's camera guide frames it, its date under it, held for a slot and, with a
+ * crossfade, fading in over the one before through the first half of it, as the app's slideshow plays (`flutter/lib/account/timelapse.dart`).
  */
 object Timelapse {
     const val WIDTH = 720
@@ -34,10 +34,10 @@ object Timelapse {
 
     fun slotFrames(slotMs: Int): Int = maxOf(1, Math.round(slotMs * FPS / 1000f))
 
-    fun frame(frame: Int, slotFrames: Int): Frame {
+    fun frame(frame: Int, slotFrames: Int, fade: Boolean): Frame {
         val over = frame / slotFrames
         val into = (frame % slotFrames).toFloat() / slotFrames
-        return Frame(maxOf(0, over - 1), over, if (over == 0) 1f else minOf(1f, into * 2))
+        return Frame(maxOf(0, over - 1), over, if (over == 0 || !fade) 1f else minOf(1f, into * 2))
     }
 
     /** The largest part of a [width] by [height] photo, centered, with the shape of a frame [WIDTH] by [PHOTO_HEIGHT]. */
@@ -112,8 +112,8 @@ object Timelapse {
         canvas.drawText(dates[f.over], WIDTH / 2f, HEIGHT - DATE_BAND / 2f + 16f, text)
     }
 
-    /** Encodes [photos], oldest first, with [dates], each held [slotMs], into the mp4 [out]. */
-    fun encode(photos: List<File>, dates: List<String>, slotMs: Int, out: File) {
+    /** Encodes [photos], oldest first, with [dates], each held [slotMs] and crossfading in when [fade], into the mp4 [out]. */
+    fun encode(photos: List<File>, dates: List<String>, slotMs: Int, fade: Boolean, out: File) {
         require(photos.isNotEmpty() && photos.size == dates.size)
         val held = mutableMapOf<Int, Bitmap>()
         fun photo(i: Int) = held.getOrPut(i) {
@@ -151,7 +151,7 @@ object Timelapse {
                         if (next == total) {
                             codec.queueInputBuffer(index, 0, 0, at, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                         } else {
-                            draw(canvas, ::photo, dates, frame(next, slot))
+                            draw(canvas, ::photo, dates, frame(next, slot, fade))
                             frame.getPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT)
                             val image = codec.getInputImage(index)!!
                             val (y, u, v) = yuv(pixels, WIDTH, HEIGHT)

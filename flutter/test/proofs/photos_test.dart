@@ -93,12 +93,18 @@ void main() {
     );
   });
 
-  test('each timelapse speed stop holds the model\'s milliseconds and '
-      'reads as the model says', () {
+  test('each timelapse speed holds each photo the model\'s milliseconds '
+      'and reads as the model says', () {
     final slots = (v['slots']! as List).cast<Map>();
-    expect(slots, hasLength(timelapseStops + 1));
+    expect(
+      {for (final (name, loop) in timelapseSpeeds) name: loop.inMilliseconds},
+      {for (final s in slots) s['speed']: s['loop']},
+    );
     for (final s in slots) {
-      final slot = timelapseSlot(s['stop'] as int);
+      final slot = timelapseSlot(
+        Duration(milliseconds: s['loop'] as int),
+        s['count'] as int,
+      );
       expect(slot.inMilliseconds, s['ms'], reason: '$s');
       expect(slotSeconds(slot), s['label'], reason: '$s');
     }

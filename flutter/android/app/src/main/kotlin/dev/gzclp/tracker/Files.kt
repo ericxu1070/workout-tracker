@@ -46,7 +46,7 @@ object Files {
                 "linkCopy" -> Gallery.copy(context, Uri.parse(call.argument<String>("uri")!!), File(call.argument<String>("out")!!))
                 "linkHold" -> Gallery.hold(context, Uri.parse(call.argument<String>("uri")!!))
                 "linkRelease" -> Gallery.release(context, Uri.parse(call.argument<String>("uri")!!)).let { null }
-                "saveTimelapse" -> saveTimelapse(context, call.argument<List<String>>("photos")!!.map(::File), call.argument<List<String>>("dates")!!, call.argument<Number>("slotMs")!!.toInt())
+                "saveTimelapse" -> saveTimelapse(context, call.argument<List<String>>("photos")!!.map(::File), call.argument<List<String>>("dates")!!, call.argument<Number>("slotMs")!!.toInt(), call.argument<Boolean>("fade")!!)
                 else -> return result.notImplemented()
             }
         } catch (e: Exception) {
@@ -147,10 +147,10 @@ object Files {
     }
 
     /** The progress photos' timelapse ([Timelapse]) as an mp4 in the gallery under [MOVIES], as its content URI; the photos stay where they are. */
-    fun saveTimelapse(context: Context, photos: List<File>, dates: List<String>, slotMs: Int): String {
+    fun saveTimelapse(context: Context, photos: List<File>, dates: List<String>, slotMs: Int, fade: Boolean): String {
         val out = File(context.cacheDir, "timelapse-${System.currentTimeMillis()}.mp4")
         try {
-            Timelapse.encode(photos, dates, slotMs, out)
+            Timelapse.encode(photos, dates, slotMs, fade, out)
             return saveVideo(context, out)
         } finally {
             out.delete()
