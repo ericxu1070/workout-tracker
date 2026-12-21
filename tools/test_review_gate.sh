@@ -46,6 +46,9 @@ echo b >"supabase/migrations/a
 b é.sql"; pr; expect "--head with an odd protected name needs review" review --head pr
 echo b >>flutter/lib/cardio/cardio_screen.dart; pr; echo b >supabase/migrations/2.sql; expect "--head ignores the worktree" green --head pr
 expect "an unknown --head needs review" review --head nope
+echo b >>flutter/lib/cardio/cardio_screen.dart; pr; tree="$(git rev-parse pr:flutter/lib/cardio)"; mv ".git/objects/${tree:0:2}/${tree:2}" "$tmp/tree"
+"$gate" --head pr >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok   a failing diff is an error, not green" || { echo "FAIL a failing diff"; fails=$((fails + 1)); }
+mv "$tmp/tree" ".git/objects/${tree:0:2}/${tree:2}"
 : >.github/protected-paths; git commit -qam unprotect; echo b >>flutter/lib/app/log_file.dart; expect "emptying the list on the branch still needs review" review
 git rm -q .github/protected-paths; git commit -qm drop; git update-ref refs/remotes/origin/main HEAD; echo b >>flutter/lib/cardio/cardio_screen.dart; expect "no list anywhere needs review" review
 "$gate" --base nope >/dev/null 2>&1; [ $? -eq 1 ] && echo "ok   an unknown base needs review" || { echo "FAIL an unknown base"; fails=$((fails + 1)); }
