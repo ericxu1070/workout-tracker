@@ -17,6 +17,7 @@ import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'account_tab.dart' show LatestPhoto, TileOutline;
+import 'align.dart';
 import 'framing.dart';
 import 'linked_shelf.dart';
 import 'progress_camera.dart';
@@ -93,6 +94,29 @@ final class PhotoAlbum with ChangeNotifier {
     } on Object {
       _frames.clear();
     }
+    try {
+      for (final MapEntry(:key, :value)
+          in (json['anchors'] as Map<String, Object?>? ?? {}).entries) {
+        if (value case [
+          final num x1,
+          final num y1,
+          final num x2,
+          final num y2,
+        ]) {
+          _anchors[key] = (
+            Offset(x1.toDouble(), y1.toDouble()),
+            Offset(x2.toDouble(), y2.toDouble()),
+          );
+        }
+      }
+      _references.addAll([
+        for (final r in json['references'] as List<Object?>? ?? [])
+          r! as String,
+      ]);
+    } on Object {
+      _anchors.clear();
+      _references.clear();
+    }
   }
 
   static const version = 2;
@@ -102,6 +126,8 @@ final class PhotoAlbum with ChangeNotifier {
   final _groups = <PhotoGroup>[];
   final _of = <String, int>{};
   final _frames = <String, Framing>{};
+  final _anchors = <String, Anchors>{};
+  final _references = <String>{};
   var _version = version;
   var _renaming = false;
 
@@ -156,10 +182,14 @@ final class PhotoAlbum with ChangeNotifier {
         for (final f in shelf.shown.listSync(recursive: true))
           if (f is File) _name(f),
     };
-    final before = _frames.length + _of.length;
+    int count() =>
+        _frames.length + _of.length + _anchors.length + _references.length;
+    final before = count();
     _frames.removeWhere((k, _) => !keep.contains(k));
     _of.removeWhere((k, _) => !keep.contains(k));
-    if (_frames.length + _of.length != before) _save();
+    _anchors.removeWhere((k, _) => !keep.contains(k));
+    _references.removeWhere((k) => !keep.contains(k));
+    if (count() != before) _save();
   }
 
   int get _next => _groups.fold(0, (m, g) => math.max(m, g.id)) + 1;
@@ -210,6 +240,41 @@ final class PhotoAlbum with ChangeNotifier {
     }
     _save();
     notifyListeners();
+  }
+
+  /// The two points set on [photo] to align it in the timelapse, or null
+  /// when it shows as it is (ADR 111).
+  Anchors? anchors(File photo) => _anchors[_name(photo)];
+
+  /// Keeps [to] as [photo]'s points, or with null leaves it unaligned; the
+  /// photo itself stays as it is.
+  void anchor(File photo, Anchors? to) {
+    if (to == null) {
+      _anchors.remove(_name(photo));
+    } else {
+      _anchors[_name(photo)] = to;
+    }
+    _save();
+  }
+
+  /// The photo of [shots] the others align to: the one made the reference
+  /// with points, else the first with points.
+  File? reference(List<Meal> shots) {
+    final placed = [
+      for (final s in shots)
+        if (_anchors.containsKey(_name(s.file))) s.file,
+    ];
+    return placed.where((f) => _references.contains(_name(f))).firstOrNull ??
+        placed.firstOrNull;
+  }
+
+  /// Makes [photo] the one the rest of [shots] align to.
+  void makeReference(List<Meal> shots, File photo) {
+    for (final s in shots) {
+      _references.remove(_name(s.file));
+    }
+    _references.add(_name(photo));
+    _save();
   }
 
   /// What [group]'s tile shows: its chosen thumbnail, else its newest
@@ -367,6 +432,8 @@ final class PhotoAlbum with ChangeNotifier {
     for (final f in [for (final s in shots) ...s.photos]) {
       _frames.remove(_name(f));
       _of.remove(_name(f));
+      _anchors.remove(_name(f));
+      _references.remove(_name(f));
     }
     _save();
   }
@@ -392,6 +459,11 @@ final class PhotoAlbum with ChangeNotifier {
             for (final MapEntry(:key, :value) in _frames.entries)
               key: [value.x, value.y, value.zoom],
           },
+          'anchors': {
+            for (final MapEntry(:key, value: (a, b)) in _anchors.entries)
+              key: [a.dx, a.dy, b.dx, b.dy],
+          },
+          'references': [..._references],
         }),
         flush: true,
       );
@@ -455,6 +527,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   var _shooting = false;
   var _forThumbnail = false;
   var _playing = false;
+  var _aligning = false;
   String? _note;
   var _noteBad = false;
   List<Meal>? _deleted;
@@ -747,6 +820,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _shooting ||
       _playing;
 
+  List<Meal> get _lapse => [
+    for (final s in _shots.reversed)
+      if (!_album.missing(s.file)) s,
+  ];
+
   void _back() {
     if (_picked == null &&
         _selected == null &&
@@ -763,6 +841,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
       } else if (_shooting) {
         _shooting = false;
         _forThumbnail = false;
+      } else if (_aligning) {
+        _aligning = false;
       } else if (_playing) {
         _playing = false;
       } else if (_comparing) {
@@ -820,18 +900,28 @@ class _ProgressScreenState extends State<ProgressScreen> {
           if (_comparing)
             if (_picked case [final a, final b])
               Positioned.fill(child: _compare(context, a, b, today)),
-          if (_playing)
+          if (_playing) ...[
             Positioned.fill(
               child: TimelapseView(
-                shots: [
-                  for (final s in _shots.reversed)
-                    if (!_album.missing(s.file)) s,
-                ],
+                shots: _lapse,
                 dateOf: (s) => Fmt.shortDate(s.at.date, today),
                 save: widget.saveVideo,
                 onBack: _back,
+                anchors: _album.anchors,
+                reference: _album.reference(_lapse),
+                onAlign: () => setState(() => _aligning = true),
               ),
             ),
+            if (_aligning)
+              Positioned.fill(
+                child: AlignEditor(
+                  album: _album,
+                  shots: _lapse,
+                  dateOf: (s) => Fmt.shortDate(s.at.date, today),
+                  onClose: _back,
+                ),
+              ),
+          ],
           if (_shooting)
             if (widget.lens case final lens?)
               Positioned.fill(

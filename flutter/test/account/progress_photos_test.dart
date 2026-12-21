@@ -210,6 +210,8 @@ void main() {
         'categories': <Object?>[],
         'photos': <String, Object?>{},
         'frames': <String, Object?>{},
+        'anchors': <String, Object?>{},
+        'references': <Object?>[],
       },
     );
     final back = album.create('Back');

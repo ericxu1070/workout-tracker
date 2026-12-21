@@ -95,14 +95,25 @@ object Timelapse {
         return Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(turn) }, true)
     }
 
-    /** Draws frame [f] onto [canvas]: [photo] gives each photo by its place, [dates] each date. */
-    fun draw(canvas: Canvas, photo: (Int) -> Bitmap, dates: List<String>, f: Frame) {
+    /**
+     * Draws frame [f] onto [canvas]: [photo] gives each photo by its place, [dates] each date, and [aligns] how each photo moves to line up
+     * with the reference (ADR 111), as [a, b, dx, dy] in frame widths, or null where it shows as it is; black where a moved photo leaves the frame.
+     */
+    fun draw(canvas: Canvas, photo: (Int) -> Bitmap, dates: List<String>, f: Frame, aligns: List<List<Float>?>? = null) {
         canvas.drawColor(Color.BLACK)
         val box = Rect(0, 0, WIDTH, PHOTO_HEIGHT)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-        if (f.alpha < 1f) photo(f.under).let { canvas.drawBitmap(it, crop(it.width, it.height), box, paint) }
+        fun put(i: Int) {
+            val it = photo(i)
+            canvas.save()
+            canvas.clipRect(box)
+            aligns?.getOrNull(i)?.let { (a, b, dx, dy) -> canvas.concat(Matrix().apply { setValues(floatArrayOf(a, -b, dx * WIDTH, b, a, dy * WIDTH, 0f, 0f, 1f)) }) }
+            canvas.drawBitmap(it, crop(it.width, it.height), box, paint)
+            canvas.restore()
+        }
+        if (f.alpha < 1f) put(f.under)
         paint.alpha = Math.round(f.alpha * 255)
-        photo(f.over).let { canvas.drawBitmap(it, crop(it.width, it.height), box, paint) }
+        put(f.over)
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textSize = 44f
@@ -112,8 +123,8 @@ object Timelapse {
         canvas.drawText(dates[f.over], WIDTH / 2f, HEIGHT - DATE_BAND / 2f + 16f, text)
     }
 
-    /** Encodes [photos], oldest first, with [dates], each held [slotMs] and crossfading in when [fade], into the mp4 [out]. */
-    fun encode(photos: List<File>, dates: List<String>, slotMs: Int, fade: Boolean, out: File) {
+    /** Encodes [photos], oldest first, with [dates], each held [slotMs], crossfading in when [fade] and moved by [aligns] as [draw] moves it, into the mp4 [out]. */
+    fun encode(photos: List<File>, dates: List<String>, slotMs: Int, fade: Boolean, out: File, aligns: List<List<Float>?>? = null) {
         require(photos.isNotEmpty() && photos.size == dates.size)
         val held = mutableMapOf<Int, Bitmap>()
         fun photo(i: Int) = held.getOrPut(i) {
@@ -151,7 +162,7 @@ object Timelapse {
                         if (next == total) {
                             codec.queueInputBuffer(index, 0, 0, at, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                         } else {
-                            draw(canvas, ::photo, dates, frame(next, slot, fade))
+                            draw(canvas, ::photo, dates, frame(next, slot, fade), aligns)
                             frame.getPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT)
                             val image = codec.getInputImage(index)!!
                             val (y, u, v) = yuv(pixels, WIDTH, HEIGHT)

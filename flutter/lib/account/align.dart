@@ -1,0 +1,384 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
+
+import '../food/food_log.dart';
+import '../ui/components.dart';
+import '../ui/theme.dart';
+import 'progress_camera.dart' show progressAspect;
+import 'progress_photos.dart' show PhotoAlbum;
+
+/// Two points on a photo, each from 0 to 1 across its width and down its
+/// height, upright as it shows (ADR 111).
+typedef Anchors = (Offset, Offset);
+
+/// A turn, a uniform scale and a shift: it takes a point p to
+/// (a p.x - b p.y + dx, b p.x + a p.y + dy).
+typedef Similarity = ({double a, double b, double dx, double dy});
+
+/// Where [s] takes [p].
+Offset place(Similarity s, Offset p) =>
+    Offset(s.a * p.dx - s.b * p.dy + s.dx, s.b * p.dx + s.a * p.dy + s.dy);
+
+/// The similarity that takes [from]'s first point to [to]'s first and its
+/// second to [to]'s second; null when [from]'s points all but meet.
+Similarity? similarity(Anchors from, Anchors to) {
+  final (p1, p2) = from;
+  final (q1, q2) = to;
+  final d = p2 - p1;
+  final e = q2 - q1;
+  final n = d.distanceSquared;
+  if (n < 1e-6) return null;
+  final a = (e.dx * d.dx + e.dy * d.dy) / n;
+  final b = (e.dy * d.dx - e.dx * d.dy) / n;
+  return (
+    a: a,
+    b: b,
+    dx: q1.dx - (a * p1.dx - b * p1.dy),
+    dy: q1.dy - (b * p1.dx + a * p1.dy),
+  );
+}
+
+/// The timelapse frame, one wide, in the units [alignment] works in.
+const alignFrame = Size(1, 1 / progressAspect);
+
+/// Where a photo of [image]'s size sits when it fills [box], centered and
+/// cropped, as the timelapse shows it.
+Rect cover(Size box, Size image) {
+  final s = [
+    box.width / image.width,
+    box.height / image.height,
+  ].reduce((a, b) => a > b ? a : b);
+  final w = image.width * s;
+  final h = image.height * s;
+  return Rect.fromLTWH((box.width - w) / 2, (box.height - h) / 2, w, h);
+}
+
+/// Where the point [p] of a photo of [image]'s size shows in [box].
+Offset onFrame(Size box, Size image, Offset p) {
+  final r = cover(box, image);
+  return r.topLeft + Offset(p.dx * r.width, p.dy * r.height);
+}
+
+/// The point of a photo of [image]'s size that shows at [at] in [box].
+Offset onPhoto(Size box, Size image, Offset at) {
+  final r = cover(box, image);
+  return Offset((at.dx - r.left) / r.width, (at.dy - r.top) / r.height);
+}
+
+/// How a photo of [image]'s size with [points] moves in the [alignFrame]
+/// so they land where the reference's [ref] show; null when its points all
+/// but meet.
+Similarity? alignment(Size image, Anchors points, Size refImage, Anchors ref) {
+  Anchors shown(Size s, Anchors p) =>
+      (onFrame(alignFrame, s, p.$1), onFrame(alignFrame, s, p.$2));
+  return similarity(shown(image, points), shown(refImage, ref));
+}
+
+/// [s], worked out in the [alignFrame], for a frame [width] across.
+Matrix4 alignMatrix(Similarity s, double width) => Matrix4(
+  s.a,
+  s.b,
+  0,
+  0,
+  -s.b,
+  s.a,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  s.dx * width,
+  s.dy * width,
+  0,
+  1,
+);
+
+final _sizes = <String, Future<Size>>{};
+final _known = <String, Size>{};
+
+/// [photo]'s size, upright as it shows; read once.
+Future<Size> photoSize(File photo) => _sizes[photo.path] ??= () async {
+  final codec = await ui.instantiateImageCodec(await photo.readAsBytes());
+  final image = (await codec.getNextFrame()).image;
+  final size = Size(image.width.toDouble(), image.height.toDouble());
+  image.dispose();
+  codec.dispose();
+  return _known[photo.path] = size;
+}();
+
+/// [photo]'s size once [photoSize] has read it, else null.
+Size? knownSize(File photo) => _known[photo.path];
+
+/// Where each points marker starts on a photo no earlier one has placed.
+const startAnchors = (Offset(0.5, 0.35), Offset(0.5, 0.65));
+
+/// Steps through [shots], oldest first, for the user to set two points on
+/// each, with the reference photo as a ghost over it: Next and Back keep
+/// the points, Skip leaves the photo unaligned, Done keeps them and closes,
+/// and "Align to this photo" makes the photo the reference.
+class AlignEditor extends StatefulWidget {
+  const AlignEditor({
+    super.key,
+    required this.album,
+    required this.shots,
+    required this.dateOf,
+    required this.onClose,
+  });
+
+  final PhotoAlbum album;
+
+  /// Oldest first.
+  final List<Meal> shots;
+  final String Function(Meal shot) dateOf;
+  final VoidCallback onClose;
+
+  @override
+  State<AlignEditor> createState() => _AlignEditorState();
+}
+
+class _AlignEditorState extends State<AlignEditor> {
+  var _at = 0;
+  late Anchors _points = _start(0, startAnchors);
+  Size? _size;
+
+  File get _file => widget.shots[_at].file;
+
+  Anchors _start(int i, Anchors before) =>
+      widget.album.anchors(widget.shots[i].file) ?? before;
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  void _read() {
+    final file = _file;
+    _size = knownSize(file);
+    if (_size != null) return;
+    photoSize(file).then((s) {
+      if (mounted && file.path == _file.path) setState(() => _size = s);
+    }, onError: (_) {});
+  }
+
+  void _go(int to, {bool keep = true}) {
+    widget.album.anchor(_file, keep ? _points : null);
+    if (to >= widget.shots.length) return widget.onClose();
+    setState(() {
+      _at = to;
+      _points = _start(to, _points);
+    });
+    _read();
+  }
+
+  void _move(int which, Offset to) => setState(
+    () => _points = which == 1 ? (to, _points.$2) : (_points.$1, to),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final pad = MediaQuery.paddingOf(context);
+    final shot = widget.shots[_at];
+    final ref = widget.album.reference(widget.shots);
+    final last = _at == widget.shots.length - 1;
+    Widget photo(File f) => Image.file(
+      f,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+    );
+    return ColoredBox(
+      color: p.bg,
+      child: Padding(
+        padding: EdgeInsets.only(top: pad.top),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+              child: NavRow(onBack: widget.onClose),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+              child: FitTxt('Align', TextStyles.largeTitle),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.lg,
+                Space.xs,
+                Space.lg,
+                0,
+              ),
+              child: Txt(
+                '${widget.dateOf(shot)}, ${_at + 1} of ${widget.shots.length}'
+                '${ref?.path == shot.file.path ? ', the reference' : ''}',
+                TextStyles.tabularOf(TextStyles.footnote),
+                color: p.fg2,
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(Space.lg),
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: progressAspect,
+                    child: LayoutBuilder(
+                      builder: (context, c) {
+                        final box = c.biggest;
+                        final size = _size;
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned.fill(
+                              child: Semantics(
+                                label: 'Progress photo, ${widget.dateOf(shot)}',
+                                image: true,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(Radii.lg),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      photo(shot.file),
+                                      if (ref != null &&
+                                          ref.path != shot.file.path)
+                                        Opacity(
+                                          opacity: 0.5,
+                                          child: photo(ref),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (size != null)
+                              for (final which in [1, 2])
+                                _Marker(
+                                  which,
+                                  box,
+                                  size,
+                                  which == 1 ? _points.$1 : _points.$2,
+                                  (to) => _move(which, to),
+                                ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+              child: PillButton(
+                'Align to this photo',
+                () => setState(() {
+                  widget.album.anchor(shot.file, _points);
+                  widget.album.makeReference(widget.shots, shot.file);
+                }),
+                enabled: ref?.path != shot.file.path,
+              ),
+            ),
+            BottomBar(
+              children: [
+                PillButton('Back', () => _go(_at - 1), enabled: _at > 0),
+                PillButton('Skip', () => _go(_at + 1, keep: false)),
+                PillButton(
+                  last ? 'Done' : 'Next',
+                  () => _go(_at + 1),
+                  primary: true,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Point [which] at [at] on a photo of [image]'s size filling [box]: a drag
+/// moves it, as do its screen-reader actions, never off the frame.
+class _Marker extends StatelessWidget {
+  const _Marker(this.which, this.box, this.image, this.at, this.onMove);
+
+  final int which;
+  final Size box;
+  final Size image;
+  final Offset at;
+  final ValueChanged<Offset> onMove;
+
+  Offset get _shown => onFrame(box, image, at);
+
+  void _by(Offset d) {
+    final to = _shown + d;
+    onMove(
+      onPhoto(
+        box,
+        image,
+        Offset(to.dx.clamp(0, box.width), to.dy.clamp(0, box.height)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final shown = _shown;
+    final step = box.shortestSide / 20;
+    const half = Sizes.touchTarget / 2;
+    final dot = Sizes.sliderKnob;
+    return Positioned(
+      left: shown.dx - half,
+      top: shown.dy - half,
+      width: Sizes.touchTarget,
+      height: Sizes.touchTarget,
+      child: Semantics(
+        container: true,
+        label: 'Point $which',
+        customSemanticsActions: {
+          if (shown.dy > 0)
+            CustomSemanticsAction(label: 'Move Point $which up'): () =>
+                _by(Offset(0, -step)),
+          if (shown.dy < box.height)
+            CustomSemanticsAction(label: 'Move Point $which down'): () =>
+                _by(Offset(0, step)),
+          if (shown.dx > 0)
+            CustomSemanticsAction(label: 'Move Point $which left'): () =>
+                _by(Offset(-step, 0)),
+          if (shown.dx < box.width)
+            CustomSemanticsAction(label: 'Move Point $which right'): () =>
+                _by(Offset(step, 0)),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onPanUpdate: (d) => _by(d.delta),
+          child: Center(
+            child: Container(
+              width: dot,
+              height: dot,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: which == 1 ? p.accent : p.bg,
+                border: Border.all(color: p.accent, width: Sizes.focusRing),
+              ),
+              child: ExcludeSemantics(
+                child: Txt(
+                  '$which',
+                  TextStyles.footnote,
+                  color: which == 1 ? p.onAccent : p.accent,
+                  fixed: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
