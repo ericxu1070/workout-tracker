@@ -331,10 +331,25 @@ final class PhotoAlbum with ChangeNotifier {
     _save();
   }
 
-  /// Deletes [shot], and with it its framing and group.
-  Future<bool> remove(Meal shot) async {
-    final gone = await photos.delete(shot);
-    if (gone) _forget([shot]);
+  /// Moves [shots] into [group], or with null out of every group.
+  Future<bool> moveTo(List<Meal> shots, int? group) async {
+    final to = _folder(group);
+    final moving = [
+      for (final s in shots)
+        if (_folderOf(s) != to) s,
+    ];
+    final moved = moving.isEmpty || await photos.move(moving, to);
+    for (final f in [for (final s in shots) ...s.photos]) {
+      _of.remove(_name(f));
+    }
+    _save();
+    return moved;
+  }
+
+  /// Deletes [shots], and with them their framings and groups.
+  Future<bool> remove(List<Meal> shots) async {
+    final gone = await photos.deleteAll(shots);
+    if (gone) _forget(shots);
     return gone;
   }
 
@@ -430,17 +445,19 @@ class _ProgressScreenState extends State<ProgressScreen> {
   var _adding = false;
   var _editing = false;
   var _thumbing = false;
-  ({int? id, String name})? _naming;
+  ({int? id, String name, List<Meal>? shots})? _naming;
   int? _viewing;
   Framing? _framing;
   List<Meal>? _picked;
+  List<Meal>? _selected;
+  var _moving = false;
   var _comparing = false;
   var _shooting = false;
   var _forThumbnail = false;
   var _playing = false;
   String? _note;
   var _noteBad = false;
-  Meal? _deleted;
+  List<Meal>? _deleted;
   Timer? _undoTimer;
   var _pages = PageController();
 
@@ -476,7 +493,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   List<Meal> _list() => [
     for (final s in _album.of(_group).reversed)
-      if (s != _deleted) s,
+      if (!(_deleted?.contains(s) ?? false)) s,
   ];
 
   String? get _groupName => switch (_group) {
@@ -488,10 +505,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _group = id;
     _shots = _list();
     _picked = null;
+    _selected = null;
     _note = null;
   });
 
-  Future<void> _saveName(({int? id, String name}) n) async {
+  Future<void> _saveName(({int? id, String name, List<Meal>? shots}) n) async {
     setState(() => _naming = null);
     if (n.id case final id?) {
       if (!await _album.rename(id, n.name) && mounted) {
@@ -499,6 +517,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       }
     } else {
       final made = _album.create(n.name);
+      if (n.shots case final shots?) return _moveTo(shots, made.id);
       if (!_editing) return _openGroup(made.id);
     }
     if (mounted) setState(() => _shots = _list());
@@ -638,11 +657,26 @@ class _ProgressScreenState extends State<ProgressScreen> {
     if (mounted) setState(() => _shots = _list());
   }
 
-  void _delete(Meal shot) {
+  Future<void> _moveTo(List<Meal> shots, int? group) async {
+    setState(() {
+      _moving = false;
+      _selected = null;
+    });
+    if (!await _album.moveTo(shots, group) && mounted) {
+      _say(
+        shots.length == 1 ? 'Photo not moved.' : 'Photos not moved.',
+        bad: true,
+      );
+    }
+    if (mounted) setState(() => _shots = _list());
+  }
+
+  void _delete(List<Meal> shots) {
     _forget();
     _undoTimer = Timer(const Duration(seconds: 8), _forget);
     setState(() {
-      _deleted = shot;
+      _deleted = shots;
+      _selected = null;
       _shots = _list();
       _framing = null;
       if (_shots.isEmpty) {
@@ -665,10 +699,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
   /// Deletes the photo the undo bar holds back.
   void _forget() {
     _undoTimer?.cancel();
-    final shot = _deleted;
-    if (shot == null) return;
+    final shots = _deleted;
+    if (shots == null) return;
     _deleted = null;
-    unawaited(_album.remove(shot));
+    unawaited(_album.remove(shots));
   }
 
   void _open(int i) {
@@ -692,17 +726,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
         : [picked.last, shot];
   });
 
+  void _select(Meal shot) => setState(() {
+    final selected = _selected ?? [];
+    final left = [
+      for (final s in selected)
+        if (s != shot) s,
+    ];
+    _selected = left.length < selected.length
+        ? (left.isEmpty ? null : left)
+        : [...selected, shot];
+  });
+
   bool get _covered =>
       _editing ||
       _group != null ||
       _viewing != null ||
       _comparing ||
       _picked != null ||
+      _selected != null ||
       _shooting ||
       _playing;
 
   void _back() {
     if (_picked == null &&
+        _selected == null &&
         !_shooting &&
         !_playing &&
         !_comparing &&
@@ -725,18 +772,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
         _note = null;
       } else if (_editing) {
         _editing = false;
+      } else if (_selected != null) {
+        _selected = null;
       } else {
         _picked = null;
       }
     });
   }
 
+  bool _allLinked(List<Meal> shots) =>
+      shots.every((s) => _album.linked(s.file));
+
   Widget _undoBar({required bool viewer}) => UndoBar(
-    _deleted == null || viewer != (_viewing != null)
-        ? null
-        : _album.linked(_deleted!.file)
-        ? 'Photo removed'
-        : 'Photo deleted',
+    switch (_deleted) {
+      final d? when viewer == (_viewing != null) =>
+        '${d.length == 1 ? 'Photo' : '${d.length} photos'} '
+            '${_allLinked(d) ? 'removed' : 'deleted'}',
+      _ => null,
+    },
     _undo,
     onDismiss: _forget,
   );
@@ -746,10 +799,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final today = widget.now().date;
     final name = _groupName;
     return PopScope(
-      canPop: !_covered && !_adding && !_thumbing && _naming == null,
+      canPop:
+          !_covered && !_adding && !_thumbing && !_moving && _naming == null,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (_adding) return setState(() => _adding = false);
+        if (_moving) return setState(() => _moving = false);
         if (_thumbing) return setState(() => _thumbing = false);
         if (_naming != null) return setState(() => _naming = null);
         _back();
@@ -835,7 +890,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   SheetTitle(n.id == null ? 'Add group' : 'Rename group'),
                   NameField(
                     n.name,
-                    (v) => setState(() => _naming = (id: n.id, name: v)),
+                    (v) => setState(
+                      () => _naming = (id: n.id, name: v, shots: n.shots),
+                    ),
                     placeholder: 'Name, e.g. Biceps',
                     max: 24,
                   ),
@@ -855,13 +912,42 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ],
             ),
           ),
+          Positioned.fill(
+            child: Sheet(
+              visible: _moving,
+              onDismiss: () => setState(() => _moving = false),
+              children: [
+                if (_selected case final shots? when _moving) ...[
+                  const SheetTitle('Move to group'),
+                  Group(
+                    children: [
+                      for (final (i, (:id, :name)) in _targets().indexed)
+                        GroupRow(
+                          first: i == 0,
+                          onTap: () => _moveTo(shots, id),
+                          children: [
+                            Expanded(child: Txt(name, TextStyles.body)),
+                          ],
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  void _name(int? id, String name) =>
-      setState(() => _naming = (id: id, name: name));
+  List<({int? id, String name})> _targets() => [
+    if (_group != null) (id: null, name: 'Ungrouped'),
+    for (final g in _album.groups)
+      if (g.id != _group) g,
+  ];
+
+  void _name(int? id, String name, [List<Meal>? shots]) =>
+      setState(() => _naming = (id: id, name: name, shots: shots));
 
   Widget _editor(BuildContext context) {
     final groups = _album.groups;
@@ -930,6 +1016,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Widget _grid(BuildContext context, Day today) {
     final p = RepsilonTheme.of(context);
     final picked = _picked;
+    final selected = _selected;
+    final busy = picked != null || selected != null;
     final name = _groupName;
     final top = name == null;
     final groups = _album.groups;
@@ -941,7 +1029,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
           _undoBar(viewer: false),
           if (!_editing)
             BottomBar(
-              children: picked == null
+              children: selected != null
+                  ? [
+                      PillButton(
+                        _allLinked(selected) ? 'Remove' : 'Delete',
+                        () => _delete(selected),
+                        danger: true,
+                        glyph: Glyph.trash,
+                      ),
+                      PillButton(
+                        'Move to group',
+                        () => setState(() => _moving = true),
+                        enabled: _targets().isNotEmpty,
+                      ),
+                      PillButton('New group', () => _name(null, '', selected)),
+                    ]
+                  : picked == null
                   ? [
                       PillButton(
                         'Add photo',
@@ -972,8 +1075,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
       ),
       children: [
         NavRow(
-          onBack: picked == null && !_editing && top ? widget.onBack : _back,
-          trailing: picked == null && top
+          onBack: !busy && !_editing && top ? widget.onBack : _back,
+          trailing: !busy && top
               ? Pressable(
                   onTap: () => setState(() => _editing = !_editing),
                   child: Padding(
@@ -1007,7 +1110,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         if (_editing)
           _editor(context)
         else ...[
-          if (picked == null && top) ...[
+          if (!busy && top) ...[
             if (groups.isNotEmpty) ...[
               _groups(context),
               const SizedBox(height: Space.md),
@@ -1019,7 +1122,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               const SizedBox(height: Space.md),
             ],
           ],
-          if (picked == null && !top) ...[
+          if (!busy && !top) ...[
             PillButton(
               'Thumbnail',
               () => setState(() => _thumbing = true),
@@ -1037,7 +1140,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 child: picker.GalleryAccessNote(g, onChanged: _album.load),
               ),
           ] else ...[
-            if (picked == null && _shots.length >= 2) ...[
+            if (!busy && _shots.length >= 2) ...[
               PillButton(
                 'Play timelapse',
                 () => setState(() => _playing = true),
@@ -1045,13 +1148,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ),
               const SizedBox(height: Space.lg),
             ],
-            if (picked != null)
+            if (busy)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.md),
-                child: Txt(switch (picked.length) {
-                  0 => 'Pick two photos to compare.',
-                  1 => 'Pick one more.',
-                  _ => 'Ready to compare.',
+                child: Txt(switch ((picked?.length, selected?.length)) {
+                  (0, _) => 'Pick two photos to compare.',
+                  (1, _) => 'Pick one more.',
+                  (_?, _) => 'Ready to compare.',
+                  (_, final n) => '$n selected',
                 }, TextStyles.headline),
               ),
             LayoutBuilder(
@@ -1071,8 +1175,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           shot,
                           Fmt.shortDate(shot.at.date, today),
                           framing: _album.framing(shot.file),
-                          picked: picked?.contains(shot),
-                          onTap: () => picked == null ? _open(i) : _pick(shot),
+                          picked:
+                              picked?.contains(shot) ??
+                              selected?.contains(shot),
+                          onTap: () => picked != null
+                              ? _pick(shot)
+                              : selected != null
+                              ? _select(shot)
+                              : _open(i),
+                          onLongPress: picked == null
+                              ? () => _select(shot)
+                              : null,
                         ),
                       ),
                   ],
@@ -1172,7 +1285,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   ),
                 PillButton(
                   _album.linked(shot.file) ? 'Remove' : 'Delete',
-                  () => _delete(shot),
+                  () => _delete([shot]),
                   danger: true,
                   glyph: Glyph.trash,
                 ),
@@ -1292,21 +1405,24 @@ class _Tile extends StatelessWidget {
     required this.framing,
     required this.picked,
     required this.onTap,
+    this.onLongPress,
   });
 
   final Meal shot;
   final String date;
   final Framing framing;
 
-  /// Null outside Compare's picking.
+  /// Null outside Compare's picking and selection.
   final bool? picked;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     return Pressable(
       onTap: onTap,
+      onLongPress: onLongPress,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
       ),

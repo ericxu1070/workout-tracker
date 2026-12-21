@@ -20,7 +20,7 @@ After trying the Wave 9 build, Eric wrote on "Progress photos in your own catego
 
 ## Consequences
 
-- Eric's own photos, all in "Body" before this, show as a "Body" tile, not ungrouped. A photo cannot be moved between groups or out of one; that was not asked for.
+- Eric's own photos, all in "Body" before this, show as a "Body" tile, not ungrouped. Selected photos move between groups, or out of one, with Move to group (`PhotoAlbum.moveTo`).
 - A chosen thumbnail is a second copy of that picture in the gallery, in the group's folder, named `thumbnail.jpg`. A gallery app shows it in that album.
 - A reinstall that restores an old `categories.json` (auto-backup) before gallery access is granted may drop "Body" while its photos are hidden; it comes back as a group from its folder once they show, at the end of the order. No photo is lost.
 
