@@ -11,7 +11,8 @@ import 'package:repsilon/account/framing.dart';
 import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/account/linked_shelf.dart';
 import 'package:repsilon/food/food_log.dart' show DirShelf, FoodLog;
-import 'package:repsilon/food/gallery.dart' show GalleryAccess, GalleryShelf;
+import 'package:repsilon/food/gallery.dart'
+    show GalleryAccess, GalleryShelf, folderName;
 import 'package:repsilon/ui/components.dart' show VisualTile, widestWord;
 import 'package:repsilon/ui/theme.dart' show TextStyles;
 
@@ -482,6 +483,28 @@ void main() {
           as Map<String, Object?>)['frames'],
       <String, Object?>{},
     );
+  });
+
+  test('a move that fails keeps a loose photo in its group', () async {
+    final shelf = Shelf().seeded();
+    final album = shelf.album;
+    final legs = album.create('Legs');
+    final arms = album.create('Arms');
+    final newest = album.of(null).last;
+    album.file.writeAsStringSync(
+      jsonEncode({
+        ...jsonDecode(album.file.readAsStringSync()) as Map<String, Object?>,
+        'photos': {newest.file.uri.pathSegments.last: legs.id},
+      }),
+    );
+    final again = shelf.album;
+    expect(again.of(legs.id), [newest]);
+    File('${shelf.folder.path}/${folderName(arms.name)}').writeAsStringSync('');
+
+    expect(await again.moveTo([newest], arms.id), isFalse);
+    expect(again.of(legs.id), [newest]);
+    expect(shelf.album.of(legs.id), [newest]);
+    expect(shelf.album.of(null), hasLength(2));
   });
 
   test('a framing and a loose photo\'s group outlast a listing that comes '
