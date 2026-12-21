@@ -1,4 +1,4 @@
-# 111. A tested max is a single at RPE 10 or marked as a max attempt
+# 112. A tested max is a single at RPE 10 or marked as a max attempt
 
 Status: Accepted (Eric, 2026-12-20). Fixes issue #221.
 
