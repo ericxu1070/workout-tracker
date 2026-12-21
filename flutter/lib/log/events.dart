@@ -335,6 +335,7 @@ final class SetLogged extends Event {
     this.right,
     this.seconds,
     this.targetSeconds,
+    this.maxAttempt = false,
   });
 
   final String sessionId;
@@ -357,6 +358,12 @@ final class SetLogged extends Event {
   final int? right;
   final int? seconds;
   final int? targetSeconds;
+  final bool maxAttempt;
+
+  /// A single that tests a max: lifted once with weight, at RPE 10 or marked
+  /// as a max attempt (ADR 111).
+  bool get testedSingle =>
+      actualReps == 1 && weight > 0 && (rpe == 10 || maxAttempt);
 
   SetLogged copyWith({
     String? exercise,
@@ -391,6 +398,7 @@ final class SetLogged extends Event {
     right: right ?? this.right,
     seconds: seconds ?? this.seconds,
     targetSeconds: targetSeconds ?? this.targetSeconds,
+    maxAttempt: maxAttempt,
   );
 
   @override
@@ -419,6 +427,7 @@ final class SetLogged extends Event {
     ('right', right),
     ('seconds', seconds),
     ('target_seconds', targetSeconds),
+    ('max_attempt', maxAttempt ? true : null),
   ];
 }
 
@@ -1130,6 +1139,7 @@ Event _decodeEvent(_Fields f, String type) => switch (type) {
     right: f.int32OrNull('right'),
     seconds: f.int32OrNull('seconds'),
     targetSeconds: f.int32OrNull('target_seconds'),
+    maxAttempt: f.booleanOr('max_attempt', false),
   ),
   'exercise_swap' => ExerciseSwap(
     sessionId: f.str('session_id'),

@@ -50,7 +50,7 @@ Rated? rated(ExerciseLog log) {
       xs.isEmpty ? null : xs.reduce((a, b) => a > b ? a : b);
   final single = most([
     for (final x in done)
-      if (x.actualReps == 1 && x.weight > 0) x.weight,
+      if (x.testedSingle) x.weight,
   ]);
   final estimate = most([
     for (final x in done)

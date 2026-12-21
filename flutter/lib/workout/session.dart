@@ -120,6 +120,7 @@ typedef OnLog = void Function(
   int reps,
   double? rpe,
   int? right,
+  bool maxAttempt,
 );
 
 /// A workout in progress: its day, the minutes since it started, and a block
@@ -706,8 +707,8 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                 hold: hold,
                 rightTucked: right,
                 timerTucked: timers,
-                onLog: (w, r, rpe, side) =>
-                    widget.onLog(ex, i, w, r, rpe, side),
+                onLog: (w, r, rpe, side, max) =>
+                    widget.onLog(ex, i, w, r, rpe, side, max),
                 onClear: () => widget.onClear(ex, i),
                 best: switch (_past) {
                   final past? => bestSoFar(
@@ -891,7 +892,14 @@ class SetRow extends StatefulWidget {
   final Plates? plates;
   final int? plateWeight;
   final Cols cols;
-  final void Function(int weight, int reps, double? rpe, int? right) onLog;
+  final void Function(
+    int weight,
+    int reps,
+    double? rpe,
+    int? right,
+    bool maxAttempt,
+  )
+  onLog;
   final VoidCallback onClear;
 
   /// The weight typed in this set's box, or null when it is cleared.
@@ -925,6 +933,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   late String _r;
   late String _rr;
   late String _e;
+  late bool _max;
   final _weightFocus = FocusNode();
   late final _ticker = createTicker(_tick);
   bool _timingRight = false;
@@ -951,6 +960,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     _r = _initR();
     _rr = _initRr();
     _e = _initE();
+    _max = _logged?.maxAttempt ?? false;
   }
 
   @override
@@ -961,6 +971,9 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     if ((was?.left ?? was?.count) != _loggedLeft) _r = _initR();
     if (was?.right != _logged?.right) _rr = _initRr();
     if (was?.rpe != _logged?.rpe) _e = _initE();
+    if (was?.maxAttempt != _logged?.maxAttempt) {
+      _max = _logged?.maxAttempt ?? false;
+    }
   }
 
   @override
@@ -1013,10 +1026,11 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     if (wt != l.weight ||
         rp != _loggedLeft ||
         _right() != l.right ||
-        _rpe() != l.rpe) {
+        _rpe() != l.rpe ||
+        _max != l.maxAttempt) {
       Haptics.mediumImpact();
     }
-    widget.onLog(wt, rp, _rpe(), _right());
+    widget.onLog(wt, rp, _rpe(), _right(), _max);
   }
 
   void _check() {
@@ -1038,7 +1052,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       };
       if (record) _celebrate(wt, reps, right);
       Haptics.mediumImpact();
-      widget.onLog(wt, reps, _rpe(), right);
+      widget.onLog(wt, reps, _rpe(), right, _max);
     }
   }
 
@@ -1268,6 +1282,26 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                 ]),
               if (twoTimers && w.timerTucked) under([timer(true)]),
               if (w.current && logged == null) ?_nudges(context, name),
+              if (!w.hold && !w.kept && _reps() == 1)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    spacing: Space.md,
+                    children: [
+                      Flexible(
+                        child: Txt(
+                          'Max attempt',
+                          TextStyles.subhead,
+                          color: p.fg2,
+                        ),
+                      ),
+                      Toggle(_max, '$name max attempt', (on) {
+                        setState(() => _max = on);
+                        _commit();
+                      }),
+                    ],
+                  ),
+                ),
               if (w.rpeTucked && (w.rpeShown || logged?.rpe != null))
                 Row(
                   children: [

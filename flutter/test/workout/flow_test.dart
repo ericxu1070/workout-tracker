@@ -189,6 +189,21 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a single can be marked a max attempt, and only a single', (
+    tester,
+  ) async {
+    final h = gzclp();
+    await open(tester, h);
+    await start(tester, h);
+    expect(find.bySemanticsLabel('Squat set 1 max attempt'), findsNothing);
+    await type(tester, 'Squat set 1 reps', '1');
+    await tapLabel(tester, 'Squat set 1 max attempt');
+    await tapWrite(tester, 'Log Squat set 1');
+    expect(h.batches.last.single, contains('"actual_reps":1'));
+    expect(h.batches.last.single, contains('"max_attempt":true'));
+    await close(tester);
+  });
+
   testWidgets('a failed last T1 stage asks for a new 5RM and resets', (
     tester,
   ) async {
