@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/progress_photos.dart';
@@ -42,134 +41,162 @@ Future<void> _play(
 Finder _inView(Finder f) =>
     find.descendant(of: find.byType(TimelapseView), matching: f);
 
-void main() {
-  test('each photo holds its slot and fades in through the first half, '
-      'looping', () {
-    const slot = Duration(milliseconds: 400);
-    expect(timelapseAt(Duration.zero, 3, slot), (0, 1.0));
-    expect(timelapseAt(const Duration(milliseconds: 399), 3, slot), (0, 1.0));
-    expect(timelapseAt(const Duration(milliseconds: 400), 3, slot), (1, 0.0));
-    expect(timelapseAt(const Duration(milliseconds: 500), 3, slot), (1, 0.5));
-    expect(timelapseAt(const Duration(milliseconds: 600), 3, slot), (1, 1.0));
-    expect(timelapseAt(const Duration(milliseconds: 800), 3, slot), (2, 0.0));
-    expect(timelapseAt(const Duration(milliseconds: 1200), 3, slot).$1, 0);
-  });
-
-  testWidgets('Play timelapse shows the photos oldest first, 0.4 s each, '
-      'with the date under each, round and round', (tester) async {
-    final shelf = Shelf().seeded();
-    await _play(tester, shelf, []);
-    expect(find.text('Timelapse'), findsOneWidget);
-    expect(_showing(tester), 'Progress photo, Jan 13');
-    expect(_inView(find.text('Jan 13')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 390));
-    expect(_showing(tester), 'Progress photo, Jan 13');
-    await tester.pump(const Duration(milliseconds: 20));
-    expect(_showing(tester), 'Progress photo, Feb 12');
-    expect(_inView(find.text('Feb 12')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 100));
-    final fading = tester.widget<Opacity>(
+double _topOpacity(WidgetTester tester) => tester
+    .widget<Opacity>(
       find
           .ancestor(
             of: _inView(find.byType(Image)).last,
             matching: find.byType(Opacity),
           )
           .first,
+    )
+    .opacity;
+
+void main() {
+  test('each photo holds its slot and fades in through the first half, '
+      'looping', () {
+    const slot = Duration(milliseconds: 400);
+    Duration ms(int n) => Duration(milliseconds: n);
+    expect(timelapseAt(Duration.zero, 3, slot, true), (0, 1.0));
+    expect(timelapseAt(ms(399), 3, slot, true), (0, 1.0));
+    expect(timelapseAt(ms(400), 3, slot, true), (1, 0.0));
+    expect(timelapseAt(ms(500), 3, slot, true), (1, 0.5));
+    expect(timelapseAt(ms(600), 3, slot, true), (1, 1.0));
+    expect(timelapseAt(ms(800), 3, slot, true), (2, 0.0));
+    expect(timelapseAt(ms(1200), 3, slot, true).$1, 0);
+  });
+
+  test('a hard cut shows each photo whole from the start of its slot', () {
+    const slot = Duration(milliseconds: 400);
+    Duration ms(int n) => Duration(milliseconds: n);
+    expect(timelapseAt(Duration.zero, 3, slot, false), (0, 1.0));
+    expect(timelapseAt(ms(400), 3, slot, false), (1, 1.0));
+    expect(timelapseAt(ms(500), 3, slot, false), (1, 1.0));
+    expect(timelapseAt(ms(800), 3, slot, false), (2, 1.0));
+    expect(timelapseAt(ms(1200), 3, slot, false).$1, 0);
+  });
+
+  test('Slow, Normal and Fast play the whole loop in 10, 5 and 2.5 s, each '
+      'photo held from 0.15 s to 1.6 s', () {
+    expect(
+      [for (final (name, _) in timelapseSpeeds) name],
+      ['Slow', 'Normal', 'Fast'],
     );
-    expect(fading.opacity, closeTo(0.55, 0.05));
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      [
+        for (final (_, loop) in timelapseSpeeds)
+          [
+            for (final n in [2, 10, 60, 200]) timelapseSlot(loop, n),
+          ],
+      ],
+      [
+        [1600, 1000, 170, 150],
+        [1600, 500, 150, 150],
+        [1250, 250, 150, 150],
+      ].map((row) => row.map((ms) => Duration(milliseconds: ms))),
+    );
+  });
+
+  testWidgets('Play timelapse shows the photos oldest first, Normal at '
+      '1.6 s each, with the date under each, round and round', (tester) async {
+    final shelf = Shelf().seeded();
+    await _play(tester, shelf, []);
+    expect(find.text('Timelapse'), findsOneWidget);
+    expect(_showing(tester), 'Progress photo, Jan 13');
+    expect(_inView(find.text('Jan 13')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1590));
+    expect(_showing(tester), 'Progress photo, Jan 13');
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_showing(tester), 'Progress photo, Feb 12');
+    expect(_inView(find.text('Feb 12')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 390));
+    expect(_topOpacity(tester), closeTo(0.5, 0.05));
+    await tester.pump(const Duration(milliseconds: 1200));
     expect(_showing(tester), 'Progress photo, Mar 14');
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 1600));
     expect(_showing(tester), 'Progress photo, Jan 13');
   });
 
-  Future<void> nudge(WidgetTester tester, SemanticsAction a, int times) async {
-    for (var i = 0; i < times; i++) {
-      final node = tester.semantics.find(
-        find.bySemanticsLabel('Timelapse speed'),
-      );
-      node.owner!.performAction(node.id, a);
-      await tester.pump();
-    }
-  }
-
-  testWidgets('the speed is a slider under the timelapse that starts in the '
-      'middle, at 0.4 s each', (tester) async {
+  testWidgets('the speed is Slow, Normal or Fast under the timelapse, from '
+      'Normal, and sets how long each photo holds from where it is', (
+    tester,
+  ) async {
     final shelf = Shelf().seeded();
     await _play(tester, shelf, []);
-    final slider = tester.widget<StepSlider>(find.byType(StepSlider));
-    expect(slider.stop, timelapseStops ~/ 2);
-    expect(slider.from, timelapseStops ~/ 2);
-    final track = tester.getRect(find.byType(StepSlider));
-    final thumb = tester.getRect(find.byType(SliderThumb));
-    expect(thumb.center.dx, closeTo(track.center.dx, 0.5));
-    expect(track.center.dx, closeTo(180, 0.5));
+    final speed = tester.widget<Segmented>(
+      find.widgetWithText(Segmented, 'Normal').first,
+    );
+    expect(speed.options, ['Slow', 'Normal', 'Fast']);
+    expect(speed.selected, 1);
     expect(
-      track.top,
+      tester.getRect(find.byWidget(speed)).top,
       greaterThan(tester.getRect(_inView(find.byType(AspectRatio))).bottom),
     );
-    expect(find.text('0.4 s each'), findsOneWidget);
-    expect(
-      [for (var s = 0; s <= timelapseStops; s++) timelapseSlot(s)],
-      [
-        1600,
-        1131,
-        800,
-        566,
-        400,
-        283,
-        200,
-        141,
-        100,
-      ].map((ms) => Duration(milliseconds: ms)),
-    );
+    expect(find.text('1.6 s each'), findsOneWidget);
+    await tester.tap(find.text('Fast').last, warnIfMissed: false);
+    await tester.pump();
+    expect(find.text('0.83 s each'), findsOneWidget);
+    expect(_showing(tester), 'Progress photo, Jan 13');
+    await tester.pump(const Duration(milliseconds: 840));
+    expect(_showing(tester), 'Progress photo, Feb 12');
+    await tester.tap(find.text('Slow').last, warnIfMissed: false);
+    await tester.pump();
+    expect(find.text('1.6 s each'), findsOneWidget);
+    expect(_showing(tester), 'Progress photo, Feb 12');
+    await tester.pump(const Duration(milliseconds: 1590));
+    expect(_showing(tester), 'Progress photo, Feb 12');
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_showing(tester), 'Progress photo, Mar 14');
   });
 
-  testWidgets('the slider sets how long each photo holds, from where it is', (
+  testWidgets('Hard cut, beside Crossfade, shows each photo whole at once', (
     tester,
   ) async {
     final shelf = Shelf().seeded();
     await _play(tester, shelf, []);
-    await nudge(tester, SemanticsAction.increase, 2);
-    expect(find.text('0.2 s each'), findsOneWidget);
-    expect(_showing(tester), 'Progress photo, Jan 13');
-    await tester.pump(const Duration(milliseconds: 210));
+    final cut = tester.widget<Segmented>(
+      find.widgetWithText(Segmented, 'Crossfade').first,
+    );
+    expect(cut.options, ['Crossfade', 'Hard cut']);
+    expect(cut.selected, 0);
+    await tester.tap(find.text('Hard cut').last, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 1610));
     expect(_showing(tester), 'Progress photo, Feb 12');
-    await nudge(tester, SemanticsAction.decrease, 4);
-    expect(find.text('0.8 s each'), findsOneWidget);
-    expect(_showing(tester), 'Progress photo, Feb 12');
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(_showing(tester), 'Progress photo, Feb 12');
-    await tester.pump(const Duration(milliseconds: 110));
-    expect(_showing(tester), 'Progress photo, Mar 14');
+    expect(_topOpacity(tester), 1.0);
+    expect(_inView(find.byType(Image)), findsOneWidget);
   });
 
-  testWidgets('Save video hands over the photos oldest first with their '
-      'dates and the speed, and says when it is in the gallery', (
-    tester,
-  ) async {
-    final shelf = Shelf().seeded();
-    final saved = <TimelapseVideo>[];
-    await _play(tester, shelf, saved);
-    await tester.tap(find.text('Save video'));
-    await tester.pump();
-    await tester.pump();
-    final v = saved.single;
-    expect(
-      [for (final f in v.photos) f.uri.pathSegments.last],
-      [
-        '20300113T080000-0700.jpg',
-        '20300212T080000-0700.jpg',
-        '20300314T080000-0700.jpg',
-      ],
-    );
-    expect(v.dates, ['Jan 13', 'Feb 12', 'Mar 14']);
-    expect(v.slot, const Duration(milliseconds: 400));
-    expect(find.text('Saved to the gallery.'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Back').last);
-    await tester.pump();
-    expect(find.text('Timelapse'), findsNothing);
-  });
+  for (final (mode, fade) in [('Crossfade', true), ('Hard cut', false)]) {
+    testWidgets('Save video hands over the photos oldest first with their '
+        'dates, the speed and $mode, and says when it is in the gallery', (
+      tester,
+    ) async {
+      final shelf = Shelf().seeded();
+      final saved = <TimelapseVideo>[];
+      await _play(tester, shelf, saved);
+      await tester.tap(find.text(mode).last, warnIfMissed: false);
+      await tester.tap(find.text('Fast').last, warnIfMissed: false);
+      await tester.tap(find.text('Save video'));
+      await tester.pump();
+      await tester.pump();
+      final v = saved.single;
+      expect(
+        [for (final f in v.photos) f.uri.pathSegments.last],
+        [
+          '20300113T080000-0700.jpg',
+          '20300212T080000-0700.jpg',
+          '20300314T080000-0700.jpg',
+        ],
+      );
+      expect(v.dates, ['Jan 13', 'Feb 12', 'Mar 14']);
+      expect(v.slot, const Duration(milliseconds: 830));
+      expect(v.fade, fade);
+      expect(find.text('Saved to the gallery.'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back').last);
+      await tester.pump();
+      expect(find.text('Timelapse'), findsNothing);
+    });
+  }
 
   testWidgets('every photo fills a 3 by 4 frame as the camera guide framed '
       'it, whatever its own shape', (tester) async {

@@ -122,57 +122,40 @@ theorem no_timer_shoots_at_once (c : Cam) (h : c.timer = 0) (hc : c.count = none
     c.step .shutter = (c, 1) := by
   simp [Cam.step, h, hc]
 
-def slotMs (k : ℕ) : ℕ := (Nat.sqrt (40000 * 2 ^ (8 - k)) + 1) / 2
+def speeds : List (String × ℕ) := [("Slow", 10000), ("Normal", 5000), ("Fast", 2500)]
 
-def stops : List ℕ := List.range 9
+def slotMs (loop n : ℕ) : ℕ := 10 * max 15 (min 160 ((2 * (loop / 10) + n) / (2 * n)))
 
-theorem the_stops_hold_from_1600_to_100_ms :
-    stops.map slotMs = [1600, 1131, 800, 566, 400, 283, 200, 141, 100] := by
+theorem every_photo_holds_from_150_to_1600_ms (loop n : ℕ) :
+    150 ≤ slotMs loop n ∧ slotMs loop n ≤ 1600 := by
+  unfold slotMs
+  have h1 := le_max_left 15 (min 160 ((2 * (loop / 10) + n) / (2 * n)))
+  have h2 := max_le (by norm_num : 15 ≤ 160) (min_le_left 160 ((2 * (loop / 10) + n) / (2 * n)))
+  omega
+
+theorem a_longer_loop_never_holds_a_photo_shorter (n : ℕ) {a b : ℕ} (h : a ≤ b) :
+    slotMs a n ≤ slotMs b n := by
+  unfold slotMs
+  have : (2 * (a / 10) + n) / (2 * n) ≤ (2 * (b / 10) + n) / (2 * n) :=
+    Nat.div_le_div_right (by have := Nat.div_le_div_right (c := 10) h; omega)
+  have := max_le_max (le_refl 15) (min_le_min (le_refl 160) this)
+  omega
+
+theorem the_hold_is_the_loop_shared_to_the_nearest_hundredth (loop n : ℕ) (hn : 0 < n) :
+    let q := (2 * (loop / 10) + n) / (2 * n)
+    2 * n * q ≤ 2 * (loop / 10) + n ∧ 2 * (loop / 10) + n < 2 * n * (q + 1) := by
+  intro q
+  constructor
+  · exact Nat.mul_div_le _ _
+  · rw [Nat.mul_comm (2 * n)]
+    exact Nat.lt_mul_of_div_lt (Nat.lt_succ_self _) (by omega)
+
+theorem each_speed_holds_a_photo_at_2_10_60_and_200_photos :
+    speeds.map (fun s => [2, 10, 60, 200].map (slotMs s.2)) =
+      [[1600, 1000, 170, 150], [1600, 500, 150, 150], [1250, 250, 150, 150]] := by
   decide +kernel
-
-theorem slower_left_and_faster_right (k : ℕ) (h : k < 8) : slotMs (k + 1) < slotMs k := by
-  interval_cases k <;> decide +kernel
-
-theorem every_two_stops_halve_the_hold (k : ℕ) (h : k ≤ 6) :
-    (2 * slotMs (k + 2) : ℤ) - slotMs k ∈ ({-1, 0, 1} : Set ℤ) ∧
-      (Even k → 2 * slotMs (k + 2) = slotMs k) := by
-  interval_cases k <;> simp [slotMs, Nat.sqrt] <;> decide +kernel
-
-theorem slotMs_is_the_nearest_ms (k : ℕ) (h : k ≤ 8) :
-    |(slotMs k : ℝ) - 400 * (2 : ℝ) ^ (((4 : ℝ) - k) / 2)| ≤ 1 / 2 := by
-  set n := 40000 * 2 ^ (8 - k) with hn
-  have hv : 2 * (400 * (2 : ℝ) ^ (((4 : ℝ) - k) / 2)) = Real.sqrt n := by
-    rw [hn, Nat.cast_mul, Nat.cast_pow, Real.sqrt_mul (by norm_num),
-      show ((40000 : ℕ) : ℝ) = 200 ^ 2 by norm_num, Real.sqrt_sq (by norm_num),
-      Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-    rw [show (((8 - k : ℕ) : ℝ)) = 8 - k by rw [Nat.cast_sub h]; norm_num]
-    rw [show ((8 : ℝ) - k) * (1 / 2) = 2 + ((4 : ℝ) - k) / 2 by ring,
-      Real.rpow_add (by norm_num)]
-    norm_num
-    ring
-  set s := Nat.sqrt n
-  have h1 : (s : ℝ) ≤ Real.sqrt n := by
-    rw [Real.le_sqrt (by positivity) (by positivity)]
-    exact_mod_cast Nat.sqrt_le' n
-  have h2 : Real.sqrt n < s + 1 := by
-    rw [Real.sqrt_lt' (by positivity)]
-    exact_mod_cast Nat.lt_succ_sqrt' n
-  have hs : slotMs k = (s + 1) / 2 := rfl
-  rw [abs_le, hs]
-  rcases Nat.even_or_odd s with ⟨m, hm⟩ | ⟨m, hm⟩
-  · rw [hm, show (m + m + 1) / 2 = m by omega]
-    have : ((s : ℕ) : ℝ) = 2 * m := by rw [hm]; push_cast; ring
-    constructor <;> linarith
-  · rw [hm, show (2 * m + 1 + 1) / 2 = m + 1 by omega]
-    have : ((s : ℕ) : ℝ) = 2 * m + 1 := by rw [hm]; push_cast; ring
-    push_cast
-    constructor <;> linarith
 
 def centis (ms : ℕ) : ℕ := (ms + 5) / 10
-
-theorem no_two_stops_round_to_the_same_hundredth :
-    (stops.map fun k => centis (slotMs k)).Nodup := by
-  decide +kernel
 
 def seconds (ms : ℕ) : String :=
   let c := centis ms

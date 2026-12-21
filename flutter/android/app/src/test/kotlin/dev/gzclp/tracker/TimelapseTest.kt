@@ -23,12 +23,19 @@ class TimelapseTest {
         assertEquals(6, Timelapse.slotFrames(200))
         assertEquals(24, Timelapse.slotFrames(800))
         assertEquals(36, Timelapse.frames(3, 400))
-        assertEquals(Timelapse.Frame(0, 0, 1f), Timelapse.frame(0, 12))
-        assertEquals(Timelapse.Frame(0, 0, 1f), Timelapse.frame(11, 12))
-        assertEquals(Timelapse.Frame(0, 1, 0f), Timelapse.frame(12, 12))
-        assertEquals(Timelapse.Frame(0, 1, 0.5f), Timelapse.frame(15, 12))
-        assertEquals(Timelapse.Frame(0, 1, 1f), Timelapse.frame(18, 12))
-        assertEquals(Timelapse.Frame(1, 2, 1f), Timelapse.frame(35, 12))
+        assertEquals(Timelapse.Frame(0, 0, 1f), Timelapse.frame(0, 12, true))
+        assertEquals(Timelapse.Frame(0, 0, 1f), Timelapse.frame(11, 12, true))
+        assertEquals(Timelapse.Frame(0, 1, 0f), Timelapse.frame(12, 12, true))
+        assertEquals(Timelapse.Frame(0, 1, 0.5f), Timelapse.frame(15, 12, true))
+        assertEquals(Timelapse.Frame(0, 1, 1f), Timelapse.frame(18, 12, true))
+        assertEquals(Timelapse.Frame(1, 2, 1f), Timelapse.frame(35, 12, true))
+    }
+
+    @Test fun aHardCutShowsEachPhotoWholeFromItsFirstFrame() {
+        assertEquals(Timelapse.Frame(0, 0, 1f), Timelapse.frame(0, 12, false))
+        assertEquals(Timelapse.Frame(0, 1, 1f), Timelapse.frame(12, 12, false))
+        assertEquals(Timelapse.Frame(0, 1, 1f), Timelapse.frame(15, 12, false))
+        assertEquals(Timelapse.Frame(1, 2, 1f), Timelapse.frame(24, 12, false))
     }
 
     @Test fun eachPhotoIsCroppedToTheCamerasThreeByFourFrameAboutItsCenter() {
