@@ -18,21 +18,21 @@ final class Single {
   final int lb;
 }
 
-/// Each workout's heaviest single of [log], oldest first; none for a
+/// Each workout's heaviest tested single of [log], oldest first; none for a
 /// bodyweight move, whose set weight is not its load.
 List<Single> singles(ExerciseLog log) => log.builtins.calisthenics(log.id)
     ? const []
     : [
         for (final (s, sets) in log.sessions)
           if (sets
-                  .where((x) => x.actualReps == 1 && x.weight > 0)
+                  .where((x) => x.testedSingle)
                   .map((x) => x.weight)
                   .fold<int?>(null, (a, b) => a == null || b > a ? b : a)
               case final lb?)
             Single(s.startedAt, lb),
       ];
 
-/// The tested 1RM: the heaviest single logged, on the first day it was lifted.
+/// The tested 1RM: the heaviest tested single, on the first day it was lifted.
 Single? testedMax(ExerciseLog log) => singles(
   log,
 ).fold<Single?>(null, (best, s) => best == null || s.lb > best.lb ? s : best);
@@ -64,8 +64,8 @@ final class Rated {
 }
 
 /// The number [log]'s standing ranks, from its last [standingDays] days: the
-/// higher of its heaviest single and the best estimated 1RM of sets of two
-/// or more.
+/// higher of its heaviest tested single and the best estimated 1RM of sets
+/// of two or more.
 Rated? rated(ExerciseLog log) {
   if (log.bests.isEmpty) return null;
   final from = log.bests.last.at.minusDays(standingDays);
@@ -79,7 +79,7 @@ Rated? rated(ExerciseLog log) {
       xs.fold<int?>(null, (a, b) => a == null || b > a ? b : a);
   final single = most([
     for (final x in done)
-      if (x.actualReps == 1 && x.weight > 0) x.weight,
+      if (x.testedSingle) x.weight,
   ]);
   final estimate = most([
     for (final x in done)

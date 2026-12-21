@@ -147,6 +147,11 @@ List<Widget> standingRows(
   final p = RepsilonTheme.of(context);
   final rated = ratedLifts(state);
   final lifts = {for (final e in rated.entries) e.key: e.value.lb};
+  final untested = untestedLifts(state, rated);
+  final unlogged = [
+    for (final l in NormLift.lifts)
+      if (!lifts.containsKey(l) && !untested.contains(l)) l.label.toLowerCase(),
+  ];
   final total = peer == null ? null : overall(lifts, peer);
   final head = switch ((peer, total)) {
     (null, _) => const EmptyState('No body weight yet'),
@@ -158,8 +163,9 @@ List<Widget> standingRows(
         Padding(
           padding: const EdgeInsets.only(top: Space.xs),
           child: Txt(
-            'Log ${[for (final l in NormLift.lifts)
-              if (!lifts.containsKey(l)) l.label.toLowerCase()].join(' and ')} to rank your total',
+            unlogged.isEmpty
+                ? 'Mark a single as Max attempt (or RPE 10) to count it'
+                : 'Log ${unlogged.join(' and ')} to rank your total',
             TextStyles.subhead,
             color: p.fg2,
           ),
@@ -191,7 +197,10 @@ List<Widget> standingRows(
                     children: [
                       Txt(lift.label, TextStyles.headline),
                       Txt(
-                        rated[lift]?.what ?? 'Not logged yet',
+                        rated[lift]?.what ??
+                            (untested.contains(lift)
+                                ? 'No tested max yet'
+                                : 'Not logged yet'),
                         TextStyles.footnote,
                         color: p.fg2,
                       ),

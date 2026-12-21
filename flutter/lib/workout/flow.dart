@@ -417,6 +417,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     int r,
     double? rpe,
     int? right,
+    bool maxAttempt,
   ) async {
     final before = _state;
     final rest = startsRest(before, (
@@ -435,6 +436,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       rpe: rpe,
       right: right,
       customRest: _rests.custom,
+      maxAttempt: maxAttempt,
     );
     final written = await _emit([
       if (set.isNotEmpty && w != ex.weight && neverLogged(before, ex.id))
