@@ -205,7 +205,6 @@ void main() {
     tester,
   ) async {
     final h = gzclp();
-    await open(tester, h);
     await start(tester, h);
     expect(find.bySemanticsLabel('Squat set 1 max attempt'), findsNothing);
     await type(tester, 'Squat set 1 reps', '1');
