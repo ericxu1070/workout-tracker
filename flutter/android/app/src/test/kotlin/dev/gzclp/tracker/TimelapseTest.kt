@@ -31,6 +31,12 @@ class TimelapseTest {
         assertEquals(Timelapse.Frame(1, 2, 1f), Timelapse.frame(35, 12, true))
     }
 
+    @Test fun theDateSwitchesToTheIncomingPhotoHalfwayThroughItsFade() {
+        assertEquals(0, Timelapse.Frame(0, 1, 0.4f).dated)
+        assertEquals(1, Timelapse.Frame(0, 1, 0.6f).dated)
+        assertEquals(1, Timelapse.Frame(0, 1, 1f).dated)
+    }
+
     @Test fun aHardCutShowsEachPhotoWholeFromItsFirstFrame() {
         assertEquals(Timelapse.Frame(0, 0, 1f), Timelapse.frame(0, 12, false))
         assertEquals(Timelapse.Frame(0, 1, 1f), Timelapse.frame(12, 12, false))
