@@ -30,9 +30,9 @@ These come from the app with play data loaded (`PLAY_SHOTS=<dir> flutter test te
 | :---: | :---: | :---: | :---: |
 | <img src="docs/images/performance/food.webp" width="190" alt="Food: water intake, Scan barcode and today's meals"> | <img src="docs/images/performance/water.webp" width="190" alt="Water: the cup at its size, the day's ring against its goal, and the log"> | <img src="docs/images/performance/onboarding.webp" width="190" alt="Onboarding's first step: restore a log, load play data, sign in or start fresh"> | <img src="docs/images/performance/settings.webp" width="190" alt="Settings root list"> |
 
-| Dark, Green | Dark, Graphite | Light, Graphite | Light, Orange | Dark, Purple, Liquid Glass |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/images/themes/dark-green.webp" width="150" alt="Workout tab in Dark with the Green color"> | <img src="docs/images/themes/dark-graphite.webp" width="150" alt="Workout tab in Dark with the Graphite color"> | <img src="docs/images/themes/light-graphite.webp" width="150" alt="Workout tab in Light with the Graphite color"> | <img src="docs/images/themes/light-orange.webp" width="150" alt="Workout tab in Light with the Orange color"> | <img src="docs/images/themes/dark-purple-glass.webp" width="150" alt="Workout tab in Dark with the Purple color and Liquid Glass"> |
+| Dark, Green | Dark, Graphite | Light, Graphite | Light, Orange |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/themes/dark-green.webp" width="150" alt="Home in Dark with the Green color"> | <img src="docs/images/themes/dark-graphite.webp" width="150" alt="Home in Dark with the Graphite color"> | <img src="docs/images/themes/light-graphite.webp" width="150" alt="Home in Light with the Graphite color"> | <img src="docs/images/themes/light-orange.webp" width="150" alt="Home in Light with the Orange color"> |
 
 ## Build
 
