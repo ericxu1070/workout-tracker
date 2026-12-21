@@ -1,6 +1,6 @@
 # 98. The app learns your training rhythm
 
-Status: Accepted. Flutter port (W13-L1, Eric 2026-12-18). Amends ADR 82 (how Upcoming spaces workouts) and ADR 87 (the workout reminder).
+Status: Accepted. Flutter port (W13-L1, Eric 2026-12-18). Amends ADR 82 (how Upcoming spaces workouts) and ADR 87 (the workout reminder). Amended by ADR 112: Upcoming opens from Home.
 
 ## Context
 

@@ -280,7 +280,8 @@ void main() {
       }
 
       expect(screen(offstage: true), findsNothing);
-      final home = tester.getCenter(find.byType(HomeScreen));
+      final home =
+          tester.getTopLeft(find.byType(HomeScreen)) + const Offset(24, 120);
       var finger = await tester.startGesture(home);
       ExercisesAhead.prepared.value = tester
           .widget<HomeScreen>(find.byType(HomeScreen))

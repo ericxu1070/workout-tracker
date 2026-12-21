@@ -97,8 +97,7 @@ void main() {
       final h = gzclp();
       _swapped(h, 'Hack squat');
       _swapped(h, 'Hack squat');
-      await open(tester, h, width: width, scale: scale, palette: palette);
-      await start(tester, h);
+      await start(tester, h, width: width, scale: scale, palette: palette);
       await tapText(tester, 'Swap');
       await _shot(tester, 'swap-$look');
       await close(tester);

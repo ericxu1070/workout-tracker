@@ -61,6 +61,7 @@ import '../ui/ripple_route.dart';
 import '../ui/theme.dart';
 import '../water/water_screen.dart';
 import '../workout/flow.dart';
+import '../workout/upcoming.dart';
 import 'app_model.dart';
 
 /// The stretch player's voice and taps, from the Stretching settings.
@@ -486,13 +487,14 @@ final class Pages {
   /// The workout page's route name.
   static const workoutName = 'workout';
 
-  /// Home's Start: the lifting part, or the workout in progress. With
-  /// [start] it starts the next workout as it opens, light where a weight is
-  /// missing (ADR 88); from the Track menu it grows [from] that bubble.
+  /// The workout in progress. With [start] it starts the next workout as it
+  /// opens, light where a weight is missing (ADR 88); from the Track menu it
+  /// grows [from] that bubble. [onLeave] runs as it closes.
   Future<void> workout(
     BuildContext context, {
     Offset? from,
     bool start = false,
+    VoidCallback? onLeave,
   }) => _push(
     context,
     name: workoutName,
@@ -505,9 +507,22 @@ final class Pages {
       onEvents: model.apply,
       stillLifting: () => model.stillLifting,
       onKeepGoing: model.keepGoing,
-      meals: model.meals,
       start: start,
       onBack: () => Navigator.of(context).maybePop(),
+      onLeave: onLeave,
+    ),
+  );
+
+  /// Home's Upcoming: the next workout in full, then the ones after it.
+  Future<void> upcoming(BuildContext context) => _push(
+    context,
+    (context) => UpcomingScreen(
+      state: model.state,
+      today: model.now().date,
+      plates: model.prefs.plates,
+      onBack: () => Navigator.of(context).maybePop(),
+      onUseSuggestion: (ex, w) =>
+          model.apply(Commands.editWeight(model.state, ex, w)),
     ),
   );
 
