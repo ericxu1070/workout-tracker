@@ -89,6 +89,19 @@ void main() {
     await tester.ensureVisible(find.text('Load play data'));
     await tapText(tester, 'Load play data');
     await _shot(tester, 'readme/workout');
+    final theme = model.prefs.theme;
+    for (final (name, mode, tint) in [
+      ('dark-green', Mode.dark, Tint.green),
+      ('dark-graphite', Mode.dark, Tint.graphite),
+      ('light-graphite', Mode.light, Tint.graphite),
+      ('light-orange', Mode.light, Tint.orange),
+    ]) {
+      model.changeSettings((p) => p.theme = (mode: mode, tint: tint));
+      await settle(tester);
+      await _shot(tester, 'readme/themes/$name');
+    }
+    model.changeSettings((p) => p.theme = theme);
+    await settle(tester);
     Future<void> back() async {
       await tester.binding.handlePopRoute();
       await settle(tester);
