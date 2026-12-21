@@ -17,7 +17,7 @@ import '../ui/icons.dart';
 import '../ui/theme.dart';
 import '../ui/format.dart';
 import '../workout/pickers.dart' show OnQuickLog;
-import '../workout/upcoming.dart' show WorkoutLength;
+import '../workout/upcoming.dart' show UpcomingRow, WorkoutLength;
 import 'muscles_card.dart';
 import 'week_numbers.dart';
 import 'year_activity.dart';
@@ -54,6 +54,7 @@ class HomeScreen extends StatelessWidget {
     this.profile,
     this.setup,
     this.firstMonth,
+    this.onUpcoming,
   });
 
   final AppState state;
@@ -87,6 +88,10 @@ class HomeScreen extends StatelessWidget {
   /// The "First 30 days" card after the setup, while it shows (ADR 89).
   final Widget? firstMonth;
 
+  /// Opens Upcoming, from its row under today's workout once the program
+  /// has started (ADR 112).
+  final VoidCallback? onUpcoming;
+
   @override
   Widget build(BuildContext context) {
     final today = now.toLocalDate();
@@ -107,6 +112,10 @@ class HomeScreen extends StatelessWidget {
               _Header(today, streak(state, meals, today), onSettings),
               const SizedBox(height: Space.xxl),
               _TodayCard(state, today, onStart),
+              if (onUpcoming case final open? when state.started) ...[
+                const SizedBox(height: Space.md),
+                UpcomingRow(state: state, today: today, onOpen: open),
+              ],
               ?setup,
               ?firstMonth,
               ?profile,

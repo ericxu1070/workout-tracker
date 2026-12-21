@@ -152,13 +152,15 @@ Widget page(
   );
 }
 
-/// The flow over [host] in [palette], [width] wide at [scale] text.
+/// The flow over [host] in [palette], [width] wide at [scale] text,
+/// starting the next workout as it opens when [start].
 Widget flow(
   Host host, {
   Palette? palette,
   double width = 360,
   double scale = 1,
   bool still = false,
+  bool start = false,
 }) => page(
   host,
   (context) => WorkoutFlow(
@@ -169,7 +171,7 @@ Widget flow(
     onEvents: host.write,
     stillLifting: host.stillLifting,
     onKeepGoing: host.keepGoing,
-    meals: host.meals,
+    start: start,
   ),
   palette: palette,
   width: width,
@@ -186,13 +188,21 @@ Future<void> open(
   double scale = 1,
   Palette? palette,
   bool still = false,
+  bool start = false,
 }) async {
   tester.view
     ..devicePixelRatio = 2
     ..physicalSize = Size(width * 2, height * 2);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    flow(host, width: width, scale: scale, palette: palette, still: still),
+    flow(
+      host,
+      width: width,
+      scale: scale,
+      palette: palette,
+      still: still,
+      start: start,
+    ),
   );
   await tester.pump();
 }
