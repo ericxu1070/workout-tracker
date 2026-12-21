@@ -50,12 +50,6 @@ void main() {
       await open(tester, h, width: width, scale: scale, palette: palette);
     }
 
-    testWidgets('lifting $look', (tester) async {
-      await show(tester, week());
-      await screen(tester, 'lifting-$look');
-      await close(tester);
-    });
-
     for (final still in [false, true]) {
       final kind = still ? 'still-' : '';
 
@@ -99,7 +93,9 @@ void main() {
           scale: scale,
           palette: palette,
           still: still,
+          start: true,
         );
+        expect(h.state.active, isNotNull);
         h.celebrations.streak(streak(h.state, h.meals, h.clock.date));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 1000));
@@ -108,14 +104,6 @@ void main() {
         await close(tester);
       });
     }
-
-    testWidgets('start menu $look', (tester) async {
-      final h = gzclp();
-      await show(tester, h);
-      await tapText(tester, 'Start or log');
-      await shot(tester, 'start-menu-$look');
-      await close(tester);
-    });
 
     testWidgets('in progress $look', (tester) async {
       final h = gzclp();

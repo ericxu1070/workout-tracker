@@ -8,7 +8,6 @@ import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/sheets.dart';
 import 'package:repsilon/workout/flow.dart';
-import 'package:repsilon/workout/lifting.dart';
 import 'package:repsilon/workout/session.dart';
 
 import '../onboarding/harness.dart' as app;
@@ -92,31 +91,11 @@ void main() {
       expect(t3.weight, Commands.firstWeight(rig.model.state.builtins, t3.id));
       await tester.pumpWidget(const SizedBox());
     });
-
-    testWidgets('Train again, a real choice, still opens Start or log', (
-      tester,
-    ) async {
-      final rig = app.Rig(log: app.started())
-        ..prefs.onboarding = Onboarding.done;
-      await rig.model.apply(Commands.lightWeights(rig.model.state));
-      await rig.model.apply(Commands.start(rig.model.state, app.now));
-      final ex = rig.model.state.sessionExercises().first;
-      await rig.model.apply(
-        Commands.logSet(rig.model.state, ex, 1, 3, ex.weight!, app.now, {}),
-      );
-      await rig.model.apply(Commands.end(rig.model.state, app.now, null));
-      await app.launch(tester, rig);
-      await app.tapText(tester, 'Train again');
-      expect(find.byType(LiftingScreen), findsOneWidget);
-      expect(find.text(startOrLog), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    });
   });
 
   testWidgets('a lift never logged opens its weight as its starting weight, '
       'the one editor, and the new weight fills its sets', (tester) async {
     final h = light();
-    await open(tester, h);
     await start(tester, h);
     final squat = named(h, 'Squat');
     await tapLabel(tester, 'Change Squat weight');
@@ -133,7 +112,6 @@ void main() {
   testWidgets('a weight typed into the first set of a lift never logged '
       'becomes its starting weight', (tester) async {
     final h = light();
-    await open(tester, h);
     await start(tester, h);
     final squat = named(h, 'Squat');
     await type(tester, 'Squat set 1 weight', '95');
@@ -169,7 +147,6 @@ void main() {
     testWidgets('on $kind, a first set logged at its own weight changes no '
         'weight', (tester) async {
       final h = host();
-      await open(tester, h);
       await start(tester, h);
       final first = h.state.sessionExercises().firstWhere(
         (e) => !h.state.builtins.hold(e.id) && (e.weight ?? 0) > 0,
@@ -189,7 +166,6 @@ void main() {
     testWidgets('after the first set of a new lift: Easy adds one step to the '
         'next set, asked once for that lift', (tester) async {
       final h = light();
-      await open(tester, h);
       await start(tester, h);
       final squat = named(h, 'Squat');
       final batches = h.batches.length;
@@ -211,7 +187,6 @@ void main() {
     testWidgets('Hard takes one step off, never below the empty bar; Good '
         'keeps the weight', (tester) async {
       final h = light();
-      await open(tester, h);
       await start(tester, h);
       final pulldown = named(h, 'Lat pulldown');
       await logFirst(tester, h, 'Squat');
@@ -233,7 +208,6 @@ void main() {
       tester,
     ) async {
       final h = light();
-      await open(tester, h);
       await start(tester, h);
       await logFirst(tester, h, 'Squat');
       await tester.binding.handlePopRoute();
@@ -255,7 +229,6 @@ void main() {
         h.seed(Commands.end(h.state, h.clock, null));
         h.wait(2 * 86400);
       }
-      await open(tester, h);
       await start(tester, h);
       await logFirst(tester, h, 'Squat');
       expect(sheetText('Easy'), findsNothing);
@@ -268,7 +241,6 @@ void main() {
       tester,
     ) async {
       final h = light(allowed: false);
-      await open(tester, h);
       await start(tester, h);
       expect(h.alarms.prompts, 0);
       await logFirst(tester, h, 'Squat');
@@ -286,7 +258,6 @@ void main() {
 
     testWidgets('Allow asks the phone', (tester) async {
       final h = light(allowed: false);
-      await open(tester, h);
       await start(tester, h);
       await logFirst(tester, h, 'Squat');
       await tapText(tester, 'Good');
@@ -298,7 +269,6 @@ void main() {
 
     testWidgets('not asked once notifications are allowed', (tester) async {
       final h = light();
-      await open(tester, h);
       await start(tester, h);
       await logFirst(tester, h, 'Squat');
       await tapText(tester, 'Good');
@@ -311,7 +281,6 @@ void main() {
     testWidgets('opens on the muscles of the exercise and the day as chips, '
         'the best fits first', (tester) async {
       final h = gzclp();
-      await open(tester, h);
       await start(tester, h);
       final squat = named(h, 'Squat');
       await tapIn(tester, squat, 'Swap');
@@ -344,7 +313,6 @@ void main() {
     testWidgets('stays after a set is logged; the logged set stays and the '
         'rest change', (tester) async {
       final h = gzclp();
-      await open(tester, h);
       await start(tester, h);
       final squat = named(h, 'Squat');
       await logFirst(tester, h, 'Squat');

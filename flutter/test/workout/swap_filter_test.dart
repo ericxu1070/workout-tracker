@@ -26,7 +26,6 @@ void main() {
       'drops a muscle, Show all exercises clears them, and the next open '
       'starts over', (tester) async {
     final h = gzclp();
-    await open(tester, h);
     await start(tester, h);
     await tapText(tester, 'Swap');
     expect(chosen(tester), ['Quads', 'Glutes']);
@@ -72,7 +71,6 @@ void main() {
     tester,
   ) async {
     final h = gzclp();
-    await open(tester, h);
     await start(tester, h);
     final squat = named(h, 'Squat');
     await tapText(tester, 'Swap');

@@ -131,8 +131,6 @@ const _reviewed = <String, (int, Use)>{
   'water/water_screen.dart pour': (2, Use.guarded),
   'water/water_screen.dart pourGoal': (3, Use.guarded),
   'water/water_screen.dart pourLand': (2, Use.guarded),
-  'workout/lifting.dart scrimIn': (2, Use.guarded),
-  'workout/lifting.dart scrimOut': (1, Use.guarded),
 };
 
 void main() {

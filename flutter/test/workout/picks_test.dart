@@ -55,7 +55,6 @@ void main() {
       'first, tagged once picked twice; with no history the fit order '
       'stays', (tester) async {
     final fresh = gzclp();
-    await open(tester, fresh);
     await start(tester, fresh);
     await tapText(tester, 'Swap');
     final fit = listed(tester);
@@ -66,7 +65,6 @@ void main() {
 
     final h = gzclp();
     swappedSquat(h, last);
-    await open(tester, h);
     await start(tester, h);
     await tapText(tester, 'Swap');
     expect(listed(tester).first, last);
@@ -78,7 +76,6 @@ void main() {
     await close(tester);
 
     swappedSquat(h, last);
-    await open(tester, h);
     await start(tester, h);
     await tapText(tester, 'Swap');
     expect(listed(tester).first, last);
@@ -161,8 +158,7 @@ void main() {
       swappedSquat(h, 'Hack squat');
       swappedSquat(h, 'Hack squat');
       shadows();
-      await open(tester, h, width: width, scale: scale, palette: palette);
-      await start(tester, h);
+      await start(tester, h, width: width, scale: scale, palette: palette);
       await tapText(tester, 'Swap');
       await shot(tester, 'swap-picks-$look');
       await close(tester);

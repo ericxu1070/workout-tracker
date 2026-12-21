@@ -70,6 +70,17 @@ void main() {
     expect(taps, ['Start']);
   });
 
+  testWidgets('Upcoming sits under today\'s workout, names the one after it, '
+      'and opens Upcoming (ADR 112)', (tester) async {
+    await show(tester, fold(demoLog(now)));
+    final today = tester.getRect(find.text('Start workout'));
+    final row = tester.getRect(find.text('Upcoming'));
+    expect(row.top, greaterThan(today.bottom));
+    expect(find.textContaining(RegExp(r'^Then Workout ')), findsOneWidget);
+    await tester.tap(find.text('Upcoming'));
+    expect(taps, ['Upcoming']);
+  });
+
   testWidgets('Done for today names the workout and counts a quick log '
       'apart, since a quick log is not a workout', (tester) async {
     final done = after(fold(demoLog(now, trainedToday: true)), [

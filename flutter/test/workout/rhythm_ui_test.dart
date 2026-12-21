@@ -135,7 +135,6 @@ void main() {
     for (final (byHand, want) in [(null, 150), (200, 200)]) {
       final h = learned();
       if (byHand != null) h.prefs.setRest('t1', byHand);
-      await open(tester, h);
       await start(tester, h);
       await logSets(tester, h, named(h, 'Squat'), to: 1);
       expect(

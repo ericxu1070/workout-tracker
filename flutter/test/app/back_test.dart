@@ -1,14 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/cardio/cardio_screen.dart';
+import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/stretch_ui/stretch_screen.dart';
 import 'package:repsilon/workout/flow.dart';
-import 'package:repsilon/workout/lifting.dart';
 import 'package:repsilon/workout/session.dart';
-import 'package:repsilon/workout/top_sets.dart';
+import 'package:repsilon/app/workout_bar.dart';
 
 import '../onboarding/harness.dart';
-import 'shell_test.dart' show nav, weighed;
+import 'shell_test.dart' show captionText, nav, weighed;
 
 /// Taps the page's own Back and checks it leaves [page] for Home.
 Future<void> backFrom(WidgetTester tester, Type page) async {
@@ -48,8 +48,7 @@ void main() {
     await backFrom(tester, CardioScreen);
   });
 
-  testWidgets('R3: the workout, top sets and the live workout each have '
-      'their own Back', (tester) async {
+  testWidgets('R3: the live workout has its own Back, to Home', (tester) async {
     await launch(tester, weighed());
     await tapText(tester, 'Start workout');
     expect(find.byType(SessionScreen), findsOneWidget);
@@ -57,15 +56,43 @@ void main() {
     await tapText(tester, 'Resume workout');
     expect(find.byType(SessionScreen), findsOneWidget);
     await backFrom(tester, WorkoutFlow);
+  });
 
+  testWidgets('End workout lands on Home, with nothing left to go back to', (
+    tester,
+  ) async {
+    await launch(tester, weighed());
+    await tapText(tester, 'Start workout');
+    await tapText(tester, 'End workout');
+    await tapText(tester, 'End workout');
+    expect(find.byType(WorkoutFlow), findsNothing);
+    expect(nav(tester).canPop(), isFalse);
+    expect(find.byType(HomeScreen).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('Back from a workout opened on another tab lands on Home', (
+    tester,
+  ) async {
+    await launch(tester, weighed());
+    await tapText(tester, 'Start workout');
+    await backFrom(tester, WorkoutFlow);
+    await tapText(tester, 'Progress');
+    expect(find.byType(HomeScreen).hitTestable(), findsNothing);
+    await tester.tap(find.byType(WorkoutBar));
+    await settle(tester);
+    expect(find.byType(SessionScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(WorkoutFlow), findsNothing);
+    expect(find.byType(HomeScreen).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('Train again opens the Track menu, not a workout page', (
+    tester,
+  ) async {
     await launch(tester, weighed(today: true));
     await tapText(tester, 'Train again');
-    expect(find.byType(LiftingScreen), findsOneWidget);
-    await backFrom(tester, WorkoutFlow);
-    await tapText(tester, 'Train again');
-    await tapText(tester, 'Start or log');
-    await tapText(tester, 'Log top sets');
-    expect(find.byType(TopSetsScreen), findsOneWidget);
-    await backFrom(tester, WorkoutFlow);
+    expect(find.byType(WorkoutFlow), findsNothing);
+    expect(captionText('Workout'), findsOneWidget);
   });
 }

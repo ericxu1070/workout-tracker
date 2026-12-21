@@ -31,12 +31,7 @@ Future<void> toFirstSet(WidgetTester tester, String? before) async {
   await tapText(tester, 'Start workout');
   if (before != null) await _shot(tester, before);
   for (var i = 0; i < 8 && find.byType(SessionScreen).evaluate().isEmpty; i++) {
-    for (final t in [
-      'Start program',
-      'Start or log',
-      'Start workout',
-      'Save and continue',
-    ]) {
+    for (final t in ['Start program', 'Start workout', 'Save and continue']) {
       if (find.text(t).hitTestable().evaluate().isNotEmpty) {
         await guard(tester);
         await tapText(tester, t);

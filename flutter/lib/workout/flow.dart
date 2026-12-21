@@ -10,7 +10,6 @@ import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/rhythm.dart';
-import '../log/streak.dart';
 import '../log/time.dart';
 import '../platform/alarms.dart';
 import '../settings/prefs.dart';
@@ -18,12 +17,10 @@ import '../ui/components.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'format.dart';
-import 'lifting.dart';
 import '../log/muscles.dart' show Muscle;
 import 'pickers.dart';
 import 'session.dart';
 import 'top_sets.dart';
-import 'upcoming.dart';
 
 /// Appends [events] to the log, stamped [at] or, when null, now; what it
 /// wrote, which is nothing while another write is in flight.
@@ -163,15 +160,9 @@ final class _Warm extends _Ask {
   const _Warm();
 }
 
-final class _QuickLog extends _Ask {
-  const _QuickLog(this.n);
-  final int n;
-}
-
-/// The lifting part of the Workout tab: the next workout and the ways to
-/// start or log one, or the workout in progress, with every sheet they ask.
-/// It reads [state], [prefs] and [now], arms rests through [alarms], and
-/// writes only through [onEvents].
+/// The workout in progress, with every sheet it asks; with no workout
+/// running it leaves through [onBack]. It reads [state], [prefs] and [now],
+/// arms rests through [alarms], and writes only through [onEvents].
 class WorkoutFlow extends StatefulWidget {
   const WorkoutFlow({
     super.key,
@@ -182,9 +173,9 @@ class WorkoutFlow extends StatefulWidget {
     required this.onEvents,
     required this.stillLifting,
     required this.onKeepGoing,
-    this.meals = const [],
     this.start = false,
     this.onBack,
+    this.onLeave,
   });
 
   final AppState state;
@@ -198,15 +189,15 @@ class WorkoutFlow extends StatefulWidget {
   final Stamp? Function() stillLifting;
   final VoidCallback onKeepGoing;
 
-  /// The meal photos' times, for the streak line.
-  final List<Stamp> meals;
-
-  /// Whether the page runs its Start workout once as it opens, as the Track
-  /// menu's Program does.
+  /// Whether the page starts the next workout as it opens when none runs,
+  /// as the Track menu's Program does.
   final bool start;
 
-  /// Back to the page it was pushed over.
+  /// Closes the page: its Back, and the way out once no workout runs.
   final VoidCallback? onBack;
+
+  /// Called as the page closes, however it closes.
+  final VoidCallback? onLeave;
 
   @override
   State<WorkoutFlow> createState() => _WorkoutFlowState();
@@ -221,8 +212,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   Timer? _tick;
   Stamp? _endAt;
   Stamp? _lastIdle;
-  bool _upcoming = false;
-  int _quickLogs = 0;
+  bool _starting = false;
+  bool _left = false;
   final _startWeights = <(String, String, Tier), int>{};
   final _rated = <(String, String)>{};
   final _efforts = <(String, String, Tier), (int, int)>{};
@@ -239,7 +230,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   void initState() {
     super.initState();
     _ticking();
-    if (widget.start) {
+    if (widget.start && _state.active == null) {
+      _starting = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _startFlow(_state);
       });
@@ -394,8 +386,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     ex.swappedFrom == null && neverLogged(s, ex.id),
   );
 
-  void _startFlow(AppState s) {
-    _close();
+  Future<void> _startFlow(AppState s) async {
     final light = s.started
         ? Commands.lightDay(s, _prefs.plates)
         : Commands.setupLight(s);
@@ -403,12 +394,20 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     final adapt = _prefs.autoAdaptWeights
         ? lit.adaptSessionStartEvents(lit.nextDay)
         : const <Event>[];
-    _emit([...light, ...adapt, ...Commands.start(_after(lit, adapt), _now)]);
+    await _emit([
+      ...light,
+      ...adapt,
+      ...Commands.start(_after(lit, adapt), _now),
+    ]);
+    if (mounted) setState(() => _starting = false);
   }
 
-  void _startTop() {
-    _close();
-    _emit(Commands.startTop(_state, _now));
+  void _leave() {
+    if (_left) return;
+    _left = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onBack?.call();
+    });
   }
 
   Future<void> _log(
@@ -560,7 +559,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       case _TopFinish(:final durationSec):
         _emit(Commands.endTop(_state, _now, durationSec));
         _close();
-      case _QuickLog() || _Effort() || _Warm():
+      case _Effort() || _Warm():
         _close();
     }
   }
@@ -633,33 +632,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       const SheetTitle('Get a buzz when rest is over'),
       PillPair('Not now', _notNow, 'Allow', _allow),
     ],
-    _QuickLog(:final n) => [
-      QuickLogSheet(
-        key: ValueKey(n),
-        state: _state,
-        now: _now,
-        onClose: _close,
-        onLog: (name, sets, reps, weight, right) async {
-          _close();
-          final before = _state;
-          final written = await _emit(
-            Commands.quickLog(
-              before,
-              name,
-              sets,
-              reps,
-              weight,
-              _now,
-              right: right,
-            ),
-          );
-          if (!mounted) return;
-          if (quickLogged(before, written) case (final label, final undo)) {
-            _offerUndo(label, () => _emit(undo(_state)));
-          }
-        },
-      ),
-    ],
   };
 
   List<Widget> _topFinish(_TopFinish s) => howLong(
@@ -675,15 +647,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   Widget _page() {
     final s = _state;
     final plates = _prefs.plates;
-    if (_upcoming) {
-      return UpcomingScreen(
-        state: s,
-        today: _now.toLocalDate(),
-        plates: plates,
-        onBack: () => setState(() => _upcoming = false),
-        onUseSuggestion: (ex, w) => _emit(Commands.editWeight(s, ex, w)),
-      );
-    }
     final undo = UndoBar(
       _undo,
       () {
@@ -699,21 +662,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     );
     final a = s.active;
     if (a == null) {
-      return LiftingScreen(
-        state: s,
-        today: _now.toLocalDate(),
-        plates: plates,
-        onStart: () => _startFlow(_state),
-        onEditWeight: (ex) => _open(_weightSheet(_state, ex)),
-        onUseSuggestion: (ex, w) => _emit(Commands.editWeight(_state, ex, w)),
-        onStartTop: _startTop,
-        onQuickLog: () => _open(_QuickLog(++_quickLogs)),
-        onUpcoming: () => setState(() => _upcoming = true),
-        streakOf: (day) => streak(_state, widget.meals, day),
-        now: widget.now,
-        undo: undo,
-        onBack: widget.onBack,
-      );
+      if (!_starting) _leave();
+      return const SizedBox.expand();
     }
     if (!a.clock) {
       return TopSetsScreen(
@@ -760,9 +710,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     final last = idle ?? _lastIdle;
     final keep = widget.onKeepGoing;
     return PopScope(
-      canPop: !_upcoming,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _upcoming = false);
+        if (didPop) widget.onLeave?.call();
       },
       child: Stack(
         children: [
