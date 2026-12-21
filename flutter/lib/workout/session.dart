@@ -1288,7 +1288,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                   child: Row(
                     spacing: Space.md,
                     children: [
-                      Flexible(
+                      Expanded(
                         child: Txt(
                           'Max attempt',
                           TextStyles.subhead,
