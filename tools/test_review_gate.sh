@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
-gate="$(git rev-parse --show-toplevel)/tools/review-gate.sh"
+repo="$(git rev-parse --show-toplevel)"
+gate="$repo/tools/review-gate.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 fails=0
@@ -53,5 +54,17 @@ mv "$tmp/tree" ".git/objects/${tree:0:2}/${tree:2}"
 git rm -q .github/protected-paths; git commit -qm drop; git update-ref refs/remotes/origin/main HEAD; echo b >>flutter/lib/cardio/cardio_screen.dart; expect "no list anywhere needs review" review
 "$gate" --base nope >/dev/null 2>&1; [ $? -eq 1 ] && echo "ok   an unknown base needs review" || { echo "FAIL an unknown base"; fails=$((fails + 1)); }
 "$gate" --bogus >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok   a bad flag is a usage error" || { echo "FAIL a bad flag"; fails=$((fails + 1)); }
+
+wf="$tmp/wf"; mkdir -p "$wf/bin" && cd "$wf"
+git init -q --bare remote.git && git clone -q remote.git ci 2>/dev/null && cd ci
+git config user.email t@t && git config user.name t
+mkdir -p tools .github && cp "$gate" tools/ && echo supabase/ >.github/protected-paths
+git add -A && git commit -qm base && git push -q origin HEAD:main
+echo b >screen.dart && git add -A && git commit -qm pr && git push -q origin HEAD:pr
+printf '#!/bin/sh\necho "$*" >>"%s/gh.log"\n' "$wf" >"$wf/bin/gh" && chmod +x "$wf/bin/gh"
+sed -n '/^        run: |$/,$p' "$repo/.github/workflows/review-gate.yml" | tail -n +2 | sed 's/^          //' >"$wf/run.sh"
+PATH="$wf/bin:$PATH" REPO=o/r BASE="$(git rev-parse HEAD^)" HEAD="$(git rev-parse HEAD)" OLD_BASE= bash -e "$wf/run.sh" >/dev/null 2>&1
+grep -q "state=success.*description=green:" "$wf/gh.log" && echo "ok   the workflow judges a PR whose refs/pull/<n>/head is not on the remote yet" ||
+  { echo "FAIL the workflow before refs/pull/<n>/head exists: $(cat "$wf/gh.log" 2>&1)"; fails=$((fails + 1)); }
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
