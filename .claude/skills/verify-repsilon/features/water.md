@@ -15,9 +15,9 @@ The Food tab's `Water intake` row has a pill that logs one cup (250 ml by defaul
 
 Preconditions:
 
-- Onboarding ran, no water is logged today, and the workout page from quick log is open.
+- Onboarding ran, no water is logged today, and Home is open from quick log.
 
-- **Open Food.** Run `$R mark`, `$R tap water/00-home Back --settle 1.5` (Home), `$R tap water/01-track Track --settle 1.5`, then `$R tap water/02-food Food --settle 2`. The `Water intake` row reads `0 / <goal> ml`.
+- **Open Food.** Run `$R mark`, `$R tap water/01-track Track --settle 1.5`, then `$R tap water/02-food Food --settle 2`. The `Water intake` row reads `0 / <goal> ml`.
 - **Log a cup.** Run `$R tap water/03-pill "~(?s)Log \d+ ml of water.*" --settle 1`. The pill's description is `Log 250 ml of water\n+250 ml` at the default cup size.
 - **Proof.** Run `$R see water/04-total "~(?s)Water intake\n250 / [\d,]+ ml"`, `$R shot water/04-total` and `$R log-since water/log --expect water`. The intake line reads `250 / 2,500 ml` (the goal follows body weight), and the log holds one `water` line with `"ml":250`.
 
