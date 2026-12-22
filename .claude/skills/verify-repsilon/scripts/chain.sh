@@ -45,26 +45,26 @@ $R tap workout/05-buzz "Not now" --optional --settle 1.5
 $R tap workout/06-skip-rest "Skip rest" --settle 1.5
 $R tap workout/07-end "End workout" --settle 1.5
 $R tap workout/08-confirm "End workout" --settle 2.5
-$R see workout/09-ended "Workout B1"
-$R shot workout/09-ended
+$R see workout/09-home "Done for today"
+$R shot workout/09-home
 $R log-since workout/log --expect session_end
 
 step quick-log
 $R mark
-$R tap quick-log/01-menu "Start or log" --settle 1.5
-$R tap quick-log/02-quick "Quick log" --settle 1.5
-$R tap quick-log/03-search "Search exercises" --settle 1
+$R tap quick-log/01-track Track --settle 1.5
+$R tap quick-log/02-workout Workout --settle 1.5
+$R tap quick-log/03-quick "Quick log" --settle 1.5
+$R tap quick-log/04-search "Search exercises" --settle 1
 $R type push-up
-$R tap quick-log/04-pick "~Push-up\nChest" --settle 1.5
-$R shot quick-log/05-sheet
-$R tap quick-log/05-log "~Log \d+ × 10" --settle 1.5
-$R see quick-log/06-saved "~Saved Push-up · \d+ × 10"
-$R shot quick-log/06-logged
+$R tap quick-log/05-pick "~Push-up\nChest" --settle 1.5
+$R shot quick-log/06-sheet
+$R tap quick-log/06-log "~Log \d+ × 10" --settle 1.5
+$R see quick-log/07-saved "~Saved Push-up · \d+ × 10"
+$R shot quick-log/07-logged
 $R log-since quick-log/log --expect one_off
 
 step water
 $R mark
-$R tap water/00-home Back --settle 1.5
 $R tap water/01-track Track --settle 1.5
 $R tap water/02-food Food --settle 2
 $R tap water/03-pill "~(?s)Log \d+ ml of water.*" --settle 1
