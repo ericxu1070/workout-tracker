@@ -29,5 +29,5 @@ Preconditions:
 ## Gotchas
 
 - The `Log` button's description holds the multiplication sign `×` (U+00D7). Match it with a regex, as above.
-- A bodyweight move with no weigh-in logs no load (`"weight":0`); the footer says `Log a weigh-in and your body weight counts as the load.` That is fine for this proof.
+- A bodyweight move with no weigh-in logs no load (`"weight":0`). That is fine for this proof.
 - Quick log starts and ends no session: expect no `session_start` line.

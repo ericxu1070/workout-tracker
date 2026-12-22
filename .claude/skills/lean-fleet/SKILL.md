@@ -5,7 +5,7 @@ description: "How a lead and its workers in this repo keep model calls and conte
 
 # Lean fleet
 
-Every call re-reads the whole context. Last week (2026-12-12 to 12-19) this repo's agents made 26,221 calls at a 210K average, about 226 calls per merged PR. The target is about 80K average and far fewer calls. Nothing here drops a check, a review or a visual standard: it drops repeats.
+Every call re-reads the whole context. The baseline is 2026-12-12 to 12-19: 224 calls and $33.46 per merged PR, at a 213K average context (ADR 102). The target is about 80K average and far fewer calls. Nothing here drops a check, a review or a visual standard: it drops repeats.
 
 Measure a wave with `~/Projects/claude-config/agent-usage.py --since <start> --until <end> --by-workspace`. Compare calls, average context, cost and advisor calls per accepted PR against that baseline before calling a change adopted.
 
@@ -17,10 +17,10 @@ Measure a wave with `~/Projects/claude-config/agent-usage.py --since <start> --u
 
 ## Tiers
 
-- A small UI tweak (font size, padding or color on one screen) is the quick tier when `tools/tier.sh` prints `quick`. The lead hands it to the `quick-tweak` subagent with the Agent tool, not an Orca worker, and gets no reviewer worker: green CI and Eric's look at the stills are the review (ADR 102). This is the one exception to the lead doing no hands-on work.
+- A small UI tweak (font size, padding or color on one screen) is the quick tier when `tools/tier.sh` prints `quick`. The lead hands it to the `quick-tweak` subagent with the Agent tool, not an Orca worker, and gets no reviewer worker: green CI and Eric's look at the stills are the review (ADR 102). If `tools/review-gate.sh` prints `review`, the batch still needs a reviewer worker's sign-off (ADR 109): `tier.sh` can call a protected file quick, such as `flutter/lib/account/progress_photos.dart`. This is the one exception to the lead doing no hands-on work.
 - Tweaks batch on one `tweaks/<date>` branch until Eric says "ship" (or a long idle gap), then go out as one PR with one CI run.
 - Everything else, and any tweak `tier.sh` calls `normal`, takes a worker. It gets a reviewer worker only when `tools/review-gate.sh` prints `review` (a protected path, ADR 109); otherwise it merges on green CI.
-- After about 5 quick tweaks, compare `~/Projects/claude-config/agent-usage.py` per merged PR against the baseline 224 calls and $33.46 per merged PR (2026-12-12..19, 213K avg context). Keep the lane only if it is clearly lower.
+- After about 5 quick tweaks, compare `~/Projects/claude-config/agent-usage.py` per merged PR against the baseline above. Keep the lane only if it is clearly lower.
 
 ## Worker brief
 

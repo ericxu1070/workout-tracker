@@ -28,7 +28,7 @@ $R --help
 1. Prepare the worktree once: `tools/worktree-setup.sh`.
 2. Pick the device and pin it:
    - Phone: plug it in with USB debugging on, run `adb devices -l`, accept the prompt on the phone if the state is `unauthorized`.
-   - Emulator: `tools/emu.sh start` prints this worktree's serial. If it fails with `emulator/emulator: No such file or directory`, `ANDROID_HOME` names an SDK without the emulator: run it as `ANDROID_HOME="$(sed -n 's/^sdk.dir=//p' local.properties)" tools/emu.sh start`, and the same for `stop`.
+   - Emulator: `tools/emu.sh start` prints this worktree's serial. If it fails with `emulator/emulator: No such file or directory`, `ANDROID_HOME` names an SDK without the emulator: run it as `ANDROID_HOME="$(sed -n 's/^sdk.dir=//p' flutter/android/local.properties)" tools/emu.sh start`, and the same for `stop`.
    - Then `export ANDROID_SERIAL=<serial>`.
 3. From the repo root, build and install the Flutter debug app with `(cd flutter && flutter build apk --debug) && adb install -r flutter/build/app/outputs/flutter-apk/app-debug.apk`. It never touches the release app.
 4. Make a run folder and record the device: `eval "$($R start)"` (or `eval "$($R start --root pr-shots/verify-repsilon)"` for a run that goes in a PR), then `$R doctor`. A proof that claims the real phone runs `$R doctor --phone`, which fails on an emulator, and its `device.txt` names the phone's model and Android version, never its serial.

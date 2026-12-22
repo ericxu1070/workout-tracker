@@ -28,4 +28,4 @@ Preconditions:
 - `Progress` shows twice once the tab is open: the tab bar label and the page title. Tap it from another tab.
 - Each row is one node whose description holds the title and the line under it, so match with `(?s)`.
 - Row text uses the middle dot `·` (U+00B7) and the multiplication sign `×` (U+00D7). Match with a regex or copy them from the dump.
-- A workout ended within a minute of its start shows `<1 min`, and the duration row may read `Left running`.
+- A workout ended within a minute of its start shows `<1 min`.
