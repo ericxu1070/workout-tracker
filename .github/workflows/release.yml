@@ -22,6 +22,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
       - uses: subosito/flutter-action@v2
         with:
           flutter-version-file: flutter/pubspec.yaml
@@ -37,6 +38,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE"
           export VERSION_NAME="${GITHUB_REF_NAME#v}"
           export VERSION_CODE="$(git rev-list --count HEAD)"
+          mkdir -p ~/.gradle/init.d && cp tools/gradle-mirror.init.gradle ~/.gradle/init.d/
           cd flutter
           flutter pub get
           flutter build apk --release
