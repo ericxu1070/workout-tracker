@@ -53,8 +53,7 @@ Muscle map paths (flutter/lib/ui/muscle_paths.dart)
   Only the path data is used: the SVG paths are re-spaced (arc flags split) and
   each body region is mapped to the app's muscles. No library code is included.
 
-Strength norms (flutter/tool/strength-norms.txt, and its copy in
-flutter/lib/engine/strength_norms.dart)
+Strength norms (flutter/lib/engine/strength_norms.dart)
 
   Fitted by tools/strength-norms.py from the meet results of the
   OpenPowerlifting project, https://www.openpowerlifting.org, at the commit

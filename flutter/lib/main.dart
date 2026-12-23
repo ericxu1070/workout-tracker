@@ -18,7 +18,6 @@ import 'app/startup.dart';
 import 'app/track_menu.dart';
 import 'app/workout_bar.dart';
 import 'demo/play_data.dart';
-import 'desktop/desk_main.dart';
 import 'exercises/exercises_ahead.dart';
 import 'exercises/weigh_in.dart';
 import 'food/classifier.dart';
@@ -58,8 +57,7 @@ import 'water/water_screen.dart' show Apply;
 import 'workout/top_sets.dart' show TopSetsSheet;
 import 'workout/pickers.dart' show QuickLogSheet, quickLogged;
 
-Future<void> main(List<String> args) async {
-  if (Platform.isLinux) return runDesk(args);
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final android = Platform.isAndroid;
   final stores = await openStores();

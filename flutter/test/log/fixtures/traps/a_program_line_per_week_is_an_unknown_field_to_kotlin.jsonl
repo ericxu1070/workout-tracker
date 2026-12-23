@@ -1,6 +1,0 @@
-{"v":2,"seq":1,"ts":"2030-03-04T07:00:00-08:00","type":"program","program":"full_body","per_week":2}
-{"v":2,"seq":2,"ts":"2030-03-04T07:01:00-08:00","type":"program","program":"gzclp","per_week":5}
-{"v":2,"seq":3,"ts":"2030-03-04T07:02:00-08:00","type":"program_start","five_rm":{"squat":200,"bench":150,"deadlift":250,"ohp":100},"program":"gzclp"}
-{"v":2,"seq":4,"ts":"2030-03-05T07:00:00-08:00","type":"program","program":"upper_lower","per_week":9}
-{"v":2,"seq":5,"ts":"2030-03-05T07:01:00-08:00","type":"program","program":"gzclp","per_week":"two"}
-{"v":2,"seq":6,"ts":"2030-03-05T07:02:00-08:00","type":"program","program":"gzclp"}

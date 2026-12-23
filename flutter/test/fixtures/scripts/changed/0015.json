@@ -1,9 +1,0 @@
-{
-  "rules": [
-    "one_sided_hold"
-  ],
-  "lines": {
-    "165": "{\"v\":2,\"seq\":165,\"ts\":\"2024-08-11T08:22:04+05:45\",\"type\":\"stretch_routine_define\",\"routine\":\"day_7\",\"name\":\"Day 7\",\"moves\":[{\"move\":\"calves_wall_drive\",\"hold_sec\":60}]}"
-  },
-  "steps": {}
-}

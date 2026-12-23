@@ -1,7 +1,0 @@
-{"v":2,"seq":1,"ts":"2030-03-04T07:00:00-08:00","type":"program_start","five_rm":{"squat":200,"bench":150,"deadlift":250,"ohp":100},"program":"gzclp"}
-{"v":2,"seq":2,"ts":"2030-03-04T18:00:00-08:00","type":"session_start","session_id":"s1","program":"gzclp","day":"A1"}
-{"v":2,"seq":3,"ts":"2030-03-04T18:05:00-08:00","type":"set","session_id":"s1","exercise":"squat","tier":"t1","stage":"5x3+","set_index":0,"target_reps":3,"actual_reps":3,"target_weight":170,"weight":170,"amrap":false}
-{"v":2,"seq":4,"ts":"2030-03-04T18:06:00-08:00","type":"set","session_id":"s1","exercise":"squat","tier":"bogus","stage":"5x3+","set_index":1,"target_reps":3,"actual_reps":3,"target_weight":170,"weight":170,"amrap":false}
-{"v":2,"seq":5,"ts":"2030-03-04T18:20:00-08:00","type":"set","session_id":"s1","exercise":"squat","tier":"t1","stage":"5x3+","set_index":0,"target_reps":3,"actual_reps":5,"target_weight":175,"weight":175,"amrap":false}
-{"v":2,"seq":6,"ts":"2030-03-04T18:21:00-08:00","type":"session_edit","session_id":"nope","duration_sec":60,"started_at":"not a time"}
-{"v":2,"seq":7,"ts":"2030-03-04T18:40:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2030-03-04T18:40:00-08:00","duration_sec":1800}

@@ -1,9 +1,0 @@
-{
-  "rules": [
-    "one_sided_hold"
-  ],
-  "lines": {
-    "139": "{\"v\":2,\"seq\":139,\"ts\":\"2026-10-09T23:58:17-04:00\",\"type\":\"stretch_routine_define\",\"routine\":\"day_18\",\"name\":\"Day 18\",\"moves\":[{\"move\":\"hips_lizard\",\"hold_sec\":60}]}"
-  },
-  "steps": {}
-}

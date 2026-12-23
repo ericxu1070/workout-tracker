@@ -1,7 +1,0 @@
-{"v":2,"seq":1,"ts":"2030-03-04T07:00:00-08:00","type":"program_start","five_rm":{"squat":200,"bench":150,"deadlift":250,"ohp":100},"program":"gzclp"}
-{"v":2,"seq":2,"ts":"2030-03-04T07:01:00-08:00","type":"progression","exercise":"squat","tier":"t1","kind":"initial","to_weight":2147483647,"to_stage":"5x3+"}
-{"v":2,"seq":3,"ts":"2030-03-04T07:02:00-08:00","type":"progression","exercise":"squat","tier":"t1","kind":"manual_edit","from_weight":2147483647,"to_weight":2147483647,"to_stage":"5x3+"}
-{"v":2,"seq":4,"ts":"2030-03-04T07:03:00-08:00","type":"progression","exercise":"bench","tier":"cycle","kind":"week_advance","to_weight":100,"to_stage":"3x10","cycle_week":-2147483648,"cycle_base":-2147483648}
-{"v":2,"seq":5,"ts":"2030-03-04T07:04:00-08:00","type":"progression","exercise":"ohp","tier":"t2","kind":"manual_edit","from_weight":10,"to_weight":-12,"to_stage":"3x8"}
-{"v":2,"seq":6,"ts":"2030-03-04T07:05:00-08:00","type":"progression","exercise":"ohp","tier":"t2","kind":"manual_edit","from_weight":10,"to_weight":12,"to_stage":"3x8"}
-{"v":2,"seq":7,"ts":"2030-03-04T07:06:00-08:00","type":"increments","upper_step":2147483647,"lower_step":-2147483648,"cycle_bump":2147483647}

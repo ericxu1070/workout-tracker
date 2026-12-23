@@ -1,9 +1,0 @@
-{
-  "rules": [
-    "gzclp_total_reps"
-  ],
-  "lines": {
-    "153": "{\"v\":2,\"seq\":153,\"ts\":\"2024-03-30T11:49:20+05:45\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t2\",\"kind\":\"weight_increase\",\"from_weight\":220,\"to_weight\":225,\"from_stage\":\"3x10\",\"to_stage\":\"3x10\",\"session_id\":\"s1711766700\"}"
-  },
-  "steps": {}
-}

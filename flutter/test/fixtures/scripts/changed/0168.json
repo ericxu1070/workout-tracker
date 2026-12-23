@@ -1,9 +1,0 @@
-{
-  "rules": [
-    "one_sided_hold"
-  ],
-  "lines": {
-    "146": "{\"v\":2,\"seq\":146,\"ts\":\"2025-03-31T14:17:59+02:00\",\"type\":\"stretch_routine_define\",\"routine\":\"my_split\",\"name\":\"My split\",\"moves\":[{\"move\":\"hips_pigeon\",\"hold_sec\":60}]}"
-  },
-  "steps": {}
-}

@@ -1,9 +1,0 @@
-{
-  "rules": [
-    "one_sided_hold"
-  ],
-  "lines": {
-    "144": "{\"v\":2,\"seq\":144,\"ts\":\"2030-02-13T20:43:56+11:00\",\"type\":\"stretch_routine_define\",\"routine\":\"day_7\",\"name\":\"Day 7\",\"moves\":[{\"move\":\"upper_back_cat\",\"hold_sec\":20},{\"move\":\"hamstrings_standing_fold\",\"hold_sec\":20},{\"move\":\"spine_cobra\",\"hold_sec\":5},{\"move\":\"hamstrings_downward_dog\",\"hold_sec\":20},{\"move\":\"hamstrings_standing_fold\",\"hold_sec\":5},{\"move\":\"spine_cobra\",\"hold_sec\":20},{\"move\":\"hamstrings_downward_dog\",\"hold_sec\":20},{\"move\":\"hamstrings_standing_fold\",\"hold_sec\":5},{\"move\":\"spine_cobra\",\"hold_sec\":20},{\"move\":\"hamstrings_downward_dog\",\"hold_sec\":20},{\"move\":\"lats_childs_pose\",\"hold_sec\":40},{\"move\":\"quads_standing\",\"hold_sec\":60}]}"
-  },
-  "steps": {}
-}

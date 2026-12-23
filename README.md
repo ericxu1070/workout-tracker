@@ -12,7 +12,7 @@ What changed in each version is on the [releases page](https://github.com/ericxu
 
 The tabs are Home, Progress, Exercises and Account. The Track button opens Cardio, Stretch, Workout (Quick log, Program, Top sets), Food and Weight. Progress has Week, Month and All.
 
-These come from the app with play data loaded (`PLAY_SHOTS=<dir> flutter test test/demo/play_shots_test.dart`).
+These come from the app with play data loaded.
 
 | Home | Track menu | In progress | Progress week |
 | :---: | :---: | :---: | :---: |
@@ -41,30 +41,14 @@ Needs Flutter (version pinned in `flutter/pubspec.yaml`), JDK 21 and an Android 
 ```bash
 cd flutter
 flutter pub get
-flutter test
-flutter run --debug          # installs Repsilon test (dev.gzclp.tracker.debug) beside the release app
-flutter run -d linux         # desktop dashboard; reads ~/GZCLP/gzclp-log.jsonl
-tools/check.sh <test files>  # from the repo root: format, analyze and the named tests
+flutter run --debug  # installs Repsilon test (dev.gzclp.tracker.debug) beside the release app
 ```
 
 To try one with your log, copy `gzclp-log.jsonl` from the sync folder into a new folder, then pick that folder with Restore from a sync folder on the first screen. Do not pick the real sync folder: the debug build writes test workouts into it.
 
-In a worktree, run `tools/worktree-setup.sh` first. `tools/emu.sh start|serial|stop|view` gives each worktree its own emulator.
-
 ## Release
 
 Push a tag: `git tag v4.1.0 origin/main && git push origin v4.1.0`. `.github/workflows/release.yml` builds the signed APK and publishes a GitHub Release, with notes from `docs/release-notes/<tag>.md`. The signing key lives in `~/.local/share/workout-tracker-release/` and in the Actions secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. Back it up: a lost key means every user must uninstall to update.
-
-## Docs
-
-- `DESIGN.md`: the design rules and the term for each thing.
-- `docs/adr/`: why things are the way they are.
-- `docs/log-format.md`: the log file.
-- `supabase/README.md`: the account backend.
-
-## Comments
-
-New code comments fail CI. `scripts/comments.py check .` compares each file's comment count with `.comment-baseline.json` and fails when one rises. After deleting comments, run `scripts/comments.py check . --update` and commit the lower baseline. Put a non-obvious decision in `docs/adr/` and a known hack in an issue labeled `tech-debt`. Doc comments (`/** */`), lint suppressions and license headers do not count.
 
 ## License
 

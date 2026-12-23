@@ -47,6 +47,3 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-linux/flutter/generated_plugin_registrant.*
-linux/flutter/generated_plugins.cmake
-test/**/failures/

@@ -6,3 +6,13 @@ build/
 *.p12
 store-password
 HANDOFF.md
+
+# Agent files, kept out of the repo.
+/.claude/
+/.agents/
+/.hermes/
+/.mcp.json
+/skills-lock.json
+/CLAUDE.md
+/DESIGN.md
+/orca.yaml
