@@ -75,7 +75,7 @@ extension BodyWeights on AppState {
     return DayValues(daily);
   }
 
-  /// The body weight every number made from one uses (ADR 58).
+  /// The body weight every number made from one uses.
   DayValues averageBodyWeight() => sevenDayAverage(dailyBodyWeight());
 
   bool hasWeighIn(Day day) =>

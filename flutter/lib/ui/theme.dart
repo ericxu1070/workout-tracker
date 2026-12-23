@@ -9,7 +9,7 @@ import '../log/kotlin.dart' show toFloat;
 /// widget may use. Colors are computed as the Kotlin app's `ui/Theme.kt`
 /// computes them, with Compose's arithmetic: 8-bit sRGB channels, float32
 /// math, and Oklab blends stored at half precision, so each token has the
-/// same ARGB as Kotlin's (`test/fixtures/cases/palettes.json`).
+/// same ARGB as Kotlin's.
 final class Palette {
   Palette._(
     this.id,
@@ -723,7 +723,7 @@ abstract final class Space {
   static const x4 = 48.0;
 }
 
-/// The corner ladder, the Kotlin app's `Radius` (ADR 68): [xs] chart marks,
+/// The corner ladder, the Kotlin app's `Radius`: [xs] chart marks,
 /// [sm] area tags and small thumbnails, [md] controls, chips and figure
 /// wells, [lg] cards, grouped lists, tiles and photos, [xl] sheets and the
 /// celebration card.
@@ -806,7 +806,7 @@ abstract final class Elevation {
   static const callout = 8.0;
 }
 
-/// The floating tab bar's muted glass (ADR 42): a plain blur under a mostly
+/// The floating tab bar's muted glass: a plain blur under a mostly
 /// opaque tint, edged by a hairline.
 abstract final class Glass {
   static const barBlurSigma = 20 * 0.57735 + 0.5;
@@ -816,7 +816,7 @@ abstract final class Glass {
 }
 
 /// [spring] from 0 to 1 as a curve over [settle], so a tween can follow it,
-/// scaled to land on exactly 1 at [settle] (ADR 76).
+/// scaled to land on exactly 1 at [settle].
 final class SpringCurve extends Curve {
   SpringCurve(SpringDescription spring, Duration settle)
     : _sim = SpringSimulation(spring, 0, 1, 0),
@@ -833,7 +833,7 @@ final class SpringCurve extends Curve {
 }
 
 /// [speed], cut so a critically damped [spring] started [offset] from its
-/// end heads only toward it and comes to rest without passing it (ADR 76).
+/// end heads only toward it and comes to rest without passing it.
 double landingSpeed(SpringDescription spring, double offset, double speed) {
   final most = -spring.damping / (2.0 * spring.mass) * offset;
   return offset > 0
@@ -844,7 +844,7 @@ double landingSpeed(SpringDescription spring, double offset, double speed) {
 }
 
 /// Whether a damped [spring] [offset] from its end at [speed] stays within
-/// [tolerance] of it from now on: its energy can only fall (ADR 76).
+/// [tolerance] of it from now on: its energy can only fall.
 bool springRests(
   SpringDescription spring,
   double offset,
@@ -862,7 +862,7 @@ bool springRests(
 abstract final class Motion {
   /// DESIGN rule 3's spring. Its damping rounds just past critical, so
   /// Flutter runs it overdamped: no overshoot, settled in about 450 ms from
-  /// rest (ADR 76).
+  /// rest.
   static final highlight = SpringDescription.withDampingRatio(
     mass: 1,
     stiffness: 800,
@@ -911,7 +911,7 @@ abstract final class Motion {
   static const pagesSettle = Duration(milliseconds: 200);
 
   /// A page that lands on the first or last page: critical, so it comes to
-  /// rest on the edge instead of swinging past it (ADR 76).
+  /// rest on the edge instead of swinging past it.
   static final pagesEdge = SpringDescription.withDampingRatio(
     mass: 1,
     stiffness: 1600,
@@ -919,7 +919,7 @@ abstract final class Motion {
   );
 
   /// Logged water's drops falling from the cup into the day's ring, the
-  /// moment they land, and the ring a reached goal sends out (ADR 52).
+  /// moment they land, and the ring a reached goal sends out.
   static const pour = Duration(milliseconds: 620);
   static const pourLand = Duration(milliseconds: 330);
   static const pourGoal = Duration(milliseconds: 700);
@@ -931,7 +931,7 @@ abstract final class Motion {
   static const landSettle = Duration(milliseconds: 500);
 
   /// The empty cup filling to the logged amount, and emptying as its water
-  /// pours into the ring (ADR 63).
+  /// pours into the ring.
   static const cupFill = Duration(milliseconds: 200);
   static const drain = Duration(milliseconds: 420);
   static final pagesCurve = SpringCurve(pages, pagesSettle);
@@ -1016,7 +1016,7 @@ abstract final class Motion {
   static const repeatEvery = Duration(milliseconds: 70);
 
   /// A held repeat speeds up to [repeatFast] after this many repeats, about
-  /// a second (ADR 78).
+  /// a second.
   static const repeatFaster = 14;
   static const repeatFast = Duration(milliseconds: 35);
   static const once = Duration(milliseconds: 400);

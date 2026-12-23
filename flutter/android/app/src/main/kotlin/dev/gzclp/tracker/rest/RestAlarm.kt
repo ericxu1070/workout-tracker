@@ -18,7 +18,7 @@ import dev.gzclp.tracker.R
 import org.json.JSONObject
 
 /**
- * The workout notification (ADR 83): while a workout with a clock is open, one ongoing, silent notification shows its time so far
+ * The workout notification: while a workout with a clock is open, one ongoing, silent notification shows its time so far
  * and, while resting, the rest counting down, both on the system's chronometers, so nothing wakes each second. An exact,
  * idle-allowed alarm wakes [RestAlarmReceiver] as the rest ends, which posts "Rest over" on a high channel that buzzes once, over
  * any app in front. The workout and the armed rest live in [AlarmStore], so a receiver or a reboot can show them without Dart.

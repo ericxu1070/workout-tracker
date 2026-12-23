@@ -1,4 +1,4 @@
-/// The body map's views and paths: `tools/muscle-paths.py` output for
+/// The body map's views and paths, from
 /// react-native-body-highlighter 3.2.0 (MIT, see NOTICE).
 const musclePaths = r'''
 view mf 0 0 724 1448

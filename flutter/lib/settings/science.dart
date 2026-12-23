@@ -13,13 +13,12 @@ enum ScienceGroup {
 }
 
 /// One rule the app follows, in plain words, with the short citation and
-/// link of its source and the sections of `docs/formulas.md` it stands for.
+/// link of its source.
 typedef ScienceRule = ({
   ScienceGroup group,
   String rule,
   String source,
   String url,
-  List<int> sections,
 });
 
 const scienceNote =
@@ -36,7 +35,6 @@ const List<ScienceRule> scienceRules = [
         'higher).',
     source: 'Nuzzo et al., Sports Med 2024',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10933212/',
-    sections: [1],
   ),
   (
     group: ScienceGroup.strength,
@@ -45,14 +43,12 @@ const List<ScienceRule> scienceRules = [
         "a max poorly (the study advises at most 10; 12 is the app's cap).",
     source: 'Reynolds et al., J Strength Cond Res 2006',
     url: 'https://pubmed.ncbi.nlm.nih.gov/16937972/',
-    sections: [1],
   ),
   (
     group: ScienceGroup.strength,
     rule: 'An RPE converts to reps in reserve: RPE 9 means one more rep was left.',
     source: 'Zourdos et al., J Strength Cond Res 2016',
     url: 'https://pubmed.ncbi.nlm.nih.gov/26049792/',
-    sections: [2],
   ),
   (
     group: ScienceGroup.strength,
@@ -61,7 +57,6 @@ const List<ScienceRule> scienceRules = [
         'the app estimates your max.',
     source: 'Helms et al., Strength Cond J 2016',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4961270/',
-    sections: [2],
   ),
   (
     group: ScienceGroup.strength,
@@ -71,7 +66,6 @@ const List<ScienceRule> scienceRules = [
         "the app's own choice.",
     source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
-    sections: [2],
   ),
   (
     group: ScienceGroup.strength,
@@ -81,7 +75,6 @@ const List<ScienceRule> scienceRules = [
         "These are the app's own settings.",
     source: 'Halperin et al., Sports Med 2022',
     url: 'https://pubmed.ncbi.nlm.nih.gov/34542869/',
-    sections: [2],
   ),
   (
     group: ScienceGroup.strength,
@@ -91,7 +84,6 @@ const List<ScienceRule> scienceRules = [
         'results van den Hoek et al. used for their norms.',
     source: 'van den Hoek et al., J Sci Med Sport 2024',
     url: 'https://pubmed.ncbi.nlm.nih.gov/39060209/',
-    sections: [3],
   ),
   (
     group: ScienceGroup.strength,
@@ -100,7 +92,6 @@ const List<ScienceRule> scienceRules = [
         'app chose; strength fades slowly after a break.',
     source: 'Mujika & Padilla, Sports Med 2000',
     url: 'https://pubmed.ncbi.nlm.nih.gov/10999420/',
-    sections: [3],
   ),
   (
     group: ScienceGroup.strength,
@@ -109,7 +100,6 @@ const List<ScienceRule> scienceRules = [
         '1.5 for lighter work.',
     source: 'ACSM position stand, Med Sci Sports Exerc 2009',
     url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
-    sections: [12],
   ),
   (
     group: ScienceGroup.strength,
@@ -120,7 +110,6 @@ const List<ScienceRule> scienceRules = [
         'T2 guidance.',
     source: 'Lefever, GZCL Applications & Adaptations, 2016',
     url: 'https://swoleateveryheight.blogspot.com/2016/02/gzcl-applications-adaptations.html',
-    sections: [13],
   ),
   (
     group: ScienceGroup.strength,
@@ -129,7 +118,6 @@ const List<ScienceRule> scienceRules = [
         'about the 2 to 10% steps ACSM advises at typical loads.',
     source: 'ACSM position stand, Med Sci Sports Exerc 2009',
     url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
-    sections: [13],
   ),
   (
     group: ScienceGroup.strength,
@@ -139,7 +127,6 @@ const List<ScienceRule> scienceRules = [
         'progressing.',
     source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
-    sections: [14],
   ),
   (
     group: ScienceGroup.strength,
@@ -149,7 +136,6 @@ const List<ScienceRule> scienceRules = [
         'reps at 40 to 60% of max, then 3 to 5 at 60 to 80%).',
     source: 'Parpa et al., Muscles 2025',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12550948/',
-    sections: [15],
   ),
   (
     group: ScienceGroup.strength,
@@ -158,7 +144,6 @@ const List<ScienceRule> scienceRules = [
         'peak force measured on a force plate.',
     source: 'Wurm, Ebben et al., ISBS 2010',
     url: 'https://ojs.ub.uni-konstanz.de/cpa/article/view/4457/4146',
-    sections: [16],
   ),
   (
     group: ScienceGroup.strength,
@@ -168,7 +153,6 @@ const List<ScienceRule> scienceRules = [
         'segment masses.',
     source: 'de Leva, J Biomech 1996',
     url: 'https://doi.org/10.1016/0021-9290(95)00178-6',
-    sections: [16],
   ),
   (
     group: ScienceGroup.strength,
@@ -178,7 +162,6 @@ const List<ScienceRule> scienceRules = [
         'carries less.',
     source: 'Vural et al., PLoS One 2023',
     url: 'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0291608',
-    sections: [16],
   ),
   (
     group: ScienceGroup.strength,
@@ -187,7 +170,6 @@ const List<ScienceRule> scienceRules = [
         'to 64% the front foot carries at the bottom; the back leg helps too.',
     source: 'Arakawa et al., Int J Exerc Sci 2025',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12408075/',
-    sections: [16],
   ),
   (
     group: ScienceGroup.strength,
@@ -197,7 +179,6 @@ const List<ScienceRule> scienceRules = [
         'each %1RM across 269 studies.',
     source: 'Nuzzo et al., Sports Med 2024',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10933212/',
-    sections: [19],
   ),
   (
     group: ScienceGroup.strength,
@@ -206,7 +187,6 @@ const List<ScienceRule> scienceRules = [
         'three workouts a week, upper, lower and GZCLP at four.',
     source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
-    sections: [22],
   ),
   (
     group: ScienceGroup.strength,
@@ -217,7 +197,6 @@ const List<ScienceRule> scienceRules = [
         'each preset trains a muscle.',
     source: 'Schoenfeld et al., J Strength Cond Res 2017',
     url: 'https://pubmed.ncbi.nlm.nih.gov/28834797/',
-    sections: [28],
   ),
   (
     group: ScienceGroup.strength,
@@ -227,7 +206,6 @@ const List<ScienceRule> scienceRules = [
         'advises.',
     source: 'ACSM position stand, Med Sci Sports Exerc 2009',
     url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
-    sections: [26],
   ),
   (
     group: ScienceGroup.strength,
@@ -237,7 +215,6 @@ const List<ScienceRule> scienceRules = [
         'weight: reps drop from set to set at a fixed load.',
     source: 'Miranda et al., J Strength Cond Res 2007',
     url: 'https://pubmed.ncbi.nlm.nih.gov/18076244/',
-    sections: [30],
   ),
   (
     group: ScienceGroup.strength,
@@ -246,7 +223,6 @@ const List<ScienceRule> scienceRules = [
         'which carry about half your weight against two thirds for a push-up.',
     source: 'Wurm, Ebben et al., ISBS 2010',
     url: 'https://ojs.ub.uni-konstanz.de/cpa/article/view/4457/4146',
-    sections: [27],
   ),
   (
     group: ScienceGroup.strength,
@@ -256,7 +232,6 @@ const List<ScienceRule> scienceRules = [
         'as ACSM advises for new lifters.',
     source: 'ACSM position stand, Med Sci Sports Exerc 2009',
     url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
-    sections: [29],
   ),
   (
     group: ScienceGroup.strength,
@@ -266,7 +241,6 @@ const List<ScienceRule> scienceRules = [
         "app's own option.",
     source: 'Plotkin et al., PeerJ 2022',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9528903/',
-    sections: [29],
   ),
   (
     group: ScienceGroup.strength,
@@ -275,7 +249,6 @@ const List<ScienceRule> scienceRules = [
         'reach 15 reps, and takes 10% off when they fall short.',
     source: 'r/Fitness Basic Beginner Routine, The Fitness Wiki',
     url: 'https://thefitness.wiki/routines/r-fitness-basic-beginner-routine/',
-    sections: [31],
   ),
   (
     group: ScienceGroup.strength,
@@ -285,14 +258,12 @@ const List<ScienceRule> scienceRules = [
         'deadlifts after each 3 weeks.',
     source: '5/3/1 Primer, The Fitness Wiki',
     url: 'https://thefitness.wiki/5-3-1-primer/',
-    sections: [31],
   ),
   (
     group: ScienceGroup.volume,
     rule: 'Ten sets a week fills a muscle on the Sets view.',
     source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
-    sections: [4],
   ),
   (
     group: ScienceGroup.volume,
@@ -301,7 +272,6 @@ const List<ScienceRule> scienceRules = [
         'for the muscles that help, the count that fit the data best.',
     source: 'Pelland et al., Sports Med 2026',
     url: 'https://pubmed.ncbi.nlm.nih.gov/41343037/',
-    sections: [4],
   ),
   (
     group: ScienceGroup.volume,
@@ -310,7 +280,6 @@ const List<ScienceRule> scienceRules = [
         "muscle's set counting half.",
     source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
-    sections: [5],
   ),
   (
     group: ScienceGroup.volume,
@@ -320,7 +289,6 @@ const List<ScienceRule> scienceRules = [
         "muscles and 18 for small ones, the app's own estimate.",
     source: 'Morán-Navarro et al., Eur J Appl Physiol 2017',
     url: 'https://pubmed.ncbi.nlm.nih.gov/28965198/',
-    sections: [6],
   ),
   (
     group: ScienceGroup.volume,
@@ -329,7 +297,6 @@ const List<ScienceRule> scienceRules = [
         'failure slowed the bar three times as much as sets left 3 reps short.',
     source: 'Refalo et al., Sports Med Open 2023',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9908800/',
-    sections: [6],
   ),
   (
     group: ScienceGroup.volume,
@@ -339,7 +306,6 @@ const List<ScienceRule> scienceRules = [
         'least twice a week.',
     source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
-    sections: [7],
   ),
   (
     group: ScienceGroup.volume,
@@ -349,7 +315,6 @@ const List<ScienceRule> scienceRules = [
         "bodyweight reps, the app's own choice.",
     source: 'Garber et al., ACSM position stand, Med Sci Sports Exerc 2011',
     url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
-    sections: [23],
   ),
   (
     group: ScienceGroup.cardio,
@@ -358,7 +323,6 @@ const List<ScienceRule> scienceRules = [
         'METs from the 2024 Compendium.',
     source: 'Herrmann et al., J Sport Health Sci 2024',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/',
-    sections: [8],
   ),
   (
     group: ScienceGroup.cardio,
@@ -367,7 +331,6 @@ const List<ScienceRule> scienceRules = [
         "With no RPE logged it assumes 6, the app's own choice.",
     source: 'Haddad et al., Front Neurosci 2017',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/',
-    sections: [20],
   ),
   (
     group: ScienceGroup.cardio,
@@ -377,7 +340,6 @@ const List<ScienceRule> scienceRules = [
         'minutes its time a week has room for.',
     source: 'Bull et al., WHO guidelines, Br J Sports Med 2020',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/',
-    sections: [24],
   ),
   (
     group: ScienceGroup.stretching,
@@ -386,7 +348,6 @@ const List<ScienceRule> scienceRules = [
         'lean on moving stretches.',
     source: 'Behm et al., Appl Physiol Nutr Metab 2016',
     url: 'https://pubmed.ncbi.nlm.nih.gov/26642915/',
-    sections: [11],
   ),
   (
     group: ScienceGroup.stretching,
@@ -396,7 +357,6 @@ const List<ScienceRule> scienceRules = [
         'a side. Two-sided ones hold 25 to 45 seconds.',
     source: 'Garber et al., ACSM position stand, Med Sci Sports Exerc 2011',
     url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
-    sections: [11],
   ),
   (
     group: ScienceGroup.waterFood,
@@ -406,7 +366,6 @@ const List<ScienceRule> scienceRules = [
         'own rule.',
     source: 'Armstrong & Johnson, Nutrients 2018',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6315424/',
-    sections: [9],
   ),
   (
     group: ScienceGroup.waterFood,
@@ -415,7 +374,6 @@ const List<ScienceRule> scienceRules = [
         'hour of lifting, for which no measured rate was found.',
     source: 'Barnes et al., J Sports Sci 2019',
     url: 'https://pubmed.ncbi.nlm.nih.gov/31230518/',
-    sections: [9],
   ),
   (
     group: ScienceGroup.waterFood,
@@ -424,7 +382,6 @@ const List<ScienceRule> scienceRules = [
         "when 500 ml behind. These are the app's own settings.",
     source: 'McDermott et al., NATA statement, J Athl Train 2017',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5634236/',
-    sections: [10],
   ),
   (
     group: ScienceGroup.waterFood,
@@ -433,14 +390,12 @@ const List<ScienceRule> scienceRules = [
         'size; plain foods come from USDA values.',
     source: 'USDA FoodData Central (SR Legacy, 2018)',
     url: 'https://fdc.nal.usda.gov/',
-    sections: [17],
   ),
   (
     group: ScienceGroup.waterFood,
     rule: 'Food energy in kilojoules converts at 4.184 kJ per kcal.',
     source: 'NIST, Guide to the SI, SP 811',
     url: 'https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8',
-    sections: [21],
   ),
   (
     group: ScienceGroup.bodyWeight,
@@ -449,7 +404,6 @@ const List<ScienceRule> scienceRules = [
         'evens out.',
     source: 'Turicchi et al., PLoS One 2020',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7192384/',
-    sections: [18],
   ),
   (
     group: ScienceGroup.bodyWeight,
@@ -458,6 +412,5 @@ const List<ScienceRule> scienceRules = [
         'food and weight goes with more weight lost.',
     source: 'Burke et al., J Am Diet Assoc 2011',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3268700/',
-    sections: [25],
   ),
 ];

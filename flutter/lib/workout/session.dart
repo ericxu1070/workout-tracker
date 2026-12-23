@@ -169,14 +169,14 @@ class SessionScreen extends StatelessWidget {
   /// logged, by exercise and tier; nothing in the log holds them.
   final Map<(String, Tier), int> startWeights;
 
-  /// The lifts whose form has opened once, for a noob; null for anyone else
-  /// (ADR 89). The next set's lift opens its form when it is not among
+  /// The lifts whose form has opened once, for a noob; null for anyone else.
+  /// The next set's lift opens its form when it is not among
   /// them, and [onFormSeen] then gets it.
   final Set<String>? formSeen;
   final ValueChanged<String>? onFormSeen;
 
   /// The effort check's weight for the sets after the set it rated, by
-  /// exercise and tier: that set's index and the weight (ADR 88).
+  /// exercise and tier: that set's index and the weight.
   final Map<(String, Tier), (int, int)> efforts;
 
   @override
@@ -921,7 +921,7 @@ class SetRow extends StatefulWidget {
   final bool Function(int weight, int seconds)? holdRecord;
 
   /// [logged] is a set kept from the exercise this slot held before a swap:
-  /// its fields are read-only, and it can only be cleared (ADR 88).
+  /// its fields are read-only, and it can only be cleared.
   final bool kept;
 
   @override

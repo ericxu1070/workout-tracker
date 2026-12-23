@@ -107,7 +107,7 @@ abstract final class Commands {
 
   /// Starts [state]'s program with no numbers typed: each main lift's first
   /// weight stands in its 5RM, and every exercise starts at [lightWeight],
-  /// so no workout asks for one (ADR 78).
+  /// so no workout asks for one.
   static List<Event> setupLight(AppState state) {
     final start = [
       ProgramStart(
@@ -196,7 +196,7 @@ abstract final class Commands {
 
   /// Where [ex], never logged, starts: a 5/3/1 lift from the 5RM its latest
   /// set of 5 reps or more estimates, else from the user's lifts most like
-  /// it ([relatedWeight], ADR 100), else at its [firstWeight].
+  /// it ([relatedWeight]), else at its [firstWeight].
   static int lightWeight(AppState state, Exercise ex, [Plates? plates]) =>
       ex.plan is MaxPlan &&
           state.records.any(
@@ -249,7 +249,7 @@ abstract final class Commands {
 
   /// A first weight for someone who has never lifted: the empty bar, 95 lb
   /// on the deadlift, no added weight on a bodyweight move, and 10 lb on
-  /// anything else (`docs/formulas.md` section 28).
+  /// anything else.
   static int firstWeight(Builtins builtins, String id) => id == 'deadlift'
       ? 95
       : switch (builtins.gear(id)) {
@@ -1270,7 +1270,7 @@ abstract final class Commands {
 
   /// Does [ex] as the exercise named [name] for this workout. As in Kotlin
   /// only before a set of [ex] is logged, unless [keepSets]: the Dart
-  /// workout's Swap, which keeps the sets logged in the slot (ADR 88).
+  /// workout's Swap, which keeps the sets logged in the slot.
   static List<Event> swap(
     AppState state,
     Exercise ex,

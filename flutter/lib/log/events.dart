@@ -361,7 +361,7 @@ final class SetLogged extends Event {
   final bool maxAttempt;
 
   /// A single that tests a max: lifted once with weight, at RPE 10 or marked
-  /// as a max attempt (ADR 113).
+  /// as a max attempt.
   bool get testedSingle =>
       actualReps == 1 && weight > 0 && (rpe == 10 || maxAttempt);
 

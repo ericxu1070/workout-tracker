@@ -207,7 +207,7 @@ class _CodeFieldState extends State<CodeField> {
   }
 }
 
-/// Shows the value in capitals while keeping it as typed (ADR 8).
+/// Shows the value in capitals while keeping it as typed.
 class _Capitals extends TextEditingController {
   _Capitals({super.text});
 

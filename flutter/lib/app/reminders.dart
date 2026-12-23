@@ -14,7 +14,7 @@ LocalTime? usualWorkoutTime(AppState state, OffsetOf offsetOf) {
   return ema.allN < 3 ? null : minutesFrom4amToTime(ema.allMean);
 }
 
-/// How many days ahead the reminder times reach (ADR 38).
+/// How many days ahead the reminder times reach.
 const reminderDays = 14;
 
 const _mealDelayMin = 20;

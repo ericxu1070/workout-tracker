@@ -285,7 +285,7 @@ const _print = <Bone, List<double>>{
 /// a heavier scene needs it. Each frame the posed meshes are lit per vertex,
 /// back faces dropped, each silhouette edge given an ink line and a fringe
 /// that fades to clear, and every triangle sorted far to near into one
-/// drawVertices call (ADR 18).
+/// drawVertices call.
 final class Scene {
   final pose = Poser();
   final pr = Projector();

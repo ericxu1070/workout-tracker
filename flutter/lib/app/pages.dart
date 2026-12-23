@@ -106,9 +106,9 @@ FoodKit tempFoods() => (
   forget: null,
 );
 
-/// What Account keeps on this phone beside the log (ADR 55): the gym pass,
+/// What Account keeps on this phone beside the log: the gym pass,
 /// the progress photos' album, the gallery they live in (null where they
-/// live in the app, ADR 75), the camera and picker, the in-app camera that
+/// live in the app), the camera and picker, the in-app camera that
 /// lines a progress photo up with the last (null where there is none), the
 /// scanner, the gallery a timelapse is saved to (null where there is none),
 /// and the screen held bright while the pass shows.
@@ -488,7 +488,7 @@ final class Pages {
   static const workoutName = 'workout';
 
   /// The workout in progress. With [start] it starts the next workout as it
-  /// opens, light where a weight is missing (ADR 88); from the Track menu it
+  /// opens, light where a weight is missing; from the Track menu it
   /// grows [from] that bubble. [onLeave] runs as it closes.
   Future<void> workout(
     BuildContext context, {

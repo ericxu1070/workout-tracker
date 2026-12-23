@@ -249,7 +249,7 @@ Future<Pixels?> _decode(Uint8List photo, {int? width, int? height}) async {
 }
 
 /// On-device food photo guesses: the model turns a photo into an embedding,
-/// and [Labels] ranks each label by its cosine with it (ADR 11).
+/// and [Labels] ranks each label by its cosine with it.
 final class Classifier {
   Classifier(this._interpreter, this.labels);
 

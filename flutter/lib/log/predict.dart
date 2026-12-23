@@ -6,7 +6,7 @@ import 'stats.dart';
 typedef Guess = ({int? weight, int reps});
 
 /// How set [setIndex] of [ex] in the open workout will most likely be
-/// logged (`docs/formulas.md` section 30): at [predictWeight], and at an
+/// logged: at [predictWeight], and at an
 /// earlier set's reps this workout when that set fell short at this weight
 /// and was not a single, else at the target. The AMRAP set guesses the target.
 Guess predictSet(AppState state, Exercise ex, int setIndex, {int? fallback}) {

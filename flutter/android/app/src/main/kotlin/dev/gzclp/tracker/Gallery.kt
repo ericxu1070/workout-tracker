@@ -18,7 +18,7 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * Meal and progress photos in the phone's gallery (ADR 75): MediaStore images under [ROOT], each a folder of JPEGs named for their
+ * Meal and progress photos in the phone's gallery: MediaStore images under [ROOT], each a folder of JPEGs named for their
  * time, as `flutter/lib/food/gallery.dart` lists, writes, moves and deletes them. A photo this install wrote needs no permission;
  * one from an earlier install needs [wanted], and moving or deleting it needs the user's consent ([consent]).
  */
@@ -104,7 +104,7 @@ object Gallery {
     fun consent(context: Context, uris: List<Uri>, write: Boolean) =
         if (write) MediaStore.createWriteRequest(context.contentResolver, uris) else MediaStore.createDeleteRequest(context.contentResolver, uris)
 
-    /** The system Photo Picker for any number of images, or on a phone without it the document picker (ADR 106). */
+    /** The system Photo Picker for any number of images, or on a phone without it the document picker. */
     fun pickIntent(): Intent =
         if (Build.VERSION.SDK_INT >= 33 || SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2) {
             Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*").putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit())
@@ -136,7 +136,7 @@ object Gallery {
         }
     }
 
-    /** [out] becomes a copy of [uri] shrunk by [Files.shrinkPhoto], written beside it first so a killed write leaves no cut-off [out] (ADR 106). */
+    /** [out] becomes a copy of [uri] shrunk by [Files.shrinkPhoto], written beside it first so a killed write leaves no cut-off [out]. */
     fun copy(context: Context, uri: Uri, out: File): String {
         val raw = File("${out.path}.raw")
         val part = File("${out.path}.part")

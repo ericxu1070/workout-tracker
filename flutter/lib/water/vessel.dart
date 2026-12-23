@@ -3,11 +3,11 @@ import 'dart:math' as math;
 /// A point of a vessel's outline, as fractions of its drawing square.
 typedef CupPoint = ({double x, double y});
 
-/// The five vessels' cup sizes, in the order of [keyframes] (ADR 27).
+/// The five vessels' cup sizes, in the order of [keyframes].
 const keyframeSizes = [100, 325, 550, 775, 1000];
 
 /// Espresso cup, tumbler, tall glass, bottle and jug, each 20 points on the
-/// same landmarks, so they morph point by point (ADR 27).
+/// same landmarks, so they morph point by point.
 const keyframes = <List<CupPoint>>[
   [
     (x: 0.28, y: 0.50),

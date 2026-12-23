@@ -2,9 +2,7 @@ Third-party material in Repsilon
 
 Figure meshes (flutter/assets/form/figure-*.bin)
 
-  Frozen since the Kotlin app was removed (ADR 108); its tools/body-mesh.py
-  and figure bake, at the rollback commit that ADR names, rebuild them.
-  Made by tools/body-mesh.py from MakeHuman assets: the hm08 base mesh
+  Made from MakeHuman assets: the hm08 base mesh
   (makehuman/data/3dobjs/base.obj), the default skeleton
   (makehuman/data/rigs/default.mhskel), its skin weights
   (makehuman/data/rigs/default_weights.mhw), and the body morph targets that
@@ -24,7 +22,7 @@ Figure meshes (flutter/assets/form/figure-*.bin)
 
 Muscle map paths (flutter/lib/ui/muscle_paths.dart)
 
-  Extracted by tools/muscle-paths.py from react-native-body-highlighter 3.2.0
+  Extracted from react-native-body-highlighter 3.2.0
   (dist/assets/body*.js and dist/components/Svg*Wrapper.js),
   https://github.com/HichamELBSI/react-native-body-highlighter
 
@@ -55,7 +53,7 @@ Muscle map paths (flutter/lib/ui/muscle_paths.dart)
 
 Strength norms (flutter/lib/engine/strength_norms.dart)
 
-  Fitted by tools/strength-norms.py from the meet results of the
+  Fitted from the meet results of the
   OpenPowerlifting project, https://www.openpowerlifting.org, at the commit
   named in the file's header. A copy of the data is at
   https://gitlab.com/openpowerlifting/opl-data
@@ -67,9 +65,9 @@ Strength norms (flutter/lib/engine/strength_norms.dart)
 Food photo model (flutter/assets/food/model.tflite and text.bin)
 
   The image encoder of PE-Core-T16-384 (Perception Encoder), converted to
-  TensorFlow Lite and quantised to int8 by tools/food-eval/convert.py, and the
+  TensorFlow Lite and quantised to int8, and the
   text embeddings of the app's food labels made with the same checkpoint's
-  text encoder by tools/food-eval/text_embed.py. From
+  text encoder. From
   https://github.com/facebookresearch/perception_models, weights as published
   at https://huggingface.co/timm/PE-Core-T-16-384
 

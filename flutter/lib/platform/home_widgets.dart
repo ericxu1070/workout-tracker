@@ -6,8 +6,7 @@ const widgetsChannel = MethodChannel('dev.gzclp.tracker/widgets');
 
 /// Hands each pass's module grid to the gym pass widgets and the lock
 /// screen's pass (`PassWidgets.kt`), which read the passes themselves from
-/// the pass file and redraw. A number its format cannot draw sends no grid
-/// (ADR 56, ADR 72).
+/// the pass file and redraw. A number its format cannot draw sends no grid.
 Future<void> showPassesOnWidgets(
   List<GymPass> passes, [
   MethodChannel channel = widgetsChannel,

@@ -37,7 +37,7 @@ enum HistoryView { week, month, all }
 /// History: a large title over a Week, Month, All switch and three
 /// swipeable pages, which keep their place while a page is pushed over
 /// them. The pages run to the top of the screen: the title scrolls away with
-/// the shown page and the switch stays at the top, on the page color (ADR 43). A workout row opens [onOpen], a lift [onExercise], and a cardio
+/// the shown page and the switch stays at the top, on the page color. A workout row opens [onOpen], a lift [onExercise], and a cardio
 /// session its edit sheet here.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({

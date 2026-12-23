@@ -37,7 +37,7 @@ final class MemoryStore implements PrefStore {
 
 /// [PrefStore] over one `shared_preferences` cache, each namespace a key
 /// prefix. The prefixes are not the Kotlin files' names on purpose: nothing
-/// here may write `gzclp`, `account` or `celebrations` (`docs/carryover.md`).
+/// here may write `gzclp`, `account` or `celebrations`.
 final class SharedPrefsStore implements PrefStore {
   SharedPrefsStore(this._cache, this._prefix);
 
@@ -94,7 +94,7 @@ Stores memoryStores() => (
 const accountFile = 'repsilon_account';
 
 /// The SharedPreferences file that holds the gym pass, on its own so a
-/// home-screen widget can read it (ADR 55).
+/// home-screen widget can read it.
 const passFile = 'repsilon_pass';
 
 /// The Android SharedPreferences file [name], as a store of its own.

@@ -79,7 +79,7 @@ class BottomBar extends StatelessWidget {
 
 /// Pinned top controls on the page color, fading out below them over
 /// [Space.lg] outside their own height, so rows scrolling under them leave
-/// no seam (ADR 43).
+/// no seam.
 class ScrollEdge extends StatelessWidget {
   const ScrollEdge({super.key, required this.child});
 
@@ -175,7 +175,7 @@ class _RenderMeasured extends RenderProxyBox {
 }
 
 /// A screen's [body] filling it, with [bottom] floating over the body's end,
-/// so the page runs under its bottom controls (ADR 43). [body] gets the
+/// so the page runs under its bottom controls. [body] gets the
 /// height [bottom] takes, to pad its end by so its last row scrolls clear.
 class OverBottom extends StatefulWidget {
   const OverBottom({super.key, required this.body, this.bottom});

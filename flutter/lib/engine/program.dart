@@ -103,10 +103,10 @@ abstract final class Schemes {
 
 int round5(double lb) => i32(roundToInt(lb / 5.0) * 5);
 
-/// [lb] to the nearest 5, a tie rounding up, worked out exactly (ADR 77).
+/// [lb] to the nearest 5, a tie rounding up, worked out exactly.
 int round5Of(Exact lb) => i32((lb / Exact.int(5)).round() * 5);
 
-/// [weight] times [factor], worked out exactly, to the nearest 5 (ADR 77).
+/// [weight] times [factor], worked out exactly, to the nearest 5.
 int round5Times(int weight, double factor) => factor.isFinite
     ? round5Of(Exact.int(weight) * Exact.of(factor))
     : round5(weight * factor);
@@ -395,8 +395,7 @@ abstract final class Plans {
   }
 }
 
-/// The r/Fitness Basic Beginner Routine's progression (`docs/formulas.md`
-/// section 31).
+/// The r/Fitness Basic Beginner Routine's progression.
 abstract final class Linear {
   static const manyReps = 10;
   static const cut = 0.9;
@@ -428,7 +427,7 @@ abstract final class Linear {
   }
 }
 
-/// 5/3/1's training max (`docs/formulas.md` section 31).
+/// 5/3/1's training max.
 abstract final class Wendler {
   /// The key a lift's training max is kept under, one no [Slot.stateKey] of
   /// a wave can be.

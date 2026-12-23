@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 /// Every haptic the app plays, each Flutter's own of the same name, and
 /// none while the Haptics setting is off. Nothing else in `lib` may call
-/// `HapticFeedback` (`test/ui/haptics_test.dart`).
+/// `HapticFeedback`.
 abstract final class Haptics {
   static bool on = true;
 
@@ -15,7 +15,7 @@ abstract final class Haptics {
 
   /// A click heavier than [mediumImpact]: Android's `LONG_PRESS` through
   /// [HapticFeedback.vibrate], and iOS's heavy impact, as `vibrate` there
-  /// is the long system buzz (ADR 49).
+  /// is the long system buzz.
   static void heavyClick() => _play(
     defaultTargetPlatform == TargetPlatform.iOS
         ? HapticFeedback.heavyImpact

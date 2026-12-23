@@ -90,7 +90,7 @@ const progressAspect = 3 / 4;
 const outlineShare = 0.0625;
 
 /// How much of the last photo shows over the camera: its image faintly,
-/// and its outline lighter than the live view under it (ADR 71).
+/// and its outline lighter than the live view under it.
 const ghostOpacity = 0.15;
 const outlineOpacity = 0.5;
 

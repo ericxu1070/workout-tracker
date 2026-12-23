@@ -19,7 +19,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * The gym passes on the home screen (ADR 56, ADR 72). The passes are read from the pass file Dart writes (ADR 55, ADR 72);
+ * The gym passes on the home screen. The passes are read from the pass file Dart writes;
  * each widget shows the pass picked for it in [PassPickActivity], else the first. A barcode's modules are the grid Dart
  * hands over for its number (`PassFormat.modules`), painted here at the largest whole number of pixels per module the
  * widget holds, black on white, so no bar is resampled.
@@ -47,7 +47,7 @@ object PassWidgets {
 
     /**
      * The passes in the user's order: the JSON list `passes`, or, before Dart first writes it, the one pass the strings
-     * `gym`, `number` and `format` held, under id `0` as Dart reads it (ADR 72).
+     * `gym`, `number` and `format` held, under id `0` as Dart reads it.
      */
     fun passes(context: Context): List<Pass> {
         val prefs = prefs(context)

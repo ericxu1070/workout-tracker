@@ -143,7 +143,7 @@ Stamp? takenFrom(String? dateTime, String? offset, OffsetAt offsetAt) {
 }
 
 /// Why photos an earlier install saved do not show, and Allow access, which
-/// asks Android for them and then calls [onChanged] (ADR 75). Nothing shows
+/// asks Android for them and then calls [onChanged]. Nothing shows
 /// while the app may read every photo. After a refusal it says what that
 /// means; with only some photos allowed, Choose more photos asks again.
 class GalleryAccessNote extends StatefulWidget {

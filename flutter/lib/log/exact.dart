@@ -3,7 +3,7 @@ import 'kotlin.dart';
 /// A number held as an exact fraction, so a value worked out from the
 /// decimals the app reads (a weigh-in in tenths, a factor in hundredths, a
 /// kJ count) rounds the way those decimals do, not the way their nearest
-/// doubles do (ADR 77).
+/// doubles do.
 final class Exact {
   Exact._(BigInt n, BigInt d) : _n = d.isNegative ? -n : n, _d = d.abs();
 

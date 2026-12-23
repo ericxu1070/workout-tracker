@@ -18,7 +18,7 @@ import 'vessel.dart';
 typedef Apply = Future<List<Entry>> Function(List<Event> events, {Stamp? at});
 
 /// The water tracker for [day]: the cup size slider, the cup to tap or pour,
-/// the day's ring and its log, and Log CUP ml at the bottom (ADR 27).
+/// the day's ring and its log, and Log CUP ml at the bottom.
 class WaterScreen extends StatefulWidget {
   const WaterScreen({
     super.key,
@@ -312,8 +312,7 @@ const _cupPad = 2.0;
 
 /// The cup: a tap logs a full cup; a drag up fills it to the finger with a
 /// moving wave, a tick each 50 ml, and letting go at 10% or more logs that
-/// share, while less drains back over 320 ms. At rest it stands empty
-/// (ADR 63).
+/// share, while less drains back over 320 ms. At rest it stands empty.
 class WaterCup extends StatefulWidget {
   const WaterCup({
     super.key,
@@ -781,7 +780,7 @@ class RingPainter extends CustomPainter {
 /// Logged water falling from the cup's base into the day's ring: drops
 /// along one curve over [Motion.pour], the ring holding its length until
 /// they land at [Motion.pourLand] and then surging to the new one, and a
-/// ring sent out when the goal is reached (ADR 52). One controller runs
+/// ring sent out when the goal is reached. One controller runs
 /// each burst; [RingPainter] and [PourPainter] paint from it.
 final class Pour extends ChangeNotifier {
   Pour(TickerProvider vsync, double ring) : _from = ring, _to = ring {

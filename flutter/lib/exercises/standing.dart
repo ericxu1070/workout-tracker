@@ -312,7 +312,7 @@ class LiftStanding extends StatelessWidget {
   final VoidCallback? onStrength;
 
   /// Opens Your body, while it has not been asked: the first percentile
-  /// is where who the lifter is compared with first matters (ADR 86).
+  /// is where who the lifter is compared with first matters.
   final VoidCallback? onBody;
 
   @override

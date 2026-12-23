@@ -1,4 +1,4 @@
-/// What the log teaches about how the user trains (ADR 98): the weekdays
+/// What the log teaches about how the user trains: the weekdays
 /// they lift on, how long each workout takes them, and how long they rest.
 /// Everything is computed on the device from the log.
 library;

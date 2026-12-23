@@ -470,7 +470,7 @@ abstract final class Muscles {
 
   /// What one set counts for each muscle it trains: a whole set for a
   /// primary muscle and half a set for a secondary one, Pelland 2026's
-  /// fractional count (ADR 60).
+  /// fractional count.
   static Map<Muscle, double> credit(Targets t) => {
     for (final m in t.primary) m: 1.0,
     for (final m in t.secondary)

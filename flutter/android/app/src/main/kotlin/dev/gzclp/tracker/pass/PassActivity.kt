@@ -18,7 +18,7 @@ import dev.gzclp.tracker.Screen
 import kotlin.math.abs
 
 /**
- * The gym passes alone, over the lock screen too (ADR 66, ADR 72): a pass's name, the barcode Dart drew for it (ADR 56)
+ * The gym passes alone, over the lock screen too: a pass's name, the barcode Dart drew for it
  * and its number, at full brightness, opening on the pass it was sent for, else the one shown last, and swiped to the
  * others. It has nothing to tap and starts nothing, so Back, Home or the screen going off leaves it for the lock screen,
  * or for wherever the phone was, and never for the app.

@@ -8,7 +8,7 @@ import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'meal_sheet.dart';
 
-/// Taking meal photos one after another (ADR 65): the back camera's view,
+/// Taking meal photos one after another: the back camera's view,
 /// a row of the photos taken so far where each can be removed, Take photo,
 /// and Done, which hands every shot over at once, each timed when it was
 /// taken. Back with photos taken asks whether to keep them; Discard deletes

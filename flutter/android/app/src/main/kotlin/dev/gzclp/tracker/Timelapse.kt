@@ -16,7 +16,7 @@ import android.media.MediaMuxer
 import java.io.File
 
 /**
- * The progress photos' timelapse as an mp4 (ADR 66), made with the phone's own H.264 encoder and [MediaMuxer]: each
+ * The progress photos' timelapse as an mp4, made with the phone's own H.264 encoder and [MediaMuxer]: each
  * photo, oldest first, cropped to fill a frame 3 wide by 4 high as the app's camera guide frames it, its date under it, held for a slot and, with a
  * crossfade, fading in over the one before through the first half of it, as the app's slideshow plays (`flutter/lib/account/timelapse.dart`).
  */
@@ -100,7 +100,7 @@ object Timelapse {
 
     /**
      * Draws frame [f] onto [canvas]: [photo] gives each photo by its place, [dates] each date, and [aligns] how each photo moves to line up
-     * with the reference (ADR 111), as [a, b, dx, dy] in frame widths, or null where it shows as it is; black where a moved photo leaves the frame.
+     * with the reference, as [a, b, dx, dy] in frame widths, or null where it shows as it is; black where a moved photo leaves the frame.
      */
     fun draw(canvas: Canvas, photo: (Int) -> Bitmap, dates: List<String>, f: Frame, aligns: List<List<Float>?>? = null) {
         canvas.drawColor(Color.BLACK)

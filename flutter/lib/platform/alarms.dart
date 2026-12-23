@@ -22,7 +22,7 @@ abstract interface class Alarms {
 
   /// Shows the silent workout notification for [workout] while it runs on
   /// a clock, its time so far, its [next] set and any rest counting down;
-  /// clears it, and its rest, for null or a top-sets session (ADR 83).
+  /// clears it, and its rest, for null or a top-sets session.
   Future<void> syncWorkout(ActiveSession? workout, [String? next]);
 
   /// Replaces the times [kind]'s reminder posts at, each within a 10 minute
@@ -39,7 +39,7 @@ abstract interface class Alarms {
   Future<void> syncCardio(CardioRun? run);
 
   /// Shows the silent Quick log notification, with Log weight and Log food,
-  /// while [on], and after a reboot; clears it when off (ADR 56).
+  /// while [on], and after a reboot; clears it when off.
   Future<void> syncQuickLog(bool on);
 
   Future<bool> notificationsAllowed();

@@ -9,7 +9,7 @@ import '../remind/habit.dart' show dayStartHour;
 
 /// The day a meal or a scanned food counts toward: its own date, or the day
 /// before for one eaten after midnight and before [dayStartHour], as Dinner.
-/// Every place that shows a day of food reads it (ADR 65).
+/// Every place that shows a day of food reads it.
 Day foodDay(Stamp at) =>
     at.hour < dayStartHour ? at.date.minusDays(1) : at.date;
 
@@ -72,7 +72,7 @@ abstract interface class MealPhotoWriter {
 typedef Shelved = ({File file, String folder});
 
 /// Where a [FoodLog]'s photos live: the phone's gallery on Android
-/// (`gallery.dart`, ADR 75), a folder in the app's storage elsewhere.
+/// (`gallery.dart`), a folder in the app's storage elsewhere.
 abstract interface class PhotoShelf {
   /// The photos as last read, every folder's.
   List<Shelved> get items;

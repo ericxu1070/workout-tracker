@@ -58,7 +58,7 @@ String restLabel(Exercise ex, int setIndex) =>
     '${setIndex == ex.scheme.sets ? 'last set' : 'set $setIndex'}';
 
 /// How the first set of a new lift felt, and the plate steps it moves the
-/// next set's weight (`docs/formulas.md` section 2).
+/// next set's weight.
 enum Effort {
   easy('Easy', 1),
   good('Good', 0),
@@ -185,7 +185,7 @@ class WorkoutFlow extends StatefulWidget {
   final OnEvents onEvents;
 
   /// When the open workout was left open, as `AppModel.stillLifting` says:
-  /// Still lifting? asks, and Finish ends it there (ADR 35).
+  /// Still lifting? asks, and Finish ends it there.
   final Stamp? Function() stillLifting;
   final VoidCallback onKeepGoing;
 

@@ -66,7 +66,7 @@ int _within(int n, Range r) => n < r.first
 const quickSetsDefault = 1;
 
 /// What a quick log of [exercise] starts from: its last quick log's sets,
-/// reps and weight (ADR 100); else [quickSetsDefault] sets at its last
+/// reps and weight; else [quickSetsDefault] sets at its last
 /// logged reps and weight (added weight or help for a bodyweight move, as
 /// typed), or 10 reps and none. A hold's reps are seconds, 30 when none is
 /// logged.
@@ -96,7 +96,7 @@ const quickSetsDefault = 1;
 
 /// The Swap sheet's chips for [ex]: its primary muscles, then the other
 /// primary muscles of the day it is in, each once; and the ones it opens
-/// filtered to, its own, else the day's (ADR 88).
+/// filtered to, its own, else the day's.
 ({List<Muscle> chips, Set<Muscle> own}) swapMuscles(
   AppState state,
   Exercise ex,
@@ -112,10 +112,10 @@ const quickSetsDefault = 1;
 }
 
 /// [ids]' names in the order they fit a swap of [ex]: one the slot was
-/// swapped to before first, the most swaps first (ADR 100); then the more
+/// swapped to before first, the most swaps first; then the more
 /// primary muscles a move shares with [ex] the sooner; among those, one
-/// logged often first (ADR 100), then one whose equipment the program
-/// already uses, then the catalog's order (ADR 88).
+/// logged often first, then one whose equipment the program
+/// already uses, then the catalog's order.
 List<String> bySwapFit(AppState state, Exercise ex, Iterable<String> ids) {
   final picks = swapPicks(state, (ex.swappedFrom ?? ex.id, ex.tier));
   final own =

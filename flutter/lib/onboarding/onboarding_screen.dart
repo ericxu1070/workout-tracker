@@ -383,7 +383,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   /// Where do you train: Gym or Home, then at home what is there, as the
-  /// program builder asks (ADR 82).
+  /// program builder asks.
   Widget _placeStep(Widget Function({bool enabled, String? answer}) go) {
     final saved = model.prefs.place;
     final place = _place;

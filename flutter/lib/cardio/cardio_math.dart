@@ -184,7 +184,7 @@ CardioDraft startingAt(CardioDraft d, int hour, int minute) => d.copyWith(
 );
 
 /// The sheet for logging a past [a] session that ended [now]: [sec] long,
-/// the user's usual for it (`usualSec`, ADR 100), else 30 minutes.
+/// the user's usual for it (`usualSec`), else 30 minutes.
 CardioDraft cardioPast(Activity a, Stamp now, [int? sec]) {
   final durationSec = sec ?? 30 * 60;
   final start = now.plusSeconds(-durationSec);

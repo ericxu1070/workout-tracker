@@ -5,7 +5,7 @@ import '../ui/icons.dart';
 import '../ui/theme.dart';
 
 /// What the user trains for. The setup's Program step suggests [programs]
-/// for it; nothing else in the app reads it yet (ADR 78).
+/// for it; nothing else in the app reads it yet.
 enum BodyGoal {
   stronger('Get stronger', 'lift heavier', Glyph.trophy, [
     'gzclp',
@@ -41,8 +41,7 @@ enum BodyGoal {
       of(goal)?.programs ?? const ['full_body', 'gzclp'];
 }
 
-/// Why a suggested preset suits, by how often it trains each muscle
-/// (`docs/formulas.md` section 28).
+/// Why a suggested preset suits, by how often it trains each muscle.
 const programReasons = {
   'gzclp':
       'Heavy sets of 1 to 3 reps on the main lifts: heavy loads build '
